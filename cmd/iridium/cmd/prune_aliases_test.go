@@ -293,3 +293,92 @@ func TestPruneAliasesRefusesWhenAFileDoesNotParse(t *testing.T) {
 		t.Error("the generated file changed although the module couldn't be read")
 	}
 }
+
+// prune:aliases on the alias generator's real output: a package keeps the
+// display helpers it uses and the display import they need, a package using
+// none loses them all with the import, and both still build.
+func TestPruneAliasesOnGeneratedDisplayHelpers(t *testing.T) {
+	dir := newAppModule(t)
+	writeFile(t, filepath.Join(dir, "models", "venue.go"), `//go:generate go run github.com/iridiumgo/iridium/cmd/alias -type=Venue
+package models
+
+import "github.com/iridiumgo/iridium/core/collections"
+
+type Event struct{ Title string }
+
+type Venue struct {
+	ID     uint
+	Name   string
+	Status string
+	Facts  []collections.Pair[string, string]
+	Events []Event
+}
+`)
+	writeFile(t, filepath.Join(dir, "models", "details.go"), `package models
+
+import (
+	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/form"
+)
+
+// Details shows a venue with display fields.
+func Details(d driver.IDriver[Venue]) *form.FormDefinitionResolvable[Venue] {
+	return Form(d).Schema(
+		DisplayText("Name").Copyable(),
+		DisplayBadge("Status"),
+		DisplayRepeater("Events").Schema(DisplayText("Title")),
+	)
+}
+`)
+	writeFile(t, filepath.Join(dir, "notes", "note.go"), `//go:generate go run github.com/iridiumgo/iridium/cmd/alias -type=Note
+package notes
+
+type Note struct {
+	ID   uint
+	Body string
+}
+`)
+	writeFile(t, filepath.Join(dir, "notes", "edit.go"), `package notes
+
+import (
+	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/iridiumgo/iridium/core/form"
+)
+
+// Edit edits a note's body.
+func Edit(d driver.IDriver[Note]) *form.FormDefinitionResolvable[Note] {
+	return Form(d).Schema(FormInput("Body"))
+}
+`)
+	runGo(t, dir, "generate", "./...")
+	t.Chdir(dir)
+	if out, err := executePruneAliases(t, "models", "notes"); err != nil {
+		t.Fatalf("prune:aliases failed: %v\n%s", err, out)
+	}
+
+	const displayImport = "github.com/iridiumgo/iridium/core/field/display"
+	displayHelpers := func(file string) []string {
+		var names []string
+		for _, name := range declaredNames(t, file) {
+			if strings.HasPrefix(name, "Display") {
+				names = append(names, name)
+			}
+		}
+		return names
+	}
+	venue := filepath.Join(dir, "models", "venue_iridium.go")
+	if got, want := displayHelpers(venue), []string{"DisplayBadge", "DisplayRepeater", "DisplayText"}; !slices.Equal(got, want) {
+		t.Errorf("models kept display helpers %v, want %v", got, want)
+	}
+	if !slices.Contains(importPaths(t, venue), displayImport) {
+		t.Errorf("models lost the display import its display helpers need: %v", importPaths(t, venue))
+	}
+	note := filepath.Join(dir, "notes", "note_iridium.go")
+	if got := displayHelpers(note); len(got) != 0 {
+		t.Errorf("notes uses no display field but kept %v", got)
+	}
+	if slices.Contains(importPaths(t, note), displayImport) {
+		t.Error("notes kept the display import with no display helper left")
+	}
+	runGo(t, dir, "vet", "./...")
+}
