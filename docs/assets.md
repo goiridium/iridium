@@ -9,13 +9,12 @@ Content‑Security‑Policy nonce applied for you (see
 This is how you ship the JS/CSS your custom `templ` components need, a favicon,
 or a compiled Tailwind stylesheet.
 
-## Mental model (vs. Filament)
+## Mental model
 
-Filament copies registered files into `/public` when you run
-`php artisan filament:assets`. **Iridium has no copy step.** Go embeds your
-assets at compile time, so you register an `fs.FS` (normally a `//go:embed`) and
-Iridium serves the bytes straight from it. Your whole app — core, plugins, your
-assets — still ships as a **single binary**.
+**Iridium has no copy step.** Go embeds your assets at compile time, so you
+register an `fs.FS` (normally a `//go:embed`) and Iridium serves the bytes
+straight from it. Your whole app — core, plugins, your assets — still ships as
+a **single binary**.
 
 Each asset has a unique **id** (used as its served file name) and an optional
 **package** name (so a plugin's ids can't collide with yours).

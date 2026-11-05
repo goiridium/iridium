@@ -1,0 +1,56 @@
+package display
+
+import fd "github.com/iridiumgo/iridium/core/field/display"
+import "github.com/iridiumgo/iridium/core/field/fieldUtil"
+import "github.com/iridiumgo/iridium/view/blocks/fields"
+
+type Repeater struct {
+	*fd.RepeaterConcrete
+}
+
+func NewRepeater(u *fd.RepeaterConcrete) *Repeater {
+	return &Repeater{RepeaterConcrete: u}
+}
+
+// IsDisabled is false: the repeater is disabled underneath so its items
+// can't change, but it shouldn't look it.
+func (r *Repeater) IsDisabled() bool {
+	return false
+}
+
+// LabelTargetID: the field's label names its list of items.
+func (r *Repeater) LabelTargetID() string {
+	return ""
+}
+
+templ (r *Repeater) Component() {
+	<div class="ir-display" data-display="repeater">
+		@fields.FieldWrapper(r) {
+			{{
+				items := r.Items()
+				class, attrs := valueAttributes(ctx, r, "ir-display-value ir-display-repeater", r.AttributesMap)
+			}}
+			if len(items) == 0 {
+				<div class={ class } data-empty { attrs... }>
+					@placeholder(r.PlaceholderStr)
+				</div>
+			} else {
+				<ul class={ class } { attrs... }>
+					for _, item := range items {
+						<li class="ir-display-repeater-item">
+							<div class={ "ir-display-repeater-grid", fieldUtil.BuildGridColsClass(item.GridColumnMap) }>
+								for _, f := range item.GetFields() {
+									if !f.IsHidden() {
+										<div class={ fieldUtil.BuildColumnSpanAttrs(f.GetColumnSpan()) }>
+											@f.Component()
+										</div>
+									}
+								}
+							</div>
+						</li>
+					}
+				</ul>
+			}
+		}
+	</div>
+}

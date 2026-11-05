@@ -1,8 +1,8 @@
-package components
+package format
 
 import "testing"
 
-func TestBadgeCustomStyle(t *testing.T) {
+func TestBadgeStyle(t *testing.T) {
 	cases := map[string]string{
 		"":                                     "",
 		"#1e3a8a":                              "background-color: #1e3a8a; border-color: #1e3a8a; color: #FFFFFF;",
@@ -16,8 +16,8 @@ func TestBadgeCustomStyle(t *testing.T) {
 		"background: #1e3a8a80":                "background: #1e3a8a80",
 	}
 	for input, want := range cases {
-		if got := badgeCustomStyle(input); got != want {
-			t.Errorf("badgeCustomStyle(%q) = %q, want %q", input, got, want)
+		if got := BadgeStyle(input); got != want {
+			t.Errorf("BadgeStyle(%q) = %q, want %q", input, got, want)
 		}
 	}
 }

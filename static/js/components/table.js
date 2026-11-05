@@ -1,5 +1,6 @@
 import { deserializeFieldValue, fieldValuesEqual, readFieldValuePayload, serializeFieldValue } from '../utils/field_values.js';
 import { t } from '../utils/i18n.js';
+import { copyToClipboard } from '../utils/clipboard.js';
 import { dispatchTableFilterClear } from '../utils/table_filter_events.js';
 import { shortcutTakesKey } from '../utils/shortcut.js';
 import { tableStateKey } from '../utils/table_state.js';
@@ -1548,27 +1549,8 @@ export default () => ({
         });
     },
 
-    async copyColumnValue(event) {
-        const value = event.currentTarget?.dataset?.copyValue ?? '';
-        try {
-            if (!navigator.clipboard?.writeText) throw new Error('Clipboard API unavailable');
-            await navigator.clipboard.writeText(value);
-            window.dispatchEvent(new CustomEvent('notify', {
-                detail: {
-                    type: 'success',
-                    message: t('ui.clipboard.copied'),
-                    description: t('ui.clipboard.value_copied'),
-                }
-            }));
-        } catch {
-            window.dispatchEvent(new CustomEvent('notify', {
-                detail: {
-                    type: 'error',
-                    message: t('ui.clipboard.copy_failed'),
-                    description: t('ui.clipboard.value_copy_failed'),
-                }
-            }));
-        }
+    copyColumnValue(event) {
+        return copyToClipboard(event.currentTarget?.dataset?.copyValue ?? '');
     },
 
     clearFilter(col) {

@@ -240,6 +240,8 @@ var Fr = map[string]string{
 	"ui.clipboard.copy_failed":          "Échec de la copie",
 	"ui.clipboard.value_copied":         "Valeur copiée dans le presse-papiers.",
 	"ui.clipboard.value_copy_failed":    "Impossible de copier la valeur dans le presse-papiers.",
+	"ui.display.true":                   "Oui",
+	"ui.display.false":                  "Non",
 	"ui.request.processing":             "Une erreur s'est produite lors du traitement de votre requête.",
 	"ui.request.error":                  "Erreur de requête",
 	"ui.request.network_error":          "Erreur réseau. Vérifiez votre connexion.",

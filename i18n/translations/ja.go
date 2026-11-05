@@ -240,6 +240,8 @@ var Ja = map[string]string{
 	"ui.clipboard.copy_failed":          "コピーに失敗しました",
 	"ui.clipboard.value_copied":         "値をクリップボードにコピーしました。",
 	"ui.clipboard.value_copy_failed":    "値をクリップボードにコピーできませんでした。",
+	"ui.display.true":                   "はい",
+	"ui.display.false":                  "いいえ",
 	"ui.request.processing":             "リクエストの処理中にエラーが発生しました。",
 	"ui.request.error":                  "リクエストエラー",
 	"ui.request.network_error":          "ネットワークエラーです。接続を確認してください。",

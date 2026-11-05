@@ -1,0 +1,26 @@
+package display
+
+import "github.com/iridiumgo/iridium-icons/icon/icons"
+import fd "github.com/iridiumgo/iridium/core/field/display"
+import "github.com/iridiumgo/iridium/core/security/csp"
+
+// placeholder is the muted text of a field with no value.
+templ placeholder(text string) {
+	if text != "" {
+		<span class="ir-display-placeholder">{ text }</span>
+	}
+}
+
+// copyable is a value the reader can click to copy.
+templ copyable(f *fd.Field, value string) {
+	<button
+		type="button"
+		class="ir-display-copy"
+		{ csp.WithHTMXNonce(ctx, f.CopyAttributes(ctx, value))... }
+	>
+		{ children... }
+		<span class="ir-display-copy-icon" aria-hidden="true">
+			@icons.Copy.Size("xs").Component()
+		</span>
+	</button>
+}

@@ -1,0 +1,48 @@
+package display
+
+import fd "github.com/iridiumgo/iridium/core/field/display"
+import "github.com/iridiumgo/iridium/view/blocks/fields"
+
+type Badge struct {
+	*fd.BadgeConcrete
+}
+
+func NewBadge(u *fd.BadgeConcrete) *Badge {
+	return &Badge{BadgeConcrete: u}
+}
+
+templ (b *Badge) Component() {
+	<div class="ir-display" data-display="badge">
+		@fields.FieldWrapper(b) {
+			{{ class, attrs := valueAttributes(ctx, b, "ir-display-value ir-display-badges", b.GetAttributes()) }}
+			<div class={ class } data-empty?={ len(b.Badges) == 0 } { attrs... }>
+				if len(b.Badges) == 0 {
+					@placeholder(b.PlaceholderStr)
+				}
+				for _, badge := range b.Badges {
+					if b.CopyableBool {
+						@copyable(&b.Field, badge.Text) {
+							@b.badge(badge)
+						}
+					} else {
+						@b.badge(badge)
+					}
+				}
+			</div>
+		}
+	</div>
+}
+
+templ (b *Badge) badge(badge fd.Badge) {
+	<span
+		class={ badge.ClassStr }
+		if badge.StyleStr != "" {
+			style={ badge.StyleStr }
+		}
+	>
+		if badge.IconObj != nil {
+			@badge.IconObj.Component()
+		}
+		{ badge.Text }
+	</span>
+}

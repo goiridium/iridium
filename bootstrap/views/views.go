@@ -57,6 +57,15 @@ const (
 	FormTextArea     = "form::field:textarea"
 	FormFileUpload   = "form::field:file-upload"
 
+	// Display fields
+	DisplayText     = "display::field:text"
+	DisplayBadge    = "display::field:badge"
+	DisplayIcon     = "display::field:icon"
+	DisplayImage    = "display::field:image"
+	DisplayColor    = "display::field:color"
+	DisplayKeyValue = "display::field:key-value"
+	DisplayRepeater = "display::field:repeater"
+
 	// Fields Other
 	SelectSearch = "field::view:select:search"
 

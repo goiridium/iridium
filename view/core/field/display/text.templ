@@ -1,0 +1,73 @@
+package display
+
+import fd "github.com/iridiumgo/iridium/core/field/display"
+import "github.com/iridiumgo/iridium/view/blocks/fields"
+
+type Text struct {
+	*fd.TextConcrete
+}
+
+func NewText(u *fd.TextConcrete) *Text {
+	return &Text{TextConcrete: u}
+}
+
+templ (t *Text) Component() {
+	<div class="ir-display" data-display="text">
+		@fields.FieldWrapper(t) {
+			{{
+				items := t.Items(ctx)
+				class, attrs := valueAttributes(ctx, t, "ir-display-value", t.GetAttributes())
+			}}
+			<div
+				class={ class }
+				data-numeric?={ t.NumericBool || t.CurrencyStr != "" }
+				data-empty?={ len(items) == 0 }
+				{ attrs... }
+			>
+				if len(items) == 0 {
+					@placeholder(t.PlaceholderStr)
+				} else if len(items) == 1 {
+					@t.item(items[0])
+				} else {
+					<ul class="ir-display-list" data-bulleted?={ t.BulletedBool }>
+						for _, item := range items {
+							<li>
+								@t.item(item)
+							</li>
+						}
+					</ul>
+				}
+			</div>
+		}
+	</div>
+}
+
+templ (t *Text) item(item fd.TextItem) {
+	if item.URL != "" {
+		<a
+			class="ir-display-link"
+			href={ templ.URL(item.URL) }
+			if t.NewTabBool {
+				target="_blank"
+				rel="noopener noreferrer"
+			}
+			if item.Full != "" {
+				title={ item.Full }
+			}
+		>{ item.Text }</a>
+	} else if t.CopyableBool {
+		@copyable(&t.Field, item.Copy) {
+			<span
+				if item.Full != "" {
+					title={ item.Full }
+				}
+			>{ item.Text }</span>
+		}
+	} else {
+		<span
+			if item.Full != "" {
+				title={ item.Full }
+			}
+		>{ item.Text }</span>
+	}
+}

@@ -9,6 +9,7 @@ func RegisterDefaultViews() {
 	navigationViews()
 	widgetViews()
 	fieldViews()
+	displayFieldViews()
 	blockViews()
 	staticViews()
 	tableViews()

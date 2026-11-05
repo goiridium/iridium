@@ -1,0 +1,58 @@
+package display
+
+import fd "github.com/iridiumgo/iridium/core/field/display"
+import "github.com/iridiumgo/iridium/view/blocks/fields"
+
+type KeyValue struct {
+	*fd.KeyValueConcrete
+}
+
+func NewKeyValue(u *fd.KeyValueConcrete) *KeyValue {
+	return &KeyValue{KeyValueConcrete: u}
+}
+
+// IsDisabled is false: the field is disabled underneath so its rows can't
+// change, but it shouldn't look it.
+func (kv *KeyValue) IsDisabled() bool {
+	return false
+}
+
+// LabelTargetID: the field's label names its table.
+func (kv *KeyValue) LabelTargetID() string {
+	return ""
+}
+
+templ (kv *KeyValue) Component() {
+	<div class="ir-display" data-display="key-value">
+		@fields.FieldWrapper(kv) {
+			{{
+				pairs := kv.Pairs()
+				class, attrs := valueAttributes(ctx, kv, "ir-display-value", kv.AttributesMap)
+			}}
+			if len(pairs) == 0 {
+				<div class={ class } data-empty { attrs... }>
+					@placeholder(kv.PlaceholderStr)
+				</div>
+			} else {
+				<div class={ class } { attrs... }>
+					<table class="ir-display-key-value">
+						<thead>
+							<tr>
+								<th scope="col">{ kv.KeyLabelStr }</th>
+								<th scope="col">{ kv.ValueLabelStr }</th>
+							</tr>
+						</thead>
+						<tbody>
+							for _, pair := range pairs {
+								<tr>
+									<th scope="row">{ pair.Key }</th>
+									<td>{ pair.Value }</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				</div>
+			}
+		}
+	</div>
+}

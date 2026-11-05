@@ -244,6 +244,8 @@ var En = map[string]string{
 	"ui.clipboard.copy_failed":          "Copy failed",
 	"ui.clipboard.value_copied":         "Value copied to clipboard.",
 	"ui.clipboard.value_copy_failed":    "The value could not be copied to the clipboard.",
+	"ui.display.true":                   "Yes",
+	"ui.display.false":                  "No",
 	"ui.request.processing":             "An error occurred while processing your request.",
 	"ui.request.error":                  "Request error",
 	"ui.request.network_error":          "Network error. Please check your connection.",

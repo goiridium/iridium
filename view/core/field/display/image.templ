@@ -1,0 +1,34 @@
+package display
+
+import fd "github.com/iridiumgo/iridium/core/field/display"
+import "github.com/iridiumgo/iridium/view/blocks/fields"
+
+type Image struct {
+	*fd.ImageConcrete
+}
+
+func NewImage(u *fd.ImageConcrete) *Image {
+	return &Image{ImageConcrete: u}
+}
+
+templ (i *Image) Component() {
+	<div class="ir-display" data-display="image">
+		@fields.FieldWrapper(i) {
+			{{ class, attrs := valueAttributes(ctx, i, "ir-display-value ir-display-images", i.GetAttributes()) }}
+			<div class={ class } data-size={ i.SizeStr } data-empty?={ len(i.Images) == 0 } { attrs... }>
+				if len(i.Images) == 0 {
+					@placeholder(i.PlaceholderStr)
+				}
+				for _, image := range i.Images {
+					<img
+						class="ir-display-image"
+						data-circular?={ i.CircularBool }
+						src={ image.Src }
+						alt={ image.Alt }
+						loading="lazy"
+					/>
+				}
+			</div>
+		}
+	</div>
+}

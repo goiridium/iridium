@@ -2,6 +2,7 @@ package templates
 
 var FormAliasImportTemplate = []string{
 	"github.com/iridiumgo/iridium/core/field/components",
+	"github.com/iridiumgo/iridium/core/field/display",
 	"github.com/iridiumgo/iridium/core/field/layout",
 	"github.com/iridiumgo/iridium/core/field/layout/tabs",
 	"github.com/iridiumgo/iridium/core/context/ctxForm",
@@ -86,6 +87,44 @@ func FormCustom(name string) *components.CustomResolvable[{{.QualifiedTypeName}}
 	return components.NewCustomResolvable[{{.QualifiedTypeName}}](name)
 }
 
+// Display fields: a record's values shown in place of inputs. They sit in
+// a form's schema like fields; a view page is a form of display fields.
+
+// DisplayText shows a value as text: numbers, money, dates, links, lists.
+func DisplayText(name string) *display.TextResolvable[{{.QualifiedTypeName}}] {
+	return display.NewTextResolvable[{{.QualifiedTypeName}}](name)
+}
+
+// DisplayBadge shows each value as a badge whose style can follow the value.
+func DisplayBadge(name string) *display.BadgeResolvable[{{.QualifiedTypeName}}] {
+	return display.NewBadgeResolvable[{{.QualifiedTypeName}}](name)
+}
+
+// DisplayIcon shows each value as an icon; a bool shows as a check or a cross.
+func DisplayIcon(name string) *display.IconResolvable[{{.QualifiedTypeName}}] {
+	return display.NewIconResolvable[{{.QualifiedTypeName}}](name)
+}
+
+// DisplayImage shows each value as an image.
+func DisplayImage(name string) *display.ImageResolvable[{{.QualifiedTypeName}}] {
+	return display.NewImageResolvable[{{.QualifiedTypeName}}](name)
+}
+
+// DisplayColor shows each value as a colour swatch beside its text.
+func DisplayColor(name string) *display.ColorResolvable[{{.QualifiedTypeName}}] {
+	return display.NewColorResolvable[{{.QualifiedTypeName}}](name)
+}
+
+// DisplayKeyValue shows a []Pair field as a table of keys and values.
+func DisplayKeyValue(name string) *display.KeyValueResolvable[{{.QualifiedTypeName}}] {
+	return display.NewKeyValueResolvable[{{.QualifiedTypeName}}](name)
+}
+
+// DisplayRepeater shows each item of a slice field with the display fields
+// in its .Schema().
+func DisplayRepeater(name string) *display.RepeaterResolvable[{{.QualifiedTypeName}}] {
+	return display.NewRepeaterResolvable[{{.QualifiedTypeName}}](name)
+}
 
 // Form Layouts //
 

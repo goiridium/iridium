@@ -1,0 +1,52 @@
+package display
+
+import fd "github.com/iridiumgo/iridium/core/field/display"
+import "github.com/iridiumgo/iridium/view/blocks/fields"
+
+type Color struct {
+	*fd.ColorConcrete
+}
+
+func NewColor(u *fd.ColorConcrete) *Color {
+	return &Color{ColorConcrete: u}
+}
+
+templ (c *Color) Component() {
+	<div class="ir-display" data-display="color">
+		@fields.FieldWrapper(c) {
+			{{ class, attrs := valueAttributes(ctx, c, "ir-display-value ir-display-colors", c.GetAttributes()) }}
+			<div class={ class } data-empty?={ len(c.Swatches) == 0 } { attrs... }>
+				if len(c.Swatches) == 0 {
+					@placeholder(c.PlaceholderStr)
+				}
+				for _, swatch := range c.Swatches {
+					if c.CopyableBool {
+						@copyable(&c.Field, swatch.Text) {
+							@c.swatch(swatch)
+						}
+					} else {
+						@c.swatch(swatch)
+					}
+				}
+			</div>
+		}
+	</div>
+}
+
+templ (c *Color) swatch(swatch fd.Swatch) {
+	<span class="ir-display-color">
+		<span
+			class="ir-display-swatch"
+			if style := swatch.Style(); style != "" {
+				style={ style }
+			}
+			title={ swatch.Text }
+			aria-hidden="true"
+		></span>
+		if c.HideTextBool {
+			<span class="sr-only">{ swatch.Text }</span>
+		} else {
+			<span>{ swatch.Text }</span>
+		}
+	</span>
+}

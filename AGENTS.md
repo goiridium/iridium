@@ -28,7 +28,7 @@ refuse.
    settings (secure cookies, HSTS, login throttling); set `AppEnv = "development"` for local work only.
 2. **Build a panel**, give it the standard middleware, and list its resources and pages in `PanelItems`.
 3. **One resource per model**: `iridium make:resource Model` scaffolds the list, view, create and edit pages; then
-   add columns to `Table` and fields to `Form`.
+   add columns to `Table`, fields to `Form` (create and edit) and display fields to `Details` (view).
 4. **Drivers**: call `gormdriver.SetGlobalDB(db)` once. `gormdriver.Get[T]()` returns a **new** driver on every
    call, so configure one and share it. Use `slicedriver.NewSliceDriver(&rows, nil)` in tests.
 5. **Access control lives in three places**: `CanAccess` on pages, navigation groups and resources,
@@ -128,7 +128,8 @@ func main() {
 - `PanelItems(...)` takes resources and pages. Pages:
   - `panel.NewPanelTablePage[T](name, slug, table)`: a table.
   - `panel.NewPanelFormPage[T](name, slug, form)`: a form without a record (create).
-  - `panel.NewPanelFormRecordPage[T](name, "{id}/edit", form)`: a form on one record (edit, view).
+  - `panel.NewPanelFormRecordPage[T](name, "{id}/edit", form)`: a form on one record (edit, view). Build a view
+    page from display fields (see [Display fields](#display-fields)), not a disabled copy of the edit form.
   - `panel.NewCustomPanelPage(name, slug)`: your own content; `SubPages(...)` nests pages under it.
 - Page options: `Title` / `TitleFn`, `Description`, `Operation(enum.FormOperationEdit.String())`, `CanAccess`,
   `HeaderWidgets` / `FooterWidgets`, `NavigationHidden`, `PageTabHidden`.
@@ -316,6 +317,55 @@ form.NewForm[Order](d).
   `SuccessNotification` / `DisableSuccessNotification`.
 - After a save: `ctx.HXRedirect(url)` (htmx navigation), `ctx.HardRedirect(url)` (full load) or `ctx.Reload()`.
 
+### Display fields
+
+Show a record's values with display fields (`core/field/display`, aliases `Display...`), not disabled inputs or
+custom components. They go in a form's schema like fields, so cards, grids and tabs lay them out, and a form can mix
+them with inputs. A view page is a form of display fields:
+
+```go
+details := form.NewForm[Order](d).Schema(
+	layout.NewCardResolvable[Order]("Summary").SchemaColumnsFixed(3).Schema(
+		display.NewTextResolvable[Order]("Reference").Copyable(),
+		display.NewBadgeResolvable[Order]("Status").
+			VariantFn(func(status string, _ *ctxForm.Field[Order]) display.BadgeVariant {
+				if status == "cancelled" {
+					return display.BadgeDestructive
+				}
+				return display.BadgePrimary
+			}),
+		display.NewTextResolvable[Order]("Total").Money("CAD"),
+		display.NewTextResolvable[Order]("PlacedAt").Label("Placed").DateTime(),
+		display.NewIconResolvable[Order]("Paid"), // a bool: check or cross
+	),
+	display.NewRepeaterResolvable[Order]("Lines").Schema(
+		display.NewTextResolvable[Order]("Product"),
+		display.NewTextResolvable[Order]("Quantity").Numeric(),
+	),
+)
+view := panel.NewPanelFormRecordPage[Order]("View", "{id}/view", details).
+	Operation(enum.FormOperationView.String())
+```
+
+- **Fields**: `DisplayText` (`Numeric`, `Money`, `Date` / `DateTime`, `Limit`, `Prefix` / `Suffix`, `Bulleted`, `URL`),
+  `DisplayBadge` (`Variant` / `VariantFn`, `Color` / `ColorFn`, `Icon`), `DisplayIcon` (`IconFn`, `ToneFn`),
+  `DisplayImage` (`URL`, `Circular`, `Size`), `DisplayColor`, `DisplayKeyValue` (a `[]Pair`, as `FormKeyValue` edits)
+  and `DisplayRepeater` (each item of a slice or has-many field, with display fields in its `Schema`).
+- **Shared options**: `Label`, `Tooltip`, `Description`, `Inline`, `Hidden` / `Visible`, `ColumnSpan...`,
+  `Placeholder` (shown when there is no value), `Copyable` (text, badge, colour), and the `...Fn` variants.
+- **Values**: a field shows the value at its name. `State(fn)` / `StateArr(fn)` show a computed value instead, and
+  `Format(fn)` turns each value into its text (a badge's variant still sees the raw value). They run when the page
+  renders, never on save.
+- **Related records**: a dotted name shows a related record's value and loads the relation, as a column's does:
+  `DisplayText("Customer.Name")`. `DisplayRepeater("Lines")` loads a has-many relation's rows. A missing related
+  record shows the `Placeholder`.
+- **Read-only**: a form holding display fields saves like any other; the browser sends nothing for them and only
+  the inputs are saved. A submission forging a display field's value, or adding or removing rows of
+  `DisplayKeyValue` and `DisplayRepeater`, is refused and changes nothing, related records included. They are not
+  access control: hide what a user may not see with `HiddenFn`.
+- **Images** load under the panel's CSP (the app's own origin and `data:` only); serve other images through the app.
+- See `docs/display-fields.md` for the formatting rules and view overrides.
+
 ### File uploads
 
 ```go
@@ -416,6 +466,8 @@ tests, Iridium's own Playwright setup (`playwright.config.ts`, `test/e2e`) is a 
 ### Things to avoid
 
 - Returning a raw `err` from a rule, or showing one in a notification: users see the text.
+- Showing a record with a disabled form or custom components where a display field fits (`DisplayText`,
+  `DisplayBadge`, ...).
 - Trusting filters, hidden fields or the table state a request sends to limit what a user may see or do.
 - Calling `gormdriver.Get[T]()` and expecting a driver configured elsewhere.
 - Hand-building panel URLs; use the page's `URL`.

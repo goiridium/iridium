@@ -40,6 +40,21 @@ func PadModelCollection(model any, path string, n int) {
 	value.Set(reflect.AppendSlice(value, reflect.MakeSlice(value.Type(), n-value.Len(), n-value.Len())))
 }
 
+// KeepEmptyCollection makes the nil slice at a form data path on model the
+// empty slice record holds there, so a list saved with no rows stays an empty
+// list. It changes nothing when record holds nil or rows there.
+func KeepEmptyCollection(model, record any, path string) {
+	value, ok := modelPath(model, path)
+	if !ok || value.Kind() != reflect.Slice || !value.IsNil() || !value.CanSet() {
+		return
+	}
+	stored, ok := modelPath(record, path)
+	if !ok || stored.Kind() != reflect.Slice || stored.IsNil() || stored.Len() != 0 {
+		return
+	}
+	value.Set(reflect.MakeSlice(value.Type(), 0, 0))
+}
+
 // ModelCollection returns the slice or array at a form data path on model,
 // resolved like ModelCollectionLen.
 func ModelCollection(model any, path string) (reflect.Value, bool) {
