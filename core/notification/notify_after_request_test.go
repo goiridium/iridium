@@ -19,7 +19,7 @@ func TestANotificationRendersAfterItsRequestEnded(t *testing.T) {
 	ctx := context.NewContext(request, httptest.NewRecorder())
 	cancel()
 
-	cmd := generateNotifyCmd(&ctx, New("Export ready"), "")
+	cmd := generateNotifyCmd(&ctx, nil, New("Export ready"), "")
 	if strings.Contains(cmd.HTML, "notification-error") || !strings.Contains(cmd.HTML, "Export ready") {
 		t.Fatalf("the toast rendered as %q", cmd.HTML)
 	}

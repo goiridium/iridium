@@ -879,6 +879,47 @@ test.describe('Notifications - default position', () => {
     await expect(container).toHaveAttribute('data-toast-position', 'top-left');
   });
 
+  async function setUserPosition(page: Page, position: string, sync = false) {
+    const response = await page.request.post(`/e2e/user-notification-position?position=${position}&sync=${sync}`);
+    expect(response.status()).toBe(204);
+  }
+
+  async function showRefusedRequestToast(page: Page) {
+    await page.evaluate(async (url: string) => {
+      const source = document.createElement('button');
+      document.body.appendChild(source);
+      await (window as any).htmx.ajax('GET', url, { source, swap: 'none' }).catch(() => {});
+    }, BAD_REQUEST_URL);
+    await expect(page.locator('.ir-toast-item', { hasText: 'Your request was invalid or malformed.' })).toBeVisible();
+  }
+
+  // A user who chose where their toasts go still saw the ones the browser
+  // makes at the app's default, so their toasts appeared in two places.
+  test('the toasts the browser makes go where the signed-in user wants them', async ({ page }) => {
+    await setDefaultPosition(page, 'bottom');
+    await setUserPosition(page, 'bottom-left');
+    await gotoAndWaitForAlpine(page);
+    const container = page.locator('[x-data="global_notifications"]');
+    await expect(container).toHaveAttribute('data-default-position', 'bottom-left');
+
+    await showRefusedRequestToast(page);
+    await expect(container).toHaveAttribute('data-toast-position', 'bottom-left');
+  });
+
+  // After a user changed their position, pages they already had open kept
+  // showing the browser's toasts at the old one until reloaded.
+  test('a changed user position reaches the pages already open', async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+    const container = page.locator('[x-data="global_notifications"]');
+    await expect(container).toHaveAttribute('data-default-position', 'top-right');
+
+    await setUserPosition(page, 'bottom-right', true);
+    await expect.poll(() => container.evaluate(el => (window as any).Alpine.$data(el).defaultPosition))
+      .toBe('bottom-right');
+    await showRefusedRequestToast(page);
+    await expect(container).toHaveAttribute('data-toast-position', 'bottom-right');
+  });
+
   test('without the option toasts appear top-right', async ({ page }) => {
     await gotoAndWaitForAlpine(page);
     const container = page.locator('[x-data="global_notifications"]');

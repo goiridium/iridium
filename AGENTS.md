@@ -116,7 +116,7 @@ func main() {
 | `RootFileStoragePath`, `RootFileTempStoragePath` | Upload storage (default `./storage/files`, `./storage/tmp`) |
 | `SessionMaxAge`, `Cookie*` | Session lifetime and cookie attributes |
 | `LoginThrottle`, `TrustedProxies` | Sign-in limits; list your proxies or every client shares one address |
-| `NotificationPosition` | Where toasts appear by default (top right) |
+| `NotificationPosition` | Where toasts appear by default (top right); a user can override it (see [Notifications](#notifications)) |
 | `BulkActionMaxSelection` | Most rows a bulk action takes (1000) |
 
 `docs/sessions.md` and `docs/authentication.md` cover sessions, sign-in and throttling in full.
@@ -400,6 +400,18 @@ notification.New("Export ready").Info().SendTo(users...)
 `Send(ctx)` reaches the current user or browser over SSE; `SendTo` reaches signed-in users. For a notification
 centre that keeps them, give the app a store with `PersistedNotifications(...)` and call `Persist(recipient)`.
 Keep action payloads small (an ID): over 8 KiB, the action is left off.
+
+To let each user choose where their toasts go, have the user model implement `user.NotificationPositionProvider`.
+Toasts sent to that user without a position of their own use it, and so do the toasts the browser shows on their
+pages (request errors, a lost connection, copied values). An empty or unknown value falls back to
+`NotificationPosition`. After the user changes it, call `notification.SyncDefaultPosition(u)` so pages they already
+have open move too:
+
+```go
+func (u *User) GetNotificationPosition() enum.NotificationPosition { return u.ToastPosition }
+```
+
+All toasts on screen share one position: a toast with an explicit `.Position(...)` moves the whole stack there.
 
 ### Widgets
 

@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing/fstest"
 	"time"
 
@@ -148,6 +149,7 @@ func main() {
 			return
 		}
 		cfg.NotificationPosition = notification.TopRight
+		e2eUserPosition.Store("")
 		w.WriteHeader(http.StatusNoContent)
 	})
 	// Test-only helper: GET /e2e/city?id=1 answers the city as stored, so a
@@ -170,6 +172,16 @@ func main() {
 	// app's config would at boot.
 	mux.HandleFunc("POST /e2e/notification-position", func(w http.ResponseWriter, r *http.Request) {
 		cfg.NotificationPosition = notification.NotificationPosition(r.URL.Query().Get("position"))
+		w.WriteHeader(http.StatusNoContent)
+	})
+	// Test-only helper: POST /e2e/user-notification-position?position=bottom
+	// stores where the signed-in user wants toasts until the next /e2e/reset,
+	// as an app's settings page would; &sync=true also tells their open pages.
+	mux.HandleFunc("POST /e2e/user-notification-position", func(w http.ResponseWriter, r *http.Request) {
+		e2eUserPosition.Store(r.URL.Query().Get("position"))
+		if r.URL.Query().Get("sync") == "true" {
+			notification.SyncDefaultPosition(e2eUser{id: 1})
+		}
 		w.WriteHeader(http.StatusNoContent)
 	})
 	mux.Handle("GET /e2e/bad-request", middleware.ErrorPages(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -337,6 +349,15 @@ func (u e2eUser) GetIdentifier() string                      { return "e2e" }
 func (u e2eUser) GetPasswordHash() string                    { return "" }
 func (u e2eUser) GetByID(uint) (user.IUser, error)           { return u, nil }
 func (u e2eUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
+
+// e2eUserPosition is where the signed-in user wants toasts; empty means the
+// app's default.
+var e2eUserPosition atomic.Value
+
+func (u e2eUser) GetNotificationPosition() notification.NotificationPosition {
+	position, _ := e2eUserPosition.Load().(string)
+	return notification.NotificationPosition(position)
+}
 
 func e2eAuthentication(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

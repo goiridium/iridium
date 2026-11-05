@@ -465,3 +465,23 @@ test('without a configured position toasts appear top-right', () => {
     centre.init();
     assert.equal(centre.position, 'top-right');
 });
+
+// The default position moves for the next toast; toasts already on screen
+// stay where they are, and an unknown position is ignored.
+test('the toast container takes a new default position', () => {
+    const centre = notifications();
+    centre.defaultPosition = 'top-right';
+    centre.position = 'top-right';
+
+    centre.handleDefaultPosition({ detail: { position: 'bottom-left' } });
+    assert.equal(centre.defaultPosition, 'bottom-left');
+    assert.equal(centre.position, 'bottom-left');
+
+    centre.handleDefaultPosition({ detail: { position: 'middle' } });
+    assert.equal(centre.defaultPosition, 'bottom-left');
+
+    centre.toasts = [{ id: 'toast-1' }];
+    centre.handleDefaultPosition({ detail: { position: 'top' } });
+    assert.equal(centre.defaultPosition, 'top');
+    assert.equal(centre.position, 'bottom-left', 'the stack on screen moved');
+});

@@ -8,9 +8,20 @@ package notification
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
+import "context"
+
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "github.com/iridiumgo/iridium/i18n"
 import "github.com/iridiumgo/iridium/config"
+import "github.com/iridiumgo/iridium/core/auth/user"
+import "github.com/iridiumgo/iridium/core/context/ctxkeys"
+
+// defaultToastPosition is where toasts without a position of their own appear
+// on this page: the signed-in user's position, or else the app's.
+func defaultToastPosition(ctx context.Context) string {
+	account, _ := ctx.Value(ctxkeys.User).(user.IUser)
+	return config.Config.GetNotificationPositionFor(account).String()
+}
 
 func NotificationCentre() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -33,14 +44,14 @@ func NotificationCentre() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<ul x-data=\"global_notifications\" @set-toasts-layout.window=\"handleSetLayout\" @toast-burn.window=\"handleBurnEvent\" @toast-show.window=\"showToast\" @notify.window=\"handleNotify\" @pointerenter=\"setHovered\" @pointerleave=\"clearHovered\" class=\"ir-toast-container\" aria-live=\"polite\" data-default-position=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<ul x-data=\"global_notifications\" @set-toasts-layout.window=\"handleSetLayout\" @toast-default-position.window=\"handleDefaultPosition\" @toast-burn.window=\"handleBurnEvent\" @toast-show.window=\"showToast\" @notify.window=\"handleNotify\" @pointerenter=\"setHovered\" @pointerleave=\"clearHovered\" class=\"ir-toast-container\" aria-live=\"polite\" data-default-position=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var2 string
-		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.ResolveAttributeValue(config.Config.GetNotificationPosition().String())
+		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.ResolveAttributeValue(defaultToastPosition(ctx))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 20, Col: 79}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 32, Col: 56}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 		if templ_7745c5c3_Err != nil {
@@ -85,7 +96,7 @@ func NotificationCentre() templ.Component {
 		var templ_7745c5c3_Var3 string
 		templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.ResolveAttributeValue(i18n.T(ctx, "ui.notifications.dismiss"))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 82, Col: 75}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 94, Col: 75}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
 		if templ_7745c5c3_Err != nil {

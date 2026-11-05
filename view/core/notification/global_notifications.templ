@@ -1,15 +1,27 @@
 package notification
 
+import "context"
+
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "github.com/iridiumgo/iridium/i18n"
 import "github.com/iridiumgo/iridium/config"
+import "github.com/iridiumgo/iridium/core/auth/user"
+import "github.com/iridiumgo/iridium/core/context/ctxkeys"
+
+// defaultToastPosition is where toasts without a position of their own appear
+// on this page: the signed-in user's position, or else the app's.
+func defaultToastPosition(ctx context.Context) string {
+    account, _ := ctx.Value(ctxkeys.User).(user.IUser)
+    return config.Config.GetNotificationPositionFor(account).String()
+}
 
 templ NotificationCentre() {
     // data-default-position is where toasts without a position of their own
-    // appear (config NotificationPosition).
+    // appear (the user's position, or config NotificationPosition).
     <ul
        x-data="global_notifications"
         @set-toasts-layout.window="handleSetLayout"
+        @toast-default-position.window="handleDefaultPosition"
         @toast-burn.window="handleBurnEvent"
         @toast-show.window="showToast"
         @notify.window="handleNotify"
@@ -17,7 +29,7 @@ templ NotificationCentre() {
         @pointerleave="clearHovered"
        class="ir-toast-container"
        aria-live="polite"
-       data-default-position={ config.Config.GetNotificationPosition().String() }
+       data-default-position={ defaultToastPosition(ctx) }
        :class="positionClass"
        :data-toast-stacking="stackingAttr"
        :data-toast-active="hasActiveToasts"
