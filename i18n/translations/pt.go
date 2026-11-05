@@ -108,6 +108,7 @@ var Pt = map[string]string{
 	"errors.page.service_unavailable_desc": "O serviço está temporariamente indisponível. Tente novamente mais tarde.",
 	"errors.default":                       "Erro",
 	"errors.page.default_desc":             "Algo deu errado (erro %d).",
+	"errors.page.home_link":                "Voltar ao início",
 	"errors.too_many_attempts":             "Tentativas demais. Tente novamente mais tarde.",
 	"errors.method_not_allowed":            "Método não permitido",
 	"errors.request_too_large":             "A solicitação é grande demais",

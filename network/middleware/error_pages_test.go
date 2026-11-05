@@ -203,3 +203,71 @@ func TestPanelMiddlewareHandlesUnmatchedRoutes(t *testing.T) {
 		}
 	}
 }
+
+// An error page links back to the root of the panel that served it, or to
+// the route the app gave ErrorPagesWithHome. Outside a panel, with no route,
+// there is nowhere to send the user and the page has no link.
+func TestErrorPagesLinkHome(t *testing.T) {
+	previousConfig, previousStore, previousBroker := config.Config, auth.Store, sse.GlobalBroker
+	t.Cleanup(func() { config.Config, auth.Store, sse.GlobalBroker = previousConfig, previousStore, previousBroker })
+	config.Config = config.NewIridiumConfig()
+	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32))
+	viewdefaults.RegisterDefaultViews()
+
+	homeLink := func(body string) (string, bool) {
+		at := strings.Index(body, "data-error-home-link")
+		if at < 0 {
+			return "", false
+		}
+		tag := body[strings.LastIndex(body[:at], "<a "):at]
+		start := strings.Index(tag, `href="`) + len(`href="`)
+		return tag[start : start+strings.Index(tag[start:], `"`)], true
+	}
+
+	for _, tc := range []struct {
+		name, panelPath string
+		errorPages      func(http.Handler) http.Handler
+		path, want      string
+	}{
+		{"panel root", "admin", ErrorPages, "/admin/missing", "/admin"},
+		{"custom route", "admin", ErrorPagesWithHome("/admin/orders"), "/admin/missing", "/admin/orders"},
+		{"empty route keeps the panel root", "admin", ErrorPagesWithHome(""), "/admin/missing", "/admin"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sse.GlobalBroker = nil
+			mux := http.NewServeMux()
+			panel.NewPanel(mux).ID("admin").Path(tc.panelPath).
+				PanelMiddleware(Compression, Spa, tc.errorPages).
+				RegisterRoutes()
+			defer sse.GlobalBroker.Close()
+
+			recorder := httptest.NewRecorder()
+			mux.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, tc.path, nil))
+			if recorder.Code != http.StatusNotFound {
+				t.Fatalf("GET %s = %d, want 404", tc.path, recorder.Code)
+			}
+			got, ok := homeLink(recorder.Body.String())
+			if !ok || got != tc.want {
+				t.Errorf("home link = %q (present %v), want %q", got, ok, tc.want)
+			}
+			if !strings.Contains(recorder.Body.String(), i18n.T(httptest.NewRequest(http.MethodGet, "/", nil).Context(), "errors.page.home_link")) {
+				t.Errorf("the link has no label")
+			}
+		})
+	}
+
+	outside := func(errorPages func(http.Handler) http.Handler) string {
+		handler := errorPages(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			http.Error(w, "missing", http.StatusForbidden)
+		}))
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/missing", nil))
+		return recorder.Body.String()
+	}
+	if got, ok := homeLink(outside(ErrorPages)); ok {
+		t.Errorf("an error page outside a panel links to %q", got)
+	}
+	if got, _ := homeLink(outside(ErrorPagesWithHome("/dashboard"))); got != "/dashboard" {
+		t.Errorf("an error page outside a panel with a route links to %q, want /dashboard", got)
+	}
+}

@@ -8,6 +8,11 @@ type ErrorPageData struct {
 	StatusCode     string
 	TitleStr       string
 	DescriptionStr string
+	// HomeURL is where the page's link leads: the panel's root, or the route
+	// the app gave ErrorPagesWithHome. Empty outside a panel, with no link.
+	HomeURL string
+	// HomeLabelStr is the link's translated text.
+	HomeLabelStr string
 }
 
 // Generic error ctxPage template that accepts error data
@@ -30,93 +35,48 @@ templ ErrorPage(e *ErrorPageData) {
 						{ e.DescriptionStr }
 					</p>
 				</div>
+				if e.HomeURL != "" {
+					<a href={ templ.SafeURL(e.HomeURL) } class="ir-btn-primary" data-error-home-link>
+						{ e.HomeLabelStr }
+					</a>
+				}
 			</div>
 			<!-- Subtle Grid Background -->
-			<div class="absolute inset-0 opacity-5 dark:opacity-10" style="background-image: radial-gradient(circle, currentColor 1px, transparent 1px); background-size: 20px 20px;"></div>
+			<div class="absolute inset-0 opacity-5 dark:opacity-10 pointer-events-none" style="background-image: radial-gradient(circle, currentColor 1px, transparent 1px); background-size: 20px 20px;"></div>
 		</div>
 	</div>
 }
 
-templ NotFoundPage() {
-	{{comp, err := bootstrap.ResolveTypedView(views.ErrorView, &ErrorPageData{
-	StatusCode:     "404",
-	TitleStr:       i18n.T(ctx, "errors.not_found"),
-	DescriptionStr: i18n.T(ctx, "errors.page.not_found_desc"),
-})
-	}}
+// statusErrorPage renders the shared error view for one status.
+templ statusErrorPage(status, titleKey, descKey string) {
+	{{comp, err := bootstrap.ResolveTypedView(views.ErrorView, errorPageData(ctx, status, titleKey, descKey))}}
 	if err != nil {
 		<p>{ i18n.T(ctx, "errors.internal") }</p>
 	} else {
 		@comp
 	}
+}
+
+templ NotFoundPage() {
+	@statusErrorPage("404", "errors.not_found", "errors.page.not_found_desc")
 }
 
 templ InternalServerErrorPage() {
-	{{comp, err := bootstrap.ResolveTypedView(views.ErrorView, &ErrorPageData{
-	StatusCode:     "500",
-	TitleStr:       i18n.T(ctx, "errors.internal"),
-	DescriptionStr: i18n.T(ctx, "errors.page.internal_desc"),
-})
-	}}
-	if err != nil {
-		<p>{ i18n.T(ctx, "errors.internal") }</p>
-	} else {
-		@comp
-	}
+	@statusErrorPage("500", "errors.internal", "errors.page.internal_desc")
 }
 
 templ ForbiddenPage() {
-	{{comp, err := bootstrap.ResolveTypedView(views.ErrorView, &ErrorPageData{
-	StatusCode:     "403",
-	TitleStr:       i18n.T(ctx, "errors.forbidden"),
-	DescriptionStr: i18n.T(ctx, "errors.page.forbidden_desc"),
-})
-	}}
-	if err != nil {
-		<p>{ i18n.T(ctx, "errors.internal") }</p>
-	} else {
-		@comp
-	}
+	@statusErrorPage("403", "errors.forbidden", "errors.page.forbidden_desc")
 }
 
 templ UnauthorizedPage() {
-	{{comp, err := bootstrap.ResolveTypedView(views.ErrorView, &ErrorPageData{
-	StatusCode:     "401",
-	TitleStr:       i18n.T(ctx, "errors.unauthorized"),
-	DescriptionStr: i18n.T(ctx, "errors.page.unauthorized_desc"),
-})
-	}}
-	if err != nil {
-		<p>{ i18n.T(ctx, "errors.internal") }</p>
-	} else {
-		@comp
-	}
+	@statusErrorPage("401", "errors.unauthorized", "errors.page.unauthorized_desc")
 }
 
 templ BadRequestPage() {
-	{{comp, err := bootstrap.ResolveTypedView(views.ErrorView, &ErrorPageData{
-	StatusCode:     "400",
-	TitleStr:       i18n.T(ctx, "errors.bad_request"),
-	DescriptionStr: i18n.T(ctx, "errors.page.bad_request_desc"),
-})
-	}}
-	if err != nil {
-		<p>{ i18n.T(ctx, "errors.internal") }</p>
-	} else {
-		@comp
-	}
+	@statusErrorPage("400", "errors.bad_request", "errors.page.bad_request_desc")
 }
 
 templ ServiceUnavailablePage() {
-	{{comp, err := bootstrap.ResolveTypedView(views.ErrorView, &ErrorPageData{
-	StatusCode:     "503",
-	TitleStr:       i18n.T(ctx, "errors.service_unavailable"),
-	DescriptionStr: i18n.T(ctx, "errors.page.service_unavailable_desc"),
-})
-	}}
-	if err != nil {
-		<p>{ i18n.T(ctx, "errors.internal") }</p>
-	} else {
-		@comp
-	}
+	@statusErrorPage("503", "errors.service_unavailable", "errors.page.service_unavailable_desc")
 }

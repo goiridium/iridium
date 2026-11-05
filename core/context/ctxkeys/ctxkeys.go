@@ -48,6 +48,10 @@ const (
 	// (ctx.Reload, HXRedirect, a sidebar link): a standalone page answers it
 	// with its content alone.
 	ContentNavigation Key = "ir-content-navigation"
+
+	// ErrorHomeURL holds where an error page's link leads, set by the
+	// ErrorPages middleware: the panel's root unless the app chose a route.
+	ErrorHomeURL Key = "ir-error-home-url"
 )
 
 // FormBindingID names the session value that binds form drafts to the

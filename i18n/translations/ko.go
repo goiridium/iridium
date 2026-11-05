@@ -108,6 +108,7 @@ var Ko = map[string]string{
 	"errors.page.service_unavailable_desc": "서비스를 일시적으로 사용할 수 없습니다. 나중에 다시 시도해 주세요.",
 	"errors.default":                       "오류",
 	"errors.page.default_desc":             "문제가 발생했습니다(오류 %d).",
+	"errors.page.home_link":                "홈으로 돌아가기",
 	"errors.too_many_attempts":             "시도가 너무 많습니다. 나중에 다시 시도해 주세요.",
 	"errors.method_not_allowed":            "허용되지 않는 메서드입니다",
 	"errors.request_too_large":             "요청이 너무 큽니다",

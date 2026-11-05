@@ -108,6 +108,7 @@ var Ar = map[string]string{
 	"errors.page.service_unavailable_desc": "الخدمة غير متاحة مؤقتًا. يرجى المحاولة مرة أخرى لاحقًا.",
 	"errors.default":                       "خطأ",
 	"errors.page.default_desc":             "حدث خطأ ما (الخطأ %d).",
+	"errors.page.home_link":                "العودة إلى الصفحة الرئيسية",
 	"errors.too_many_attempts":             "محاولات كثيرة جدًا. يرجى المحاولة مرة أخرى لاحقًا.",
 	"errors.method_not_allowed":            "الطريقة غير مسموح بها",
 	"errors.request_too_large":             "الطلب كبير جدًا",

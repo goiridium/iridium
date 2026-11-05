@@ -108,6 +108,7 @@ var De = map[string]string{
 	"errors.page.service_unavailable_desc": "Der Dienst ist vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut.",
 	"errors.default":                       "Fehler",
 	"errors.page.default_desc":             "Etwas ist schiefgelaufen (Fehler %d).",
+	"errors.page.home_link":                "Zurück zur Startseite",
 	"errors.too_many_attempts":             "Zu viele Versuche. Bitte versuchen Sie es später erneut.",
 	"errors.method_not_allowed":            "Methode nicht erlaubt",
 	"errors.request_too_large":             "Die Anfrage ist zu groß",

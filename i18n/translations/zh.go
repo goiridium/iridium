@@ -108,6 +108,7 @@ var Zh = map[string]string{
 	"errors.page.service_unavailable_desc": "服务暂时不可用，请稍后再试。",
 	"errors.default":                       "错误",
 	"errors.page.default_desc":             "出了点问题（错误 %d）。",
+	"errors.page.home_link":                "返回首页",
 	"errors.too_many_attempts":             "尝试次数过多，请稍后再试。",
 	"errors.method_not_allowed":            "不允许使用此方法",
 	"errors.request_too_large":             "请求过大",

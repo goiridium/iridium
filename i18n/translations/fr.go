@@ -108,6 +108,7 @@ var Fr = map[string]string{
 	"errors.page.service_unavailable_desc": "Le service est temporairement indisponible. Veuillez réessayer plus tard.",
 	"errors.default":                       "Erreur",
 	"errors.page.default_desc":             "Une erreur est survenue (erreur %d).",
+	"errors.page.home_link":                "Retour à l'accueil",
 	"errors.too_many_attempts":             "Trop de tentatives. Veuillez réessayer plus tard.",
 	"errors.method_not_allowed":            "Méthode non autorisée",
 	"errors.request_too_large":             "La requête est trop volumineuse",

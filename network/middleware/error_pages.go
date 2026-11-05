@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/i18n"
 
@@ -21,8 +22,35 @@ const maxErrorMessageBytes = 4 << 10
 
 // ErrorPages middleware intercepts error responses and replaces them with
 // custom pages. Other responses (streams such as SSE and downloads included)
-// pass straight through as they are written.
+// pass straight through as they are written. Inside a panel, each page links
+// back to the panel's root; ErrorPagesWithHome picks another destination.
 func ErrorPages(next http.Handler) http.Handler {
+	return errorPages(next, "")
+}
+
+// ErrorPagesWithHome is ErrorPages with the error pages' link leading to
+// route (a path such as "/admin/orders", or a full URL) instead of the
+// panel's root. Outside a panel, it gives the pages a link they otherwise
+// lack. An empty route keeps the default.
+//
+//	PanelMiddleware(middleware.Compression, middleware.Spa, middleware.ErrorPagesWithHome("/admin/orders"))
+func ErrorPagesWithHome(route string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return errorPages(next, route)
+	}
+}
+
+// errorHomeURL is where an error page links: the app's route, else the root
+// of the panel serving the request, else nowhere.
+func errorHomeURL(r *http.Request, route string) string {
+	if route != "" {
+		return route
+	}
+	panelPath, _ := r.Context().Value(ctxkeys.PanelPath).(string)
+	return panelPath
+}
+
+func errorPages(next http.Handler, home string) http.Handler {
 	return http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
 			if r.Header.Get("Wrap") == "false" {
@@ -70,6 +98,9 @@ func ErrorPages(next http.Handler) http.Handler {
 			if err != nil {
 				i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 				return
+			}
+			if url := errorHomeURL(r, home); url != "" {
+				r = r.WithContext(stdcontext.WithValue(r.Context(), ctxkeys.ErrorHomeURL, url))
 			}
 			renderErrorPage(w, r, captured.status, comp)
 		},
