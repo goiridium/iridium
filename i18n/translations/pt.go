@@ -240,6 +240,8 @@ var Pt = map[string]string{
 	"ui.clipboard.copy_failed":          "Falha ao copiar",
 	"ui.clipboard.value_copied":         "Valor copiado para a área de transferência.",
 	"ui.clipboard.value_copy_failed":    "Não foi possível copiar o valor para a área de transferência.",
+	"ui.display.true":                   "Sim",
+	"ui.display.false":                  "Não",
 	"ui.request.processing":             "Ocorreu um erro ao processar sua solicitação.",
 	"ui.request.error":                  "Erro na solicitação",
 	"ui.request.network_error":          "Erro de rede. Verifique sua conexão.",

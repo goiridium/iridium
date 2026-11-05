@@ -1,7 +1,6 @@
 // Package wizard implements a multi-step "stepper" form layout — a
 // container that breaks a long form into a sequence of named steps the
-// user navigates through with Back / Next buttons.  Inspired by
-// Filament's Wizard component.
+// user navigates through with Back / Next buttons.
 //
 // The layout is purely presentational: every step's fields are part of
 // the same form lifecycle (validation, live updates, submit) and round-

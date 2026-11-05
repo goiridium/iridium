@@ -240,6 +240,8 @@ var Zh = map[string]string{
 	"ui.clipboard.copy_failed":          "复制失败",
 	"ui.clipboard.value_copied":         "值已复制到剪贴板。",
 	"ui.clipboard.value_copy_failed":    "无法将值复制到剪贴板。",
+	"ui.display.true":                   "是",
+	"ui.display.false":                  "否",
 	"ui.request.processing":             "处理请求时发生错误。",
 	"ui.request.error":                  "请求错误",
 	"ui.request.network_error":          "网络错误。请检查您的连接。",

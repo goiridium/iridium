@@ -240,6 +240,8 @@ var De = map[string]string{
 	"ui.clipboard.copy_failed":          "Kopieren fehlgeschlagen",
 	"ui.clipboard.value_copied":         "Wert in die Zwischenablage kopiert.",
 	"ui.clipboard.value_copy_failed":    "Der Wert konnte nicht in die Zwischenablage kopiert werden.",
+	"ui.display.true":                   "Ja",
+	"ui.display.false":                  "Nein",
 	"ui.request.processing":             "Bei der Verarbeitung Ihrer Anfrage ist ein Fehler aufgetreten.",
 	"ui.request.error":                  "Anfragefehler",
 	"ui.request.network_error":          "Netzwerkfehler. Bitte überprüfen Sie Ihre Verbindung.",

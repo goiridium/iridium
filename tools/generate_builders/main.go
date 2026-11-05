@@ -63,6 +63,7 @@ var templateMap = map[string]*template.Template{
 	TemplatePanelPages:             template.Must(template.New("template_panel_pages").Parse(templates.PanelPages)),
 	TemplateTableFilters:           template.Must(template.New("template_table_filters").Parse(templates.TableFilters)),
 	TemplateWidgets:                template.Must(template.New("template_widgets").Parse(templates.Widgets)),
+	TemplateDisplayFields:          template.Must(template.New("resolvable_display_fields").Parse(templates.ResolvableDisplayFieldsTemplate)),
 }
 
 const (
@@ -74,6 +75,7 @@ const (
 	TemplatePanelPages             = "template_panel_pages"
 	TemplateTableFilters           = "template_table_filters"
 	TemplateWidgets                = "template_widgets"
+	TemplateDisplayFields          = "resolvable_display_fields"
 )
 
 const (
@@ -157,6 +159,12 @@ func builderConfigs() []FieldConfig {
 		{Name: "Custom", FilePath: "core/field/components/custom_concrete.go", TemplateType: TemplateConcreteFormBuilders},
 
 		// Resolvable Layouts
+		{Name: "Text", FilePath: "core/field/display/text.go", TemplateType: TemplateDisplayFields},
+		{Name: "Badge", FilePath: "core/field/display/badge.go", TemplateType: TemplateDisplayFields},
+		{Name: "Icon", FilePath: "core/field/display/icon.go", TemplateType: TemplateDisplayFields, ExcludeBuilders: []string{"Copyable"}},
+		{Name: "Image", FilePath: "core/field/display/image.go", TemplateType: TemplateDisplayFields, ExcludeBuilders: []string{"Copyable"}},
+		{Name: "Color", FilePath: "core/field/display/color.go", TemplateType: TemplateDisplayFields},
+
 		{Name: "Grid", FilePath: "core/field/layout/grid_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
 		{Name: "Card", FilePath: "core/field/layout/card_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
 		{Name: "FieldSet", FilePath: "core/field/layout/fieldset_resolvable.go", TemplateType: TemplateResolvableFormLayouts},

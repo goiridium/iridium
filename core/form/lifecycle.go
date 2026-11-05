@@ -784,6 +784,11 @@ func (flm *formLifecycle) currentFormModel() (any, error) {
 	// dropped. Give each repeater's slice one element per row.
 	for _, collection := range collections {
 		fieldUtil.PadModelCollection(model, collection.Path, collection.Len())
+		// Decoded from form values, a list with no rows is nil, which a JSON
+		// column stores as null: keep the record's empty list.
+		if record != nil && collection.Len() == 0 {
+			fieldUtil.KeepEmptyCollection(model, record, collection.Path)
+		}
 	}
 	// The repeater writes only the row fields it shows. Each row loaded from
 	// the record keeps the rest of its stored row (its own ID, timestamps,

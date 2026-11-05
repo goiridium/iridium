@@ -262,7 +262,7 @@ func Table(d driver.IDriver[{{.Model}}]) *table.TableDefinition[{{.Model}}] {
 		Columns()
 }
 
-// Form is used by the view, create and edit pages. Add a field for each model
+// Form is used by the create and edit pages. Add a field for each model
 // field to edit, for example components.NewInputResolvable[{{.Model}}, string]("Name")
 // from github.com/iridiumgo/iridium/core/field/components.
 func Form(d driver.IDriver[{{.Model}}]) *form.FormDefinitionResolvable[{{.Model}}] {
@@ -276,17 +276,28 @@ const viewTemplate = `package {{.Package}}
 import (
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/page/panel"
 
 	{{.ModelImport}}
 )
 
-// View shows one record, read-only.
+// View shows one record.
 func View(d driver.IDriver[{{.Model}}]) *panel.PanelFormRecordPage[{{.Model}}] {
-	return panel.NewPanelFormRecordPage[{{.Model}}]("View", "{id}/view", Form(d).Disabled()).
+	return panel.NewPanelFormRecordPage[{{.Model}}]("View", "{id}/view", Details(d)).
 		Title("{{.TitleName}}").
 		Operation(enum.FormOperationView.String()).
 		PageTabHidden()
+}
+
+// Details is what the view page shows. Add a display field for each value to
+// show, for example display.NewTextResolvable[{{.Model}}]("Name") or
+// display.NewBadgeResolvable[{{.Model}}]("Status") from
+// github.com/iridiumgo/iridium/core/field/display. Display fields show values
+// and are never saved.
+func Details(d driver.IDriver[{{.Model}}]) *form.FormDefinitionResolvable[{{.Model}}] {
+	return form.NewForm[{{.Model}}](d).
+		Schema()
 }
 `
 

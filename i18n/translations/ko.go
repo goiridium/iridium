@@ -240,6 +240,8 @@ var Ko = map[string]string{
 	"ui.clipboard.copy_failed":          "복사하지 못했습니다",
 	"ui.clipboard.value_copied":         "값이 클립보드에 복사되었습니다.",
 	"ui.clipboard.value_copy_failed":    "값을 클립보드에 복사할 수 없습니다.",
+	"ui.display.true":                   "예",
+	"ui.display.false":                  "아니요",
 	"ui.request.processing":             "요청을 처리하는 중 오류가 발생했습니다.",
 	"ui.request.error":                  "요청 오류",
 	"ui.request.network_error":          "네트워크 오류입니다. 연결을 확인해 주세요.",

@@ -4,6 +4,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -121,6 +122,7 @@ const resourceHarness = `package harness_test
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"example.com/app/iridium/resources/order_resource"
@@ -157,6 +159,18 @@ func TestGeneratedResources(t *testing.T) {
 			t.Errorf("GET %s = %d, want 200:\n%s", path, rec.Code, rec.Body.String())
 		}
 	}
+
+	// The test added a display field for Name to the user's Details: the
+	// view page shows the value, with no input or submit button.
+	view := httptest.NewRecorder()
+	mux.ServeHTTP(view, httptest.NewRequest(http.MethodGet, "/admin/user/1/view", nil))
+	body := view.Body.String()
+	if !strings.Contains(body, "ir-display") || !strings.Contains(body, "Ada") {
+		t.Errorf("the view page does not show the Name display field:\n%s", body)
+	}
+	if strings.Contains(body, ` + "`" + `name="Name"` + "`" + `) || strings.Contains(body, ` + "`" + `type="submit"` + "`" + `) {
+		t.Errorf("the view page renders an input or a submit button:\n%s", body)
+	}
 }
 `
 
@@ -174,6 +188,21 @@ func TestMakeResourceBuildsAndServesTheResource(t *testing.T) {
 	if err := executeMakeResource(t, "Order", filepath.Join("store", "form", "order.go")); err != nil {
 		t.Fatal(err)
 	}
+	// Fill the generated view page's Details as a developer would.
+	viewFile := filepath.Join(dir, "iridium", "resources", "user_resource", "view.go")
+	generated, err := os.ReadFile(viewFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	filled := strings.Replace(string(generated), `"github.com/iridiumgo/iridium/core/form"`,
+		`"github.com/iridiumgo/iridium/core/field/display"
+	"github.com/iridiumgo/iridium/core/form"`, 1)
+	filled = strings.Replace(filled, "Schema()", `Schema(display.NewTextResolvable[models.User]("Name"))`, 1)
+	if filled == string(generated) || !strings.Contains(filled, "display.NewTextResolvable") {
+		t.Fatalf("view.go has no Details schema to fill:\n%s", generated)
+	}
+	writeFile(t, viewFile, filled)
+
 	writeFile(t, filepath.Join(dir, "harness", "harness_test.go"), resourceHarness)
 	runGo(t, dir, "vet", "./...")
 	runGo(t, dir, "test", "-count=1", "./...")

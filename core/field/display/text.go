@@ -1,0 +1,402 @@
+package display
+
+import (
+	stdcontext "context"
+
+	"github.com/a-h/templ"
+
+	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core"
+	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/field"
+	"github.com/iridiumgo/iridium/core/internal/format"
+	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/iridiumgo/iridium/i18n"
+)
+
+// Default layouts of Date and DateTime.
+const (
+	DateLayout     = "2 Jan 2006"
+	DateTimeLayout = "2 Jan 2006, 15:04"
+)
+
+// TextResolvable shows a record's value as text. Several values (a slice
+// field, or StateArr) are shown one per line, or as a bulleted list.
+type TextResolvable[T core.Model] struct {
+	base[T]
+	numeric  tools.Resolvable[*ctxForm.Field[T], bool]
+	money    tools.Resolvable[*ctxForm.Field[T], string]
+	date     tools.Resolvable[*ctxForm.Field[T], string]
+	dateOnly bool
+	limit    tools.Resolvable[*ctxForm.Field[T], int]
+	prefix   tools.Resolvable[*ctxForm.Field[T], string]
+	suffix   tools.Resolvable[*ctxForm.Field[T], string]
+	bulleted tools.Resolvable[*ctxForm.Field[T], bool]
+	url      func(value string, ctx *ctxForm.Field[T]) string
+	newTab   bool
+}
+
+// NewTextResolvable returns a display field showing the model's field name
+// as text.
+func NewTextResolvable[T core.Model](name string) *TextResolvable[T] {
+	return &TextResolvable[T]{base: newBase[T](name)}
+}
+
+// Resolve resolves the field; its text is rendered through the DisplayText
+// view.
+func (d *TextResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
+	return d.resolve(ctx, func(f Field, ctx *ctxForm.Field[T]) templ.Component {
+		concrete := &TextConcrete{
+			Field:        f,
+			NumericBool:  d.numeric.Get(ctx),
+			CurrencyStr:  d.money.Get(ctx),
+			DateLayout:   d.date.Get(ctx),
+			DateOnlyBool: d.dateOnly,
+			LimitInt:     d.limit.Get(ctx),
+			PrefixStr:    d.prefix.Get(ctx),
+			SuffixStr:    d.suffix.Get(ctx),
+			BulletedBool: d.bulleted.Get(ctx),
+			NewTabBool:   d.newTab,
+		}
+		if d.url != nil {
+			concrete.URLs = make([]string, len(f.Values))
+			for i, value := range f.Values {
+				concrete.URLs[i] = d.url(value.Raw, ctx)
+			}
+		}
+		return concrete.Component()
+	})
+}
+
+// Numeric groups a plain decimal value with the reader's locale separators
+// (1234567.5 shows as 1,234,567.5 in English), as a numeric text column does.
+func (d *TextResolvable[T]) Numeric(numeric ...bool) *TextResolvable[T] {
+	tools.SetFieldValue(&d.numeric, len(numeric) == 0 || numeric[0])
+	return d
+}
+
+// NumericFn is the callback variant of Numeric.
+func (d *TextResolvable[T]) NumericFn(numeric func(ctx *ctxForm.Field[T]) bool) *TextResolvable[T] {
+	tools.SetFieldValue(&d.numeric, numeric)
+	return d
+}
+
+// Money shows a numeric value as an amount of currency, an ISO 4217 code
+// such as "USD" or "EUR", in the reader's locale. A value that isn't a
+// number is shown as it is.
+func (d *TextResolvable[T]) Money(currency string) *TextResolvable[T] {
+	tools.SetFieldValue(&d.money, currency)
+	return d
+}
+
+// MoneyFn is the callback variant of Money.
+func (d *TextResolvable[T]) MoneyFn(currency func(ctx *ctxForm.Field[T]) string) *TextResolvable[T] {
+	tools.SetFieldValue(&d.money, currency)
+	return d
+}
+
+// Date shows a time value as a date with Go's time layout (DateLayout,
+// "2 Jan 2006", without one). A date stored without a time (at midnight UTC,
+// as a date field stores it) shows as that date; any other time shows its
+// date in the app's time zone. A value that isn't a time is shown as it is.
+// Month and day names are English; use State to show them in the reader's
+// language.
+func (d *TextResolvable[T]) Date(layout ...string) *TextResolvable[T] {
+	tools.SetFieldValue(&d.date, firstOr(layout, DateLayout))
+	d.dateOnly = true
+	return d
+}
+
+// DateTime shows a time value as its date and time of day in the app's time
+// zone (DateTimeLayout, "2 Jan 2006, 15:04", without a layout).
+func (d *TextResolvable[T]) DateTime(layout ...string) *TextResolvable[T] {
+	tools.SetFieldValue(&d.date, firstOr(layout, DateTimeLayout))
+	d.dateOnly = false
+	return d
+}
+
+// Limit cuts each value to at most characters characters, ending it with an
+// ellipsis; the full text is in its title.
+func (d *TextResolvable[T]) Limit(characters int) *TextResolvable[T] {
+	tools.SetFieldValue(&d.limit, characters)
+	return d
+}
+
+// Prefix is text shown before each value, such as a unit.
+func (d *TextResolvable[T]) Prefix(text string) *TextResolvable[T] {
+	tools.SetFieldValue(&d.prefix, text)
+	return d
+}
+
+// Suffix is text shown after each value, such as a unit.
+func (d *TextResolvable[T]) Suffix(text string) *TextResolvable[T] {
+	tools.SetFieldValue(&d.suffix, text)
+	return d
+}
+
+// Bulleted shows several values as a bulleted list instead of one per line.
+func (d *TextResolvable[T]) Bulleted(bulleted ...bool) *TextResolvable[T] {
+	tools.SetFieldValue(&d.bulleted, len(bulleted) == 0 || bulleted[0])
+	return d
+}
+
+// URL links each value to the address fn returns for it; an empty address
+// leaves that value unlinked. Unsafe schemes such as javascript: are refused.
+func (d *TextResolvable[T]) URL(fn func(value string, ctx *ctxForm.Field[T]) string) *TextResolvable[T] {
+	d.url = fn
+	return d
+}
+
+// OpenURLInNewTab opens the field's links in a new tab.
+func (d *TextResolvable[T]) OpenURLInNewTab() *TextResolvable[T] {
+	d.newTab = true
+	return d
+}
+
+func firstOr(values []string, fallback string) string {
+	if len(values) > 0 && values[0] != "" {
+		return values[0]
+	}
+	return fallback
+}
+
+// TextConcrete is a resolved text display field, as its view renders it.
+type TextConcrete struct {
+	Field
+	NumericBool  bool
+	CurrencyStr  string
+	DateLayout   string
+	DateOnlyBool bool
+	LimitInt     int
+	PrefixStr    string
+	SuffixStr    string
+	BulletedBool bool
+	NewTabBool   bool
+	// URLs holds each value's link, or is nil when the field links nothing.
+	URLs []string
+}
+
+// Component renders the field's registered view.
+func (t *TextConcrete) Component() templ.Component {
+	if t.HiddenBool {
+		return templ.NopComponent
+	}
+	return bootstrap.MustResolveTypedView(views.DisplayText, t)
+}
+
+// TextItem is one value of a text display field as shown.
+type TextItem struct {
+	// Text is what the reader sees; Full is the whole text when Limit cut it.
+	Text string
+	Full string
+	URL  string
+	// Copy is the value copied when the field is copyable.
+	Copy string
+}
+
+// Items returns the field's values as shown, formatted for the request's
+// locale.
+func (t *TextConcrete) Items(ctx stdcontext.Context) []TextItem {
+	items := make([]TextItem, 0, len(t.Values))
+	locale := i18n.Locale(ctx)
+	for i, value := range t.Values {
+		text := value.Text
+		switch {
+		case t.DateLayout != "" && t.DateOnlyBool:
+			text = format.Date(text, t.DateLayout, config.Config.GetLocation())
+		case t.DateLayout != "":
+			text = format.Time(text, t.DateLayout, config.Config.GetLocation())
+		case t.CurrencyStr != "":
+			text = format.Money(text, t.CurrencyStr, locale)
+		case t.NumericBool:
+			text = format.Number(text, locale)
+		}
+		text = t.PrefixStr + text + t.SuffixStr
+		item := TextItem{Text: text, Copy: text}
+		if t.LimitInt > 0 {
+			if cut, ok := format.Limit(text, t.LimitInt); ok {
+				item.Text, item.Full = cut, text
+			}
+		}
+		if i < len(t.URLs) {
+			item.URL = t.URLs[i]
+		}
+		items = append(items, item)
+	}
+	return items
+}
+
+// GENERATED METHODS - DO NOT EDIT MANUALLY
+// Generated by: go run tools/generate_builders/main.go
+// To regenerate: go generate ./...
+
+// FieldNode returns the field's name and its place in its form.
+func (d *TextResolvable[T]) FieldNode() *field.FieldNode {
+	return d.custom.FieldNode()
+}
+
+// Copy returns an independent copy of the field.
+func (d *TextResolvable[T]) Copy() field.IFormFieldResolvable[T] {
+	c := *d
+	c.base = d.base.copy()
+	return &c
+}
+
+// Label sets the field's label. Without one, the label is the field's name.
+func (d *TextResolvable[T]) Label(label string) *TextResolvable[T] {
+	d.custom.Label(label)
+	return d
+}
+
+// LabelFn is the callback variant of Label.
+func (d *TextResolvable[T]) LabelFn(label func(ctx *ctxForm.Field[T]) string) *TextResolvable[T] {
+	d.custom.LabelFn(label)
+	return d
+}
+
+// Tooltip sets the tooltip beside the field's label.
+func (d *TextResolvable[T]) Tooltip(tip string) *TextResolvable[T] {
+	d.custom.Tooltip(tip)
+	return d
+}
+
+// TooltipFn is the callback variant of Tooltip.
+func (d *TextResolvable[T]) TooltipFn(tip func(ctx *ctxForm.Field[T]) string) *TextResolvable[T] {
+	d.custom.TooltipFn(tip)
+	return d
+}
+
+// Description sets the muted text beside the field's label.
+func (d *TextResolvable[T]) Description(description string) *TextResolvable[T] {
+	d.custom.Description(description)
+	return d
+}
+
+// DescriptionFn is the callback variant of Description.
+func (d *TextResolvable[T]) DescriptionFn(description func(ctx *ctxForm.Field[T]) string) *TextResolvable[T] {
+	d.custom.DescriptionFn(description)
+	return d
+}
+
+// Inline puts the label beside the value instead of above it.
+func (d *TextResolvable[T]) Inline() *TextResolvable[T] {
+	d.custom.Inline()
+	return d
+}
+
+// InlineFn is the callback variant of Inline.
+func (d *TextResolvable[T]) InlineFn(inline func(ctx *ctxForm.Field[T]) bool) *TextResolvable[T] {
+	d.custom.InlineFn(inline)
+	return d
+}
+
+// Hidden hides the field. See Visible for the inverse.
+func (d *TextResolvable[T]) Hidden() *TextResolvable[T] {
+	d.custom.Hidden()
+	return d
+}
+
+// HiddenFn is the callback variant of Hidden.
+func (d *TextResolvable[T]) HiddenFn(hidden func(ctx *ctxForm.Field[T]) bool) *TextResolvable[T] {
+	d.custom.HiddenFn(hidden)
+	return d
+}
+
+// Visible shows the field; fields are visible by default. See Hidden.
+func (d *TextResolvable[T]) Visible(con ...bool) *TextResolvable[T] {
+	d.custom.Visible(con...)
+	return d
+}
+
+// VisibleFn is the callback variant of Visible.
+func (d *TextResolvable[T]) VisibleFn(visible func(ctx *ctxForm.Field[T]) bool) *TextResolvable[T] {
+	d.custom.VisibleFn(visible)
+	return d
+}
+
+// ColumnSpan sets the field's column span per screen size (Tailwind
+// breakpoints). Example: ColumnSpan(map[string]int{"xs": 2, "md": 4})
+func (d *TextResolvable[T]) ColumnSpan(spans map[string]int) *TextResolvable[T] {
+	d.custom.ColumnSpan(spans)
+	return d
+}
+
+// ColumnSpanFn is the callback variant of ColumnSpan.
+func (d *TextResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *TextResolvable[T] {
+	d.custom.ColumnSpanFn(spans)
+	return d
+}
+
+// ColumnSpanFixed sets one column span for every screen size.
+func (d *TextResolvable[T]) ColumnSpanFixed(spans int) *TextResolvable[T] {
+	d.custom.ColumnSpanFixed(spans)
+	return d
+}
+
+// ColumnSpanFull spans the whole grid the field is in.
+func (d *TextResolvable[T]) ColumnSpanFull() *TextResolvable[T] {
+	d.custom.ColumnSpanFull()
+	return d
+}
+
+// Attributes sets attributes on the element holding the field's value.
+func (d *TextResolvable[T]) Attributes(attributes templ.Attributes) *TextResolvable[T] {
+	d.custom.Attributes(attributes)
+	return d
+}
+
+// AttributesFn is the callback variant of Attributes.
+func (d *TextResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *TextResolvable[T] {
+	d.custom.AttributesFn(attributes)
+	return d
+}
+
+// State sets the value the field shows in place of the record's: a computed
+// or related value. It runs when the field renders, not while a form saves.
+func (d *TextResolvable[T]) State(state func(ctx *ctxForm.Field[T]) string) *TextResolvable[T] {
+	d.state = func(ctx *ctxForm.Field[T]) []string { return []string{state(ctx)} }
+	return d
+}
+
+// StateArr is State for several values, each shown on its own.
+func (d *TextResolvable[T]) StateArr(state func(ctx *ctxForm.Field[T]) []string) *TextResolvable[T] {
+	d.state = state
+	return d
+}
+
+// Format turns each value into the text shown for it, such as a status
+// code into its name. Styles chosen from the value (a badge's variant, an
+// icon) still see the value itself.
+func (d *TextResolvable[T]) Format(format func(value string, ctx *ctxForm.Field[T]) string) *TextResolvable[T] {
+	d.format = format
+	return d
+}
+
+// Placeholder is the muted text shown when the field has no value. Without
+// one, an empty field shows nothing under its label.
+func (d *TextResolvable[T]) Placeholder(text string) *TextResolvable[T] {
+	tools.SetFieldValue(&d.placeholder, text)
+	return d
+}
+
+// PlaceholderFn is the callback variant of Placeholder.
+func (d *TextResolvable[T]) PlaceholderFn(text func(ctx *ctxForm.Field[T]) string) *TextResolvable[T] {
+	tools.SetFieldValue(&d.placeholder, text)
+	return d
+}
+
+// Copyable lets the reader click a value to copy it to the clipboard.
+func (d *TextResolvable[T]) Copyable(copyable ...bool) *TextResolvable[T] {
+	tools.SetFieldValue(&d.copyable, len(copyable) == 0 || copyable[0])
+	return d
+}
+
+// CopyableFn is the callback variant of Copyable.
+func (d *TextResolvable[T]) CopyableFn(copyable func(ctx *ctxForm.Field[T]) bool) *TextResolvable[T] {
+	tools.SetFieldValue(&d.copyable, copyable)
+	return d
+}
+
+// END GENERATED METHODS

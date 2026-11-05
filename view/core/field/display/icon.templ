@@ -1,0 +1,41 @@
+package display
+
+import fd "github.com/iridiumgo/iridium/core/field/display"
+import "github.com/iridiumgo/iridium/view/blocks/fields"
+
+type Icon struct {
+	*fd.IconConcrete
+}
+
+func NewIcon(u *fd.IconConcrete) *Icon {
+	return &Icon{IconConcrete: u}
+}
+
+templ (i *Icon) Component() {
+	<div class="ir-display" data-display="icon">
+		@fields.FieldWrapper(i) {
+			{{ class, attrs := valueAttributes(ctx, i, "ir-display-value ir-display-icons", i.GetAttributes()) }}
+			<div class={ class } data-empty?={ len(i.Icons) == 0 } { attrs... }>
+				if len(i.Icons) == 0 {
+					@placeholder(i.PlaceholderStr)
+				}
+				for _, item := range i.Icons {
+					if item.IconObj == nil {
+						<span>{ item.Label }</span>
+					} else {
+						<span
+							class="ir-display-icon"
+							if item.ToneStr != "" {
+								data-tone={ string(item.ToneStr) }
+							}
+							title={ item.Label }
+						>
+							@item.IconObj.Attributes(templ.Attributes{"aria-hidden": "true"}).Component()
+							<span class="sr-only">{ item.Label }</span>
+						</span>
+					}
+				}
+			</div>
+		}
+	</div>
+}

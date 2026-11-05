@@ -240,6 +240,8 @@ var Ar = map[string]string{
 	"ui.clipboard.copy_failed":          "فشل النسخ",
 	"ui.clipboard.value_copied":         "تم نسخ القيمة إلى الحافظة.",
 	"ui.clipboard.value_copy_failed":    "تعذر نسخ القيمة إلى الحافظة.",
+	"ui.display.true":                   "نعم",
+	"ui.display.false":                  "لا",
 	"ui.request.processing":             "حدث خطأ أثناء معالجة طلبك.",
 	"ui.request.error":                  "خطأ في الطلب",
 	"ui.request.network_error":          "خطأ في الشبكة. يرجى التحقق من اتصالك.",

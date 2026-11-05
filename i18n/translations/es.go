@@ -240,6 +240,8 @@ var Es = map[string]string{
 	"ui.clipboard.copy_failed":          "Error al copiar",
 	"ui.clipboard.value_copied":         "Valor copiado al portapapeles.",
 	"ui.clipboard.value_copy_failed":    "No se pudo copiar el valor al portapapeles.",
+	"ui.display.true":                   "Sí",
+	"ui.display.false":                  "No",
 	"ui.request.processing":             "Se produjo un error al procesar su solicitud.",
 	"ui.request.error":                  "Error de solicitud",
 	"ui.request.network_error":          "Error de red. Compruebe su conexión.",

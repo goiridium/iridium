@@ -1,11 +1,11 @@
-package components
+package format
 
 import (
 	"strings"
 	"testing"
 )
 
-func TestFormatNumber(t *testing.T) {
+func TestNumber(t *testing.T) {
 	cases := []struct{ value, locale, want string }{
 		{"1700000", "en", "1,700,000"},
 		{"-1234", "en", "-1,234"},
@@ -22,8 +22,8 @@ func TestFormatNumber(t *testing.T) {
 		{"+5", "en", "+5"},
 	}
 	for _, c := range cases {
-		if got := formatNumber(c.value, c.locale); got != c.want {
-			t.Errorf("formatNumber(%q, %q) = %q, want %q", c.value, c.locale, got, c.want)
+		if got := Number(c.value, c.locale); got != c.want {
+			t.Errorf("Number(%q, %q) = %q, want %q", c.value, c.locale, got, c.want)
 		}
 	}
 }
@@ -33,16 +33,16 @@ func TestFormatNumber(t *testing.T) {
 // separator lookup assumed Latin ones: "1234567.50" rendered as
 // "١٬٢٣٤٬٥٦٧١٫٥50" (the localised "1.5" spliced in), which reads as a
 // different number.
-func TestFormatNumberKeepsTheValueInEveryShippedLocale(t *testing.T) {
-	if got, want := formatNumber("1234567.50", "ar"), "١٬٢٣٤٬٥٦٧٫٥٠"; got != want {
-		t.Errorf(`formatNumber("1234567.50", "ar") = %q, want %q`, got, want)
+func TestNumberKeepsTheValueInEveryShippedLocale(t *testing.T) {
+	if got, want := Number("1234567.50", "ar"), "١٬٢٣٤٬٥٦٧٫٥٠"; got != want {
+		t.Errorf(`Number("1234567.50", "ar") = %q, want %q`, got, want)
 	}
 
 	// The locales i18n ships catalogs for.
 	locales := []string{"en", "fr", "es", "de", "pt", "pt-br", "ja", "ko", "zh", "zh-tw", "ar"}
 	for _, locale := range locales {
 		for _, value := range []string{"1234567.50", "-1234.5", "0.25", "42", "1000"} {
-			got := formatNumber(value, locale)
+			got := Number(value, locale)
 			unsigned := strings.TrimPrefix(value, "-")
 			_, fraction, _ := strings.Cut(unsigned, ".")
 
@@ -54,7 +54,7 @@ func TestFormatNumberKeepsTheValueInEveryShippedLocale(t *testing.T) {
 				}
 			}
 			if want := strings.Replace(unsigned, ".", "", 1); digits.String() != want {
-				t.Errorf("%s: formatNumber(%q) = %q, reads as digits %q, want %q", locale, value, got, digits.String(), want)
+				t.Errorf("%s: Number(%q) = %q, reads as digits %q, want %q", locale, value, got, digits.String(), want)
 				continue
 			}
 			if fraction != "" {
@@ -62,15 +62,15 @@ func TestFormatNumberKeepsTheValueInEveryShippedLocale(t *testing.T) {
 				separator := runes[len(runes)-len(fraction)-1]
 				for _, r := range tail {
 					if digitValue(r) < 0 {
-						t.Errorf("%s: formatNumber(%q) = %q, fraction is not all digits", locale, value, got)
+						t.Errorf("%s: Number(%q) = %q, fraction is not all digits", locale, value, got)
 					}
 				}
 				if digitValue(separator) >= 0 {
-					t.Errorf("%s: formatNumber(%q) = %q, no decimal separator before the fraction", locale, value, got)
+					t.Errorf("%s: Number(%q) = %q, no decimal separator before the fraction", locale, value, got)
 				}
 			}
 			if strings.HasPrefix(value, "-") != strings.HasPrefix(got, "-") {
-				t.Errorf("%s: formatNumber(%q) = %q, sign changed", locale, value, got)
+				t.Errorf("%s: Number(%q) = %q, sign changed", locale, value, got)
 			}
 		}
 	}
