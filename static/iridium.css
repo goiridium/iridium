@@ -3634,8 +3634,10 @@ html[data-iridium-animation-mode="none"] {
     @apply inline-flex items-center justify-center bg-muted text-muted-foreground text-xs font-semibold uppercase select-none;
   }
 
+  /* Centred vertically, so a name without a description sits level with the
+     avatar instead of at the top of the button. */
   .ir-menu-button-text {
-    @apply flex flex-col flex-shrink-0 items-start ml-2 h-full leading-none;
+    @apply flex flex-col flex-shrink-0 items-start justify-center ml-2 h-full leading-none;
   }
 
   .ir-menu-button-username {
