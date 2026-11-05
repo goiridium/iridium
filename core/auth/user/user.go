@@ -1,5 +1,7 @@
 package user
 
+import "github.com/iridiumgo/iridium/core/enum"
+
 type IUser interface {
 	GetID() uint
 	GetIdentifier() string
@@ -43,4 +45,15 @@ type PasswordHashUpdater interface {
 // application's configured default locale.
 type LocaleProvider interface {
 	GetLocale() string
+}
+
+// NotificationPositionProvider is an optional capability for user models that
+// store where their user wants toasts. Toasts sent to the user without a
+// position of their own appear there, and so do the toasts the browser shows
+// itself on the user's pages (request errors, a lost connection, copied
+// values). An empty or unknown position means the app's NotificationPosition.
+// After the stored position changes, notification.SyncDefaultPosition moves
+// the default on pages the user already has open.
+type NotificationPositionProvider interface {
+	GetNotificationPosition() enum.NotificationPosition
 }

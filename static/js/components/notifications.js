@@ -13,6 +13,8 @@ const SPRING_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
 // fade the slow tail of the animation.
 const FADE_OUT_HOLD = 0.85;
 const UNCLIPPED = 'inset(0px)';
+// The positions a default can move to (enum.NotificationPosition).
+const TOAST_POSITIONS = new Set(['top-left', 'top-right', 'bottom-left', 'bottom-right', 'top', 'bottom']);
 // Toasts further than this many pixels beyond the viewport are snapped into
 // place instead of animated. With an unbounded stack, only the handful of
 // toasts the user can actually see get a FLIP animation — keeping the
@@ -136,6 +138,14 @@ export default () => {
         this.resumeToastTimers();
     },
     handleSetLayout(event) { this.setLayout(event.detail); },
+    // The user changed where they want toasts (notification.SyncDefaultPosition).
+    // Toasts already on screen stay put; the next one goes to the new place.
+    handleDefaultPosition(event) {
+        const position = event.detail?.position;
+        if (!TOAST_POSITIONS.has(position)) return;
+        this.defaultPosition = position;
+        if (!this.hasActiveToasts) this.position = position;
+    },
     handleBurnEvent(event) { this.burnToast(event.detail.id); },
     handleNotify(event) {
         window.dispatchEvent(new CustomEvent('toast-show', { detail: event.detail }));

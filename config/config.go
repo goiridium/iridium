@@ -6,12 +6,14 @@ import (
 	"fmt"
 	"net/http"
 	"net/netip"
+	"reflect"
 	"strings"
 	"time"
 
 	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
+	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/formstate"
 )
@@ -231,7 +233,8 @@ type IridiumConfig struct {
 	// itself (request errors, a lost connection, copied values). Use
 	// notification.Bottom for the centre of the bottom edge. Unset means
 	// notification.TopRight; an unknown value also means TopRight, with a
-	// warning at startup.
+	// warning at startup. A user model that implements
+	// user.NotificationPositionProvider overrides it for that user.
 	NotificationPosition enum.NotificationPosition
 }
 
@@ -291,6 +294,33 @@ func (c *IridiumConfig) GetNotificationPosition() enum.NotificationPosition {
 		return c.NotificationPosition
 	}
 	return enum.NotificationPositionTopRight
+}
+
+// GetNotificationPositionFor returns where toasts without a position of their
+// own appear for account: the position it stores, when it implements
+// user.NotificationPositionProvider with a valid one, or else
+// GetNotificationPosition. A nil account (anonymous sessions) gets the app's.
+func (c *IridiumConfig) GetNotificationPositionFor(account user.IUser) enum.NotificationPosition {
+	if provider, ok := account.(user.NotificationPositionProvider); ok && !isNilValue(account) {
+		if position := provider.GetNotificationPosition(); position.IsValid() {
+			return position
+		}
+	}
+	return c.GetNotificationPosition()
+}
+
+// isNilValue also catches a typed nil, such as a user lookup's (*User)(nil),
+// whose methods would panic.
+func isNilValue(v any) bool {
+	if v == nil {
+		return true
+	}
+	value := reflect.ValueOf(v)
+	switch value.Kind() {
+	case reflect.Pointer, reflect.Interface, reflect.Map, reflect.Slice:
+		return value.IsNil()
+	}
+	return false
 }
 
 // GetInputDebounceMs returns the global input debounce rate. A value of 0

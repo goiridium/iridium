@@ -22,7 +22,7 @@ func TestToastTimeoutAndDismissOptions(t *testing.T) {
 		"must be dismissed, no button": {New("Saved").MustBeDismissed().NotDismissable(), true, true},
 		"times out without a button":   {New("Saved").NotDismissable(), false, false},
 	} {
-		cmd := generateNotifyCmd(&ctx, tc.toast, "")
+		cmd := generateNotifyCmd(&ctx, nil, tc.toast, "")
 		if cmd.MustBeDismissed != tc.stays || cmd.Dismissable != tc.closeable {
 			t.Errorf("%s: stays %t, closeable %t; want %t, %t", name, cmd.MustBeDismissed, cmd.Dismissable, tc.stays, tc.closeable)
 		}

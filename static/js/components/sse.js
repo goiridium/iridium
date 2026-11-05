@@ -226,6 +226,11 @@ export default () => ({
                     }
                 }));
                 break;
+            case 'notify-default-position':
+                window.dispatchEvent(new CustomEvent('toast-default-position', {
+                    detail: { position: payload.position },
+                }));
+                break;
             case 'fe-sync-prefix': {
                 // Prefix-matched refresh: the server asked us to refresh every
                 // component whose FeID (element id) starts with payload.prefix,

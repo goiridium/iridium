@@ -30,8 +30,9 @@ type Notification struct {
 	TimeoutMsInt        int
 	DismissableBool     bool
 	MustBeDismissedBool bool
-	// PositionStr is where the toast appears; empty means the app's default
-	// (config NotificationPosition, top-right unless set).
+	// PositionStr is where the toast appears; empty means the recipient's
+	// default (their user.NotificationPositionProvider position, or else config
+	// NotificationPosition, top-right unless set).
 	PositionStr        string
 	ActionsArr         []ActionInvocation
 	ResolvedActionsArr []actions.IActionConcrete
@@ -79,8 +80,44 @@ func NotifyTo(notification *Notification, recipients ...user.IUser) {
 		sent[userID] = struct{}{}
 
 		ctx := newRecipientNotificationContext(recipient)
-		cmd := generateNotifyCmd(&ctx, notification, "")
+		cmd := generateNotifyCmd(&ctx, recipient, notification, "")
 		sse.GlobalBroker.SendToUser(userID, "notify", cmd)
+	}
+}
+
+// DefaultPositionEvent is the SSE event that moves the default toast position
+// on a user's open pages; its payload is DefaultPositionSSE.
+const DefaultPositionEvent = "notify-default-position"
+
+// DefaultPositionSSE is the payload of DefaultPositionEvent.
+type DefaultPositionSSE struct {
+	Position string `json:"position"`
+}
+
+// SyncDefaultPosition moves the default toast position on the pages each
+// recipient already has open to the one they have now (their
+// user.NotificationPositionProvider position, or the app's). Call it after a
+// user changes where they want toasts; pages loaded afterwards render with the
+// new position anyway. Toasts already on screen move with the next one shown.
+func SyncDefaultPosition(recipients ...user.IUser) {
+	if sse.GlobalBroker == nil {
+		return
+	}
+	sent := make(map[uint]struct{}, len(recipients))
+	for _, recipient := range recipients {
+		if isNilRecipient(recipient) {
+			continue
+		}
+		userID := recipient.GetID()
+		if userID == 0 {
+			continue
+		}
+		if _, exists := sent[userID]; exists {
+			continue
+		}
+		sent[userID] = struct{}{}
+		position := config.Config.GetNotificationPositionFor(recipient)
+		sse.GlobalBroker.SendToUser(userID, DefaultPositionEvent, DefaultPositionSSE{Position: position.String()})
 	}
 }
 
@@ -104,15 +141,17 @@ func Notify(ctx context.CustomContext, notification *Notification) {
 	}
 
 	// Try to send to Authenticated User
-	user := ctx.UserPtr()
+	account := ctx.UserPtr()
+	signedIn := account != nil && account.GetID() != 0
 	sessionID := ""
-	if user == nil || user.GetID() == 0 {
+	if !signedIn {
+		account = nil
 		sessionID = ctx.GetAnonSession()
 	}
-	cmd := generateNotifyCmd(ctx, notification, sessionID)
+	cmd := generateNotifyCmd(ctx, account, notification, sessionID)
 
-	if user != nil && user.GetID() != 0 {
-		sse.GlobalBroker.SendToUser(user.GetID(), "notify", cmd)
+	if signedIn {
+		sse.GlobalBroker.SendToUser(account.GetID(), "notify", cmd)
 		return
 	}
 
@@ -260,13 +299,21 @@ func (n *Notification) Position(position NotificationPosition) *Notification {
 	return n
 }
 
-// GetPosition is where this toast appears: its own position, or the app's
-// default (config NotificationPosition) when it has none.
+// GetPosition is where this toast appears for an anonymous session: its own
+// position, or the app's default (config NotificationPosition) when it has
+// none. GetPositionFor gives the position for a signed-in recipient.
 func (n *Notification) GetPosition() NotificationPosition {
+	return n.GetPositionFor(nil)
+}
+
+// GetPositionFor is where this toast appears for recipient: its own position,
+// or when it has none the recipient's default (see
+// user.NotificationPositionProvider), falling back to the app's.
+func (n *Notification) GetPositionFor(recipient user.IUser) NotificationPosition {
 	if n.PositionStr != "" {
 		return NotificationPosition(n.PositionStr)
 	}
-	return config.Config.GetNotificationPosition()
+	return config.Config.GetNotificationPositionFor(recipient)
 }
 
 // TimeoutMs sets how long the toast shows, in milliseconds (5000 by
