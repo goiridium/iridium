@@ -108,6 +108,7 @@ var Ja = map[string]string{
 	"errors.page.service_unavailable_desc": "サービスは一時的に利用できません。後でもう一度お試しください。",
 	"errors.default":                       "エラー",
 	"errors.page.default_desc":             "問題が発生しました（エラー%d）。",
+	"errors.page.home_link":                "ホームに戻る",
 	"errors.too_many_attempts":             "試行回数が多すぎます。後でもう一度お試しください。",
 	"errors.method_not_allowed":            "許可されていないメソッドです",
 	"errors.request_too_large":             "リクエストが大きすぎます",

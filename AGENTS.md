@@ -147,6 +147,10 @@ func main() {
 - List `middleware.Lang` before `middleware.Spa`: `PanelMiddleware(middleware.Lang, middleware.Spa, ...)`. `Spa`
   renders the page shell (its `lang` and the navigation) with the request it receives, so a locale resolved after
   it reaches the page content only.
+- `middleware.ErrorPages` replaces error responses (404, 403, 500...) with a full page that links back to the
+  panel's root. `middleware.ErrorPagesWithHome("/admin/orders")` sends that link somewhere else; outside a panel
+  it is the only way to get a link. A custom error view reads the destination from `ErrorPageData.HomeURL` (or
+  `page.ErrorHomeURL(ctx)` in a per-status view).
 - `StandalonePages(...)` serves pages without the panel shell (sign-in, sign-up), as `RegisterExternalPages` does
   outside every panel. The default view wraps the page in `root.StandaloneShell`: the panel's notification stream
   (toasts) and a `#content` that `ctx.Reload` and a form's reload after a save replace. A custom `View` gets them by

@@ -110,6 +110,7 @@ var En = map[string]string{
 	"errors.page.service_unavailable_desc": "The service is temporarily unavailable. Please try again later.",
 	"errors.default":                       "Error",
 	"errors.page.default_desc":             "Something went wrong (error %d).",
+	"errors.page.home_link":                "Back to home",
 	"errors.too_many_attempts":             "Too many attempts. Please try again later.",
 	"errors.method_not_allowed":            "Method not allowed",
 	"errors.request_too_large":             "Request is too large",

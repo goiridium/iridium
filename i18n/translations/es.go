@@ -108,6 +108,7 @@ var Es = map[string]string{
 	"errors.page.service_unavailable_desc": "El servicio no está disponible temporalmente. Inténtelo de nuevo más tarde.",
 	"errors.default":                       "Error",
 	"errors.page.default_desc":             "Algo salió mal (error %d).",
+	"errors.page.home_link":                "Volver al inicio",
 	"errors.too_many_attempts":             "Demasiados intentos. Inténtelo de nuevo más tarde.",
 	"errors.method_not_allowed":            "Método no permitido",
 	"errors.request_too_large":             "La solicitud es demasiado grande",
