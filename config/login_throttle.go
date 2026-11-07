@@ -5,7 +5,8 @@ import (
 	"time"
 )
 
-// LoginThrottle limits sign-ins through LoginUser; see docs/authentication.md.
+// LoginThrottle limits sign-ins through LoginUser, second-factor checks and
+// password reset requests; see docs/authentication.md.
 // A setting left at zero takes its default, and a negative limit turns that
 // limit off. None of these limits apply when AppEnv is a development value.
 type LoginThrottle struct {
@@ -42,6 +43,17 @@ type LoginThrottle struct {
 	// Default GOMAXPROCS; a negative value removes the cap. It applies with
 	// Disabled too, but not in development.
 	MaxConcurrentChecks int
+	// MaxSecondFactorFailures is how many wrong second-factor codes one
+	// account may have, from every address, within Window before its
+	// second-factor checks are refused for BlockDuration. A six-digit code
+	// has a million values, so keep it low. A success clears the count.
+	// Default 10.
+	MaxSecondFactorFailures int
+	// MaxResetRequests is how many password reset links one identifier may
+	// ask for within Window, against filling someone's inbox. Further
+	// requests are refused for BlockDuration. MaxFailuresPerAddress also
+	// counts each request. Default 3.
+	MaxResetRequests int
 }
 
 // GetLoginThrottle returns LoginThrottle with its defaults filled in.
@@ -63,6 +75,8 @@ func (c *IridiumConfig) GetLoginThrottle() LoginThrottle {
 		t.MaxEntries = 10000
 	}
 	t.MaxConcurrentChecks = limitOrDefault(t.MaxConcurrentChecks, runtime.GOMAXPROCS(0))
+	t.MaxSecondFactorFailures = limitOrDefault(t.MaxSecondFactorFailures, 10)
+	t.MaxResetRequests = limitOrDefault(t.MaxResetRequests, 3)
 	return t
 }
 

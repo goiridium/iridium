@@ -61,7 +61,22 @@ var loginTimebox = func() time.Duration {
 // ErrTooManyAttempts, whether or not the account exists. It answers
 // ErrInvalidCredentials for an unknown identifier and a wrong password alike.
 // See docs/authentication.md.
+//
+// LoginUser is CheckCredentials followed by StartUserSession. An app that asks
+// for a second factor calls CheckCredentials and BeginTwoFactor instead.
 func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
+	u, err := c.CheckCredentials(identifier, password)
+	if err != nil {
+		return nil, err
+	}
+	return u, c.StartUserSession(u)
+}
+
+// CheckCredentials returns the account identifier names when password is its
+// password, without signing anyone in. It is limited, timed and answers like
+// LoginUser: ErrInvalidCredentials for an unknown identifier and a wrong
+// password alike, ErrTooManyAttempts past a limit.
+func (c *Context) CheckCredentials(identifier, password string) (user.IUser, error) {
 	start := time.Now()
 	box := loginTimebox()
 	defer func() {
@@ -74,7 +89,7 @@ func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 	if !allowed {
 		return nil, ErrTooManyAttempts
 	}
-	user, err := c.checkCredentials(identifier, password)
+	u, err := c.checkCredentials(identifier, password)
 	switch {
 	case err == nil:
 		done(throttle.Succeeded)
@@ -86,19 +101,39 @@ func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 	if err != nil {
 		return nil, err
 	}
+	return u, nil
+}
 
+// StartUserSession signs u in on this browser, replacing whatever session it
+// had, without checking a password. Call it once you have verified the user
+// another way: a passkey, a sign-in link, a second factor, an account just
+// created. The session lasts config SessionMaxAge.
+func (c *Context) StartUserSession(u user.IUser) error {
+	if user.IsNil(u) || u.GetID() == 0 {
+		return errors.New("no account to sign in")
+	}
+	return c.replaceSession(map[any]any{
+		"user_id":    u.GetID(),
+		"created_at": time.Now().Unix(),
+		"expires_at": time.Now().Add(time.Duration(config.Config.GetSessionMaxAge()) * time.Second).Unix(),
+	}, config.Config.GetSessionMaxAge())
+}
+
+// replaceSession writes a new session holding values, so nothing from the
+// previous one (a form binding, a pending sign-in) carries over, and rotates
+// the anonymous ID and the CSRF token.
+func (c *Context) replaceSession(values map[any]any, maxAge int) error {
 	// Replace the auth cookie with a blank session. Expiring and then replacing
 	// the same cookie in one response is ambiguous across browsers.
 	c.DestroyAnonSession()
 	c.DestroyCSRFToken()
 
 	session := sessions.NewSession(auth.Store, config.Config.SessionCookieName())
-	session.Values["user_id"] = user.GetID()
-	session.Values["created_at"] = time.Now().Unix()
-	session.Values["expires_at"] = time.Now().Add(time.Duration(config.Config.GetSessionMaxAge()) * time.Second).Unix()
-	session.Options = config.Config.CookieOptions(c.Request, config.Config.GetSessionMaxAge())
-	err = session.Save(c.Request, c.Writer)
-	return user, err
+	for k, v := range values {
+		session.Values[k] = v
+	}
+	session.Options = config.Config.CookieOptions(c.Request, maxAge)
+	return session.Save(c.Request, c.Writer)
 }
 
 // checkCredentials returns the account identifier names when password is its

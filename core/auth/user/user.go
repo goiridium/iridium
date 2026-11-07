@@ -40,6 +40,21 @@ type PasswordHashUpdater interface {
 	UpdatePasswordHash(hash string) error
 }
 
+// TwoFactorUser is an optional capability for user models that can ask for a
+// second factor after the password. The example login page sends an account
+// whose TwoFactorEnabled is true to its two-factor page instead of signing it
+// in (see context.BeginTwoFactor).
+type TwoFactorUser interface {
+	TwoFactorEnabled() bool
+}
+
+// TOTPUser is an optional capability for user models with an authenticator
+// app secret (base32, as made by totp.GenerateSecret). The example two-factor
+// page checks codes against it unless the app gives the page its own check.
+type TOTPUser interface {
+	GetTOTPSecret() string
+}
+
 // LocaleProvider is an optional capability for user models that persist a
 // preferred interface locale. Accounts that do not implement it use the
 // application's configured default locale.
