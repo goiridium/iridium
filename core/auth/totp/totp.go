@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -71,24 +72,74 @@ func Code(secret string, t time.Time) (string, error) {
 
 // Validate reports whether code is the code for secret at t, or within Skew
 // periods of it. Spaces and dashes in code are ignored. A code stays valid for
-// its whole window, so an app that must refuse a code used once already
-// remembers the last accepted window per account.
+// its whole window, so to refuse a code used once already, use Match and a
+// ReplayGuard (or store the last accepted counter per account).
 func Validate(code, secret string, t time.Time) bool {
+	_, ok := Match(code, secret, t)
+	return ok
+}
+
+// Match is Validate that also returns the counter (the 30-second window
+// number) of the code that matched. Accept a counter for an account only once,
+// and only above the last one it used.
+func Match(code, secret string, t time.Time) (uint64, bool) {
 	key, err := decodeSecret(secret)
 	if err != nil {
-		return false
+		return 0, false
 	}
 	code = strings.NewReplacer(" ", "", "-", "").Replace(code)
 	if len(code) != Digits {
-		return false
+		return 0, false
 	}
 	now := counter(t)
-	match := 0
+	var matched uint64
+	found := 0
 	for offset := -Skew; offset <= Skew; offset++ {
 		// Check every window, so the time taken doesn't show which matched.
-		match |= subtle.ConstantTimeCompare([]byte(codeAt(key, now, offset)), []byte(code))
+		hit := subtle.ConstantTimeCompare([]byte(codeAt(key, now, offset)), []byte(code))
+		if hit == 1 && found == 0 {
+			matched = uint64(int64(now) + int64(offset))
+		}
+		found |= hit
 	}
-	return match == 1
+	return matched, found == 1
+}
+
+// ReplayGuard remembers, in memory, the last counter each account used, so a
+// code can't be used twice: not by an attacker who saw it, nor by the user
+// submitting twice. Entries expire once their codes can't be valid anymore.
+// It is per process: behind a load balancer each instance remembers on its
+// own, so store the last counter with the account when that matters.
+type ReplayGuard struct {
+	mu   sync.Mutex
+	last map[string]uint64
+	seen map[string]time.Time
+}
+
+// NewReplayGuard returns an empty ReplayGuard.
+func NewReplayGuard() *ReplayGuard {
+	return &ReplayGuard{last: map[string]uint64{}, seen: map[string]time.Time{}}
+}
+
+// Use records that account used the code of counter, and reports false when
+// the account already used it or a later one.
+func (g *ReplayGuard) Use(account string, counter uint64) bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	now := time.Now()
+	ttl := time.Duration(2*Skew+1) * Period
+	for name, at := range g.seen {
+		if now.Sub(at) > ttl {
+			delete(g.seen, name)
+			delete(g.last, name)
+		}
+	}
+	if last, ok := g.last[account]; ok && counter <= last {
+		return false
+	}
+	g.last[account] = counter
+	g.seen[account] = now
+	return true
 }
 
 func codeAt(key []byte, now uint64, offset int) string {

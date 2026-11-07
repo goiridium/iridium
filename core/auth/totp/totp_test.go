@@ -66,3 +66,24 @@ func TestGenerateSecretRoundTrips(t *testing.T) {
 		t.Errorf("URI = %s", uri)
 	}
 }
+
+// A code stays valid for its window: without a guard, one seen over a
+// shoulder or in a log could be used again within it.
+func TestReplayGuardRefusesACodeUsedBefore(t *testing.T) {
+	now := time.Unix(1234567890, 0)
+	code, _ := Code(rfcSecret, now)
+	counter, ok := Match(code, rfcSecret, now)
+	if !ok || counter != 1234567890/30 {
+		t.Fatalf("Match = %d, %v", counter, ok)
+	}
+	g := NewReplayGuard()
+	if !g.Use("7", counter) {
+		t.Fatal("the first use was refused")
+	}
+	if g.Use("7", counter) || g.Use("7", counter-1) {
+		t.Fatal("a code used before, or an earlier one, was accepted")
+	}
+	if !g.Use("8", counter) || !g.Use("7", counter+1) {
+		t.Fatal("another account's code, or a later code, was refused")
+	}
+}

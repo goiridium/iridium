@@ -55,6 +55,15 @@ type TOTPUser interface {
 	GetTOTPSecret() string
 }
 
+// TOTPCounterStore is an optional capability for TOTPUser models that store
+// the counter of the last authenticator code they accepted. The example
+// two-factor page then refuses a code at or below it, across restarts and
+// instances; without it the page remembers in memory, per process.
+type TOTPCounterStore interface {
+	LastTOTPCounter() uint64
+	SetLastTOTPCounter(counter uint64) error
+}
+
 // LocaleProvider is an optional capability for user models that persist a
 // preferred interface locale. Accounts that do not implement it use the
 // application's configured default locale.
