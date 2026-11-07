@@ -301,7 +301,6 @@ var En = map[string]string{
 	"auth.send_reset_link":                "Send reset link",
 	"auth.reset_link_sent":                "Check your email",
 	"auth.reset_link_sent_description":    "If an account exists for that email, we’ve sent a link to reset its password.",
-	"auth.reset_request_failed":           "We couldn’t send a reset link. Please try again later.",
 	"auth.reset_password_title":           "Choose a new password",
 	"auth.reset_password_subtitle":        "Enter a new password for your account",
 	"auth.reset_password":                 "Reset password",

@@ -297,7 +297,6 @@ var Ko = map[string]string{
 	"auth.send_reset_link":                "링크 보내기",
 	"auth.reset_link_sent":                "이메일을 확인하세요",
 	"auth.reset_link_sent_description":    "해당 이메일의 계정이 있으면 비밀번호 재설정 링크를 보냈습니다.",
-	"auth.reset_request_failed":           "링크를 보낼 수 없습니다. 나중에 다시 시도해 주세요.",
 	"auth.reset_password_title":           "새 비밀번호 설정",
 	"auth.reset_password_subtitle":        "계정의 새 비밀번호를 입력하세요",
 	"auth.reset_password":                 "비밀번호 재설정",

@@ -297,7 +297,6 @@ var Ar = map[string]string{
 	"auth.send_reset_link":                "إرسال الرابط",
 	"auth.reset_link_sent":                "تحقق من بريدك الإلكتروني",
 	"auth.reset_link_sent_description":    "إذا كان هناك حساب بهذا البريد الإلكتروني، فقد أرسلنا رابطًا لإعادة تعيين كلمة مروره.",
-	"auth.reset_request_failed":           "تعذّر إرسال الرابط. يُرجى المحاولة لاحقًا.",
 	"auth.reset_password_title":           "اختر كلمة مرور جديدة",
 	"auth.reset_password_subtitle":        "أدخل كلمة مرور جديدة لحسابك",
 	"auth.reset_password":                 "إعادة تعيين كلمة المرور",

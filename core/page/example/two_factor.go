@@ -2,6 +2,7 @@ package example
 
 import (
 	"errors"
+	"strconv"
 	"time"
 
 	"github.com/a-h/templ"
@@ -28,7 +29,8 @@ type TwoFactor struct {
 // LoginThrottle MaxSecondFactorFailures).
 //
 // By default a code is checked as an authenticator app code against the
-// user type's user.TOTPUser secret. Verify replaces the check, for codes sent
+// user type's user.TOTPUser secret, and each code is accepted once (see
+// user.TOTPCounterStore). Verify replaces the check, for codes sent
 // by email or text, or to accept recovery codes too.
 type TwoFactorPage struct {
 	*panel.FormPage[TwoFactor]
@@ -53,7 +55,7 @@ func NewTwoFactorPage() *TwoFactorPage {
 		loginPath:  LoginPath,
 	}
 	p.FormPage = panel.NewFormPage[TwoFactor]("two-factor", "two-factor", p.form())
-	p.FormPage.SkipAuth().SkipPanel()
+	p.FormPage.SkipAuth().SkipPanel().Middleware(noStore)
 	p.FormPage.View(p.card.viewFn())
 	return p
 }
@@ -146,7 +148,13 @@ func (p *TwoFactorPage) submit(ctx *ctxForm.FormSubmit[TwoFactor]) error {
 	return nil
 }
 
-// verifyTOTP checks code against the account's authenticator app secret.
+// usedCodes remembers the codes accounts without a TOTPCounterStore used.
+var usedCodes = totp.NewReplayGuard()
+
+// verifyTOTP checks code against the account's authenticator app secret and
+// accepts each code once: a code at or below the account's last accepted one
+// is refused, through the account's user.TOTPCounterStore or, without one, in
+// memory.
 func verifyTOTP(u user.IUser, code string) (bool, error) {
 	holder, ok := u.(user.TOTPUser)
 	if !ok {
@@ -156,5 +164,15 @@ func verifyTOTP(u user.IUser, code string) (bool, error) {
 	if secret == "" {
 		return false, errors.New("the account has two-factor sign-in enabled but no authenticator secret")
 	}
-	return totp.Validate(code, secret, time.Now()), nil
+	counter, ok := totp.Match(code, secret, time.Now())
+	if !ok {
+		return false, nil
+	}
+	if store, ok := u.(user.TOTPCounterStore); ok {
+		if counter <= store.LastTOTPCounter() {
+			return false, nil
+		}
+		return true, store.SetLastTOTPCounter(counter)
+	}
+	return usedCodes.Use(strconv.FormatUint(uint64(u.GetID()), 10), counter), nil
 }

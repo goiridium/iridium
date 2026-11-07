@@ -45,6 +45,9 @@ type SignUpPage struct {
 // must confirm its email first, say): the page then goes to the login page,
 // which says the account was created.
 //
+// Outside development, each client address may submit config LoginThrottle
+// MaxSignUpsPerAddress sign-ups (5) per Window.
+//
 // The form checks that the name and email are given, the email looks like
 // one, the password is at least MinPasswordLength characters, and the
 // confirmation matches it.
@@ -60,7 +63,7 @@ func NewSignUpPage(register func(ctx *ctxForm.FormSubmit[SignUp], in SignUp) (us
 		redirectTo: "/",
 	}
 	p.FormPage = panel.NewFormPage[SignUp]("sign-up", "sign-up", p.form())
-	p.FormPage.SkipAuth().SkipPanel()
+	p.FormPage.SkipAuth().SkipPanel().Middleware(noStore)
 	p.FormPage.View(p.card.viewFn())
 	return p
 }
@@ -118,6 +121,10 @@ func (p *SignUpPage) submit(ctx *ctxForm.FormSubmit[SignUp]) error {
 	model, err := ctx.FormModel()
 	if err != nil {
 		return err
+	}
+	if !ctx.AllowSignUp() {
+		notify(ctx, true, "errors.too_many_attempts", "")
+		return nil
 	}
 	if p.register == nil {
 		return authFailure(ctx, errors.New("the sign-up page has no register callback"), "auth.sign_up_failed")

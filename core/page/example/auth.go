@@ -57,6 +57,25 @@ func panelURL(panelPath, path string) string {
 	return strings.TrimRight(panelPath, "/") + "/" + strings.TrimLeft(path, "/")
 }
 
+// noStore keeps sign-in pages and their answers out of browser and proxy
+// caches, so a shared computer's back button or a cache doesn't show what was
+// typed or a reset link's page.
+func noStore(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		next.ServeHTTP(w, r)
+	})
+}
+
+// noReferrer stops the browser sending the page's URL, which holds a reset
+// token, to anything the page loads or links to.
+func noReferrer(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		next.ServeHTTP(w, r)
+	})
+}
+
 // authCard holds what a sign-in page shows around its form.
 type authCard struct {
 	title, subtitle, submit string

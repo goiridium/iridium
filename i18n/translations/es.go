@@ -297,7 +297,6 @@ var Es = map[string]string{
 	"auth.send_reset_link":                "Enviar enlace",
 	"auth.reset_link_sent":                "Revisa tu correo",
 	"auth.reset_link_sent_description":    "Si existe una cuenta con ese correo, hemos enviado un enlace para restablecer su contraseña.",
-	"auth.reset_request_failed":           "No pudimos enviar el enlace. Inténtalo más tarde.",
 	"auth.reset_password_title":           "Elige una nueva contraseña",
 	"auth.reset_password_subtitle":        "Introduce una nueva contraseña para tu cuenta",
 	"auth.reset_password":                 "Restablecer contraseña",

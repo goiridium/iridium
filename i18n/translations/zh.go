@@ -297,7 +297,6 @@ var Zh = map[string]string{
 	"auth.send_reset_link":                "发送重置链接",
 	"auth.reset_link_sent":                "请查收邮件",
 	"auth.reset_link_sent_description":    "如果该邮箱对应的账户存在，我们已发送重置密码的链接。",
-	"auth.reset_request_failed":           "无法发送重置链接，请稍后重试。",
 	"auth.reset_password_title":           "设置新密码",
 	"auth.reset_password_subtitle":        "请为您的账户输入新密码",
 	"auth.reset_password":                 "重置密码",

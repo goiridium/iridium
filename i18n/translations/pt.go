@@ -297,7 +297,6 @@ var Pt = map[string]string{
 	"auth.send_reset_link":                "Enviar link",
 	"auth.reset_link_sent":                "Verifique seu e-mail",
 	"auth.reset_link_sent_description":    "Se houver uma conta com esse e-mail, enviamos um link para redefinir a senha.",
-	"auth.reset_request_failed":           "Não foi possível enviar o link. Tente novamente mais tarde.",
 	"auth.reset_password_title":           "Escolha uma nova senha",
 	"auth.reset_password_subtitle":        "Informe uma nova senha para sua conta",
 	"auth.reset_password":                 "Redefinir senha",

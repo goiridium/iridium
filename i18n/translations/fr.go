@@ -297,7 +297,6 @@ var Fr = map[string]string{
 	"auth.send_reset_link":                "Envoyer le lien",
 	"auth.reset_link_sent":                "Consultez vos e-mails",
 	"auth.reset_link_sent_description":    "Si un compte existe pour cet e-mail, nous avons envoyé un lien pour réinitialiser son mot de passe.",
-	"auth.reset_request_failed":           "Nous n’avons pas pu envoyer de lien. Veuillez réessayer plus tard.",
 	"auth.reset_password_title":           "Choisissez un nouveau mot de passe",
 	"auth.reset_password_subtitle":        "Saisissez un nouveau mot de passe pour votre compte",
 	"auth.reset_password":                 "Réinitialiser le mot de passe",

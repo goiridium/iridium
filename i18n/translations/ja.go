@@ -297,7 +297,6 @@ var Ja = map[string]string{
 	"auth.send_reset_link":                "リンクを送信",
 	"auth.reset_link_sent":                "メールを確認してください",
 	"auth.reset_link_sent_description":    "このメールアドレスのアカウントがある場合、パスワード再設定用のリンクを送信しました。",
-	"auth.reset_request_failed":           "リンクを送信できませんでした。しばらくしてからもう一度お試しください。",
 	"auth.reset_password_title":           "新しいパスワードを設定",
 	"auth.reset_password_subtitle":        "アカウントの新しいパスワードを入力してください",
 	"auth.reset_password":                 "パスワードを再設定",

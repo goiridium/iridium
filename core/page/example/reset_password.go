@@ -32,7 +32,10 @@ var ErrResetTokenInvalid = passwordreset.ErrInvalidToken
 // checks the token with passwordreset.Verify, stores the new password's hash
 // through the user type's user.PasswordHashUpdater, and sends the browser to
 // the login page, which says the password was reset. A token stops working
-// once the password changes, so each link resets once.
+// once the password changes, so each link resets once. Refused links count
+// per client address (config LoginThrottle MaxFailuresPerAddress), and the
+// page is sent with Referrer-Policy: no-referrer and Cache-Control: no-store,
+// since its URL holds the token.
 type ResetPasswordPage struct {
 	*panel.FormPage[ResetPassword]
 	card      authCard
@@ -55,7 +58,7 @@ func NewResetPasswordPage() *ResetPasswordPage {
 		loginPath: LoginPath,
 	}
 	p.FormPage = panel.NewFormPage[ResetPassword]("reset-password", "reset-password/{token}", p.form())
-	p.FormPage.SkipAuth().SkipPanel()
+	p.FormPage.SkipAuth().SkipPanel().Middleware(noStore, noReferrer)
 	p.FormPage.View(p.card.viewFn())
 	return p
 }
@@ -118,12 +121,24 @@ func (p *ResetPasswordPage) submit(ctx *ctxForm.FormSubmit[ResetPassword]) error
 		return err
 	}
 	model.Token = ctx.Param("token")
-	if p.reset != nil {
-		err = p.reset(ctx, *model)
-	} else {
-		err = resetWithToken(model.Token, model.Password)
+	// Refused links count per address, so tokens can't be tried endlessly.
+	err = ctx.LimitResetLink(func() error {
+		var err error
+		if p.reset != nil {
+			err = p.reset(ctx, *model)
+		} else {
+			err = resetWithToken(model.Token, model.Password)
+		}
+		if errors.Is(err, ErrResetTokenInvalid) {
+			return ircontext.ErrInvalidCredentials
+		}
+		return err
+	})
+	if errors.Is(err, ircontext.ErrTooManyAttempts) {
+		notify(ctx, true, "errors.too_many_attempts", "")
+		return nil
 	}
-	if errors.Is(err, ErrResetTokenInvalid) {
+	if errors.Is(err, ircontext.ErrInvalidCredentials) {
 		notify(ctx, true, "auth.reset_link_invalid", "auth.reset_link_invalid_description")
 		return nil
 	}

@@ -297,7 +297,6 @@ var De = map[string]string{
 	"auth.send_reset_link":                "Link senden",
 	"auth.reset_link_sent":                "Prüfen Sie Ihre E-Mails",
 	"auth.reset_link_sent_description":    "Falls ein Konto mit dieser E-Mail-Adresse existiert, haben wir einen Link zum Zurücksetzen des Passworts gesendet.",
-	"auth.reset_request_failed":           "Der Link konnte nicht gesendet werden. Bitte versuchen Sie es später erneut.",
 	"auth.reset_password_title":           "Neues Passwort wählen",
 	"auth.reset_password_subtitle":        "Geben Sie ein neues Passwort für Ihr Konto ein",
 	"auth.reset_password":                 "Passwort zurücksetzen",

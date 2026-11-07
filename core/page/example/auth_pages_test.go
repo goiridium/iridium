@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -121,6 +122,7 @@ func newAuthBrowser(t *testing.T, appEnv string, pages ...page.IPage) *authBrows
 		store.mu.Unlock()
 	})
 	user.RegisterType[storedAccounts]()
+	usedCodes = totp.NewReplayGuard()
 
 	cfg := config.NewIridiumConfig()
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
@@ -452,5 +454,112 @@ func TestSignInCardShowsOnlyKnownNoticesAndTheLinksItIsGiven(t *testing.T) {
 	}
 	if strings.Contains(b.get("/auth/login?status=%3Cscript%3E").Body.String(), "data-login-notice") {
 		t.Error("an unknown status showed a notice")
+	}
+}
+
+// Replacing the password check must not remove its limits: guesses through
+// an app's own Authenticate are counted and refused like the default's.
+func TestAReplacedLoginCheckIsStillLimited(t *testing.T) {
+	calls := 0
+	login := NewLoginPage().Authenticate(func(*ctxForm.FormSubmit[User], User) (user.IUser, error) {
+		calls++
+		return nil, ircontext.ErrInvalidCredentials
+	})
+	b := newAuthBrowser(t, "production", login)
+	config.Config.LoginThrottle.MaxFailures = 2
+	for i := 0; i < 4; i++ {
+		b.submit("/auth/login", map[string]string{"Email": "ada@example.com", "Password": "guess"})
+	}
+	if calls != 2 {
+		t.Fatalf("the replaced check ran %d times, want MaxFailures (2)", calls)
+	}
+}
+
+func TestSignUpsAreLimitedPerAddress(t *testing.T) {
+	calls := 0
+	b := newAuthBrowser(t, "production", NewSignUpPage(func(*ctxForm.FormSubmit[SignUp], SignUp) (user.IUser, error) {
+		calls++
+		return nil, ctxHaltless
+	}))
+	config.Config.LoginThrottle.MaxSignUpsPerAddress = 2
+	for i := 0; i < 4; i++ {
+		b.submit("/auth/sign-up", map[string]string{
+			"Name": "Ada", "Email": "ada@example.com", "Password": "correct horse", "PasswordConfirmation": "correct horse",
+		})
+	}
+	if calls != 2 {
+		t.Fatalf("register ran %d times from one address, want MaxSignUpsPerAddress (2)", calls)
+	}
+}
+
+var ctxHaltless = errors.New("refused")
+
+// Only an existing account reaches send, so a failing send must answer like
+// an unknown email, or the failure shows that the account exists.
+func TestAFailedSendAnswersLikeAnUnknownEmail(t *testing.T) {
+	b := newAuthBrowser(t, "development", NewForgotPasswordPage(func(*ctxForm.FormSubmit[ForgotPassword], ResetRequest) error {
+		return errors.New("smtp: connection refused")
+	}))
+	addAccount(t, "ada@example.com", "correct horse", "")
+	known := b.submit("/auth/forgot-password", map[string]string{"Email": "ada@example.com"})
+	unknown := b.submit("/auth/forgot-password", map[string]string{"Email": "nobody@example.com"})
+	strip := func(r *httptest.ResponseRecorder) string {
+		return regexpStateNoise.ReplaceAllString(r.Body.String(), "")
+	}
+	if known.Code != unknown.Code || strip(known) != strip(unknown) || strings.Contains(known.Body.String(), "smtp") {
+		t.Fatalf("a failed send answered differently: %d vs %d", known.Code, unknown.Code)
+	}
+}
+
+var regexpStateNoise = regexp.MustCompile(`(value|data-iridium-state-[a-z]+|id|feid|for|aria-[a-z]+|hx-post|x-data|data-[a-z-]+)="[^"]*"|iridium-[0-9a-f]+`)
+
+func TestResetLinksAreLimitedPerAddressAndKeptOutOfReferrers(t *testing.T) {
+	calls := 0
+	b := newAuthBrowser(t, "production", NewResetPasswordPage().Reset(func(*ctxForm.FormSubmit[ResetPassword], ResetPassword) error {
+		calls++
+		return ErrResetTokenInvalid
+	}))
+	config.Config.LoginThrottle.MaxFailuresPerAddress = 2
+	page := b.get("/auth/reset-password/some-token")
+	if page.Header().Get("Referrer-Policy") != "no-referrer" || page.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("the reset page's headers: Referrer-Policy %q, Cache-Control %q", page.Header().Get("Referrer-Policy"), page.Header().Get("Cache-Control"))
+	}
+	for i := 0; i < 4; i++ {
+		b.submit("/auth/reset-password/some-token", map[string]string{"Password": "battery staple", "PasswordConfirmation": "battery staple"})
+	}
+	if calls != 2 {
+		t.Fatalf("refused links were tried %d times from one address, want MaxFailuresPerAddress (2)", calls)
+	}
+}
+
+func TestSignInPagesAreNotCached(t *testing.T) {
+	b := newAuthBrowser(t, "development", NewLoginPage(), NewTwoFactorPage(), NewForgotPasswordPage(func(*ctxForm.FormSubmit[ForgotPassword], ResetRequest) error { return nil }),
+		NewSignUpPage(func(*ctxForm.FormSubmit[SignUp], SignUp) (user.IUser, error) { return nil, nil }))
+	for _, path := range []string{"/auth/login", "/auth/two-factor", "/auth/forgot-password", "/auth/sign-up"} {
+		if got := b.get(path).Header().Get("Cache-Control"); got != "no-store" {
+			t.Errorf("%s: Cache-Control %q", path, got)
+		}
+	}
+}
+
+// An authenticator code stays valid for its window: one seen over a
+// shoulder must not sign in a second time.
+func TestATwoFactorCodeWorksOnce(t *testing.T) {
+	secret, _ := totp.GenerateSecret()
+	b := newAuthBrowser(t, "development", NewLoginPage(), NewTwoFactorPage())
+	ada := addAccount(t, "ada@example.com", "correct horse", secret)
+	code, _ := totp.Code(secret, time.Now())
+
+	b.submit("/auth/login", map[string]string{"Email": "ada@example.com", "Password": "correct horse"})
+	b.submit("/auth/two-factor", map[string]string{"Code": code})
+	if b.signedInAs() != ada.id {
+		t.Fatal("the code didn't sign in the first time")
+	}
+
+	other := &authBrowser{t: t, mux: b.mux, cookies: map[string]*http.Cookie{}}
+	other.submit("/auth/login", map[string]string{"Email": "ada@example.com", "Password": "correct horse"})
+	other.submit("/auth/two-factor", map[string]string{"Code": code})
+	if other.signedInAs() != 0 {
+		t.Fatal("a code used once signed in again")
 	}
 }

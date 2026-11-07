@@ -17,6 +17,9 @@ shows as little as possible about the account.
 
 - `ctx.CheckCredentials(identifier, password)` checks the password, limited and
   timed the same way, without signing anyone in;
+- `ctx.LimitSignIn(identifier, check)` runs your own credential check under
+  the same limits and timing: an `ErrInvalidCredentials` from `check` counts
+  as a failure. Use it for any check guesses could be sent to;
 - `ctx.StartUserSession(u)` signs `u` in on this browser, replacing whatever
   session it had, without checking a password. Call it once you have verified
   the user another way: a passkey, a sign-in link, a second factor, an account
@@ -37,8 +40,12 @@ that exist and ones that don't.
 | `Window` | 15 minutes | how long a failure counts |
 | `BlockDuration` | 15 minutes | how long a reached limit refuses sign-ins |
 | `MaxEntries` | 10000 | identifiers, addresses and pairs tracked at once |
-| `MaxSecondFactorFailures` | 10 | wrong second-factor codes for one account, from every address; a success clears it |
+| `MaxSecondFactorFailures` | 5 | wrong second-factor codes for one account, from every address; a success clears it |
 | `MaxResetRequests` | 3 | password reset requests for one identifier (each also counts against `MaxFailuresPerAddress`) |
+| `MaxSignUpsPerAddress` | 5 | sign-ups submitted from one client address |
+
+Refused password reset links also count, per client address, against
+`MaxFailuresPerAddress` (kept apart from sign-in failures).
 
 A sign-in counts from the moment it starts, so guesses sent together can't all
 reach a password check before the first failure is counted. Identifiers are
@@ -180,6 +187,23 @@ under the submit button. The card they share is `example.AuthCard`; titles,
 labels and link labels are translation keys (`auth.*`), and text that isn't a
 key is shown as it is.
 
+### Security defaults
+
+Outside development (where every limit is off, as for sign-ins), the pages
+start with these protections, and replacing a step keeps them:
+
+| Page | Limit | Also |
+|---|---|---|
+| Login | the sign-in limits above, also around a replaced `Authenticate` (`ctx.LimitSignIn`) | at least half a second per answer |
+| Sign-up | `MaxSignUpsPerAddress` | password at least 8 characters, at most 1024 |
+| Forgot password | `MaxResetRequests` per email, `MaxFailuresPerAddress` per address | the same answer, after at least 750 ms, for unknown emails and failed sends |
+| Reset password | `MaxFailuresPerAddress` refused links per address | `Referrer-Policy: no-referrer`; tokens expire in an hour and work once |
+| Two-factor | `MaxSecondFactorFailures` per account | each code accepted once; the pending sign-in lasts 5 minutes |
+
+Every sign-in page is sent with `Cache-Control: no-store`. The limits are
+counted in memory, per process, like the sign-in limits; behind a load
+balancer each instance counts on its own.
+
 A callback that returns `ctx.Halt(message)` shows that message to the user.
 Any other error is logged and the user sees a general message, so a database
 error never reaches them. A page that finishes by loading another page says
@@ -189,9 +213,9 @@ show anything.
 
 The sign-up form checks that the name and email are given, the email looks
 like one, the password has at least `example.MinPasswordLength` (8)
-characters, and the confirmation matches. It is not limited: put sign-up behind
-your own checks (a CAPTCHA, an invitation) if bots creating accounts matter to
-you. Telling a user that an email is taken shows that the account exists; say
+characters, and the confirmation matches. Each address may submit `MaxSignUpsPerAddress` sign-ups per window; put
+sign-up behind your own checks too (a CAPTCHA, an invitation) if bots creating
+accounts from many addresses matter to you. Telling a user that an email is taken shows that the account exists; say
 it only if that's acceptable for your app.
 
 ### Two-factor sign-in
@@ -206,7 +230,7 @@ accepts the code. The pending sign-in lasts `context.TwoFactorTimeout` (5
 minutes); after that the page sends the user back to the login page.
 
 Wrong codes are limited per account, from every address
-(`MaxSecondFactorFailures`, 10 in `Window`). By default the page checks
+(`MaxSecondFactorFailures`, 5 in `Window`). By default the page checks
 authenticator app codes against `GetTOTPSecret()` (`user.TOTPUser`), accepting
 the code of the current 30-second window and the ones either side. Set up an
 account's secret with `core/auth/totp`:
@@ -217,9 +241,13 @@ uri := totp.URI("Acme Admin", u.Email, secret) // show as a QR code
 // Store the secret once the user has typed a code that totp.Validate accepts.
 ```
 
-A code stays valid for its whole window, so it could be used twice within it;
-to refuse that, or to accept recovery codes or codes sent by email, give the
-page a `Verify` callback.
+A code stays valid for its whole window, so the page accepts each one once: a
+code at or below the last one the account used is refused. It remembers in
+memory, per process; implement `user.TOTPCounterStore`
+(`LastTOTPCounter`, `SetLastTOTPCounter`) to keep the counter with the
+account, across restarts and instances. With your own `Verify` callback (for
+recovery codes, or codes sent by email), use `totp.Match` and a
+`totp.ReplayGuard` or your own store to do the same.
 
 ### Password reset
 
@@ -230,7 +258,9 @@ app's public origin from your own configuration; never build it from the
 request's `Host` header, which the client chooses.
 
 The page answers the same way, after at least 750 ms, whether or not an
-account has the email, and it calls `send` only for one that does. Queue the
+account has the email, and it calls `send` only for one that does. A failing
+`send` is logged and answered the same way too, since only an existing account
+reaches it. Queue the
 email in `send` rather than sending it while the user waits, or a slow send
 shows that the account exists. Requests are limited by `MaxResetRequests` per
 email and `MaxFailuresPerAddress` per address.

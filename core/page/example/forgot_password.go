@@ -13,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page/panel"
 	"github.com/iridiumgo/iridium/i18n"
 )
@@ -57,7 +58,7 @@ type ForgotPasswordPage struct {
 // send. For an email that belongs to an account, the page makes a token
 // (passwordreset.NewToken, lasting passwordreset.DefaultTTL) and calls send;
 // for one that doesn't, it calls nothing. Either way the user sees the same
-// message, and the answer takes at least 750 ms. Queue the email in send
+// message, even when send fails (the error is logged), and the answer takes at least 750 ms. Queue the email in send
 // rather than sending it while the user waits: a slow send would otherwise
 // show that the account exists.
 //
@@ -76,7 +77,7 @@ func NewForgotPasswordPage(send func(ctx *ctxForm.FormSubmit[ForgotPassword], re
 		resetPath: ResetPasswordPath,
 	}
 	p.FormPage = panel.NewFormPage[ForgotPassword]("forgot-password", "forgot-password", p.form())
-	p.FormPage.SkipAuth().SkipPanel()
+	p.FormPage.SkipAuth().SkipPanel().Middleware(noStore)
 	p.FormPage.View(p.card.viewFn())
 	return p
 }
@@ -149,11 +150,9 @@ func (p *ForgotPasswordPage) submit(ctx *ctxForm.FormSubmit[ForgotPassword]) err
 		return nil
 	}
 	if err := p.sendLink(ctx, email); err != nil {
-		var halt *form.HaltError
-		if errors.As(err, &halt) {
-			return err
-		}
-		return authFailure(ctx, err, "auth.reset_request_failed")
+		// Only an existing account reaches send, so a failure answers like a
+		// success: anything else would show that the account exists.
+		logger.Error("The forgot password page couldn't send a reset link: %v", err)
 	}
 	if p.onSent != nil {
 		return p.onSent(ctx)

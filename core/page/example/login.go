@@ -60,15 +60,16 @@ func NewLoginPage() *LoginPage {
 		twoFactorPath: TwoFactorPath,
 	}
 	p.FormPage = FormPage("login", p.form())
-	p.FormPage.SkipAuth().SkipPanel()
+	p.FormPage.SkipAuth().SkipPanel().Middleware(noStore)
 	p.FormPage.View(p.card.viewFn())
 	return p
 }
 
 // Authenticate replaces the credential check. fn returns the account the
-// credentials belong to, or an error: ircontext.ErrTooManyAttempts and
-// ircontext.ErrInvalidCredentials are answered as such, and any other error
-// as a failed sign-in. It must not sign the user in itself; the page does,
+// credentials belong to, or an error: return ircontext.ErrInvalidCredentials
+// for wrong credentials, which counts against the sign-in limits; any other
+// error is answered as a failed sign-in. fn runs under ctx.LimitSignIn, so
+// the limits and timing of the default check still apply. It must not sign the user in itself; the page does,
 // or begins a two-factor sign-in.
 func (p *LoginPage) Authenticate(fn func(ctx *ctxForm.FormSubmit[User], in User) (user.IUser, error)) *LoginPage {
 	p.authenticate = fn
@@ -149,10 +150,10 @@ func (p *LoginPage) submit(ctx *ctxForm.FormSubmit[User]) error {
 
 	var account user.IUser
 	if p.authenticate != nil {
-		account, err = p.authenticate(ctx, *model)
-		if err == nil && user.IsNil(account) {
-			err = ircontext.ErrInvalidCredentials
-		}
+		// An app's own check keeps the sign-in limits and timing.
+		account, err = ctx.LimitSignIn(model.Email, func() (user.IUser, error) {
+			return p.authenticate(ctx, *model)
+		})
 	} else {
 		account, err = ctx.CheckCredentials(model.Email, model.Password)
 	}

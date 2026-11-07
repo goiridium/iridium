@@ -173,7 +173,8 @@ func main() {
    `Reset`, `FindUser`...); add links with `Links(example.ForgotPasswordLink(), example.SignUpLink())` and extra
    content, such as a passkey button, with `Below(component)`. A callback's `ctx.Halt(message)` reaches the user; any
    other error is logged. Build the reset link from your own public origin plus `ResetRequest.Path`, never the
-   request's `Host`. See `docs/authentication.md`.
+   request's `Host`. Every page is rate limited outside development (`config.LoginThrottle`), including a replaced
+   `Authenticate`; wrap any other credential check you write in `ctx.LimitSignIn`. See `docs/authentication.md`.
 3. In a form action, `ctx.LoginUser(identifier, password)` signs in (answers `ErrInvalidCredentials` or
    `ErrTooManyAttempts`), and `ctx.LogoutUser()` signs out. Sign out with an htmx request so the browser also clears
    saved table state. `LoginUser` is `ctx.CheckCredentials` then `ctx.StartUserSession(u)`; call
