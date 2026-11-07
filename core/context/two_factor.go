@@ -114,22 +114,81 @@ func beginSecondFactor(u user.IUser) (bool, func(throttle.Outcome)) {
 	)
 }
 
+// clientAddress is the request's client as the limits count it.
+func (c *Context) clientAddress() string {
+	if c == nil || c.Request == nil {
+		return ""
+	}
+	return throttle.ClientAddress(c.Request, config.Config.TrustedProxies)
+}
+
+// limitsOff reports whether the failure limits are off: in development and
+// with LoginThrottle.Disabled.
+func limitsOff() bool {
+	return config.Config.IsDevelopment() || config.Config.GetLoginThrottle().Disabled
+}
+
+// AllowSignUp reports whether the request's client may submit a sign-up:
+// each one counts against config LoginThrottle.MaxSignUpsPerAddress within
+// its Window. It always allows in development.
+func (c *Context) AllowSignUp() bool {
+	if limitsOff() {
+		return true
+	}
+	limits := config.Config.GetLoginThrottle()
+	limiter, _ := loginState()
+	ok, done := limiter.Begin(
+		throttle.Limits{Window: limits.Window, BlockDuration: limits.BlockDuration, MaxEntries: limits.MaxEntries},
+		throttle.Key{Name: "sign-up-address:" + c.clientAddress(), Max: limits.MaxSignUpsPerAddress},
+	)
+	if ok {
+		done(throttle.Failed)
+	}
+	return ok
+}
+
+// LimitResetLink runs check, which uses a password reset link, under a limit
+// per client address: once the address has had config
+// LoginThrottle.MaxFailuresPerAddress links refused within its Window, it
+// answers ErrTooManyAttempts without running check. check reports a refused
+// link with ErrInvalidCredentials, which counts; other errors don't.
+func (c *Context) LimitResetLink(check func() error) error {
+	if limitsOff() {
+		return check()
+	}
+	limits := config.Config.GetLoginThrottle()
+	limiter, _ := loginState()
+	ok, done := limiter.Begin(
+		throttle.Limits{Window: limits.Window, BlockDuration: limits.BlockDuration, MaxEntries: limits.MaxEntries},
+		throttle.Key{Name: "reset-link-address:" + c.clientAddress(), Max: limits.MaxFailuresPerAddress},
+	)
+	if !ok {
+		return ErrTooManyAttempts
+	}
+	err := check()
+	switch {
+	case err == nil:
+		done(throttle.Succeeded)
+	case errors.Is(err, ErrInvalidCredentials):
+		done(throttle.Failed)
+	default:
+		done(throttle.Neither)
+	}
+	return err
+}
+
 // AllowPasswordResetRequest reports whether a password reset link may be sent
 // for identifier to the request's client: each request counts against config
 // LoginThrottle.MaxResetRequests for the identifier and MaxFailuresPerAddress
 // for the address, whether or not the account exists. It always allows in
 // development.
 func (c *Context) AllowPasswordResetRequest(identifier string) bool {
-	cfg := config.Config
-	limits := cfg.GetLoginThrottle()
-	if cfg.IsDevelopment() || limits.Disabled {
+	if limitsOff() {
 		return true
 	}
+	limits := config.Config.GetLoginThrottle()
 	limiter, _ := loginState()
-	address := ""
-	if c != nil && c.Request != nil {
-		address = throttle.ClientAddress(c.Request, cfg.TrustedProxies)
-	}
+	address := c.clientAddress()
 	ok, done := limiter.Begin(
 		throttle.Limits{Window: limits.Window, BlockDuration: limits.BlockDuration, MaxEntries: limits.MaxEntries},
 		throttle.Key{Name: "reset:" + identifierKey(identifier), Max: limits.MaxResetRequests},

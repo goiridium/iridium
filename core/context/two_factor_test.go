@@ -145,3 +145,24 @@ func TestStartUserSessionRefusesNobody(t *testing.T) {
 		t.Fatal("StartUserSession signed in a nil user")
 	}
 }
+
+func TestLimitSignInCountsAnAppsOwnCheck(t *testing.T) {
+	useSessionTestStore(t, nil)
+	config.Config.LoginThrottle = config.LoginThrottle{MaxFailures: 2}
+	calls := 0
+	check := func() (user.IUser, error) { calls++; return nil, ErrInvalidCredentials }
+	for i := 0; i < 3; i++ {
+		_, err := newCtx(httptest.NewRequest(http.MethodPost, "/admin/login", nil), httptest.NewRecorder()).LimitSignIn("ada@example.com", check)
+		if i == 2 && !errors.Is(err, ErrTooManyAttempts) {
+			t.Fatalf("past the limit: %v", err)
+		}
+	}
+	if calls != 2 {
+		t.Fatalf("the check ran %d times, want 2", calls)
+	}
+	// A check that finds nobody without saying so is a failure, not a sign-in.
+	useSessionTestStore(t, nil)
+	if _, err := newCtx(httptest.NewRequest(http.MethodPost, "/", nil), httptest.NewRecorder()).LimitSignIn("x", func() (user.IUser, error) { return nil, nil }); !errors.Is(err, ErrInvalidCredentials) {
+		t.Fatalf("a nil account: %v", err)
+	}
+}

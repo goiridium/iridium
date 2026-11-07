@@ -77,6 +77,19 @@ func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 // LoginUser: ErrInvalidCredentials for an unknown identifier and a wrong
 // password alike, ErrTooManyAttempts past a limit.
 func (c *Context) CheckCredentials(identifier, password string) (user.IUser, error) {
+	return c.LimitSignIn(identifier, func() (user.IUser, error) {
+		return c.checkCredentials(identifier, password)
+	})
+}
+
+// LimitSignIn runs check, an app's own credential check for identifier,
+// under the limits and timing CheckCredentials uses: past a config
+// LoginThrottle limit it answers ErrTooManyAttempts without running check, an
+// ErrInvalidCredentials from check counts as a failure, a nil error as a
+// success, and the call takes at least half a second either way. Use it for
+// any check that guesses could be sent to, so replacing the password check
+// doesn't remove its limits.
+func (c *Context) LimitSignIn(identifier string, check func() (user.IUser, error)) (user.IUser, error) {
 	start := time.Now()
 	box := loginTimebox()
 	defer func() {
@@ -89,7 +102,10 @@ func (c *Context) CheckCredentials(identifier, password string) (user.IUser, err
 	if !allowed {
 		return nil, ErrTooManyAttempts
 	}
-	u, err := c.checkCredentials(identifier, password)
+	u, err := check()
+	if err == nil && user.IsNil(u) {
+		err = ErrInvalidCredentials
+	}
 	switch {
 	case err == nil:
 		done(throttle.Succeeded)
