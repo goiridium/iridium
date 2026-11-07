@@ -1,0 +1,78 @@
+package example
+
+import "encoding/json"
+import "github.com/iridiumgo/iridium/view/root"
+import "github.com/iridiumgo/iridium/core/form"
+import "github.com/iridiumgo/iridium/core/context/ctxkeys"
+import "github.com/iridiumgo/iridium/config"
+import "github.com/iridiumgo/iridium/network/routes"
+import "github.com/iridiumgo/iridium/i18n"
+
+// AuthCard is the view the sign-in pages share: the app's brand above a card
+// holding a title, the form, its submit button, extra content and links.
+// Title, Subtitle, SubmitLabel and link labels are translation keys; text
+// that isn't a key is shown as it is.
+type AuthCard struct {
+    Form        *form.FormConcrete
+    Title       string
+    Subtitle    string
+    SubmitLabel string
+    // Below renders under the submit button, for another way to sign in
+    // (a passkey button, say). Nil renders nothing.
+    Below templ.Component
+    Links []AuthLink
+    // Notice is a translation key shown above the form, such as a password
+    // having been reset. Empty shows nothing.
+    Notice string
+}
+
+templ (c AuthCard) Component() {
+    @root.Root() {
+        {{
+            var panelPath string
+            if v, ok := ctx.Value(ctxkeys.PanelPath).(string); ok {
+                panelPath = v
+            }
+            sseRoute, _ := json.Marshal(panelPath + routes.SSERoute)
+        }}
+        <div data-login-container x-data="global_sse" data-sse-route={ string(sseRoute) }>
+            <div data-login-brand>
+                @config.Config.AppIcon.Component()
+                <span>{config.Config.AppName}</span>
+            </div>
+
+            <div data-login-card>
+                <div data-login-header>
+                    <h1 data-login-title>{ i18n.T(ctx, c.Title) }</h1>
+                    if c.Subtitle != "" {
+                        <p data-login-subtitle>{ i18n.T(ctx, c.Subtitle) }</p>
+                    }
+                </div>
+
+                if c.Notice != "" {
+                    <div class="ir-alert" role="status" data-login-notice>{ i18n.T(ctx, c.Notice) }</div>
+                }
+
+                <div data-login-form>
+                    if c.Form != nil {
+                        @c.Form.Component()
+                        <button class="ir-btn-primary" type="submit" form={c.Form.GetFEID()}>
+                            { i18n.T(ctx, c.SubmitLabel) }
+                        </button>
+                    }
+                    if c.Below != nil {
+                        @c.Below
+                    }
+                </div>
+
+                if len(c.Links) > 0 {
+                    <div data-login-footer>
+                        for _, link := range c.Links {
+                            <a class="ir-btn-link" href={ templ.URL(link.href(panelPath)) }>{ i18n.T(ctx, link.Label) }</a>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    }
+}

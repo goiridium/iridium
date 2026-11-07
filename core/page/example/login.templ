@@ -1,13 +1,6 @@
 package example
 
-import "encoding/json"
-import "github.com/iridiumgo/iridium/view/root"
 import "github.com/iridiumgo/iridium/core/form"
-import "github.com/iridiumgo/iridium/core/context/ctxkeys"
-import "github.com/iridiumgo/iridium/config"
-import "github.com/iridiumgo/iridium/network/routes"
-import "github.com/iridiumgo/iridium/i18n"
-
 
 type Login struct {
     form.FormConcrete
@@ -19,35 +12,12 @@ func NewLogin(page *form.FormConcrete) *Login {
     }
 }
 
+// Component renders the login form in the default sign-in card, with no links.
 templ (cf *Login) Component() {
-    @root.Root() {
-        {{
-            var panelPath string
-            if v, ok := ctx.Value(ctxkeys.PanelPath).(string); ok {
-                panelPath = v
-            }
-            sseRoute, _ := json.Marshal(panelPath + routes.SSERoute)
-        }}
-        <div data-login-container x-data="global_sse" data-sse-route={ string(sseRoute) }>
-            <div data-login-brand>
-                @config.Config.AppIcon.Component()
-                <span>{config.Config.AppName}</span>
-            </div>
-
-            <div data-login-card>
-                <div data-login-header>
-                    <h1 data-login-title>{ i18n.T(ctx, "ui.example.welcome_back") }</h1>
-                    <p data-login-subtitle>{ i18n.T(ctx, "ui.example.sign_in_subtitle") }</p>
-                </div>
-
-                <div data-login-form>
-                    @cf.FormConcrete.Component()
-                   <button class="ir-btn-primary" type="submit" form={cf.FormConcrete.GetFEID()}>
-                       { i18n.T(ctx, "ui.example.login") }
-                   </button>
-                </div>
-            </div>
-        </div>
-    }
+    @AuthCard{
+        Form:        &cf.FormConcrete,
+        Title:       "ui.example.welcome_back",
+        Subtitle:    "ui.example.sign_in_subtitle",
+        SubmitLabel: "ui.example.login",
+    }.Component()
 }
-

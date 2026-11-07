@@ -115,7 +115,7 @@ func main() {
 | `CSPMode` | Strict Content Security Policy with nonces. Needs `middleware.SecurityHeadersMiddleware` in place of `SecurityHeaders` |
 | `RootFileStoragePath`, `RootFileTempStoragePath` | Upload storage (default `./storage/files`, `./storage/tmp`) |
 | `SessionMaxAge`, `Cookie*` | Session lifetime and cookie attributes |
-| `LoginThrottle`, `TrustedProxies` | Sign-in limits; list your proxies or every client shares one address |
+| `LoginThrottle`, `TrustedProxies` | Sign-in, second-factor and reset-request limits; list your proxies or every client shares one address |
 | `NotificationPosition` | Where toasts appear by default (top right); a user can override it (see [Notifications](#notifications)) |
 | `BulkActionMaxSelection` | Most rows a bulk action takes (1000) |
 
@@ -164,12 +164,22 @@ func main() {
 2. Serve a login page and require sign-in:
 
    ```go
-   p.StandalonePages(example.UserLoginPage()) // /admin/login; copy core/page/example/login.go to customise
+   p.StandalonePages(example.NewLoginPage()) // /admin/login
    p.AuthMiddleware(middleware.RequireUserAccount)
    ```
+
+   `core/page/example` also has `NewSignUpPage(register)`, `NewForgotPasswordPage(send)`, `NewResetPasswordPage()`
+   and `NewTwoFactorPage()`. Each step is a replaceable callback (`Authenticate`, `OnSuccess`, `OnFailure`, `Verify`,
+   `Reset`, `FindUser`...); add links with `Links(example.ForgotPasswordLink(), example.SignUpLink())` and extra
+   content, such as a passkey button, with `Below(component)`. A callback's `ctx.Halt(message)` reaches the user; any
+   other error is logged. Build the reset link from your own public origin plus `ResetRequest.Path`, never the
+   request's `Host`. See `docs/authentication.md`.
 3. In a form action, `ctx.LoginUser(identifier, password)` signs in (answers `ErrInvalidCredentials` or
    `ErrTooManyAttempts`), and `ctx.LogoutUser()` signs out. Sign out with an htmx request so the browser also clears
-   saved table state.
+   saved table state. `LoginUser` is `ctx.CheckCredentials` then `ctx.StartUserSession(u)`; call
+   `StartUserSession` yourself after verifying a user another way (passkey, sign-in link, new account).
+   Accounts implementing `user.TwoFactorUser` go through `ctx.BeginTwoFactor` and `ctx.CompleteTwoFactor`; the
+   default two-factor check reads `user.TOTPUser` (`core/auth/totp`).
 4. Hash passwords with `HashPassword` from `core/context` (bcrypt cost 12). Implement
    `user.PasswordHashUpdater` to upgrade old hashes on sign-in.
 5. `ctx.User()` / `ctx.UserPtr()` give the signed-in user in every callback context.

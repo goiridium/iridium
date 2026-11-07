@@ -13,6 +13,15 @@ writes the session cookie (see [sessions.md](sessions.md)). It answers:
 Every call takes at least half a second, whatever the outcome, so its timing
 shows as little as possible about the account.
 
+`LoginUser` is two steps you can also call yourself:
+
+- `ctx.CheckCredentials(identifier, password)` checks the password, limited and
+  timed the same way, without signing anyone in;
+- `ctx.StartUserSession(u)` signs `u` in on this browser, replacing whatever
+  session it had, without checking a password. Call it once you have verified
+  the user another way: a passkey, a sign-in link, a second factor, an account
+  just created.
+
 ## Login throttling
 
 Outside development, `LoginUser` counts failed sign-ins in memory and refuses
@@ -28,6 +37,8 @@ that exist and ones that don't.
 | `Window` | 15 minutes | how long a failure counts |
 | `BlockDuration` | 15 minutes | how long a reached limit refuses sign-ins |
 | `MaxEntries` | 10000 | identifiers, addresses and pairs tracked at once |
+| `MaxSecondFactorFailures` | 10 | wrong second-factor codes for one account, from every address; a success clears it |
+| `MaxResetRequests` | 3 | password reset requests for one identifier (each also counts against `MaxFailuresPerAddress`) |
 
 A sign-in counts from the moment it starts, so guesses sent together can't all
 reach a password check before the first failure is counted. Identifiers are
@@ -107,3 +118,141 @@ and the sign-in still succeeds). Accounts that don't sign in keep their old
 hash until their password is reset, so reset the passwords of dormant accounts
 if their existence must not show. This also brings a hash made at a higher cost
 on purpose down to 12.
+
+## Sign-in pages
+
+`core/page/example` has standalone pages for the usual sign-in flows. Each is a
+builder: the defaults work as they are, and each step can be replaced with a
+callback, so you rarely need to copy a page.
+
+| Page | Path in the panel | Needs |
+|---|---|---|
+| `NewLoginPage()` (`UserLoginPage()`) | `/login` | nothing |
+| `NewSignUpPage(register)` | `/sign-up` | `register` to create the account |
+| `NewForgotPasswordPage(send)` | `/forgot-password` | `send` to deliver the link |
+| `NewResetPasswordPage()` | `/reset-password/{token}` | `user.PasswordHashUpdater` on your user type, or a `Reset` callback |
+| `NewTwoFactorPage()` | `/two-factor` | `user.TOTPUser` on your user type, or a `Verify` callback |
+
+```go
+p.StandalonePages(
+	example.NewLoginPage().
+		RedirectTo("/orders").
+		Links(example.ForgotPasswordLink(), example.SignUpLink()),
+	example.NewSignUpPage(func(ctx *ctxForm.FormSubmit[example.SignUp], in example.SignUp) (user.IUser, error) {
+		hash, err := context.HashPassword(in.Password)
+		if err != nil {
+			return nil, err
+		}
+		u := &User{Name: in.Name, Email: in.Email, Password: hash}
+		if err := db.Create(u).Error; err != nil {
+			return nil, ctx.Halt("That email can't be used")
+		}
+		return u, nil
+	}).Links(example.LoginLink()),
+	example.NewForgotPasswordPage(func(ctx *ctxForm.FormSubmit[example.ForgotPassword], req example.ResetRequest) error {
+		return mailer.Queue(req.User, "https://admin.example.com"+req.Path)
+	}),
+	example.NewResetPasswordPage(),
+	example.NewTwoFactorPage(),
+)
+```
+
+What each page lets you replace:
+
+- **Login:** `Authenticate` (check the credentials and return the account;
+  the default is `ctx.CheckCredentials`), `OnSuccess` (after signing in; the
+  default goes to `RedirectTo`), `OnFailure` (a refused sign-in), and
+  `TwoFactorPath`.
+- **Sign-up:** `OnSuccess` (the default signs the new account in and goes to
+  `RedirectTo`). When `register` returns no account and no error, because the
+  account must confirm its email first, the page goes to the login page, which
+  says the account was created.
+- **Forgot password:** `FindUser` (the default is your user type's
+  `GetByIdentifier`), `OnSent`, `ResetPath`, `TokenTTL`.
+- **Reset password:** `Reset` (check the token and store the password),
+  `OnSuccess`, `LoginPath`.
+- **Two-factor:** `Verify` (check a code), `OnSuccess`, `RedirectTo`,
+  `LoginPath`.
+
+Every page also takes `Links(...)` (none on the login page by default, so it
+never links to a page you don't serve) and `Below(component)`, which renders
+under the submit button. The card they share is `example.AuthCard`; titles,
+labels and link labels are translation keys (`auth.*`), and text that isn't a
+key is shown as it is.
+
+A callback that returns `ctx.Halt(message)` shows that message to the user.
+Any other error is logged and the user sees a general message, so a database
+error never reaches them. A page that finishes by loading another page says
+what happened there (`/login?status=password-reset`), since a toast sent just
+before a full-page redirect would be lost; only the statuses the pages define
+show anything.
+
+The sign-up form checks that the name and email are given, the email looks
+like one, the password has at least `example.MinPasswordLength` (8)
+characters, and the confirmation matches. It is not limited: put sign-up behind
+your own checks (a CAPTCHA, an invitation) if bots creating accounts matter to
+you. Telling a user that an email is taken shows that the account exists; say
+it only if that's acceptable for your app.
+
+### Two-factor sign-in
+
+When your user type implements `user.TwoFactorUser` and an account reports
+`TwoFactorEnabled()`, the login page doesn't sign it in after its password.
+It calls `ctx.BeginTwoFactor(u)`, which stores the pending sign-in in the
+session cookie without a `user_id` (so `RequireUserAccount` still refuses it),
+and sends the browser to the two-factor page. That page calls
+`ctx.CompleteTwoFactor(verify)`, which signs the account in when `verify`
+accepts the code. The pending sign-in lasts `context.TwoFactorTimeout` (5
+minutes); after that the page sends the user back to the login page.
+
+Wrong codes are limited per account, from every address
+(`MaxSecondFactorFailures`, 10 in `Window`). By default the page checks
+authenticator app codes against `GetTOTPSecret()` (`user.TOTPUser`), accepting
+the code of the current 30-second window and the ones either side. Set up an
+account's secret with `core/auth/totp`:
+
+```go
+secret, _ := totp.GenerateSecret()
+uri := totp.URI("Acme Admin", u.Email, secret) // show as a QR code
+// Store the secret once the user has typed a code that totp.Validate accepts.
+```
+
+A code stays valid for its whole window, so it could be used twice within it;
+to refuse that, or to accept recovery codes or codes sent by email, give the
+page a `Verify` callback.
+
+### Password reset
+
+The forgot password page makes a token with `passwordreset.NewToken` and calls
+your `send` callback with a `ResetRequest`: the account, the token and the
+reset page's path (`/admin/reset-password/<token>`). Prefix the path with your
+app's public origin from your own configuration; never build it from the
+request's `Host` header, which the client chooses.
+
+The page answers the same way, after at least 750 ms, whether or not an
+account has the email, and it calls `send` only for one that does. Queue the
+email in `send` rather than sending it while the user waits, or a slow send
+shows that the account exists. Requests are limited by `MaxResetRequests` per
+email and `MaxFailuresPerAddress` per address.
+
+A token is signed with a key derived from `AppKey`, expires after an hour (or
+`TokenTTL`), and is bound to the account's password hash: once the password
+changes, every link sent before stops working, so each link resets once.
+Nothing is stored on the server. Rotating `AppKey` ends every outstanding link.
+
+### Passkeys
+
+Iridium doesn't verify passkeys (WebAuthn) itself yet. An app can add them
+with a WebAuthn library such as `github.com/go-webauthn/webauthn`:
+
+1. Render a "Sign in with a passkey" button under the login form with
+   `NewLoginPage().Below(passkeyButton())`. Its script (served as an asset,
+   with a nonce in CSP mode) asks your server for a challenge, calls
+   `navigator.credentials.get`, and posts the result back.
+2. Serve the two routes with `CustomRoutes` on the login page or your own
+   handlers: one that begins the login and keeps the challenge (in a
+   short-lived signed cookie), one that finishes it.
+3. When the library accepts the assertion, call `ctx.StartUserSession(u)` and
+   redirect. Add a passkey from a page behind `RequireUserAccount` the same
+   way, storing the credential with the account.
+
