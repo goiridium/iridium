@@ -77,7 +77,12 @@ asset.Register(
 
 - The first argument is the **id**; the file is served at
   `/static/registered/app/custom-stylesheet.css`.
-- It's linked into every page's `<head>` automatically.
+- It's linked into every page's `<head>` automatically, as
+  `/static/registered/app/custom-stylesheet.css?v=<hash>`. The version is a
+  hash of the file's content taken at registration, so a new build of the file
+  gets a new URL and browsers never keep an old copy. A request with the
+  current version is cached for a year (`immutable`); the plain path still
+  works and is cached for an hour in production.
 
 ### From a URL / CDN
 
@@ -203,7 +208,10 @@ Then fetch the URL where you need it and load it yourself (e.g. with Alpine):
 ```
 
 `asset.StyleHref(id, pkg...)` and `asset.ScriptSrc(id, pkg...)` return the served
-URL of a registered asset (empty string if it isn't registered).
+URL of a registered asset, with its `?v=` content version (empty string if it
+isn't registered). The version is a query, so `path.Dir` of the URL is still the
+package folder, and a module script can load sibling files relative to
+`import.meta.url`.
 
 ## CSS variables
 

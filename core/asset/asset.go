@@ -48,6 +48,11 @@ type Asset struct {
 	fsys fs.FS
 	path string
 
+	// version is a short hash of the file's content, taken when the asset is
+	// registered. It is the ?v= query on the asset's URL, so the URL changes
+	// whenever the content does. Empty for URL assets or an unreadable file.
+	version string
+
 	// External / pre-hosted source. When non-empty the asset is only injected
 	// into <head> (linked), never served by Iridium.
 	url string

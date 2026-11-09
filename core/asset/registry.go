@@ -25,6 +25,15 @@ import (
 
 const (
 	defaultPackage = "app"
+	// versionParam is the query parameter carrying an asset's content version.
+	versionParam = "v"
+	// versionLength is how many hex digits of the content hash the version
+	// keeps: 48 bits, plenty to tell one build of a file from another.
+	versionLength = 12
+	// immutableCaching is sent for a request whose ?v= matches the content:
+	// that URL can never name different bytes, so the browser keeps it for a
+	// year without asking again.
+	immutableCaching = "public, max-age=31536000, immutable"
 	// servePrefix is the URL namespace under which all file-backed registered
 	// assets are served. Kept distinct from Iridium's own /static/assets/ so
 	// consumer ids can never collide with core asset names.
@@ -44,7 +53,7 @@ var reg = &registry{
 type registry struct {
 	mu        sync.RWMutex
 	assets    []*Asset              // ordered as registered (head injection order)
-	byURL     map[string]*Asset     // served URL -> asset (file-backed only)
+	byURL     map[string]*Asset     // served path (no query) -> asset (file-backed only)
 	cssVars   map[string]string     // :root CSS custom properties
 	favicon   *Asset                // optional; served at /favicon.ico
 	seen      map[string]bool       // pkg+kind+id dedupe
@@ -82,7 +91,8 @@ func Register(assets ...*Asset) {
 		reg.seen[key] = true
 		reg.assets = append(reg.assets, a)
 		if a.url == "" {
-			reg.byURL[a.servedURL()] = a
+			a.version = fileVersion(a.fsys, a.path)
+			reg.byURL[a.servedPath()] = a
 		}
 	}
 }
@@ -113,12 +123,25 @@ func FaviconURL(url string) {
 	reg.favicon = &Asset{id: "favicon", pkg: defaultPackage, url: url}
 }
 
-// servedURL is the public URL Iridium serves a file-backed asset at. Stable so
-// it can be referenced from views and lazy loaders.
+// servedURL is the public URL of an asset. For a file-backed asset it is the
+// served path plus a ?v= query from the file's content, so a new build's
+// content gets a new URL and a browser never keeps running an old script or
+// stylesheet. A query rather than a hashed file name keeps the path itself
+// stable: path.Dir of it still finds sibling files, and a module's
+// import.meta.url still resolves relative URLs against the package folder.
 func (a *Asset) servedURL() string {
 	if a.url != "" {
 		return a.url
 	}
+	if a.version == "" {
+		return a.servedPath()
+	}
+	return a.servedPath() + "?" + versionParam + "=" + a.version
+}
+
+// servedPath is the path Iridium serves a file-backed asset at, without the
+// version. It also answers on its own, for links that predate versioning.
+func (a *Asset) servedPath() string {
 	ext := "css"
 	if a.kind == kindJS {
 		ext = "js"
@@ -346,7 +369,18 @@ func serveAsset(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	streamFile(w, r, a.fsys, a.path, "", nil)
+	var headers map[string]string
+	if requested := r.URL.Query().Get(versionParam); requested != "" {
+		if requested == fileVersion(a.fsys, a.path) {
+			headers = map[string]string{"Cache-Control": immutableCaching}
+		} else {
+			// A page from before the file changed (or a mistyped version):
+			// the current content isn't what this URL was named for, so it
+			// mustn't be kept under it.
+			headers = map[string]string{"Cache-Control": "no-cache"}
+		}
+	}
+	streamFile(w, r, a.fsys, a.path, "", headers)
 }
 
 func serveFavicon(w http.ResponseWriter, r *http.Request) {
@@ -385,8 +419,9 @@ func streamFile(w http.ResponseWriter, r *http.Request, fsys fs.FS, p, contentTy
 	if ct != "" {
 		w.Header().Set("Content-Type", ct)
 	}
-	// Modest caching in production; URLs are not content-hashed, so avoid
-	// "immutable". In dev, don't cache so edits show on reload.
+	// Modest caching in production for a path without its content version
+	// (serveAsset makes a matching ?v= immutable). In dev, don't cache so
+	// edits show on reload.
 	if config.Config != nil && config.Config.IsProduction() {
 		w.Header().Set("Cache-Control", "public, max-age=3600")
 	} else {
@@ -424,6 +459,31 @@ var contentTags sync.Map
 type contentTagKey struct {
 	fsys embed.FS
 	path string
+}
+
+// fileVersion returns the content version of the file at p: the start of its
+// content hash, or "" when it can't be read. An embed.FS file is hashed once.
+func fileVersion(fsys fs.FS, p string) string {
+	if fsys == nil {
+		return ""
+	}
+	f, err := fsys.Open(p)
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	if info, err := f.Stat(); err != nil || info.IsDir() {
+		return ""
+	}
+	content, ok := f.(io.ReadSeeker)
+	if !ok {
+		return ""
+	}
+	tag := contentTag(fsys, p, content)
+	if len(tag) < versionLength+1 {
+		return ""
+	}
+	return tag[1 : versionLength+1]
 }
 
 // contentTag returns an ETag from the file's content, rewinding content to its

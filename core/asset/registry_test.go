@@ -79,20 +79,22 @@ func TestHeadTagsRendersOneClientSwitchableTheme(t *testing.T) {
 		CSS("app", themeFS, "app.css"),
 	)
 
+	themeVersion := fileVersion(themeFS, "themes/ocean.css")
+	appVersion := fileVersion(themeFS, "app.css")
 	got := HeadTags("nonce-value")
 	if strings.Count(got, `id="iridium-theme"`) != 1 {
 		t.Fatalf("expected one theme link, got %q", got)
 	}
-	if !strings.Contains(got, `href="/static/registered/app/ocean.css" data-theme="ocean"`) {
+	if !strings.Contains(got, `href="/static/registered/app/ocean.css?v=`+themeVersion+`" data-theme="ocean"`) {
 		t.Fatalf("expected the marked default theme, got %q", got)
 	}
-	if !strings.Contains(got, `data-themes="[{&#34;name&#34;:&#34;slate&#34;,&#34;href&#34;:&#34;/static/registered/app/slate.css&#34;},{&#34;name&#34;:&#34;ocean&#34;,&#34;href&#34;:&#34;/static/registered/app/ocean.css&#34;}]"`) {
+	if !strings.Contains(got, `data-themes="[{&#34;name&#34;:&#34;slate&#34;,&#34;href&#34;:&#34;/static/registered/app/slate.css?v=`+themeVersion+`&#34;},{&#34;name&#34;:&#34;ocean&#34;,&#34;href&#34;:&#34;/static/registered/app/ocean.css?v=`+themeVersion+`&#34;}]"`) {
 		t.Fatalf("expected the registered theme allowlist, got %q", got)
 	}
 	if strings.Count(got, `/static/registered/app/slate.css`) != 1 {
 		t.Fatalf("expected the inactive theme only in the allowlist, got %q", got)
 	}
-	if !strings.Contains(got, `<link rel="stylesheet" href="/static/registered/app/app.css"`) {
+	if !strings.Contains(got, `<link rel="stylesheet" href="/static/registered/app/app.css?v=`+appVersion+`"`) {
 		t.Fatalf("expected ordinary stylesheets to remain registered, got %q", got)
 	}
 }
@@ -113,8 +115,8 @@ func TestHeadTagsLeavesThemesInactiveWhenNoDefaultIsMarked(t *testing.T) {
 	if !strings.Contains(got, `<link id="iridium-theme" rel="stylesheet" data-theme=""`) {
 		t.Fatalf("expected an inactive theme link for the built-in theme, got %q", got)
 	}
-	if strings.Contains(got, `rel="stylesheet" href="/static/registered/app/first.css"`) ||
-		strings.Contains(got, `rel="stylesheet" href="/static/registered/app/second.css"`) {
+	if strings.Contains(got, `rel="stylesheet" href="/static/registered/app/first.css`) ||
+		strings.Contains(got, `rel="stylesheet" href="/static/registered/app/second.css`) {
 		t.Fatalf("expected registered themes to remain inactive, got %q", got)
 	}
 	if !strings.Contains(got, `/static/registered/app/first.css`) ||
