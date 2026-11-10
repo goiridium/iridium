@@ -23,6 +23,10 @@ import (
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
+// headerActionsRoutes names the routes a page's HeaderActions adds, so that
+// replacing the actions drops the routes of those it replaced.
+const headerActionsRoutes = "page/header-actions"
+
 // PanelPageResolvable is what every panel page has in common. It is keyed by
 // the page's context type, not its model, so every page shares its code.
 type PanelPageResolvable[PageContext iridiumContext.CustomContext] struct {

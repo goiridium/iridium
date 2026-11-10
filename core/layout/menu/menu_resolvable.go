@@ -45,11 +45,16 @@ func (rm *MenuResolvable[Context, T]) TitleFn(fn func(ctx Context) string) *Menu
 	return rm
 }
 
+// menuActionsRoutes names the routes Actions adds, so that replacing the
+// actions drops the routes of those it replaced.
+const menuActionsRoutes = "menu/actions"
+
 // Actions replaces the menu's actions with the provided set (it does not append).
 func (rm *MenuResolvable[Context, T]) Actions(actions ...*actions.MenuActionResolvable[Context, T]) *MenuResolvable[Context, T] {
 	rm.MenuActions = actions
+	rm.Actionable.RemoveSource(menuActionsRoutes)
 	for _, action := range actions {
-		rm.Actionable.PrefixedSubActionable("menu", action.Actionable)
+		rm.Actionable.PrefixedSubActionableFrom(menuActionsRoutes, "menu", action.Actionable)
 	}
 	return rm
 }

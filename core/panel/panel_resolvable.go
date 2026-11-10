@@ -369,16 +369,25 @@ func (a *Panel) ThemePath(path string) *Panel {
 	return a
 }
 
+// The routes the user menu and the header actions add, so that replacing
+// either drops the routes of what it replaced.
+const (
+	userMenuRoutes      = "panel/user-menu"
+	headerActionsRoutes = "panel/header-actions"
+)
+
 func (a *Panel) UserMenu(menu *menu.MenuResolvable[*ctxPanel.PanelMenu, any]) *Panel {
 	a.UserMenuObj = menu
-	a.Actionable.SubActionable(menu.Actionable)
+	a.Actionable.RemoveSource(userMenuRoutes)
+	a.Actionable.PrefixedSubActionableFrom(userMenuRoutes, "", menu.Actionable)
 	return a
 }
 
 // HeaderActions replaces the panel's header actions with the provided set.
 func (a *Panel) HeaderActions(actions ...*actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) *Panel {
+	a.Actionable.RemoveSource(headerActionsRoutes)
 	for _, act := range actions {
-		a.Actionable.SubActionable(act.Actionable)
+		a.Actionable.PrefixedSubActionableFrom(headerActionsRoutes, "", act.Actionable)
 	}
 	a.HeaderActionsArr = actions
 	return a
