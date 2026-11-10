@@ -1260,7 +1260,7 @@ func (flm *formLifecycle) runPreparedActionLifecycle() (*field.FormResolutionRes
 	if flm.actionPreparation != nil {
 		undo, err := flm.actionPreparation()
 		if err != nil {
-			return nil, err
+			return actionFailure(results, err)
 		}
 		flm.actionPreparationUndo = undo
 	}
