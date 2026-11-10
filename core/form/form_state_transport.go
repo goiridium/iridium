@@ -3,6 +3,7 @@ package form
 import (
 	"errors"
 	"fmt"
+	"net/http"
 	"net/url"
 	"reflect"
 	"regexp"
@@ -24,6 +25,7 @@ import (
 	"github.com/iridiumgo/iridium/core/formstate"
 	"github.com/iridiumgo/iridium/core/internal/recordlookup"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/network/helpers"
 )
 
@@ -128,6 +130,7 @@ func finalizeFormState(ctx *ctxForm.Erased, lifecycle *formLifecycle, fields *fi
 	binding := formstate.Binding{
 		FormID: formID, RouteFamily: routeFamily, Panel: ctx.Custom.GetPanelPath(), UserID: userID,
 		SessionID: sessionID, Operation: *ctx.Operation, RecordID: *ctx.TargetID, FEID: feid,
+		Tenant: requestScope(ctx.Base.Request, routeFamily),
 	}
 	if err := lifecycle.State.BindIdentity(formstate.Identity{
 		FormID: binding.FormID, RouteFamily: binding.RouteFamily, Panel: binding.Panel, Tenant: binding.Tenant,
@@ -411,6 +414,7 @@ func openFormState(ctx *ctxForm.Erased, v *formHandle, token, feid string) (*for
 	binding := formstate.Binding{
 		FormID: formID, RouteFamily: routeFamily, Panel: ctx.Custom.GetPanelPath(), UserID: userID,
 		SessionID: sessionID, Operation: *ctx.Operation, RecordID: *ctx.TargetID, FEID: feid,
+		Tenant: requestScope(ctx.Base.Request, routeFamily),
 	}
 	codec, err := formStateCodec()
 	if err != nil {
@@ -1610,6 +1614,24 @@ func attachFormState(ctx *ctxForm.Erased, v *formHandle, lifecycle *formLifecycl
 		return nil, err
 	}
 	return addStateToken(concrete, token, lifecycle.State), nil
+}
+
+// requestScope is what the form's record depends on in the request besides
+// its own ID: the values of the form route's parameters, such as the parent
+// records' IDs on a nested page. A checkpoint binds it as its tenant, so a
+// draft sealed under /campuses/1/rooms/5 never opens under
+// /campuses/2/rooms/5, another record with the same ID.
+func requestScope(r *http.Request, routeFamily string) string {
+	if r == nil {
+		return ""
+	}
+	scope := url.Values{}
+	for _, name := range routes.ParameterNames(routeFamily) {
+		if value := r.PathValue(name); value != "" {
+			scope.Set(name, value)
+		}
+	}
+	return scope.Encode()
 }
 
 func stateFormIdentity(v *formHandle) (string, string) {
