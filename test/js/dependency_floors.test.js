@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -32,4 +32,15 @@ test('the lockfile holds no release older than its advisories allow', () => {
         assert.ok(version, `${name} is not in package-lock.json`);
         assert.ok(compareVersions(version, floor) >= 0, `${name} ${version} is older than ${floor}`);
     }
+});
+
+// Browsers run the committed bundle, not the lockfile: an upgrade without a
+// rebuild still ships the old sanitizer.
+test('the shipped bundle carries the locked DOMPurify', () => {
+    const chunks = join(root, 'static/assets/js/chunks');
+    const cores = readdirSync(chunks).filter(name => /^iridium\.core-[^.]+\.js$/.test(name));
+    assert.equal(cores.length, 1, `expected one core chunk, found ${cores.join(', ') || 'none'}`);
+    const bundle = readFileSync(join(chunks, cores[0]), 'utf8');
+    const bundled = bundle.match(/\.version="(\d+\.\d+\.\d+)",[\w$]+\.removed=\[\]/)?.[1];
+    assert.equal(bundled, lock.packages['node_modules/dompurify'].version, 'the bundle\'s DOMPurify is not the locked one');
 });
