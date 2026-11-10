@@ -622,7 +622,8 @@ func (rt *TableDefinition[T]) InfiniteScrollingBottomBarFn(fn func(ctx *ctxDrive
 //
 // Filters narrow what a user sees; they are not access control. The table's
 // listing drops a select or tab filter value outside the options offered for
-// the request, but a request can still leave a filter out, and a DriverFn and
+// the request (a filter without options takes any value), but a request can
+// still leave a filter out, and a DriverFn and
 // table action routes read the table state as the request sent it. Scope the
 // rows a user may see in the driver (DriverFn, WithGlobalQuery), or lock a
 // filter to its default with Disabled or DisabledFn.

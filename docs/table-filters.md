@@ -81,7 +81,8 @@ so a label above another filter does not move its neighbours out of alignment.
 
 The table's listing drops a select or tab filter value that isn't among the
 options offered for the request (or is a disabled option), as if the filter
-weren't set. A request can still leave any filter out, and a `DriverFn` and
+weren't set. A filter without options, such as a hidden one that a field
+broadcast sets, takes any value. A request can still leave any filter out, and a `DriverFn` and
 table action routes read the table state as the request sent it. Scope the
 rows a user may see in the driver: `DriverFn` returning a driver scoped to the
 user, or `WithGlobalQuery`. A disabled filter keeps the table's own listing to
