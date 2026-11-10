@@ -141,7 +141,7 @@ if $RUN_E2E; then
 
   set +e
   # Force a fresh server on every run so DB state is clean.
-  CI=true npx playwright test "${PW_FLAGS[@]}" 2>&1
+  CI=true npx --no playwright test "${PW_FLAGS[@]}" 2>&1
   E2E_EXIT=$?
   set -e
 
