@@ -230,13 +230,16 @@ func (cpp *PanelPageResolvable[PageContext]) compileChildren(parent string) {
 	}
 }
 
+// registerChildren registers the page's sub-pages and nested pages beneath
+// the page's middleware and checks (mux). In a panel, each child gets the
+// tier its own SkipAuth and SkipPanel ask for, not the page's.
 func (cpp *PanelPageResolvable[PageContext]) registerChildren(mux wrapper.IMux) {
 	for _, child := range cpp.SubPages {
-		child.RegisterRoutes(mux)
+		child.RegisterRoutes(wrapper.ChildMux(mux, child))
 	}
 	for _, group := range cpp.NestedPageGroups {
 		for _, child := range group.Pages {
-			child.RegisterRoutes(mux)
+			child.RegisterRoutes(wrapper.ChildMux(mux, child))
 		}
 	}
 }

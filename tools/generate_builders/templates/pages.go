@@ -371,7 +371,8 @@ func (cpp *{{.Name}}) NoVerticalPadding() *{{.Name}} {
 func (p *{{.Name}}) SkipPanel() *{{.Name}} { p.SkipPanelBool = true; return p }
 // SkipAuth serves this page without the panel's AuthMiddleware (for example a
 // login page). The panel's PanelMiddleware still applies unless SkipPanel is
-// also set.
+// also set. The page's sub-pages and nested pages are behind authentication
+// unless they skip it too.
 func (p *{{.Name}}) SkipAuth() *{{.Name}}  { p.SkipAuthBool = true; return p }
 
 // END GENERATED METHODS
