@@ -331,6 +331,22 @@ test('the field label is pointed at the file input FilePond built', () => {
     assert.doesNotThrow(() => labelFileInput({ dataset: {}, querySelector: () => input }, documentRef));
 });
 
+// A disabled FilePond (a view page) has no file input but kept its drop
+// label's for, which named a missing id.
+test('the drop label of a disabled upload names no missing input', () => {
+    const removed = [];
+    const dropLabel = { removeAttribute: name => removed.push(name) };
+    const root = {
+        dataset: { labelId: 'Logo-label' },
+        querySelector: selector => (selector === '.filepond--drop-label label[for]' ? dropLabel : null),
+    };
+    const documentRef = { getElementById: () => ({ htmlFor: '' }) };
+
+    labelFileInput(root, documentRef);
+
+    assert.deepEqual(removed, ['for']);
+});
+
 test('a locked upload field takes no new files and removes none', () => {
     const locked = fileUploadLockOptions(true, true);
     assert.equal(locked.disabled, true);
