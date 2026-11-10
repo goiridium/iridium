@@ -22,13 +22,10 @@ func BulkActionAttributes(postPath string, requiresConfirmation bool, confirmati
 		"@click.stop": "",
 	}
 	if requiresConfirmation {
-		if confirmationMsg == "" {
-			confirmationMsg = i18n.T(contextFor(contexts), "ui.confirm.message")
-		}
 		if confirmationMsgTitle == "" {
 			confirmationMsgTitle = i18n.T(contextFor(contexts), "ui.confirm.title")
 		}
-		attributes["hx-confirm"] = confirmationMsg
+		attributes["hx-confirm"] = confirmationText(confirmationMsg, contexts)
 		attributes["hx-confirm-title"] = confirmationMsgTitle
 	}
 	return attributes
