@@ -790,12 +790,15 @@ func (flm *formLifecycle) currentFormModel() (any, error) {
 			fieldUtil.KeepEmptyCollection(model, record, collection.Path)
 		}
 	}
-	// The repeater writes only the row fields it shows. Each row loaded from
-	// the record keeps the rest of its stored row (its own ID, timestamps,
-	// fields tagged `form:"-"`) instead of losing them on every save.
+	// The repeater writes only the row fields the user may change. Each row
+	// loaded from the record keeps the rest of its stored row (its own ID,
+	// timestamps, fields tagged `form:"-"`, and its fields locked now)
+	// instead of losing them on every save.
 	if record != nil {
 		for _, collection := range collections {
-			restoreRecordRows(record, model, collection, flm.State.ItemOrigin, flm.collectionRowFields(collection.Path))
+			restoreRecordRows(record, model, collection, flm.State.ItemOrigin, func(index int) *ownedPaths {
+				return flm.editableRowFields(collection.Path, index, allowedFields)
+			})
 		}
 	}
 	// A record-backed form saves into the record its route loaded. A form
@@ -877,24 +880,22 @@ func (flm *formLifecycle) failFieldValue(path string) {
 	flm.fieldFailures[path] = append(flm.fieldFailures[path], message)
 }
 
-// collectionRowFields returns the model paths, relative to one row, that the
-// repeater at path declares for its rows (e.g. "Note" for "Items[0].Note").
-// Layouts own no value of their own.
-func (flm *formLifecycle) collectionRowFields(path string) *ownedPaths {
+// editableRowFields returns the model paths, relative to the row, that the
+// repeater at path writes for its row at index (e.g. "Note" for
+// "Items[0].Note"): the row's fields among allowed, the ones the user may
+// change now. Layouts own no value of their own.
+func (flm *formLifecycle) editableRowFields(path string, index int, allowed collections.Set[string]) *ownedPaths {
 	owned := newOwnedPaths()
-	prefix := path + "["
-	for key := range flm.FlatForm {
-		rest, found := strings.CutPrefix(key, prefix)
-		if !found {
+	prefix := path + "[" + strconv.Itoa(index) + "]."
+	for key := range allowed {
+		relative, found := strings.CutPrefix(key, prefix)
+		if !found || relative == "" {
 			continue
 		}
 		if _, isLayout := flm.currentResults.FieldsMap[key].(field.IFormLayout); isLayout {
 			continue
 		}
-		_, relative, found := strings.Cut(rest, "].")
-		if found && relative != "" {
-			owned.add(relative)
-		}
+		owned.add(relative)
 	}
 	return owned
 }
