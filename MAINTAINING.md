@@ -154,8 +154,8 @@ These were each a real bug at some point.
 
 ## Known open items
 
-- **Still to fix in AUDIT.md:** nothing (closed 2026-11-10). The security audit's report lists areas it didn't
-  finish, kept outside the repository.
+- **Still to fix in AUDIT.md:** DEP1–DEP3, dependency upgrades waiting for the owner's go-ahead to download
+  (none is reachable from Iridium's code). The areas the security audit didn't finish were reviewed on 2026-11-10.
 - **The proposed test audit, held by the owner:**
   - a security test matrix across every route type;
   - Postgres runs;
