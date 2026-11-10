@@ -144,6 +144,8 @@ func main() {
   `ShowDeniedNavigation()` shows denied entries greyed out instead: on the panel for all of them, or on one page.
 - `CanAccess` on a `PanelNavGroup` or a resource guards every page beneath it. The checks stack like middleware: a
   request must pass the group's, any parent group's and the page's own.
+- `SkipAuth()` serves one page without the panel's `AuthMiddleware`. Its `SubPages` and `NestedPages` stay behind the
+  login unless they call `SkipAuth()` too; the parent's `CanAccess` still guards them.
 - List `middleware.Lang` before `middleware.Spa`: `PanelMiddleware(middleware.Lang, middleware.Spa, ...)`. `Spa`
   renders the page shell (its `lang` and the navigation) with the request it receives, so a locale resolved after
   it reaches the page content only.
