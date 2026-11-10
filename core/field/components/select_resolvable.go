@@ -1,6 +1,8 @@
 package components
 
 import (
+	"net/http"
+
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium/bootstrap"
@@ -9,6 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/blocks/bfield"
 	"github.com/iridiumgo/iridium/core/collections"
+	iridiumContext "github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
 	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/fieldUtil"
@@ -250,6 +253,14 @@ func (s *SelectResolvable[T, Val]) registerSearchRoute() {
 			bootstrap.RegisterAction[*SelectResolvable[T, Val], *ctxForm.SelectSearch](
 				route,
 				func(ctx *ctxForm.SelectSearch) error {
+					// A select in a form searches through the form's search
+					// route, which checks the field against the form's
+					// checkpoint first. This route answers only a select
+					// outside a form.
+					if s.FieldNode().SlugResolver != nil {
+						http.NotFound(ctx.Writer, ctx.Request)
+						return nil
+					}
 					comp, err := bootstrap.ResolveComponentFromResolvableWithContext[*SelectResolvable[T, Val], collections.IOrderedMap[string, string], *ctxForm.SelectSearch](
 						ctx, resolvers.SelectSearchResolver, views.SelectSearch, s,
 					)
@@ -263,6 +274,24 @@ func (s *SelectResolvable[T, Val]) registerSearchRoute() {
 			)
 		},
 	)
+}
+
+// ServeRemoteSearch answers a remote search with the options the search
+// callback returns for the request's q value. The form's search route calls
+// it once the select is known to be visible and editable for the request.
+func (s *SelectResolvable[T, Val]) ServeRemoteSearch(w http.ResponseWriter, r *http.Request) error {
+	search, err := selectSearchValue(r)
+	if err != nil {
+		return err
+	}
+	ctx := &ctxForm.SelectSearch{Context: iridiumContext.NewContext(r, w), Search: search}
+	comp, err := bootstrap.ResolveComponentFromResolvableWithContext[*SelectResolvable[T, Val], collections.IOrderedMap[string, string], *ctxForm.SelectSearch](
+		ctx, resolvers.SelectSearchResolver, views.SelectSearch, s,
+	)
+	if err != nil {
+		return err
+	}
+	return comp.Render(r.Context(), w)
 }
 
 // ValidateKey decides which keys a remote-search select accepts, for apps

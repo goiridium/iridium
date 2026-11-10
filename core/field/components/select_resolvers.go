@@ -3,6 +3,7 @@ package components
 import (
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -382,5 +383,8 @@ func selectRemoteSearchURL[C selectContext](ctx C, s selectParts[C]) string {
 	if err != nil || strings.TrimSpace(formPath) == "" {
 		return fallback
 	}
-	return coreRoutes.Join(ctx.GetPanelPath(), formPath, networkRoutes.FormActions, "search/"+s.node.Name)
+	// The form's search route checks the field, named by its control path,
+	// against the form's checkpoint, which the select sends with each search.
+	return coreRoutes.Join(ctx.GetPanelPath(), formPath, networkRoutes.FormSearchRoute) +
+		"?field=" + url.QueryEscape(s.node.FormIdentifier())
 }
