@@ -1,6 +1,6 @@
 module github.com/iridiumgo/iridium
 
-go 1.27.0
+go 1.27.2
 
 require (
 	github.com/PuerkitoBio/goquery v1.13.0

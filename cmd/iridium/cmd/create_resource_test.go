@@ -87,7 +87,7 @@ type User struct {
 func TestMakeResourceDoesNotOverwriteWithoutForce(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir)
-	writeFile(t, filepath.Join(dir, "go.mod"), "module example.com/app\n\ngo 1.27.0\n")
+	writeFile(t, filepath.Join(dir, "go.mod"), "module example.com/app\n\ngo 1.27.2\n")
 	writeFile(t, filepath.Join(dir, "models", "user.go"), userModel)
 	if err := executeMakeResource(t, "User"); err != nil {
 		t.Fatal(err)
@@ -212,7 +212,7 @@ func TestMakeResourceBuildsAndServesTheResource(t *testing.T) {
 func TestMakeResourceChecksTheModel(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir)
-	writeFile(t, filepath.Join(dir, "go.mod"), "module example.com/app\n\ngo 1.27.0\n")
+	writeFile(t, filepath.Join(dir, "go.mod"), "module example.com/app\n\ngo 1.27.2\n")
 	writeFile(t, filepath.Join(dir, "models", "user.go"), userModel)
 	writeFile(t, filepath.Join(dir, "main.go"), "package main\n\ntype Account struct{ ID uint }\n\nfunc main() {}\n")
 	for _, args := range [][]string{

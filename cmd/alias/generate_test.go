@@ -63,7 +63,7 @@ func TestEachTemplateCompilesOnItsOwn(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	writeTestFile(t, filepath.Join(dir, "go.mod"), "module example.com/app\n\ngo 1.27.0\n\n"+
+	writeTestFile(t, filepath.Join(dir, "go.mod"), "module example.com/app\n\ngo 1.27.2\n\n"+
 		"require github.com/iridiumgo/iridium v0.0.0\n\nreplace github.com/iridiumgo/iridium => "+root+"\n")
 	writeTestFile(t, filepath.Join(dir, "go.sum"), string(sums))
 	t.Chdir(dir)
@@ -95,7 +95,7 @@ func TestEachTemplateCompilesOnItsOwn(t *testing.T) {
 func TestTemplatesFlagSelectsTheTemplates(t *testing.T) {
 	binary := buildGenerator(t)
 	dir := t.TempDir()
-	writeTestFile(t, filepath.Join(dir, "go.mod"), "module example.com/app\n\ngo 1.27.0\n")
+	writeTestFile(t, filepath.Join(dir, "go.mod"), "module example.com/app\n\ngo 1.27.2\n")
 	models := filepath.Join(dir, "models")
 	writeTestFile(t, filepath.Join(models, "thing.go"), "package models\n\ntype Thing struct {\n\tID   uint\n\tName string\n}\n")
 
