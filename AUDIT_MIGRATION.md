@@ -18,13 +18,13 @@ These stop an app from compiling or starting, or change a default every app hits
   `FormConcrete.FooterActions`, `GetGridClasses`/`GetSpanClasses` (Forms); `fields.ValidationMessages(fieldID,
   errors)` and `FileUploadConcrete.Validate(ctx, files, owner)` (Rules); `PerPageFn`, `PaginationStyleFn` and
   `CellAttributesFn` callbacks and `TableInstance[T]`, which lost its type parameter (Tables);
-  `driver.IFindByIDs.LookupDriver` (Drivers); `shortcuts.Shortcut.ToJavaScript` (Actions); typed `ctxkeys` keys
+  `driver.IFindByIDs.LookupDriver` (Drivers); `shortcuts.Shortcut.ToJavaScript` (Actions); `sse.Broker.Send` and typed `ctxkeys` keys
   (Network); the example `IPRateLimiter` and policies (`policy.Policy`, `CallPolicyMethod`) (Sessions); a resource's
   `Driver`/`DriverFn` (Panels).
 - [ ] **`gormdriver`:** `NewGormDriver` no longer sets the database `Get` uses, and `Get[T]()` returns a new driver on
   every call; call `SetGlobalDB` first, and configure one driver and share it (Drivers).
 
-## Notifications (7)
+## Notifications (9)
 
 - [ ] An action payload over 8 KiB leaves the action off the notification (logged as an error) instead of panicking. **Migration:** Put an ID in the payload and load the rest in the action. (Section 2)
 - [ ] Temporary notification action tokens are signed with a derived key: buttons sent before the upgrade (valid 24 hours by default) answer `ErrNotificationActionInvalid` afterwards. **Migration:** None; send the notification again if it matters. (Section 2)
@@ -33,6 +33,8 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A toast without a position moves the stack to the default; before, the stack stayed where the last positioned toast put it (NT16). **Migration:** Give the toast a position to keep the stack elsewhere. (Section 9)
 - [ ] `notification.NotificationPosition` is an alias of `enum.NotificationPosition` (NT16). **Migration:** None; only `%T` prints the new name. (Section 9)
 - [ ] A toast with `TimeoutMs(0)` (or less) stays until it is dismissed instead of closing after 5 seconds, and a toast that must be dismissed is always dismissable (NT19). **Migration:** Give a toast that should close a positive `TimeoutMs`. (Docs rewrite)
+- [ ] A notification action's `Hidden`/`HiddenFn`/`Disabled`/`DisabledFn` refuse its invoke route with 403, as they refuse every other action's routes (NT22). **Migration:** None, unless something posted to a hidden or disabled notification action on purpose: guard it with `Can` instead. (Security audit)
+- [ ] A toast action sent to an anonymous browser is bound to a digest of its session; one sent before the upgrade answers 404 afterwards (NT23). **Migration:** None; send the notification again if it matters. (Security audit)
 
 ## Widgets (18)
 
@@ -105,7 +107,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `validation.file_size_max` and `validation.directory_size_max` take a size string (RU4). **Migration:** An app catalogue overriding them must use `%s`; the new `ui.size.*` and `ui.number.decimal_separator` keys are translated in the nine built-in locales. (Section 8)
 - [ ] The translations of validation rules Iridium doesn't have (`validation.required_if`, `validation.confirmed`, `validation.uuid` and the like) are removed (RU18). **Migration:** a custom rule that used one returns its own message, or the app adds the key to its own translator's catalog.
 
-## Forms and fields (52)
+## Forms and fields (54)
 
 - [ ] `WizardResolvable.Schema` panics at boot on a child that is not a wizard step (FM17). **Migration:** Wrap the fields in a `WizardStep(...)`; they were never rendered before. (Round 1)
 - [ ] Removed `GetGridClasses`/`GetSpanClasses` from `CardConcrete` and `FieldSetConcrete` (FM18). **Migration:** Use `fieldUtil.BuildGridColsClass` / `fieldUtil.BuildColumnSpanAttrs`. (Round 1)
@@ -159,6 +161,8 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A save checks `StorageMaxDirSize` again with every upload it stores, and stops with the size message when the directory would pass the limit (FM175). **Migration:** None; raise the limit if saves are refused. (Security audit)
 - [ ] A repeater or key-value maximum of 0 (`MaxCount(0)`, `FixedCount(0)` or a callback returning 0) allows no rows; it meant no limit for adds. `repeater.NoMaxCount` sets no limit (FM171). **Migration:** Replace a maximum of 0 meant as "no limit" with `repeater.NoMaxCount`. (Security audit)
 - [ ] A form checkpoint is bound to the values of the form route's parameters, so a draft opened under one parent record doesn't open under another (FM172). **Migration:** None; forms open during the upgrade ask for a reload once. (Security audit)
+- [ ] A view form (`Operation("view")`) refuses submits and live updates with 400, as a disabled form does (FM176). **Migration:** None, unless something posted to a view form on purpose: use an edit form or an action. (Security audit)
+- [ ] A duplicated repeater row copies only the fields the user may change and read-only `Dehydrated` ones; hidden, disabled and other read-only fields start from their defaults, as in an added row (FM178). **Migration:** None, unless a duplicate relied on copying such a field: make it `Dehydrated` if the server computes it from the row, or set it in the form's `Action`. (Security audit)
 
 ## Drivers (14)
 
@@ -177,7 +181,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A scoped GORM `Upsert` refuses a model whose primary key has more than one field, a composite key including `ID` too (D23). **Migration:** Use `Create` and `Update`, or an unscoped driver, for composite-key models. (Security audit)
 - [ ] A scoped GORM `Create` or `Upsert` (a driver with `WithGlobalQuery`) leaves the model's associations out (D25). **Migration:** Save related rows through their own scoped driver, or call `WithAssociations()` on a driver whose scope covers them. (Security audit)
 
-## Sessions, auth and login (14)
+## Sessions, auth and login (15)
 
 - [ ] `ctx.User()`, `ctx.UserPtr()` and `session.FromCtx(ctx).User()` return no user for a session past its expiry, or whose lookup returns no user or another user. **Migration:** None for sessions made by `LoginUser`; a session an app builds itself needs `user_id` and an `expires_at` (Unix seconds, int64). (Section 2)
 - [ ] The app refuses to start unless `AppKey` decodes to at least 32 bytes and `AppEncryptionKey` to exactly 32. **Migration:** Generate new keys (`openssl rand -base64 64` and `openssl rand -base64 32`); a new `AppKey` signs every user out once. (Section 2)
@@ -193,8 +197,9 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Policies are called explicitly instead of by method name: `policy.Policy` is an interface (`Authorize(ctx, ability, args...) (auth.Response, bool)`), `CallPolicyMethod` is now `Check`, and `ValidatePolicyMethods` and `PolicyMethodNameGuard` are removed (AU13). **Migration:** Build each policy with `policy.For[Model]()` and name its abilities: `policy.RegisterTypedPolicy[Order](policy.For[Order]().Ability("view", p.View).Ability("delete", p.Delete))`. Each check takes `(context.CustomContext, *Order)` and returns `bool`; use `AbilityResponse` for an `auth.Response` or for arguments after the model. A `Before` or `After` method becomes `BeforeFn(p.Before)` or `AfterFn(p.After)`. (Docs rewrite)
 - [ ] `RequireUserAccount` lets through only routes registered as `/login` or under it, judged by the matched route (AU21). **Migration:** None, unless a protected page relied on the old path match. (Security audit)
 - [ ] `LoginUser` clears the browser's saved table search and filters, as signing out does (BR40). **Migration:** None. (Security audit)
+- [ ] `LogoutUser` expires the browser's anonymous ID, as `LoginUser` does (AU22). **Migration:** None. (Security audit)
 
-## Network, middleware and SSE (13)
+## Network, middleware and SSE (15)
 
 - [ ] A page's own route now runs its middleware and access checks first listed first, as the routes beneath it already did. **Migration:** Reverse the list if a page relied on the old order on its own route. (Section 1)
 - [ ] `ErrorPages` answers an HTMX request's error in the response body (the client's error toast shows it) instead of a notification over SSE with an empty body. **Migration:** None; code that watched SSE for these notifications should read the response. (Section 2)
@@ -209,6 +214,8 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Stored files are sent with `Cache-Control: private, no-store` unless the response already has a directive (NW19). **Migration:** Set `Cache-Control` before `Load` for files meant to be cached. (Security audit)
 - [ ] Control characters, line separators and bidirectional controls in upload file names become `_` (NW20). **Migration:** None. (Security audit)
 - [ ] A form, upload, select search or row action whose request body is longer than `MaxMultiPartFormSizeBytes` (32MB by default) is refused with 413, and so is a URL-encoded body over 10MB (NW21). **Migration:** Raise `MaxMultiPartFormSizeBytes` for larger uploads; a file upload's `MaxSizeBytes` cannot exceed it. (Security audit)
+- [ ] An open SSE stream is checked against the panel's middleware every minute (`sse.RecheckInterval`); once its session has expired, its user is gone or the middleware refuses it, the page reconnects (NW22). **Migration:** None. Middleware with side effects (counting requests, logging) also runs for these checks. (Security audit)
+- [ ] `sse.Broker.Send` is removed: it broadcast to every panel's users (NW24). **Migration:** `Broadcast` (or `ForPanel(path).Broadcast`) for what every user may see, `SendToUser(id, ...)` for one user. (Security audit)
 
 ## Panels, pages and navigation (18)
 
