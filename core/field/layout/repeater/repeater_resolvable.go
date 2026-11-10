@@ -147,8 +147,11 @@ func (rg *RepeaterResolvable[T]) DeletableFn(deleteable func(ctx *ctxForm.Field[
 	return rg
 }
 
-// Duplicable shows a duplicate button on each card. Duplicating copies the
-// card's current values into a new card.
+// Duplicable shows a duplicate button on each card. Duplicating copies into a
+// new card the values of the card's fields the user may change, and of its
+// read-only Dehydrated fields. Its hidden, disabled and other read-only fields
+// start as in an added card, so a copy can't carry a value the user couldn't
+// set (an approval, say).
 func (rg *RepeaterResolvable[T]) Duplicable() *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.DuplicableBool, true)
 	return rg

@@ -82,6 +82,13 @@ rule added or tightened since (a legacy value, say) refuses the save, and the
 user can't change it. Fix such data when you tighten a rule, or keep the field
 editable until it is fixed.
 
+A row loaded from the record keeps its stored value in a hidden, disabled or
+read-only field. A duplicated row is new, so it copies only what the user may
+change and the read-only `Dehydrated` fields (values the server computes from
+the row); its hidden, disabled and other read-only fields start as in an added
+row, from their defaults. A duplicate can't give a new row an approval or
+status the user couldn't set.
+
 ## What a submit checks again
 
 A form carries its draft in a sealed checkpoint, valid for
