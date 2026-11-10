@@ -145,6 +145,10 @@ type IFormLayout interface {
 // transport. Repeater implementations keep model paths numeric for the
 // existing decoder, while this contract carries the stable item identities
 // used by browser structural commands.
+// NoMaxCount is a repeater maximum that sets no limit. A maximum of 0 allows
+// no rows.
+const NoMaxCount = -1
+
 type IRepeaterStateLayout interface {
 	IFormLayout
 	IsRepeaterStateLayout()

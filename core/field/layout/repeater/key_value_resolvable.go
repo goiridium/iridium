@@ -197,7 +197,8 @@ func (kv *KeyValueResolvable[T]) ReorderableFn(reorderable func(ctx *ctxForm.Fie
 }
 
 // MaxCount caps the number of rows (100 by default). Once reached, the add
-// button is hidden and the server refuses to add a row.
+// button is hidden and the server refuses to add a row. 0 allows none;
+// NoMaxCount lifts the cap.
 func (kv *KeyValueResolvable[T]) MaxCount(count int) *KeyValueResolvable[T] {
 	tools.SetFieldValue(&kv.MaxRowCount, count)
 	return kv

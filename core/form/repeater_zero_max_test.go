@@ -1,0 +1,65 @@
+package form_test
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"testing"
+
+	"github.com/iridiumgo/iridium/bootstrap/batch"
+	viewdefaults "github.com/iridiumgo/iridium/bootstrap/views/defaults"
+	"github.com/iridiumgo/iridium/core/driver/slicedriver"
+	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/iridiumgo/iridium/core/field/layout/repeater"
+	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/core/formstate"
+	"github.com/iridiumgo/iridium/network/wrapper"
+)
+
+// A repeater maximum of 0 meant "no limit" for adds and duplicates, so
+// FixedCount(0), MaxCount(0) or a MaxCountFn returning 0 accepted any number
+// of rows, while the first render treated 0 as a cap. 0 now allows no rows,
+// and NoMaxCount (-1) sets no limit.
+func TestRepeaterMaximumOfZeroAllowsNoRows(t *testing.T) {
+	for name, tc := range map[string]struct {
+		max  int
+		want int
+	}{
+		"MaxCount(0)":          {max: 0, want: http.StatusBadRequest},
+		"MaxCount(NoMaxCount)": {max: -1, want: http.StatusOK},
+	} {
+		t.Run(name, func(t *testing.T) {
+			configureStatefulForms(t)
+			batch.RegisterUserType[repCountModel]()
+			viewdefaults.RegisterDefaultViews()
+			rows := []repCountModel{{ID: 1, Title: "t"}}
+			definition := form.NewForm[repCountModel](slicedriver.NewSliceDriver(&rows, nil)).FEID("rc").Operation("edit").Schema(
+				components.NewInputResolvable[repCountModel, string]("Title"),
+				repeater.NewRepeaterResolvable[repCountModel]("Lines").MaxCount(tc.max).
+					Schema(components.NewInputResolvable[repCountModel, string]("Text")),
+			)
+			h := &repCountHarness{mux: http.NewServeMux()}
+			h.resolvable = form.NewFormResolvable("rc/{id}", definition)
+			form.RegisterRoutes(h.resolvable, wrapper.NewGeneralMux(h.mux))
+			checkpoint, cookies, _ := h.render(t)
+
+			meta, err := json.Marshal(formstate.SubmissionMeta{
+				Version:  formstate.SubmissionMetaProtocolVersion,
+				Commands: []formstate.StructuralCommand{{Type: formstate.StructuralCommandAdd, Path: "Lines"}},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			request := statefulFormRequest[repCountModel](t, http.MethodPost, "/rc/1/form?feid=rc", checkpoint, cookies, "",
+				url.Values{"Title": {"t"}}, nil, url.Values{form.MetaFieldName: {string(meta)}})
+			request.Header.Set("HX-Request", "true")
+			response := httptest.NewRecorder()
+			h.mux.ServeHTTP(response, request)
+
+			if response.Code != tc.want {
+				t.Fatalf("an add under %s: status %d, body %q; want %d", name, response.Code, firstBodyLine(response.Body.String()), tc.want)
+			}
+		})
+	}
+}
