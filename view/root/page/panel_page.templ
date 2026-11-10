@@ -52,7 +52,7 @@ templ (p *PanelPage) Component() {
 							<a
 								{ blocks.ShortcutAttrs(tab.Shortcut)... }
 								role="tab"
-								hx-get={ tab.URL }
+								hx-get={ templ.URL(tab.URL) }
 								hx-boost="true"
 								hx-push-url="true"
 								hx-target="#content"

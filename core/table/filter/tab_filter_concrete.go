@@ -170,6 +170,16 @@ func (tfc *TabFilterConcrete[T]) GetValueLabels() map[string]string {
 	return labels
 }
 
+// Offers implements filter.IOfferedValues: value is one of the tabs. A filter
+// without tabs takes any value.
+func (tfc *TabFilterConcrete[T]) Offers(value string) bool {
+	if tfc.TabsMap == nil || tfc.TabsMap.Len() == 0 {
+		return true
+	}
+	_, ok := tfc.TabsMap.Get(value)
+	return ok
+}
+
 // IsFilterRequired implements filter.IRequiredFilter.
 func (tfc *TabFilterConcrete[T]) IsFilterRequired() bool {
 	return tfc.RequiredBool

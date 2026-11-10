@@ -25,6 +25,22 @@ func redirectToLogin(w http.ResponseWriter, r *http.Request, loginPath string) {
 	http.Redirect(w, r, loginPath, http.StatusSeeOther)
 }
 
+// loginRoute reports whether the route that matched r is the panel's login
+// page or one of its routes. The panel strips its prefix before routing, so
+// these are registered as /login and /login/... whatever the panel's path.
+// It reads the matched pattern, not the path, so that another route a path
+// under /login happens to match (such as /{team}/board) still needs a session.
+func loginRoute(r *http.Request) bool {
+	pattern := r.Pattern
+	if i := strings.IndexAny(pattern, " \t"); i >= 0 {
+		pattern = strings.TrimLeft(pattern[i:], " \t")
+	}
+	if i := strings.IndexByte(pattern, '/'); i > 0 {
+		pattern = pattern[i:]
+	}
+	return pattern == "/login" || strings.HasPrefix(pattern, "/login/")
+}
+
 func RequireUserAccount(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
@@ -40,7 +56,7 @@ func RequireUserAccount(next http.Handler) http.Handler {
 		}
 
 		loginPath := panelPath + "/login"
-		if r.URL.Path == loginPath || strings.HasPrefix(r.URL.Path, loginPath+"/") {
+		if loginRoute(r) {
 			next.ServeHTTP(w, r)
 			return
 		}

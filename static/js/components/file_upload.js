@@ -156,12 +156,18 @@ function formStateToken(form) {
 }
 
 // The field's label can't name FilePond's file input by id until FilePond has
-// built it: point the label at it and add the label to its name.
+// built it: point the label at it and add the label to its name. A disabled
+// FilePond has no file input but keeps its drop label's for, which would
+// name a missing id, so that for is dropped.
 export function labelFileInput(root, documentRef = globalThis.document) {
     const labelID = root?.dataset?.labelId;
     const label = labelID ? documentRef?.getElementById?.(labelID) : null;
     const input = root?.querySelector?.('.filepond--browser');
-    if (!label || !input?.id) return;
+    if (!input) {
+        root?.querySelector?.('.filepond--drop-label label[for]')?.removeAttribute?.('for');
+        return;
+    }
+    if (!label || !input.id) return;
     label.htmlFor = input.id;
     const names = (input.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean);
     if (!names.includes(labelID)) input.setAttribute('aria-labelledby', [labelID, ...names].join(' '));
@@ -736,8 +742,16 @@ export default () => ({
         // and the new one may still be refused: only a removal that leaves
         // the pond empty, of a file the server holds, clears the field.
         const id = file ? fileId(file) : null;
-        if (id && !this.pond?.getFiles?.().length && currentFileIds(this.$root).includes(String(id))) {
+        const emptied = !this.pond?.getFiles?.().length;
+        const stored = currentFileIds(this.$root);
+        if (id && emptied && stored.includes(String(id))) {
             (this._clearedIds ||= new Set()).add(String(id));
+        } else if (emptied && this.$root?.dataset?.allowMultiple !== 'true' &&
+            stored.some(storedID => !this._clearedIds?.has(storedID))) {
+            // A new upload replaced a single-file field's stored file in the
+            // pond only, and the server keeps the stored file until a save:
+            // with the new one (or a refused one) removed, show it again.
+            this.syncFromServer();
         }
         // Without a live field nothing else updates the inputs before a save.
         this._syncServerFileInputs?.();
@@ -753,6 +767,11 @@ export default () => ({
         this._locked = locked;
         this._deletable = deletable;
         this.pond.setOptions(fileUploadLockOptions(locked, this.$root.dataset.draggable === 'true', deletable));
+        // FilePond rebuilds its file input, or drops it, on its next paint.
+        const root = this.$root;
+        if (typeof globalThis.requestAnimationFrame === 'function') {
+            globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(() => labelFileInput(root)));
+        }
     },
 
     notifyLiveChangeAfterPaint() {

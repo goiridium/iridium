@@ -246,7 +246,9 @@ func (fd *FormDefinitionResolvable[T]) FEIDFn(fn func(ctx *context.Context) stri
 // Operation allows you to set a simple string associated with this form that will later be passed back in your table's
 // contexts. For example, you may set the operation of this form to "create" when passing it into your "create" page,
 // so you can change your form's behaviour when the user is creating a record. As would go for "edit" for the "Edit" page.
-// Setting the operation to "view" will disable all form fields automatically for you.
+// Setting the operation to "view" disables every field and hides the submit button, and the form's action and live
+// routes refuse a submission (as Disabled does), so a view page can show the edit page's form without running its
+// Action.
 //
 // Iridium's pre-generated pages already set "create", "edit", "view" as the operation where applicableble.
 //
@@ -415,8 +417,9 @@ func (fd *FormDefinitionResolvable[T]) CardFn(card func(ctx *ctxForm.FormSubmit[
 }
 
 // HideFooter suppresses the form's footer (submit button + any registered
-// footer slots).  Useful for view-style pages where the form is rendered
-// for display only — pair with Disabled() to make that intent explicit.
+// footer slots). It only hides them: the form's action route still accepts a
+// submission. For a form shown for display only, use Disabled() or the view
+// operation, which the server enforces.
 func (fd *FormDefinitionResolvable[T]) HideFooter() *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.HideFooterBool, true)
 	return fd

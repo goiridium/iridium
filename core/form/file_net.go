@@ -159,6 +159,11 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxForm.Erased, 
 			return
 		}
 
+		// The file is private to whoever passed these checks, whichever
+		// driver serves it, so no shared cache may keep it.
+		if w.Header().Get("Cache-Control") == "" {
+			w.Header().Set("Cache-Control", "private, no-store")
+		}
 		if err := lifecycleManager.RunFileLoadLifecycle(concreteFileUploader, fileUID, targetedPath); err != nil {
 			logger.Error("file load failed: " + err.Error())
 			http.Error(w, i18n.T(ctx.Typed, "errors.internal"), http.StatusInternalServerError)

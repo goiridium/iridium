@@ -32,6 +32,13 @@ type IFilterLabels interface {
 	GetValueLabels() map[string]string
 }
 
+// IOfferedValues is an optional capability of option-based filters (select,
+// tab): Offers reports whether value is one of the options the filter offers
+// this request. A requested value it doesn't offer never reaches the driver.
+type IOfferedValues interface {
+	Offers(value string) bool
+}
+
 // IRequiredFilter is an optional capability for "non-dismissable" filters: ones
 // the user must always have applied (e.g. a tab filter with a default that
 // should never be cleared away to an unfiltered state). When the user tries to

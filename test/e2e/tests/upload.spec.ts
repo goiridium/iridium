@@ -494,7 +494,9 @@ test.describe('File upload - stored files', () => {
   });
 
   // A file refused before it is sent (too big) left FilePond's input marked
-  // invalid after the user removed it, so the form could not be saved.
+  // invalid after the user removed it, so the form could not be saved. The
+  // field then stood empty until the save, which kept the stored logo; it
+  // now shows the stored logo again.
   test('after removing a refused replacement the form saves and keeps the logo', async ({ page }) => {
     const { fileUid, storedPath } = await openCityWithStoredLogo(page, 'too-big');
     const refused = logoUpload(page).locator('.filepond--item[data-filepond-item-state="load-invalid"]');
@@ -502,7 +504,8 @@ test.describe('File upload - stored files', () => {
     await logoUpload(page).locator('.filepond--browser').setInputFiles(makeTempFile(`too-big-${crypto.randomUUID()}.png`, Buffer.alloc(6 * 1024 * 1024)));
     await expect(refused).toHaveCount(1, { timeout: 10_000 });
     await refused.locator('.filepond--action-remove-item').click();
-    await expect(logoUpload(page).locator('.filepond--item')).toHaveCount(0);
+    await expect(refused).toHaveCount(0);
+    await expect(logoUpload(page).locator('.filepond--item')).toHaveCount(1);
     await saveCityForm(page);
     expect(await reopenedLogoIds(page)).toEqual([fileUid]);
     expect(fs.existsSync(storedPath)).toBe(true);

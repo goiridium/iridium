@@ -222,6 +222,26 @@ func (d *GormDriver[T]) WithGlobalQuery(fn GormGlobalQuery) *GormDriver[T] {
 	return d
 }
 
+// WithAssociations lets a scoped driver's Create and Upsert save the model's
+// associations, as GORM does by default. A driver with a global query leaves
+// them out: GORM saves associated rows by their own keys, so a scoped write
+// could move or overwrite rows outside the scope. Save relations through
+// their own scoped drivers, or opt in here when the scope covers them.
+func (d *GormDriver[T]) WithAssociations() *GormDriver[T] {
+	d.queryMu.Lock()
+	d.saveAssociations = true
+	d.queryMu.Unlock()
+	return d
+}
+
+// omitsAssociations reports whether writes leave the model's associations
+// out: a scoped driver's do, unless it opted in with WithAssociations.
+func (d *GormDriver[T]) omitsAssociations() bool {
+	d.queryMu.RLock()
+	defer d.queryMu.RUnlock()
+	return d.globalQueryFn != nil && !d.saveAssociations
+}
+
 // WithFilter configures a named filter on this driver and returns it for fluent chaining.
 // It replaces the default filter for that name (see driver.Filter), for example
 // for a partial match, a date range or a field through a relation.
@@ -280,6 +300,56 @@ func (d *GormDriver[T]) globalQuery() GormGlobalQuery {
 	d.queryMu.RLock()
 	defer d.queryMu.RUnlock()
 	return d.globalQueryFn
+}
+
+// applyScope applies the global query to query, keeping its conditions in
+// one group (see applyGrouped).
+func (d *GormDriver[T]) applyScope(query *gorm.DB) *gorm.DB {
+	globalQuery := d.globalQuery()
+	if globalQuery == nil {
+		return query
+	}
+	return applyGrouped(query, globalQuery)
+}
+
+// applyGrouped runs fn on query and wraps the WHERE conditions fn added in one
+// parenthesised group. GORM keeps every Where and Or of a statement in one
+// flat list and joins a lone Or to whatever comes before it, so without the
+// group a scope or filter written as Where(a).Or(b) would turn "scope AND
+// key" into "a OR (b AND key)" and reach rows outside the scope.
+func applyGrouped(query *gorm.DB, fn func(*gorm.DB) *gorm.DB) *gorm.DB {
+	from := whereLen(query)
+	query = fn(query)
+	whereClause, ok := query.Statement.Clauses["WHERE"]
+	if !ok {
+		return query
+	}
+	where, ok := whereClause.Expression.(clause.Where)
+	if !ok || len(where.Exprs) <= from {
+		return query
+	}
+	added := where.Exprs[from:]
+	if len(added) == 1 {
+		if _, isOr := added[0].(clause.OrConditions); !isOr {
+			return query
+		}
+	}
+	exprs := make([]clause.Expression, 0, from+1)
+	exprs = append(exprs, where.Exprs[:from]...)
+	exprs = append(exprs, clause.AndConditions{Exprs: append([]clause.Expression(nil), added...)})
+	whereClause.Expression = clause.Where{Exprs: exprs}
+	query.Statement.Clauses["WHERE"] = whereClause
+	return query
+}
+
+// whereLen is how many conditions query's WHERE clause holds.
+func whereLen(query *gorm.DB) int {
+	if whereClause, ok := query.Statement.Clauses["WHERE"]; ok {
+		if where, ok := whereClause.Expression.(clause.Where); ok {
+			return len(where.Exprs)
+		}
+	}
+	return 0
 }
 
 func (d *GormDriver[T]) afterSave() func(model *T) {
@@ -395,9 +465,7 @@ func keyHolds(key *schema.Field, id string) bool {
 // relations to preload.
 func (d *GormDriver[T]) scopedQuery(ctx context.Context, model *T, relations []string) *gorm.DB {
 	query := d.db.WithContext(ctx).Model(model)
-	if globalQuery := d.globalQuery(); globalQuery != nil {
-		query = globalQuery(query)
-	}
+	query = d.applyScope(query)
 	for _, rel := range relations {
 		// Check if the developer already handled this in GlobalQuery
 		_, isPreloaded := query.Statement.Preloads[rel]
@@ -445,9 +513,10 @@ func (d *GormDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 	}
 	var zero T
 	query := d.db.WithContext(ctx).Model(&zero)
-	if globalQuery := d.globalQuery(); globalQuery != nil {
-		query = globalQuery(query)
+	if d.omitsAssociations() {
+		query = query.Omit(clause.Associations)
 	}
+	query = d.applyScope(query)
 	err := query.Create(v).Error
 	if err != nil {
 		return nil, err
@@ -478,9 +547,7 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 
 		var zero T
 		query := d.db.WithContext(ctx).Model(&zero)
-		if globalQuery := d.globalQuery(); globalQuery != nil {
-			query = globalQuery(query)
-		}
+		query = d.applyScope(query)
 
 		cpy := *item
 		if idFieldName != "" {
@@ -512,9 +579,7 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 
 	var zero T
 	reloadQuery := d.db.WithContext(ctx).Model(&zero)
-	if globalQuery := d.globalQuery(); globalQuery != nil {
-		reloadQuery = globalQuery(reloadQuery)
-	}
+	reloadQuery = d.applyScope(reloadQuery)
 	var reloaded []T
 	if err := reloadQuery.Where(fmt.Sprintf("%s.%s IN ?", tableName, pkColumn), ids).Find(&reloaded).Error; err != nil {
 		return nil, err
@@ -552,13 +617,17 @@ func (d *GormDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 
 	var zero T
 	globalQuery := d.globalQuery()
+	omitAssociations := d.omitsAssociations()
 	upsert := func(tx *gorm.DB) error {
 		query := tx.Model(&zero)
+		if omitAssociations {
+			query = query.Omit(clause.Associations)
+		}
 		if globalQuery != nil {
 			if err := d.checkUpsertScope(tx, globalQuery, v); err != nil {
 				return err
 			}
-			query = globalQuery(query)
+			query = applyGrouped(query, globalQuery)
 		}
 		return query.Clauses(clause.OnConflict{UpdateAll: true}).Create(v).Error
 	}
@@ -585,9 +654,7 @@ func (d *GormDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 
 	var reloadZero T
 	reloadQuery := d.db.WithContext(ctx).Model(&reloadZero)
-	if globalQuery := d.globalQuery(); globalQuery != nil {
-		reloadQuery = globalQuery(reloadQuery)
-	}
+	reloadQuery = d.applyScope(reloadQuery)
 	var reloaded []T
 	if err := reloadQuery.Where(fmt.Sprintf("%s.%s IN ?", tableName, pkColumn), ids).Find(&reloaded).Error; err != nil {
 		return nil, err
@@ -625,8 +692,11 @@ func (d *GormDriver[T]) checkUpsertScope(tx *gorm.DB, globalQuery GormGlobalQuer
 	if err := statement.Parse(&zero); err != nil {
 		return err
 	}
+	// GORM prioritises a field named ID within a composite key, so a check by
+	// that column alone would let a row of another scope with the same ID be
+	// overwritten.
 	primaryKey := statement.Schema.PrioritizedPrimaryField
-	if primaryKey == nil {
+	if primaryKey == nil || len(statement.Schema.PrimaryFields) != 1 {
 		return fmt.Errorf("gormdriver: Upsert on a driver with a global query needs a single primary key, and %T has %d", zero, len(statement.Schema.PrimaryFields))
 	}
 	keys := make([]any, 0, len(v))
@@ -646,7 +716,7 @@ func (d *GormDriver[T]) checkUpsertScope(tx *gorm.DB, globalQuery GormGlobalQuer
 	if err := tx.Unscoped().Model(&zero).Where(byKey).Pluck(primaryKey.DBName, &existing).Error; err != nil {
 		return err
 	}
-	if err := globalQuery(tx.Unscoped().Model(&zero)).Where(byKey).Pluck(primaryKey.DBName, &visible).Error; err != nil {
+	if err := applyGrouped(tx.Unscoped().Model(&zero), globalQuery).Where(byKey).Pluck(primaryKey.DBName, &visible).Error; err != nil {
 		return err
 	}
 	inScope := make(map[string]struct{}, len(visible))
@@ -693,9 +763,7 @@ func (d *GormDriver[T]) Delete(ctx context.Context, v ...*T) error {
 	}
 
 	query := d.db.WithContext(ctx).Model(&zero)
-	if globalQuery := d.globalQuery(); globalQuery != nil {
-		query = globalQuery(query)
-	}
+	query = d.applyScope(query)
 	return query.Where(clause.IN{
 		Column: clause.Column{Table: clause.CurrentTable, Name: primaryKey.DBName},
 		Values: keys,
@@ -716,9 +784,7 @@ func (d *GormDriver[T]) query(ctx context.Context, request driver.Query) (*drive
 	var zero T
 	query := d.db.WithContext(ctx).Model(&zero)
 
-	if globalQuery := d.globalQuery(); globalQuery != nil {
-		query = globalQuery(query)
-	}
+	query = d.applyScope(query)
 
 	relations := make(map[string]struct{})
 	for _, field := range request.Fields {
@@ -760,7 +826,7 @@ func (d *GormDriver[T]) query(ctx context.Context, request driver.Query) (*drive
 			continue
 		}
 		if custom := filterQueries[filter.Name]; custom != nil {
-			query = custom(query, filter)
+			query = applyGrouped(query, func(q *gorm.DB) *gorm.DB { return custom(q, filter) })
 			continue
 		}
 		column, field, err := schemaColumn(query, filter.Name, "filter")
@@ -817,7 +883,7 @@ func (d *GormDriver[T]) query(ctx context.Context, request driver.Query) (*drive
 		if sortFn == nil {
 			sortFn = DefaultSortQuery
 		}
-		query = sortFn(query, sort)
+		query = applyGrouped(query, func(q *gorm.DB) *gorm.DB { return sortFn(q, sort) })
 		idDescending = sort.Direction == driver.Descending
 		if column, err := fieldColumn(query, sort.Field, "sort"); (err == nil && strings.EqualFold(column.Name, idColumn)) || strings.EqualFold(sort.Field, core.GetIDFieldName[T]()) {
 			idSorted = true

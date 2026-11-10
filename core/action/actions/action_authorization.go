@@ -31,6 +31,14 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) refuses(ctx Routi
 	return hidden.Get(buttonCtx) || disabled.Get(buttonCtx)
 }
 
+// Refuses reports whether the action refuses a request: Can says no, or its
+// button is hidden or disabled for it. The routes an action registers check it
+// before the callback runs; a route that runs the callback itself, such as a
+// notification action's, must check it too.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Refuses(ctx RoutingContext) bool {
+	return mar.refuses(ctx)
+}
+
 // refusesButton reports whether Can refuses the request the button would
 // make, judged with the context the button renders with. That is the context
 // the action's route runs with for every action but a bulk one, whose Can

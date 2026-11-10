@@ -3,6 +3,8 @@ package attributes
 import (
 	stdcontext "context"
 	"fmt"
+	"strings"
+	"unicode"
 
 	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/request"
@@ -16,16 +18,24 @@ func ActionAttributes(slug string, requiresConfirmation bool, confirmationMsg st
 		"hx-push-url": "false",
 	}
 	if requiresConfirmation {
-		if confirmationMsg == "" {
-			confirmationMsg = i18n.T(contextFor(contexts), "ui.confirm.message")
-		}
 		if confirmationMsgTitle == "" {
 			confirmationMsgTitle = i18n.T(contextFor(contexts), "ui.confirm.title")
 		}
-		attributes["hx-confirm"] = confirmationMsg
+		attributes["hx-confirm"] = confirmationText(confirmationMsg, contexts)
 		attributes["hx-confirm-title"] = confirmationMsgTitle
 	}
 	return attributes
+}
+
+// confirmationText is the hx-confirm value for message: the message, or the
+// default one when it is empty or htmx would run it as script (a js: or
+// javascript: value).
+func confirmationText(message string, contexts []stdcontext.Context) string {
+	lower := strings.ToLower(strings.TrimLeftFunc(message, unicode.IsSpace))
+	if message == "" || strings.HasPrefix(lower, "js:") || strings.HasPrefix(lower, "javascript:") {
+		return i18n.T(contextFor(contexts), "ui.confirm.message")
+	}
+	return message
 }
 
 // TableRowActionAttributes are ActionAttributes for an action inside a table

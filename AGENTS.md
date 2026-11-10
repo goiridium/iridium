@@ -144,6 +144,8 @@ func main() {
   `ShowDeniedNavigation()` shows denied entries greyed out instead: on the panel for all of them, or on one page.
 - `CanAccess` on a `PanelNavGroup` or a resource guards every page beneath it. The checks stack like middleware: a
   request must pass the group's, any parent group's and the page's own.
+- `SkipAuth()` serves one page without the panel's `AuthMiddleware`. Its `SubPages` and `NestedPages` stay behind the
+  login unless they call `SkipAuth()` too; the parent's `CanAccess` still guards them.
 - List `middleware.Lang` before `middleware.Spa`: `PanelMiddleware(middleware.Lang, middleware.Spa, ...)`. `Spa`
   renders the page shell (its `lang` and the navigation) with the request it receives, so a locale resolved after
   it reaches the page content only.
@@ -215,7 +217,10 @@ func main() {
   ```
 
   Give every table and form of the model the scoped driver (actions take `DriverFn` too). A scoped `Update`,
-  `Delete` or `Upsert` refuses records outside the scope.
+  `Delete` or `Upsert` refuses records outside the scope, and a scoped `Upsert` refuses a composite primary key.
+  A scoped `Create` or `Upsert` leaves the model's associations out (GORM would save them by their own keys,
+  outside the scope); save related rows through their own scoped driver, or call `WithAssociations()` when the
+  scope covers them.
 - **Filters match exactly** by default (in the field's type). For partial or case-insensitive matching, a date
   range or a relation, register a query: `driver.WithFilter("Name", func(q *gorm.DB, f driver.Filter) *gorm.DB
   {...})`. See `docs/table-filters.md`.
@@ -282,8 +287,9 @@ form.NewForm[Order](d).
   `Reorderable()` lets the user drag them; every row needs a key and keys must be distinct; see `docs/forms.md`).
 - **Layout**: `layout.NewGridResolvable`, `NewCardResolvable`, `NewFieldSetResolvable`, tabs, wizard (`FormWizard` and
   `WizardStep` in the generated aliases) and `repeater.NewRepeaterResolvable` (rows with `Reorderable`, `Deletable`,
-  `Duplicable`, `FixedCount`). `SchemaColumnsFixed(n)` and `ColumnSpan...` set the grid (`ColumnSpanFullFn` decides
-  per request); a wizard step's fields sit in a grid, as a tab's do.
+  `Duplicable`, `FixedCount`; `MaxCount` is 100 by default, 0 allows no rows, and `repeater.NoMaxCount` lifts the cap).
+  `SchemaColumnsFixed(n)` and `ColumnSpan...` set the grid (`ColumnSpanFullFn` decides per request); a wizard step's
+  fields sit in a grid, as a tab's do.
 - **Custom fields** (`components.NewCustomResolvable`) render only your component: its label, errors and live
   wiring are yours to render. A submission with no value under the field's name keeps the stored value;
   `ClearWhenOmitted()` empties it instead (a radio group with nothing picked, an unchecked checkbox), or render a
@@ -351,6 +357,10 @@ view := panel.NewPanelFormRecordPage[Order]("View", "{id}/view", details).
 	Operation(enum.FormOperationView.String())
 ```
 
+The view operation disables every field and hides the submit button, and the server refuses the form's submits and
+live updates, so a view page may also show the edit page's form without running its `Action`. `HideFooter` only
+hides the button.
+
 - **Fields**: `DisplayText` (`Numeric`, `Money`, `Date` / `DateTime`, `Limit`, `Prefix` / `Suffix`, `Bulleted`, `URL`),
   `DisplayBadge` (`Variant` / `VariantFn`, `Color` / `ColorFn`, `Icon`), `DisplayIcon` (`IconFn`, `ToneFn`),
   `DisplayImage` (`URL`, `Circular`, `Size`), `DisplayColor`, `DisplayKeyValue` (a `[]Pair`, as `FormKeyValue` edits)
@@ -389,6 +399,10 @@ components.NewFileUploadResolvable[Order]("Invoice").
   the server refuses a save that drops one.
 - A record whose stored file has gone missing from storage can still be saved, and the user can remove the
   reference.
+- `StorageMaxDirSize` is checked on upload and again on save, with every file the save stores.
+- Uploads of a form that is never saved stay in `RootFileTempStoragePath`. Start the janitor once at boot to delete
+  those older than a day: `files.NewLocalFileUploader(config.Config.RootFileTempStoragePath,
+  config.Config.RootFileStoragePath, false).StartJanitor(config.Config.RootFileTempStoragePath)`.
 
 ### Notifications
 

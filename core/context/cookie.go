@@ -97,8 +97,13 @@ func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 	session.Values["created_at"] = time.Now().Unix()
 	session.Values["expires_at"] = time.Now().Add(time.Duration(config.Config.GetSessionMaxAge()) * time.Second).Unix()
 	session.Options = config.Config.CookieOptions(c.Request, config.Config.GetSessionMaxAge())
-	err = session.Save(c.Request, c.Writer)
-	return user, err
+	if err := session.Save(c.Request, c.Writer); err != nil {
+		return user, err
+	}
+	// The tables' saved search and filters in this browser belong to whoever
+	// used it before: clear them, as signing out does.
+	c.AppendHXTrigger("ClearHTMXSession", nil)
+	return user, nil
 }
 
 // checkCredentials returns the account identifier names when password is its
@@ -203,6 +208,9 @@ func (a *Context) LogoutUser() error {
 
 	// Rotate the CSRF token on the next request.
 	a.DestroyCSRFToken()
+	// And the anonymous ID, as signing in does: it is where an anonymous
+	// visitor's toasts go, so the next person on this browser gets a new one.
+	a.DestroyAnonSession()
 
 	a.AppendHXTrigger("ClearHTMXSession", nil)
 	a.HardRedirect("/login")

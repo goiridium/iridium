@@ -450,14 +450,24 @@ func (rt *TableDefinition[T]) InfiniteRowAttributesFn(fn func(ctx *ctxDriver.Col
 	return rt
 }
 
+// The action setters replace a set of actions, and these name the routes each
+// set adds, so a setter's next call drops the routes of actions it replaced.
+const (
+	headerActionsRoutes  = "table/header-actions"
+	bulkActionsRoutes    = "table/bulk-actions"
+	groupedActionsRoutes = "table/grouped-actions"
+	rowActionsRoutes     = "table/row-actions"
+)
+
 // HeaderActions registers actions rendered as buttons in the table's
 // header bar.  These run at the table level, not per-row — typical
 // uses are "Create new", "Export CSV", "Refresh".  Each action's
 // callback fires on the table-level driver, not on a specific row.
 func (rt *TableDefinition[T]) HeaderActions(actions ...actions.IActionResolvable[T]) *TableDefinition[T] {
+	rt.Actionable.RemoveSource(headerActionsRoutes)
 	for _, a := range actions {
 		a.SetDriver(rt.actionModelDriver())
-		rt.Actionable.PrefixedSubActionable(routes2.DefaultHeaderActionsPrefix, a.GetActionable())
+		rt.Actionable.PrefixedSubActionableFrom(headerActionsRoutes, routes2.DefaultHeaderActionsPrefix, a.GetActionable())
 	}
 	rt.HeaderActionsArr = actions
 	return rt
@@ -481,9 +491,10 @@ func (rt *TableDefinition[T]) Columns(columns ...IColumnResolvable[T]) *TableDef
 
 // BulkActions replaces the table's bulk actions (actions that operate over 1 or more) rows as a group.
 func (rt *TableDefinition[T]) BulkActions(actions ...actions.IActionResolvable[T]) *TableDefinition[T] {
+	rt.Actionable.RemoveSource(bulkActionsRoutes)
 	for _, a := range actions {
 		a.SetDriver(rt.actionModelDriver())
-		rt.Actionable.SubActionable(a.GetActionable())
+		rt.Actionable.PrefixedSubActionableFrom(bulkActionsRoutes, "", a.GetActionable())
 	}
 	rt.BulkActionsArr = actions
 	return rt
@@ -505,19 +516,21 @@ func (rt *TableDefinition[T]) BulkActions(actions ...actions.IActionResolvable[T
 // its routes are registered here so the callbacks actually fire.
 func (rt *TableDefinition[T]) GroupedActions(a *action.RowGroupedActionsResolvable[T]) *TableDefinition[T] {
 	rt.GroupedAction = a
+	rt.Actionable.RemoveSource(groupedActionsRoutes)
 	for _, menuAction := range a.Menu.MenuActions {
 		menuAction.SetDriver(rt.actionModelDriver())
 		menuAction.SetSlugResolver(coreRoutes.RequestSlugResolver)
-		rt.Actionable.PrefixedSubActionable("/grouped-actions/{id}/", menuAction.GetActionable())
+		rt.Actionable.PrefixedSubActionableFrom(groupedActionsRoutes, "/grouped-actions/{id}/", menuAction.GetActionable())
 	}
 	return rt
 }
 
 // RowActions replaces the table's row actions (rendered inline in your row). These actions accept callbacks to allow the user to run server side actions.
 func (rt *TableDefinition[T]) RowActions(actions ...actions.IActionResolvable[T]) *TableDefinition[T] {
+	rt.Actionable.RemoveSource(rowActionsRoutes)
 	for _, a := range actions {
 		a.SetDriver(rt.actionModelDriver())
-		rt.Actionable.PrefixedSubActionable("/actions/", a.GetActionable())
+		rt.Actionable.PrefixedSubActionableFrom(rowActionsRoutes, "/actions/", a.GetActionable())
 	}
 	rt.ActionsArr = actions
 	return rt
@@ -607,11 +620,13 @@ func (rt *TableDefinition[T]) InfiniteScrollingBottomBarFn(fn func(ctx *ctxDrive
 // Filters are resolvable: their label, options, visibility, defaults, etc. may be
 // static or per-request callbacks, resolved into concrete filters at list time.
 //
-// Filters narrow what a user sees; they are not access control. A request can
-// give any filter that isn't disabled any value, including one outside its
-// options, and table action routes read the table state as the request sent
-// it. Scope the rows a user may see in the driver (DriverFn, WithGlobalQuery),
-// or lock a filter to its default with Disabled or DisabledFn.
+// Filters narrow what a user sees; they are not access control. The table's
+// listing drops a select or tab filter value outside the options offered for
+// the request (a filter without options takes any value), but a request can
+// still leave a filter out, and a DriverFn and
+// table action routes read the table state as the request sent it. Scope the
+// rows a user may see in the driver (DriverFn, WithGlobalQuery), or lock a
+// filter to its default with Disabled or DisabledFn.
 func (rt *TableDefinition[T]) Filters(filters ...filter.ITableFilterResolvable[T]) *TableDefinition[T] {
 	for _, f := range filters {
 		rt.FiltersMap.Set(f.GetKey(), f)
@@ -629,7 +644,9 @@ func (rt *TableDefinition[T]) ResolveFilters(ctx *ctxDriver.Column) *collections
 	return out
 }
 
-// ClickURL specifies a URL to navigate to when a row is clicked.
+// ClickURL specifies a URL to navigate to when a row is clicked. A URL with
+// a scheme other than http, https, mailto, tel, ftp or ftps (javascript:,
+// for one) leaves the row unclickable.
 func (rt *TableDefinition[T]) ClickURL(url string) *TableDefinition[T] {
 	if rt.setClick {
 		panic("Any ClickToSelect, Click, ClickURL, or ClickModal function can not exist on the same table definition at the same time. Choose one single-click behaviour.")

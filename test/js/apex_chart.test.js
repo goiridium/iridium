@@ -150,3 +150,26 @@ test('pie and donut charts label their slices in the theme colours', () => {
     // A flat series is kept as it is.
     assert.deepEqual(paletteChart('pie', [5, 7]).series, [5, 7]);
 });
+
+// ApexCharts writes legend text and tooltip titles and labels with innerHTML,
+// and the categories and series names come from the server's data.
+test('chart text that ApexCharts writes as HTML is escaped', () => {
+    const markup = '<img src=x onerror=alert(1)>';
+    const escaped = '&lt;img src=x onerror=alert(1)&gt;';
+    for (const chartType of ['area', 'pie']) {
+        const options = createApexChartOptions({
+            categories: [markup],
+            series: [{ name: markup, data: [1] }],
+            height: 280,
+            chartType,
+            chartColour: 'oklch(0.6 0.2 30)',
+            mutedForeground: 'oklch(0.5 0 0)',
+            popoverColour: 'oklch(1 0 0)',
+            isDark: false,
+        });
+
+        assert.equal(options.legend?.formatter?.(markup), escaped, `${chartType} legend`);
+        assert.equal(options.tooltip?.x?.formatter?.(markup), escaped, `${chartType} tooltip title`);
+        assert.equal(options.tooltip?.y?.title?.formatter?.(markup), `${escaped}: `, `${chartType} tooltip label`);
+    }
+});

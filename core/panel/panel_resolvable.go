@@ -369,16 +369,25 @@ func (a *Panel) ThemePath(path string) *Panel {
 	return a
 }
 
+// The routes the user menu and the header actions add, so that replacing
+// either drops the routes of what it replaced.
+const (
+	userMenuRoutes      = "panel/user-menu"
+	headerActionsRoutes = "panel/header-actions"
+)
+
 func (a *Panel) UserMenu(menu *menu.MenuResolvable[*ctxPanel.PanelMenu, any]) *Panel {
 	a.UserMenuObj = menu
-	a.Actionable.SubActionable(menu.Actionable)
+	a.Actionable.RemoveSource(userMenuRoutes)
+	a.Actionable.PrefixedSubActionableFrom(userMenuRoutes, "", menu.Actionable)
 	return a
 }
 
 // HeaderActions replaces the panel's header actions with the provided set.
 func (a *Panel) HeaderActions(actions ...*actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) *Panel {
+	a.Actionable.RemoveSource(headerActionsRoutes)
 	for _, act := range actions {
-		a.Actionable.SubActionable(act.Actionable)
+		a.Actionable.PrefixedSubActionableFrom(headerActionsRoutes, "", act.Actionable)
 	}
 	a.HeaderActionsArr = actions
 	return a
@@ -557,25 +566,60 @@ func (a *Panel) registerSSE() {
 // response. Requests that make it through are streamed as authorized, with the
 // request context those middleware produced; everyone else is streamed as an
 // anonymous connection that only receives events targeted at their session or
-// user.
+// user. The check runs again on the stream's request every
+// sse.RecheckInterval, and a stream it no longer gives the same answer (the
+// session expired, the user lost access) asks the page to reconnect.
 func (a *Panel) authorizeSSE(stream http.Handler) http.Handler {
 	chain := make([]func(http.Handler) http.Handler, 0, len(a.panelMiddleware)+len(a.authMiddleware))
 	chain = append(chain, a.panelMiddleware...)
 	chain = append(chain, a.authMiddleware...)
 
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	identify := func(r *http.Request) (*http.Request, sseIdentity) {
 		var authorized *http.Request
 		probe := tools.ChainHandlers(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 			authorized = r
 		}), chain...)
 		probe.ServeHTTP(&discardResponseWriter{header: http.Header{}}, r)
 
+		identity := sseIdentity{authorized: authorized != nil}
+		subject := r
 		if authorized != nil {
-			stream.ServeHTTP(w, sse.WithAuthorized(authorized))
-			return
+			subject = authorized
 		}
-		stream.ServeHTTP(w, r)
+		// The user the broker registers the stream for (ctx.User reads the
+		// session when no middleware has set one).
+		ctx := ircontext.NewContext(subject, &discardResponseWriter{header: http.Header{}})
+		if account := ctx.UserPtr(); account != nil {
+			identity.userID = account.GetID()
+		}
+		return authorized, identity
+	}
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// The middleware may keep state on the request they are given; each
+		// check starts from a copy of the request as it arrived.
+		original := r.Clone(r.Context())
+		authorized, identity := identify(r)
+
+		request := r
+		if authorized != nil {
+			request = sse.WithAuthorized(authorized)
+		}
+		if identity != (sseIdentity{}) {
+			request = sse.WithRecheck(request, func() bool {
+				_, now := identify(original.Clone(original.Context()))
+				return now == identity
+			})
+		}
+		stream.ServeHTTP(w, request)
 	})
+}
+
+// sseIdentity is what a stream is registered with: whether it receives the
+// panel's broadcasts, and whose messages it receives.
+type sseIdentity struct {
+	authorized bool
+	userID     uint
 }
 
 // discardResponseWriter swallows whatever the auth probe writes (redirects,

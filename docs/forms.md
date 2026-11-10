@@ -82,6 +82,33 @@ rule added or tightened since (a legacy value, say) refuses the save, and the
 user can't change it. Fix such data when you tighten a rule, or keep the field
 editable until it is fixed.
 
+A row loaded from the record keeps its stored value in a hidden, disabled or
+read-only field. A duplicated row is new, so it copies only what the user may
+change and the read-only `Dehydrated` fields (values the server computes from
+the row); its hidden, disabled and other read-only fields start as in an added
+row, from their defaults. A duplicate can't give a new row an approval or
+status the user couldn't set.
+
+## What a submit checks again
+
+A form carries its draft in a sealed checkpoint, valid for
+`FormStateTokenLifetime` (8 hours by default) and bound to the form, its route
+and record, the panel, the user and their session. A submit, even of a
+checkpoint hours old, is checked as it runs: the page's access, the form's
+`Disabled` and view operation, each field's hidden, disabled and read-only
+state and rules, a select's options, and that each stored file belongs to the
+record. So a change of permissions or record state applies to forms already
+open.
+
+Two things come from the draft as it was:
+
+- A read-only `Dehydrated` field saves the value the form held, which the
+  server set when it rendered the form. Compute a value that must be current
+  when it is saved (a price, a status) in the form's `Action`.
+- A create form's checkpoint can be submitted again, and creates another
+  record each time, as filling the form in again would. A create that must
+  happen once checks for an existing record in its `Action`.
+
 ## Key-value fields
 
 A key-value field (`repeater.NewKeyValueResolvable`, `FormKeyValue` in the
@@ -102,8 +129,9 @@ FormKeyValue("Attributes").
 ```
 
 Rows can be added and deleted; with `Reorderable` the user drags them into a
-new order. `MinCount` and `MaxCount` bound the number of rows, and `KeyRules`
-and `ValueRules` add rules to every key or value.
+new order. `MinCount` and `MaxCount` bound the number of rows (a maximum of 0
+allows none; `repeater.NoMaxCount` lifts the cap), and `KeyRules` and
+`ValueRules` add rules to every key or value.
 
 Every row needs a key: an added row the user leaves empty refuses the save
 until it has a key or is deleted. So `MinCount(n)` requires at least n pairs,

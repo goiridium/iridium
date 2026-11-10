@@ -3,6 +3,10 @@ import { t } from '../utils/i18n.js';
 // The broker sends this in place of events it could not deliver.
 export const RESYNC_EVENT = 'iridium-resync';
 
+// The server sends this, and ends the stream, once the stream's authorization
+// has changed (the session expired, the user lost access to the panel).
+export const RECONNECT_EVENT = 'iridium-reconnect';
+
 const isHidden = (documentRef = globalThis.document) => documentRef?.visibilityState === 'hidden';
 
 // resyncPage refreshes every live component on the page: the events it
@@ -211,6 +215,14 @@ export default () => ({
         switch (data.type) {
             case RESYNC_EVENT:
                 resyncPage();
+                break;
+            case RECONNECT_EVENT:
+                // Not a lost connection: open the new stream at once, with
+                // the cookies the browser has now, and catch up. A page whose
+                // session has gone is sent to sign in by the catch-up.
+                this.reconnectAttempts = 0;
+                this.resyncOnOpen = true;
+                this.connect();
                 break;
             case 'notify':
                 window.dispatchEvent(new CustomEvent('toast-show', {

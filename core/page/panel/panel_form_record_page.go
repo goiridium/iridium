@@ -243,13 +243,14 @@ func (cpp *PanelFormRecordPage[T]) FooterWidgets(widgets ...widget.IWidgetResolv
 // An action without a driver of its own loads its record with the page form's.
 func (cpp *PanelFormRecordPage[T]) HeaderActions(recordActions ...*actions.ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T]) *PanelFormRecordPage[T] {
 	headerActions := make([]actions.IHeaderAction, 0, len(recordActions))
+	cpp.PanelPageResolvable.Carrier.RemoveSource(headerActionsRoutes)
 	for _, a := range recordActions {
 		if !a.ModelDriver.IsSet() {
 			a.SetDriver(driver.Dynamic[*ctxDriver.Resolve, T](func(ctx *ctxDriver.Resolve) (driver.IDriver[T], error) {
 				return cpp.FormPage.Form.FormDefinition.ModelDriver.Resolve(ctx)
 			}))
 		}
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), a.GetActionable())
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionableFrom(headerActionsRoutes, util2.CleanSlug(cpp.SlugStr), a.GetActionable())
 		headerActions = append(headerActions, a)
 	}
 
@@ -541,7 +542,8 @@ func (p *PanelFormRecordPage[T]) SkipPanel() *PanelFormRecordPage[T] {
 
 // SkipAuth serves this page without the panel's AuthMiddleware (for example a
 // login page). The panel's PanelMiddleware still applies unless SkipPanel is
-// also set.
+// also set. The page's sub-pages and nested pages are behind authentication
+// unless they skip it too.
 func (p *PanelFormRecordPage[T]) SkipAuth() *PanelFormRecordPage[T] { p.SkipAuthBool = true; return p }
 
 // END GENERATED METHODS

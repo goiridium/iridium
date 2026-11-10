@@ -13,6 +13,7 @@ import (
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxDriver"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/context/ctxRules"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 	"github.com/iridiumgo/iridium/core/driver"
 	"github.com/iridiumgo/iridium/core/enum"
@@ -25,6 +26,7 @@ import (
 	"github.com/iridiumgo/iridium/core/formstate"
 	"github.com/iridiumgo/iridium/core/iridium/id"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/i18n"
 	"github.com/iridiumgo/iridium/network/helpers"
@@ -83,6 +85,47 @@ type actionFilePromotion struct {
 	uploader *components.FileUploadConcrete
 	fileID   string
 	path     string
+	// file and node are set on a pending upload the save promotes.
+	file *files.FileReadData
+	node *FormNode
+}
+
+// checkPromotedStorage holds the files a save promotes to each field's
+// storage directory limit. Every upload was checked against the directory as
+// it was then, and other drafts may have filled it since, so the limit counts
+// the directory now and every file this save adds to it.
+func checkPromotedStorage(flm *formLifecycle, planned []actionFilePromotion, stored map[string]map[string]*files.FileReadData) error {
+	incoming := make(map[string][]rules.FileRuleData)
+	for _, item := range planned {
+		if item.file != nil {
+			incoming[item.path] = append(incoming[item.path], item.file)
+		}
+	}
+	checked := make(map[*components.FileUploadConcrete]bool)
+	for _, item := range planned {
+		limit := item.uploader.MaxStorageDirSizeBytesInt
+		if item.file == nil || item.node == nil || limit <= 0 || checked[item.uploader] {
+			continue
+		}
+		checked[item.uploader] = true
+		directory := make([]rules.FileRuleData, 0, len(stored[item.path])+len(incoming[item.path]))
+		for _, file := range stored[item.path] {
+			directory = append(directory, file)
+		}
+		directory = append(directory, incoming[item.path]...)
+		ruleCtx, ok := flm.createFieldLevelContext(item.node).(ctxRules.ICtxRule)
+		if !ok {
+			return errors.New("file upload field has no rule context")
+		}
+		if err := rules.MaxDirSizeBytes(limit).ValidationCallback(ruleCtx, directory); err != nil {
+			var invalid *rules.ValidationError
+			if errors.As(err, &invalid) {
+				return flm.halt(invalid.Error())
+			}
+			return err
+		}
+	}
+	return nil
 }
 
 // prepareActionFileReferences validates every file reference against the
@@ -111,6 +154,7 @@ func prepareActionFileReferences(ctx *ctxForm.Erased, lifecycleManager *formLife
 
 	planned := make([]actionFilePromotion, 0)
 	plannedKeys := make(map[string]struct{})
+	storedByPath := make(map[string]map[string]*files.FileReadData)
 	result := lifecycleManager.currentResults
 	for path, resolved := range result.FieldsMap {
 		uploader, ok := resolved.(*components.FileUploadConcrete)
@@ -177,6 +221,7 @@ func prepareActionFileReferences(ctx *ctxForm.Erased, lifecycleManager *formLife
 		if err != nil {
 			return nil, err
 		}
+		storedByPath[uploader.PathStr] = stored
 		var temporary map[string]*files.FileReadData
 		temporaryLoaded := false
 
@@ -224,8 +269,13 @@ func prepareActionFileReferences(ctx *ctxForm.Erased, lifecycleManager *formLife
 				uploader: uploader,
 				fileID:   fileID,
 				path:     uploader.PathStr,
+				file:     temporary[fileID],
+				node:     node,
 			})
 		}
+	}
+	if err := checkPromotedStorage(lifecycleManager, planned, storedByPath); err != nil {
+		return nil, err
 	}
 
 	promoted := make([]actionFilePromotion, 0, len(planned))
@@ -276,6 +326,15 @@ func prepareActionFileReferences(ctx *ctxForm.Erased, lifecycleManager *formLife
 			}
 		}
 	}, nil
+}
+
+// refusesSubmissions reports whether the form takes no live update or
+// submit: it is disabled, or its operation is a view, which renders every
+// field disabled and no submit button. A view can share its definition, and
+// its Action, with the edit page, so the server refuses it, not only the
+// page.
+func refusesSubmissions(definition *anyFormDefinition) bool {
+	return definition.DisabledBool || definition.OperationStr == enum.FormOperationView.String()
 }
 
 func resolveFormDefinitionReadOnly(ctx *ctxForm.Erased, v *formHandle) *anyFormDefinition {
@@ -657,8 +716,9 @@ func resolveFormLive(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error) 
 		return nil, err
 	}
 
-	if formDefinition.DisabledBool {
-		// Disabled since it was rendered: refuse it like any stale form.
+	if refusesSubmissions(formDefinition) {
+		// Disabled since it was rendered, or a view: refuse it like any
+		// stale form.
 		return nil, formstate.NewFailure(formstate.FailureInvalid)
 	}
 
@@ -818,8 +878,9 @@ func resolveFormAction(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error
 	}
 	confirmed := data.Values.Get(confirmationFieldName) == confirmationFieldValue
 
-	if formDefinition.DisabledBool {
-		// Disabled since it was rendered: refuse it like any stale form.
+	if refusesSubmissions(formDefinition) {
+		// Disabled since it was rendered, or a view: refuse it like any
+		// stale form.
 		return nil, formstate.NewFailure(formstate.FailureInvalid)
 	}
 
