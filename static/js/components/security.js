@@ -11,8 +11,8 @@ function isSameOrigin(action, locationRef = globalThis.location) {
 }
 
 export function registerSecurity(Alpine) {
-    // Logout (HX-Trigger: ClearHTMXSession) clears what the user left in this
-    // browser: each table's saved search, filters and sorts.
+    // Signing in or out (HX-Trigger: ClearHTMXSession) clears what the last
+    // user left in this browser: each table's saved search, filters and sorts.
     document.body.addEventListener("ClearHTMXSession", () => clearSavedTableStates());
 
     // Set headers at dispatch rather than when the request is built: HTMX
