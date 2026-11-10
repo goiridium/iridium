@@ -32,7 +32,7 @@ func newAppModule(t *testing.T) string {
 	}
 	root := repoRoot(t)
 	dir := t.TempDir()
-	goMod := "module example.com/app\n\ngo 1.27.0\n\n" +
+	goMod := "module example.com/app\n\ngo 1.27.2\n\n" +
 		"require github.com/iridiumgo/iridium v0.0.0\n\n" +
 		"replace github.com/iridiumgo/iridium => " + root + "\n"
 	writeFile(t, filepath.Join(dir, "go.mod"), goMod)

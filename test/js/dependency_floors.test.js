@@ -51,6 +51,16 @@ test('go.mod requires no module older than its advisories allow', () => {
     }
 });
 
+// Go 1.27.0 and 1.27.1's HTTP/2 server has four advisories, fixed in 1.27.2:
+// the go line makes every app build Iridium with a fixed standard library.
+test('go.mod requires a Go release with the HTTP/2 server fixes', () => {
+    const goMod = readFileSync(join(root, 'go.mod'), 'utf8');
+    const version = goMod.match(/^go (\d+\.\d+(?:\.\d+)?)\s*$/m)?.[1];
+    assert.ok(version, 'go.mod has no go line');
+    assert.ok(compareVersions(version.split('.').length === 2 ? `${version}.0` : version, '1.27.2') >= 0,
+        `go.mod's go line is ${version}, older than 1.27.2`);
+});
+
 // Browsers run the committed bundle, not the lockfile: an upgrade without a
 // rebuild still ships the old sanitizer.
 test('the shipped bundle carries the locked DOMPurify', () => {
