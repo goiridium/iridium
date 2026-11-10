@@ -949,7 +949,8 @@ func (r *TimeResolvable[T, Val]) ReadOnlyFn(value func(ctx *ctxForm.Field[T]) bo
 }
 
 // Dehydrated allows a readonly field to write its current form-state value
-// back into the model.
+// back into the model. Its rules still run while it is read-only, since that
+// value is saved.
 func (r *TimeResolvable[T, Val]) Dehydrated() *TimeResolvable[T, Val] {
 	tools.SetFieldValue(&r.DehydratedBool, true)
 	return r

@@ -330,7 +330,8 @@ func (c *InputConcrete) ReadOnly() *InputConcrete {
 }
 
 // Dehydrated allows a readonly field to write its current form-state value
-// back into the model.
+// back into the model. Its rules still run while it is read-only, since that
+// value is saved.
 func (c *InputConcrete) Dehydrated() *InputConcrete {
 	c.DehydratedBool = true
 	return c
