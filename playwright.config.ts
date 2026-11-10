@@ -3,11 +3,12 @@ import { defineConfig, devices } from '@playwright/test';
 /**
  * Playwright E2E test configuration for Iridium.
  *
- * Tests spin up the Go test server (basic_app) and run against it.
- * Start the server with: go run ./test/e2e/server/main.go
- * Then run tests with:   npx playwright test
+ * Global setup builds the Go test server (basic_app) once, and every worker
+ * starts its own copy on a free port with its own in-memory database (see
+ * test/e2e/fixtures.ts), so specs run in parallel without sharing state.
  *
- * Or run both together:  npx playwright test  (webServer config handles startup)
+ * To test a server that is already running instead:
+ *   E2E_SERVER_URL=http://localhost:18787 npx playwright test --workers=1
  */
 export default defineConfig({
   testDir: './test/e2e',
@@ -19,9 +20,7 @@ export default defineConfig({
   /* Fail fast in CI */
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  // Use 1 worker: the E2E server uses an in-memory SQLite DB which does not
-  // support concurrent writes from multiple Playwright workers.
-  workers: 1,
+  // Playwright's default: half the CPU cores. Each worker has its own server.
 
   /* Reporter */
   reporter: [
@@ -29,10 +28,9 @@ export default defineConfig({
     ['html', { outputFolder: 'test/e2e/report', open: 'never' }],
   ],
 
-  use: {
-    /* Base URL for all tests */
-    baseURL: 'http://localhost:18787',
+  globalSetup: './test/e2e/global-setup.ts',
 
+  use: {
     /* Collect traces on first retry */
     trace: 'on-first-retry',
 
@@ -57,14 +55,4 @@ export default defineConfig({
     },
   ],
 
-  /* Start the Go test server before running tests */
-  webServer: {
-    command: 'go run ./test/e2e/server/main.go',
-    env: { GOWORK: 'off' },
-    url: 'http://localhost:18787/test/city',
-    reuseExistingServer: false,
-    stdout: 'pipe',
-    stderr: 'pipe',
-    timeout: 60_000,
-  },
 });

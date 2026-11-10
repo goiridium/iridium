@@ -66,12 +66,15 @@ TZ=UTC go test -count=1 -p 1 ./...
 TZ=America/Toronto go test -count=1 -p 1 ./...   # time fields behave differently off UTC
 go test -count=1 -p 1 -race ./...
 npm run test:js
-npx playwright test --project=chromium            # starts the e2e server on port 18787
+npx playwright test --project=chromium            # each worker starts its own e2e server
 ```
 
 - **Memory:** building the `core/form` test binary takes 11 to 14 GB. On a smaller machine, run one package at a
   time with `GOGC=25`, and don't build it while the e2e suite is running.
 - **Disk:** the Go build cache grows fast during full runs. `go clean -cache` frees it.
+- **E2E workers:** global setup builds the server once, and each Playwright worker starts its own copy on a free
+  port, with its own database and stored files (`test/e2e/fixtures.ts`). A spec that writes a file the server reads
+  or uploads uses `e2eFilesRoot()` or `e2eTempPath()`, never a fixed path in the temp directory, or workers clash.
 - **Firefox and WebKit:** they run a subset of specs (`form`, `live_latency`, `live_widgets`); see
   `playwright.config.ts`.
 - **Flakes:** "flaky" is not a root cause. Every flake fixed in the audit hid a real bug, such as an endless reload

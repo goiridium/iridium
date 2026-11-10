@@ -94,8 +94,8 @@ jobs:
       # --with-deps installs system packages with sudo; a self-hosted runner
       # without it needs them installed once by hand.
       - run: npx playwright install --with-deps chromium
-      # Playwright gives the server a minute to start, so it's compiled first.
-      - run: go build -o /dev/null ./test/e2e/server
+      # Playwright's global setup builds the server, and each worker starts
+      # its own copy.
       - run: npx playwright test --project=chromium
       - if: failure()
         uses: actions/upload-artifact@v6
@@ -173,7 +173,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps firefox webkit
-      - run: go build -o /dev/null ./test/e2e/server
       - run: npx playwright test --project=firefox --project=webkit
       - if: failure()
         uses: actions/upload-artifact@v6
