@@ -357,6 +357,10 @@ view := panel.NewPanelFormRecordPage[Order]("View", "{id}/view", details).
 	Operation(enum.FormOperationView.String())
 ```
 
+The view operation disables every field and hides the submit button, and the server refuses the form's submits and
+live updates, so a view page may also show the edit page's form without running its `Action`. `HideFooter` only
+hides the button.
+
 - **Fields**: `DisplayText` (`Numeric`, `Money`, `Date` / `DateTime`, `Limit`, `Prefix` / `Suffix`, `Bulleted`, `URL`),
   `DisplayBadge` (`Variant` / `VariantFn`, `Color` / `ColorFn`, `Icon`), `DisplayIcon` (`IconFn`, `ToneFn`),
   `DisplayImage` (`URL`, `Circular`, `Size`), `DisplayColor`, `DisplayKeyValue` (a `[]Pair`, as `FormKeyValue` edits)

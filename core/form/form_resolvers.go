@@ -328,6 +328,15 @@ func prepareActionFileReferences(ctx *ctxForm.Erased, lifecycleManager *formLife
 	}, nil
 }
 
+// refusesSubmissions reports whether the form takes no live update or
+// submit: it is disabled, or its operation is a view, which renders every
+// field disabled and no submit button. A view can share its definition, and
+// its Action, with the edit page, so the server refuses it, not only the
+// page.
+func refusesSubmissions(definition *anyFormDefinition) bool {
+	return definition.DisabledBool || definition.OperationStr == enum.FormOperationView.String()
+}
+
 func resolveFormDefinitionReadOnly(ctx *ctxForm.Erased, v *formHandle) *anyFormDefinition {
 	var definition *anyFormDefinition
 	ctx.WithStateReadOnly(func() {
@@ -707,8 +716,9 @@ func resolveFormLive(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error) 
 		return nil, err
 	}
 
-	if formDefinition.DisabledBool {
-		// Disabled since it was rendered: refuse it like any stale form.
+	if refusesSubmissions(formDefinition) {
+		// Disabled since it was rendered, or a view: refuse it like any
+		// stale form.
 		return nil, formstate.NewFailure(formstate.FailureInvalid)
 	}
 
@@ -868,8 +878,9 @@ func resolveFormAction(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error
 	}
 	confirmed := data.Values.Get(confirmationFieldName) == confirmationFieldValue
 
-	if formDefinition.DisabledBool {
-		// Disabled since it was rendered: refuse it like any stale form.
+	if refusesSubmissions(formDefinition) {
+		// Disabled since it was rendered, or a view: refuse it like any
+		// stale form.
 		return nil, formstate.NewFailure(formstate.FailureInvalid)
 	}
 
