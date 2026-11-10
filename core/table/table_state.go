@@ -43,7 +43,9 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxDriver.Column, definition 
 	ctx.TableRequest = state
 	state = lockDisabledFilters(ctx, definition, state)
 	if definition.OnTableRequestFn != nil {
-		state = request.NormalizeTableRequest(definition.OnTableRequestFn(ctx, state))
+		// The hook is app code: bound what it returns, but keep every filter
+		// it and the disabled-filter lock set.
+		state = request.BoundTableRequest(definition.OnTableRequestFn(ctx, state))
 	}
 	state = limitTableSorts(state, definition.MultiSortBool.Get(ctx))
 	ctx.TableRequest = state
@@ -83,14 +85,16 @@ func lockDisabledFilters[T core.Model](ctx *ctxDriver.Column, definition *TableD
 	for _, f := range locked {
 		isLocked[f.Name] = true
 	}
+	// The locked filters go first, so no later cap on the filter count can
+	// drop them in favour of filters the request sent.
 	filters := make([]request.TableFilter, 0, len(state.Filters)+len(locked))
-	for _, f := range state.Filters {
-		if !isLocked[f.Name] {
+	for _, f := range locked {
+		if len(f.Values) > 0 {
 			filters = append(filters, f)
 		}
 	}
-	for _, f := range locked {
-		if len(f.Values) > 0 {
+	for _, f := range state.Filters {
+		if !isLocked[f.Name] {
 			filters = append(filters, f)
 		}
 	}
