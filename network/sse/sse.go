@@ -395,11 +395,6 @@ func (b *Broker) Broadcast(eventName string, payload any) {
 	b.send(0, nil, eventName, payload)
 }
 
-// Send sends an event to the current user.
-func (b *Broker) Send(eventName string, payload any) {
-	b.Broadcast(eventName, payload)
-}
-
 func (b *Broker) UpdateByFEID(feID string) {
 	b.Broadcast("sync-"+feID, nil)
 }
