@@ -34,7 +34,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `notification.NotificationPosition` is an alias of `enum.NotificationPosition` (NT16). **Migration:** None; only `%T` prints the new name. (Section 9)
 - [ ] A toast with `TimeoutMs(0)` (or less) stays until it is dismissed instead of closing after 5 seconds, and a toast that must be dismissed is always dismissable (NT19). **Migration:** Give a toast that should close a positive `TimeoutMs`. (Docs rewrite)
 
-## Widgets (17)
+## Widgets (18)
 
 - [ ] A widget hidden with `SetHidden`/`SetHiddenFn` now refuses its routes with 403 for the requests it is hidden from. **Migration:** None unless something called a hidden widget's routes on purpose; use `CanAccess` or a visible widget for that. (Section 1)
 - [ ] Widget `SetName(name)` / `SetNameFn(fn)` and the chart's `WidgetName` / `WidgetNameFn` removed. **Migration:** Use `Label(name)` / `LabelFn(fn)` on the widget. (Section 4)
@@ -53,8 +53,9 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Stats, table and form widgets show a non-empty `Label` as a heading (WG11). **Migration:** Clear `Label` where a table or form already shows its own title. (Section 8)
 - [ ] Every widget's slug starts with "/", so chart and stats widgets sit beneath their page's route, and a chart's DOM id is `chart-<slug with each run of other characters as _>` (WG17). **Migration:** Update selectors or routes that used a chart's or stats widget's glued slug (`/reportssales`, `#chart-/reportssales`). (Docs rewrite)
 - [ ] `ChartWidgetConcrete.Options`, `SetOptions` and `GetChartJSOptions` are removed; nothing read them (BR33). **Migration:** delete the calls.
+- [ ] Chart categories and series names are escaped in the legend and tooltips (BR38). **Migration:** None, unless a chart label was meant as HTML: it now shows as text. (Security audit)
 
-## Actions (13)
+## Actions (14)
 
 - [ ] An action's `Hidden`/`HiddenFn`/`Disabled`/`DisabledFn` now refuse its routes (callback, modal form and the form's field actions) with 403 for the requests they apply to, and `Can` now guards the modal form's routes too (owner decision Q5). **Migration:** None unless something posted to a hidden or disabled action on purpose (a script, or a shortcut on a hidden button): keep the action visible and guard it with `Can`, or give that logic its own route. (Section 2)
 - [ ] A bulk action's callback route answers 400 (`errors.bad_request`) when the request selects no row. **Migration:** None; the table only offers bulk actions for a selection. (Section 2)
@@ -69,8 +70,9 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A button whose action's `Can` refuses the request is hidden where the contexts match, and `Can` runs on every render of the button (AC13). **Migration:** A `Can` that needs only the route (the posted form) should tolerate being called with the button's context, or move that check into the callback; a bulk action's button is unchanged. (Section 8)
 - [ ] An action's `Attributes` now win over the attributes Iridium sets to run it (`hx-post`, `hx-swap`, `hx-vals`, a link's `href` and `target`, also when bound through Alpine as `:hx-post`) instead of losing to them (AC18). **Migration:** drop from an action's `Attributes` any of these that were there without effect; on a row action an `hx-vals` of yours replaces the row index it posts.
 - [ ] Calling a table's `RowActions`, `BulkActions`, `HeaderActions` or `GroupedActions`, a panel's `HeaderActions` or `UserMenu`, a menu's `Actions` or a page's `HeaderActions` again drops the routes of the actions it replaces (T57, AC19). **Migration:** Pass every action that should stay to the last call. (Security audit)
+- [ ] A confirmation message that starts with `js:` or `javascript:` is replaced by the default message (BR39). **Migration:** None. (Security audit)
 
-## Tables, filters and columns (8)
+## Tables, filters and columns (9)
 
 - [ ] A disabled table filter ignores the value a request, a link or a stored table state gives it and applies its default, or no value (T20). **Migration:** Enable the filter where a link or stored state must set it, or set the value from `OnTableRequest`. (Section 8)
 - [ ] `PerPageFn` and `PaginationStyleFn` take `func(*ctxDriver.Column)`; `ColumnResolvable.CellAttributesFn` takes `func(*ctxDriver.TableCell[T])` (T13, T14). **Migration:** Change the callback's parameter type (the old ones never worked). (Section 8)
@@ -80,6 +82,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A tab filter renders in the shared field wrapper, and the view interface `filters.IViewTabFilter` asks for the field wrapper's methods, `GetShownLabel` and `GetAttributes` (F14). **Migration:** Nothing for most apps. A custom tab filter view implements the new methods (the built-in `TabFilterConcrete` has them). (Docs rewrite)
 - [ ] The table views are not generic: they register once with the default views, `batch.RegisterUserType` no longer registers them, and `table.TableInstance`, `table.TableRowInstance` and `widget/table.TableWidgetInstance` lost their type parameter (PG35, T45). **Migration:** Regenerate `*_iridium.go`. Drop the type argument where code names those types, and assert a row's `Model` to the model type. A view override for one of those types now applies to every model's table; one for a model's column instance or tab filter (`*components.TextColumnInstance[Model]`, `*filter.TabFilterConcrete[Model]`) still applies to that model's alone. (Compile-time work, 2026-10-22)
 - [ ] A row click URL with a scheme other than http, https, mailto, tel, ftp or ftps leaves the row unclickable (T58). **Migration:** Use a relative or http(s) URL. (Security audit)
+- [ ] A select or tab filter value outside the options the filter offers for the request, or a disabled option, no longer filters the table's listing; it is dropped as if the filter weren't set (F4). **Migration:** Offer every value the filter can take, or give the filter a `WithFilter` query that reads the value itself. (Security audit)
 
 ## Rules and validation (18)
 
@@ -102,7 +105,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `validation.file_size_max` and `validation.directory_size_max` take a size string (RU4). **Migration:** An app catalogue overriding them must use `%s`; the new `ui.size.*` and `ui.number.decimal_separator` keys are translated in the nine built-in locales. (Section 8)
 - [ ] The translations of validation rules Iridium doesn't have (`validation.required_if`, `validation.confirmed`, `validation.uuid` and the like) are removed (RU18). **Migration:** a custom rule that used one returns its own message, or the app adds the key to its own translator's catalog.
 
-## Forms and fields (47)
+## Forms and fields (52)
 
 - [ ] `WizardResolvable.Schema` panics at boot on a child that is not a wizard step (FM17). **Migration:** Wrap the fields in a `WizardStep(...)`; they were never rendered before. (Round 1)
 - [ ] Removed `GetGridClasses`/`GetSpanClasses` from `CardConcrete` and `FieldSetConcrete` (FM18). **Migration:** Use `fieldUtil.BuildGridColsClass` / `fieldUtil.BuildColumnSpanAttrs`. (Round 1)
@@ -151,8 +154,13 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] The form lifecycle is not generic: `form.FormNode` and `form.FormRoot` have no type parameter, `FormLifecycleManager[T]`, `FormDefinitionConcrete[T]`, `FormResolvable[T]` and `ctxForm.FormSubmit` embed non-generic structs (FM163). **Migration:** None for apps using the builders; code walking the form tree drops the type argument and reads a node's field with `ResolvableField.Typed()`. (Compile-time work, 2026-10-22)
 - [ ] `IFormFieldResolvable[T]` is `FieldNode()`, `Resolve` and `Copy`; field builders lost their internal getters and setters (`GetName`, `GetID`, `GetDataPath`, `GetTreePath`, `SetFormRoute`, `Disable`, `GetFieldRelationship`, `GetActionable`, `GetSlug`, the hook getters, ...) (FM164). **Migration:** Read a field's name and place from `f.FieldNode()` (`.Name`, `.IDStr`, `.DataPath()`, `.TreePath()`, `.Relationships()`, `.Actionable()`), disable it with `field.Disable(f)`, and read a hook from its field (`AfterStateUpdatedFn`). Iridium no longer calls these methods on a field, so a field type of your own that defines one still compiles but is never asked: `GetAfterStateUpdated`, `GetFormatStateUsing`, `GetMutateStateBeforeFill`, `GetMutateStateBeforeValidate`, `CanRunLiveCallback`, `Disable`, `GetDataPath`, `GetTreePath`, `GetFieldRelationship`, `SetFormRoute`, `SetParentLayout`, `SetModelDriver`, and the layout marker `IsDataShapingLayout`. Search your field types for them and set what they did with the field's builders; a layout of your own that adds a segment to its fields' data path calls `f.FieldNode().SetDataShaping()` when it is built. (Compile-time work, 2026-10-22)
 - [ ] A remote-search select in a form searches through the form's search route (POST `.../form/search?field=<path>`, with the form's checkpoint); the select's own route no longer answers it (FM169). **Migration:** None for the built-in view; a custom select view or script posts to the new URL and includes the enclosing form. (Security audit)
+- [ ] A repeater row field that is locked when the form is saved (disabled, read-only, hidden) keeps its stored value instead of the value the draft took while it was editable (FM173). **Migration:** Mark a read-only row field `Dehydrated()` if the server computes its value and the save must keep it. (Security audit)
+- [ ] A `Dehydrated` read-only field runs its rules on save, the options rule included; a failing rule fails validation (FM174). **Migration:** None, unless a Dehydrated field's value can fail its own rules: fix the rule or the value. (Security audit)
+- [ ] A save checks `StorageMaxDirSize` again with every upload it stores, and stops with the size message when the directory would pass the limit (FM175). **Migration:** None; raise the limit if saves are refused. (Security audit)
+- [ ] A repeater or key-value maximum of 0 (`MaxCount(0)`, `FixedCount(0)` or a callback returning 0) allows no rows; it meant no limit for adds. `repeater.NoMaxCount` sets no limit (FM171). **Migration:** Replace a maximum of 0 meant as "no limit" with `repeater.NoMaxCount`. (Security audit)
+- [ ] A form checkpoint is bound to the values of the form route's parameters, so a draft opened under one parent record doesn't open under another (FM172). **Migration:** None; forms open during the upgrade ask for a reload once. (Security audit)
 
-## Drivers (13)
+## Drivers (14)
 
 - [ ] `IDriver.Delete` returns an error, deleting nothing, when a model has no ID or when it is given no (non-nil) model; the slice driver used to skip keyless models and accept an empty list. **Migration:** Skip the call when there is nothing to delete; check the error. (Section 2)
 - [ ] The GORM driver's default filter, search and sort refuse a field through a relation (`User.Name`) with an error naming the custom query to register. **Migration:** Register `WithFilter`/`WithSearch`/`WithSort` for that field (these failed with a database error before). (Section 5)
@@ -167,8 +175,9 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `driver.IFindByIDs` has a second method, `LookupDriver() IDriver[T]` (AC5, RV-26). **Migration:** A driver implementing `FindByIDs` itself returns itself from `LookupDriver`; a driver embedding a built-in driver and overriding `FindByID` is asked row by row unless it implements both. (Section 8)
 - [ ] The conditions a GORM driver's `WithGlobalQuery`, `WithFilter` or `WithSort` callback adds are one parenthesised group, so an `Or` in one no longer combines with conditions added outside it (D22). **Migration:** None, unless a callback meant its `Or` to reach past its own conditions; write the whole condition in one callback. (Security audit)
 - [ ] A scoped GORM `Upsert` refuses a model whose primary key has more than one field, a composite key including `ID` too (D23). **Migration:** Use `Create` and `Update`, or an unscoped driver, for composite-key models. (Security audit)
+- [ ] A scoped GORM `Create` or `Upsert` (a driver with `WithGlobalQuery`) leaves the model's associations out (D25). **Migration:** Save related rows through their own scoped driver, or call `WithAssociations()` on a driver whose scope covers them. (Security audit)
 
-## Sessions, auth and login (13)
+## Sessions, auth and login (14)
 
 - [ ] `ctx.User()`, `ctx.UserPtr()` and `session.FromCtx(ctx).User()` return no user for a session past its expiry, or whose lookup returns no user or another user. **Migration:** None for sessions made by `LoginUser`; a session an app builds itself needs `user_id` and an `expires_at` (Unix seconds, int64). (Section 2)
 - [ ] The app refuses to start unless `AppKey` decodes to at least 32 bytes and `AppEncryptionKey` to exactly 32. **Migration:** Generate new keys (`openssl rand -base64 64` and `openssl rand -base64 32`); a new `AppKey` signs every user out once. (Section 2)
@@ -183,6 +192,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `core/page/example`: `IPRateLimiter`, `IPRateLimiterConfig`, `DefaultConfig`, `NewIPRateLimiter`, `NewDefaultIPRateLimiter`, `Begin` and `BasicIPRateLimiter` removed; `UserLoginPage` no longer adds a middleware (AU8: one limiter). **Migration:** Configure `config.LoginThrottle` (limits) and `config.TrustedProxies` (was `IPRateLimiterConfig.TrustedProxies`); a login form built on the example calls `LoginUser` and shows `errors.too_many_attempts` for `ErrTooManyAttempts`. (Section 8)
 - [ ] Policies are called explicitly instead of by method name: `policy.Policy` is an interface (`Authorize(ctx, ability, args...) (auth.Response, bool)`), `CallPolicyMethod` is now `Check`, and `ValidatePolicyMethods` and `PolicyMethodNameGuard` are removed (AU13). **Migration:** Build each policy with `policy.For[Model]()` and name its abilities: `policy.RegisterTypedPolicy[Order](policy.For[Order]().Ability("view", p.View).Ability("delete", p.Delete))`. Each check takes `(context.CustomContext, *Order)` and returns `bool`; use `AbilityResponse` for an `auth.Response` or for arguments after the model. A `Before` or `After` method becomes `BeforeFn(p.Before)` or `AfterFn(p.After)`. (Docs rewrite)
 - [ ] `RequireUserAccount` lets through only routes registered as `/login` or under it, judged by the matched route (AU21). **Migration:** None, unless a protected page relied on the old path match. (Security audit)
+- [ ] `LoginUser` clears the browser's saved table search and filters, as signing out does (BR40). **Migration:** None. (Security audit)
 
 ## Network, middleware and SSE (13)
 
@@ -200,7 +210,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Control characters, line separators and bidirectional controls in upload file names become `_` (NW20). **Migration:** None. (Security audit)
 - [ ] A form, upload, select search or row action whose request body is longer than `MaxMultiPartFormSizeBytes` (32MB by default) is refused with 413, and so is a URL-encoded body over 10MB (NW21). **Migration:** Raise `MaxMultiPartFormSizeBytes` for larger uploads; a file upload's `MaxSizeBytes` cannot exceed it. (Security audit)
 
-## Panels, pages and navigation (17)
+## Panels, pages and navigation (18)
 
 - [ ] Calling `CanAccess` (or `BasePage.AuthMiddleware`) more than once requires every check to pass instead of keeping only the last (PG2). **Migration:** Remove the earlier `CanAccess` you meant to override, or combine the predicates yourself. (Round 1)
 - [ ] Page route parameter names keep their case and underscores (`{teamID}` no longer becomes `{teamid}`). **Migration:** Read route params by the name declared in the route. (Round 1)
@@ -219,6 +229,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A page whose `CanAccess` refuses the user leaves their sidebar and page tabs instead of showing greyed out, and so does what is beneath it (PG32). **Migration:** Call `ShowDeniedNavigation()` on the panel to keep the greyed-out entries, or on the pages that should keep them. (Owner requests, 2026-10-21)
 - [ ] `panel.PanelPageResolvable` and `panel.NewPanelPage` lost their model type parameter; `HeaderActionsArr` holds `actions.IHeaderAction` (PG36). **Migration:** Drop the second type argument; set header actions with the page's `HeaderActions` builder. (Compile-time work, 2026-10-22)
 - [ ] A page's `SubPages` and `NestedPages` get the panel tier their own `SkipAuth`/`SkipPanel` ask for instead of their parent's: a child of a `SkipAuth` page is behind the login unless it calls `SkipAuth` too, and a `SkipAuth` child of a private page is public unless the parent's `CanAccess` refuses the request (PG39). **Migration:** Call `SkipAuth()` on each child of a public page that must stay public; remove it from a child that must stay behind the login. (Security audit)
+- [ ] Navigation-group and page-tab links send htmx the URL their `href` uses, through `templ.URL`, so a script URL becomes `about:invalid` (BR41). **Migration:** None. (Security audit)
 
 ## Boot, config, logging and CLI (10)
 
@@ -233,7 +244,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A logger installed with `logger.SetLogger` gets only the levels `SetLevel` allows (the app's `InternalLogLevel`; error only before the app sets it), and level names are read in any case with `warning` for warn (L10). **Migration:** A logger that did its own filtering can keep it; one that relied on getting every level sets `logger.SetLevel(logger.LevelDebug)`. Tests capturing warnings set the level they need (`logger.GetLevel` restores it). (Docs rewrite)
 - [ ] The application translator's `Locale` is the default locale (`i18n.DefaultLocale`), and `FallbackLocal` is only for missing keys, kept by `SetDefaultLocale`; with the built-in translator a missing key falls back to English (I4). **Migration:** Nothing for most apps. An app that read `DefaultLocale()` as the fallback reads `GlobalTranslator.FallbackLocal`. (Docs rewrite)
 
-## Browser and views (6)
+## Browser and views (7)
 
 - [ ] The Button block renders `type="button"` unless the app sets a type (AC14) **Migration:** A submit button an app builds from the Button block (for example a form's `SubmitButtonComponent`) no longer submits until it sets its type: `SetAttributes(map[string]any{"type": "submit"})`. (Section 7)
 - [ ] The shell renders its own `htmx-config` meta first in the head, and htmx reads only the first one (BR11) **Migration:** An app's own `htmx-config` meta (through `RootTags` or a head hook) is ignored: set `htmx.config` options from a registered script instead (`asset.JS`). (Section 7)
@@ -241,3 +252,4 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] The `ContentTop` and `ContentBottom` hooks render in the panel page view, around each page, instead of in the shell's `#content` (BR19). **Migration:** A custom `PanelPage` view renders the hooks itself (see `view/root/page/panel_page.templ`); a custom shell no longer needs to. (Docs rewrite)
 - [ ] A `class` in `Attributes(...)` now joins the element's own classes instead of being ignored (fields, buttons, menu items, layouts, columns, tab filters, panel pages), and an `x-data` in the `Attributes` of a table, card, repeater, tab container or tab, tab buttons or wizard is dropped and asserts (BR26). **Migration:** check elements whose `Attributes` set a `class`, as it now applies; move such an `x-data` onto an element inside or around the component.
 - [ ] The view names nothing renders and the resolver names that repeated others are removed from `bootstrap/views` and `bootstrap/resolvers` (BR33). **Migration:** delete overrides of the removed view names; use `FormPanelPageResolver`, `FormResolverLive` and `FormResolverAction` for the removed resolver names.
+- [ ] An element htmx would keep by its id across a morph, when it gains or loses `x-data`, is replaced by the new element instead, and its Alpine state starts afresh (BR16). **Migration:** None. (Security audit)
