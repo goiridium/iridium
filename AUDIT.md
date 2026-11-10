@@ -200,7 +200,8 @@ detector is clean.
   up (notes in the security audit's report). The dependency check it could not run offline: DEP1–DEP3, no
   reachable advisory
 - [x] 2026-11-10: DEP1–DEP3 upgrades applied on the owner's go-ahead (DOMPurify 3.4.17 with a rebuilt bundle, Vite
-  6.4.6, source-map-js 1.2.2, `x/net` 0.62.0, brotli 1.2.7); the `go` line stays INPUT
+  6.4.6, source-map-js 1.2.2, `x/net` 0.62.0, brotli 1.2.7), merged into `main` and released as v0.1.0-alpha.22
+- [x] 2026-11-10: DEP3's `go` line: `go.mod` requires Go 1.27.2 (owner's decision)
 
 Not reviewed: see [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) for the file-level list. Largest unread areas: `core/field/components` (field resolvers; generated builders excluded), `core/form` lifecycle internals, `core/formstate/state.go`, `core/blocks`, `core/page/panel`, `core/table/column/components`, `bootstrap/views`, `i18n`, templ views
 (grepped for unguarded indexing only; layout views read), JavaScript other than the table pagination handler, the layout components and the form-state command queue.
@@ -874,7 +875,7 @@ database, updated 2026-11-05, and `npm audit`.)
 |---|---|---|---|---|
 | DEP1 | P3 (no reachable use) | package-lock.json `dompurify` 3.4.15 | `npm audit` reports five DOMPurify advisories up to 3.4.16, rated critical: GHSA-p98j-92pf-mc4p, GHSA-6688-9rhm-gjv2 and GHSA-mrv2-3pqr-j5jr need `IN_PLACE` (with node-removing hooks), GHSA-cg2g-xh64-v4q7 needs `SAFE_FOR_TEMPLATES` with a DOM output mode, and GHSA-c6gr-qvv4-5v3f needs `PARSER_MEDIA_TYPE` `application/xhtml+xml`. Iridium's only call (`static/js/utils/safe_html.js`, toasts) sanitizes to a string with `ADD_ATTR` and `ADD_URI_SAFE_ATTR`, registers no hook, and its DOMPurify is not exposed to the page, so none applies. Upgraded anyway, on the owner's go-ahead, to 3.4.17 (`package.json` asks for at least that), and the bundle rebuilt; `test/js/dependency_floors.test.js` holds the lockfile to it and checks the shipped core chunk carries the locked DOMPurify. | FIXED 32b33ab40, bc858ba73 |
 | DEP2 | P3 (development machine) | package-lock.json `vite` 6.4.3, `source-map-js` 1.2.1 | Vite up to 6.4.3 has dev-server advisories (cross-origin script execution through custom middleware, files outside `server.fs.allow` served, and launch-editor command handling): they affect `npm run dev`, the Vite dev server, not `vite build` or the bundle. source-map-js before 1.2.2 can be stalled by a crafted source map; the build only reads its own. Upgraded, on the owner's go-ahead, to Vite 6.4.6 and source-map-js 1.2.2, held there by `test/js/dependency_floors.test.js`. | FIXED 32b33ab40 |
-| DEP3 | P3 (no reachable use) | go.mod | Version matching flags `golang.org/x/net` v0.59.0 (seven advisories: the HTTP/2 ones also in the standard library, fixed in Go 1.27.2, and two in `x/net/html`, fixed in 0.62.0), `github.com/andybalholm/brotli` v1.2.3 (decompression memory, fixed in 1.2.7), `golang.org/x/crypto/openpgp` and `github.com/yuin/goldmark`'s HTML renderer; the `gorilla/sessions` entry is withdrawn. None is imported by Iridium's packages: `x/net/html` only by tests (goquery), brotli only by the `templ` CLI's dev proxy, and openpgp and goldmark not at all; the standard library's HTTP/2 is fixed in the Go 1.27.3 used here. The `go` line allows 1.27.0, whose HTTP/2 server has the four server-side advisories, so apps should build with Go 1.27.2 or later. Sortable 1.15.2, which `@alpinejs/sort` bundles in place of the locked 1.15.7, has no advisory. On the owner's go-ahead `x/net` is now 0.62.0 and brotli 1.2.7 (with `x/crypto` 0.58.0, `x/text` 0.43.0, `x/sync` 0.24.0, `x/sys` 0.49.0 and `x/tools` 0.51.0, which `x/net` 0.62.0 requires), held there by `test/js/dependency_floors.test.js`. Open: whether the `go` line should require 1.27.2. | FIXED 4f574c6c0; `go` line INPUT |
+| DEP3 | P3 (no reachable use) | go.mod | Version matching flags `golang.org/x/net` v0.59.0 (seven advisories: the HTTP/2 ones also in the standard library, fixed in Go 1.27.2, and two in `x/net/html`, fixed in 0.62.0), `github.com/andybalholm/brotli` v1.2.3 (decompression memory, fixed in 1.2.7), `golang.org/x/crypto/openpgp` and `github.com/yuin/goldmark`'s HTML renderer; the `gorilla/sessions` entry is withdrawn. None is imported by Iridium's packages: `x/net/html` only by tests (goquery), brotli only by the `templ` CLI's dev proxy, and openpgp and goldmark not at all; the standard library's HTTP/2 is fixed in the Go 1.27.3 used here. The `go` line allows 1.27.0, whose HTTP/2 server has the four server-side advisories, so apps should build with Go 1.27.2 or later. Sortable 1.15.2, which `@alpinejs/sort` bundles in place of the locked 1.15.7, has no advisory. On the owner's go-ahead `x/net` is now 0.62.0 and brotli 1.2.7 (with `x/crypto` 0.58.0, `x/text` 0.43.0, `x/sync` 0.24.0, `x/sys` 0.49.0 and `x/tools` 0.51.0, which `x/net` 0.62.0 requires), held there by `test/js/dependency_floors.test.js`. The `go` line now requires 1.27.2 (owner's decision), so apps build with a fixed standard library. Breaking change. | FIXED 4f574c6c0, a80df5224 |
 
 ## Temporary ID map
 
@@ -1250,11 +1251,8 @@ the area tables above for the full write-up of each row.
 
 The earlier items (F4, FM101, BR16, FM118, FM173–FM175, BR38, BR39 and BR41 as flagged; AU11, T53, D25, FM171,
 FM172 and BR40 with the owner's chosen options) were closed on 2026-11-10, and so were the findings of the security
-audit's deferred areas (NT22, NT23, NW22–NW24, AU22, FM176–FM178) and the dependency upgrades of DEP1–DEP3. Open:
-
-- **DEP3, the `go` line** (INPUT): `go.mod` allows Go 1.27.0 and 1.27.1, whose HTTP/2 server has four advisories
-  (fixed in 1.27.2). Options: require 1.27.2 (apps on an older toolchain must update it), or keep 1.27.0 and tell
-  apps to build with 1.27.2 or later.
+audit's deferred areas (NT22, NT23, NW22–NW24, AU22, FM176–FM178) and the dependency upgrades of DEP1–DEP3,
+whose last part, `go.mod` requiring Go 1.27.2, the owner chose. Nothing is open.
 
 ---
 
@@ -2184,6 +2182,7 @@ Made in phase 2 round 1 (each also in its area's `audit-notes/*.md`). No depreca
 | `LogoutUser` expires the browser's anonymous ID, as `LoginUser` does (AU22). | None. |
 | A view form (`Operation("view")`) refuses submits and live updates with 400, as a disabled form does (FM176). | None, unless something posted to a view form on purpose: use an edit form or an action. |
 | A duplicated repeater row copies only the fields the user may change and read-only `Dehydrated` ones; hidden, disabled and other read-only fields start from their defaults, as in an added row (FM178). | None, unless a duplicate relied on copying such a field: make it `Dehydrated` if the server computes it from the row, or set it in the form's `Action`. |
+| `go.mod` requires Go 1.27.2, whose HTTP/2 server fixes four advisories in 1.27.0 and 1.27.1 (DEP3). | Build with Go 1.27.2 or later. `go get` raises the app's `go` line; with `GOTOOLCHAIN=local`, update an older toolchain first. |
 
 ---
 
