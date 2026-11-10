@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Releases with published advisories that the lockfile once held (AUDIT.md
+// DEP1 and DEP2). A lockfile that brings one back, from a merge that takes
+// the other side say, fails here instead of shipping or running it again.
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'));
+
+const npmFloors = {
+    dompurify: '3.4.17',
+    vite: '6.4.6',
+    'source-map-js': '1.2.2',
+};
+
+function compareVersions(a, b) {
+    const x = a.split('.').map(Number);
+    const y = b.split('.').map(Number);
+    for (let i = 0; i < 3; i++) {
+        if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1;
+    }
+    return 0;
+}
+
+test('the lockfile holds no release older than its advisories allow', () => {
+    for (const [name, floor] of Object.entries(npmFloors)) {
+        const version = lock.packages[`node_modules/${name}`]?.version;
+        assert.ok(version, `${name} is not in package-lock.json`);
+        assert.ok(compareVersions(version, floor) >= 0, `${name} ${version} is older than ${floor}`);
+    }
+});
