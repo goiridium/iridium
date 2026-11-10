@@ -15,6 +15,7 @@ const (
 	DefaultMenuActionPrefix string = "/menu-actions/"
 
 	FormFileUploadRoute string = "/form/upload"
+	FormSearchRoute     string = "/form/search"
 	FormActionRoute     string = "/form/action"
 	FormLiveRoute       string = "/form/live"
 	FormRoute           string = "/form"

@@ -4,6 +4,7 @@ import (
 	"html"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"regexp"
 	"strings"
 	"testing"
@@ -32,7 +33,9 @@ type remoteTagsRecord struct {
 	Items []remoteTagsItem
 }
 
-var tagsSearchURL = regexp.MustCompile(`hx-post="([^"]*search/Tags)"`)
+var tagsSearchURL = regexp.MustCompile(`hx-post="([^"]*/form/search\?field=[^"]*Tags)"`)
+
+var renderedFormState = regexp.MustCompile(`name="` + form.StateFieldName + `"[^>]*value="([^"]*)"`)
 
 // SearchResultsUsing registers its search route on the select, and Multiple
 // returns a copy with no routes of its own, which is the field the form
@@ -71,9 +74,20 @@ func TestMultipleRemoteSearchSelectKeepsItsSearchRoute(t *testing.T) {
 			if rendered.Code != http.StatusOK || match == nil {
 				t.Fatalf("the page (status %d) rendered no search URL for the select", rendered.Code)
 			}
+			// The select searches through its form, sending the form's
+			// checkpoint as the browser does.
 			searchURL := html.UnescapeString(match[1])
-			request := httptest.NewRequest(http.MethodPost, searchURL+"?q=go", nil)
+			state := renderedFormState.FindStringSubmatch(rendered.Body.String())
+			if state == nil {
+				t.Fatal("the page rendered no form checkpoint")
+			}
+			body := url.Values{"q": {"go"}, form.StateFieldName: {html.UnescapeString(state[1])}}
+			request := httptest.NewRequest(http.MethodPost, searchURL, strings.NewReader(body.Encode()))
+			request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			request.Header.Set("HX-Request", "true")
+			for _, cookie := range rendered.Result().Cookies() {
+				request.AddCookie(cookie)
+			}
 			response := httptest.NewRecorder()
 			mux.ServeHTTP(response, request)
 			if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), "Golang") {

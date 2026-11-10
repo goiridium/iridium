@@ -9,7 +9,12 @@ const hasAlpineData = node => typeof node?.hasAttribute === 'function' && node.h
 // children evaluate their expressions in the enclosing component. An element
 // that has x-data and one that doesn't are never matched: the new one is
 // inserted and Alpine sets it up from scratch.
-export function registerAlpineMorphMatching(htmx) {
+//
+// htmx also keeps an old element that has the new one's id without asking
+// isSoftMatch. In that case a copy of the new element goes in before the old
+// one, whose morph is cancelled, and the old one leaves once the morph is
+// done: htmx carries on from its next sibling.
+export function registerAlpineMorphMatching(htmx, schedule = callback => queueMicrotask(callback)) {
     if (typeof htmx?.registerExtension !== 'function') return false;
     htmx.registerExtension('iridium-alpine-morph', {
         init: api => {
@@ -19,6 +24,17 @@ export function registerAlpineMorphMatching(htmx) {
                 if (hasAlpineData(oldNode) !== hasAlpineData(newNode)) return false;
                 return isSoftMatch(oldNode, newNode);
             };
+        },
+        htmx_before_morph_node: (_element, detail) => {
+            const oldNode = detail?.oldNode;
+            const newNode = detail?.newNode;
+            if (!oldNode?.parentNode || typeof newNode?.cloneNode !== 'function' ||
+                hasAlpineData(oldNode) === hasAlpineData(newNode)) {
+                return undefined;
+            }
+            oldNode.parentNode.insertBefore(newNode.cloneNode(true), oldNode);
+            schedule(() => oldNode.remove());
+            return false;
         },
     });
     return true;

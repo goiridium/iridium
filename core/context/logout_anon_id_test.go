@@ -1,0 +1,49 @@
+package context
+
+import (
+	stdcontext "context"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/gorilla/sessions"
+	"github.com/iridiumgo/iridium/bootstrap/auth"
+	"github.com/iridiumgo/iridium/config"
+	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+)
+
+// Signing in replaces the browser's anonymous ID, and signing out must too.
+// The ID is where an anonymous visitor's toasts go: kept, the next person on
+// a shared browser would get the ID the previous user could read from their
+// own cookies, and that user could open a stream with it and receive the
+// next person's toasts.
+func TestLogoutReplacesTheAnonymousID(t *testing.T) {
+	previousConfig, previousStore := config.Config, auth.Store
+	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
+	config.Config = config.NewIridiumConfig()
+	config.Config.AppEnv = "test"
+	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"))
+
+	request := httptest.NewRequest(http.MethodPost, "/panel/menu/logout/callback", nil)
+	request = request.WithContext(stdcontext.WithValue(request.Context(), ctxkeys.PanelPath, "/admin"))
+	seed := httptest.NewRecorder()
+	session, _ := auth.Store.New(request, config.Config.SessionCookieName())
+	session.Values["user_id"] = uint(42)
+	if err := session.Save(request, seed); err != nil {
+		t.Fatal(err)
+	}
+	request.AddCookie(seed.Result().Cookies()[0])
+	request.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "anonymous-id-before-sign-out"})
+
+	recorder := httptest.NewRecorder()
+	ctx := NewContext(request, recorder)
+	if err := ctx.LogoutUser(); err != nil {
+		t.Fatal(err)
+	}
+	for _, cookie := range recorder.Result().Cookies() {
+		if cookie.Name == config.Config.AnonCookieName() && cookie.MaxAge < 0 {
+			return
+		}
+	}
+	t.Fatal("signing out kept the browser's anonymous ID")
+}

@@ -85,7 +85,7 @@ test('only a user removal makes an emptied upload field send a clear', () => {
 // Dropping a file on a single-file field makes FilePond remove the stored
 // one first. When the new upload was refused, its empty input was sent and
 // the next save cleared the stored file.
-test('a refused replacement never clears the stored file', () => {
+test('a refused replacement never clears the stored file', async () => {
     const { root, inputs, data, restore } = uploadInputs(['stored-id']);
     const refused = { id: 'new-item', origin: 1, serverId: null };
     let files = [refused];
@@ -108,6 +108,70 @@ test('a refused replacement never clears the stored file', () => {
         files = [];
         component.handleRemoveFile(null, refused);
         assert.deepEqual(clear(), [undefined]);
+        // The pond shows the stored file again once it has synced.
+        await new Promise(resolve => setTimeout(resolve, 0));
+    } finally {
+        restore();
+    }
+});
+
+// A new upload replaces a single-file field's stored file in the pond only,
+// and the server keeps the stored file until a save. With the new file (or a
+// refused one) removed, the pond showed the field empty until then.
+test('removing a replacement shows the stored file of a single-file field again', async () => {
+    for (const [name, dataset, shown] of [
+        ['a single-file field', {}, ['stored-id']],
+        ['a multiple field', { allowMultiple: 'true' }, []],
+    ]) {
+        const { root, restore } = uploadInputs(['stored-id']);
+        Object.assign(root.dataset, dataset, {
+            initialFiles: JSON.stringify({ 'stored-id': { name: 'logo.png', size: 3, type: 'image/png' } }),
+            endpoint: '/logo/upload',
+        });
+        const added = [];
+        let files = [];
+        const component = fileUpload();
+        component.$root = root;
+        component.pond = {
+            getFiles: () => files,
+            addFile: async source => { added.push(source); },
+            removeFile: async () => {},
+        };
+        component._serverRemovedFileIds = new Set();
+        component._syncServerFileInputs = () => {};
+        component.notifyLiveChangeAfterPaint = () => {};
+        try {
+            // FilePond removed the stored file for the new one, then the user
+            // removed the new one.
+            files = [{ id: 'new-item', origin: 1, serverId: 'new-id' }];
+            component.handleRemoveFile(null, { id: 'stored-item', origin: 3, source: 'stored-id' });
+            files = [];
+            component.handleRemoveFile(null, { id: 'new-item', origin: 1, serverId: 'new-id' });
+            await new Promise(resolve => setTimeout(resolve, 0));
+            assert.deepEqual(added, shown, name);
+        } finally {
+            restore();
+        }
+    }
+
+    // A stored file the user removed stays removed.
+    const { root, restore } = uploadInputs(['stored-id']);
+    root.dataset.initialFiles = JSON.stringify({ 'stored-id': { name: 'logo.png', size: 3, type: 'image/png' } });
+    const added = [];
+    let files = [];
+    const component = fileUpload();
+    component.$root = root;
+    component.pond = { getFiles: () => files, addFile: async source => { added.push(source); }, removeFile: async () => {} };
+    component._serverRemovedFileIds = new Set();
+    component._syncServerFileInputs = () => {};
+    component.notifyLiveChangeAfterPaint = () => {};
+    try {
+        component.handleRemoveFile(null, { id: 'stored-item', origin: 3, source: 'stored-id' });
+        files = [{ id: 'new-item', origin: 1, serverId: 'new-id' }];
+        files = [];
+        component.handleRemoveFile(null, { id: 'new-item', origin: 1, serverId: 'new-id' });
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.deepEqual(added, []);
     } finally {
         restore();
     }
@@ -329,6 +393,22 @@ test('the field label is pointed at the file input FilePond built', () => {
 
     // No label (an unlabelled field): nothing to do.
     assert.doesNotThrow(() => labelFileInput({ dataset: {}, querySelector: () => input }, documentRef));
+});
+
+// A disabled FilePond (a view page) has no file input but kept its drop
+// label's for, which named a missing id.
+test('the drop label of a disabled upload names no missing input', () => {
+    const removed = [];
+    const dropLabel = { removeAttribute: name => removed.push(name) };
+    const root = {
+        dataset: { labelId: 'Logo-label' },
+        querySelector: selector => (selector === '.filepond--drop-label label[for]' ? dropLabel : null),
+    };
+    const documentRef = { getElementById: () => ({ htmlFor: '' }) };
+
+    labelFileInput(root, documentRef);
+
+    assert.deepEqual(removed, ['for']);
 });
 
 test('a locked upload field takes no new files and removes none', () => {

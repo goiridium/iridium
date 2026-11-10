@@ -174,8 +174,9 @@ func (cpp *PanelTablePage[T]) FooterWidgets(widgets ...widget.IWidgetResolvable)
 // HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
 func (cpp *PanelTablePage[T]) HeaderActions(headerActions ...actions.IActionResolvable[T]) *PanelTablePage[T] {
 	cpp.PanelPageResolvable.HeaderActionsArr = make([]actions.IHeaderAction, 0, len(headerActions))
+	cpp.PanelPageResolvable.Carrier.RemoveSource(headerActionsRoutes)
 	for _, a := range headerActions {
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), a.GetActionable())
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionableFrom(headerActionsRoutes, util2.CleanSlug(cpp.SlugStr), a.GetActionable())
 		cpp.PanelPageResolvable.HeaderActionsArr = append(cpp.PanelPageResolvable.HeaderActionsArr, a)
 	}
 	return cpp
@@ -462,7 +463,8 @@ func (p *PanelTablePage[T]) SkipPanel() *PanelTablePage[T] { p.SkipPanelBool = t
 
 // SkipAuth serves this page without the panel's AuthMiddleware (for example a
 // login page). The panel's PanelMiddleware still applies unless SkipPanel is
-// also set.
+// also set. The page's sub-pages and nested pages are behind authentication
+// unless they skip it too.
 func (p *PanelTablePage[T]) SkipAuth() *PanelTablePage[T] { p.SkipAuthBool = true; return p }
 
 // END GENERATED METHODS

@@ -209,3 +209,33 @@ test('morph matching is left alone without an extension API', () => {
     assert.equal(registerAlpineMorphMatching({}), false);
     assert.equal(registerAlpineMorphMatching(undefined), false);
 });
+
+// htmx keeps an old element that has the new one's id without asking
+// isSoftMatch, so one gaining or losing x-data was still morphed in place.
+test('an element htmx keeps by its id is replaced when it gains or loses x-data', () => {
+    let extension;
+    const htmx = { registerExtension(name, definition) { extension = definition; } };
+    const scheduled = [];
+    assert.equal(registerAlpineMorphMatching(htmx, callback => scheduled.push(callback)), true);
+
+    const inserted = [];
+    const parent = { insertBefore(node, before) { inserted.push([node, before]); } };
+    const withData = name => name === 'x-data';
+    let removed = false;
+    const oldNode = { parentNode: parent, hasAttribute: () => false, remove() { removed = true; } };
+    const copy = { hasAttribute: withData };
+    const newNode = { hasAttribute: withData, cloneNode: deep => (deep ? copy : null) };
+
+    assert.equal(extension.htmx_before_morph_node?.(oldNode, { oldNode, newNode }), false);
+    assert.deepEqual(inserted, [[copy, oldNode]]);
+    // htmx carries on from the old element's next sibling, so it stays until
+    // the morph is done.
+    assert.equal(removed, false);
+    scheduled.forEach(run => run());
+    assert.equal(removed, true);
+
+    // Two elements that both have x-data morph as before.
+    const component = { parentNode: parent, hasAttribute: withData };
+    assert.notEqual(extension.htmx_before_morph_node(component, { oldNode: component, newNode }), false);
+    assert.equal(inserted.length, 1);
+});

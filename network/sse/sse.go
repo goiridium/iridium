@@ -90,6 +90,33 @@ func isAuthorized(r *http.Request) bool {
 	return authorized
 }
 
+// ReconnectEvent asks a page to open its stream again. A stream sends it, and
+// then ends, once the check WithRecheck gave it fails; the page's new stream
+// is authorized afresh, with the cookies the browser has by then.
+const ReconnectEvent = "iridium-reconnect"
+
+var reconnectMessage = `{"type":"` + ReconnectEvent + `","payload":null}`
+
+// RecheckInterval is how often a stream runs the check WithRecheck gave it.
+var RecheckInterval = time.Minute
+
+type recheckKey struct{}
+
+// WithRecheck gives the stream for r a check to run every RecheckInterval:
+// once it returns false, the stream sends ReconnectEvent and ends. A stream
+// lasts as long as its tab is open, so panels use it to authorize the stream
+// again: one opened before the session expired, or before the user lost
+// access to the panel, would otherwise keep receiving the panel's broadcasts
+// and the user's messages.
+func WithRecheck(r *http.Request, check func() bool) *http.Request {
+	return r.WithContext(stdcontext.WithValue(r.Context(), recheckKey{}, check))
+}
+
+func recheckFor(r *http.Request) func() bool {
+	check, _ := r.Context().Value(recheckKey{}).(func() bool)
+	return check
+}
+
 const ClientMessageBufferSize = 20
 
 // NotifierBufferSize bounds the messages waiting for the broker loop. A
@@ -189,7 +216,9 @@ func (b *Broker) listen() {
 		select {
 		case s := <-b.NewClients:
 			b.Clients[s.Channel] = s
-			logger.Debug(fmt.Sprintf("[SSE] New client (User: %d, Session: %s, Authorized: %t)", s.UserID, s.SessionID, s.Authorized))
+			// Not the anonymous ID itself: whoever has it receives that
+			// browser's toasts.
+			logger.Debug(fmt.Sprintf("[SSE] New client (User: %d, Anonymous session: %t, Authorized: %t)", s.UserID, s.SessionID != "", s.Authorized))
 
 		case s := <-b.ClosingClients:
 			delete(b.Clients, s)
@@ -308,6 +337,14 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	heartbeat := time.NewTicker(30 * time.Second)
 	defer heartbeat.Stop()
 
+	var recheckTick <-chan time.Time
+	recheck := recheckFor(r)
+	if recheck != nil {
+		ticker := time.NewTicker(RecheckInterval)
+		defer ticker.Stop()
+		recheckTick = ticker.C
+	}
+
 	notify := r.Context().Done()
 
 	for {
@@ -316,6 +353,12 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		case <-b.closing():
 			return
+		case <-recheckTick:
+			if !recheck() {
+				fmt.Fprintf(w, "data: %s\n\n", reconnectMessage)
+				flusher.Flush()
+				return
+			}
 		case <-heartbeat.C:
 			// Send a keepalive message
 			fmt.Fprintf(w, ": keepalive\n\n")
@@ -350,11 +393,6 @@ func (b *Broker) SendToUser(userID uint, eventName string, payload any) {
 // ForPanel.
 func (b *Broker) Broadcast(eventName string, payload any) {
 	b.send(0, nil, eventName, payload)
-}
-
-// Send sends an event to the current user.
-func (b *Broker) Send(eventName string, payload any) {
-	b.Broadcast(eventName, payload)
 }
 
 func (b *Broker) UpdateByFEID(feID string) {

@@ -93,10 +93,10 @@ jobs:
       - run: npm ci
       # --with-deps installs system packages with sudo; a self-hosted runner
       # without it needs them installed once by hand.
-      - run: npx playwright install --with-deps chromium
+      - run: npx --no -- playwright install --with-deps chromium
       # Playwright's global setup builds the server, and each worker starts
       # its own copy.
-      - run: npx playwright test --project=chromium
+      - run: npx --no -- playwright test --project=chromium
       - if: failure()
         uses: actions/upload-artifact@v6
         with:
@@ -172,8 +172,8 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps firefox webkit
-      - run: npx playwright test --project=firefox --project=webkit
+      - run: npx --no -- playwright install --with-deps firefox webkit
+      - run: npx --no -- playwright test --project=firefox --project=webkit
       - if: failure()
         uses: actions/upload-artifact@v6
         with:

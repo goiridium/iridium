@@ -3,9 +3,11 @@ package form
 import (
 	"errors"
 	"fmt"
+	"net/http"
 	"net/url"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -24,6 +26,7 @@ import (
 	"github.com/iridiumgo/iridium/core/formstate"
 	"github.com/iridiumgo/iridium/core/internal/recordlookup"
 	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/iridiumgo/iridium/core/routes"
 	"github.com/iridiumgo/iridium/network/helpers"
 )
 
@@ -128,6 +131,7 @@ func finalizeFormState(ctx *ctxForm.Erased, lifecycle *formLifecycle, fields *fi
 	binding := formstate.Binding{
 		FormID: formID, RouteFamily: routeFamily, Panel: ctx.Custom.GetPanelPath(), UserID: userID,
 		SessionID: sessionID, Operation: *ctx.Operation, RecordID: *ctx.TargetID, FEID: feid,
+		Tenant: requestScope(ctx.Base.Request, routeFamily),
 	}
 	if err := lifecycle.State.BindIdentity(formstate.Identity{
 		FormID: binding.FormID, RouteFamily: binding.RouteFamily, Panel: binding.Panel, Tenant: binding.Tenant,
@@ -354,12 +358,13 @@ func prepareStatefulSubmission(ctx *ctxForm.Erased, v *formHandle, data *helpers
 		diagnostic.rejection("submission policy", "submission_policy", err)
 		return nil, nil, nil, err
 	}
-	if err := validateCurrentStructuralPolicy(definition, ctx, candidateState, data.Meta.Commands); err != nil {
+	copies, err := validateCurrentStructuralPolicy(definition, ctx, candidateState, data.Meta.Commands)
+	if err != nil {
 		diagnostic.rejection("structural policy", "structural_policy", err)
 		return nil, nil, nil, err
 	}
 	previousCollections := candidateState.Collections()
-	if err := applyStructuralCommands(candidateState, data.Meta.Commands); err != nil {
+	if err := applyStructuralCommands(candidateState, data.Meta.Commands, copies); err != nil {
 		diagnostic.rejection("structural command", "structural_command", err)
 		return nil, nil, nil, err
 	}
@@ -411,6 +416,7 @@ func openFormState(ctx *ctxForm.Erased, v *formHandle, token, feid string) (*for
 	binding := formstate.Binding{
 		FormID: formID, RouteFamily: routeFamily, Panel: ctx.Custom.GetPanelPath(), UserID: userID,
 		SessionID: sessionID, Operation: *ctx.Operation, RecordID: *ctx.TargetID, FEID: feid,
+		Tenant: requestScope(ctx.Base.Request, routeFamily),
 	}
 	codec, err := formStateCodec()
 	if err != nil {
@@ -602,12 +608,54 @@ func isFrameworkSubmissionControl(name string) bool {
 	}
 }
 
-func validateCurrentStructuralPolicy(definition *anyFormDefinition, ctx *ctxForm.Erased, state *formstate.State, commands []formstate.StructuralCommand) error {
+// duplicateCopies holds, for each row a duplicate command copies (by item
+// ID), the paths of the values the copy takes: those a save takes from the
+// draft for a row loaded from the record, a field the user may change or a
+// read-only Dehydrated one. A hidden, disabled or other read-only field starts
+// as in an added row, so a copy never gives a new row a value only someone
+// else could set (a status, a discount).
+type duplicateCopies map[string]map[string]struct{}
+
+func (copies duplicateCopies) of(itemID string) func(string) bool {
+	paths := copies[itemID]
+	return func(path string) bool {
+		_, ok := paths[path]
+		return ok
+	}
+}
+
+// copiedRowPaths returns the paths of the row at index whose values a
+// duplicate of it copies (see duplicateCopies).
+func copiedRowPaths(preflight *formLifecycle, result *field.FormResolutionResult, path string, index int) map[string]struct{} {
+	prefix := path + "[" + strconv.Itoa(index) + "]."
+	copied := make(map[string]struct{})
+	for key, node := range preflight.FlatForm {
+		if !strings.HasPrefix(key, prefix) {
+			continue
+		}
+		concrete, exists := result.FieldsMap[key]
+		if !exists || concrete == nil {
+			continue
+		}
+		if effectiveFieldHidden(preflight, node, result) || effectiveFieldDisabled(preflight, node, result) ||
+			(effectiveFieldReadOnly(preflight, node, result) && !concrete.IsDehydrated()) {
+			continue
+		}
+		copied[key] = struct{}{}
+	}
+	return copied
+}
+
+func validateCurrentStructuralPolicy(definition *anyFormDefinition, ctx *ctxForm.Erased, state *formstate.State, commands []formstate.StructuralCommand) (duplicateCopies, error) {
 	if definition == nil || ctx == nil || state == nil || len(commands) == 0 {
-		return nil
+		return nil, nil
 	}
 	preflight := newReadOnlyLifecycleManager(definition, ctx, options.NewIgnoreAllFieldValidation(), state)
 	result := preflight.resolveFormReadOnly()
+	copies := make(duplicateCopies)
+	// Each command is held to the bounds the form has now, counting the rows
+	// the request's earlier commands added or removed.
+	counts := make(map[string]int)
 	for _, command := range commands {
 		var concrete field.IField
 		if candidate, exists := result.FieldsMap[command.Path]; exists {
@@ -631,34 +679,46 @@ func validateCurrentStructuralPolicy(definition *anyFormDefinition, ctx *ctxForm
 			}
 		}
 		if !ok || !nodeExists {
-			return formstate.NewFailure(formstate.FailureInvalid)
+			return nil, formstate.NewFailure(formstate.FailureInvalid)
 		}
 		collection, exists := state.Collection(command.Path)
 		if !exists || !structuralCommandWellFormed(command) {
-			return formstate.NewFailure(formstate.FailureInvalid)
+			return nil, formstate.NewFailure(formstate.FailureInvalid)
 		}
 		// A well-formed command the form does not allow now (a repeater that
 		// was hidden or disabled, a capability that is off, a row that is no
 		// longer there) is refused: the page drops it and keeps working.
 		if effectiveFieldHidden(preflight, node, result) || effectiveFieldDisabled(preflight, node, result) {
-			return formstate.NewFailure(formstate.FailureRefused)
+			return nil, formstate.NewFailure(formstate.FailureRefused)
 		}
+		count, counted := counts[command.Path]
+		if !counted {
+			count = collection.Len()
+		}
+		maxCount := repeater.RepeaterStateMaxCount()
 		allowed := false
 		switch command.Type {
 		case formstate.StructuralCommandAdd:
-			allowed = repeater.RepeaterStateCanAdd()
+			allowed = repeater.RepeaterStateCanAdd() && (maxCount < 0 || count < maxCount)
+			count++
 		case formstate.StructuralCommandRemove:
-			allowed = repeater.RepeaterStateCanRemove() && containsItem(collection.IDs(), command.ItemID)
+			allowed = repeater.RepeaterStateCanRemove() && count > repeater.RepeaterStateMinCount() && containsItem(collection.IDs(), command.ItemID)
+			count--
 		case formstate.StructuralCommandDuplicate:
-			allowed = repeater.RepeaterStateCanDuplicate() && containsItem(collection.IDs(), command.ItemID)
+			allowed = repeater.RepeaterStateCanDuplicate() && (maxCount < 0 || count < maxCount) && containsItem(collection.IDs(), command.ItemID)
+			count++
+			if _, known := copies[command.ItemID]; allowed && !known {
+				copies[command.ItemID] = copiedRowPaths(preflight, result, command.Path, slices.Index(collection.IDs(), command.ItemID))
+			}
 		case formstate.StructuralCommandReorder:
 			allowed = repeater.RepeaterStateCanReorder() && len(command.Order) == collection.Len() && sameItemSet(collection.IDs(), command.Order)
 		}
 		if !allowed {
-			return formstate.NewFailure(formstate.FailureRefused)
+			return nil, formstate.NewFailure(formstate.FailureRefused)
 		}
+		counts[command.Path] = count
 	}
-	return nil
+	return copies, nil
 }
 
 // structuralCommandWellFormed reports whether a command has the shape of its
@@ -679,7 +739,7 @@ func structuralCommandWellFormed(command formstate.StructuralCommand) bool {
 	}
 }
 
-func applyStructuralCommands(state *formstate.State, commands []formstate.StructuralCommand) error {
+func applyStructuralCommands(state *formstate.State, commands []formstate.StructuralCommand, copies duplicateCopies) error {
 	if len(commands) == 0 {
 		return nil
 	}
@@ -712,7 +772,7 @@ func applyStructuralCommands(state *formstate.State, commands []formstate.Struct
 		var err error
 		switch command.Type {
 		case formstate.StructuralCommandAdd:
-			if !parameterBool(item.Parameters, "add") || (maxCount > 0 && collection.Len() >= maxCount) {
+			if !parameterBool(item.Parameters, "add") || (maxCount >= 0 && collection.Len() >= maxCount) {
 				return formstate.NewFailure(formstate.FailureRefused)
 			}
 			_, err = state.AddCollectionItem(command.Path)
@@ -722,10 +782,10 @@ func applyStructuralCommands(state *formstate.State, commands []formstate.Struct
 			}
 			err = state.RemoveCollectionItem(command.Path, command.ItemID)
 		case formstate.StructuralCommandDuplicate:
-			if !parameterBool(item.Parameters, "duplicate") || (maxCount > 0 && collection.Len() >= maxCount) || !containsItem(collection.IDs(), command.ItemID) {
+			if !parameterBool(item.Parameters, "duplicate") || (maxCount >= 0 && collection.Len() >= maxCount) || !containsItem(collection.IDs(), command.ItemID) {
 				return formstate.NewFailure(formstate.FailureRefused)
 			}
-			_, err = state.DuplicateCollectionItem(command.Path, command.ItemID)
+			_, err = state.DuplicateCollectionItemCopying(command.Path, command.ItemID, copies.of(command.ItemID))
 		case formstate.StructuralCommandReorder:
 			if !parameterBool(item.Parameters, "reorder") || len(command.Order) != collection.Len() || !sameItemSet(collection.IDs(), command.Order) {
 				return formstate.NewFailure(formstate.FailureRefused)
@@ -747,8 +807,9 @@ func repeaterBounds(parameters map[string]string) (int, int, bool) {
 	if err != nil || minCount < 0 {
 		return 0, 0, false
 	}
+	// A negative maximum (field.NoMaxCount) sets no limit; 0 allows no rows.
 	maxCount, err := strconv.Atoi(parameters["max"])
-	if err != nil || maxCount < 0 || (maxCount > 0 && maxCount < minCount) {
+	if err != nil || (maxCount >= 0 && maxCount < minCount) {
 		return 0, 0, false
 	}
 	return minCount, maxCount, true
@@ -1598,6 +1659,24 @@ func attachFormState(ctx *ctxForm.Erased, v *formHandle, lifecycle *formLifecycl
 		return nil, err
 	}
 	return addStateToken(concrete, token, lifecycle.State), nil
+}
+
+// requestScope is what the form's record depends on in the request besides
+// its own ID: the values of the form route's parameters, such as the parent
+// records' IDs on a nested page. A checkpoint binds it as its tenant, so a
+// draft sealed under /campuses/1/rooms/5 never opens under
+// /campuses/2/rooms/5, another record with the same ID.
+func requestScope(r *http.Request, routeFamily string) string {
+	if r == nil {
+		return ""
+	}
+	scope := url.Values{}
+	for _, name := range routes.ParameterNames(routeFamily) {
+		if value := r.PathValue(name); value != "" {
+			scope.Set(name, value)
+		}
+	}
+	return scope.Encode()
 }
 
 func stateFormIdentity(v *formHandle) (string, string) {

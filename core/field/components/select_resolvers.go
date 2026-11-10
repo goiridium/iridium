@@ -3,6 +3,7 @@ package components
 import (
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -22,6 +23,7 @@ import (
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/core/types"
+	"github.com/iridiumgo/iridium/network/helpers"
 	networkRoutes "github.com/iridiumgo/iridium/network/routes"
 )
 
@@ -247,25 +249,7 @@ func selectSearchValue(r *http.Request) (string, error) {
 		return search, nil
 	}
 
-	if strings.HasPrefix(strings.ToLower(r.Header.Get("Content-Type")), "multipart/form-data") {
-		maxMemory := int64(32 << 20)
-		if config.Config != nil && config.Config.MultiPartFormSizeBytes > 0 {
-			maxMemory = config.Config.MultiPartFormSizeBytes
-		}
-		if err := r.ParseMultipartForm(maxMemory); err != nil {
-			return "", err
-		}
-		if r.MultipartForm == nil {
-			return "", nil
-		}
-		values := r.MultipartForm.Value["q"]
-		if len(values) == 0 {
-			return "", nil
-		}
-		return values[0], nil
-	}
-
-	if err := r.ParseForm(); err != nil {
+	if err := helpers.ParseRequestForm(r); err != nil {
 		return "", err
 	}
 	return r.PostForm.Get("q"), nil
@@ -382,5 +366,8 @@ func selectRemoteSearchURL[C selectContext](ctx C, s selectParts[C]) string {
 	if err != nil || strings.TrimSpace(formPath) == "" {
 		return fallback
 	}
-	return coreRoutes.Join(ctx.GetPanelPath(), formPath, networkRoutes.FormActions, "search/"+s.node.Name)
+	// The form's search route checks the field, named by its control path,
+	// against the form's checkpoint, which the select sends with each search.
+	return coreRoutes.Join(ctx.GetPanelPath(), formPath, networkRoutes.FormSearchRoute) +
+		"?field=" + url.QueryEscape(s.node.FormIdentifier())
 }

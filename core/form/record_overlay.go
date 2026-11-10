@@ -174,10 +174,11 @@ func overlayField(dst, src reflect.Value, owned *ownedPaths) {
 }
 
 // restoreRecordRows gives each repeater row loaded from the record the stored
-// row it came from, with only the repeater's own row fields (owned, relative
-// to a row) taken from the draft. Rows added or duplicated in the draft, and
-// rows whose record row is gone, keep only their draft values.
-func restoreRecordRows(record, model any, collection formstate.Collection, originOf func(string) (formstate.RecordOrigin, bool), owned *ownedPaths) {
+// row it came from, with only the row fields the repeater writes for it
+// (ownedFor, relative to the row at an index) taken from the draft. Rows
+// added or duplicated in the draft, and rows whose record row is gone, keep
+// only their draft values.
+func restoreRecordRows(record, model any, collection formstate.Collection, originOf func(string) (formstate.RecordOrigin, bool), ownedFor func(int) *ownedPaths) {
 	stored, ok := fieldUtil.ModelCollection(record, collection.Path)
 	if !ok {
 		return
@@ -195,7 +196,7 @@ func restoreRecordRows(record, model any, collection formstate.Collection, origi
 			continue
 		}
 		if origin, found := recordRowFor(stored, recordOrigin); found {
-			restoreRow(rows.Index(index), stored.Index(origin), owned)
+			restoreRow(rows.Index(index), stored.Index(origin), ownedFor(index))
 		}
 	}
 }

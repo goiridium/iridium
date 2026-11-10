@@ -37,9 +37,11 @@ The per-pair limit is the one a user who mistypes their password meets: it
 refuses that identifier from that address only, so the account's owner can
 still sign in from elsewhere. The per-identifier limit stops guessing one
 account's password from many addresses; when it is reached, the account can't
-sign in from anywhere until the block ends, so anyone able to send that many
-failures can lock an account out for a while. Raise it, or turn it off, if that
-matters more to you than the guessing it stops.
+sign in from anywhere until the block ends, so anyone able to send 50 failures
+(from 10 addresses, at the per-pair limit of 5) can lock an account out for 15
+minutes. 50 is well within NIST SP 800-63B's limit of 100 consecutive failures.
+Raise it, or turn it off, if lockouts matter more to you than the guessing it
+stops.
 
 ```go
 cfg := config.NewIridiumConfig()

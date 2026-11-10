@@ -202,8 +202,20 @@ func clampLength(value string) string {
 }
 
 // NormalizeTableRequest applies the same safety bounds to table state supplied
-// by callbacks or persistence backends as state parsed from a URL.
+// by callbacks or persistence backends as state parsed from a URL, including
+// the cap on how many filters it may carry.
 func NormalizeTableRequest(tr TableRequest) TableRequest {
+	if len(tr.Filters) > maxTableFilters {
+		tr.Filters = tr.Filters[:maxTableFilters]
+	}
+	return BoundTableRequest(tr)
+}
+
+// BoundTableRequest clamps page, page size, search, filter, sort and column
+// values as NormalizeTableRequest does, but drops no filter. Use it for state
+// the server built itself (disabled filters locked, OnTableRequest run), so
+// filters a client sent can never push out filters the server set.
+func BoundTableRequest(tr TableRequest) TableRequest {
 	clamp := func(value string) string {
 		return clampLength(value)
 	}
@@ -230,9 +242,6 @@ func NormalizeTableRequest(tr TableRequest) TableRequest {
 		tr.ColumnOrder = make([]string, 0)
 	}
 
-	if len(tr.Filters) > maxTableFilters {
-		tr.Filters = tr.Filters[:maxTableFilters]
-	}
 	for i := range tr.Filters {
 		tr.Filters[i].Name = clamp(tr.Filters[i].Name)
 		for valueIndex := range tr.Filters[i].Values {
@@ -430,12 +439,13 @@ const RowIndexParam = "_row_index"
 
 // RowIndex reads a row action's posted row index. It comes from the browser,
 // so it is only a hint about the row's position (0 when absent, negative or
-// malformed); the action's Model identifies the record.
+// malformed, or when the body is too large to read); the action's Model
+// identifies the record.
 func RowIndex(r *http.Request) int {
-	if r == nil {
+	if r == nil || helpers.ParseRequestForm(r) != nil {
 		return 0
 	}
-	index, err := strconv.Atoi(r.FormValue(RowIndexParam))
+	index, err := strconv.Atoi(r.Form.Get(RowIndexParam))
 	if err != nil || index < 0 {
 		return 0
 	}

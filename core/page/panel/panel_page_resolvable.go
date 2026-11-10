@@ -23,6 +23,10 @@ import (
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
+// headerActionsRoutes names the routes a page's HeaderActions adds, so that
+// replacing the actions drops the routes of those it replaced.
+const headerActionsRoutes = "page/header-actions"
+
 // PanelPageResolvable is what every panel page has in common. It is keyed by
 // the page's context type, not its model, so every page shares its code.
 type PanelPageResolvable[PageContext iridiumContext.CustomContext] struct {
@@ -226,13 +230,16 @@ func (cpp *PanelPageResolvable[PageContext]) compileChildren(parent string) {
 	}
 }
 
+// registerChildren registers the page's sub-pages and nested pages beneath
+// the page's middleware and checks (mux). In a panel, each child gets the
+// tier its own SkipAuth and SkipPanel ask for, not the page's.
 func (cpp *PanelPageResolvable[PageContext]) registerChildren(mux wrapper.IMux) {
 	for _, child := range cpp.SubPages {
-		child.RegisterRoutes(mux)
+		child.RegisterRoutes(wrapper.ChildMux(mux, child))
 	}
 	for _, group := range cpp.NestedPageGroups {
 		for _, child := range group.Pages {
-			child.RegisterRoutes(mux)
+			child.RegisterRoutes(wrapper.ChildMux(mux, child))
 		}
 	}
 }

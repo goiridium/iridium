@@ -19,7 +19,7 @@ func notificationActionContextFromRequest[T any](w http.ResponseWriter, r *http.
 			if account == nil || account.GetID() != claims.UserID {
 				return nil, ErrNotificationActionNotFound
 			}
-		} else if claims.SessionID == "" || base.GetAnonSession() != claims.SessionID {
+		} else if !claims.sentToSession(base.GetAnonSession()) {
 			return nil, ErrNotificationActionNotFound
 		}
 		payload, err := decodeActionPayload[T](claims.Payload)

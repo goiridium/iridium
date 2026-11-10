@@ -185,6 +185,9 @@ html[data-iridium-animation-mode="none"] {
 }
 
 @theme {
+  /* The font stack the panel has always shipped with; Tailwind 4.3 changed
+     its default. */
+  --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -994,7 +997,10 @@ html[data-iridium-animation-mode="none"] {
   .ir-badge-primary,
   .ir-badge-secondary,
   .ir-badge-destructive,
-  .ir-badge-outline {
+  .ir-badge-outline,
+  .ir-badge-success,
+  .ir-badge-warning,
+  .ir-badge-info {
     @apply inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden;
   }
   .ir-badge,
@@ -1009,6 +1015,16 @@ html[data-iridium-animation-mode="none"] {
   }
   .ir-badge-outline {
     @apply text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground;
+  }
+  .ir-badge-success {
+    @apply border-transparent bg-success text-white [a&]:hover:bg-success/90 dark:bg-success/60;
+  }
+  /* The warning colour is light in both themes, so its text is dark. */
+  .ir-badge-warning {
+    @apply border-transparent bg-warning text-black [a&]:hover:bg-warning/90;
+  }
+  .ir-badge-info {
+    @apply border-transparent bg-info text-white [a&]:hover:bg-info/90 dark:bg-info/60;
   }
 }
 

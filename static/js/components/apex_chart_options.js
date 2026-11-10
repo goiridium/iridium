@@ -12,6 +12,16 @@ const gradientStops = (palette, count, stops) =>
         return stops.map(([offset, opacity]) => ({ offset, color, opacity }));
     });
 
+// ApexCharts writes legend text and tooltip titles and labels with innerHTML,
+// so the categories and series names reach them escaped.
+const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+})[char]);
+
 export const createApexChartOptions = ({
     categories,
     series,
@@ -88,9 +98,12 @@ export const createApexChartOptions = ({
             xaxis: { lines: { show: false } }
         },
         dataLabels: { enabled: false },
+        legend: { formatter: (name) => escapeHTML(name) },
         tooltip: {
             theme: isDark ? 'dark' : 'light',
             followCursor: true,
+            x: { formatter: (value) => escapeHTML(value) },
+            y: { title: { formatter: (name) => (name ? `${escapeHTML(name)}: ` : '') } },
         },
         theme: { mode: isDark ? 'dark' : 'light' },
         xaxis: {
@@ -118,7 +131,7 @@ export const createApexChartOptions = ({
         // The slices' borders separate them in the card's colour.
         options.stroke = { show: true, width: 2, colors: [popoverColour] };
         options.dataLabels = { enabled: true };
-        options.legend = { show: true, position: 'bottom' };
+        options.legend = { ...options.legend, show: true, position: 'bottom' };
         options.grid = { padding: { top: 0, right: 0, bottom: 0, left: 0 } };
         delete options.xaxis;
         delete options.markers;

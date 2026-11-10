@@ -96,7 +96,7 @@ func (l *LocalFileUploader) process(fileHeaders []*FileMetadata, tmpDirectory st
 
 	uid, prefix := l.uuidPrefix()
 
-	filePath := filepath.Join(folderPath, prefix+storedFileName(targetFile.FilenameUnsafe, maxFileNameBytes-len(prefix)))
+	filePath := filepath.Join(folderPath, prefix+storedFileName(cleanFileName(targetFile.FilenameUnsafe), maxFileNameBytes-len(prefix)))
 
 	dst, err := os.Create(filePath)
 	if err != nil {
@@ -273,6 +273,13 @@ func (l *LocalFileUploader) Load(w http.ResponseWriter, r *http.Request, fileUID
 	}
 	w.Header().Set("Content-Disposition", disposition)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
+	// A stored file is served after the request's own access checks, and
+	// ServeContent's Last-Modified alone lets a shared cache keep it for
+	// anyone who asks for the same URL. An app that set its own directive
+	// keeps it.
+	if w.Header().Get("Cache-Control") == "" {
+		w.Header().Set("Cache-Control", "private, no-store")
+	}
 	if l.LoadCORSEnabledBool {
 		w.Header().Set("Access-Control-Expose-Headers", "Content-Disposition")
 	}

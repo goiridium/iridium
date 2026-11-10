@@ -74,10 +74,23 @@ is an acceptable risk.
 Requests that don't pass through the middleware, such as an open SSE stream,
 don't refresh the session.
 
+## Open pages and the live stream
+
+A page's SSE stream (notifications and live refreshes) stays open as long as
+the tab does. The panel's middleware checks it when it opens and again every
+minute (`sse.RecheckInterval`). Once the stream's session has expired, its user
+no longer exists or the panel's middleware refuses it, the page opens a new
+stream with the cookies the browser has then and refreshes what it shows, which
+sends a page that is no longer signed in to the sign-in page. The check uses
+the cookie the stream opened with, so signing out in one tab doesn't end
+another tab's stream: that tab reconnects as signed out when it is next shown
+after being hidden, or once that cookie expires.
+
 ## What signing out does
 
-`ctx.LogoutUser` clears the session cookie in the browser that signs out. It
-does not revoke the session itself: a copy of the cookie taken before signing
+`ctx.LogoutUser` clears the session cookie in the browser that signs out, and
+replaces the CSRF token and the anonymous ID (`ir-anon-id`) on the next
+request, as signing in does. It does not revoke the session itself: a copy of the cookie taken before signing
 out (from another device, a backup, or a stolen browser profile) keeps working
 until it expires.
 

@@ -2,6 +2,7 @@ package filter
 
 import (
 	stdcontext "context"
+	"slices"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core"
@@ -80,6 +81,20 @@ func (swc *SelectFilterConcrete[T]) IsMultiple() bool {
 func (swc *SelectFilterConcrete[T]) DisabledOptions(keys []string) *SelectFilterConcrete[T] {
 	swc.DisabledOptionKeysArr = keys
 	return swc
+}
+
+// Offers implements filter.IOfferedValues: value is one of the options, and
+// not a disabled one. A filter without options (a hidden one that a field
+// broadcast or a link sets) takes any value that isn't disabled.
+func (swc *SelectFilterConcrete[T]) Offers(value string) bool {
+	if slices.Contains(swc.DisabledOptionKeysArr, value) {
+		return false
+	}
+	if swc.OptionsMap == nil || swc.OptionsMap.Len() == 0 {
+		return true
+	}
+	_, ok := swc.OptionsMap.Get(value)
+	return ok
 }
 
 // GetValueLabels implements filter.IFilterLabels: maps each option key to its

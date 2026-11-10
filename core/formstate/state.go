@@ -859,7 +859,17 @@ func (s *State) RemoveCollectionItem(path, itemID string) error {
 	return nil
 }
 
+// DuplicateCollectionItem inserts a copy of the item after it, with every
+// value of the item, and returns the copy's ID.
 func (s *State) DuplicateCollectionItem(path, itemID string) (string, error) {
+	return s.DuplicateCollectionItemCopying(path, itemID, nil)
+}
+
+// DuplicateCollectionItemCopying is DuplicateCollectionItem copying only the
+// values whose path in the original item (such as "Items[0].Note") copies
+// accepts. The copy has no value at the other paths, as an added item has
+// none. A nil copies copies every value.
+func (s *State) DuplicateCollectionItemCopying(path, itemID string, copies func(path string) bool) (string, error) {
 	collection, ok := s.Collection(path)
 	if !ok {
 		return "", errors.New("collection is not initialized")
@@ -875,6 +885,9 @@ func (s *State) DuplicateCollectionItem(path, itemID string) (string, error) {
 	originalValues := make(map[string]Value, len(s.values))
 	for key, value := range s.values {
 		if _, _, oldIndex, found := collectionIndexInPath(key, path); found && oldIndex == index {
+			if copies != nil && !copies(key) {
+				continue
+			}
 			originalValues[key] = value.clone()
 		}
 	}

@@ -105,7 +105,7 @@ func (g *RepeaterConcrete) CanAdd() bool {
 	if g.DisabledBool {
 		return false
 	}
-	return g.MaxCount <= 0 || len(g.Fields) < g.MaxCount
+	return g.MaxCount < 0 || len(g.Fields) < g.MaxCount
 }
 
 func (g *RepeaterConcrete) CanRemove() bool {

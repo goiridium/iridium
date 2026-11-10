@@ -33,6 +33,7 @@ func RegisterRoutes[T core.Model](fp *FormResolvable[T], mux wrapper.IMux) {
 	fileHandler := RunFileUploadCallback(fp)
 	mux.Handle(http.MethodGet+" "+fp.FileUploadRoute, fileHandler)
 	mux.Handle(http.MethodPost+" "+fp.FileUploadRoute, fileHandler)
+	mux.Handle(http.MethodPost+" "+fp.FormRoute+"/search", RunSelectSearchCallback(fp))
 }
 
 func RegisterRoutesWithView[T core.Model](fp *FormResolvable[T], mux wrapper.IMux, viewName string) {
@@ -43,7 +44,7 @@ func RegisterRoutesWithView[T core.Model](fp *FormResolvable[T], mux wrapper.IMu
 	fileHandler := RunFileUploadCallback(fp)
 	mux.Handle(http.MethodGet+" "+fp.FileUploadRoute, fileHandler)
 	mux.Handle(http.MethodPost+" "+fp.FileUploadRoute, fileHandler)
-
+	mux.Handle(http.MethodPost+" "+fp.FormRoute+"/search", RunSelectSearchCallback(fp))
 }
 
 func RunRoute[T core.Model](cf *FormResolvable[T], view ...string) http.HandlerFunc {

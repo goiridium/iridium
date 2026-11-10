@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"strings"
+	"unicode"
 )
 
 // FileMetadata contains a FileHeader pointing to a file a user is attempting to upload and additional meta fields.
@@ -43,6 +44,22 @@ func (f *FileMetadata) GetMIMEType() string {
 	return f.MIMEType
 }
 
+// cleanFileName replaces the characters of an uploaded file's name that can
+// end a line or reorder how it reads with an underscore: control characters,
+// line and paragraph separators, and bidirectional controls. The name comes
+// from the request (an RFC 2231 filename* can carry a newline), and it ends
+// up in the stored file's name and in log lines.
+func cleanFileName(name string) string {
+	return strings.Map(func(r rune) rune {
+		switch {
+		case unicode.IsControl(r), r == ' ', r == ' ',
+			r >= '‪' && r <= '‮', r >= '⁦' && r <= '⁩':
+			return '_'
+		}
+		return r
+	}, name)
+}
+
 // ExtractMetadata will open and inspect files before passing their information deeper into Iridium (like to our validation rules,
 // and then our file drivers). While it's unfortunate we need to scan every file server-side because we are provided meta-data in the request,
 // you really should never trust request metadata about files. Way too easy for an attacker to manipulate :/
@@ -70,10 +87,11 @@ func ExtractMetadata(files []*multipart.FileHeader) ([]*FileMetadata, error) {
 
 		mimeType := http.DetectContentType(buffer[:n])
 
-		ext := strings.ToLower(filepath.Ext(fh.Filename))
+		name := cleanFileName(fh.Filename)
+		ext := strings.ToLower(filepath.Ext(name))
 
 		meta := &FileMetadata{
-			FilenameUnsafe:  fh.Filename,
+			FilenameUnsafe:  name,
 			SizeBytes:       fh.Size,
 			MIMEType:        mimeType,
 			ExtensionUnSafe: ext,

@@ -141,7 +141,7 @@ if $RUN_E2E; then
 
   set +e
   # Each Playwright worker starts its own fresh server.
-  CI=true npx playwright test ${PW_FLAGS[@]+"${PW_FLAGS[@]}"} 2>&1
+  CI=true npx --no -- playwright test ${PW_FLAGS[@]+"${PW_FLAGS[@]}"} 2>&1
   E2E_EXIT=$?
   set -e
 
