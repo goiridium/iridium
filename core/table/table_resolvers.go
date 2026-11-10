@@ -3,6 +3,7 @@ package table
 import (
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -446,12 +447,22 @@ func buildDriverQuery[T core.Model](ctx *ctxDriver.Column, table *TableConcrete[
 
 	filters := make([]driver.Filter, 0, len(ctx.TableRequest.Filters))
 	for _, requested := range ctx.TableRequest.Filters {
-		if _, exists := table.FiltersMap.Get(requested.Name); !exists {
+		resolved, exists := table.FiltersMap.Get(requested.Name)
+		if !exists {
 			continue
+		}
+		values := requested.GetAll()
+		// A select or tab filter passes on only the options it offers this
+		// request. A disabled filter's values are the server's own.
+		if offered, ok := any(resolved).(filter.IOfferedValues); ok && !isDisabledFilter(resolved) {
+			values = slices.DeleteFunc(values, func(value string) bool { return !offered.Offers(value) })
+			if len(values) == 0 {
+				continue
+			}
 		}
 		filters = append(filters, driver.Filter{
 			Name:   requested.Name,
-			Values: requested.GetAll(),
+			Values: values,
 		})
 	}
 

@@ -79,9 +79,11 @@ so a label above another filter does not move its neighbours out of alignment.
 
 ## Filters are not access control
 
-A request can give any filter that isn't disabled any value, including one
-outside its options, and table action routes read the table state as the
-request sent it. Scope the rows a user may see in the driver: `DriverFn`
-returning a driver scoped to the user, or `WithGlobalQuery`. A disabled filter
-keeps the table's own listing to its default, but not a `DriverFn` or an
-action that reads the request's filters.
+The table's listing drops a select or tab filter value that isn't among the
+options offered for the request (or is a disabled option), as if the filter
+weren't set. A request can still leave any filter out, and a `DriverFn` and
+table action routes read the table state as the request sent it. Scope the
+rows a user may see in the driver: `DriverFn` returning a driver scoped to the
+user, or `WithGlobalQuery`. A disabled filter keeps the table's own listing to
+its default, but not a `DriverFn` or an action that reads the request's
+filters.

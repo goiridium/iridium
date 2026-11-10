@@ -2,6 +2,7 @@ package filter
 
 import (
 	stdcontext "context"
+	"slices"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium/core"
@@ -80,6 +81,16 @@ func (swc *SelectFilterConcrete[T]) IsMultiple() bool {
 func (swc *SelectFilterConcrete[T]) DisabledOptions(keys []string) *SelectFilterConcrete[T] {
 	swc.DisabledOptionKeysArr = keys
 	return swc
+}
+
+// Offers implements filter.IOfferedValues: value is one of the options, and
+// not a disabled one.
+func (swc *SelectFilterConcrete[T]) Offers(value string) bool {
+	if swc.OptionsMap == nil || slices.Contains(swc.DisabledOptionKeysArr, value) {
+		return false
+	}
+	_, ok := swc.OptionsMap.Get(value)
+	return ok
 }
 
 // GetValueLabels implements filter.IFilterLabels: maps each option key to its
