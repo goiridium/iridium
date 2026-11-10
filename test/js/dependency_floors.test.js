@@ -34,6 +34,23 @@ test('the lockfile holds no release older than its advisories allow', () => {
     }
 });
 
+// Go modules with advisories in packages Iridium itself doesn't import (its
+// tests and the templ CLI do; AUDIT.md DEP3).
+const goFloors = {
+    'golang.org/x/net': '0.62.0',
+    'github.com/andybalholm/brotli': '1.2.7',
+};
+
+test('go.mod requires no module older than its advisories allow', () => {
+    const goMod = readFileSync(join(root, 'go.mod'), 'utf8');
+    for (const [path, floor] of Object.entries(goFloors)) {
+        const pattern = new RegExp(`^\\s*${path.replaceAll('.', '\\.')}\\s+v(\\d+\\.\\d+\\.\\d+)`, 'm');
+        const version = goMod.match(pattern)?.[1];
+        assert.ok(version, `${path} is not in go.mod`);
+        assert.ok(compareVersions(version, floor) >= 0, `${path} ${version} is older than ${floor}`);
+    }
+});
+
 // Browsers run the committed bundle, not the lockfile: an upgrade without a
 // rebuild still ships the old sanitizer.
 test('the shipped bundle carries the locked DOMPurify', () => {
