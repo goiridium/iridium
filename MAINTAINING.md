@@ -155,7 +155,7 @@ These were each a real bug at some point.
 ## Known open items
 
 - **Still to fix in AUDIT.md:** F4, FM101, BR16, FM118, FM173–FM175, BR38, BR39 and BR41 (FLAG) and AU11, T53,
-  D25, FM171, FM172, NW21, PG39 and BR40 (INPUT), each with a fix sketch.
+  D25, FM171, FM172 and BR40 (INPUT), each with a fix sketch.
 - **The proposed test audit, held by the owner:**
   - a security test matrix across every route type;
   - Postgres runs;
