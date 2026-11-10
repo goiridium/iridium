@@ -216,7 +216,9 @@ func (b *Broker) listen() {
 		select {
 		case s := <-b.NewClients:
 			b.Clients[s.Channel] = s
-			logger.Debug(fmt.Sprintf("[SSE] New client (User: %d, Session: %s, Authorized: %t)", s.UserID, s.SessionID, s.Authorized))
+			// Not the anonymous ID itself: whoever has it receives that
+			// browser's toasts.
+			logger.Debug(fmt.Sprintf("[SSE] New client (User: %d, Anonymous session: %t, Authorized: %t)", s.UserID, s.SessionID != "", s.Authorized))
 
 		case s := <-b.ClosingClients:
 			delete(b.Clients, s)
