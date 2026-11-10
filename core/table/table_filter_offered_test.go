@@ -40,6 +40,12 @@ func TestFilterValuesOutsideTheOfferedOptionsDoNotReachTheDriver(t *testing.T) {
 			status: filter.NewSelectFilterResolvable[renderedTableModel]("Status").Options(both),
 			want:   "2",
 		},
+		// A hidden filter without options, which a field broadcast or a link
+		// sets, offers any value.
+		"a hidden select filter without options": {
+			status: filter.NewSelectFilterResolvable[renderedTableModel]("Status").Hidden(),
+			want:   "2",
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			rows := []renderedTableModel{{ID: 1, Status: "shipped"}, {ID: 2, Status: "pending"}}

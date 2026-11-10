@@ -84,10 +84,14 @@ func (swc *SelectFilterConcrete[T]) DisabledOptions(keys []string) *SelectFilter
 }
 
 // Offers implements filter.IOfferedValues: value is one of the options, and
-// not a disabled one.
+// not a disabled one. A filter without options (a hidden one that a field
+// broadcast or a link sets) takes any value that isn't disabled.
 func (swc *SelectFilterConcrete[T]) Offers(value string) bool {
-	if swc.OptionsMap == nil || slices.Contains(swc.DisabledOptionKeysArr, value) {
+	if slices.Contains(swc.DisabledOptionKeysArr, value) {
 		return false
+	}
+	if swc.OptionsMap == nil || swc.OptionsMap.Len() == 0 {
+		return true
 	}
 	_, ok := swc.OptionsMap.Get(value)
 	return ok
