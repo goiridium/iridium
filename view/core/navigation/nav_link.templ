@@ -116,7 +116,7 @@ templ NavLinkGroupTrigger(menu *coreNav.NavLinkGroup, url templ.SafeURL) {
 		<a
             class="flex flex-1 items-center gap-2 min-w-0 no-underline text-inherit"
             href={ url }
-            hx-get={ menu.Link.URL }
+            hx-get={ url }
             hx-boost="true"
             hx-push-url="true"
             hx-target="#content"
