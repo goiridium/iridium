@@ -14,13 +14,16 @@ import (
 )
 
 type temporaryActionClaims struct {
-	Key       string          `json:"key"`
-	ActionID  string          `json:"actionId"`
-	Payload   json.RawMessage `json:"payload,omitempty"`
-	UserID    uint            `json:"userId,omitempty"`
-	SessionID string          `json:"sessionId,omitempty"`
-	ToastID   string          `json:"toastId"`
-	ExpiresAt int64           `json:"expiresAt"`
+	Key      string          `json:"key"`
+	ActionID string          `json:"actionId"`
+	Payload  json.RawMessage `json:"payload,omitempty"`
+	UserID   uint            `json:"userId,omitempty"`
+	// Session is a digest of the anonymous session the token was sent to
+	// (see sessionDigest), not the session: the token travels in the URL, and
+	// carrying the session would make a logged token enough on its own.
+	Session   string `json:"session,omitempty"`
+	ToastID   string `json:"toastId"`
+	ExpiresAt int64  `json:"expiresAt"`
 }
 
 func encodeTemporaryAction[T any](ctx *ctxNotification.Action[T], invocation ActionInvocation) (string, error) {
@@ -41,7 +44,7 @@ func encodeTemporaryAction[T any](ctx *ctxNotification.Action[T], invocation Act
 	if account := ctx.UserPtr(); account != nil && account.GetID() != 0 {
 		claims.UserID = account.GetID()
 	} else {
-		claims.SessionID = ctx.RecipientSessionID
+		claims.Session = sessionDigest(ctx.RecipientSessionID)
 	}
 	data, err := json.Marshal(claims)
 	if err != nil {
@@ -76,6 +79,24 @@ func decodeTemporaryAction(token string) (temporaryActionClaims, error) {
 		return claims, ErrNotificationActionInvalid
 	}
 	return claims, nil
+}
+
+// sessionDigest names an anonymous session in a token without giving it away.
+// The session is a random ID, so the digest can't be turned back into it.
+func sessionDigest(sessionID string) string {
+	if sessionID == "" {
+		return ""
+	}
+	sum := sha256.Sum256([]byte("iridium notification action session v1\x00" + sessionID))
+	return base64.RawURLEncoding.EncodeToString(sum[:])
+}
+
+// sentToSession reports whether the token was issued to the anonymous session.
+func (claims temporaryActionClaims) sentToSession(sessionID string) bool {
+	if claims.Session == "" || sessionID == "" {
+		return false
+	}
+	return hmac.Equal([]byte(claims.Session), []byte(sessionDigest(sessionID)))
 }
 
 func signTemporaryAction(data []byte) ([]byte, error) {
