@@ -74,7 +74,7 @@ of badges). Blank values are skipped; a field with nothing to show shows its
 | Field | Shows | Options |
 |---|---|---|
 | `DisplayText` | Text | `Numeric()`, `Money("USD")`, `Date()` / `DateTime()` with an optional Go layout, `Limit(n)` (full text in its title), `Prefix` / `Suffix`, `Bulleted()`, `URL(fn)` and `OpenURLInNewTab()`, `Copyable()` |
-| `DisplayBadge` | Each value as a badge, styled like a badge column's | `Variant` / `VariantFn` (`display.BadgePrimary`, `BadgeSecondary`, `BadgeDestructive`, `BadgeOutline`), `Color` / `ColorFn` (a colour or CSS declarations), `Icon` / `IconFn`, `Copyable()` |
+| `DisplayBadge` | Each value as a badge, styled like a badge column's | `Variant` / `VariantFn` (`display.BadgePrimary`, `BadgeSecondary`, `BadgeDestructive`, `BadgeOutline`, `BadgeSuccess`, `BadgeWarning`, `BadgeInfo`), `Color` / `ColorFn` (a colour or CSS declarations), `Icon` / `IconFn`, `Copyable()` |
 | `DisplayIcon` | Each value as an icon; a bool shows a green check or a red cross with no options | `Icon` / `IconFn`, `Tone` / `ToneFn` (`display.ToneSuccess`, `ToneWarning`, `ToneDanger`, `ToneInfo`, `TonePrimary`, `ToneMuted`), `Size` |
 | `DisplayImage` | Each value as an image | `URL(fn)` (a stored path into its address), `Alt` / `AltFn`, `Size("sm"…"xl")`, `Circular()` |
 | `DisplayColor` | A swatch beside each colour's text | `HideText()`, `Copyable()` |
