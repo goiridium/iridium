@@ -189,15 +189,23 @@ func (d *SliceDriver[T]) scopedIndices() []int {
 	return indices
 }
 
-func (d *SliceDriver[T]) scopedIDs() map[string]struct{} {
-	ids := make(map[string]struct{})
+// scopedIndexByID maps the ID of each row visible through the global query to
+// that row's index. A row outside the scope can share an ID with a visible
+// one, so writes go to these indices rather than to the first row in the
+// store with the ID.
+func (d *SliceDriver[T]) scopedIndexByID() map[string]int {
+	indices := make(map[string]int)
 	for _, index := range d.scopedIndices() {
 		item := d.store.Get(index)
-		if item != nil {
-			ids[core.GetID[T](item)] = struct{}{}
+		if item == nil {
+			continue
+		}
+		id := core.GetID[T](item)
+		if _, seen := indices[id]; !seen {
+			indices[id] = index
 		}
 	}
-	return ids
+	return indices
 }
 
 // fieldCache stores the index path for a field to avoid name lookups in loops
@@ -483,7 +491,7 @@ func (d *SliceDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 	}
 	d.configMu.RLock()
 	defer d.configMu.RUnlock()
-	visibleIDs := d.scopedIDs()
+	visible := d.scopedIndexByID()
 
 	for _, item := range v {
 		if item == nil {
@@ -493,25 +501,11 @@ func (d *SliceDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 		if id == "" {
 			return nil, fmt.Errorf("item does not have an ID field")
 		}
-		if _, visible := visibleIDs[id]; !visible {
+		index, ok := visible[id]
+		if !ok {
 			return nil, fmt.Errorf("item with ID %s %w in driver scope", id, driver.ErrNotFound)
 		}
-
-		found := false
-		for i := 0; i < d.store.Len(); i++ {
-			existing := d.store.Get(i)
-			if existing == nil {
-				continue
-			}
-			if core.GetID[T](existing) == id {
-				d.store.Set(i, item)
-				found = true
-				break
-			}
-		}
-		if !found {
-			return nil, fmt.Errorf("item with ID %s %w", id, driver.ErrNotFound)
-		}
+		d.store.Set(index, item)
 	}
 
 	return v, nil
@@ -532,7 +526,7 @@ func (d *SliceDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 	}
 	d.configMu.RLock()
 	defer d.configMu.RUnlock()
-	visibleIDs := d.scopedIDs()
+	visible := d.scopedIndexByID()
 	d.syncNextID()
 
 	for _, item := range v {
@@ -551,23 +545,9 @@ func (d *SliceDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 			continue
 		}
 
-		found := false
-		for i := 0; i < d.store.Len(); i++ {
-			existing := d.store.Get(i)
-			if existing == nil {
-				continue
-			}
-			if core.GetID[T](existing) == id {
-				if _, visible := visibleIDs[id]; !visible {
-					continue
-				}
-				d.store.Set(i, item)
-				found = true
-				break
-			}
-		}
-
-		if !found {
+		if index, ok := visible[id]; ok {
+			d.store.Set(index, item)
+		} else {
 			for i := 0; i < d.store.Len(); i++ {
 				existing := d.store.Get(i)
 				if existing != nil && core.GetID[T](existing) == id {
@@ -616,24 +596,26 @@ func (d *SliceDriver[T]) Delete(ctx context.Context, v ...*T) error {
 	}
 	d.configMu.RLock()
 	defer d.configMu.RUnlock()
-	visibleIDs := d.scopedIDs()
-
-	// Build a set for O(1) lookups instead of O(n*m) nested loops
 	toDelete := make(map[string]struct{}, len(ids))
 	for _, id := range ids {
-		if _, visible := visibleIDs[id]; visible {
-			toDelete[id] = struct{}{}
-		}
+		toDelete[id] = struct{}{}
 	}
 
-	for i := d.store.Len() - 1; i >= 0; i-- {
-		item := d.store.Get(i)
+	// Only rows visible through the scope are removed; a row outside it with
+	// the same ID stays. Deleting from the highest index keeps the rest valid.
+	var indices []int
+	for _, index := range d.scopedIndices() {
+		item := d.store.Get(index)
 		if item == nil {
 			continue
 		}
 		if _, found := toDelete[core.GetID[T](item)]; found {
-			d.store.Delete(i)
+			indices = append(indices, index)
 		}
+	}
+	sort.Sort(sort.Reverse(sort.IntSlice(indices)))
+	for _, index := range indices {
+		d.store.Delete(index)
 	}
 
 	return nil
