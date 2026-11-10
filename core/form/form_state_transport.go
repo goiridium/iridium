@@ -608,6 +608,9 @@ func validateCurrentStructuralPolicy(definition *anyFormDefinition, ctx *ctxForm
 	}
 	preflight := newReadOnlyLifecycleManager(definition, ctx, options.NewIgnoreAllFieldValidation(), state)
 	result := preflight.resolveFormReadOnly()
+	// Each command is held to the bounds the form has now, counting the rows
+	// the request's earlier commands added or removed.
+	counts := make(map[string]int)
 	for _, command := range commands {
 		var concrete field.IField
 		if candidate, exists := result.FieldsMap[command.Path]; exists {
@@ -643,20 +646,29 @@ func validateCurrentStructuralPolicy(definition *anyFormDefinition, ctx *ctxForm
 		if effectiveFieldHidden(preflight, node, result) || effectiveFieldDisabled(preflight, node, result) {
 			return formstate.NewFailure(formstate.FailureRefused)
 		}
+		count, counted := counts[command.Path]
+		if !counted {
+			count = collection.Len()
+		}
+		maxCount := repeater.RepeaterStateMaxCount()
 		allowed := false
 		switch command.Type {
 		case formstate.StructuralCommandAdd:
-			allowed = repeater.RepeaterStateCanAdd()
+			allowed = repeater.RepeaterStateCanAdd() && (maxCount <= 0 || count < maxCount)
+			count++
 		case formstate.StructuralCommandRemove:
-			allowed = repeater.RepeaterStateCanRemove() && containsItem(collection.IDs(), command.ItemID)
+			allowed = repeater.RepeaterStateCanRemove() && count > repeater.RepeaterStateMinCount() && containsItem(collection.IDs(), command.ItemID)
+			count--
 		case formstate.StructuralCommandDuplicate:
-			allowed = repeater.RepeaterStateCanDuplicate() && containsItem(collection.IDs(), command.ItemID)
+			allowed = repeater.RepeaterStateCanDuplicate() && (maxCount <= 0 || count < maxCount) && containsItem(collection.IDs(), command.ItemID)
+			count++
 		case formstate.StructuralCommandReorder:
 			allowed = repeater.RepeaterStateCanReorder() && len(command.Order) == collection.Len() && sameItemSet(collection.IDs(), command.Order)
 		}
 		if !allowed {
 			return formstate.NewFailure(formstate.FailureRefused)
 		}
+		counts[command.Path] = count
 	}
 	return nil
 }
