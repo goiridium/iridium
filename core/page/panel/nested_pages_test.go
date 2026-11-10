@@ -76,7 +76,9 @@ func TestNestedPagesComposeThreeRequestScopedRecordRoutes(t *testing.T) {
 
 	mux := &recordingMux{}
 	buildingPage.RegisterRoutes(mux)
-	if got, want := len(mux.patterns), 21; got != want {
+	// Each page: its own route, and its form's fill, refresh, live, action,
+	// upload (GET and POST) and search routes.
+	if got, want := len(mux.patterns), 24; got != want {
 		t.Fatalf("registered %d routes, want %d for three page definitions", got, want)
 	}
 	for _, pattern := range mux.patterns {
