@@ -102,8 +102,9 @@ FormKeyValue("Attributes").
 ```
 
 Rows can be added and deleted; with `Reorderable` the user drags them into a
-new order. `MinCount` and `MaxCount` bound the number of rows, and `KeyRules`
-and `ValueRules` add rules to every key or value.
+new order. `MinCount` and `MaxCount` bound the number of rows (a maximum of 0
+allows none; `repeater.NoMaxCount` lifts the cap), and `KeyRules` and
+`ValueRules` add rules to every key or value.
 
 Every row needs a key: an added row the user leaves empty refuses the save
 until it has a key or is deleted. So `MinCount(n)` requires at least n pairs,

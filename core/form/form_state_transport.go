@@ -658,13 +658,13 @@ func validateCurrentStructuralPolicy(definition *anyFormDefinition, ctx *ctxForm
 		allowed := false
 		switch command.Type {
 		case formstate.StructuralCommandAdd:
-			allowed = repeater.RepeaterStateCanAdd() && (maxCount <= 0 || count < maxCount)
+			allowed = repeater.RepeaterStateCanAdd() && (maxCount < 0 || count < maxCount)
 			count++
 		case formstate.StructuralCommandRemove:
 			allowed = repeater.RepeaterStateCanRemove() && count > repeater.RepeaterStateMinCount() && containsItem(collection.IDs(), command.ItemID)
 			count--
 		case formstate.StructuralCommandDuplicate:
-			allowed = repeater.RepeaterStateCanDuplicate() && (maxCount <= 0 || count < maxCount) && containsItem(collection.IDs(), command.ItemID)
+			allowed = repeater.RepeaterStateCanDuplicate() && (maxCount < 0 || count < maxCount) && containsItem(collection.IDs(), command.ItemID)
 			count++
 		case formstate.StructuralCommandReorder:
 			allowed = repeater.RepeaterStateCanReorder() && len(command.Order) == collection.Len() && sameItemSet(collection.IDs(), command.Order)
@@ -728,7 +728,7 @@ func applyStructuralCommands(state *formstate.State, commands []formstate.Struct
 		var err error
 		switch command.Type {
 		case formstate.StructuralCommandAdd:
-			if !parameterBool(item.Parameters, "add") || (maxCount > 0 && collection.Len() >= maxCount) {
+			if !parameterBool(item.Parameters, "add") || (maxCount >= 0 && collection.Len() >= maxCount) {
 				return formstate.NewFailure(formstate.FailureRefused)
 			}
 			_, err = state.AddCollectionItem(command.Path)
@@ -738,7 +738,7 @@ func applyStructuralCommands(state *formstate.State, commands []formstate.Struct
 			}
 			err = state.RemoveCollectionItem(command.Path, command.ItemID)
 		case formstate.StructuralCommandDuplicate:
-			if !parameterBool(item.Parameters, "duplicate") || (maxCount > 0 && collection.Len() >= maxCount) || !containsItem(collection.IDs(), command.ItemID) {
+			if !parameterBool(item.Parameters, "duplicate") || (maxCount >= 0 && collection.Len() >= maxCount) || !containsItem(collection.IDs(), command.ItemID) {
 				return formstate.NewFailure(formstate.FailureRefused)
 			}
 			_, err = state.DuplicateCollectionItem(command.Path, command.ItemID)
@@ -763,8 +763,9 @@ func repeaterBounds(parameters map[string]string) (int, int, bool) {
 	if err != nil || minCount < 0 {
 		return 0, 0, false
 	}
+	// A negative maximum (field.NoMaxCount) sets no limit; 0 allows no rows.
 	maxCount, err := strconv.Atoi(parameters["max"])
-	if err != nil || maxCount < 0 || (maxCount > 0 && maxCount < minCount) {
+	if err != nil || (maxCount >= 0 && maxCount < minCount) {
 		return 0, 0, false
 	}
 	return minCount, maxCount, true

@@ -2,6 +2,7 @@ package repeater
 
 import (
 	"fmt"
+	"math"
 	"github.com/a-h/templ"
 	"strconv"
 	"strings"
@@ -159,8 +160,13 @@ func (rg *RepeaterResolvable[T]) DuplicableFn(duplicable func(ctx *ctxForm.Field
 	return rg
 }
 
-// MaxCount caps the number of cards. Once reached, the Add button is hidden
-// client-side and the server rejects structural commands beyond the cap.
+// NoMaxCount is a maximum (MaxCount, FixedCount) that sets no limit. A
+// maximum of 0 allows no cards.
+const NoMaxCount = field.NoMaxCount
+
+// MaxCount caps the number of cards (100 by default). Once reached, the Add
+// button is hidden client-side and the server rejects structural commands
+// beyond the cap. 0 allows none; NoMaxCount lifts the cap.
 func (rg *RepeaterResolvable[T]) MaxCount(count int) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.MaxCardCount, count)
 	return rg
@@ -316,7 +322,11 @@ func repeaterStateCount[T core.Model](ctx *ctxForm.FormSubmit[T], name string, m
 		// the initial draft leaves out empty values, so an item whose fields
 		// are all empty (or nil) has no entry, and counting entries dropped
 		// it - and every item after it - on the next save.
-		count = clamp(highestStateIndex(ctx, name)+1, minCount, maxCount)
+		upper := maxCount
+		if upper < 0 {
+			upper = math.MaxInt
+		}
+		count = clamp(highestStateIndex(ctx, name)+1, minCount, upper)
 		if n, ok := fieldUtil.ModelCollectionLen(ctx.Model, name); ok && n > count {
 			count = n
 		}
@@ -324,7 +334,7 @@ func repeaterStateCount[T core.Model](ctx *ctxForm.FormSubmit[T], name string, m
 	if count < minCount {
 		count = minCount
 	}
-	if maxCount > 0 && count > maxCount {
+	if maxCount >= 0 && count > maxCount {
 		logger.Warn("repeater %q: the form has %d items, more than its maximum of %d; showing all of them", name, count, maxCount)
 	}
 	return count

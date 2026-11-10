@@ -287,8 +287,9 @@ form.NewForm[Order](d).
   `Reorderable()` lets the user drag them; every row needs a key and keys must be distinct; see `docs/forms.md`).
 - **Layout**: `layout.NewGridResolvable`, `NewCardResolvable`, `NewFieldSetResolvable`, tabs, wizard (`FormWizard` and
   `WizardStep` in the generated aliases) and `repeater.NewRepeaterResolvable` (rows with `Reorderable`, `Deletable`,
-  `Duplicable`, `FixedCount`). `SchemaColumnsFixed(n)` and `ColumnSpan...` set the grid (`ColumnSpanFullFn` decides
-  per request); a wizard step's fields sit in a grid, as a tab's do.
+  `Duplicable`, `FixedCount`; `MaxCount` is 100 by default, 0 allows no rows, and `repeater.NoMaxCount` lifts the cap).
+  `SchemaColumnsFixed(n)` and `ColumnSpan...` set the grid (`ColumnSpanFullFn` decides per request); a wizard step's
+  fields sit in a grid, as a tab's do.
 - **Custom fields** (`components.NewCustomResolvable`) render only your component: its label, errors and live
   wiring are yours to render. A submission with no value under the field's name keeps the stored value;
   `ClearWhenOmitted()` empties it instead (a radio group with nothing picked, an unchecked checkbox), or render a
