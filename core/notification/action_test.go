@@ -377,7 +377,7 @@ func TestTemporaryNotificationActionRejectsExpiredAndTamperedTokens(t *testing.T
 		Key:       "retry-export",
 		ActionID:  "expired-action",
 		Payload:   json.RawMessage(`{"exportId":7}`),
-		SessionID: "temporary-session",
+		Session:   sessionDigest("temporary-session"),
 		ToastID:   "expired-toast",
 		ExpiresAt: time.Now().Add(-time.Millisecond).UnixMilli(),
 	})
@@ -389,7 +389,7 @@ func TestTemporaryNotificationActionRejectsExpiredAndTamperedTokens(t *testing.T
 		Key:       "retry-export",
 		ActionID:  "tampered-action",
 		Payload:   json.RawMessage(`{"exportId":7}`),
-		SessionID: "temporary-session",
+		Session:   sessionDigest("temporary-session"),
 		ToastID:   "tampered-toast",
 		ExpiresAt: time.Now().Add(time.Hour).UnixMilli(),
 	}
@@ -415,7 +415,7 @@ func TestTemporaryNotificationActionRejectsMalformedTokens(t *testing.T) {
 		Key:       "retry-export",
 		ActionID:  "valid-action",
 		Payload:   json.RawMessage(`{"exportId":7}`),
-		SessionID: "temporary-session",
+		Session:   sessionDigest("temporary-session"),
 		ToastID:   "valid-toast",
 		ExpiresAt: time.Now().Add(time.Hour).UnixMilli(),
 	}
