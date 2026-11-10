@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { test } from '../fixtures';
 async function setup(page) {
   page.on('console', m => console.log('console:', m.text()));
   await page.goto('/test/city/row-menu');

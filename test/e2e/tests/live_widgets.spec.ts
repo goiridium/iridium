@@ -1,7 +1,5 @@
-import { test, expect, Page } from '../fixtures';
+import { test, expect, Page, e2eTempPath } from '../fixtures';
 import * as fs from 'fs';
-import * as os from 'os';
-import * as path from 'path';
 import {
   DELAY_MS,
   delayFormRoutes,
@@ -127,7 +125,7 @@ test.describe('Alpine widgets under latency', () => {
 });
 
 function makeTempPng(name: string): string {
-  const filePath = path.join(os.tmpdir(), name);
+  const filePath = e2eTempPath(name);
   fs.writeFileSync(filePath, Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
     'base64',

@@ -1,4 +1,6 @@
-// E2E test server - serves the basic_app integration panel on port 18787.
+// E2E test server - serves the basic_app integration panel on port 18787, or
+// on E2E_PORT when set. Each Playwright worker starts its own copy on its own
+// port and E2E_FILES_ROOT, so workers never share a database or stored files.
 // Used exclusively by Playwright tests. Not for production.
 package main
 
@@ -36,7 +38,7 @@ import (
 	"github.com/iridiumgo/iridium/test/e2e/server/resources"
 )
 
-const port = "18787"
+const defaultPort = "18787"
 
 const e2eFavicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#64748b"/></svg>`
 
@@ -56,7 +58,10 @@ func main() {
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 	cfg.AppEnv = "test"
 	cfg.CSPMode = true
-	testFilesRoot := filepath.Join(os.TempDir(), "iridium-e2e-files")
+	testFilesRoot := os.Getenv("E2E_FILES_ROOT")
+	if testFilesRoot == "" {
+		testFilesRoot = filepath.Join(os.TempDir(), "iridium-e2e-files")
+	}
 	if err := os.RemoveAll(testFilesRoot); err != nil {
 		log.Fatal(err)
 	}
@@ -235,6 +240,10 @@ func main() {
 
 	// Every request is signed in as user 1 and the /e2e helpers take no
 	// credentials, so the server must not be reachable from the network.
+	port := os.Getenv("E2E_PORT")
+	if port == "" {
+		port = defaultPort
+	}
 	listeners, err := loopbackListeners(port)
 	if err != nil {
 		log.Fatal(err)

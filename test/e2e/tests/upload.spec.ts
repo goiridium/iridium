@@ -1,7 +1,6 @@
-import { test, expect, Page } from '../fixtures';
+import { test, expect, Page, e2eFilesRoot, e2eTempPath } from '../fixtures';
 import * as path from 'path';
 import * as fs from 'fs';
-import * as os from 'os';
 import * as crypto from 'crypto';
 
 /**
@@ -47,7 +46,7 @@ async function gotoCreateForm(page: Page) {
  * Returns the absolute path so Playwright can set it on the file input.
  */
 function makeTempFile(name: string, content: string | Buffer = 'test content'): string {
-  const filePath = path.join(os.tmpdir(), name);
+  const filePath = e2eTempPath(name);
   fs.writeFileSync(filePath, content);
   return filePath;
 }
@@ -80,16 +79,9 @@ function logoUpload(page: Page) {
   return page.locator('[x-data="global_file_upload"][data-name="Logo"]');
 }
 
-// Root of the on-disk file storage used by the E2E server (see server/main.go).
-// The Go server and the Playwright process share the same os.TempDir(), so this
-// lets tests inspect/delete files directly to simulate server-side mutations.
-function e2eFileRoot(): string {
-  return path.join(os.tmpdir(), 'iridium-e2e-files');
-}
-
 /** Stores a logo for city 1 and opens its edit form once FilePond shows it. */
 async function openCityWithStoredLogo(page: Page, label: string) {
-  const storageDir = path.join(e2eFileRoot(), 'storage', 'city_logos');
+  const storageDir = path.join(e2eFilesRoot(), 'storage', 'city_logos');
   fs.mkdirSync(storageDir, { recursive: true });
   const fileUid = crypto.randomUUID();
   const storedPath = path.join(storageDir, `${fileUid}_${label}.png`);
@@ -263,7 +255,7 @@ test.describe('File upload - client-side validation', () => {
 
     // Create a file larger than 5 MB (configured max)
     const bigContent = Buffer.alloc(6 * 1024 * 1024, 'x');
-    const filePath = path.join(os.tmpdir(), 'too-large.png');
+    const filePath = e2eTempPath('too-large.png');
     fs.writeFileSync(filePath, bigContent);
 
     await setFilePondFiles(page, [filePath]);
@@ -419,7 +411,7 @@ test.describe('File upload - stored files', () => {
   // A stand-in input keeps a stored file's id until FilePond has loaded it;
   // left in place, the id was posted twice.
   test('a stored file is posted once on save', async ({ page }) => {
-    const storageDir = path.join(e2eFileRoot(), 'storage', 'city_logos');
+    const storageDir = path.join(e2eFilesRoot(), 'storage', 'city_logos');
     fs.mkdirSync(storageDir, { recursive: true });
     const fileUid = crypto.randomUUID();
     fs.writeFileSync(path.join(storageDir, `${fileUid}_stored.png`), Buffer.from(
@@ -444,7 +436,7 @@ test.describe('File upload - stored files', () => {
   // The empty input left after the removal was never sent (an omitted upload
   // field keeps its files), so the save kept the stored logo.
   test('removing the stored logo and saving clears it', async ({ page }) => {
-    const storageDir = path.join(e2eFileRoot(), 'storage', 'city_logos');
+    const storageDir = path.join(e2eFilesRoot(), 'storage', 'city_logos');
     fs.mkdirSync(storageDir, { recursive: true });
     const fileUid = crypto.randomUUID();
     const storedPath = path.join(storageDir, `${fileUid}_removed.png`);
@@ -596,7 +588,7 @@ test.describe('File upload - stored files', () => {
 
 test.describe('File upload - backend desync after server-side deletion', () => {
   test('deleted stored file is removed from FilePond after a live re-render', async ({ page }) => {
-    const storageDir = path.join(e2eFileRoot(), 'storage', 'city_logos');
+    const storageDir = path.join(e2eFilesRoot(), 'storage', 'city_logos');
     fs.rmSync(storageDir, { recursive: true, force: true });
     fs.mkdirSync(storageDir, { recursive: true });
 
@@ -652,7 +644,7 @@ test.describe('File upload - backend desync after server-side deletion', () => {
   // Every save of a record whose stored file was deleted on disk answered
   // 400. The record's own reference is now kept as it is.
   test('a record whose stored logo was deleted on disk can still be saved', async ({ page }) => {
-    const storageDir = path.join(e2eFileRoot(), 'storage', 'city_logos');
+    const storageDir = path.join(e2eFilesRoot(), 'storage', 'city_logos');
     fs.mkdirSync(storageDir, { recursive: true });
     const fileUid = crypto.randomUUID();
     const storedPath = path.join(storageDir, `${fileUid}_deleted.png`);
