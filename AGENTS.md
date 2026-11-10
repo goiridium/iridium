@@ -218,6 +218,9 @@ func main() {
 
   Give every table and form of the model the scoped driver (actions take `DriverFn` too). A scoped `Update`,
   `Delete` or `Upsert` refuses records outside the scope, and a scoped `Upsert` refuses a composite primary key.
+  A scoped `Create` or `Upsert` leaves the model's associations out (GORM would save them by their own keys,
+  outside the scope); save related rows through their own scoped driver, or call `WithAssociations()` when the
+  scope covers them.
 - **Filters match exactly** by default (in the field's type). For partial or case-insensitive matching, a date
   range or a relation, register a query: `driver.WithFilter("Name", func(q *gorm.DB, f driver.Filter) *gorm.DB
   {...})`. See `docs/table-filters.md`.

@@ -222,6 +222,26 @@ func (d *GormDriver[T]) WithGlobalQuery(fn GormGlobalQuery) *GormDriver[T] {
 	return d
 }
 
+// WithAssociations lets a scoped driver's Create and Upsert save the model's
+// associations, as GORM does by default. A driver with a global query leaves
+// them out: GORM saves associated rows by their own keys, so a scoped write
+// could move or overwrite rows outside the scope. Save relations through
+// their own scoped drivers, or opt in here when the scope covers them.
+func (d *GormDriver[T]) WithAssociations() *GormDriver[T] {
+	d.queryMu.Lock()
+	d.saveAssociations = true
+	d.queryMu.Unlock()
+	return d
+}
+
+// omitsAssociations reports whether writes leave the model's associations
+// out: a scoped driver's do, unless it opted in with WithAssociations.
+func (d *GormDriver[T]) omitsAssociations() bool {
+	d.queryMu.RLock()
+	defer d.queryMu.RUnlock()
+	return d.globalQueryFn != nil && !d.saveAssociations
+}
+
 // WithFilter configures a named filter on this driver and returns it for fluent chaining.
 // It replaces the default filter for that name (see driver.Filter), for example
 // for a partial match, a date range or a field through a relation.
@@ -493,6 +513,9 @@ func (d *GormDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 	}
 	var zero T
 	query := d.db.WithContext(ctx).Model(&zero)
+	if d.omitsAssociations() {
+		query = query.Omit(clause.Associations)
+	}
 	query = d.applyScope(query)
 	err := query.Create(v).Error
 	if err != nil {
@@ -594,8 +617,12 @@ func (d *GormDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 
 	var zero T
 	globalQuery := d.globalQuery()
+	omitAssociations := d.omitsAssociations()
 	upsert := func(tx *gorm.DB) error {
 		query := tx.Model(&zero)
+		if omitAssociations {
+			query = query.Omit(clause.Associations)
+		}
 		if globalQuery != nil {
 			if err := d.checkUpsertScope(tx, globalQuery, v); err != nil {
 				return err
