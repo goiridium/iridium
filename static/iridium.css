@@ -2445,6 +2445,40 @@ html[data-iridium-animation-mode="none"] {
         items-center justify-center rounded-lg shrink-0;
   }
 
+  /* The built-in mark is a tile of its own: it fills the box in place of
+     the primary square. Its metal is mixed from the theme's foreground and
+     background, light plate with dark letters or the reverse. */
+  .ir-nav-top-icon-box:has(> .ir-mark) {
+    @apply bg-transparent;
+  }
+
+  .ir-nav-top-icon-box > .ir-mark {
+    @apply size-full;
+  }
+
+  [data-login-brand] > .ir-mark {
+    @apply size-9;
+  }
+
+  .ir-mark {
+    @apply shrink-0;
+    filter: drop-shadow(0 1px 1px color-mix(in oklab, var(--foreground) 22%, transparent));
+  }
+
+  .ir-mark-s1 { stop-color: color-mix(in oklab, var(--foreground) 1%, var(--background)); }
+  .ir-mark-s2 { stop-color: color-mix(in oklab, var(--foreground) 17%, var(--background)); }
+  .ir-mark-s3 { stop-color: color-mix(in oklab, var(--foreground) 4%, var(--background)); }
+  .ir-mark-s4 { stop-color: color-mix(in oklab, var(--foreground) 27%, var(--background)); }
+
+  .dark .ir-mark-s1 { stop-color: color-mix(in oklab, var(--foreground) 45%, var(--background)); }
+  .dark .ir-mark-s2 { stop-color: color-mix(in oklab, var(--foreground) 12%, var(--background)); }
+  .dark .ir-mark-s3 { stop-color: color-mix(in oklab, var(--foreground) 33%, var(--background)); }
+  .dark .ir-mark-s4 { stop-color: color-mix(in oklab, var(--foreground) 4%, var(--background)); }
+
+  .ir-mark-ink {
+    fill: var(--foreground);
+  }
+
   .ir-nav-top-content {
     @apply grid flex-1 text-left text-sm leading-tight min-w-0;
   }

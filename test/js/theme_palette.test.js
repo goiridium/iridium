@@ -22,8 +22,8 @@ function hueDistance(a, b) {
 }
 
 // Stat icons and a chart's first series use --chart-1. The built-in dark
-// palette kept shadcn's indigo there, so they turned blue beside the orange
-// primary in dark mode only.
+// palette once kept shadcn's indigo there, so they turned a different colour
+// from the primary in dark mode only.
 for (const [mode, selector] of [['light', ':root'], ['dark', '.dark']]) {
     test(`the ${mode} --chart-1 follows the primary`, () => {
         const tokens = block(selector);
@@ -32,10 +32,9 @@ for (const [mode, selector] of [['light', ':root'], ['dark', '.dark']]) {
     });
 }
 
-// The dark series were re-picked around the orange first one; none sits near
-// another. (The light palette is shadcn's and keeps two neighbouring ambers.)
-test('the dark chart series are distinct hues', () => {
-    const tokens = block('.dark');
+// The series are picked around the first one; none sits near another.
+for (const [mode, selector] of [['light', ':root'], ['dark', '.dark']]) test(`the ${mode} chart series are distinct hues`, () => {
+    const tokens = block(selector);
     const hues = [1, 2, 3, 4, 5].map(n => hue(tokens, `chart-${n}`));
     for (let i = 0; i < hues.length; i++) {
         for (let j = i + 1; j < hues.length; j++) {
