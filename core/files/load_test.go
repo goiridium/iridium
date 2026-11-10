@@ -47,3 +47,36 @@ func TestLoadServesOnlySafeTypesInline(t *testing.T) {
 		}
 	}
 }
+
+// A stored file is private to whoever passed the route's checks, so no
+// shared cache or shared browser profile may keep it, whatever middleware
+// the route has. A directive the app set itself is kept.
+func TestLoadForbidsSharedCaching(t *testing.T) {
+	storage := t.TempDir()
+	uploader := NewLocalFileUploader(t.TempDir(), storage, false)
+	directory := filepath.Join(storage, "attachments")
+	if err := os.MkdirAll(directory, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	uid := "22222222-2222-4222-8222-222222222222"
+	if err := os.WriteFile(filepath.Join(directory, uid+UUID_DELIMITER+"payslip.pdf"), []byte("%PDF-1.7"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	recorder := httptest.NewRecorder()
+	if err := uploader.Load(recorder, httptest.NewRequest(http.MethodGet, "/", nil), uid, "attachments"); err != nil {
+		t.Fatal(err)
+	}
+	if got := recorder.Header().Get("Cache-Control"); got != "private, no-store" {
+		t.Errorf("Cache-Control = %q, want private, no-store", got)
+	}
+
+	recorder = httptest.NewRecorder()
+	recorder.Header().Set("Cache-Control", "public, max-age=60")
+	if err := uploader.Load(recorder, httptest.NewRequest(http.MethodGet, "/", nil), uid, "attachments"); err != nil {
+		t.Fatal(err)
+	}
+	if got := recorder.Header().Get("Cache-Control"); got != "public, max-age=60" {
+		t.Errorf("Cache-Control = %q, want the app's own directive kept", got)
+	}
+}

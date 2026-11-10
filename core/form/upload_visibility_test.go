@@ -76,3 +76,41 @@ func TestUploadVisibilityRefusesDownloadsItTurnsDown(t *testing.T) {
 		})
 	}
 }
+
+// The upload route serves a stored file only after its checks, but the file
+// went out with no cache directive unless the tier's middleware added one,
+// so a shared cache could keep it for anyone asking for the same URL.
+func TestUploadRouteForbidsSharedCachingOfAStoredFile(t *testing.T) {
+	configureStatefulForms(t)
+	batch.RegisterUserType[lockedAttachmentModel]()
+	viewdefaults.RegisterDefaultViews()
+	rows := []lockedAttachmentModel{{ID: 1, Name: "old", Document: "stored-1"}}
+	uploads := loadableFileDriver{newPromotionFileDriver()}
+	uploads.storage["stored-1"] = &files.FileReadData{}
+	definition := form.NewForm[lockedAttachmentModel](slicedriver.NewSliceDriver(&rows, nil)).
+		FEID("attachment").
+		Operation("edit").
+		Schema(components.NewFileUploadResolvable[lockedAttachmentModel]("Document", uploads).Path("documents"))
+	resolvable := form.NewFormResolvable("attachments/{id}", definition)
+	mux := http.NewServeMux()
+	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
+	initial := httptest.NewRequest(http.MethodGet, "/attachments/1/form", nil)
+	initial.SetPathValue("id", "1")
+	checkpoint, cookies := renderStatefulFormRequest(t, resolvable, initial)
+
+	request := httptest.NewRequest(http.MethodGet, "/attachments/1/form/upload?feid=attachment&id=stored-1", nil)
+	request.Header.Set("Upload-File-Name", "Document")
+	request.Header.Set("X-Iridium-State", checkpoint.StateTokenStr)
+	for _, cookie := range cookies {
+		request.AddCookie(cookie)
+	}
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, request)
+
+	if response.Code != http.StatusOK || response.Body.String() != "contents of stored-1" {
+		t.Fatalf("loading the file: status %d (%q), want the file", response.Code, firstBodyLine(response.Body.String()))
+	}
+	if got := response.Header().Get("Cache-Control"); got != "private, no-store" {
+		t.Fatalf("Cache-Control = %q, want private, no-store", got)
+	}
+}
