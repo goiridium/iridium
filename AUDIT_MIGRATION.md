@@ -184,7 +184,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Policies are called explicitly instead of by method name: `policy.Policy` is an interface (`Authorize(ctx, ability, args...) (auth.Response, bool)`), `CallPolicyMethod` is now `Check`, and `ValidatePolicyMethods` and `PolicyMethodNameGuard` are removed (AU13). **Migration:** Build each policy with `policy.For[Model]()` and name its abilities: `policy.RegisterTypedPolicy[Order](policy.For[Order]().Ability("view", p.View).Ability("delete", p.Delete))`. Each check takes `(context.CustomContext, *Order)` and returns `bool`; use `AbilityResponse` for an `auth.Response` or for arguments after the model. A `Before` or `After` method becomes `BeforeFn(p.Before)` or `AfterFn(p.After)`. (Docs rewrite)
 - [ ] `RequireUserAccount` lets through only routes registered as `/login` or under it, judged by the matched route (AU21). **Migration:** None, unless a protected page relied on the old path match. (Security audit)
 
-## Network, middleware and SSE (12)
+## Network, middleware and SSE (13)
 
 - [ ] A page's own route now runs its middleware and access checks first listed first, as the routes beneath it already did. **Migration:** Reverse the list if a page relied on the old order on its own route. (Section 1)
 - [ ] `ErrorPages` answers an HTMX request's error in the response body (the client's error toast shows it) instead of a notification over SSE with an empty body. **Migration:** None; code that watched SSE for these notifications should read the response. (Section 2)
@@ -198,8 +198,9 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] The request-context keys in `ctxkeys` (`Panel`, `PanelPath`, `User`, `Locale`, `CSRF`, `NonceKey`, `FEIDOverride`, `FEIDResolved`) are `ctxkeys.Key`, not `string` (NW11). **Migration:** Pass them to `context.WithValue`/`ctx.Value` as they are; a value stored under the plain text (e.g. "ir-user") no longer reaches Iridium; where a string is needed use `string(key)`; the CSRF session and cookie name is `ctxkeys.CSRFSession`. (Section 8)
 - [ ] Stored files are sent with `Cache-Control: private, no-store` unless the response already has a directive (NW19). **Migration:** Set `Cache-Control` before `Load` for files meant to be cached. (Security audit)
 - [ ] Control characters, line separators and bidirectional controls in upload file names become `_` (NW20). **Migration:** None. (Security audit)
+- [ ] A form, upload, select search or row action whose request body is longer than `MaxMultiPartFormSizeBytes` (32MB by default) is refused with 413, and so is a URL-encoded body over 10MB (NW21). **Migration:** Raise `MaxMultiPartFormSizeBytes` for larger uploads; a file upload's `MaxSizeBytes` cannot exceed it. (Security audit)
 
-## Panels, pages and navigation (16)
+## Panels, pages and navigation (17)
 
 - [ ] Calling `CanAccess` (or `BasePage.AuthMiddleware`) more than once requires every check to pass instead of keeping only the last (PG2). **Migration:** Remove the earlier `CanAccess` you meant to override, or combine the predicates yourself. (Round 1)
 - [ ] Page route parameter names keep their case and underscores (`{teamID}` no longer becomes `{teamid}`). **Migration:** Read route params by the name declared in the route. (Round 1)
@@ -217,6 +218,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] The panel pages' `Breadcrumbs` and `BreadcrumbsFn` are removed; they never rendered anything (PG31). **Migration:** delete the calls.
 - [ ] A page whose `CanAccess` refuses the user leaves their sidebar and page tabs instead of showing greyed out, and so does what is beneath it (PG32). **Migration:** Call `ShowDeniedNavigation()` on the panel to keep the greyed-out entries, or on the pages that should keep them. (Owner requests, 2026-10-21)
 - [ ] `panel.PanelPageResolvable` and `panel.NewPanelPage` lost their model type parameter; `HeaderActionsArr` holds `actions.IHeaderAction` (PG36). **Migration:** Drop the second type argument; set header actions with the page's `HeaderActions` builder. (Compile-time work, 2026-10-22)
+- [ ] A page's `SubPages` and `NestedPages` get the panel tier their own `SkipAuth`/`SkipPanel` ask for instead of their parent's: a child of a `SkipAuth` page is behind the login unless it calls `SkipAuth` too, and a `SkipAuth` child of a private page is public unless the parent's `CanAccess` refuses the request (PG39). **Migration:** Call `SkipAuth()` on each child of a public page that must stay public; remove it from a child that must stay behind the login. (Security audit)
 
 ## Boot, config, logging and CLI (10)
 
