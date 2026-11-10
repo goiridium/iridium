@@ -665,8 +665,11 @@ func (d *GormDriver[T]) checkUpsertScope(tx *gorm.DB, globalQuery GormGlobalQuer
 	if err := statement.Parse(&zero); err != nil {
 		return err
 	}
+	// GORM prioritises a field named ID within a composite key, so a check by
+	// that column alone would let a row of another scope with the same ID be
+	// overwritten.
 	primaryKey := statement.Schema.PrioritizedPrimaryField
-	if primaryKey == nil {
+	if primaryKey == nil || len(statement.Schema.PrimaryFields) != 1 {
 		return fmt.Errorf("gormdriver: Upsert on a driver with a global query needs a single primary key, and %T has %d", zero, len(statement.Schema.PrimaryFields))
 	}
 	keys := make([]any, 0, len(v))
