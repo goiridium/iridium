@@ -211,8 +211,9 @@ func (cpp *PanelFormPage[T]) FooterWidgets(widgets ...widget.IWidgetResolvable) 
 // HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
 func (cpp *PanelFormPage[T]) HeaderActions(headerActions ...actions.IActionResolvable[T]) *PanelFormPage[T] {
 	cpp.PanelPageResolvable.HeaderActionsArr = make([]actions.IHeaderAction, 0, len(headerActions))
+	cpp.PanelPageResolvable.Carrier.RemoveSource(headerActionsRoutes)
 	for _, a := range headerActions {
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), a.GetActionable())
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionableFrom(headerActionsRoutes, util2.CleanSlug(cpp.SlugStr), a.GetActionable())
 		cpp.PanelPageResolvable.HeaderActionsArr = append(cpp.PanelPageResolvable.HeaderActionsArr, a)
 	}
 	return cpp

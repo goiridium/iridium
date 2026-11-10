@@ -65,13 +65,14 @@ func (cpp *{{.Name}}) FooterWidgets(widgets ...widget.IWidgetResolvable) *{{.Nam
 {{if .Option3}}// An action without a driver of its own loads its record with the page form's.
 func (cpp *{{.Name}}) HeaderActions(recordActions ...{{.Option3}}) *{{.Name}} {
 	headerActions := make([]actions.IHeaderAction, 0, len(recordActions))
+	cpp.PanelPageResolvable.Carrier.RemoveSource(headerActionsRoutes)
 	for _, a := range recordActions {
 		if !a.ModelDriver.IsSet() {
 			a.SetDriver(driver.Dynamic[*ctxDriver.Resolve, {{.Option2}}](func(ctx *ctxDriver.Resolve) (driver.IDriver[{{.Option2}}], error) {
 				return cpp.FormPage.Form.FormDefinition.ModelDriver.Resolve(ctx)
 			}))
 		}
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), a.GetActionable())
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionableFrom(headerActionsRoutes, util2.CleanSlug(cpp.SlugStr), a.GetActionable())
 		headerActions = append(headerActions, a)
 	}
 
@@ -80,8 +81,9 @@ func (cpp *{{.Name}}) HeaderActions(recordActions ...{{.Option3}}) *{{.Name}} {
 }
 {{else}}func (cpp *{{.Name}}) HeaderActions(headerActions ...actions.IActionResolvable[{{.Option2}}]) *{{.Name}} {
 	cpp.PanelPageResolvable.HeaderActionsArr = make([]actions.IHeaderAction, 0, len(headerActions))
+	cpp.PanelPageResolvable.Carrier.RemoveSource(headerActionsRoutes)
 	for _, a := range headerActions {
-		cpp.PanelPageResolvable.Carrier.PrefixedSubActionable(util2.CleanSlug(cpp.SlugStr), a.GetActionable())
+		cpp.PanelPageResolvable.Carrier.PrefixedSubActionableFrom(headerActionsRoutes, util2.CleanSlug(cpp.SlugStr), a.GetActionable())
 		cpp.PanelPageResolvable.HeaderActionsArr = append(cpp.PanelPageResolvable.HeaderActionsArr, a)
 	}
 	return cpp

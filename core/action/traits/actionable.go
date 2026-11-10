@@ -9,6 +9,9 @@ import (
 type action struct {
 	routeSegments         []string
 	actionRegisterMethods func(prefix string, mux wrapper.IMux)
+	// source names the builder call that added the action, so a later call
+	// of the same builder can remove it (see RemoveSource).
+	source string
 }
 
 // Actionable is a trait that allows for registering actions.
@@ -41,6 +44,7 @@ func (c *Actionable) PrefixedSubActionable(prefix string, carrier *Actionable) *
 		c.actions = append(c.actions, action{
 			routeSegments:         routeSegments,
 			actionRegisterMethods: carrierAction.actionRegisterMethods,
+			source:                carrierAction.source,
 		})
 	}
 	return c
@@ -48,6 +52,37 @@ func (c *Actionable) PrefixedSubActionable(prefix string, carrier *Actionable) *
 
 func (c *Actionable) SubActionable(carrier *Actionable) *Actionable {
 	return c.PrefixedSubActionable("", carrier)
+}
+
+// PrefixedSubActionableFrom is PrefixedSubActionable for a builder that
+// replaces a set of actions: the copied actions are marked with source, so
+// the builder's next call can remove them with RemoveSource.
+func (c *Actionable) PrefixedSubActionableFrom(source, prefix string, carrier *Actionable) *Actionable {
+	if c == nil || carrier == nil {
+		return c
+	}
+	from := len(c.actions)
+	c.PrefixedSubActionable(prefix, carrier)
+	for i := from; i < len(c.actions); i++ {
+		c.actions[i].source = source
+	}
+	return c
+}
+
+// RemoveSource removes the actions an earlier PrefixedSubActionableFrom call
+// with source added. A builder that replaces its set of actions calls it
+// first, so an action it no longer holds has no route left.
+func (c *Actionable) RemoveSource(source string) {
+	if c == nil || source == "" {
+		return
+	}
+	kept := c.actions[:0]
+	for _, a := range c.actions {
+		if a.source != source {
+			kept = append(kept, a)
+		}
+	}
+	c.actions = kept
 }
 
 // Prefix prepends a segment to every action's route segments on THIS Actionable
