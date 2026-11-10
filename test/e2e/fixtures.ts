@@ -10,10 +10,37 @@
  * error or reports a Content-Security-Policy violation, even if its own
  * assertions passed. A test that causes one on purpose lists it with
  * `test.use({ allowedPageProblems: [/pattern/] })`.
+ *
+ * Every worker starts its own E2E server on a free port, with its own
+ * in-memory database and stored files, so specs in different workers never
+ * see each other's changes. Set E2E_SERVER_URL to run against a server that
+ * is already running instead (with --workers=1, since they would share it).
  */
 import { test as base, expect } from '@playwright/test';
+import { spawn, type ChildProcess } from 'child_process';
+import * as fs from 'fs';
+import * as net from 'net';
+import * as os from 'os';
+import * as path from 'path';
+import { repoRoot, serverBinary } from './global-setup';
 
 export * from '@playwright/test';
+
+// Files this worker's server stores, and the files its specs upload. Specs
+// run in one worker process each, so the process id keeps them apart.
+const workerDir = path.join(os.tmpdir(), `iridium-e2e-${process.pid}`);
+
+/** Root of the stored files of the server this worker's specs talk to. */
+export function e2eFilesRoot(): string {
+  return process.env.E2E_SERVER_URL ? path.join(os.tmpdir(), 'iridium-e2e-files') : path.join(workerDir, 'files');
+}
+
+/** A path for a file a spec writes and then uploads, private to this worker. */
+export function e2eTempPath(name: string): string {
+  const dir = path.join(workerDir, 'inputs');
+  fs.mkdirSync(dir, { recursive: true });
+  return path.join(dir, name);
+}
 
 type Fixtures = {
   resetServerState: void;
@@ -21,7 +48,79 @@ type Fixtures = {
   failOnPageProblems: void;
 };
 
-export const test = base.extend<Fixtures>({
+type WorkerFixtures = {
+  e2eServerURL: string;
+};
+
+function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.unref();
+    server.on('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address() as net.AddressInfo;
+      server.close(() => resolve(port));
+    });
+  });
+}
+
+async function waitUntilServing(url: string, server: ChildProcess, output: () => string) {
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    if (server.exitCode !== null) throw new Error(`The E2E server exited with ${server.exitCode}:\n${output()}`);
+    try {
+      if ((await fetch(`${url}/test/city`)).ok) return;
+    } catch {
+      // Not listening yet.
+    }
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  throw new Error(`The E2E server did not answer at ${url} within 30 seconds:\n${output()}`);
+}
+
+export const test = base.extend<Fixtures, WorkerFixtures>({
+  e2eServerURL: [
+    async ({}, use) => {
+      if (process.env.E2E_SERVER_URL) {
+        await use(process.env.E2E_SERVER_URL);
+        return;
+      }
+      fs.rmSync(workerDir, { recursive: true, force: true });
+      const port = await freePort();
+      let output = '';
+      const server = spawn(serverBinary, [], {
+        cwd: repoRoot,
+        env: { ...process.env, E2E_PORT: String(port), E2E_FILES_ROOT: e2eFilesRoot() },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      const collect = (chunk: Buffer) => { output = (output + chunk.toString()).slice(-10_000); };
+      server.stdout!.on('data', collect);
+      server.stderr!.on('data', chunk => {
+        collect(chunk);
+        process.stderr.write(chunk);
+      });
+      // The port was found free on IPv4 only, and "localhost" may resolve to
+      // IPv6 first, so name the address the server is known to own.
+      const url = `http://127.0.0.1:${port}`;
+      try {
+        await waitUntilServing(url, server, () => output);
+        await use(url);
+      } finally {
+        if (server.exitCode === null) {
+          const exited = new Promise(resolve => server.once('exit', resolve));
+          server.kill();
+          await exited;
+        }
+        fs.rmSync(workerDir, { recursive: true, force: true });
+      }
+    },
+    { scope: 'worker', timeout: 60_000 },
+  ],
+
+  baseURL: async ({ e2eServerURL }, use) => {
+    await use(e2eServerURL);
+  },
+
   resetServerState: [
     async ({ request }, use) => {
       const response = await request.post('/e2e/reset');
