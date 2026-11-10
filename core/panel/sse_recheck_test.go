@@ -132,7 +132,19 @@ func (s *watchedStream) reconnects(t *testing.T, within time.Duration) {
 				}
 			}
 		case <-s.ended:
-			t.Fatal("the stream ended without asking the page to reconnect")
+			// The reader queues every line it read before it reports the
+			// end, so the reconnect message may still be waiting: a stream
+			// checked after it has already ended has both ready at once.
+			for {
+				select {
+				case line := <-s.data:
+					if strings.Contains(line, sse.ReconnectEvent) {
+						return
+					}
+				default:
+					t.Fatal("the stream ended without asking the page to reconnect")
+				}
+			}
 		case <-deadline:
 			t.Fatal("the stream stayed open after its authorization changed")
 		}
