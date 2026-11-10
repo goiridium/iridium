@@ -82,6 +82,26 @@ rule added or tightened since (a legacy value, say) refuses the save, and the
 user can't change it. Fix such data when you tighten a rule, or keep the field
 editable until it is fixed.
 
+## What a submit checks again
+
+A form carries its draft in a sealed checkpoint, valid for
+`FormStateTokenLifetime` (8 hours by default) and bound to the form, its route
+and record, the panel, the user and their session. A submit, even of a
+checkpoint hours old, is checked as it runs: the page's access, the form's
+`Disabled` and view operation, each field's hidden, disabled and read-only
+state and rules, a select's options, and that each stored file belongs to the
+record. So a change of permissions or record state applies to forms already
+open.
+
+Two things come from the draft as it was:
+
+- A read-only `Dehydrated` field saves the value the form held, which the
+  server set when it rendered the form. Compute a value that must be current
+  when it is saved (a price, a status) in the form's `Action`.
+- A create form's checkpoint can be submitted again, and creates another
+  record each time, as filling the form in again would. A create that must
+  happen once checks for an existing record in its `Action`.
+
 ## Key-value fields
 
 A key-value field (`repeater.NewKeyValueResolvable`, `FormKeyValue` in the
