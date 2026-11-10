@@ -250,7 +250,10 @@ func (bf *BaseFieldConcrete) Validate(ctx ctxRules.ICtxRule, value []string, bas
 	if validator, ok := ctx.(interface{ ShouldValidateLockedFields() bool }); ok {
 		validateLocked = validator.ShouldValidateLockedFields()
 	}
-	if (bf.DisabledBool || bf.ReadOnlyBool) && !validateLocked {
+	// A locked field's rules are skipped, as the user can't change it, but a
+	// read-only field that writes its value into the model (Dehydrated)
+	// still runs them: that value is saved.
+	if (bf.DisabledBool || bf.ReadOnlyBool && !bf.DehydratedBool) && !validateLocked {
 		return
 	}
 	result := RunFieldValidation(ctx, value, baseFieldRules, implicit)

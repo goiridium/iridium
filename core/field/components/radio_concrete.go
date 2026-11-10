@@ -133,7 +133,8 @@ func (c *RadioConcrete) ReadOnly() *RadioConcrete {
 }
 
 // Dehydrated allows a readonly field to write its current form-state value
-// back into the model.
+// back into the model. Its rules still run while it is read-only, since that
+// value is saved.
 func (c *RadioConcrete) Dehydrated() *RadioConcrete {
 	c.DehydratedBool = true
 	return c
