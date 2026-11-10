@@ -1,81 +1,82 @@
+/* Platinum: cool silver-grey neutrals, graphite text and a teal primary. */
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --background: oklch(0.985 0.002 255);
+  --foreground: oklch(0.2 0.01 260);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.2 0.01 260);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  /* Sunset orange. White text on it clears WCAG AA (about 4.6:1). */
-  --primary: oklch(0.57 0.2 40);
+  --popover-foreground: oklch(0.2 0.01 260);
+  /* Teal. White text on it clears WCAG AA (about 4.8:1). */
+  --primary: oklch(0.53 0.1 222);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  /* Crimson, darker and redder than the orange primary so Delete never
-     reads as Save. White text on it is about 6.6:1. */
+  --secondary: oklch(0.955 0.004 255);
+  --secondary-foreground: oklch(0.25 0.01 260);
+  --muted: oklch(0.955 0.004 255);
+  --muted-foreground: oklch(0.52 0.015 258);
+  --accent: oklch(0.955 0.004 255);
+  --accent-foreground: oklch(0.25 0.01 260);
+  /* Crimson, far from the teal primary so Delete never reads as Save.
+     White text on it is about 6.6:1. */
   --destructive: oklch(0.5 0.19 25);
-  /* Status colours. Warning is a golden amber so it never reads as the
-     orange primary. Each clears 3:1 against the background as an icon. */
+  /* Status colours. Info is a violet-leaning blue so it never reads as the
+     teal primary. Each clears 3:1 against the background as an icon. */
   --success: oklch(0.527 0.154 150);
   --warning: oklch(0.6 0.14 75);
-  --info: oklch(0.546 0.215 263);
-  --border: oklch(0.885 0 0);
-  --input: oklch(0.87 0 0);
-  --ring: oklch(0.68 0.18 42);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.57 0.2 40);
+  --info: oklch(0.52 0.21 270);
+  --border: oklch(0.89 0.006 255);
+  --input: oklch(0.85 0.008 255);
+  --ring: oklch(0.62 0.1 222);
+  /* The first series and stat icons follow the primary; the others keep
+     well apart from it and from each other. */
+  --chart-1: oklch(0.6 0.11 222);
+  --chart-2: oklch(0.6 0.13 162);
+  --chart-3: oklch(0.55 0.17 295);
+  --chart-4: oklch(0.6 0.2 10);
+  --chart-5: oklch(0.72 0.15 80);
+  --sidebar: oklch(0.955 0.004 255);
+  --sidebar-foreground: oklch(0.2 0.01 260);
+  --sidebar-primary: oklch(0.53 0.1 222);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.955 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.9 0 0);
-  --sidebar-ring: oklch(0.68 0.18 42);
+  --sidebar-accent: oklch(0.92 0.006 255);
+  --sidebar-accent-foreground: oklch(0.25 0.01 260);
+  --sidebar-border: oklch(0.89 0.006 255);
+  --sidebar-ring: oklch(0.62 0.1 222);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.269 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.72 0.17 45);
-  --primary-foreground: oklch(0.18 0.03 45);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.371 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --background: oklch(0.18 0.006 260);
+  --foreground: oklch(0.95 0.004 255);
+  --card: oklch(0.22 0.007 260);
+  --card-foreground: oklch(0.95 0.004 255);
+  --popover: oklch(0.26 0.008 260);
+  --popover-foreground: oklch(0.95 0.004 255);
+  --primary: oklch(0.69 0.13 222);
+  --primary-foreground: oklch(0.2 0.03 222);
+  --secondary: oklch(0.27 0.008 260);
+  --secondary-foreground: oklch(0.95 0.004 255);
+  --muted: oklch(0.27 0.008 260);
+  --muted-foreground: oklch(0.72 0.01 258);
+  --accent: oklch(0.36 0.01 260);
+  --accent-foreground: oklch(0.95 0.004 255);
   --destructive: oklch(0.64 0.2 22);
   --success: oklch(0.792 0.19 152);
   --warning: oklch(0.82 0.15 82);
-  --info: oklch(0.707 0.165 255);
+  --info: oklch(0.7 0.16 272);
   --border: oklch(1 0 0 / 12%);
   --input: oklch(1 0 0 / 18%);
-  --ring: oklch(0.68 0.18 42);
-  /* The first series and stat icons follow the orange primary, as in light
-     mode; the others keep well apart from it and from each other. */
-  --chart-1: oklch(0.72 0.17 45);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.68 0.16 250);
-  --chart-4: oklch(0.627 0.265 303.9);
+  --ring: oklch(0.69 0.13 222);
+  --chart-1: oklch(0.69 0.13 222);
+  --chart-2: oklch(0.696 0.17 162);
+  --chart-3: oklch(0.68 0.17 295);
+  --chart-4: oklch(0.68 0.2 10);
   --chart-5: oklch(0.83 0.16 95);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.72 0.17 45);
-  --sidebar-primary-foreground: oklch(0.18 0.03 45);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar: oklch(0.22 0.007 260);
+  --sidebar-foreground: oklch(0.95 0.004 255);
+  --sidebar-primary: oklch(0.69 0.13 222);
+  --sidebar-primary-foreground: oklch(0.2 0.03 222);
+  --sidebar-accent: oklch(0.27 0.008 260);
+  --sidebar-accent-foreground: oklch(0.95 0.004 255);
   --sidebar-border: oklch(1 0 0 / 12%);
-  --sidebar-ring: oklch(0.68 0.18 42);
+  --sidebar-ring: oklch(0.69 0.13 222);
 }
