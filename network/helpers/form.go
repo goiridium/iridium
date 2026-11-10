@@ -2,6 +2,8 @@ package helpers
 
 import (
 	"errors"
+	"fmt"
+	"mime"
 	"mime/multipart"
 	"net/http"
 	"net/url"
@@ -29,18 +31,99 @@ type FormData struct {
 	HasMeta    bool
 }
 
+// defaultFormBodyBytes is the body and memory limit of a form when the config
+// sets none.
+const defaultFormBodyBytes = 32 << 20
+
+// maxURLEncodedBodyBytes is net/http's own limit on a URL-encoded body, which
+// is read into memory whole. net/http drops it for a body that is capped
+// already, so ParseRequestForm keeps it.
+const maxURLEncodedBodyBytes = 10 << 20
+
+// ParseRequestForm parses r's query and its URL-encoded or multipart body into
+// r.Form, r.PostForm and r.MultipartForm, reading no more of the body than the
+// config's MaxMultiPartFormSizeBytes (and no more than 10MB of a URL-encoded
+// body). A longer body is refused with an error whose HTTPStatus is 413. A
+// form parsed already is not parsed again.
+func ParseRequestForm(r *http.Request) error {
+	if r == nil {
+		return errors.New("form request is nil")
+	}
+	multipartBody := isMultipartForm(r)
+	limit := maxFormBodyBytes()
+	if !multipartBody && limit > maxURLEncodedBodyBytes {
+		limit = maxURLEncodedBodyBytes
+	}
+	if r.Body != nil && r.Body != http.NoBody {
+		r.Body = http.MaxBytesReader(nil, r.Body, limit)
+	}
+	if r.ContentLength > limit {
+		return &requestTooLargeError{limit: limit}
+	}
+	var err error
+	if multipartBody {
+		err = r.ParseMultipartForm(formMemoryBytes())
+	} else {
+		err = r.ParseForm()
+	}
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		return &requestTooLargeError{limit: limit}
+	}
+	return err
+}
+
+// requestTooLargeError refuses a body longer than ParseRequestForm reads.
+type requestTooLargeError struct {
+	limit int64
+}
+
+func (e *requestTooLargeError) Error() string {
+	return fmt.Sprintf("request body is larger than %d bytes", e.limit)
+}
+
+func (e *requestTooLargeError) HTTPStatus() int        { return http.StatusRequestEntityTooLarge }
+func (e *requestTooLargeError) TranslationKey() string { return "errors.request_too_large" }
+
+func isMultipartForm(r *http.Request) bool {
+	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	return err == nil && mediaType == "multipart/form-data"
+}
+
+// maxFormBodyBytes is MaxMultiPartFormSizeBytes, or MultiPartFormSizeBytes
+// when it is unset.
+func maxFormBodyBytes() int64 {
+	if config.Config != nil {
+		if config.Config.MaxMultiPartFormSizeBytes > 0 {
+			return config.Config.MaxMultiPartFormSizeBytes
+		}
+		if config.Config.MultiPartFormSizeBytes > 0 {
+			return config.Config.MultiPartFormSizeBytes
+		}
+	}
+	return defaultFormBodyBytes
+}
+
+// formMemoryBytes is how much of a multipart body is held in memory; the rest
+// goes to temporary files.
+func formMemoryBytes() int64 {
+	if config.Config != nil && config.Config.MultiPartFormSizeBytes > 0 {
+		return config.Config.MultiPartFormSizeBytes
+	}
+	return defaultFormBodyBytes
+}
+
 func GetFormData(r *http.Request) (*FormData, error) {
 	if r == nil {
 		return nil, errors.New("form request is nil")
 	}
+	if err := ParseRequestForm(r); err != nil {
+		logFormTransportRejection(r, "form parse", err)
+		return nil, err
+	}
 
 	// Handle multipart forms (file uploads)
-	if strings.Contains(r.Header.Get("Content-Type"), "multipart/form-data") {
-		if err := r.ParseMultipartForm(config.Config.MultiPartFormSizeBytes); err != nil {
-			logFormTransportRejection(r, "multipart parse", err)
-			return nil, err
-		}
-
+	if isMultipartForm(r) {
 		data, err := buildFormData(cloneFormValues(r.MultipartForm.Value), r.MultipartForm.File)
 		if err != nil {
 			logFormTransportRejection(r, "form transport", err)
@@ -55,13 +138,6 @@ func GetFormData(r *http.Request) (*FormData, error) {
 	}
 
 	// Handle regular forms
-	if err := r.ParseForm(); err != nil {
-		logFormTransportRejection(r, "form parse", err)
-		return nil, err
-	}
-
-	// Extract our touched fields
-
 	data, err := buildFormData(cloneFormValues(r.PostForm), make(map[string][]*multipart.FileHeader))
 	if err != nil {
 		logFormTransportRejection(r, "form transport", err)

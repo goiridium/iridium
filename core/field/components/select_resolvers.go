@@ -23,6 +23,7 @@ import (
 	"github.com/iridiumgo/iridium/core/rules"
 	"github.com/iridiumgo/iridium/core/tools"
 	"github.com/iridiumgo/iridium/core/types"
+	"github.com/iridiumgo/iridium/network/helpers"
 	networkRoutes "github.com/iridiumgo/iridium/network/routes"
 )
 
@@ -248,25 +249,7 @@ func selectSearchValue(r *http.Request) (string, error) {
 		return search, nil
 	}
 
-	if strings.HasPrefix(strings.ToLower(r.Header.Get("Content-Type")), "multipart/form-data") {
-		maxMemory := int64(32 << 20)
-		if config.Config != nil && config.Config.MultiPartFormSizeBytes > 0 {
-			maxMemory = config.Config.MultiPartFormSizeBytes
-		}
-		if err := r.ParseMultipartForm(maxMemory); err != nil {
-			return "", err
-		}
-		if r.MultipartForm == nil {
-			return "", nil
-		}
-		values := r.MultipartForm.Value["q"]
-		if len(values) == 0 {
-			return "", nil
-		}
-		return values[0], nil
-	}
-
-	if err := r.ParseForm(); err != nil {
+	if err := helpers.ParseRequestForm(r); err != nil {
 		return "", err
 	}
 	return r.PostForm.Get("q"), nil
