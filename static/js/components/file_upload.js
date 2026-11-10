@@ -742,8 +742,16 @@ export default () => ({
         // and the new one may still be refused: only a removal that leaves
         // the pond empty, of a file the server holds, clears the field.
         const id = file ? fileId(file) : null;
-        if (id && !this.pond?.getFiles?.().length && currentFileIds(this.$root).includes(String(id))) {
+        const emptied = !this.pond?.getFiles?.().length;
+        const stored = currentFileIds(this.$root);
+        if (id && emptied && stored.includes(String(id))) {
             (this._clearedIds ||= new Set()).add(String(id));
+        } else if (emptied && this.$root?.dataset?.allowMultiple !== 'true' &&
+            stored.some(storedID => !this._clearedIds?.has(storedID))) {
+            // A new upload replaced a single-file field's stored file in the
+            // pond only, and the server keeps the stored file until a save:
+            // with the new one (or a refused one) removed, show it again.
+            this.syncFromServer();
         }
         // Without a live field nothing else updates the inputs before a save.
         this._syncServerFileInputs?.();
