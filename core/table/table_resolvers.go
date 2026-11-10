@@ -320,6 +320,12 @@ func registerTableResolvers[T core.Model]() {
 					}
 					clickURL = strings.TrimRight(panelPath, "/") + "/" + strings.TrimLeft(clickURL, "/")
 				}
+				// A row click is an htmx request, and htmx runs a js: or
+				// javascript: URL as script. A URL templ would refuse in an
+				// href leaves the row unclickable instead.
+				if templ.URL(clickURL) == templ.FailedSanitizationURL {
+					clickURL = ""
+				}
 
 				tr := TableRowInstance{
 					ID:                        rowResult.ID,

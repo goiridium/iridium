@@ -642,7 +642,9 @@ func (rt *TableDefinition[T]) ResolveFilters(ctx *ctxDriver.Column) *collections
 	return out
 }
 
-// ClickURL specifies a URL to navigate to when a row is clicked.
+// ClickURL specifies a URL to navigate to when a row is clicked. A URL with
+// a scheme other than http, https, mailto, tel, ftp or ftps (javascript:,
+// for one) leaves the row unclickable.
 func (rt *TableDefinition[T]) ClickURL(url string) *TableDefinition[T] {
 	if rt.setClick {
 		panic("Any ClickToSelect, Click, ClickURL, or ClickModal function can not exist on the same table definition at the same time. Choose one single-click behaviour.")
