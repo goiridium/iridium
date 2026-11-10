@@ -54,7 +54,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Every widget's slug starts with "/", so chart and stats widgets sit beneath their page's route, and a chart's DOM id is `chart-<slug with each run of other characters as _>` (WG17). **Migration:** Update selectors or routes that used a chart's or stats widget's glued slug (`/reportssales`, `#chart-/reportssales`). (Docs rewrite)
 - [ ] `ChartWidgetConcrete.Options`, `SetOptions` and `GetChartJSOptions` are removed; nothing read them (BR33). **Migration:** delete the calls.
 
-## Actions (12)
+## Actions (13)
 
 - [ ] An action's `Hidden`/`HiddenFn`/`Disabled`/`DisabledFn` now refuse its routes (callback, modal form and the form's field actions) with 403 for the requests they apply to, and `Can` now guards the modal form's routes too (owner decision Q5). **Migration:** None unless something posted to a hidden or disabled action on purpose (a script, or a shortcut on a hidden button): keep the action visible and guard it with `Can`, or give that logic its own route. (Section 2)
 - [ ] A bulk action's callback route answers 400 (`errors.bad_request`) when the request selects no row. **Migration:** None; the table only offers bulk actions for a selection. (Section 2)
@@ -68,8 +68,9 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `shortcuts.Shortcut.ToJavaScript` is removed (AC7). **Migration:** Bind a shortcut with the `x-shortcut` directive (`blocks.ShortcutAttrs`), as buttons do. (Section 8)
 - [ ] A button whose action's `Can` refuses the request is hidden where the contexts match, and `Can` runs on every render of the button (AC13). **Migration:** A `Can` that needs only the route (the posted form) should tolerate being called with the button's context, or move that check into the callback; a bulk action's button is unchanged. (Section 8)
 - [ ] An action's `Attributes` now win over the attributes Iridium sets to run it (`hx-post`, `hx-swap`, `hx-vals`, a link's `href` and `target`, also when bound through Alpine as `:hx-post`) instead of losing to them (AC18). **Migration:** drop from an action's `Attributes` any of these that were there without effect; on a row action an `hx-vals` of yours replaces the row index it posts.
+- [ ] Calling a table's `RowActions`, `BulkActions`, `HeaderActions` or `GroupedActions`, a panel's `HeaderActions` or `UserMenu`, a menu's `Actions` or a page's `HeaderActions` again drops the routes of the actions it replaces (T57, AC19). **Migration:** Pass every action that should stay to the last call. (Security audit)
 
-## Tables, filters and columns (7)
+## Tables, filters and columns (8)
 
 - [ ] A disabled table filter ignores the value a request, a link or a stored table state gives it and applies its default, or no value (T20). **Migration:** Enable the filter where a link or stored state must set it, or set the value from `OnTableRequest`. (Section 8)
 - [ ] `PerPageFn` and `PaginationStyleFn` take `func(*ctxDriver.Column)`; `ColumnResolvable.CellAttributesFn` takes `func(*ctxDriver.TableCell[T])` (T13, T14). **Migration:** Change the callback's parameter type (the old ones never worked). (Section 8)
@@ -78,6 +79,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `TableDefinition.DefaultFilters()` returns `map[string]any` (a multiple filter's defaults as a list) instead of `map[string]string` (F9). **Migration:** Read a single filter's default as `value.(string)` and a multiple filter's as `value.([]string)`. (Docs rewrite)
 - [ ] A tab filter renders in the shared field wrapper, and the view interface `filters.IViewTabFilter` asks for the field wrapper's methods, `GetShownLabel` and `GetAttributes` (F14). **Migration:** Nothing for most apps. A custom tab filter view implements the new methods (the built-in `TabFilterConcrete` has them). (Docs rewrite)
 - [ ] The table views are not generic: they register once with the default views, `batch.RegisterUserType` no longer registers them, and `table.TableInstance`, `table.TableRowInstance` and `widget/table.TableWidgetInstance` lost their type parameter (PG35, T45). **Migration:** Regenerate `*_iridium.go`. Drop the type argument where code names those types, and assert a row's `Model` to the model type. A view override for one of those types now applies to every model's table; one for a model's column instance or tab filter (`*components.TextColumnInstance[Model]`, `*filter.TabFilterConcrete[Model]`) still applies to that model's alone. (Compile-time work, 2026-10-22)
+- [ ] A row click URL with a scheme other than http, https, mailto, tel, ftp or ftps leaves the row unclickable (T58). **Migration:** Use a relative or http(s) URL. (Security audit)
 
 ## Rules and validation (18)
 
@@ -100,7 +102,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `validation.file_size_max` and `validation.directory_size_max` take a size string (RU4). **Migration:** An app catalogue overriding them must use `%s`; the new `ui.size.*` and `ui.number.decimal_separator` keys are translated in the nine built-in locales. (Section 8)
 - [ ] The translations of validation rules Iridium doesn't have (`validation.required_if`, `validation.confirmed`, `validation.uuid` and the like) are removed (RU18). **Migration:** a custom rule that used one returns its own message, or the app adds the key to its own translator's catalog.
 
-## Forms and fields (46)
+## Forms and fields (47)
 
 - [ ] `WizardResolvable.Schema` panics at boot on a child that is not a wizard step (FM17). **Migration:** Wrap the fields in a `WizardStep(...)`; they were never rendered before. (Round 1)
 - [ ] Removed `GetGridClasses`/`GetSpanClasses` from `CardConcrete` and `FieldSetConcrete` (FM18). **Migration:** Use `fieldUtil.BuildGridColsClass` / `fieldUtil.BuildColumnSpanAttrs`. (Round 1)
@@ -148,8 +150,9 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] An empty colour field shows no colour and posts nothing instead of showing black or its default, and a clear button empties a colour (FM157). **Migration:** pass `bfield.BrowserColour` the value alone; find an empty colour input by its id or `data-name`, not its name.
 - [ ] The form lifecycle is not generic: `form.FormNode` and `form.FormRoot` have no type parameter, `FormLifecycleManager[T]`, `FormDefinitionConcrete[T]`, `FormResolvable[T]` and `ctxForm.FormSubmit` embed non-generic structs (FM163). **Migration:** None for apps using the builders; code walking the form tree drops the type argument and reads a node's field with `ResolvableField.Typed()`. (Compile-time work, 2026-10-22)
 - [ ] `IFormFieldResolvable[T]` is `FieldNode()`, `Resolve` and `Copy`; field builders lost their internal getters and setters (`GetName`, `GetID`, `GetDataPath`, `GetTreePath`, `SetFormRoute`, `Disable`, `GetFieldRelationship`, `GetActionable`, `GetSlug`, the hook getters, ...) (FM164). **Migration:** Read a field's name and place from `f.FieldNode()` (`.Name`, `.IDStr`, `.DataPath()`, `.TreePath()`, `.Relationships()`, `.Actionable()`), disable it with `field.Disable(f)`, and read a hook from its field (`AfterStateUpdatedFn`). Iridium no longer calls these methods on a field, so a field type of your own that defines one still compiles but is never asked: `GetAfterStateUpdated`, `GetFormatStateUsing`, `GetMutateStateBeforeFill`, `GetMutateStateBeforeValidate`, `CanRunLiveCallback`, `Disable`, `GetDataPath`, `GetTreePath`, `GetFieldRelationship`, `SetFormRoute`, `SetParentLayout`, `SetModelDriver`, and the layout marker `IsDataShapingLayout`. Search your field types for them and set what they did with the field's builders; a layout of your own that adds a segment to its fields' data path calls `f.FieldNode().SetDataShaping()` when it is built. (Compile-time work, 2026-10-22)
+- [ ] A remote-search select in a form searches through the form's search route (POST `.../form/search?field=<path>`, with the form's checkpoint); the select's own route no longer answers it (FM169). **Migration:** None for the built-in view; a custom select view or script posts to the new URL and includes the enclosing form. (Security audit)
 
-## Drivers (11)
+## Drivers (13)
 
 - [ ] `IDriver.Delete` returns an error, deleting nothing, when a model has no ID or when it is given no (non-nil) model; the slice driver used to skip keyless models and accept an empty list. **Migration:** Skip the call when there is nothing to delete; check the error. (Section 2)
 - [ ] The GORM driver's default filter, search and sort refuse a field through a relation (`User.Name`) with an error naming the custom query to register. **Migration:** Register `WithFilter`/`WithSearch`/`WithSort` for that field (these failed with a database error before). (Section 5)
@@ -162,8 +165,10 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] The GORM driver's default search is `LOWER(col) LIKE LOWER(?) ESCAPE '!'`: `%` and `_` in the typed text match themselves, and non-text columns are cast to text. **Migration:** None; a search meant to use LIKE wildcards needs a custom `WithSearch`. (Section 5)
 - [ ] `gormdriver.Get[T]()` returns a new driver on every call instead of one shared driver per model (D16). **Migration:** Configure the driver once (`WithGlobalQuery`, `WithFilter`, ...) and pass that driver to every resource, table and form that should share the configuration; a second `Get[T]()` no longer sees it. (Section 8)
 - [ ] `driver.IFindByIDs` has a second method, `LookupDriver() IDriver[T]` (AC5, RV-26). **Migration:** A driver implementing `FindByIDs` itself returns itself from `LookupDriver`; a driver embedding a built-in driver and overriding `FindByID` is asked row by row unless it implements both. (Section 8)
+- [ ] The conditions a GORM driver's `WithGlobalQuery`, `WithFilter` or `WithSort` callback adds are one parenthesised group, so an `Or` in one no longer combines with conditions added outside it (D22). **Migration:** None, unless a callback meant its `Or` to reach past its own conditions; write the whole condition in one callback. (Security audit)
+- [ ] A scoped GORM `Upsert` refuses a model whose primary key has more than one field, a composite key including `ID` too (D23). **Migration:** Use `Create` and `Update`, or an unscoped driver, for composite-key models. (Security audit)
 
-## Sessions, auth and login (12)
+## Sessions, auth and login (13)
 
 - [ ] `ctx.User()`, `ctx.UserPtr()` and `session.FromCtx(ctx).User()` return no user for a session past its expiry, or whose lookup returns no user or another user. **Migration:** None for sessions made by `LoginUser`; a session an app builds itself needs `user_id` and an `expires_at` (Unix seconds, int64). (Section 2)
 - [ ] The app refuses to start unless `AppKey` decodes to at least 32 bytes and `AppEncryptionKey` to exactly 32. **Migration:** Generate new keys (`openssl rand -base64 64` and `openssl rand -base64 32`); a new `AppKey` signs every user out once. (Section 2)
@@ -177,8 +182,9 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Outside development `LoginUser` answers `ErrTooManyAttempts` past its failure limits, and runs at most `GOMAXPROCS` password checks at once (AU8; development has neither, e55a9e6a). **Migration:** Set `config.LoginThrottle` to change the limits or `Disabled` to turn them off; behind a reverse proxy set `config.TrustedProxies`, or every client shares the proxy's address. Handle `ErrTooManyAttempts` on the login page. (Section 8)
 - [ ] `core/page/example`: `IPRateLimiter`, `IPRateLimiterConfig`, `DefaultConfig`, `NewIPRateLimiter`, `NewDefaultIPRateLimiter`, `Begin` and `BasicIPRateLimiter` removed; `UserLoginPage` no longer adds a middleware (AU8: one limiter). **Migration:** Configure `config.LoginThrottle` (limits) and `config.TrustedProxies` (was `IPRateLimiterConfig.TrustedProxies`); a login form built on the example calls `LoginUser` and shows `errors.too_many_attempts` for `ErrTooManyAttempts`. (Section 8)
 - [ ] Policies are called explicitly instead of by method name: `policy.Policy` is an interface (`Authorize(ctx, ability, args...) (auth.Response, bool)`), `CallPolicyMethod` is now `Check`, and `ValidatePolicyMethods` and `PolicyMethodNameGuard` are removed (AU13). **Migration:** Build each policy with `policy.For[Model]()` and name its abilities: `policy.RegisterTypedPolicy[Order](policy.For[Order]().Ability("view", p.View).Ability("delete", p.Delete))`. Each check takes `(context.CustomContext, *Order)` and returns `bool`; use `AbilityResponse` for an `auth.Response` or for arguments after the model. A `Before` or `After` method becomes `BeforeFn(p.Before)` or `AfterFn(p.After)`. (Docs rewrite)
+- [ ] `RequireUserAccount` lets through only routes registered as `/login` or under it, judged by the matched route (AU21). **Migration:** None, unless a protected page relied on the old path match. (Security audit)
 
-## Network, middleware and SSE (10)
+## Network, middleware and SSE (12)
 
 - [ ] A page's own route now runs its middleware and access checks first listed first, as the routes beneath it already did. **Migration:** Reverse the list if a page relied on the old order on its own route. (Section 1)
 - [ ] `ErrorPages` answers an HTMX request's error in the response body (the client's error toast shows it) instead of a notification over SSE with an empty body. **Migration:** None; code that watched SSE for these notifications should read the response. (Section 2)
@@ -190,6 +196,8 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] The CSPMode policy has no `'strict-dynamic'`; script-src is `'self'` and the nonce (NW14, Q14) **Migration:** A registered script that injects a script from another site (a CDN loader) is now refused: self-host it through `asset.JS`, or send your own policy. (Section 7)
 - [ ] Iridium's own assets are served with `Cache-Control: no-cache` and an ETag (A5). **Migration:** None. (Section 8)
 - [ ] The request-context keys in `ctxkeys` (`Panel`, `PanelPath`, `User`, `Locale`, `CSRF`, `NonceKey`, `FEIDOverride`, `FEIDResolved`) are `ctxkeys.Key`, not `string` (NW11). **Migration:** Pass them to `context.WithValue`/`ctx.Value` as they are; a value stored under the plain text (e.g. "ir-user") no longer reaches Iridium; where a string is needed use `string(key)`; the CSRF session and cookie name is `ctxkeys.CSRFSession`. (Section 8)
+- [ ] Stored files are sent with `Cache-Control: private, no-store` unless the response already has a directive (NW19). **Migration:** Set `Cache-Control` before `Load` for files meant to be cached. (Security audit)
+- [ ] Control characters, line separators and bidirectional controls in upload file names become `_` (NW20). **Migration:** None. (Security audit)
 
 ## Panels, pages and navigation (16)
 
