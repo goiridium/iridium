@@ -254,6 +254,24 @@ test('a resync message refreshes every live component on the page', () => {
     });
 });
 
+// The server ends a stream whose authorization changed (the session expired,
+// the user lost access) after asking the page to reconnect: the page opens a
+// new stream at once, without the connection toasts, and catches up, which
+// takes a page whose session has gone to the sign-in page.
+test('a reconnect message opens a new stream quietly and catches up', () => {
+    const env = sseEnvironment({ syncable: ['table-cities'] });
+    withSseEnvironment(env, component => {
+        component.init();
+        env.sources[0].onopen();
+        env.sources[0].onmessage({ data: JSON.stringify({ type: 'iridium-reconnect', payload: null }) });
+        assert.equal(env.sources[0].closed, true, 'the old stream is closed before it ends');
+        assert.equal(env.sources.length, 2, 'reconnected without waiting for a retry delay');
+        env.sources[1].onopen();
+        assert.deepEqual(env.dispatched, ['sync-table-cities'], 'what the page shows is refreshed');
+        assert.equal(env.toasts.length, 0, 'no connection toasts');
+    });
+});
+
 // The "connection lost" toast asks for no close button (dismissable: false,
 // it closes itself on reconnect), but notifyUser dropped the option, so it
 // showed an X.
