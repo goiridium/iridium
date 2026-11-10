@@ -46,10 +46,12 @@ function calls(command) {
         const words = match[2].trim().split(/\s+/);
         const flags = [];
         let target;
+        let separated = false;
         for (let i = 0; i < words.length; i++) {
             const word = words[i];
             if (word === '--') {
                 target = words[i + 1];
+                separated = true;
                 break;
             }
             if (!word.startsWith('-')) {
@@ -64,7 +66,7 @@ function calls(command) {
                 i++;
             }
         }
-        found.push({ text: match[0].trim(), flags, target });
+        found.push({ text: match[0].trim(), flags, target, separated });
     }
     return found;
 }
@@ -106,6 +108,11 @@ test('every npx and npm exec target is installed from the lockfile', () => {
             }
             if (!call.flags.includes('--no')) {
                 problems.push(`${where}: pass --no so a missing install fails instead of downloading`);
+            }
+            // After --no, npm takes the tool's own flags (-i, --project) for
+            // its options unless -- ends them.
+            if (!call.separated) {
+                problems.push(`${where}: put -- before the tool so its flags reach it (npx --no -- <tool>)`);
             }
             const [name, spec] = splitSpec(call.target);
             const pkg = installer(name);
