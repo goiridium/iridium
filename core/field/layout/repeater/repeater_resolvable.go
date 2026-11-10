@@ -2,8 +2,8 @@ package repeater
 
 import (
 	"fmt"
-	"math"
 	"github.com/a-h/templ"
+	"math"
 	"strconv"
 	"strings"
 
