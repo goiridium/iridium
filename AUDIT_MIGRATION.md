@@ -23,6 +23,8 @@ These stop an app from compiling or starting, or change a default every app hits
   `Driver`/`DriverFn` (Panels).
 - [ ] **`gormdriver`:** `NewGormDriver` no longer sets the database `Get` uses, and `Get[T]()` returns a new driver on
   every call; call `SetGlobalDB` first, and configure one driver and share it (Drivers).
+- [ ] **Go 1.27.2:** Iridium's `go.mod` requires it (DEP3: four HTTP/2 server advisories in 1.27.0 and 1.27.1).
+  `go get` raises the app's `go` line; with `GOTOOLCHAIN=local`, update an older toolchain first.
 
 ## Notifications (9)
 

@@ -157,8 +157,8 @@ These were each a real bug at some point.
 
 ## Known open items
 
-- **Still to fix in AUDIT.md:** DEP3's `go` line, whether `go.mod` should require Go 1.27.2. The areas the security
-  audit didn't finish were reviewed on 2026-11-10, and the dependency upgrades applied.
+- **Still to fix in AUDIT.md:** nothing (closed 2026-11-10). The areas the security audit didn't finish were
+  reviewed, the dependency upgrades applied, and `go.mod` requires Go 1.27.2.
 - **The proposed test audit, held by the owner:**
   - a security test matrix across every route type;
   - Postgres runs;
