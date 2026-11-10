@@ -620,11 +620,12 @@ func (rt *TableDefinition[T]) InfiniteScrollingBottomBarFn(fn func(ctx *ctxDrive
 // Filters are resolvable: their label, options, visibility, defaults, etc. may be
 // static or per-request callbacks, resolved into concrete filters at list time.
 //
-// Filters narrow what a user sees; they are not access control. A request can
-// give any filter that isn't disabled any value, including one outside its
-// options, and table action routes read the table state as the request sent
-// it. Scope the rows a user may see in the driver (DriverFn, WithGlobalQuery),
-// or lock a filter to its default with Disabled or DisabledFn.
+// Filters narrow what a user sees; they are not access control. The table's
+// listing drops a select or tab filter value outside the options offered for
+// the request, but a request can still leave a filter out, and a DriverFn and
+// table action routes read the table state as the request sent it. Scope the
+// rows a user may see in the driver (DriverFn, WithGlobalQuery), or lock a
+// filter to its default with Disabled or DisabledFn.
 func (rt *TableDefinition[T]) Filters(filters ...filter.ITableFilterResolvable[T]) *TableDefinition[T] {
 	for _, f := range filters {
 		rt.FiltersMap.Set(f.GetKey(), f)
