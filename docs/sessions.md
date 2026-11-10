@@ -88,8 +88,9 @@ after being hidden, or once that cookie expires.
 
 ## What signing out does
 
-`ctx.LogoutUser` clears the session cookie in the browser that signs out. It
-does not revoke the session itself: a copy of the cookie taken before signing
+`ctx.LogoutUser` clears the session cookie in the browser that signs out, and
+replaces the CSRF token and the anonymous ID (`ir-anon-id`) on the next
+request, as signing in does. It does not revoke the session itself: a copy of the cookie taken before signing
 out (from another device, a backup, or a stolen browser profile) keeps working
 until it expires.
 
