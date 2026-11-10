@@ -391,6 +391,10 @@ components.NewFileUploadResolvable[Order]("Invoice").
   the server refuses a save that drops one.
 - A record whose stored file has gone missing from storage can still be saved, and the user can remove the
   reference.
+- `StorageMaxDirSize` is checked on upload and again on save, with every file the save stores.
+- Uploads of a form that is never saved stay in `RootFileTempStoragePath`. Start the janitor once at boot to delete
+  those older than a day: `files.NewLocalFileUploader(config.Config.RootFileTempStoragePath,
+  config.Config.RootFileStoragePath, false).StartJanitor(config.Config.RootFileTempStoragePath)`.
 
 ### Notifications
 
