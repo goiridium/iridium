@@ -198,7 +198,9 @@ detector is clean.
   actions, the SSE stream and its cost, view-only forms, checkpoint reuse, the repeater's duplicate command). Fixed
   NT22, NT23, NW22–NW24, AU22, FM176 and FM178; documented FM177. The inbox, the SSE cost and checkpoint replay held
   up (notes in the security audit's report). The dependency check it could not run offline: DEP1–DEP3, no
-  reachable advisory, upgrades INPUT
+  reachable advisory
+- [x] 2026-11-10: DEP1–DEP3 upgrades applied on the owner's go-ahead (DOMPurify 3.4.17 with a rebuilt bundle, Vite
+  6.4.6, source-map-js 1.2.2, `x/net` 0.62.0, brotli 1.2.7); the `go` line stays INPUT
 
 Not reviewed: see [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) for the file-level list. Largest unread areas: `core/field/components` (field resolvers; generated builders excluded), `core/form` lifecycle internals, `core/formstate/state.go`, `core/blocks`, `core/page/panel`, `core/table/column/components`, `bootstrap/views`, `i18n`, templ views
 (grepped for unguarded indexing only; layout views read), JavaScript other than the table pagination handler, the layout components and the form-state command queue.
@@ -870,9 +872,9 @@ database, updated 2026-11-05, and `npm audit`.)
 
 | ID | Sev | Location | Finding | Status |
 |---|---|---|---|---|
-| DEP1 | P3 (no reachable use) | package-lock.json `dompurify` 3.4.15 | `npm audit` reports five DOMPurify advisories up to 3.4.16, rated critical: GHSA-p98j-92pf-mc4p, GHSA-6688-9rhm-gjv2 and GHSA-mrv2-3pqr-j5jr need `IN_PLACE` (with node-removing hooks), GHSA-cg2g-xh64-v4q7 needs `SAFE_FOR_TEMPLATES` with a DOM output mode, and GHSA-c6gr-qvv4-5v3f needs `PARSER_MEDIA_TYPE` `application/xhtml+xml`. Iridium's only call (`static/js/utils/safe_html.js`, toasts) sanitizes to a string with `ADD_ATTR` and `ADD_URI_SAFE_ATTR`, registers no hook, and its DOMPurify is not exposed to the page, so none applies. Upgrade to 3.4.17 anyway, so scanners stop flagging the bundle: `npm install dompurify@3.4.17` (1.6 MB unpacked, from the npm registry) and rebuild. Needs the owner's go-ahead to download. | INPUT |
-| DEP2 | P3 (development machine) | package-lock.json `vite` 6.4.3, `source-map-js` 1.2.1 | Vite up to 6.4.3 has dev-server advisories (cross-origin script execution through custom middleware, files outside `server.fs.allow` served, and launch-editor command handling): they affect `npm run dev`, the Vite dev server, not `vite build` or the bundle. source-map-js before 1.2.2 can be stalled by a crafted source map; the build only reads its own. Upgrade Vite to 6.4.6 (2.7 MB) and source-map-js to 1.2.2 (143 KB) from the npm registry. Needs the owner's go-ahead to download. | INPUT |
-| DEP3 | P3 (no reachable use) | go.mod | Version matching flags `golang.org/x/net` v0.59.0 (seven advisories: the HTTP/2 ones also in the standard library, fixed in Go 1.27.2, and two in `x/net/html`, fixed in 0.62.0), `github.com/andybalholm/brotli` v1.2.3 (decompression memory, fixed in 1.2.7), `golang.org/x/crypto/openpgp` and `github.com/yuin/goldmark`'s HTML renderer; the `gorilla/sessions` entry is withdrawn. None is imported by Iridium's packages: `x/net/html` only by tests (goquery), brotli only by the `templ` CLI's dev proxy, and openpgp and goldmark not at all; the standard library's HTTP/2 is fixed in the Go 1.27.3 used here. The `go` line allows 1.27.0, whose HTTP/2 server has the four server-side advisories, so apps should build with Go 1.27.2 or later. Recommended: raise `x/net` to 0.62.0 and brotli to 1.2.7 so module scanners stay quiet, and decide whether the `go` line should require 1.27.2. Needs the owner's go-ahead (module downloads from the Go proxy). Sortable 1.15.2, which `@alpinejs/sort` bundles in place of the locked 1.15.7, has no advisory. | INPUT |
+| DEP1 | P3 (no reachable use) | package-lock.json `dompurify` 3.4.15 | `npm audit` reports five DOMPurify advisories up to 3.4.16, rated critical: GHSA-p98j-92pf-mc4p, GHSA-6688-9rhm-gjv2 and GHSA-mrv2-3pqr-j5jr need `IN_PLACE` (with node-removing hooks), GHSA-cg2g-xh64-v4q7 needs `SAFE_FOR_TEMPLATES` with a DOM output mode, and GHSA-c6gr-qvv4-5v3f needs `PARSER_MEDIA_TYPE` `application/xhtml+xml`. Iridium's only call (`static/js/utils/safe_html.js`, toasts) sanitizes to a string with `ADD_ATTR` and `ADD_URI_SAFE_ATTR`, registers no hook, and its DOMPurify is not exposed to the page, so none applies. Upgraded anyway, on the owner's go-ahead, to 3.4.17 (`package.json` asks for at least that), and the bundle rebuilt; `test/js/dependency_floors.test.js` holds the lockfile to it and checks the shipped core chunk carries the locked DOMPurify. | FIXED 32b33ab40, bc858ba73 |
+| DEP2 | P3 (development machine) | package-lock.json `vite` 6.4.3, `source-map-js` 1.2.1 | Vite up to 6.4.3 has dev-server advisories (cross-origin script execution through custom middleware, files outside `server.fs.allow` served, and launch-editor command handling): they affect `npm run dev`, the Vite dev server, not `vite build` or the bundle. source-map-js before 1.2.2 can be stalled by a crafted source map; the build only reads its own. Upgraded, on the owner's go-ahead, to Vite 6.4.6 and source-map-js 1.2.2, held there by `test/js/dependency_floors.test.js`. | FIXED 32b33ab40 |
+| DEP3 | P3 (no reachable use) | go.mod | Version matching flags `golang.org/x/net` v0.59.0 (seven advisories: the HTTP/2 ones also in the standard library, fixed in Go 1.27.2, and two in `x/net/html`, fixed in 0.62.0), `github.com/andybalholm/brotli` v1.2.3 (decompression memory, fixed in 1.2.7), `golang.org/x/crypto/openpgp` and `github.com/yuin/goldmark`'s HTML renderer; the `gorilla/sessions` entry is withdrawn. None is imported by Iridium's packages: `x/net/html` only by tests (goquery), brotli only by the `templ` CLI's dev proxy, and openpgp and goldmark not at all; the standard library's HTTP/2 is fixed in the Go 1.27.3 used here. The `go` line allows 1.27.0, whose HTTP/2 server has the four server-side advisories, so apps should build with Go 1.27.2 or later. Sortable 1.15.2, which `@alpinejs/sort` bundles in place of the locked 1.15.7, has no advisory. On the owner's go-ahead `x/net` is now 0.62.0 and brotli 1.2.7 (with `x/crypto` 0.58.0, `x/text` 0.43.0, `x/sync` 0.24.0, `x/sys` 0.49.0 and `x/tools` 0.51.0, which `x/net` 0.62.0 requires), held there by `test/js/dependency_floors.test.js`. Open: whether the `go` line should require 1.27.2. | FIXED 4f574c6c0; `go` line INPUT |
 
 ## Temporary ID map
 
@@ -1248,17 +1250,11 @@ the area tables above for the full write-up of each row.
 
 The earlier items (F4, FM101, BR16, FM118, FM173–FM175, BR38, BR39 and BR41 as flagged; AU11, T53, D25, FM171,
 FM172 and BR40 with the owner's chosen options) were closed on 2026-11-10, and so were the findings of the security
-audit's deferred areas (NT22, NT23, NW22–NW24, AU22, FM176–FM178). Open, each waiting for the owner's go-ahead to
-download packages:
+audit's deferred areas (NT22, NT23, NW22–NW24, AU22, FM176–FM178) and the dependency upgrades of DEP1–DEP3. Open:
 
-- **DEP1** (INPUT): DOMPurify 3.4.15 has five advisories, none reachable from Iridium's one call. Recommended:
-  upgrade to 3.4.17 and rebuild the bundle.
-- **DEP2** (INPUT): Vite 6.4.3's dev-server advisories affect `npm run dev` only; source-map-js 1.2.1 only reads the
-  build's own maps. Recommended: upgrade Vite to 6.4.6 and source-map-js to 1.2.2.
-- **DEP3** (INPUT): `x/net` 0.59.0 and brotli 1.2.3 have advisories in packages Iridium doesn't import, and the `go`
-  line allows Go 1.27.0/1.27.1, whose HTTP/2 server has four advisories. Recommended: raise `x/net` to 0.62.0 and
-  brotli to 1.2.7; options for the `go` line: require 1.27.2 (apps on an older toolchain must update it), or keep
-  1.27.0 and tell apps to build with 1.27.2 or later.
+- **DEP3, the `go` line** (INPUT): `go.mod` allows Go 1.27.0 and 1.27.1, whose HTTP/2 server has four advisories
+  (fixed in 1.27.2). Options: require 1.27.2 (apps on an older toolchain must update it), or keep 1.27.0 and tell
+  apps to build with 1.27.2 or later.
 
 ---
 

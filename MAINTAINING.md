@@ -154,8 +154,8 @@ These were each a real bug at some point.
 
 ## Known open items
 
-- **Still to fix in AUDIT.md:** DEP1–DEP3, dependency upgrades waiting for the owner's go-ahead to download
-  (none is reachable from Iridium's code). The areas the security audit didn't finish were reviewed on 2026-11-10.
+- **Still to fix in AUDIT.md:** DEP3's `go` line, whether `go.mod` should require Go 1.27.2. The areas the security
+  audit didn't finish were reviewed on 2026-11-10, and the dependency upgrades applied.
 - **The proposed test audit, held by the owner:**
   - a security test matrix across every route type;
   - Postgres runs;
