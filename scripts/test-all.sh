@@ -136,12 +136,12 @@ if $RUN_E2E; then
   echo ""
   info "Running Playwright E2E tests..."
 
-  PW_FLAGS=(--workers=1)
+  PW_FLAGS=()
   $VERBOSE && PW_FLAGS+=(--reporter=list)
 
   set +e
-  # Force a fresh server on every run so DB state is clean.
-  CI=true npx playwright test "${PW_FLAGS[@]}" 2>&1
+  # Each Playwright worker starts its own fresh server.
+  CI=true npx playwright test ${PW_FLAGS[@]+"${PW_FLAGS[@]}"} 2>&1
   E2E_EXIT=$?
   set -e
 

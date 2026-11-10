@@ -1,4 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
+
+// Runs against a server already listening on :18787 (see test/e2e/fixtures.ts).
+process.env.E2E_SERVER_URL ??= 'http://localhost:18787';
+
 export default defineConfig({
   testDir: './test/e2e', testMatch: '**/*.spec.ts', timeout: 30_000, retries: 0, workers: 1,
   reporter: [['list']],
