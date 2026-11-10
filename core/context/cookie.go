@@ -208,6 +208,9 @@ func (a *Context) LogoutUser() error {
 
 	// Rotate the CSRF token on the next request.
 	a.DestroyCSRFToken()
+	// And the anonymous ID, as signing in does: it is where an anonymous
+	// visitor's toasts go, so the next person on this browser gets a new one.
+	a.DestroyAnonSession()
 
 	a.AppendHXTrigger("ClearHTMXSession", nil)
 	a.HardRedirect("/login")
