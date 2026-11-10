@@ -12,7 +12,6 @@ import (
 
 	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/formstate"
@@ -26,6 +25,7 @@ type IridiumConfig struct {
 	// AppDescription specified the description used in your navigation header.
 	AppDescription string
 	// AppIcon specifies the icon for your application. If you don't provide a an image, Iridium will fallback to your icon.
+	// The default is IridiumMark.
 	AppIcon *icon.Icon
 	// AppKey is the secret key used to sign and authenticate session cookies.
 	// This is provided as the first argument to gorrila/sessions NewCookieStore method
@@ -255,7 +255,7 @@ func NewIridiumConfig() *IridiumConfig {
 		FormStateTokenLifetime:    8 * time.Hour,
 		FormStateDraftLifetime:    24 * time.Hour,
 		FormStateLimits:           formstate.DefaultLimits(),
-		AppIcon:                   icons.Anvil,
+		AppIcon:                   IridiumMark,
 		AppLocale:                 "en",
 		AppHost:                   "localhost",
 		AppPort:                   "3333",
