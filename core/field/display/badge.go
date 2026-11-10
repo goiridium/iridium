@@ -24,6 +24,9 @@ const (
 	BadgeSecondary   = config.BadgeSecondary
 	BadgeDestructive = config.BadgeDestructive
 	BadgeOutline     = config.BadgeOutline
+	BadgeSuccess     = config.BadgeSuccess
+	BadgeWarning     = config.BadgeWarning
+	BadgeInfo        = config.BadgeInfo
 )
 
 // BadgeResolvable shows each of a record's values as a badge, styled like a
