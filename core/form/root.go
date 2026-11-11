@@ -49,6 +49,12 @@ func (ft *FormRoot) populateNode(node *FormNode, fields []*field.AnyFormField, f
 			SubFields:       *collections.NewOrderedMap[string, *FormNode](),
 			ResolvableField: f,
 		}
+		// Siblings are keyed by name, so a second field with the same name
+		// would replace the first before FlattenNodes could report it.
+		if existing, exists := node.SubFields.Get(f.Node().Name); exists {
+			panic(fmt.Sprintf("form contains duplicate data paths:\n- %q and %q share data path %q",
+				existing.ResolvableField.Node().TreePath(), f.Node().TreePath(), fullPath))
+		}
 		node.SubFields.Set(f.Node().Name, childNode)
 
 		// Handle nested fields (like Grid with sub-fields)

@@ -124,4 +124,30 @@ func TestPopulate(t *testing.T) {
 
 		root.FlattenNodes()
 	})
+
+	// Two fields with one name side by side: the second replaced the first in
+	// the tree before the duplicate check could see it, so the first field
+	// silently vanished.
+	t.Run("duplicate names at one level panic", func(t *testing.T) {
+		f := form.NewForm[TestForm](nodeDriver).
+			Schema(
+				components.NewInputResolvable[TestForm, string]("name"),
+				components.NewSelectResolvable[TestForm, string]("name"),
+			)
+		ctx := basicEmptyCtx()
+
+		defer func() {
+			recovered := recover()
+			if recovered == nil {
+				t.Fatal("two fields named \"name\" at one level didn't panic")
+			}
+			message, ok := recovered.(string)
+			if !ok || !strings.Contains(message, `data path "name"`) {
+				t.Fatalf("expected the duplicate data path panic, got %v", recovered)
+			}
+		}()
+
+		root := form.NewFormTree[TestForm](f.Resolve(ctx).FieldsArr, ctx)
+		root.FlattenNodes()
+	})
 }
