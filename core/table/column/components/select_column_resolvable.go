@@ -40,6 +40,11 @@ type SelectColumnResolvable[T core.Model] struct {
 	UpdateFn    func(state string, ctx *ctxTable.InlineEdit[T]) error
 }
 
+// NewSelectColumnResolvable builds a select column. It is editable only with
+// UpdateUsing, which saves a selection, and where its authorization allows:
+// without UpdateUsing every cell is read-only. The default authorization asks
+// the model's "update" gate or policy, so a model with neither also needs
+// AuthorizeUsing.
 func NewSelectColumnResolvable[T core.Model](name string) *SelectColumnResolvable[T] {
 	RegisterSelectColumnResolvers[T]()
 	return &SelectColumnResolvable[T]{
@@ -155,14 +160,16 @@ func (s *SelectColumnResolvable[T]) AfterStateUpdated(fn func(state string, ctx 
 }
 
 // AuthorizeUsing controls both whether a cell is editable and whether its POST
-// is accepted. The default checks the model's "update" gate or policy.
+// is accepted. The default checks the model's "update" gate or policy, and
+// denies a model with neither. A column without UpdateUsing is never editable.
 func (s *SelectColumnResolvable[T]) AuthorizeUsing(fn func(ctx *ctxTable.InlineEdit[T]) bool) *SelectColumnResolvable[T] {
 	s.AuthorizeFn = fn
 	return s
 }
 
-// UpdateUsing persists a validated scalar selection. It is intentionally
-// explicit so custom stores can perform an atomic field update when required.
+// UpdateUsing persists a validated scalar selection, and makes the column
+// editable: without it every cell is read-only. It is intentionally explicit
+// so custom stores can perform an atomic field update when required.
 func (s *SelectColumnResolvable[T]) UpdateUsing(fn func(state string, ctx *ctxTable.InlineEdit[T]) error) *SelectColumnResolvable[T] {
 	s.UpdateFn = fn
 	return s
