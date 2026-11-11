@@ -57,6 +57,9 @@ func TestHaltFromALiveCallbackRerendersTheForm(t *testing.T) {
 	if response.Code != http.StatusOK {
 		t.Fatalf("halted live request: status %d, body %q", response.Code, firstBodyLine(response.Body.String()))
 	}
+	if response.Header().Get("X-Iridium-Halt") != "true" {
+		t.Fatal("a halted live request isn't marked as halted")
+	}
 	if !strings.Contains(response.Body.String(), `value="typed"`) {
 		t.Fatalf("expected the form re-rendered with the user's change, got %q", firstBodyLine(response.Body.String()))
 	}

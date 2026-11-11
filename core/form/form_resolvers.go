@@ -412,6 +412,17 @@ func hasNavigationResponse(header http.Header) bool {
 		header.Get("Location") != ""
 }
 
+// markHaltResponse marks a response to a request a callback stopped with
+// ctx.Halt, so a client can tell a halted submit from a validation failure:
+// both answer 422 with X-Iridium-Validation, which the client needs to swap
+// the form back in. Call it before the status is written.
+func markHaltResponse(ctx *ctxForm.Erased) {
+	if ctx == nil || ctx.Base == nil || ctx.Base.Writer == nil {
+		return
+	}
+	ctx.Base.Writer.Header().Set("X-Iridium-Halt", "true")
+}
+
 func markValidationResponse(ctx *ctxForm.Erased) {
 	if ctx.Base.Writer == nil {
 		return
@@ -639,6 +650,7 @@ func resolveFormFill(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error) 
 		if !errors.As(err, &he) || result == nil {
 			return nil, err
 		}
+		markHaltResponse(ctx)
 	}
 	if lifecycleManager.definition != nil {
 		formDefinition = lifecycleManager.definition
@@ -856,6 +868,7 @@ func resolveFormLive(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error) 
 		if !errors.As(err, &he) || results == nil {
 			return nil, err
 		}
+		markHaltResponse(ctx)
 	}
 	if lifecycleManager.definition != nil {
 		formDefinition = lifecycleManager.definition
@@ -958,6 +971,7 @@ func resolveFormAction(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error
 			return nil, err
 		}
 		halted = true
+		markHaltResponse(ctx)
 	}
 	// Mutation hooks may have re-resolved the definition. Refresh it
 	// before building the failure response so dynamic-schema metadata
@@ -1032,6 +1046,7 @@ func resolveFormAction(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error
 			return nil, err
 		}
 		halted = true
+		markHaltResponse(ctx)
 	}
 	if lifecycleManager.definition != nil {
 		formDefinition = lifecycleManager.definition

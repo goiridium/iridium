@@ -70,10 +70,18 @@ func TestReturnedActionHaltKeepsDraftAndDoesNotReportSuccess(t *testing.T) {
 				if response.Code != http.StatusInternalServerError || response.Header().Get("X-Iridium-Validation") != "" {
 					t.Fatalf("ordinary error changed status: %d", response.Code)
 				}
+				if response.Header().Get("X-Iridium-Halt") != "" {
+					t.Fatal("an ordinary error is marked as halted")
+				}
 				return
 			}
 			if response.Code != http.StatusUnprocessableEntity || response.Header().Get("X-Iridium-Validation") != "true" {
 				t.Fatalf("halt response: %d %s", response.Code, firstBodyLine(response.Body.String()))
+			}
+			// The client needs the validation header to swap the form back in;
+			// the halt header tells a halt from a validation failure.
+			if response.Header().Get("X-Iridium-Halt") != "true" {
+				t.Fatal("a halted action answers exactly like a validation failure")
 			}
 			if response.Header().Get("HX-Location") != "" || response.Header().Get("HX-Redirect") != "" {
 				t.Fatal("halted action navigated as a successful save")
@@ -82,5 +90,38 @@ func TestReturnedActionHaltKeepsDraftAndDoesNotReportSuccess(t *testing.T) {
 				t.Fatal("halted action lost the submitted draft or authenticated checkpoint")
 			}
 		})
+	}
+}
+
+// A validation failure answers 422 with X-Iridium-Validation, as a halt does,
+// but isn't marked as halted.
+func TestValidationFailureIsNotMarkedAsHalted(t *testing.T) {
+	configureStatefulForms(t)
+	batch.RegisterUserType[haltEditModel]()
+	viewdefaults.RegisterDefaultViews()
+	rows := []haltEditModel{{ID: 1, Name: "stored name"}}
+	definition := form.NewForm[haltEditModel](slicedriver.NewSliceDriver(&rows, nil)).
+		FEID("halt-validation").Operation("edit").
+		Schema(components.NewInputResolvable[haltEditModel, string]("Name").Required())
+	resolvable := form.NewFormResolvable("halt-validation/{id}", definition)
+	mux := http.NewServeMux()
+	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
+	initial := httptest.NewRequest(http.MethodGet, "/halt-validation/1/form", nil)
+	initial.SetPathValue("id", "1")
+	checkpoint, cookies := renderStatefulFormRequest(t, resolvable, initial)
+	request := statefulFormRequest[haltEditModel](t, http.MethodPost, "/halt-validation/1/form/action?feid=halt-validation", checkpoint, cookies, "",
+		url.Values{"Name": {""}}, []string{"Name"}, nil)
+	request.Header.Set("HX-Request", "true")
+	request.Header.Set("HX-Current-URL", "/halt-validation/1/edit")
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, request)
+	if response.Code != http.StatusUnprocessableEntity || response.Header().Get("X-Iridium-Validation") != "true" {
+		t.Fatalf("validation failure: %d %s", response.Code, firstBodyLine(response.Body.String()))
+	}
+	if response.Header().Get("X-Iridium-Halt") != "" {
+		t.Fatal("a validation failure is marked as halted")
+	}
+	if rows[0].Name != "stored name" {
+		t.Fatalf("a failed validation saved %q", rows[0].Name)
 	}
 }
