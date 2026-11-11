@@ -15,7 +15,9 @@ import (
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
-func newUndeletableHarness(t *testing.T) *removalHarness {
+// newUndeletableHarness builds an edit form whose upload field isn't
+// deletable: through Deletable(false) when static, else DeletableFn.
+func newUndeletableHarness(t *testing.T, static bool) *removalHarness {
 	t.Helper()
 	configureStatefulForms(t)
 	batch.RegisterUserType[lockedAttachmentModel]()
@@ -26,13 +28,18 @@ func newUndeletableHarness(t *testing.T) *removalHarness {
 		mux:     http.NewServeMux(),
 	}
 	h.uploads.storage["stored-1"] = &files.FileReadData{}
+	upload := components.NewFileUploadResolvable[lockedAttachmentModel]("Document", h.uploads).Path("documents")
+	if static {
+		upload = upload.Deletable(false)
+	} else {
+		upload = upload.DeletableFn(func(*ctxForm.Field[lockedAttachmentModel]) bool { return false })
+	}
 	definition := form.NewForm[lockedAttachmentModel](slicedriver.NewSliceDriver(&h.rows, nil)).
 		FEID("attachment").
 		Operation("edit").
 		Schema(
 			components.NewInputResolvable[lockedAttachmentModel, string]("Name"),
-			components.NewFileUploadResolvable[lockedAttachmentModel]("Document", h.uploads).Path("documents").
-				DeletableFn(func(*ctxForm.Field[lockedAttachmentModel]) bool { return false }),
+			upload,
 		)
 	h.resolvable = form.NewFormResolvable("attachments/{id}", definition)
 	form.RegisterRoutes(h.resolvable, wrapper.NewGeneralMux(h.mux))
@@ -46,11 +53,20 @@ func newUndeletableHarness(t *testing.T) *removalHarness {
 // the uploader always offered to remove a stored file, and a save could drop
 // it. A field that isn't deletable now tells the uploader so, and both the
 // removal and a save without the file are refused; the record keeps it.
+// Deletable(false) does the same without a callback; Deletable only turned it
+// on.
 func TestAnUploadFieldThatIsNotDeletableKeepsItsStoredFiles(t *testing.T) {
-	h := newUndeletableHarness(t)
+	for name, static := range map[string]bool{"DeletableFn(false)": false, "Deletable(false)": true} {
+		t.Run(name, func(t *testing.T) {
+			testAnUndeletableUploadKeepsItsStoredFiles(t, newUndeletableHarness(t, static))
+		})
+	}
+}
+
+func testAnUndeletableUploadKeepsItsStoredFiles(t *testing.T, h *removalHarness) {
 	for _, f := range h.checkpoint.FieldsArr {
 		if upload, ok := f.(*components.FileUploadConcrete); ok && upload.DeletableBool {
-			t.Fatal("the resolved upload field is deletable; DeletableFn returned false")
+			t.Fatal("the resolved upload field is deletable")
 		}
 	}
 
