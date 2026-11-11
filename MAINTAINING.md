@@ -161,8 +161,10 @@ These were each a real bug at some point.
 
 ## Known open items
 
-- **Still to fix in AUDIT.md:** nothing (closed 2026-11-10). The areas the security audit didn't finish were
-  reviewed, the dependency upgrades applied, and `go.mod` requires Go 1.27.2.
+- **Still to fix in AUDIT.md:** DEP5, the icons module's path. It is still `github.com/iridiumgo/iridium-icons`, in
+  the organization nobody holds, and moving it takes a release of that module. Everything else was closed on
+  2026-11-10 (the areas the security audit didn't finish were reviewed, the dependency upgrades applied, and
+  `go.mod` requires Go 1.27.2), and the module path moved on 2026-11-11.
 - **The proposed test audit, held by the owner:**
   - a security test matrix across every route type;
   - Postgres runs;
