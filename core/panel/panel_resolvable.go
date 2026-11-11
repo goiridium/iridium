@@ -2,8 +2,10 @@ package panel
 
 import (
 	"context"
+	"fmt"
 	"maps"
 	"net/http"
+	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
@@ -223,14 +225,15 @@ func (a *Panel) ID(id string) *Panel {
 	return a
 }
 
-// Path sets the URL prefix under which this panel is mounted. The prefix is
-// normalized to start with a leading "/". An empty string is treated as the
-// root path "/".
+// Path sets the URL prefix under which this panel is mounted, such as "admin"
+// or "/admin"; a leading "/" is added. A panel needs a path of its own: it
+// can't be mounted at the site root, so Path("") and Path("/") panic.
 func (a *Panel) Path(path string) *Panel {
-	if path == "" {
-		path = "/"
-	} else if path[0] != '/' {
+	if path != "" && path[0] != '/' {
 		path = "/" + path
+	}
+	if strings.Trim(path, "/") == "" {
+		panic(fmt.Sprintf("panel.Path(%q): a panel needs a path such as \"admin\"; it can't be mounted at the site root", path))
 	}
 	a.path = path
 	return a

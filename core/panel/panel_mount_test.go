@@ -30,3 +30,22 @@ func TestPanelRootMountPreservesPanelPrefix(t *testing.T) {
 		t.Fatalf("status = %d, want %d; location = %q", response.Code, http.StatusNoContent, response.Header().Get("Location"))
 	}
 }
+
+// A panel at the site root (Path("") or Path("/")) mounted "//{path...}" and
+// answered every route but "/" with a redirect to itself. A panel needs a path
+// of its own, so Path refuses the root.
+func TestPanelPathRefusesTheSiteRoot(t *testing.T) {
+	for name, path := range map[string]string{"empty": "", "slash": "/", "slashes": "//"} {
+		t.Run(name, func(t *testing.T) {
+			defer func() {
+				if recover() == nil {
+					t.Fatalf("Path(%q) mounted a panel at the site root", path)
+				}
+			}()
+			NewPanel(http.NewServeMux()).Path(path)
+		})
+	}
+	if got := NewPanel(http.NewServeMux()).Path("admin").path; got != "/admin" {
+		t.Fatalf(`Path("admin") = %q, want "/admin"`, got)
+	}
+}
