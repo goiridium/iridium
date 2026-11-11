@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createApexChartOptions, watchColourScheme } from '../../static/js/components/apex_chart_options.js';
+import { createApexChartOptions, readChartColours, watchColourScheme } from '../../static/js/components/apex_chart_options.js';
 
 test('chart preview uses the theme palette and data-point positioning', () => {
     const options = createApexChartOptions({
@@ -172,4 +172,26 @@ test('chart text that ApexCharts writes as HTML is escaped', () => {
         assert.equal(options.tooltip?.x?.formatter?.(markup), escaped, `${chartType} tooltip title`);
         assert.equal(options.tooltip?.y?.title?.formatter?.(markup), `${escaped}: `, `${chartType} tooltip label`);
     }
+});
+
+// Charts read --color-chart-1 to 5, but Tailwind keeps a theme variable only
+// where a class uses it, so the shipped stylesheet defines --color-chart-1
+// alone and every series after the first had no colour.
+test('chart colours fall back to the theme where Tailwind dropped --color-chart-N', () => {
+    // As the shipped stylesheet defines them.
+    const values = {
+        '--color-chart-1': 'oklch(0.646 0.222 41.116)',
+        '--chart-1': 'oklch(0.646 0.222 41.116)',
+        '--chart-2': 'oklch(0.6 0.118 184.704)',
+        '--chart-3': 'oklch(0.398 0.07 227.392)',
+        '--chart-4': 'oklch(0.828 0.189 84.429)',
+        '--chart-5': 'oklch(0.769 0.188 70.08)',
+    };
+    const styles = { getPropertyValue: (name) => values[name] ?? '' };
+    assert.deepEqual(readChartColours(styles), [1, 2, 3, 4, 5].map(n => values[`--chart-${n}`]));
+
+    // An app that sets --color-chart-N itself still wins. The name is built so
+    // Tailwind's scan of this file doesn't add it to the shipped stylesheet.
+    values[['--color', 'chart', '3'].join('-')] = ' rebeccapurple ';
+    assert.equal(readChartColours(styles)[2], 'rebeccapurple');
 });

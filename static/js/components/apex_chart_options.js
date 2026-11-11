@@ -22,6 +22,15 @@ const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => 
     "'": '&#39;',
 })[char]);
 
+// readChartColours reads the theme's five chart colours from computed styles.
+// Tailwind keeps a --color-chart-N variable only where a class uses it, so the
+// shipped stylesheet has --color-chart-1 alone; the theme's own --chart-N fills
+// in the rest. An app that sets --color-chart-N still wins.
+export function readChartColours(styles) {
+    return [1, 2, 3, 4, 5].map(n =>
+        styles.getPropertyValue(`--color-chart-${n}`).trim() || styles.getPropertyValue(`--chart-${n}`).trim());
+}
+
 export const createApexChartOptions = ({
     categories,
     series,
