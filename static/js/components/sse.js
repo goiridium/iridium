@@ -9,6 +9,11 @@ export const RECONNECT_EVENT = 'iridium-reconnect';
 
 const isHidden = (documentRef = globalThis.document) => documentRef?.visibilityState === 'hidden';
 
+// config.HideConnectionNotifications turns off the toasts about the stream
+// dropping and coming back.
+const connectionNotificationsOff = (documentRef = globalThis.document) =>
+    documentRef?.documentElement?.dataset?.iridiumConnectionNotifications === 'off';
+
 // resyncPage refreshes every live component on the page: the events it
 // missed (while its tab was hidden or its stream was down) are gone, so it
 // asks for the current state instead.
@@ -297,6 +302,7 @@ export default () => ({
 
     // Helper to send standard notifications
     notifyUser({id, type, message, description, dismissable = true, mustBeDismissed = false, timeoutMs = 5000 }) {
+        if (connectionNotificationsOff()) return;
         window.dispatchEvent(new CustomEvent('notify', {
             detail: {
                 id: id,

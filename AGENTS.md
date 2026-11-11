@@ -121,6 +121,7 @@ func main() {
 | `LoginThrottle`, `TrustedProxies` | Sign-in limits; list your proxies or every client shares one address |
 | `NotificationPosition` | Where toasts appear by default (top right); a user can override it (see [Notifications](#notifications)) |
 | `BulkActionMaxSelection` | Most rows a bulk action takes (1000) |
+| `HideConnectionNotifications` | Turns off the "Connection lost / restored / failed" toasts; live updates still reconnect. For apps in a phone's web view |
 
 `docs/sessions.md` and `docs/authentication.md` cover sessions, sign-in and throttling in full.
 
