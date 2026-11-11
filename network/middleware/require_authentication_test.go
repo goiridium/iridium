@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/goiridium/iridium/bootstrap/auth"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/auth/user"
+	corecontext "github.com/goiridium/iridium/core/context"
 	"github.com/gorilla/sessions"
-	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/auth/user"
-	corecontext "github.com/iridiumgo/iridium/core/context"
 )
 
 // accountLookup is a user type whose GetByID answers like an app's lookup

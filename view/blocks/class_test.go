@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/config"
+	"github.com/goiridium/iridium/config"
 )
 
 func TestMergeClass(t *testing.T) {

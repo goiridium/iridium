@@ -13,13 +13,13 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/auth/user"
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/formstate"
-	"github.com/iridiumgo/iridium/core/iridium"
-	"github.com/iridiumgo/iridium/core/panel"
+	"github.com/goiridium/iridium/bootstrap/auth"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/iridium"
+	"github.com/goiridium/iridium/core/panel"
 )
 
 // noAccounts is a user type with no accounts: every sign-in fails.

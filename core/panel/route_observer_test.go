@@ -1,7 +1,7 @@
 package panel
 
 import (
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/network/wrapper"
 	"net/http"
 	"net/http/httptest"
 	"reflect"

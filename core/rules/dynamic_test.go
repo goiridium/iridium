@@ -3,7 +3,7 @@ package rules
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/context/ctxRules"
 )
 
 func TestConditional(t *testing.T) {

@@ -5,10 +5,10 @@ import (
 	"slices"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/blocks/bfield"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/table/filter/config"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/blocks/bfield"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/table/filter/config"
 )
 
 type SelectFilterConcrete[T core.Model] struct {

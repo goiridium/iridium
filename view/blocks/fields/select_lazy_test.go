@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/components"
 )
 
 func TestSelectPopoverIsCreatedOnlyWhileOpen(t *testing.T) {

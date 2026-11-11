@@ -3,19 +3,19 @@ package table_test
 import (
 	"context"
 	"fmt"
-	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
-	"github.com/iridiumgo/iridium/core/table"
-	tableAction "github.com/iridiumgo/iridium/core/table/action"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/core/table"
+	tableAction "github.com/goiridium/iridium/core/table/action"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 // checkedRowsDriver is an app's driver built on a built-in one, with a check

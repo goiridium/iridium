@@ -1,14 +1,14 @@
 package components
 
 import (
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/field/attributes"
-	"github.com/iridiumgo/iridium/core/field/components/nested"
-	"github.com/iridiumgo/iridium/core/types"
-	routes2 "github.com/iridiumgo/iridium/network/routes"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/resolvers"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/field/attributes"
+	"github.com/goiridium/iridium/core/field/components/nested"
+	"github.com/goiridium/iridium/core/types"
+	routes2 "github.com/goiridium/iridium/network/routes"
 )
 
 func RegisterFileUploadResolvers[T core.Model]() {

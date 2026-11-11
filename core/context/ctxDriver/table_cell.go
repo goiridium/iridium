@@ -3,8 +3,8 @@ package ctxDriver
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/network/request"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/network/request"
 )
 
 type TableCell[M core.Model] struct {

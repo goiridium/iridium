@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/auth/user"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	"github.com/iridiumgo/iridium/core/enum"
-	notificationview "github.com/iridiumgo/iridium/view/core/notification"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/enum"
+	notificationview "github.com/goiridium/iridium/view/core/notification"
 )
 
 // The toast container started at 'top-center' in the browser, so toasts the

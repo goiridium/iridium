@@ -6,10 +6,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/goiridium/iridium/bootstrap/auth"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/gorilla/sessions"
-	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
 )
 
 // Signing in replaces the browser's anonymous ID, and signing out must too.

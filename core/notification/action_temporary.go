@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/context/ctxNotification"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/context/ctxNotification"
 )
 
 type temporaryActionClaims struct {

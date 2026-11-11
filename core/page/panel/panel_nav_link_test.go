@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/layout/navigation"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/core/layout/navigation"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 func TestPanelNavLinkBuildsPrefixedURLByDefault(t *testing.T) {

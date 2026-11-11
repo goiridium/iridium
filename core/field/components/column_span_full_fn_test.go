@@ -3,8 +3,8 @@ package components_test
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/field/components"
 )
 
 type spanModel struct {

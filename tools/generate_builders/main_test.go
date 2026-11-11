@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/tools/generate_builders/templates/rules"
+	"github.com/goiridium/iridium/tools/generate_builders/templates/rules"
 )
 
 func TestGenerateRuleMethodsSupportsComposedInlineFieldColumns(t *testing.T) {

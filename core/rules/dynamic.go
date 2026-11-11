@@ -3,7 +3,7 @@ package rules
 import (
 	"errors"
 
-	"github.com/iridiumgo/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/context/ctxRules"
 )
 
 // This file holds the "dynamic" rule constructors: variants whose arguments

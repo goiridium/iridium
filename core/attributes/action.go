@@ -6,8 +6,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/iridiumgo/iridium/i18n"
-	"github.com/iridiumgo/iridium/network/request"
+	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/network/request"
 )
 
 func ActionAttributes(slug string, requiresConfirmation bool, confirmationMsg string, confirmationMsgTitle string, panelPath string, contexts ...stdcontext.Context) map[string]any {

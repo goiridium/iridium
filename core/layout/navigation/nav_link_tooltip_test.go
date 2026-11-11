@@ -3,7 +3,7 @@ package navigation
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/panel/IPanel"
 )
 
 func TestNewNavLinkIncludesNavigationTooltip(t *testing.T) {

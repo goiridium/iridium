@@ -12,16 +12,16 @@ import (
 	"syscall"
 	"time"
 
-	defaults2 "github.com/iridiumgo/iridium/bootstrap/defaults"
-	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/asset"
-	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/core/page"
-	"github.com/iridiumgo/iridium/core/version"
-	"github.com/iridiumgo/iridium/network"
-	"github.com/iridiumgo/iridium/network/sse"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	defaults2 "github.com/goiridium/iridium/bootstrap/defaults"
+	"github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/asset"
+	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/page"
+	"github.com/goiridium/iridium/core/version"
+	"github.com/goiridium/iridium/network"
+	"github.com/goiridium/iridium/network/sse"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 const maxPortAttempts = 10

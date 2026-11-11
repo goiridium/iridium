@@ -5,9 +5,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
-	coreNet "github.com/iridiumgo/iridium/core/net"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
+	coreNet "github.com/goiridium/iridium/core/net"
 )
 
 type roomLookupModel struct {

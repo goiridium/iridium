@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
 )
 
 type hardeningOwner struct {

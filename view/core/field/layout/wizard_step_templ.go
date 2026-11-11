@@ -8,8 +8,8 @@ package layout
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/core/field/fieldUtil"
-import "github.com/iridiumgo/iridium/core/field/layout/wizard"
+import "github.com/goiridium/iridium/core/field/fieldUtil"
+import "github.com/goiridium/iridium/core/field/layout/wizard"
 
 // WizardStep renders a single step's inner fields in a grid, as a tab does:
 // SchemaColumns sets its columns and each field's ColumnSpan its width. The

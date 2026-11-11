@@ -4,10 +4,10 @@ import (
 	"net/http"
 	"time"
 
-	iridiumconfig "github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	"github.com/iridiumgo/iridium/core/iridium"
-	"github.com/iridiumgo/iridium/test/integration/basic_app/config/city"
+	iridiumconfig "github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/iridium"
+	"github.com/goiridium/iridium/test/integration/basic_app/config/city"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )

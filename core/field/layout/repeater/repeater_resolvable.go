@@ -7,16 +7,16 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/field/fieldUtil"
-	"github.com/iridiumgo/iridium/core/form/formConfig"
-	"github.com/iridiumgo/iridium/core/formstate"
-	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/resolvers"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/form/formConfig"
+	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/tools"
 )
 
 // RepeaterResolvable renders repeating card sub-forms that round-trip into a

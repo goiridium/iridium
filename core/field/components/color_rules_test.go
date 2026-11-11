@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/components"
 )
 
 type colourRuleModel struct {

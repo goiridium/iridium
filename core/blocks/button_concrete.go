@@ -4,12 +4,12 @@ import (
 	"maps"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/core/attributes/shortcuts"
 	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/blocks/config"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/core/blocks/config"
 )
 
 type ButtonConcrete struct {

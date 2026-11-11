@@ -3,7 +3,7 @@ package ctxDriver
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/goiridium/iridium/core/context"
 )
 
 // Resolve is basic context wrapped only designed to allow an end

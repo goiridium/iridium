@@ -5,12 +5,12 @@ import (
 
 	"github.com/a-h/templ"
 
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/tools"
 )
 
 // ColorResolvable shows each of a record's values as a colour swatch beside

@@ -4,7 +4,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/network/request"
+	"github.com/goiridium/iridium/network/request"
 )
 
 func TestResolveInfiniteRefreshWindow(t *testing.T) {

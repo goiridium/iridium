@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"sync"
 
-	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap"
 )
 
 var widgetResolverTypes bootstrap.Registrations

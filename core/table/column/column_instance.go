@@ -6,7 +6,7 @@ import (
 	"strconv"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core"
+	"github.com/goiridium/iridium/core"
 )
 
 type ColumnInstance[T core.Model] struct {

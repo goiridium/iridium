@@ -5,12 +5,12 @@ import (
 	"maps"
 	"net/url"
 
-	"github.com/iridiumgo/iridium/core/attributes"
-	iridiumContext "github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/iridium/id"
-	"github.com/iridiumgo/iridium/network/routes"
+	"github.com/goiridium/iridium/core/attributes"
+	iridiumContext "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/iridium/id"
+	"github.com/goiridium/iridium/network/routes"
 )
 
 func GenerateLiveFieldAttributes(field *field.BaseFormFieldConcrete, ctx iridiumContext.CustomContext) (map[string]any, error) {

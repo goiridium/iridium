@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxForm"
 )
 
 // A date rule compared a date-only field's value (the date at midnight UTC)

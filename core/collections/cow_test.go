@@ -4,7 +4,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/goiridium/iridium/core/collections"
 )
 
 func TestCowMap_Operations(t *testing.T) {

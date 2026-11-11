@@ -5,14 +5,14 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/field/components"
-	"github.com/iridiumgo/iridium/core/field/layout"
-	"github.com/iridiumgo/iridium/core/field/layout/repeater"
-	"github.com/iridiumgo/iridium/core/field/layout/tabs"
-	"github.com/iridiumgo/iridium/core/field/layout/wizard"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/layout"
+	"github.com/goiridium/iridium/core/field/layout/repeater"
+	"github.com/goiridium/iridium/core/field/layout/tabs"
+	"github.com/goiridium/iridium/core/field/layout/wizard"
 )
 
 // Every layout's Attributes took a map[string]any for a value stored as

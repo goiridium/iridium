@@ -5,11 +5,11 @@ import (
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/iridium/id"
-	coretable "github.com/iridiumgo/iridium/core/table"
-	"github.com/iridiumgo/iridium/core/table/column"
-	"github.com/iridiumgo/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/iridium/id"
+	coretable "github.com/goiridium/iridium/core/table"
+	"github.com/goiridium/iridium/core/table/column"
+	"github.com/goiridium/iridium/core/table/column/components"
 )
 
 // Column keys were hand-quoted into Alpine expressions, so a key with a quote

@@ -4,10 +4,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
-	"github.com/iridiumgo/iridium/core/resource"
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/resource"
 )
 
 // Entries of the same order keep the order they were registered in: every

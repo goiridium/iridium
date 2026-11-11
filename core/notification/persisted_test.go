@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iridiumgo/iridium/core/auth/user"
-	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/core/notification/slicestore"
-	"github.com/iridiumgo/iridium/network/sse"
+	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/notification/slicestore"
+	"github.com/goiridium/iridium/network/sse"
 )
 
 type persistedTestNotification struct {

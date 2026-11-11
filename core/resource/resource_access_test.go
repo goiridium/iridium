@@ -5,13 +5,13 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/layout/navigation"
-	"github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
-	"github.com/iridiumgo/iridium/core/resource"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/layout/navigation"
+	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/resource"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 func allowIf(allowed bool) func(*ctxPanel.PanelPage) bool {

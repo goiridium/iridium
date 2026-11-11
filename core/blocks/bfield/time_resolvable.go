@@ -3,11 +3,11 @@ package bfield
 import (
 	"time"
 
+	"github.com/goiridium/iridium/core/blocks/bfield/constants"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/field/components/config"
+	"github.com/goiridium/iridium/core/tools"
 	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium/core/blocks/bfield/constants"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/field/components/config"
-	"github.com/iridiumgo/iridium/core/tools"
 )
 
 type TimeBlockResolvable[Ctx context.CustomContext] struct {

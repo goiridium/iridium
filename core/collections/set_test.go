@@ -3,7 +3,7 @@ package collections_test
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/goiridium/iridium/core/collections"
 )
 
 // Helper function to safely compare two slices of comparable type T,

@@ -2,10 +2,10 @@ package column
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/resolvers"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
 )
 
 type ColumnConcrete[T core.Model] struct {

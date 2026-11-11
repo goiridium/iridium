@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxRules"
-	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/i18n"
+	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/i18n"
 )
 
 func TestAlphaFamily(t *testing.T) {

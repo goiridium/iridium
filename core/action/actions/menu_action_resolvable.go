@@ -1,16 +1,16 @@
 package actions
 
 import (
+	"github.com/goiridium/iridium/bootstrap/resolvers"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/attributes/shortcuts"
+	"github.com/goiridium/iridium/core/blocks/config"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/net"
+	coreroutes "github.com/goiridium/iridium/core/routes"
+	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/network/routes"
 	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
-	"github.com/iridiumgo/iridium/core/blocks/config"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/net"
-	coreroutes "github.com/iridiumgo/iridium/core/routes"
-	"github.com/iridiumgo/iridium/core/tools"
-	"github.com/iridiumgo/iridium/network/routes"
 )
 
 type MenuActionResolvable[Context context.CustomContext, T core.Model] struct {

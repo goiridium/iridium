@@ -14,11 +14,11 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/auth/user"
-	iridiumContext "github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/tools"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/auth/user"
+	iridiumContext "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 // --- Mocks & Stubs ---

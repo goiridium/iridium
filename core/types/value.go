@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/iridiumgo/iridium/core/globals"
+	"github.com/goiridium/iridium/core/globals"
 )
 
 type Number interface {

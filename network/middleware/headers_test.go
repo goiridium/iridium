@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/config"
+	"github.com/goiridium/iridium/config"
 )
 
 // An app outside CSPMode (the default) needs frame protection and the other

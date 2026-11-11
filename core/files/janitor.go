@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/goiridium/iridium/core/logger"
 )
 
 const DEFAULT_INTERVAL = 30 * time.Minute

@@ -1,6 +1,6 @@
 package user
 
-import "github.com/iridiumgo/iridium/core/enum"
+import "github.com/goiridium/iridium/core/enum"
 
 type IUser interface {
 	GetID() uint

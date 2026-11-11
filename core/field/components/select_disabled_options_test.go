@@ -3,8 +3,8 @@ package components
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/rules"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/rules"
 )
 
 func TestSelectDisabledOptionsAreImplicitlyRejected(t *testing.T) {

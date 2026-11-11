@@ -8,7 +8,7 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/core/field/components"
+import "github.com/goiridium/iridium/core/field/components"
 
 type Input struct {
 	*components.InputConcrete

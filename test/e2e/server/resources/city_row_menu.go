@@ -3,14 +3,14 @@ package resources
 import (
 	"strconv"
 
-	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	"github.com/iridiumgo/iridium/core/page/panel"
-	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
-	"github.com/iridiumgo/iridium/core/table"
-	tableAction "github.com/iridiumgo/iridium/core/table/action"
-	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/page/panel"
+	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/table"
+	tableAction "github.com/goiridium/iridium/core/table/action"
+	tableComponents "github.com/goiridium/iridium/core/table/column/components"
 )
 
 // newRowMenuPage is a table whose rows have an actions menu that also opens

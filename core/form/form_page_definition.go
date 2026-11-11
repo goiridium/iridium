@@ -1,9 +1,9 @@
 package form
 
 import (
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/context/ctxAction"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/context/ctxAction"
 )
 
 type FormPageDefinition[T core.Model] struct {

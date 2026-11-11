@@ -2,9 +2,9 @@ package bfield
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/blocks/bfield/constants"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/core/blocks/bfield/constants"
 )
 
 type IRangeBlock interface {

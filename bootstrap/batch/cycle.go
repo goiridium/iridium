@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/iridiumgo/iridium/core"
+	"github.com/goiridium/iridium/core"
 )
 
 // Form serialisation (model -> url.Values) walks the model with reflection and

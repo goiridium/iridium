@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/iridiumgo/iridium/network/sse"
+	"github.com/goiridium/iridium/network/sse"
 )
 
 // TestRegisterSSE_SharesSingleGlobalBroker guards the regression where each

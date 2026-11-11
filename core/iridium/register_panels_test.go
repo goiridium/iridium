@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/panel"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/panel"
 )
 
 // A panel whose routes are already registered can still be listed on an app

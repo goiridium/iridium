@@ -7,13 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxAction"
-	pagepanel "github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/panel"
-	"github.com/iridiumgo/iridium/core/routes"
-	networkRoutes "github.com/iridiumgo/iridium/network/routes"
+	"github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxAction"
+	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/panel"
+	"github.com/goiridium/iridium/core/routes"
+	networkRoutes "github.com/goiridium/iridium/network/routes"
 )
 
 // A panel header action whose route can't be built for the request resolved

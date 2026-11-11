@@ -3,7 +3,7 @@ package form
 import (
 	"errors"
 
-	"github.com/iridiumgo/iridium/core/field"
+	"github.com/goiridium/iridium/core/field"
 )
 
 // A halted action keeps its draft for the failure response. Other errors

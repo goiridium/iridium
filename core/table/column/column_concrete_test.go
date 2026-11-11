@@ -4,11 +4,11 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/table/column"
-	"github.com/iridiumgo/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/resolvers"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/table/column"
+	"github.com/goiridium/iridium/core/table/column/components"
 )
 
 type searchModel struct{ Id uint }

@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/core/notification/gormstore"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/notification/gormstore"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )

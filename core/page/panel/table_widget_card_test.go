@@ -7,15 +7,15 @@ import (
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
-	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
-	"github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/table"
-	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
-	"github.com/iridiumgo/iridium/core/table/filter"
-	tableWidget "github.com/iridiumgo/iridium/core/widget/table"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/table"
+	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/filter"
+	tableWidget "github.com/goiridium/iridium/core/widget/table"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 // A table widget showed two borders: the table's own card inside a second

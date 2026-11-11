@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
 )
 
 type tenantRow struct {

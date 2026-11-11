@@ -7,10 +7,10 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	corefilter "github.com/iridiumgo/iridium/core/table/filter"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
+	corefilter "github.com/goiridium/iridium/core/table/filter"
 )
 
 func TestTabFilterOmitsContainerWithoutRenderableTabs(t *testing.T) {

@@ -2,11 +2,11 @@ package defaults
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/form"
-	viewForm "github.com/iridiumgo/iridium/view/core/form"
-	viewModal "github.com/iridiumgo/iridium/view/core/modal"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/core/form"
+	viewForm "github.com/goiridium/iridium/view/core/form"
+	viewModal "github.com/goiridium/iridium/view/core/modal"
 )
 
 func formViews() {

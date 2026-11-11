@@ -8,13 +8,13 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/core/field/components"
+import "github.com/goiridium/iridium/core/field/components"
 import "encoding/json"
 import "strings"
 import "fmt"
-import "github.com/iridiumgo/iridium/view/core/field/components/util"
-import "github.com/iridiumgo/iridium/view/blocks/fields"
-import "github.com/iridiumgo/iridium/core/security/csp"
+import "github.com/goiridium/iridium/view/core/field/components/util"
+import "github.com/goiridium/iridium/view/blocks/fields"
+import "github.com/goiridium/iridium/core/security/csp"
 
 type FileUpload struct {
 	*components.FileUploadConcrete

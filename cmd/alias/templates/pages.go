@@ -1,14 +1,14 @@
 package templates
 
 var PageAliasImportTemplate = []string{
-	"github.com/iridiumgo/iridium/core/table",
-	"github.com/iridiumgo/iridium/core/page/panel",
-	"github.com/iridiumgo/iridium/core/page",
-	"github.com/iridiumgo/iridium/core/form",
-	"github.com/iridiumgo/iridium/core/context/ctxPanel",
-	"github.com/iridiumgo/iridium/core/enum",
-	"github.com/iridiumgo/iridium/core/action/actions",
-	"github.com/iridiumgo/iridium/core/driver",
+	"github.com/goiridium/iridium/core/table",
+	"github.com/goiridium/iridium/core/page/panel",
+	"github.com/goiridium/iridium/core/page",
+	"github.com/goiridium/iridium/core/form",
+	"github.com/goiridium/iridium/core/context/ctxPanel",
+	"github.com/goiridium/iridium/core/enum",
+	"github.com/goiridium/iridium/core/action/actions",
+	"github.com/goiridium/iridium/core/driver",
 }
 
 var PageAliasTemplate = `

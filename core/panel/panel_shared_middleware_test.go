@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	pagepanel "github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/panel"
+	"github.com/goiridium/iridium/bootstrap/views/defaults"
+	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/panel"
 )
 
 // Panels and pages keep the middleware they are given. Middleware (and

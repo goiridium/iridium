@@ -3,8 +3,8 @@ package fields
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/field/components"
 )
 
 // A label's for must name a labelable control. The custom select's for named

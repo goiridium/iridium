@@ -3,10 +3,10 @@ package config
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/core/panel"
-	"github.com/iridiumgo/iridium/network/middleware"
-	"github.com/iridiumgo/iridium/test/integration/basic_app/config/city"
-	"github.com/iridiumgo/iridium/test/integration/basic_app/config/company"
+	"github.com/goiridium/iridium/core/panel"
+	"github.com/goiridium/iridium/network/middleware"
+	"github.com/goiridium/iridium/test/integration/basic_app/config/city"
+	"github.com/goiridium/iridium/test/integration/basic_app/config/company"
 )
 
 func NewTestPanel(mux *http.ServeMux) *panel.Panel {

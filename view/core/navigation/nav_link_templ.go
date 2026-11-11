@@ -8,10 +8,10 @@ package navigation
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import coreNav "github.com/iridiumgo/iridium/core/layout/navigation"
-import "github.com/iridiumgo/iridium/i18n"
-import "github.com/iridiumgo/iridium/view/blocks"
-import "github.com/iridiumgo/iridium/core/security/csp"
+import coreNav "github.com/goiridium/iridium/core/layout/navigation"
+import "github.com/goiridium/iridium/i18n"
+import "github.com/goiridium/iridium/view/blocks"
+import "github.com/goiridium/iridium/core/security/csp"
 
 func NavLinkGroup(menu *coreNav.NavLinkGroup) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {

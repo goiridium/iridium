@@ -8,7 +8,7 @@ package modal
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/i18n"
+import "github.com/goiridium/iridium/i18n"
 
 // Modal renders the global modal shell that lives at the top of the
 // document. The actual content is swapped into #modal-content by HTMX.

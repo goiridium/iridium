@@ -8,12 +8,12 @@ package layout
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/core/field/layout/tabs"
+import "github.com/goiridium/iridium/core/field/layout/tabs"
 import "encoding/json"
-import "github.com/iridiumgo/iridium/view/blocks"
+import "github.com/goiridium/iridium/view/blocks"
 import "strings"
-import "github.com/iridiumgo/iridium/core/field/fieldUtil"
-import "github.com/iridiumgo/iridium/core/security/csp"
+import "github.com/goiridium/iridium/core/field/fieldUtil"
+import "github.com/goiridium/iridium/core/security/csp"
 
 type TabContainer struct {
 	*tabs.TabContainerConcrete

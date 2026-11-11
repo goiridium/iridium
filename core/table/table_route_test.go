@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
-	"github.com/iridiumgo/iridium/core/table"
-	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/core/table"
+	tableComponents "github.com/goiridium/iridium/core/table/column/components"
 )
 
 // The full-table route asked the resolver for a templ.Component while it

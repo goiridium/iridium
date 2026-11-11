@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/formstate"
 )
 
 func representativeCheckpointFixture() (*formstate.State, *formstate.Codec, formstate.Binding, formstate.SubmissionMeta) {

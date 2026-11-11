@@ -3,8 +3,8 @@ package panel
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/context/ctxPanel"
 )
 
 type panelFormRecordActionModel struct{}

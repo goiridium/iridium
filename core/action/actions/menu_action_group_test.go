@@ -4,7 +4,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxAction"
+	"github.com/goiridium/iridium/core/context/ctxAction"
 )
 
 func TestMenuActionGroupNameResolvesFromStaticAndCallbackValues(t *testing.T) {

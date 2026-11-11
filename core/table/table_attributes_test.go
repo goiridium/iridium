@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
 )
 
 func TestInfiniteRowAttributesAreConfiguredSeparatelyFromTableAttributes(t *testing.T) {

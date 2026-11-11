@@ -2,16 +2,16 @@ package defaults
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/table"
-	"github.com/iridiumgo/iridium/core/table/action"
-	"github.com/iridiumgo/iridium/core/table/column/components"
-	"github.com/iridiumgo/iridium/core/table/filter"
-	tableView "github.com/iridiumgo/iridium/view/core/table"
-	"github.com/iridiumgo/iridium/view/core/table/actions"
-	"github.com/iridiumgo/iridium/view/core/table/columns"
-	filterView "github.com/iridiumgo/iridium/view/core/table/filters"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/core/table"
+	"github.com/goiridium/iridium/core/table/action"
+	"github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/filter"
+	tableView "github.com/goiridium/iridium/view/core/table"
+	"github.com/goiridium/iridium/view/core/table/actions"
+	"github.com/goiridium/iridium/view/core/table/columns"
+	filterView "github.com/goiridium/iridium/view/core/table/filters"
 )
 
 // tableViews registers the views of a table, its rows, columns and filters.

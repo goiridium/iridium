@@ -1,8 +1,8 @@
 package field
 
 import (
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/routes"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/routes"
 )
 
 type BaseFormFieldConcrete struct {

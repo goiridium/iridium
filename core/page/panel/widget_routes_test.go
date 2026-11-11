@@ -1,22 +1,22 @@
 package panel_test
 
 import (
-	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"net/http"
 	"path"
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxWidget"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
-	"github.com/iridiumgo/iridium/core/field/components"
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/table"
-	"github.com/iridiumgo/iridium/core/widget/chart"
-	formWidget "github.com/iridiumgo/iridium/core/widget/form"
-	"github.com/iridiumgo/iridium/core/widget/stats"
-	tableWidget "github.com/iridiumgo/iridium/core/widget/table"
+	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/table"
+	"github.com/goiridium/iridium/core/widget/chart"
+	formWidget "github.com/goiridium/iridium/core/widget/form"
+	"github.com/goiridium/iridium/core/widget/stats"
+	tableWidget "github.com/goiridium/iridium/core/widget/table"
 )
 
 // The chart widget registered "/widget/" + its slug, which under a page is

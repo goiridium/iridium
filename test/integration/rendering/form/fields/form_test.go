@@ -11,14 +11,14 @@ import (
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
+	"github.com/goiridium/iridium/bootstrap/auth"
+	"github.com/goiridium/iridium/bootstrap/batch"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/iridium"
 	"github.com/gorilla/sessions"
-	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/bootstrap/batch"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/iridium"
 )
 
 type ElementCheck struct {

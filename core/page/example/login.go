@@ -1,4 +1,4 @@
-//go:generate go run github.com/iridiumgo/iridium/cmd/alias -type=User
+//go:generate go run github.com/goiridium/iridium/cmd/alias -type=User
 package example
 
 import (
@@ -6,12 +6,12 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	ircontext "github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/core/page"
-	"github.com/iridiumgo/iridium/i18n"
+	ircontext "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/page"
+	"github.com/goiridium/iridium/i18n"
 )
 
 type User struct {

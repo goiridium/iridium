@@ -3,11 +3,11 @@ package components
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/field/components/nested"
-	"github.com/iridiumgo/iridium/core/files"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/field/components/nested"
+	"github.com/goiridium/iridium/core/files"
 )
 
 // sharedStorageDriver stores every record's uploads in one directory, as the

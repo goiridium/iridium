@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iridiumgo/iridium/config"
+	"github.com/goiridium/iridium/config"
 )
 
 // ReadTimeout covers a whole request body, so an app taking large uploads

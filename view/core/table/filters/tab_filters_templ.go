@@ -8,11 +8,11 @@ package filters
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/core/attributes/shortcuts"
-import "github.com/iridiumgo/iridium/core/collections"
-import "github.com/iridiumgo/iridium/core/security/csp"
-import "github.com/iridiumgo/iridium/view/blocks"
-import "github.com/iridiumgo/iridium/view/blocks/fields"
+import "github.com/goiridium/iridium/core/attributes/shortcuts"
+import "github.com/goiridium/iridium/core/collections"
+import "github.com/goiridium/iridium/core/security/csp"
+import "github.com/goiridium/iridium/view/blocks"
+import "github.com/goiridium/iridium/view/blocks/fields"
 import "strconv"
 
 type IViewTabFilter interface {

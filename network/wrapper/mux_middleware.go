@@ -3,8 +3,8 @@ package wrapper
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/tools"
 )
 
 // MiddlewareMux wraps an IMux and applies middleware to every route registered through it.

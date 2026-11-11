@@ -3,7 +3,7 @@ package field
 import (
 	"reflect"
 
-	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap"
 )
 
 var fieldResolverTypes bootstrap.Registrations

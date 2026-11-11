@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/context/ctxRules"
-	"github.com/iridiumgo/iridium/i18n"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/i18n"
 )
 
 type otherTestModel struct{}

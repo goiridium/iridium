@@ -1,6 +1,6 @@
 package ctxNotification
 
-import "github.com/iridiumgo/iridium/core/context"
+import "github.com/goiridium/iridium/core/context"
 
 const closeNotificationPanelTrigger = "iridium:persisted-notifications-close"
 

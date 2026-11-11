@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/goiridium/iridium/core/driver"
 )
 
 // runWritesStayInScope holds a scoped driver's updates and upserts to its

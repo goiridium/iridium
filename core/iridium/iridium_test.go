@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/iridiumgo/iridium/config"
+	"github.com/goiridium/iridium/config"
 )
 
 func TestFrontendURL(t *testing.T) {

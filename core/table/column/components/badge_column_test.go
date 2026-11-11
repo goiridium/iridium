@@ -3,16 +3,16 @@ package components_test
 import (
 	"bytes"
 	"context"
-	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"strings"
 	"testing"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/components/config"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
-	"github.com/iridiumgo/iridium/core/table/column/components/config"
 )
 
 type badgeStatusModel struct {

@@ -33,8 +33,8 @@ func newAppModule(t *testing.T) string {
 	root := repoRoot(t)
 	dir := t.TempDir()
 	goMod := "module example.com/app\n\ngo 1.27.2\n\n" +
-		"require github.com/iridiumgo/iridium v0.0.0\n\n" +
-		"replace github.com/iridiumgo/iridium => " + root + "\n"
+		"require github.com/goiridium/iridium v0.0.0\n\n" +
+		"replace github.com/goiridium/iridium => " + root + "\n"
 	writeFile(t, filepath.Join(dir, "go.mod"), goMod)
 	sums, err := os.ReadFile(filepath.Join(root, "go.sum"))
 	if err != nil {
@@ -85,8 +85,8 @@ import (
 	"testing"
 
 	"example.com/app/iridium/panels"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/iridium"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/iridium"
 )
 
 func TestScaffoldedPanel(t *testing.T) {
@@ -121,9 +121,9 @@ import (
 	"testing"
 
 	"example.com/app/iridium/panels"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/auth/user"
-	"github.com/iridiumgo/iridium/core/iridium"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/core/iridium"
 )
 
 type account struct{}

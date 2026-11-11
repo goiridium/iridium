@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/goiridium/iridium/core/tools"
 )
 
 func TestFastToString(t *testing.T) {

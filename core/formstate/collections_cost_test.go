@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/formstate"
 )
 
 // Collections copied the whole draft (every value) to list the repeaters.

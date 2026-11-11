@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/files"
-	"github.com/iridiumgo/iridium/core/rules"
+	"github.com/goiridium/iridium/core/files"
+	"github.com/goiridium/iridium/core/rules"
 )
 
 func uploadedMetadata(t *testing.T, name string, content []byte) rules.FileRuleData {

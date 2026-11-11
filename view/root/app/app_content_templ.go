@@ -10,12 +10,12 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import (
 	"encoding/json"
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
-	"github.com/iridiumgo/iridium/core/panel"
-	"github.com/iridiumgo/iridium/core/security/csp"
-	"github.com/iridiumgo/iridium/view/core/modal"
-	"github.com/iridiumgo/iridium/view/root"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
+	"github.com/goiridium/iridium/core/panel"
+	"github.com/goiridium/iridium/core/security/csp"
+	"github.com/goiridium/iridium/view/core/modal"
+	"github.com/goiridium/iridium/view/root"
 )
 
 func AppRoot(p *panel.PanelConcrete, content templ.Component) templ.Component {

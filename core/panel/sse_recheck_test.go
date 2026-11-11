@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/auth/user"
-	"github.com/iridiumgo/iridium/network/routes"
-	"github.com/iridiumgo/iridium/network/sse"
+	"github.com/goiridium/iridium/bootstrap/auth"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/network/routes"
+	"github.com/goiridium/iridium/network/sse"
 )
 
 // A stream lasts as long as its tab is open. It is authorized when it opens

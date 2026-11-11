@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
 )
 
 // The context keys were plain strings, so any package keeping a value under

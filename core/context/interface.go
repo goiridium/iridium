@@ -3,7 +3,7 @@ package context
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/core/auth/user"
+	"github.com/goiridium/iridium/core/auth/user"
 )
 
 type CustomContext interface {

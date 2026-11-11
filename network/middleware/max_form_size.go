@@ -3,8 +3,8 @@ package middleware
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/i18n"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/i18n"
 )
 
 // MaxRequestBodySize We replace the body with a limited version with a cap of MaxMultiPartFormSizeBytes

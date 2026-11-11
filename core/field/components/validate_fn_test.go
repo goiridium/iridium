@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxForm"
 )
 
 type validateFnModel struct{}

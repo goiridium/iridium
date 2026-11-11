@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/goiridium/iridium/bootstrap/auth"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/logger"
 )
 
 type policyTarget struct{ Owner string }

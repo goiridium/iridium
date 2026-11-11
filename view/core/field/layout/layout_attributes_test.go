@@ -7,9 +7,9 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/field"
-	corelayout "github.com/iridiumgo/iridium/core/field/layout"
-	"github.com/iridiumgo/iridium/core/field/layout/wizard"
+	"github.com/goiridium/iridium/core/field"
+	corelayout "github.com/goiridium/iridium/core/field/layout"
+	"github.com/goiridium/iridium/core/field/layout/wizard"
 )
 
 // Attributes and AttributesFn resolved onto the grid, card, fieldset and

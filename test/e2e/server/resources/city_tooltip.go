@@ -1,13 +1,13 @@
 package resources
 
 import (
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	"github.com/iridiumgo/iridium/core/field/components"
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/page/panel"
-	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
-	"github.com/iridiumgo/iridium/core/table"
-	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/page/panel"
+	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/table"
+	tableComponents "github.com/goiridium/iridium/core/table/column/components"
 )
 
 // longFieldTooltip is help text taller than the room above or below its field

@@ -8,8 +8,8 @@ package display
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import fd "github.com/iridiumgo/iridium/core/field/display"
-import "github.com/iridiumgo/iridium/view/blocks/fields"
+import fd "github.com/goiridium/iridium/core/field/display"
+import "github.com/goiridium/iridium/view/blocks/fields"
 
 type KeyValue struct {
 	*fd.KeyValueConcrete

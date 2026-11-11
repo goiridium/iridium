@@ -1,8 +1,8 @@
 package field
 
 import (
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/rules"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/rules"
 )
 
 type UserDefinedRules[T core.Model] struct {

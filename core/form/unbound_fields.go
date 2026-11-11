@@ -6,10 +6,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/field/fieldUtil"
-	"github.com/iridiumgo/iridium/core/form/formConfig"
-	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/form/formConfig"
+	"github.com/goiridium/iridium/core/logger"
 )
 
 type unboundField struct {

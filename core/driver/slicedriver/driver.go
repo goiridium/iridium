@@ -14,9 +14,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/tools"
 )
 
 // SliceDriver is one potential implementation of a driver — backed by an

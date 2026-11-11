@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/field/components"
-	fields "github.com/iridiumgo/iridium/view/blocks/fields"
+	"github.com/goiridium/iridium/core/field/components"
+	fields "github.com/goiridium/iridium/view/blocks/fields"
 )
 
 func TestTimeInputRendersItsFormName(t *testing.T) {

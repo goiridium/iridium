@@ -7,11 +7,11 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/action/actions"
-	ircontext "github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxNotification"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/action/actions"
+	ircontext "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxNotification"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 type refusalDefinition = actions.ActionResolvable[*ctxNotification.Action[notificationActionPayload], *ctxNotification.Action[notificationActionPayload], any]

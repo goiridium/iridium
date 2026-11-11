@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iridiumgo/iridium/core/context/ctxRules"
-	"github.com/iridiumgo/iridium/core/globals"
+	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/globals"
 )
 
 // Helper to parse time for test setup

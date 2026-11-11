@@ -1,9 +1,29 @@
 package version
 
 import (
+	"os"
 	"runtime/debug"
+	"strings"
 	"testing"
 )
+
+// An app's build info names Iridium by its module path, so Module must be the
+// path go.mod declares, or a moved module finds no version.
+func TestModuleIsTheDeclaredModulePath(t *testing.T) {
+	mod, err := os.ReadFile("../../go.mod")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for line := range strings.SplitSeq(string(mod), "\n") {
+		if path, ok := strings.CutPrefix(strings.TrimSpace(line), "module "); ok {
+			if path = strings.Trim(strings.TrimSpace(path), `"`); path != Module {
+				t.Fatalf("go.mod declares module %q, but Module is %q", path, Module)
+			}
+			return
+		}
+	}
+	t.Fatal("go.mod has no module directive")
+}
 
 // The start-up banner said v0.0.1 and Version() said 0.1.0, each written by
 // hand and both out of date. Both read the version Go records now.

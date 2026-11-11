@@ -1,14 +1,14 @@
 package filter
 
 import (
+	irconfig "github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/blocks/bfield"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	config2 "github.com/goiridium/iridium/core/field/components/config"
+	"github.com/goiridium/iridium/core/table/filter/config"
+	"github.com/goiridium/iridium/core/tools"
 	"github.com/iridiumgo/iridium-icons/icon"
-	irconfig "github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/blocks/bfield"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	config2 "github.com/iridiumgo/iridium/core/field/components/config"
-	"github.com/iridiumgo/iridium/core/table/filter/config"
-	"github.com/iridiumgo/iridium/core/tools"
 )
 
 // TextFilterResolvable is the resolvable form of a text filter. The field-level

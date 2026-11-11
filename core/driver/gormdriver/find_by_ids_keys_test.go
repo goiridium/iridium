@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/driver/drivertest"
+	"github.com/goiridium/iridium/core/driver/drivertest"
 	"gorm.io/gorm"
 )
 

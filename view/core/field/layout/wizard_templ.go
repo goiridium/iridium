@@ -8,11 +8,11 @@ package layout
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/core/field/layout/wizard"
+import "github.com/goiridium/iridium/core/field/layout/wizard"
 import "fmt"
-import "github.com/iridiumgo/iridium/i18n"
-import "github.com/iridiumgo/iridium/core/security/csp"
-import "github.com/iridiumgo/iridium/view/blocks"
+import "github.com/goiridium/iridium/i18n"
+import "github.com/goiridium/iridium/core/security/csp"
+import "github.com/goiridium/iridium/view/blocks"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 
 // Wizard renders the multi-step wizard layout.  All steps live in the

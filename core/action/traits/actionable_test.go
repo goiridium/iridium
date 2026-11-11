@@ -3,7 +3,7 @@ package traits
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 func TestPrefixedSubActionableDoesNotRewriteCarrierRoutes(t *testing.T) {

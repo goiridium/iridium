@@ -3,7 +3,7 @@ package middleware
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/config"
+	"github.com/goiridium/iridium/config"
 )
 
 func CORSMiddleware(next http.Handler) http.Handler {

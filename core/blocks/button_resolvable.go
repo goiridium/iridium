@@ -4,15 +4,15 @@ import (
 	"maps"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/core/attributes/shortcuts"
 	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
 
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/blocks/config"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/resolvers"
+	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/core/blocks/config"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/tools"
 )
 
 type ButtonResolvable[Context context.CustomContext] struct {

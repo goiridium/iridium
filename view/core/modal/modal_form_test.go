@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/form"
+	"github.com/goiridium/iridium/core/form"
 )
 
 // renderModalChrome renders the modal's wrapper and header. The form inside

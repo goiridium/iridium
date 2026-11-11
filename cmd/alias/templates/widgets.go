@@ -1,9 +1,9 @@
 package templates
 
 var WidgetImportTemplate = []string{
-	"github.com/iridiumgo/iridium/core/table",
-	`widgetTable "github.com/iridiumgo/iridium/core/widget/table"`,
-	`github.com/iridiumgo/iridium/core/widget/stats`,
+	"github.com/goiridium/iridium/core/table",
+	`widgetTable "github.com/goiridium/iridium/core/widget/table"`,
+	`github.com/goiridium/iridium/core/widget/stats`,
 }
 
 var WidgetAliasTemplate = `

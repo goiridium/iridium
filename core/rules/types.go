@@ -3,11 +3,11 @@ package rules
 import (
 	"reflect"
 
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/context/ctxRules"
-	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/i18n"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/i18n"
 )
 
 // ValidationError is a rule's refusal. Its message is written for the user,

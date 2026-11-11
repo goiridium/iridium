@@ -3,7 +3,7 @@ package chart
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/context/ctxWidget"
 )
 
 // nilCtx is a zero-value context sufficient for testing static values.

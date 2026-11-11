@@ -5,7 +5,7 @@ import (
 
 	"github.com/a-h/templ"
 
-	"github.com/iridiumgo/iridium/view/utils"
+	"github.com/goiridium/iridium/view/utils"
 )
 
 // unavailableWidget stands in for a widget whose content could not be resolved

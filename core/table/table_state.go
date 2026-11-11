@@ -3,11 +3,11 @@ package table
 import (
 	"reflect"
 
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/core/table/filter"
-	"github.com/iridiumgo/iridium/network/request"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/network/request"
 )
 
 func usesClientTablePersistence[T core.Model](definition *TableDefinition[T], ctx *ctxDriver.Column) bool {

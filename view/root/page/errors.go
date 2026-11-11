@@ -3,8 +3,8 @@ package page
 import (
 	"context"
 
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	"github.com/iridiumgo/iridium/i18n"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/i18n"
 )
 
 // ErrorHomeURL returns where an error page's link leads, as the ErrorPages

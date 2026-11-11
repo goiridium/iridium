@@ -2,9 +2,9 @@ package field
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/context/ctxRules"
-	"github.com/iridiumgo/iridium/core/field/fieldUtil"
-	"github.com/iridiumgo/iridium/core/rules"
+	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/rules"
 )
 
 // BaseFieldConcrete is the resolved form-field handed to views.

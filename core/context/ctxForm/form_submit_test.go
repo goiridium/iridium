@@ -6,8 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/formstate"
 )
 
 func TestNewFormSubmitContextProvidesStateMutation(t *testing.T) {

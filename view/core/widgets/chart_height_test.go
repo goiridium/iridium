@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/widget/chart"
+	"github.com/goiridium/iridium/core/widget/chart"
 )
 
 // A chart's "height" was read only when it was an int, so 400.0 (a number

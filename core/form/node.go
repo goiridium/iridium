@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/field"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/field"
 )
 
 // FormNode is a field in a form's field tree. Its field is seen without its

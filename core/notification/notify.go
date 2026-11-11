@@ -3,12 +3,12 @@ package notification
 import (
 	stdctx "context"
 
+	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/view/utils"
 	"github.com/google/uuid"
-	"github.com/iridiumgo/iridium/core/auth/user"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/i18n"
-	"github.com/iridiumgo/iridium/view/utils"
 )
 
 // NotifySSE is the actual json serializable command

@@ -5,11 +5,11 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
-	"github.com/iridiumgo/iridium/core/form"
-	corePage "github.com/iridiumgo/iridium/core/page"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/core/form"
+	corePage "github.com/goiridium/iridium/core/page"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 // A record page's header action without a driver of its own answered every

@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/field/components"
 )
 
 // A date-only or time-only field's validation read a value written like a

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
 )
 
 func serveWithCSPMode(t *testing.T, cspMode bool) (policy string, nonce string) {

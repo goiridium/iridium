@@ -6,11 +6,11 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	ircontext "github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/i18n"
-	"github.com/iridiumgo/iridium/network/routes"
-	notificationview "github.com/iridiumgo/iridium/view/core/notification"
+	ircontext "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/network/routes"
+	notificationview "github.com/goiridium/iridium/view/core/notification"
 )
 
 func persistedNotificationTrigger(panelPath string, unreadCount int64) templ.Component {

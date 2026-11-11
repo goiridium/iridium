@@ -8,8 +8,8 @@ package page
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/core/page"
-import "github.com/iridiumgo/iridium/view/root"
+import "github.com/goiridium/iridium/core/page"
+import "github.com/goiridium/iridium/view/root"
 
 type BasePage struct {
 	page.BasePageInstance

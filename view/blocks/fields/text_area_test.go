@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
-	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/components"
 )
 
 // The HTML parser drops one newline right after <textarea>, so a value that

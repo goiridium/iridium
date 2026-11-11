@@ -2,10 +2,10 @@ package panel
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/layout/menu"
-	"github.com/iridiumgo/iridium/core/layout/navigation"
-	"github.com/iridiumgo/iridium/network/routes"
+	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/layout/menu"
+	"github.com/goiridium/iridium/core/layout/navigation"
+	"github.com/goiridium/iridium/network/routes"
 )
 
 type PanelConcrete struct {

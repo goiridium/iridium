@@ -8,9 +8,9 @@ package page
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/bootstrap"
-import "github.com/iridiumgo/iridium/bootstrap/views"
-import "github.com/iridiumgo/iridium/i18n"
+import "github.com/goiridium/iridium/bootstrap"
+import "github.com/goiridium/iridium/bootstrap/views"
+import "github.com/goiridium/iridium/i18n"
 
 type ErrorPageData struct {
 	StatusCode     string

@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
-	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/field/layout/repeater"
+	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/field/layout/repeater"
 )
 
 func renderKeyValue(t *testing.T, disabled bool) *goquery.Document {

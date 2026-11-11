@@ -2,11 +2,11 @@ package column
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"net/http"
 
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/driver"
 )
 
 // IInlineEditableResolvable is implemented by columns that accept a targeted

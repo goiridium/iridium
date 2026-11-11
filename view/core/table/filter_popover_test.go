@@ -6,9 +6,9 @@ import (
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/iridium/id"
-	coretable "github.com/iridiumgo/iridium/core/table"
-	"github.com/iridiumgo/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/iridium/id"
+	coretable "github.com/goiridium/iridium/core/table"
+	"github.com/goiridium/iridium/core/table/filter"
 )
 
 type modalFilterStub struct{}

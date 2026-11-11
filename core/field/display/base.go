@@ -21,12 +21,12 @@ import (
 
 	"github.com/a-h/templ"
 
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/field/components"
-	"github.com/iridiumgo/iridium/core/tools"
-	"github.com/iridiumgo/iridium/i18n"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/i18n"
 )
 
 // base is what every display field backed by one value shares: a read-only

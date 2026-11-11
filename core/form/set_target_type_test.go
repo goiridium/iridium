@@ -5,12 +5,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iridiumgo/iridium/bootstrap/batch"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/field/components"
-	"github.com/iridiumgo/iridium/core/form/options"
-	"github.com/iridiumgo/iridium/core/types"
+	"github.com/goiridium/iridium/bootstrap/batch"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/form/options"
+	"github.com/goiridium/iridium/core/types"
 )
 
 // setTyped is what the generated Set[T] alias calls.

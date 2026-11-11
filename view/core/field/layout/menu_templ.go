@@ -8,13 +8,13 @@ package layout
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/view/blocks"
+import "github.com/goiridium/iridium/view/blocks"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "context"
 import "strconv"
 import "strings"
 import "fmt"
-import "github.com/iridiumgo/iridium/i18n"
+import "github.com/goiridium/iridium/i18n"
 
 type IViewMenu interface {
 	GetTitle() string

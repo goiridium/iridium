@@ -7,10 +7,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/i18n"
-	"github.com/iridiumgo/iridium/i18n/translations"
-	"github.com/iridiumgo/iridium/network/middleware"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/i18n/translations"
+	"github.com/goiridium/iridium/network/middleware"
 )
 
 // An app installs its own catalogue with i18n.SetTranslator at startup, as

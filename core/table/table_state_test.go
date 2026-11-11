@@ -4,9 +4,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/network/request"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/network/request"
 )
 
 func TestApplyTableRequestLifecycleLoadsThenMutatesPersistedState(t *testing.T) {

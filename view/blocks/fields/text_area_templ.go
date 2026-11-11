@@ -9,8 +9,8 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import "strconv"
-import "github.com/iridiumgo/iridium/core/blocks/bfield"
-import "github.com/iridiumgo/iridium/core/security/csp"
+import "github.com/goiridium/iridium/core/blocks/bfield"
+import "github.com/goiridium/iridium/core/security/csp"
 
 type TextArea struct {
 	bfield.ITextAreaBlock

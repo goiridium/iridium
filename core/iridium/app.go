@@ -4,16 +4,16 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/goiridium/iridium/bootstrap/auth"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/page"
+	"github.com/goiridium/iridium/core/panel"
+	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/network/wrapper"
 	"github.com/gorilla/sessions"
-	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/core/page"
-	"github.com/iridiumgo/iridium/core/panel"
-	"github.com/iridiumgo/iridium/i18n"
-	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 var App *IridiumApp

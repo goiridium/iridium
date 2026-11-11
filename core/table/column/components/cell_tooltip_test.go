@@ -3,12 +3,12 @@ package components_test
 import (
 	"bytes"
 	"context"
-	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	tableComponents "github.com/goiridium/iridium/core/table/column/components"
 )
 
 func TestCellTooltipFnResolvesForEachCell(t *testing.T) {

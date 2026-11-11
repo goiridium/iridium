@@ -3,7 +3,7 @@ package filter_test
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filter"
 )
 
 // Filter keys were written into Alpine expressions by hand: filters.<key>

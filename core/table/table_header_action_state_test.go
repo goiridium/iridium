@@ -6,13 +6,13 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
-	"github.com/iridiumgo/iridium/core/table"
-	tableAction "github.com/iridiumgo/iridium/core/table/action"
-	tableFilter "github.com/iridiumgo/iridium/core/table/filter"
-	"github.com/iridiumgo/iridium/network/request"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/core/table"
+	tableAction "github.com/goiridium/iridium/core/table/action"
+	tableFilter "github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/network/request"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 // A table header action's callback saw an empty table request and no front-end

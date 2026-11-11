@@ -4,7 +4,7 @@ import (
 	"reflect"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap"
 )
 
 var tableColumnResolverTypes bootstrap.Registrations

@@ -23,7 +23,7 @@ package asset
 import (
 	"io/fs"
 
-	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/goiridium/iridium/core/logger"
 )
 
 const builtInThemeName = "default"

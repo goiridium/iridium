@@ -4,11 +4,11 @@ import (
 	"reflect"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/files"
-	"github.com/iridiumgo/iridium/core/rules"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/files"
+	"github.com/goiridium/iridium/core/rules"
 
-	"github.com/iridiumgo/iridium/core"
+	"github.com/goiridium/iridium/core"
 )
 
 // IFieldStateCodec lets a field control how its browser state is converted to

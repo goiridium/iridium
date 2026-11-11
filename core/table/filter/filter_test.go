@@ -8,13 +8,13 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/table/filter"
-	"github.com/iridiumgo/iridium/core/table/filter/config"
-	"github.com/iridiumgo/iridium/network/request"
+	"github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/core/attributes/shortcuts"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filter/config"
+	"github.com/goiridium/iridium/network/request"
 )
 
 // FilterModel is the model used across filter tests. Trivial - what we

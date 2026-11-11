@@ -8,6 +8,21 @@ recorded it in brackets. Most need nothing unless the app relied on the old beha
 
 These stop an app from compiling or starting, or change a default every app hits:
 
+- [ ] **Module path:** Iridium is `github.com/goiridium/iridium` from v0.1.0-alpha.25 on. It was
+  `github.com/iridiumgo/iridium`, an organization name nobody holds any more (DEP4). Earlier tags declare the old
+  path, so the new one needs alpha.25 or later. In the app's module:
+
+  ```sh
+  go mod edit -droprequire=github.com/iridiumgo/iridium
+  perl -pi -e 's#github\.com/iridiumgo/iridium(?!-)#github.com/goiridium/iridium#g' \
+    $(grep -rlE 'github\.com/iridiumgo/iridium([^-]|$)' --include='*.go' --include='*.templ' .)
+  go get github.com/goiridium/iridium@latest
+  go generate ./... && go tool templ generate && go mod tidy
+  ```
+
+  The pattern leaves `github.com/iridiumgo/iridium-icons` alone. Point a `replace` of the old path at the new one.
+  While the repository is private, add the new path to `GOPRIVATE`:
+  `go env -w GOPRIVATE="$(go env GOPRIVATE),github.com/goiridium/iridium"`.
 - [ ] **Keys:** the app refuses to start unless `AppKey` decodes to at least 32 bytes and `AppEncryptionKey` to exactly
   32 (Sessions).
 - [ ] **`AppEnv`:** unset or anything but `development`, `dev`, `local` or `test` now runs with production settings

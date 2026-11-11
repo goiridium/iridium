@@ -5,11 +5,11 @@ import (
 	"reflect"
 	"sync"
 
-	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/bootstrap/auth/policy"
-	"github.com/iridiumgo/iridium/core/auth/user"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/goiridium/iridium/bootstrap/auth"
+	"github.com/goiridium/iridium/bootstrap/auth/policy"
+	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/logger"
 )
 
 type GateFunc func(ctx context.CustomContext, args ...any) bool

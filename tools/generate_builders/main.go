@@ -10,8 +10,8 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/iridiumgo/iridium/tools/generate_builders/templates"
-	"github.com/iridiumgo/iridium/tools/generate_builders/templates/rules"
+	"github.com/goiridium/iridium/tools/generate_builders/templates"
+	"github.com/goiridium/iridium/tools/generate_builders/templates/rules"
 )
 
 // Config for each field type that needs generated methods

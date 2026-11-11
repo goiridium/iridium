@@ -8,10 +8,10 @@ package navigation
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/core/context/helper"
-import "github.com/iridiumgo/iridium/core/layout/navigation"
-import "github.com/iridiumgo/iridium/core/security/csp"
-import "github.com/iridiumgo/iridium/view/blocks"
+import "github.com/goiridium/iridium/core/context/helper"
+import "github.com/goiridium/iridium/core/layout/navigation"
+import "github.com/goiridium/iridium/core/security/csp"
+import "github.com/goiridium/iridium/view/blocks"
 
 func NavTopMenu(topMenu *navigation.NavTopMenu) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {

@@ -1,7 +1,7 @@
 package templates
 
 var FilterAliasImportTemplate = []string{
-	"github.com/iridiumgo/iridium/core/table/filter",
+	"github.com/goiridium/iridium/core/table/filter",
 }
 
 var FilterAliasTemplate = `

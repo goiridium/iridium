@@ -7,8 +7,8 @@ import (
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/a-h/templ"
-	viewdefaults "github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	viewstatic "github.com/iridiumgo/iridium/view/blocks/static"
+	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
+	viewstatic "github.com/goiridium/iridium/view/blocks/static"
 )
 
 func TestDefaultControlsExplainTheirActions(t *testing.T) {

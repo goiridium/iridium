@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/formstate"
-	"github.com/iridiumgo/iridium/i18n/translations"
+	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/i18n/translations"
 )
 
 // A refused structural change (a row another tab already removed, a stale

@@ -8,7 +8,7 @@ package actions
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/core/table/action"
+import "github.com/goiridium/iridium/core/table/action"
 import "strconv"
 
 type RowGroupedActions struct {

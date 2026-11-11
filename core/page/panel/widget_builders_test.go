@@ -6,12 +6,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	"github.com/iridiumgo/iridium/core/context/ctxWidget"
-	"github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/widget/chart"
-	"github.com/iridiumgo/iridium/core/widget/stats"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/widget/chart"
+	"github.com/goiridium/iridium/core/widget/stats"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 // Widget builders were named unlike fields and pages (SetName, SetHidden,

@@ -1,8 +1,8 @@
 package ctxDriver
 
 import (
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/network/request"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/network/request"
 
 	"net/http"
 )

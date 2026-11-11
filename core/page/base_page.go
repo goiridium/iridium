@@ -6,13 +6,13 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	"github.com/iridiumgo/iridium/core/logger"
-	coreNet "github.com/iridiumgo/iridium/core/net"
-	"github.com/iridiumgo/iridium/core/routes"
-	"github.com/iridiumgo/iridium/core/tools"
-	"github.com/iridiumgo/iridium/i18n"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/logger"
+	coreNet "github.com/goiridium/iridium/core/net"
+	"github.com/goiridium/iridium/core/routes"
+	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 type IPage interface {

@@ -9,10 +9,10 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/iridiumgo/iridium-icons/icon"
-import "github.com/iridiumgo/iridium/core/attributes/shortcuts"
-import "github.com/iridiumgo/iridium/view/blocks"
-import "github.com/iridiumgo/iridium/core/security/csp"
-import "github.com/iridiumgo/iridium/core/blocks/config"
+import "github.com/goiridium/iridium/core/attributes/shortcuts"
+import "github.com/goiridium/iridium/view/blocks"
+import "github.com/goiridium/iridium/core/security/csp"
+import "github.com/goiridium/iridium/core/blocks/config"
 
 type IViewMenuButton interface {
 	GetName() string

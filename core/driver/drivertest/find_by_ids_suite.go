@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/goiridium/iridium/core/driver"
 )
 
 // runFindByIDs holds a driver's FindByIDs (driver.IFindByIDs) to its

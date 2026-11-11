@@ -8,10 +8,10 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
-	corenotification "github.com/iridiumgo/iridium/core/notification"
-	notificationview "github.com/iridiumgo/iridium/view/core/notification"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
+	corenotification "github.com/goiridium/iridium/core/notification"
+	notificationview "github.com/goiridium/iridium/view/core/notification"
 )
 
 func TestPersistedListRendersEscapedContentAndActions(t *testing.T) {

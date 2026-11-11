@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	viewdefaults "github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	"github.com/iridiumgo/iridium/core/panel"
-	"github.com/iridiumgo/iridium/i18n"
+	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/panel"
+	"github.com/goiridium/iridium/i18n"
 )
 
 // RecoveryMiddleware added with AppendPanelMiddleware runs inside the panel's

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net/url"
 
-	"github.com/iridiumgo/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/formstate"
 )
 
 // SubmitState is a form request's draft: the part of FormSubmit that is the

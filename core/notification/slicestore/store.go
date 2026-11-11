@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/iridiumgo/iridium/core/notification"
+	"github.com/goiridium/iridium/core/notification"
 )
 
 // Store is a concurrency-safe persisted notification store backed by a slice.

@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/auth/user"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/auth/user"
 )
 
 // fastLogins drops the sign-in timebox and makes password checks instant for

@@ -3,7 +3,7 @@ package panel
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/network/routes"
+	"github.com/goiridium/iridium/network/routes"
 )
 
 // registerNavRoutes exposes a fragment endpoint that re-renders the sidebar

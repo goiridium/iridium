@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
-	coreblocks "github.com/iridiumgo/iridium/core/blocks"
+	"github.com/goiridium/iridium/core/attributes/shortcuts"
+	coreblocks "github.com/goiridium/iridium/core/blocks"
 )
 
 // ShortcutFn is how a shortcut is given to some users only, and returns ""

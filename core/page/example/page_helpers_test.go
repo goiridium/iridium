@@ -8,11 +8,11 @@ import (
 	"regexp"
 	"testing"
 
+	"github.com/goiridium/iridium/bootstrap/auth"
+	"github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/network/wrapper"
 	"github.com/gorilla/sessions"
-	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 var emailInput = regexp.MustCompile(`<input[^>]*name="Email"[^>]*>`)

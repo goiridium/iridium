@@ -2,7 +2,7 @@ package actions
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/blocks"
+	"github.com/goiridium/iridium/core/blocks"
 )
 
 type ActionConcrete struct {

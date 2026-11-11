@@ -2,7 +2,7 @@ package table
 
 import (
 	"github.com/a-h/templ"
-	coretable "github.com/iridiumgo/iridium/core/table"
+	coretable "github.com/goiridium/iridium/core/table"
 )
 
 // footer is the paginated footer to render. When a live table has no top bar

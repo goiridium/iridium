@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/logger"
 )
 
 // RecordLookupError reports that a route-selected record is unavailable. The

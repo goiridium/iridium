@@ -6,12 +6,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
-	tableAction "github.com/iridiumgo/iridium/core/table/action"
-	"github.com/iridiumgo/iridium/core/table/config"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxTable"
+	tableAction "github.com/goiridium/iridium/core/table/action"
+	"github.com/goiridium/iridium/core/table/config"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 type groupedActionTestModel struct {

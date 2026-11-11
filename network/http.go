@@ -11,10 +11,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/network/wrapper"
-	"github.com/iridiumgo/iridium/static"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/network/wrapper"
+	"github.com/goiridium/iridium/static"
 )
 
 // DebugLocalFiles is used internally.

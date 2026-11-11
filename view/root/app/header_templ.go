@@ -8,9 +8,9 @@ package app
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/bootstrap"
-import "github.com/iridiumgo/iridium/bootstrap/views"
-import "github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
+import "github.com/goiridium/iridium/bootstrap"
+import "github.com/goiridium/iridium/bootstrap/views"
+import "github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 
 func SideBarHeader(hideCollapser bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {

@@ -1,6 +1,6 @@
 package driver
 
-import "github.com/iridiumgo/iridium/core"
+import "github.com/goiridium/iridium/core"
 
 // Resolvable selects a model driver for the active request. Static drivers are
 // returned directly; dynamic drivers may reject invalid or inaccessible route

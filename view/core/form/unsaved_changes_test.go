@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	coreform "github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/iridium/id"
-	formview "github.com/iridiumgo/iridium/view/core/form"
+	coreform "github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/iridium/id"
+	formview "github.com/goiridium/iridium/view/core/form"
 )
 
 func renderUnsavedChangesForm(t *testing.T, warn bool) string {

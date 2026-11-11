@@ -4,11 +4,11 @@ import (
 	"strconv"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/table/config"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/table/config"
 
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views"
 )
 
 type PaginationConcrete struct {

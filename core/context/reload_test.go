@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
 )
 
 // A panel serves its routes with its prefix stripped from the path. A plain

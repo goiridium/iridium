@@ -3,7 +3,7 @@ package actions
 import (
 	"reflect"
 
-	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap"
 )
 
 var actionResolverTypes bootstrap.Registrations

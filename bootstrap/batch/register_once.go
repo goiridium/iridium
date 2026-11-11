@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"sync"
 
-	"github.com/iridiumgo/iridium/core"
+	"github.com/goiridium/iridium/core"
 )
 
 var (

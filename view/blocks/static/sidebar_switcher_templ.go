@@ -8,10 +8,10 @@ package static
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/core/blocks"
-import "github.com/iridiumgo/iridium/core/blocks/config"
+import "github.com/goiridium/iridium/core/blocks"
+import "github.com/goiridium/iridium/core/blocks/config"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
-import "github.com/iridiumgo/iridium/i18n"
+import "github.com/goiridium/iridium/i18n"
 
 // The window.location.reload() is a kludge here. We can do this without a full reload
 func SidebarSwitcher() templ.Component {

@@ -3,9 +3,9 @@ package notification_test
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/notification"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/notification"
 )
 
 func withNotificationPosition(t *testing.T, position enum.NotificationPosition) {

@@ -9,7 +9,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import (
-	"github.com/iridiumgo/iridium/core/widget/table"
+	"github.com/goiridium/iridium/core/widget/table"
 )
 
 type TableWidget struct {

@@ -7,10 +7,10 @@ import (
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
-	viewdefaults "github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	coreNav "github.com/iridiumgo/iridium/core/layout/navigation"
-	"github.com/iridiumgo/iridium/view/core/navigation"
+	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
+	coreNav "github.com/goiridium/iridium/core/layout/navigation"
+	"github.com/goiridium/iridium/view/core/navigation"
 )
 
 func renderNav(t *testing.T, nav *coreNav.NavBar) *goquery.Document {

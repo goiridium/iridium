@@ -3,8 +3,8 @@ package rules
 import (
 	"strings"
 
-	"github.com/iridiumgo/iridium/core/context/ctxRules"
-	"github.com/iridiumgo/iridium/i18n"
+	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/i18n"
 )
 
 var trueBools = map[string]any{

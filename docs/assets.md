@@ -32,9 +32,9 @@ import (
     "net/http"
     "os"
 
-    "github.com/iridiumgo/iridium/config"
-    "github.com/iridiumgo/iridium/core/asset"
-    "github.com/iridiumgo/iridium/core/iridium"
+    "github.com/goiridium/iridium/config"
+    "github.com/goiridium/iridium/core/asset"
+    "github.com/goiridium/iridium/core/iridium"
 )
 
 //go:embed assets
@@ -323,7 +323,7 @@ object-src 'none';
   automatic.** Attach the nonce yourself or they are blocked:
 
   ```templ
-  import "github.com/iridiumgo/iridium/core/security/csp"
+  import "github.com/goiridium/iridium/core/security/csp"
 
   templ MyWidget() {
       <script nonce={ csp.Nonce(ctx) }>

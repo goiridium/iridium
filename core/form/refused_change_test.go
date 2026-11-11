@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/formstate"
 )
 
 // A repeater change the form refuses (a row that is no longer there, a

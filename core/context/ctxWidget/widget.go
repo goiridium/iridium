@@ -3,7 +3,7 @@ package ctxWidget
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/goiridium/iridium/core/context"
 )
 
 type Widget struct {

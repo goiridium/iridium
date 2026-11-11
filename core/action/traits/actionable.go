@@ -3,7 +3,7 @@ package traits
 import (
 	"strings"
 
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 type action struct {

@@ -1,7 +1,7 @@
 package bootstrap
 
 import (
-	"github.com/iridiumgo/iridium/core/auth/user"
+	"github.com/goiridium/iridium/core/auth/user"
 )
 
 type InterfaceA interface {

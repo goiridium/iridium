@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/field/components"
-	"github.com/iridiumgo/iridium/core/files"
+	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/files"
 )
 
 type fileReferenceTestDriver struct {

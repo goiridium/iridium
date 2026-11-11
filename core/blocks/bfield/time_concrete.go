@@ -4,12 +4,12 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views"
+	appconfig "github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/blocks/bfield/constants"
+	"github.com/goiridium/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views"
-	appconfig "github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/blocks/bfield/constants"
-	"github.com/iridiumgo/iridium/core/field/components/config"
 )
 
 type ITimeBlock interface {

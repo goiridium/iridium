@@ -3,13 +3,13 @@ package table
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	iridiumContext "github.com/iridiumgo/iridium/core/context/ctxWidget"
-	coreTable "github.com/iridiumgo/iridium/core/table"
-	"github.com/iridiumgo/iridium/core/widget"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/resolvers"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	iridiumContext "github.com/goiridium/iridium/core/context/ctxWidget"
+	coreTable "github.com/goiridium/iridium/core/table"
+	"github.com/goiridium/iridium/core/widget"
 )
 
 func RegisterTableWidgetResolvers[T core.Model]() {

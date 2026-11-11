@@ -103,7 +103,7 @@ if $RUN_GO; then
   # surfaces when Postgres is not available.  When Postgres IS running the
   # full suite (SQLite + Postgres) runs and is expected to pass.
   if [[ -z "${TEST_POSTGRES_DSN:-}" ]]; then
-    SKIP_PKGS+=("github.com/iridiumgo/iridium/core/driver/gormdriver")
+    SKIP_PKGS+=("github.com/goiridium/iridium/core/driver/gormdriver")
     warn "Skipping gormdriver tests (no TEST_POSTGRES_DSN - use --no-postgres to see this warning)"
   fi
 

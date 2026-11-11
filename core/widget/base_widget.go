@@ -4,9 +4,9 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/context/ctxWidget"
 
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 type IWidgetConcrete interface {

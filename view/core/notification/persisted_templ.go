@@ -11,14 +11,14 @@ import templruntime "github.com/a-h/templ/runtime"
 import (
 	"context"
 	"fmt"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
+	"github.com/goiridium/iridium/core/action/actions"
+	corenotification "github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/security/csp"
+	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/view/blocks"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
-	"github.com/iridiumgo/iridium/core/action/actions"
-	corenotification "github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/core/security/csp"
-	"github.com/iridiumgo/iridium/i18n"
-	"github.com/iridiumgo/iridium/view/blocks"
 )
 
 type PersistedTriggerData struct {

@@ -3,9 +3,9 @@ package fields_test
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 type BasicModel struct {

@@ -4,9 +4,9 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/iridiumgo/iridium/core/auth/user"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	"github.com/iridiumgo/iridium/i18n"
+	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/i18n"
 )
 
 // Lang resolves the locale for the current request and stores it in request

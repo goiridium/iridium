@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/field/components"
 )
 
 // A date-only field stored the calendar date of whatever it loaded, so a

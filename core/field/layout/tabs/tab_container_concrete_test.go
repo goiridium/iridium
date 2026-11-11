@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/field"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/field"
 )
 
 func testTab(id string, disabled bool) *TabConcrete {

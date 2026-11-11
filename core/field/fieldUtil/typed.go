@@ -3,10 +3,10 @@ package fieldUtil
 import (
 	"fmt"
 
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/core/types"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/types"
 )
 
 // StateParseError means a typed field callback could not read the field's

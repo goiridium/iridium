@@ -4,7 +4,7 @@ package version
 import "runtime/debug"
 
 // Module is Iridium's module path.
-const Module = "github.com/iridiumgo/iridium"
+const Module = "github.com/goiridium/iridium"
 
 // Development is the version of a build that records none for Iridium:
 // Iridium built from its own checkout, or a replace directive to a folder.

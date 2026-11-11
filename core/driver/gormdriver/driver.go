@@ -17,8 +17,8 @@ import (
 	"gorm.io/gorm/clause"
 	"gorm.io/gorm/schema"
 
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/driver"
 )
 
 // GormGlobalQuery applies source-wide constraints before a query is executed.

@@ -4,14 +4,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/blocks/bfield"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/driver"
+	config2 "github.com/goiridium/iridium/core/field/components/config"
+	"github.com/goiridium/iridium/core/table/filter/config"
+	"github.com/goiridium/iridium/core/tools"
 	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/blocks/bfield"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/driver"
-	config2 "github.com/iridiumgo/iridium/core/field/components/config"
-	"github.com/iridiumgo/iridium/core/table/filter/config"
-	"github.com/iridiumgo/iridium/core/tools"
 )
 
 // TimeFilterResolvable is the resolvable form of a date/time filter. The

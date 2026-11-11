@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/formstate"
 )
 
 func TestGetFormDataProvidesWritableValuesForEmptyRequest(t *testing.T) {

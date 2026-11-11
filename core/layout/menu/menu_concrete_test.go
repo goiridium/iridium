@@ -4,9 +4,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/blocks"
-	"github.com/iridiumgo/iridium/core/context/ctxAction"
+	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/blocks"
+	"github.com/goiridium/iridium/core/context/ctxAction"
 )
 
 func TestGetMenuGroupsOmitsHiddenAndEmptyGroups(t *testing.T) {

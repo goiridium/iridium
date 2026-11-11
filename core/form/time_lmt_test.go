@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/field/components"
 )
 
 // The form state wrote instants in RFC 3339, whose offsets have whole

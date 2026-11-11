@@ -2,14 +2,14 @@ package defaults
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/widget/chart"
-	"github.com/iridiumgo/iridium/core/widget/form"
+	"github.com/goiridium/iridium/core/widget/chart"
+	"github.com/goiridium/iridium/core/widget/form"
 
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/widget/stats"
-	widgetTable "github.com/iridiumgo/iridium/core/widget/table"
-	viewWidgets "github.com/iridiumgo/iridium/view/core/widgets"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/core/widget/stats"
+	widgetTable "github.com/goiridium/iridium/core/widget/table"
+	viewWidgets "github.com/goiridium/iridium/view/core/widgets"
 )
 
 func widgetViews() {

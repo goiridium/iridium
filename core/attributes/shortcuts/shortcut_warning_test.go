@@ -6,7 +6,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/goiridium/iridium/core/logger"
 )
 
 // warningRecorder collects the warnings logged while it is installed.
