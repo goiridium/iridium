@@ -9,6 +9,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	viewdefaults "github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/core/rules"
@@ -19,11 +20,11 @@ import (
 // validation every other field runs, so a Required upload could be left
 // empty and Rules/ValidateFn were ignored.
 func TestUploadFieldRunsItsRules(t *testing.T) {
-	type configure func(*components.FileUploadResolvable[attachmentModel, string]) *components.FileUploadResolvable[attachmentModel, string]
-	required := func(f *components.FileUploadResolvable[attachmentModel, string]) *components.FileUploadResolvable[attachmentModel, string] {
+	type configure func(*components.FileUploadResolvable[attachmentModel, string]) field.IFormFieldResolvable[attachmentModel]
+	required := func(f *components.FileUploadResolvable[attachmentModel, string]) field.IFormFieldResolvable[attachmentModel] {
 		return f.Required()
 	}
-	atMostOne := func(f *components.FileUploadResolvable[attachmentModel, string]) *components.FileUploadResolvable[attachmentModel, string] {
+	atMostOne := func(f *components.FileUploadResolvable[attachmentModel, string]) field.IFormFieldResolvable[attachmentModel] {
 		return f.Multiple().Rules(rules.ArrayMaxCount(1))
 	}
 	for name, tc := range map[string]struct {

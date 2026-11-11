@@ -25,21 +25,21 @@ import (
 // counted what the form had already uploaded, so one draft could upload any
 // number of files.
 func TestUploadLimitsCountTheDraftsUploads(t *testing.T) {
-	type configure func(*components.FileUploadResolvable[ruledUploadModel, string]) *components.FileUploadResolvable[ruledUploadModel, string]
+	type configure func(*components.FileUploadResolvable[ruledUploadModel, []string]) *components.FileUploadResolvable[ruledUploadModel, []string]
 	for name, tc := range map[string]struct {
 		configure configure
 		accepted  int
 	}{
-		"TempMaxFileCount(2)": {func(f *components.FileUploadResolvable[ruledUploadModel, string]) *components.FileUploadResolvable[ruledUploadModel, string] {
+		"TempMaxFileCount(2)": {func(f *components.FileUploadResolvable[ruledUploadModel, []string]) *components.FileUploadResolvable[ruledUploadModel, []string] {
 			return f.TempMaxFileCount(2)
 		}, 2},
-		"TempMaxDirSize(40), 16-byte files": {func(f *components.FileUploadResolvable[ruledUploadModel, string]) *components.FileUploadResolvable[ruledUploadModel, string] {
+		"TempMaxDirSize(40), 16-byte files": {func(f *components.FileUploadResolvable[ruledUploadModel, []string]) *components.FileUploadResolvable[ruledUploadModel, []string] {
 			return f.TempMaxDirSize(40)
 		}, 2},
 		// The pending uploads the value does not reference yet are bounded by
 		// the temporary count StorageMaxFileCount implies (three times it);
 		// the saved value is counted on save.
-		"StorageMaxFileCount(1), temporary count 3": {func(f *components.FileUploadResolvable[ruledUploadModel, string]) *components.FileUploadResolvable[ruledUploadModel, string] {
+		"StorageMaxFileCount(1), temporary count 3": {func(f *components.FileUploadResolvable[ruledUploadModel, []string]) *components.FileUploadResolvable[ruledUploadModel, []string] {
 			return f.StorageMaxFileCount(1)
 		}, 3},
 	} {
