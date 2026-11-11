@@ -1,4 +1,4 @@
-import { createApexChartOptions, watchColourScheme, watchForPendingCharts } from './apex_chart_options.js';
+import { createApexChartOptions, readChartColours, watchColourScheme, watchForPendingCharts } from './apex_chart_options.js';
 import { motionIsDisabled } from '../utils/motion.js';
 
 // charts.js
@@ -46,7 +46,7 @@ export const apex_chart = () => ({
 
         // Get CSS variables for theming
         const styles = getComputedStyle(document.documentElement);
-        const chartColours = [1, 2, 3, 4, 5].map(n => styles.getPropertyValue(`--color-chart-${n}`).trim());
+        const chartColours = readChartColours(styles);
         const mutedForeground = styles.getPropertyValue('--color-muted-foreground').trim();
         const popoverColour = styles.getPropertyValue('--color-popover').trim();
 
