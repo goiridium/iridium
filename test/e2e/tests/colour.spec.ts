@@ -9,13 +9,19 @@ async function gotoColour(page: Page) {
 }
 
 // The field's colour input (an empty field's input has no name, so it is
-// found by its id) and its hex label.
+// found by its id), the field around it and its hex label. A `has` locator
+// is matched inside the field's own element, so it names the input alone:
+// `.ir-color input#...` would look for a second .ir-color within it.
 function swatch(page: Page, name: string) {
   return page.locator(`.ir-color input#${name}`);
 }
 
+function colourField(page: Page, name: string) {
+  return page.locator('.ir-color', { has: page.locator(`input#${name}`) });
+}
+
 function label(page: Page, name: string) {
-  return page.locator('.ir-color', { has: swatch(page, name) }).locator('.ir-color-value');
+  return colourField(page, name).locator('.ir-color-value');
 }
 
 test.describe('Colour', () => {
@@ -62,7 +68,7 @@ test.describe('Colour', () => {
   test('an empty colour stays empty, and a picked one can be cleared', async ({ page }) => {
     await gotoColour(page);
     const notes = swatch(page, 'Notes');
-    const field = page.locator('.ir-color', { has: notes });
+    const field = colourField(page, 'Notes');
     await expect(notes).not.toHaveAttribute('name');
     await expect(field).toHaveAttribute('data-empty', '');
     await expect(label(page, 'Notes')).toHaveText('');
