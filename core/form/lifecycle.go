@@ -774,6 +774,7 @@ func (flm *formLifecycle) currentFormModel() (any, error) {
 	for key, values := range modelData {
 		recordData[key] = append([]string(nil), values...)
 	}
+	warnUnboundFields(flm.FormCtx.ModelType, modelData)
 
 	model, err := formValuesToModel(flm.FormCtx.ModelType, recordData)
 	if err != nil {
