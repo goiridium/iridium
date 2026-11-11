@@ -26,7 +26,11 @@ templ Root() {
 templ document() {
 	{{ locale := i18n.Locale(ctx) }}
 	<!DOCTYPE html>
-	<html lang={ locale } dir={ i18n.Direction(locale) } data-iridium-animation-mode={ config.Config.GetAnimationMode().String() }>
+	<html lang={ locale } dir={ i18n.Direction(locale) } data-iridium-animation-mode={ config.Config.GetAnimationMode().String() }
+		if config.Config.HideConnectionNotifications {
+			data-iridium-connection-notifications="off"
+		}
+	>
 		<head>
 			{{
 				nonce := csp.Nonce(ctx)

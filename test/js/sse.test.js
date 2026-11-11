@@ -291,3 +291,27 @@ test('notifyUser passes on whether the toast can be dismissed', () => {
         globalThis.CustomEvent = previousCustomEvent;
     }
 });
+
+// config.HideConnectionNotifications: an app in a phone's web view loses its
+// stream each time it goes to the background, so it can turn the toasts off.
+// The stream still reconnects and catches up.
+test('with connection notifications off, a dropped stream reconnects without toasts', () => {
+    const env = sseEnvironment({ syncable: ['table-cities'] });
+    env.documentRef.documentElement = { dataset: { iridiumConnectionNotifications: 'off' } };
+    withSseEnvironment(env, component => {
+        component.init();
+        env.sources[0].onopen();
+        env.sources[0].onerror();
+        assert.ok(component.reconnectTimeout, 'it schedules a retry');
+        clearTimeout(component.reconnectTimeout);
+        component.connect();
+        env.sources[1].onopen();
+        assert.deepEqual(env.dispatched, ['sync-table-cities'], 'what the page shows is refreshed');
+
+        // Retries that give up show no "Connection failed" either.
+        component.reconnectAttempts = component.maxReconnectAttempts;
+        env.sources[1].onerror();
+        assert.equal(env.sources.length, 2, 'no more retries');
+        assert.deepEqual(env.toasts.filter(e => e.type === 'notify'), [], 'no connection toasts');
+    });
+});

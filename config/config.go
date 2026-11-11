@@ -236,6 +236,14 @@ type IridiumConfig struct {
 	// warning at startup. A user model that implements
 	// user.NotificationPositionProvider overrides it for that user.
 	NotificationPosition enum.NotificationPosition
+
+	// HideConnectionNotifications stops the browser showing toasts about the
+	// page's live-update stream: "Connection lost" when it drops, "Connection
+	// restored" when it comes back and "Connection failed" when it gives up.
+	// The stream still reconnects and catches up the same way. Turn it on
+	// where drops are expected and short, such as an app in a phone's web
+	// view, whose server pauses each time the app goes to the background.
+	HideConnectionNotifications bool
 }
 
 func (c *IridiumConfig) GetLocation() *time.Location {
