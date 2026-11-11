@@ -99,16 +99,22 @@ func (i *FileUploadResolvable[T, Val]) MaxParallelUploadsFn(fn func(ctx *ctxForm
 	return i
 }
 
-// Multiple determines if the file upload should allow multiple files to be uploaded.
-func (i *FileUploadResolvable[T, Val]) Multiple() *FileUploadResolvable[T, Val] {
+// Multiple lets the field hold several files. Its value is then a []string
+// of file IDs, so typed callbacks (AfterStateUpdated, DefaultValue,
+// ctx.Get[T]) see every file; set them after Multiple.
+func (i *FileUploadResolvable[T, Val]) Multiple() *FileUploadResolvable[T, []string] {
 	tools.SetFieldValue(&i.MultipleBool, true)
-	return i
+	registerFileUploadResolversFor[T, []string]()
+	return cloneFileUploadResolvable[T, Val, []string](i)
 }
 
-// MultipleFn is a callback to determine the state of Multiple
-func (i *FileUploadResolvable[T, Val]) MultipleFn(fn func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T, Val] {
+// MultipleFn is the per-request variant of Multiple: the field takes several
+// files while fn returns true. Its value is a []string either way, so typed
+// callbacks see every file; set them after MultipleFn.
+func (i *FileUploadResolvable[T, Val]) MultipleFn(fn func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T, []string] {
 	tools.SetFieldValue(&i.MultipleBool, fn)
-	return i
+	registerFileUploadResolversFor[T, []string]()
+	return cloneFileUploadResolvable[T, Val, []string](i)
 }
 
 // Accept determines the file types that can be uploaded.
@@ -363,7 +369,12 @@ func (fup *FileUploadResolvable[T, Val]) Resolve(ctx *ctxForm.Field[T]) field.IF
 }
 
 func (i *FileUploadResolvable[T, Val]) Copy() field.IFormFieldResolvable[T] {
-	return &FileUploadResolvable[T, Val]{
+	return cloneFileUploadResolvable[T, Val, Val](i)
+}
+
+// cloneFileUploadResolvable copies an upload field, its value typed as To.
+func cloneFileUploadResolvable[T core.Model, From types.Value, To types.Value](i *FileUploadResolvable[T, From]) *FileUploadResolvable[T, To] {
+	return &FileUploadResolvable[T, To]{
 		BaseFormFieldResolvable:    i.BaseFormFieldResolvable.Copy(),
 		FileUploadConfigResolvable: i.FileUploadConfigResolvable.Copy(),
 		PathStr:                    i.PathStr,

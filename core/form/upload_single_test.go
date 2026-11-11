@@ -11,6 +11,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	viewdefaults "github.com/iridiumgo/iridium/bootstrap/views/defaults"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/field"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/form"
 	"github.com/iridiumgo/iridium/network/wrapper"
@@ -32,9 +33,10 @@ func TestSingleUploadFieldRefusesSeveralFilesOnSave(t *testing.T) {
 			batch.RegisterUserType[attachmentModel]()
 			viewdefaults.RegisterDefaultViews()
 			uploads := newPromotionFileDriver("upload-1", "upload-2")
-			document := components.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents")
+			single := components.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents")
+			var document field.IFormFieldResolvable[attachmentModel] = single
 			if tc.multiple {
-				document = document.Multiple()
+				document = single.Multiple()
 			}
 			ran := false
 			definition := form.NewForm[attachmentModel](nil).
@@ -113,5 +115,41 @@ func TestSingleUploadFieldRefusesSeveralFilesInOneUpload(t *testing.T) {
 	mux.ServeHTTP(response, request)
 	if response.Code != http.StatusBadRequest || len(uploads.processed) != 0 {
 		t.Fatalf("status %d, processed %v; want 400 before the driver stores anything", response.Code, uploads.processed)
+	}
+}
+
+// A Multiple upload's value was string-typed, as a single upload's is, so a
+// typed callback saw only its first file. Multiple makes it a []string.
+func TestMultipleUploadTypedCallbacksSeeEveryFile(t *testing.T) {
+	configureStatefulForms(t)
+	batch.RegisterUserType[attachmentModel]()
+	viewdefaults.RegisterDefaultViews()
+	uploads := newPromotionFileDriver("upload-1", "upload-2")
+	var seen []string
+	definition := form.NewForm[attachmentModel](nil).
+		FEID("attachments-typed").
+		Operation("create").
+		Schema(components.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents").Multiple().
+			MutateStateBeforeValidate(func(state []string, ctx *ctxForm.Field[attachmentModel]) ([]string, error) {
+				seen = state
+				return state, nil
+			})).
+		Action(func(ctx *ctxForm.FormSubmit[attachmentModel]) error { return nil })
+	resolvable := form.NewFormResolvable("attachments-typed", definition)
+	mux := http.NewServeMux()
+	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
+	checkpoint, cookies := renderStatefulFormRequest(t, resolvable, httptest.NewRequest(http.MethodGet, "/attachments-typed/form", nil))
+	request := statefulFormRequest[attachmentModel](t, http.MethodPost, "/attachments-typed/form/action?feid=attachments-typed", checkpoint, cookies, "",
+		url.Values{"Document": {"upload-1", "upload-2"}}, []string{"Document"}, nil)
+	request.Header.Set("HX-Request", "true")
+	request.Header.Set("HX-Current-URL", "/attachments-typed/create")
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, request)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", response.Code, firstBodyLine(response.Body.String()))
+	}
+	if len(seen) != 2 || seen[0] != "upload-1" || seen[1] != "upload-2" {
+		t.Fatalf("the typed callback saw %q, want both files", seen)
 	}
 }

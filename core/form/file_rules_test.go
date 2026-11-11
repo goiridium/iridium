@@ -128,11 +128,11 @@ func TestUploadFieldEnforcesItsFileRules(t *testing.T) {
 // tightened) made the field refuse every upload. They now judge the new file
 // only; count limits still count the field's files.
 func TestUploadRulesJudgeTheNewFileOnly(t *testing.T) {
-	type configure func(*components.FileUploadResolvable[ruledUploadModel, string]) *components.FileUploadResolvable[ruledUploadModel, string]
-	pdfOnly := func(f *components.FileUploadResolvable[ruledUploadModel, string]) *components.FileUploadResolvable[ruledUploadModel, string] {
+	type configure func(*components.FileUploadResolvable[ruledUploadModel, []string]) *components.FileUploadResolvable[ruledUploadModel, []string]
+	pdfOnly := func(f *components.FileUploadResolvable[ruledUploadModel, []string]) *components.FileUploadResolvable[ruledUploadModel, []string] {
 		return f.AllowedExtensions([]string{".pdf"})
 	}
-	pdfOnlyRule := func(f *components.FileUploadResolvable[ruledUploadModel, string]) *components.FileUploadResolvable[ruledUploadModel, string] {
+	pdfOnlyRule := func(f *components.FileUploadResolvable[ruledUploadModel, []string]) *components.FileUploadResolvable[ruledUploadModel, []string] {
 		return f.FileRules(rules.AllowedExtensions([]string{".pdf"}))
 	}
 	for name, tc := range map[string]struct {
@@ -156,7 +156,7 @@ func TestUploadRulesJudgeTheNewFileOnly(t *testing.T) {
 			accepted:  true,
 		},
 		"size limit, a larger file already stored": {
-			configure: func(f *components.FileUploadResolvable[ruledUploadModel, string]) *components.FileUploadResolvable[ruledUploadModel, string] {
+			configure: func(f *components.FileUploadResolvable[ruledUploadModel, []string]) *components.FileUploadResolvable[ruledUploadModel, []string] {
 				return f.MaxSizeBytes(1000)
 			},
 			stored:   map[string]*files.FileReadData{"other-1": {Name: "big.pdf", Extension: ".pdf", Size: 5000}},
@@ -181,7 +181,7 @@ func TestUploadRulesJudgeTheNewFileOnly(t *testing.T) {
 			filename:  "tool.exe",
 		},
 		"FileRules count rule still counts the field's files": {
-			configure: func(f *components.FileUploadResolvable[ruledUploadModel, string]) *components.FileUploadResolvable[ruledUploadModel, string] {
+			configure: func(f *components.FileUploadResolvable[ruledUploadModel, []string]) *components.FileUploadResolvable[ruledUploadModel, []string] {
 				return f.FileRules(rules.MaxFileCount(1))
 			},
 			stored:   map[string]*files.FileReadData{"old-1": {Name: "old.pdf", Extension: ".pdf"}},
