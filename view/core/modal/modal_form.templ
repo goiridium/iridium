@@ -24,9 +24,21 @@ func (m *ModalForm) modalSize() string {
     return m.ModalHeaderObj.Size
 }
 
+// hasHeader reports whether the modal shows a header: a title or a
+// description. Without one its content starts below the close button.
+func (m *ModalForm) hasHeader() bool {
+    return m.ModalHeaderObj != nil && (m.ModalHeaderObj.Title != "" || m.ModalHeaderObj.Description != "")
+}
+
 templ (m *ModalForm) Component() {
-    <div data-form-modal data-modal-size={ m.modalSize() }>
-        if m.ModalHeaderObj != nil {
+    <div
+        data-form-modal
+        data-modal-size={ m.modalSize() }
+        if !m.hasHeader() {
+            data-form-modal-headless
+        }
+    >
+        if m.hasHeader() {
             <header class="ir-modal-header" data-form-modal-header>
                 if m.ModalHeaderObj.Title != "" {
                     <h2 class="ir-modal-title">{ m.ModalHeaderObj.Title }</h2>
