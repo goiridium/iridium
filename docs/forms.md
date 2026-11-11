@@ -109,6 +109,15 @@ Two things come from the draft as it was:
   record each time, as filling the form in again would. A create that must
   happen once checks for an existing record in its `Action`.
 
+## A halted request
+
+`ctx.Halt(msg)` stops the request, shows `msg` in a danger toast and shows the
+form again with what the user entered. A halted submit answers as a validation
+failure does, 422 with `X-Iridium-Validation: true` (the client needs both to
+put the form back), and adds `X-Iridium-Halt: true`, so a test or a client
+that isn't htmx can tell the two apart. A halted live update answers 200 with
+the same header.
+
 ## Key-value fields
 
 A key-value field (`repeater.NewKeyValueResolvable`, `FormKeyValue` in the
