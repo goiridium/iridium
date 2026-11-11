@@ -29,6 +29,7 @@ export default () => ({
     _afterSwapHandler: null,
     _navRefreshFailureHandler: null,
     _navOrienting: false,
+    _wasMobile: null,            // the last layout's breakpoint (null before the first)
     _resizeTimer: null,
     _headerSwapHold: null,
     _headerHeight: 0,
@@ -266,13 +267,20 @@ export default () => ({
         const previousSide = this.sidebarSide;
         const previousState = this.sidebarState;
         const mobile = Alpine.store('pageDim').isMobile();
+        const becameMobile = mobile && this._wasMobile !== true;
+        this._wasMobile = mobile;
         this.sidebarSide = (this.sideBarInitSide === 'top' && !mobile) ? 'top' : 'left';
 
         if (this.sidebarSide === 'top') {
             this.sidebarState = 'full';
         } else {
             if (mobile) {
-                this.sidebarState = 'hidden';
+                // The drawer starts closed and closes when the layout becomes
+                // mobile. After that it stays as the user left it: this runs
+                // after every htmx swap (live refreshes, polls) and every
+                // resize (iOS Safari's toolbar as you scroll), which mustn't
+                // close it. Nav links close it themselves.
+                if (becameMobile || this.sidebarState === 'mini') this.sidebarState = 'hidden';
             } else {
                 this.sidebarState = this.lastDesktopState || 'full';
             }

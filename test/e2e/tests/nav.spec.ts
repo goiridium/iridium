@@ -416,6 +416,35 @@ test.describe('Navigation - live refresh', () => {
     await expect(nav).toBeVisible();
     expect(await page.evaluate(() => (window as any).__navMarker)).toBe('alive');
   });
+
+  // On a phone the sidebar is a drawer. A live table refresh is an htmx swap,
+  // and the sidebar recomputed its layout after every swap, closing the drawer
+  // under the user.
+  test('a live table refresh leaves the open phone drawer open', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/test/city/paged-actions');
+    await page.waitForFunction(() => (window as any).Alpine !== undefined && (window as any).htmx !== undefined);
+    await expect(page.locator('table tbody tr[data-row-id]').first()).toBeVisible();
+    const sidebar = page.locator('[data-sidebar]');
+    await expect(sidebar).toHaveAttribute('data-sidebar-state', 'hidden');
+
+    await page.getByRole('button', { name: 'Collapse or expand the sidebar' }).filter({ visible: true }).first().click();
+    await expect(sidebar).toHaveAttribute('data-sidebar-state', 'full');
+
+    const feid = await page.locator('[data-table-config]').first()
+      .evaluate(el => JSON.parse(el.getAttribute('data-table-config') || '{}').feid as string);
+    const refreshed = page.waitForResponse(response => response.url().includes('table/row'));
+    await page.evaluate(id => window.dispatchEvent(new CustomEvent(`sync-${id}`)), feid);
+    await refreshed;
+    await page.waitForTimeout(300);
+
+    await expect(sidebar).toHaveAttribute('data-sidebar-state', 'full');
+
+    // Following a link from the drawer still closes it.
+    await sidebar.locator('a[href="/test/city"]').first().click();
+    await expect(page).toHaveURL(/\/test\/city$/);
+    await expect(sidebar).toHaveAttribute('data-sidebar-state', 'hidden');
+  });
 });
 
 // -----------------------------------------------------------------------
