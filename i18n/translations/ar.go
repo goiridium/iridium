@@ -247,6 +247,7 @@ var Ar = map[string]string{
 	"ui.request.error":                  "خطأ في الطلب",
 	"ui.request.network_error":          "خطأ في الشبكة. يرجى التحقق من اتصالك.",
 	"ui.request.failed":                 "فشل الطلب",
+	"ui.request.action_failed":          "فشل الإجراء",
 	"ui.sse.connection_restored":        "تم استعادة الاتصال",
 	"ui.sse.back_online":                "عادت التحديثات المباشرة للعمل.",
 	"ui.sse.connection_lost":            "انقطع الاتصال",

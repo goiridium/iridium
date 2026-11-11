@@ -247,6 +247,7 @@ var Fr = map[string]string{
 	"ui.request.error":                  "Erreur de requête",
 	"ui.request.network_error":          "Erreur réseau. Vérifiez votre connexion.",
 	"ui.request.failed":                 "Échec de la requête",
+	"ui.request.action_failed":          "Échec de l'action",
 	"ui.sse.connection_restored":        "Connexion rétablie",
 	"ui.sse.back_online":                "Les mises à jour en direct sont de nouveau disponibles.",
 	"ui.sse.connection_lost":            "Connexion perdue",

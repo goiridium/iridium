@@ -247,6 +247,7 @@ var Ko = map[string]string{
 	"ui.request.error":                  "요청 오류",
 	"ui.request.network_error":          "네트워크 오류입니다. 연결을 확인해 주세요.",
 	"ui.request.failed":                 "요청에 실패했습니다",
+	"ui.request.action_failed":          "작업에 실패했습니다",
 	"ui.sse.connection_restored":        "연결이 복구되었습니다",
 	"ui.sse.back_online":                "온라인 상태로 돌아왔습니다",
 	"ui.sse.connection_lost":            "연결이 끊겼습니다",

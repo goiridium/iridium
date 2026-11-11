@@ -9,10 +9,13 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	viewdefaults "github.com/iridiumgo/iridium/bootstrap/views/defaults"
+	"github.com/iridiumgo/iridium/config"
 	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	"github.com/iridiumgo/iridium/core/enum"
 	"github.com/iridiumgo/iridium/core/field/components"
 	"github.com/iridiumgo/iridium/core/form"
+	"github.com/iridiumgo/iridium/network/sse"
 	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
@@ -63,4 +66,97 @@ func TestHaltFromALiveCallbackRerendersTheForm(t *testing.T) {
 	if !strings.Contains(response.Body.String(), `value="typed"`) {
 		t.Fatalf("expected the form re-rendered with the user's change, got %q", firstBodyLine(response.Body.String()))
 	}
+}
+
+// A Halt from a live callback showed a toast titled "Action failed", though no
+// action ran: it is titled with the halt's message now. A halted submit still
+// says its action failed, with the message beneath.
+func TestHaltToastSaysAnActionFailedOnlyForASubmit(t *testing.T) {
+	previousBroker := sse.GlobalBroker
+	t.Cleanup(func() { sse.GlobalBroker = previousBroker })
+
+	// toasts serves request and returns the toasts it sent.
+	toasts := func(t *testing.T, mux *http.ServeMux, request *http.Request) string {
+		t.Helper()
+		if _, err := request.Cookie(config.Config.AnonCookieName()); err != nil {
+			request.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "halt-toast-session"})
+		}
+		broker := sse.NewBroker()
+		mux.ServeHTTP(httptest.NewRecorder(), request)
+		var sent []string
+		for {
+			select {
+			case message := <-broker.Notifier:
+				if strings.Contains(message.Content, `"type":"notify"`) {
+					sent = append(sent, message.Content)
+				}
+			default:
+				if len(sent) == 0 {
+					t.Fatal("the halt sent no toast")
+				}
+				return strings.Join(sent, "\n")
+			}
+		}
+	}
+
+	t.Run("live", func(t *testing.T) {
+		configureStatefulForms(t)
+		batch.RegisterUserType[liveHaltModel]()
+		viewdefaults.RegisterDefaultViews()
+		definition := form.NewForm[liveHaltModel](nil).
+			Operation(enum.FormOperationCreate.String()).
+			FEID("live-halt-toast").
+			Schema(
+				components.NewInputResolvable[liveHaltModel, string]("Name").Live().
+					AfterStateUpdated(func(state string, ctx *ctxForm.Field[liveHaltModel]) (string, error) {
+						return state, ctx.Halt("Lookup failed")
+					}),
+			)
+		resolvable := form.NewFormResolvable("live-halt-toast", definition)
+		mux := http.NewServeMux()
+		form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
+		checkpoint, cookies := renderStatefulForm(t, resolvable, "/live-halt-toast/form")
+		request := statefulFormRequest[liveHaltModel](
+			t, http.MethodPost, "/live-halt-toast/form/live?feid=live-halt-toast", checkpoint, cookies, "",
+			url.Values{"Name": {"typed"}}, []string{"Name"}, nil,
+		)
+		request.Header.Set("HX-Request", "true")
+		request.Header.Set("X-Iridium-Field", "Name")
+
+		sent := toasts(t, mux, request)
+		if strings.Contains(sent, "Action failed") {
+			t.Fatalf("a live halt's toast says an action failed: %s", sent)
+		}
+		if !strings.Contains(sent, "Lookup failed") {
+			t.Fatalf("a live halt's toast lost its message: %s", sent)
+		}
+	})
+
+	t.Run("submit", func(t *testing.T) {
+		configureStatefulForms(t)
+		batch.RegisterUserType[haltEditModel]()
+		viewdefaults.RegisterDefaultViews()
+		rows := []haltEditModel{{ID: 1, Name: "stored name"}}
+		definition := form.NewForm[haltEditModel](slicedriver.NewSliceDriver(&rows, nil)).
+			FEID("halt-toast").Operation("edit").
+			Schema(components.NewInputResolvable[haltEditModel, string]("Name")).
+			Action(func(ctx *ctxForm.FormSubmit[haltEditModel]) error {
+				return ctx.Halt("Reopen this record before editing")
+			})
+		resolvable := form.NewFormResolvable("halt-toast/{id}", definition)
+		mux := http.NewServeMux()
+		form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
+		initial := httptest.NewRequest(http.MethodGet, "/halt-toast/1/form", nil)
+		initial.SetPathValue("id", "1")
+		checkpoint, cookies := renderStatefulFormRequest(t, resolvable, initial)
+		request := statefulFormRequest[haltEditModel](t, http.MethodPost, "/halt-toast/1/form/action?feid=halt-toast", checkpoint, cookies, "",
+			url.Values{"Name": {"unsaved draft"}}, []string{"Name"}, nil)
+		request.Header.Set("HX-Request", "true")
+		request.Header.Set("HX-Current-URL", "/halt-toast/1/edit")
+
+		sent := toasts(t, mux, request)
+		if !strings.Contains(sent, "Action failed") || !strings.Contains(sent, "Reopen this record before editing") {
+			t.Fatalf("a halted submit's toast should say its action failed, with the message: %s", sent)
+		}
+	})
 }

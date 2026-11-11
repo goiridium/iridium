@@ -251,6 +251,7 @@ var En = map[string]string{
 	"ui.request.error":                  "Request error",
 	"ui.request.network_error":          "Network error. Please check your connection.",
 	"ui.request.failed":                 "Request failed",
+	"ui.request.action_failed":          "Action failed",
 	"ui.sse.connection_restored":        "Connection restored",
 	"ui.sse.back_online":                "Live updates are back online.",
 	"ui.sse.connection_lost":            "Connection lost",

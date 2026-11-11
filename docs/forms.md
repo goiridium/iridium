@@ -118,6 +118,10 @@ put the form back), and adds `X-Iridium-Halt: true`, so a test or a client
 that isn't htmx can tell the two apart. A halted live update answers 200 with
 the same header.
 
+A halted submit's toast says the action failed, with `msg` beneath. A Halt in
+a live update, a fill or an upload runs no action, so its toast is titled with
+`msg`.
+
 ## Key-value fields
 
 A key-value field (`repeater.NewKeyValueResolvable`, `FormKeyValue` in the

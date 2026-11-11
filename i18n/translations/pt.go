@@ -247,6 +247,7 @@ var Pt = map[string]string{
 	"ui.request.error":                  "Erro na solicitação",
 	"ui.request.network_error":          "Erro de rede. Verifique sua conexão.",
 	"ui.request.failed":                 "Falha na solicitação",
+	"ui.request.action_failed":          "Falha na ação",
 	"ui.sse.connection_restored":        "Conexão restaurada",
 	"ui.sse.back_online":                "As atualizações ao vivo estão disponíveis novamente.",
 	"ui.sse.connection_lost":            "Conexão perdida",

@@ -247,6 +247,7 @@ var Es = map[string]string{
 	"ui.request.error":                  "Error de solicitud",
 	"ui.request.network_error":          "Error de red. Compruebe su conexión.",
 	"ui.request.failed":                 "Solicitud fallida",
+	"ui.request.action_failed":          "Acción fallida",
 	"ui.sse.connection_restored":        "Conexión restablecida",
 	"ui.sse.back_online":                "Las actualizaciones en directo vuelven a estar disponibles.",
 	"ui.sse.connection_lost":            "Conexión perdida",
