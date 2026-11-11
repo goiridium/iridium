@@ -190,10 +190,12 @@ func check(ctx context.CustomContext, ability string, args ...any) auth.Response
 }
 
 // runGate runs a gate's callback. A callback that panics denies the ability,
-// as a policy check that panics does, instead of failing the request.
+// as a policy check that panics does, instead of failing the request; the
+// panic is logged, since a typed gate's type check panics in development.
 func runGate(gateFn GateFunc, ctx context.CustomContext, ability string, args ...any) (response auth.Response) {
 	defer func() {
 		if r := recover(); r != nil {
+			logger.Error("gate %q panicked, so it denied access: %v", ability, r)
 			response = auth.Deny(fmt.Sprintf("Gate '%s' panicked: %v", ability, r))
 		}
 	}()

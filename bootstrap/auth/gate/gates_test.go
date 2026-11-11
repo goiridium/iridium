@@ -3,10 +3,12 @@ package gate
 import (
 	stdcontext "context"
 	"errors"
+	"fmt"
 	"net/http/httptest"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/gorilla/sessions"
@@ -15,6 +17,7 @@ import (
 	"github.com/iridiumgo/iridium/core/auth/user"
 	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/iridiumgo/iridium/core/logger"
 )
 
 type gateTestUser struct{ ID uint }
@@ -127,6 +130,49 @@ func TestAGateThatPanicsDenies(t *testing.T) {
 	}
 	if response := Inspect(&ctx, "export-panics"); !strings.Contains(response.Message, "panicked") {
 		t.Errorf("the denial doesn't say the gate panicked: %q", response.Message)
+	}
+}
+
+type gateErrorRecorder struct {
+	mu     sync.Mutex
+	errors []string
+}
+
+func (r *gateErrorRecorder) Debug(string, ...any) {}
+func (r *gateErrorRecorder) Info(string, ...any)  {}
+func (r *gateErrorRecorder) Warn(string, ...any)  {}
+func (r *gateErrorRecorder) Error(msg string, args ...any) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.errors = append(r.errors, fmt.Sprintf(msg, args...))
+}
+
+// A gate that panicked denied with no log, so a typed gate's type check (which
+// panics in development) failed silently. The panic is logged now.
+func TestAGateThatPanicsIsLogged(t *testing.T) {
+	recorder := &gateErrorRecorder{}
+	previousLogger, previousEnabled, previousLevel := logger.Log, logger.Enabled(), logger.GetLevel()
+	logger.SetLogger(recorder)
+	logger.SetEnabled(true)
+	logger.SetLevel(logger.LevelError)
+	DefineGate("gate-test-panic-log", func(context.CustomContext, ...any) bool { panic("context type mismatch") })
+	t.Cleanup(func() {
+		logger.SetLogger(previousLogger)
+		logger.SetEnabled(previousEnabled)
+		logger.SetLevel(previousLevel)
+		gatesMu.Lock()
+		delete(gates, "gate-test-panic-log")
+		gatesMu.Unlock()
+	})
+	ctx := context.NewContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
+
+	if Can(&ctx, "gate-test-panic-log") {
+		t.Fatal("a panicking gate allowed the ability")
+	}
+	recorder.mu.Lock()
+	defer recorder.mu.Unlock()
+	if logged := strings.Join(recorder.errors, "\n"); !strings.Contains(logged, "gate-test-panic-log") || !strings.Contains(logged, "context type mismatch") {
+		t.Fatalf("the panicking gate wasn't logged: %q", logged)
 	}
 }
 

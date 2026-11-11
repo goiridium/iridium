@@ -8,6 +8,7 @@ import (
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/logger"
 )
 
 // Policy decides the abilities on one model type. The gate calls Authorize
@@ -101,10 +102,12 @@ func HasPolicy(model any) bool {
 }
 
 // Check runs the policy's check for an ability, as the gate does, without the
-// registry or the Before and After hooks. A check that panics denies.
+// registry or the Before and After hooks. A check that panics denies, and the
+// panic is logged.
 func Check(policy Policy, ability string, ctx context.CustomContext, args ...any) (response auth.Response, defined bool) {
 	defer func() {
 		if r := recover(); r != nil {
+			logger.Error("policy check for %q panicked, so it denied access: %v", ability, r)
 			response, defined = auth.Deny(fmt.Sprintf("Policy check for '%s' panicked: %v", ability, r)), true
 		}
 	}()

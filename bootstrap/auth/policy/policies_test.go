@@ -1,15 +1,26 @@
 package policy
 
 import (
+	"fmt"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/iridiumgo/iridium/bootstrap/auth"
 	"github.com/iridiumgo/iridium/core/context"
+	"github.com/iridiumgo/iridium/core/logger"
 )
 
 type policyTarget struct{ Owner string }
+
+type policyErrorRecorder struct{ errors []string }
+
+func (r *policyErrorRecorder) Debug(string, ...any) {}
+func (r *policyErrorRecorder) Info(string, ...any)  {}
+func (r *policyErrorRecorder) Warn(string, ...any)  {}
+func (r *policyErrorRecorder) Error(msg string, args ...any) {
+	r.errors = append(r.errors, fmt.Sprintf(msg, args...))
+}
 
 func newPolicyContext() *context.Context {
 	ctx := context.NewContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
@@ -83,9 +94,23 @@ func TestModelPolicyDeniesWrongModelsAndPanics(t *testing.T) {
 	if result, defined := Check(p, "view", newPolicyContext()); !defined || result.Allowed {
 		t.Fatalf("no model = %#v, defined %v; want denied", result, defined)
 	}
+	// The panic is logged as well: it denied with no trace before.
+	recorder := &policyErrorRecorder{}
+	previousLogger, previousEnabled, previousLevel := logger.Log, logger.Enabled(), logger.GetLevel()
+	logger.SetLogger(recorder)
+	logger.SetEnabled(true)
+	logger.SetLevel(logger.LevelError)
+	t.Cleanup(func() {
+		logger.SetLogger(previousLogger)
+		logger.SetEnabled(previousEnabled)
+		logger.SetLevel(previousLevel)
+	})
 	result, defined = Check(p, "boom", newPolicyContext(), &policyTarget{})
 	if !defined || result.Allowed || !strings.Contains(result.Message, "panicked") {
 		t.Fatalf("panicking check = %#v, defined %v; want denied", result, defined)
+	}
+	if logged := strings.Join(recorder.errors, "\n"); !strings.Contains(logged, `"boom"`) {
+		t.Fatalf("the panicking policy check wasn't logged: %q", logged)
 	}
 
 	// A nil model reaches the check, for abilities asked without a record.
