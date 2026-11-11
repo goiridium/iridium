@@ -174,12 +174,12 @@ func (i *FileUploadResolvable[T, Val]) NoCaptureFn(capture func(ctx *ctxForm.Fie
 	return i
 }
 
-// Deletable lets the user remove the field's stored files, which is the
-// default. Without it (DeletableFn returning false) the uploader shows no
-// remove or replace for them, and a save that drops one is refused; files
-// uploaded since the form opened can still be taken back.
-func (i *FileUploadResolvable[T, Val]) Deletable() *FileUploadResolvable[T, Val] {
-	tools.SetFieldValue(&i.DeletableBool, true)
+// Deletable sets whether the user may remove the field's stored files; it is
+// on by default, and Deletable(false) turns it off. Without it the uploader
+// shows no remove or replace for them, and a save that drops one is refused;
+// files uploaded since the form opened can still be taken back.
+func (i *FileUploadResolvable[T, Val]) Deletable(deletable ...bool) *FileUploadResolvable[T, Val] {
+	tools.SetFieldValue(&i.DeletableBool, len(deletable) == 0 || deletable[0])
 	return i
 }
 
