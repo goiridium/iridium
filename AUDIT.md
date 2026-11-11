@@ -205,6 +205,9 @@ detector is clean.
 - [x] 2026-11-10: the pre-beta re-check's open items, on the owner's go-ahead. Its list (2026-11-04) was never
   committed and its IDs were reused since, so its findings have new ones: FM179–FM189, T59, T60, PG40, PG41,
   AU23, AU24, S9, NW25, WG20, BR42 and CL31 fixed.
+- [x] 2026-11-11: the module path moved to `github.com/goiridium/iridium` on the owner's go-ahead (DEP4): the
+  repository's old organization name, `iridiumgo`, is held by nobody. The icons module's path is still in it (DEP5,
+  flagged).
 
 Not reviewed: see [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) for the file-level list. Largest unread areas: `core/field/components` (field resolvers; generated builders excluded), `core/form` lifecycle internals, `core/formstate/state.go`, `core/blocks`, `core/page/panel`, `core/table/column/components`, `bootstrap/views`, `i18n`, templ views
 (grepped for unguarded indexing only; layout views read), JavaScript other than the table pagination handler, the layout components and the form-state command queue.
@@ -901,6 +904,8 @@ database, updated 2026-11-05, and `npm audit`.)
 | DEP1 | P3 (no reachable use) | package-lock.json `dompurify` 3.4.15 | `npm audit` reports five DOMPurify advisories up to 3.4.16, rated critical: GHSA-p98j-92pf-mc4p, GHSA-6688-9rhm-gjv2 and GHSA-mrv2-3pqr-j5jr need `IN_PLACE` (with node-removing hooks), GHSA-cg2g-xh64-v4q7 needs `SAFE_FOR_TEMPLATES` with a DOM output mode, and GHSA-c6gr-qvv4-5v3f needs `PARSER_MEDIA_TYPE` `application/xhtml+xml`. Iridium's only call (`static/js/utils/safe_html.js`, toasts) sanitizes to a string with `ADD_ATTR` and `ADD_URI_SAFE_ATTR`, registers no hook, and its DOMPurify is not exposed to the page, so none applies. Upgraded anyway, on the owner's go-ahead, to 3.4.17 (`package.json` asks for at least that), and the bundle rebuilt; `test/js/dependency_floors.test.js` holds the lockfile to it and checks the shipped core chunk carries the locked DOMPurify. | FIXED 32b33ab40, bc858ba73 |
 | DEP2 | P3 (development machine) | package-lock.json `vite` 6.4.3, `source-map-js` 1.2.1 | Vite up to 6.4.3 has dev-server advisories (cross-origin script execution through custom middleware, files outside `server.fs.allow` served, and launch-editor command handling): they affect `npm run dev`, the Vite dev server, not `vite build` or the bundle. source-map-js before 1.2.2 can be stalled by a crafted source map; the build only reads its own. Upgraded, on the owner's go-ahead, to Vite 6.4.6 and source-map-js 1.2.2, held there by `test/js/dependency_floors.test.js`. | FIXED 32b33ab40 |
 | DEP3 | P3 (no reachable use) | go.mod | Version matching flags `golang.org/x/net` v0.59.0 (seven advisories: the HTTP/2 ones also in the standard library, fixed in Go 1.27.2, and two in `x/net/html`, fixed in 0.62.0), `github.com/andybalholm/brotli` v1.2.3 (decompression memory, fixed in 1.2.7), `golang.org/x/crypto/openpgp` and `github.com/yuin/goldmark`'s HTML renderer; the `gorilla/sessions` entry is withdrawn. None is imported by Iridium's packages: `x/net/html` only by tests (goquery), brotli only by the `templ` CLI's dev proxy, and openpgp and goldmark not at all; the standard library's HTTP/2 is fixed in the Go 1.27.3 used here. The `go` line allows 1.27.0, whose HTTP/2 server has the four server-side advisories, so apps should build with Go 1.27.2 or later. Sortable 1.15.2, which `@alpinejs/sort` bundles in place of the locked 1.15.7, has no advisory. On the owner's go-ahead `x/net` is now 0.62.0 and brotli 1.2.7 (with `x/crypto` 0.58.0, `x/text` 0.43.0, `x/sync` 0.24.0, `x/sys` 0.49.0 and `x/tools` 0.51.0, which `x/net` 0.62.0 requires), held there by `test/js/dependency_floors.test.js`. The `go` line now requires 1.27.2 (owner's decision), so apps build with a fixed standard library. Breaking change. | FIXED 4f574c6c0, a80df5224 |
+| DEP4 | **P2** (security, supply chain) | go.mod `module`; every import | (2026-11-11, on the owner's go-ahead.) The module path was `github.com/iridiumgo/iridium`, but the repository moved to the `goiridium` organization and no GitHub account holds `iridiumgo` any more, so every fetch went through GitHub's rename redirect. Whoever registered the name and created an `iridium` repository there would end the redirect and serve the module: `go.sum` keeps the versions an app already has, but a tag pushed there would be the newest version, the one an upgrade takes. The module is `github.com/goiridium/iridium`, and its imports, `go:generate` lines, docs, test apps and scaffold follow; `module_path_test.go` fails on a file that still names the old path. Breaking change. | FIXED 8882c05d9 |
+| DEP5 | **P2** (security, supply chain) | go.mod `github.com/iridiumgo/iridium-icons` | (2026-11-11.) The icons module, which every app links through Iridium, still has its path in the `iridiumgo` organization; its repository moved to `goiridium/iridium-icons` with Iridium's. It is public, so the Go module proxy keeps serving the versions it has fetched (v1.0.9 here) whatever happens to the name, but a newer tag pushed by whoever registers `iridiumgo` would be what `go get -u` takes. **Fix:** release the icons module as `github.com/goiridium/iridium-icons` (in its own repository) and require that here. Registering `iridiumgo` also keeps the name from anyone else, but it ends the redirect that apps still on Iridium's old path fetch through, so it comes after they have moved. | FLAG |
 
 ## Temporary ID map
 
@@ -1278,7 +1283,11 @@ The earlier items (F4, FM101, BR16, FM118, FM173–FM175, BR38, BR39 and BR41 as
 FM172 and BR40 with the owner's chosen options) were closed on 2026-11-10, and so were the findings of the security
 audit's deferred areas (NT22, NT23, NW22–NW24, AU22, FM176–FM178) and the dependency upgrades of DEP1–DEP3,
 whose last part, `go.mod` requiring Go 1.27.2, the owner chose. The pre-beta re-check's open items (FM179–FM189,
-T59, T60, PG40, PG41, AU23, AU24, S9, NW25, WG20, BR42 and CL31) were fixed the same day. Nothing is open.
+T59, T60, PG40, PG41, AU23, AU24, S9, NW25, WG20, BR42 and CL31) were fixed the same day, and the module path moved
+on 2026-11-11 (DEP4).
+
+Open: **DEP5** (FLAG), the icons module's path, still in the `iridiumgo` organization nobody holds. Release the icons
+module as `github.com/goiridium/iridium-icons` and require that; see its row.
 
 ---
 
@@ -2218,6 +2227,7 @@ Made in phase 2 round 1 (each also in its area's `audit-notes/*.md`). No depreca
 | `panel.Path("")` and `Path("/")` panic (PG41). | Give the panel a path of its own. |
 | `iridium.Version()` and the start-up banner give the Iridium version Go recorded in the build, or `(devel)` (S9). | None, unless something parsed `Version()`. |
 | SSE streams past `sse.MaxStreams` (10000) or `sse.MaxStreamsPerClient` (32) get 503; an anonymous stream is renewed every `sse.AnonymousStreamLifetime` (30 minutes) (NW25). | Raise the limits at boot if needed; set `AnonymousStreamLifetime` to 0 to keep anonymous streams open. |
+| The module path is `github.com/goiridium/iridium`; it was `github.com/iridiumgo/iridium`, an organization name nobody holds (DEP4). | Drop the old requirement, rewrite the imports and `go:generate` lines, and `go get github.com/goiridium/iridium@latest`: v0.1.0-alpha.25 or later, since earlier tags declare the old path. AUDIT_MIGRATION.md has the commands. |
 
 ---
 
