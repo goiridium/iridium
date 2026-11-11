@@ -91,7 +91,7 @@ func typedGateSubjects[Ctx context.CustomContext, User user.IUser](ctx context.C
 	}
 
 	current := ctx.UserPtr()
-	if isNilUser(current) {
+	if user.IsNil(current) {
 		return zeroUser, zeroCtx, false
 	}
 	typedUser, ok := current.(User)
@@ -106,14 +106,6 @@ func typedGateSubjects[Ctx context.CustomContext, User user.IUser](ctx context.C
 		return zeroUser, zeroCtx, false
 	}
 	return typedUser, typedCtx, true
-}
-
-func isNilUser(u user.IUser) bool {
-	if u == nil {
-		return true
-	}
-	value := reflect.ValueOf(u)
-	return value.Kind() == reflect.Pointer && value.IsNil()
 }
 
 // Can checks if user is authorized for an ability on a target model

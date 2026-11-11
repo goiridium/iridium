@@ -129,3 +129,42 @@ func TestAGateThatPanicsDenies(t *testing.T) {
 		t.Errorf("the denial doesn't say the gate panicked: %q", response.Message)
 	}
 }
+
+type mapGateUser map[string]string
+
+func (u mapGateUser) GetID() uint             { return 7 }
+func (u mapGateUser) GetIdentifier() string   { return "" }
+func (u mapGateUser) GetPasswordHash() string { return "" }
+func (u mapGateUser) GetByID(uint) (user.IUser, error) {
+	return nil, errors.New("not found")
+}
+func (u mapGateUser) GetByIdentifier(string) (user.IUser, error) {
+	return nil, errors.New("not found")
+}
+
+// A typed gate decided "no user" with a helper of its own that saw only a nil
+// pointer, so a typed nil of another kind (a user type that is a map) reached
+// the gate's callback as a signed-in user. It shares user.IsNil now.
+func TestATypedGateTreatsEveryTypedNilUserAsNoUser(t *testing.T) {
+	previousStore, previousFactory := auth.Store, user.UserFactory
+	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"))
+	user.RegisterType[mapGateUser]()
+	called := false
+	DefineSimpleTypedGate("gate-test-nil-map-user", func(_ context.CustomContext, u mapGateUser) bool {
+		called = true
+		return true
+	})
+	t.Cleanup(func() {
+		auth.Store, user.UserFactory = previousStore, previousFactory
+		gatesMu.Lock()
+		delete(gates, "gate-test-nil-map-user")
+		gatesMu.Unlock()
+	})
+
+	request := httptest.NewRequest("GET", "/", nil)
+	request = request.WithContext(stdcontext.WithValue(request.Context(), ctxkeys.User, mapGateUser(nil)))
+	ctx := context.NewContext(request, httptest.NewRecorder())
+	if Can(&ctx, "gate-test-nil-map-user") || called {
+		t.Fatalf("a typed nil user reached the gate as a user (callback ran: %v)", called)
+	}
+}
