@@ -9,7 +9,6 @@ import (
 
 	"github.com/iridiumgo/iridium/bootstrap/batch"
 	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	"github.com/iridiumgo/iridium/core/context"
 	"github.com/iridiumgo/iridium/core/context/ctxPanel"
 	"github.com/iridiumgo/iridium/core/driver/slicedriver"
 	"github.com/iridiumgo/iridium/core/form"
@@ -69,8 +68,10 @@ func deniedPages() map[string]struct {
 			CanAccess(func(*ctxPanel.PanelPageRecord[accessRecord]) bool { return false }), "/1/edit"},
 		"form": {panel.NewFormPage("Plain form", "/plain-form", form.NewForm[accessRecord](records)).
 			CanAccess(deny), "/plain-form"},
+		// The same check guards a plain table page: its CanAccess took a
+		// *context.Context, unlike every other page's.
 		"table": {panel.NewTablePage("Plain table", "/plain-table", table.NewTable[accessRecord](records)).
-			CanAccess(func(*context.Context) bool { return false }), "/plain-table"},
+			CanAccess(deny), "/plain-table"},
 	}
 }
 
