@@ -53,14 +53,12 @@ type Erased struct {
 	RecordInstanceIDStr *string
 	HaltFn              *func(msg string) error
 
-	HasDriver               func() bool
 	Record                  func() (any, error)
 	RefreshRecord           func() (any, error)
 	SetRecordResolver       func(fn func() (any, error))
 	SetFormModelResolver    func(fn func() (any, error))
 	SetSavedStateReconciler func(fn func(model any) error)
 	FormModel               func() (any, error)
-	Save                    func() (any, error)
 	// CloneForState erases the FormSubmit's CloneForState.
 	CloneForState func(state *formstate.State) *Erased
 	// NewField builds the typed *Field[M] a field callback receives, with a
@@ -85,7 +83,6 @@ func Erase[M core.Model](fs *FormSubmit[M]) *Erased {
 		RecordParamStr:      &fs.RecordParamStr,
 		RecordInstanceIDStr: &fs.RecordInstanceIDStr,
 		HaltFn:              &fs.HaltFn,
-		HasDriver:           func() bool { return fs.Driver != nil },
 		Record: func() (any, error) {
 			record, err := fs.Record()
 			return modelOrNil(record), err
@@ -113,10 +110,6 @@ func Erase[M core.Model](fs *FormSubmit[M]) *Erased {
 		},
 		FormModel: func() (any, error) {
 			model, err := fs.FormModel()
-			return modelOrNil(model), err
-		},
-		Save: func() (any, error) {
-			model, err := fs.Save()
 			return modelOrNil(model), err
 		},
 		CloneForState: func(state *formstate.State) *Erased {
