@@ -98,9 +98,9 @@ func InitRoutes(mux wrapper.Registrar, registry *IridiumApp) {
 // body that follows. Go's default is 1 MiB, which is a Slowloris-style
 // DoS footgun; 64 KiB is generous for legitimate traffic (cookies +
 // CSRF + Referer + HTMX headers all fit comfortably under 8 KiB).
-func newServer(mux *http.ServeMux, cfg *config.IridiumConfig) *http.Server {
+func newServer(handler http.Handler, cfg *config.IridiumConfig) *http.Server {
 	server := &http.Server{
-		Handler:           mux,
+		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       cfg.GetReadTimeout(),
 		IdleTimeout:       120 * time.Second,
@@ -150,10 +150,7 @@ func Serve(mux *http.ServeMux, app *IridiumApp) error {
 	if addr, ok := ln.Addr().(*net.TCPAddr); ok {
 		port = addr.Port
 	}
-
-	server := newServer(mux, app.Config)
-	app.Config.AppPort = strconv.Itoa(port)
-	frontEndURL := frontendURL(app.Config.AppHost, app.Config.AppPort)
+	frontEndURL := frontendURL(app.Config.AppHost, strconv.Itoa(port))
 
 	if app.Config.ShowStartupBanner {
 		if port != startPort && startPort != 0 {
@@ -165,6 +162,31 @@ func Serve(mux *http.ServeMux, app *IridiumApp) error {
 		logger.Info("Front-end: %s", hyperlink(frontEndURL, frontEndURL))
 	}
 
+	return ServeListener(shutdownCtx, mux, app, ln)
+}
+
+// ServeListener serves handler on ln, a listener the caller has already bound,
+// and blocks until ctx is done or the server stops. It is Serve for a program
+// that owns the process: it installs no signal handler and prints no banner,
+// and a cancelled ctx is the only way to stop it. Binding first lets the
+// caller know the address before anything is served (a desktop window opening
+// on a loopback port, a socket handed over by systemd, a test on port 0).
+//
+// handler is the app's initialized mux, or a handler wrapping it (a desktop
+// shell's access check, say); app.Initialize(mux) must have run, which the
+// ServeListener method does for you.
+//
+// When ln is a TCP listener, AppPort is set to its port. When ctx is done, new
+// connections are refused and in-flight requests get up to 30 seconds to
+// finish; open SSE streams are closed so they don't hold the drain. It returns
+// nil after that shutdown, and an error when the server stops for any other
+// reason. ln is closed when ServeListener returns.
+func ServeListener(ctx context.Context, handler http.Handler, app *IridiumApp, ln net.Listener) error {
+	if addr, ok := ln.Addr().(*net.TCPAddr); ok {
+		app.Config.AppPort = strconv.Itoa(addr.Port)
+	}
+	server := newServer(handler, app.Config)
+
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- server.Serve(ln) }()
 
@@ -175,8 +197,8 @@ func Serve(mux *http.ServeMux, app *IridiumApp) error {
 			return fmt.Errorf("iridium: server stopped: %w", err)
 		}
 		return nil
-	case <-shutdownCtx.Done():
-		logger.Info("shutdown signal received; draining connections")
+	case <-ctx.Done():
+		logger.Info("shutdown requested; draining connections")
 		drainCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		// The shutdown was requested, so an incomplete drain (for example an

@@ -1,6 +1,8 @@
 package iridium
 
 import (
+	"context"
+	"net"
 	"net/http"
 	"strings"
 
@@ -137,6 +139,21 @@ func (app *IridiumApp) Serve(mux *http.ServeMux) error {
 		app.Initialize(mux)
 	}
 	return Serve(mux, app)
+}
+
+// Initialized reports whether Initialize has run, so code that wraps the mux
+// in a handler of its own can initialize the app exactly once.
+func (app *IridiumApp) Initialized() bool {
+	return app.initialized
+}
+
+// ServeListener initializes the app if needed and serves mux on ln until ctx
+// is done. See the package-level ServeListener.
+func (app *IridiumApp) ServeListener(ctx context.Context, mux *http.ServeMux, ln net.Listener) error {
+	if app.initialized == false {
+		app.Initialize(mux)
+	}
+	return ServeListener(ctx, mux, app, ln)
 }
 
 func (app *IridiumApp) setConfig(cfg *config.IridiumConfig) *IridiumApp {
