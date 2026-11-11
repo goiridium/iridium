@@ -95,7 +95,10 @@ func main() {
 - **Form state lives on the server.** A form keeps a draft on the server and a signed checkpoint in the page. A
   `Live()` field sends each change to the server, which re-resolves the form (visibility, options, other fields'
   values) and sends back what changed. A submit validates the draft, then runs your hooks.
-- **SSE** carries notifications, live table refreshes and form refreshes to open pages.
+- **SSE** carries notifications, live table refreshes and form refreshes to open pages. Streams are capped:
+  `sse.MaxStreams` (10000) in all and `sse.MaxStreamsPerClient` (32) per signed-in user or anonymous browser, past
+  which a new stream gets 503; an anonymous stream is renewed every `sse.AnonymousStreamLifetime` (30 minutes). Set
+  them at boot.
 - **Builders are generic over your model**: `form.NewForm[Order](d)`, `components.NewInputResolvable[Order,
   string]("Reference")`. The field name is the model's struct field name; nested and repeated fields use paths
   (`Items[0].Name`).
@@ -123,8 +126,9 @@ func main() {
 
 ### Panels, pages and navigation
 
-- `panel.NewPanel(mux).ID("admin").Path("admin")` serves under `/admin`. `NavStyle(panel.NavLeft)` and the
-  `NavTop...` options shape the sidebar and top bar.
+- `panel.NewPanel(mux).ID("admin").Path("admin")` serves under `/admin`. A panel needs a path of its own:
+  `Path("")` and `Path("/")` panic. `NavStyle(panel.NavLeft)` and the `NavTop...` options shape the sidebar and top
+  bar.
 - `PanelItems(...)` takes resources and pages. Pages:
   - `panel.NewPanelTablePage[T](name, slug, table)`: a table.
   - `panel.NewPanelFormPage[T](name, slug, form)`: a form without a record (create).
@@ -398,8 +402,10 @@ components.NewFileUploadResolvable[Order]("Invoice").
 - A save checks each new upload again with the field's size, type, name and per-file `FileRules` limits as they
   stand for the submitted values, so a limit that reads another field (`AcceptFn`, `MaxSizeBytesFn`) still holds.
   It runs the other `FileRules` (counts, total size) on every file the saved value references.
-- Stored files can be removed unless `DeletableFn` returns false; then the uploader offers no remove or replace and
-  the server refuses a save that drops one.
+- Stored files can be removed unless `Deletable(false)` (or `DeletableFn` returning false); then the uploader offers
+  no remove or replace and the server refuses a save that drops one.
+- `Multiple()` lets the field hold several files. Its value is then a `[]string` of file IDs, so typed callbacks
+  (`AfterStateUpdated`, `DefaultValue`) see every file; set them after `Multiple()`.
 - A record whose stored file has gone missing from storage can still be saved, and the user can remove the
   reference.
 - `StorageMaxDirSize` is checked on upload and again on save, with every file the save stores.
