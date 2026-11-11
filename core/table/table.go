@@ -132,7 +132,7 @@ func HandleTableRows[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 		)
 		if err != nil {
 			logger.Error("table rows resolve failed: " + err.Error())
-			i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
+			http.Error(w, tableErrorMessage(r, err), coreNet.ErrorStatus(err))
 			return
 		}
 		if err := comp.Render(r.Context(), w); err != nil {
