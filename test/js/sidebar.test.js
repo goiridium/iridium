@@ -786,3 +786,49 @@ test('an htmx swap does not save a layout the user never chose', () => {
         for (const [name, value] of saved) globalThis[name] = value;
     }
 });
+
+// On a phone the sidebar is a drawer, and every htmx swap (a live table
+// refresh, a poll, an SSE update) and every resize (iOS Safari's toolbar
+// collapsing as you scroll) recomputed the layout and closed it. The drawer
+// starts closed and closes when the layout becomes mobile; otherwise it stays
+// as the user left it.
+test('a swap or resize on a phone leaves the open drawer open', () => {
+    const saved = ['window', 'document', 'Alpine', 'localStorage', 'requestAnimationFrame'].map(name => [name, globalThis[name]]);
+    const listeners = {};
+    const windowListeners = {};
+    const target = { addEventListener: (name, handler) => { (listeners[name] ||= []).push(handler); }, removeEventListener() {} };
+    globalThis.window = { addEventListener: (name, handler) => { (windowListeners[name] ||= []).push(handler); }, removeEventListener() {} };
+    globalThis.document = { ...target, body: target, querySelector: () => null };
+    globalThis.localStorage = { getItem: () => null, setItem() {} };
+    globalThis.requestAnimationFrame = () => {};
+    let mobile = true;
+    const stores = {
+        pageDim: { isMobile: () => mobile },
+        nav: { setLayout() {}, closeFlyout() {}, scrollActiveIntoView() {} },
+    };
+    globalThis.Alpine = { store: (name, value) => (value === undefined ? stores[name] ?? null : (stores[name] = value)) };
+    const swap = () => listeners['htmx:after:swap'].forEach(handler => handler({ detail: {} }));
+    const resize = () => windowListeners.resize.forEach(handler => handler());
+
+    try {
+        const sidebar = createSidebar();
+        sidebar.$el = { dataset: { navStyle: '"left"' }, querySelector: () => null };
+        sidebar.init();
+        assert.equal(sidebar.sidebarState, 'hidden', 'the drawer starts closed');
+
+        sidebar.setHidden(false);
+        swap();
+        assert.equal(sidebar.sidebarState, 'full', 'a swap closed the drawer');
+        resize();
+        assert.equal(sidebar.sidebarState, 'full', 'a resize closed the drawer');
+
+        mobile = false;
+        resize();
+        assert.equal(sidebar.sidebarState, 'full', 'desktop shows the full rail');
+        mobile = true;
+        resize();
+        assert.equal(sidebar.sidebarState, 'hidden', 'becoming mobile closes the drawer');
+    } finally {
+        for (const [name, value] of saved) globalThis[name] = value;
+    }
+});
