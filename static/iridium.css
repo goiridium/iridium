@@ -3643,6 +3643,12 @@ html[data-iridium-animation-mode="none"] {
 	@apply mt-3 flex flex-wrap gap-2;
   }
 
+  /* A link-style action has no background, so the button padding only pushes
+     its label off the message's left edge. Drop it so the label lines up. */
+  .ir-notification-action-buttons :is(.ir-btn-link, .ir-btn-sm-link, .ir-btn-lg-link) {
+    @apply px-0 has-[>svg]:px-0;
+  }
+
   .ir-persisted-notifications-empty {
     @apply flex flex-1 flex-col items-center justify-center px-6 py-16 text-center;
   }
