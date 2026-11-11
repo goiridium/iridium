@@ -210,9 +210,10 @@ func (rg *RepeaterResolvable[T]) FixedCountFn(count func(ctx *ctxForm.FormSubmit
 	return rg
 }
 
-// Collapsible adds a chevron toggle on each card so users can fold
-// individual cards down to a header summary. Collapsed state is purely
-// client-side - it doesn't survive a re-render of the form.
+// Collapsible adds a chevron toggle on each card so users can fold it down
+// to its toolbar (the row's number and buttons); a card with a validation
+// error opens again. Collapsed state is purely client-side - it doesn't
+// survive a re-render of the form.
 func (rg *RepeaterResolvable[T]) Collapsible() *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.CollapsibleBool, true)
 	return rg
