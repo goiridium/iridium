@@ -18,6 +18,7 @@ import (
 	"github.com/iridiumgo/iridium/core/asset"
 	"github.com/iridiumgo/iridium/core/logger"
 	"github.com/iridiumgo/iridium/core/page"
+	"github.com/iridiumgo/iridium/core/version"
 	"github.com/iridiumgo/iridium/network"
 	"github.com/iridiumgo/iridium/network/sse"
 	"github.com/iridiumgo/iridium/network/wrapper"
@@ -203,6 +204,12 @@ func frontendURL(host string, port string) string {
 }
 
 func printStartupBanner(frontEndURL string, additionalMsg string) {
+	fmt.Println(startupBanner(frontEndURL, additionalMsg, version.String()))
+}
+
+// startupBanner is the banner printed when the server starts, with the
+// Iridium release right-aligned under the logo.
+func startupBanner(frontEndURL string, additionalMsg string, release string) string {
 	const (
 		Reset  = "\033[0m"
 		Bold   = "\033[1m"
@@ -221,10 +228,10 @@ func printStartupBanner(frontEndURL string, additionalMsg string) {
 ██║██╔══██╗██║██║  ██║██║██║   ██║██║╚██╔╝██║
 ██║██║  ██║██║██████╔╝██║╚██████╔╝██║ ╚═╝ ██║
 ╚═╝╚═╝  ╚═╝╚═╝╚═════╝ ╚═╝ ╚═════╝ ╚═╝     ╚═╝
-` + Reset + Gray + `                                    v0.0.1` + Reset + `
+` + Reset + Gray + fmt.Sprintf("%42s", release) + Reset + `
 ` + Blue + `Front-end: ` + hyperlink(frontEndURL, frontEndURL) + additionalMsg + Reset
 
-	fmt.Println(banner)
+	return banner
 }
 func hyperlink(url, text string) string {
 	return fmt.Sprintf("\033]8;;%s\033\\%s\033]8;;\033\\", url, text)
