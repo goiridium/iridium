@@ -4290,10 +4290,10 @@ html[data-iridium-animation-mode="none"] {
     @apply inline-flex;
   }
 
-  /* The footer flows: the total, the page-size select, then the paginator
-     in whatever room is left, wrapping to a line of its own rather than
-     overlapping. Once a full paginator fits on either side, the select moves
-     to the centre (below). */
+  /* On a narrow table the footer flows: the total, the page-size select,
+     then the paginator in whatever room is left, wrapping to a line of its
+     own rather than overlapping. Once the total fits beside a centred
+     select, the select moves to the centre (below). */
   .ir-table-footer {
     @apply flex flex-wrap items-center px-2 py-2 border-t gap-2;
   }
@@ -4313,9 +4313,12 @@ html[data-iridium-animation-mode="none"] {
     container: table-paginator / inline-size;
   }
 
-  /* Two paginator cells of 480px (see table-paginator), the select and the
-     gaps. An element can't query its own size, so this asks the table's. */
-  @container ir-table (min-width: 1080px) {
+  /* The select sits in the footer's centre, with equal cells either side.
+     The paginator fits its cell (see table-paginator): prev/next only until
+     the cell reaches 480px, then page numbers. Below 560px a side cell gets
+     too narrow for the record total, so the footer flows instead. An element
+     can't query its own size, so this asks the table's. */
+  @container ir-table (min-width: 560px) {
     .ir-table-footer {
       @apply grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)];
     }
