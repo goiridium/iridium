@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/drivertest"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/network/request"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/driver/drivertest"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/network/request"
 )
 
 // -----------------------------------------------------------------------

@@ -7,11 +7,11 @@ import (
 	"regexp"
 	"time"
 
+	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/context/ctxNotification"
+	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/network/routes"
 	"github.com/google/uuid"
-	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/context/ctxNotification"
-	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/network/routes"
 )
 
 const (

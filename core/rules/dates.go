@@ -3,9 +3,9 @@ package rules
 import (
 	"time"
 
-	"github.com/iridiumgo/iridium/core/context/ctxRules"
-	"github.com/iridiumgo/iridium/core/globals"
-	"github.com/iridiumgo/iridium/i18n"
+	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/globals"
+	"github.com/goiridium/iridium/i18n"
 )
 
 func parseDateTime(ctx ctxRules.ICtxRule, value string) (time.Time, error) {

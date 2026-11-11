@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/goiridium/iridium/bootstrap/auth"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/logger"
 	"github.com/gorilla/sessions"
-	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/logger"
 )
 
 // The anonymous ID is where a visitor's toasts (and their action buttons)

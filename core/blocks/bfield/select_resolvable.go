@@ -1,13 +1,13 @@
 package bfield
 
 import (
+	"github.com/goiridium/iridium/core/blocks/bfield/constants"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/i18n"
 	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium/core/blocks/bfield/constants"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/tools"
-	"github.com/iridiumgo/iridium/i18n"
 )
 
 type SelectBlockResolvable[Ctx context.CustomContext] struct {

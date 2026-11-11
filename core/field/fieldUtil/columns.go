@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/goiridium/iridium/core/logger"
 )
 
 type HasColumnSpan interface {

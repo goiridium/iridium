@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	coreNav "github.com/iridiumgo/iridium/core/layout/navigation"
+	coreNav "github.com/goiridium/iridium/core/layout/navigation"
 )
 
 // A navigation group's link put its URL into hx-get unchecked, while its

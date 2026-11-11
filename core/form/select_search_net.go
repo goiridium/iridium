@@ -3,14 +3,14 @@ package form
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/form/options"
-	"github.com/iridiumgo/iridium/core/formstate"
-	"github.com/iridiumgo/iridium/core/logger"
-	coreNet "github.com/iridiumgo/iridium/core/net"
-	"github.com/iridiumgo/iridium/i18n"
-	"github.com/iridiumgo/iridium/network/helpers"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/form/options"
+	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/logger"
+	coreNet "github.com/goiridium/iridium/core/net"
+	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/network/helpers"
 )
 
 // remoteSearcher is a field that answers a remote search, such as a select

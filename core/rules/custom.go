@@ -1,7 +1,7 @@
 package rules
 
 import (
-	"github.com/iridiumgo/iridium/core"
+	"github.com/goiridium/iridium/core"
 )
 
 // Custom allows you to use your own validation function. The text of the

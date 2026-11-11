@@ -3,7 +3,7 @@ package column
 import (
 	"reflect"
 
-	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap"
 )
 
 var columnResolverTypes bootstrap.Registrations

@@ -3,9 +3,9 @@ package field
 import (
 	"strings"
 
-	"github.com/iridiumgo/iridium/core/action/traits"
-	"github.com/iridiumgo/iridium/core/form/formConfig"
-	"github.com/iridiumgo/iridium/core/routes"
+	"github.com/goiridium/iridium/core/action/traits"
+	"github.com/goiridium/iridium/core/form/formConfig"
+	"github.com/goiridium/iridium/core/routes"
 )
 
 // fieldNode is a form field's name and its place in its form: the part of a

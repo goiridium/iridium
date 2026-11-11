@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/config"
+	"github.com/goiridium/iridium/config"
 )
 
 func serveStatic(t *testing.T, path string, acceptEncoding string) *httptest.ResponseRecorder {

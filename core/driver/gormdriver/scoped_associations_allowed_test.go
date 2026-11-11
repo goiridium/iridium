@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
 )
 
 // A scoped driver that opts in with WithAssociations saves them, as GORM

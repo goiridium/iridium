@@ -5,10 +5,10 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/batch"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/field/components"
-	"github.com/iridiumgo/iridium/core/form/options"
+	"github.com/goiridium/iridium/bootstrap/batch"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/form/options"
 )
 
 // A custom Action that persists without ctx.Save() still completes the submit.

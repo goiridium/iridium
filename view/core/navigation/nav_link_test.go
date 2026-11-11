@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	coreNav "github.com/iridiumgo/iridium/core/layout/navigation"
+	coreNav "github.com/goiridium/iridium/core/layout/navigation"
 )
 
 func TestNavigationOnlyGroupRendersAsAnExpandButton(t *testing.T) {

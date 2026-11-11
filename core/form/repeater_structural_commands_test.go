@@ -7,15 +7,15 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/batch"
-	viewdefaults "github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
-	"github.com/iridiumgo/iridium/core/field/components"
-	"github.com/iridiumgo/iridium/core/field/layout/repeater"
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/formstate"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/bootstrap/batch"
+	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/layout/repeater"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 type repCmdItem struct {

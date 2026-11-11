@@ -4,7 +4,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/goiridium/iridium/core/context"
 )
 
 type routeParameterRow struct {

@@ -8,13 +8,13 @@ package fields
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/core/blocks/bfield"
+import "github.com/goiridium/iridium/core/blocks/bfield"
 import "fmt"
 import "github.com/iridiumgo/iridium-icons/icon/icons"
-import "github.com/iridiumgo/iridium/core/collections"
+import "github.com/goiridium/iridium/core/collections"
 import "encoding/json"
-import "github.com/iridiumgo/iridium/i18n"
-import "github.com/iridiumgo/iridium/core/security/csp"
+import "github.com/goiridium/iridium/i18n"
+import "github.com/goiridium/iridium/core/security/csp"
 
 type Select struct {
 	bfield.ISelectBlock

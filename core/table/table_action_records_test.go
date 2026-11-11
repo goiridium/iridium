@@ -13,16 +13,16 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
-	"github.com/iridiumgo/iridium/core/logger"
-	tableAction "github.com/iridiumgo/iridium/core/table/action"
-	"github.com/iridiumgo/iridium/i18n"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/core/logger"
+	tableAction "github.com/goiridium/iridium/core/table/action"
+	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 type recordingMux struct {

@@ -8,10 +8,10 @@ package fields
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/core/security/csp"
-import "github.com/iridiumgo/iridium/view/blocks"
+import "github.com/goiridium/iridium/core/security/csp"
+import "github.com/goiridium/iridium/view/blocks"
 
-import "github.com/iridiumgo/iridium/core/blocks/bfield"
+import "github.com/goiridium/iridium/core/blocks/bfield"
 
 type Switch struct {
 	bfield.ISwitchBlock

@@ -8,13 +8,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/goiridium/iridium/bootstrap/auth"
+	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/notification/slicestore"
+	"github.com/goiridium/iridium/network/sse"
 	"github.com/gorilla/sessions"
-	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/core/auth/user"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/core/notification/slicestore"
-	"github.com/iridiumgo/iridium/network/sse"
 )
 
 type persistedRouteUser struct{ id uint }

@@ -10,9 +10,9 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/core/page"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/page"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 // --- mock mux ---

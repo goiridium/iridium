@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/goiridium/iridium/core/logger"
 )
 
 // MergeClass returns base with the class in attrs added to it, and attrs

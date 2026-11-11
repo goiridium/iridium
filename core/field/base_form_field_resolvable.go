@@ -1,14 +1,14 @@
 package field
 
 import (
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/action/traits"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/routes"
-	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/resolvers"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/action/traits"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/routes"
+	"github.com/goiridium/iridium/core/tools"
 )
 
 type BaseFormFieldResolvable[T core.Model] struct {

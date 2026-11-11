@@ -9,10 +9,10 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	"github.com/iridiumgo/iridium/core/panel"
-	"github.com/iridiumgo/iridium/view/root/app"
+	"github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/panel"
+	"github.com/goiridium/iridium/view/root/app"
 )
 
 // The sidebar applied a saved position even in a panel that hides the

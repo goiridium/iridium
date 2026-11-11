@@ -3,8 +3,8 @@ package components_test
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	tableComponents "github.com/goiridium/iridium/core/table/column/components"
 )
 
 func TestColumnTooltipResolvesAndPreservesBuilderChaining(t *testing.T) {

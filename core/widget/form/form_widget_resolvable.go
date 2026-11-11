@@ -5,17 +5,17 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/action/traits"
-	"github.com/iridiumgo/iridium/core/context/ctxWidget"
-	"github.com/iridiumgo/iridium/core/field/fieldUtil"
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/tools"
-	"github.com/iridiumgo/iridium/core/widget"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/resolvers"
+	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/action/traits"
+	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/core/widget"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 type FormWidgetResolvable[M core.Model] struct {

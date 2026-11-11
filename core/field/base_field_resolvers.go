@@ -7,14 +7,14 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/field/fieldUtil"
-	"github.com/iridiumgo/iridium/core/formstate"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/resolvers"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/formstate"
 )
 
 // RegisterBaseFieldResolver wires default resolvers for base fields and validation.

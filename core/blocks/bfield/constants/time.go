@@ -1,8 +1,8 @@
 package constants
 
 import (
+	"github.com/goiridium/iridium/core/field/components/config"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/field/components/config"
 )
 
 const (

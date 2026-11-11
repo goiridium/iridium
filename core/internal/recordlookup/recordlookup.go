@@ -4,8 +4,8 @@ package recordlookup
 import (
 	"errors"
 
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/logger"
 )
 
 // Log records a failed lookup. Callers answer both cases with 404, but only a

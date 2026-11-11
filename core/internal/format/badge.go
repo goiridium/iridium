@@ -3,7 +3,7 @@ package format
 import (
 	"strings"
 
-	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/goiridium/iridium/core/tools"
 )
 
 // BadgeStyle returns a badge's inline style for a custom colour. The value

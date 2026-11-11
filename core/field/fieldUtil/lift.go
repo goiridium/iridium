@@ -1,8 +1,8 @@
 package fieldUtil
 
 import (
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context/ctxForm"
 )
 
 // LiftFirstString is used as a wrapped to make dealing with form elements that are single valued easier.

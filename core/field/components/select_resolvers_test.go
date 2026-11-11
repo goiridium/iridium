@@ -8,7 +8,7 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/iridiumgo/iridium/config"
+	"github.com/goiridium/iridium/config"
 )
 
 func TestSelectSearchValueReadsQueryAndFormSearches(t *testing.T) {

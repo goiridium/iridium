@@ -7,11 +7,11 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/formstate"
-	"github.com/iridiumgo/iridium/core/internal/routeparam"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/internal/routeparam"
 )
 
 // FormSubmit is the context for a form submission.

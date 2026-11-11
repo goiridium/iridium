@@ -8,11 +8,11 @@ package table
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/core/table"
-import "github.com/iridiumgo/iridium/core/field/components"
+import "github.com/goiridium/iridium/core/table"
+import "github.com/goiridium/iridium/core/field/components"
 import "fmt"
 import "context"
-import "github.com/iridiumgo/iridium/i18n"
+import "github.com/goiridium/iridium/i18n"
 
 type Footer struct {
 	*table.TableFooterConcrete

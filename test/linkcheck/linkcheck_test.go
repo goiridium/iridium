@@ -23,17 +23,17 @@ import (
 // tablePackages hold the generic table, column, filter and table widget code
 // and the views that render it.
 var tablePackages = []string{
-	"github.com/iridiumgo/iridium/core/table",
-	"github.com/iridiumgo/iridium/core/widget/table",
-	"github.com/iridiumgo/iridium/view/core/table",
-	"github.com/iridiumgo/iridium/view/core/widgets",
+	"github.com/goiridium/iridium/core/table",
+	"github.com/goiridium/iridium/core/widget/table",
+	"github.com/goiridium/iridium/view/core/table",
+	"github.com/goiridium/iridium/view/core/widgets",
 }
 
 // tableViewPackages hold the views that render a table, its rows, cells and
 // filters, and a table widget.
 var tableViewPackages = []string{
-	"github.com/iridiumgo/iridium/view/core/table",
-	"github.com/iridiumgo/iridium/view/core/widgets",
+	"github.com/goiridium/iridium/view/core/table",
+	"github.com/goiridium/iridium/view/core/widgets",
 }
 
 // function is a function linked into a program, and its size in bytes.
@@ -57,7 +57,7 @@ func buildProgram(t *testing.T, main string) []function {
 	dir := t.TempDir()
 	files := map[string]string{
 		"go.mod": "module example.com/linkcheck\n\ngo 1.27.0\n\n" +
-			"require github.com/iridiumgo/iridium v0.0.0\n\nreplace github.com/iridiumgo/iridium => " + root + "\n",
+			"require github.com/goiridium/iridium v0.0.0\n\nreplace github.com/goiridium/iridium => " + root + "\n",
 		"go.sum":  string(sums),
 		"main.go": main,
 	}
@@ -148,10 +148,10 @@ const pagesProgram = `package main
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/core/form"
-	pagepanel "github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/panel"
-	"github.com/iridiumgo/iridium/core/table"
+	"github.com/goiridium/iridium/core/form"
+	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/panel"
+	"github.com/goiridium/iridium/core/table"
 )
 
 type settingsRecord struct {
@@ -196,11 +196,11 @@ const registeredProgram = `package main
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/bootstrap/batch"
-	"github.com/iridiumgo/iridium/core/form"
-	pagepanel "github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/panel"
-	"github.com/iridiumgo/iridium/core/table"
+	"github.com/goiridium/iridium/bootstrap/batch"
+	"github.com/goiridium/iridium/core/form"
+	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/panel"
+	"github.com/goiridium/iridium/core/table"
 )
 
 type noteRecord struct {
@@ -247,8 +247,8 @@ func TestRegisteredModelLinksNoTableViews(t *testing.T) {
 
 // formPackages hold the form lifecycle and the request context it works on.
 var formPackages = []string{
-	"github.com/iridiumgo/iridium/core/form",
-	"github.com/iridiumgo/iridium/core/context/ctxForm",
+	"github.com/goiridium/iridium/core/form",
+	"github.com/goiridium/iridium/core/context/ctxForm",
 }
 
 // formLifecycleBudget is how many bytes of code of formPackages a model with
@@ -262,10 +262,10 @@ const formProgram = `package main
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/core/field/components"
-	"github.com/iridiumgo/iridium/core/form"
-	pagepanel "github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/panel"
+	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/form"
+	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/panel"
 )
 
 type contactRecord struct {
@@ -336,11 +336,11 @@ const fieldProgram = `package main
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/core/field/components"
-	"github.com/iridiumgo/iridium/core/field/layout"
-	"github.com/iridiumgo/iridium/core/form"
-	pagepanel "github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/panel"
+	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/layout"
+	"github.com/goiridium/iridium/core/form"
+	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/panel"
 )
 
 type contactRecord struct {
@@ -373,7 +373,7 @@ func TestFieldsLinkFewMethodsPerModel(t *testing.T) {
 	}
 	functions := buildProgram(t, fieldProgram)
 	methods := map[string]map[string]bool{}
-	for _, f := range modelCodeIn(functions, "contactRecord", "ContactOnlyKey", []string{"github.com/iridiumgo/iridium/core/field"}) {
+	for _, f := range modelCodeIn(functions, "contactRecord", "ContactOnlyKey", []string{"github.com/goiridium/iridium/core/field"}) {
 		receiver, method, ok := methodOf(f.name)
 		if !ok {
 			continue
@@ -396,7 +396,7 @@ func TestFieldsLinkFewMethodsPerModel(t *testing.T) {
 	}
 
 	size := 0
-	fieldCode := modelCodeIn(functions, "contactRecord", "ContactOnlyKey", []string{"github.com/iridiumgo/iridium/core/field"})
+	fieldCode := modelCodeIn(functions, "contactRecord", "ContactOnlyKey", []string{"github.com/goiridium/iridium/core/field"})
 	for _, f := range fieldCode {
 		size += f.size
 	}
@@ -440,13 +440,13 @@ const tableViewsProgram = `package main
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
-	pagepanel "github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/panel"
-	"github.com/iridiumgo/iridium/core/table"
-	"github.com/iridiumgo/iridium/core/table/column/components"
-	"github.com/iridiumgo/iridium/core/table/filter"
-	widgetTable "github.com/iridiumgo/iridium/core/widget/table"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
+	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/panel"
+	"github.com/goiridium/iridium/core/table"
+	"github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/filter"
+	widgetTable "github.com/goiridium/iridium/core/widget/table"
 )
 
 type orderRecord struct {
@@ -511,7 +511,7 @@ func TestPanelPageBaseLinksOnce(t *testing.T) {
 	}
 	functions := buildProgram(t, formProgram)
 	var found []string
-	for _, f := range modelCodeIn(functions, "contactRecord", "ContactOnlyKey", []string{"github.com/iridiumgo/iridium/core/page/panel"}) {
+	for _, f := range modelCodeIn(functions, "contactRecord", "ContactOnlyKey", []string{"github.com/goiridium/iridium/core/page/panel"}) {
 		if strings.Contains(f.name, "PanelPageResolvable[") {
 			found = append(found, f.name)
 		}
@@ -531,7 +531,7 @@ func TestSliceDriverQueriesLinkOnce(t *testing.T) {
 	}
 	functions := buildProgram(t, tableViewsProgram)
 	var found []string
-	for _, f := range modelCodeIn(functions, "orderRecord", "OrderTableKey", []string{"github.com/iridiumgo/iridium/core/driver/slicedriver"}) {
+	for _, f := range modelCodeIn(functions, "orderRecord", "OrderTableKey", []string{"github.com/goiridium/iridium/core/driver/slicedriver"}) {
 		for _, shared := range []string{"applyFilters", "applySearch", "applySorting", "checkDefaultFilters", "getFieldIndices"} {
 			if strings.Contains(f.name, shared) {
 				found = append(found, f.name)

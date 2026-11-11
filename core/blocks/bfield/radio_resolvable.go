@@ -2,9 +2,9 @@ package bfield
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/tools"
 )
 
 type RadioBlockResolvable[Ctx context.CustomContext] struct {

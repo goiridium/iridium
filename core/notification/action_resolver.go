@@ -6,12 +6,12 @@ import (
 	"reflect"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/attributes"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxNotification"
-	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/attributes"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxNotification"
+	"github.com/goiridium/iridium/core/logger"
 )
 
 var actionResolverTypes bootstrap.Registrations

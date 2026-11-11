@@ -7,13 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	coreContext "github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	"github.com/iridiumgo/iridium/core/form"
-	coreTable "github.com/iridiumgo/iridium/core/table"
-	tableAction "github.com/iridiumgo/iridium/core/table/action"
-	tableWidget "github.com/iridiumgo/iridium/core/widget/table"
+	coreContext "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/form"
+	coreTable "github.com/goiridium/iridium/core/table"
+	tableAction "github.com/goiridium/iridium/core/table/action"
+	tableWidget "github.com/goiridium/iridium/core/widget/table"
 )
 
 type widgetBulkActionModel struct {

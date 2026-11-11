@@ -15,10 +15,10 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/iridiumgo/iridium/cmd/alias/templates"
+	"github.com/goiridium/iridium/cmd/alias/templates"
 )
 
-const usage = "Usage: go run github.com/iridiumgo/iridium/cmd/alias -type=TypeName [-source=path/from/root/to/type.go] [-group=resource | -templates=form,table,...] [file.go]"
+const usage = "Usage: go run github.com/goiridium/iridium/cmd/alias -type=TypeName [-source=path/from/root/to/type.go] [-group=resource | -templates=form,table,...] [file.go]"
 
 func main() {
 	var typeName = flag.String("type", "", "the struct type to generate aliases for (required); any for aliases over any")

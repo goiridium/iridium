@@ -1,6 +1,6 @@
 package field
 
-import "github.com/iridiumgo/iridium/core/collections"
+import "github.com/goiridium/iridium/core/collections"
 
 type FormResolutionResult struct {
 	Fields              []IField

@@ -7,10 +7,10 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/config"
-	coreblocks "github.com/iridiumgo/iridium/core/blocks"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/config"
+	coreblocks "github.com/goiridium/iridium/core/blocks"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
 )
 
 func TestTabButtonsStampOptionHTMXAttributesInCSPMode(t *testing.T) {

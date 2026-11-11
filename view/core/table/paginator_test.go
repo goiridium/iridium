@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	coretable "github.com/iridiumgo/iridium/core/table"
-	"github.com/iridiumgo/iridium/core/table/config"
+	coretable "github.com/goiridium/iridium/core/table"
+	"github.com/goiridium/iridium/core/table/config"
 )
 
 // The server can move an out-of-range page back to the last page, leaving the

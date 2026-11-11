@@ -1,8 +1,8 @@
 package field
 
 import (
-	"github.com/iridiumgo/iridium/core/context/ctxRules"
-	"github.com/iridiumgo/iridium/core/rules"
+	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/rules"
 )
 
 type ValidationResult struct {

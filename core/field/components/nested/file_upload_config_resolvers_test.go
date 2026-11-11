@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/goiridium/iridium/core/logger"
 )
 
 type uploadWarningLogger struct {

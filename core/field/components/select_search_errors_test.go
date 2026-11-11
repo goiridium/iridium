@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxForm"
 )
 
 type searchErrorModel struct {

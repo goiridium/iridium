@@ -3,7 +3,7 @@ package routes_test
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/routes"
+	"github.com/goiridium/iridium/core/routes"
 )
 
 func TestSlugify(t *testing.T) {

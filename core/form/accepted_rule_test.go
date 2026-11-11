@@ -5,9 +5,9 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/field/components"
-	"github.com/iridiumgo/iridium/core/rules"
+	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/rules"
 )
 
 // Accepted marks its field required but skipped an empty value, so a field

@@ -6,11 +6,11 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
-	"github.com/iridiumgo/iridium/core/table"
-	tableAction "github.com/iridiumgo/iridium/core/table/action"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/core/table"
+	tableAction "github.com/goiridium/iridium/core/table/action"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 // Each Callback call registered the action's route again, so an action given

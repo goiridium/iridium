@@ -2,9 +2,9 @@ package components
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/rules"
+	"github.com/goiridium/iridium/core/rules"
 
-	"github.com/iridiumgo/iridium/core/field"
+	"github.com/goiridium/iridium/core/field"
 )
 
 type CustomConcrete struct {

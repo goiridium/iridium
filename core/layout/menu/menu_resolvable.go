@@ -1,11 +1,11 @@
 package menu
 
 import (
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/action/traits"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/action/traits"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/tools"
 )
 
 type MenuResolvable[Context context.CustomContext, T core.Model] struct {

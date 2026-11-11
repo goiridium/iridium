@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/field/components"
-	"github.com/iridiumgo/iridium/core/field/layout/tabs"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/layout/tabs"
 )
 
 // Hidden tabs (Hidden/HiddenFn/VisibleFn) still rendered their tab button, and

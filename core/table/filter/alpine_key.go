@@ -1,6 +1,6 @@
 package filter
 
-import "github.com/iridiumgo/iridium/core/security/csp"
+import "github.com/goiridium/iridium/core/security/csp"
 
 // alpineKey quotes a filter key as a string for an Alpine expression, so a
 // key with a dot, a quote or a backslash stays one string (a hand-written

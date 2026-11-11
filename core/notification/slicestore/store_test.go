@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/core/notification/slicestore"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/notification/slicestore"
 )
 
 // List and Get hand out records the caller reads after the store's lock is

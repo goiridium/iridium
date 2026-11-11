@@ -3,7 +3,7 @@ package form_test
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/formstate"
 )
 
 // A form that stays on the page after saving was answered with the contract

@@ -3,7 +3,7 @@ package form
 import (
 	"sync/atomic"
 
-	"github.com/iridiumgo/iridium/core/notification"
+	"github.com/goiridium/iridium/core/notification"
 )
 
 var defaultFormSuccessNotification atomic.Pointer[notification.Notification]

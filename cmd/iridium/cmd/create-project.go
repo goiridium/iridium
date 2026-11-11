@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"text/template"
 
-	"github.com/iridiumgo/iridium/cmd/iridium/templates"
+	"github.com/goiridium/iridium/cmd/iridium/templates"
 	"github.com/spf13/cobra"
 )
 

@@ -8,9 +8,9 @@ import (
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/a-h/templ"
-	viewdefaults "github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/view/root"
+	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/view/root"
 )
 
 // htmx reads the first htmx-config meta in the page, so a meta tag added to

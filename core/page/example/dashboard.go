@@ -1,8 +1,8 @@
 package example
 
 import (
-	"github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/panel/IPanel"
 )
 
 var _ IPanel.IPanelItem = (*panel.CustomPanelPage)(nil)

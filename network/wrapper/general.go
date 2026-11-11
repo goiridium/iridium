@@ -3,7 +3,7 @@ package wrapper
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/goiridium/iridium/core/logger"
 )
 
 type GeneralMux struct {

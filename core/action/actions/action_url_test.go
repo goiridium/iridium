@@ -9,13 +9,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	viewdefaults "github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	"github.com/iridiumgo/iridium/network/routes"
+	"github.com/goiridium/iridium/bootstrap/resolvers"
+	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/network/routes"
 )
 
 type urlActionCity struct{ ID uint }

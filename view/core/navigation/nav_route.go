@@ -3,7 +3,7 @@ package navigation
 import (
 	"encoding/json"
 
-	"github.com/iridiumgo/iridium/network/routes"
+	"github.com/goiridium/iridium/network/routes"
 )
 
 // navRouteHeaders is the sidebar refresh's hx-headers value: it sends back

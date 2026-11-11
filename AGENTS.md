@@ -10,7 +10,7 @@ Go only: no JavaScript to write and no Node at runtime.
 **Find the source.** The module's own files are the best reference, and they match the version the app uses:
 
 ```sh
-IRIDIUM=$(go list -m -f '{{.Dir}}' github.com/iridiumgo/iridium)
+IRIDIUM=$(go list -m -f '{{.Dir}}' github.com/goiridium/iridium)
 ls "$IRIDIUM/docs"                          # behaviour notes: forms, auth, sessions, filters, assets
 ls "$IRIDIUM/test/e2e/server/resources"     # a working app that uses nearly every feature
 cat "$IRIDIUM/AUDIT_MIGRATION.md"           # breaking changes, when upgrading an app
@@ -51,11 +51,11 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	"github.com/iridiumgo/iridium/core/iridium"
-	"github.com/iridiumgo/iridium/core/panel"
-	"github.com/iridiumgo/iridium/network/middleware"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/iridium"
+	"github.com/goiridium/iridium/core/panel"
+	"github.com/goiridium/iridium/network/middleware"
 
 	"example.com/app/iridium/resources/order_resource"
 	"example.com/app/models"

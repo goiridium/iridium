@@ -3,7 +3,7 @@ package wizard
 import (
 	"reflect"
 
-	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap"
 )
 
 var wizardResolverTypes bootstrap.Registrations

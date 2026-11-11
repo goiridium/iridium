@@ -4,7 +4,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/goiridium/iridium/core/context"
 )
 
 // TimeoutMs(0) reached the client as 0, which it read as "no timeout given"

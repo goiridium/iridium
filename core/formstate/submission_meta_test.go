@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/formstate"
 )
 
 func TestSubmissionMetaRoundTripPreservesIntentAndRejectsDuplicates(t *testing.T) {

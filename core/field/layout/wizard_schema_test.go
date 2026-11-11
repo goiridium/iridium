@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/field/components"
-	"github.com/iridiumgo/iridium/core/field/layout/wizard"
+	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/layout/wizard"
 )
 
 // A field placed directly in a wizard (not inside a step) never rendered: the

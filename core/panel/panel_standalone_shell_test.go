@@ -8,15 +8,15 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/goiridium/iridium/bootstrap/auth"
+	"github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/form"
+	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/panel"
+	"github.com/goiridium/iridium/network/middleware"
 	"github.com/gorilla/sessions"
-	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/field/components"
-	"github.com/iridiumgo/iridium/core/form"
-	pagepanel "github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/panel"
-	"github.com/iridiumgo/iridium/network/middleware"
 )
 
 // standaloneShellPanel serves a standalone feedback form beside a panel page.

@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/driver/drivertest"
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/driver/drivertest"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
 	pgdriver "gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"

@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
-	"github.com/iridiumgo/iridium/core/field/layout/repeater"
+	"github.com/goiridium/iridium/core/field/layout/repeater"
 )
 
 func TestRepeaterCardQuotesOpaqueSortItemIDs(t *testing.T) {

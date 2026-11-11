@@ -2,14 +2,14 @@ package table
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/action/actions"
 
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/table/action"
-	"github.com/iridiumgo/iridium/core/table/column"
-	"github.com/iridiumgo/iridium/core/table/config"
-	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/core/table/action"
+	"github.com/goiridium/iridium/core/table/column"
+	"github.com/goiridium/iridium/core/table/config"
+	"github.com/goiridium/iridium/core/tools"
 )
 
 // TableRowInstance is a resolved table row, as its view renders it.

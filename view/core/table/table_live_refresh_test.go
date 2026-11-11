@@ -7,12 +7,12 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/iridium/id"
-	coretable "github.com/iridiumgo/iridium/core/table"
-	"github.com/iridiumgo/iridium/core/table/action"
-	"github.com/iridiumgo/iridium/core/table/column"
-	"github.com/iridiumgo/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/iridium/id"
+	coretable "github.com/goiridium/iridium/core/table"
+	"github.com/goiridium/iridium/core/table/action"
+	"github.com/goiridium/iridium/core/table/column"
+	"github.com/goiridium/iridium/core/table/column/components"
 )
 
 func renderTableComponent(t *testing.T, component templ.Component) string {

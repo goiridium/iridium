@@ -2,8 +2,8 @@ package repeater
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views"
 )
 
 // KeyValueConcrete is a resolved key-value field. Its rows are repeater rows

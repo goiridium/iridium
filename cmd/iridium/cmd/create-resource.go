@@ -230,11 +230,11 @@ func writeTemplate(path, tpl string, data any) error {
 const resourceTemplate = `package {{.Package}}
 
 import (
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/resource"
-	"github.com/iridiumgo/iridium/core/table"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/resource"
+	"github.com/goiridium/iridium/core/table"
 
 	{{.ModelImport}}
 )
@@ -256,7 +256,7 @@ func List(d driver.IDriver[{{.Model}}]) *panel.PanelTablePage[{{.Model}}] {
 
 // Table lists the records. Add a column for each field to show, for example
 // components.NewTextColumnResolvable[{{.Model}}]("Name") from
-// github.com/iridiumgo/iridium/core/table/column/components.
+// github.com/goiridium/iridium/core/table/column/components.
 func Table(d driver.IDriver[{{.Model}}]) *table.TableDefinition[{{.Model}}] {
 	return table.NewTable[{{.Model}}](d).
 		Columns()
@@ -264,7 +264,7 @@ func Table(d driver.IDriver[{{.Model}}]) *table.TableDefinition[{{.Model}}] {
 
 // Form is used by the create and edit pages. Add a field for each model
 // field to edit, for example components.NewInputResolvable[{{.Model}}, string]("Name")
-// from github.com/iridiumgo/iridium/core/field/components.
+// from github.com/goiridium/iridium/core/field/components.
 func Form(d driver.IDriver[{{.Model}}]) *form.FormDefinitionResolvable[{{.Model}}] {
 	return form.NewForm[{{.Model}}](d).
 		Schema()
@@ -274,10 +274,10 @@ func Form(d driver.IDriver[{{.Model}}]) *form.FormDefinitionResolvable[{{.Model}
 const viewTemplate = `package {{.Package}}
 
 import (
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/page/panel"
 
 	{{.ModelImport}}
 )
@@ -293,7 +293,7 @@ func View(d driver.IDriver[{{.Model}}]) *panel.PanelFormRecordPage[{{.Model}}] {
 // Details is what the view page shows. Add a display field for each value to
 // show, for example display.NewTextResolvable[{{.Model}}]("Name") or
 // display.NewBadgeResolvable[{{.Model}}]("Status") from
-// github.com/iridiumgo/iridium/core/field/display. Display fields show values
+// github.com/goiridium/iridium/core/field/display. Display fields show values
 // and are never saved.
 func Details(d driver.IDriver[{{.Model}}]) *form.FormDefinitionResolvable[{{.Model}}] {
 	return form.NewForm[{{.Model}}](d).
@@ -304,10 +304,10 @@ func Details(d driver.IDriver[{{.Model}}]) *form.FormDefinitionResolvable[{{.Mod
 const createTemplate = `package {{.Package}}
 
 import (
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/page/panel"
 
 	{{.ModelImport}}
 )
@@ -327,10 +327,10 @@ func Create(d driver.IDriver[{{.Model}}]) *panel.PanelFormPage[{{.Model}}] {
 const editTemplate = `package {{.Package}}
 
 import (
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/page/panel"
 
 	{{.ModelImport}}
 )

@@ -9,10 +9,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/field/fieldUtil"
-	"github.com/iridiumgo/iridium/core/formstate"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/formstate"
 )
 
 // ownedPaths is a tree of the model paths a form writes, named the way the

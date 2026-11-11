@@ -9,12 +9,12 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import "encoding/json"
-import "github.com/iridiumgo/iridium/view/root"
-import "github.com/iridiumgo/iridium/core/form"
-import "github.com/iridiumgo/iridium/core/context/ctxkeys"
-import "github.com/iridiumgo/iridium/config"
-import "github.com/iridiumgo/iridium/network/routes"
-import "github.com/iridiumgo/iridium/i18n"
+import "github.com/goiridium/iridium/view/root"
+import "github.com/goiridium/iridium/core/form"
+import "github.com/goiridium/iridium/core/context/ctxkeys"
+import "github.com/goiridium/iridium/config"
+import "github.com/goiridium/iridium/network/routes"
+import "github.com/goiridium/iridium/i18n"
 
 type Login struct {
 	form.FormConcrete

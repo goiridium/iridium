@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/logger"
 )
 
 func configForEnv(t *testing.T, appEnv string) *config.IridiumConfig {

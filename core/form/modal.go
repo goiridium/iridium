@@ -1,6 +1,6 @@
 package form
 
-import "github.com/iridiumgo/iridium/core/blocks/config"
+import "github.com/goiridium/iridium/core/blocks/config"
 
 // ModalSize controls the rendered width of the modal dialog.
 type ModalSize = config.ModalSize

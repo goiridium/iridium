@@ -3,9 +3,9 @@ package field
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/resolvers"
+	"github.com/goiridium/iridium/core/context/ctxForm"
 )
 
 type layoutWithoutBaseModel struct{ ID uint }

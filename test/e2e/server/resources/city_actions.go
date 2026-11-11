@@ -4,15 +4,15 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
-	"github.com/iridiumgo/iridium/core/page/panel"
-	panelPage "github.com/iridiumgo/iridium/core/page/panel/IPanel"
-	"github.com/iridiumgo/iridium/core/table"
-	tableAction "github.com/iridiumgo/iridium/core/table/action"
-	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
-	tableFilter "github.com/iridiumgo/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/page/panel"
+	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/table"
+	tableAction "github.com/goiridium/iridium/core/table/action"
+	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	tableFilter "github.com/goiridium/iridium/core/table/filter"
 )
 
 // newInfiniteActionsPage is a live infinite-scroll table whose rows can be

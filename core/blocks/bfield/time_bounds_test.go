@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iridiumgo/iridium/config"
+	"github.com/goiridium/iridium/config"
 )
 
 // The picker's minDate, maxDate and enable were written in each bound's own

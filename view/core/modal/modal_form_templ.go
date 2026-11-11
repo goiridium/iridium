@@ -9,8 +9,8 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import (
-	"github.com/iridiumgo/iridium/core/form"
-	formView "github.com/iridiumgo/iridium/view/core/form"
+	"github.com/goiridium/iridium/core/form"
+	formView "github.com/goiridium/iridium/view/core/form"
 )
 
 // ModalForm wraps a FormConcrete in modal-dialog chrome (header with

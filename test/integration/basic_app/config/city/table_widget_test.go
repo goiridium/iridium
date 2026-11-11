@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
-	widgetTable "github.com/iridiumgo/iridium/core/widget/table"
+	"github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
+	widgetTable "github.com/goiridium/iridium/core/widget/table"
 	"gorm.io/gorm"
 )
 

@@ -4,9 +4,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/i18n"
-	"github.com/iridiumgo/iridium/network/request"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/network/request"
 )
 
 // An empty table said "No results found", the select field's message for a

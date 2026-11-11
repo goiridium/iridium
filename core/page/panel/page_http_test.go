@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/widget/stats"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/widget/stats"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 // servePage registers a compiled page on a fresh mux and serves one request,

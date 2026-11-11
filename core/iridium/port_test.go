@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iridiumgo/iridium/config"
+	"github.com/goiridium/iridium/config"
 )
 
 // busyPort holds a free port on 127.0.0.1 for the rest of the test and

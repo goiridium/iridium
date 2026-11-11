@@ -11,12 +11,12 @@ import templruntime "github.com/a-h/templ/runtime"
 import (
 	"fmt"
 
+	"github.com/goiridium/iridium/core/field/layout/repeater"
+	"github.com/goiridium/iridium/core/security/csp"
+	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/view/blocks"
+	"github.com/goiridium/iridium/view/blocks/fields"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/core/field/layout/repeater"
-	"github.com/iridiumgo/iridium/core/security/csp"
-	"github.com/iridiumgo/iridium/i18n"
-	"github.com/iridiumgo/iridium/view/blocks"
-	"github.com/iridiumgo/iridium/view/blocks/fields"
 )
 
 type KeyValue struct {

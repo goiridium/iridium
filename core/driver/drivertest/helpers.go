@@ -6,12 +6,12 @@ package drivertest
 import (
 	stdcontext "context"
 
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/network/request"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/network/request"
 )
 
 // -----------------------------------------------------------------------

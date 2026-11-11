@@ -4,7 +4,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/goiridium/iridium/core/enum"
 )
 
 func TestNewIridiumConfigEnablesInternalLogging(t *testing.T) {

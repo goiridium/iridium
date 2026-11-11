@@ -4,16 +4,16 @@ import (
 	"errors"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/context/ctxRules"
-	fieldConfig "github.com/iridiumgo/iridium/core/field/components/config"
-	"github.com/iridiumgo/iridium/core/field/components/nested"
-	"github.com/iridiumgo/iridium/core/files"
-	"github.com/iridiumgo/iridium/core/rules"
-	"github.com/iridiumgo/iridium/i18n"
+	"github.com/goiridium/iridium/core/context/ctxRules"
+	fieldConfig "github.com/goiridium/iridium/core/field/components/config"
+	"github.com/goiridium/iridium/core/field/components/nested"
+	"github.com/goiridium/iridium/core/files"
+	"github.com/goiridium/iridium/core/rules"
+	"github.com/goiridium/iridium/i18n"
 
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/field"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/core/field"
 )
 
 type FileUploadConcrete struct {

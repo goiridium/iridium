@@ -3,12 +3,12 @@ package form
 import (
 	"github.com/a-h/templ"
 
-	"github.com/iridiumgo/iridium/core"
-	traits2 "github.com/iridiumgo/iridium/core/action/traits"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/notification"
+	"github.com/goiridium/iridium/core"
+	traits2 "github.com/goiridium/iridium/core/action/traits"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/notification"
 )
 
 // FormDefinitionSettings is the part of a resolved form definition that

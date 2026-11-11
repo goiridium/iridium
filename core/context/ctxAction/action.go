@@ -3,8 +3,8 @@ package ctxAction
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context"
 )
 
 type Action struct {

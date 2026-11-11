@@ -2,10 +2,10 @@ package components
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/table/column"
+	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/table/column"
 )
 
 type SelectColumnInstance[T core.Model] struct {

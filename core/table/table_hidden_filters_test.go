@@ -3,7 +3,7 @@ package table
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filter"
 )
 
 func TestHiddenModalFiltersDoNotExposeFilterControls(t *testing.T) {

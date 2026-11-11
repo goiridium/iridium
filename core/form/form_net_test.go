@@ -7,14 +7,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/batch"
-	viewdefaults "github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	coreDriver "github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/routes"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/bootstrap/batch"
+	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	coreDriver "github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/routes"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 type formRouteTestModel struct {

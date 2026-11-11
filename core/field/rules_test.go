@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/rules"
-	"github.com/iridiumgo/iridium/i18n"
+	"github.com/goiridium/iridium/core/rules"
+	"github.com/goiridium/iridium/i18n"
 )
 
 type validationCtx struct {

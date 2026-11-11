@@ -4,10 +4,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	irconfig "github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/resolvers"
+	irconfig "github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
 )
 
 // A table copied the app's InputDebounceMs for its search when it was built,

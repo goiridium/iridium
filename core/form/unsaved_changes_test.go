@@ -3,10 +3,10 @@ package form_test
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/batch"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/form"
+	"github.com/goiridium/iridium/bootstrap/batch"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/form"
 )
 
 func TestWarnOnUnsavedChangesIsOptInAndSurvivesCopy(t *testing.T) {

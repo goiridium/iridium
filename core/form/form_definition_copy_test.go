@@ -3,9 +3,9 @@ package form_test
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/field/components"
-	"github.com/iridiumgo/iridium/core/form"
+	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/form"
 )
 
 type formDefinitionCopyModel struct{}

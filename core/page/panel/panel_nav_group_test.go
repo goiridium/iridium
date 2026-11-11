@@ -5,10 +5,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/layout/navigation"
-	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/layout/navigation"
+	"github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 type trackingPanelPage struct {

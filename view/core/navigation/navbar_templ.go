@@ -12,12 +12,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
-	coreNav "github.com/iridiumgo/iridium/core/layout/navigation"
-	"github.com/iridiumgo/iridium/core/security/csp"
-	"github.com/iridiumgo/iridium/i18n"
-	"github.com/iridiumgo/iridium/network/routes"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
+	coreNav "github.com/goiridium/iridium/core/layout/navigation"
+	"github.com/goiridium/iridium/core/security/csp"
+	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/network/routes"
 )
 
 func NavBar(nav *coreNav.NavBar) templ.Component {

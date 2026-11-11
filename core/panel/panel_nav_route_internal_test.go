@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/network/routes"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/network/routes"
 )
 
 // A token from a page's checks was trusted for a day, so a user who lost

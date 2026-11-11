@@ -9,7 +9,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/iridiumgo/iridium/config"
+	"github.com/goiridium/iridium/config"
 )
 
 var versionedScript = regexp.MustCompile(`^/static/registered/widgets/timeline\.js\?v=[0-9a-f]{12}$`)

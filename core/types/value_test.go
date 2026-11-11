@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iridiumgo/iridium/core/globals"
+	"github.com/goiridium/iridium/core/globals"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

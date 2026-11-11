@@ -9,7 +9,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import (
-	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
+	"github.com/goiridium/iridium/core/attributes/shortcuts"
 )
 
 func TabShortcutHint(s *shortcuts.Shortcut) templ.Component {

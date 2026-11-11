@@ -11,17 +11,17 @@ import (
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
+	"github.com/goiridium/iridium/bootstrap/auth"
+	"github.com/goiridium/iridium/bootstrap/batch"
+	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/layout/wizard"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/network/wrapper"
 	"github.com/gorilla/sessions"
-	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/bootstrap/batch"
-	viewdefaults "github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/field/components"
-	"github.com/iridiumgo/iridium/core/field/layout/wizard"
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type wizardRenderModel struct {

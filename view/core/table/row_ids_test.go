@@ -7,9 +7,9 @@ import (
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
-	viewdefaults "github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	coretable "github.com/iridiumgo/iridium/core/table"
-	tableview "github.com/iridiumgo/iridium/view/core/table"
+	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
+	coretable "github.com/goiridium/iridium/core/table"
+	tableview "github.com/goiridium/iridium/view/core/table"
 )
 
 // A row's selection box was "select-<row id>": two tables on one page

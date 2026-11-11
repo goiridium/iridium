@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	notificationview "github.com/iridiumgo/iridium/view/core/notification"
+	notificationview "github.com/goiridium/iridium/view/core/notification"
 )
 
 func TestNotificationDescriptionsRenderAtTheirFinalHeight(t *testing.T) {

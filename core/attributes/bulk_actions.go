@@ -3,7 +3,7 @@ package attributes
 import (
 	stdcontext "context"
 
-	"github.com/iridiumgo/iridium/i18n"
+	"github.com/goiridium/iridium/i18n"
 )
 
 func BulkActionAttributes(postPath string, requiresConfirmation bool, confirmationMsg string, confirmationMsgTitle string, panelPath string, contexts ...stdcontext.Context) map[string]any {

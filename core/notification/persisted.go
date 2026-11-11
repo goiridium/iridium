@@ -7,9 +7,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/network/sse"
 	"github.com/google/uuid"
-	"github.com/iridiumgo/iridium/core/auth/user"
-	"github.com/iridiumgo/iridium/network/sse"
 )
 
 const DefaultPersistedLimit = 50

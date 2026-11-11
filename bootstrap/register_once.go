@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/goiridium/iridium/core/logger"
 )
 
 // Registrations runs each key's registration once. Packages register their

@@ -129,10 +129,10 @@ import (
 	"example.com/app/iridium/resources/user_resource"
 	"example.com/app/models"
 	"example.com/app/store/form"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
-	"github.com/iridiumgo/iridium/core/iridium"
-	"github.com/iridiumgo/iridium/core/panel"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/core/iridium"
+	"github.com/goiridium/iridium/core/panel"
 )
 
 func TestGeneratedResources(t *testing.T) {
@@ -194,9 +194,9 @@ func TestMakeResourceBuildsAndServesTheResource(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	filled := strings.Replace(string(generated), `"github.com/iridiumgo/iridium/core/form"`,
-		`"github.com/iridiumgo/iridium/core/field/display"
-	"github.com/iridiumgo/iridium/core/form"`, 1)
+	filled := strings.Replace(string(generated), `"github.com/goiridium/iridium/core/form"`,
+		`"github.com/goiridium/iridium/core/field/display"
+	"github.com/goiridium/iridium/core/form"`, 1)
 	filled = strings.Replace(filled, "Schema()", `Schema(display.NewTextResolvable[models.User]("Name"))`, 1)
 	if filled == string(generated) || !strings.Contains(filled, "display.NewTextResolvable") {
 		t.Fatalf("view.go has no Details schema to fill:\n%s", generated)

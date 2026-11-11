@@ -7,14 +7,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/core/table"
+	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	badgeconfig "github.com/goiridium/iridium/core/table/column/components/config"
+	"github.com/goiridium/iridium/network/wrapper"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
-	"github.com/iridiumgo/iridium/core/table"
-	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
-	badgeconfig "github.com/iridiumgo/iridium/core/table/column/components/config"
-	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 type renderedTableModel struct {

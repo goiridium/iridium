@@ -2,8 +2,8 @@ package table
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/tools"
 )
 
 type TableViewHook string

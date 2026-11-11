@@ -2,10 +2,10 @@ package defaults
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/field/display"
-	displayViews "github.com/iridiumgo/iridium/view/core/field/display"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/core/field/display"
+	displayViews "github.com/goiridium/iridium/view/core/field/display"
 )
 
 func displayFieldViews() {

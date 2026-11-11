@@ -4,7 +4,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/network/helpers"
+	"github.com/goiridium/iridium/network/helpers"
 )
 
 // -----------------------------------------------------------------------

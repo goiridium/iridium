@@ -11,8 +11,8 @@ import (
 
 	"github.com/PuerkitoBio/goquery"
 
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/formstate"
 )
 
 // These helpers drive a form over HTTP as a browser does: load it, then post

@@ -3,8 +3,8 @@ package tools
 import (
 	"reflect"
 
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/logger"
 )
 
 type Resolvable[Context context.CustomContext, V any] struct {

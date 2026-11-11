@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"testing"
 
-	coreNet "github.com/iridiumgo/iridium/core/net"
-	"github.com/iridiumgo/iridium/core/routes"
+	coreNet "github.com/goiridium/iridium/core/net"
+	"github.com/goiridium/iridium/core/routes"
 )
 
 func TestErrorStatusMapsRouteParametersToNotFound(t *testing.T) {

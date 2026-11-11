@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/cmd/alias/templates"
+	"github.com/goiridium/iridium/cmd/alias/templates"
 )
 
 func writeTestFile(t *testing.T, path, content string) {
@@ -64,7 +64,7 @@ func TestEachTemplateCompilesOnItsOwn(t *testing.T) {
 	}
 	dir := t.TempDir()
 	writeTestFile(t, filepath.Join(dir, "go.mod"), "module example.com/app\n\ngo 1.27.2\n\n"+
-		"require github.com/iridiumgo/iridium v0.0.0\n\nreplace github.com/iridiumgo/iridium => "+root+"\n")
+		"require github.com/goiridium/iridium v0.0.0\n\nreplace github.com/goiridium/iridium => "+root+"\n")
 	writeTestFile(t, filepath.Join(dir, "go.sum"), string(sums))
 	t.Chdir(dir)
 
@@ -139,7 +139,7 @@ func TestTheFormAliasesIncludeTheWizard(t *testing.T) {
 	for _, want := range []string{
 		"\nfunc FormWizard(name string) *wizard.WizardResolvable[Thing] {",
 		"\nfunc WizardStep(name string) *wizard.WizardStepResolvable[Thing] {",
-		`"github.com/iridiumgo/iridium/core/field/layout/wizard"`,
+		`"github.com/goiridium/iridium/core/field/layout/wizard"`,
 	} {
 		if !strings.Contains(string(generated), want) {
 			t.Errorf("the form aliases lack %q", want)

@@ -2,17 +2,17 @@ package defaults
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/blocks/bfield"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/layout/menu"
-	fieldBlocks "github.com/iridiumgo/iridium/view/blocks/fields"
-	"github.com/iridiumgo/iridium/view/core/field/layout"
+	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/blocks/bfield"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/layout/menu"
+	fieldBlocks "github.com/goiridium/iridium/view/blocks/fields"
+	"github.com/goiridium/iridium/view/core/field/layout"
 
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/blocks"
-	blocksView "github.com/iridiumgo/iridium/view/blocks"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/core/blocks"
+	blocksView "github.com/goiridium/iridium/view/blocks"
 )
 
 func blockViews() {

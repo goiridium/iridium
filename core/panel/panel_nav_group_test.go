@@ -4,10 +4,10 @@ import (
 	"net/http"
 	"testing"
 
-	pagepanel "github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
-	"github.com/iridiumgo/iridium/core/resource"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/resource"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 type trackingNavGroup struct {

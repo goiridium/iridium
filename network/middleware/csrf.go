@@ -5,13 +5,13 @@ import (
 	"crypto/subtle"
 	"net/http"
 
+	"github.com/goiridium/iridium/bootstrap/auth"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/i18n"
 	"github.com/google/uuid"
 	"github.com/gorilla/sessions"
-	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/i18n"
 )
 
 // configureCSRFCookie gives the CSRF cookie the options every Iridium cookie

@@ -3,7 +3,7 @@ package components
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/collections"
+	"github.com/goiridium/iridium/core/collections"
 )
 
 type nullableSelectModel struct{}

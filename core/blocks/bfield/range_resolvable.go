@@ -1,9 +1,9 @@
 package bfield
 
 import (
-	"github.com/iridiumgo/iridium/core/blocks/bfield/constants"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/goiridium/iridium/core/blocks/bfield/constants"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/tools"
 )
 
 type RangeBlockResolvable[Ctx context.CustomContext] struct {

@@ -6,7 +6,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
 )
 
 // MarkStandalone marks each request as one for a standalone page: a page the

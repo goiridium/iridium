@@ -10,10 +10,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/iridiumgo/iridium/core/context"
-	iridiumid "github.com/iridiumgo/iridium/core/iridium/id"
-	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/i18n"
+	"github.com/goiridium/iridium/core/context"
+	iridiumid "github.com/goiridium/iridium/core/iridium/id"
+	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/i18n"
 )
 
 // StreamMessage defines the JSON structure expected by sse.js. It accepts any payload (that json serializable) + a event type.

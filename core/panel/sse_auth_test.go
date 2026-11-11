@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/goiridium/iridium/bootstrap/auth"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/network/routes"
+	"github.com/goiridium/iridium/network/sse"
 	"github.com/gorilla/sessions"
-	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/network/routes"
-	"github.com/iridiumgo/iridium/network/sse"
 )
 
 // requireHeader stands in for a panel auth middleware: requests without the

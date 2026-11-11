@@ -3,7 +3,7 @@ package ctxDriver
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/network/request"
+	"github.com/goiridium/iridium/network/request"
 )
 
 func TestPaginationBounds(t *testing.T) {

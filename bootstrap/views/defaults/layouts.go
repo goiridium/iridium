@@ -2,14 +2,14 @@ package defaults
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/field/layout/repeater"
+	"github.com/goiridium/iridium/core/field/layout/repeater"
 
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views"
-	layout2 "github.com/iridiumgo/iridium/core/field/layout"
-	"github.com/iridiumgo/iridium/core/field/layout/tabs"
-	"github.com/iridiumgo/iridium/core/field/layout/wizard"
-	viewLayout "github.com/iridiumgo/iridium/view/core/field/layout"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views"
+	layout2 "github.com/goiridium/iridium/core/field/layout"
+	"github.com/goiridium/iridium/core/field/layout/tabs"
+	"github.com/goiridium/iridium/core/field/layout/wizard"
+	viewLayout "github.com/goiridium/iridium/view/core/field/layout"
 )
 
 func layoutViews() {

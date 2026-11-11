@@ -18,9 +18,9 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 const (

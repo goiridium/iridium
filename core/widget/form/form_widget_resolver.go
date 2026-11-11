@@ -3,11 +3,11 @@ package form
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/core"
-	iridiumContext "github.com/iridiumgo/iridium/core/context/ctxWidget"
-	"github.com/iridiumgo/iridium/core/widget"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/resolvers"
+	"github.com/goiridium/iridium/core"
+	iridiumContext "github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/widget"
 )
 
 func RegisterFormWidgetResolvers[T core.Model]() {

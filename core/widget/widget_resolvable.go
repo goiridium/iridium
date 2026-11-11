@@ -5,11 +5,11 @@ import (
 
 	"net/http"
 
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/resolvers"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/tools"
 )
 
 // WidgetResolvable holds what every widget shares: its slug, label, hidden

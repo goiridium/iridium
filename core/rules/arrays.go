@@ -4,8 +4,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/iridiumgo/iridium/core/context/ctxRules"
-	"github.com/iridiumgo/iridium/i18n"
+	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/i18n"
 )
 
 // ArrayContains fails if the value slice does not contain needle at least once.

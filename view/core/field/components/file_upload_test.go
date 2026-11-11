@@ -7,10 +7,10 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/field"
-	fieldcomponents "github.com/iridiumgo/iridium/core/field/components"
-	componentsconfig "github.com/iridiumgo/iridium/core/field/components/config"
-	"github.com/iridiumgo/iridium/core/field/components/nested"
+	"github.com/goiridium/iridium/core/field"
+	fieldcomponents "github.com/goiridium/iridium/core/field/components"
+	componentsconfig "github.com/goiridium/iridium/core/field/components/config"
+	"github.com/goiridium/iridium/core/field/components/nested"
 )
 
 func TestFileUploadRendersLiveAttributes(t *testing.T) {

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/test/integration/basic_app/config"
+	"github.com/goiridium/iridium/test/integration/basic_app/config"
 )
 
 func TestAllGeneralRoutes(t *testing.T) {

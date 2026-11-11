@@ -1,7 +1,7 @@
 package table
 
 import (
-	"github.com/iridiumgo/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filter"
 )
 
 // filterNames maps each filter's key to its label, for the active-filter

@@ -1,8 +1,8 @@
 package table
 
 import (
-	"github.com/iridiumgo/iridium/core/table/column"
-	"github.com/iridiumgo/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/column"
+	"github.com/goiridium/iridium/core/table/filter"
 )
 
 func knownFilterKeys(filters []filter.ITableFilterView) map[string]bool {

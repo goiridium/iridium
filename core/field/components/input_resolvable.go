@@ -2,19 +2,19 @@ package components
 
 import (
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/core/blocks/bfield"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/types"
 	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium/core/blocks/bfield"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/field/fieldUtil"
-	"github.com/iridiumgo/iridium/core/types"
 
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/field/components/config"
-	"github.com/iridiumgo/iridium/core/rules"
-	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/resolvers"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/field/components/config"
+	"github.com/goiridium/iridium/core/rules"
+	"github.com/goiridium/iridium/core/tools"
 )
 
 type InputResolvable[T core.Model, Val types.Value] struct {

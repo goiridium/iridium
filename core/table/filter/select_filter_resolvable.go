@@ -1,12 +1,12 @@
 package filter
 
 import (
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/table/filter/config"
+	"github.com/goiridium/iridium/core/tools"
 	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/table/filter/config"
-	"github.com/iridiumgo/iridium/core/tools"
 )
 
 // SelectFilterResolvable is the resolvable form of a select filter. Builder

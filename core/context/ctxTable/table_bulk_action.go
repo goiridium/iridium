@@ -1,9 +1,9 @@
 package ctxTable
 
 import (
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/network/request"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/network/request"
 )
 
 type TableBulkAction[T core.Model] struct {

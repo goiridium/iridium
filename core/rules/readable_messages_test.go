@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
 )
 
 // localeFieldContext is a field context whose request asks for locale.

@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	coreblocks "github.com/iridiumgo/iridium/core/blocks"
+	coreblocks "github.com/goiridium/iridium/core/blocks"
 )
 
 func TestTooltipTimingAndPlacement(t *testing.T) {

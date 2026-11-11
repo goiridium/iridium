@@ -1,17 +1,17 @@
 package table
 
 import (
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/enum"
-	coreRoutes "github.com/iridiumgo/iridium/core/routes"
-	"github.com/iridiumgo/iridium/core/table/action"
-	"github.com/iridiumgo/iridium/core/table/column"
-	"github.com/iridiumgo/iridium/core/table/config"
-	"github.com/iridiumgo/iridium/core/table/filter"
-	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/enum"
+	coreRoutes "github.com/goiridium/iridium/core/routes"
+	"github.com/goiridium/iridium/core/table/action"
+	"github.com/goiridium/iridium/core/table/column"
+	"github.com/goiridium/iridium/core/table/config"
+	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/tools"
 )
 
 type ITable[T core.Model] interface {

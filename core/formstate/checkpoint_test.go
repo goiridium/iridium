@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iridiumgo/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/formstate"
 )
 
 func TestCheckpointRoundTripBindsStateAndKeepsSensitiveValuesOutOfTokenText(t *testing.T) {

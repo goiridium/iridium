@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/i18n"
+	"github.com/goiridium/iridium/i18n"
 )
 
 // A handler that panics after writing more than Compression's 512-byte buffer

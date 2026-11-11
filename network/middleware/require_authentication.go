@@ -7,12 +7,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/auth/user"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/i18n"
+	"github.com/goiridium/iridium/bootstrap/auth"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/i18n"
 )
 
 func redirectToLogin(w http.ResponseWriter, r *http.Request, loginPath string) {

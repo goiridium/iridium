@@ -3,8 +3,8 @@ package filter
 import (
 	"maps"
 
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/tools"
 )
 
 // FilterFieldResolvable is the resolvable counterpart of FilterField. Each

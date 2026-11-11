@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxForm"
 )
 
 func TestFormSelectDefaultValueFnSeedsSelectedOption(t *testing.T) {

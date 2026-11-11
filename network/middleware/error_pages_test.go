@@ -9,16 +9,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/goiridium/iridium/bootstrap/auth"
+	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/config"
+	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/panel"
+	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/network/routes"
+	"github.com/goiridium/iridium/network/sse"
+	"github.com/goiridium/iridium/network/wrapper"
 	"github.com/gorilla/sessions"
-	"github.com/iridiumgo/iridium/bootstrap/auth"
-	viewdefaults "github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	"github.com/iridiumgo/iridium/config"
-	pagepanel "github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/panel"
-	"github.com/iridiumgo/iridium/i18n"
-	"github.com/iridiumgo/iridium/network/routes"
-	"github.com/iridiumgo/iridium/network/sse"
-	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 // The CLI scaffold lists ErrorPages in the panel's root middleware, which

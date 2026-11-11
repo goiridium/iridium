@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/iridiumgo/iridium/core/globals"
+	"github.com/goiridium/iridium/core/globals"
 )
 
 // Time formats a time value from form state with layout in loc. Form state

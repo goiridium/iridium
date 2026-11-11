@@ -3,12 +3,12 @@ package table_test
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
-	"github.com/iridiumgo/iridium/core/table"
-	tableComponents "github.com/iridiumgo/iridium/core/table/column/components"
-	"github.com/iridiumgo/iridium/core/table/filter"
-	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/core/table"
+	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/tools"
 )
 
 // A select filter whose options resolve to a nil *OrderedMap passed the

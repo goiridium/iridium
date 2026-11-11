@@ -3,8 +3,8 @@ package form
 import (
 	"time"
 
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/iridium/id"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/iridium/id"
 )
 
 type recordChangeMetadata struct {

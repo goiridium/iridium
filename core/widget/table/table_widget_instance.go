@@ -3,10 +3,10 @@ package table
 import (
 	"github.com/a-h/templ"
 
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/table"
-	"github.com/iridiumgo/iridium/core/widget"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/core/table"
+	"github.com/goiridium/iridium/core/widget"
 )
 
 // TableWidgetInstance is a resolved table widget, the same for every model.

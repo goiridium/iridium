@@ -3,7 +3,7 @@ package table
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/table/config"
+	"github.com/goiridium/iridium/core/table/config"
 )
 
 // -----------------------------------------------------------------------

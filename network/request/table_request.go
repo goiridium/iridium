@@ -9,8 +9,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/network/helpers"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/network/helpers"
 )
 
 // MaxLength is a maximum length for searches, and filter and sort keys as a security measure

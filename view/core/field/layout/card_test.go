@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	corelayout "github.com/iridiumgo/iridium/core/field/layout"
+	corelayout "github.com/goiridium/iridium/core/field/layout"
 )
 
 func TestCardToggleBindsExpandedStateToAria(t *testing.T) {

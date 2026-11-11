@@ -3,8 +3,8 @@ package actions
 import (
 	"strings"
 
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/routes"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/routes"
 )
 
 type IActionRoute interface {

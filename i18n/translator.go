@@ -7,8 +7,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	"github.com/iridiumgo/iridium/i18n/translations"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/i18n/translations"
 )
 
 type Catalog map[string]map[string]string

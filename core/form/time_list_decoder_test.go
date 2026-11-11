@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/form"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/form"
 )
 
 type timeListModel struct {

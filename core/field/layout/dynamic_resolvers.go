@@ -3,7 +3,7 @@ package layout
 import (
 	"reflect"
 
-	"github.com/iridiumgo/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap"
 )
 
 var layoutResolverTypes bootstrap.Registrations

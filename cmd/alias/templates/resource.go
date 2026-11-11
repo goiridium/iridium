@@ -1,7 +1,7 @@
 package templates
 
 var ResourceAliasImportTemplate = []string{
-	"github.com/iridiumgo/iridium/core/resource",
+	"github.com/goiridium/iridium/core/resource",
 }
 
 var ResourceAliasTemplate = `

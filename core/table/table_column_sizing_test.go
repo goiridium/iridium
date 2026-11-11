@@ -3,8 +3,8 @@ package table
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/table/column"
-	columnComponents "github.com/iridiumgo/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column"
+	columnComponents "github.com/goiridium/iridium/core/table/column/components"
 )
 
 func TestTableColumnSizingHelpers(t *testing.T) {

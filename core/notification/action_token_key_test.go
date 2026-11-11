@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iridiumgo/iridium/config"
+	"github.com/goiridium/iridium/config"
 )
 
 // AppKey also signs the session cookies, so a notification action token must

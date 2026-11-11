@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/blocks"
-	"github.com/iridiumgo/iridium/core/blocks/config"
+	"github.com/goiridium/iridium/core/blocks"
+	"github.com/goiridium/iridium/core/blocks/config"
 )
 
 // A menu action's style and link were ignored: every item rendered as the

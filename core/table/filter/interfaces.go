@@ -2,8 +2,8 @@ package filter
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
 )
 
 type ITableFilter[T core.Model] interface {

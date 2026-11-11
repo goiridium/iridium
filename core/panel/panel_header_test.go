@@ -5,8 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	ircontext "github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxAction"
+	ircontext "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxAction"
 )
 
 func TestPanelHeaderDefaults(t *testing.T) {

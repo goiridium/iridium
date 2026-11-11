@@ -1,6 +1,6 @@
 package notification
 
-import "github.com/iridiumgo/iridium/core/enum"
+import "github.com/goiridium/iridium/core/enum"
 
 // NotificationType controls the visual style of a notification (success, danger, info, warning).
 type NotificationType string

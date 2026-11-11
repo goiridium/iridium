@@ -3,7 +3,7 @@ package components
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/config"
+	"github.com/goiridium/iridium/config"
 )
 
 // Options(nil) - for example an app passing on a lookup that returned no map -

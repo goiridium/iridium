@@ -2,12 +2,12 @@ package form
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/action/traits"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/core/tools"
-	"github.com/iridiumgo/iridium/i18n"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/action/traits"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/i18n"
 )
 
 // definitionOptions are a form's settings. They are keyed by the form's

@@ -8,8 +8,8 @@ package layout
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/core/field/layout/tabs"
-import "github.com/iridiumgo/iridium/core/field/fieldUtil"
+import "github.com/goiridium/iridium/core/field/layout/tabs"
+import "github.com/goiridium/iridium/core/field/fieldUtil"
 
 type Tab struct {
 	*tabs.TabConcrete

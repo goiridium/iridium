@@ -10,10 +10,10 @@ import (
 	"time"
 
 	"github.com/go-playground/form"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/field/fieldUtil"
-	"github.com/iridiumgo/iridium/core/globals"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/globals"
 )
 
 var Encoder *form.Encoder

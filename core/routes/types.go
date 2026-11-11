@@ -8,8 +8,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/internal/routeparam"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/internal/routeparam"
 )
 
 // SlugResolverConfig configures request-time URL generation for a registered

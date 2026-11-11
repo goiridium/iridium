@@ -7,10 +7,10 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/field/components"
-	"github.com/iridiumgo/iridium/core/form/options"
-	"github.com/iridiumgo/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/form/options"
+	"github.com/goiridium/iridium/core/formstate"
 )
 
 type nonRetainedFormModel struct {

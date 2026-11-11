@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/formstate"
 )
 
 func TestValidateSubmittedValuesEnforcesCompleteBodyBounds(t *testing.T) {

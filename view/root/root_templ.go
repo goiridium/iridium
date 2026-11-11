@@ -10,14 +10,14 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import (
 	"encoding/json"
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/asset"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	"github.com/iridiumgo/iridium/core/security/csp"
-	"github.com/iridiumgo/iridium/i18n"
-	"github.com/iridiumgo/iridium/view/core/notification"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/asset"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/security/csp"
+	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/view/core/notification"
 )
 
 func Root() templ.Component {

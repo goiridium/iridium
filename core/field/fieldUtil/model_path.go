@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/iridiumgo/iridium/core/form/formConfig"
+	"github.com/goiridium/iridium/core/form/formConfig"
 )
 
 // ModelCollectionLen returns the length of the slice or array at a form data

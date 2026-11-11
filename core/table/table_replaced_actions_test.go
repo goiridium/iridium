@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
-	"github.com/iridiumgo/iridium/core/driver/slicedriver"
-	tableAction "github.com/iridiumgo/iridium/core/table/action"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
+	tableAction "github.com/goiridium/iridium/core/table/action"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 // The action setters replace their set of actions, but each call appended its

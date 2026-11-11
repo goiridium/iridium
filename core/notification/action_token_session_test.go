@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/config"
-	ircontext "github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxNotification"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/config"
+	ircontext "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxNotification"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 // A toast action's token travels in the URL, so it reaches access logs. One

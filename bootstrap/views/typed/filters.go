@@ -1,8 +1,8 @@
 package typed
 
 import (
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/table/filter"
 )
 
 // FilterViews registers the tab filter view for model T's

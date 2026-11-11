@@ -1,15 +1,15 @@
 package components
 
 import (
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/blocks/bfield"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/field/attributes"
-	"github.com/iridiumgo/iridium/core/rules"
-	"github.com/iridiumgo/iridium/core/types"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/resolvers"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/blocks/bfield"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/field/attributes"
+	"github.com/goiridium/iridium/core/rules"
+	"github.com/goiridium/iridium/core/types"
 )
 
 func RegisterColorResolvers[T core.Model]() {

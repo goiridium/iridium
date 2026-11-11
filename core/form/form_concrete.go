@@ -2,11 +2,11 @@ package form
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/iridium/id"
+	"github.com/goiridium/iridium/core/iridium/id"
 
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/field"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/core/field"
 )
 
 type FormConcrete struct {

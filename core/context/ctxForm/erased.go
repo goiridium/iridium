@@ -3,9 +3,9 @@ package ctxForm
 import (
 	"reflect"
 
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/formstate"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/formstate"
 )
 
 // The form lifecycle handles every model type the same way. It works with a

@@ -4,9 +4,9 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/table"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/table"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 type middlewareTestModel struct {

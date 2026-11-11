@@ -1,4 +1,4 @@
-module github.com/iridiumgo/iridium
+module github.com/goiridium/iridium
 
 go 1.27.2
 

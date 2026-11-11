@@ -2,16 +2,16 @@ package table
 
 import (
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/iridium/id"
+	"github.com/goiridium/iridium/core/table/config"
 	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/iridium/id"
-	"github.com/iridiumgo/iridium/core/table/config"
 
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/table/column"
-	"github.com/iridiumgo/iridium/core/table/filter"
-	"github.com/iridiumgo/iridium/network/request"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/core/table/column"
+	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/network/request"
 )
 
 // TableInstance is a resolved table, as its views render it. It is the same

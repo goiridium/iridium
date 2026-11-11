@@ -6,9 +6,9 @@ import (
 
 	"github.com/a-h/templ"
 
-	"github.com/iridiumgo/iridium/core/security/csp"
-	"github.com/iridiumgo/iridium/view/blocks"
-	"github.com/iridiumgo/iridium/view/blocks/fields"
+	"github.com/goiridium/iridium/core/security/csp"
+	"github.com/goiridium/iridium/view/blocks"
+	"github.com/goiridium/iridium/view/blocks/fields"
 )
 
 // labelled is a display field as its value element needs it.

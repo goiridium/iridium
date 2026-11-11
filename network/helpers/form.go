@@ -9,10 +9,10 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/formstate"
-	"github.com/iridiumgo/iridium/core/logger"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/logger"
 )
 
 const (

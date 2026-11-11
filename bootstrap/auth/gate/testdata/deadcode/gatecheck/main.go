@@ -6,8 +6,8 @@ package main
 import (
 	"net/http/httptest"
 
-	"github.com/iridiumgo/iridium/bootstrap/auth/gate"
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/goiridium/iridium/bootstrap/auth/gate"
+	"github.com/goiridium/iridium/core/context"
 )
 
 type probeModel struct{ ID int }

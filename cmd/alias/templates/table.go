@@ -1,13 +1,13 @@
 package templates
 
 var TableAliasImportTemplate = []string{
-	"github.com/iridiumgo/iridium/core/table",
-	`tableComponents "github.com/iridiumgo/iridium/core/table/column/components"`,
-	"github.com/iridiumgo/iridium/core/table/action",
-	"github.com/iridiumgo/iridium/core/driver",
-	"github.com/iridiumgo/iridium/core/context/ctxDriver",
-	"github.com/iridiumgo/iridium/core/context/ctxTable",
-	"github.com/iridiumgo/iridium/core/action/actions",
+	"github.com/goiridium/iridium/core/table",
+	`tableComponents "github.com/goiridium/iridium/core/table/column/components"`,
+	"github.com/goiridium/iridium/core/table/action",
+	"github.com/goiridium/iridium/core/driver",
+	"github.com/goiridium/iridium/core/context/ctxDriver",
+	"github.com/goiridium/iridium/core/context/ctxTable",
+	"github.com/goiridium/iridium/core/action/actions",
 }
 
 var TableAliasTemplate = `

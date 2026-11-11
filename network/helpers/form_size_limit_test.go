@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/config"
+	"github.com/goiridium/iridium/config"
 )
 
 // A form body was parsed with ParseMultipartForm alone, whose limit bounds

@@ -2,10 +2,10 @@ package action
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/blocks"
-	"github.com/iridiumgo/iridium/core/layout/menu"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/core/blocks"
+	"github.com/goiridium/iridium/core/layout/menu"
 )
 
 type RowGroupedActionsConcrete struct {

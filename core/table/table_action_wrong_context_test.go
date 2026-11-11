@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
-	tableAction "github.com/iridiumgo/iridium/core/table/action"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxTable"
+	tableAction "github.com/goiridium/iridium/core/table/action"
 )
 
 // A page's HeaderActions take any action of the model, so a table's header

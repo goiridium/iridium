@@ -8,12 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	viewdefaults "github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	tableAction "github.com/iridiumgo/iridium/core/table/action"
+	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
+	tableAction "github.com/goiridium/iridium/core/table/action"
 )
 
 func tableActionContext() *ctxTable.Table[urlActionCity] {

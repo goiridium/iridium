@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context"
+	"github.com/goiridium/iridium/core/context"
 )
 
 // A toast sent from work that outlives its request (an action that starts a

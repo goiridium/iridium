@@ -7,11 +7,11 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
-	corepage "github.com/iridiumgo/iridium/core/page"
-	"github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/widget"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
+	corepage "github.com/goiridium/iridium/core/page"
+	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/widget"
 )
 
 func TestWidgetsContainerClassKeepsSharedSpacingForGridLayouts(t *testing.T) {

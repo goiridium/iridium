@@ -3,7 +3,7 @@ package table
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxTable"
 )
 
 func TestDragSelectRowsDefaultsToEnabledWhenCalled(t *testing.T) {

@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	corepage "github.com/iridiumgo/iridium/core/page"
-	"github.com/iridiumgo/iridium/core/page/panel"
+	corepage "github.com/goiridium/iridium/core/page"
+	"github.com/goiridium/iridium/core/page/panel"
 )
 
 // A page tab put its URL into hx-get unchecked, while its href went through

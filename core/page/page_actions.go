@@ -1,12 +1,12 @@
 package page
 
 import (
-	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/action/actions"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/network/routes"
+	"github.com/goiridium/iridium/bootstrap/resolvers"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/network/routes"
 )
 
 func NewHeaderActionResolvable[T core.Model](name string) *actions.ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, T] {

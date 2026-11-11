@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/auth/throttle"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/auth/throttle"
 	"golang.org/x/crypto/bcrypt"
 )
 

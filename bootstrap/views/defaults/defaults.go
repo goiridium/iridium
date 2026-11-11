@@ -1,6 +1,6 @@
 package defaults
 
-import "github.com/iridiumgo/iridium/bootstrap/views/defaults/hooks"
+import "github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 
 // Change from init to a centralized location to load all the defaults
 func RegisterDefaultViews() {

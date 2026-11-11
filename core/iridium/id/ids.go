@@ -5,10 +5,10 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/tools"
 	"github.com/google/uuid"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	"github.com/iridiumgo/iridium/core/tools"
 )
 
 const idPrefix = "iridium-"

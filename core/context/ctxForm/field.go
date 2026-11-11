@@ -5,8 +5,8 @@ import (
 	"reflect"
 	"time"
 
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/types"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/types"
 )
 
 // Field contains the underlying context of your form as it progresses through its lifecycle.

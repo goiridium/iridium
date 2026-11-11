@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/goiridium/iridium/core/driver"
 )
 
 // runQueryFields holds both drivers to the same default filter, search and

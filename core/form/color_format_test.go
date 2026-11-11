@@ -5,8 +5,8 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/field"
-	"github.com/iridiumgo/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/field/components"
 )
 
 // A colour field saved any string: the browser's colour input only sends

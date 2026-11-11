@@ -9,8 +9,8 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/iridiumgo/iridium-icons/icon/icons"
-import fd "github.com/iridiumgo/iridium/core/field/display"
-import "github.com/iridiumgo/iridium/core/security/csp"
+import fd "github.com/goiridium/iridium/core/field/display"
+import "github.com/goiridium/iridium/core/security/csp"
 
 // placeholder is the muted text of a field with no value.
 func placeholder(text string) templ.Component {

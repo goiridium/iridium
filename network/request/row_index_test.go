@@ -8,8 +8,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/network/request"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/network/request"
 )
 
 // A row action read its row index with FormValue, which parses a multipart

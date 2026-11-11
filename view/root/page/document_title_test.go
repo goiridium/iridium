@@ -7,10 +7,10 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/config"
-	corepage "github.com/iridiumgo/iridium/core/page"
-	"github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/view/root"
+	"github.com/goiridium/iridium/config"
+	corepage "github.com/goiridium/iridium/core/page"
+	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/view/root"
 )
 
 // Every page's <title> was the app name, before and after HTMX navigation.

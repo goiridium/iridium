@@ -2,12 +2,12 @@ package filter
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/attributes/shortcuts"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/table/filter/config"
-	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/attributes/shortcuts"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/table/filter/config"
+	"github.com/goiridium/iridium/core/tools"
 )
 
 // TabFilterResolvable is the resolvable form of a tab filter. Its tab list and

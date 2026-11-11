@@ -146,6 +146,10 @@ These were each a real bug at some point.
   shared, keep looking up the model's own types (a column instance, a field, a page), or remove the old type so an
   override of it fails to compile. `test/integration/overrides` overrides every per-model view and resolver its
   pages render; add new ones there.
+- **The module path is `github.com/goiridium/iridium`.** The organization it moved from, `iridiumgo`, is a name
+  nobody holds, so whoever registers it would serve what the old path fetches. A branch from before the move needs
+  the same rewrite when it's merged (the command is in AUDIT_MIGRATION.md); `module_path_test.go` fails on any file
+  that still names the old path.
 
 ## Style
 

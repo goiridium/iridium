@@ -1,8 +1,8 @@
 package templates
 
 var GeneralAliasImportTemplate = []string{
-	"github.com/iridiumgo/iridium/bootstrap/batch",
-	"github.com/iridiumgo/iridium/core/collections",
+	"github.com/goiridium/iridium/bootstrap/batch",
+	"github.com/goiridium/iridium/core/collections",
 }
 
 var GeneralAliasTemplate = `

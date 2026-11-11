@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/bootstrap/views/defaults"
-	pagepanel "github.com/iridiumgo/iridium/core/page/panel"
-	"github.com/iridiumgo/iridium/core/panel"
+	"github.com/goiridium/iridium/bootstrap/views/defaults"
+	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/panel"
 )
 
 // A page's sub-pages and nested pages were registered on the page's own tier,

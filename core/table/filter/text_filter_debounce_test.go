@@ -4,10 +4,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	irconfig "github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium/core/table/filter"
-	"github.com/iridiumgo/iridium/network/request"
+	irconfig "github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/network/request"
 )
 
 // A text filter copied the app's InputDebounceMs when it was built, usually

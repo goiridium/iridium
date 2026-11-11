@@ -1,6 +1,6 @@
 package table
 
-import "github.com/iridiumgo/iridium/core/security/csp"
+import "github.com/goiridium/iridium/core/security/csp"
 
 // alpineKey quotes a column key as a string for an Alpine expression, so a
 // key with a quote or a backslash stays one string.

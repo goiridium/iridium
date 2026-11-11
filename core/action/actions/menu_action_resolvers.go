@@ -3,10 +3,10 @@ package actions
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxPanel"
 )
 
 func RegisterMenuResolvers[T core.Model]() {

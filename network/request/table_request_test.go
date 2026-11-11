@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/network/request"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/network/request"
 )
 
 func makeReq(query string) *httptest.ResponseRecorder {

@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
 )
 
 type scopedProject struct {

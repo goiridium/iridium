@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/auth/user"
+	"github.com/goiridium/iridium/core/auth/user"
 )
 
 // nilLookupUser finds no account without saying so: its lookup returns a nil

@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
-	"github.com/iridiumgo/iridium/core/panel"
+	"github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/panel"
 )
 
 func TestDefaultDashboardRegistersAsPanelItem(t *testing.T) {

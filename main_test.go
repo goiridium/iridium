@@ -3,7 +3,7 @@ package iridium
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/version"
+	"github.com/goiridium/iridium/core/version"
 )
 
 // Version() returned a hard-coded "0.1.0" that no release updated. It returns

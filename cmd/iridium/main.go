@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"github.com/iridiumgo/iridium/cmd/iridium/cmd"
+	"github.com/goiridium/iridium/cmd/iridium/cmd"
 	"github.com/spf13/cobra"
 )
 

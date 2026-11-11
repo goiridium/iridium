@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/iridiumgo/iridium/core"
+	"github.com/goiridium/iridium/core"
 )
 
 // ErrNotFound is wrapped by the built-in drivers when a record does not exist

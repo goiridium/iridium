@@ -5,8 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/panel"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/panel"
 )
 
 // A panel copied AppName, AppDescription and AppIcon when NewPanel ran, so a

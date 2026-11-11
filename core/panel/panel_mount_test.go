@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
 )
 
 func TestPanelRootMountPreservesPanelPrefix(t *testing.T) {

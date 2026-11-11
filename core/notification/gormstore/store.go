@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"time"
 
-	"github.com/iridiumgo/iridium/core/notification"
+	"github.com/goiridium/iridium/core/notification"
 	"gorm.io/gorm"
 )
 

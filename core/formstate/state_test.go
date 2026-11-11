@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/formstate"
 )
 
 func TestStateKeepsMissingEmptyNullAndInvalidDistinct(t *testing.T) {

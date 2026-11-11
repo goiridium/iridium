@@ -8,9 +8,9 @@ package blocks
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium/core/blocks"
+import "github.com/goiridium/iridium/core/blocks"
 import "encoding/json"
-import "github.com/iridiumgo/iridium/core/security/csp"
+import "github.com/goiridium/iridium/core/security/csp"
 
 type TabButtons struct {
 	*blocks.TabButtonsConcrete

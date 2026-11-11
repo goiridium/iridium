@@ -4,9 +4,9 @@ import (
 	"reflect"
 	"sync"
 
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxForm"
 )
 
 // The form lifecycle handles every model type the same way. It keeps a form

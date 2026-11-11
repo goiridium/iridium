@@ -3,7 +3,7 @@ package gormdriver
 import (
 	"sync"
 
-	"github.com/iridiumgo/iridium/core"
+	"github.com/goiridium/iridium/core"
 	"gorm.io/gorm"
 )
 

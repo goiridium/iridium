@@ -67,7 +67,7 @@ func writeModule(t *testing.T, files map[string]string) string {
 	root := t.TempDir()
 	files["go.mod"] = "module example.com/app\n\ngo 1.24\n"
 	files["users/users_iridium.go"] = generatedUsers
-	files["users/users.go"] = "//go:generate go run github.com/iridiumgo/iridium/cmd/alias -type=User\npackage users\n\nvar registered bool\n\ntype User struct{ Name string }\n"
+	files["users/users.go"] = "//go:generate go run github.com/goiridium/iridium/cmd/alias -type=User\npackage users\n\nvar registered bool\n\ntype User struct{ Name string }\n"
 	for name, content := range files {
 		path := filepath.Join(root, name)
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -299,10 +299,10 @@ func TestPruneAliasesRefusesWhenAFileDoesNotParse(t *testing.T) {
 // none loses them all with the import, and both still build.
 func TestPruneAliasesOnGeneratedDisplayHelpers(t *testing.T) {
 	dir := newAppModule(t)
-	writeFile(t, filepath.Join(dir, "models", "venue.go"), `//go:generate go run github.com/iridiumgo/iridium/cmd/alias -type=Venue
+	writeFile(t, filepath.Join(dir, "models", "venue.go"), `//go:generate go run github.com/goiridium/iridium/cmd/alias -type=Venue
 package models
 
-import "github.com/iridiumgo/iridium/core/collections"
+import "github.com/goiridium/iridium/core/collections"
 
 type Event struct{ Title string }
 
@@ -317,8 +317,8 @@ type Venue struct {
 	writeFile(t, filepath.Join(dir, "models", "details.go"), `package models
 
 import (
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/form"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/form"
 )
 
 // Details shows a venue with display fields.
@@ -330,7 +330,7 @@ func Details(d driver.IDriver[Venue]) *form.FormDefinitionResolvable[Venue] {
 	)
 }
 `)
-	writeFile(t, filepath.Join(dir, "notes", "note.go"), `//go:generate go run github.com/iridiumgo/iridium/cmd/alias -type=Note
+	writeFile(t, filepath.Join(dir, "notes", "note.go"), `//go:generate go run github.com/goiridium/iridium/cmd/alias -type=Note
 package notes
 
 type Note struct {
@@ -341,8 +341,8 @@ type Note struct {
 	writeFile(t, filepath.Join(dir, "notes", "edit.go"), `package notes
 
 import (
-	"github.com/iridiumgo/iridium/core/driver"
-	"github.com/iridiumgo/iridium/core/form"
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/form"
 )
 
 // Edit edits a note's body.
@@ -356,7 +356,7 @@ func Edit(d driver.IDriver[Note]) *form.FormDefinitionResolvable[Note] {
 		t.Fatalf("prune:aliases failed: %v\n%s", err, out)
 	}
 
-	const displayImport = "github.com/iridiumgo/iridium/core/field/display"
+	const displayImport = "github.com/goiridium/iridium/core/field/display"
 	displayHelpers := func(file string) []string {
 		var names []string
 		for _, name := range declaredNames(t, file) {

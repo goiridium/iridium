@@ -4,17 +4,17 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/field/fieldUtil"
 
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/resolvers"
-	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/core/tools"
-	"github.com/iridiumgo/iridium/core/widget"
-	"github.com/iridiumgo/iridium/network/wrapper"
-	"github.com/iridiumgo/iridium/view/utils"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/resolvers"
+	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/core/widget"
+	"github.com/goiridium/iridium/network/wrapper"
+	"github.com/goiridium/iridium/view/utils"
 )
 
 type ChartWidgetResolvable[Context context.CustomContext] struct {

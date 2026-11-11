@@ -1,8 +1,8 @@
 package typed
 
 import (
-	"github.com/iridiumgo/iridium/core"
-	"github.com/iridiumgo/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/table/column/components"
 )
 
 // ColumnViews registers the views of every column kind for model T: the view

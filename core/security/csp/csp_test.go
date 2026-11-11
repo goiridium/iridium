@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
 )
 
 func TestWithHTMXNonceStampsOnlyHTMXAttributes(t *testing.T) {

@@ -3,9 +3,9 @@ package helper
 import (
 	"context"
 
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/core/panel"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/panel"
 )
 
 // GetPanel extracts the active *panel.Panel from a request context. The panel

@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/formstate"
 	"github.com/gorilla/sessions"
 	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium/core/auth/user"
-	"github.com/iridiumgo/iridium/core/enum"
-	"github.com/iridiumgo/iridium/core/formstate"
 )
 
 var Config *IridiumConfig

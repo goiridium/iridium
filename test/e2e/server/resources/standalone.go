@@ -1,12 +1,12 @@
 package resources
 
 import (
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium/core/field/components"
-	"github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/notification"
-	"github.com/iridiumgo/iridium/core/page"
-	"github.com/iridiumgo/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/page"
+	"github.com/goiridium/iridium/core/page/panel"
 )
 
 // NewStandaloneContactPage is a standalone page, served at the panel's path

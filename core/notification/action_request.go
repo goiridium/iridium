@@ -3,8 +3,8 @@ package notification
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxNotification"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxNotification"
 )
 
 func notificationActionContextFromRequest[T any](w http.ResponseWriter, r *http.Request, key string) (*ctxNotification.Action[T], error) {

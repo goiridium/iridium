@@ -1,7 +1,7 @@
 package panel
 
 import (
-	"github.com/iridiumgo/iridium/core/layout/navigation"
+	"github.com/goiridium/iridium/core/layout/navigation"
 )
 
 // GetNavBar returns the sidebar tree that was resolved with this concrete.

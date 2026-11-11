@@ -2,8 +2,8 @@ package field
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/tools"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/tools"
 )
 
 // fieldOptions are a field's settings and state hooks. They are keyed by the

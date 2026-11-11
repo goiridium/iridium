@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/iridiumgo/iridium/core/driver"
+	"github.com/goiridium/iridium/core/driver"
 )
 
 type checkedRow struct {

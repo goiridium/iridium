@@ -3,8 +3,8 @@ package form_test
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/core/form"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/form"
 )
 
 func TestAutoBindArrays(t *testing.T) {

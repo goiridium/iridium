@@ -3,12 +3,12 @@ package panel
 import (
 	"strings"
 
+	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/routes"
+	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/network/wrapper"
 	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium/core/context/ctxPanel"
-	"github.com/iridiumgo/iridium/core/page/panel/IPanel"
-	"github.com/iridiumgo/iridium/core/routes"
-	"github.com/iridiumgo/iridium/core/tools"
-	"github.com/iridiumgo/iridium/network/wrapper"
 )
 
 // PanelNavLink renders a sidebar link that navigates to an arbitrary URL

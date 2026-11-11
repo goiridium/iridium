@@ -3,7 +3,7 @@ package form_test
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/formstate"
 )
 
 // A save gave the repeater rows whose stored position changed new item IDs,

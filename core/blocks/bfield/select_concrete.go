@@ -4,12 +4,12 @@ import (
 	stdcontext "context"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/core/blocks/bfield/constants"
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/i18n"
 	"github.com/iridiumgo/iridium-icons/icon"
-	"github.com/iridiumgo/iridium/bootstrap"
-	"github.com/iridiumgo/iridium/bootstrap/views"
-	"github.com/iridiumgo/iridium/core/blocks/bfield/constants"
-	"github.com/iridiumgo/iridium/core/collections"
-	"github.com/iridiumgo/iridium/i18n"
 )
 
 type ISelectBlock interface {

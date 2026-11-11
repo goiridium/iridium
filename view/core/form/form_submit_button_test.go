@@ -7,10 +7,10 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/context/ctxForm"
-	coreform "github.com/iridiumgo/iridium/core/form"
-	"github.com/iridiumgo/iridium/core/iridium/id"
-	formview "github.com/iridiumgo/iridium/view/core/form"
+	"github.com/goiridium/iridium/core/context/ctxForm"
+	coreform "github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/iridium/id"
+	formview "github.com/goiridium/iridium/view/core/form"
 )
 
 func TestSubmitButtonLabelAndTooltip(t *testing.T) {

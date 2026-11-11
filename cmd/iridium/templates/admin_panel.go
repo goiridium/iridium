@@ -5,9 +5,9 @@ const AdminPanelTemplate = `package panels
 import (
 	"net/http"
 
-	"github.com/iridiumgo/iridium/core/page/example"
-	"github.com/iridiumgo/iridium/core/panel"
-	"github.com/iridiumgo/iridium/network/middleware"
+	"github.com/goiridium/iridium/core/page/example"
+	"github.com/goiridium/iridium/core/panel"
+	"github.com/goiridium/iridium/network/middleware"
 )
 
 // NewAdminPanel builds the admin panel, served under /admin. Serve it from

@@ -1,9 +1,9 @@
 package net
 
 import (
-	"github.com/iridiumgo/iridium/core/action/traits"
-	"github.com/iridiumgo/iridium/core/blocks/config"
-	"github.com/iridiumgo/iridium/network/wrapper"
+	"github.com/goiridium/iridium/core/action/traits"
+	"github.com/goiridium/iridium/core/blocks/config"
+	"github.com/goiridium/iridium/network/wrapper"
 )
 
 type NetRegisterable interface {

@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/layout/navigation"
+	"github.com/goiridium/iridium/core/layout/navigation"
 )
 
 func TestNotificationTriggerIsAvailableWhenNavigationMovesToTheTop(t *testing.T) {

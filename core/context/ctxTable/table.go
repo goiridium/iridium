@@ -1,10 +1,10 @@
 package ctxTable
 
 import (
-	"github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/network/request"
+	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/network/request"
 )
-import "github.com/iridiumgo/iridium/core"
+import "github.com/goiridium/iridium/core"
 
 type Table[M core.Model] struct {
 	context.Context

@@ -10,13 +10,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/iridiumgo/iridium/bootstrap/auth"
-	"github.com/iridiumgo/iridium/config"
-	"github.com/iridiumgo/iridium/core/auth/user"
-	ircontext "github.com/iridiumgo/iridium/core/context"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	coreroutes "github.com/iridiumgo/iridium/core/routes"
-	"github.com/iridiumgo/iridium/network/routes"
+	"github.com/goiridium/iridium/bootstrap/auth"
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/auth/user"
+	ircontext "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
+	coreroutes "github.com/goiridium/iridium/core/routes"
+	"github.com/goiridium/iridium/network/routes"
 )
 
 // Sidebar links built from route values ({team}) are filled from the request

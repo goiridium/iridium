@@ -8,13 +8,13 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium/core/context/ctxkeys"
-	"github.com/iridiumgo/iridium/core/logger"
-	"github.com/iridiumgo/iridium/core/panel"
-	"github.com/iridiumgo/iridium/i18n"
-	"github.com/iridiumgo/iridium/network/routes"
-	"github.com/iridiumgo/iridium/view/root"
-	"github.com/iridiumgo/iridium/view/root/app"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/panel"
+	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/network/routes"
+	"github.com/goiridium/iridium/view/root"
+	"github.com/goiridium/iridium/view/root/app"
 )
 
 // ResponseWriter wrapper to capture response

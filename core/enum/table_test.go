@@ -3,7 +3,7 @@ package enum_test
 import (
 	"testing"
 
-	"github.com/iridiumgo/iridium/core/enum"
+	"github.com/goiridium/iridium/core/enum"
 )
 
 // -----------------------------------------------------------------------
