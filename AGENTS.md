@@ -124,6 +124,11 @@ func main() {
 
 `docs/sessions.md` and `docs/authentication.md` cover sessions, sign-in and throttling in full.
 
+**Serving.** `app.Serve(mux)` binds `AppHost:AppPort`, prints the banner and stops gracefully on SIGINT/SIGTERM.
+A program that owns its process (a desktop shell, a test, a socket from systemd) binds the listener itself and
+calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cancelling `ctx` stops it with the same
+30-second drain. `docs/serving.md` has both.
+
 ### Panels, pages and navigation
 
 - `panel.NewPanel(mux).ID("admin").Path("admin")` serves under `/admin`. A panel needs a path of its own:
