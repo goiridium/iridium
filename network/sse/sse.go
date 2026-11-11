@@ -54,6 +54,9 @@ type Broker struct {
 	// dropped is set when a message could not be queued (the Notifier was
 	// full); the loop then asks every stream to resync. Shared by panel views.
 	dropped *atomic.Bool
+	// streams counts the open streams against MaxStreams and
+	// MaxStreamsPerClient. Shared by panel views.
+	streams *streamCounter
 }
 
 type closeSignal struct {
@@ -134,6 +137,7 @@ func NewBroker() *Broker {
 		RequiresAuth:   true,
 		closed:         &closeSignal{ch: make(chan struct{})},
 		dropped:        &atomic.Bool{},
+		streams:        newStreamCounter(),
 	}
 
 	return GlobalBroker
@@ -290,6 +294,14 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	default:
 	}
+	client := streamClient(userID, sessionID)
+	if !b.streams.acquire(client) {
+		logger.Warn("[SSE] Refused a stream: the open stream limit (MaxStreams or MaxStreamsPerClient) is reached")
+		w.Header().Set("Retry-After", "30")
+		i18n.Error(r.Context(), w, "errors.sse_unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	defer b.streams.release(client)
 
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
@@ -345,6 +357,13 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		recheckTick = ticker.C
 	}
 
+	var lifetimeEnd <-chan time.Time
+	if userID == 0 && AnonymousStreamLifetime > 0 {
+		timer := time.NewTimer(AnonymousStreamLifetime)
+		defer timer.Stop()
+		lifetimeEnd = timer.C
+	}
+
 	notify := r.Context().Done()
 
 	for {
@@ -352,6 +371,11 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case <-notify:
 			return
 		case <-b.closing():
+			return
+		case <-lifetimeEnd:
+			// An open page opens a new stream; one nobody reads ends here.
+			fmt.Fprintf(w, "data: %s\n\n", reconnectMessage)
+			flusher.Flush()
 			return
 		case <-recheckTick:
 			if !recheck() {
