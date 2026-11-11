@@ -10,10 +10,18 @@ function block(selector) {
     return css.slice(start, css.indexOf('}', start));
 }
 
-function hue(tokens, name) {
+function channels(tokens, name) {
     const match = tokens.match(new RegExp(`--${name}:\\s*oklch\\(([^)]+)\\)`));
     assert.ok(match, `--${name} is an oklch colour`);
-    return Number(match[1].trim().split(/\s+/)[2]);
+    return match[1].trim().split(/\s+/).map(Number);
+}
+
+function hue(tokens, name) {
+    return channels(tokens, name)[2];
+}
+
+function chroma(tokens, name) {
+    return channels(tokens, name)[1];
 }
 
 function hueDistance(a, b) {
@@ -23,10 +31,15 @@ function hueDistance(a, b) {
 
 // Stat icons and a chart's first series use --chart-1. The built-in dark
 // palette once kept shadcn's indigo there, so they turned a different colour
-// from the primary in dark mode only.
+// from the primary in dark mode only. A neutral primary has no hue to follow,
+// so the check only applies when the primary is a colour.
 for (const [mode, selector] of [['light', ':root'], ['dark', '.dark']]) {
-    test(`the ${mode} --chart-1 follows the primary`, () => {
+    test(`the ${mode} --chart-1 follows a coloured primary`, (t) => {
         const tokens = block(selector);
+        if (chroma(tokens, 'primary') < 0.04) {
+            t.skip('the primary is neutral');
+            return;
+        }
         assert.ok(hueDistance(hue(tokens, 'chart-1'), hue(tokens, 'primary')) <= 10,
             `--chart-1 hue ${hue(tokens, 'chart-1')} vs --primary hue ${hue(tokens, 'primary')}`);
     });
