@@ -1,10 +1,10 @@
 <p align="center">
-  <img width="2000" height="2000" alt="og_file" src="https://github.com/user-attachments/assets/754c8ad8-eff7-4781-afdf-d75ca37fbd18" />
+  <img width="1200" alt="Iridium: admin panels, forged in Go" src=".github/assets/iridium-preview.png" />
 </p>
 
 <p align="center">
   <a href="https://goiridium.dev">
-    <img src="https://img.shields.io/badge/Learn%20More-goiridium.dev-6B46FF?style=for-the-badge&logo=go" />
+    <img src="https://img.shields.io/badge/Learn%20More-goiridium.dev-007D9C?style=for-the-badge&logo=go" />
   </a>
 </p>
 
