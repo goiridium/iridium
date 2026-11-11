@@ -119,6 +119,9 @@ type formLifecycle struct {
 	// checks checkHalt() after running user callbacks and short-circuits.
 	halted  bool
 	haltErr error
+	// submitting is set while a submit runs, so a Halt's toast can say the
+	// action failed; a live update, load or upload runs no action.
+	submitting bool
 
 	preparedResults    *field.FormResolutionResult
 	preparedTouched    collections.Set[string]
@@ -1002,12 +1005,21 @@ func (flm *formLifecycle) halt(msg string) error {
 	flm.halted = true
 	if flm.haltErr == nil {
 		flm.haltErr = &HaltError{Msg: msg}
-		notification.New("Action failed").
-			Danger().
-			Description(msg).
-			Send(flm.FormCtx.Custom)
+		flm.haltNotification(msg).Send(flm.FormCtx.Custom)
 	}
 	return flm.haltErr
+}
+
+// haltNotification is the danger toast a Halt shows. A halted submit says its
+// action failed; a live update, load or upload ran no action, so its toast is
+// titled with the halt's own message.
+func (flm *formLifecycle) haltNotification(msg string) *notification.Notification {
+	if flm.submitting {
+		return notification.New(i18n.T(flm.FormCtx.Custom, "ui.request.action_failed")).
+			Danger().
+			Description(msg)
+	}
+	return notification.New(msg).Danger()
 }
 
 // checkHalt returns the recorded halt error (and logs it) when a callback has
@@ -1141,6 +1153,7 @@ func (flm *formLifecycle) RunActionLifecycle() (*field.FormResolutionResult, err
 }
 
 func (flm *formLifecycle) runActionLifecycle(runAction bool) (*field.FormResolutionResult, error) {
+	flm.submitting = true
 	if err := flm.prepareBrowserState(); err != nil {
 		return nil, err
 	}
@@ -1230,6 +1243,7 @@ func (flm *formLifecycle) runActionLifecycle(runAction bool) (*field.FormResolut
 }
 
 func (flm *formLifecycle) runPreparedActionLifecycle() (*field.FormResolutionResult, error) {
+	flm.submitting = true
 	results := flm.preparedResults
 
 	if flm.FormHooks.BeforeAction != nil {

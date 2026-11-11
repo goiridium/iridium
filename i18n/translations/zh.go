@@ -247,6 +247,7 @@ var Zh = map[string]string{
 	"ui.request.error":                  "请求错误",
 	"ui.request.network_error":          "网络错误。请检查您的连接。",
 	"ui.request.failed":                 "请求失败",
+	"ui.request.action_failed":          "操作失败",
 	"ui.sse.connection_restored":        "连接已恢复",
 	"ui.sse.back_online":                "已恢复在线",
 	"ui.sse.connection_lost":            "连接已断开",

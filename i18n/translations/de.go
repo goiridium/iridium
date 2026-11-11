@@ -247,6 +247,7 @@ var De = map[string]string{
 	"ui.request.error":                  "Anfragefehler",
 	"ui.request.network_error":          "Netzwerkfehler. Bitte überprüfen Sie Ihre Verbindung.",
 	"ui.request.failed":                 "Anfrage fehlgeschlagen",
+	"ui.request.action_failed":          "Aktion fehlgeschlagen",
 	"ui.sse.connection_restored":        "Verbindung wiederhergestellt",
 	"ui.sse.back_online":                "Live-Aktualisierungen sind wieder verfügbar.",
 	"ui.sse.connection_lost":            "Verbindung verloren",

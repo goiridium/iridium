@@ -247,6 +247,7 @@ var Ja = map[string]string{
 	"ui.request.error":                  "リクエストエラー",
 	"ui.request.network_error":          "ネットワークエラーです。接続を確認してください。",
 	"ui.request.failed":                 "リクエストに失敗しました",
+	"ui.request.action_failed":          "アクションに失敗しました",
 	"ui.sse.connection_restored":        "接続が復旧しました",
 	"ui.sse.back_online":                "ライブ更新が再び利用可能です。",
 	"ui.sse.connection_lost":            "接続が失われました",
