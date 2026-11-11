@@ -59,13 +59,15 @@ for (const width of [360, 560, 760, 1000, 1400]) {
   });
 }
 
-test('a wide footer centres the page-size select', async ({ page }) => {
-  await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto('/test/city?per_page=2&page=4');
-  await page.waitForLoadState('load');
-  const footer = (await page.locator('.ir-table-footer').first().boundingBox())!;
-  const select = (await page.locator('.ir-table-footer >> nth=0 >> .ir-table-footer-center .ir-select').boundingBox())!;
-  const footerCentre = footer.x + footer.width / 2;
-  const selectCentre = select.x + select.width / 2;
-  expect(Math.abs(footerCentre - selectCentre)).toBeLessThan(4);
-});
+for (const width of [760, 1000, 1600]) {
+  test(`the page-size select sits in the footer's centre at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/test/city?per_page=2&page=4');
+    await page.waitForLoadState('load');
+    const footer = (await page.locator('.ir-table-footer').first().boundingBox())!;
+    const select = (await page.locator('.ir-table-footer >> nth=0 >> .ir-table-footer-center .ir-select').boundingBox())!;
+    const footerCentre = footer.x + footer.width / 2;
+    const selectCentre = select.x + select.width / 2;
+    expect(Math.abs(footerCentre - selectCentre)).toBeLessThan(4);
+  });
+}
