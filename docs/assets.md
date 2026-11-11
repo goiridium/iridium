@@ -384,27 +384,41 @@ tokens as `ir-theme.css`. If you want to use Tailwind utility classes in
 **your** components, you build your own Tailwind file and register it — Iridium
 does not run Tailwind for you.
 
-A Tailwind build only includes the classes it finds in your `content` globs, so
-point them at your templ/Go files (and any plugin you use that relies on the
-host to compile its classes):
-
-```js
-// tailwind.config.js
-export default {
-  content: [
-    './**/*.templ',                 // your components
-    './**/*_templ.go',              // generated templ (covers class strings)
-    // If a plugin documents that you must compile its classes, add its files:
-    // './vendor/acme/blog/**/*.templ',
-  ],
-  // ...
-}
-```
-
-Build it (input is your own CSS entrypoint with the Tailwind directives):
+Iridium is built with Tailwind v4, and this setup uses it too. Install the CLI:
 
 ```bash
-npx tailwindcss -i ./assets/app.css -o ./assets/app.build.css --minify
+npm install --save-dev tailwindcss @tailwindcss/cli
+```
+
+Tailwind v4 is configured in CSS: there is no `tailwind.config.js` and no
+`content` array. It scans every file under the directory you run it from,
+skipping the files git ignores, so your `.templ` files are found without any
+configuration. Add an `@source` line, relative to the stylesheet, for files
+outside that directory or ignored by git:
+
+```css
+/* assets/app.css */
+@import "tailwindcss";
+
+/* Iridium turns dark mode on with a class on <html>; follow it. */
+@custom-variant dark (&:is(.dark *));
+
+/* Name the Iridium colour tokens you use, so your classes follow the active
+   theme. The full list is the @theme block in Iridium's static/iridium.css. */
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+}
+
+/* A plugin that asks you to compile its classes: */
+/* @source "../vendor/example.com/blog"; */
+```
+
+Build it:
+
+```bash
+npx @tailwindcss/cli -i ./assets/app.css -o ./assets/app.build.css --minify
 ```
 
 Then embed and register the **compiled** output:
@@ -422,11 +436,14 @@ asset.Register(
 
 - **Don't ship a pre‑built Tailwind file from a plugin** unless you have to.
   Tailwind output is specific to each application's class usage. Instead, ship
-  the **raw** CSS and tell users to add your files to their `content` array so
-  their build picks up your classes.
+  your templates and tell users to add an `@source` line for your files so
+  their build picks up your classes. A Go module lives outside the app's
+  directory, in the module cache, so that line usually points at a vendored
+  copy (`go mod vendor`).
 - The exception: if your plugin uses utility classes the host app's build would
   never see (e.g. classes only present in compiled Go strings the user can't
-  glob), compile and register a Tailwind stylesheet in the plugin instead.
+  point a source at), compile and register a Tailwind stylesheet in the plugin
+  instead.
 
 ## Reference
 
