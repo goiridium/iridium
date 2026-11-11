@@ -93,7 +93,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A remote-search select (`SearchResultsUsing`) only accepts keys among its empty-search results, keys `OptionLabelFromValue` finds, or keys `ValidateKey` accepts; the default label lookup that accepted every key is gone (`OptionLabelFromValueCallback` is nil unless set). **Migration:** Add `OptionLabelFromValue` that looks the key up (returning an error for keys the user may not pick), or `ValidateKey`. (Section 1)
 - [ ] Upload size, type, extension and name limits judge only the new upload; `rules.FileRule` has `PerFile`, which the built-in per-file rules set. **Migration:** A custom per-file `FileRule` should set `PerFile: true`; without it, it sees the field's stored files plus the new one, as before. (Section 1)
 - [ ] Upload fields run their `Required`, `Rules` and `ValidateFn`, and `StorageMaxFileCount` is also checked on the saved value. **Migration:** Check the rules on existing upload fields; a record holding more files than its limit fails validation until files are removed. (Section 1)
-- [ ] A save runs an upload field's `FileRules` again: per-file ones on each new upload it brings in, the others (counts, total size) on every file the saved value references (FM168, FM169). **Migration:** Check the `FileRules` on existing upload fields; a record whose files break a count or size rule fails validation on that field until files are removed. A custom `FileRule` should not rely on seeing only the upload route's files. (Uploads)
+- [ ] A save runs an upload field's `FileRules` again: per-file ones on each new upload it brings in, the others (counts, total size) on every file the saved value references (FM179, FM180). **Migration:** Check the `FileRules` on existing upload fields; a record whose files break a count or size rule fails validation on that field until files are removed. A custom `FileRule` should not rely on seeing only the upload route's files. (Pre-beta re-check)
 - [ ] `FileUploadConcrete.Validate` takes the draft owner: `Validate(ctx, files, owner)`; temporary limits apply per draft. **Migration:** Pass the draft ID (`State.Identity().DraftID`) if you call it yourself. (Section 1)
 - [ ] A range's and a number input's step is counted from their minimum (new `rules.StepFrom`, message key `validation.step_from`); a number input's decimals rule allows the minimum's decimals. **Migration:** None for forms whose minimum is a multiple of the step; others now accept the values the browser offers. (Section 1)
 - [ ] Length rules (`MaxLength`, `MinLength`, `ExactLength`, `LengthBetween`) and maximum counts count a value of only whitespace; only `""` is skipped. **Migration:** None, unless an optional field relied on spaces passing `MinLength`: clear the field instead. (Section 3)
@@ -110,7 +110,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `validation.file_size_max` and `validation.directory_size_max` take a size string (RU4). **Migration:** An app catalogue overriding them must use `%s`; the new `ui.size.*` and `ui.number.decimal_separator` keys are translated in the nine built-in locales. (Section 8)
 - [ ] The translations of validation rules Iridium doesn't have (`validation.required_if`, `validation.confirmed`, `validation.uuid` and the like) are removed (RU18). **Migration:** a custom rule that used one returns its own message, or the app adds the key to its own translator's catalog.
 
-## Forms and fields (54)
+## Forms and fields (57)
 
 - [ ] `WizardResolvable.Schema` panics at boot on a child that is not a wizard step (FM17). **Migration:** Wrap the fields in a `WizardStep(...)`; they were never rendered before. (Round 1)
 - [ ] Removed `GetGridClasses`/`GetSpanClasses` from `CardConcrete` and `FieldSetConcrete` (FM18). **Migration:** Use `fieldUtil.BuildGridColsClass` / `fieldUtil.BuildColumnSpanAttrs`. (Round 1)
@@ -166,6 +166,9 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A form checkpoint is bound to the values of the form route's parameters, so a draft opened under one parent record doesn't open under another (FM172). **Migration:** None; forms open during the upgrade ask for a reload once. (Security audit)
 - [ ] A view form (`Operation("view")`) refuses submits and live updates with 400, as a disabled form does (FM176). **Migration:** None, unless something posted to a view form on purpose: use an edit form or an action. (Security audit)
 - [ ] A duplicated repeater row copies only the fields the user may change and read-only `Dehydrated` ones; hidden, disabled and other read-only fields start from their defaults, as in an added row (FM178). **Migration:** None, unless a duplicate relied on copying such a field: make it `Dehydrated` if the server computes it from the row, or set it in the form's `Action`. (Security audit)
+- [ ] Two fields with one name side by side, at one level of a form or layout, panic with the duplicate data paths message; the second used to replace the first, which vanished from the form (FM185). **Migration:** Rename or remove one of the fields. (Pre-beta re-check)
+- [ ] An upload field's `Multiple()` and `MultipleFn` return the `[]string`-typed field, as select and radio do (FM186). **Migration:** Typed callbacks (`AfterStateUpdated`, `DefaultValue`, `FormatStateUsing`, ...) on a multiple upload take `[]string`; set them after `Multiple`. A variable holding the field takes the `[]string` type, or `field.IFormFieldResolvable[T]`. (Pre-beta re-check)
+- [ ] `ctxForm.Erased` has no `Save` or `HasDriver` hooks; nothing called them (FM188). **Migration:** Call `Save` on the typed `ctxForm.FormSubmit`. (Pre-beta re-check)
 
 ## Drivers (15)
 
@@ -183,7 +186,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] The conditions a GORM driver's `WithGlobalQuery`, `WithFilter` or `WithSort` callback adds are one parenthesised group, so an `Or` in one no longer combines with conditions added outside it (D22). **Migration:** None, unless a callback meant its `Or` to reach past its own conditions; write the whole condition in one callback. (Security audit)
 - [ ] A scoped GORM `Upsert` refuses a model whose primary key has more than one field, a composite key including `ID` too (D23). **Migration:** Use `Create` and `Update`, or an unscoped driver, for composite-key models. (Security audit)
 - [ ] A scoped GORM `Create` or `Upsert` (a driver with `WithGlobalQuery`) leaves the model's associations out (D25). **Migration:** Save related rows through their own scoped driver, or call `WithAssociations()` on a driver whose scope covers them. (Security audit)
-- [ ] `LocalFileUploader.MoveProcessed` and `MoveProcessedForOwner` return `files.ErrAlreadyStored` instead of `nil` for a file already in storage (FM170). **Migration:** Treat `errors.Is(err, files.ErrAlreadyStored)` as done if you call them yourself. A custom `FilePondDriver` should return it too, or a failed save of a draft that a parallel save already stored deletes that save's file. (Pre-beta re-check)
+- [ ] `LocalFileUploader.MoveProcessed` and `MoveProcessedForOwner` return `files.ErrAlreadyStored` instead of `nil` for a file already in storage (FM181). **Migration:** Treat `errors.Is(err, files.ErrAlreadyStored)` as done if you call them yourself. A custom `FilePondDriver` should return it too, or a failed save of a draft that a parallel save already stored deletes that save's file. (Pre-beta re-check)
 
 ## Sessions, auth and login (15)
 
@@ -203,7 +206,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `LoginUser` clears the browser's saved table search and filters, as signing out does (BR40). **Migration:** None. (Security audit)
 - [ ] `LogoutUser` expires the browser's anonymous ID, as `LoginUser` does (AU22). **Migration:** None. (Security audit)
 
-## Network, middleware and SSE (15)
+## Network, middleware and SSE (16)
 
 - [ ] A page's own route now runs its middleware and access checks first listed first, as the routes beneath it already did. **Migration:** Reverse the list if a page relied on the old order on its own route. (Section 1)
 - [ ] `ErrorPages` answers an HTMX request's error in the response body (the client's error toast shows it) instead of a notification over SSE with an empty body. **Migration:** None; code that watched SSE for these notifications should read the response. (Section 2)
@@ -220,8 +223,9 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A form, upload, select search or row action whose request body is longer than `MaxMultiPartFormSizeBytes` (32MB by default) is refused with 413, and so is a URL-encoded body over 10MB (NW21). **Migration:** Raise `MaxMultiPartFormSizeBytes` for larger uploads; a file upload's `MaxSizeBytes` cannot exceed it. (Security audit)
 - [ ] An open SSE stream is checked against the panel's middleware every minute (`sse.RecheckInterval`); once its session has expired, its user is gone or the middleware refuses it, the page reconnects (NW22). **Migration:** None. Middleware with side effects (counting requests, logging) also runs for these checks. (Security audit)
 - [ ] `sse.Broker.Send` is removed: it broadcast to every panel's users (NW24). **Migration:** `Broadcast` (or `ForPanel(path).Broadcast`) for what every user may see, `SendToUser(id, ...)` for one user. (Security audit)
+- [ ] Streams are capped: `sse.MaxStreams` (10000) in all and `sse.MaxStreamsPerClient` (32) per signed-in user or anonymous browser, past which a new stream gets 503 with `Retry-After`; an anonymous stream ends after `sse.AnonymousStreamLifetime` (30 minutes) with the reconnect event, and its page opens a new one (NW25). **Migration:** None for most apps; raise the limits at boot for more open tabs, and set `AnonymousStreamLifetime` to 0 to keep anonymous streams open. (Pre-beta re-check)
 
-## Panels, pages and navigation (18)
+## Panels, pages and navigation (20)
 
 - [ ] Calling `CanAccess` (or `BasePage.AuthMiddleware`) more than once requires every check to pass instead of keeping only the last (PG2). **Migration:** Remove the earlier `CanAccess` you meant to override, or combine the predicates yourself. (Round 1)
 - [ ] Page route parameter names keep their case and underscores (`{teamID}` no longer becomes `{teamid}`). **Migration:** Read route params by the name declared in the route. (Round 1)
@@ -241,8 +245,10 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `panel.PanelPageResolvable` and `panel.NewPanelPage` lost their model type parameter; `HeaderActionsArr` holds `actions.IHeaderAction` (PG36). **Migration:** Drop the second type argument; set header actions with the page's `HeaderActions` builder. (Compile-time work, 2026-10-22)
 - [ ] A page's `SubPages` and `NestedPages` get the panel tier their own `SkipAuth`/`SkipPanel` ask for instead of their parent's: a child of a `SkipAuth` page is behind the login unless it calls `SkipAuth` too, and a `SkipAuth` child of a private page is public unless the parent's `CanAccess` refuses the request (PG39). **Migration:** Call `SkipAuth()` on each child of a public page that must stay public; remove it from a child that must stay behind the login. (Security audit)
 - [ ] Navigation-group and page-tab links send htmx the URL their `href` uses, through `templ.URL`, so a script URL becomes `about:invalid` (BR41). **Migration:** None. (Security audit)
+- [ ] `TablePage.CanAccess` takes a `*ctxPanel.PanelPage`, as every other page's does; it took a `*context.Context` (PG40). **Migration:** Change the callback's parameter to `*ctxPanel.PanelPage`; the context's methods are on it. (Pre-beta re-check)
+- [ ] `panel.Path("")` and `Path("/")` panic: a panel at the site root answered every route but `/` with a redirect to itself (PG41). **Migration:** Give the panel a path of its own, such as `Path("admin")`. (Pre-beta re-check)
 
-## Boot, config, logging and CLI (10)
+## Boot, config, logging and CLI (11)
 
 - [ ] `Serve` returns an `error` instead of calling `os.Exit` (S1, phase 1). **Migration:** `if err := app.Serve(mux); err != nil { log.Fatal(err) }` (Round 1)
 - [ ] `i18n.SetDefaultLocale` (and so `Initialize`) keeps the translator's catalogue instead of resetting it to the built-in one, and the supported locales are the catalogue's. **Migration:** None, unless an app relied on `Initialize` discarding its `SetTranslator` catalogue. (Section 5)
@@ -254,6 +260,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `config.Config`'s package default has `EnableInternalAsserts` false, so an assert before `NewIridiumApp` sets the app's configuration logs instead of panicking (AU15). **Migration:** Tests that expect an assert's panic set `config.Config.EnableInternalAsserts = true` themselves. (Docs rewrite)
 - [ ] A logger installed with `logger.SetLogger` gets only the levels `SetLevel` allows (the app's `InternalLogLevel`; error only before the app sets it), and level names are read in any case with `warning` for warn (L10). **Migration:** A logger that did its own filtering can keep it; one that relied on getting every level sets `logger.SetLevel(logger.LevelDebug)`. Tests capturing warnings set the level they need (`logger.GetLevel` restores it). (Docs rewrite)
 - [ ] The application translator's `Locale` is the default locale (`i18n.DefaultLocale`), and `FallbackLocal` is only for missing keys, kept by `SetDefaultLocale`; with the built-in translator a missing key falls back to English (I4). **Migration:** Nothing for most apps. An app that read `DefaultLocale()` as the fallback reads `GlobalTranslator.FallbackLocal`. (Docs rewrite)
+- [ ] `iridium.Version()` and the start-up banner give the Iridium version Go recorded in the build (`v0.1.0-beta.1`, or `(devel)` for Iridium's own checkout); they said `0.1.0` and `v0.0.1` (S9). **Migration:** None, unless something parsed `Version()`: compare module versions instead. (Pre-beta re-check)
 
 ## Browser and views (8)
 
