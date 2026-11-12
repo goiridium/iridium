@@ -46,7 +46,7 @@ func newViewHarness(t *testing.T) *viewHarness {
 		BeforeAction(count).
 		Action(count).
 		AfterAction(count).
-		Schema(components.NewInputResolvable[viewableModel, string]("Name").Live())
+		Schema(components.NewInputResolvable[viewableModel]("Name").Live())
 	h.resolvable = form.NewFormResolvable("viewable/{id}", definition)
 	form.RegisterRoutes(h.resolvable, wrapper.NewGeneralMux(h.mux))
 	return h

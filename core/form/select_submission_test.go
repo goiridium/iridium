@@ -42,7 +42,7 @@ func TestDisabledSelectOptionIsRejectedBeforeAction(t *testing.T) {
 	)
 	definition := form.NewForm[disabledOptionSelectForm](nil).
 		Schema(
-			components.NewSelectResolvable[disabledOptionSelectForm, string]("Status").
+			components.NewSelectResolvable[disabledOptionSelectForm]("Status").
 				Options([]collections.Pair[string, string]{
 					{Key: "active", Value: "Active"},
 					{Key: "archived", Value: "Archived"},
@@ -89,14 +89,14 @@ func TestNullableMultipleIntSelectEmptySubmissionHydratesEmptySlice(t *testing.T
 	)
 	definition := form.NewForm[nullableMultipleIntSelectForm](nil).
 		Schema(
-			components.NewSelectResolvable[nullableMultipleIntSelectForm, int]("Categories").
+			components.NewSelectResolvable[nullableMultipleIntSelectForm]("Categories").
 				Nullable().
 				Multiple().
 				Options([]collections.Pair[string, string]{
 					{Key: "1", Value: "One"},
 					{Key: "2", Value: "Two"},
 				}),
-			components.NewSelectResolvable[nullableMultipleIntSelectForm, int]("NullableCategories").
+			components.NewSelectResolvable[nullableMultipleIntSelectForm]("NullableCategories").
 				Nullable().
 				Multiple().
 				Options([]collections.Pair[string, string]{

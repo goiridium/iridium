@@ -10,8 +10,8 @@ import (
 type copyTestModel struct{}
 
 func TestSwitchCopyPreservesSwitchConfiguration(t *testing.T) {
-	original := NewSwitchResolvable[copyTestModel, bool]("Enabled").Checkbox()
-	copied := original.Copy().(*SwitchResolvable[copyTestModel, bool])
+	original := NewSwitchResolvable[copyTestModel]("Enabled").Checkbox()
+	copied := original.Copy().(*SwitchResolvable[copyTestModel])
 
 	if copied.SwitchBlockResolvable == nil {
 		t.Fatal("SwitchBlockResolvable was not copied")
@@ -34,7 +34,7 @@ func TestFileUploadCopyPreservesConfiguration(t *testing.T) {
 		Visibility(visibility).
 		FileRules(rules.MaxFileCount(4))
 
-	copied := original.Copy().(*FileUploadResolvable[copyTestModel, string])
+	copied := original.Copy().(*FileUploadResolvable[copyTestModel])
 
 	if got := copied.PathStr.Get(nil); got != "documents" {
 		t.Fatalf("PathStr = %q, want documents", got)

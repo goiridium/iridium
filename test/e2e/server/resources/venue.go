@@ -263,8 +263,8 @@ func newVenueEditPage(source *slicedriver.SliceDriver[Venue]) *panel.PanelFormRe
 				Schema(
 					display.NewTextResolvable[Venue]("Code").Prefix("#"),
 					venueStatusBadge(),
-					components.NewInputResolvable[Venue, string]("Name").Required().ColumnSpanFull(),
-					components.NewTextAreaResolvable[Venue, string]("Notes").ColumnSpanFull(),
+					components.NewInputResolvable[Venue]("Name").Required().ColumnSpanFull(),
+					components.NewTextAreaResolvable[Venue]("Notes").ColumnSpanFull(),
 				),
 			layout.NewCardResolvable[Venue]("On record").
 				SchemaColumnsFixed(4).

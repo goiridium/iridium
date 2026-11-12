@@ -66,9 +66,9 @@ func newKeptRowsHarness(t *testing.T) *keptRowsHarness {
 		Operation("edit").
 		RerenderAfterSubmit().
 		Schema(
-			components.NewInputResolvable[keptRowsModel, string]("Name"),
+			components.NewInputResolvable[keptRowsModel]("Name"),
 			repeater.NewRepeaterResolvable[keptRowsModel]("Items").Deletable().Reorderable().Duplicable().
-				Schema(components.NewInputResolvable[keptRowsModel, string]("Note")),
+				Schema(components.NewInputResolvable[keptRowsModel]("Note")),
 		)
 	h.resolvable = form.NewFormResolvable("kept-rows/{id}", definition)
 	form.RegisterRoutes(h.resolvable, wrapper.NewGeneralMux(h.mux))
@@ -265,7 +265,7 @@ func TestKeylessRepeaterRowsKeepTheirFieldsAcrossSaves(t *testing.T) {
 		Operation("edit").
 		RerenderAfterSubmit().
 		Schema(repeater.NewRepeaterResolvable[keylessRowsModel]("Items").Deletable().
-			Schema(components.NewInputResolvable[keylessRowsModel, string]("Note")))
+			Schema(components.NewInputResolvable[keylessRowsModel]("Note")))
 	resolvable := form.NewFormResolvable("keyless/{id}", definition)
 
 	save := func(checkpoint *form.FormConcrete, cookies []*http.Cookie, submitted url.Values, commands ...formstate.StructuralCommand) *form.FormConcrete {

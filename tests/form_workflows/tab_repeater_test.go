@@ -30,7 +30,7 @@ func TestTabRepeaterTriggerAddsAndSavesOnlyItsOwnCollection(t *testing.T) {
 	def := form.NewForm[pathModel](slicedriver.NewSliceDriver(&rows, nil)).FEID("tabbed").Operation("edit").Schema(
 		tabs.NewTabContainerResolvable[pathModel]("Options").Schema(
 			tabs.NewTabResolvable[pathModel]("Current").Schema(
-				repeater.NewRepeaterResolvable[pathModel]("Items").Schema(components.NewInputResolvable[pathModel, string]("Note")),
+				repeater.NewRepeaterResolvable[pathModel]("Items").Schema(components.NewInputResolvable[pathModel]("Note")),
 			),
 		),
 	)

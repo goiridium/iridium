@@ -92,7 +92,7 @@ func TestHiddenWidgetRoutesRefuseTheUsersTheyAreHiddenFrom(t *testing.T) {
 			reached["form driver"]++
 			return records, nil
 		}).
-		Schema(components.NewSelectResolvable[hiddenWidgetRecord, string]("Status").
+		Schema(components.NewSelectResolvable[hiddenWidgetRecord]("Status").
 			SearchResultsUsing(func(*ctxForm.SelectSearch) ([]collections.Pair[string, string], error) {
 				reached["select search"]++
 				return nil, nil

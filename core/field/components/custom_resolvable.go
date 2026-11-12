@@ -73,7 +73,7 @@ func (ir *CustomResolvable[T]) GetAfterStateUpdated() func(state []string, ctx *
 }
 
 // Shared field builders. CustomResolvable is single-parameter (it has no
-// typed value), so it cannot use the generated [T, Val] builder set; these
+// typed value), so it cannot use the generated [T] builder set; these
 // mirror the generated leaf-field surface for the common cases.
 
 // Label sets a custom label for this field.

@@ -42,14 +42,14 @@ func TestASaveKeepsAnEmptyListEmpty(t *testing.T) {
 				viewdefaults.RegisterDefaultViews()
 				rows := []garage{{ID: 1, Name: "North", Cars: stored.cars}}
 				cars := repeater.NewRepeaterResolvable[garage]("Cars").Schema(
-					components.NewInputResolvable[garage, string]("Make"),
+					components.NewInputResolvable[garage]("Make"),
 				)
 				if disabled {
 					cars.Disabled()
 				}
 				definition := form.NewForm[garage](slicedriver.NewSliceDriver(&rows, nil)).
 					FEID("garage").Operation("edit").
-					Schema(components.NewInputResolvable[garage, string]("Name"), cars).
+					Schema(components.NewInputResolvable[garage]("Name"), cars).
 					Action(func(ctx *ctxForm.FormSubmit[garage]) error { _, err := ctx.Save(); return err })
 				mux := http.NewServeMux()
 				form.RegisterRoutes(form.NewFormResolvable("garages/{id}", definition), wrapper.NewGeneralMux(mux))

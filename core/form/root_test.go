@@ -19,20 +19,20 @@ func TestPopulate(t *testing.T) {
 	t.Run("test form tree population", func(t *testing.T) {
 		f := form.NewForm[TestForm](nodeDriver).
 			Schema(
-				components.NewInputResolvable[TestForm, string]("joe"),
-				components.NewInputResolvable[TestForm, string]("mary"),
+				components.NewInputResolvable[TestForm]("joe"),
+				components.NewInputResolvable[TestForm]("mary"),
 				layout.NewGridResolvable[TestForm]("grid").
 					Schema(
-						components.NewInputResolvable[TestForm, string]("barry"),
-						components.NewSelectResolvable[TestForm, string]("jerry"),
+						components.NewInputResolvable[TestForm]("barry"),
+						components.NewSelectResolvable[TestForm]("jerry"),
 						layout.NewGridResolvable[TestForm]("nested-grid").
 							Schema(
-								components.NewInputResolvable[TestForm, string]("gerry"),
+								components.NewInputResolvable[TestForm]("gerry"),
 							),
 					),
 				layout.NewCardResolvable[TestForm]("card").
 					Schema(
-						components.NewInputResolvable[TestForm, string]("larry"),
+						components.NewInputResolvable[TestForm]("larry"),
 					),
 			)
 
@@ -86,13 +86,13 @@ func TestPopulate(t *testing.T) {
 			Schema(
 				layout.NewGridResolvable[TestForm]("left").
 					Schema(
-						components.NewInputResolvable[TestForm, string]("name"),
-						components.NewInputResolvable[TestForm, string]("age"),
+						components.NewInputResolvable[TestForm]("name"),
+						components.NewInputResolvable[TestForm]("age"),
 					),
 				layout.NewGridResolvable[TestForm]("right").
 					Schema(
-						components.NewSelectResolvable[TestForm, string]("name"),
-						components.NewSelectResolvable[TestForm, string]("age"),
+						components.NewSelectResolvable[TestForm]("name"),
+						components.NewSelectResolvable[TestForm]("age"),
 					),
 			)
 
@@ -131,8 +131,8 @@ func TestPopulate(t *testing.T) {
 	t.Run("duplicate names at one level panic", func(t *testing.T) {
 		f := form.NewForm[TestForm](nodeDriver).
 			Schema(
-				components.NewInputResolvable[TestForm, string]("name"),
-				components.NewSelectResolvable[TestForm, string]("name"),
+				components.NewInputResolvable[TestForm]("name"),
+				components.NewSelectResolvable[TestForm]("name"),
 			)
 		ctx := basicEmptyCtx()
 

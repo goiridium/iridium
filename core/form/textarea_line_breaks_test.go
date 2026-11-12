@@ -43,14 +43,14 @@ func TestTextAreaLineBreaksFromTheBrowser(t *testing.T) {
 			batch.RegisterUserType[lineBreakNotesModel]()
 			viewdefaults.RegisterDefaultViews()
 			rows := []lineBreakNotesModel{{ID: 1, Name: "old", Notes: stored}}
-			notes := components.NewTextAreaResolvable[lineBreakNotesModel, string]("Notes")
+			notes := components.NewTextAreaResolvable[lineBreakNotesModel]("Notes")
 			if tc.readOnly {
 				notes = notes.ReadOnly()
 			}
 			definition := form.NewForm[lineBreakNotesModel](slicedriver.NewSliceDriver(&rows, nil)).
 				FEID("notes").
 				Operation("edit").
-				Schema(components.NewInputResolvable[lineBreakNotesModel, string]("Name"), notes)
+				Schema(components.NewInputResolvable[lineBreakNotesModel]("Name"), notes)
 			resolvable := form.NewFormResolvable("notes/{id}", definition)
 			mux := http.NewServeMux()
 			form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
@@ -93,8 +93,8 @@ func TestTextAreaLengthCountsLineBreaksAsTheBrowserDoes(t *testing.T) {
 				FEID("notes").
 				Operation("edit").
 				Schema(
-					components.NewInputResolvable[lineBreakNotesModel, string]("Name"),
-					components.NewTextAreaResolvable[lineBreakNotesModel, string]("Notes").MaxLength(9),
+					components.NewInputResolvable[lineBreakNotesModel]("Name"),
+					components.NewTextAreaResolvable[lineBreakNotesModel]("Notes").MaxLength(9),
 				)
 			resolvable := form.NewFormResolvable("notes/{id}", definition)
 			mux := http.NewServeMux()

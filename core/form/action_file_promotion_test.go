@@ -193,7 +193,7 @@ type lockedAttachmentModel struct {
 	Document string
 }
 
-type lockedUpload = components.FileUploadResolvable[lockedAttachmentModel, string]
+type lockedUpload = components.FileUploadResolvable[lockedAttachmentModel]
 
 // A record with an attachment could not be saved while its upload field was
 // disabled, read-only or hidden (a contract shown read-only to most users):
@@ -217,7 +217,7 @@ func TestLockedUploadFieldDoesNotBlockSaving(t *testing.T) {
 				FEID("locked-upload").
 				Operation("edit").
 				Schema(
-					components.NewInputResolvable[lockedAttachmentModel, string]("Name"),
+					components.NewInputResolvable[lockedAttachmentModel]("Name"),
 					lock(components.NewFileUploadResolvable[lockedAttachmentModel]("Document", uploads).Path("documents")),
 				)
 			resolvable := form.NewFormResolvable("locked-upload/{id}", definition)
@@ -271,7 +271,7 @@ func TestLockedUploadFieldRefusesForgedReferences(t *testing.T) {
 					FEID("locked-upload").
 					Operation("edit").
 					Schema(
-						components.NewInputResolvable[lockedAttachmentModel, string]("Name"),
+						components.NewInputResolvable[lockedAttachmentModel]("Name"),
 						lock(components.NewFileUploadResolvable[lockedAttachmentModel]("Document", uploads).Path("documents")),
 					)
 				resolvable := form.NewFormResolvable("locked-upload/{id}", definition)

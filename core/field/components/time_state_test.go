@@ -57,7 +57,7 @@ func runTimeLifecycle(t *testing.T, definition *form.FormDefinitionResolvable[ti
 
 // saveAndReload submits a browser value, then renders the saved model the way
 // an edit form loads it. It returns the saved time and the reloaded display.
-func saveAndReload(t *testing.T, field *components.TimeResolvable[timeStateModel, time.Time], browserValue string) (time.Time, string) {
+func saveAndReload(t *testing.T, field *components.TimeResolvable[timeStateModel], browserValue string) (time.Time, string) {
 	t.Helper()
 	batch.RegisterUserType[timeStateModel]()
 	var saved time.Time
@@ -100,7 +100,7 @@ func TestTimeOnlyValuesKeepTheirClockThroughSaveAndReload(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			pinServerZone(t, tc.server)
-			field := components.NewTimeResolvable[timeStateModel, time.Time]("StartTime").
+			field := components.NewTimeResolvable[timeStateModel]("StartTime").
 				ShowTime().
 				ShowSeconds().
 				HideCalendar()

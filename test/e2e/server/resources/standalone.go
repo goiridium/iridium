@@ -14,7 +14,7 @@ import (
 // reloads the page as a form does by default after a save.
 func NewStandaloneContactPage() page.IPage {
 	contact := form.NewForm[City](nil).
-		Schema(components.NewInputResolvable[City, string]("Name").Label("Your name")).
+		Schema(components.NewInputResolvable[City]("Name").Label("Your name")).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error {
 			notification.New("Message received").Success().Send(ctx)
 			return nil

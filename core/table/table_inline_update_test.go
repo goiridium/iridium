@@ -90,7 +90,7 @@ func TestInlineSelectStoresOnlyItsOptions(t *testing.T) {
 			definition := table.NewTable[renderedTableModel](slicedriver.NewSliceDriver(&rows, &sync.RWMutex{})).
 				FEID("events").
 				Columns(tableComponents.NewSelectColumnResolvable[renderedTableModel]("Status").
-					Field(fieldComponents.NewSelectResolvable[renderedTableModel, string]("Status").DisabledOptions([]string{"archived"})).
+					Field(fieldComponents.NewSelectResolvable[renderedTableModel]("Status").DisabledOptions([]string{"archived"})).
 					OptionsFn(func(*ctxForm.Field[renderedTableModel]) []collections.Pair[string, string] {
 						return []collections.Pair[string, string]{{Key: "open", Value: "Open"}, {Key: "closed", Value: "Closed"}, {Key: "archived", Value: "Archived"}}
 					}).

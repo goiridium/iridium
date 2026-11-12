@@ -58,8 +58,8 @@ func TestSavingAnEditFormKeepsFieldsItDoesNotShow(t *testing.T) {
 		FEID("unshown").
 		Operation("edit").
 		Schema(
-			components.NewInputResolvable[unshownFieldsModel, string]("Name"),
-			components.NewInputResolvable[unshownFieldsModel, string]("Address.Street"),
+			components.NewInputResolvable[unshownFieldsModel]("Name"),
+			components.NewInputResolvable[unshownFieldsModel]("Address.Street"),
 		)
 	resolvable := form.NewFormResolvable("unshown/{id}", definition)
 	mux := http.NewServeMux()

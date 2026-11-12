@@ -281,10 +281,10 @@ type noteRecord struct {
 func main() {
 	panel.NewPanel(http.NewServeMux()).Path("admin").PanelItems(
 		pagepanel.NewPanelFormPage("Contact", "contact", form.NewForm[contactRecord](nil).Schema(
-			components.NewInputResolvable[contactRecord, string]("ContactOnlyKey"),
+			components.NewInputResolvable[contactRecord]("ContactOnlyKey"),
 		)),
 		pagepanel.NewPanelFormPage("Note", "note", form.NewForm[noteRecord](nil).Schema(
-			components.NewInputResolvable[noteRecord, string]("NoteOnlyKey"),
+			components.NewInputResolvable[noteRecord]("NoteOnlyKey"),
 		)),
 	).RegisterRoutes()
 }
@@ -354,9 +354,9 @@ func main() {
 	panel.NewPanel(http.NewServeMux()).Path("admin").PanelItems(
 		pagepanel.NewPanelFormPage("Contact", "contact", form.NewForm[contactRecord](nil).Schema(
 			layout.NewFieldSetResolvable[contactRecord]("Details").Schema(
-				components.NewInputResolvable[contactRecord, string]("ContactOnlyKey"),
-				components.NewSelectResolvable[contactRecord, string]("Kind"),
-				components.NewSwitchResolvable[contactRecord, bool]("Active"),
+				components.NewInputResolvable[contactRecord]("ContactOnlyKey"),
+				components.NewSelectResolvable[contactRecord]("Kind"),
+				components.NewSwitchResolvable[contactRecord]("Active"),
 			),
 		)),
 	).RegisterRoutes()

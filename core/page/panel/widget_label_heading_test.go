@@ -42,7 +42,7 @@ func TestWidgetLabelsAreShownAsHeadings(t *testing.T) {
 		},
 		"form": func(label string) widget.IWidgetResolvable {
 			return formWidget.NewFormWidgetResolvable("settings", form.NewForm[hiddenWidgetRecord](nil).
-				Schema(components.NewInputResolvable[hiddenWidgetRecord, string]("Status"))).
+				Schema(components.NewInputResolvable[hiddenWidgetRecord]("Status"))).
 				LabelFn(func(*ctxWidget.Widget) string { return label })
 		},
 	} {

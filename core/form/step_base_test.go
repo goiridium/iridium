@@ -33,47 +33,47 @@ func TestStepsCountFromTheMinimum(t *testing.T) {
 		accepted bool
 	}{
 		"range, a browser value": {
-			schema:  components.NewRangeResolvable[steppedModel, float64]("Level").Min(5).Max(100).Step(10),
+			schema:  components.NewRangeResolvable[steppedModel]("Level").Min(5).Max(100).Step(10),
 			control: "Level", value: "15", accepted: true,
 		},
 		"range, off the steps": {
-			schema:  components.NewRangeResolvable[steppedModel, float64]("Level").Min(5).Max(100).Step(10),
+			schema:  components.NewRangeResolvable[steppedModel]("Level").Min(5).Max(100).Step(10),
 			control: "Level", value: "20", accepted: false,
 		},
 		"number input, a browser value": {
-			schema:  components.NewInputResolvable[steppedModel, int]("Count").Number().MinValue(5).NumericStep(10),
+			schema:  components.NewInputResolvable[steppedModel]("Count").Number().MinValue(5).NumericStep(10),
 			control: "Count", value: "25", accepted: true,
 		},
 		"number input, off the steps": {
-			schema:  components.NewInputResolvable[steppedModel, int]("Count").Number().MinValue(5).NumericStep(10),
+			schema:  components.NewInputResolvable[steppedModel]("Count").Number().MinValue(5).NumericStep(10),
 			control: "Count", value: "30", accepted: false,
 		},
 		// The browser's steps carry the minimum's decimals as well as the
 		// step's, so the decimals rule allows both.
 		"number input, a minimum with more decimals than the step": {
-			schema:  components.NewInputResolvable[steppedModel, float64]("Amount").Number().MinValue(0.5).NumericStep(1),
+			schema:  components.NewInputResolvable[steppedModel]("Amount").Number().MinValue(0.5).NumericStep(1),
 			control: "Amount", value: "1.5", accepted: true,
 		},
 		"number input, a minimum with decimals, off the steps": {
-			schema:  components.NewInputResolvable[steppedModel, float64]("Amount").Number().MinValue(0.5).NumericStep(1),
+			schema:  components.NewInputResolvable[steppedModel]("Amount").Number().MinValue(0.5).NumericStep(1),
 			control: "Amount", value: "1.25", accepted: false,
 		},
 		"number input, decimal step from a decimal minimum": {
-			schema:  components.NewInputResolvable[steppedModel, float64]("Amount").Number().MinValue(0.25).NumericStep(0.5),
+			schema:  components.NewInputResolvable[steppedModel]("Amount").Number().MinValue(0.25).NumericStep(0.5),
 			control: "Amount", value: "0.75", accepted: true,
 		},
 		"number input without a minimum counts from 0": {
-			schema:  components.NewInputResolvable[steppedModel, int]("Count").Number().NumericStep(10),
+			schema:  components.NewInputResolvable[steppedModel]("Count").Number().NumericStep(10),
 			control: "Count", value: "30", accepted: true,
 		},
 		// The default step is 0.01; dividing floats refused about one amount
 		// in 25 in the millions.
 		"number input with the default step, an amount in the millions": {
-			schema:  components.NewInputResolvable[steppedModel, float64]("Amount").Number(),
+			schema:  components.NewInputResolvable[steppedModel]("Amount").Number(),
 			control: "Amount", value: "1234567.89", accepted: true,
 		},
 		"number input with the default step, off the steps": {
-			schema:  components.NewInputResolvable[steppedModel, float64]("Amount").Number(),
+			schema:  components.NewInputResolvable[steppedModel]("Amount").Number(),
 			control: "Amount", value: "1234567.895", accepted: false,
 		},
 	} {

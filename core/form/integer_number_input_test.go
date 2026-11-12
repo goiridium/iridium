@@ -33,7 +33,7 @@ func TestNumberInputOnAnIntegerFieldTakesWholeNumbers(t *testing.T) {
 			definition := form.NewForm[steppedModel](slicedriver.NewSliceDriver(&rows, nil)).
 				FEID("whole").
 				Operation("edit").
-				Schema(components.NewInputResolvable[steppedModel, string]("Count").Number())
+				Schema(components.NewInputResolvable[steppedModel]("Count").Number())
 			resolvable := form.NewFormResolvable("whole/{id}", definition)
 			mux := http.NewServeMux()
 			form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))

@@ -34,19 +34,19 @@ type saveRulesModel struct {
 func TestSaveChecksClaimedUploadsAgainstTheFieldsRules(t *testing.T) {
 	pdfOnly := []string{".pdf"}
 	for name, tc := range map[string]struct {
-		strict     func(files.FilePondDriver) *components.FileUploadResolvable[saveRulesModel, string]
+		strict     func(files.FilePondDriver) *components.FileUploadResolvable[saveRulesModel]
 		uploadedTo string
 		posted     url.Values
 	}{
 		"another field with the same path": {
-			strict: func(driver files.FilePondDriver) *components.FileUploadResolvable[saveRulesModel, string] {
+			strict: func(driver files.FilePondDriver) *components.FileUploadResolvable[saveRulesModel] {
 				return components.NewFileUploadResolvable[saveRulesModel]("Strict", driver).AllowedExtensions(pdfOnly)
 			},
 			uploadedTo: "Loose",
 			posted:     url.Values{"Kind": {""}},
 		},
 		"limits that read another field": {
-			strict: func(driver files.FilePondDriver) *components.FileUploadResolvable[saveRulesModel, string] {
+			strict: func(driver files.FilePondDriver) *components.FileUploadResolvable[saveRulesModel] {
 				return components.NewFileUploadResolvable[saveRulesModel]("Strict", driver).
 					AllowedExtensionsFn(func(ctx *ctxForm.Field[saveRulesModel]) []string {
 						if kind, _ := ctx.GetRaw("Kind"); kind == "strict" {
@@ -72,7 +72,7 @@ func TestSaveChecksClaimedUploadsAgainstTheFieldsRules(t *testing.T) {
 				FEID("save-rules").
 				Operation("create").
 				Schema(
-					components.NewInputResolvable[saveRulesModel, string]("Kind"),
+					components.NewInputResolvable[saveRulesModel]("Kind"),
 					components.NewFileUploadResolvable[saveRulesModel]("Loose", driver).Path("documents"),
 					tc.strict(driver).Path("documents"),
 				).

@@ -73,10 +73,10 @@ func TestUnboundFieldNamesAreWarnedAboutInDevelopment(t *testing.T) {
 		definition := form.NewForm[unboundFieldModel](slicedriver.NewSliceDriver(&rows, nil)).
 			FEID("unbound").Operation("edit").
 			Schema(
-				components.NewInputResolvable[unboundFieldModel, string]("Name"),
-				components.NewInputResolvable[unboundFieldModel, string]("name"),
-				components.NewInputResolvable[unboundFieldModel, string]("nickname"),
-				components.NewInputResolvable[unboundFieldModel, string]("Email"),
+				components.NewInputResolvable[unboundFieldModel]("Name"),
+				components.NewInputResolvable[unboundFieldModel]("name"),
+				components.NewInputResolvable[unboundFieldModel]("nickname"),
+				components.NewInputResolvable[unboundFieldModel]("Email"),
 			).
 			Action(func(ctx *ctxForm.FormSubmit[unboundFieldModel]) error {
 				_, err := ctx.Save()

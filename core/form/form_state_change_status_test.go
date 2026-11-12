@@ -39,7 +39,7 @@ func newLockableHarness(t *testing.T) *lockableHarness {
 		FEID("lockable").
 		Operation("edit").
 		DisabledFn(func(*ctxForm.FormSubmit[lockableModel]) bool { return h.locked.Load() }).
-		Schema(components.NewInputResolvable[lockableModel, string]("Name").Live())
+		Schema(components.NewInputResolvable[lockableModel]("Name").Live())
 	h.resolvable = form.NewFormResolvable("lockable/{id}", definition)
 	form.RegisterRoutes(h.resolvable, wrapper.NewGeneralMux(h.mux))
 	return h

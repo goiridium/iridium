@@ -63,25 +63,25 @@ func TestFormResolvesEverySupportedLayout(t *testing.T) {
 	ctx.SetState(state)
 	definition := form.NewForm[allLayoutModel](nil).Schema(
 		layout.NewGridResolvable[allLayoutModel]("Grid").
-			Schema(components.NewInputResolvable[allLayoutModel, string]("GridValue")),
+			Schema(components.NewInputResolvable[allLayoutModel]("GridValue")),
 		layout.NewCardResolvable[allLayoutModel]("Card").
-			Schema(components.NewInputResolvable[allLayoutModel, string]("CardValue")),
+			Schema(components.NewInputResolvable[allLayoutModel]("CardValue")),
 		layout.NewFieldSetResolvable[allLayoutModel]("FieldSet").
 			HideBorder().
-			Schema(components.NewInputResolvable[allLayoutModel, string]("FieldSetValue")),
+			Schema(components.NewInputResolvable[allLayoutModel]("FieldSetValue")),
 		tabs.NewTabContainerResolvable[allLayoutModel]("Tabs").
 			Schema(
 				tabs.NewTabResolvable[allLayoutModel]("Tab").
-					Schema(components.NewInputResolvable[allLayoutModel, string]("TabValue")),
+					Schema(components.NewInputResolvable[allLayoutModel]("TabValue")),
 			),
 		wizard.NewWizardResolvable[allLayoutModel]("Wizard").
 			Schema(
 				wizard.NewWizardStepResolvable[allLayoutModel]("WizardStep").
-					Schema(components.NewInputResolvable[allLayoutModel, string]("WizardValue")),
+					Schema(components.NewInputResolvable[allLayoutModel]("WizardValue")),
 			),
 		repeater.NewRepeaterResolvable[allLayoutModel]("RepeaterValues").
 			FixedCount(1).
-			Schema(components.NewInputResolvable[allLayoutModel, string]("Value")),
+			Schema(components.NewInputResolvable[allLayoutModel]("Value")),
 	)
 	manager := form.NewFormLifecycleManager(
 		definition.Resolve(ctx),

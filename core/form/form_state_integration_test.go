@@ -48,7 +48,7 @@ func TestInitialFormRenderIssuesAnEncryptedStateCheckpoint(t *testing.T) {
 
 	definition := form.NewForm[TestForm](driver).
 		Operation(enum.FormOperationCreate.String()).
-		Schema(components.NewInputResolvable[TestForm, string]("Name")).
+		Schema(components.NewInputResolvable[TestForm]("Name")).
 		FillState(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			return ctx.SetStateValue("Name", formstate.Present("Alice"))
 		})
@@ -88,8 +88,8 @@ func TestInitialFormRenderRetainsModelArrayValues(t *testing.T) {
 	definition := form.NewForm[initialArrayForm](nil).
 		Operation(enum.FormOperationCreate.String()).
 		Schema(
-			components.NewInputResolvable[initialArrayForm, string]("Tags[0]"),
-			components.NewInputResolvable[initialArrayForm, string]("Tags[1]"),
+			components.NewInputResolvable[initialArrayForm]("Tags[0]"),
+			components.NewInputResolvable[initialArrayForm]("Tags[1]"),
 		).
 		FillModel(func(*ctxForm.FormSubmit[initialArrayForm]) (*initialArrayForm, error) {
 			return &initialArrayForm{Tags: []string{"first", "second"}}, nil
@@ -133,7 +133,7 @@ func TestInitialFormRenderAllowsFieldDefaultsForEmptyModelValues(t *testing.T) {
 	definition := form.NewForm[TestForm](nil).
 		Operation(enum.FormOperationCreate.String()).
 		Schema(
-			components.NewInputResolvable[TestForm, string]("Name").DefaultValue("definition default"),
+			components.NewInputResolvable[TestForm]("Name").DefaultValue("definition default"),
 		).
 		FillModel(func(*ctxForm.FormSubmit[TestForm]) (*TestForm, error) {
 			return &TestForm{}, nil
@@ -165,7 +165,7 @@ func TestInitialCreateRenderKeepsFillModelZeroValues(t *testing.T) {
 	definition := form.NewForm[TestForm](nil).
 		Operation(enum.FormOperationCreate.String()).
 		Schema(
-			components.NewInputResolvable[TestForm, int]("Age").DefaultValue(42),
+			components.NewInputResolvable[TestForm]("Age").DefaultValueAs(42),
 		).
 		FillModel(func(*ctxForm.FormSubmit[TestForm]) (*TestForm, error) {
 			return &TestForm{Age: 0}, nil
@@ -193,7 +193,7 @@ func TestInitialEditRenderPreservesZeroModelValues(t *testing.T) {
 	definition := form.NewForm[TestForm](nil).
 		Operation(enum.FormOperationEdit.String()).
 		Schema(
-			components.NewInputResolvable[TestForm, int]("Age").DefaultValue(42),
+			components.NewInputResolvable[TestForm]("Age").DefaultValueAs(42),
 		).
 		FillModel(func(*ctxForm.FormSubmit[TestForm]) (*TestForm, error) {
 			return &TestForm{Age: 0}, nil
@@ -232,7 +232,7 @@ func TestLiveRequestRestoresCheckpointAppliesCompleteSubmissionAndRenewsRevision
 	var callbackValue string
 	definition := form.NewForm[TestForm](driver).
 		Operation(enum.FormOperationCreate.String()).
-		Schema(components.NewInputResolvable[TestForm, string]("Name").
+		Schema(components.NewInputResolvable[TestForm]("Name").
 			Live().
 			AfterStateUpdatedArr(func(value []string, _ *ctxForm.Field[TestForm]) ([]string, error) {
 				callbackValue = value[0]
@@ -314,7 +314,7 @@ func TestLiveStructuralCommandAddsFirstEmptyRepeaterItem(t *testing.T) {
 		Operation(enum.FormOperationCreate.String()).
 		Schema(repeater.NewRepeaterResolvable[TestForm]("Items").
 			Deletable().
-			Schema(components.NewInputResolvable[TestForm, string]("Name")))
+			Schema(components.NewInputResolvable[TestForm]("Name")))
 	resolvable := form.NewFormResolvable("state-add-empty", definition)
 
 	initialRecorder := httptest.NewRecorder()
@@ -402,7 +402,7 @@ func TestLiveStructuralCommandRemovesRepeaterItem(t *testing.T) {
 		Schema(repeater.NewRepeaterResolvable[TestForm]("Items").
 			Reorderable().
 			Deletable().
-			Schema(components.NewInputResolvable[TestForm, string]("Name"))).
+			Schema(components.NewInputResolvable[TestForm]("Name"))).
 		FillState(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			if err := ctx.SetStateCollection("Items", []string{"item-a", "item-b"}); err != nil {
 				return err
@@ -535,7 +535,7 @@ func TestLiveStructuralCommandReordersRepeaterItems(t *testing.T) {
 		Operation(enum.FormOperationCreate.String()).
 		Schema(repeater.NewRepeaterResolvable[TestForm]("Items").
 			Reorderable().
-			Schema(components.NewInputResolvable[TestForm, string]("Name"))).
+			Schema(components.NewInputResolvable[TestForm]("Name"))).
 		FillState(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			if err := ctx.SetStateCollection("Items", []string{"item-a", "item-b"}); err != nil {
 				return err

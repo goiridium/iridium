@@ -17,9 +17,9 @@ import (
 // resolves; a field's own DebounceMs still wins. A select's remote search
 // debounce is read the same way.
 func TestFieldsReadTheConfiguredDebounceWhenTheyResolve(t *testing.T) {
-	plain := NewInputResolvable[inputResolvableModel, string]("Name").Live()
-	own := NewInputResolvable[inputResolvableModel, string]("Code").Live().DebounceMs(250)
-	kind := NewSelectResolvable[inputResolvableModel, string]("Kind")
+	plain := NewInputResolvable[inputResolvableModel]("Name").Live()
+	own := NewInputResolvable[inputResolvableModel]("Code").Live().DebounceMs(250)
+	kind := NewSelectResolvable[inputResolvableModel]("Kind")
 	previous := config.Config.InputDebounceMs
 	config.Config.InputDebounceMs = 100
 	t.Cleanup(func() { config.Config.InputDebounceMs = previous })
@@ -30,10 +30,10 @@ func TestFieldsReadTheConfiguredDebounceWhenTheyResolve(t *testing.T) {
 		),
 	}
 	for name, tc := range map[string]struct {
-		field *InputResolvable[inputResolvableModel, string]
+		field *InputResolvable[inputResolvableModel]
 		want  uint
 	}{"built before the config": {plain, 100}, "with its own DebounceMs": {own, 250}} {
-		concrete, err := bootstrap.ResolveConcreteWithContext[*InputResolvable[inputResolvableModel, string], *InputConcrete](ctx, resolvers.InputResolver, tc.field)
+		concrete, err := bootstrap.ResolveConcreteWithContext[*InputResolvable[inputResolvableModel], *InputConcrete](ctx, resolvers.InputResolver, tc.field)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -41,7 +41,7 @@ func TestFieldsReadTheConfiguredDebounceWhenTheyResolve(t *testing.T) {
 			t.Errorf("%s: debounce %dms, want %dms", name, concrete.DebounceMsInt, tc.want)
 		}
 	}
-	concrete, err := bootstrap.ResolveConcreteWithContext[*SelectResolvable[inputResolvableModel, string], *SelectConcrete](ctx, resolvers.SelectResolver, kind)
+	concrete, err := bootstrap.ResolveConcreteWithContext[*SelectResolvable[inputResolvableModel], *SelectConcrete](ctx, resolvers.SelectResolver, kind)
 	if err != nil {
 		t.Fatal(err)
 	}

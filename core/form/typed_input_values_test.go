@@ -47,14 +47,14 @@ func TestValuesThatDoNotFitTheFieldTypeAreValidationErrors(t *testing.T) {
 			batch.RegisterUserType[typedValuesModel]()
 			viewdefaults.RegisterDefaultViews()
 			rows := []typedValuesModel{{ID: 1, Level: 5, Count: 7}}
-			level := components.NewInputResolvable[typedValuesModel, int8]("Level")
-			count := components.NewInputResolvable[typedValuesModel, int]("Count")
+			level := components.NewInputResolvable[typedValuesModel]("Level")
+			count := components.NewInputResolvable[typedValuesModel]("Count")
 			if tc.hook {
-				level.MutateStateBeforeValidate(func(s int8, _ *ctxForm.Field[typedValuesModel]) (int8, error) { return s, nil })
-				count.MutateStateBeforeValidate(func(s int, _ *ctxForm.Field[typedValuesModel]) (int, error) { return s, nil })
+				level.MutateStateBeforeValidateAs(func(s int8, _ *ctxForm.Field[typedValuesModel]) (int8, error) { return s, nil })
+				count.MutateStateBeforeValidateAs(func(s int, _ *ctxForm.Field[typedValuesModel]) (int, error) { return s, nil })
 			}
 			if tc.live {
-				count.Live().AfterStateUpdated(func(s int, _ *ctxForm.Field[typedValuesModel]) (int, error) { return s, nil })
+				count.Live().AfterStateUpdatedAs(func(s int, _ *ctxForm.Field[typedValuesModel]) (int, error) { return s, nil })
 			}
 			definition := form.NewForm[typedValuesModel](slicedriver.NewSliceDriver(&rows, nil)).
 				FEID("typed-values").

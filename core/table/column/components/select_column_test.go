@@ -250,7 +250,7 @@ func TestSelectColumnAuthorizationReceivesResolvedListTableRequest(t *testing.T)
 }
 
 func TestSelectColumnCanReuseFormSelectConfiguration(t *testing.T) {
-	shared := fieldComponents.NewSelectResolvable[inlineSelectModel, string]("Status").
+	shared := fieldComponents.NewSelectResolvable[inlineSelectModel]("Status").
 		Options([]collections.Pair[string, string]{{Key: "draft", Value: "Draft"}}).
 		Required()
 	column := tableComponents.NewSelectColumnResolvable[inlineSelectModel]("Status").

@@ -45,9 +45,9 @@ func TestRemovingARepeaterRowLeavesASameNamedNestedRepeaterAlone(t *testing.T) {
 	d := slicedriver.NewSliceDriver(&rows, nil)
 	definition := form.NewForm[pathModel](d).FEID("paths").Operation("edit").Schema(
 		repeater.NewRepeaterResolvable[pathModel]("Items").Deletable().
-			Schema(components.NewInputResolvable[pathModel, string]("Note")),
+			Schema(components.NewInputResolvable[pathModel]("Note")),
 		repeater.NewRepeaterResolvable[pathModel]("Archive.Items").Deletable().
-			Schema(components.NewInputResolvable[pathModel, string]("Note")),
+			Schema(components.NewInputResolvable[pathModel]("Note")),
 	)
 	resolvable := form.NewFormResolvable("paths/{id}", definition)
 	mux := http.NewServeMux()
@@ -106,9 +106,9 @@ func TestSameNamedNestedRepeaterDoesNotAddRows(t *testing.T) {
 	d := slicedriver.NewSliceDriver(&rows, nil)
 	definition := form.NewForm[pathModel](d).FEID("paths").Operation("edit").Schema(
 		repeater.NewRepeaterResolvable[pathModel]("Items").Deletable().
-			Schema(components.NewInputResolvable[pathModel, string]("Note")),
+			Schema(components.NewInputResolvable[pathModel]("Note")),
 		repeater.NewRepeaterResolvable[pathModel]("Archive.Items").Deletable().
-			Schema(components.NewInputResolvable[pathModel, string]("Note")),
+			Schema(components.NewInputResolvable[pathModel]("Note")),
 	)
 	resolvable := form.NewFormResolvable("paths/{id}", definition)
 	mux := http.NewServeMux()

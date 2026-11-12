@@ -20,16 +20,16 @@ import (
 	"github.com/goiridium/iridium/core/types"
 )
 
-func registerInput[T core.Model, Val types.Value]() {
-	registerComponentResolverOnce[*InputResolvable[T, Val]](func() {
-		registerInputResolver[T, Val]()
+func registerInput[T core.Model]() {
+	registerComponentResolverOnce[*InputResolvable[T]](func() {
+		registerInputResolver[T]()
 	})
 }
 
-func registerInputResolver[T core.Model, Val types.Value]() {
+func registerInputResolver[T core.Model]() {
 	bootstrap.RegisterContextResolver(
 		resolvers.InputResolver,
-		func(ctx *ctxForm.Field[T], i *InputResolvable[T, Val]) (*InputConcrete, error) {
+		func(ctx *ctxForm.Field[T], i *InputResolvable[T]) (*InputConcrete, error) {
 			return resolveInput(ctx, i.BaseFormFieldResolvable.Resolve(ctx), i.InputBlockResolvable,
 				i.UserDefinedRules.GetRules(), i.patternRule, i.integerBool, reflect.TypeFor[T]())
 		},
@@ -115,4 +115,32 @@ func integerModelField(modelType reflect.Type, path string) bool {
 	}
 	integerModelFields.Store(key, integer)
 	return integer
+}
+
+// checkNumberState returns an error when state can't be read as the number
+// the field was made to hold. parse is the field context's ParseStateFn,
+// asked first as ctxForm.ParseState asks it.
+func checkNumberState(parse func(state []string, target reflect.Type) (any, bool, error), number numberState, state []string) error {
+	var target reflect.Type
+	var fallback func() error
+	switch number {
+	case numberStateNumber:
+		target, fallback = reflect.TypeFor[float64](), func() error { _, err := types.Parse[float64](state); return err }
+	case numberStateInt:
+		target, fallback = reflect.TypeFor[int](), func() error { _, err := types.Parse[int](state); return err }
+	case numberStateNullableInt:
+		target, fallback = reflect.TypeFor[*int](), func() error { _, err := types.Parse[*int](state); return err }
+	case numberStateFloat:
+		target, fallback = reflect.TypeFor[float32](), func() error { _, err := types.Parse[float32](state); return err }
+	case numberStateNullableFloat:
+		target, fallback = reflect.TypeFor[*float32](), func() error { _, err := types.Parse[*float32](state); return err }
+	default:
+		return nil
+	}
+	if parse != nil {
+		if _, handled, err := parse(state, target); err != nil || handled {
+			return err
+		}
+	}
+	return fallback()
 }

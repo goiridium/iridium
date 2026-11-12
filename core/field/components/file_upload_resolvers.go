@@ -7,7 +7,6 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field/attributes"
 	"github.com/goiridium/iridium/core/field/components/nested"
-	"github.com/goiridium/iridium/core/types"
 	routes2 "github.com/goiridium/iridium/network/routes"
 )
 
@@ -16,22 +15,22 @@ func RegisterFileUploadResolvers[T core.Model]() {
 }
 
 func registerFileUploadResolvers[T core.Model]() {
-	registerFileUploadResolversFor[T, string]()
+	registerFileUploadResolversFor[T]()
 }
 
 // registerFileUploadResolversFor registers the resolvers of an upload field
 // whose value is Val: a string for one file, a []string with Multiple.
-func registerFileUploadResolversFor[T core.Model, Val types.Value]() {
-	registerComponentResolverOnce[*FileUploadResolvable[T, Val]](func() {
+func registerFileUploadResolversFor[T core.Model]() {
+	registerComponentResolverOnce[*FileUploadResolvable[T]](func() {
 		registerComponentResolverOnce[*nested.FileUploadConfigResolvable[T]](nested.RegisterFileUploadConfigResolvers[T])
-		registerFileUploadResolver[T, Val]()
+		registerFileUploadResolver[T]()
 	})
 }
 
-func registerFileUploadResolver[T core.Model, Val types.Value]() {
-	bootstrap.RegisterContextResolver[*FileUploadResolvable[T, Val], *FileUploadConcrete, *ctxForm.Field[T]](
+func registerFileUploadResolver[T core.Model]() {
+	bootstrap.RegisterContextResolver[*FileUploadResolvable[T], *FileUploadConcrete, *ctxForm.Field[T]](
 		resolvers.FileUploadResolver,
-		func(ctx *ctxForm.Field[T], v *FileUploadResolvable[T, Val]) (*FileUploadConcrete, error) {
+		func(ctx *ctxForm.Field[T], v *FileUploadResolvable[T]) (*FileUploadConcrete, error) {
 			slug, _ := v.SlugResolver(ctx)
 			slug = ctx.GetPanelPath() + slug + routes2.FormFileUploadRoute
 

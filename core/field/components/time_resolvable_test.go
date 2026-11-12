@@ -10,7 +10,7 @@ import (
 
 func TestTimeResolvableSupportsCanonicalNullableState(t *testing.T) {
 	ctx := &ctxForm.Field[inputResolvableModel]{}
-	field := NewTimeResolvable[inputResolvableModel, *time.Time]("StartsAt").ShowTime().Location(time.UTC)
+	field := NewTimeResolvable[inputResolvableModel]("StartsAt").ShowTime().Location(time.UTC)
 
 	if !field.SupportsStateType(reflect.TypeFor[*time.Time]()) || !field.SupportsStateType(reflect.TypeFor[[]*time.Time]()) {
 		t.Fatal("expected nullable time state types to be supported")

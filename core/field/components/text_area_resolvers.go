@@ -9,19 +9,18 @@ import (
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/attributes"
 	"github.com/goiridium/iridium/core/rules"
-	"github.com/goiridium/iridium/core/types"
 )
 
-func registerTextArea[T core.Model, Val types.Value]() {
-	registerComponentResolverOnce[*TextAreaResolvable[T, Val]](func() {
-		registerTextAreaResolver[T, Val]()
+func registerTextArea[T core.Model]() {
+	registerComponentResolverOnce[*TextAreaResolvable[T]](func() {
+		registerTextAreaResolver[T]()
 	})
 }
 
-func registerTextAreaResolver[T core.Model, Val types.Value]() {
-	bootstrap.RegisterContextResolver[*TextAreaResolvable[T, Val], *TextAreaConcrete, *ctxForm.Field[T]](
+func registerTextAreaResolver[T core.Model]() {
+	bootstrap.RegisterContextResolver[*TextAreaResolvable[T], *TextAreaConcrete, *ctxForm.Field[T]](
 		resolvers.TextAreaResolver,
-		func(ctx *ctxForm.Field[T], i *TextAreaResolvable[T, Val]) (*TextAreaConcrete, error) {
+		func(ctx *ctxForm.Field[T], i *TextAreaResolvable[T]) (*TextAreaConcrete, error) {
 			return resolveTextArea(ctx, i.BaseFormFieldResolvable.Resolve(ctx), i.TextAreaBlockResolvable, i.UserDefinedRules.GetRules())
 		},
 	)

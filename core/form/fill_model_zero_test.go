@@ -66,8 +66,8 @@ func TestFillModelKeepsZeroValues(t *testing.T) {
 			return &fillModelSettings{Mode: 0, Port: 0}, nil
 		})
 	mode, port := renderSettingsForm(t, definition,
-		components.NewSelectResolvable[fillModelSettings, string]("Mode").Options(fillModelModes),
-		components.NewInputResolvable[fillModelSettings, int]("Port").DefaultValue(8080),
+		components.NewSelectResolvable[fillModelSettings]("Mode").Options(fillModelModes),
+		components.NewInputResolvable[fillModelSettings]("Port").DefaultValueAs(8080),
 	)
 
 	if strings.Join(mode.ValueArr, ",") != "0" || strings.Join(mode.AlpineKeysArr, ",") != "0" {
@@ -93,8 +93,8 @@ func TestFillModelNilPointerStartsEmpty(t *testing.T) {
 			return &fillModelOptionalSettings{}, nil
 		})
 	mode, port := renderSettingsForm(t, definition,
-		components.NewSelectResolvable[fillModelOptionalSettings, string]("Mode").Options(fillModelModes),
-		components.NewInputResolvable[fillModelOptionalSettings, int]("Port").DefaultValue(8080),
+		components.NewSelectResolvable[fillModelOptionalSettings]("Mode").Options(fillModelModes),
+		components.NewInputResolvable[fillModelOptionalSettings]("Port").DefaultValueAs(8080),
 	)
 
 	if len(mode.AlpineKeysArr) != 0 || port != "8080" {
@@ -108,8 +108,8 @@ func TestCreateFormStartsWithoutZeroValues(t *testing.T) {
 	var rows []fillModelSettings
 	definition := form.NewForm[fillModelSettings](slicedriver.NewSliceDriver(&rows, nil))
 	mode, port := renderSettingsForm(t, definition,
-		components.NewSelectResolvable[fillModelSettings, string]("Mode").Options(fillModelModes),
-		components.NewInputResolvable[fillModelSettings, int]("Port"),
+		components.NewSelectResolvable[fillModelSettings]("Mode").Options(fillModelModes),
+		components.NewInputResolvable[fillModelSettings]("Port"),
 	)
 
 	if len(mode.AlpineKeysArr) != 0 || port != "" {

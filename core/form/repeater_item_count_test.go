@@ -53,13 +53,13 @@ func newRepCountHarness(t *testing.T, row repCountModel) *repCountHarness {
 	h := &repCountHarness{rows: []repCountModel{row}, mux: http.NewServeMux()}
 	d := slicedriver.NewSliceDriver(&h.rows, nil)
 	definition := form.NewForm[repCountModel](d).FEID("rc").Operation("edit").Schema(
-		components.NewInputResolvable[repCountModel, string]("Title"),
+		components.NewInputResolvable[repCountModel]("Title"),
 		repeater.NewRepeaterResolvable[repCountModel]("Lines").Deletable().
-			Schema(components.NewInputResolvable[repCountModel, string]("Text")),
+			Schema(components.NewInputResolvable[repCountModel]("Text")),
 		repeater.NewRepeaterResolvable[repCountModel]("Notes").
-			Schema(components.NewInputResolvable[repCountModel, *string]("Note")),
+			Schema(components.NewInputResolvable[repCountModel]("Note")),
 		repeater.NewRepeaterResolvable[repCountModel]("tagged_lines").
-			Schema(components.NewInputResolvable[repCountModel, string]("Text")),
+			Schema(components.NewInputResolvable[repCountModel]("Text")),
 	)
 	h.resolvable = form.NewFormResolvable("rc/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[repCountModel]) error {
 		_, err := ctx.Save()
@@ -210,15 +210,15 @@ func TestSavingKeepsRepeatersTheUserCannotChange(t *testing.T) {
 	}}
 	d := slicedriver.NewSliceDriver(&rows, nil)
 	definition := form.NewForm[repLockedModel](d).FEID("rl").Operation("edit").Schema(
-		components.NewInputResolvable[repLockedModel, string]("Title"),
+		components.NewInputResolvable[repLockedModel]("Title"),
 		repeater.NewRepeaterResolvable[repLockedModel]("Locked").Disabled().
-			Schema(components.NewInputResolvable[repLockedModel, string]("Text")),
+			Schema(components.NewInputResolvable[repLockedModel]("Text")),
 		repeater.NewRepeaterResolvable[repLockedModel]("Secret").Hidden().
-			Schema(components.NewInputResolvable[repLockedModel, string]("Text")),
+			Schema(components.NewInputResolvable[repLockedModel]("Text")),
 		repeater.NewRepeaterResolvable[repLockedModel]("ReadOnly").
-			Schema(components.NewInputResolvable[repLockedModel, string]("Text").ReadOnly()),
+			Schema(components.NewInputResolvable[repLockedModel]("Text").ReadOnly()),
 		repeater.NewRepeaterResolvable[repLockedModel]("Editable").Deletable().
-			Schema(components.NewInputResolvable[repLockedModel, string]("Text")),
+			Schema(components.NewInputResolvable[repLockedModel]("Text")),
 	)
 	resolvable := form.NewFormResolvable("rl/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[repLockedModel]) error {
 		_, err := ctx.Save()
@@ -297,7 +297,7 @@ func TestFillModelRepeaterKeepsBlankItemsThroughFormModel(t *testing.T) {
 			return &copied, nil
 		}).
 		Schema(repeater.NewRepeaterResolvable[repCommentsModel]("Comments").Deletable().Reorderable().
-			Schema(components.NewInputResolvable[repCommentsModel, string]("Comment")))
+			Schema(components.NewInputResolvable[repCommentsModel]("Comment")))
 	resolvable := form.NewFormResolvable("oc", definition).Action(func(ctx *ctxForm.FormSubmit[repCommentsModel]) error {
 		model, err := ctx.FormModel()
 		saved = model

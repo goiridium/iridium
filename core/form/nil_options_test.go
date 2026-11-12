@@ -38,8 +38,8 @@ func renderWithoutPanic(t *testing.T, c templ.Component) {
 func TestNilOptionsRenderAsNoOptions(t *testing.T) {
 	var none collections.IOrderedMap[string, string]
 	for name, schema := range map[string]field.IFormFieldResolvable[nativeCountryModel]{
-		"select, OptionsOrderedMap(nil)":        components.NewSelectResolvable[nativeCountryModel, string]("Country").OptionsOrderedMap(none),
-		"native select, OptionsOrderedMap(nil)": components.NewSelectResolvable[nativeCountryModel, string]("Country").OptionsOrderedMap(none).Native(),
+		"select, OptionsOrderedMap(nil)":        components.NewSelectResolvable[nativeCountryModel]("Country").OptionsOrderedMap(none),
+		"native select, OptionsOrderedMap(nil)": components.NewSelectResolvable[nativeCountryModel]("Country").OptionsOrderedMap(none).Native(),
 	} {
 		t.Run(name, func(t *testing.T) {
 			configureStatefulForms(t)

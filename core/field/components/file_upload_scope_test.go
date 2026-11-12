@@ -130,8 +130,8 @@ func TestMaxParallelUploadsSurvivesACopy(t *testing.T) {
 	dynamic := NewFileUploadResolvable[uploadPathsModel]("Document").
 		MaxParallelUploadsFn(func(*ctxForm.Field[uploadPathsModel]) int { return 4 })
 	ctx := &ctxForm.Field[uploadPathsModel]{}
-	for want, upload := range map[int]*FileUploadResolvable[uploadPathsModel, string]{6: static, 4: dynamic} {
-		copied := upload.Copy().(*FileUploadResolvable[uploadPathsModel, string])
+	for want, upload := range map[int]*FileUploadResolvable[uploadPathsModel]{6: static, 4: dynamic} {
+		copied := upload.Copy().(*FileUploadResolvable[uploadPathsModel])
 		if got := copied.MaxParallelUploadsInt.Get(ctx); got != want {
 			t.Errorf("copied field uploads %d at once, want %d", got, want)
 		}

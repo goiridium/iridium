@@ -1,8 +1,6 @@
 package resources
 
 import (
-	"time"
-
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
@@ -17,31 +15,31 @@ import (
 func getWidgetsForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
 	return form.NewForm[City](driver).
 		Schema(
-			components.NewInputResolvable[City, int]("Population").
+			components.NewInputResolvable[City]("Population").
 				Numeric().
 				Live().
 				DebounceMs(150).
-				AfterStateUpdated(func(state int, ctx *ctxForm.Field[City]) (int, error) {
+				AfterStateUpdatedAs(func(state int, ctx *ctxForm.Field[City]) (int, error) {
 					if state > 0 {
 						_ = ctx.Set("Description", "population set")
 					}
 					return state, nil
 				}),
-			components.NewTimeResolvable[City, time.Time]("Founded"),
-			components.NewSelectResolvable[City, string]("Tags").
+			components.NewTimeResolvable[City]("Founded"),
+			components.NewSelectResolvable[City]("Tags").
 				Multiple().
 				Options([]collections.Pair[string, string]{
 					{Key: "coastal", Value: "Coastal"},
 					{Key: "capital", Value: "Capital"},
 					{Key: "historic", Value: "Historic"},
 				}),
-			components.NewRadioResolvable[City, string]("Region").
+			components.NewRadioResolvable[City]("Region").
 				Options([]collections.Pair[string, string]{
 					{Key: "Edmonton", Value: "Edmonton"},
 					{Key: "Kamloops", Value: "Kamloops"},
 				}).
 				Live(),
-			components.NewInputResolvable[City, string]("Description"),
+			components.NewInputResolvable[City]("Description"),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error {
 			return nil

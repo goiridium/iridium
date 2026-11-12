@@ -39,12 +39,12 @@ func TestCustomSelectKeepsAndRefusesARetiredValue(t *testing.T) {
 			batch.RegisterUserType[nativeCountryModel]()
 			viewdefaults.RegisterDefaultViews()
 			rows := []nativeCountryModel{{ID: 1, Name: "old", Country: tc.stored}}
-			country := components.NewSelectResolvable[nativeCountryModel, string]("Country").
+			country := components.NewSelectResolvable[nativeCountryModel]("Country").
 				Options([]collections.Pair[string, string]{{Key: "ca", Value: "Canada"}, {Key: "fr", Value: "France"}})
 			definition := form.NewForm[nativeCountryModel](slicedriver.NewSliceDriver(&rows, nil)).
 				FEID("country").
 				Operation("edit").
-				Schema(components.NewInputResolvable[nativeCountryModel, string]("Name"), country)
+				Schema(components.NewInputResolvable[nativeCountryModel]("Name"), country)
 			resolvable := form.NewFormResolvable("country/{id}", definition)
 			mux := http.NewServeMux()
 			form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))

@@ -99,8 +99,8 @@ func main() {
   `sse.MaxStreams` (10000) in all and `sse.MaxStreamsPerClient` (32) per signed-in user or anonymous browser, past
   which a new stream gets 503; an anonymous stream is renewed every `sse.AnonymousStreamLifetime` (30 minutes). Set
   them at boot.
-- **Builders are generic over your model**: `form.NewForm[Order](d)`, `components.NewInputResolvable[Order,
-  string]("Reference")`. The field name is the model's struct field name; nested and repeated fields use paths
+- **Builders are generic over your model**: `form.NewForm[Order](d)`, `components.NewInputResolvable[Order]("Reference")`.
+  The field name is the model's struct field name; nested and repeated fields use paths
   (`Items[0].Name`).
 - Most builders have a `...Fn` twin that takes a callback (`Label` / `LabelFn`, `Hidden` / `HiddenFn`), evaluated
   per request with a typed context.
@@ -274,14 +274,14 @@ table.NewTable[Order](d).
 ```go
 form.NewForm[Order](d).
 	Schema(
-		components.NewInputResolvable[Order, string]("Reference").Required().MaxLength(32),
-		components.NewSelectResolvable[Order, string]("Status").Options(statusOptions).Live(),
-		components.NewInputResolvable[Order, string]("RefundReason").
+		components.NewInputResolvable[Order]("Reference").Required().MaxLength(32),
+		components.NewSelectResolvable[Order]("Status").Options(statusOptions).Live(),
+		components.NewInputResolvable[Order]("RefundReason").
 			HiddenFn(func(ctx *ctxForm.Field[Order]) bool {
 				status, _ := ctx.Get("Status")
 				return status != "refunded"
 			}),
-		components.NewTimeResolvable[Order, time.Time]("ShipsOn"),
+		components.NewTimeResolvable[Order]("ShipsOn"),
 	).
 	Action(func(ctx *ctxForm.FormSubmit[Order]) error {
 		_, err := ctx.Save()
@@ -310,10 +310,18 @@ form.NewForm[Order](d).
   (adds to the field's rules) and `ValidateFn`. Every rule runs on the server.
 - **Live fields**: `Live()` (with `DebounceMs` for text) re-resolves the form on change; `LiveOnBlur()` sends a
   text field's change once, when the user leaves it. In `HiddenFn`,
-  `DisabledFn`, `OptionsFn` and other callbacks, read other fields with `ctx.Get("Field")`, and change them from
-  `AfterStateUpdated` with `ctx.Set("Field", value)` (the generated `Set[T]` takes a typed value, a time in the
-  target's zone). `Set` returns an error, changing nothing, for a value the target can't hold ("abc" for an
-  `Integer()` input), and runs the target's `AfterStateUpdated` but not its rules.
+  `DisabledFn`, `OptionsFn` and other callbacks, read other fields with `ctx.Get("Field")` (a string) or
+  `ctx.GetAs[int]("Field")` (typed), and change them from `AfterStateUpdated` with `ctx.Set("Field", value)`: the
+  value may be typed (`ctx.Set("Age", 30)`, a time is written in the target's zone). `Set` returns an error,
+  changing nothing, for a value the target can't hold ("abc" for an `Integer()` input), and runs the target's
+  `AfterStateUpdated` but not its rules.
+- **Typed callbacks** (`DefaultValue`, `AfterStateUpdated`, `FormatStateUsing`, `MutateStateBeforeFill`,
+  `MutateStateBeforeValidate`) read the state as the field's own type: a `string`, or a `bool` for a switch, a
+  `time.Time` for a time field, a `float64` for a range. Each has an `As` twin that reads it as the type its
+  callback names: `Integer().AfterStateUpdatedAs(func(state int, ...) (int, error))`,
+  `Multiple().DefaultValueAs([]string{"a"})`. `Schema` panics, when the form is built, on an `As` type the field
+  can't hold (an `int` on a text input whose model field is a string) and on a callback that reads one value of a
+  `Multiple()` or `Range()` field.
 - **Lifecycle hooks**, in order:
   - `FillModel`: the record (or starting model) for the first render.
   - `FillState`: set draft state directly.
@@ -410,8 +418,8 @@ components.NewFileUploadResolvable[Order]("Invoice").
   It runs the other `FileRules` (counts, total size) on every file the saved value references.
 - Stored files can be removed unless `Deletable(false)` (or `DeletableFn` returning false); then the uploader offers
   no remove or replace and the server refuses a save that drops one.
-- `Multiple()` lets the field hold several files. Its value is then a `[]string` of file IDs, so typed callbacks
-  (`AfterStateUpdated`, `DefaultValue`) see every file; set them after `Multiple()`.
+- `Multiple()` lets the field hold several files. Its value is then a list of file IDs: `AfterStateUpdatedAs` and
+  `DefaultValueAs` with a `[]string` see every file.
 - A record whose stored file has gone missing from storage can still be saved, and the user can remove the
   reference.
 - `StorageMaxDirSize` is checked on upload and again on save, with every file the save stores.
@@ -476,7 +484,7 @@ All toasts on screen share one position: a toast with an explicit `.Position(...
   (`*components.TextColumnInstance[Order]`) or for every model's cells (`*components.TextCell`), and a tab filter's
   likewise (`*filter.TabFilterConcrete[Order]`, `filter.ITabFilterView`).
 - Change what a field does with its builders, or with `OverrideResolver` for its type
-  (`*components.InputResolvable[Order, string]`). On a field type of your own, Iridium calls `FieldNode()`,
+  (`*components.InputResolvable[Order]`). On a field type of your own, Iridium calls `FieldNode()`,
   `Resolve`, `Copy` and the state and layout interfaces of `core/field` it implements, and no other method: a hook
   getter you define is never called.
 

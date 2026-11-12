@@ -11,7 +11,7 @@ an unreachable service) should log that failure and return a message written
 for the user:
 
 ```go
-components.NewInputResolvable[User, string]("Email").
+components.NewInputResolvable[User]("Email").
 	ValidateFn(func(ctx *ctxForm.Field[User]) error {
 		email, _ := ctx.Get("Email")
 		taken, err := users.EmailTaken(ctx.Request.Context(), email)

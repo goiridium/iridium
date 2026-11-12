@@ -135,7 +135,7 @@ func newDisplayHarness(t *testing.T) *displayHarness {
 					display.NewTextResolvable[displayModel]("Title"),
 					display.NewTextResolvable[displayModel]("Score").Suffix("/10"),
 				),
-				components.NewInputResolvable[displayModel, string]("Title").Required(),
+				components.NewInputResolvable[displayModel]("Title").Required(),
 			),
 		)
 	h.resolvable = form.NewFormResolvable("display/{id}", definition)

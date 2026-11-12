@@ -11,19 +11,18 @@ import (
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/attributes"
 	"github.com/goiridium/iridium/core/rules"
-	"github.com/goiridium/iridium/core/types"
 )
 
-func registerSwitch[T core.Model, Val types.Value]() {
-	registerComponentResolverOnce[*SwitchResolvable[T, Val]](func() {
-		registerSwitchResolver[T, Val]()
+func registerSwitch[T core.Model]() {
+	registerComponentResolverOnce[*SwitchResolvable[T]](func() {
+		registerSwitchResolver[T]()
 	})
 }
 
-func registerSwitchResolver[T core.Model, Val types.Value]() {
-	bootstrap.RegisterContextResolver[*SwitchResolvable[T, Val], *SwitchConcrete, *ctxForm.Field[T]](
+func registerSwitchResolver[T core.Model]() {
+	bootstrap.RegisterContextResolver[*SwitchResolvable[T], *SwitchConcrete, *ctxForm.Field[T]](
 		resolvers.SwitchResolver,
-		func(ctx *ctxForm.Field[T], i *SwitchResolvable[T, Val]) (*SwitchConcrete, error) {
+		func(ctx *ctxForm.Field[T], i *SwitchResolvable[T]) (*SwitchConcrete, error) {
 			return resolveSwitch(ctx, i.BaseFormFieldResolvable.Resolve(ctx), i.SwitchBlockResolvable, i.UserDefinedRules.GetRules())
 		},
 	)

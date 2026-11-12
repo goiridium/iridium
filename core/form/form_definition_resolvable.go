@@ -64,6 +64,12 @@ func NewForm[T core.Model](d driver.IDriver[T]) *FormDefinitionResolvable[T] {
 func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *FormDefinitionResolvable[T] {
 	fd.schemaFields = make([]field.IFormFieldResolvable[T], len(fields))
 	copy(fd.schemaFields, fields)
+	// A typed callback names the type its state is read as; refuse one its
+	// field can't hold now, while the form is built, instead of when the
+	// callback first runs.
+	for _, f := range fields {
+		f.FieldNode().CheckStateTypes(fieldUtil.ModelFieldType)
+	}
 	fd.setSchemaResolvers()
 
 	// Schema replaces the field graph, so rebuild all derived metadata as well.

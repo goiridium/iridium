@@ -33,7 +33,7 @@ func TestReturnedActionHaltKeepsDraftAndDoesNotReportSuccess(t *testing.T) {
 			rows := []haltEditModel{{ID: 1, Name: "stored name"}}
 			definition := form.NewForm[haltEditModel](slicedriver.NewSliceDriver(&rows, nil)).
 				FEID("halt-edit").Operation("edit").
-				Schema(components.NewInputResolvable[haltEditModel, string]("Name"))
+				Schema(components.NewInputResolvable[haltEditModel]("Name"))
 			halt := func(ctx *ctxForm.FormSubmit[haltEditModel]) error {
 				return ctx.Halt("Reopen this record before editing")
 			}
@@ -102,7 +102,7 @@ func TestValidationFailureIsNotMarkedAsHalted(t *testing.T) {
 	rows := []haltEditModel{{ID: 1, Name: "stored name"}}
 	definition := form.NewForm[haltEditModel](slicedriver.NewSliceDriver(&rows, nil)).
 		FEID("halt-validation").Operation("edit").
-		Schema(components.NewInputResolvable[haltEditModel, string]("Name").Required())
+		Schema(components.NewInputResolvable[haltEditModel]("Name").Required())
 	resolvable := form.NewFormResolvable("halt-validation/{id}", definition)
 	mux := http.NewServeMux()
 	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))

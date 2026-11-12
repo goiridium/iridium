@@ -36,7 +36,7 @@ func TestFailingWidgetRendersInlineErrorInsteadOfBreakingThePage(t *testing.T) {
 		FillModel(func(*ctxForm.FormSubmit[widgetFailureModel]) (*widgetFailureModel, error) {
 			return nil, errors.New("settings store offline")
 		}).
-		Schema(components.NewInputResolvable[widgetFailureModel, string]("Name")))
+		Schema(components.NewInputResolvable[widgetFailureModel]("Name")))
 
 	for _, columns := range []map[string]int{nil, {"md": 2}} {
 		page := NewCustomPanelPage("Reports", "/reports").
@@ -110,7 +110,7 @@ func TestWidgetComponentRendersInlineErrorWhenItCannotResolve(t *testing.T) {
 		FillModel(func(*ctxForm.FormSubmit[widgetFailureModel]) (*widgetFailureModel, error) {
 			return nil, errors.New("settings store offline")
 		}).
-		Schema(components.NewInputResolvable[widgetFailureModel, string]("Name")))
+		Schema(components.NewInputResolvable[widgetFailureModel]("Name")))
 
 	var out bytes.Buffer
 	func() {

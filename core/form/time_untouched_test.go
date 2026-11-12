@@ -33,18 +33,18 @@ func TestUntouchedDateAndTimeOnlyFieldsKeepTheStoredValue(t *testing.T) {
 			shownClock := "0001-01-01T" + stored.In(location).Format("15:04:05") + ".000"
 
 			dateOnly := func(disabled bool) []field.IFormFieldResolvable[scheduleModel] {
-				day := components.NewTimeResolvable[scheduleModel, time.Time]("Day")
+				day := components.NewTimeResolvable[scheduleModel]("Day")
 				if disabled {
 					day.Disabled()
 				}
 				return []field.IFormFieldResolvable[scheduleModel]{
-					components.NewTimeResolvable[scheduleModel, time.Time]("Opens").ShowTime(),
+					components.NewTimeResolvable[scheduleModel]("Opens").ShowTime(),
 					day,
 				}
 			}
 			timeOnly := []field.IFormFieldResolvable[scheduleModel]{
-				components.NewTimeResolvable[scheduleModel, time.Time]("Opens").ShowTime().HideCalendar(),
-				components.NewTimeResolvable[scheduleModel, time.Time]("Day"),
+				components.NewTimeResolvable[scheduleModel]("Opens").ShowTime().HideCalendar(),
+				components.NewTimeResolvable[scheduleModel]("Day"),
 			}
 			for _, tc := range []struct {
 				name   string

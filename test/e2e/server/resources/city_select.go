@@ -31,12 +31,12 @@ func getSingleLineSelectForm(driver *gormdriver.GormDriver[City]) *form.FormDefi
 	return form.NewForm[City](driver).
 		SchemaColumnsFixed(2).
 		Schema(
-			components.NewInputResolvable[City, string]("Name"),
-			components.NewSelectResolvable[City, string]("Tags").
+			components.NewInputResolvable[City]("Name"),
+			components.NewSelectResolvable[City]("Tags").
 				Multiple().
 				SingleLine().
 				Options(cityTagOptions).
-				DefaultValue([]string{"coastal", "capital", "historic", "industrial", "university", "port", "mountain"}),
+				DefaultValueAs([]string{"coastal", "capital", "historic", "industrial", "university", "port", "mountain"}),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error {
 			return nil

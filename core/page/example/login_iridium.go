@@ -26,10 +26,8 @@ import (
 	"github.com/goiridium/iridium/core/table/action"
 	tableComponents "github.com/goiridium/iridium/core/table/column/components"
 	"github.com/goiridium/iridium/core/table/filter"
-	"github.com/goiridium/iridium/core/types"
 	"github.com/goiridium/iridium/core/widget/stats"
 	widgetTable "github.com/goiridium/iridium/core/widget/table"
-	"time"
 )
 
 // User resource type aliases
@@ -54,49 +52,49 @@ func Form(d ...driver.IDriver[User]) *form.FormDefinitionResolvable[User] {
 // Form Fields //
 
 // FormInput is a single line text-input.
-func FormInput(name string) *components.InputResolvable[User, string] {
-	return components.NewInputResolvable[User, string](name)
+func FormInput(name string) *components.InputResolvable[User] {
+	return components.NewInputResolvable[User](name)
 }
 
 // FormRadio renders a group of radio buttons backed by .Options(...).
-func FormRadio(name string) *components.RadioResolvable[User, string] {
-	return components.NewRadioResolvable[User, string](name)
+func FormRadio(name string) *components.RadioResolvable[User] {
+	return components.NewRadioResolvable[User](name)
 }
 
 // FormSelect is a dropdown with optional search and remote loading.
-func FormSelect(name string) *components.SelectResolvable[User, string] {
-	return components.NewSelectResolvable[User, string](name)
+func FormSelect(name string) *components.SelectResolvable[User] {
+	return components.NewSelectResolvable[User](name)
 }
 
 // FormTextArea is a multi-line text input.
-func FormTextArea(name string) *components.TextAreaResolvable[User, string] {
-	return components.NewTextAreaResolvable[User, string](name)
+func FormTextArea(name string) *components.TextAreaResolvable[User] {
+	return components.NewTextAreaResolvable[User](name)
 }
 
 // FormSwitch is a boolean toggle. Can be turned into a Checkbox as well through its configuration.
-func FormSwitch(name string) *components.SwitchResolvable[User, bool] {
-	return components.NewSwitchResolvable[User, bool](name)
+func FormSwitch(name string) *components.SwitchResolvable[User] {
+	return components.NewSwitchResolvable[User](name)
 }
 
 // FormColorPicker displays a native colour selector on the form.
-func FormColorPicker(name string) *components.ColorResolvable[User, string] {
-	return components.NewColorResolvable[User, string](name)
+func FormColorPicker(name string) *components.ColorResolvable[User] {
+	return components.NewColorResolvable[User](name)
 }
 
 // FormTime is a date/time picker.
-func FormTime(name string) *components.TimeResolvable[User, time.Time] {
-	return components.NewTimeResolvable[User, time.Time](name)
+func FormTime(name string) *components.TimeResolvable[User] {
+	return components.NewTimeResolvable[User](name)
 }
 
 // FormRange is a numeric slider.
-func FormRange(name string) *components.RangeResolvable[User, float64] {
-	return components.NewRangeResolvable[User, float64](name)
+func FormRange(name string) *components.RangeResolvable[User] {
+	return components.NewRangeResolvable[User](name)
 }
 
 // FormFileUpload is a FilePond-backed uploader. Pass one or more
 // FilePondDriver instances to control where uploads land (filesystem,
 // S3, custom).
-func FormFileUpload(name string, drivers ...files.FilePondDriver) *components.FileUploadResolvable[User, string] {
+func FormFileUpload(name string, drivers ...files.FilePondDriver) *components.FileUploadResolvable[User] {
 	return components.NewFileUploadResolvable[User](name, drivers...)
 }
 
@@ -200,41 +198,6 @@ func FormWizard(name string) *wizard.WizardResolvable[User] {
 // FormTab's do.
 func WizardStep(name string) *wizard.WizardStepResolvable[User] {
 	return wizard.NewWizardStepResolvable[User](name)
-}
-
-// Set accepts the current Fn's context, a path, and a typed value.
-// Use Set to set the value of another form field by providing its path.
-// Example: Set[int](ctx, "other_integer_field", 24)
-// The value is written as the target writes its values (a time in the target's
-// zone). Set returns an error, and changes nothing, when the target can't hold
-// the value ("abc" for an Integer() input). It runs the target's
-// AfterStateUpdated but not its rules: they run when the form is validated.
-func Set[T types.Value](ctx *ctxForm.Field[User], path string, values T) error {
-	return ctxForm.SetTyped(ctx, path, values)
-}
-
-// Get reads a typed value from the form's data tree at the given path.
-// Returns the zero value of T plus an error if the path is missing or
-// the value can't be parsed into T.
-// An error is also returned if the field targeted in Get, doesn't pass its validation lifecycle.
-// To avoid this, see GetRaw
-func Get[T types.Value](ctx *ctxForm.Field[User], path string) (T, error) {
-	return ctxForm.GetTyped[T](ctx, path)
-}
-
-// GetRaw functions the same as Get, but it bypasses the validation lifecycle of the field targeted in GetRaw, and directly accesses the form's data tree at the given path.
-// Use with caution.
-func GetRaw[T types.Value](ctx *ctxForm.Field[User], path string) (T, error) {
-	var zero T
-	x, err := ctx.GetRawArr(path)
-	if err != nil {
-		return zero, err
-	}
-	parsed, err := types.Parse[T](x)
-	if err != nil {
-		return zero, err
-	}
-	return parsed, nil
 }
 
 /*#########*/

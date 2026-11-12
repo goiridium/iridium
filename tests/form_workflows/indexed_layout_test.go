@@ -34,8 +34,8 @@ func TestIndexedFieldsInsideSameNamedLayoutSaveTheirEdits(t *testing.T) {
 	rows := []indexedNames{{ID: 1, Names: []string{"old a", "old b"}, Other: "keep"}}
 	def := form.NewForm[indexedNames](slicedriver.NewSliceDriver(&rows, nil)).FEID("names").Operation("edit").Schema(
 		layout.NewFieldSetResolvable[indexedNames]("Names").Schema(
-			components.NewInputResolvable[indexedNames, string]("Names[0]"),
-			components.NewInputResolvable[indexedNames, string]("Names[1]"),
+			components.NewInputResolvable[indexedNames]("Names[0]"),
+			components.NewInputResolvable[indexedNames]("Names[1]"),
 		),
 	)
 	resolved := form.NewFormResolvable("names/{id}", def)
@@ -67,10 +67,10 @@ func TestIndexedSwitchesKeepFalseValuesAndTheirPositions(t *testing.T) {
 	var saved *mirrorSettings
 	var switches []field.IFormFieldResolvable[mirrorSettings]
 	for i := range 16 {
-		switches = append(switches, components.NewSwitchResolvable[mirrorSettings, bool](fmt.Sprintf("Mirror[%d]", i)).Checkbox())
+		switches = append(switches, components.NewSwitchResolvable[mirrorSettings](fmt.Sprintf("Mirror[%d]", i)).Checkbox())
 	}
 	def := form.NewForm[mirrorSettings](nil).FEID("mirrors").FillModel(func(*ctxForm.FormSubmit[mirrorSettings]) (*mirrorSettings, error) { return &initial, nil }).Schema(
-		layout.NewFieldSetResolvable[mirrorSettings]("Names").Schema(components.NewInputResolvable[mirrorSettings, string]("Names[0]"), components.NewInputResolvable[mirrorSettings, string]("Names[1]")),
+		layout.NewFieldSetResolvable[mirrorSettings]("Names").Schema(components.NewInputResolvable[mirrorSettings]("Names[0]"), components.NewInputResolvable[mirrorSettings]("Names[1]")),
 		layout.NewFieldSetResolvable[mirrorSettings]("Mirrors").Schema(switches...),
 	).Action(func(ctx *ctxForm.FormSubmit[mirrorSettings]) error {
 		var err error
@@ -101,9 +101,9 @@ func TestIndexedControlsPreserveHiddenAndUndeclaredPositions(t *testing.T) {
 	rows := []indexedNames{{ID: 1, Names: []string{"old a", "hidden", "old c", "undeclared"}, Other: "keep"}}
 	def := form.NewForm[indexedNames](slicedriver.NewSliceDriver(&rows, nil)).FEID("positions").Operation("edit").Schema(
 		layout.NewFieldSetResolvable[indexedNames]("Names").Schema(
-			components.NewInputResolvable[indexedNames, string]("Names[0]"),
-			components.NewInputResolvable[indexedNames, string]("Names[1]").Hidden(),
-			components.NewInputResolvable[indexedNames, string]("Names[2]"),
+			components.NewInputResolvable[indexedNames]("Names[0]"),
+			components.NewInputResolvable[indexedNames]("Names[1]").Hidden(),
+			components.NewInputResolvable[indexedNames]("Names[2]"),
 		),
 	)
 	resolved := form.NewFormResolvable("positions/{id}", def)

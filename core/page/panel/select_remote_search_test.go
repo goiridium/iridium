@@ -51,14 +51,14 @@ func TestMultipleRemoteSearchSelectKeepsItsSearchRoute(t *testing.T) {
 	}
 	for name, schema := range map[string]func() field.IFormFieldResolvable[remoteTagsRecord]{
 		"SearchResultsUsing then Multiple": func() field.IFormFieldResolvable[remoteTagsRecord] {
-			return components.NewSelectResolvable[remoteTagsRecord, string]("Tags").Searchable().SearchResultsUsing(search).Multiple()
+			return components.NewSelectResolvable[remoteTagsRecord]("Tags").Searchable().SearchResultsUsing(search).Multiple()
 		},
 		"Multiple then SearchResultsUsing": func() field.IFormFieldResolvable[remoteTagsRecord] {
-			return components.NewSelectResolvable[remoteTagsRecord, string]("Tags").Searchable().Multiple().SearchResultsUsing(search)
+			return components.NewSelectResolvable[remoteTagsRecord]("Tags").Searchable().Multiple().SearchResultsUsing(search)
 		},
 		"in a repeater's rows": func() field.IFormFieldResolvable[remoteTagsRecord] {
 			return repeater.NewRepeaterResolvable[remoteTagsRecord]("Items").MinCount(1).Schema(
-				components.NewSelectResolvable[remoteTagsRecord, string]("Tags").Searchable().SearchResultsUsing(search).Multiple())
+				components.NewSelectResolvable[remoteTagsRecord]("Tags").Searchable().SearchResultsUsing(search).Multiple())
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

@@ -9,19 +9,18 @@ import (
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/attributes"
 	"github.com/goiridium/iridium/core/rules"
-	"github.com/goiridium/iridium/core/types"
 )
 
-func registerRangeResolvers[T core.Model, Val types.Value]() {
-	registerComponentResolverOnce[*RangeResolvable[T, Val]](func() {
-		registerRangeResolver[T, Val]()
+func registerRangeResolvers[T core.Model]() {
+	registerComponentResolverOnce[*RangeResolvable[T]](func() {
+		registerRangeResolver[T]()
 	})
 }
 
-func registerRangeResolver[T core.Model, Val types.Value]() {
-	bootstrap.RegisterContextResolver[*RangeResolvable[T, Val], *RangeConcrete, *ctxForm.Field[T]](
+func registerRangeResolver[T core.Model]() {
+	bootstrap.RegisterContextResolver[*RangeResolvable[T], *RangeConcrete, *ctxForm.Field[T]](
 		resolvers.RangeResolver,
-		func(ctx *ctxForm.Field[T], i *RangeResolvable[T, Val]) (*RangeConcrete, error) {
+		func(ctx *ctxForm.Field[T], i *RangeResolvable[T]) (*RangeConcrete, error) {
 			return resolveRange(ctx, i.BaseFormFieldResolvable.Resolve(ctx), i.RangeBlockResolvable, i.UserDefinedRules.GetRules())
 		},
 	)

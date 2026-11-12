@@ -49,7 +49,7 @@ func TestHiddenPageWidgetsAreNotLoadedForTheUsersTheyAreHiddenFrom(t *testing.T)
 			loaded["settings"]++
 			return nil, errors.New("settings store offline")
 		}).
-		Schema(components.NewInputResolvable[hiddenWidgetRecord, string]("Status"))).
+		Schema(components.NewInputResolvable[hiddenWidgetRecord]("Status"))).
 		HiddenFn(hiddenFromGuests)
 
 	page := panel.NewCustomPanelPage("Reports", "/reports").HeaderWidgets(orders, settings)

@@ -37,14 +37,14 @@ type relationshipCar struct {
 func TestRepeaterRegistersTheRelationshipItsRowsComeFrom(t *testing.T) {
 	type M = relationshipCar
 	definition := form.NewForm[M](nil).Schema(
-		components.NewInputResolvable[M, string]("Name"),
-		components.NewInputResolvable[M, string]("Make.Name"),
+		components.NewInputResolvable[M]("Name"),
+		components.NewInputResolvable[M]("Make.Name"),
 		layout.NewCardResolvable[M]("Lines").Schema(
 			repeater.NewRepeaterResolvable[M]("Lines").Schema(
-				components.NewInputResolvable[M, string]("Note"),
-				components.NewInputResolvable[M, string]("Product.Name"),
+				components.NewInputResolvable[M]("Note"),
+				components.NewInputResolvable[M]("Product.Name"),
 				// The old workaround names the repeater's relationship on a field.
-				components.NewInputResolvable[M, string]("Note").Relationship(field.Relationship{Name: "Lines"}),
+				components.NewInputResolvable[M]("Note").Relationship(field.Relationship{Name: "Lines"}),
 			),
 		),
 	)
@@ -63,7 +63,7 @@ func TestRepeaterRelationshipNamesItsRows(t *testing.T) {
 	definition := form.NewForm[M](nil).Schema(
 		repeater.NewRepeaterResolvable[M]("Stops").
 			Relationship(field.Relationship{Name: "Route.Stops"}).
-			Schema(components.NewInputResolvable[M, string]("City")),
+			Schema(components.NewInputResolvable[M]("City")),
 	)
 
 	got := slices.Sorted(maps.Keys(definition.FieldRelationships))
