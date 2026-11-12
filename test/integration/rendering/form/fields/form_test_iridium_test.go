@@ -2,8 +2,6 @@
 package fields_test
 
 import (
-	"time"
-
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/field/components"
@@ -23,35 +21,35 @@ func Form(value string, driver driver.IDriver[BasicModel]) *form.FormDefinitionR
 
 // Form Fields
 
-func FormInput(name string) *components.InputResolvable[BasicModel, string] {
-	return components.NewInputResolvable[BasicModel, string](name)
+func FormInput(name string) *components.InputResolvable[BasicModel] {
+	return components.NewInputResolvable[BasicModel](name)
 }
 
-func FormRadio(name string) *components.RadioResolvable[BasicModel, string] {
-	return components.NewRadioResolvable[BasicModel, string](name)
+func FormRadio(name string) *components.RadioResolvable[BasicModel] {
+	return components.NewRadioResolvable[BasicModel](name)
 }
 
-func FormSelect(name string) *components.SelectResolvable[BasicModel, string] {
-	return components.NewSelectResolvable[BasicModel, string](name)
+func FormSelect(name string) *components.SelectResolvable[BasicModel] {
+	return components.NewSelectResolvable[BasicModel](name)
 }
 
-func FormTextArea(name string) *components.TextAreaResolvable[BasicModel, string] {
-	return components.NewTextAreaResolvable[BasicModel, string](name)
+func FormTextArea(name string) *components.TextAreaResolvable[BasicModel] {
+	return components.NewTextAreaResolvable[BasicModel](name)
 }
 
-func FormSwitch(name string) *components.SwitchResolvable[BasicModel, bool] {
-	return components.NewSwitchResolvable[BasicModel, bool](name)
+func FormSwitch(name string) *components.SwitchResolvable[BasicModel] {
+	return components.NewSwitchResolvable[BasicModel](name)
 }
 
-func FormDateTime(name string) *components.TimeResolvable[BasicModel, time.Time] {
-	return components.NewTimeResolvable[BasicModel, time.Time](name)
+func FormDateTime(name string) *components.TimeResolvable[BasicModel] {
+	return components.NewTimeResolvable[BasicModel](name)
 }
 
-func FormRange(name string) *components.RangeResolvable[BasicModel, float64] {
-	return components.NewRangeResolvable[BasicModel, float64](name)
+func FormRange(name string) *components.RangeResolvable[BasicModel] {
+	return components.NewRangeResolvable[BasicModel](name)
 }
 
-func FormFileUpload(name string) *components.FileUploadResolvable[BasicModel, string] {
+func FormFileUpload(name string) *components.FileUploadResolvable[BasicModel] {
 	return components.NewFileUploadResolvable[BasicModel](name)
 }
 

@@ -25,8 +25,8 @@ func TestLayoutAttributesAreKept(t *testing.T) {
 	config.Config.AppEnv = "development"
 
 	attrs := templ.Attributes{"data-layout": "kept"}
-	name := func() *components.InputResolvable[renderIsolationModel, string] {
-		return components.NewInputResolvable[renderIsolationModel, string]("Name")
+	name := func() *components.InputResolvable[renderIsolationModel] {
+		return components.NewInputResolvable[renderIsolationModel]("Name")
 	}
 	for kind, build := range map[string]func() field.IFormFieldResolvable[renderIsolationModel]{
 		"card": func() field.IFormFieldResolvable[renderIsolationModel] {

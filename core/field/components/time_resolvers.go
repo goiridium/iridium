@@ -1,8 +1,6 @@
 package components
 
 import (
-	"time"
-
 	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
@@ -11,23 +9,22 @@ import (
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/attributes"
 	"github.com/goiridium/iridium/core/rules"
-	"github.com/goiridium/iridium/core/types"
 )
 
 func RegisterDateTime[T core.Model]() {
-	reg[T, time.Time]()
+	reg[T]()
 }
 
-func reg[T core.Model, val types.Value]() {
-	registerComponentResolverOnce[*TimeResolvable[T, val]](func() {
-		registerTimeResolver[T, val]()
+func reg[T core.Model]() {
+	registerComponentResolverOnce[*TimeResolvable[T]](func() {
+		registerTimeResolver[T]()
 	})
 }
 
-func registerTimeResolver[T core.Model, val types.Value]() {
-	bootstrap.RegisterContextResolver[*TimeResolvable[T, val], *TimeConcrete, *ctxForm.Field[T]](
+func registerTimeResolver[T core.Model]() {
+	bootstrap.RegisterContextResolver[*TimeResolvable[T], *TimeConcrete, *ctxForm.Field[T]](
 		resolvers.TimeResolver,
-		func(ctx *ctxForm.Field[T], i *TimeResolvable[T, val]) (*TimeConcrete, error) {
+		func(ctx *ctxForm.Field[T], i *TimeResolvable[T]) (*TimeConcrete, error) {
 			return resolveTime(ctx, i.BaseFormFieldResolvable.Resolve(ctx), i.TimeBlockResolvable, i.UserDefinedRules.GetRules())
 		},
 	)

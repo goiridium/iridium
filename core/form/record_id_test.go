@@ -40,8 +40,8 @@ func TestEditFormSavesIntoTheRouteRecord(t *testing.T) {
 	t.Run("tagged ID", func(t *testing.T) {
 		rows := []taggedIDModel{{ID: 1, Name: "one"}, {ID: 2, Name: "two"}}
 		code := saveWithSubmittedID(t, &rows, "1", "2", "id",
-			components.NewInputResolvable[taggedIDModel, uint]("id"),
-			components.NewInputResolvable[taggedIDModel, string]("Name"))
+			components.NewInputResolvable[taggedIDModel]("id"),
+			components.NewInputResolvable[taggedIDModel]("Name"))
 		if rows[1] != (taggedIDModel{ID: 2, Name: "two"}) {
 			t.Fatalf("editing record 1 changed record 2: %+v (status %d)", rows, code)
 		}
@@ -52,8 +52,8 @@ func TestEditFormSavesIntoTheRouteRecord(t *testing.T) {
 	t.Run("key through IDAware", func(t *testing.T) {
 		rows := []codedModel{{Code: "de", Name: "Germany"}, {Code: "fr", Name: "France"}}
 		code := saveWithSubmittedID(t, &rows, "de", "fr", "Code",
-			components.NewInputResolvable[codedModel, string]("Code"),
-			components.NewInputResolvable[codedModel, string]("Name"))
+			components.NewInputResolvable[codedModel]("Code"),
+			components.NewInputResolvable[codedModel]("Name"))
 		if rows[1] != (codedModel{Code: "fr", Name: "France"}) {
 			t.Fatalf("editing de changed fr: %+v (status %d)", rows, code)
 		}
@@ -109,7 +109,7 @@ func TestEditFormSavesAUUIDKeyedRecord(t *testing.T) {
 	definition := form.NewForm[uuidKeyedModel](slicedriver.NewSliceDriver(&rows, nil)).
 		FEID("uuid").
 		Operation("edit").
-		Schema(components.NewInputResolvable[uuidKeyedModel, string]("Name"))
+		Schema(components.NewInputResolvable[uuidKeyedModel]("Name"))
 	resolvable := form.NewFormResolvable("uuid/{id}", definition)
 	mux := http.NewServeMux()
 	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))

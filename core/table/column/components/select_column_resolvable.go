@@ -35,7 +35,7 @@ const maxInlineSelectBodyBytes = 64 << 10
 // Its embedded field owns options, mutations, and validation rules.
 type SelectColumnResolvable[T core.Model] struct {
 	column.ColumnResolvable[T]
-	SelectField *fieldComponents.SelectResolvable[T, string]
+	SelectField *fieldComponents.SelectResolvable[T]
 	AuthorizeFn func(ctx *ctxTable.InlineEdit[T]) bool
 	UpdateFn    func(state string, ctx *ctxTable.InlineEdit[T]) error
 }
@@ -49,7 +49,7 @@ func NewSelectColumnResolvable[T core.Model](name string) *SelectColumnResolvabl
 	RegisterSelectColumnResolvers[T]()
 	return &SelectColumnResolvable[T]{
 		ColumnResolvable: *column.NewColumnResolvable[T](name),
-		SelectField:      fieldComponents.NewSelectResolvable[T, string](name),
+		SelectField:      fieldComponents.NewSelectResolvable[T](name),
 		AuthorizeFn: func(ctx *ctxTable.InlineEdit[T]) bool {
 			return gate.Can(ctx, "update", ctx.Model)
 		},
@@ -65,9 +65,9 @@ func (s *SelectColumnResolvable[T]) Resolve(ctx *ctxDriver.Column) column.IColum
 // Field replaces the column's internal select with a copy of an existing form
 // select configuration. This lets applications share options, rules, and field
 // callbacks without sharing mutable resolver state between a form and table.
-func (s *SelectColumnResolvable[T]) Field(selectField *fieldComponents.SelectResolvable[T, string]) *SelectColumnResolvable[T] {
+func (s *SelectColumnResolvable[T]) Field(selectField *fieldComponents.SelectResolvable[T]) *SelectColumnResolvable[T] {
 	if selectField != nil {
-		s.SelectField = selectField.Copy().(*fieldComponents.SelectResolvable[T, string])
+		s.SelectField = selectField.Copy().(*fieldComponents.SelectResolvable[T])
 	}
 	return s
 }
@@ -261,7 +261,7 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 }
 
 func (s *SelectColumnResolvable[T]) resolveField(ctx *ctxForm.Field[T], model *T, state []string, rowID string, tableFEID string, updateRoute string, editable bool, tableRequest request.TableRequest) field.IField {
-	copyField := s.SelectField.Copy().(*fieldComponents.SelectResolvable[T, string])
+	copyField := s.SelectField.Copy().(*fieldComponents.SelectResolvable[T])
 	copyField.HiddenBool = s.SelectField.HiddenBool
 	copyField.IDStr = fieldUtil.SanitizeNameToID(strings.Join([]string{tableFEID, s.GetKey(), rowID}, "-"))
 	tools.SetFieldValue(&copyField.LabelStr, "")

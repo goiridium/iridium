@@ -42,7 +42,7 @@ func TestCheckpointUnderOneParentRecordDoesNotOpenUnderAnother(t *testing.T) {
 		}).
 		FEID("room").
 		Operation("edit").
-		Schema(components.NewInputResolvable[campusRoom, string]("Name"))
+		Schema(components.NewInputResolvable[campusRoom]("Name"))
 	resolvable := form.NewFormResolvable("campuses/{campus}/rooms/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[campusRoom]) error {
 		_, err := ctx.Save()
 		return err

@@ -44,8 +44,8 @@ func TestPasswordValidationFollowsInteraction(t *testing.T) {
 	saves := 0
 	var savedState *formstate.State
 	definition := form.NewForm[account](nil).Operation("create").Schema(
-		components.NewInputResolvable[account, string]("Username").Live().Required(),
-		components.NewInputResolvable[account, string]("Password").Password().Required(),
+		components.NewInputResolvable[account]("Username").Live().Required(),
+		components.NewInputResolvable[account]("Password").Password().Required(),
 	).Action(func(ctx *ctxForm.FormSubmit[account]) error {
 		saves++
 		savedState = ctx.StatePointer()

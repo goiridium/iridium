@@ -172,7 +172,7 @@ func TestModalFormRendersChrome(t *testing.T) {
 		// is resolved into a FormConcrete (which is what the view
 		// receives), the modal chrome it'll render with is in place.
 		def := form.NewForm[ModalFormUser](modalFormDriver).
-			Schema(components.NewInputResolvable[ModalFormUser, string]("Name"))
+			Schema(components.NewInputResolvable[ModalFormUser]("Name"))
 		a := newAction("notify").
 			ModalTitle("Pick a name").
 			ModalDescription("This is shown to admins.").
@@ -234,7 +234,7 @@ func TestModalFormRendersChrome(t *testing.T) {
 		// Standalone forms must NOT pick up chrome out of nowhere - this
 		// is the unsupported-feature-still-works guarantee.
 		def := form.NewForm[ModalFormUser](modalFormDriver).
-			Schema(components.NewInputResolvable[ModalFormUser, string]("Name"))
+			Schema(components.NewInputResolvable[ModalFormUser]("Name"))
 		f := form.NewFormResolvable[ModalFormUser]("/standalone", def)
 		ctx := newFormCtx()
 		concrete, err := f.ResolveConcreteRaw(ctx.Writer, ctx.Request)

@@ -16,8 +16,8 @@ import (
 // one for the app to render as a link or redirect to. The input now carries
 // rules.URL (http and https), whichever way its type was set to url.
 func TestURLInputRefusesScriptURLs(t *testing.T) {
-	input := func() *components.InputResolvable[lengthLimitedModel, string] {
-		return components.NewInputResolvable[lengthLimitedModel, string]("Code")
+	input := func() *components.InputResolvable[lengthLimitedModel] {
+		return components.NewInputResolvable[lengthLimitedModel]("Code")
 	}
 	for name, schema := range map[string]field.IFormFieldResolvable[lengthLimitedModel]{
 		"URL()":        input().URL(),

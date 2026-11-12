@@ -28,7 +28,7 @@ type FieldConfig struct {
 	// field block. Use it when a component hand-writes a richer variant of a
 	// generated builder (e.g. Select's DefaultValue resolves option labels).
 	ExcludeBuilders []string
-	// RuleTypeParams overrides the default [T,Val] receiver used by rule
+	// RuleTypeParams overrides the default [T] receiver used by rule
 	// templates. Inline field columns carry driver query type parameters too.
 	RuleTypeParams string
 	// RuleFieldPrefix forwards generated rule storage to a composed field while
@@ -39,6 +39,24 @@ type FieldConfig struct {
 	// record), so this is always *ctxPanel.PanelPage even for record pages,
 	// whose other Fn variants (TitleFn etc.) use their natural Option1 context.
 	NavContext string
+	// StateCheck is the type a form field's state must read as for ctx.Set to
+	// take a value ("bool" for a switch). Empty for a field that takes any
+	// text, or that writes its own CheckValueState.
+	StateCheck string
+	// State is the type the field's typed state builders read its state as,
+	// when it isn't a string: "bool" for a switch.
+	State string
+}
+
+// NaturalState is the type a form field's typed state builders (DefaultValue,
+// AfterStateUpdated, ...) read its state as: a string, unless State says
+// otherwise. Each has an As twin, a generic method that reads the state as
+// the type its argument names.
+func (c FieldConfig) NaturalState() string {
+	if c.State != "" {
+		return c.State
+	}
+	return "string"
 }
 
 // ExcludedBuilder reports whether the named shared builder method should be
@@ -130,16 +148,16 @@ func builderConfigs() []FieldConfig {
 	return []FieldConfig{
 		// ── Form Fields ──────────────────────────────────────────────────
 		{Name: "Input", FilePath: "core/field/components/input_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string", "number"}, ExcludeRules: []string{"Email", "Integer", "MaxLength", "MinLength"}},
-		{Name: "Time", FilePath: "core/field/components/time_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "date"}, ExcludeRules: []string{"HourIncrement", "MinuteIncrement", "Single"}},
+		{Name: "Time", FilePath: "core/field/components/time_resolvable.go", TemplateType: TemplateResolvableFormFields, State: "time.Time", RuleGroups: []string{"general", "date"}, ExcludeRules: []string{"HourIncrement", "MinuteIncrement", "Single"}},
 		{Name: "FileUpload", FilePath: "core/field/components/file_upload_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general"}, ExcludeRules: []string{"MaxLength", "MinLength", "ExactLength", "LengthBetween", "Single", "Is"}},
 		{Name: "Radio", FilePath: "core/field/components/radio_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "array"}},
-		{Name: "Range", FilePath: "core/field/components/range_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "number"}, ExcludeRules: []string{"Step"}},
+		{Name: "Range", FilePath: "core/field/components/range_resolvable.go", TemplateType: TemplateResolvableFormFields, StateCheck: "float64", State: "float64", RuleGroups: []string{"general", "number"}, ExcludeRules: []string{"Step"}},
 		// A colour is always #rrggbb in lower case: rules on letters, case,
 		// length or other formats can't tell colours apart (each always fails
 		// or always passes).
 		{Name: "Color", FilePath: "core/field/components/color_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string"}, ExcludeRules: []string{"Email", "MaxLength", "MinLength", "ExactLength", "LengthBetween", "Alpha", "AlphaNumeric", "AlphaDash", "Ascii", "IPAddress", "IPAddressWithPort", "JSON", "Lowercase", "Uppercase"}},
 		{Name: "Select", FilePath: "core/field/components/select_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "array", "string"}, ExcludeRules: []string{"ArrayCountBetween"}}, // hand-written: also sets the client selection guard
-		{Name: "Switch", FilePath: "core/field/components/switch_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "bool"}},
+		{Name: "Switch", FilePath: "core/field/components/switch_resolvable.go", TemplateType: TemplateResolvableFormFields, StateCheck: "bool", State: "bool", RuleGroups: []string{"general", "bool"}},
 		{Name: "TextArea", FilePath: "core/field/components/text_area_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string"}, ExcludeRules: []string{"MaxLength", "MinLength"}},
 
 		// ── Concrete Form Fields ───────────────────────────────────────────
@@ -337,7 +355,7 @@ func generateRuleMethods(cfg FieldConfig) (string, error) {
 			if cfg.RuleTypeParams != "" {
 				generated = strings.ReplaceAll(
 					generated,
-					cfg.Name+"Resolvable[T,Val]",
+					cfg.Name+"Resolvable[T]",
 					cfg.Name+"Resolvable["+cfg.RuleTypeParams+"]",
 				)
 			}

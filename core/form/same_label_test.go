@@ -38,11 +38,11 @@ func TestSameNamesTheOtherFieldByItsLabel(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	ran := false
 	definition := form.NewForm[confirmModel](nil).FEID("confirm").Operation("create").Schema(
-		components.NewInputResolvable[confirmModel, string]("Password").Label("Mot de passe"),
-		components.NewInputResolvable[confirmModel, string]("Confirm").Rules(rules.Same("Password")),
+		components.NewInputResolvable[confirmModel]("Password").Label("Mot de passe"),
+		components.NewInputResolvable[confirmModel]("Confirm").Rules(rules.Same("Password")),
 		repeater.NewRepeaterResolvable[confirmModel]("Items").MinCount(1).Schema(
-			components.NewInputResolvable[confirmModel, string]("Secret").Label("Code secret"),
-			components.NewInputResolvable[confirmModel, string]("Confirm").Rules(rules.Same("Secret")),
+			components.NewInputResolvable[confirmModel]("Secret").Label("Code secret"),
+			components.NewInputResolvable[confirmModel]("Confirm").Rules(rules.Same("Secret")),
 		),
 	).Action(func(*ctxForm.FormSubmit[confirmModel]) error {
 		ran = true

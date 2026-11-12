@@ -31,7 +31,7 @@ func TestPageWidgetRoutesAreCleanPathsBeneathThePage(t *testing.T) {
 		stats.NewStatsWidgetResolvable("visits"),
 		tableWidget.NewTableWidgetResolvable("orders", table.NewTable[hiddenWidgetRecord](nil)),
 		formWidget.NewFormWidgetResolvable("settings", form.NewForm[hiddenWidgetRecord](nil).
-			Schema(components.NewInputResolvable[hiddenWidgetRecord, string]("Status"))),
+			Schema(components.NewInputResolvable[hiddenWidgetRecord]("Status"))),
 	)
 	page.CompileRoute("")
 	var registered []recordedRoute

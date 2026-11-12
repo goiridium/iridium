@@ -56,7 +56,7 @@ func TestWidgetComponentRendersForTheUsersItIsShownTo(t *testing.T) {
 			Columns(tableComponents.NewTextColumnResolvable[hiddenWidgetRecord]("Status"))).
 			HiddenFn(hiddenFromGuests), "awaiting-pickup"},
 		{"form", formWidget.NewFormWidgetResolvable("settings", form.NewForm[hiddenWidgetRecord](nil).
-			Schema(components.NewInputResolvable[hiddenWidgetRecord, string]("Status").Label("Pickup status"))).
+			Schema(components.NewInputResolvable[hiddenWidgetRecord]("Status").Label("Pickup status"))).
 			HiddenFn(hiddenFromGuests), "Pickup status"},
 	} {
 		render := func(role string) string {

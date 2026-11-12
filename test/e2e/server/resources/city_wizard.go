@@ -18,11 +18,11 @@ func getWizardForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionReso
 		Schema(
 			wizard.NewWizardResolvable[City]("Wizard").Schema(
 				wizard.NewWizardStepResolvable[City]("Basics").Label("Basics").
-					Schema(components.NewInputResolvable[City, string]("Name")),
+					Schema(components.NewInputResolvable[City]("Name")),
 				wizard.NewWizardStepResolvable[City]("Location").Label("Location").
-					Schema(components.NewInputResolvable[City, string]("Region")),
+					Schema(components.NewInputResolvable[City]("Region")),
 				wizard.NewWizardStepResolvable[City]("Details").Label("Details").
-					Schema(components.NewInputResolvable[City, string]("Description")),
+					Schema(components.NewInputResolvable[City]("Description")),
 			),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error {

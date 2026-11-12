@@ -41,7 +41,7 @@ func newRemovalHarness(t *testing.T) *removalHarness {
 		FEID("attachment").
 		Operation("edit").
 		Schema(
-			components.NewInputResolvable[lockedAttachmentModel, string]("Name"),
+			components.NewInputResolvable[lockedAttachmentModel]("Name"),
 			components.NewFileUploadResolvable[lockedAttachmentModel]("Document", h.uploads).Path("documents"),
 		)
 	h.resolvable = form.NewFormResolvable("attachments/{id}", definition)
@@ -176,7 +176,7 @@ type goneAttachmentModel struct {
 	Avatar   string
 }
 
-type goneUpload = components.FileUploadResolvable[goneAttachmentModel, string]
+type goneUpload = components.FileUploadResolvable[goneAttachmentModel]
 
 // A stored file deleted on disk while the form showed it could not be
 // removed: the uploader's removal answered 400 ("Error during remove") and
@@ -213,7 +213,7 @@ func TestRemovingARecordsFileThatLeftStorage(t *testing.T) {
 				FEID("gone").
 				Operation("edit").
 				Schema(
-					components.NewInputResolvable[goneAttachmentModel, string]("Name"),
+					components.NewInputResolvable[goneAttachmentModel]("Name"),
 					tc.lock(components.NewFileUploadResolvable[goneAttachmentModel]("Document", uploads).Path("documents")),
 					components.NewFileUploadResolvable[goneAttachmentModel]("Avatar", uploads).Path("documents"),
 				)

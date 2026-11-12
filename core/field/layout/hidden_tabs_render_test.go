@@ -16,12 +16,12 @@ import (
 func TestHiddenTabsRenderNoTabButton(t *testing.T) {
 	secret := tabs.NewTabResolvable[renderIsolationModel]("SecretTab").
 		HiddenFn(func(*ctxForm.Field[renderIsolationModel]) bool { return true }).
-		Schema(components.NewInputResolvable[renderIsolationModel, string]("Secret"))
+		Schema(components.NewInputResolvable[renderIsolationModel]("Secret"))
 	container := tabs.NewTabContainerResolvable[renderIsolationModel]("Tabs").
 		DefaultTab(secret.IDStr).
 		Schema(
 			tabs.NewTabResolvable[renderIsolationModel]("GeneralTab").
-				Schema(components.NewInputResolvable[renderIsolationModel, string]("General")),
+				Schema(components.NewInputResolvable[renderIsolationModel]("General")),
 			secret,
 		)
 

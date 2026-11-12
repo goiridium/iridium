@@ -19,7 +19,7 @@ func TestSuccessfulCustomActionMarksStateClean(t *testing.T) {
 
 	run := func(action func(*ctxForm.FormSubmit[TestForm]) error) (*ctxForm.FormSubmit[TestForm], error) {
 		f := GetNewTestForm(driver).
-			Schema(components.NewInputResolvable[TestForm, string]("Name")).
+			Schema(components.NewInputResolvable[TestForm]("Name")).
 			Action(action)
 		ctx := basicEmptyCtx()
 		manager := newLifecycleManager[TestForm](f.Resolve(ctx), url.Values{

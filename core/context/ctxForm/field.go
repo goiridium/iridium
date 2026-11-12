@@ -109,14 +109,11 @@ func (ctx *Field[M]) FormatDateTimeState(value time.Time) (string, error) {
 	return state[0], nil
 }
 
-// SetTyped sets the field at path to value, written as that field writes its
-// values: a time field writes a time as a wall clock in its own zone (as a
-// date on a date-only field). Otherwise it is Set with value as text; see Set
-// for the values it refuses and what it runs.
-func SetTyped[V types.Value, M core.Model](ctx *Field[M], path string, value V) error {
-	state := types.ToStringArr(value)
+// setTyped writes value, whose text is state, as the field at target writes
+// its values.
+func (ctx *Field[M]) setTyped(target string, value any, state []string) error {
 	if ctx.SerializeTargetFn != nil {
-		serialized, handled, err := ctx.SerializeTargetFn(path, value)
+		serialized, handled, err := ctx.SerializeTargetFn(target, value)
 		if err != nil {
 			return err
 		}
@@ -124,26 +121,7 @@ func SetTyped[V types.Value, M core.Model](ctx *Field[M], path string, value V) 
 			state = serialized
 		}
 	}
-	return ctx.SetArr(path, state)
-}
-
-// GetTyped validates a field and converts its state using that field's codec.
-func GetTyped[V types.Value, M core.Model](ctx *Field[M], path string) (V, error) {
-	var zero V
-	state, err := ctx.GetArr(path)
-	if err != nil {
-		return zero, err
-	}
-	if ctx.ParseTargetFn != nil {
-		value, handled, err := ctx.ParseTargetFn(path, state, reflect.TypeFor[V]())
-		if err != nil {
-			return zero, err
-		}
-		if handled {
-			return value.(V), nil
-		}
-	}
-	return types.Parse[V](state)
+	return ctx.SetArr(target, state)
 }
 
 // Fail marks the current field's validation as failed and attaches msg as a
@@ -221,17 +199,57 @@ func (ctx *Field[M]) GetRawArr(target string) ([]string, error) {
 	return ctx.GetArrFn(target, false)
 }
 
-// Set sets the value of the field at target, written as the browser sends
-// it (SetTyped writes a typed value). It returns an error, and changes
-// nothing, when the field can't hold the value: one that isn't its value type
-// ("abc" for an Integer() input), that its model field would refuse on save,
-// or that a time field can't read. Set runs the target's AfterStateUpdated
-// but not its rules: they run when the form is validated.
-func (ctx *Field[M]) Set(target string, value string) error {
-	if ctx.SetFn == nil {
-		return errDetachedField
+// GetAs is Get read as a V: ctx.GetAs[int]("Age"). The field at target reads
+// its state as it writes it, so a time field gives a time in its own zone.
+// A []string gives every value of the field, as GetArr does.
+func (ctx *Field[M]) GetAs[V types.Value](target string) (V, error) {
+	var zero V
+	state, err := ctx.GetArr(target)
+	if err != nil {
+		return zero, err
 	}
-	return ctx.SetFn(target, value)
+	if ctx.ParseTargetFn != nil {
+		value, handled, err := ctx.ParseTargetFn(target, state, reflect.TypeFor[V]())
+		if err != nil {
+			return zero, err
+		}
+		if handled {
+			return value.(V), nil
+		}
+	}
+	return types.Parse[V](state)
+}
+
+// GetRawAs is GetRaw read as a V: the value of the field at target, without
+// validating it.
+func (ctx *Field[M]) GetRawAs[V types.Value](target string) (V, error) {
+	var zero V
+	state, err := ctx.GetRawArr(target)
+	if err != nil {
+		return zero, err
+	}
+	return types.Parse[V](state)
+}
+
+// Set sets the value of the field at target: ctx.Set("Age", 30),
+// ctx.Set("StartsAt", time.Now()), ctx.Set("Tags", []string{"a", "b"}). A
+// typed value is written as the target writes its values: a time field
+// writes a time as a wall clock in its own zone (as a date on a date-only
+// field). A string is written as the browser sends it.
+//
+// Set returns an error, and changes nothing, when the field can't hold the
+// value: one that isn't its value type ("abc" for an Integer() input), that
+// its model field would refuse on save, or that a time field can't read. Set
+// runs the target's AfterStateUpdated but not its rules: they run when the
+// form is validated.
+func (ctx *Field[M]) Set[V types.Value](target string, value V) error {
+	if text, ok := any(value).(string); ok {
+		if ctx.SetFn == nil {
+			return errDetachedField
+		}
+		return ctx.SetFn(target, text)
+	}
+	return ctx.setTyped(target, value, types.ToStringArr(value))
 }
 
 // SetArr is Set for every value of the field at target.

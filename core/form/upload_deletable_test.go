@@ -38,7 +38,7 @@ func newUndeletableHarness(t *testing.T, static bool) *removalHarness {
 		FEID("attachment").
 		Operation("edit").
 		Schema(
-			components.NewInputResolvable[lockedAttachmentModel, string]("Name"),
+			components.NewInputResolvable[lockedAttachmentModel]("Name"),
 			upload,
 		)
 	h.resolvable = form.NewFormResolvable("attachments/{id}", definition)

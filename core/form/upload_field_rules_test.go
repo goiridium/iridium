@@ -20,11 +20,11 @@ import (
 // validation every other field runs, so a Required upload could be left
 // empty and Rules/ValidateFn were ignored.
 func TestUploadFieldRunsItsRules(t *testing.T) {
-	type configure func(*components.FileUploadResolvable[attachmentModel, string]) field.IFormFieldResolvable[attachmentModel]
-	required := func(f *components.FileUploadResolvable[attachmentModel, string]) field.IFormFieldResolvable[attachmentModel] {
+	type configure func(*components.FileUploadResolvable[attachmentModel]) field.IFormFieldResolvable[attachmentModel]
+	required := func(f *components.FileUploadResolvable[attachmentModel]) field.IFormFieldResolvable[attachmentModel] {
 		return f.Required()
 	}
-	atMostOne := func(f *components.FileUploadResolvable[attachmentModel, string]) field.IFormFieldResolvable[attachmentModel] {
+	atMostOne := func(f *components.FileUploadResolvable[attachmentModel]) field.IFormFieldResolvable[attachmentModel] {
 		return f.Multiple().Rules(rules.ArrayMaxCount(1))
 	}
 	for name, tc := range map[string]struct {

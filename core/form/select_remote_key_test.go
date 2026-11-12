@@ -22,7 +22,7 @@ type remoteOwnerModel struct {
 	Owner string
 }
 
-type remoteOwnerSelect = components.SelectResolvable[remoteOwnerModel, string]
+type remoteOwnerSelect = components.SelectResolvable[remoteOwnerModel]
 
 // The current tenant's users: the search shows the first page, "7" is further
 // down, "99" belongs to another tenant.
@@ -80,7 +80,7 @@ func TestRemoteSearchSelectRejectsUnknownKeys(t *testing.T) {
 			batch.RegisterUserType[remoteOwnerModel]()
 			viewdefaults.RegisterDefaultViews()
 
-			owner := components.NewSelectResolvable[remoteOwnerModel, string]("Owner").
+			owner := components.NewSelectResolvable[remoteOwnerModel]("Owner").
 				SearchResultsUsing(func(*ctxForm.SelectSearch) ([]collections.Pair[string, string], error) {
 					return []collections.Pair[string, string]{{Key: "1", Value: "Alice"}}, nil
 				})

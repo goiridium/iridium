@@ -42,7 +42,7 @@ func TestLockedRepeaterRowFieldDoesNotSaveARefusedDraftValue(t *testing.T) {
 			viewdefaults.RegisterDefaultViews()
 			var locked atomic.Bool
 			isLocked := func(*ctxForm.Field[lockedRowsModel]) bool { return locked.Load() }
-			code := components.NewInputResolvable[lockedRowsModel, string]("Code").MaxLength(3)
+			code := components.NewInputResolvable[lockedRowsModel]("Code").MaxLength(3)
 			if lockWith == "DisabledFn" {
 				code.DisabledFn(isLocked)
 			} else {
@@ -54,7 +54,7 @@ func TestLockedRepeaterRowFieldDoesNotSaveARefusedDraftValue(t *testing.T) {
 				Operation("edit").
 				RerenderAfterSubmit().
 				Schema(
-					components.NewInputResolvable[lockedRowsModel, string]("Name"),
+					components.NewInputResolvable[lockedRowsModel]("Name"),
 					repeater.NewRepeaterResolvable[lockedRowsModel]("Items").Schema(code),
 				)
 			resolvable := form.NewFormResolvable("locked-row/{id}", definition)

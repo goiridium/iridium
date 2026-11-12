@@ -13,7 +13,7 @@ func TestFormSelectNative(t *testing.T) {
 	setup()
 	d := getDriver()
 	selector := "select[name='Name']"
-	formSelect := func() *components.SelectResolvable[BasicModel, string] {
+	formSelect := func() *components.SelectResolvable[BasicModel] {
 		return FormSelect("Name").Native()
 	}
 	tests := []FormTestCase{

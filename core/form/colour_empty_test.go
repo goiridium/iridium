@@ -36,8 +36,8 @@ func saveWithoutColour(t *testing.T, slug, stored string) (*httptest.ResponseRec
 	rows := []paletteModel{{ID: 1, Title: "Logo", Colour: stored}}
 	d := slicedriver.NewSliceDriver(&rows, nil)
 	definition := form.NewForm[paletteModel](d).FEID(slug).Operation("edit").Schema(
-		components.NewInputResolvable[paletteModel, string]("Title"),
-		components.NewColorResolvable[paletteModel, string]("Colour"),
+		components.NewInputResolvable[paletteModel]("Title"),
+		components.NewColorResolvable[paletteModel]("Colour"),
 	)
 	resolvable := form.NewFormResolvable(slug+"/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[paletteModel]) error {
 		_, err := ctx.Save()

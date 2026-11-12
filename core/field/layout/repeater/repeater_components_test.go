@@ -59,16 +59,16 @@ func allComponentRepeaterSchema(uploadDriver files.FilePondDriver) *repeater.Rep
 	return repeater.NewRepeaterResolvable[allComponentRepeaterModel]("Items").
 		FixedCount(2).
 		Schema(
-			components.NewInputResolvable[allComponentRepeaterModel, string]("Input"),
-			components.NewRadioResolvable[allComponentRepeaterModel, string]("Radio").
+			components.NewInputResolvable[allComponentRepeaterModel]("Input"),
+			components.NewRadioResolvable[allComponentRepeaterModel]("Radio").
 				Options([]collections.Pair[string, string]{{Key: "radio", Value: "Radio"}}),
-			components.NewSelectResolvable[allComponentRepeaterModel, string]("Select").
+			components.NewSelectResolvable[allComponentRepeaterModel]("Select").
 				Options([]collections.Pair[string, string]{{Key: "select", Value: "Select"}}),
-			components.NewSwitchResolvable[allComponentRepeaterModel, bool]("Switch").Checkbox(),
-			components.NewTextAreaResolvable[allComponentRepeaterModel, string]("TextArea"),
-			components.NewColorResolvable[allComponentRepeaterModel, string]("Colour"),
-			components.NewTimeResolvable[allComponentRepeaterModel, time.Time]("Time"),
-			components.NewRangeResolvable[allComponentRepeaterModel, float64]("Range"),
+			components.NewSwitchResolvable[allComponentRepeaterModel]("Switch").Checkbox(),
+			components.NewTextAreaResolvable[allComponentRepeaterModel]("TextArea"),
+			components.NewColorResolvable[allComponentRepeaterModel]("Colour"),
+			components.NewTimeResolvable[allComponentRepeaterModel]("Time"),
+			components.NewRangeResolvable[allComponentRepeaterModel]("Range"),
 			components.NewFileUploadResolvable[allComponentRepeaterModel]("FileUpload", uploadDriver),
 			components.NewCustomResolvable[allComponentRepeaterModel]("Custom").Component(templ.NopComponent),
 		)
@@ -184,8 +184,8 @@ func TestFixedArrayRepeaterRoundTripsEmbeddedStructs(t *testing.T) {
 			repeater.NewRepeaterResolvable[allComponentRepeaterModel]("Items").
 				FixedCount(2).
 				Schema(
-					components.NewInputResolvable[allComponentRepeaterModel, string]("Input"),
-					components.NewSwitchResolvable[allComponentRepeaterModel, bool]("Switch"),
+					components.NewInputResolvable[allComponentRepeaterModel]("Input"),
+					components.NewSwitchResolvable[allComponentRepeaterModel]("Switch"),
 				),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[allComponentRepeaterModel]) error {

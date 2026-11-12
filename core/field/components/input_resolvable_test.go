@@ -8,7 +8,6 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/types"
 	"github.com/iridiumgo/iridium-icons/icon"
 )
 
@@ -19,7 +18,7 @@ func TestInputResolvableDynamicValuesMatchStaticTypes(t *testing.T) {
 	prefix := &icon.Icon{}
 	postfix := &icon.Icon{}
 
-	input := NewInputResolvable[inputResolvableModel, string]("Amount").
+	input := NewInputResolvable[inputResolvableModel]("Amount").
 		PrefixIconFn(func(*ctxForm.Field[inputResolvableModel]) *icon.Icon { return prefix }).
 		PostfixIconFn(func(*ctxForm.Field[inputResolvableModel]) *icon.Icon { return postfix }).
 		NumericStepFn(func(*ctxForm.Field[inputResolvableModel]) float64 { return 0.25 })
@@ -37,7 +36,7 @@ func TestInputResolvableDynamicValuesMatchStaticTypes(t *testing.T) {
 
 func TestInputResolvableLeavesInputModeToTheBrowserByDefault(t *testing.T) {
 	ctx := &ctxForm.Field[inputResolvableModel]{}
-	input := NewInputResolvable[inputResolvableModel, string]("Name")
+	input := NewInputResolvable[inputResolvableModel]("Name")
 
 	if got := input.ModeStr.Get(ctx); got != "" {
 		t.Fatalf("expected no default input mode, got %q", got)
@@ -52,7 +51,7 @@ func TestInputResolvableLeavesInputModeToTheBrowserByDefault(t *testing.T) {
 func TestInputPatternConfiguresBrowserAndServerValidation(t *testing.T) {
 	ctx := &ctxForm.Field[inputResolvableModel]{}
 	pattern := `^[A-Za-z-]+$`
-	input := NewInputResolvable[inputResolvableModel, string]("Name").
+	input := NewInputResolvable[inputResolvableModel]("Name").
 		Attributes(templ.Attributes{"aria-label": "Name"}).
 		Pattern(pattern)
 
@@ -79,7 +78,7 @@ func TestInputPatternConfiguresBrowserAndServerValidation(t *testing.T) {
 
 func TestInputPatternFnResolvesBrowserAndServerValidation(t *testing.T) {
 	ctx := &ctxForm.Field[inputResolvableModel]{}
-	input := NewInputResolvable[inputResolvableModel, string]("Name").PatternFn(
+	input := NewInputResolvable[inputResolvableModel]("Name").PatternFn(
 		func(*ctxForm.Field[inputResolvableModel]) string { return `^[a-z]+$` },
 	)
 
@@ -103,12 +102,12 @@ func TestInputPatternFnResolvesBrowserAndServerValidation(t *testing.T) {
 // second Pattern or PatternFn call changed the browser's pattern and left
 // the first rule on the server.
 func TestInputPatternMatchesTheWholeValueLikeTheBrowser(t *testing.T) {
-	validate := validateServerRules[string]
+	validate := validateServerRules
 	digits := func(*ctxForm.Field[inputResolvableModel]) string { return `[0-9]+` }
 
-	for name, input := range map[string]*InputResolvable[inputResolvableModel, string]{
-		"Pattern":   NewInputResolvable[inputResolvableModel, string]("Code").Pattern(`[0-9]+`),
-		"PatternFn": NewInputResolvable[inputResolvableModel, string]("Code").PatternFn(digits),
+	for name, input := range map[string]*InputResolvable[inputResolvableModel]{
+		"Pattern":   NewInputResolvable[inputResolvableModel]("Code").Pattern(`[0-9]+`),
+		"PatternFn": NewInputResolvable[inputResolvableModel]("Code").PatternFn(digits),
 	} {
 		for _, value := range []string{"abc1def", "12a", "a12", "12\n"} {
 			if err := validate(input, value); err == nil {
@@ -120,9 +119,9 @@ func TestInputPatternMatchesTheWholeValueLikeTheBrowser(t *testing.T) {
 		}
 	}
 
-	for name, input := range map[string]*InputResolvable[inputResolvableModel, string]{
-		"Pattern twice":           NewInputResolvable[inputResolvableModel, string]("Code").Pattern(`[0-9]+`).Pattern(`[a-z]+`),
-		"PatternFn, then Pattern": NewInputResolvable[inputResolvableModel, string]("Code").PatternFn(digits).Pattern(`[a-z]+`),
+	for name, input := range map[string]*InputResolvable[inputResolvableModel]{
+		"Pattern twice":           NewInputResolvable[inputResolvableModel]("Code").Pattern(`[0-9]+`).Pattern(`[a-z]+`),
+		"PatternFn, then Pattern": NewInputResolvable[inputResolvableModel]("Code").PatternFn(digits).Pattern(`[a-z]+`),
 	} {
 		if err := validate(input, "abc"); err != nil {
 			t.Errorf("%s: refused abc, which the browser's pattern [a-z]+ accepts: %v", name, err)
@@ -132,7 +131,7 @@ func TestInputPatternMatchesTheWholeValueLikeTheBrowser(t *testing.T) {
 		}
 	}
 
-	cleared := NewInputResolvable[inputResolvableModel, string]("Code").Pattern(`[0-9]+`).Pattern("")
+	cleared := NewInputResolvable[inputResolvableModel]("Code").Pattern(`[0-9]+`).Pattern("")
 	if cleared.patternRule != nil || validate(cleared, "abc") != nil {
 		t.Error("an empty Pattern left its server rule")
 	}
@@ -140,7 +139,7 @@ func TestInputPatternMatchesTheWholeValueLikeTheBrowser(t *testing.T) {
 
 func TestVisualPasswordFnControlsPresentationWithoutChangingInputType(t *testing.T) {
 	ctx := &ctxForm.Field[inputResolvableModel]{}
-	input := NewInputResolvable[inputResolvableModel, string]("Secret").
+	input := NewInputResolvable[inputResolvableModel]("Secret").
 		VisualPasswordFn(func(*ctxForm.Field[inputResolvableModel]) bool { return true })
 
 	if !input.VisualPasswordBool.Get(ctx) {
@@ -153,7 +152,7 @@ func TestVisualPasswordFnControlsPresentationWithoutChangingInputType(t *testing
 
 func TestSelectSearchDebounceUsesMilliseconds(t *testing.T) {
 	ctx := &ctxForm.Field[inputResolvableModel]{}
-	selectField := NewSelectResolvable[inputResolvableModel, string]("Status").
+	selectField := NewSelectResolvable[inputResolvableModel]("Status").
 		DebounceMsFn(func(*ctxForm.Field[inputResolvableModel]) uint { return 275 })
 
 	if got := selectField.DebounceMsInt.Get(ctx); got != 275 {
@@ -194,7 +193,7 @@ func TestSelectSearchValueReadsQueryAndFormValues(t *testing.T) {
 
 func TestSelectArrayCountBetweenConfiguresClientSelectionBounds(t *testing.T) {
 	ctx := &ctxForm.Field[inputResolvableModel]{}
-	selectField := NewSelectResolvable[inputResolvableModel, string]("Tags").
+	selectField := NewSelectResolvable[inputResolvableModel]("Tags").
 		ArrayCountBetween(2, 4)
 
 	if got := selectField.MinCountInt.Get(ctx); got != 2 {
@@ -211,7 +210,7 @@ func TestSelectArrayCountBetweenConfiguresClientSelectionBounds(t *testing.T) {
 func TestSelectArrayCountBetweenFnConfiguresClientSelectionBounds(t *testing.T) {
 	ctx := &ctxForm.Field[inputResolvableModel]{}
 	run := true
-	selectField := NewSelectResolvable[inputResolvableModel, string]("Tags").
+	selectField := NewSelectResolvable[inputResolvableModel]("Tags").
 		ArrayCountBetweenFn(func(*ctxForm.Field[inputResolvableModel]) (int, int, bool) {
 			return 1, 3, run
 		})
@@ -234,9 +233,9 @@ func TestInputIntegerCallbacksReceiveEmptyStateAsTheirTypedZero(t *testing.T) {
 
 	t.Run("integer", func(t *testing.T) {
 		var received int
-		input := NewInputResolvable[inputResolvableModel, string]("Amount").
+		input := NewInputResolvable[inputResolvableModel]("Amount").
 			Integer().
-			AfterStateUpdated(func(state int, _ *ctxForm.Field[inputResolvableModel]) (int, error) {
+			AfterStateUpdatedAs(func(state int, _ *ctxForm.Field[inputResolvableModel]) (int, error) {
 				received = state
 				return state, nil
 			})
@@ -252,9 +251,9 @@ func TestInputIntegerCallbacksReceiveEmptyStateAsTheirTypedZero(t *testing.T) {
 
 	t.Run("nullable integer", func(t *testing.T) {
 		var called bool
-		input := NewInputResolvable[inputResolvableModel, string]("Amount").
+		input := NewInputResolvable[inputResolvableModel]("Amount").
 			NullableInteger().
-			AfterStateUpdated(func(state *int, _ *ctxForm.Field[inputResolvableModel]) (*int, error) {
+			AfterStateUpdatedAs(func(state *int, _ *ctxForm.Field[inputResolvableModel]) (*int, error) {
 				called = true
 				if state != nil {
 					t.Fatalf("expected nil pointer, got %d", *state)
@@ -276,9 +275,9 @@ func TestInputFloatCallbacksUseCanonicalTypes(t *testing.T) {
 	ctx := &ctxForm.Field[inputResolvableModel]{}
 
 	t.Run("float", func(t *testing.T) {
-		input := NewInputResolvable[inputResolvableModel, string]("Amount").
+		input := NewInputResolvable[inputResolvableModel]("Amount").
 			Float().
-			AfterStateUpdated(func(state float32, _ *ctxForm.Field[inputResolvableModel]) (float32, error) {
+			AfterStateUpdatedAs(func(state float32, _ *ctxForm.Field[inputResolvableModel]) (float32, error) {
 				if state != 2.5 {
 					t.Fatalf("expected float64 state, got %v", state)
 				}
@@ -291,9 +290,9 @@ func TestInputFloatCallbacksUseCanonicalTypes(t *testing.T) {
 	})
 
 	t.Run("nullable float", func(t *testing.T) {
-		input := NewInputResolvable[inputResolvableModel, string]("Amount").
+		input := NewInputResolvable[inputResolvableModel]("Amount").
 			NullableFloat().
-			AfterStateUpdated(func(state *float32, _ *ctxForm.Field[inputResolvableModel]) (*float32, error) {
+			AfterStateUpdatedAs(func(state *float32, _ *ctxForm.Field[inputResolvableModel]) (*float32, error) {
 				if state != nil {
 					t.Fatalf("expected nil float pointer, got %v", *state)
 				}
@@ -308,7 +307,7 @@ func TestInputFloatCallbacksUseCanonicalTypes(t *testing.T) {
 
 // validateServerRules runs the rules a resolved input checks on the server:
 // its explicit rules and the implicit ones its type, limits and pattern add.
-func validateServerRules[Val types.Value](input *InputResolvable[inputResolvableModel, Val], value string) error {
+func validateServerRules(input *InputResolvable[inputResolvableModel], value string) error {
 	ctx := &ctxForm.Field[inputResolvableModel]{}
 	concrete := NewInputConcrete("Value")
 	concrete.ImplicitRulesBool = input.ImplicitRulesBool
@@ -340,9 +339,9 @@ func validateServerRules[Val types.Value](input *InputResolvable[inputResolvable
 // rules now, so the order doesn't matter.
 func TestNoImplicitRulesWorksWhereverItIsCalled(t *testing.T) {
 	type M = inputResolvableModel
-	email := func() *InputResolvable[M, string] { return NewInputResolvable[M, string]("Email").Email() }
-	pattern := func() *InputResolvable[M, string] { return NewInputResolvable[M, string]("Code").Pattern("^[0-9]+$") }
-	integer := func() *InputResolvable[M, int] { return NewInputResolvable[M, string]("Count").Integer() }
+	email := func() *InputResolvable[M] { return NewInputResolvable[M]("Email").Email() }
+	pattern := func() *InputResolvable[M] { return NewInputResolvable[M]("Code").Pattern("^[0-9]+$") }
+	integer := func() *InputResolvable[M] { return NewInputResolvable[M]("Count").Integer() }
 
 	refused := map[string]error{
 		"Email":   validateServerRules(email(), "notanemail"),
@@ -357,7 +356,7 @@ func TestNoImplicitRulesWorksWhereverItIsCalled(t *testing.T) {
 
 	accepted := map[string]error{
 		"Email, then NoImplicitRules":   validateServerRules(email().NoImplicitRules(), "notanemail"),
-		"NoImplicitRules, then Email":   validateServerRules(NewInputResolvable[M, string]("Email").NoImplicitRules().Email(), "notanemail"),
+		"NoImplicitRules, then Email":   validateServerRules(NewInputResolvable[M]("Email").NoImplicitRules().Email(), "notanemail"),
 		"Pattern, then NoImplicitRules": validateServerRules(pattern().NoImplicitRules(), "abc"),
 		"Integer, then NoImplicitRules": validateServerRules(integer().NoImplicitRules(), "1.5"),
 	}
@@ -365,5 +364,80 @@ func TestNoImplicitRulesWorksWhereverItIsCalled(t *testing.T) {
 		if err != nil {
 			t.Errorf("%s still refused the value: %v", name, err)
 		}
+	}
+}
+
+// Number, Integer, Float and their nullable forms keep the field's value
+// type, so a string field made a number input checks a set value against the
+// number itself; a field built with a number type is checked against that
+// type alone.
+func TestNumberInputChecksASetValueAgainstItsNumber(t *testing.T) {
+	type M = inputResolvableModel
+	ctx := &ctxForm.Field[M]{}
+	for name, tc := range map[string]struct {
+		check   func(state []string) error
+		state   string
+		refused bool
+	}{
+		"text takes anything":             {checkWith(NewInputResolvable[M]("Amount"), ctx), "abc", false},
+		"integer refuses letters":         {checkWith(NewInputResolvable[M]("Amount").Integer(), ctx), "abc", true},
+		"integer takes an integer":        {checkWith(NewInputResolvable[M]("Amount").Integer(), ctx), "12", false},
+		"number refuses letters":          {checkWith(NewInputResolvable[M]("Amount").Number(), ctx), "abc", true},
+		"nullable integer takes empty":    {checkWith(NewInputResolvable[M]("Amount").NullableInteger(), ctx), "", false},
+		"nullable integer refuses text":   {checkWith(NewInputResolvable[M]("Amount").NullableInteger(), ctx), "abc", true},
+		"float takes a decimal":           {checkWith(NewInputResolvable[M]("Amount").Float(), ctx), "2.5", false},
+		"float refuses letters":           {checkWith(NewInputResolvable[M]("Amount").Float(), ctx), "abc", true},
+		"nullable float refuses letters":  {checkWith(NewInputResolvable[M]("Amount").NullableFloat(), ctx), "abc", true},
+		"a float64 number takes decimals": {checkWith(NewInputResolvable[M]("Amount").Number(), ctx), "0.5", false},
+		"a float64 number refuses text":   {checkWith(NewInputResolvable[M]("Amount").Number(), ctx), "abc", true},
+		"a copy keeps the check":          {checkWith(NewInputResolvable[M]("Amount").Integer().Copy().(*InputResolvable[M]), ctx), "abc", true},
+	} {
+		if err := tc.check([]string{tc.state}); (err != nil) != tc.refused {
+			t.Errorf("%s: %q gave %v, refused should be %v", name, tc.state, err, tc.refused)
+		}
+	}
+}
+
+// checkWith binds an input's CheckValueState to a context.
+func checkWith(ir *InputResolvable[inputResolvableModel], ctx *ctxForm.Field[inputResolvableModel]) func(state []string) error {
+	return func(state []string) error { return ir.CheckValueState(state, ctx) }
+}
+
+// Multiple and Range keep the time field's type, so a field built to hold
+// one time checks a set value as a list once it holds several.
+func TestTimeFieldChecksEverySetValueOnceItHoldsSeveral(t *testing.T) {
+	type M = inputResolvableModel
+	ctx := &ctxForm.Field[M]{}
+	state := []string{"2026-01-15T10:30:00.000", "soon"}
+	if err := NewTimeResolvable[M]("At").CheckValueState(state, ctx); err != nil {
+		t.Errorf("a single time field reads its first value, got %v", err)
+	}
+	if err := NewTimeResolvable[M]("At").Multiple().CheckValueState(state, ctx); err == nil {
+		t.Error("a Multiple time field accepted a value that isn't a time")
+	}
+	if err := NewTimeResolvable[M]("At").Range().CheckValueState(state, ctx); err == nil {
+		t.Error("a Range time field accepted a value that isn't a time")
+	}
+	if err := NewTimeResolvable[M]("At").Range().CheckValueState(state[:1], ctx); err != nil {
+		t.Errorf("a Range time field refused a time: %v", err)
+	}
+}
+
+// A typed callback names the type its state is read as, whatever the field
+// was built with: a multi-select's callback takes every selection.
+func TestTypedCallbacksReadTheStateAsTheTypeTheyName(t *testing.T) {
+	type M = inputResolvableModel
+	ctx := &ctxForm.Field[M]{}
+	var got []string
+	sel := NewSelectResolvable[M]("Tags").Multiple().
+		AfterStateUpdatedAs(func(state []string, _ *ctxForm.Field[M]) ([]string, error) {
+			got = state
+			return state, nil
+		})
+	if _, err := sel.AfterStateUpdatedFn([]string{"a", "b"}, ctx); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got[0] != "a" || got[1] != "b" {
+		t.Errorf("the callback got %v, want both selections", got)
 	}
 }

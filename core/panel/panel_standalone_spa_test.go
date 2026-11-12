@@ -39,7 +39,7 @@ func TestSpaLeavesStandalonePagesUnwrapped(t *testing.T) {
 	t.Cleanup(func() { config.Config, auth.Store = previous, previousStore })
 
 	feedback := form.NewForm[standaloneFeedback](nil).
-		Schema(components.NewInputResolvable[standaloneFeedback, string]("Message").Label("Your message"))
+		Schema(components.NewInputResolvable[standaloneFeedback]("Message").Label("Your message"))
 	base := http.NewServeMux()
 	panel.NewPanel(base).Path("admin").
 		PanelMiddleware(middleware.Spa).

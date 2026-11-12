@@ -9,7 +9,7 @@ import (
 type nullableSelectModel struct{}
 
 func TestNullableMultipleSelectAllowsZeroOrManyOptions(t *testing.T) {
-	selectField := NewSelectResolvable[nullableSelectModel, string]("headEnds").
+	selectField := NewSelectResolvable[nullableSelectModel]("headEnds").
 		Nullable().
 		Multiple().
 		Options([]collections.Pair[string, string]{
@@ -38,7 +38,7 @@ func TestNullableMultipleSelectAllowsZeroOrManyOptions(t *testing.T) {
 }
 
 func TestNonNullableMultipleSelectStillRequiresOneOption(t *testing.T) {
-	selectField := NewSelectResolvable[nullableSelectModel, string]("headEnds").
+	selectField := NewSelectResolvable[nullableSelectModel]("headEnds").
 		Multiple().
 		Options([]collections.Pair[string, string]{{Key: "east", Value: "East"}})
 	concrete := NewSelectConcrete("headEnds")

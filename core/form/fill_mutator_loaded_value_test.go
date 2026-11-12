@@ -36,7 +36,7 @@ func TestFillMutatorReceivesTheLoadedValue(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	rows := []fillMutatorChannel{{ID: 1, DEV: 80}}
 	var received []string
-	dev := components.NewSelectResolvable[fillMutatorChannel, string]("DEV").
+	dev := components.NewSelectResolvable[fillMutatorChannel]("DEV").
 		OptionsFn(func(*ctxForm.Field[fillMutatorChannel]) []collections.Pair[string, string] {
 			return []collections.Pair[string, string]{{Key: "0", Value: "Unit 1"}, {Key: "1", Value: "Unit 2"}}
 		}).
@@ -77,7 +77,7 @@ func TestFillMutatorReceivesTheDefaultForAnEmptyValue(t *testing.T) {
 	batch.RegisterUserType[fillMutatorChannel]()
 	viewdefaults.RegisterDefaultViews()
 	var received []string
-	dev := components.NewInputResolvable[fillMutatorChannel, string]("DEV").
+	dev := components.NewInputResolvable[fillMutatorChannel]("DEV").
 		DefaultValue("81").
 		MutateStateBeforeFill(func(state string, _ *ctxForm.Field[fillMutatorChannel]) (string, error) {
 			received = append(received, state)

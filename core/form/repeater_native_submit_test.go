@@ -31,7 +31,7 @@ func TestARepeaterFormSubmittedAsRenderedIsAccepted(t *testing.T) {
 	rows := []repCmdModel{{ID: 1, Comments: []repCmdItem{{"a"}, {"b"}}}}
 	definition := form.NewForm[repCmdModel](slicedriver.NewSliceDriver(&rows, nil)).FEID("rp").Operation("edit").Schema(
 		repeater.NewRepeaterResolvable[repCmdModel]("Comments").Deletable().
-			Schema(components.NewInputResolvable[repCmdModel, string]("Comment")),
+			Schema(components.NewInputResolvable[repCmdModel]("Comment")),
 	)
 	resolvable := form.NewFormResolvable("rp/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[repCmdModel]) error {
 		_, err := ctx.Save()

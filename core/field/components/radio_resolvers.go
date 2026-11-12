@@ -10,23 +10,22 @@ import (
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/attributes"
 	"github.com/goiridium/iridium/core/rules"
-	"github.com/goiridium/iridium/core/types"
 )
 
 func RegisterRadio[T core.Model]() {
-	registerRadio[T, string]()
+	registerRadio[T]()
 }
 
-func registerRadio[T core.Model, Val types.Value]() {
-	registerComponentResolverOnce[*RadioResolvable[T, Val]](func() {
-		registerRadioResolver[T, Val]()
+func registerRadio[T core.Model]() {
+	registerComponentResolverOnce[*RadioResolvable[T]](func() {
+		registerRadioResolver[T]()
 	})
 }
 
-func registerRadioResolver[T core.Model, Val types.Value]() {
-	bootstrap.RegisterContextResolver[*RadioResolvable[T, Val], *RadioConcrete, *ctxForm.Field[T]](
+func registerRadioResolver[T core.Model]() {
+	bootstrap.RegisterContextResolver[*RadioResolvable[T], *RadioConcrete, *ctxForm.Field[T]](
 		resolvers.RadioResolver,
-		func(ctx *ctxForm.Field[T], i *RadioResolvable[T, Val]) (*RadioConcrete, error) {
+		func(ctx *ctxForm.Field[T], i *RadioResolvable[T]) (*RadioConcrete, error) {
 			return resolveRadio(ctx, i.BaseFormFieldResolvable.Resolve(ctx), i.RadioBlockResolvable, i.UserDefinedRules.GetRules())
 		},
 	)

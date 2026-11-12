@@ -62,7 +62,7 @@ func TestRepeaterRowsKeepTheirStoredFilesWhenMoved(t *testing.T) {
 				FEID("rows").
 				Operation("edit").
 				Schema(
-					components.NewInputResolvable[attachmentRowsModel, string]("Title"),
+					components.NewInputResolvable[attachmentRowsModel]("Title"),
 					repeater.NewRepeaterResolvable[attachmentRowsModel]("Items").
 						Schema(components.NewFileUploadResolvable[attachmentRowsModel]("Doc", uploads).Path("documents")),
 				)

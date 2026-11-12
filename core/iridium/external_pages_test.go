@@ -30,7 +30,7 @@ func TestRegisterExternalPagesServesThePages(t *testing.T) {
 	cfg.AppEnv = "test"
 
 	feedback := form.NewForm[externalFeedback](nil).
-		Schema(components.NewInputResolvable[externalFeedback, string]("Message").Label("Your message"))
+		Schema(components.NewInputResolvable[externalFeedback]("Message").Label("Your message"))
 	mux := http.NewServeMux()
 	NewIridiumApp(cfg).
 		RegisterExternalPages(pagepanel.NewFormPage[externalFeedback]("Feedback", "feedback", feedback)).
@@ -58,7 +58,7 @@ func TestAnExternalPageIsAStandalonePage(t *testing.T) {
 	cfg.AppEnv = "test"
 
 	feedback := form.NewForm[externalFeedback](nil).
-		Schema(components.NewInputResolvable[externalFeedback, string]("Message").Label("Your message"))
+		Schema(components.NewInputResolvable[externalFeedback]("Message").Label("Your message"))
 	mux := http.NewServeMux()
 	NewIridiumApp(cfg).
 		RegisterExternalPages(pagepanel.NewFormPage[externalFeedback]("Feedback", "feedback", feedback)).

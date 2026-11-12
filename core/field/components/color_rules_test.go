@@ -18,7 +18,7 @@ type colourRuleModel struct {
 // pass, and the length rules always see 7. They are gone; Regex and the
 // starts and ends-with rules stay.
 func TestAColourFieldOffersOnlyRulesThatCanTellColoursApart(t *testing.T) {
-	colour := reflect.TypeFor[*components.ColorResolvable[colourRuleModel, string]]()
+	colour := reflect.TypeFor[*components.ColorResolvable[colourRuleModel]]()
 	for _, gone := range []string{"Alpha", "AlphaNumeric", "AlphaDash", "Ascii", "IPAddress", "IPAddressWithPort", "JSON", "Lowercase", "Uppercase", "ExactLength", "LengthBetween"} {
 		for _, name := range []string{gone, gone + "Fn"} {
 			if _, ok := colour.MethodByName(name); ok {

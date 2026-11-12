@@ -32,7 +32,7 @@ func TestALiveRequestWithoutItsFieldIsABadRequest(t *testing.T) {
 	definition := form.NewForm[liveTriggerModel](nil).
 		Operation(enum.FormOperationCreate.String()).
 		FEID("live-trigger").
-		Schema(components.NewInputResolvable[liveTriggerModel, string]("Detail").Live())
+		Schema(components.NewInputResolvable[liveTriggerModel]("Detail").Live())
 	resolvable := form.NewFormResolvable("live-trigger", definition)
 	mux := http.NewServeMux()
 	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))

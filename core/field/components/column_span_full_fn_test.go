@@ -19,7 +19,7 @@ func TestAFieldsColumnSpanFullFnDecidesPerRequest(t *testing.T) {
 	when := func(full bool) func(*ctxForm.Field[spanModel]) bool {
 		return func(*ctxForm.Field[spanModel]) bool { return full }
 	}
-	if spans := components.NewInputResolvable[spanModel, string]("Name").ColumnSpanFullFn(when(true)).ColumnSpanMap.Get(ctx); spans == nil || len(spans) != 0 {
+	if spans := components.NewInputResolvable[spanModel]("Name").ColumnSpanFullFn(when(true)).ColumnSpanMap.Get(ctx); spans == nil || len(spans) != 0 {
 		t.Errorf("a full field's span is %v, want the empty map its grid fills", spans)
 	}
 	if spans := components.NewCustomResolvable[spanModel]("Name").ColumnSpanFullFn(when(false)).ColumnSpanMap.Get(ctx); spans != nil {

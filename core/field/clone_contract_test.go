@@ -3,7 +3,6 @@ package field_test
 import (
 	"reflect"
 	"testing"
-	"time"
 
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/components"
@@ -17,14 +16,14 @@ type cloneContractModel struct{}
 
 func TestEveryFormFieldCopyPreservesItsConcreteTypeAndEmbeddedState(t *testing.T) {
 	fields := []field.IFormFieldResolvable[cloneContractModel]{
-		components.NewInputResolvable[cloneContractModel, string]("Input"),
-		components.NewRadioResolvable[cloneContractModel, string]("Radio"),
-		components.NewSelectResolvable[cloneContractModel, string]("Select"),
-		components.NewSwitchResolvable[cloneContractModel, bool]("Switch"),
-		components.NewTextAreaResolvable[cloneContractModel, string]("TextArea"),
-		components.NewColorResolvable[cloneContractModel, string]("Colour"),
-		components.NewTimeResolvable[cloneContractModel, time.Time]("Time"),
-		components.NewRangeResolvable[cloneContractModel, float64]("Range"),
+		components.NewInputResolvable[cloneContractModel]("Input"),
+		components.NewRadioResolvable[cloneContractModel]("Radio"),
+		components.NewSelectResolvable[cloneContractModel]("Select"),
+		components.NewSwitchResolvable[cloneContractModel]("Switch"),
+		components.NewTextAreaResolvable[cloneContractModel]("TextArea"),
+		components.NewColorResolvable[cloneContractModel]("Colour"),
+		components.NewTimeResolvable[cloneContractModel]("Time"),
+		components.NewRangeResolvable[cloneContractModel]("Range"),
 		components.NewFileUploadResolvable[cloneContractModel]("FileUpload"),
 		components.NewCustomResolvable[cloneContractModel]("Custom"),
 		layout.NewGridResolvable[cloneContractModel]("Grid"),
@@ -62,7 +61,7 @@ func TestEveryFormFieldCopyPreservesItsConcreteTypeAndEmbeddedState(t *testing.T
 func TestLayoutCopiesKeepTheirFieldsRelationships(t *testing.T) {
 	grid := layout.NewGridResolvable[cloneContractModel]("Grid").
 		Schema(
-			components.NewInputResolvable[cloneContractModel, string]("CompanyName").
+			components.NewInputResolvable[cloneContractModel]("CompanyName").
 				Relationship(field.Relationship{Name: "Company", Type: field.BelongsTo}),
 		)
 	copied := grid.Copy().(*layout.GridResolvable[cloneContractModel])

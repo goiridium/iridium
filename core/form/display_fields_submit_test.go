@@ -151,7 +151,7 @@ func TestACreateFormWithDisplayFieldsCreatesTheRecord(t *testing.T) {
 				display.NewRepeaterResolvable[displayModel]("Items").Placeholder("No items").Schema(
 					display.NewTextResolvable[displayModel]("Title"),
 				),
-				components.NewInputResolvable[displayModel, string]("Title").Required(),
+				components.NewInputResolvable[displayModel]("Title").Required(),
 			),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[displayModel]) error {

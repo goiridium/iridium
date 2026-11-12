@@ -1,6 +1,7 @@
 package field
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/goiridium/iridium/core/action/traits"
@@ -53,6 +54,8 @@ type fieldNode struct {
 	base     any
 	opts     any
 	formOpts any
+	// state is what the field's typed callbacks ask of it.
+	state stateTypes
 }
 
 // FieldNode is a form field's name and its place in its form. Reach it
@@ -267,5 +270,11 @@ func copyFieldNode(n *fieldNode) fieldNode {
 		layout:          n.layout,
 		dataShaping:     n.dataShaping,
 		relationships:   n.relationships,
+		state: stateTypes{
+			model: n.state.model,
+			holds: slices.Clone(n.state.holds),
+			uses:  slices.Clone(n.state.uses),
+			many:  n.state.many,
+		},
 	}
 }

@@ -52,11 +52,11 @@ func TestDuplicatedRowDoesNotCopyFieldsTheUserCannotChange(t *testing.T) {
 		Operation("edit").
 		Schema(
 			repeater.NewRepeaterResolvable[lockedCopyModel]("Items").Duplicable().Schema(
-				components.NewInputResolvable[lockedCopyModel, string]("Note"),
-				components.NewInputResolvable[lockedCopyModel, string]("Total").ReadOnly().Dehydrated(),
-				components.NewInputResolvable[lockedCopyModel, string]("Status").Disabled(),
-				components.NewInputResolvable[lockedCopyModel, string]("ApprovedBy").ReadOnly(),
-				components.NewInputResolvable[lockedCopyModel, string]("Cost").Hidden(),
+				components.NewInputResolvable[lockedCopyModel]("Note"),
+				components.NewInputResolvable[lockedCopyModel]("Total").ReadOnly().Dehydrated(),
+				components.NewInputResolvable[lockedCopyModel]("Status").Disabled(),
+				components.NewInputResolvable[lockedCopyModel]("ApprovedBy").ReadOnly(),
+				components.NewInputResolvable[lockedCopyModel]("Cost").Hidden(),
 			),
 		)
 	resolvable := form.NewFormResolvable("locked-copy/{id}", definition)

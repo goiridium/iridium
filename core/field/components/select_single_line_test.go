@@ -21,18 +21,18 @@ type singleLineModel struct {
 func TestSelectSingleLineReachesTheRenderedSelect(t *testing.T) {
 	batch.RegisterUserType[singleLineModel]()
 	tests := map[string]struct {
-		field *components.SelectResolvable[singleLineModel, []string]
+		field *components.SelectResolvable[singleLineModel]
 		want  bool
 	}{
 		"wraps by default": {
-			field: components.NewSelectResolvable[singleLineModel, string]("Tags").Multiple(),
+			field: components.NewSelectResolvable[singleLineModel]("Tags").Multiple(),
 		},
 		"set before Multiple": {
-			field: components.NewSelectResolvable[singleLineModel, string]("Tags").SingleLine().Multiple(),
+			field: components.NewSelectResolvable[singleLineModel]("Tags").SingleLine().Multiple(),
 			want:  true,
 		},
 		"per request": {
-			field: components.NewSelectResolvable[singleLineModel, string]("Tags").Multiple().
+			field: components.NewSelectResolvable[singleLineModel]("Tags").Multiple().
 				SingleLineFn(func(*ctxForm.Field[singleLineModel]) bool { return true }),
 			want: true,
 		},

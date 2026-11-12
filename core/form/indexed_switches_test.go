@@ -47,9 +47,9 @@ func TestSwitchesOnSlicePositionsSaveEveryPosition(t *testing.T) {
 				FEID("services").
 				Operation("create").
 				Schema(
-					components.NewSwitchResolvable[servicesModel, bool]("EnabledServices[0]"),
-					components.NewSwitchResolvable[servicesModel, bool]("EnabledServices[1]"),
-					components.NewSwitchResolvable[servicesModel, bool]("EnabledServices[2]").Checkbox(),
+					components.NewSwitchResolvable[servicesModel]("EnabledServices[0]"),
+					components.NewSwitchResolvable[servicesModel]("EnabledServices[1]"),
+					components.NewSwitchResolvable[servicesModel]("EnabledServices[2]").Checkbox(),
 				).
 				Action(func(ctx *ctxForm.FormSubmit[servicesModel]) error {
 					model, err := ctx.FormModel()

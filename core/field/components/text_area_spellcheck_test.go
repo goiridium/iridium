@@ -21,14 +21,14 @@ func TestTextAreaSpellCheckFnCanTurnSpellCheckingOff(t *testing.T) {
 		),
 	}
 	for name, tc := range map[string]struct {
-		textArea *TextAreaResolvable[inputResolvableModel, string]
+		textArea *TextAreaResolvable[inputResolvableModel]
 		set, on  bool
 	}{
-		"unset":     {NewTextAreaResolvable[inputResolvableModel, string]("Notes"), false, false},
-		"on":        {NewTextAreaResolvable[inputResolvableModel, string]("Notes").SpellCheck(), true, true},
-		"fn, false": {NewTextAreaResolvable[inputResolvableModel, string]("Notes").SpellCheckFn(func(*ctxForm.Field[inputResolvableModel]) bool { return false }), true, false},
+		"unset":     {NewTextAreaResolvable[inputResolvableModel]("Notes"), false, false},
+		"on":        {NewTextAreaResolvable[inputResolvableModel]("Notes").SpellCheck(), true, true},
+		"fn, false": {NewTextAreaResolvable[inputResolvableModel]("Notes").SpellCheckFn(func(*ctxForm.Field[inputResolvableModel]) bool { return false }), true, false},
 	} {
-		concrete, err := bootstrap.ResolveConcreteWithContext[*TextAreaResolvable[inputResolvableModel, string], *TextAreaConcrete](ctx, resolvers.TextAreaResolver, tc.textArea)
+		concrete, err := bootstrap.ResolveConcreteWithContext[*TextAreaResolvable[inputResolvableModel], *TextAreaConcrete](ctx, resolvers.TextAreaResolver, tc.textArea)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}

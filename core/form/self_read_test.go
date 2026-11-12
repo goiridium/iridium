@@ -47,13 +47,13 @@ func TestFieldCallbacksReadingTheirOwnRawValueGetTheCurrentValue(t *testing.T) {
 	}
 	definition := form.NewForm[M](slicedriver.NewSliceDriver(&rows, nil)).FEID("self-read").Operation("edit").
 		Schema(
-			components.NewInputResolvable[M, string]("Name").LabelFn(rawLabel("Name", "Name:")),
+			components.NewInputResolvable[M]("Name").LabelFn(rawLabel("Name", "Name:")),
 			components.NewCustomResolvable[M]("Color").ComponentFn(func(ctx *ctxForm.Field[M]) templ.Component {
 				value, _ := ctx.GetRaw("Color")
 				return templ.Raw("<p>colour " + value + "</p>")
 			}),
-			components.NewInputResolvable[M, string]("First").LabelFn(rawLabel("Last", "Last is")),
-			components.NewInputResolvable[M, string]("Last").LabelFn(rawLabel("First", "First is")),
+			components.NewInputResolvable[M]("First").LabelFn(rawLabel("Last", "Last is")),
+			components.NewInputResolvable[M]("Last").LabelFn(rawLabel("First", "First is")),
 		)
 	resolvable := form.NewFormResolvable("self-read/{id}", definition)
 	request := httptest.NewRequest(http.MethodGet, "/self-read/1/form", nil)

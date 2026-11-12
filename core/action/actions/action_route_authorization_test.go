@@ -88,7 +88,7 @@ func TestActionCanGuardsEveryModalFormRoute(t *testing.T) {
 	submitted := 0
 	definition := form.NewForm[ModalFormUser](nil).
 		FEID("refund").
-		Schema(components.NewInputResolvable[ModalFormUser, string]("Name")).
+		Schema(components.NewInputResolvable[ModalFormUser]("Name")).
 		Action(func(*ctxForm.FormSubmit[ModalFormUser]) error {
 			submitted++
 			return nil
@@ -178,7 +178,7 @@ func TestHiddenOrDisabledActionRefusesItsRoutes(t *testing.T) {
 			}
 
 			modal := actions.NewActionResolvable[*ctxAction.Action, any]("refund", resolvers.BaseActionResolver, "").
-				ModalForm(form.NewForm[ModalFormUser](nil).Schema(components.NewInputResolvable[ModalFormUser, string]("Name")))
+				ModalForm(form.NewForm[ModalFormUser](nil).Schema(components.NewInputResolvable[ModalFormUser]("Name")))
 			c.set(modal)
 			modalMux := serveActionRoutes(modal.GetActionable())
 			for _, route := range []struct{ method, target string }{
@@ -232,7 +232,7 @@ func TestRowActionModalFormChecksCanAgainstTheRecord(t *testing.T) {
 		Can(func(ctx *ctxTable.TableRowAction[refundOrder]) bool {
 			return ctx.Model != nil && ctx.Model.Note != "locked"
 		}).
-		ModalForm(form.NewForm[refundOrder](orderDriver).Schema(components.NewInputResolvable[refundOrder, string]("Note")))
+		ModalForm(form.NewForm[refundOrder](orderDriver).Schema(components.NewInputResolvable[refundOrder]("Note")))
 	mux := serveActionRoutes(action.GetActionable())
 
 	if response := serve(mux, http.MethodGet, "/table/actions/1/refund/modal/form", nil); response.Code != http.StatusOK {
@@ -255,7 +255,7 @@ func TestTableClickModalFormStillOpens(t *testing.T) {
 	orders := []refundOrder{{ID: 1, Note: "open"}}
 	orderDriver := slicedriver.NewSliceDriver(&orders, nil)
 	definition := table.NewTable[refundOrder](orderDriver).
-		ClickModalForm(form.NewForm[refundOrder](orderDriver).Schema(components.NewInputResolvable[refundOrder, string]("Note")))
+		ClickModalForm(form.NewForm[refundOrder](orderDriver).Schema(components.NewInputResolvable[refundOrder]("Note")))
 	mux := serveActionRoutes(definition.Actionable)
 	if response := serve(mux, http.MethodGet, "/table/actions/1/row-click/modal/form", nil); response.Code != http.StatusOK {
 		t.Fatalf("open a row-click modal: status %d, want 200", response.Code)

@@ -37,7 +37,7 @@ func saveSwatch(t *testing.T, slug string, colour *components.CustomResolvable[s
 	rows := []swatchModel{{ID: 1, Title: "Logo", Colour: "blue"}}
 	d := slicedriver.NewSliceDriver(&rows, nil)
 	definition := form.NewForm[swatchModel](d).FEID(slug).Operation("edit").Schema(
-		components.NewInputResolvable[swatchModel, string]("Title"),
+		components.NewInputResolvable[swatchModel]("Title"),
 		colour,
 	)
 	resolvable := form.NewFormResolvable(slug+"/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[swatchModel]) error {

@@ -22,29 +22,28 @@ import (
 	coreRoutes "github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
-	"github.com/goiridium/iridium/core/types"
 	"github.com/goiridium/iridium/network/helpers"
 	networkRoutes "github.com/goiridium/iridium/network/routes"
 )
 
-func registerSelectResolvers[T core.Model, Val types.Value]() {
-	registerComponentResolverOnce[*SelectResolvable[T, Val]](func() {
-		registerSelectResolver[T, Val]()
+func registerSelectResolvers[T core.Model]() {
+	registerComponentResolverOnce[*SelectResolvable[T]](func() {
+		registerSelectResolver[T]()
 	})
 }
 
-func registerSelectResolver[T core.Model, Val types.Value]() {
+func registerSelectResolver[T core.Model]() {
 	// iridium select
-	bootstrap.RegisterContextResolver[*SelectResolvable[T, Val], *SelectConcrete, *ctxForm.Field[T]](
+	bootstrap.RegisterContextResolver[*SelectResolvable[T], *SelectConcrete, *ctxForm.Field[T]](
 		resolvers.SelectResolver,
-		func(ctx *ctxForm.Field[T], i *SelectResolvable[T, Val]) (*SelectConcrete, error) {
+		func(ctx *ctxForm.Field[T], i *SelectResolvable[T]) (*SelectConcrete, error) {
 			return resolveSelect(ctx, ctx.Context, i.BaseFormFieldResolvable.Resolve(ctx), i.parts())
 		},
 	)
 
 	// native select
-	bootstrap.RegisterContextResolver[*SelectResolvable[T, Val], *SelectNativeConcrete, *ctxForm.Field[T]](
-		resolvers.SelectNativeResolver, func(ctx *ctxForm.Field[T], v *SelectResolvable[T, Val]) (*SelectNativeConcrete, error) {
+	bootstrap.RegisterContextResolver[*SelectResolvable[T], *SelectNativeConcrete, *ctxForm.Field[T]](
+		resolvers.SelectNativeResolver, func(ctx *ctxForm.Field[T], v *SelectResolvable[T]) (*SelectNativeConcrete, error) {
 			snc := &SelectNativeConcrete{
 				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
 				SelectNativeBlock: &bfield.SelectNativeBlock{
@@ -67,8 +66,8 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 	)
 
 	// Search Resolver Context Factory
-	bootstrap.RegisterActionContextFactoryAllRoutes[*SelectResolvable[T, Val], *ctxForm.Field[T]](
-		func(w http.ResponseWriter, r *http.Request, v *SelectResolvable[T, Val]) (*ctxForm.Field[T], error) {
+	bootstrap.RegisterActionContextFactoryAllRoutes[*SelectResolvable[T], *ctxForm.Field[T]](
+		func(w http.ResponseWriter, r *http.Request, v *SelectResolvable[T]) (*ctxForm.Field[T], error) {
 			// TODO - update to take the forms context
 			return &ctxForm.Field[T]{
 				FormSubmit: ctxForm.FormSubmit[T]{
@@ -80,8 +79,8 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 
 	// Register the remote search resolver. Search inputs may arrive in either
 	// the query string or the multipart form body used by HTMX.
-	bootstrap.RegisterActionContextFactoryAllRoutes[*SelectResolvable[T, Val], *ctxForm.SelectSearch](
-		func(w http.ResponseWriter, r *http.Request, v *SelectResolvable[T, Val]) (*ctxForm.SelectSearch, error) {
+	bootstrap.RegisterActionContextFactoryAllRoutes[*SelectResolvable[T], *ctxForm.SelectSearch](
+		func(w http.ResponseWriter, r *http.Request, v *SelectResolvable[T]) (*ctxForm.SelectSearch, error) {
 			search, err := selectSearchValue(r)
 			if err != nil {
 				return nil, err
@@ -92,8 +91,8 @@ func registerSelectResolver[T core.Model, Val types.Value]() {
 			}, nil
 		},
 	)
-	bootstrap.RegisterContextResolver[*SelectResolvable[T, Val], collections.IOrderedMap[string, string], *ctxForm.SelectSearch](
-		resolvers.SelectSearchResolver, func(ctx *ctxForm.SelectSearch, v *SelectResolvable[T, Val]) (collections.IOrderedMap[string, string], error) {
+	bootstrap.RegisterContextResolver[*SelectResolvable[T], collections.IOrderedMap[string, string], *ctxForm.SelectSearch](
+		resolvers.SelectSearchResolver, func(ctx *ctxForm.SelectSearch, v *SelectResolvable[T]) (collections.IOrderedMap[string, string], error) {
 			if v.SearchResultsCallback != nil {
 				options, err := v.SearchResultsCallback(ctx)
 				if err != nil {
@@ -130,7 +129,7 @@ type selectParts[C selectContext] struct {
 	routeSlug string
 }
 
-func (s *SelectResolvable[T, Val]) parts() selectParts[*ctxForm.Field[T]] {
+func (s *SelectResolvable[T]) parts() selectParts[*ctxForm.Field[T]] {
 	return selectParts[*ctxForm.Field[T]]{
 		node:      s.FieldNode(),
 		block:     s.SelectBlockResolvable,

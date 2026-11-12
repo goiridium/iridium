@@ -46,7 +46,7 @@ func TestSavingAModelWithoutAnIDSucceeds(t *testing.T) {
 	definition := form.NewForm[logEntryModel](store).
 		FEID("log").
 		Operation("create").
-		Schema(components.NewInputResolvable[logEntryModel, string]("Message"))
+		Schema(components.NewInputResolvable[logEntryModel]("Message"))
 	resolvable := form.NewFormResolvable("log", definition)
 	mux := http.NewServeMux()
 	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))

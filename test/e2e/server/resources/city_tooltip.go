@@ -33,10 +33,10 @@ func getCityTooltipModalTable(driver *gormdriver.GormDriver[City]) *table.TableD
 		).
 		ClickModalForm(form.NewForm[City](driver).
 			Schema(
-				components.NewInputResolvable[City, string]("Name"),
-				components.NewInputResolvable[City, string]("Description").
+				components.NewInputResolvable[City]("Name"),
+				components.NewInputResolvable[City]("Description").
 					Tooltip(longFieldTooltip),
-				components.NewInputResolvable[City, string]("Notes"),
+				components.NewInputResolvable[City]("Notes"),
 			)).
 		ClickModalTitle("Describe city")
 }

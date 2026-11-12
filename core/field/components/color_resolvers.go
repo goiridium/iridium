@@ -9,23 +9,22 @@ import (
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/attributes"
 	"github.com/goiridium/iridium/core/rules"
-	"github.com/goiridium/iridium/core/types"
 )
 
 func RegisterColorResolvers[T core.Model]() {
-	registerColorResolvers[T, string]()
+	registerColorResolvers[T]()
 }
 
-func registerColorResolvers[T core.Model, Val types.Value]() {
-	registerComponentResolverOnce[*ColorResolvable[T, Val]](func() {
-		registerColorResolver[T, Val]()
+func registerColorResolvers[T core.Model]() {
+	registerComponentResolverOnce[*ColorResolvable[T]](func() {
+		registerColorResolver[T]()
 	})
 }
 
-func registerColorResolver[T core.Model, Val types.Value]() {
-	bootstrap.RegisterContextResolver[*ColorResolvable[T, Val], *ColorConcrete, *ctxForm.Field[T]](
+func registerColorResolver[T core.Model]() {
+	bootstrap.RegisterContextResolver[*ColorResolvable[T], *ColorConcrete, *ctxForm.Field[T]](
 		resolvers.ColorResolver,
-		func(ctx *ctxForm.Field[T], i *ColorResolvable[T, Val]) (*ColorConcrete, error) {
+		func(ctx *ctxForm.Field[T], i *ColorResolvable[T]) (*ColorConcrete, error) {
 			return resolveColor(ctx, i.BaseFormFieldResolvable.Resolve(ctx), i.ColorBlockResolvable, i.UserDefinedRules.GetRules())
 		},
 	)

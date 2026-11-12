@@ -11,9 +11,9 @@ import (
 type formDefinitionCopyModel struct{}
 
 func TestSchemaReplacesDerivedRelationships(t *testing.T) {
-	first := components.NewInputResolvable[formDefinitionCopyModel, string]("First").
+	first := components.NewInputResolvable[formDefinitionCopyModel]("First").
 		Relationship(field.Relationship{Name: "FirstRelationship"})
-	second := components.NewInputResolvable[formDefinitionCopyModel, string]("Second").
+	second := components.NewInputResolvable[formDefinitionCopyModel]("Second").
 		Relationship(field.Relationship{Name: "SecondRelationship"})
 
 	definition := form.NewForm[formDefinitionCopyModel](nil).Schema(first)
@@ -30,7 +30,7 @@ func TestSchemaReplacesDerivedRelationships(t *testing.T) {
 func TestFormDefinitionCopyOwnsComponentState(t *testing.T) {
 	definition := form.NewForm[formDefinitionCopyModel](nil).
 		FEID("original").
-		Schema(components.NewInputResolvable[formDefinitionCopyModel, string]("Name"))
+		Schema(components.NewInputResolvable[formDefinitionCopyModel]("Name"))
 	definition.FieldRelationships["Original"] = nil
 
 	copied := definition.Copy().FEID("copy")

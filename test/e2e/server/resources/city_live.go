@@ -20,32 +20,32 @@ import (
 func getLiveForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
 	return form.NewForm[City](driver).
 		Schema(
-			components.NewInputResolvable[City, string]("Name"),
-			components.NewSwitchResolvable[City, bool]("Featured").Live(),
-			components.NewInputResolvable[City, string]("Notes").
+			components.NewInputResolvable[City]("Name"),
+			components.NewSwitchResolvable[City]("Featured").Live(),
+			components.NewInputResolvable[City]("Notes").
 				HiddenFn(func(ctx *ctxForm.Field[City]) bool {
 					value, _ := ctx.Get("Featured")
 					return value != "true"
 				}),
-			components.NewInputResolvable[City, int]("Population").
+			components.NewInputResolvable[City]("Population").
 				Numeric().
 				Live().
 				DebounceMs(150).
-				AfterStateUpdated(func(state int, ctx *ctxForm.Field[City]) (int, error) {
+				AfterStateUpdatedAs(func(state int, ctx *ctxForm.Field[City]) (int, error) {
 					if state > 0 {
 						_ = ctx.Set("Description", "population set")
 					}
 					return state, nil
 				}),
-			components.NewSelectResolvable[City, string]("Region").
+			components.NewSelectResolvable[City]("Region").
 				Options([]collections.Pair[string, string]{
 					{Key: "Edmonton", Value: "Edmonton"},
 					{Key: "Red Deer", Value: "Red Deer"},
 					{Key: "Kamloops", Value: "Kamloops"},
 				}).
 				Live(),
-			components.NewInputResolvable[City, string]("Description"),
-			components.NewSelectResolvable[City, string]("Logo").
+			components.NewInputResolvable[City]("Description"),
+			components.NewSelectResolvable[City]("Logo").
 				Options([]collections.Pair[string, string]{
 					{Key: "round", Value: "Round"},
 					{Key: "square", Value: "Square"},
@@ -62,8 +62,8 @@ func getLiveForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolv
 func getLivePasswordForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
 	return form.NewForm[City](driver).
 		Schema(
-			components.NewInputResolvable[City, string]("Name").Live().DebounceMs(50),
-			components.NewInputResolvable[City, string]("Notes").Password(),
+			components.NewInputResolvable[City]("Name").Live().DebounceMs(50),
+			components.NewInputResolvable[City]("Notes").Password(),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error {
 			return nil
@@ -76,10 +76,10 @@ func getLivePasswordForm(driver *gormdriver.GormDriver[City]) *form.FormDefiniti
 func getLiveRangeForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
 	return form.NewForm[City](driver).
 		Schema(
-			components.NewTimeResolvable[City, time.Time]("Period").
+			components.NewTimeResolvable[City]("Period").
 				Range().
 				Live().
-				AfterStateUpdated(func(state []time.Time, ctx *ctxForm.Field[City]) ([]time.Time, error) {
+				AfterStateUpdatedAs(func(state []time.Time, ctx *ctxForm.Field[City]) ([]time.Time, error) {
 					days := make([]string, len(state))
 					for i, day := range state {
 						days[i] = day.Format(time.DateOnly)
@@ -87,7 +87,7 @@ func getLiveRangeForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionR
 					_ = ctx.Set("Description", strings.Join(days, ","))
 					return state, nil
 				}),
-			components.NewInputResolvable[City, string]("Description"),
+			components.NewInputResolvable[City]("Description"),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error {
 			return nil
