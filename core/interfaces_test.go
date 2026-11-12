@@ -65,3 +65,51 @@ func TestArrayIDs(t *testing.T) {
 		t.Fatalf("CopyID gave %+v", copied)
 	}
 }
+
+type wideIDModel struct {
+	ID    uint
+	Name  string
+	Notes [32]string
+}
+
+type valueGetIDModel struct{ Code string }
+
+func (m valueGetIDModel) GetID() string { return m.Code }
+
+// GetID is read for every table row. It boxed the model to ask whether the
+// struct itself had a GetID method, which copied the whole struct to the heap
+// on each call; a struct's pointer already has every method the struct has.
+func TestGetIDDoesNotCopyTheModel(t *testing.T) {
+	model := &wideIDModel{ID: 1234567}
+	var got string
+	allocs := testing.AllocsPerRun(200, func() { got = GetID(model) })
+	if got != "1234567" {
+		t.Fatalf("GetID = %q, want 1234567", got)
+	}
+	// One allocation: the ID's text.
+	if allocs > 1 {
+		t.Fatalf("GetID allocated %.0f times per call, want at most 1", allocs)
+	}
+}
+
+func TestGetIDStillAsksAModelBehindAPointerOrInterface(t *testing.T) {
+	byValue := &valueGetIDModel{Code: "v"}
+	if got := GetID(byValue); got != "v" {
+		t.Fatalf("GetID of a value-receiver model = %q, want v", got)
+	}
+	if got := GetID(&byValue); got != "v" {
+		t.Fatalf("GetID through a pointer to a pointer = %q, want v", got)
+	}
+	var boxed any = valueGetIDModel{Code: "b"}
+	if got := GetID(&boxed); got != "b" {
+		t.Fatalf("GetID through a pointer to an interface = %q, want b", got)
+	}
+}
+
+func BenchmarkGetID(b *testing.B) {
+	model := &wideIDModel{ID: 1234567}
+	b.ReportAllocs()
+	for b.Loop() {
+		GetID(model)
+	}
+}
