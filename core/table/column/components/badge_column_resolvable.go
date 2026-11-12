@@ -93,6 +93,13 @@ func (tcr *BadgeColumnResolvable[T]) StateFn(fn func(value string, ctx *ctxDrive
 	return tcr
 }
 
+// StateFnAs is StateFn for a value read as the type S its callback names: a time.Time for a time, an int for a
+// count. A value that doesn't read as an S is shown as it is.
+func (tcr *BadgeColumnResolvable[T]) StateFnAs[S column.StateValue](fn func(value S, ctx *ctxDriver.TableCell[T]) string) *BadgeColumnResolvable[T] {
+	tcr.StateCallbackFn = column.TypedState(fn)
+	return tcr
+}
+
 // Relationship names a relation this column reads, so the driver loads it with the rows (the GORM driver preloads
 // it). Use it when the key isn't a path through the relation, as for a CustomColumn showing the relation's fields
 // from its StateFn; a dotted key ("Region.Name") already loads its first part.
