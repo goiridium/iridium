@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	sqldriver "database/sql/driver"
 	"fmt"
+	"iter"
 	"math"
 	"reflect"
 	"sort"
@@ -158,6 +159,31 @@ func (d *SliceDriver[T]) WithSort(name string, query SliceSortQuery[T]) *SliceDr
 	return d
 }
 
+// scoped yields the index of each row visible through the global query, in
+// the order scopedIndices lists them. With no global query that is every
+// row, and it walks the store without building the list: a lookup by ID
+// otherwise allocated a slice as long as the store.
+func (d *SliceDriver[T]) scoped() iter.Seq[int] {
+	return func(yield func(int) bool) {
+		if d.store == nil {
+			return
+		}
+		if d.globalQueryFn == nil {
+			for i := range d.store.Len() {
+				if !yield(i) {
+					return
+				}
+			}
+			return
+		}
+		for _, index := range d.scopedIndices() {
+			if !yield(index) {
+				return
+			}
+		}
+	}
+}
+
 // scopedIndices returns the rows visible through the driver's global query.
 // Global visibility is an invariant for existing records, so record lookup and
 // mutations must use the same index set as list queries.
@@ -195,7 +221,7 @@ func (d *SliceDriver[T]) scopedIndices() []int {
 // store with the ID.
 func (d *SliceDriver[T]) scopedIndexByID() map[string]int {
 	indices := make(map[string]int)
-	for _, index := range d.scopedIndices() {
+	for index := range d.scoped() {
 		item := d.store.Get(index)
 		if item == nil {
 			continue
@@ -339,7 +365,7 @@ func (d *SliceDriver[T]) FindByID(ctx context.Context, id string, _ ...string) (
 		return nil, fmt.Errorf("no data source")
 	}
 
-	for _, index := range d.scopedIndices() {
+	for index := range d.scoped() {
 		item := d.store.Get(index)
 		if item == nil {
 			continue
@@ -384,7 +410,7 @@ func (d *SliceDriver[T]) FindByIDs(ctx context.Context, ids []string, _ ...strin
 		}
 	}
 	found := make([]*T, len(ids))
-	for _, index := range d.scopedIndices() {
+	for index := range d.scoped() {
 		item := d.store.Get(index)
 		if item == nil {
 			continue
@@ -604,7 +630,7 @@ func (d *SliceDriver[T]) Delete(ctx context.Context, v ...*T) error {
 	// Only rows visible through the scope are removed; a row outside it with
 	// the same ID stays. Deleting from the highest index keeps the rest valid.
 	var indices []int
-	for _, index := range d.scopedIndices() {
+	for index := range d.scoped() {
 		item := d.store.Get(index)
 		if item == nil {
 			continue
