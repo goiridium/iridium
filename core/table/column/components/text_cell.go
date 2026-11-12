@@ -8,6 +8,8 @@ import (
 )
 
 type TextColumnCellResolvable[T core.Model] struct {
+	// format is how the column shows its values (Date, Money, Limit, ...).
+	format TextFormat
 }
 
 func (tccr *TextColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCell[T]) *TextColumnCellConcrete {
@@ -16,4 +18,21 @@ func (tccr *TextColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCell[T]) *T
 	)
 }
 
-type TextColumnCellConcrete struct{}
+type TextColumnCellConcrete struct {
+	// Format is how the cell shows its value.
+	Format TextFormat
+}
+
+// TextFormat is how a text column shows its values, as a display text field
+// shows its own: a date or an amount of money in place of the stored text,
+// text before and after it, a length to cut it to, and text for an empty
+// value.
+type TextFormat struct {
+	CurrencyStr    string
+	DateLayout     string
+	DateOnlyBool   bool
+	LimitInt       int
+	PrefixStr      string
+	SuffixStr      string
+	PlaceholderStr string
+}

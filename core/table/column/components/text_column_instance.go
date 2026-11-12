@@ -5,6 +5,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/internal/format"
 	"github.com/goiridium/iridium/core/table/column"
@@ -26,7 +27,8 @@ func (t *TextColumnInstance[T]) cell() *TextCell {
 }
 
 func (t *TextColumnInstance[T]) DisplayValue(ctx stdcontext.Context) string {
-	return displayValue(t.ValueStr, t.NumericBool, ctx)
+	text, _ := displayValue(t.ValueStr, t.NumericBool, t.Format, ctx)
+	return text
 }
 
 // TextCell is a text column's resolved cell, as its view renders it.
@@ -35,15 +37,43 @@ type TextCell struct {
 	TextColumnCellConcrete
 }
 
-// DisplayValue returns the cell text. Numeric columns group plain decimal
-// values with the request locale's separators; anything else is shown as is.
+// DisplayValue returns the cell text as the column formats it: a date
+// (Date, DateTime), an amount of money (Money) or, on a Numeric column, a
+// number with the request locale's separators; then Prefix and Suffix around
+// it, and Limit's cut. An empty value shows the column's Placeholder.
 func (t *TextCell) DisplayValue(ctx stdcontext.Context) string {
-	return displayValue(t.ValueStr, t.NumericBool, ctx)
+	text, _ := displayValue(t.ValueStr, t.NumericBool, t.Format, ctx)
+	return text
 }
 
-func displayValue(value string, numeric bool, ctx stdcontext.Context) string {
-	if !numeric {
-		return value
+// FullValue returns the whole text of a cell that Limit cut, for its title,
+// and "" for a cell shown whole.
+func (t *TextCell) FullValue(ctx stdcontext.Context) string {
+	_, full := displayValue(t.ValueStr, t.NumericBool, t.Format, ctx)
+	return full
+}
+
+// displayValue returns a cell's text as shown, and the whole text when Limit
+// cut it.
+func displayValue(value string, numeric bool, f TextFormat, ctx stdcontext.Context) (text, full string) {
+	if value == "" {
+		return f.PlaceholderStr, ""
 	}
-	return format.Number(value, i18n.Locale(ctx))
+	switch {
+	case f.DateLayout != "" && f.DateOnlyBool:
+		value = format.Date(value, f.DateLayout, config.Config.GetLocation())
+	case f.DateLayout != "":
+		value = format.Time(value, f.DateLayout, config.Config.GetLocation())
+	case f.CurrencyStr != "":
+		value = format.Money(value, f.CurrencyStr, i18n.Locale(ctx))
+	case numeric:
+		value = format.Number(value, i18n.Locale(ctx))
+	}
+	value = f.PrefixStr + value + f.SuffixStr
+	if f.LimitInt > 0 {
+		if cut, ok := format.Limit(value, f.LimitInt); ok {
+			return cut, value
+		}
+	}
+	return value, ""
 }

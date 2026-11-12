@@ -41,7 +41,7 @@ func registerTextColumnResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*TextColumnCellResolvable[T], *TextColumnCellConcrete, *ctxDriver.TableCell[T]](
 		resolvers.TextColumnResolver,
 		func(ctx *ctxDriver.TableCell[T], v *TextColumnCellResolvable[T]) (*TextColumnCellConcrete, error) {
-			return &TextColumnCellConcrete{}, nil
+			return &TextColumnCellConcrete{Format: v.format}, nil
 		},
 	)
 

@@ -256,6 +256,10 @@ table.NewTable[Order](d).
 - Columns: text, badge, icon, image, select (edits inline, refuses values outside its options) and custom. A
   column on a relation takes a dotted key (`"Customer.Name"`), which loads the relation; a column that reads a
   relation another way (a custom column's `StateFn`) names it with `Relationship("Customer")`.
+- A text column formats its values as a display text field does: `Date()`, `DateTime()`, `Money("USD")`,
+  `Limit(40)`, `Prefix`, `Suffix`, `Placeholder` (an empty cell), and `Numeric()`. They change what a cell shows,
+  not how the column sorts or searches. `StateFn` computes a cell from its value as a string; `StateFnAs` reads
+  the value as the type its callback names (`func(paid time.Time, ctx ...) string`).
 - Filters: text, select, switch, tab, time. A **disabled** filter ignores request values and applies its default;
   a **hidden** one still takes them.
 - Actions: header, row, bulk and grouped (a row menu). `ModalForm(...)` opens a form in a modal; `Shortcut("E")`

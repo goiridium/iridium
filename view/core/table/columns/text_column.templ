@@ -21,6 +21,9 @@ templ (tc *TextColumn) Component() {
 			{{ contentClass, contentAttrs := blocks.MergeClass("ir-table-cell-content", tc.ComponentAttributeMap) }}
 			<span
 				class={ contentClass }
+				if full := tc.FullValue(ctx); full != "" {
+					title={ full }
+				}
 				{ csp.WithHTMXNonce(ctx, contentAttrs)... }
 			>
 				{ tc.DisplayValue(ctx) }
