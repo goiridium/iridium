@@ -364,11 +364,11 @@ func (rt *TableDefinition[T]) TitleIconFn(fn func(ctx *ctxDriver.Column) *icon.I
 	return rt
 }
 
-// PerPage sets the page-size options shown in the table footer.  The
-// first value in the slice is the default.  Use this to tune for the
+// PerPage sets the page-size options shown in the table footer:
+// PerPage(25, 50, 100). The first is the default. Use this to tune for the
 // expected row size — heavy rows want smaller page sizes, narrow rows
 // can fit more before scrolling becomes onerous.
-func (rt *TableDefinition[T]) PerPage(perPage []uint) *TableDefinition[T] {
+func (rt *TableDefinition[T]) PerPage(perPage ...uint) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.PaginationPerPageArr, perPage)
 	return rt
 }
@@ -687,7 +687,7 @@ func (rt *TableDefinition[T]) ClickRecordPage(target coreRoutes.RecordURLTarget)
 // action directly.
 func (rt *TableDefinition[T]) ensureClickAction() *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T] {
 	if rt.rowClickAction == nil {
-		a := action.NewRowActionResolvable[T](routes2.TableRowClick, nil)
+		a := action.NewRowActionResolvable[T](routes2.TableRowClick)
 		a.SetDriver(rt.actionModelDriver())
 		rt.rowClickAction = a
 		rt.RowClickActionResolvable = a
@@ -699,7 +699,7 @@ func (rt *TableDefinition[T]) ensureClickAction() *actions.ActionResolvable[*ctx
 // ensureDoubleClickAction lazily creates the table-owned double-click action.
 func (rt *TableDefinition[T]) ensureDoubleClickAction() *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T] {
 	if rt.doubleClickAction == nil {
-		a := action.NewRowActionResolvable[T](routes2.TableRowDoubleClick, nil)
+		a := action.NewRowActionResolvable[T](routes2.TableRowDoubleClick)
 		a.SetDriver(rt.actionModelDriver())
 		rt.doubleClickAction = a
 		rt.DoubleClickActionResolvable = a

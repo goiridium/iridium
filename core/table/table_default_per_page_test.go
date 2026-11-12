@@ -23,7 +23,7 @@ func perPageTable(rows int) *table.TableDefinition[renderedTableModel] {
 	}
 	return table.NewTable[renderedTableModel](slicedriver.NewSliceDriver(&models, nil)).
 		FEID("events").
-		PerPage([]uint{25, 10, 50}).
+		PerPage(25, 10, 50).
 		Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status"))
 }
 
