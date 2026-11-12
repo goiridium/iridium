@@ -284,8 +284,7 @@ func RegisterContextResolver[T any, M any, C context.CustomContext](name string,
 
 	key := resolverWithCtxKey{typ: tType, ctxTyp: cType, name: name}
 
-	currentResolvers := namedReg.ctxResolvers.Load()
-	if _, exists := currentResolvers[key]; exists {
+	if _, exists := namedReg.ctxResolvers.LoadByKey(key); exists {
 		logger.Warn("overwriting resolver (type=%s, ctx=%s, name=%q)", tType, cType, name)
 	}
 
