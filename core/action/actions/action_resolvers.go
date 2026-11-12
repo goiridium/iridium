@@ -193,6 +193,11 @@ func registerTableRowAction[T core.Model]() {
 				return nil, errors.New("row action requires a driver")
 			}
 			model, _, err := driver.GetModelFromRequest[T](r, "id", d)
+			if err == nil && model == nil {
+				// A row action runs on a record: a callback never sees a nil
+				// Model.
+				err = &driver.RecordLookupError{Param: "id"}
+			}
 			if err != nil {
 				recordlookup.Log("row action", err)
 				return nil, err
@@ -229,6 +234,11 @@ func registerTableMenuAction[T core.Model]() {
 				return nil, errors.New("table menu action requires a driver")
 			}
 			model, _, err := driver.GetModelFromRequest[T](r, "id", d)
+			if err == nil && model == nil {
+				// A row action runs on a record: a callback never sees a nil
+				// Model.
+				err = &driver.RecordLookupError{Param: "id"}
+			}
 			if err != nil {
 				recordlookup.Log("row action", err)
 				return nil, err

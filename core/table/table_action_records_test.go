@@ -382,3 +382,24 @@ func TestActionRecordLookupLogsDriverFailuresAsErrors(t *testing.T) {
 		t.Fatalf("no callback may run when the lookup failed, got %v", h.calls)
 	}
 }
+
+// A row action's context said its Model "can be null", so callbacks checked
+// it. A request for a record that isn't there never reaches the callback: it
+// is answered with 404.
+func TestRowActionsNeverRunWithoutTheirRecord(t *testing.T) {
+	rows := []tableDriverContextModel{{ID: 1, Name: "one"}}
+	h := newActionRecordsHarness(t, rows)
+
+	for name, path := range map[string]string{
+		"row":   withID(h.mux.route(t, "/archive"), "99"),
+		"menu":  withID(h.mux.route(t, "/pin"), "99"),
+		"click": withID(h.mux.route(t, "/row-click"), "99"),
+	} {
+		if rec := h.post(t, path, nil); rec.Code != http.StatusNotFound {
+			t.Errorf("%s action on a missing record: status %d, want 404", name, rec.Code)
+		}
+	}
+	if len(h.calls) != 0 {
+		t.Errorf("an action ran without its record: %v", h.calls)
+	}
+}
