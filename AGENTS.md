@@ -247,10 +247,10 @@ table.NewTable[Order](d).
 	).
 	Filters(tableFilter.NewSelectFilterResolvable[Order]("Status").Options(statusOptions)).
 	HeaderActions(tableAction.NewHeaderActionResolvable[Order]("export").Label("Export").Callback(export)).
-	RowActions(tableAction.NewRowActionResolvable[Order]("refund", nil).Label("Refund").
+	RowActions(tableAction.NewRowActionResolvable[Order]("refund").Label("Refund").
 		Can(canRefund).RequiresConfirmation().Callback(refund)).
-	BulkActions(tableAction.NewBulkActionResolvable[Order]("archive", nil).Label("Archive").Callback(archive)).
-	PerPage([]uint{25, 50, 100})
+	BulkActions(tableAction.NewBulkActionResolvable[Order]("archive").Label("Archive").Callback(archive)).
+	PerPage(25, 50, 100)
 ```
 
 - Columns: text, badge, icon, image, select (edits inline, refuses values outside its options) and custom. A
