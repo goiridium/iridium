@@ -115,9 +115,9 @@ func guardedTable(d *slicedriver.SliceDriver[guarded]) *table.TableDefinition[gu
 		Filters(filter.NewTabFilterResolvable[guarded]("Status").Tabs(guardedOptions)).
 		HeaderActions(tableAction.NewHeaderActionResolvable[guarded]("add").
 			Callback(func(*ctxTable.Table[guarded]) error { return nil })).
-		BulkActions(tableAction.NewBulkActionResolvable[guarded]("verify", nil).
+		BulkActions(tableAction.NewBulkActionResolvable[guarded]("verify").
 			Callback(func(*ctxTable.TableBulkAction[guarded]) error { return nil })).
-		RowActions(tableAction.NewRowActionResolvable[guarded]("open", nil).
+		RowActions(tableAction.NewRowActionResolvable[guarded]("open").
 			Callback(func(*ctxTable.TableRowAction[guarded]) error { return nil })).
 		GroupedActions(tableAction.NewRowGroupedActionsResolvable[guarded]().
 			MenuActions(actions.NewMenuActionResolvable[*ctxTable.TableRowAction[guarded], guarded]("archive").

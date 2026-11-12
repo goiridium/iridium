@@ -21,11 +21,11 @@ func TestReplacedTableActionsHaveNoRoute(t *testing.T) {
 	rows := []tableDriverContextModel{{ID: 1}, {ID: 2}}
 	ran := map[string]bool{}
 	row := func(name string) *actions.ActionResolvable[*ctxTable.TableRowAction[tableDriverContextModel], *ctxTable.TableRowAction[tableDriverContextModel], tableDriverContextModel] {
-		return tableAction.NewRowActionResolvable[tableDriverContextModel](name, nil).
+		return tableAction.NewRowActionResolvable[tableDriverContextModel](name).
 			Callback(func(*ctxTable.TableRowAction[tableDriverContextModel]) error { ran[name] = true; return nil })
 	}
 	bulk := func(name string) *actions.ActionResolvable[*ctxTable.TableBulkAction[tableDriverContextModel], *ctxTable.Table[tableDriverContextModel], tableDriverContextModel] {
-		return tableAction.NewBulkActionResolvable[tableDriverContextModel](name, nil).
+		return tableAction.NewBulkActionResolvable[tableDriverContextModel](name).
 			Callback(func(*ctxTable.TableBulkAction[tableDriverContextModel]) error { ran[name] = true; return nil })
 	}
 	header := func(name string) *actions.ActionResolvable[*ctxTable.Table[tableDriverContextModel], *ctxTable.Table[tableDriverContextModel], tableDriverContextModel] {

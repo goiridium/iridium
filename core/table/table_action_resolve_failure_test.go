@@ -35,10 +35,10 @@ func TestTableLeavesOutActionsThatCannotResolve(t *testing.T) {
 	header := tableAction.NewHeaderActionResolvable[renderedTableModel]("export").
 		Callback(func(*ctxTable.Table[renderedTableModel]) error { return nil })
 	header.SetSlugResolver(failingSlug)
-	bulk := tableAction.NewBulkActionResolvable[renderedTableModel]("archive", d).
+	bulk := tableAction.NewBulkActionResolvable[renderedTableModel]("archive").Driver(d).
 		Callback(func(*ctxTable.TableBulkAction[renderedTableModel]) error { return nil })
 	bulk.SetSlugResolver(failingSlug)
-	row := tableAction.NewRowActionResolvable[renderedTableModel]("open", d).
+	row := tableAction.NewRowActionResolvable[renderedTableModel]("open").Driver(d).
 		Callback(func(*ctxTable.TableRowAction[renderedTableModel]) error { return nil })
 	row.SetSlugResolver(failingSlug)
 

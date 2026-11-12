@@ -259,15 +259,13 @@ func SelectColumn(name string) *tableComponents.SelectColumnResolvable[User] {
 
 // BulkAction is an action that operates over a set of rows. These actions only appear to your user
 // if they have selected at least one row in your table.
-func BulkAction(name string) *actions.ActionResolvable[*ctxTable.TableBulkAction[User], *ctxTable.Table[User], User] {
-	// Driver is set to null here. Will be provided when passing into the table itself. This is a QOL tradeoff
-	return action.NewBulkActionResolvable[User](name, nil)
+func BulkAction(name string) *action.BulkAction[User] {
+	return action.NewBulkActionResolvable[User](name)
 }
 
 // RowAction is an action placed within a table row.
-func RowAction(name string) *actions.ActionResolvable[*ctxTable.TableRowAction[User], *ctxTable.TableRowAction[User], User] {
-	// Driver is set to null here. Will be provided when passing into the table itself. This is a QOL tradeoff
-	return action.NewRowActionResolvable[User](name, nil)
+func RowAction(name string) *action.RowAction[User] {
+	return action.NewRowActionResolvable[User](name)
 }
 
 // GroupedActions allows you to specify a menu of actions apart of a table row.
@@ -285,7 +283,7 @@ func MenuAction(name string) *actions.MenuActionResolvable[*ctxTable.TableRowAct
 // HeaderAction is an action placed within the table header. Its callback
 // receives the table's current state: search, filters, sort, page and the
 // table's front-end id (ctx.TableRequest, ctx.TableFEID).
-func HeaderAction(name string) *actions.ActionResolvable[*ctxTable.Table[User], *ctxTable.Table[User], User] {
+func HeaderAction(name string) *action.HeaderAction[User] {
 	return action.NewHeaderActionResolvable[User](name)
 }
 

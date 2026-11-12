@@ -77,7 +77,7 @@ func TestDefinitionSharedByTwoPagesIsLogged(t *testing.T) {
 		return table.NewTable[panelWidgetRecord](nil).
 			Driver(slicedriver.NewSliceDriver(&rows, nil)).
 			Columns(tableComponents.NewTextColumnResolvable[panelWidgetRecord]("Status")).
-			RowActions(tableAction.NewRowActionResolvable[panelWidgetRecord]("archive", nil).
+			RowActions(tableAction.NewRowActionResolvable[panelWidgetRecord]("archive").
 				Callback(func(*ctxTable.TableRowAction[panelWidgetRecord]) error { return nil }))
 	}
 

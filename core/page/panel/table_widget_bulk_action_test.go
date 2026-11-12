@@ -29,7 +29,7 @@ func (m *widgetBulkActionModel) SetID(id string) {
 }
 
 func TestFooterTableWidgetBulkActionUsesComposedPageRoute(t *testing.T) {
-	bulkAction := tableAction.NewBulkActionResolvable[widgetBulkActionModel]("clear", nil).
+	bulkAction := tableAction.NewBulkActionResolvable[widgetBulkActionModel]("clear").
 		Callback(func(*ctxTable.TableBulkAction[widgetBulkActionModel]) error { return nil })
 	definition := coreTable.NewTable[widgetBulkActionModel](nil).
 		BulkActions(bulkAction)
