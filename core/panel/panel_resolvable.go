@@ -14,6 +14,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxAction"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/layout/menu"
 	"github.com/goiridium/iridium/core/layout/navigation"
 	"github.com/goiridium/iridium/core/logger"
@@ -479,6 +480,9 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 		}
 		ctx := context.WithValue(r.Context(), ctxkeys.Panel, a)
 		ctx = context.WithValue(ctx, ctxkeys.PanelPath, a.path)
+		// A record page and the form on it look the same record up; the
+		// request asks the driver once.
+		ctx = driver.WithRecordMemo(ctx)
 		if r.URL.Path == a.path {
 			r = r.Clone(ctx)
 			r.URL.Path += "/"
