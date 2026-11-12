@@ -10,7 +10,10 @@ import (
 type TableRowAction[T core.Model] struct {
 	context.Context
 	TableRequest request.TableRequest
-	// Model is your underlying model. Note: Can be null! Please check.
+	// Model is the row's record. It is never nil in an action's callback or
+	// in its Can, Hidden, Disabled and other per-row callbacks: a request for
+	// a record that no longer exists is answered with 404 before any of them
+	// runs.
 	Model *T
 	// RowIndex is the index of the row among the rows shown to the user. In an
 	// action's callback it is the index the browser posted, so only a hint

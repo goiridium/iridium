@@ -265,6 +265,8 @@ table.NewTable[Order](d).
   `ctx.GetPanelPath()`. `Link()` only styles a button that still runs its callback.
 - Behaviour: `InfiniteScroll()`, `Live()` (refreshes over SSE), `Poll`, `MultiSort`, `Persist`, `ClickRecordPage`,
   `ClickModalForm`, `RightClickContextMenu`.
+- A row action's `ctx.Model` is never nil in its callback or its per-row callbacks (`Can`, `HiddenFn`, ...): a
+  request for a record that no longer exists gets a 404 first.
 - Bulk actions get the selected models in `ctx.Models`; a selection over `BulkActionMaxSelection` is refused.
 - Header actions get the table's current search, filters, sort and page in `ctx.TableRequest` (an export can
   honour them); it is the user's request, so scope the rows in the driver as everywhere else.
