@@ -30,7 +30,7 @@ func TestRowAndMenuActionsReceiveTheirRowIndex(t *testing.T) {
 		}
 	}
 	definition := table.NewTable[renderedTableModel](d).FEID("events").
-		RowActions(tableAction.NewRowActionResolvable[renderedTableModel]("archive", d).Callback(record("archive"))).
+		RowActions(tableAction.NewRowActionResolvable[renderedTableModel]("archive").Driver(d).Callback(record("archive"))).
 		RightClickContextMenu().
 		GroupedActions(tableAction.NewRowGroupedActionsResolvable[renderedTableModel]().MenuActions(
 			actions.NewMenuActionResolvable[*ctxTable.TableRowAction[renderedTableModel], renderedTableModel]("pin").Callback(record("pin"))))

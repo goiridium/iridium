@@ -203,7 +203,7 @@ func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[Ci
 			tableFilter.NewTextFilterResolvable[City]("Region").Label("City region").AboveTable(),
 		).
 		BulkActions(
-			tableAction.NewBulkActionResolvable[City]("verify-selected", nil).
+			tableAction.NewBulkActionResolvable[City]("verify-selected").
 				Label("Verify selected").
 				Callback(func(ctx *ctxTable.TableBulkAction[City]) error {
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Selected-Count", strconv.Itoa(len(ctx.Models)))
@@ -235,7 +235,7 @@ func getCityShortcutTable(driver *gormdriver.GormDriver[City]) *table.TableDefin
 					Action(func(ctx *ctxForm.FormSubmit[City]) error { return nil })),
 		).
 		RowActions(
-			tableAction.NewRowActionResolvable[City]("shortcut-edit", nil).
+			tableAction.NewRowActionResolvable[City]("shortcut-edit").
 				Label("Edit").
 				Shortcut("E").
 				Callback(func(ctx *ctxTable.TableRowAction[City]) error {

@@ -42,7 +42,7 @@ func TestResourceRegisteredInTwoPanelsServesItsRenderedURLsInBoth(t *testing.T) 
 		return table.NewTable[panelWidgetRecord](nil).
 			Driver(slicedriver.NewSliceDriver(&rows, nil)).
 			Columns(tableComponents.NewTextColumnResolvable[panelWidgetRecord]("Status")).
-			RowActions(tableAction.NewRowActionResolvable[panelWidgetRecord](action, nil).
+			RowActions(tableAction.NewRowActionResolvable[panelWidgetRecord](action).
 				Callback(func(*ctxTable.TableRowAction[panelWidgetRecord]) error {
 					ran[action]++
 					return nil

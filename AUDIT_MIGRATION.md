@@ -91,7 +91,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Calling a table's `RowActions`, `BulkActions`, `HeaderActions` or `GroupedActions`, a panel's `HeaderActions` or `UserMenu`, a menu's `Actions` or a page's `HeaderActions` again drops the routes of the actions it replaces (T57, AC19). **Migration:** Pass every action that should stay to the last call. (Security audit)
 - [ ] A confirmation message that starts with `js:` or `javascript:` is replaced by the default message (BR39). **Migration:** None. (Security audit)
 
-## Tables, filters and columns (9)
+## Tables, filters and columns (10)
 
 - [ ] A disabled table filter ignores the value a request, a link or a stored table state gives it and applies its default, or no value (T20). **Migration:** Enable the filter where a link or stored state must set it, or set the value from `OnTableRequest`. (Section 8)
 - [ ] `PerPageFn` and `PaginationStyleFn` take `func(*ctxDriver.Column)`; `ColumnResolvable.CellAttributesFn` takes `func(*ctxDriver.TableCell[T])` (T13, T14). **Migration:** Change the callback's parameter type (the old ones never worked). (Section 8)
@@ -102,6 +102,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] The table views are not generic: they register once with the default views, `batch.RegisterUserType` no longer registers them, and `table.TableInstance`, `table.TableRowInstance` and `widget/table.TableWidgetInstance` lost their type parameter (PG35, T45). **Migration:** Regenerate `*_iridium.go`. Drop the type argument where code names those types, and assert a row's `Model` to the model type. A view override for one of those types now applies to every model's table; one for a model's column instance or tab filter (`*components.TextColumnInstance[Model]`, `*filter.TabFilterConcrete[Model]`) still applies to that model's alone. (Compile-time work, 2026-10-22)
 - [ ] A row click URL with a scheme other than http, https, mailto, tel, ftp or ftps leaves the row unclickable (T58). **Migration:** Use a relative or http(s) URL. (Security audit)
 - [ ] A select or tab filter value outside the options the filter offers for the request, or a disabled option, no longer filters the table's listing; it is dropped as if the filter weren't set. A filter without options takes any value (F4). **Migration:** Offer every value the filter can take, or give the filter a `WithFilter` query that reads the value itself. (Security audit)
+- [ ] `tableAction.NewRowActionResolvable` and `NewBulkActionResolvable` take the action's name alone; the driver argument is removed (T61). **Migration:** Drop a `nil` second argument; give another driver with the builder: `NewRowActionResolvable[Order]("refund").Driver(d)`. Regenerate `*_iridium.go`. (Owner request)
 
 ## Rules and validation (19)
 

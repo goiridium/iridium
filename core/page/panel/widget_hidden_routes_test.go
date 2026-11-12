@@ -75,7 +75,7 @@ func TestHiddenWidgetRoutesRefuseTheUsersTheyAreHiddenFrom(t *testing.T) {
 
 	orders := tableWidget.NewTableWidgetResolvable("orders", table.NewTable[hiddenWidgetRecord](nil).
 		FEID("orders").
-		RowActions(tableAction.NewRowActionResolvable[hiddenWidgetRecord]("archive", nil).
+		RowActions(tableAction.NewRowActionResolvable[hiddenWidgetRecord]("archive").
 			Callback(func(*ctxTable.TableRowAction[hiddenWidgetRecord]) error {
 				reached["row action"]++
 				return nil

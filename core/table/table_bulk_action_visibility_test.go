@@ -13,7 +13,7 @@ import (
 
 func TestHiddenBulkActionsDoNotEnableRowSelection(t *testing.T) {
 	modelDriver := tableDriverContextTestDriver{}
-	hiddenAction := tableAction.NewBulkActionResolvable[tableDriverContextModel]("archive", modelDriver).
+	hiddenAction := tableAction.NewBulkActionResolvable[tableDriverContextModel]("archive").Driver(modelDriver).
 		HiddenFn(func(*ctxTable.Table[tableDriverContextModel]) bool { return true })
 	definition := NewTable[tableDriverContextModel](modelDriver).
 		FEID("events").
@@ -42,8 +42,8 @@ func TestHiddenBulkActionsDoNotEnableRowSelection(t *testing.T) {
 
 func TestVisibleBulkActionStillEnablesRowSelection(t *testing.T) {
 	modelDriver := tableDriverContextTestDriver{}
-	hiddenAction := tableAction.NewBulkActionResolvable[tableDriverContextModel]("archive", modelDriver).Hidden()
-	visibleAction := tableAction.NewBulkActionResolvable[tableDriverContextModel]("delete", modelDriver)
+	hiddenAction := tableAction.NewBulkActionResolvable[tableDriverContextModel]("archive").Driver(modelDriver).Hidden()
+	visibleAction := tableAction.NewBulkActionResolvable[tableDriverContextModel]("delete").Driver(modelDriver)
 	definition := NewTable[tableDriverContextModel](modelDriver).
 		FEID("events").
 		BulkActions(hiddenAction, visibleAction)

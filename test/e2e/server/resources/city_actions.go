@@ -43,7 +43,7 @@ func getCityActionsTable(driver *gormdriver.GormDriver[City]) *table.TableDefini
 			tableFilter.NewTextFilterResolvable[City]("Region").Label("City region").AboveTable(),
 		).
 		BulkActions(
-			tableAction.NewBulkActionResolvable[City]("verify-selected", nil).
+			tableAction.NewBulkActionResolvable[City]("verify-selected").
 				Label("Verify selected").
 				Callback(func(ctx *ctxTable.TableBulkAction[City]) error {
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Selected-Count", strconv.Itoa(len(ctx.Models)))
@@ -54,7 +54,7 @@ func getCityActionsTable(driver *gormdriver.GormDriver[City]) *table.TableDefini
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Selected-IDs", strings.Join(ids, ","))
 					return nil
 				}),
-			tableAction.NewBulkActionResolvable[City]("delete-selected", nil).
+			tableAction.NewBulkActionResolvable[City]("delete-selected").
 				Label("Delete selected").
 				Callback(func(ctx *ctxTable.TableBulkAction[City]) error {
 					rows := make([]*City, len(ctx.Models))
@@ -70,7 +70,7 @@ func getCityActionsTable(driver *gormdriver.GormDriver[City]) *table.TableDefini
 				}),
 		).
 		RowActions(
-			tableAction.NewRowActionResolvable[City]("inspect", nil).
+			tableAction.NewRowActionResolvable[City]("inspect").
 				Label("Inspect").
 				Tooltip("Inspect this city").
 				Callback(func(ctx *ctxTable.TableRowAction[City]) error {

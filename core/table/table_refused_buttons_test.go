@@ -67,7 +67,7 @@ func TestRefusedActionsShowNoButton(t *testing.T) {
 
 	t.Run("row action", func(t *testing.T) {
 		_, byID := renderRows(t, table.NewTable[renderedTableModel](d).FEID("events").RowActions(
-			tableAction.NewRowActionResolvable[renderedTableModel]("archive", d).Callback(run).Can(rowOneOnly).Shortcut("Shift+A")))
+			tableAction.NewRowActionResolvable[renderedTableModel]("archive").Driver(d).Callback(run).Can(rowOneOnly).Shortcut("Shift+A")))
 		if !strings.Contains(byID["1"], "/table/actions/1/archive") {
 			t.Error("row 1, which Can allows, shows no archive button")
 		}
@@ -91,7 +91,7 @@ func TestRefusedActionsShowNoButton(t *testing.T) {
 
 	t.Run("row click action", func(t *testing.T) {
 		definition := table.NewTable[renderedTableModel](d).FEID("events")
-		definition.RowClickActionResolvable = tableAction.NewRowActionResolvable[renderedTableModel]("inspect-row", d).Callback(run).Can(rowOneOnly)
+		definition.RowClickActionResolvable = tableAction.NewRowActionResolvable[renderedTableModel]("inspect-row").Driver(d).Callback(run).Can(rowOneOnly)
 		_, byID := renderRows(t, definition)
 		if !strings.Contains(byID["1"], "inspect-row") {
 			t.Error("row 1, which Can allows, has no click action")
@@ -113,7 +113,7 @@ func TestRefusedActionsShowNoButton(t *testing.T) {
 
 	t.Run("a Can that panics at render", func(t *testing.T) {
 		_, byID := renderRows(t, table.NewTable[renderedTableModel](d).FEID("events").RowActions(
-			tableAction.NewRowActionResolvable[renderedTableModel]("archive", d).Callback(run).
+			tableAction.NewRowActionResolvable[renderedTableModel]("archive").Driver(d).Callback(run).
 				Can(func(ctx *ctxTable.TableRowAction[renderedTableModel]) bool {
 					if ctx.Model.ID == 2 {
 						panic("needs the posted form")
@@ -127,7 +127,7 @@ func TestRefusedActionsShowNoButton(t *testing.T) {
 
 	t.Run("bulk action keeps its button", func(t *testing.T) {
 		body, _ := renderRows(t, table.NewTable[renderedTableModel](d).FEID("events").BulkActions(
-			tableAction.NewBulkActionResolvable[renderedTableModel]("archive-all", d).
+			tableAction.NewBulkActionResolvable[renderedTableModel]("archive-all").Driver(d).
 				Callback(func(*ctxTable.TableBulkAction[renderedTableModel]) error { return nil }).
 				Can(func(*ctxTable.TableBulkAction[renderedTableModel]) bool { return false })))
 		if !strings.Contains(body, "bulk-actions/archive-all") {

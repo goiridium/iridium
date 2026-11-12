@@ -22,7 +22,7 @@ func TestActionCallbackCanBeReplaced(t *testing.T) {
 	d := slicedriver.NewSliceDriver(&rows, nil)
 	ran := ""
 	definition := table.NewTable[renderedTableModel](d).FEID("events").
-		RowActions(tableAction.NewRowActionResolvable[renderedTableModel]("archive", d).
+		RowActions(tableAction.NewRowActionResolvable[renderedTableModel]("archive").Driver(d).
 			Callback(func(*ctxTable.TableRowAction[renderedTableModel]) error { ran = "first"; return nil }).
 			Callback(func(*ctxTable.TableRowAction[renderedTableModel]) error { ran = "second"; return nil }))
 

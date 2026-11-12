@@ -71,15 +71,13 @@ func SelectColumn(name string) *tableComponents.SelectColumnResolvable[{{.Qualif
 
 // BulkAction is an action that operates over a set of rows. These actions only appear to your user
 // if they have selected at least one row in your table.
-func BulkAction(name string) *actions.ActionResolvable[*ctxTable.TableBulkAction[{{.QualifiedTypeName}}], *ctxTable.Table[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}] { 
-	// Driver is set to null here. Will be provided when passing into the table itself. This is a QOL tradeoff
-	return action.NewBulkActionResolvable[{{.QualifiedTypeName}}](name, nil)
+func BulkAction(name string) *action.BulkAction[{{.QualifiedTypeName}}] {
+	return action.NewBulkActionResolvable[{{.QualifiedTypeName}}](name)
 }
 
 // RowAction is an action placed within a table row.
-func RowAction(name string) *actions.ActionResolvable[*ctxTable.TableRowAction[{{.QualifiedTypeName}}], *ctxTable.TableRowAction[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}] {
-	// Driver is set to null here. Will be provided when passing into the table itself. This is a QOL tradeoff
-	return action.NewRowActionResolvable[{{.QualifiedTypeName}}](name, nil)
+func RowAction(name string) *action.RowAction[{{.QualifiedTypeName}}] {
+	return action.NewRowActionResolvable[{{.QualifiedTypeName}}](name)
 }
 
 // GroupedActions allows you to specify a menu of actions apart of a table row.
@@ -97,7 +95,7 @@ func MenuAction(name string) *actions.MenuActionResolvable[*ctxTable.TableRowAct
 // HeaderAction is an action placed within the table header. Its callback
 // receives the table's current state: search, filters, sort, page and the
 // table's front-end id (ctx.TableRequest, ctx.TableFEID).
-func HeaderAction(name string) *actions.ActionResolvable[*ctxTable.Table[{{.QualifiedTypeName}}], *ctxTable.Table[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}] {
+func HeaderAction(name string) *action.HeaderAction[{{.QualifiedTypeName}}] {
 	return action.NewHeaderActionResolvable[{{.QualifiedTypeName}}](name)
 }
 `
