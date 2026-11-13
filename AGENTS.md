@@ -166,7 +166,7 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
   panel's root. `middleware.ErrorPagesWithHome("/admin/orders")` sends that link somewhere else; outside a panel
   it is the only way to get a link. A custom error view reads the destination from `ErrorPageData.HomeURL` (or
   `page.ErrorHomeURL(ctx)` in a per-status view).
-- `StandalonePages(...)` serves pages without the panel shell (sign-in, sign-up), as `RegisterExternalPages` does
+- `StandalonePages(...)` serves pages without the panel shell (sign-in, sign-up), as `RegisterStandalonePages` does
   outside every panel. The default view wraps the page in `root.StandaloneShell`: the panel's notification stream
   (toasts) and a `#content` that `ctx.Reload` and a form's reload after a save replace. A custom `View` gets them by
   rendering `@root.Root() { @root.StandaloneShell() { ... } }`. From a standalone page `ctx.Redirect` loads the

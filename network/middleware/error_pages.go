@@ -153,7 +153,7 @@ func renderErrorPage(w http.ResponseWriter, r *http.Request, statusCode int, err
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(statusCode)
 
-	rootComponent := root.ExternalRoot(errorPage)
+	rootComponent := root.StandaloneRoot(errorPage)
 	if err := rootComponent.Render(r.Context(), w); err != nil {
 		logger.Error("error_pages: failed to render error page: " + err.Error())
 	}

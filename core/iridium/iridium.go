@@ -68,19 +68,19 @@ func InitRoutes(mux wrapper.Registrar, registry *IridiumApp) {
 	for _, p := range registry.GetPanels() {
 		p.RegisterRoutes()
 	}
-	// Pages outside every panel (RegisterExternalPages) add their own
+	// Pages outside every panel (RegisterStandalonePages) add their own
 	// middleware, so they register through an IMux. Initialize passes one.
-	if len(registry.GetExternalPages()) == 0 {
+	if len(registry.GetStandalonePages()) == 0 {
 		return
 	}
 	pageMux, ok := mux.(wrapper.IMux)
 	if !ok {
-		logger.Assert("InitRoutes: external pages need a wrapper.IMux; pass wrapper.NewGeneralMux(mux)")
+		logger.Assert("InitRoutes: standalone pages need a wrapper.IMux; pass wrapper.NewGeneralMux(mux)")
 		return
 	}
 	// They render documents of their own, as a panel's StandalonePages do.
 	standalone := pageMux.WithMiddleware(page.MarkStandalone)
-	for _, p := range registry.GetExternalPages() {
+	for _, p := range registry.GetStandalonePages() {
 		p.RegisterRoutes(standalone)
 	}
 }

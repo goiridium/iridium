@@ -14,14 +14,14 @@ import (
 	pagepanel "github.com/goiridium/iridium/core/page/panel"
 )
 
-type externalFeedback struct {
+type standaloneFeedback struct {
 	ID      uint
 	Message string
 }
 
-// RegisterExternalPages stored its pages, but nothing registered their routes,
+// RegisterStandalonePages stored its pages, but nothing registered their routes,
 // so every page outside a panel answered 404.
-func TestRegisterExternalPagesServesThePages(t *testing.T) {
+func TestRegisterStandalonePagesServesThePages(t *testing.T) {
 	previousConfig, previousApp := config.Config, App
 	t.Cleanup(func() { config.Config, App = previousConfig, previousApp })
 	cfg := config.New()
@@ -29,11 +29,11 @@ func TestRegisterExternalPagesServesThePages(t *testing.T) {
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 	cfg.AppEnv = config.EnvTest
 
-	feedback := form.New[externalFeedback](nil).
-		Schema(components.NewInputResolvable[externalFeedback]("Message").Label("Your message"))
+	feedback := form.New[standaloneFeedback](nil).
+		Schema(components.NewInputResolvable[standaloneFeedback]("Message").Label("Your message"))
 	mux := http.NewServeMux()
 	NewApp(cfg).
-		RegisterExternalPages(pagepanel.NewFormPage[externalFeedback]("Feedback", "feedback", feedback)).
+		RegisterStandalonePages(pagepanel.NewFormPage[standaloneFeedback]("Feedback", "feedback", feedback)).
 		Initialize(mux)
 
 	response := httptest.NewRecorder()
@@ -42,7 +42,7 @@ func TestRegisterExternalPagesServesThePages(t *testing.T) {
 		t.Fatalf("GET /feedback = %d, want 200", response.Code)
 	}
 	if !strings.Contains(response.Body.String(), "Your message") {
-		t.Fatal("the external page did not render its form")
+		t.Fatal("the standalone page did not render its form")
 	}
 }
 
@@ -57,17 +57,17 @@ func TestAnExternalPageIsAStandalonePage(t *testing.T) {
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 	cfg.AppEnv = config.EnvTest
 
-	feedback := form.New[externalFeedback](nil).
-		Schema(components.NewInputResolvable[externalFeedback]("Message").Label("Your message"))
+	feedback := form.New[standaloneFeedback](nil).
+		Schema(components.NewInputResolvable[standaloneFeedback]("Message").Label("Your message"))
 	mux := http.NewServeMux()
 	NewApp(cfg).
-		RegisterExternalPages(pagepanel.NewFormPage[externalFeedback]("Feedback", "feedback", feedback)).
+		RegisterStandalonePages(pagepanel.NewFormPage[standaloneFeedback]("Feedback", "feedback", feedback)).
 		Initialize(mux)
 
 	page := httptest.NewRecorder()
 	mux.ServeHTTP(page, httptest.NewRequest(http.MethodGet, "/feedback", nil))
 	if body := page.Body.String(); !strings.Contains(body, `id="content"`) || strings.Contains(body, "global_sse") {
-		t.Fatalf("the external page should have #content and no notification stream: %s", body)
+		t.Fatalf("the standalone page should have #content and no notification stream: %s", body)
 	}
 
 	reload := httptest.NewRequest(http.MethodGet, "/feedback", nil)

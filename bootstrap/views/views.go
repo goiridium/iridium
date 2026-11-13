@@ -1,7 +1,7 @@
 package views
 
 const (
-	// External Pages
+	// Standalone pages
 	PageLogin     = "page::view:login"
 	PageLoginForm = "page::view:login:form"
 	PanelPage     = "page::view:panel"

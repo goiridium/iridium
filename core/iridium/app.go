@@ -21,7 +21,7 @@ var App *IridiumApp
 
 type IridiumApp struct {
 	Panels                 []*panel.Panel
-	ExternalPages          []page.IPage
+	StandalonePages        []page.IPage
 	Config                 *config.IridiumConfig
 	persistedNotifications notification.PersistedCentre
 	initialized            bool
@@ -36,8 +36,8 @@ func NewApp(cfgs ...*config.IridiumConfig) *IridiumApp {
 		cfg = config.New()
 	}
 	App = &IridiumApp{
-		Panels:        make([]*panel.Panel, 0),
-		ExternalPages: make([]page.IPage, 0),
+		Panels:          make([]*panel.Panel, 0),
+		StandalonePages: make([]page.IPage, 0),
 	}
 	form.SetDefaultFormSuccessNotification(nil)
 	notification.SetPersistedCentre(nil)
@@ -107,8 +107,11 @@ func (app *IridiumApp) RegisterPanels(panels ...*panel.Panel) *IridiumApp {
 	return app
 }
 
-func (app *IridiumApp) RegisterExternalPages(pages ...page.IPage) *IridiumApp {
-	app.ExternalPages = append(app.ExternalPages, pages...)
+// RegisterStandalonePages serves pages outside every panel, without a panel's
+// chrome (a sign-up or feedback page). A panel's StandalonePages does the same
+// under the panel's path.
+func (app *IridiumApp) RegisterStandalonePages(pages ...page.IPage) *IridiumApp {
+	app.StandalonePages = append(app.StandalonePages, pages...)
 	return app
 }
 
@@ -168,8 +171,8 @@ func (app *IridiumApp) GetPanel(id string) (*panel.Panel, bool) {
 	return nil, false
 }
 
-func (app *IridiumApp) GetExternalPages() []page.IPage {
-	return app.ExternalPages
+func (app *IridiumApp) GetStandalonePages() []page.IPage {
+	return app.StandalonePages
 }
 
 func (app *IridiumApp) GetConfig() *config.IridiumConfig {
