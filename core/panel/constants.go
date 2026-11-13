@@ -10,7 +10,7 @@ import (
 )
 
 func NewUserMenu() *menu.MenuResolvable[*ctxPanel.PanelMenu, any] {
-	return menu.NewMenu[*ctxPanel.PanelMenu, any]()
+	return menu.New[*ctxPanel.PanelMenu, any]()
 }
 
 // MenuAction is an entry of the panel's user menu or top bar menu.
