@@ -24,7 +24,7 @@ func TestLabelsNameTheirControls(t *testing.T) {
 
 	t.Run("custom select", func(t *testing.T) {
 		sel := components.NewSelectConcrete("Region").Label("Region").
-			Options(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{{Key: "a", Value: "A"}}))
+			Options([]collections.Pair[string, string]{{Key: "a", Value: "A"}})
 		doc := renderDocument(t, NewSelect(sel).Component())
 		label := doc.Find("label.ir-field-label")
 		if _, ok := label.Attr("for"); ok {

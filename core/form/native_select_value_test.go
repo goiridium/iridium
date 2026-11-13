@@ -181,7 +181,7 @@ func TestNativeSelectSubmitsWhatItShows(t *testing.T) {
 func TestRequiredNativeSelectHasNoEmptyOption(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	concrete := components.NewSelectNativeConcrete("Country").
-		Options(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{{Key: "ca", Value: "Canada"}, {Key: "fr", Value: "France"}}))
+		Options([]collections.Pair[string, string]{{Key: "ca", Value: "Canada"}, {Key: "fr", Value: "France"}})
 	concrete.RequiredBool = true
 	concrete.DataPathStr = "Country"
 	concrete.SetValue([]string{"fr"})

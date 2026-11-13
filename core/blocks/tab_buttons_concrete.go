@@ -18,8 +18,8 @@ func NewTabButtonsConcrete() *TabButtonsConcrete {
 	return &TabButtonsConcrete{}
 }
 
-func (tc *TabButtonsConcrete) Options(options collections.IOrderedMap[string, string]) *TabButtonsConcrete {
-	tc.OptionsMap = collections.OrEmpty(options)
+func (tc *TabButtonsConcrete) Options(options []collections.Pair[string, string]) *TabButtonsConcrete {
+	tc.OptionsMap = collections.NewOrderedMapFromPairs(options)
 	return tc
 }
 

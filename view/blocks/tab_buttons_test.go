@@ -19,9 +19,9 @@ func TestTabButtonsStampOptionHTMXAttributesInCSPMode(t *testing.T) {
 	t.Cleanup(func() { config.Config = previousConfig })
 
 	tabs := coreblocks.NewTabButtonsConcrete().
-		Options(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
+		Options([]collections.Pair[string, string]{
 			{Key: "schedule", Value: "Schedule"},
-		})).
+		}).
 		OptionAttributes(map[string]templ.Attributes{
 			"schedule": {"hx-get": "/schedule"},
 		})

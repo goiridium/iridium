@@ -76,7 +76,7 @@ func TestTabFilter(t *testing.T) {
 			{Key: "archived", Value: "Archived"},
 		})
 		tf := filter.NewTabFilterConcrete[FilterModel]("status").
-			TabsOrderedMap(tabs).
+			Tabs(tabs.Items()).
 			DefaultTab("active").
 			AboveTable()
 
@@ -103,7 +103,7 @@ func TestTabFilter(t *testing.T) {
 			{Key: "active", Value: "Active"},
 		})
 		tf := filter.NewTabFilterConcrete[FilterModel]("status").
-			TabsOrderedMap(tabs).
+			Tabs(tabs.Items()).
 			DefaultTab("does-not-exist")
 		if got := tf.GetDefaultTabKey(); got != "" {
 			t.Errorf("expected empty default key for missing tab, got %q", got)
@@ -132,7 +132,7 @@ func TestTabFilter(t *testing.T) {
 	t.Run("blank-only tabs are hidden", func(t *testing.T) {
 		tabs := collections.NewOrderedMap[string, string]()
 		tabs.Set("", "Placeholder")
-		tf := filter.NewTabFilterConcrete[FilterModel]("status").TabsOrderedMap(tabs)
+		tf := filter.NewTabFilterConcrete[FilterModel]("status").Tabs(tabs.Items())
 
 		if !tf.IsHidden() {
 			t.Fatal("expected a tab filter without renderable keys to be hidden")
@@ -176,7 +176,7 @@ func TestTabFilter(t *testing.T) {
 		tabs := collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
 			{Key: "active", Value: "Active"},
 		})
-		tf := filter.NewTabFilterConcrete[FilterModel]("status").TabsOrderedMap(tabs)
+		tf := filter.NewTabFilterConcrete[FilterModel]("status").Tabs(tabs.Items())
 		tf.HiddenBool = true
 		if tf.Component() == nil {
 			t.Fatal("Component() returned nil for hidden filter")

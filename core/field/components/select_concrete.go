@@ -31,8 +31,8 @@ func (i *SelectConcrete) GetName() string {
 	return i.DataPathStr
 }
 
-func (i *SelectConcrete) Options(options collections.IOrderedMap[string, string]) *SelectConcrete {
-	i.OptionsMap = collections.OrEmpty(options)
+func (i *SelectConcrete) Options(options []collections.Pair[string, string]) *SelectConcrete {
+	i.OptionsMap = collections.NewOrderedMapFromPairs(options)
 	return i
 }
 

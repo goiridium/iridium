@@ -53,12 +53,6 @@ func (tfc *TabFilterResolvable[T]) TabsFn(fn func(ctx *ctxDriver.Column) []colle
 	return tfc
 }
 
-// TabsOrderedMap sets the tab list from an already-built ordered map.
-func (tfc *TabFilterResolvable[T]) TabsOrderedMap(tabs collections.IOrderedMap[string, string]) *TabFilterResolvable[T] {
-	tools.SetFieldValue(&tfc.TabsMap, collections.OrEmpty(tabs))
-	return tfc
-}
-
 // TabsAttributes allows you to apply attributes to each tab button based on its tab key name
 func (tfc *TabFilterResolvable[T]) TabsAttributes(attr map[string]templ.Attributes) *TabFilterResolvable[T] {
 	tools.SetFieldValue(&tfc.TabsAttributeMap, attr)
