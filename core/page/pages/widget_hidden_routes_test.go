@@ -73,9 +73,9 @@ func TestHiddenWidgetRoutesRefuseTheUsersTheyAreHiddenFrom(t *testing.T) {
 	rows := []hiddenWidgetRecord{{ID: 1, Status: "open"}}
 	records := slicedriver.New(&rows, nil)
 
-	orders := tablewidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](nil).
+	orders := tablewidget.New("orders", table.New[hiddenWidgetRecord](nil).
 		ID("orders").
-		RowActions(tableactions.NewRowActionResolvable[hiddenWidgetRecord]("archive").
+		RowActions(tableactions.NewRowAction[hiddenWidgetRecord]("archive").
 			Callback(func(*ctxTable.TableRowAction[hiddenWidgetRecord]) error {
 				reached["row action"]++
 				return nil
@@ -86,13 +86,13 @@ func TestHiddenWidgetRoutesRefuseTheUsersTheyAreHiddenFrom(t *testing.T) {
 		})).
 		HiddenFn(hiddenFromGuests)
 
-	settings := formwidget.NewFormWidgetResolvable("settings", form.New[hiddenWidgetRecord](nil).
+	settings := formwidget.New("settings", form.New[hiddenWidgetRecord](nil).
 		ID("settings").
 		DriverFn(func(*ctxDriver.Resolve) (driver.IDriver[hiddenWidgetRecord], error) {
 			reached["form driver"]++
 			return records, nil
 		}).
-		Schema(fields.NewSelectResolvable[hiddenWidgetRecord]("Status").
+		Schema(fields.NewSelect[hiddenWidgetRecord]("Status").
 			SearchResultsUsing(func(*ctxForm.SelectSearch) ([]collections.Pair[string, string], error) {
 				reached["select search"]++
 				return nil, nil

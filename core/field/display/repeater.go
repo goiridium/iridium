@@ -22,10 +22,10 @@ type RepeaterResolvable[T core.Model] struct {
 	placeholder tools.Resolvable[*ctxForm.Field[T], string]
 }
 
-// NewRepeaterResolvable returns a display field showing the items of the
+// NewRepeater returns a display field showing the items of the
 // model's field name.
-func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
-	return &RepeaterResolvable[T]{r: repeater.NewRepeaterResolvable[T](name).Disabled()}
+func NewRepeater[T core.Model](name string) *RepeaterResolvable[T] {
+	return &RepeaterResolvable[T]{r: repeater.NewRepeater[T](name).Disabled()}
 }
 
 // Form field //
@@ -66,7 +66,7 @@ func (d *RepeaterResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 // Builders //
 
 // Schema sets the display fields shown for each item. Their names are the
-// item's fields: Schema(NewTextResolvable[T]("Name")) shows each item's
+// item's fields: Schema(NewText[T]("Name")) shows each item's
 // Name.
 func (d *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *RepeaterResolvable[T] {
 	d.r.Schema(fields...)

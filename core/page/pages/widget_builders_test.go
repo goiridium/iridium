@@ -23,19 +23,19 @@ func TestWidgetLabelAndVisibilityBuilders(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	isAdmin := func(ctx *ctxWidget.Widget) bool { return ctx.GetRequest().Header.Get("X-Role") == "admin" }
 	stat := func(title string) *stats.StatResolvable {
-		return stats.NewStatResolvable(title).Title(title).Description("1")
+		return stats.NewStat(title).Title(title).Description("1")
 	}
 
 	page := pages.NewCustomPanelPage("Dashboard", "/dashboard").HeaderWidgets(
-		chart.NewChartWidgetResolvable[*ctxWidget.Widget]("sales").Label("Monthly sales").ChartType("bar"),
-		chart.NewChartWidgetResolvable[*ctxWidget.Widget]("visits").
+		chart.New[*ctxWidget.Widget]("sales").Label("Monthly sales").ChartType("bar"),
+		chart.New[*ctxWidget.Widget]("visits").
 			LabelFn(func(ctx *ctxWidget.Widget) string { return "Visits for " + ctx.GetRequest().Header.Get("X-Role") }).
 			ChartType("line"),
-		stats.NewStatsWidgetResolvable("always-hidden").Hidden().Stats(stat("Hidden stat")),
-		stats.NewStatsWidgetResolvable("switched-off").Visible(false).Stats(stat("Switched off stat")),
-		stats.NewStatsWidgetResolvable("shown-again").Hidden().Visible().Stats(stat("Shown again stat")),
-		stats.NewStatsWidgetResolvable("admins").VisibleFn(isAdmin).Stats(stat("Admin stat")),
-		stats.NewStatsWidgetResolvable("guests").HiddenFn(isAdmin).Stats(stat("Guest stat")),
+		stats.New("always-hidden").Hidden().Stats(stat("Hidden stat")),
+		stats.New("switched-off").Visible(false).Stats(stat("Switched off stat")),
+		stats.New("shown-again").Hidden().Visible().Stats(stat("Shown again stat")),
+		stats.New("admins").VisibleFn(isAdmin).Stats(stat("Admin stat")),
+		stats.New("guests").HiddenFn(isAdmin).Stats(stat("Guest stat")),
 	)
 	page.CompileRoute("")
 	mux := http.NewServeMux()

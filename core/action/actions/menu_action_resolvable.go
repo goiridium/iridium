@@ -19,12 +19,12 @@ type MenuActionResolvable[Context ctxBase.CustomContext, T core.Model] struct {
 	GroupNameStr tools.Resolvable[Context, string]
 }
 
-func NewMenuActionResolvable[Context ctxBase.CustomContext, T core.Model](name string) *MenuActionResolvable[Context, T] {
+func NewMenuAction[Context ctxBase.CustomContext, T core.Model](name string) *MenuActionResolvable[Context, T] {
 	RegisterMenuResolvers[T]()
 	RegisterPanelMenuAction[T]()
 	RegisterTableMenuAction[T]()
 	return &MenuActionResolvable[Context, T]{
-		ActionResolvable: *NewActionResolvable[Context, T](name, resolvers.MenuResolver, routes.DefaultMenuActionPrefix),
+		ActionResolvable: *NewAction[Context, T](name, resolvers.MenuResolver, routes.DefaultMenuActionPrefix),
 	}
 }
 

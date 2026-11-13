@@ -71,7 +71,7 @@ func TestDefaultSaveMergesFormFieldsAndRefreshesAfterActionModel(t *testing.T) {
 		dr,
 	)
 	definition := form.New[TestForm](dr).
-		Schema(fields.NewInputResolvable[TestForm]("Name")).
+		Schema(fields.NewInput[TestForm]("Name")).
 		AfterAction(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			model, recordErr := ctx.Record()
 			if recordErr != nil {
@@ -170,7 +170,7 @@ func TestActionUsesFillModelAsDriverlessRecordResolver(t *testing.T) {
 			copy := *backing
 			return &copy, nil
 		}).
-		Schema(fields.NewInputResolvable[TestForm]("Name")).
+		Schema(fields.NewInput[TestForm]("Name")).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			model, err := ctx.FormModel()
 			if err != nil {
@@ -206,7 +206,7 @@ func TestFillResolverUsesFillModelWithoutDriver(t *testing.T) {
 		FillModel(func(ctx *ctxForm.FormSubmit[TestForm]) (*TestForm, error) {
 			return &TestForm{Id: 7, Name: "from-fill-model"}, nil
 		}).
-		Schema(fields.NewInputResolvable[TestForm]("Name"))
+		Schema(fields.NewInput[TestForm]("Name"))
 	resolvable := form.NewFormResolvable("records/{id}", definition)
 	request := httptest.NewRequest("GET", "/records/7/edit", nil)
 	request.SetPathValue("id", "7")

@@ -658,7 +658,7 @@ func (rt *TableDefinition[T]) ClickRecordPage(target coreRoutes.RecordURLTarget)
 // action directly.
 func (rt *TableDefinition[T]) ensureClickAction() *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T] {
 	if rt.rowClickAction == nil {
-		a := tableactions.NewRowActionResolvable[T](routes2.TableRowClick)
+		a := tableactions.NewRowAction[T](routes2.TableRowClick)
 		a.SetDriver(rt.actionModelDriver())
 		rt.rowClickAction = a
 		rt.RowClickActionResolvable = a
@@ -670,7 +670,7 @@ func (rt *TableDefinition[T]) ensureClickAction() *actions.ActionResolvable[*ctx
 // ensureDoubleClickAction lazily creates the table-owned double-click action.
 func (rt *TableDefinition[T]) ensureDoubleClickAction() *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T] {
 	if rt.doubleClickAction == nil {
-		a := tableactions.NewRowActionResolvable[T](routes2.TableRowDoubleClick)
+		a := tableactions.NewRowAction[T](routes2.TableRowDoubleClick)
 		a.SetDriver(rt.actionModelDriver())
 		rt.doubleClickAction = a
 		rt.DoubleClickActionResolvable = a

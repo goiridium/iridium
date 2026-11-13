@@ -125,9 +125,9 @@ func NewVenueResource() resource.IResource[Venue] {
 		Pages(
 			pages.NewPanelTablePage[Venue]("", "", table.New[Venue](source).
 				Columns(
-					columns.NewTextColumnResolvable[Venue]("Name"),
-					columns.NewBadgeColumnResolvable[Venue]("Status"),
-					columns.NewTextColumnResolvable[Venue]("Capacity").Numeric(),
+					columns.NewTextColumn[Venue]("Name"),
+					columns.NewBadgeColumn[Venue]("Status"),
+					columns.NewTextColumn[Venue]("Capacity").Numeric(),
 				).
 				ClickRecordPage(view)).
 				Title("Venues").
@@ -141,30 +141,30 @@ func newVenueViewPage(source *slicedriver.SliceDriver[Venue]) *pages.PanelFormRe
 	details := form.New[Venue](source).
 		SchemaColumns(map[string]int{"xs": 1, "lg": 2}).
 		Schema(
-			layout.NewCardResolvable[Venue]("Overview").
+			layout.NewCard[Venue]("Overview").
 				ColumnSpanFull().
 				SchemaColumns(map[string]int{"xs": 1, "sm": 2, "lg": 4}).
 				Schema(
-					display.NewTextResolvable[Venue]("Name").Copyable(),
-					display.NewTextResolvable[Venue]("Code").Prefix("#").Copyable().Tooltip("Click to copy"),
+					display.NewText[Venue]("Name").Copyable(),
+					display.NewText[Venue]("Code").Prefix("#").Copyable().Tooltip("Click to copy"),
 					venueStatusBadge(),
-					display.NewBadgeResolvable[Venue]("Category").
+					display.NewBadge[Venue]("Category").
 						FormatFn(func(value string, _ *ctxForm.Field[Venue]) string { return titleCase(value) }).
 						ColorFn(func(value string, _ *ctxForm.Field[Venue]) string {
 							return map[string]string{"concert": "#7c3aed", "theatre": "#db2777", "sport": "#0891b2"}[value]
 						}),
-					display.NewTextResolvable[Venue]("Capacity").Numeric().Suffix(" seats"),
-					display.NewTextResolvable[Venue]("TicketPrice").Label("From").Money("CAD").
+					display.NewText[Venue]("Capacity").Numeric().Suffix(" seats"),
+					display.NewText[Venue]("TicketPrice").Label("From").Money("CAD").
 						Description("CAD, before fees"),
-					display.NewTextResolvable[Venue]("Opened").Date(),
-					display.NewTextResolvable[Venue]("LastInspected").Label("Last inspected").DateTime().Placeholder("Never"),
+					display.NewText[Venue]("Opened").Date(),
+					display.NewText[Venue]("LastInspected").Label("Last inspected").DateTime().Placeholder("Never"),
 				),
-			layout.NewCardResolvable[Venue]("Details").
+			layout.NewCard[Venue]("Details").
 				SchemaColumnsFixed(2).
 				Schema(
-					display.NewIconResolvable[Venue]("Accessible").Label("Step-free access"),
-					display.NewIconResolvable[Venue]("Licensed").Label("Licensed bar"),
-					display.NewIconResolvable[Venue]("Rating").
+					display.NewIcon[Venue]("Accessible").Label("Step-free access"),
+					display.NewIcon[Venue]("Licensed").Label("Licensed bar"),
+					display.NewIcon[Venue]("Rating").
 						StateArrFn(func(ctx *ctxForm.Field[Venue]) []string {
 							record, err := ctx.Record()
 							if err != nil || record == nil {
@@ -190,40 +190,40 @@ func newVenueViewPage(source *slicedriver.SliceDriver[Venue]) *pages.PanelFormRe
 							return display.ToneMuted
 						}).
 						Size("sm"),
-					display.NewBadgeResolvable[Venue]("Tags").Variant(display.BadgeOutline).Placeholder("No tags"),
-					display.NewTextResolvable[Venue]("Website").
+					display.NewBadge[Venue]("Tags").Variant(display.BadgeOutline).Placeholder("No tags"),
+					display.NewText[Venue]("Website").
 						URLFn(func(value string, _ *ctxForm.Field[Venue]) string { return value }).
 						OpenURLInNewTab().
 						Placeholder("No website"),
-					display.NewTextResolvable[Venue]("Email").
+					display.NewText[Venue]("Email").
 						URLFn(func(value string, _ *ctxForm.Field[Venue]) string { return "mailto:" + value }).
 						Placeholder("No email"),
-					display.NewTextResolvable[Venue]("Description").Limit(90).ColumnSpanFull().Placeholder("No description"),
-					display.NewTextResolvable[Venue]("Notes").Inline().Placeholder("No notes").ColumnSpanFull(),
+					display.NewText[Venue]("Description").Limit(90).ColumnSpanFull().Placeholder("No description"),
+					display.NewText[Venue]("Notes").Inline().Placeholder("No notes").ColumnSpanFull(),
 				),
-			layout.NewCardResolvable[Venue]("Media").
+			layout.NewCard[Venue]("Media").
 				SchemaColumnsFixed(2).
 				Schema(
-					display.NewImageResolvable[Venue]("Logo").Circular().Size("lg").Alt("Venue logo").Placeholder("No logo"),
-					display.NewImageResolvable[Venue]("Gallery").Size("md").Placeholder("No photos"),
-					display.NewColorResolvable[Venue]("BrandColor").Label("Brand colour").Copyable(),
-					display.NewColorResolvable[Venue]("Palette").HideText().Placeholder("No palette"),
+					display.NewImage[Venue]("Logo").Circular().Size("lg").Alt("Venue logo").Placeholder("No logo"),
+					display.NewImage[Venue]("Gallery").Size("md").Placeholder("No photos"),
+					display.NewColor[Venue]("BrandColor").Label("Brand colour").Copyable(),
+					display.NewColor[Venue]("Palette").HideText().Placeholder("No palette"),
 				),
-			layout.NewCardResolvable[Venue]("Facts").
+			layout.NewCard[Venue]("Facts").
 				Schema(
-					display.NewKeyValueResolvable[Venue]("Facts").Label("").KeyLabel("Fact").ValueLabel("Detail").
+					display.NewKeyValue[Venue]("Facts").Label("").KeyLabel("Fact").ValueLabel("Detail").
 						Placeholder("No facts recorded"),
 				),
-			layout.NewCardResolvable[Venue]("Upcoming").
+			layout.NewCard[Venue]("Upcoming").
 				ColumnSpanFull().
 				Schema(
-					display.NewRepeaterResolvable[Venue]("Events").Label("").
+					display.NewRepeater[Venue]("Events").Label("").
 						SchemaColumns(map[string]int{"xs": 1, "sm": 2, "lg": 4}).
 						Schema(
-							display.NewTextResolvable[Venue]("Name").Label("Event"),
-							display.NewTextResolvable[Venue]("Date").DateTime("Mon 2 Jan, 15:04"),
-							display.NewTextResolvable[Venue]("Price").Money("CAD"),
-							display.NewIconResolvable[Venue]("SoldOut").Label("Sold out").
+							display.NewText[Venue]("Name").Label("Event"),
+							display.NewText[Venue]("Date").DateTime("Mon 2 Jan, 15:04"),
+							display.NewText[Venue]("Price").Money("CAD"),
+							display.NewIcon[Venue]("SoldOut").Label("Sold out").
 								IconFn(func(value string, _ *ctxForm.Field[Venue]) *icon.Icon {
 									if value == "true" {
 										return icons.Lock
@@ -258,29 +258,29 @@ func newVenueViewPage(source *slicedriver.SliceDriver[Venue]) *pages.PanelFormRe
 func newVenueEditPage(source *slicedriver.SliceDriver[Venue]) *pages.PanelFormRecordPage[Venue] {
 	edit := form.New[Venue](source).
 		Schema(
-			layout.NewCardResolvable[Venue]("Venue").
+			layout.NewCard[Venue]("Venue").
 				SchemaColumnsFixed(2).
 				Schema(
-					display.NewTextResolvable[Venue]("Code").Prefix("#"),
+					display.NewText[Venue]("Code").Prefix("#"),
 					venueStatusBadge(),
-					fields.NewInputResolvable[Venue]("Name").Required().ColumnSpanFull(),
-					fields.NewTextAreaResolvable[Venue]("Notes").ColumnSpanFull(),
+					fields.NewInput[Venue]("Name").Required().ColumnSpanFull(),
+					fields.NewTextArea[Venue]("Notes").ColumnSpanFull(),
 				),
-			layout.NewCardResolvable[Venue]("On record").
+			layout.NewCard[Venue]("On record").
 				SchemaColumnsFixed(4).
 				Schema(
-					display.NewTextResolvable[Venue]("Opened").Date(),
-					display.NewIconResolvable[Venue]("Accessible").Label("Step-free access"),
-					display.NewImageResolvable[Venue]("Logo").Circular().Size("sm").Alt("Venue logo").Placeholder("No logo"),
-					display.NewColorResolvable[Venue]("BrandColor").Label("Brand colour"),
-					display.NewKeyValueResolvable[Venue]("Facts").KeyLabel("Fact").ValueLabel("Detail").
+					display.NewText[Venue]("Opened").Date(),
+					display.NewIcon[Venue]("Accessible").Label("Step-free access"),
+					display.NewImage[Venue]("Logo").Circular().Size("sm").Alt("Venue logo").Placeholder("No logo"),
+					display.NewColor[Venue]("BrandColor").Label("Brand colour"),
+					display.NewKeyValue[Venue]("Facts").KeyLabel("Fact").ValueLabel("Detail").
 						Placeholder("No facts recorded").ColumnSpanFull(),
-					display.NewRepeaterResolvable[Venue]("Events").Label("Upcoming").ColumnSpanFull().
+					display.NewRepeater[Venue]("Events").Label("Upcoming").ColumnSpanFull().
 						SchemaColumnsFixed(3).
 						Schema(
-							display.NewTextResolvable[Venue]("Name").Label("Event"),
-							display.NewTextResolvable[Venue]("Date").DateTime("Mon 2 Jan, 15:04"),
-							display.NewTextResolvable[Venue]("Price").Money("CAD"),
+							display.NewText[Venue]("Name").Label("Event"),
+							display.NewText[Venue]("Date").DateTime("Mon 2 Jan, 15:04"),
+							display.NewText[Venue]("Price").Money("CAD"),
 						).
 						Placeholder("No upcoming events"),
 				),
@@ -295,7 +295,7 @@ func newVenueEditPage(source *slicedriver.SliceDriver[Venue]) *pages.PanelFormRe
 }
 
 func venueStatusBadge() *display.BadgeResolvable[Venue] {
-	return display.NewBadgeResolvable[Venue]("Status").
+	return display.NewBadge[Venue]("Status").
 		FormatFn(func(value string, _ *ctxForm.Field[Venue]) string { return titleCase(value) }).
 		VariantFn(func(value string, _ *ctxForm.Field[Venue]) display.BadgeVariant {
 			switch value {

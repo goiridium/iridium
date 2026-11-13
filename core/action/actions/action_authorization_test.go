@@ -14,7 +14,7 @@ import (
 func TestActionCanAuthorizesEveryRequestBeforeTheCallback(t *testing.T) {
 	allowed := false
 	called := false
-	action := actions.NewActionResolvable[*ctxAction.Action, any]("secured-action", resolvers.BaseActionResolver, "").
+	action := actions.NewAction[*ctxAction.Action, any]("secured-action", resolvers.BaseActionResolver, "").
 		Can(func(*ctxAction.Action) bool {
 			return allowed
 		}).
@@ -47,7 +47,7 @@ func TestActionCanAuthorizesEveryRequestBeforeTheCallback(t *testing.T) {
 }
 
 func TestActionCanRejectsANilCallback(t *testing.T) {
-	action := actions.NewActionResolvable[*ctxAction.Action, any]("secured-action", resolvers.BaseActionResolver, "")
+	action := actions.NewAction[*ctxAction.Action, any]("secured-action", resolvers.BaseActionResolver, "")
 	defer func() {
 		if recover() == nil {
 			t.Fatal("expected nil action authorization callback to panic")
@@ -58,7 +58,7 @@ func TestActionCanRejectsANilCallback(t *testing.T) {
 
 func TestActionCallbackRegistersSlugifiedDisplayName(t *testing.T) {
 	called := false
-	action := actions.NewActionResolvable[*ctxAction.Action, any](
+	action := actions.NewAction[*ctxAction.Action, any](
 		"Reset To Defaults",
 		resolvers.BaseActionResolver,
 		"/file-settings/header-actions/",

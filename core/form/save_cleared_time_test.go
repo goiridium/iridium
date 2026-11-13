@@ -32,7 +32,7 @@ func TestClearingAnOptionalTimeSavesNil(t *testing.T) {
 	definition := form.New[clearedTimeModel](slicedriver.New(&rows, nil)).
 		ID("cleared").
 		Operation("edit").
-		Schema(fields.NewTimeResolvable[clearedTimeModel]("DueAt"))
+		Schema(fields.NewTime[clearedTimeModel]("DueAt"))
 	resolvable := form.NewFormResolvable("cleared/{id}", definition)
 	mux := http.NewServeMux()
 	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))

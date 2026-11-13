@@ -25,14 +25,14 @@ func TestSelectSingleLineReachesTheRenderedSelect(t *testing.T) {
 		want  bool
 	}{
 		"wraps by default": {
-			field: fields.NewSelectResolvable[singleLineModel]("Tags").Multiple(),
+			field: fields.NewSelect[singleLineModel]("Tags").Multiple(),
 		},
 		"set before Multiple": {
-			field: fields.NewSelectResolvable[singleLineModel]("Tags").SingleLine().Multiple(),
+			field: fields.NewSelect[singleLineModel]("Tags").SingleLine().Multiple(),
 			want:  true,
 		},
 		"per request": {
-			field: fields.NewSelectResolvable[singleLineModel]("Tags").Multiple().
+			field: fields.NewSelect[singleLineModel]("Tags").Multiple().
 				SingleLineFn(func(*ctxForm.Field[singleLineModel]) bool { return true }),
 			want: true,
 		},

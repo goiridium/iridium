@@ -40,10 +40,10 @@ func TestRepeaterAddsInOneRequestStayWithinTheCurrentMaximum(t *testing.T) {
 			limit := 5
 			rows := []repCountModel{{ID: 1, Title: "t"}}
 			definition := form.New[repCountModel](slicedriver.New(&rows, nil)).ID("rc").Operation("edit").Schema(
-				fields.NewInputResolvable[repCountModel]("Title"),
-				repeater.NewRepeaterResolvable[repCountModel]("Lines").
+				fields.NewInput[repCountModel]("Title"),
+				repeater.NewRepeater[repCountModel]("Lines").
 					MaxCountFn(func(*ctxForm.FormSubmit[repCountModel]) int { return limit }).
-					Schema(fields.NewInputResolvable[repCountModel]("Text")),
+					Schema(fields.NewInput[repCountModel]("Text")),
 			)
 			h := &repCountHarness{mux: http.NewServeMux()}
 			h.resolvable = form.NewFormResolvable("rc/{id}", definition)

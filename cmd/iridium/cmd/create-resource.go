@@ -255,7 +255,7 @@ func List(d driver.IDriver[{{.Model}}]) *pages.PanelTablePage[{{.Model}}] {
 }
 
 // Table lists the records. Add a column for each field to show, for example
-// columns.NewTextColumnResolvable[{{.Model}}]("Name") from
+// columns.NewTextColumn[{{.Model}}]("Name") from
 // github.com/goiridium/iridium/core/table/column/columns.
 func Table(d driver.IDriver[{{.Model}}]) *table.TableDefinition[{{.Model}}] {
 	return table.New[{{.Model}}](d).
@@ -263,7 +263,7 @@ func Table(d driver.IDriver[{{.Model}}]) *table.TableDefinition[{{.Model}}] {
 }
 
 // Form is used by the create and edit pages. Add a field for each model
-// field to edit, for example fields.NewInputResolvable[{{.Model}}]("Name")
+// field to edit, for example fields.NewInput[{{.Model}}]("Name")
 // from github.com/goiridium/iridium/core/field/fields.
 func Form(d driver.IDriver[{{.Model}}]) *form.FormDefinitionResolvable[{{.Model}}] {
 	return form.New[{{.Model}}](d).
@@ -291,8 +291,8 @@ func View(d driver.IDriver[{{.Model}}]) *pages.PanelFormRecordPage[{{.Model}}] {
 }
 
 // Details is what the view page shows. Add a display field for each value to
-// show, for example display.NewTextResolvable[{{.Model}}]("Name") or
-// display.NewBadgeResolvable[{{.Model}}]("Status") from
+// show, for example display.NewText[{{.Model}}]("Name") or
+// display.NewBadge[{{.Model}}]("Status") from
 // github.com/goiridium/iridium/core/field/display. Display fields show values
 // and are never saved.
 func Details(d driver.IDriver[{{.Model}}]) *form.FormDefinitionResolvable[{{.Model}}] {

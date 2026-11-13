@@ -35,7 +35,7 @@ type TimeResolvable[T core.Model] struct {
 	*bfield.TimeBlockResolvable[*ctxForm.Field[T]]
 }
 
-func NewTimeResolvable[T core.Model](name string) *TimeResolvable[T] {
+func NewTime[T core.Model](name string) *TimeResolvable[T] {
 	reg[T]()
 	dtr := &TimeResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),

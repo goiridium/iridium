@@ -30,8 +30,8 @@ func getSingleLineSelectForm(driver *gormdriver.GormDriver[City]) *form.FormDefi
 	return form.New[City](driver).
 		SchemaColumnsFixed(2).
 		Schema(
-			fields.NewInputResolvable[City]("Name"),
-			fields.NewSelectResolvable[City]("Tags").
+			fields.NewInput[City]("Name"),
+			fields.NewSelect[City]("Tags").
 				Multiple().
 				SingleLine().
 				Options(cityTagOptions).

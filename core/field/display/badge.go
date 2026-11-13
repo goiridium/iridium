@@ -40,9 +40,9 @@ type BadgeResolvable[T core.Model] struct {
 	icon      func(value string, ctx *ctxForm.Field[T]) *icon.Icon
 }
 
-// NewBadgeResolvable returns a display field showing the model's field name
+// NewBadge returns a display field showing the model's field name
 // as badges.
-func NewBadgeResolvable[T core.Model](name string) *BadgeResolvable[T] {
+func NewBadge[T core.Model](name string) *BadgeResolvable[T] {
 	return &BadgeResolvable[T]{base: newBase[T](name)}
 }
 

@@ -23,9 +23,9 @@ func TestWizardSchemaRejectsChildrenThatAreNotSteps(t *testing.T) {
 		}
 	}()
 
-	wizard.NewWizardResolvable[allLayoutModel]("Signup").Schema(
-		wizard.NewWizardStepResolvable[allLayoutModel]("Account").
-			Schema(fields.NewInputResolvable[allLayoutModel]("WizardValue")),
-		fields.NewInputResolvable[allLayoutModel]("GridValue"),
+	wizard.NewWizard[allLayoutModel]("Signup").Schema(
+		wizard.NewWizardStep[allLayoutModel]("Account").
+			Schema(fields.NewInput[allLayoutModel]("WizardValue")),
+		fields.NewInput[allLayoutModel]("GridValue"),
 	)
 }

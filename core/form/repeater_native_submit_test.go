@@ -30,8 +30,8 @@ func TestARepeaterFormSubmittedAsRenderedIsAccepted(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	rows := []repCmdModel{{ID: 1, Comments: []repCmdItem{{"a"}, {"b"}}}}
 	definition := form.New[repCmdModel](slicedriver.New(&rows, nil)).ID("rp").Operation("edit").Schema(
-		repeater.NewRepeaterResolvable[repCmdModel]("Comments").Deletable().
-			Schema(fields.NewInputResolvable[repCmdModel]("Comment")),
+		repeater.NewRepeater[repCmdModel]("Comments").Deletable().
+			Schema(fields.NewInput[repCmdModel]("Comment")),
 	)
 	resolvable := form.NewFormResolvable("rp/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[repCmdModel]) error {
 		_, err := ctx.Save()

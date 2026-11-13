@@ -37,8 +37,8 @@ func (regionFilter) Component() templ.Component      { return templ.NopComponent
 // and showed as chips, though the server ignored them.
 func TestInitialStateHoldsOnlyKnownFiltersAndSortableColumns(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
-	name := columns.NewTextColumnResolvable[struct{}]("Name").Sortable().Resolve(&ctxDriver.Column{})
-	notes := columns.NewTextColumnResolvable[struct{}]("Notes").Resolve(&ctxDriver.Column{})
+	name := columns.NewTextColumn[struct{}]("Name").Sortable().Resolve(&ctxDriver.Column{})
+	notes := columns.NewTextColumn[struct{}]("Notes").Resolve(&ctxDriver.Column{})
 	instance := &coretable.TableInstance{
 		FEIDable: id.StaticFEIDable("events"),
 		Columns:  []column.IColumnHeader{name, notes},

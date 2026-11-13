@@ -20,7 +20,7 @@ import (
 func TestTableWidgetBuiltFromTheTableHelperRenders(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	rows := []City{{Model: gorm.Model{ID: 1}, Name: "Lisbon"}}
-	widget := tablewidget.NewTableWidgetResolvable("cities",
+	widget := tablewidget.New("cities",
 		Table(slicedriver.New(&rows, nil)).Columns(TextColumn("Name")))
 
 	var out bytes.Buffer

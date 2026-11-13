@@ -32,13 +32,13 @@ func failingSlug(string) routes.SlugResolver {
 func TestTableLeavesOutActionsThatCannotResolve(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}}
 	d := slicedriver.New(&rows, nil)
-	header := tableactions.NewHeaderActionResolvable[renderedTableModel]("export").
+	header := tableactions.NewHeaderAction[renderedTableModel]("export").
 		Callback(func(*ctxTable.Table[renderedTableModel]) error { return nil })
 	header.SetSlugResolver(failingSlug)
-	bulk := tableactions.NewBulkActionResolvable[renderedTableModel]("archive").Driver(d).
+	bulk := tableactions.NewBulkAction[renderedTableModel]("archive").Driver(d).
 		Callback(func(*ctxTable.TableBulkAction[renderedTableModel]) error { return nil })
 	bulk.SetSlugResolver(failingSlug)
-	row := tableactions.NewRowActionResolvable[renderedTableModel]("open").Driver(d).
+	row := tableactions.NewRowAction[renderedTableModel]("open").Driver(d).
 		Callback(func(*ctxTable.TableRowAction[renderedTableModel]) error { return nil })
 	row.SetSlugResolver(failingSlug)
 
@@ -48,7 +48,7 @@ func TestTableLeavesOutActionsThatCannotResolve(t *testing.T) {
 		"row action":    table.New[renderedTableModel](d).ID("events").RowActions(row),
 	} {
 		t.Run(name, func(t *testing.T) {
-			definition.Columns(columns.NewTextColumnResolvable[renderedTableModel]("Status"))
+			definition.Columns(columns.NewTextColumn[renderedTableModel]("Status"))
 			defaults.RegisterDefaultViews()
 			mux := http.NewServeMux()
 			table.NewTableResolvable("/events", definition).RegisterRoutes(wrapper.NewGeneralMux(mux))

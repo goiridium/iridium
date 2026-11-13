@@ -20,7 +20,7 @@ type CustomResolvable[T core.Model] struct {
 	ClearsWhenOmittedBool bool
 }
 
-func NewCustomResolvable[T core.Model](name string) *CustomResolvable[T] {
+func NewCustom[T core.Model](name string) *CustomResolvable[T] {
 	RegisterCustomResolvers[T]()
 	return &CustomResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),

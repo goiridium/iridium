@@ -28,8 +28,8 @@ func TestCraftedTimeValuesAreAcceptedOrRefusedNeverAnError(t *testing.T) {
 		{
 			name: "date-only",
 			schema: []field.IFormFieldResolvable[scheduleModel]{
-				fields.NewTimeResolvable[scheduleModel]("Opens").ShowTime(),
-				fields.NewTimeResolvable[scheduleModel]("Day"),
+				fields.NewTime[scheduleModel]("Opens").ShowTime(),
+				fields.NewTime[scheduleModel]("Day"),
 			},
 			path: "Day", read: func(m scheduleModel) time.Time { return m.Day },
 			ownForm: func(saved time.Time) bool { return saved.IsZero() || saved.Equal(calendarDateUTC(saved)) },
@@ -37,8 +37,8 @@ func TestCraftedTimeValuesAreAcceptedOrRefusedNeverAnError(t *testing.T) {
 		{
 			name: "time-only",
 			schema: []field.IFormFieldResolvable[scheduleModel]{
-				fields.NewTimeResolvable[scheduleModel]("Opens").ShowTime().HideCalendar(),
-				fields.NewTimeResolvable[scheduleModel]("Day"),
+				fields.NewTime[scheduleModel]("Opens").ShowTime().HideCalendar(),
+				fields.NewTime[scheduleModel]("Day"),
 			},
 			path: "Opens", read: func(m scheduleModel) time.Time { return m.Opens },
 			ownForm: func(saved time.Time) bool { return saved.IsZero() || saved.Year() == 0 },
@@ -46,8 +46,8 @@ func TestCraftedTimeValuesAreAcceptedOrRefusedNeverAnError(t *testing.T) {
 		{
 			name: "date and time",
 			schema: []field.IFormFieldResolvable[scheduleModel]{
-				fields.NewTimeResolvable[scheduleModel]("Opens").ShowTime(),
-				fields.NewTimeResolvable[scheduleModel]("Day"),
+				fields.NewTime[scheduleModel]("Opens").ShowTime(),
+				fields.NewTime[scheduleModel]("Day"),
 			},
 			path: "Opens", read: func(m scheduleModel) time.Time { return m.Opens },
 			ownForm: func(time.Time) bool { return true },

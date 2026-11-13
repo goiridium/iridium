@@ -23,10 +23,10 @@ type ChartWidgetResolvable[Context ctxBase.CustomContext] struct {
 	Data tools.Resolvable[Context, map[string]any]
 }
 
-func NewChartWidgetResolvable[Context ctxBase.CustomContext](slug string) *ChartWidgetResolvable[Context] {
+func New[Context ctxBase.CustomContext](slug string) *ChartWidgetResolvable[Context] {
 	RegisterChartResolversWithContext[Context]()
 	return &ChartWidgetResolvable[Context]{
-		WidgetResolvable: *widget.NewWidgetResolvable[Context](slug),
+		WidgetResolvable: *widget.NewWidget[Context](slug),
 		Data:             tools.Resolvable[Context, map[string]any]{StaticValue: map[string]any{}, IsStatic: true},
 	}
 }

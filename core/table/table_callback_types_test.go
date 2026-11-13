@@ -22,7 +22,7 @@ func TestTableCallbacksTakeTheContextTheyAreResolvedWith(t *testing.T) {
 	for i := 1; i <= 12; i++ {
 		models = append(models, renderedTableModel{ID: uint(i), Status: "open"})
 	}
-	status := columns.NewTextColumnResolvable[renderedTableModel]("Status")
+	status := columns.NewTextColumn[renderedTableModel]("Status")
 	status.ColumnResolvable.CellAttributesFn(func(ctx *ctxDriver.TableCell[renderedTableModel]) templ.Attributes {
 		return templ.Attributes{"data-cell-row": ctx.Model.ID}
 	})

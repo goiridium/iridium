@@ -36,13 +36,13 @@ func (rw *TableWidgetResolvable[M]) ResolveViaRequest(r *http.Request, w http.Re
 	)
 }
 
-func NewTableWidgetResolvable[M core.Model](slug string, definition *table.TableDefinition[M]) *TableWidgetResolvable[M] {
+func New[M core.Model](slug string, definition *table.TableDefinition[M]) *TableWidgetResolvable[M] {
 	RegisterTableWidgetResolvers[M]()
 	if !strings.HasPrefix(slug, "/") {
 		slug = "/" + slug
 	}
 	return &TableWidgetResolvable[M]{
-		WidgetResolvable: *widget.NewWidgetResolvable[*ctxWidget.Widget](slug),
+		WidgetResolvable: *widget.NewWidget[*ctxWidget.Widget](slug),
 		Table:            table.NewTableResolvable[M](slug, definition),
 	}
 }

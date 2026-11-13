@@ -16,14 +16,14 @@ var PageAliasTemplate = `
 
 // Action constructs a header-level action button on a panel page.
 func Action(name string) *page.HeaderAction[{{.QualifiedTypeName}}] {
-	return page.NewHeaderActionResolvable[{{.QualifiedTypeName}}](name)
+	return page.NewHeaderAction[{{.QualifiedTypeName}}](name)
 }
 
 // RecordAction constructs an action button bound to a single record page. The
 // callback receives a context with the record loaded. Pass a static driver or
 // use DriverFn when the driver depends on the active route scope.
 func RecordAction(name string, drivers ...driver.IDriver[{{.QualifiedTypeName}}]) *page.HeaderRecordAction[{{.QualifiedTypeName}}] {
-	return page.NewHeaderRecordActionResolvable[{{.QualifiedTypeName}}](name, drivers...)
+	return page.NewHeaderRecordAction[{{.QualifiedTypeName}}](name, drivers...)
 }
 
 // ListPage is a preconfigured "List" page for a table. Used as scaffolding for the end user.

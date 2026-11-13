@@ -18,7 +18,7 @@ type CustomColumnResolvable[T core.Model] struct {
 	CustomColumnCellResolvable[T]
 }
 
-func NewCustomColumnResolvable[T core.Model](name string) *CustomColumnResolvable[T] {
+func NewCustomColumn[T core.Model](name string) *CustomColumnResolvable[T] {
 	RegisterCustomColumnResolvers[T]()
 	return &CustomColumnResolvable[T]{
 		ColumnResolvable: *column.NewColumnResolvable[T](name),

@@ -16,7 +16,7 @@ type IconColumnResolvable[T core.Model] struct {
 	IconColumnCellResolvable[T]
 }
 
-func NewIconColumnResolvable[T core.Model](name string) *IconColumnResolvable[T] {
+func NewIconColumn[T core.Model](name string) *IconColumnResolvable[T] {
 	RegisterIconColumnResolvers[T]()
 	return &IconColumnResolvable[T]{
 		ColumnResolvable: *column.NewColumnResolvable[T](name),

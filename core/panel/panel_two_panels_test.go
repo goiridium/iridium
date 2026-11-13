@@ -41,8 +41,8 @@ func TestResourceRegisteredInTwoPanelsServesItsRenderedURLsInBoth(t *testing.T) 
 	newTable := func(action string) *table.TableDefinition[panelWidgetRecord] {
 		return table.New[panelWidgetRecord](nil).
 			Driver(slicedriver.New(&rows, nil)).
-			Columns(columns.NewTextColumnResolvable[panelWidgetRecord]("Status")).
-			RowActions(tableactions.NewRowActionResolvable[panelWidgetRecord](action).
+			Columns(columns.NewTextColumn[panelWidgetRecord]("Status")).
+			RowActions(tableactions.NewRowAction[panelWidgetRecord](action).
 				Callback(func(*ctxTable.TableRowAction[panelWidgetRecord]) error {
 					ran[action]++
 					return nil
@@ -50,7 +50,7 @@ func TestResourceRegisteredInTwoPanelsServesItsRenderedURLsInBoth(t *testing.T) 
 	}
 	orders := resource.New[panelWidgetRecord]("Orders").Pages(
 		pages.NewPanelTablePage[panelWidgetRecord]("list", "list", newTable("archive")).
-			HeaderWidgets(tablewidget.NewTableWidgetResolvable("recent", newTable("flag"))),
+			HeaderWidgets(tablewidget.New("recent", newTable("flag"))),
 	)
 
 	panels := map[string]*http.ServeMux{"/admin": http.NewServeMux(), "/staff": http.NewServeMux()}

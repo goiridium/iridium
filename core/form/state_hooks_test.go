@@ -12,7 +12,7 @@ import (
 
 func TestStateNativeFillHooksUseTheSingleDraft(t *testing.T) {
 	definition := GetNewTestForm(driver).
-		Schema(fields.NewInputResolvable[TestForm]("Name")).
+		Schema(fields.NewInput[TestForm]("Name")).
 		FillState(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			return ctx.SetStateValue("Name", formstate.Present("from fill state"))
 		}).

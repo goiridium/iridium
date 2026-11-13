@@ -19,7 +19,7 @@ type TabContainerResolvable[T core.Model] struct {
 	AsideBool     tools.Resolvable[*ctxForm.Field[T], bool]
 }
 
-func NewTabContainerResolvable[T core.Model](name string) *TabContainerResolvable[T] {
+func NewTabContainer[T core.Model](name string) *TabContainerResolvable[T] {
 	RegisterTabsResolvers[T]()
 	tcr := &TabContainerResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),

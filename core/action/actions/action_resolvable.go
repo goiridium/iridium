@@ -59,11 +59,11 @@ type ActionResolvable[RoutingContext ctxBase.CustomContext, ButtonContext ctxBas
 	NewTabBool tools.Resolvable[ButtonContext, bool]
 }
 
-func NewActionResolvable[Context ctxBase.CustomContext, T core.Model](name string, resolver string, routeprefix string) *ActionResolvable[Context, Context, T] {
+func NewAction[Context ctxBase.CustomContext, T core.Model](name string, resolver string, routeprefix string) *ActionResolvable[Context, Context, T] {
 	return NewActionResolvableDisparate[Context, Context, T](name, resolver, routeprefix)
 }
 
-func NewRecordActionResolvable[Context ctxBase.CustomContext, T core.Model](name string, resolver string, routeprefix string, d ...driver.IDriver[T]) *ActionResolvable[Context, Context, T] {
+func NewRecordAction[Context ctxBase.CustomContext, T core.Model](name string, resolver string, routeprefix string, d ...driver.IDriver[T]) *ActionResolvable[Context, Context, T] {
 	return NewRecordActionResolvableDisparate[Context, Context, T](name, resolver, routeprefix, d...)
 }
 

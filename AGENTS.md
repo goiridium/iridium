@@ -100,9 +100,11 @@ func main() {
   `sse.MaxStreams` (10000) in all and `sse.MaxStreamsPerClient` (32) per signed-in user or anonymous browser, past
   which a new stream gets 503; an anonymous stream is renewed every `sse.AnonymousStreamLifetime` (30 minutes). Set
   them at boot.
-- **Builders are generic over your model**: `form.New[Order](d)`, `fields.NewInputResolvable[Order]("Reference")`.
+- **Builders are generic over your model**: `form.New[Order](d)`, `fields.NewInput[Order]("Reference")`.
   The field name is the model's struct field name; nested and repeated fields use paths
-  (`Items[0].Name`).
+  (`Items[0].Name`). A constructor is `New` plus the component (`columns.NewTextColumn`, `filters.NewSelectFilter`),
+  or plain `New` where the package names it (`tablewidget.New`); the type it returns keeps `Resolvable`
+  (`*fields.InputResolvable[Order]`).
 - Most builders have a `...Fn` twin that takes a callback (`Label` / `LabelFn`, `Hidden` / `HiddenFn`), evaluated
   per request with a typed context.
 - Every on/off builder takes an optional bool: `Sortable()` turns it on, `Sortable(false)` off, so a condition passes
@@ -246,15 +248,15 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
 ```go
 table.New[Order](d).
 	Columns(
-		columns.NewTextColumnResolvable[Order]("Reference").Sortable().Searchable(),
-		columns.NewTextColumnResolvable[Order]("Total").Sortable().Numeric(),
-		columns.NewBadgeColumnResolvable[Order]("Status"),
+		columns.NewTextColumn[Order]("Reference").Sortable().Searchable(),
+		columns.NewTextColumn[Order]("Total").Sortable().Numeric(),
+		columns.NewBadgeColumn[Order]("Status"),
 	).
-	Filters(filters.NewSelectFilterResolvable[Order]("Status").Options(statusOptions)).
-	HeaderActions(tableactions.NewHeaderActionResolvable[Order]("export").Label("Export").Callback(export)).
-	RowActions(tableactions.NewRowActionResolvable[Order]("refund").Label("Refund").
+	Filters(filters.NewSelectFilter[Order]("Status").Options(statusOptions)).
+	HeaderActions(tableactions.NewHeaderAction[Order]("export").Label("Export").Callback(export)).
+	RowActions(tableactions.NewRowAction[Order]("refund").Label("Refund").
 		Can(canRefund).RequiresConfirmation().Callback(refund)).
-	BulkActions(tableactions.NewBulkActionResolvable[Order]("archive").Label("Archive").Callback(archive)).
+	BulkActions(tableactions.NewBulkAction[Order]("archive").Label("Archive").Callback(archive)).
 	PerPage(25, 50, 100)
 ```
 
@@ -293,14 +295,14 @@ var statusOptions = []collections.Pair[string, string]{
 
 form.New[Order](d).
 	Schema(
-		fields.NewInputResolvable[Order]("Reference").Required().MaxLength(32),
-		fields.NewSelectResolvable[Order]("Status").Options(statusOptions).Live(),
-		fields.NewInputResolvable[Order]("RefundReason").
+		fields.NewInput[Order]("Reference").Required().MaxLength(32),
+		fields.NewSelect[Order]("Status").Options(statusOptions).Live(),
+		fields.NewInput[Order]("RefundReason").
 			HiddenFn(func(ctx *ctxForm.Field[Order]) bool {
 				status, _ := ctx.Get("Status")
 				return status != "refunded"
 			}),
-		fields.NewTimeResolvable[Order]("ShipsOn"),
+		fields.NewTime[Order]("ShipsOn"),
 	).
 	Action(func(ctx *ctxForm.FormSubmit[Order]) error {
 		_, err := ctx.Save()
@@ -311,15 +313,15 @@ form.New[Order](d).
 - **Fields**: input (text, email, password, number with `Numeric()`, URL), text area, select (`Multiple`,
   `SingleLine` to keep a multiple select's badges on one row that scrolls sideways, `Searchable`, `Native`, remote
   search with `SearchResultsUsing` plus `OptionLabelFromValue`), radio, switch, time, file upload, colour, range,
-  custom, and key-value (`FormKeyValue`, `repeater.NewKeyValueResolvable`: rows of a key and a value saved into a
+  custom, and key-value (`FormKeyValue`, `repeater.NewKeyValue`: rows of a key and a value saved into a
   `[]Pair` in row order, stored with `gorm:"serializer:json"`; rows are deletable unless `Deletable(false)`, and
   `Reorderable()` lets the user drag them; every row needs a key and keys must be distinct; see `docs/forms.md`).
-- **Layout**: `layout.NewGridResolvable`, `NewCardResolvable`, `NewFieldSetResolvable`, tabs, wizard (`FormWizard` and
-  `WizardStep` in the generated aliases) and `repeater.NewRepeaterResolvable` (rows with `Reorderable`, `Deletable`,
+- **Layout**: `layout.NewGrid`, `NewCard`, `NewFieldSet`, tabs, wizard (`FormWizard` and
+  `WizardStep` in the generated aliases) and `repeater.NewRepeater` (rows with `Reorderable`, `Deletable`,
   `Duplicable`, `FixedCount`; `MaxCount` is 100 by default, 0 allows no rows, and `repeater.NoMaxCount` lifts the cap).
   `SchemaColumnsFixed(n)` and `ColumnSpan...` set the grid (`ColumnSpanFullFn` decides per request); a wizard step's
   fields sit in a grid, as a tab's do.
-- **Custom fields** (`fields.NewCustomResolvable`) render only your component: its label, errors and live
+- **Custom fields** (`fields.NewCustom`) render only your component: its label, errors and live
   wiring are yours to render. A submission with no value under the field's name keeps the stored value;
   `ClearWhenOmitted()` empties it instead (a radio group with nothing picked, an unchecked checkbox), or render a
   hidden input with the field's name and the value `false` before a checkbox.
@@ -372,22 +374,22 @@ them with inputs. A view page is a form of display fields:
 
 ```go
 details := form.New[Order](d).Schema(
-	layout.NewCardResolvable[Order]("Summary").SchemaColumnsFixed(3).Schema(
-		display.NewTextResolvable[Order]("Reference").Copyable(),
-		display.NewBadgeResolvable[Order]("Status").
+	layout.NewCard[Order]("Summary").SchemaColumnsFixed(3).Schema(
+		display.NewText[Order]("Reference").Copyable(),
+		display.NewBadge[Order]("Status").
 			VariantFn(func(status string, _ *ctxForm.Field[Order]) display.BadgeVariant {
 				if status == "cancelled" {
 					return display.BadgeDestructive
 				}
 				return display.BadgePrimary
 			}),
-		display.NewTextResolvable[Order]("Total").Money("CAD"),
-		display.NewTextResolvable[Order]("PlacedAt").Label("Placed").DateTime(),
-		display.NewIconResolvable[Order]("Paid"), // a bool: check or cross
+		display.NewText[Order]("Total").Money("CAD"),
+		display.NewText[Order]("PlacedAt").Label("Placed").DateTime(),
+		display.NewIcon[Order]("Paid"), // a bool: check or cross
 	),
-	display.NewRepeaterResolvable[Order]("Lines").Schema(
-		display.NewTextResolvable[Order]("Product"),
-		display.NewTextResolvable[Order]("Quantity").Numeric(),
+	display.NewRepeater[Order]("Lines").Schema(
+		display.NewText[Order]("Product"),
+		display.NewText[Order]("Quantity").Numeric(),
 	),
 )
 view := pages.NewPanelFormRecordPage[Order]("View", "{id}/view", details).
@@ -420,7 +422,7 @@ hides the button.
 ### File uploads
 
 ```go
-fields.NewFileUploadResolvable[Order]("Invoice").
+fields.NewFileUpload[Order]("Invoice").
 	Path("invoices").
 	StorageMaxFileCount(1).
 	MaxSizeBytes(5 << 20).
@@ -471,8 +473,8 @@ All toasts on screen share one position: a toast with an explicit `.Position(...
 
 ### Widgets
 
-- `stats.NewStatsWidgetResolvable(slug)` (with `stats.NewStatResolvable`), `tablewidget.NewTableWidgetResolvable(slug,
-  table)`, `formwidget.NewFormWidgetResolvable(slug, form)` and `chart.NewChartWidgetResolvable[Ctx](slug)`.
+- `stats.New(slug)` (with `stats.NewStat`), `tablewidget.New(slug, table)`, `formwidget.New(slug, form)` and
+  `chart.New[Ctx](slug)`.
 - Put them on a page with `HeaderWidgets(...)` or `FooterWidgets(...)`. A hidden widget also refuses its routes.
 - A non-empty `Label` shows as the widget's heading.
 

@@ -36,8 +36,8 @@ func renderWithoutPanic(t *testing.T, c templ.Component) {
 // panicked on every render of the field. They count as no options.
 func TestNilOptionsRenderAsNoOptions(t *testing.T) {
 	for name, schema := range map[string]field.IFormFieldResolvable[nativeCountryModel]{
-		"select, Options(nil)":        fields.NewSelectResolvable[nativeCountryModel]("Country").Options(nil),
-		"native select, Options(nil)": fields.NewSelectResolvable[nativeCountryModel]("Country").Options(nil).Native(),
+		"select, Options(nil)":        fields.NewSelect[nativeCountryModel]("Country").Options(nil),
+		"native select, Options(nil)": fields.NewSelect[nativeCountryModel]("Country").Options(nil).Native(),
 	} {
 		t.Run(name, func(t *testing.T) {
 			configureStatefulForms(t)

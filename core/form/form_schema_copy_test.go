@@ -13,7 +13,7 @@ func TestDynamicFormDisabledDoesNotMutateRegisteredSchema(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	disabled := true
-	baseField := fields.NewInputResolvable[TestForm]("Name")
+	baseField := fields.NewInput[TestForm]("Name")
 	definition := form.New[TestForm](nil).
 		DisabledFn(func(_ *ctxForm.FormSubmit[TestForm]) bool {
 			return disabled

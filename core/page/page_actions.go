@@ -16,14 +16,14 @@ type HeaderAction[T core.Model] = actions.ActionResolvable[*ctxPanel.PanelPage, 
 // the page's record.
 type HeaderRecordAction[T core.Model] = actions.ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T]
 
-// NewHeaderActionResolvable returns an action for a page's header.
-func NewHeaderActionResolvable[T core.Model](name string) *HeaderAction[T] {
+// NewHeaderAction returns an action for a page's header.
+func NewHeaderAction[T core.Model](name string) *HeaderAction[T] {
 	actions.RegisterPageHeaderAction[T]()
-	return actions.NewActionResolvable[*ctxPanel.PanelPage, T](name, resolvers.ActionResolver, routes.DefaultHeaderActionsPrefix)
+	return actions.NewAction[*ctxPanel.PanelPage, T](name, resolvers.ActionResolver, routes.DefaultHeaderActionsPrefix)
 }
 
-// NewHeaderRecordActionResolvable returns an action for a record page's header.
-func NewHeaderRecordActionResolvable[T core.Model](name string, d ...driver.IDriver[T]) *HeaderRecordAction[T] {
+// NewHeaderRecordAction returns an action for a record page's header.
+func NewHeaderRecordAction[T core.Model](name string, d ...driver.IDriver[T]) *HeaderRecordAction[T] {
 	actions.RegisterPageHeaderRecordAction[T]()
 	return actions.NewRecordActionResolvableDisparate[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T](name, resolvers.ActionResolverRecordAction, routes.DefaultHeaderActionsPrefix, d...)
 }

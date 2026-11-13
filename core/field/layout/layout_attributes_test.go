@@ -26,32 +26,32 @@ func TestLayoutAttributesAreKept(t *testing.T) {
 
 	attrs := templ.Attributes{"data-layout": "kept"}
 	name := func() *fields.InputResolvable[renderIsolationModel] {
-		return fields.NewInputResolvable[renderIsolationModel]("Name")
+		return fields.NewInput[renderIsolationModel]("Name")
 	}
 	for kind, build := range map[string]func() field.IFormFieldResolvable[renderIsolationModel]{
 		"card": func() field.IFormFieldResolvable[renderIsolationModel] {
-			return layout.NewCardResolvable[renderIsolationModel]("Box").Attributes(attrs)
+			return layout.NewCard[renderIsolationModel]("Box").Attributes(attrs)
 		},
 		"fieldset": func() field.IFormFieldResolvable[renderIsolationModel] {
-			return layout.NewFieldSetResolvable[renderIsolationModel]("Set").Attributes(attrs)
+			return layout.NewFieldSet[renderIsolationModel]("Set").Attributes(attrs)
 		},
 		"grid": func() field.IFormFieldResolvable[renderIsolationModel] {
-			return layout.NewGridResolvable[renderIsolationModel]("Grid").Attributes(attrs)
+			return layout.NewGrid[renderIsolationModel]("Grid").Attributes(attrs)
 		},
 		"repeater": func() field.IFormFieldResolvable[renderIsolationModel] {
-			return repeater.NewRepeaterResolvable[renderIsolationModel]("Rows").Attributes(attrs).Schema(name())
+			return repeater.NewRepeater[renderIsolationModel]("Rows").Attributes(attrs).Schema(name())
 		},
 		"tab container": func() field.IFormFieldResolvable[renderIsolationModel] {
-			return tabs.NewTabContainerResolvable[renderIsolationModel]("Tabs").Attributes(attrs)
+			return tabs.NewTabContainer[renderIsolationModel]("Tabs").Attributes(attrs)
 		},
 		"tab": func() field.IFormFieldResolvable[renderIsolationModel] {
-			return tabs.NewTabResolvable[renderIsolationModel]("Tab").Attributes(attrs)
+			return tabs.NewTab[renderIsolationModel]("Tab").Attributes(attrs)
 		},
 		"wizard": func() field.IFormFieldResolvable[renderIsolationModel] {
-			return wizard.NewWizardResolvable[renderIsolationModel]("Wizard").Attributes(attrs)
+			return wizard.NewWizard[renderIsolationModel]("Wizard").Attributes(attrs)
 		},
 		"wizard step": func() field.IFormFieldResolvable[renderIsolationModel] {
-			return wizard.NewWizardStepResolvable[renderIsolationModel]("Step").Attributes(attrs)
+			return wizard.NewWizardStep[renderIsolationModel]("Step").Attributes(attrs)
 		},
 	} {
 		t.Run(kind, func(t *testing.T) {

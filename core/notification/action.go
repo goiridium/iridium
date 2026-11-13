@@ -71,7 +71,7 @@ func NewAction[T any](key string, callback func(ctx *ctxNotification.Action[T]) 
 		panic("notification action key must contain only lowercase letters, numbers, hyphens, and underscores")
 	}
 	registerNotificationActionResolvers[T]()
-	definition := actions.NewActionResolvable[*ctxNotification.Action[T], any](key, notificationActionResolver, "")
+	definition := actions.NewAction[*ctxNotification.Action[T], any](key, notificationActionResolver, "")
 	definition.Resolver = notificationActionResolver
 	definition.ActionRoute.SlugStr = notificationActionRoute(key)
 	definition.SetSlugResolver(notificationActionSlugResolver)

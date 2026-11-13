@@ -9,7 +9,7 @@ import (
 
 func TestMenuActionGroupNameResolvesFromStaticAndCallbackValues(t *testing.T) {
 	ctx := ctxAction.NewActionContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
-	action := NewMenuActionResolvable[*ctxAction.Action, struct{}]("edit").GroupName("Manage")
+	action := NewMenuAction[*ctxAction.Action, struct{}]("edit").GroupName("Manage")
 
 	if got := action.GroupNameStr.Get(ctx); got != "Manage" {
 		t.Fatalf("expected static group name, got %q", got)

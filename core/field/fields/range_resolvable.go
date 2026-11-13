@@ -21,7 +21,7 @@ type RangeResolvable[T core.Model] struct {
 	*bfield.RangeBlockResolvable[*ctxForm.Field[T]]
 }
 
-func NewRangeResolvable[T core.Model](name string) *RangeResolvable[T] {
+func NewRange[T core.Model](name string) *RangeResolvable[T] {
 	registerRangeResolvers[T]()
 	rr := &RangeResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),

@@ -136,13 +136,13 @@ func personForm(t *testing.T, d irdriver.IDriver[displayPerson]) *http.ServeMux 
 		Operation("edit").
 		RerenderAfterSubmit().
 		Schema(
-			layout.NewCardResolvable[displayPerson]("Person").Schema(
-				fields.NewInputResolvable[displayPerson]("Name").Required(),
-				display.NewTextResolvable[displayPerson]("Company.Name").Label("Company").Placeholder("No company"),
-				display.NewBadgeResolvable[displayPerson]("Company.Country").Label("Country").Placeholder("No country"),
-				display.NewRepeaterResolvable[displayPerson]("Cars").Placeholder("No cars").Schema(
-					display.NewTextResolvable[displayPerson]("Make"),
-					display.NewTextResolvable[displayPerson]("Year"),
+			layout.NewCard[displayPerson]("Person").Schema(
+				fields.NewInput[displayPerson]("Name").Required(),
+				display.NewText[displayPerson]("Company.Name").Label("Company").Placeholder("No company"),
+				display.NewBadge[displayPerson]("Company.Country").Label("Country").Placeholder("No country"),
+				display.NewRepeater[displayPerson]("Cars").Placeholder("No cars").Schema(
+					display.NewText[displayPerson]("Make"),
+					display.NewText[displayPerson]("Year"),
 				),
 			),
 		).

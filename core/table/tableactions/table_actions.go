@@ -17,9 +17,9 @@ type HeaderAction[T core.Model] = actions.ActionResolvable[*ctxTable.Table[T], *
 // the row.
 type MenuAction[T core.Model] = actions.MenuActionResolvable[*ctxTable.TableRowAction[T], T]
 
-// NewMenuActionResolvable returns an entry for a row's grouped-actions menu.
-func NewMenuActionResolvable[T core.Model](name string) *MenuAction[T] {
-	return actions.NewMenuActionResolvable[*ctxTable.TableRowAction[T], T](name)
+// NewMenuAction returns an entry for a row's grouped-actions menu.
+func NewMenuAction[T core.Model](name string) *MenuAction[T] {
+	return actions.NewMenuAction[*ctxTable.TableRowAction[T], T](name)
 }
 
 // RowAction is an action on one row of a table.
@@ -28,22 +28,22 @@ type RowAction[T core.Model] = actions.ActionResolvable[*ctxTable.TableRowAction
 // BulkAction is an action on the rows the user selected.
 type BulkAction[T core.Model] = actions.ActionResolvable[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T]
 
-// NewBulkActionResolvable returns an action on the rows the user selected.
+// NewBulkAction returns an action on the rows the user selected.
 // It loads them with the table's driver; Driver gives it another.
-func NewBulkActionResolvable[T core.Model](name string) *BulkAction[T] {
+func NewBulkAction[T core.Model](name string) *BulkAction[T] {
 	actions.RegisterTableBulkAction[T]()
 	return actions.NewRecordActionResolvableDisparate[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T](name, resolvers.BulkActionResolver, routes.DefaultTableBulkActionPrefix, driver.IDriver[T](nil))
 }
 
-// NewRowActionResolvable returns an action on one row of a table. It loads
+// NewRowAction returns an action on one row of a table. It loads
 // the row's record with the table's driver; Driver gives it another.
-func NewRowActionResolvable[T core.Model](name string) *RowAction[T] {
+func NewRowAction[T core.Model](name string) *RowAction[T] {
 	actions.RegisterTableRowAction[T]()
 	return actions.NewRecordActionResolvableDisparate[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T](name, resolvers.TableRowAction, routes.DefaultTableRowActionsPrefix, driver.IDriver[T](nil))
 }
 
-// NewHeaderActionResolvable returns an action in a table's header.
-func NewHeaderActionResolvable[T core.Model](name string) *HeaderAction[T] {
+// NewHeaderAction returns an action in a table's header.
+func NewHeaderAction[T core.Model](name string) *HeaderAction[T] {
 	actions.RegisterTableHeaderAction[T]()
 	return actions.NewActionResolvableDisparate[*ctxTable.Table[T], *ctxTable.Table[T], T](name, resolvers.TableHeaderAction, routes.DefaultTableHeaderActionsPrefix)
 }

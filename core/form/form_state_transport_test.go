@@ -191,7 +191,7 @@ func TestNonRetainedPasswordIsNotRenderedOrCheckpointed(t *testing.T) {
 	)
 	definition := New[nonRetainedFormModel](nil).
 		Operation("create").
-		Schema(fields.NewInputResolvable[nonRetainedFormModel]("Secret").Password()).
+		Schema(fields.NewInput[nonRetainedFormModel]("Secret").Password()).
 		Resolve(ctx)
 	state := formstate.New()
 	if err := state.SetPresent("Secret", []string{"server-secret"}); err != nil {

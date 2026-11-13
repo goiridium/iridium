@@ -15,7 +15,7 @@ type GridResolvable[T core.Model] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
 }
 
-func NewGridResolvable[T core.Model](name string) *GridResolvable[T] {
+func NewGrid[T core.Model](name string) *GridResolvable[T] {
 	RegisterGridResolvers[T]()
 	return &GridResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),

@@ -67,7 +67,7 @@ func TestBadgeColumnRendersConfiguredVariantColourAndIcons(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "failed"}, {ID: 2, Status: "ok"}}
 	definition := table.New[renderedTableModel](slicedriver.New(&rows, nil)).
 		ID("events").
-		Columns(columns.NewBadgeColumnResolvable[renderedTableModel]("Status").
+		Columns(columns.NewBadgeColumn[renderedTableModel]("Status").
 			VariantFn(func(ctx *ctxDriver.TableCell[renderedTableModel]) badgeconfig.BadgeVariant {
 				if ctx.Model.Status == "failed" {
 					return badgeconfig.BadgeDestructive

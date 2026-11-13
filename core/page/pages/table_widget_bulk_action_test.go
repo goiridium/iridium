@@ -29,7 +29,7 @@ func (m *widgetBulkActionModel) SetID(id string) {
 }
 
 func TestFooterTableWidgetBulkActionUsesComposedPageRoute(t *testing.T) {
-	bulkAction := tableactions.NewBulkActionResolvable[widgetBulkActionModel]("clear").
+	bulkAction := tableactions.NewBulkAction[widgetBulkActionModel]("clear").
 		Callback(func(*ctxTable.TableBulkAction[widgetBulkActionModel]) error { return nil })
 	definition := coreTable.New[widgetBulkActionModel](nil).
 		BulkActions(bulkAction)
@@ -39,7 +39,7 @@ func TestFooterTableWidgetBulkActionUsesComposedPageRoute(t *testing.T) {
 		form.New[widgetBulkActionModel](nil),
 	).
 		Route("/channeltables/{headend}").
-		FooterWidgets(tablewidget.NewTableWidgetResolvable("channels", definition))
+		FooterWidgets(tablewidget.New("channels", definition))
 	page.CompileRoute("")
 
 	mux := &recordingMux{}

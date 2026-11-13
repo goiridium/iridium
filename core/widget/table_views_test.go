@@ -25,9 +25,9 @@ type unregisteredWidgetRecord struct {
 func TestTableWidgetOfAModelNothingRegisteredRenders(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	rows := []unregisteredWidgetRecord{{ID: 1, Shipment: "shipment-on-its-way"}}
-	shipments := tablewidget.NewTableWidgetResolvable("shipments", table.New[unregisteredWidgetRecord](nil).
+	shipments := tablewidget.New("shipments", table.New[unregisteredWidgetRecord](nil).
 		Driver(slicedriver.New(&rows, nil)).
-		Columns(columns.NewTextColumnResolvable[unregisteredWidgetRecord]("Shipment")))
+		Columns(columns.NewTextColumn[unregisteredWidgetRecord]("Shipment")))
 
 	request := httptest.NewRequest("GET", "/shipments", nil)
 	response := httptest.NewRecorder()

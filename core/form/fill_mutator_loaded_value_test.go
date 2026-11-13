@@ -36,7 +36,7 @@ func TestFillMutatorReceivesTheLoadedValue(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	rows := []fillMutatorChannel{{ID: 1, DEV: 80}}
 	var received []string
-	dev := fields.NewSelectResolvable[fillMutatorChannel]("DEV").
+	dev := fields.NewSelect[fillMutatorChannel]("DEV").
 		OptionsFn(func(*ctxForm.Field[fillMutatorChannel]) []collections.Pair[string, string] {
 			return []collections.Pair[string, string]{{Key: "0", Value: "Unit 1"}, {Key: "1", Value: "Unit 2"}}
 		}).
@@ -50,8 +50,8 @@ func TestFillMutatorReceivesTheLoadedValue(t *testing.T) {
 		})
 	definition := form.New[fillMutatorChannel](slicedriver.New(&rows, nil)).
 		Operation("edit").
-		Schema(layout.NewGridResolvable[fillMutatorChannel]("container").Schema(
-			layout.NewFieldSetResolvable[fillMutatorChannel]("SplicerSettings").Schema(dev),
+		Schema(layout.NewGrid[fillMutatorChannel]("container").Schema(
+			layout.NewFieldSet[fillMutatorChannel]("SplicerSettings").Schema(dev),
 		))
 	resolvable := form.NewFormResolvable("channels/{id}", definition)
 	request := httptest.NewRequest(http.MethodGet, "/channels/1/form", nil)
@@ -77,7 +77,7 @@ func TestFillMutatorReceivesTheDefaultForAnEmptyValue(t *testing.T) {
 	batch.RegisterUserType[fillMutatorChannel]()
 	viewdefaults.RegisterDefaultViews()
 	var received []string
-	dev := fields.NewInputResolvable[fillMutatorChannel]("DEV").
+	dev := fields.NewInput[fillMutatorChannel]("DEV").
 		DefaultValue("81").
 		MutateStateBeforeFill(func(state string, _ *ctxForm.Field[fillMutatorChannel]) (string, error) {
 			received = append(received, state)

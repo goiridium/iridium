@@ -44,9 +44,9 @@ func TestSelectInARepeaterKeepsAValueNotInItsOptions(t *testing.T) {
 		ID("lines").
 		Operation("edit").
 		Schema(
-			fields.NewInputResolvable[statusLinesModel]("Title").Live(),
-			repeater.NewRepeaterResolvable[statusLinesModel]("Lines").
-				Schema(fields.NewSelectResolvable[statusLinesModel]("Status").
+			fields.NewInput[statusLinesModel]("Title").Live(),
+			repeater.NewRepeater[statusLinesModel]("Lines").
+				Schema(fields.NewSelect[statusLinesModel]("Status").
 					Options([]collections.Pair[string, string]{{Key: "open", Value: "Open"}, {Key: "closed", Value: "Closed"}})),
 		)
 	resolvable := form.NewFormResolvable("lines/{id}", definition)

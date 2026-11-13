@@ -22,55 +22,55 @@ func Form(value string, driver driver.IDriver[BasicModel]) *form.FormDefinitionR
 // Form Fields
 
 func FormInput(name string) *fields.InputResolvable[BasicModel] {
-	return fields.NewInputResolvable[BasicModel](name)
+	return fields.NewInput[BasicModel](name)
 }
 
 func FormRadio(name string) *fields.RadioResolvable[BasicModel] {
-	return fields.NewRadioResolvable[BasicModel](name)
+	return fields.NewRadio[BasicModel](name)
 }
 
 func FormSelect(name string) *fields.SelectResolvable[BasicModel] {
-	return fields.NewSelectResolvable[BasicModel](name)
+	return fields.NewSelect[BasicModel](name)
 }
 
 func FormTextArea(name string) *fields.TextAreaResolvable[BasicModel] {
-	return fields.NewTextAreaResolvable[BasicModel](name)
+	return fields.NewTextArea[BasicModel](name)
 }
 
 func FormSwitch(name string) *fields.SwitchResolvable[BasicModel] {
-	return fields.NewSwitchResolvable[BasicModel](name)
+	return fields.NewSwitch[BasicModel](name)
 }
 
 func FormDateTime(name string) *fields.TimeResolvable[BasicModel] {
-	return fields.NewTimeResolvable[BasicModel](name)
+	return fields.NewTime[BasicModel](name)
 }
 
 func FormRange(name string) *fields.RangeResolvable[BasicModel] {
-	return fields.NewRangeResolvable[BasicModel](name)
+	return fields.NewRange[BasicModel](name)
 }
 
 func FormFileUpload(name string) *fields.FileUploadResolvable[BasicModel] {
-	return fields.NewFileUploadResolvable[BasicModel](name)
+	return fields.NewFileUpload[BasicModel](name)
 }
 
 func FormCustom(name string) *fields.CustomResolvable[BasicModel] {
-	return fields.NewCustomResolvable[BasicModel](name)
+	return fields.NewCustom[BasicModel](name)
 }
 
 // Form Layouts
 
 func FormGrid(name string) *layout.GridResolvable[BasicModel] {
-	return layout.NewGridResolvable[BasicModel](name)
+	return layout.NewGrid[BasicModel](name)
 }
 
 func FormCard(name string) *layout.CardResolvable[BasicModel] {
-	return layout.NewCardResolvable[BasicModel](name)
+	return layout.NewCard[BasicModel](name)
 }
 
 func FormTabs(name string) *tabs.TabContainerResolvable[BasicModel] {
-	return tabs.NewTabContainerResolvable[BasicModel](name)
+	return tabs.NewTabContainer[BasicModel](name)
 }
 
 func FormTab(name string) *tabs.TabResolvable[BasicModel] {
-	return tabs.NewTabResolvable[BasicModel](name)
+	return tabs.NewTab[BasicModel](name)
 }

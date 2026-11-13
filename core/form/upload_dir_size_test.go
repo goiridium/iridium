@@ -37,7 +37,7 @@ func TestUploadStorageDirectoryLimitIsOptIn(t *testing.T) {
 			uploads := &recordingUploadDriver{promotionFileDriver: newPromotionFileDriver()}
 			uploads.storage["other-1"] = &files.FileReadData{Name: "other.pdf", Extension: ".pdf", Size: tc.stored}
 			rows := []ruledUploadModel{{ID: 1}}
-			field := fields.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).Path("documents")
+			field := fields.NewFileUpload[ruledUploadModel]("Document", uploads).Path("documents")
 			if tc.limit > 0 {
 				field = field.StorageMaxDirSize(tc.limit)
 			}

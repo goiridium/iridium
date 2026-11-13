@@ -200,7 +200,7 @@ func TestRecordPageDriverResolvesFromAncestorRouteScope(t *testing.T) {
 }
 
 func TestRecordPageHeaderActionsUseNamedRecordParameterAndCompiledRoute(t *testing.T) {
-	action := corePage.NewHeaderRecordActionResolvable[campusRoom]("next").
+	action := corePage.NewHeaderRecordAction[campusRoom]("next").
 		Callback(func(*ctxPanel.PanelPageRecord[campusRoom]) error { return nil })
 	page := NewPanelFormRecordPage("Edit", "/{id}/edit", form.New[campusRoom](nil)).
 		RecordParam("room").

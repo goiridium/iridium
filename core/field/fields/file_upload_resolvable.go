@@ -43,11 +43,11 @@ type FileUploadResolvable[T core.Model] struct {
 	setTempMaxDirSize     bool
 }
 
-// NewFileUploadResolvable builds an upload field. Without a driver it stores
+// NewFileUpload builds an upload field. Without a driver it stores
 // files with the local uploader on the configured storage paths, read when the
 // field is used, so a field built before the app's config is set (a package
 // variable, say) still uses its paths.
-func NewFileUploadResolvable[T core.Model](name string, drivers ...files.FilePondDriver) *FileUploadResolvable[T] {
+func NewFileUpload[T core.Model](name string, drivers ...files.FilePondDriver) *FileUploadResolvable[T] {
 	registerFileUploadResolvers[T]()
 	var driver files.FilePondDriver
 	if len(drivers) > 0 {

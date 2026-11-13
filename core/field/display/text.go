@@ -38,9 +38,9 @@ type TextResolvable[T core.Model] struct {
 	newTab   bool
 }
 
-// NewTextResolvable returns a display field showing the model's field name
+// NewText returns a display field showing the model's field name
 // as text.
-func NewTextResolvable[T core.Model](name string) *TextResolvable[T] {
+func NewText[T core.Model](name string) *TextResolvable[T] {
 	return &TextResolvable[T]{base: newBase[T](name)}
 }
 

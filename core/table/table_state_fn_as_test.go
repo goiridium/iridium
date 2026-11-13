@@ -12,11 +12,11 @@ import (
 // held. StateFnAs reads it as the type its callback names.
 func TestColumnStateFnAsReadsTheValueAsItsType(t *testing.T) {
 	body := formattedTable(t,
-		columns.NewTextColumnResolvable[formattedRow]("Paid").
+		columns.NewTextColumn[formattedRow]("Paid").
 			StateFnAs(func(paid time.Time, _ *formattedCell) string { return paid.Weekday().String() }),
-		columns.NewTextColumnResolvable[formattedRow]("Quantity").
+		columns.NewTextColumn[formattedRow]("Quantity").
 			StateFnAs(func(quantity int, _ *formattedCell) string { return strings.Repeat("*", quantity) }),
-		columns.NewTextColumnResolvable[formattedRow]("Note").
+		columns.NewTextColumn[formattedRow]("Note").
 			StateFnAs(func(count int, _ *formattedCell) string { return "never called" }),
 	)
 	for key, want := range map[string]string{

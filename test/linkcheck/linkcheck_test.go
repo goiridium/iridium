@@ -281,10 +281,10 @@ type noteRecord struct {
 func main() {
 	panel.New(http.NewServeMux()).Path("admin").PanelItems(
 		pages.NewPanelFormPage("Contact", "contact", form.New[contactRecord](nil).Schema(
-			fields.NewInputResolvable[contactRecord]("ContactOnlyKey"),
+			fields.NewInput[contactRecord]("ContactOnlyKey"),
 		)),
 		pages.NewPanelFormPage("Note", "note", form.New[noteRecord](nil).Schema(
-			fields.NewInputResolvable[noteRecord]("NoteOnlyKey"),
+			fields.NewInput[noteRecord]("NoteOnlyKey"),
 		)),
 	).RegisterRoutes()
 }
@@ -353,10 +353,10 @@ type contactRecord struct {
 func main() {
 	panel.New(http.NewServeMux()).Path("admin").PanelItems(
 		pages.NewPanelFormPage("Contact", "contact", form.New[contactRecord](nil).Schema(
-			layout.NewFieldSetResolvable[contactRecord]("Details").Schema(
-				fields.NewInputResolvable[contactRecord]("ContactOnlyKey"),
-				fields.NewSelectResolvable[contactRecord]("Kind"),
-				fields.NewSwitchResolvable[contactRecord]("Active"),
+			layout.NewFieldSet[contactRecord]("Details").Schema(
+				fields.NewInput[contactRecord]("ContactOnlyKey"),
+				fields.NewSelect[contactRecord]("Kind"),
+				fields.NewSwitch[contactRecord]("Active"),
 			),
 		)),
 	).RegisterRoutes()
@@ -465,12 +465,12 @@ func main() {
 	panel.New(http.NewServeMux()).Path("admin").PanelItems(
 		pages.NewPanelTablePage("Orders", "orders", table.New[orderRecord](slicedriver.New(&orders, nil)).
 			Columns(
-				columns.NewTextColumnResolvable[orderRecord]("OrderTableKey"),
-				columns.NewBadgeColumnResolvable[orderRecord]("ID"),
+				columns.NewTextColumn[orderRecord]("OrderTableKey"),
+				columns.NewBadgeColumn[orderRecord]("ID"),
 			).
-			Filters(filters.NewTabFilterResolvable[orderRecord]("OrderTableKey")),
-		).HeaderWidgets(tablewidget.NewTableWidgetResolvable("shipments", table.New[shipmentRecord](slicedriver.New(&shipments, nil)).
-			Columns(columns.NewTextColumnResolvable[shipmentRecord]("ShipmentTableKey")))),
+			Filters(filters.NewTabFilter[orderRecord]("OrderTableKey")),
+		).HeaderWidgets(tablewidget.New("shipments", table.New[shipmentRecord](slicedriver.New(&shipments, nil)).
+			Columns(columns.NewTextColumn[shipmentRecord]("ShipmentTableKey")))),
 	).RegisterRoutes()
 }
 `

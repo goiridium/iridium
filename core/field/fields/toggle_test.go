@@ -17,18 +17,18 @@ type toggleModel struct {
 func TestTogglesTakeAnOptionalBool(t *testing.T) {
 	ctx := &ctxForm.Field[toggleModel]{}
 
-	field := fields.NewInputResolvable[toggleModel]("Name").Disabled().Disabled(false).Hidden(false).ReadOnly(true)
+	field := fields.NewInput[toggleModel]("Name").Disabled().Disabled(false).Hidden(false).ReadOnly(true)
 	if field.DisabledBool.Get(ctx) || field.HiddenBool.Get(ctx) || !field.ReadOnlyBool.Get(ctx) {
 		t.Errorf("Disabled(false), Hidden(false), ReadOnly(true) gave disabled=%v hidden=%v readOnly=%v",
 			field.DisabledBool.Get(ctx), field.HiddenBool.Get(ctx), field.ReadOnlyBool.Get(ctx))
 	}
-	if !fields.NewInputResolvable[toggleModel]("Name").Visible(false).HiddenBool.Get(ctx) {
+	if !fields.NewInput[toggleModel]("Name").Visible(false).HiddenBool.Get(ctx) {
 		t.Error("Visible(false) left the field visible")
 	}
-	if spans := fields.NewInputResolvable[toggleModel]("Name").ColumnSpanFull().ColumnSpanFull(false).ColumnSpanMap.Get(ctx); spans != nil {
+	if spans := fields.NewInput[toggleModel]("Name").ColumnSpanFull().ColumnSpanFull(false).ColumnSpanMap.Get(ctx); spans != nil {
 		t.Errorf("ColumnSpanFull(false) left span %v, want the default", spans)
 	}
-	live := fields.NewInputResolvable[toggleModel]("Name").LiveOnBlur().LiveOnBlur(false)
+	live := fields.NewInput[toggleModel]("Name").LiveOnBlur().LiveOnBlur(false)
 	if live.LiveBool.Get(ctx) || live.LiveOnBlurBool.Get(ctx) {
 		t.Error("LiveOnBlur(false) left the field live")
 	}
@@ -36,7 +36,7 @@ func TestTogglesTakeAnOptionalBool(t *testing.T) {
 
 func TestRequiredFalseLeavesAFieldOptional(t *testing.T) {
 	ctx := &ctxForm.Field[toggleModel]{}
-	field := fields.NewInputResolvable[toggleModel]("Name").Required().Required(false)
+	field := fields.NewInput[toggleModel]("Name").Required().Required(false)
 	if field.RequiredBool.Get(ctx) {
 		t.Error("Required(false) still marks the field required")
 	}
@@ -45,13 +45,13 @@ func TestRequiredFalseLeavesAFieldOptional(t *testing.T) {
 			t.Fatal("Required(false) kept the required rule")
 		}
 	}
-	if !fields.NewInputResolvable[toggleModel]("Name").Required(true).RequiredBool.Get(ctx) {
+	if !fields.NewInput[toggleModel]("Name").Required(true).RequiredBool.Get(ctx) {
 		t.Error("Required(true) didn't mark the field required")
 	}
 }
 
 func TestNativeFalseKeepsIridiumsSelect(t *testing.T) {
-	if fields.NewSelectResolvable[toggleModel]("Name").Native().Native(false).NativeBool {
+	if fields.NewSelect[toggleModel]("Name").Native().Native(false).NativeBool {
 		t.Error("Native(false) left the select native")
 	}
 }

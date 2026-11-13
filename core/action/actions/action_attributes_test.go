@@ -49,7 +49,7 @@ func TestAnActionsAttributesWinOverTheOnesThatRunIt(t *testing.T) {
 		t.Errorf("the link should open in the app's window, still without access to this page: %s", link)
 	}
 
-	export := element.FindString(renderAction(t, tableactions.NewHeaderActionResolvable[urlActionCity]("Export").
+	export := element.FindString(renderAction(t, tableactions.NewHeaderAction[urlActionCity]("Export").
 		Callback(func(*ctxTable.Table[urlActionCity]) error { return nil }).
 		Attributes(map[string]any{"hx-post": "/admin/exports"}).
 		Resolve(tableActionContext())))

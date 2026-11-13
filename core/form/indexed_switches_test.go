@@ -47,9 +47,9 @@ func TestSwitchesOnSlicePositionsSaveEveryPosition(t *testing.T) {
 				ID("services").
 				Operation("create").
 				Schema(
-					fields.NewSwitchResolvable[servicesModel]("EnabledServices[0]"),
-					fields.NewSwitchResolvable[servicesModel]("EnabledServices[1]"),
-					fields.NewSwitchResolvable[servicesModel]("EnabledServices[2]").Checkbox(),
+					fields.NewSwitch[servicesModel]("EnabledServices[0]"),
+					fields.NewSwitch[servicesModel]("EnabledServices[1]"),
+					fields.NewSwitch[servicesModel]("EnabledServices[2]").Checkbox(),
 				).
 				Action(func(ctx *ctxForm.FormSubmit[servicesModel]) error {
 					model, err := ctx.FormModel()

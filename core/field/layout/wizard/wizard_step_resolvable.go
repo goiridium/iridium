@@ -28,7 +28,7 @@ type WizardStepResolvable[T core.Model] struct {
 	IconObj        tools.Resolvable[*ctxForm.Field[T], *icon.Icon]
 }
 
-func NewWizardStepResolvable[T core.Model](name string) *WizardStepResolvable[T] {
+func NewWizardStep[T core.Model](name string) *WizardStepResolvable[T] {
 	RegisterWizardStepResolvers[T]()
 	return &WizardStepResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),

@@ -23,7 +23,7 @@ type TabResolvable[T core.Model] struct {
 	ShortcutObj    tools.Resolvable[*ctxForm.Field[T], *shortcuts.Shortcut]
 }
 
-func NewTabResolvable[T core.Model](name string) *TabResolvable[T] {
+func NewTab[T core.Model](name string) *TabResolvable[T] {
 	RegisterTabResolvers[T]()
 	return &TabResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),

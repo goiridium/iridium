@@ -16,25 +16,25 @@ type cloneContractModel struct{}
 
 func TestEveryFormFieldCopyPreservesItsConcreteTypeAndEmbeddedState(t *testing.T) {
 	fields := []field.IFormFieldResolvable[cloneContractModel]{
-		fields.NewInputResolvable[cloneContractModel]("Input"),
-		fields.NewRadioResolvable[cloneContractModel]("Radio"),
-		fields.NewSelectResolvable[cloneContractModel]("Select"),
-		fields.NewSwitchResolvable[cloneContractModel]("Switch"),
-		fields.NewTextAreaResolvable[cloneContractModel]("TextArea"),
-		fields.NewColorResolvable[cloneContractModel]("Colour"),
-		fields.NewTimeResolvable[cloneContractModel]("Time"),
-		fields.NewRangeResolvable[cloneContractModel]("Range"),
-		fields.NewFileUploadResolvable[cloneContractModel]("FileUpload"),
-		fields.NewCustomResolvable[cloneContractModel]("Custom"),
-		layout.NewGridResolvable[cloneContractModel]("Grid"),
-		layout.NewCardResolvable[cloneContractModel]("Card"),
-		layout.NewFieldSetResolvable[cloneContractModel]("FieldSet"),
-		tabs.NewTabContainerResolvable[cloneContractModel]("Tabs"),
-		tabs.NewTabResolvable[cloneContractModel]("Tab"),
-		wizard.NewWizardResolvable[cloneContractModel]("Wizard"),
-		wizard.NewWizardStepResolvable[cloneContractModel]("WizardStep"),
-		repeater.NewRepeaterResolvable[cloneContractModel]("Repeater"),
-		repeater.NewRepeaterCardResolvable[cloneContractModel]("[0]"),
+		fields.NewInput[cloneContractModel]("Input"),
+		fields.NewRadio[cloneContractModel]("Radio"),
+		fields.NewSelect[cloneContractModel]("Select"),
+		fields.NewSwitch[cloneContractModel]("Switch"),
+		fields.NewTextArea[cloneContractModel]("TextArea"),
+		fields.NewColor[cloneContractModel]("Colour"),
+		fields.NewTime[cloneContractModel]("Time"),
+		fields.NewRange[cloneContractModel]("Range"),
+		fields.NewFileUpload[cloneContractModel]("FileUpload"),
+		fields.NewCustom[cloneContractModel]("Custom"),
+		layout.NewGrid[cloneContractModel]("Grid"),
+		layout.NewCard[cloneContractModel]("Card"),
+		layout.NewFieldSet[cloneContractModel]("FieldSet"),
+		tabs.NewTabContainer[cloneContractModel]("Tabs"),
+		tabs.NewTab[cloneContractModel]("Tab"),
+		wizard.NewWizard[cloneContractModel]("Wizard"),
+		wizard.NewWizardStep[cloneContractModel]("WizardStep"),
+		repeater.NewRepeater[cloneContractModel]("Repeater"),
+		repeater.NewRepeaterCard[cloneContractModel]("[0]"),
 	}
 
 	for _, original := range fields {
@@ -59,9 +59,9 @@ func TestEveryFormFieldCopyPreservesItsConcreteTypeAndEmbeddedState(t *testing.T
 }
 
 func TestLayoutCopiesKeepTheirFieldsRelationships(t *testing.T) {
-	grid := layout.NewGridResolvable[cloneContractModel]("Grid").
+	grid := layout.NewGrid[cloneContractModel]("Grid").
 		Schema(
-			fields.NewInputResolvable[cloneContractModel]("CompanyName").
+			fields.NewInput[cloneContractModel]("CompanyName").
 				Relationship(field.Relationship{Name: "Company", Type: field.BelongsTo}),
 		)
 	copied := grid.Copy().(*layout.GridResolvable[cloneContractModel])

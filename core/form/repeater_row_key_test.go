@@ -34,11 +34,11 @@ func newShownKeyForm(t *testing.T) (*[]keptRowsModel, *form.FormResolvable[keptR
 		Operation("edit").
 		RerenderAfterSubmit().
 		Schema(
-			fields.NewInputResolvable[keptRowsModel]("Name"),
-			repeater.NewRepeaterResolvable[keptRowsModel]("Items").
+			fields.NewInput[keptRowsModel]("Name"),
+			repeater.NewRepeater[keptRowsModel]("Items").
 				Schema(
-					fields.NewInputResolvable[keptRowsModel]("ID"),
-					fields.NewInputResolvable[keptRowsModel]("Note"),
+					fields.NewInput[keptRowsModel]("ID"),
+					fields.NewInput[keptRowsModel]("Note"),
 				),
 		)
 	return &rows, form.NewFormResolvable("shown-key/{id}", definition)

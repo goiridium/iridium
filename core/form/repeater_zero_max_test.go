@@ -35,9 +35,9 @@ func TestRepeaterMaximumOfZeroAllowsNoRows(t *testing.T) {
 			viewdefaults.RegisterDefaultViews()
 			rows := []repCountModel{{ID: 1, Title: "t"}}
 			definition := form.New[repCountModel](slicedriver.New(&rows, nil)).ID("rc").Operation("edit").Schema(
-				fields.NewInputResolvable[repCountModel]("Title"),
-				repeater.NewRepeaterResolvable[repCountModel]("Lines").MaxCount(tc.max).
-					Schema(fields.NewInputResolvable[repCountModel]("Text")),
+				fields.NewInput[repCountModel]("Title"),
+				repeater.NewRepeater[repCountModel]("Lines").MaxCount(tc.max).
+					Schema(fields.NewInput[repCountModel]("Text")),
 			)
 			h := &repCountHarness{mux: http.NewServeMux()}
 			h.resolvable = form.NewFormResolvable("rc/{id}", definition)

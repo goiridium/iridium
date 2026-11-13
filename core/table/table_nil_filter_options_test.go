@@ -14,12 +14,12 @@ import (
 // A select filter whose options resolve to a nil *OrderedMap passed the
 // filter's nil check inside the interface and panicked rendering the table.
 func TestSelectFilterWithNilOptionsRenders(t *testing.T) {
-	status := filters.NewSelectFilterResolvable[renderedTableModel]("Status")
+	status := filters.NewSelectFilter[renderedTableModel]("Status")
 	tools.SetFieldValue(&status.OptionsMap, collections.IOrderedMap[string, string]((*collections.OrderedMap[string, string])(nil)))
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}}
 	definition := table.New[renderedTableModel](slicedriver.New(&rows, nil)).
 		ID("events").
-		Columns(columns.NewTextColumnResolvable[renderedTableModel]("Status")).
+		Columns(columns.NewTextColumn[renderedTableModel]("Status")).
 		Filters(status)
 
 	defer func() {

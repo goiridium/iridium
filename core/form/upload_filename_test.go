@@ -39,7 +39,7 @@ func TestUploadFilenamesWithinTheLimitAreStored(t *testing.T) {
 			root := t.TempDir()
 			driver := files.NewLocalFileUploader(filepath.Join(root, "tmp"), filepath.Join(root, "storage"), false)
 			rows := []ruledUploadModel{{ID: 1}}
-			field := fields.NewFileUploadResolvable[ruledUploadModel]("Document", driver).Path("documents").Multiple()
+			field := fields.NewFileUpload[ruledUploadModel]("Document", driver).Path("documents").Multiple()
 			definition := form.New[ruledUploadModel](slicedriver.New(&rows, nil)).
 				ID("ruled").
 				Operation("edit").

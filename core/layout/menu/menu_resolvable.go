@@ -27,7 +27,7 @@ type MenuResolvable[Context ctxBase.CustomContext, T core.Model] struct {
 	NoAvatarBool bool
 }
 
-func NewMenuResolvable[Context ctxBase.CustomContext, T core.Model]() *MenuResolvable[Context, T] {
+func NewMenu[Context ctxBase.CustomContext, T core.Model]() *MenuResolvable[Context, T] {
 	return &MenuResolvable[Context, T]{
 		Actionable:  traits.NewActionable(),
 		MenuActions: make([]*actions.MenuActionResolvable[Context, T], 0),

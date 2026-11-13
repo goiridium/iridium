@@ -48,19 +48,19 @@ func TestMalformedFormSubmissionsAreRejectedWithoutServerErrors(t *testing.T) {
 		ID("malformed").
 		Operation("edit").
 		Schema(
-			fields.NewInputResolvable[malformedModel]("Name"),
-			fields.NewInputResolvable[malformedModel]("Count"),
-			fields.NewSwitchResolvable[malformedModel]("Enabled"),
-			fields.NewSelectResolvable[malformedModel]("Kind").
+			fields.NewInput[malformedModel]("Name"),
+			fields.NewInput[malformedModel]("Count"),
+			fields.NewSwitch[malformedModel]("Enabled"),
+			fields.NewSelect[malformedModel]("Kind").
 				Options([]collections.Pair[string, string]{{Key: "x", Value: "X"}, {Key: "y", Value: "Y"}}),
-			fields.NewTimeResolvable[malformedModel]("At"),
-			fields.NewTextAreaResolvable[malformedModel]("Notes"),
-			fields.NewColorResolvable[malformedModel]("Colour"),
-			fields.NewRangeResolvable[malformedModel]("Level"),
-			fields.NewSelectResolvable[malformedModel]("Tags").Multiple().
+			fields.NewTime[malformedModel]("At"),
+			fields.NewTextArea[malformedModel]("Notes"),
+			fields.NewColor[malformedModel]("Colour"),
+			fields.NewRange[malformedModel]("Level"),
+			fields.NewSelect[malformedModel]("Tags").Multiple().
 				Options([]collections.Pair[string, string]{{Key: "a", Value: "A"}}),
-			fields.NewInputResolvable[malformedModel]("Ratio").Numeric().NumberBetween(0, 10),
-			fields.NewInputResolvable[malformedModel]("Qty").Integer().MinValue(0).MaxValue(99),
+			fields.NewInput[malformedModel]("Ratio").Numeric().NumberBetween(0, 10),
+			fields.NewInput[malformedModel]("Qty").Integer().MinValue(0).MaxValue(99),
 		)
 	resolvable := form.NewFormResolvable("things/{id}", definition).
 		Action(func(ctx *ctxForm.FormSubmit[malformedModel]) error {

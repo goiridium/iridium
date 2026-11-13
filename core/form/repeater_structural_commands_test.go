@@ -42,10 +42,10 @@ func TestRepeaterStructuralCommandsRejectForgedIntent(t *testing.T) {
 	rows := []repCmdModel{{ID: 1, Comments: []repCmdItem{{"a"}, {"b"}, {"c"}}, Folders: [2]repCmdFolder{{true, "/x"}, {false, "/y"}}}}
 	d := slicedriver.New(&rows, nil)
 	definition := form.New[repCmdModel](d).ID("rp").Operation("edit").Schema(
-		repeater.NewRepeaterResolvable[repCmdModel]("Comments").Deletable().Reorderable().
-			Schema(fields.NewInputResolvable[repCmdModel]("Comment")),
-		repeater.NewRepeaterResolvable[repCmdModel]("Folders").FixedCount(2).
-			Schema(fields.NewSwitchResolvable[repCmdModel]("Enabled"), fields.NewInputResolvable[repCmdModel]("Path")),
+		repeater.NewRepeater[repCmdModel]("Comments").Deletable().Reorderable().
+			Schema(fields.NewInput[repCmdModel]("Comment")),
+		repeater.NewRepeater[repCmdModel]("Folders").FixedCount(2).
+			Schema(fields.NewSwitch[repCmdModel]("Enabled"), fields.NewInput[repCmdModel]("Path")),
 	)
 	resolvable := form.NewFormResolvable("rp/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[repCmdModel]) error {
 		_, err := ctx.Save()

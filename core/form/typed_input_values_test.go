@@ -47,8 +47,8 @@ func TestValuesThatDoNotFitTheFieldTypeAreValidationErrors(t *testing.T) {
 			batch.RegisterUserType[typedValuesModel]()
 			viewdefaults.RegisterDefaultViews()
 			rows := []typedValuesModel{{ID: 1, Level: 5, Count: 7}}
-			level := fields.NewInputResolvable[typedValuesModel]("Level")
-			count := fields.NewInputResolvable[typedValuesModel]("Count")
+			level := fields.NewInput[typedValuesModel]("Level")
+			count := fields.NewInput[typedValuesModel]("Count")
 			if tc.hook {
 				level.MutateStateBeforeValidationAs(func(s int8, _ *ctxForm.Field[typedValuesModel]) (int8, error) { return s, nil })
 				count.MutateStateBeforeValidationAs(func(s int, _ *ctxForm.Field[typedValuesModel]) (int, error) { return s, nil })

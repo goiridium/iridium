@@ -30,7 +30,7 @@ type SelectFilterResolvable[T core.Model] struct {
 	DisabledKeys     tools.Resolvable[*ctxDriver.Column, []string]
 }
 
-func NewSelectFilterResolvable[T core.Model](name string) *SelectFilterResolvable[T] {
+func NewSelectFilter[T core.Model](name string) *SelectFilterResolvable[T] {
 	return &SelectFilterResolvable[T]{
 		UniversalFilterResolvable: NewUniversalFilterResolvable[T](name),
 		FilterFieldResolvable:     NewFilterFieldResolvable(name),

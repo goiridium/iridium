@@ -24,7 +24,7 @@ func TestDateTimeBeforeStandardTimeKeepsItsSeconds(t *testing.T) {
 			pinAppZone(t, zone)
 			store := scheduleStores(t, scheduleModel{})["slice driver"]
 			opens := []field.IFormFieldResolvable[scheduleModel]{
-				fields.NewTimeResolvable[scheduleModel]("Opens").ShowTime().ShowSeconds().Timezone("America/Toronto"),
+				fields.NewTime[scheduleModel]("Opens").ShowTime().ShowSeconds().Timezone("America/Toronto"),
 			}
 			editSchedule(t, store.driver, opens, url.Values{"Opens": {"1890-01-01T12:00:00.000"}})
 			want := time.Date(1890, 1, 1, 12, 0, 0, 0, toronto)

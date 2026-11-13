@@ -62,10 +62,10 @@ func loadForm(t *testing.T, fields ...field.IFormFieldResolvable[renderIsolation
 // concurrent writes directly.
 func TestBroadcastFieldsDoNotWriteIntoSharedAttributes(t *testing.T) {
 	configured := templ.Attributes{"data-test": "configured"}
-	withAttributes := fields.NewInputResolvable[renderIsolationModel]("Name").
+	withAttributes := fields.NewInput[renderIsolationModel]("Name").
 		Attributes(configured).
 		Broadcast()
-	withDefaults := fields.NewInputResolvable[renderIsolationModel]("Owner").Broadcast()
+	withDefaults := fields.NewInput[renderIsolationModel]("Owner").Broadcast()
 
 	var wg sync.WaitGroup
 	for range 8 {
@@ -119,9 +119,9 @@ func TestRepeaterCardControlsRespectCountLimits(t *testing.T) {
 		state := formstate.NewWithIdentity(formstate.Identity{Operation: ctx.Operation, RecordID: ctx.TargetID})
 		ctx.SetState(state)
 		definition := form.New[repeaterLimitsModel](nil).Schema(
-			repeater.NewRepeaterResolvable[repeaterLimitsModel]("Items").
+			repeater.NewRepeater[repeaterLimitsModel]("Items").
 				Deletable().Duplicable().MinCount(1).MaxCount(3).
-				Schema(fields.NewInputResolvable[repeaterLimitsModel]("Text")),
+				Schema(fields.NewInput[repeaterLimitsModel]("Text")),
 		)
 		manager := form.NewFormLifecycleManager(definition.Resolve(ctx), ctx, options.NewIgnoreAllFieldValidation(), state)
 		result, err := manager.RunLoadLifecycle()

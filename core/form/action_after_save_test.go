@@ -67,7 +67,7 @@ func TestSuccessfulSaveIsNotReportedAsAValidationFailure(t *testing.T) {
 			definition := form.New[bookingModel](slicedriver.New(&rows, nil)).
 				ID("booking").
 				Operation("create").
-				Schema(fields.NewInputResolvable[bookingModel]("Slot").Rules(slotFree))
+				Schema(fields.NewInput[bookingModel]("Slot").Rules(slotFree))
 			configure(definition)
 			resolvable := form.NewFormResolvable("bookings", definition)
 			mux := http.NewServeMux()

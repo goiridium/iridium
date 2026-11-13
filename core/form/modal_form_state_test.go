@@ -36,7 +36,7 @@ func TestRecordModalLiveRequestUsesTheInitialRecordDefinition(t *testing.T) {
 		Operation("edit").
 		ID("modal-live-form").
 		Schema(
-			fields.NewInputResolvable[modalLiveModel]("Name").
+			fields.NewInput[modalLiveModel]("Name").
 				Live().
 				AfterStateUpdated(func(state string, ctx *ctxForm.Field[modalLiveModel]) (string, error) {
 					if ctx.Model != nil {
@@ -44,7 +44,7 @@ func TestRecordModalLiveRequestUsesTheInitialRecordDefinition(t *testing.T) {
 					}
 					return state, nil
 				}),
-			fields.NewInputResolvable[modalLiveModel]("Conditional").HiddenFn(func(ctx *ctxForm.Field[modalLiveModel]) bool {
+			fields.NewInput[modalLiveModel]("Conditional").HiddenFn(func(ctx *ctxForm.Field[modalLiveModel]) bool {
 				return ctx.Model == nil || ctx.Model.Conditional == ""
 			}),
 		)

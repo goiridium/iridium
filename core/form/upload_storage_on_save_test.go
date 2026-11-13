@@ -32,7 +32,7 @@ func TestSavingUploadsChecksTheStorageLimitAgain(t *testing.T) {
 	definition := form.New[ruledUploadModel](slicedriver.New(&rows, nil)).
 		ID("ruled").
 		Operation("edit").
-		Schema(fields.NewFileUploadResolvable[ruledUploadModel]("Document", driver).Path("documents").StorageMaxDirSize(20))
+		Schema(fields.NewFileUpload[ruledUploadModel]("Document", driver).Path("documents").StorageMaxDirSize(20))
 	resolvable := form.NewFormResolvable("ruled/{id}", definition)
 	mux := http.NewServeMux()
 	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))

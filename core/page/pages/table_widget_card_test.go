@@ -25,9 +25,9 @@ func TestTableWidgetDrawsOneCard(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	configureFormState(t)
 	rows := []hiddenWidgetRecord{{ID: 1, Status: "open"}}
-	widget := tablewidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](slicedriver.New(&rows, nil)).
-		Columns(columns.NewTextColumnResolvable[hiddenWidgetRecord]("Status")).
-		Filters(filters.NewTabFilterResolvable[hiddenWidgetRecord]("Status").AboveTable().
+	widget := tablewidget.New("orders", table.New[hiddenWidgetRecord](slicedriver.New(&rows, nil)).
+		Columns(columns.NewTextColumn[hiddenWidgetRecord]("Status")).
+		Filters(filters.NewTabFilter[hiddenWidgetRecord]("Status").AboveTable().
 			Tabs([]collections.Pair[string, string]{{Key: "open", Value: "Open"}}))).
 		Label("Orders")
 

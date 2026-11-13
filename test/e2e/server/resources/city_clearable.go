@@ -21,15 +21,15 @@ func newClearablePage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 func getClearableForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
 	return form.New[City](driver).
 		Schema(
-			fields.NewSwitchResolvable[City]("Featured").Live(),
-			fields.NewInputResolvable[City]("Notes").
+			fields.NewSwitch[City]("Featured").Live(),
+			fields.NewInput[City]("Notes").
 				Clearable().
 				DisabledFn(func(ctx *ctxForm.Field[City]) bool {
 					value, _ := ctx.Get("Featured")
 					return value != "true"
 				}),
 			// Holds a value while disabled.
-			fields.NewInputResolvable[City]("Description").
+			fields.NewInput[City]("Description").
 				Clearable().
 				DefaultValue("Harbour view").
 				DisabledFn(func(ctx *ctxForm.Field[City]) bool {

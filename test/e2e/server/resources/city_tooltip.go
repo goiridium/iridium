@@ -28,14 +28,14 @@ const longFieldTooltip = "Describe the city for the public listing. Mention its 
 func getCityTooltipModalTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.New[City](driver).
 		Columns(
-			columns.NewTextColumnResolvable[City]("Name"),
+			columns.NewTextColumn[City]("Name"),
 		).
 		ClickModalForm(form.New[City](driver).
 			Schema(
-				fields.NewInputResolvable[City]("Name"),
-				fields.NewInputResolvable[City]("Description").
+				fields.NewInput[City]("Name"),
+				fields.NewInput[City]("Description").
 					Tooltip(longFieldTooltip),
-				fields.NewInputResolvable[City]("Notes"),
+				fields.NewInput[City]("Notes"),
 			)).
 		ClickModalTitle("Describe city")
 }

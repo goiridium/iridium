@@ -232,7 +232,7 @@ func TestActiveFiltersLabelIsAClearButtonWithTooltip(t *testing.T) {
 }
 
 func TestColumnHeaderRendersTeleportedTooltip(t *testing.T) {
-	status := columns.NewTextColumnResolvable[struct{}]("Status").
+	status := columns.NewTextColumn[struct{}]("Status").
 		Tooltip("Current scheduling status").
 		Resolve(&ctxDriver.Column{})
 	instance := &coretable.TableInstance{

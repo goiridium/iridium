@@ -49,7 +49,7 @@ type KeyValueResolvable[T core.Model] struct {
 	valueField *fields.InputResolvable[T]
 }
 
-func NewKeyValueResolvable[T core.Model](name string) *KeyValueResolvable[T] {
+func NewKeyValue[T core.Model](name string) *KeyValueResolvable[T] {
 	RegisterKeyValueResolvers[T]()
 	kv := &KeyValueResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
@@ -71,11 +71,11 @@ func NewKeyValueResolvable[T core.Model](name string) *KeyValueResolvable[T] {
 
 	// The column headers name the inputs; each input keeps its label for
 	// assistive technology and its messages, and the view hides it.
-	kv.keyField = fields.NewInputResolvable[T](keyValueKeyName).
+	kv.keyField = fields.NewInput[T](keyValueKeyName).
 		LabelFn(func(ctx *ctxForm.Field[T]) string { return kv.KeyLabelStr.Get(ctx) }).
 		Required().
 		HideRequired()
-	kv.valueField = fields.NewInputResolvable[T](keyValueValueName).
+	kv.valueField = fields.NewInput[T](keyValueValueName).
 		LabelFn(func(ctx *ctxForm.Field[T]) string { return kv.ValueLabelStr.Get(ctx) })
 	kv.setRows()
 	return kv
@@ -284,7 +284,7 @@ func (kv *KeyValueResolvable[T]) buildRow(i int, itemID string) *RepeaterCardRes
 		fields[j] = f
 	}
 
-	row := NewRepeaterCardResolvable[T](fmt.Sprintf("[%d]", i))
+	row := NewRepeaterCard[T](fmt.Sprintf("[%d]", i))
 	row.SetCardPosition(kv.Name, i)
 	row.SetCardItemID(itemID)
 	row.ReorderableBool = kv.ReorderableBool

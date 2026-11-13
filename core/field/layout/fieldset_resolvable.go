@@ -17,7 +17,7 @@ type FieldSetResolvable[T core.Model] struct {
 	BorderHiddenBool tools.Resolvable[*ctxForm.Field[T], bool]
 }
 
-func NewFieldSetResolvable[T core.Model](name string) *FieldSetResolvable[T] {
+func NewFieldSet[T core.Model](name string) *FieldSetResolvable[T] {
 	RegisterFieldSetResolvers[T]()
 	return &FieldSetResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),

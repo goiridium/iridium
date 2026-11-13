@@ -31,9 +31,9 @@ func TestReadOnlyResolutionKeepsAStaleSelectValue(t *testing.T) {
 	)
 	definition := New[readOnlySelectModel](nil).
 		Schema(
-			fields.NewSelectResolvable[readOnlySelectModel]("Priority").
+			fields.NewSelect[readOnlySelectModel]("Priority").
 				Options([]collections.Pair[string, string]{{Key: "high", Value: "High"}}),
-			fields.NewSelectResolvable[readOnlySelectModel]("Language").
+			fields.NewSelect[readOnlySelectModel]("Language").
 				OptionsFn(func(ctx *ctxForm.Field[readOnlySelectModel]) []collections.Pair[string, string] {
 					priority, err := ctx.Get("Priority")
 					if err == nil && priority == "high" {

@@ -22,10 +22,10 @@ import (
 func TestSetWritesTheTargetsFormatAndRefusesWhatItCantHold(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 	integerAge := func() field.IFormFieldResolvable[TestForm] {
-		return fields.NewInputResolvable[TestForm]("Age").Integer()
+		return fields.NewInput[TestForm]("Age").Integer()
 	}
 	textAge := func() field.IFormFieldResolvable[TestForm] {
-		return fields.NewInputResolvable[TestForm]("Age")
+		return fields.NewInput[TestForm]("Age")
 	}
 	for name, tc := range map[string]struct {
 		age     func() field.IFormFieldResolvable[TestForm]
@@ -92,8 +92,8 @@ func TestSetWritesTheTargetsFormatAndRefusesWhatItCantHold(t *testing.T) {
 			f := GetNewTestForm(driver).
 				Schema(
 					tc.age(),
-					fields.NewTimeResolvable[TestForm]("StartTime").ShowTime().Timezone("America/Toronto"),
-					fields.NewInputResolvable[TestForm]("Name").
+					fields.NewTime[TestForm]("StartTime").ShowTime().Timezone("America/Toronto"),
+					fields.NewInput[TestForm]("Name").
 						Live().
 						AfterStateUpdated(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
 							setErr = tc.set(ctx)

@@ -35,14 +35,14 @@ func newPagedActionsPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 func getCityActionsTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.New[City](driver).
 		Columns(
-			columns.NewTextColumnResolvable[City]("Name").Sortable(),
-			columns.NewTextColumnResolvable[City]("Population").Sortable().Numeric(),
+			columns.NewTextColumn[City]("Name").Sortable(),
+			columns.NewTextColumn[City]("Population").Sortable().Numeric(),
 		).
 		Filters(
-			filters.NewTextFilterResolvable[City]("Region").Label("City region").AboveTable(),
+			filters.NewTextFilter[City]("Region").Label("City region").AboveTable(),
 		).
 		BulkActions(
-			tableactions.NewBulkActionResolvable[City]("verify-selected").
+			tableactions.NewBulkAction[City]("verify-selected").
 				Label("Verify selected").
 				Callback(func(ctx *ctxTable.TableBulkAction[City]) error {
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Selected-Count", strconv.Itoa(len(ctx.Models)))
@@ -53,7 +53,7 @@ func getCityActionsTable(driver *gormdriver.GormDriver[City]) *table.TableDefini
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Selected-IDs", strings.Join(ids, ","))
 					return nil
 				}),
-			tableactions.NewBulkActionResolvable[City]("delete-selected").
+			tableactions.NewBulkAction[City]("delete-selected").
 				Label("Delete selected").
 				Callback(func(ctx *ctxTable.TableBulkAction[City]) error {
 					rows := make([]*City, len(ctx.Models))
@@ -69,7 +69,7 @@ func getCityActionsTable(driver *gormdriver.GormDriver[City]) *table.TableDefini
 				}),
 		).
 		RowActions(
-			tableactions.NewRowActionResolvable[City]("inspect").
+			tableactions.NewRowAction[City]("inspect").
 				Label("Inspect").
 				Tooltip("Inspect this city").
 				Callback(func(ctx *ctxTable.TableRowAction[City]) error {
@@ -77,8 +77,8 @@ func getCityActionsTable(driver *gormdriver.GormDriver[City]) *table.TableDefini
 					return nil
 				}),
 		).
-		GroupedActions(tableactions.NewRowGroupedActionsResolvable[City]().MenuActions(
-			actions.NewMenuActionResolvable[*ctxTable.TableRowAction[City], City]("pin").
+		GroupedActions(tableactions.NewRowGroupedActions[City]().MenuActions(
+			actions.NewMenuAction[*ctxTable.TableRowAction[City], City]("pin").
 				Label("Pin").
 				Callback(func(ctx *ctxTable.TableRowAction[City]) error {
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Pinned", strconv.Itoa(int(ctx.Model.ID)))

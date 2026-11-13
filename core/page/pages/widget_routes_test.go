@@ -27,11 +27,11 @@ import (
 func TestPageWidgetRoutesAreCleanPathsBeneathThePage(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	page := pages.NewCustomPanelPage("Reports", "/reports").HeaderWidgets(
-		chart.NewChartWidgetResolvable[*ctxWidget.Widget]("sales"),
-		stats.NewStatsWidgetResolvable("visits"),
-		tablewidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](nil)),
-		formwidget.NewFormWidgetResolvable("settings", form.New[hiddenWidgetRecord](nil).
-			Schema(fields.NewInputResolvable[hiddenWidgetRecord]("Status"))),
+		chart.New[*ctxWidget.Widget]("sales"),
+		stats.New("visits"),
+		tablewidget.New("orders", table.New[hiddenWidgetRecord](nil)),
+		formwidget.New("settings", form.New[hiddenWidgetRecord](nil).
+			Schema(fields.NewInput[hiddenWidgetRecord]("Status"))),
 	)
 	page.CompileRoute("")
 	var registered []recordedRoute
@@ -56,7 +56,7 @@ func TestPageWidgetRoutesAreCleanPathsBeneathThePage(t *testing.T) {
 // ServeMux refuses with a panic.
 func TestWidgetListedTwiceOnAPageRegistersItsRoutesOnce(t *testing.T) {
 	rows := []hiddenWidgetRecord{{ID: 1, Status: "open"}}
-	orders := tablewidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](slicedriver.New(&rows, nil)))
+	orders := tablewidget.New("orders", table.New[hiddenWidgetRecord](slicedriver.New(&rows, nil)))
 	page := pages.NewCustomPanelPage("Reports", "/reports").HeaderWidgets(orders).FooterWidgets(orders)
 
 	response, panicked := servePage(t, page, http.MethodGet, "/reports")
@@ -73,8 +73,8 @@ func TestWidgetListedTwiceOnAPageRegistersItsRoutesOnce(t *testing.T) {
 // "chart-/reportssales". Every widget's slug starts with "/", as table and
 // form widgets' did, and the chart's id is one a selector can name.
 func TestChartAndStatsWidgetsSitBeneathThePage(t *testing.T) {
-	sales := chart.NewChartWidgetResolvable[*ctxWidget.Widget]("sales")
-	visits := stats.NewStatsWidgetResolvable("visits")
+	sales := chart.New[*ctxWidget.Widget]("sales")
+	visits := stats.New("visits")
 	page := pages.NewCustomPanelPage("Reports", "/reports").HeaderWidgets(sales, visits)
 
 	response, panicked := servePage(t, page, http.MethodGet, "/reports")

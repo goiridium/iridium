@@ -156,7 +156,7 @@ func TestActionModalSetters(t *testing.T) {
 }
 
 func TestPanelMenuActionRegistersConcreteResolver(t *testing.T) {
-	action := actions.NewMenuActionResolvable[*ctxPanel.PanelMenu, any]("Profile")
+	action := actions.NewMenuAction[*ctxPanel.PanelMenu, any]("Profile")
 	concrete := action.Resolve(&ctxPanel.PanelMenu{Context: actionCtx()})
 
 	if concrete == nil || concrete.GetButtonBlock() == nil {
@@ -172,7 +172,7 @@ func TestModalFormRendersChrome(t *testing.T) {
 		// is resolved into a FormConcrete (which is what the view
 		// receives), the modal chrome it'll render with is in place.
 		def := form.New[ModalFormUser](modalFormDriver).
-			Schema(fields.NewInputResolvable[ModalFormUser]("Name"))
+			Schema(fields.NewInput[ModalFormUser]("Name"))
 		a := newAction("notify").
 			ModalTitle("Pick a name").
 			ModalDescription("This is shown to admins.").
@@ -234,7 +234,7 @@ func TestModalFormRendersChrome(t *testing.T) {
 		// Standalone forms must NOT pick up chrome out of nowhere - this
 		// is the unsupported-feature-still-works guarantee.
 		def := form.New[ModalFormUser](modalFormDriver).
-			Schema(fields.NewInputResolvable[ModalFormUser]("Name"))
+			Schema(fields.NewInput[ModalFormUser]("Name"))
 		f := form.NewFormResolvable[ModalFormUser]("/standalone", def)
 		ctx := newFormCtx()
 		concrete, err := f.ResolveConcreteRaw(ctx.Writer, ctx.Request)
@@ -401,7 +401,7 @@ func endsWith(s, suffix string) bool {
 // wiring under test lives on ActionResolvable itself and is independent of
 // which specific routing/button context we pick.
 func newAction(name string) *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any] {
-	return actions.NewActionResolvable[*ctxAction.Action, any](name, "", "")
+	return actions.NewAction[*ctxAction.Action, any](name, "", "")
 }
 
 // actionCtx builds a context.Context with a real Request/Writer pair so

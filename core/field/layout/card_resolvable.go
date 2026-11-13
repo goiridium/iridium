@@ -27,7 +27,7 @@ type CardResolvable[T core.Model] struct {
 	HeaderPositionStr     tools.Resolvable[*ctxForm.Field[T], string]
 }
 
-func NewCardResolvable[T core.Model](name string) *CardResolvable[T] {
+func NewCard[T core.Model](name string) *CardResolvable[T] {
 	RegisterCardResolvers[T]()
 	return &CardResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),

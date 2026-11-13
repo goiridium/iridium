@@ -197,8 +197,8 @@ func TestMakeResourceBuildsAndServesTheResource(t *testing.T) {
 	filled := strings.Replace(string(generated), `"github.com/goiridium/iridium/core/form"`,
 		`"github.com/goiridium/iridium/core/field/display"
 	"github.com/goiridium/iridium/core/form"`, 1)
-	filled = strings.Replace(filled, "Schema()", `Schema(display.NewTextResolvable[models.User]("Name"))`, 1)
-	if filled == string(generated) || !strings.Contains(filled, "display.NewTextResolvable") {
+	filled = strings.Replace(filled, "Schema()", `Schema(display.NewText[models.User]("Name"))`, 1)
+	if filled == string(generated) || !strings.Contains(filled, "display.NewText") {
 		t.Fatalf("view.go has no Details schema to fill:\n%s", generated)
 	}
 	writeFile(t, viewFile, filled)

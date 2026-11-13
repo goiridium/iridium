@@ -35,54 +35,54 @@ func Form(d ...driver.IDriver[{{.QualifiedTypeName}}]) *form.FormDefinitionResol
 
 // FormInput is a single line text-input.
 func FormInput(name string) *fields.InputResolvable[{{.QualifiedTypeName}}] {
-	return fields.NewInputResolvable[{{.QualifiedTypeName}}](name)
+	return fields.NewInput[{{.QualifiedTypeName}}](name)
 }
 
 // FormRadio renders a group of radio buttons backed by .Options(...).
 func FormRadio(name string) *fields.RadioResolvable[{{.QualifiedTypeName}}] {
-	return fields.NewRadioResolvable[{{.QualifiedTypeName}}](name)
+	return fields.NewRadio[{{.QualifiedTypeName}}](name)
 }
 
 // FormSelect is a dropdown with optional search and remote loading.
 func FormSelect(name string) *fields.SelectResolvable[{{.QualifiedTypeName}}] {
-	return fields.NewSelectResolvable[{{.QualifiedTypeName}}](name)
+	return fields.NewSelect[{{.QualifiedTypeName}}](name)
 }
 
 // FormTextArea is a multi-line text input. 
 func FormTextArea(name string) *fields.TextAreaResolvable[{{.QualifiedTypeName}}] {
-	return fields.NewTextAreaResolvable[{{.QualifiedTypeName}}](name)
+	return fields.NewTextArea[{{.QualifiedTypeName}}](name)
 }
 
 // FormSwitch is a boolean toggle. Can be turned into a Checkbox as well through its configuration.
 func FormSwitch(name string) *fields.SwitchResolvable[{{.QualifiedTypeName}}] {
-	return fields.NewSwitchResolvable[{{.QualifiedTypeName}}](name)
+	return fields.NewSwitch[{{.QualifiedTypeName}}](name)
 }
 
 // FormColorPicker displays a native colour selector on the form. 
 func FormColorPicker(name string) *fields.ColorResolvable[{{.QualifiedTypeName}}] {
-	return fields.NewColorResolvable[{{.QualifiedTypeName}}](name)
+	return fields.NewColor[{{.QualifiedTypeName}}](name)
 }
 
 // FormTime is a date/time picker.
 func FormTime(name string) *fields.TimeResolvable[{{.QualifiedTypeName}}] {
-	return fields.NewTimeResolvable[{{.QualifiedTypeName}}](name)
+	return fields.NewTime[{{.QualifiedTypeName}}](name)
 }
 
 // FormRange is a numeric slider.
 func FormRange(name string) *fields.RangeResolvable[{{.QualifiedTypeName}}] {
-	return fields.NewRangeResolvable[{{.QualifiedTypeName}}](name)
+	return fields.NewRange[{{.QualifiedTypeName}}](name)
 }
 
 // FormFileUpload is a FilePond-backed uploader. Pass one or more
 // FilePondDriver instances to control where uploads land (filesystem,
 // S3, custom).
 func FormFileUpload(name string, drivers ...files.FilePondDriver) *fields.FileUploadResolvable[{{.QualifiedTypeName}}] {
-	return fields.NewFileUploadResolvable[{{.QualifiedTypeName}}](name, drivers...)
+	return fields.NewFileUpload[{{.QualifiedTypeName}}](name, drivers...)
 }
 
 // FormCustom allows for a custom templ component to be rendered apart of a form.
 func FormCustom(name string) *fields.CustomResolvable[{{.QualifiedTypeName}}] {
-	return fields.NewCustomResolvable[{{.QualifiedTypeName}}](name)
+	return fields.NewCustom[{{.QualifiedTypeName}}](name)
 }
 
 // Display fields: a record's values shown in place of inputs. They sit in
@@ -90,56 +90,56 @@ func FormCustom(name string) *fields.CustomResolvable[{{.QualifiedTypeName}}] {
 
 // DisplayText shows a value as text: numbers, money, dates, links, lists.
 func DisplayText(name string) *display.TextResolvable[{{.QualifiedTypeName}}] {
-	return display.NewTextResolvable[{{.QualifiedTypeName}}](name)
+	return display.NewText[{{.QualifiedTypeName}}](name)
 }
 
 // DisplayBadge shows each value as a badge whose style can follow the value.
 func DisplayBadge(name string) *display.BadgeResolvable[{{.QualifiedTypeName}}] {
-	return display.NewBadgeResolvable[{{.QualifiedTypeName}}](name)
+	return display.NewBadge[{{.QualifiedTypeName}}](name)
 }
 
 // DisplayIcon shows each value as an icon; a bool shows as a check or a cross.
 func DisplayIcon(name string) *display.IconResolvable[{{.QualifiedTypeName}}] {
-	return display.NewIconResolvable[{{.QualifiedTypeName}}](name)
+	return display.NewIcon[{{.QualifiedTypeName}}](name)
 }
 
 // DisplayImage shows each value as an image.
 func DisplayImage(name string) *display.ImageResolvable[{{.QualifiedTypeName}}] {
-	return display.NewImageResolvable[{{.QualifiedTypeName}}](name)
+	return display.NewImage[{{.QualifiedTypeName}}](name)
 }
 
 // DisplayColor shows each value as a colour swatch beside its text.
 func DisplayColor(name string) *display.ColorResolvable[{{.QualifiedTypeName}}] {
-	return display.NewColorResolvable[{{.QualifiedTypeName}}](name)
+	return display.NewColor[{{.QualifiedTypeName}}](name)
 }
 
 // DisplayKeyValue shows a []Pair field as a table of keys and values.
 func DisplayKeyValue(name string) *display.KeyValueResolvable[{{.QualifiedTypeName}}] {
-	return display.NewKeyValueResolvable[{{.QualifiedTypeName}}](name)
+	return display.NewKeyValue[{{.QualifiedTypeName}}](name)
 }
 
 // DisplayRepeater shows each item of a slice field with the display fields
 // in its .Schema().
 func DisplayRepeater(name string) *display.RepeaterResolvable[{{.QualifiedTypeName}}] {
-	return display.NewRepeaterResolvable[{{.QualifiedTypeName}}](name)
+	return display.NewRepeater[{{.QualifiedTypeName}}](name)
 }
 
 // Form Layouts //
 
 // FormGrid is an invisible <div> element that group form elements together.
 func FormGrid(name string) *layout.GridResolvable[{{.QualifiedTypeName}}] {
-	return layout.NewGridResolvable[{{.QualifiedTypeName}}](name)
+	return layout.NewGrid[{{.QualifiedTypeName}}](name)
 }
 
 // FormCard wraps its children in a card with an
 // optional header.
 func FormCard(name string) *layout.CardResolvable[{{.QualifiedTypeName}}] {
-	return layout.NewCardResolvable[{{.QualifiedTypeName}}](name)
+	return layout.NewCard[{{.QualifiedTypeName}}](name)
 }
 
 // FormFieldSet wraps its children in an HTML fieldset/legend pair.
 func FormFieldSet(name string) *layout.FieldSetResolvable[{{.QualifiedTypeName}}] {
-	return layout.NewFieldSetResolvable[{{.QualifiedTypeName}}](name)
+	return layout.NewFieldSet[{{.QualifiedTypeName}}](name)
 }
 
 // FormRepeater renders repeating card sub-forms backed by a slice or fixed
@@ -148,7 +148,7 @@ func FormFieldSet(name string) *layout.FieldSetResolvable[{{.QualifiedTypeName}}
 // Supports add / delete / reorder server-side; see the repeater
 // package for full configuration.
 func FormRepeater(name string) *repeater.RepeaterResolvable[{{.QualifiedTypeName}}] {
-	return repeater.NewRepeaterResolvable[{{.QualifiedTypeName}}](name)
+	return repeater.NewRepeater[{{.QualifiedTypeName}}](name)
 }
 
 // FormKeyValue edits an ordered list of string pairs as rows of key and value
@@ -156,29 +156,29 @@ func FormRepeater(name string) *repeater.RepeaterResolvable[{{.QualifiedTypeName
 // in one column). Rows can be added and deleted; .Reorderable() lets the user
 // drag them. Every row needs a key, and keys must be distinct.
 func FormKeyValue(name string) *repeater.KeyValueResolvable[{{.QualifiedTypeName}}] {
-	return repeater.NewKeyValueResolvable[{{.QualifiedTypeName}}](name)
+	return repeater.NewKeyValue[{{.QualifiedTypeName}}](name)
 }
 
 // FormTabs is a tab strip. Pass a list of FormTab to its .Schema() method
 // to allow users to swap between different subviews of your form.
 func FormTabs(name string) *tabs.TabContainerResolvable[{{.QualifiedTypeName}}] {
-	return tabs.NewTabContainerResolvable[{{.QualifiedTypeName}}](name)
+	return tabs.NewTabContainer[{{.QualifiedTypeName}}](name)
 }
 
 // FormTab is one tab inside a FormTabs container.
 func FormTab(name string) *tabs.TabResolvable[{{.QualifiedTypeName}}] {
-	return tabs.NewTabResolvable[{{.QualifiedTypeName}}](name)
+	return tabs.NewTab[{{.QualifiedTypeName}}](name)
 }
 
 // FormWizard is a multi-step "stepper" form layout. Pass a list of
 // WizardStep to its .Schema() method; the form's Submit shows on the last step.
 func FormWizard(name string) *wizard.WizardResolvable[{{.QualifiedTypeName}}] {
-	return wizard.NewWizardResolvable[{{.QualifiedTypeName}}](name)
+	return wizard.NewWizard[{{.QualifiedTypeName}}](name)
 }
 
 // WizardStep is one step inside a FormWizard. Its fields sit in a grid, as a
 // FormTab's do.
 func WizardStep(name string) *wizard.WizardStepResolvable[{{.QualifiedTypeName}}] {
-	return wizard.NewWizardStepResolvable[{{.QualifiedTypeName}}](name)
+	return wizard.NewWizardStep[{{.QualifiedTypeName}}](name)
 }
 `

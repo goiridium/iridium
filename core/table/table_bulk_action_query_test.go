@@ -52,7 +52,7 @@ func TestBulkActionLoadsTheSelectionInOneQuery(t *testing.T) {
 	d := gormdriver.NewWithDB[bulkQueryRecord](db)
 	var got []uint
 	definition := table.New[bulkQueryRecord](d).ID("records").BulkActions(
-		tableactions.NewBulkActionResolvable[bulkQueryRecord]("archive-all").Driver(d).
+		tableactions.NewBulkAction[bulkQueryRecord]("archive-all").Driver(d).
 			Callback(func(ctx *ctxTable.TableBulkAction[bulkQueryRecord]) error {
 				for _, model := range ctx.Models {
 					got = append(got, model.ID)

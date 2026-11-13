@@ -17,7 +17,7 @@ type searchErrorModel struct {
 // failed the usual way (nil, err) had its error swallowed and showed as "no
 // results" without ever being logged.
 func TestSearchResultsUsingReportsCallbackErrors(t *testing.T) {
-	field := NewSelectResolvable[searchErrorModel]("Owner").
+	field := NewSelect[searchErrorModel]("Owner").
 		SearchResultsUsing(func(*ctxForm.SelectSearch) ([]collections.Pair[string, string], error) {
 			return nil, errors.New("directory unavailable")
 		})

@@ -47,7 +47,7 @@ func TestGetAndSetOnAMissingRepeaterRowReturnAnError(t *testing.T) {
 			return &copied, nil
 		}).
 		Schema(
-			fields.NewInputResolvable[rowPathModel]("Title").
+			fields.NewInput[rowPathModel]("Title").
 				Live().
 				AfterStateUpdated(func(state string, ctx *ctxForm.Field[rowPathModel]) (string, error) {
 					firstRow, _ = ctx.Get("Lines/[0]/Text")
@@ -55,8 +55,8 @@ func TestGetAndSetOnAMissingRepeaterRowReturnAnError(t *testing.T) {
 					setErr = ctx.Set("Lines/[2]/Text", "x")
 					return state, nil
 				}),
-			repeater.NewRepeaterResolvable[rowPathModel]("Lines").
-				Schema(fields.NewInputResolvable[rowPathModel]("Text")),
+			repeater.NewRepeater[rowPathModel]("Lines").
+				Schema(fields.NewInput[rowPathModel]("Text")),
 		)
 	resolvable := form.NewFormResolvable("row-path", definition)
 	mux := http.NewServeMux()
