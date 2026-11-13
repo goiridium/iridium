@@ -59,7 +59,7 @@ func renderRows(t *testing.T, definition *table.TableDefinition[renderedTableMod
 // needs the selected records, so its button stays and its route refuses.
 func TestRefusedActionsShowNoButton(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}, {ID: 2, Status: "pending"}}
-	d := slicedriver.NewSliceDriver(&rows, nil)
+	d := slicedriver.New(&rows, nil)
 	run := func(*ctxTable.TableRowAction[renderedTableModel]) error { return nil }
 	rowOneOnly := func(ctx *ctxTable.TableRowAction[renderedTableModel]) bool {
 		return ctx.Model != nil && ctx.Model.ID == 1

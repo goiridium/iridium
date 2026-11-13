@@ -396,7 +396,7 @@ func TestTableHotSwapsConfiguredDriverTypes(t *testing.T) {
 		{ID: 3, Name: "Slice match"},
 		{ID: 4, Name: "Slice ignored"},
 	}
-	sliceSource := slicedriver.NewSliceDriver(&sliceModels, nil).
+	sliceSource := slicedriver.New(&sliceModels, nil).
 		WithSearch("Name", func(model *tableDriverContextModel, search driver.Search) bool {
 			return model.Name == "Slice "+search.Value
 		})

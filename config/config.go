@@ -124,7 +124,7 @@ type IridiumConfig struct {
 	// to 500ms. Set to 0 to disable debouncing entirely. Individual
 	// fields/filters/tables can still override this with their own DebounceMs
 	// setting. It is read when a field, filter or table renders, so one built
-	// before NewIridiumApp(cfg) still uses the configured value.
+	// before NewApp(cfg) still uses the configured value.
 	InputDebounceMs uint
 
 	// ShowStartupBanner will display the Iridium banner in the terminal when the application is launched. Only applies if using Iridium's internal serve method.
@@ -256,7 +256,9 @@ func (c *IridiumConfig) GetLocation() *time.Location {
 	return c.TimeZone
 }
 
-func NewIridiumConfig() *IridiumConfig {
+// New returns a configuration with Iridium's defaults. Set at least AppKey and
+// AppEncryptionKey before passing it to iridium.NewApp.
+func New() *IridiumConfig {
 	return &IridiumConfig{
 		AppName:                   "Iridium",
 		AppDescription:            "v0.1.0",
@@ -349,7 +351,8 @@ const MinAppKeyBytes = 32
 
 const keyHelp = "Generate the keys with: openssl rand -base64 64 (app_key) and openssl rand -base64 32 (app_encryption_key)"
 
-func SetIridiumConfig(config *IridiumConfig) {
+// Set makes config the configuration Iridium reads (iridium.NewApp calls it).
+func Set(config *IridiumConfig) {
 	Config = config
 
 	if Config.AppKey == "" || Config.AppEncryptionKey == "" {
@@ -583,10 +586,10 @@ func init() {
 
 // defaultConfig is the configuration until the app sets its own. AppEnv is
 // EnvProduction, so it has production settings: an assert hit while the app is being
-// built (a theme or asset registered before NewIridiumApp) is logged instead
+// built (a theme or asset registered before NewApp) is logged instead
 // of panicking in production.
 func defaultConfig() *IridiumConfig {
-	cfg := NewIridiumConfig()
+	cfg := New()
 	cfg.EnableInternalAsserts = false
 	return cfg
 }

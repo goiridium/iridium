@@ -77,7 +77,7 @@ type peopleStore struct {
 func peopleStores(t *testing.T) map[string]peopleStore {
 	t.Helper()
 	rows := displayPeople()
-	slice := slicedriver.NewSliceDriver(&rows, nil)
+	slice := slicedriver.New(&rows, nil)
 
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	if err != nil {

@@ -76,7 +76,7 @@ func TestDefinitionSharedByTwoPagesIsLogged(t *testing.T) {
 	rows := []panelWidgetRecord{{ID: 1, Status: "open"}}
 	newTable := func() *table.TableDefinition[panelWidgetRecord] {
 		return table.NewTable[panelWidgetRecord](nil).
-			Driver(slicedriver.NewSliceDriver(&rows, nil)).
+			Driver(slicedriver.New(&rows, nil)).
 			Columns(tableComponents.NewTextColumnResolvable[panelWidgetRecord]("Status")).
 			RowActions(tableAction.NewRowActionResolvable[panelWidgetRecord]("archive").
 				Callback(func(*ctxTable.TableRowAction[panelWidgetRecord]) error { return nil }))

@@ -227,7 +227,7 @@ func TestModalFormFieldActionsAnswerToTheActionsCan(t *testing.T) {
 func TestRowActionModalFormChecksCanAgainstTheRecord(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	orders := []refundOrder{{ID: 1, Note: "open"}, {ID: 2, Note: "locked"}}
-	orderDriver := slicedriver.NewSliceDriver(&orders, nil)
+	orderDriver := slicedriver.New(&orders, nil)
 	action := tableAction.NewRowActionResolvable[refundOrder]("refund").Driver(orderDriver).
 		Can(func(ctx *ctxTable.TableRowAction[refundOrder]) bool {
 			return ctx.Model != nil && ctx.Model.Note != "locked"
@@ -253,7 +253,7 @@ func TestRowActionModalFormChecksCanAgainstTheRecord(t *testing.T) {
 func TestTableClickModalFormStillOpens(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	orders := []refundOrder{{ID: 1, Note: "open"}}
-	orderDriver := slicedriver.NewSliceDriver(&orders, nil)
+	orderDriver := slicedriver.New(&orders, nil)
 	definition := table.NewTable[refundOrder](orderDriver).
 		ClickModalForm(form.NewForm[refundOrder](orderDriver).Schema(components.NewInputResolvable[refundOrder]("Note")))
 	mux := serveActionRoutes(definition.Actionable)
@@ -266,7 +266,7 @@ func TestTableClickModalFormStillOpens(t *testing.T) {
 // its callback route builds that context from the bulk request to check it.
 func TestBulkActionHiddenFnRefusesItsCallback(t *testing.T) {
 	orders := []refundOrder{{ID: 1, Note: "open"}}
-	orderDriver := slicedriver.NewSliceDriver(&orders, nil)
+	orderDriver := slicedriver.New(&orders, nil)
 	for _, hidden := range []bool{true, false} {
 		called := false
 		action := tableAction.NewBulkActionResolvable[refundOrder]("archive").Driver(orderDriver).
@@ -291,7 +291,7 @@ func TestBulkActionHiddenFnRefusesItsCallback(t *testing.T) {
 // scope when asked to delete an empty list.
 func TestBulkActionRefusesAnEmptySelection(t *testing.T) {
 	orders := []refundOrder{{ID: 1, Note: "open"}}
-	orderDriver := slicedriver.NewSliceDriver(&orders, nil)
+	orderDriver := slicedriver.New(&orders, nil)
 	called := false
 	action := tableAction.NewBulkActionResolvable[refundOrder]("delete-selected").Driver(orderDriver).
 		Callback(func(*ctxTable.TableBulkAction[refundOrder]) error {

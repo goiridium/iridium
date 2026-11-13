@@ -57,7 +57,7 @@ func renderWizardForm(t *testing.T, definition *form.FormDefinitionResolvable[wi
 	t.Helper()
 	previous, previousStore := config.Config, auth.Store
 	t.Cleanup(func() { config.Config, auth.Store = previous, previousStore })
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 	config.Config = cfg

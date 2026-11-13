@@ -16,7 +16,7 @@ import (
 var companyDriver driver.IDriver[Company]
 
 func NewCompanyResource() CompanyResource {
-	companyDriver = slicedriver.NewSliceDriver[Company](&[]Company{
+	companyDriver = slicedriver.New[Company](&[]Company{
 		{ID: 1, Name: "Apple"},
 		{ID: 2, Name: "Google"},
 	}, nil)

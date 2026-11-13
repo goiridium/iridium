@@ -35,7 +35,7 @@ func saveSwatch(t *testing.T, slug string, colour *components.CustomResolvable[s
 	batch.RegisterUserType[swatchModel]()
 	viewdefaults.RegisterDefaultViews()
 	rows := []swatchModel{{ID: 1, Title: "Logo", Colour: "blue"}}
-	d := slicedriver.NewSliceDriver(&rows, nil)
+	d := slicedriver.New(&rows, nil)
 	definition := form.NewForm[swatchModel](d).FEID(slug).Operation("edit").Schema(
 		components.NewInputResolvable[swatchModel]("Title"),
 		colour,

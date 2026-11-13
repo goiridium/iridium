@@ -56,7 +56,7 @@ func TestValuesThatDoNotFitTheFieldTypeAreValidationErrors(t *testing.T) {
 			if tc.live {
 				count.Live().AfterStateUpdatedAs(func(s int, _ *ctxForm.Field[typedValuesModel]) (int, error) { return s, nil })
 			}
-			definition := form.NewForm[typedValuesModel](slicedriver.NewSliceDriver(&rows, nil)).
+			definition := form.NewForm[typedValuesModel](slicedriver.New(&rows, nil)).
 				FEID("typed-values").
 				Operation("edit").
 				Schema(level, count)

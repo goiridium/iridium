@@ -38,7 +38,7 @@ func (d checkedRowsDriver) FindByID(ctx context.Context, id string, relations ..
 // driver is asked row by row.
 func TestBulkActionRunsAWrappingDriversFindByID(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "a"}, {ID: 2, Status: "b"}, {ID: 3, Status: "c"}}
-	d := checkedRowsDriver{slicedriver.NewSliceDriver(&rows, nil)}
+	d := checkedRowsDriver{slicedriver.New(&rows, nil)}
 	defaults.RegisterDefaultViews()
 	var got []uint
 	definition := table.NewTable[renderedTableModel](d).FEID("events").BulkActions(

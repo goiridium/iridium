@@ -10,7 +10,7 @@ import (
 )
 
 // A panel copied AppName, AppDescription and AppIcon when NewPanel ran, so a
-// panel built before NewIridiumApp(cfg) showed "Iridium / v0.1.0". The top
+// panel built before NewApp(cfg) showed "Iridium / v0.1.0". The top
 // menu reads them when the panel renders; the panel's own title wins.
 func TestPanelBrandingReadsTheConfigWhenItRenders(t *testing.T) {
 	plain := panel.NewPanel(http.NewServeMux())

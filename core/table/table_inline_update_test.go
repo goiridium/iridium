@@ -32,7 +32,7 @@ func TestInlineUpdateOfAnExcludedColumnIsNotFound(t *testing.T) {
 			defaults.RegisterDefaultViews()
 			rows := []renderedTableModel{{ID: 1, Status: "open"}}
 			updates := 0
-			definition := table.NewTable[renderedTableModel](slicedriver.NewSliceDriver(&rows, &sync.RWMutex{})).
+			definition := table.NewTable[renderedTableModel](slicedriver.New(&rows, &sync.RWMutex{})).
 				FEID("events").
 				Columns(tableComponents.NewSelectColumnResolvable[renderedTableModel]("Status").
 					Options([]collections.Pair[string, string]{{Key: "open", Value: "Open"}, {Key: "closed", Value: "Closed"}}).
@@ -87,7 +87,7 @@ func TestInlineSelectStoresOnlyItsOptions(t *testing.T) {
 			defaults.RegisterDefaultViews()
 			rows := []renderedTableModel{{ID: 1, Status: "open"}}
 			var saved []string
-			definition := table.NewTable[renderedTableModel](slicedriver.NewSliceDriver(&rows, &sync.RWMutex{})).
+			definition := table.NewTable[renderedTableModel](slicedriver.New(&rows, &sync.RWMutex{})).
 				FEID("events").
 				Columns(tableComponents.NewSelectColumnResolvable[renderedTableModel]("Status").
 					Field(fieldComponents.NewSelectResolvable[renderedTableModel]("Status").DisabledOptions([]string{"archived"})).

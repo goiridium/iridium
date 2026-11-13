@@ -29,7 +29,7 @@ func TestARepeaterFormSubmittedAsRenderedIsAccepted(t *testing.T) {
 	batch.RegisterUserType[repCmdModel]()
 	viewdefaults.RegisterDefaultViews()
 	rows := []repCmdModel{{ID: 1, Comments: []repCmdItem{{"a"}, {"b"}}}}
-	definition := form.NewForm[repCmdModel](slicedriver.NewSliceDriver(&rows, nil)).FEID("rp").Operation("edit").Schema(
+	definition := form.NewForm[repCmdModel](slicedriver.New(&rows, nil)).FEID("rp").Operation("edit").Schema(
 		repeater.NewRepeaterResolvable[repCmdModel]("Comments").Deletable().
 			Schema(components.NewInputResolvable[repCmdModel]("Comment")),
 	)

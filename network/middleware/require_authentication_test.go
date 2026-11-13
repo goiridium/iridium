@@ -39,7 +39,7 @@ func (u valueAccount) GetByID(uint) (user.IUser, error)           { return value
 func TestRequireUserAccountRefusesASessionWhoseUserIsGone(t *testing.T) {
 	previousConfig, previousStore, previousFactory := config.Config, auth.Store, user.UserFactory
 	t.Cleanup(func() { config.Config, auth.Store, user.UserFactory = previousConfig, previousStore, previousFactory })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
 
 	cases := map[string]func() user.IUser{

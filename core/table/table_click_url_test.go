@@ -21,7 +21,7 @@ func TestRowClickURLRefusesAScriptURL(t *testing.T) {
 		{ID: 3, Name: " JS:alert(1)"},
 		{ID: 4, Name: "https://example.test/orders/4"},
 	}
-	definition := NewTable[tableDriverContextModel](slicedriver.NewSliceDriver(&rows, nil)).
+	definition := NewTable[tableDriverContextModel](slicedriver.New(&rows, nil)).
 		FEID("orders").
 		ClickURLFn(func(ctx *ctxDriver.TableRow[tableDriverContextModel]) string { return ctx.Model.Name })
 

@@ -28,7 +28,7 @@ func TestRecordActionDriverIsOptionalAtConstruction(t *testing.T) {
 	]("Next", resolvers.ActionResolverRecordAction, "/record-actions")
 
 	models := []recordActionDriverModel{{ID: 1}}
-	expected := slicedriver.NewSliceDriver(&models, nil)
+	expected := slicedriver.New(&models, nil)
 	action.DriverFn(func(*ctxDriver.Resolve) (driver.IDriver[recordActionDriverModel], error) {
 		return expected, nil
 	})
@@ -46,7 +46,7 @@ func TestRecordActionDriverIsOptionalAtConstruction(t *testing.T) {
 
 func TestRecordActionRejectsMultipleConstructorDrivers(t *testing.T) {
 	models := []recordActionDriverModel{{ID: 1}}
-	d := slicedriver.NewSliceDriver(&models, nil)
+	d := slicedriver.New(&models, nil)
 
 	defer func() {
 		if recovered := recover(); recovered == nil {

@@ -56,7 +56,7 @@ func checkScope(t *testing.T, what string, cookie *http.Cookie, deleted bool) {
 func TestCookiesAreSetAndDeletedWithTheConfiguredPathAndDomain(t *testing.T) {
 	previousConfig, previousStore, previousFactory := config.Config, auth.Store, user.UserFactory
 	t.Cleanup(func() { config.Config, auth.Store, user.UserFactory = previousConfig, previousStore, previousFactory })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	config.Config.CookiePath = "/admin"
 	config.Config.CookieDomain = "example.test"
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
@@ -115,7 +115,7 @@ func TestCookiesAreSetAndDeletedWithTheConfiguredPathAndDomain(t *testing.T) {
 func TestCookiesUseTheConfiguredPrefix(t *testing.T) {
 	previousConfig, previousStore, previousFactory := config.Config, auth.Store, user.UserFactory
 	t.Cleanup(func() { config.Config, auth.Store, user.UserFactory = previousConfig, previousStore, previousFactory })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	config.Config.CookiePrefix = "cps-"
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
 	hash, err := corecontext.HashPassword("correct horse")

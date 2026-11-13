@@ -45,7 +45,7 @@ func searchTicketMux(t *testing.T) *http.ServeMux {
 		HiddenFn(func(ctx *ctxForm.Field[searchTicket]) bool {
 			return ctx.Request.Header.Get("X-Role") != "manager"
 		})
-	definition := form.NewForm[searchTicket](slicedriver.NewSliceDriver(&rows, nil)).FEID("tickets").Operation("edit").Schema(
+	definition := form.NewForm[searchTicket](slicedriver.New(&rows, nil)).FEID("tickets").Operation("edit").Schema(
 		components.NewInputResolvable[searchTicket]("Title"),
 		owner,
 	)

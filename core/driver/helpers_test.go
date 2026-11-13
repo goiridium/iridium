@@ -19,7 +19,7 @@ func TestGetModelFromRequestReturnsNotFoundForUnavailableRecord(t *testing.T) {
 	request := httptest.NewRequest(http.MethodGet, "/", nil)
 	request.SetPathValue("room", "9")
 
-	_, _, err := driver.GetModelFromRequest(request, "room", slicedriver.NewSliceDriver(&rooms, nil))
+	_, _, err := driver.GetModelFromRequest(request, "room", slicedriver.New(&rooms, nil))
 	if got := coreNet.ErrorStatus(err); got != http.StatusNotFound {
 		t.Fatalf("status = %d, want %d for an unavailable record", got, http.StatusNotFound)
 	}

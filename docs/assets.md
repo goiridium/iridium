@@ -51,13 +51,13 @@ func registerAssets() {
 func main() {
     registerAssets()
 
-    cfg := config.NewIridiumConfig()
+    cfg := config.New()
     cfg.AppKey = os.Getenv("APP_KEY")
     cfg.AppEncryptionKey = os.Getenv("APP_ENCRYPTION_KEY")
     cfg.AppEnv, _ = config.ParseEnv(os.Getenv("APP_ENV")) // "development" for local work; unset in production
 
     mux := http.NewServeMux()
-    app := iridium.NewIridiumApp(cfg).RegisterPanels(/* ... */)
+    app := iridium.NewApp(cfg).RegisterPanels(/* ... */)
     if err := app.Serve(mux); err != nil {
         log.Fatal(err)
     }

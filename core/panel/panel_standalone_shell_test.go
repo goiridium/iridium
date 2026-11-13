@@ -24,7 +24,7 @@ func standaloneShellPanel(t *testing.T) *http.ServeMux {
 	t.Helper()
 	defaults.RegisterDefaultViews()
 	previous, previousStore := config.Config, auth.Store
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 	config.Config = cfg

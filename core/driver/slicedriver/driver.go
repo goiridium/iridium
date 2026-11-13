@@ -66,26 +66,26 @@ type SliceSearchQuery[T core.Model] = func(data *T, search driver.Search) bool
 // SliceSortQuery returns true when a should be ordered before b.
 type SliceSortQuery[T core.Model] = func(a, b *T, sort driver.Sort) bool
 
-// NewSliceDriver creates a SliceDriver over a slice of values.  Pass
+// New creates a SliceDriver over a slice of values.  Pass
 // the address of your slice so the driver can mutate it on
 // Create/Update/Delete.  mu may be nil — the driver creates its own
 // RWMutex.  Pass an external mutex when the same slice is read from
 // other goroutines outside the driver.
-func NewSliceDriver[T core.Model](data *[]T, mu *sync.RWMutex) *SliceDriver[T] {
+func New[T core.Model](data *[]T, mu *sync.RWMutex) *SliceDriver[T] {
 	if mu == nil {
 		mu = &sync.RWMutex{}
 	}
 	return newSliceDriverFromStore[T](valueSliceStore[T]{data: data}, mu)
 }
 
-// NewPtrSliceDriver is the pointer-slice variant of NewSliceDriver.
+// NewPtr is the pointer-slice variant of New.
 // Use this when your data is naturally *T — typically because the
 // model has methods on the pointer receiver and you need stable
 // identity across reads. Create, Update and Upsert store the pointers they
 // are given, so a model changed after the call changes the stored record,
 // outside the driver's lock: don't change a model once it is saved, or pass a
 // copy.
-func NewPtrSliceDriver[T core.Model](data *[]*T, mu *sync.RWMutex) *SliceDriver[T] {
+func NewPtr[T core.Model](data *[]*T, mu *sync.RWMutex) *SliceDriver[T] {
 	if mu == nil {
 		mu = &sync.RWMutex{}
 	}

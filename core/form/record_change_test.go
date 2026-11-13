@@ -82,7 +82,7 @@ func TestRecordInvalidFromFormReadsStashedContextMetadata(t *testing.T) {
 	sse.GlobalBroker = broker
 
 	records := []TestForm{{Id: 42, Name: "Original"}}
-	recordDriver := slicedriver.NewSliceDriver(&records, &sync.RWMutex{})
+	recordDriver := slicedriver.New(&records, &sync.RWMutex{})
 	expectedInstanceID := ""
 	definition := form.NewForm[TestForm](recordDriver).
 		FEID("customer-form").
@@ -146,7 +146,7 @@ func TestWarnOnRecordChangeAddsMetadataToRecordForm(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	records := []TestForm{{Id: 42, Name: "Original"}}
-	recordDriver := slicedriver.NewSliceDriver(&records, &sync.RWMutex{})
+	recordDriver := slicedriver.New(&records, &sync.RWMutex{})
 	definition := form.NewForm[TestForm](recordDriver).
 		FEID("customer-form").
 		WarnOnRecordChange()
@@ -184,7 +184,7 @@ func TestWarnOnRecordChangeBroadcastsOnlyForExistingRecords(t *testing.T) {
 	sse.GlobalBroker = broker
 
 	records := []TestForm{{Id: 42, Name: "Original"}}
-	recordDriver := slicedriver.NewSliceDriver(&records, &sync.RWMutex{})
+	recordDriver := slicedriver.New(&records, &sync.RWMutex{})
 	definition := form.NewForm[TestForm](recordDriver).
 		FEID("customer-form").
 		WarnOnRecordChange().

@@ -213,7 +213,7 @@ func TestLockedUploadFieldDoesNotBlockSaving(t *testing.T) {
 			uploads := newPromotionFileDriver()
 			uploads.storage["stored-1"] = &files.FileReadData{}
 			rows := []lockedAttachmentModel{{ID: 1, Name: "old", Document: "stored-1"}}
-			definition := form.NewForm[lockedAttachmentModel](slicedriver.NewSliceDriver(&rows, nil)).
+			definition := form.NewForm[lockedAttachmentModel](slicedriver.New(&rows, nil)).
 				FEID("locked-upload").
 				Operation("edit").
 				Schema(
@@ -267,7 +267,7 @@ func TestLockedUploadFieldRefusesForgedReferences(t *testing.T) {
 					{ID: 1, Name: "old", Document: "stored-1"},
 					{ID: 2, Name: "other", Document: "stored-2"},
 				}
-				definition := form.NewForm[lockedAttachmentModel](slicedriver.NewSliceDriver(&rows, nil)).
+				definition := form.NewForm[lockedAttachmentModel](slicedriver.New(&rows, nil)).
 					FEID("locked-upload").
 					Operation("edit").
 					Schema(

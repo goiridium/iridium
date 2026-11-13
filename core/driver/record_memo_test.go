@@ -38,7 +38,7 @@ func memoRequest(method string, memo bool) *http.Request {
 func newCountingDriver() (countingDriver, *int) {
 	rooms := []memoRoom{{ID: "1", Name: "Blue"}}
 	lookups := 0
-	return countingDriver{SliceDriver: slicedriver.NewSliceDriver(&rooms, nil), lookups: &lookups}, &lookups
+	return countingDriver{SliceDriver: slicedriver.New(&rooms, nil), lookups: &lookups}, &lookups
 }
 
 // A record page looked its record up for the page and again for its form:
@@ -92,7 +92,7 @@ func TestTheRecordMemoAsksAgainWhenTheLookupDiffers(t *testing.T) {
 		{name: "another driver", first: memoRequest(http.MethodGet, true),
 			second: func(r *http.Request, d countingDriver) (*http.Request, countingDriver, []string) {
 				rooms := []memoRoom{{ID: "1", Name: "Other scope"}}
-				return r, countingDriver{SliceDriver: slicedriver.NewSliceDriver(&rooms, nil), lookups: d.lookups}, nil
+				return r, countingDriver{SliceDriver: slicedriver.New(&rooms, nil), lookups: d.lookups}, nil
 			}},
 	}
 	for _, tc := range cases {

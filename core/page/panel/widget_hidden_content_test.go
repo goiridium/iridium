@@ -41,7 +41,7 @@ func TestHiddenPageWidgetsAreNotLoadedForTheUsersTheyAreHiddenFrom(t *testing.T)
 		Columns(tableComponents.NewTextColumnResolvable[hiddenWidgetRecord]("Status")).
 		DriverFn(func(*ctxDriver.TableResolve) (driver.IDriver[hiddenWidgetRecord], error) {
 			loaded["orders"]++
-			return slicedriver.NewSliceDriver(&rows, nil), nil
+			return slicedriver.New(&rows, nil), nil
 		})).
 		HiddenFn(hiddenFromGuests)
 	settings := formWidget.NewFormWidgetResolvable("settings", form.NewForm[hiddenWidgetRecord](nil).

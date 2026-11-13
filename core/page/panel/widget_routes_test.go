@@ -56,7 +56,7 @@ func TestPageWidgetRoutesAreCleanPathsBeneathThePage(t *testing.T) {
 // ServeMux refuses with a panic.
 func TestWidgetListedTwiceOnAPageRegistersItsRoutesOnce(t *testing.T) {
 	rows := []hiddenWidgetRecord{{ID: 1, Status: "open"}}
-	orders := tableWidget.NewTableWidgetResolvable("orders", table.NewTable[hiddenWidgetRecord](slicedriver.NewSliceDriver(&rows, nil)))
+	orders := tableWidget.NewTableWidgetResolvable("orders", table.NewTable[hiddenWidgetRecord](slicedriver.New(&rows, nil)))
 	page := panel.NewCustomPanelPage("Reports", "/reports").HeaderWidgets(orders).FooterWidgets(orders)
 
 	response, panicked := servePage(t, page, http.MethodGet, "/reports")

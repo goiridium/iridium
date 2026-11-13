@@ -36,7 +36,7 @@ func TestUploadVisibilityRefusesDownloadsItTurnsDown(t *testing.T) {
 			uploads := loadableFileDriver{newPromotionFileDriver()}
 			uploads.storage["stored-1"] = &files.FileReadData{}
 			asked := ""
-			definition := form.NewForm[lockedAttachmentModel](slicedriver.NewSliceDriver(&rows, nil)).
+			definition := form.NewForm[lockedAttachmentModel](slicedriver.New(&rows, nil)).
 				FEID("attachment").
 				Operation("edit").
 				Schema(components.NewFileUploadResolvable[lockedAttachmentModel]("Document", uploads).Path("documents").
@@ -87,7 +87,7 @@ func TestUploadRouteForbidsSharedCachingOfAStoredFile(t *testing.T) {
 	rows := []lockedAttachmentModel{{ID: 1, Name: "old", Document: "stored-1"}}
 	uploads := loadableFileDriver{newPromotionFileDriver()}
 	uploads.storage["stored-1"] = &files.FileReadData{}
-	definition := form.NewForm[lockedAttachmentModel](slicedriver.NewSliceDriver(&rows, nil)).
+	definition := form.NewForm[lockedAttachmentModel](slicedriver.New(&rows, nil)).
 		FEID("attachment").
 		Operation("edit").
 		Schema(components.NewFileUploadResolvable[lockedAttachmentModel]("Document", uploads).Path("documents"))

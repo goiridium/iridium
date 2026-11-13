@@ -47,7 +47,7 @@ func TestDuplicatedRowDoesNotCopyFieldsTheUserCannotChange(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	stored := lockedCopyRow{ID: 11, Note: "a", Total: "10.00", Status: "approved", ApprovedBy: "manager", Cost: "9.99"}
 	rows := []lockedCopyModel{{ID: 1, Items: []lockedCopyRow{stored}}}
-	definition := form.NewForm[lockedCopyModel](slicedriver.NewSliceDriver(&rows, nil)).
+	definition := form.NewForm[lockedCopyModel](slicedriver.New(&rows, nil)).
 		FEID("locked-copy").
 		Operation("edit").
 		Schema(

@@ -14,7 +14,7 @@ import (
 func TestSecurityHeadersWithoutACSP(t *testing.T) {
 	previous := config.Config
 	t.Cleanup(func() { config.Config = previous })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	config.Config.AppEnv = config.EnvProduction
 
 	recorder := httptest.NewRecorder()
@@ -52,7 +52,7 @@ func TestSecurityHeadersWithoutACSP(t *testing.T) {
 func TestProductionHSTSLeavesSubdomainsAndPreloadToTheApp(t *testing.T) {
 	previous := config.Config
 	t.Cleanup(func() { config.Config = previous })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	config.Config.AppEnv = config.EnvProduction
 
 	hsts := func() string {

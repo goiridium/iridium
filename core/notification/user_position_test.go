@@ -32,7 +32,7 @@ func (u *pointerPositionedUser) GetNotificationPosition() enum.NotificationPosit
 }
 
 func TestTheDefaultPositionForAUser(t *testing.T) {
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.NotificationPosition = notification.Bottom
 
 	var missing *pointerPositionedUser

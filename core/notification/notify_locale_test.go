@@ -29,7 +29,7 @@ func (frenchUser) GetLocale() string { return "fr" }
 func TestNotificationSentToAUserUsesTheirLanguage(t *testing.T) {
 	previousConfig, previousBroker := config.Config, sse.GlobalBroker
 	t.Cleanup(func() { config.Config, sse.GlobalBroker = previousConfig, previousBroker })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	config.Config.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	broker := sse.NewBroker().Start()
 	streams := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -136,7 +136,7 @@ import (
 )
 
 func TestGeneratedResources(t *testing.T) {
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 	cfg.AppEnv = config.EnvTest
@@ -144,10 +144,10 @@ func TestGeneratedResources(t *testing.T) {
 	orders := []form.Order{{ID: 1, Total: 12}}
 	mux := http.NewServeMux()
 	admin := panel.NewPanel(mux).ID("admin").Path("admin").PanelItems(
-		user_resource.UserResource(slicedriver.NewSliceDriver(&users, nil)),
-		order_resource.OrderResource(slicedriver.NewSliceDriver(&orders, nil)),
+		user_resource.UserResource(slicedriver.New(&users, nil)),
+		order_resource.OrderResource(slicedriver.New(&orders, nil)),
 	)
-	iridium.NewIridiumApp(cfg).RegisterPanels(admin).Initialize(mux)
+	iridium.NewApp(cfg).RegisterPanels(admin).Initialize(mux)
 
 	for _, path := range []string{
 		"/admin/user", "/admin/user/create", "/admin/user/1/view", "/admin/user/1/edit",

@@ -33,7 +33,7 @@ type inlineSelectModel struct {
 
 func newInlineSelectColumn(t *testing.T, data *[]inlineSelectModel) (*tableComponents.SelectColumnResolvable[inlineSelectModel], *slicedriver.SliceDriver[inlineSelectModel]) {
 	t.Helper()
-	driver := slicedriver.NewSliceDriver(data, &sync.RWMutex{})
+	driver := slicedriver.New(data, &sync.RWMutex{})
 	column := tableComponents.NewSelectColumnResolvable[inlineSelectModel]("Status").
 		Options([]collections.Pair[string, string]{
 			{Key: "draft", Value: "Draft"},
@@ -78,7 +78,7 @@ func TestSelectColumnInlineUpdateValidatesAndPersists(t *testing.T) {
 
 func TestNullableSelectColumnInlineUpdatePersistsEmptyValue(t *testing.T) {
 	data := []inlineSelectModel{{ID: 1, Status: "draft"}}
-	driver := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	driver := slicedriver.New(&data, &sync.RWMutex{})
 	column := tableComponents.NewSelectColumnResolvable[inlineSelectModel]("Status").
 		Options([]collections.Pair[string, string]{{Key: "draft", Value: "Draft"}}).
 		Nullable().

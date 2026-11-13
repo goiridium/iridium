@@ -106,7 +106,7 @@ func TestFillModelNilPointerStartsEmpty(t *testing.T) {
 // carry no information and still render empty.
 func TestCreateFormStartsWithoutZeroValues(t *testing.T) {
 	var rows []fillModelSettings
-	definition := form.NewForm[fillModelSettings](slicedriver.NewSliceDriver(&rows, nil))
+	definition := form.NewForm[fillModelSettings](slicedriver.New(&rows, nil))
 	mode, port := renderSettingsForm(t, definition,
 		components.NewSelectResolvable[fillModelSettings]("Mode").Options(fillModelModes),
 		components.NewInputResolvable[fillModelSettings]("Port"),

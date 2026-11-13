@@ -47,7 +47,7 @@ func scheduleStores(t *testing.T, stored scheduleModel) map[string]scheduleStore
 	t.Helper()
 	stored.ID = 1
 	rows := []scheduleModel{stored}
-	slice := slicedriver.NewSliceDriver(&rows, nil)
+	slice := slicedriver.New(&rows, nil)
 
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	if err != nil {

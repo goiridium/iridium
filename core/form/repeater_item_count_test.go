@@ -51,7 +51,7 @@ func newRepCountHarness(t *testing.T, row repCountModel) *repCountHarness {
 	batch.RegisterUserType[repCountModel]()
 	viewdefaults.RegisterDefaultViews()
 	h := &repCountHarness{rows: []repCountModel{row}, mux: http.NewServeMux()}
-	d := slicedriver.NewSliceDriver(&h.rows, nil)
+	d := slicedriver.New(&h.rows, nil)
 	definition := form.NewForm[repCountModel](d).FEID("rc").Operation("edit").Schema(
 		components.NewInputResolvable[repCountModel]("Title"),
 		repeater.NewRepeaterResolvable[repCountModel]("Lines").Deletable().
@@ -208,7 +208,7 @@ func TestSavingKeepsRepeatersTheUserCannotChange(t *testing.T) {
 		ReadOnly: []repCountLine{{"r1"}, {"r2"}},
 		Editable: []repCountLine{{"e1"}, {"e2"}},
 	}}
-	d := slicedriver.NewSliceDriver(&rows, nil)
+	d := slicedriver.New(&rows, nil)
 	definition := form.NewForm[repLockedModel](d).FEID("rl").Operation("edit").Schema(
 		components.NewInputResolvable[repLockedModel]("Title"),
 		repeater.NewRepeaterResolvable[repLockedModel]("Locked").Disabled().

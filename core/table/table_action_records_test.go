@@ -56,7 +56,7 @@ type actionRecordsHarness struct {
 // order that used to leave the actions with a nil driver.
 func newActionRecordsHarness(t *testing.T, rows []tableDriverContextModel) *actionRecordsHarness {
 	t.Helper()
-	return newActionRecordsHarnessWithDriver(t, slicedriver.NewSliceDriver(&rows, nil))
+	return newActionRecordsHarnessWithDriver(t, slicedriver.New(&rows, nil))
 }
 
 func newActionRecordsHarnessWithDriver(t *testing.T, modelDriver driver.IDriver[tableDriverContextModel]) *actionRecordsHarness {
@@ -176,7 +176,7 @@ type bulkSkipNotice struct {
 // warns that the others were skipped.
 func TestBulkActionSkipsSelectedRowsThatNoLongerExist(t *testing.T) {
 	rows := []tableDriverContextModel{{ID: 1, Name: "kept"}, {ID: 2, Name: "kept"}, {ID: 3, Name: "left scope"}}
-	scoped := slicedriver.NewSliceDriver(&rows, nil).
+	scoped := slicedriver.New(&rows, nil).
 		WithGlobalQuery(func(get func(i int) *tableDriverContextModel, n int) []int {
 			indices := make([]int, 0, n)
 			for i := 0; i < n; i++ {
@@ -262,7 +262,7 @@ func newBulkSelectionHarness(t *testing.T, n int) ([]string, *countingLookupDriv
 		rows = append(rows, tableDriverContextModel{ID: uint(id), Name: "row"})
 		ids = append(ids, strconv.Itoa(id))
 	}
-	counting := &countingLookupDriver{IDriver: slicedriver.NewSliceDriver(&rows, nil)}
+	counting := &countingLookupDriver{IDriver: slicedriver.New(&rows, nil)}
 	return ids, counting, newActionRecordsHarnessWithDriver(t, counting)
 }
 
@@ -303,7 +303,7 @@ func (d failingLookupDriver) FindByID(ctx context.Context, id string, relationsh
 func TestBulkActionFailsWholeSelectionOnDriverError(t *testing.T) {
 	rows := []tableDriverContextModel{{ID: 1, Name: "kept"}, {ID: 2, Name: "kept"}}
 	h := newActionRecordsHarnessWithDriver(t, failingLookupDriver{
-		IDriver: slicedriver.NewSliceDriver(&rows, nil),
+		IDriver: slicedriver.New(&rows, nil),
 		failID:  "2",
 	})
 
@@ -345,7 +345,7 @@ func TestActionRecordLookupLogsDriverFailuresAsErrors(t *testing.T) {
 
 	rows := []tableDriverContextModel{{ID: 1, Name: "kept"}, {ID: 2, Name: "kept"}}
 	h := newActionRecordsHarnessWithDriver(t, failingLookupDriver{
-		IDriver: slicedriver.NewSliceDriver(&rows, nil),
+		IDriver: slicedriver.New(&rows, nil),
 		failID:  "2",
 	})
 

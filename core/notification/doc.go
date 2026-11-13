@@ -11,6 +11,6 @@
 // copied value). For example, to show toasts at the centre of the bottom
 // edge unless a toast says otherwise:
 //
-//	cfg := config.NewIridiumConfig()
+//	cfg := config.New()
 //	cfg.NotificationPosition = notification.Bottom
 package notification

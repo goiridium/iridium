@@ -44,7 +44,7 @@ Raise it, or turn it off, if lockouts matter more to you than the guessing it
 stops.
 
 ```go
-cfg := config.NewIridiumConfig()
+cfg := config.New()
 cfg.LoginThrottle = config.LoginThrottle{
 	MaxFailures:              10,
 	MaxFailuresPerIdentifier: -1, // a negative limit is off

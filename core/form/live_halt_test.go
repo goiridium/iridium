@@ -137,7 +137,7 @@ func TestHaltToastSaysAnActionFailedOnlyForASubmit(t *testing.T) {
 		batch.RegisterUserType[haltEditModel]()
 		viewdefaults.RegisterDefaultViews()
 		rows := []haltEditModel{{ID: 1, Name: "stored name"}}
-		definition := form.NewForm[haltEditModel](slicedriver.NewSliceDriver(&rows, nil)).
+		definition := form.NewForm[haltEditModel](slicedriver.New(&rows, nil)).
 			FEID("halt-toast").Operation("edit").
 			Schema(components.NewInputResolvable[haltEditModel]("Name")).
 			Action(func(ctx *ctxForm.FormSubmit[haltEditModel]) error {

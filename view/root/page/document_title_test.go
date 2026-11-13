@@ -19,7 +19,7 @@ import (
 func TestAPageNamesItselfInTheDocumentTitle(t *testing.T) {
 	previous := config.Config
 	t.Cleanup(func() { config.Config = previous })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	config.Config.AppName = "Iridium E2E"
 
 	page := NewPanelPage(&panel.PanelPageInstance{

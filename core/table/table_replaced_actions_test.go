@@ -39,7 +39,7 @@ func TestReplacedTableActionsHaveNoRoute(t *testing.T) {
 		)
 	}
 
-	definition := NewTable[tableDriverContextModel](slicedriver.NewSliceDriver(&rows, nil)).
+	definition := NewTable[tableDriverContextModel](slicedriver.New(&rows, nil)).
 		FEID("orders").
 		RowActions(row("delete")).RowActions(row("view")).
 		BulkActions(bulk("purge")).BulkActions(bulk("export")).

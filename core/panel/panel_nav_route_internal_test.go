@@ -18,7 +18,7 @@ import (
 // trusted for an hour, and an expired one fills nothing.
 func TestNavRouteValuesAreTrustedForAnHour(t *testing.T) {
 	previous := config.Config
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	config.Config = cfg
 	t.Cleanup(func() { config.Config = previous })

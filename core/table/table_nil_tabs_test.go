@@ -28,7 +28,7 @@ func TestTabFilterWithNilTabsRenders(t *testing.T) {
 						t.Fatalf("defining the filter panicked: %v", recovered)
 					}
 				}()
-				definition = table.NewTable[renderedTableModel](slicedriver.NewSliceDriver(&rows, nil)).
+				definition = table.NewTable[renderedTableModel](slicedriver.New(&rows, nil)).
 					FEID("events").
 					Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status")).
 					Filters(filter.NewTabFilterResolvable[renderedTableModel]("Status").TabsOrderedMap(tabs))

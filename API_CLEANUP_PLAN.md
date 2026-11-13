@@ -409,9 +409,9 @@ get a different kind of page.
 
 ### 24. Names that repeat their package
 
-Decided 2026-11-12. `iridium.NewIridiumApp` becomes `iridium.NewApp`,
-`config.NewIridiumConfig` becomes `config.New`,
-`slicedriver.NewSliceDriver` becomes `slicedriver.New` and
+Decided 2026-11-12. `iridium.NewApp` becomes `iridium.NewApp`,
+`config.New` becomes `config.New`,
+`slicedriver.New` becomes `slicedriver.New` and
 `NewPtrSliceDriver` becomes `slicedriver.NewPtr`. For GORM (with item 8):
 `gormdriver.New[T]()` uses the global database and
 `gormdriver.NewWithDB[T](db)` takes one; `Get` and `NewGormDriver` go.

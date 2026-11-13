@@ -18,7 +18,7 @@ func TestCSRFMiddlewareUsesRequestCookieSecurity(t *testing.T) {
 		auth.Store = previousStore
 	})
 
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.AppEnv = config.EnvDevelopment
 	config.Config = cfg
 	auth.Store = sessions.NewCookieStore([]byte("csrf-test-auth-key-012345678901234567890123"))
@@ -73,7 +73,7 @@ func TestCSRFMiddlewareAcceptsConcurrentRequestsWithTheSameToken(t *testing.T) {
 		auth.Store = previousStore
 	})
 
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	auth.Store = sessions.NewCookieStore([]byte("csrf-test-auth-key-012345678901234567890123"))
 
 	handler := CSRFMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

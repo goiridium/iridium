@@ -32,7 +32,7 @@ func TestIndexedFieldsInsideSameNamedLayoutSaveTheirEdits(t *testing.T) {
 	batch.RegisterUserType[indexedNames]()
 	viewdefaults.RegisterDefaultViews()
 	rows := []indexedNames{{ID: 1, Names: []string{"old a", "old b"}, Other: "keep"}}
-	def := form.NewForm[indexedNames](slicedriver.NewSliceDriver(&rows, nil)).FEID("names").Operation("edit").Schema(
+	def := form.NewForm[indexedNames](slicedriver.New(&rows, nil)).FEID("names").Operation("edit").Schema(
 		layout.NewFieldSetResolvable[indexedNames]("Names").Schema(
 			components.NewInputResolvable[indexedNames]("Names[0]"),
 			components.NewInputResolvable[indexedNames]("Names[1]"),
@@ -99,7 +99,7 @@ func TestIndexedControlsPreserveHiddenAndUndeclaredPositions(t *testing.T) {
 	batch.RegisterUserType[indexedNames]()
 	viewdefaults.RegisterDefaultViews()
 	rows := []indexedNames{{ID: 1, Names: []string{"old a", "hidden", "old c", "undeclared"}, Other: "keep"}}
-	def := form.NewForm[indexedNames](slicedriver.NewSliceDriver(&rows, nil)).FEID("positions").Operation("edit").Schema(
+	def := form.NewForm[indexedNames](slicedriver.New(&rows, nil)).FEID("positions").Operation("edit").Schema(
 		layout.NewFieldSetResolvable[indexedNames]("Names").Schema(
 			components.NewInputResolvable[indexedNames]("Names[0]"),
 			components.NewInputResolvable[indexedNames]("Names[1]").Hidden(),

@@ -59,7 +59,7 @@ func userStream(t *testing.T, serverURL string, userID uint) <-chan string {
 func TestPersistPingsOnlyItsRecipients(t *testing.T) {
 	previousConfig, previousBroker := config.Config, sse.GlobalBroker
 	t.Cleanup(func() { config.Config, sse.GlobalBroker = previousConfig, previousBroker })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	broker := sse.NewBroker().Start()
 	streams := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id, _ := strconv.Atoi(r.URL.Query().Get("user"))

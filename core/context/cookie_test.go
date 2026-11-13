@@ -67,7 +67,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 	user.UserFactory = func() user.IUser {
 		return testUser
 	}
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	config.Config.AppEnv = config.EnvDevelopment
 	auth.Store = sessions.NewCookieStore(
 		[]byte("0123456789abcdef0123456789abcdef"),
@@ -172,7 +172,7 @@ func TestLoginCookieIsSecureOnAPublicHostWithoutAppEnv(t *testing.T) {
 	}
 	testUser := &loginTestUser{id: 42, identifier: "user@example.com", passwordHash: passwordHash}
 	user.UserFactory = func() user.IUser { return testUser }
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	auth.Store = sessions.NewCookieStore(
 		[]byte("0123456789abcdef0123456789abcdef"),
 		[]byte("0123456789abcdef0123456789abcdef"),
@@ -209,7 +209,7 @@ func TestGetFormBindingIDReplacesStaleSessionCookie(t *testing.T) {
 		auth.Store = previousStore
 	})
 
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	auth.Store = sessions.NewCookieStore(
 		[]byte("0123456789abcdef0123456789abcdef"),
 		[]byte("0123456789abcdef0123456789abcdef"),

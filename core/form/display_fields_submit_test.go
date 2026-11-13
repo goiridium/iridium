@@ -136,7 +136,7 @@ func TestACreateFormWithDisplayFieldsCreatesTheRecord(t *testing.T) {
 	batch.RegisterUserType[displayModel]()
 	viewdefaults.RegisterDefaultViews()
 	var rows []displayModel
-	definition := form.NewForm[displayModel](slicedriver.NewSliceDriver(&rows, nil)).
+	definition := form.NewForm[displayModel](slicedriver.New(&rows, nil)).
 		FEID("new-display").
 		Operation("create").
 		Schema(

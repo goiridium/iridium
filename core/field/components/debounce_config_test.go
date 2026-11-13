@@ -12,7 +12,7 @@ import (
 )
 
 // A field copied the app's InputDebounceMs when it was built, usually before
-// NewIridiumApp(cfg) sets it (in a package-level variable, say), so a live
+// NewApp(cfg) sets it (in a package-level variable, say), so a live
 // field kept the default 500ms. The configured value is read when the field
 // resolves; a field's own DebounceMs still wins. A select's remote search
 // debounce is read the same way.

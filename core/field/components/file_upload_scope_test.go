@@ -100,7 +100,7 @@ func TestASingleFileFieldsUploadReplacesItsFileInTheCount(t *testing.T) {
 }
 
 // The default uploader copied the storage paths from config.Config when the
-// field was built, which in a normal main.go is before NewIridiumApp sets the
+// field was built, which in a normal main.go is before NewApp sets the
 // app's config: the field kept ./storage/tmp and ./storage/files whatever the
 // app configured. The paths are read when the field is used.
 func TestDefaultUploaderUsesTheStoragePathsConfiguredLater(t *testing.T) {
@@ -108,7 +108,7 @@ func TestDefaultUploaderUsesTheStoragePathsConfiguredLater(t *testing.T) {
 	t.Cleanup(func() { config.Config = previous })
 
 	upload := NewFileUploadResolvable[uploadPathsModel]("Document")
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.RootFileTempStoragePath = "/srv/app/uploads/tmp"
 	cfg.RootFileStoragePath = "/srv/app/uploads/files"
 	config.Config = cfg

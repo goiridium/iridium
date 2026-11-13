@@ -17,7 +17,7 @@ func TestSelectFilterWithNilOptionsRenders(t *testing.T) {
 	status := filter.NewSelectFilterResolvable[renderedTableModel]("Status")
 	tools.SetFieldValue(&status.OptionsMap, collections.IOrderedMap[string, string]((*collections.OrderedMap[string, string])(nil)))
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}}
-	definition := table.NewTable[renderedTableModel](slicedriver.NewSliceDriver(&rows, nil)).
+	definition := table.NewTable[renderedTableModel](slicedriver.New(&rows, nil)).
 		FEID("events").
 		Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status")).
 		Filters(status)

@@ -52,7 +52,7 @@ func deniedPages() map[string]struct {
 } {
 	batch.RegisterUserType[accessRecord]()
 	rows := []accessRecord{{ID: 1, Name: "Ada"}}
-	records := slicedriver.NewSliceDriver(&rows, nil)
+	records := slicedriver.New(&rows, nil)
 	deny := func(*ctxPanel.PanelPage) bool { return false }
 
 	return map[string]struct {

@@ -14,7 +14,7 @@ func serveWithCSPMode(t *testing.T, cspMode bool) (policy string, nonce string) 
 	t.Helper()
 	previous := config.Config
 	t.Cleanup(func() { config.Config = previous })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	config.Config.CSPMode = cspMode
 
 	recorder := httptest.NewRecorder()

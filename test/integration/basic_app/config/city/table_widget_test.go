@@ -21,7 +21,7 @@ func TestTableWidgetBuiltFromTheTableHelperRenders(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	rows := []City{{Model: gorm.Model{ID: 1}, Name: "Lisbon"}}
 	widget := widgetTable.NewTableWidgetResolvable("cities",
-		Table(slicedriver.NewSliceDriver(&rows, nil)).Columns(TextColumn("Name")))
+		Table(slicedriver.New(&rows, nil)).Columns(TextColumn("Name")))
 
 	var out bytes.Buffer
 	request := httptest.NewRequest(http.MethodGet, "/dashboard", nil)
