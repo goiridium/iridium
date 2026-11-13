@@ -100,7 +100,7 @@ func TestUploadFieldEnforcesItsFileRules(t *testing.T) {
 			definition := form.New[ruledUploadModel](nil).
 				ID("ruled-uploads").
 				Operation("create").
-				Schema(fields.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).
+				Schema(fields.NewFileUpload[ruledUploadModel]("Document", uploads).
 					Path("documents").
 					FileRules(rules.AllowedExtensions([]string{".pdf"})))
 			resolvable := form.NewFormResolvable("ruled-uploads", definition)
@@ -202,7 +202,7 @@ func TestUploadRulesJudgeTheNewFileOnly(t *testing.T) {
 				uploads.temp[id] = file
 			}
 			rows := []ruledUploadModel{{ID: 1, Document: tc.document}}
-			field := tc.configure(fields.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).Path("documents").Multiple())
+			field := tc.configure(fields.NewFileUpload[ruledUploadModel]("Document", uploads).Path("documents").Multiple())
 			definition := form.New[ruledUploadModel](slicedriver.New(&rows, nil)).
 				ID("ruled").
 				Operation("edit").
@@ -247,7 +247,7 @@ func TestUploadFieldEnforcesItsFilenameLength(t *testing.T) {
 			definition := form.New[ruledUploadModel](nil).
 				ID("named-uploads").
 				Operation("create").
-				Schema(fields.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).
+				Schema(fields.NewFileUpload[ruledUploadModel]("Document", uploads).
 					Path("documents").
 					MaxFilenameLength(12))
 			resolvable := form.NewFormResolvable("named-uploads", definition)
@@ -293,7 +293,7 @@ func TestUploadRefusalShowsOnlyValidationMessages(t *testing.T) {
 			definition := form.New[ruledUploadModel](nil).
 				ID("invoice-uploads").
 				Operation("create").
-				Schema(fields.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).
+				Schema(fields.NewFileUpload[ruledUploadModel]("Document", uploads).
 					Path("documents").
 					FileRules(&rules.FileRule{ValidationCallback: func(ctxRules.ICtxRule, []rules.FileRuleData) error {
 						return tc.refusal

@@ -190,7 +190,7 @@ func TestTabFilter(t *testing.T) {
 			request.TableRequest{},
 		)
 
-		resolvable := filters.NewTabFilterResolvable[FilterModel]("status").
+		resolvable := filters.NewTabFilter[FilterModel]("status").
 			Tabs([]collections.Pair[string, string]{
 				{Key: "active", Value: "Active"},
 				{Key: "archived", Value: "Archived"},
@@ -226,7 +226,7 @@ func TestTabFilter(t *testing.T) {
 			httptest.NewRecorder(),
 			request.TableRequest{},
 		)
-		concrete := filters.NewTabFilterResolvable[FilterModel]("status").
+		concrete := filters.NewTabFilter[FilterModel]("status").
 			Multiple().
 			Resolve(ctx).(*filters.TabFilterConcrete[FilterModel])
 
@@ -243,7 +243,7 @@ func TestSharedResolvableFilterHideFromActiveFilters(t *testing.T) {
 		request.TableRequest{},
 	)
 
-	concrete := filters.NewSelectFilterResolvable[FilterModel]("status").
+	concrete := filters.NewSelectFilter[FilterModel]("status").
 		HideFromActiveFilters().
 		Label("Status").
 		Resolve(ctx)
@@ -432,7 +432,7 @@ func TestTextFilter(t *testing.T) {
 			httptest.NewRecorder(),
 			request.TableRequest{},
 		)
-		concrete := filters.NewTextFilterResolvable[FilterModel]("price").
+		concrete := filters.NewTextFilter[FilterModel]("price").
 			Float().
 			Placeholder("Min price").
 			MinValue(0).
@@ -458,7 +458,7 @@ func TestTextFilter(t *testing.T) {
 			httptest.NewRecorder(),
 			request.TableRequest{},
 		)
-		concrete := filters.NewTextFilterResolvable[FilterModel]("price").
+		concrete := filters.NewTextFilter[FilterModel]("price").
 			Debounce(250 * time.Millisecond).
 			Resolve(ctx).(*filters.TextFilterConcrete[FilterModel])
 		if concrete.DebounceMsInt != 250 {
@@ -529,7 +529,7 @@ func TestTextFilter(t *testing.T) {
 		if !tf.IsClearable() {
 			t.Error("expected text filters to be clearable by default")
 		}
-		resolvable := filters.NewTextFilterResolvable[FilterModel]("name")
+		resolvable := filters.NewTextFilter[FilterModel]("name")
 		if !resolvable.TextInputBlock.IsClearable() {
 			t.Error("expected the resolvable's block to be clearable by default")
 		}
@@ -652,7 +652,7 @@ func TestSelectFilter(t *testing.T) {
 			httptest.NewRecorder(),
 			request.TableRequest{},
 		)
-		concrete := filters.NewSelectFilterResolvable[FilterModel]("status").
+		concrete := filters.NewSelectFilter[FilterModel]("status").
 			DisabledOptions([]string{"archived"}).
 			Resolve(ctx).(*filters.SelectFilterConcrete[FilterModel])
 		if !concrete.IsOptionDisabled("archived") {
@@ -834,7 +834,7 @@ func TestTimeFilter(t *testing.T) {
 			}
 			return parsed
 		}
-		resolvable := filters.NewTimeFilterResolvable[FilterModel]("date").
+		resolvable := filters.NewTimeFilter[FilterModel]("date").
 			MinDateFn(func(ctx *ctxDriver.Column) *time.Time { d := day(ctx).AddDate(0, 0, -7); return &d }).
 			MaxDateFn(func(ctx *ctxDriver.Column) *time.Time { d := day(ctx); return &d }).
 			WhitelistDatesFn(func(ctx *ctxDriver.Column) []time.Time { return []time.Time{day(ctx).AddDate(0, 0, -1), day(ctx)} }).
@@ -873,14 +873,14 @@ func TestTimeFilter(t *testing.T) {
 			return resolvable.Resolve(ctx).(*filters.TimeFilterConcrete[FilterModel])
 		}
 
-		single := filters.NewTimeFilterResolvable[FilterModel]("date")
+		single := filters.NewTimeFilter[FilterModel]("date")
 		if got := resolve(single, "2026-07-11").GetSingleValue(); got != "2026-07-11" {
 			t.Fatalf("single value: got %q", got)
 		}
 		if got := resolve(single).GetValue(); len(got) != 0 {
 			t.Fatalf("a table without the filter should show no value, got %v", got)
 		}
-		ranged := filters.NewTimeFilterResolvable[FilterModel]("date").Range()
+		ranged := filters.NewTimeFilter[FilterModel]("date").Range()
 		if got := resolve(ranged, "2026-07-01 to 2026-07-31").GetValue(); !reflect.DeepEqual(got, []string{"2026-07-01", "2026-07-31"}) {
 			t.Fatalf("range values: got %v", got)
 		}
@@ -895,7 +895,7 @@ func TestTimeFilter(t *testing.T) {
 
 	t.Run("a static bound replaces an earlier callback", func(t *testing.T) {
 		bound := time.Date(2026, 7, 9, 0, 0, 0, 0, time.UTC)
-		resolvable := filters.NewTimeFilterResolvable[FilterModel]("date").
+		resolvable := filters.NewTimeFilter[FilterModel]("date").
 			MaxDateFn(func(*ctxDriver.Column) *time.Time { return nil }).
 			MaxDate(bound)
 		ctx := ctxDriver.NewColumnContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder(), request.TableRequest{})

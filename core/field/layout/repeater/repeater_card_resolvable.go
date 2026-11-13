@@ -42,7 +42,7 @@ func (rcr *RepeaterCardResolvable[T]) SetCardPosition(repeaterName string, index
 	rcr.DataSegmentStr = fmt.Sprintf("%s[%d]", repeaterName, index)
 }
 
-func NewRepeaterCardResolvable[T any](name string) *RepeaterCardResolvable[T] {
+func NewRepeaterCard[T any](name string) *RepeaterCardResolvable[T] {
 	RegisterRepeaterCardResolvers[T]()
 	return &RepeaterCardResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),

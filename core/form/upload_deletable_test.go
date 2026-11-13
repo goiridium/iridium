@@ -28,7 +28,7 @@ func newUndeletableHarness(t *testing.T, static bool) *removalHarness {
 		mux:     http.NewServeMux(),
 	}
 	h.uploads.storage["stored-1"] = &files.FileReadData{}
-	upload := fields.NewFileUploadResolvable[lockedAttachmentModel]("Document", h.uploads).Path("documents")
+	upload := fields.NewFileUpload[lockedAttachmentModel]("Document", h.uploads).Path("documents")
 	if static {
 		upload = upload.Deletable(false)
 	} else {
@@ -38,7 +38,7 @@ func newUndeletableHarness(t *testing.T, static bool) *removalHarness {
 		ID("attachment").
 		Operation("edit").
 		Schema(
-			fields.NewInputResolvable[lockedAttachmentModel]("Name"),
+			fields.NewInput[lockedAttachmentModel]("Name"),
 			upload,
 		)
 	h.resolvable = form.NewFormResolvable("attachments/{id}", definition)

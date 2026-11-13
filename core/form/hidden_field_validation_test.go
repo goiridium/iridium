@@ -57,7 +57,7 @@ func saveLengthLimited(t *testing.T, schema []field.IFormFieldResolvable[lengthL
 // validated before the layout's state reached them.
 func TestHiddenFieldsDoNotBlockTheSave(t *testing.T) {
 	note := func() *fields.InputResolvable[lengthLimitedModel] {
-		return fields.NewInputResolvable[lengthLimitedModel]("Note")
+		return fields.NewInput[lengthLimitedModel]("Note")
 	}
 	for name, tc := range map[string]struct {
 		field      field.IFormFieldResolvable[lengthLimitedModel]
@@ -65,12 +65,12 @@ func TestHiddenFieldsDoNotBlockTheSave(t *testing.T) {
 	}{
 		"a hidden Required field with no value":      {note().Hidden().Required(), ""},
 		"a hidden field whose value breaks its rule": {note().Hidden().MinLength(8), "x"},
-		"a field in a hidden fieldset":               {layout.NewFieldSetResolvable[lengthLimitedModel]("Extra").Hidden().Schema(note().MinLength(8)), "x"},
-		"a field in a disabled fieldset":             {layout.NewFieldSetResolvable[lengthLimitedModel]("Extra").Disabled().Schema(note().MinLength(8)), "x"},
+		"a field in a hidden fieldset":               {layout.NewFieldSet[lengthLimitedModel]("Extra").Hidden().Schema(note().MinLength(8)), "x"},
+		"a field in a disabled fieldset":             {layout.NewFieldSet[lengthLimitedModel]("Extra").Disabled().Schema(note().MinLength(8)), "x"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			schema := []field.IFormFieldResolvable[lengthLimitedModel]{
-				fields.NewInputResolvable[lengthLimitedModel]("Code"),
+				fields.NewInput[lengthLimitedModel]("Code"),
 				tc.field,
 			}
 			response, rows := saveLengthLimited(t, schema, lengthLimitedModel{Code: "A1", Note: tc.storedNote}, url.Values{"Code": {"B2"}}, []string{"Code"})
@@ -82,7 +82,7 @@ func TestHiddenFieldsDoNotBlockTheSave(t *testing.T) {
 
 	t.Run("a visible field is still validated", func(t *testing.T) {
 		schema := []field.IFormFieldResolvable[lengthLimitedModel]{
-			fields.NewInputResolvable[lengthLimitedModel]("Code").MinLength(3),
+			fields.NewInput[lengthLimitedModel]("Code").MinLength(3),
 			note().Hidden(),
 		}
 		response, rows := saveLengthLimited(t, schema, lengthLimitedModel{Code: "A12"}, url.Values{"Code": {"B2"}}, []string{"Code"})
@@ -118,9 +118,9 @@ func TestHiddenRepeaterRowFieldKeepsItsRules(t *testing.T) {
 		Operation("edit").
 		RerenderAfterSubmit().
 		Schema(
-			fields.NewInputResolvable[hiddenRowsModel]("Name"),
-			repeater.NewRepeaterResolvable[hiddenRowsModel]("Items").Schema(
-				fields.NewInputResolvable[hiddenRowsModel]("Code").
+			fields.NewInput[hiddenRowsModel]("Name"),
+			repeater.NewRepeater[hiddenRowsModel]("Items").Schema(
+				fields.NewInput[hiddenRowsModel]("Code").
 					MaxLength(3).
 					HiddenFn(func(*ctxForm.Field[hiddenRowsModel]) bool { return hide.Load() }),
 			),

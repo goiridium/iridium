@@ -21,10 +21,10 @@ type KeyValueResolvable[T core.Model] struct {
 	placeholder tools.Resolvable[*ctxForm.Field[T], string]
 }
 
-// NewKeyValueResolvable returns a display field showing the model's field
+// NewKeyValue returns a display field showing the model's field
 // name as key-value pairs.
-func NewKeyValueResolvable[T core.Model](name string) *KeyValueResolvable[T] {
-	return &KeyValueResolvable[T]{kv: repeater.NewKeyValueResolvable[T](name).Disabled().Deletable(false)}
+func NewKeyValue[T core.Model](name string) *KeyValueResolvable[T] {
+	return &KeyValueResolvable[T]{kv: repeater.NewKeyValue[T](name).Disabled().Deletable(false)}
 }
 
 // Form field //

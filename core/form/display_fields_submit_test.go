@@ -140,18 +140,18 @@ func TestACreateFormWithDisplayFieldsCreatesTheRecord(t *testing.T) {
 		ID("new-display").
 		Operation("create").
 		Schema(
-			layout.NewCardResolvable[displayModel]("New").Schema(
-				display.NewTextResolvable[displayModel]("Name").Placeholder("Not named yet"),
-				display.NewTextResolvable[displayModel]("Founded").Date().Placeholder("No date"),
-				display.NewBadgeResolvable[displayModel]("Status").Placeholder("No status"),
-				display.NewIconResolvable[displayModel]("Featured"),
-				display.NewImageResolvable[displayModel]("Logo").Placeholder("No logo"),
-				display.NewColorResolvable[displayModel]("Brand"),
-				display.NewKeyValueResolvable[displayModel]("Meta").Placeholder("No facts"),
-				display.NewRepeaterResolvable[displayModel]("Items").Placeholder("No items").Schema(
-					display.NewTextResolvable[displayModel]("Title"),
+			layout.NewCard[displayModel]("New").Schema(
+				display.NewText[displayModel]("Name").Placeholder("Not named yet"),
+				display.NewText[displayModel]("Founded").Date().Placeholder("No date"),
+				display.NewBadge[displayModel]("Status").Placeholder("No status"),
+				display.NewIcon[displayModel]("Featured"),
+				display.NewImage[displayModel]("Logo").Placeholder("No logo"),
+				display.NewColor[displayModel]("Brand"),
+				display.NewKeyValue[displayModel]("Meta").Placeholder("No facts"),
+				display.NewRepeater[displayModel]("Items").Placeholder("No items").Schema(
+					display.NewText[displayModel]("Title"),
 				),
-				fields.NewInputResolvable[displayModel]("Title").Required(),
+				fields.NewInput[displayModel]("Title").Required(),
 			),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[displayModel]) error {

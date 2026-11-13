@@ -43,9 +43,9 @@ type IconResolvable[T core.Model] struct {
 	size tools.Resolvable[*ctxForm.Field[T], string]
 }
 
-// NewIconResolvable returns a display field showing the model's field name
+// NewIcon returns a display field showing the model's field name
 // as icons.
-func NewIconResolvable[T core.Model](name string) *IconResolvable[T] {
+func NewIcon[T core.Model](name string) *IconResolvable[T] {
 	return &IconResolvable[T]{base: newBase[T](name)}
 }
 

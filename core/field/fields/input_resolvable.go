@@ -34,7 +34,7 @@ type InputResolvable[T core.Model] struct {
 	numberState numberState
 }
 
-func NewInputResolvable[T core.Model](name string) *InputResolvable[T] {
+func NewInput[T core.Model](name string) *InputResolvable[T] {
 	registerInput[T]()
 	return &InputResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),

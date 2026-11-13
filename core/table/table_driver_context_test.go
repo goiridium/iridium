@@ -77,7 +77,7 @@ func TestTableDriverFnSeesFilterDefaultsOnFirstLoad(t *testing.T) {
 	var seen []string
 	definition := New[tableDriverContextModel](nil).
 		ID("audit").
-		Filters(filters.NewTimeFilterResolvable[tableDriverContextModel]("Date").DefaultValue("2026-07-11")).
+		Filters(filters.NewTimeFilter[tableDriverContextModel]("Date").DefaultValue("2026-07-11")).
 		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[tableDriverContextModel], error) {
 			value, _ := ctx.TableRequest.FilterValue("Date")
 			seen = append(seen, value)
@@ -403,7 +403,7 @@ func TestTableHotSwapsConfiguredDriverTypes(t *testing.T) {
 
 	definition := New[tableDriverContextModel](nil).
 		ID("events").
-		Columns(columns.NewTextColumnResolvable[tableDriverContextModel]("Name").Searchable()).
+		Columns(columns.NewTextColumn[tableDriverContextModel]("Name").Searchable()).
 		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[tableDriverContextModel], error) {
 			if ctx.Request.URL.Query().Get("backend") == "gorm" {
 				return gormSource, nil

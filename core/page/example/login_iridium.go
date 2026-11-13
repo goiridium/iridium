@@ -50,54 +50,54 @@ func Form(d ...driver.IDriver[User]) *form.FormDefinitionResolvable[User] {
 
 // FormInput is a single line text-input.
 func FormInput(name string) *fields.InputResolvable[User] {
-	return fields.NewInputResolvable[User](name)
+	return fields.NewInput[User](name)
 }
 
 // FormRadio renders a group of radio buttons backed by .Options(...).
 func FormRadio(name string) *fields.RadioResolvable[User] {
-	return fields.NewRadioResolvable[User](name)
+	return fields.NewRadio[User](name)
 }
 
 // FormSelect is a dropdown with optional search and remote loading.
 func FormSelect(name string) *fields.SelectResolvable[User] {
-	return fields.NewSelectResolvable[User](name)
+	return fields.NewSelect[User](name)
 }
 
 // FormTextArea is a multi-line text input.
 func FormTextArea(name string) *fields.TextAreaResolvable[User] {
-	return fields.NewTextAreaResolvable[User](name)
+	return fields.NewTextArea[User](name)
 }
 
 // FormSwitch is a boolean toggle. Can be turned into a Checkbox as well through its configuration.
 func FormSwitch(name string) *fields.SwitchResolvable[User] {
-	return fields.NewSwitchResolvable[User](name)
+	return fields.NewSwitch[User](name)
 }
 
 // FormColorPicker displays a native colour selector on the form.
 func FormColorPicker(name string) *fields.ColorResolvable[User] {
-	return fields.NewColorResolvable[User](name)
+	return fields.NewColor[User](name)
 }
 
 // FormTime is a date/time picker.
 func FormTime(name string) *fields.TimeResolvable[User] {
-	return fields.NewTimeResolvable[User](name)
+	return fields.NewTime[User](name)
 }
 
 // FormRange is a numeric slider.
 func FormRange(name string) *fields.RangeResolvable[User] {
-	return fields.NewRangeResolvable[User](name)
+	return fields.NewRange[User](name)
 }
 
 // FormFileUpload is a FilePond-backed uploader. Pass one or more
 // FilePondDriver instances to control where uploads land (filesystem,
 // S3, custom).
 func FormFileUpload(name string, drivers ...files.FilePondDriver) *fields.FileUploadResolvable[User] {
-	return fields.NewFileUploadResolvable[User](name, drivers...)
+	return fields.NewFileUpload[User](name, drivers...)
 }
 
 // FormCustom allows for a custom templ component to be rendered apart of a form.
 func FormCustom(name string) *fields.CustomResolvable[User] {
-	return fields.NewCustomResolvable[User](name)
+	return fields.NewCustom[User](name)
 }
 
 // Display fields: a record's values shown in place of inputs. They sit in
@@ -105,56 +105,56 @@ func FormCustom(name string) *fields.CustomResolvable[User] {
 
 // DisplayText shows a value as text: numbers, money, dates, links, lists.
 func DisplayText(name string) *display.TextResolvable[User] {
-	return display.NewTextResolvable[User](name)
+	return display.NewText[User](name)
 }
 
 // DisplayBadge shows each value as a badge whose style can follow the value.
 func DisplayBadge(name string) *display.BadgeResolvable[User] {
-	return display.NewBadgeResolvable[User](name)
+	return display.NewBadge[User](name)
 }
 
 // DisplayIcon shows each value as an icon; a bool shows as a check or a cross.
 func DisplayIcon(name string) *display.IconResolvable[User] {
-	return display.NewIconResolvable[User](name)
+	return display.NewIcon[User](name)
 }
 
 // DisplayImage shows each value as an image.
 func DisplayImage(name string) *display.ImageResolvable[User] {
-	return display.NewImageResolvable[User](name)
+	return display.NewImage[User](name)
 }
 
 // DisplayColor shows each value as a colour swatch beside its text.
 func DisplayColor(name string) *display.ColorResolvable[User] {
-	return display.NewColorResolvable[User](name)
+	return display.NewColor[User](name)
 }
 
 // DisplayKeyValue shows a []Pair field as a table of keys and values.
 func DisplayKeyValue(name string) *display.KeyValueResolvable[User] {
-	return display.NewKeyValueResolvable[User](name)
+	return display.NewKeyValue[User](name)
 }
 
 // DisplayRepeater shows each item of a slice field with the display fields
 // in its .Schema().
 func DisplayRepeater(name string) *display.RepeaterResolvable[User] {
-	return display.NewRepeaterResolvable[User](name)
+	return display.NewRepeater[User](name)
 }
 
 // Form Layouts //
 
 // FormGrid is an invisible <div> element that group form elements together.
 func FormGrid(name string) *layout.GridResolvable[User] {
-	return layout.NewGridResolvable[User](name)
+	return layout.NewGrid[User](name)
 }
 
 // FormCard wraps its children in a card with an
 // optional header.
 func FormCard(name string) *layout.CardResolvable[User] {
-	return layout.NewCardResolvable[User](name)
+	return layout.NewCard[User](name)
 }
 
 // FormFieldSet wraps its children in an HTML fieldset/legend pair.
 func FormFieldSet(name string) *layout.FieldSetResolvable[User] {
-	return layout.NewFieldSetResolvable[User](name)
+	return layout.NewFieldSet[User](name)
 }
 
 // FormRepeater renders repeating card sub-forms backed by a slice or fixed
@@ -163,7 +163,7 @@ func FormFieldSet(name string) *layout.FieldSetResolvable[User] {
 // Supports add / delete / reorder server-side; see the repeater
 // package for full configuration.
 func FormRepeater(name string) *repeater.RepeaterResolvable[User] {
-	return repeater.NewRepeaterResolvable[User](name)
+	return repeater.NewRepeater[User](name)
 }
 
 // FormKeyValue edits an ordered list of string pairs as rows of key and value
@@ -171,30 +171,30 @@ func FormRepeater(name string) *repeater.RepeaterResolvable[User] {
 // in one column). Rows can be added and deleted; .Reorderable() lets the user
 // drag them. Every row needs a key, and keys must be distinct.
 func FormKeyValue(name string) *repeater.KeyValueResolvable[User] {
-	return repeater.NewKeyValueResolvable[User](name)
+	return repeater.NewKeyValue[User](name)
 }
 
 // FormTabs is a tab strip. Pass a list of FormTab to its .Schema() method
 // to allow users to swap between different subviews of your form.
 func FormTabs(name string) *tabs.TabContainerResolvable[User] {
-	return tabs.NewTabContainerResolvable[User](name)
+	return tabs.NewTabContainer[User](name)
 }
 
 // FormTab is one tab inside a FormTabs container.
 func FormTab(name string) *tabs.TabResolvable[User] {
-	return tabs.NewTabResolvable[User](name)
+	return tabs.NewTab[User](name)
 }
 
 // FormWizard is a multi-step "stepper" form layout. Pass a list of
 // WizardStep to its .Schema() method; the form's Submit shows on the last step.
 func FormWizard(name string) *wizard.WizardResolvable[User] {
-	return wizard.NewWizardResolvable[User](name)
+	return wizard.NewWizard[User](name)
 }
 
 // WizardStep is one step inside a FormWizard. Its fields sit in a grid, as a
 // FormTab's do.
 func WizardStep(name string) *wizard.WizardStepResolvable[User] {
-	return wizard.NewWizardStepResolvable[User](name)
+	return wizard.NewWizardStep[User](name)
 }
 
 /*#########*/
@@ -221,35 +221,35 @@ func Table(d ...driver.IDriver[User]) *table.TableDefinition[User] {
 
 // TextColumn will render a new text column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
 func TextColumn(name string) *columns.TextColumnResolvable[User] {
-	return columns.NewTextColumnResolvable[User](name)
+	return columns.NewTextColumn[User](name)
 }
 
 // BadgeColumn will render a new badge column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
 func BadgeColumn(name string) *columns.BadgeColumnResolvable[User] {
-	return columns.NewBadgeColumnResolvable[User](name)
+	return columns.NewBadgeColumn[User](name)
 }
 
 // ImageColumn will render a new image column in your table. It will retrieve the associated field in your chosen struct by your provided name to insert into it's href tag.
 // Be sure to make sure your application is serving that image content to have it be displayed properly.
 func ImageColumn(name string) *columns.ImageColumnResolvable[User] {
-	return columns.NewImageColumnResolvable[User](name)
+	return columns.NewImageColumn[User](name)
 }
 
 // IconColumn will render a new icon column in your table.
 // IconColumn requires you to use the Icon/IconFn callbacks to set the icon based on your row's data.
 // We do not pull data from your associated struct here.
 func IconColumn(name string) *columns.IconColumnResolvable[User] {
-	return columns.NewIconColumnResolvable[User](name)
+	return columns.NewIconColumn[User](name)
 }
 
 // CustomColumn accepts a templ component to render in a new column apart of your table.
 func CustomColumn(name string) *columns.CustomColumnResolvable[User] {
-	return columns.NewCustomColumnResolvable[User](name)
+	return columns.NewCustomColumn[User](name)
 }
 
 // SelectColumn renders an inline editable select that validates with the same rules as a form select.
 func SelectColumn(name string) *columns.SelectColumnResolvable[User] {
-	return columns.NewSelectColumnResolvable[User](name)
+	return columns.NewSelectColumn[User](name)
 }
 
 // Table Actions
@@ -257,31 +257,31 @@ func SelectColumn(name string) *columns.SelectColumnResolvable[User] {
 // BulkAction is an action that operates over a set of rows. These actions only appear to your user
 // if they have selected at least one row in your table.
 func BulkAction(name string) *tableactions.BulkAction[User] {
-	return tableactions.NewBulkActionResolvable[User](name)
+	return tableactions.NewBulkAction[User](name)
 }
 
 // RowAction is an action placed within a table row.
 func RowAction(name string) *tableactions.RowAction[User] {
-	return tableactions.NewRowActionResolvable[User](name)
+	return tableactions.NewRowAction[User](name)
 }
 
 // GroupedActions allows you to specify a menu of actions apart of a table row.
 func GroupedActions() *tableactions.RowGroupedActionsResolvable[User] {
-	return tableactions.NewRowGroupedActionsResolvable[User]()
+	return tableactions.NewRowGroupedActions[User]()
 }
 
 // MenuAction is a single entry in a table row's grouped-actions menu. Its
 // callback receives the row context (Model, RowIndex, ...). Pass these to
 // GroupedActions().MenuActions(...).
 func MenuAction(name string) *tableactions.MenuAction[User] {
-	return tableactions.NewMenuActionResolvable[User](name)
+	return tableactions.NewMenuAction[User](name)
 }
 
 // HeaderAction is an action placed within the table header. Its callback
 // receives the table's current state: search, filters, sort, page and the
 // table's front-end id (ctx.TableRequest, ctx.TableFEID).
 func HeaderAction(name string) *tableactions.HeaderAction[User] {
-	return tableactions.NewHeaderActionResolvable[User](name)
+	return tableactions.NewHeaderAction[User](name)
 }
 
 /*###########*/
@@ -292,28 +292,28 @@ func HeaderAction(name string) *tableactions.HeaderAction[User] {
 
 // TextFilter is a free-form text input that updates the table query as it changes.
 func TextFilter(name string) *filters.TextFilterResolvable[User] {
-	return filters.NewTextFilterResolvable[User](name)
+	return filters.NewTextFilter[User](name)
 }
 
 // TimeFilter is a date / date-time picker.
 func TimeFilter(name string) *filters.TimeFilterResolvable[User] {
-	return filters.NewTimeFilterResolvable[User](name)
+	return filters.NewTimeFilter[User](name)
 }
 
 // TabFilter is a row of mutually-exclusive tab buttons.
 // Usually place .AboveTable().
 func TabFilter(name string) *filters.TabFilterResolvable[User] {
-	return filters.NewTabFilterResolvable[User](name)
+	return filters.NewTabFilter[User](name)
 }
 
 // SwitchFilter is a single boolean toggle filter.
 func SwitchFilter(name string) *filters.SwitchFilterResolvable[User] {
-	return filters.NewSwitchFilterResolvable[User](name)
+	return filters.NewSwitchFilter[User](name)
 }
 
 // SelectFilter is a dropdown; single or multi-select via .Multiple().
 func SelectFilter(name string) *filters.SelectFilterResolvable[User] {
-	return filters.NewSelectFilterResolvable[User](name)
+	return filters.NewSelectFilter[User](name)
 }
 
 /*############*/
@@ -335,14 +335,14 @@ func Resource(name string) *resource.BaseResource[User] {
 
 // Action constructs a header-level action button on a panel page.
 func Action(name string) *page.HeaderAction[User] {
-	return page.NewHeaderActionResolvable[User](name)
+	return page.NewHeaderAction[User](name)
 }
 
 // RecordAction constructs an action button bound to a single record page. The
 // callback receives a context with the record loaded. Pass a static driver or
 // use DriverFn when the driver depends on the active route scope.
 func RecordAction(name string, drivers ...driver.IDriver[User]) *page.HeaderRecordAction[User] {
-	return page.NewHeaderRecordActionResolvable[User](name, drivers...)
+	return page.NewHeaderRecordAction[User](name, drivers...)
 }
 
 // ListPage is a preconfigured "List" page for a table. Used as scaffolding for the end user.
@@ -444,16 +444,16 @@ func init() {
 // The slug is the relative slug based on the current page. For example, a page at /admin/appointments
 // with a table widget with slug "my-widget", will have its routes registered at /admin/appointments/my-widgets/**
 func TableWidget(slug string, t *table.TableDefinition[User]) *tablewidget.TableWidgetResolvable[User] {
-	return tablewidget.NewTableWidgetResolvable(slug, t)
+	return tablewidget.New(slug, t)
 }
 
 // StatWidget creates a new basic statistics widget. You can provide a list of Stats via the Stats
 // method.
 func StatWidget(slug string) *stats.StatsWidgetResolvable {
-	return stats.NewStatsWidgetResolvable(slug)
+	return stats.New(slug)
 }
 
 // Stat is a particular stat that is attached to a StatWidget inside that Widget's Stats method.
 func Stat(name string) *stats.StatResolvable {
-	return stats.NewStatResolvable(name)
+	return stats.NewStat(name)
 }

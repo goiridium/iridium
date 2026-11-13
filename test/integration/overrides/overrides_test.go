@@ -105,51 +105,51 @@ func countView[U any](name string) func() int64 {
 func guardedTable(d *slicedriver.SliceDriver[guarded]) *table.TableDefinition[guarded] {
 	return table.New[guarded](d).
 		Columns(
-			columns.NewTextColumnResolvable[guarded]("Name"),
-			columns.NewBadgeColumnResolvable[guarded]("Status"),
-			columns.NewIconColumnResolvable[guarded]("Kind").Icon(icons.Building),
-			columns.NewImageColumnResolvable[guarded]("Logo"),
-			columns.NewSelectColumnResolvable[guarded]("Mode").Options(guardedOptions),
-			columns.NewCustomColumnResolvable[guarded]("Extra").Component(templ.Raw(`<span>extra</span>`)),
+			columns.NewTextColumn[guarded]("Name"),
+			columns.NewBadgeColumn[guarded]("Status"),
+			columns.NewIconColumn[guarded]("Kind").Icon(icons.Building),
+			columns.NewImageColumn[guarded]("Logo"),
+			columns.NewSelectColumn[guarded]("Mode").Options(guardedOptions),
+			columns.NewCustomColumn[guarded]("Extra").Component(templ.Raw(`<span>extra</span>`)),
 		).
-		Filters(filters.NewTabFilterResolvable[guarded]("Status").Tabs(guardedOptions)).
-		HeaderActions(tableactions.NewHeaderActionResolvable[guarded]("add").
+		Filters(filters.NewTabFilter[guarded]("Status").Tabs(guardedOptions)).
+		HeaderActions(tableactions.NewHeaderAction[guarded]("add").
 			Callback(func(*ctxTable.Table[guarded]) error { return nil })).
-		BulkActions(tableactions.NewBulkActionResolvable[guarded]("verify").
+		BulkActions(tableactions.NewBulkAction[guarded]("verify").
 			Callback(func(*ctxTable.TableBulkAction[guarded]) error { return nil })).
-		RowActions(tableactions.NewRowActionResolvable[guarded]("open").
+		RowActions(tableactions.NewRowAction[guarded]("open").
 			Callback(func(*ctxTable.TableRowAction[guarded]) error { return nil })).
-		GroupedActions(tableactions.NewRowGroupedActionsResolvable[guarded]().
-			MenuActions(actions.NewMenuActionResolvable[*ctxTable.TableRowAction[guarded], guarded]("archive").
+		GroupedActions(tableactions.NewRowGroupedActions[guarded]().
+			MenuActions(actions.NewMenuAction[*ctxTable.TableRowAction[guarded], guarded]("archive").
 				Callback(func(*ctxTable.TableRowAction[guarded]) error { return nil })))
 }
 
 func guardedForm(d *slicedriver.SliceDriver[guarded]) *form.FormDefinitionResolvable[guarded] {
 	return form.New[guarded](d).
 		Schema(
-			layout.NewGridResolvable[guarded]("Main").Schema(
-				fields.NewInputResolvable[guarded]("Name"),
-				fields.NewSelectResolvable[guarded]("Kind").Options(guardedOptions),
-				fields.NewSelectResolvable[guarded]("Mode").Options(guardedOptions).Native(),
-				fields.NewRadioResolvable[guarded]("Choice").Options(guardedOptions),
+			layout.NewGrid[guarded]("Main").Schema(
+				fields.NewInput[guarded]("Name"),
+				fields.NewSelect[guarded]("Kind").Options(guardedOptions),
+				fields.NewSelect[guarded]("Mode").Options(guardedOptions).Native(),
+				fields.NewRadio[guarded]("Choice").Options(guardedOptions),
 			),
-			layout.NewCardResolvable[guarded]("Details").Schema(
-				fields.NewTextAreaResolvable[guarded]("Notes"),
-				fields.NewSwitchResolvable[guarded]("Active"),
+			layout.NewCard[guarded]("Details").Schema(
+				fields.NewTextArea[guarded]("Notes"),
+				fields.NewSwitch[guarded]("Active"),
 			),
-			layout.NewFieldSetResolvable[guarded]("Look").Schema(
-				fields.NewColorResolvable[guarded]("Colour"),
-				fields.NewRangeResolvable[guarded]("Score"),
+			layout.NewFieldSet[guarded]("Look").Schema(
+				fields.NewColor[guarded]("Colour"),
+				fields.NewRange[guarded]("Score"),
 			),
-			tabs.NewTabContainerResolvable[guarded]("Tabs").Schema(
-				tabs.NewTabResolvable[guarded]("Dates").Schema(
-					fields.NewTimeResolvable[guarded]("Founded"),
+			tabs.NewTabContainer[guarded]("Tabs").Schema(
+				tabs.NewTab[guarded]("Dates").Schema(
+					fields.NewTime[guarded]("Founded"),
 				),
 			),
-			repeater.NewRepeaterResolvable[guarded]("Items").Schema(
-				fields.NewInputResolvable[guarded]("Label"),
+			repeater.NewRepeater[guarded]("Items").Schema(
+				fields.NewInput[guarded]("Label"),
 			),
-			repeater.NewKeyValueResolvable[guarded]("Attributes"),
+			repeater.NewKeyValue[guarded]("Attributes"),
 		).
 		Action(func(*ctxForm.FormSubmit[guarded]) error { return nil })
 }
@@ -157,10 +157,10 @@ func guardedForm(d *slicedriver.SliceDriver[guarded]) *form.FormDefinitionResolv
 func guardedWizardForm(d *slicedriver.SliceDriver[guarded]) *form.FormDefinitionResolvable[guarded] {
 	return form.New[guarded](d).
 		Schema(
-			wizard.NewWizardResolvable[guarded]("Wizard").Schema(
-				wizard.NewWizardStepResolvable[guarded]("Files").Schema(
-					fields.NewFileUploadResolvable[guarded]("Logo").Path("logos"),
-					fields.NewCustomResolvable[guarded]("Extra").Component(templ.Raw(`<span>extra</span>`)),
+			wizard.NewWizard[guarded]("Wizard").Schema(
+				wizard.NewWizardStep[guarded]("Files").Schema(
+					fields.NewFileUpload[guarded]("Logo").Path("logos"),
+					fields.NewCustom[guarded]("Extra").Component(templ.Raw(`<span>extra</span>`)),
 				),
 			),
 		).
@@ -193,7 +193,7 @@ func serveGuarded(t *testing.T) *http.ServeMux {
 					Operation(enum.FormOperationView.String()),
 				pages.NewPanelFormPage[guarded]("wizard", "wizard", guardedWizardForm(d)),
 				pages.NewCustomPanelPage("Widgets", "widgets").
-					HeaderWidgets(tablewidget.NewTableWidgetResolvable("table", guardedTable(d))),
+					HeaderWidgets(tablewidget.New("table", guardedTable(d))),
 			)).
 			Middleware(middleware.Recovery, middleware.SecurityHeaders)).
 		Initialize(mux)

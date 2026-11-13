@@ -101,7 +101,7 @@ func TestSuccessfulFormActionRendersAcceptedFieldsWhenReloadDisabled(t *testing.
 	batch.RegisterUserType[TestForm]()
 
 	definition := form.New[TestForm](driver).
-		Schema(fields.NewInputResolvable[TestForm]("Name")).
+		Schema(fields.NewInput[TestForm]("Name")).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil }).
 		DisableReloadAfterSubmit()
 	resolvable := form.NewFormResolvable[TestForm]("accepted-action", definition)
@@ -203,7 +203,7 @@ func TestSuccessfulFormCanRerenderSubmittedState(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	definition := form.New[TestForm](driver).
-		Schema(fields.NewInputResolvable[TestForm]("Name")).
+		Schema(fields.NewInput[TestForm]("Name")).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			return nil
 		}).

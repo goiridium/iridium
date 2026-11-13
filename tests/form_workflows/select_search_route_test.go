@@ -37,7 +37,7 @@ func searchTicketMux(t *testing.T) *http.ServeMux {
 	defaults.RegisterDefaultViews()
 
 	rows := []searchTicket{{ID: 1, Title: "printer jam"}}
-	owner := fields.NewSelectResolvable[searchTicket]("Owner").
+	owner := fields.NewSelect[searchTicket]("Owner").
 		Searchable().
 		SearchResultsUsing(func(ctx *ctxForm.SelectSearch) ([]collections.Pair[string, string], error) {
 			return []collections.Pair[string, string]{{Key: "u-7", Value: "dummy manager-only person"}}, nil
@@ -46,7 +46,7 @@ func searchTicketMux(t *testing.T) *http.ServeMux {
 			return ctx.Request.Header.Get("X-Role") != "manager"
 		})
 	definition := form.New[searchTicket](slicedriver.New(&rows, nil)).ID("tickets").Operation("edit").Schema(
-		fields.NewInputResolvable[searchTicket]("Title"),
+		fields.NewInput[searchTicket]("Title"),
 		owner,
 	)
 	resolved := form.NewFormResolvable("tickets/{id}", definition)

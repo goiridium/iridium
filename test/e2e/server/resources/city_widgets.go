@@ -16,7 +16,7 @@ import (
 func getWidgetsForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
 	return form.New[City](driver).
 		Schema(
-			fields.NewInputResolvable[City]("Population").
+			fields.NewInput[City]("Population").
 				Numeric().
 				Live().
 				Debounce(150*time.Millisecond).
@@ -26,21 +26,21 @@ func getWidgetsForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionRes
 					}
 					return state, nil
 				}),
-			fields.NewTimeResolvable[City]("Founded"),
-			fields.NewSelectResolvable[City]("Tags").
+			fields.NewTime[City]("Founded"),
+			fields.NewSelect[City]("Tags").
 				Multiple().
 				Options([]collections.Pair[string, string]{
 					collections.Option("coastal", "Coastal"),
 					collections.Option("capital", "Capital"),
 					collections.Option("historic", "Historic"),
 				}),
-			fields.NewRadioResolvable[City]("Region").
+			fields.NewRadio[City]("Region").
 				Options([]collections.Pair[string, string]{
 					collections.Option("Edmonton", "Edmonton"),
 					collections.Option("Kamloops", "Kamloops"),
 				}).
 				Live(),
-			fields.NewInputResolvable[City]("Description"),
+			fields.NewInput[City]("Description"),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error {
 			return nil

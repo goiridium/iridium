@@ -46,7 +46,7 @@ func TestUploadFieldRunsItsRules(t *testing.T) {
 			definition := form.New[attachmentModel](nil).
 				ID("attachment").
 				Operation("create").
-				Schema(tc.configure(fields.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents"))).
+				Schema(tc.configure(fields.NewFileUpload[attachmentModel]("Document", uploads).Path("documents"))).
 				Action(func(ctx *ctxForm.FormSubmit[attachmentModel]) error {
 					ran = true
 					return nil

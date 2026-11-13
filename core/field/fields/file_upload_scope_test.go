@@ -107,7 +107,7 @@ func TestDefaultUploaderUsesTheStoragePathsConfiguredLater(t *testing.T) {
 	previous := config.Config
 	t.Cleanup(func() { config.Config = previous })
 
-	upload := NewFileUploadResolvable[uploadPathsModel]("Document")
+	upload := NewFileUpload[uploadPathsModel]("Document")
 	cfg := config.New()
 	cfg.RootFileTempStoragePath = "/srv/app/uploads/tmp"
 	cfg.RootFileStoragePath = "/srv/app/uploads/files"
@@ -126,8 +126,8 @@ type uploadPathsModel struct{ Document string }
 
 // A copied field, as each request resolves, keeps its parallel upload count.
 func TestMaxParallelUploadsSurvivesACopy(t *testing.T) {
-	static := NewFileUploadResolvable[uploadPathsModel]("Document").MaxParallelUploads(6)
-	dynamic := NewFileUploadResolvable[uploadPathsModel]("Document").
+	static := NewFileUpload[uploadPathsModel]("Document").MaxParallelUploads(6)
+	dynamic := NewFileUpload[uploadPathsModel]("Document").
 		MaxParallelUploadsFn(func(*ctxForm.Field[uploadPathsModel]) int { return 4 })
 	ctx := &ctxForm.Field[uploadPathsModel]{}
 	for want, upload := range map[int]*FileUploadResolvable[uploadPathsModel]{6: static, 4: dynamic} {

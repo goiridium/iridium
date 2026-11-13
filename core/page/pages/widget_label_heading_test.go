@@ -31,18 +31,18 @@ func TestWidgetLabelsAreShownAsHeadings(t *testing.T) {
 
 	for name, build := range map[string]func(label string) widget.IWidgetResolvable{
 		"stats": func(label string) widget.IWidgetResolvable {
-			return stats.NewStatsWidgetResolvable("sales").
-				Stats(stats.NewStatResolvable("orders").Title("Orders").Description("3")).
+			return stats.New("sales").
+				Stats(stats.NewStat("orders").Title("Orders").Description("3")).
 				LabelFn(func(*ctxWidget.Widget) string { return label })
 		},
 		"table": func(label string) widget.IWidgetResolvable {
-			return tablewidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](slicedriver.New(&rows, nil)).
-				Columns(columns.NewTextColumnResolvable[hiddenWidgetRecord]("Status"))).
+			return tablewidget.New("orders", table.New[hiddenWidgetRecord](slicedriver.New(&rows, nil)).
+				Columns(columns.NewTextColumn[hiddenWidgetRecord]("Status"))).
 				LabelFn(func(*ctxWidget.Widget) string { return label })
 		},
 		"form": func(label string) widget.IWidgetResolvable {
-			return formwidget.NewFormWidgetResolvable("settings", form.New[hiddenWidgetRecord](nil).
-				Schema(fields.NewInputResolvable[hiddenWidgetRecord]("Status"))).
+			return formwidget.New("settings", form.New[hiddenWidgetRecord](nil).
+				Schema(fields.NewInput[hiddenWidgetRecord]("Status"))).
 				LabelFn(func(*ctxWidget.Widget) string { return label })
 		},
 	} {

@@ -71,16 +71,16 @@ func newActionRecordsHarnessWithDriver(t *testing.T, modelDriver driver.IDriver[
 
 	definition := New[tableDriverContextModel](nil).
 		ID("events").
-		RowActions(tableactions.NewRowActionResolvable[tableDriverContextModel]("archive").Callback(record("row"))).
-		BulkActions(tableactions.NewBulkActionResolvable[tableDriverContextModel]("archive-all").
+		RowActions(tableactions.NewRowAction[tableDriverContextModel]("archive").Callback(record("row"))).
+		BulkActions(tableactions.NewBulkAction[tableDriverContextModel]("archive-all").
 			Callback(func(ctx *ctxTable.TableBulkAction[tableDriverContextModel]) error {
 				for _, m := range ctx.Models {
 					h.calls["bulk"] = append(h.calls["bulk"], m.ID)
 				}
 				return nil
 			})).
-		GroupedActions(tableactions.NewRowGroupedActionsResolvable[tableDriverContextModel]().MenuActions(
-			actions.NewMenuActionResolvable[*ctxTable.TableRowAction[tableDriverContextModel], tableDriverContextModel]("pin").
+		GroupedActions(tableactions.NewRowGroupedActions[tableDriverContextModel]().MenuActions(
+			actions.NewMenuAction[*ctxTable.TableRowAction[tableDriverContextModel], tableDriverContextModel]("pin").
 				Callback(record("menu")),
 		)).
 		Click(record("click")).

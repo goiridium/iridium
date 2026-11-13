@@ -30,9 +30,9 @@ func TestLockedRepeaterRowFieldKeepsItsStoredValueOnSave(t *testing.T) {
 	locked := false
 	rows := []repCountModel{{ID: 1, Title: "t", Lines: []repCountLine{{Text: "stored"}}}}
 	definition := form.New[repCountModel](slicedriver.New(&rows, nil)).ID("rc").Operation("edit").Schema(
-		fields.NewInputResolvable[repCountModel]("Title"),
-		repeater.NewRepeaterResolvable[repCountModel]("Lines").Schema(
-			fields.NewInputResolvable[repCountModel]("Text").
+		fields.NewInput[repCountModel]("Title"),
+		repeater.NewRepeater[repCountModel]("Lines").Schema(
+			fields.NewInput[repCountModel]("Text").
 				ReadOnlyFn(func(*ctxForm.Field[repCountModel]) bool { return locked }),
 		),
 	)

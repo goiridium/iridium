@@ -30,7 +30,7 @@ func TestRegisterStandalonePagesServesThePages(t *testing.T) {
 	cfg.AppEnv = config.EnvTest
 
 	feedback := form.New[standaloneFeedback](nil).
-		Schema(fields.NewInputResolvable[standaloneFeedback]("Message").Label("Your message"))
+		Schema(fields.NewInput[standaloneFeedback]("Message").Label("Your message"))
 	mux := http.NewServeMux()
 	NewApp(cfg).
 		RegisterStandalonePages(pages.NewStandaloneFormPage[standaloneFeedback]("Feedback", "feedback", feedback)).
@@ -58,7 +58,7 @@ func TestAnExternalPageIsAStandalonePage(t *testing.T) {
 	cfg.AppEnv = config.EnvTest
 
 	feedback := form.New[standaloneFeedback](nil).
-		Schema(fields.NewInputResolvable[standaloneFeedback]("Message").Label("Your message"))
+		Schema(fields.NewInput[standaloneFeedback]("Message").Label("Your message"))
 	mux := http.NewServeMux()
 	NewApp(cfg).
 		RegisterStandalonePages(pages.NewStandaloneFormPage[standaloneFeedback]("Feedback", "feedback", feedback)).

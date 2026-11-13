@@ -25,10 +25,10 @@ func newRowMenuPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 func getCityRowMenuTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.New[City](driver).
 		Columns(
-			columns.NewTextColumnResolvable[City]("Name").Sortable().Resizable().CellTooltip("City details"),
+			columns.NewTextColumn[City]("Name").Sortable().Resizable().CellTooltip("City details"),
 		).
-		GroupedActions(tableactions.NewRowGroupedActionsResolvable[City]().MenuActions(
-			actions.NewMenuActionResolvable[*ctxTable.TableRowAction[City], City]("pin").
+		GroupedActions(tableactions.NewRowGroupedActions[City]().MenuActions(
+			actions.NewMenuAction[*ctxTable.TableRowAction[City], City]("pin").
 				Label("Pin").
 				Callback(func(ctx *ctxTable.TableRowAction[City]) error {
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Pinned", strconv.Itoa(int(ctx.Model.ID)))

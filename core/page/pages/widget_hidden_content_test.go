@@ -37,19 +37,19 @@ func TestHiddenPageWidgetsAreNotLoadedForTheUsersTheyAreHiddenFrom(t *testing.T)
 	rows := []hiddenWidgetRecord{{ID: 1, Status: "awaiting-pickup"}}
 	loaded := map[string]int{}
 
-	orders := tablewidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](nil).
-		Columns(columns.NewTextColumnResolvable[hiddenWidgetRecord]("Status")).
+	orders := tablewidget.New("orders", table.New[hiddenWidgetRecord](nil).
+		Columns(columns.NewTextColumn[hiddenWidgetRecord]("Status")).
 		DriverFn(func(*ctxDriver.TableResolve) (driver.IDriver[hiddenWidgetRecord], error) {
 			loaded["orders"]++
 			return slicedriver.New(&rows, nil), nil
 		})).
 		HiddenFn(hiddenFromGuests)
-	settings := formwidget.NewFormWidgetResolvable("settings", form.New[hiddenWidgetRecord](nil).
+	settings := formwidget.New("settings", form.New[hiddenWidgetRecord](nil).
 		FillModel(func(*ctxForm.FormSubmit[hiddenWidgetRecord]) (*hiddenWidgetRecord, error) {
 			loaded["settings"]++
 			return nil, errors.New("settings store offline")
 		}).
-		Schema(fields.NewInputResolvable[hiddenWidgetRecord]("Status"))).
+		Schema(fields.NewInput[hiddenWidgetRecord]("Status"))).
 		HiddenFn(hiddenFromGuests)
 
 	page := pages.NewCustomPanelPage("Reports", "/reports").HeaderWidgets(orders, settings)

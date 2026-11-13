@@ -25,9 +25,9 @@ type ImageResolvable[T core.Model] struct {
 	circular tools.Resolvable[*ctxForm.Field[T], bool]
 }
 
-// NewImageResolvable returns a display field showing the model's field name
+// NewImage returns a display field showing the model's field name
 // as images.
-func NewImageResolvable[T core.Model](name string) *ImageResolvable[T] {
+func NewImage[T core.Model](name string) *ImageResolvable[T] {
 	return &ImageResolvable[T]{base: newBase[T](name)}
 }
 

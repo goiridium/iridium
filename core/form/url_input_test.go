@@ -17,7 +17,7 @@ import (
 // rules.URL (http and https), whichever way its type was set to url.
 func TestURLInputRefusesScriptURLs(t *testing.T) {
 	input := func() *fields.InputResolvable[lengthLimitedModel] {
-		return fields.NewInputResolvable[lengthLimitedModel]("Code")
+		return fields.NewInput[lengthLimitedModel]("Code")
 	}
 	for name, schema := range map[string]field.IFormFieldResolvable[lengthLimitedModel]{
 		"URL()":        input().URL(),

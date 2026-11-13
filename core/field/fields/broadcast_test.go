@@ -9,7 +9,7 @@ import (
 type broadcastModel struct{}
 
 func TestBroadcastMarksFieldForClientEvents(t *testing.T) {
-	field := NewInputResolvable[broadcastModel]("Name").Broadcast()
+	field := NewInput[broadcastModel]("Name").Broadcast()
 
 	if !field.BroadcastBool.Get(&ctxForm.Field[broadcastModel]{}) {
 		t.Fatal("expected Broadcast to enable client-side field broadcasts")

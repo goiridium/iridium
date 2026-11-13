@@ -46,7 +46,7 @@ func newKVHarness(t *testing.T, configure func(*repeater.KeyValueResolvable[kvMo
 		rows: []kvModel{{ID: 1, Meta: []kvPair{{Key: "colour", Value: "red"}, {Key: "size", Value: "L"}}}},
 		mux:  http.NewServeMux(),
 	}
-	meta := repeater.NewKeyValueResolvable[kvModel]("Meta")
+	meta := repeater.NewKeyValue[kvModel]("Meta")
 	if configure != nil {
 		configure(meta)
 	}

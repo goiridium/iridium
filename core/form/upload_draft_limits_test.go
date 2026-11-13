@@ -51,7 +51,7 @@ func TestUploadLimitsCountTheDraftsUploads(t *testing.T) {
 			root := t.TempDir()
 			driver := files.NewLocalFileUploader(filepath.Join(root, "tmp"), filepath.Join(root, "storage"), false)
 			rows := []ruledUploadModel{{ID: 1}}
-			field := tc.configure(fields.NewFileUploadResolvable[ruledUploadModel]("Document", driver).Path("documents").Multiple())
+			field := tc.configure(fields.NewFileUpload[ruledUploadModel]("Document", driver).Path("documents").Multiple())
 			definition := form.New[ruledUploadModel](slicedriver.New(&rows, nil)).
 				ID("ruled").
 				Operation("edit").
@@ -106,7 +106,7 @@ func TestParallelUploadsStayWithinTheDraftsLimit(t *testing.T) {
 	definition := form.New[ruledUploadModel](slicedriver.New(&rows, nil)).
 		ID("ruled").
 		Operation("edit").
-		Schema(fields.NewFileUploadResolvable[ruledUploadModel]("Document", driver).Path("documents").Multiple().TempMaxFileCount(2))
+		Schema(fields.NewFileUpload[ruledUploadModel]("Document", driver).Path("documents").Multiple().TempMaxFileCount(2))
 	resolvable := form.NewFormResolvable("ruled/{id}", definition)
 	mux := http.NewServeMux()
 	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
@@ -161,8 +161,8 @@ func TestUploadFieldsSharingAPathCountTheirOwnFiles(t *testing.T) {
 		ID("identity").
 		Operation("create").
 		Schema(
-			fields.NewFileUploadResolvable[identityDocumentsModel]("Front", driver).Path("identity").StorageMaxFileCount(1),
-			fields.NewFileUploadResolvable[identityDocumentsModel]("Back", driver).Path("identity").StorageMaxFileCount(1),
+			fields.NewFileUpload[identityDocumentsModel]("Front", driver).Path("identity").StorageMaxFileCount(1),
+			fields.NewFileUpload[identityDocumentsModel]("Back", driver).Path("identity").StorageMaxFileCount(1),
 		)
 	resolvable := form.NewFormResolvable("identity", definition)
 	mux := http.NewServeMux()
@@ -195,7 +195,7 @@ func TestUploadStorageCountIsCheckedOnSave(t *testing.T) {
 			definition := form.New[attachmentModel](nil).
 				ID("attachment").
 				Operation("create").
-				Schema(fields.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents").Multiple().StorageMaxFileCount(2)).
+				Schema(fields.NewFileUpload[attachmentModel]("Document", uploads).Path("documents").Multiple().StorageMaxFileCount(2)).
 				Action(func(ctx *ctxForm.FormSubmit[attachmentModel]) error {
 					ran = true
 					return nil

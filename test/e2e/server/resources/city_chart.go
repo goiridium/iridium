@@ -11,7 +11,7 @@ import (
 // the page's Content-Security-Policy. It is left out of the sidebar.
 func newChartPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 	chart.RegisterChartResolvers[City]()
-	populations := chart.NewChartWidgetResolvable[*ctxWidget.Widget]("populations").
+	populations := chart.New[*ctxWidget.Widget]("populations").
 		ChartType("bar").
 		ChartData(map[string]any{
 			"categories": []string{"Edmonton", "Red Deer", "Kamloops"},

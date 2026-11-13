@@ -41,7 +41,7 @@ type RepeaterResolvable[T core.Model] struct {
 	originalFieldsArr []field.IFormFieldResolvable[T]
 }
 
-func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
+func NewRepeater[T core.Model](name string) *RepeaterResolvable[T] {
 	RegisterRepeaterResolvers[T]()
 	rr := &RepeaterResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
@@ -378,7 +378,7 @@ func (rg *RepeaterResolvable[T]) buildCardForIndex(i int, itemID string) *Repeat
 		newFields = append(newFields, newField)
 	}
 
-	rcr := NewRepeaterCardResolvable[T](cardName)
+	rcr := NewRepeaterCard[T](cardName)
 	rcr.SchemaColumnsArr = rg.SchemaColumnsArr
 	// SetCardPosition stamps both Index/RepeaterNameStr AND the data
 	// segment "<RepeaterName>[<Index>]" - the latter is what the path

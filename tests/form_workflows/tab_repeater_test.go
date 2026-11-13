@@ -28,9 +28,9 @@ func TestTabRepeaterTriggerAddsAndSavesOnlyItsOwnCollection(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	rows := []pathModel{{ID: 1, Archive: pathArchive{Items: []pathLine{{Note: "keep"}}}}}
 	def := form.New[pathModel](slicedriver.New(&rows, nil)).ID("tabbed").Operation("edit").Schema(
-		tabs.NewTabContainerResolvable[pathModel]("Options").Schema(
-			tabs.NewTabResolvable[pathModel]("Current").Schema(
-				repeater.NewRepeaterResolvable[pathModel]("Items").Schema(fields.NewInputResolvable[pathModel]("Note")),
+		tabs.NewTabContainer[pathModel]("Options").Schema(
+			tabs.NewTab[pathModel]("Current").Schema(
+				repeater.NewRepeater[pathModel]("Items").Schema(fields.NewInput[pathModel]("Note")),
 			),
 		),
 	)

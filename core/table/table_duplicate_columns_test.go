@@ -23,8 +23,8 @@ func TestTwoColumnsOfTheSameNameAssert(t *testing.T) {
 	recovered := func() (recovered any) {
 		defer func() { recovered = recover() }()
 		table.New[renderedTableModel](slicedriver.New(&rows, nil)).Columns(
-			columns.NewTextColumnResolvable[renderedTableModel]("Status"),
-			columns.NewTextColumnResolvable[renderedTableModel]("Status").Label("State"),
+			columns.NewTextColumn[renderedTableModel]("Status"),
+			columns.NewTextColumn[renderedTableModel]("Status").Label("State"),
 		)
 		return nil
 	}()
@@ -33,8 +33,8 @@ func TestTwoColumnsOfTheSameNameAssert(t *testing.T) {
 	}
 
 	replaced := table.New[renderedTableModel](slicedriver.New(&rows, nil)).
-		Columns(columns.NewTextColumnResolvable[renderedTableModel]("Status")).
-		Columns(columns.NewTextColumnResolvable[renderedTableModel]("Status").Label("State"))
+		Columns(columns.NewTextColumn[renderedTableModel]("Status")).
+		Columns(columns.NewTextColumn[renderedTableModel]("Status").Label("State"))
 	if replaced.ColumnsMap.Len() != 1 {
 		t.Fatalf("a later Columns call should replace the column, got %d columns", replaced.ColumnsMap.Len())
 	}

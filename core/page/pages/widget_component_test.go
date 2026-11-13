@@ -45,18 +45,18 @@ func TestWidgetComponentRendersForTheUsersItIsShownTo(t *testing.T) {
 		}
 		shows string
 	}{
-		{"stats", stats.NewStatsWidgetResolvable("visits").
-			Stats(stats.NewStatResolvable("today").Title("Visits today").Description("42")).
+		{"stats", stats.New("visits").
+			Stats(stats.NewStat("today").Title("Visits today").Description("42")).
 			HiddenFn(hiddenFromGuests), "Visits today"},
-		{"chart", chart.NewChartWidgetResolvable[*ctxWidget.Widget]("sales").
+		{"chart", chart.New[*ctxWidget.Widget]("sales").
 			Label("Monthly sales").
 			HiddenFn(hiddenFromGuests), "Monthly sales"},
-		{"table", tablewidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](nil).
+		{"table", tablewidget.New("orders", table.New[hiddenWidgetRecord](nil).
 			Driver(slicedriver.New(&rows, nil)).
-			Columns(columns.NewTextColumnResolvable[hiddenWidgetRecord]("Status"))).
+			Columns(columns.NewTextColumn[hiddenWidgetRecord]("Status"))).
 			HiddenFn(hiddenFromGuests), "awaiting-pickup"},
-		{"form", formwidget.NewFormWidgetResolvable("settings", form.New[hiddenWidgetRecord](nil).
-			Schema(fields.NewInputResolvable[hiddenWidgetRecord]("Status").Label("Pickup status"))).
+		{"form", formwidget.New("settings", form.New[hiddenWidgetRecord](nil).
+			Schema(fields.NewInput[hiddenWidgetRecord]("Status").Label("Pickup status"))).
 			HiddenFn(hiddenFromGuests), "Pickup status"},
 	} {
 		render := func(role string) string {

@@ -19,20 +19,20 @@ func TestPopulate(t *testing.T) {
 	t.Run("test form tree population", func(t *testing.T) {
 		f := form.New[TestForm](nodeDriver).
 			Schema(
-				fields.NewInputResolvable[TestForm]("joe"),
-				fields.NewInputResolvable[TestForm]("mary"),
-				layout.NewGridResolvable[TestForm]("grid").
+				fields.NewInput[TestForm]("joe"),
+				fields.NewInput[TestForm]("mary"),
+				layout.NewGrid[TestForm]("grid").
 					Schema(
-						fields.NewInputResolvable[TestForm]("barry"),
-						fields.NewSelectResolvable[TestForm]("jerry"),
-						layout.NewGridResolvable[TestForm]("nested-grid").
+						fields.NewInput[TestForm]("barry"),
+						fields.NewSelect[TestForm]("jerry"),
+						layout.NewGrid[TestForm]("nested-grid").
 							Schema(
-								fields.NewInputResolvable[TestForm]("gerry"),
+								fields.NewInput[TestForm]("gerry"),
 							),
 					),
-				layout.NewCardResolvable[TestForm]("card").
+				layout.NewCard[TestForm]("card").
 					Schema(
-						fields.NewInputResolvable[TestForm]("larry"),
+						fields.NewInput[TestForm]("larry"),
 					),
 			)
 
@@ -84,15 +84,15 @@ func TestPopulate(t *testing.T) {
 	t.Run("duplicate data paths panic", func(t *testing.T) {
 		f := form.New[TestForm](nodeDriver).
 			Schema(
-				layout.NewGridResolvable[TestForm]("left").
+				layout.NewGrid[TestForm]("left").
 					Schema(
-						fields.NewInputResolvable[TestForm]("name"),
-						fields.NewInputResolvable[TestForm]("age"),
+						fields.NewInput[TestForm]("name"),
+						fields.NewInput[TestForm]("age"),
 					),
-				layout.NewGridResolvable[TestForm]("right").
+				layout.NewGrid[TestForm]("right").
 					Schema(
-						fields.NewSelectResolvable[TestForm]("name"),
-						fields.NewSelectResolvable[TestForm]("age"),
+						fields.NewSelect[TestForm]("name"),
+						fields.NewSelect[TestForm]("age"),
 					),
 			)
 
@@ -131,8 +131,8 @@ func TestPopulate(t *testing.T) {
 	t.Run("duplicate names at one level panic", func(t *testing.T) {
 		f := form.New[TestForm](nodeDriver).
 			Schema(
-				fields.NewInputResolvable[TestForm]("name"),
-				fields.NewSelectResolvable[TestForm]("name"),
+				fields.NewInput[TestForm]("name"),
+				fields.NewSelect[TestForm]("name"),
 			)
 		ctx := basicEmptyCtx()
 

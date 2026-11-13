@@ -80,7 +80,7 @@ func TestRemoteSearchSelectRejectsUnknownKeys(t *testing.T) {
 			batch.RegisterUserType[remoteOwnerModel]()
 			viewdefaults.RegisterDefaultViews()
 
-			owner := fields.NewSelectResolvable[remoteOwnerModel]("Owner").
+			owner := fields.NewSelect[remoteOwnerModel]("Owner").
 				SearchResultsUsing(func(*ctxForm.SelectSearch) ([]collections.Pair[string, string], error) {
 					return []collections.Pair[string, string]{{Key: "1", Value: "Alice"}}, nil
 				})

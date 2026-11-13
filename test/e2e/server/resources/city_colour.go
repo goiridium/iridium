@@ -16,15 +16,15 @@ import (
 func getColourForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
 	return form.New[City](driver).
 		Schema(
-			fields.NewInputResolvable[City]("Name").Live().Debounce(50*time.Millisecond).
+			fields.NewInput[City]("Name").Live().Debounce(50*time.Millisecond).
 				AfterStateUpdated(func(state string, ctx *ctxForm.Field[City]) (string, error) {
 					if state == "ocean" {
 						_ = ctx.Set("Notes", "#0077be")
 					}
 					return state, nil
 				}),
-			fields.NewColorResolvable[City]("Notes").Label("Colour").Live().Debounce(50*time.Millisecond),
-			fields.NewColorResolvable[City]("Description").Label("Brand colour").
+			fields.NewColor[City]("Notes").Label("Colour").Live().Debounce(50*time.Millisecond),
+			fields.NewColor[City]("Description").Label("Brand colour").
 				DefaultValue("#FF8800").
 				ReadOnly(),
 		).

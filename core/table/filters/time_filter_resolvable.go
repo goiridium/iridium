@@ -27,7 +27,7 @@ type TimeFilterResolvable[T core.Model] struct {
 	whitelistDatesFn func(ctx *ctxDriver.Column) []time.Time
 }
 
-func NewTimeFilterResolvable[T core.Model](name string) *TimeFilterResolvable[T] {
+func NewTimeFilter[T core.Model](name string) *TimeFilterResolvable[T] {
 	return &TimeFilterResolvable[T]{
 		UniversalFilterResolvable: NewUniversalFilterResolvable[T](name),
 		FilterFieldResolvable:     NewFilterFieldResolvable(name),

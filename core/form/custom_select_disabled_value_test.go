@@ -36,13 +36,13 @@ func TestCustomSelectRefusesAStoredValueThatIsNowDisabled(t *testing.T) {
 			batch.RegisterUserType[nativeCountryModel]()
 			viewdefaults.RegisterDefaultViews()
 			rows := []nativeCountryModel{{ID: 1, Name: "old", Country: "fr"}}
-			country := fields.NewSelectResolvable[nativeCountryModel]("Country").
+			country := fields.NewSelect[nativeCountryModel]("Country").
 				Options([]collections.Pair[string, string]{{Key: "ca", Value: "Canada"}, {Key: "fr", Value: "France"}}).
 				DisabledOptions([]string{"fr"})
 			definition := form.New[nativeCountryModel](slicedriver.New(&rows, nil)).
 				ID("country").
 				Operation("edit").
-				Schema(fields.NewInputResolvable[nativeCountryModel]("Name"), country)
+				Schema(fields.NewInput[nativeCountryModel]("Name"), country)
 			resolvable := form.NewFormResolvable("country/{id}", definition)
 			mux := http.NewServeMux()
 			form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))

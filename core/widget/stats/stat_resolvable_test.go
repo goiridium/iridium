@@ -15,7 +15,7 @@ var nilCtx = (*ctxWidget.Widget)(nil)
 // -----------------------------------------------------------------------
 
 func TestStatResolvable_Title_Static(t *testing.T) {
-	s := NewStatResolvable("test").Title("My Title")
+	s := NewStat("test").Title("My Title")
 	if got := s.TitleStr.Get(nilCtx); got != "My Title" {
 		t.Errorf("expected %q, got %q", "My Title", got)
 	}
@@ -23,7 +23,7 @@ func TestStatResolvable_Title_Static(t *testing.T) {
 
 func TestStatResolvable_TitleFn(t *testing.T) {
 	called := false
-	s := NewStatResolvable("test").TitleFn(func(_ *ctxWidget.Widget) string {
+	s := NewStat("test").TitleFn(func(_ *ctxWidget.Widget) string {
 		called = true
 		return "Dynamic Title"
 	})
@@ -37,14 +37,14 @@ func TestStatResolvable_TitleFn(t *testing.T) {
 }
 
 func TestStatResolvable_Description_Static(t *testing.T) {
-	s := NewStatResolvable("test").Description("42")
+	s := NewStat("test").Description("42")
 	if got := s.DescriptionStr.Get(nilCtx); got != "42" {
 		t.Errorf("expected %q, got %q", "42", got)
 	}
 }
 
 func TestStatResolvable_DescriptionFn(t *testing.T) {
-	s := NewStatResolvable("test").DescriptionFn(func(_ *ctxWidget.Widget) string {
+	s := NewStat("test").DescriptionFn(func(_ *ctxWidget.Widget) string {
 		return "computed"
 	})
 	if got := s.DescriptionStr.Get(nilCtx); got != "computed" {
@@ -54,7 +54,7 @@ func TestStatResolvable_DescriptionFn(t *testing.T) {
 
 func TestStatResolvable_Icon_Static(t *testing.T) {
 	ico := &icon.Icon{}
-	s := NewStatResolvable("test").Icon(ico)
+	s := NewStat("test").Icon(ico)
 	if got := s.IconObj.Get(nilCtx); got != ico {
 		t.Errorf("expected icon pointer %p, got %p", ico, got)
 	}
@@ -62,7 +62,7 @@ func TestStatResolvable_Icon_Static(t *testing.T) {
 
 func TestStatResolvable_IconFn(t *testing.T) {
 	ico := &icon.Icon{}
-	s := NewStatResolvable("test").IconFn(func(_ *ctxWidget.Widget) *icon.Icon {
+	s := NewStat("test").IconFn(func(_ *ctxWidget.Widget) *icon.Icon {
 		return ico
 	})
 	if got := s.IconObj.Get(nilCtx); got != ico {
@@ -71,7 +71,7 @@ func TestStatResolvable_IconFn(t *testing.T) {
 }
 
 func TestStatResolvable_Name(t *testing.T) {
-	s := NewStatResolvable("city_count")
+	s := NewStat("city_count")
 	if s.Name != "city_count" {
 		t.Errorf("expected name %q, got %q", "city_count", s.Name)
 	}
@@ -83,7 +83,7 @@ func TestStatResolvable_Name(t *testing.T) {
 
 func TestStatResolvable_Chaining(t *testing.T) {
 	ico := &icon.Icon{}
-	s := NewStatResolvable("chain").
+	s := NewStat("chain").
 		Title("T").
 		Description("D").
 		Icon(ico)
@@ -104,9 +104,9 @@ func TestStatResolvable_Chaining(t *testing.T) {
 // -----------------------------------------------------------------------
 
 func TestStatsWidgetResolvable_Stats(t *testing.T) {
-	w := NewStatsWidgetResolvable("/stats").Stats(
-		NewStatResolvable("a").Title("Alpha"),
-		NewStatResolvable("b").Title("Beta"),
+	w := New("/stats").Stats(
+		NewStat("a").Title("Alpha"),
+		NewStat("b").Title("Beta"),
 	)
 
 	if len(w.StatsArr) != 2 {
@@ -121,14 +121,14 @@ func TestStatsWidgetResolvable_Stats(t *testing.T) {
 }
 
 func TestStatsWidgetResolvable_EmptyStats(t *testing.T) {
-	w := NewStatsWidgetResolvable("/empty")
+	w := New("/empty")
 	if len(w.StatsArr) != 0 {
 		t.Errorf("expected empty StatsArr, got %d entries", len(w.StatsArr))
 	}
 }
 
 func TestStatsWidgetResolvable_Slug(t *testing.T) {
-	w := NewStatsWidgetResolvable("/my-slug")
+	w := New("/my-slug")
 	if w.Slug != "/my-slug" {
 		t.Errorf("expected slug %q, got %q", "/my-slug", w.Slug)
 	}

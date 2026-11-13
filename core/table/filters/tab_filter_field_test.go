@@ -18,15 +18,15 @@ func TestTabFilterTakesLabelDisabledAndAttributes(t *testing.T) {
 	resolve := func(f *filters.TabFilterResolvable[FilterModel]) *filters.TabFilterConcrete[FilterModel] {
 		return f.Resolve(ctx).(*filters.TabFilterConcrete[FilterModel])
 	}
-	if plain := resolve(filters.NewTabFilterResolvable[FilterModel]("status").Tabs(tabs)); plain.GetShownLabel() != "" || plain.GetLabel() != "status" {
+	if plain := resolve(filters.NewTabFilter[FilterModel]("status").Tabs(tabs)); plain.GetShownLabel() != "" || plain.GetLabel() != "status" {
 		t.Errorf("default label: shown %q, chip %q", plain.GetShownLabel(), plain.GetLabel())
 	}
-	set := resolve(filters.NewTabFilterResolvable[FilterModel]("status").Tabs(tabs).
+	set := resolve(filters.NewTabFilter[FilterModel]("status").Tabs(tabs).
 		Label("Order status").Disabled().Attributes(map[string]any{"data-probe": "1"}))
 	if set.GetShownLabel() != "Order status" || !set.IsDisabled() || set.GetAttributes()["data-probe"] != "1" {
 		t.Errorf("label %q, disabled %t, attributes %v", set.GetShownLabel(), set.IsDisabled(), set.GetAttributes())
 	}
-	if empty := resolve(filters.NewTabFilterResolvable[FilterModel]("status").Tabs(tabs).Label("")); empty.GetShownLabel() != "" || empty.GetLabel() != "status" {
+	if empty := resolve(filters.NewTabFilter[FilterModel]("status").Tabs(tabs).Label("")); empty.GetShownLabel() != "" || empty.GetLabel() != "status" {
 		t.Errorf("empty label: shown %q, chip %q", empty.GetShownLabel(), empty.GetLabel())
 	}
 }

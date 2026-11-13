@@ -29,7 +29,7 @@ func TestSelectWithFailingSearchCallbackStillRenders(t *testing.T) {
 	batch.RegisterUserType[remoteSelectModel]()
 	viewdefaults.RegisterDefaultViews()
 
-	owner := fields.NewSelectResolvable[remoteSelectModel]("Owner").
+	owner := fields.NewSelect[remoteSelectModel]("Owner").
 		OptionLabelFromValue(func(_ *ctxForm.Field[remoteSelectModel], value string) (string, error) {
 			return "User " + value, nil
 		})

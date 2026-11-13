@@ -56,31 +56,31 @@ func newAllComponentContext(data url.Values) *ctxForm.FormSubmit[allComponentRep
 }
 
 func allComponentRepeaterSchema(uploadDriver files.FilePondDriver) *repeater.RepeaterResolvable[allComponentRepeaterModel] {
-	return repeater.NewRepeaterResolvable[allComponentRepeaterModel]("Items").
+	return repeater.NewRepeater[allComponentRepeaterModel]("Items").
 		FixedCount(2).
 		Schema(
-			fields.NewInputResolvable[allComponentRepeaterModel]("Input"),
-			fields.NewRadioResolvable[allComponentRepeaterModel]("Radio").
+			fields.NewInput[allComponentRepeaterModel]("Input"),
+			fields.NewRadio[allComponentRepeaterModel]("Radio").
 				Options([]collections.Pair[string, string]{{Key: "radio", Value: "Radio"}}),
-			fields.NewSelectResolvable[allComponentRepeaterModel]("Select").
+			fields.NewSelect[allComponentRepeaterModel]("Select").
 				Options([]collections.Pair[string, string]{{Key: "select", Value: "Select"}}),
-			fields.NewSwitchResolvable[allComponentRepeaterModel]("Switch").Checkbox(),
-			fields.NewTextAreaResolvable[allComponentRepeaterModel]("TextArea"),
-			fields.NewColorResolvable[allComponentRepeaterModel]("Colour"),
-			fields.NewTimeResolvable[allComponentRepeaterModel]("Time"),
-			fields.NewRangeResolvable[allComponentRepeaterModel]("Range"),
-			fields.NewFileUploadResolvable[allComponentRepeaterModel]("FileUpload", uploadDriver),
-			fields.NewCustomResolvable[allComponentRepeaterModel]("Custom").Component(templ.NopComponent),
+			fields.NewSwitch[allComponentRepeaterModel]("Switch").Checkbox(),
+			fields.NewTextArea[allComponentRepeaterModel]("TextArea"),
+			fields.NewColor[allComponentRepeaterModel]("Colour"),
+			fields.NewTime[allComponentRepeaterModel]("Time"),
+			fields.NewRange[allComponentRepeaterModel]("Range"),
+			fields.NewFileUpload[allComponentRepeaterModel]("FileUpload", uploadDriver),
+			fields.NewCustom[allComponentRepeaterModel]("Custom").Component(templ.NopComponent),
 		)
 }
 
 func TestFixedCountSetsBothRepeaterBounds(t *testing.T) {
-	static := repeater.NewRepeaterResolvable[allComponentRepeaterModel]("Static").FixedCount(2)
+	static := repeater.NewRepeater[allComponentRepeaterModel]("Static").FixedCount(2)
 	if static.MinCardCount.Get(nil) != 2 || static.MaxCardCount.Get(nil) != 2 {
 		t.Fatal("FixedCount did not set both bounds to 2")
 	}
 
-	dynamic := repeater.NewRepeaterResolvable[allComponentRepeaterModel]("Dynamic").
+	dynamic := repeater.NewRepeater[allComponentRepeaterModel]("Dynamic").
 		FixedCountFn(func(*ctxForm.FormSubmit[allComponentRepeaterModel]) int { return 3 })
 	ctx := newAllComponentContext(url.Values{})
 	if dynamic.MinCardCount.Get(ctx) != 3 || dynamic.MaxCardCount.Get(ctx) != 3 {
@@ -181,11 +181,11 @@ func TestFixedArrayRepeaterRoundTripsEmbeddedStructs(t *testing.T) {
 	var submitted *allComponentRepeaterModel
 	definition := form.New[allComponentRepeaterModel](nil).
 		Schema(
-			repeater.NewRepeaterResolvable[allComponentRepeaterModel]("Items").
+			repeater.NewRepeater[allComponentRepeaterModel]("Items").
 				FixedCount(2).
 				Schema(
-					fields.NewInputResolvable[allComponentRepeaterModel]("Input"),
-					fields.NewSwitchResolvable[allComponentRepeaterModel]("Switch"),
+					fields.NewInput[allComponentRepeaterModel]("Input"),
+					fields.NewSwitch[allComponentRepeaterModel]("Switch"),
 				),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[allComponentRepeaterModel]) error {

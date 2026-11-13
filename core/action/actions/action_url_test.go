@@ -40,7 +40,7 @@ func renderAction(t *testing.T, concrete actions.IActionConcrete) string {
 
 func headerAction(name string) *actions.ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, urlActionCity] {
 	actions.RegisterPageHeaderAction[urlActionCity]()
-	return actions.NewActionResolvable[*ctxPanel.PanelPage, urlActionCity](name, resolvers.ActionResolver, routes.DefaultHeaderActionsPrefix)
+	return actions.NewAction[*ctxPanel.PanelPage, urlActionCity](name, resolvers.ActionResolver, routes.DefaultHeaderActionsPrefix)
 }
 
 // An action could only run a callback or open a form: Link() styles the
@@ -79,7 +79,7 @@ func TestAURLActionIsALink(t *testing.T) {
 		t.Errorf("a disabled link should have no address and say it is disabled: %s", disabled)
 	}
 
-	menu := actions.NewMenuActionResolvable[*ctxPanel.PanelMenu, urlActionCity]("Help").URL("/admin/help")
+	menu := actions.NewMenuAction[*ctxPanel.PanelMenu, urlActionCity]("Help").URL("/admin/help")
 	request := httptest.NewRequest(http.MethodGet, "/", nil)
 	item := renderAction(t, menu.Resolve(&ctxPanel.PanelMenu{Context: ctxBase.NewContext(request, httptest.NewRecorder())}))
 	if tag := anchor.FindString(item); !strings.Contains(tag, `href="/admin/help"`) || !strings.Contains(tag, "ir-menu-item") {

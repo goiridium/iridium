@@ -20,7 +20,7 @@ import (
 func TestAnActionRenderedWithTheWrongContextIsLeftOut(t *testing.T) {
 	previous := config.Config.EnableInternalAsserts
 	t.Cleanup(func() { config.Config.EnableInternalAsserts = previous })
-	export := tableactions.NewHeaderActionResolvable[renderedTableModel]("export").
+	export := tableactions.NewHeaderAction[renderedTableModel]("export").
 		Callback(func(*ctxTable.Table[renderedTableModel]) error { return nil })
 	page := &ctxPanel.PanelPage{Context: ctxBase.NewContext(httptest.NewRequest("GET", "/orders", nil), httptest.NewRecorder())}
 	resolve := func() (recovered any, resolvedNil bool) {

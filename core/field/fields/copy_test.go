@@ -10,7 +10,7 @@ import (
 type copyTestModel struct{}
 
 func TestSwitchCopyPreservesSwitchConfiguration(t *testing.T) {
-	original := NewSwitchResolvable[copyTestModel]("Enabled").Checkbox()
+	original := NewSwitch[copyTestModel]("Enabled").Checkbox()
 	copied := original.Copy().(*SwitchResolvable[copyTestModel])
 
 	if copied.SwitchBlockResolvable == nil {
@@ -25,7 +25,7 @@ func TestFileUploadCopyPreservesConfiguration(t *testing.T) {
 	visibility := func(_ *ctxForm.Field[copyTestModel], fileUID string) bool {
 		return fileUID == "visible"
 	}
-	original := NewFileUploadResolvable[copyTestModel]("Files").
+	original := NewFileUpload[copyTestModel]("Files").
 		Path("documents").
 		StorageMaxFileCount(4).
 		TempMaxFileCount(9).

@@ -41,8 +41,8 @@ func newRemovalHarness(t *testing.T) *removalHarness {
 		ID("attachment").
 		Operation("edit").
 		Schema(
-			fields.NewInputResolvable[lockedAttachmentModel]("Name"),
-			fields.NewFileUploadResolvable[lockedAttachmentModel]("Document", h.uploads).Path("documents"),
+			fields.NewInput[lockedAttachmentModel]("Name"),
+			fields.NewFileUpload[lockedAttachmentModel]("Document", h.uploads).Path("documents"),
 		)
 	h.resolvable = form.NewFormResolvable("attachments/{id}", definition)
 	form.RegisterRoutes(h.resolvable, wrapper.NewGeneralMux(h.mux))
@@ -213,9 +213,9 @@ func TestRemovingARecordsFileThatLeftStorage(t *testing.T) {
 				ID("gone").
 				Operation("edit").
 				Schema(
-					fields.NewInputResolvable[goneAttachmentModel]("Name"),
-					tc.lock(fields.NewFileUploadResolvable[goneAttachmentModel]("Document", uploads).Path("documents")),
-					fields.NewFileUploadResolvable[goneAttachmentModel]("Avatar", uploads).Path("documents"),
+					fields.NewInput[goneAttachmentModel]("Name"),
+					tc.lock(fields.NewFileUpload[goneAttachmentModel]("Document", uploads).Path("documents")),
+					fields.NewFileUpload[goneAttachmentModel]("Avatar", uploads).Path("documents"),
 				)
 			resolvable := form.NewFormResolvable("gone/{id}", definition)
 			mux := http.NewServeMux()

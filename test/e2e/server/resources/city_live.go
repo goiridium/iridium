@@ -19,14 +19,14 @@ import (
 func getLiveForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
 	return form.New[City](driver).
 		Schema(
-			fields.NewInputResolvable[City]("Name"),
-			fields.NewSwitchResolvable[City]("Featured").Live(),
-			fields.NewInputResolvable[City]("Notes").
+			fields.NewInput[City]("Name"),
+			fields.NewSwitch[City]("Featured").Live(),
+			fields.NewInput[City]("Notes").
 				HiddenFn(func(ctx *ctxForm.Field[City]) bool {
 					value, _ := ctx.Get("Featured")
 					return value != "true"
 				}),
-			fields.NewInputResolvable[City]("Population").
+			fields.NewInput[City]("Population").
 				Numeric().
 				Live().
 				Debounce(150*time.Millisecond).
@@ -36,15 +36,15 @@ func getLiveForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolv
 					}
 					return state, nil
 				}),
-			fields.NewSelectResolvable[City]("Region").
+			fields.NewSelect[City]("Region").
 				Options([]collections.Pair[string, string]{
 					collections.Option("Edmonton", "Edmonton"),
 					collections.Option("Red Deer", "Red Deer"),
 					collections.Option("Kamloops", "Kamloops"),
 				}).
 				Live(),
-			fields.NewInputResolvable[City]("Description"),
-			fields.NewSelectResolvable[City]("Logo").
+			fields.NewInput[City]("Description"),
+			fields.NewSelect[City]("Logo").
 				Options([]collections.Pair[string, string]{
 					collections.Option("round", "Round"),
 					collections.Option("square", "Square"),
@@ -61,8 +61,8 @@ func getLiveForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolv
 func getLivePasswordForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
 	return form.New[City](driver).
 		Schema(
-			fields.NewInputResolvable[City]("Name").Live().Debounce(50*time.Millisecond),
-			fields.NewInputResolvable[City]("Notes").Password(),
+			fields.NewInput[City]("Name").Live().Debounce(50*time.Millisecond),
+			fields.NewInput[City]("Notes").Password(),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error {
 			return nil
@@ -75,7 +75,7 @@ func getLivePasswordForm(driver *gormdriver.GormDriver[City]) *form.FormDefiniti
 func getLiveRangeForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
 	return form.New[City](driver).
 		Schema(
-			fields.NewTimeResolvable[City]("Period").
+			fields.NewTime[City]("Period").
 				Range().
 				Live().
 				AfterStateUpdatedAs(func(state []time.Time, ctx *ctxForm.Field[City]) ([]time.Time, error) {
@@ -86,7 +86,7 @@ func getLiveRangeForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionR
 					_ = ctx.Set("Description", strings.Join(days, ","))
 					return state, nil
 				}),
-			fields.NewInputResolvable[City]("Description"),
+			fields.NewInput[City]("Description"),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error {
 			return nil

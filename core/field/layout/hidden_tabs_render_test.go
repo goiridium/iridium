@@ -14,14 +14,14 @@ import (
 // Hidden tabs (Hidden/HiddenFn/VisibleFn) still rendered their tab button, and
 // clicking it showed an empty panel; a hidden default tab opened that way.
 func TestHiddenTabsRenderNoTabButton(t *testing.T) {
-	secret := tabs.NewTabResolvable[renderIsolationModel]("SecretTab").
+	secret := tabs.NewTab[renderIsolationModel]("SecretTab").
 		HiddenFn(func(*ctxForm.Field[renderIsolationModel]) bool { return true }).
-		Schema(fields.NewInputResolvable[renderIsolationModel]("Secret"))
-	container := tabs.NewTabContainerResolvable[renderIsolationModel]("Tabs").
+		Schema(fields.NewInput[renderIsolationModel]("Secret"))
+	container := tabs.NewTabContainer[renderIsolationModel]("Tabs").
 		DefaultTab(secret.IDStr).
 		Schema(
-			tabs.NewTabResolvable[renderIsolationModel]("GeneralTab").
-				Schema(fields.NewInputResolvable[renderIsolationModel]("General")),
+			tabs.NewTab[renderIsolationModel]("GeneralTab").
+				Schema(fields.NewInput[renderIsolationModel]("General")),
 			secret,
 		)
 

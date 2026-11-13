@@ -55,7 +55,7 @@ type WizardResolvable[T core.Model] struct {
 	BackLabelStr tools.Resolvable[*ctxForm.Field[T], string]
 }
 
-func NewWizardResolvable[T core.Model](name string) *WizardResolvable[T] {
+func NewWizard[T core.Model](name string) *WizardResolvable[T] {
 	RegisterWizardResolvers[T]()
 	return &WizardResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),

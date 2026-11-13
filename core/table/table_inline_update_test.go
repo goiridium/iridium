@@ -34,7 +34,7 @@ func TestInlineUpdateOfAnExcludedColumnIsNotFound(t *testing.T) {
 			updates := 0
 			definition := table.New[renderedTableModel](slicedriver.New(&rows, &sync.RWMutex{})).
 				ID("events").
-				Columns(columns.NewSelectColumnResolvable[renderedTableModel]("Status").
+				Columns(columns.NewSelectColumn[renderedTableModel]("Status").
 					Options([]collections.Pair[string, string]{{Key: "open", Value: "Open"}, {Key: "closed", Value: "Closed"}}).
 					ExcludeFn(func(*ctxDriver.Column) bool { return excluded }).
 					AuthorizeUsing(func(*ctxTable.InlineEdit[renderedTableModel]) bool { return true }).
@@ -89,8 +89,8 @@ func TestInlineSelectStoresOnlyItsOptions(t *testing.T) {
 			var saved []string
 			definition := table.New[renderedTableModel](slicedriver.New(&rows, &sync.RWMutex{})).
 				ID("events").
-				Columns(columns.NewSelectColumnResolvable[renderedTableModel]("Status").
-					Field(fields.NewSelectResolvable[renderedTableModel]("Status").DisabledOptions([]string{"archived"})).
+				Columns(columns.NewSelectColumn[renderedTableModel]("Status").
+					Field(fields.NewSelect[renderedTableModel]("Status").DisabledOptions([]string{"archived"})).
 					OptionsFn(func(*ctxForm.Field[renderedTableModel]) []collections.Pair[string, string] {
 						return []collections.Pair[string, string]{{Key: "open", Value: "Open"}, {Key: "closed", Value: "Closed"}, {Key: "archived", Value: "Archived"}}
 					}).

@@ -112,7 +112,7 @@ func TestCreateFormThatStaysOnThePageStartsAFreshDraftAfterSaving(t *testing.T) 
 				ID("ticket").
 				SuccessNotification(notification.New("Ticket saved")).
 				Operation("create").
-				Schema(fields.NewInputResolvable[ticketModel]("Title")).
+				Schema(fields.NewInput[ticketModel]("Title")).
 				Action(func(ctx *ctxForm.FormSubmit[ticketModel]) error {
 					_, err := ctx.Save()
 					return err

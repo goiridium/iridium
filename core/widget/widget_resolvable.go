@@ -23,9 +23,9 @@ type WidgetResolvable[Context ctxBase.CustomContext] struct {
 	ColumnSpanMap tools.Resolvable[Context, map[string]int]
 }
 
-// NewWidgetResolvable builds a widget at slug, which starts with "/" (one is
+// NewWidget builds a widget at slug, which starts with "/" (one is
 // added): a page puts its widgets' slugs after its own route.
-func NewWidgetResolvable[Context ctxBase.CustomContext](slug string) *WidgetResolvable[Context] {
+func NewWidget[Context ctxBase.CustomContext](slug string) *WidgetResolvable[Context] {
 	RegisterWidgetResolversWithContext[Context]()
 	if !strings.HasPrefix(slug, "/") {
 		slug = "/" + slug

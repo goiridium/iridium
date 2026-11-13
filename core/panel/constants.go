@@ -10,7 +10,7 @@ import (
 )
 
 func NewUserMenu() *menu.MenuResolvable[*ctxPanel.PanelMenu, any] {
-	return menu.NewMenuResolvable[*ctxPanel.PanelMenu, any]()
+	return menu.NewMenu[*ctxPanel.PanelMenu, any]()
 }
 
 // MenuAction is an entry of the panel's user menu or top bar menu.
@@ -21,7 +21,7 @@ type HeaderAction = actions.ActionResolvable[*ctxAction.Action, *ctxAction.Actio
 
 // NewMenuAction returns an entry for the panel's user menu or top bar menu.
 func NewMenuAction(name string) *MenuAction {
-	return actions.NewMenuActionResolvable[*ctxPanel.PanelMenu, any](name)
+	return actions.NewMenuAction[*ctxPanel.PanelMenu, any](name)
 }
 
 // NewHeaderAction builds an action for the panel's header (HeaderActions). It

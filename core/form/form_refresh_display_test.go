@@ -37,8 +37,8 @@ func TestRefreshedFormRendersAndSavesDatesAsTheFirstRender(t *testing.T) {
 					batch.RegisterUserType[scheduleModel]()
 					viewdefaults.RegisterDefaultViews()
 					definition := form.New[scheduleModel](store.driver).ID("schedule").Operation("edit").Schema(
-						fields.NewTimeResolvable[scheduleModel]("Opens").ShowTime(),
-						fields.NewTimeResolvable[scheduleModel]("Day"),
+						fields.NewTime[scheduleModel]("Opens").ShowTime(),
+						fields.NewTime[scheduleModel]("Day"),
 					)
 					resolvable := form.NewFormResolvable("schedule/{id}", definition)
 					mux := http.NewServeMux()

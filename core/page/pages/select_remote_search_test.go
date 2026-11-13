@@ -51,18 +51,18 @@ func TestMultipleRemoteSearchSelectKeepsItsSearchRoute(t *testing.T) {
 	}
 	for name, schema := range map[string]func() field.IFormFieldResolvable[remoteTagsRecord]{
 		"SearchResultsUsing then Multiple": func() field.IFormFieldResolvable[remoteTagsRecord] {
-			return fields.NewSelectResolvable[remoteTagsRecord]("Tags").Searchable().SearchResultsUsing(search).Multiple()
+			return fields.NewSelect[remoteTagsRecord]("Tags").Searchable().SearchResultsUsing(search).Multiple()
 		},
 		"Multiple then SearchResultsUsing": func() field.IFormFieldResolvable[remoteTagsRecord] {
-			return fields.NewSelectResolvable[remoteTagsRecord]("Tags").Searchable().Multiple().SearchResultsUsing(search)
+			return fields.NewSelect[remoteTagsRecord]("Tags").Searchable().Multiple().SearchResultsUsing(search)
 		},
 		"in a repeater's rows": func() field.IFormFieldResolvable[remoteTagsRecord] {
-			return repeater.NewRepeaterResolvable[remoteTagsRecord]("Items").MinCount(1).Schema(
-				fields.NewSelectResolvable[remoteTagsRecord]("Tags").Searchable().SearchResultsUsing(search).Multiple())
+			return repeater.NewRepeater[remoteTagsRecord]("Items").MinCount(1).Schema(
+				fields.NewSelect[remoteTagsRecord]("Tags").Searchable().SearchResultsUsing(search).Multiple())
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			settings := formwidget.NewFormWidgetResolvable("settings", form.New[remoteTagsRecord](nil).Schema(schema()))
+			settings := formwidget.New("settings", form.New[remoteTagsRecord](nil).Schema(schema()))
 			page := pages.NewCustomPanelPage("Reports", "/reports").HeaderWidgets(settings)
 			page.CompileRoute("")
 			mux := http.NewServeMux()

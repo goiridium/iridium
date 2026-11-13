@@ -15,7 +15,7 @@ import (
 // Column keys were hand-quoted into Alpine expressions, so a key with a quote
 // ended the string early and the column's toggle broke.
 func TestColumnKeysStayWholeInExpressions(t *testing.T) {
-	col := columns.NewTextColumnResolvable[struct{}]("O'Brien").Toggleable().Resolve(&ctxDriver.Column{})
+	col := columns.NewTextColumn[struct{}]("O'Brien").Toggleable().Resolve(&ctxDriver.Column{})
 	instance := &coretable.TableInstance{
 		FEIDable: id.StaticFEIDable("events"),
 		Columns:  []column.IColumnHeader{col},

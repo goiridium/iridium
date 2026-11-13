@@ -33,8 +33,8 @@ func newCustomActionRemovalHarness(t *testing.T, store func(rows []lockedAttachm
 		ID("attachment").
 		Operation("edit").
 		Schema(
-			fields.NewInputResolvable[lockedAttachmentModel]("Name"),
-			fields.NewFileUploadResolvable[lockedAttachmentModel]("Document", h.uploads).Path("documents"),
+			fields.NewInput[lockedAttachmentModel]("Name"),
+			fields.NewFileUpload[lockedAttachmentModel]("Document", h.uploads).Path("documents"),
 		)
 	h.resolvable = form.NewFormResolvable("attachments/{id}", definition).
 		Action(func(ctx *ctxForm.FormSubmit[lockedAttachmentModel]) error {

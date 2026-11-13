@@ -30,10 +30,10 @@ func TestRowAndMenuActionsReceiveTheirRowIndex(t *testing.T) {
 		}
 	}
 	definition := table.New[renderedTableModel](d).ID("events").
-		RowActions(tableactions.NewRowActionResolvable[renderedTableModel]("archive").Driver(d).Callback(record("archive"))).
+		RowActions(tableactions.NewRowAction[renderedTableModel]("archive").Driver(d).Callback(record("archive"))).
 		RightClickContextMenu().
-		GroupedActions(tableactions.NewRowGroupedActionsResolvable[renderedTableModel]().MenuActions(
-			actions.NewMenuActionResolvable[*ctxTable.TableRowAction[renderedTableModel], renderedTableModel]("pin").Callback(record("pin"))))
+		GroupedActions(tableactions.NewRowGroupedActions[renderedTableModel]().MenuActions(
+			actions.NewMenuAction[*ctxTable.TableRowAction[renderedTableModel], renderedTableModel]("pin").Callback(record("pin"))))
 	_, byID := renderRows(t, definition)
 
 	// The markup is unescaped, so look inside each button's tag.

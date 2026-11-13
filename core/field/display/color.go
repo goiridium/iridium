@@ -20,9 +20,9 @@ type ColorResolvable[T core.Model] struct {
 	hideText bool
 }
 
-// NewColorResolvable returns a display field showing the model's field name
+// NewColor returns a display field showing the model's field name
 // as colour swatches.
-func NewColorResolvable[T core.Model](name string) *ColorResolvable[T] {
+func NewColor[T core.Model](name string) *ColorResolvable[T] {
 	return &ColorResolvable[T]{base: newBase[T](name)}
 }
 

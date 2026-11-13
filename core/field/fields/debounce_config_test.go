@@ -18,9 +18,9 @@ import (
 // resolves; a field's own DebounceMs still wins. A select's remote search
 // debounce is read the same way.
 func TestFieldsReadTheConfiguredDebounceWhenTheyResolve(t *testing.T) {
-	plain := NewInputResolvable[inputResolvableModel]("Name").Live()
-	own := NewInputResolvable[inputResolvableModel]("Code").Live().Debounce(250 * time.Millisecond)
-	kind := NewSelectResolvable[inputResolvableModel]("Kind")
+	plain := NewInput[inputResolvableModel]("Name").Live()
+	own := NewInput[inputResolvableModel]("Code").Live().Debounce(250 * time.Millisecond)
+	kind := NewSelect[inputResolvableModel]("Kind")
 	previous := config.Config.InputDebounceMs
 	config.Config.InputDebounceMs = 100
 	t.Cleanup(func() { config.Config.InputDebounceMs = previous })

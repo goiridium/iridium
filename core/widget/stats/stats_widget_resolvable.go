@@ -22,10 +22,10 @@ type StatsWidgetResolvable struct {
 	StatsArr []*StatResolvable
 }
 
-func NewStatsWidgetResolvable(slug string) *StatsWidgetResolvable {
+func New(slug string) *StatsWidgetResolvable {
 	RegisterStatsWidgetResolvable()
 	return &StatsWidgetResolvable{
-		WidgetResolvable: *widget.NewWidgetResolvable[*ctxWidget.Widget](slug),
+		WidgetResolvable: *widget.NewWidget[*ctxWidget.Widget](slug),
 	}
 }
 

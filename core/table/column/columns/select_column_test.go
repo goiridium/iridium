@@ -34,7 +34,7 @@ type inlineSelectModel struct {
 func newInlineSelectColumn(t *testing.T, data *[]inlineSelectModel) (*columns.SelectColumnResolvable[inlineSelectModel], *slicedriver.SliceDriver[inlineSelectModel]) {
 	t.Helper()
 	driver := slicedriver.New(data, &sync.RWMutex{})
-	column := columns.NewSelectColumnResolvable[inlineSelectModel]("Status").
+	column := columns.NewSelectColumn[inlineSelectModel]("Status").
 		Options([]collections.Pair[string, string]{
 			{Key: "draft", Value: "Draft"},
 			{Key: "published", Value: "Published"},
@@ -79,7 +79,7 @@ func TestSelectColumnInlineUpdateValidatesAndPersists(t *testing.T) {
 func TestNullableSelectColumnInlineUpdatePersistsEmptyValue(t *testing.T) {
 	data := []inlineSelectModel{{ID: 1, Status: "draft"}}
 	driver := slicedriver.New(&data, &sync.RWMutex{})
-	column := columns.NewSelectColumnResolvable[inlineSelectModel]("Status").
+	column := columns.NewSelectColumn[inlineSelectModel]("Status").
 		Options([]collections.Pair[string, string]{{Key: "draft", Value: "Draft"}}).
 		Nullable().
 		AuthorizeUsing(func(_ *ctxTable.InlineEdit[inlineSelectModel]) bool { return true }).
@@ -250,10 +250,10 @@ func TestSelectColumnAuthorizationReceivesResolvedListTableRequest(t *testing.T)
 }
 
 func TestSelectColumnCanReuseFormSelectConfiguration(t *testing.T) {
-	shared := fields.NewSelectResolvable[inlineSelectModel]("Status").
+	shared := fields.NewSelect[inlineSelectModel]("Status").
 		Options([]collections.Pair[string, string]{{Key: "draft", Value: "Draft"}}).
 		Required()
-	column := columns.NewSelectColumnResolvable[inlineSelectModel]("Status").
+	column := columns.NewSelectColumn[inlineSelectModel]("Status").
 		Field(shared)
 
 	if column.SelectField == shared {
@@ -268,7 +268,7 @@ func TestSelectColumnCanReuseFormSelectConfiguration(t *testing.T) {
 }
 
 func TestSelectColumnSearchBuildersRemainDistinct(t *testing.T) {
-	column := columns.NewSelectColumnResolvable[inlineSelectModel]("Status").
+	column := columns.NewSelectColumn[inlineSelectModel]("Status").
 		SelectSearchable().
 		Searchable()
 

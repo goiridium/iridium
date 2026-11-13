@@ -41,7 +41,7 @@ type base[T core.Model] struct {
 }
 
 func newBase[T core.Model](name string) base[T] {
-	return base[T]{custom: fields.NewCustomResolvable[T](name).ReadOnly()}
+	return base[T]{custom: fields.NewCustom[T](name).ReadOnly()}
 }
 
 func (b base[T]) copy() base[T] {

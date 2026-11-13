@@ -147,8 +147,8 @@ func runActionAndDecode(
 func TestRepeaterCountDetection(t *testing.T) {
 	t.Run("count from the protected collection", func(t *testing.T) {
 		f := basicForm().Schema(
-			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
-				Schema(fields.NewInputResolvable[RepeaterTestModel]("Whatever")),
+			repeater.NewRepeater[RepeaterTestModel]("Nested").
+				Schema(fields.NewInput[RepeaterTestModel]("Whatever")),
 		)
 		ctx := newCtx()
 		state := setStateFromValues(ctx, nil)
@@ -170,8 +170,8 @@ func TestRepeaterCountDetection(t *testing.T) {
 		// When filling from a model, ParseTypeToValues produces keys like
 		// Nested[0].Whatever - the repeater should infer count from those.
 		f := basicForm().Schema(
-			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
-				Schema(fields.NewInputResolvable[RepeaterTestModel]("Whatever")),
+			repeater.NewRepeater[RepeaterTestModel]("Nested").
+				Schema(fields.NewInput[RepeaterTestModel]("Whatever")),
 		)
 		ctx := newCtx()
 		data := url.Values{
@@ -191,9 +191,9 @@ func TestRepeaterCountDetection(t *testing.T) {
 
 	t.Run("count clamped to MinCount", func(t *testing.T) {
 		f := basicForm().Schema(
-			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
+			repeater.NewRepeater[RepeaterTestModel]("Nested").
 				MinCount(2).
-				Schema(fields.NewInputResolvable[RepeaterTestModel]("Whatever")),
+				Schema(fields.NewInput[RepeaterTestModel]("Whatever")),
 		)
 		ctx := newCtx()
 		data := url.Values{} // nothing - should still render 2 cards
@@ -210,9 +210,9 @@ func TestRepeaterCountDetection(t *testing.T) {
 
 	t.Run("count clamped to MaxCount", func(t *testing.T) {
 		f := basicForm().Schema(
-			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
+			repeater.NewRepeater[RepeaterTestModel]("Nested").
 				MaxCount(2).
-				Schema(fields.NewInputResolvable[RepeaterTestModel]("Whatever")),
+				Schema(fields.NewInput[RepeaterTestModel]("Whatever")),
 		)
 		ctx := newCtx()
 		data := url.Values{
@@ -251,11 +251,11 @@ func TestRepeaterPersistence(t *testing.T) {
 				}, nil
 			}).
 			Schema(
-				fields.NewInputResolvable[RepeaterTestModel]("Name"),
-				repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
+				fields.NewInput[RepeaterTestModel]("Name"),
+				repeater.NewRepeater[RepeaterTestModel]("Nested").
 					Schema(
-						fields.NewInputResolvable[RepeaterTestModel]("Whatever"),
-						fields.NewInputResolvable[RepeaterTestModel]("Count"),
+						fields.NewInput[RepeaterTestModel]("Whatever"),
+						fields.NewInput[RepeaterTestModel]("Count"),
 					),
 			)
 		ctx := newCtx()
@@ -307,11 +307,11 @@ func TestRepeaterPersistence(t *testing.T) {
 				return &RepeaterTestModel{}, nil
 			}).
 			Schema(
-				fields.NewInputResolvable[RepeaterTestModel]("Name"),
-				repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
+				fields.NewInput[RepeaterTestModel]("Name"),
+				repeater.NewRepeater[RepeaterTestModel]("Nested").
 					Schema(
-						fields.NewInputResolvable[RepeaterTestModel]("Whatever"),
-						fields.NewInputResolvable[RepeaterTestModel]("Count"),
+						fields.NewInput[RepeaterTestModel]("Whatever"),
+						fields.NewInput[RepeaterTestModel]("Count"),
 					),
 			), submitData, options.NewIgnoreAllFieldValidation())
 		if !allPassed {
@@ -341,8 +341,8 @@ func TestRepeaterPersistence(t *testing.T) {
 				captured = &copy
 				return nil
 			}).Schema(
-			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
-				Schema(fields.NewInputResolvable[RepeaterTestModel]("Whatever")),
+			repeater.NewRepeater[RepeaterTestModel]("Nested").
+				Schema(fields.NewInput[RepeaterTestModel]("Whatever")),
 		)
 		ctx := newCtx()
 		state := setStateFromValues(ctx, url.Values{
@@ -378,9 +378,9 @@ func TestRepeaterValidation(t *testing.T) {
 			"Nested[0].Whatever": {""},
 		}
 		f := basicForm().Schema(
-			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
+			repeater.NewRepeater[RepeaterTestModel]("Nested").
 				Schema(
-					fields.NewInputResolvable[RepeaterTestModel]("Whatever").Required(),
+					fields.NewInput[RepeaterTestModel]("Whatever").Required(),
 				),
 		)
 		ctx := newCtx()
@@ -400,9 +400,9 @@ func TestRepeaterValidation(t *testing.T) {
 			"Nested[0].Whatever": {"x"},
 		}
 		f := basicForm().Schema(
-			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
+			repeater.NewRepeater[RepeaterTestModel]("Nested").
 				Schema(
-					fields.NewInputResolvable[RepeaterTestModel]("Whatever").Required(),
+					fields.NewInput[RepeaterTestModel]("Whatever").Required(),
 				),
 		)
 		ctx := newCtx()
@@ -422,9 +422,9 @@ func TestRepeaterValidation(t *testing.T) {
 			"Nested[0].Count": {"not-a-number"},
 		}
 		f := basicForm().Schema(
-			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
+			repeater.NewRepeater[RepeaterTestModel]("Nested").
 				Schema(
-					fields.NewInputResolvable[RepeaterTestModel]("Count").Rules(rules.Numeric()),
+					fields.NewInput[RepeaterTestModel]("Count").Rules(rules.Numeric()),
 				),
 		)
 		ctx := newCtx()
@@ -446,9 +446,9 @@ func TestRepeaterLiveLifecycle(t *testing.T) {
 	t.Run("AfterStateUpdated fires on inner field", func(t *testing.T) {
 		var fired int
 		f := basicForm().Schema(
-			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
+			repeater.NewRepeater[RepeaterTestModel]("Nested").
 				Schema(
-					fields.NewInputResolvable[RepeaterTestModel]("Whatever").
+					fields.NewInput[RepeaterTestModel]("Whatever").
 						Live().
 						AfterStateUpdated(func(state string, ctx *ctxForm.Field[RepeaterTestModel]) (string, error) {
 							fired++
@@ -479,15 +479,15 @@ func TestRepeaterLiveLifecycle(t *testing.T) {
 		// Tree-level navigation uses the field's NAME so the user can type
 		// the original label, not the gorilla-encoded form name.
 		f := basicForm().Schema(
-			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
+			repeater.NewRepeater[RepeaterTestModel]("Nested").
 				Schema(
-					fields.NewInputResolvable[RepeaterTestModel]("Whatever").
+					fields.NewInput[RepeaterTestModel]("Whatever").
 						Live().
 						AfterStateUpdated(func(state string, ctx *ctxForm.Field[RepeaterTestModel]) (string, error) {
 							_ = ctx.Set("./Count", "42")
 							return state, nil
 						}),
-					fields.NewInputResolvable[RepeaterTestModel]("Count"),
+					fields.NewInput[RepeaterTestModel]("Count"),
 				),
 		)
 		data := url.Values{
@@ -517,8 +517,8 @@ func TestRepeaterLiveRoute(t *testing.T) {
 		// resolver returns an error rather than silently rendering an
 		// inert button - that's the regression we want to guard against.
 		f := basicForm().Schema(
-			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
-				Schema(fields.NewInputResolvable[RepeaterTestModel]("Whatever")),
+			repeater.NewRepeater[RepeaterTestModel]("Nested").
+				Schema(fields.NewInput[RepeaterTestModel]("Whatever")),
 		)
 		ctx := newCtx()
 		manager := newRepeaterLifecycleManager[RepeaterTestModel](f.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
@@ -542,9 +542,9 @@ func TestRepeaterLiveRoute(t *testing.T) {
 
 func TestRepeaterLabel(t *testing.T) {
 	f := basicForm().Schema(
-		repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
+		repeater.NewRepeater[RepeaterTestModel]("Nested").
 			Label("").
-			Schema(fields.NewInputResolvable[RepeaterTestModel]("Whatever")),
+			Schema(fields.NewInput[RepeaterTestModel]("Whatever")),
 	)
 	ctx := newCtx()
 	manager := newRepeaterLifecycleManager[RepeaterTestModel](f.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
@@ -573,9 +573,9 @@ func TestRepeaterMinMaxEnforcement(t *testing.T) {
 			data.Set("Nested["+itoa(i)+"].Whatever", "x")
 		}
 		f := basicForm().Schema(
-			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
+			repeater.NewRepeater[RepeaterTestModel]("Nested").
 				MaxCount(2).
-				Schema(fields.NewInputResolvable[RepeaterTestModel]("Whatever")),
+				Schema(fields.NewInput[RepeaterTestModel]("Whatever")),
 		)
 		ctx := newCtx()
 		setStateFromValues(ctx, data)
@@ -605,13 +605,13 @@ func TestRepeaterDataPathIgnoresPresentationalAncestors(t *testing.T) {
 	// transparent layouts wrap it, the data segment is the same and
 	// descendants see the same data path. This guarantees gorilla
 	// can round-trip the slice regardless of the form's visual chrome.
-	card := repeater.NewRepeaterCardResolvable[RepeaterTestModel]("[0]")
+	card := repeater.NewRepeaterCard[RepeaterTestModel]("[0]")
 	card.SetCardPosition("CallLetters", 0)
 	if got := card.DataSegmentStr; got != "CallLetters[0]" {
 		t.Errorf("expected card data segment 'CallLetters[0]', got %q", got)
 	}
 
-	card2 := repeater.NewRepeaterCardResolvable[RepeaterTestModel]("[2]")
+	card2 := repeater.NewRepeaterCard[RepeaterTestModel]("[2]")
 	card2.SetCardPosition("Orders", 2)
 	if got := card2.DataSegmentStr; got != "Orders[2]" {
 		t.Errorf("expected card data segment 'Orders[2]', got %q", got)
@@ -708,12 +708,12 @@ func hasNestedAfterCloseBracket(s string) bool {
 func TestRepeaterNestedPresentationalLayout(t *testing.T) {
 	t.Run("FormFieldSet inside repeater resolves with gorilla-shaped data paths", func(t *testing.T) {
 		f := basicForm().Schema(
-			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
+			repeater.NewRepeater[RepeaterTestModel]("Nested").
 				Schema(
-					layout.NewFieldSetResolvable[RepeaterTestModel]("Details").
+					layout.NewFieldSet[RepeaterTestModel]("Details").
 						Schema(
-							fields.NewInputResolvable[RepeaterTestModel]("Whatever"),
-							fields.NewInputResolvable[RepeaterTestModel]("Count"),
+							fields.NewInput[RepeaterTestModel]("Whatever"),
+							fields.NewInput[RepeaterTestModel]("Count"),
 						),
 				),
 		)
@@ -756,12 +756,12 @@ func TestRepeaterNestedPresentationalLayout(t *testing.T) {
 
 	t.Run("multiple cards each get independent fieldset copies with correct paths", func(t *testing.T) {
 		f := basicForm().Schema(
-			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
+			repeater.NewRepeater[RepeaterTestModel]("Nested").
 				Schema(
-					layout.NewFieldSetResolvable[RepeaterTestModel]("Details").
+					layout.NewFieldSet[RepeaterTestModel]("Details").
 						Schema(
-							fields.NewInputResolvable[RepeaterTestModel]("Whatever"),
-							fields.NewInputResolvable[RepeaterTestModel]("Count"),
+							fields.NewInput[RepeaterTestModel]("Whatever"),
+							fields.NewInput[RepeaterTestModel]("Count"),
 						),
 				),
 		)
@@ -800,12 +800,12 @@ func TestRepeaterNestedPresentationalLayout(t *testing.T) {
 			"Nested[1].Count":    {"2"},
 		}
 		f := basicForm().Schema(
-			repeater.NewRepeaterResolvable[RepeaterTestModel]("Nested").
+			repeater.NewRepeater[RepeaterTestModel]("Nested").
 				Schema(
-					layout.NewFieldSetResolvable[RepeaterTestModel]("Details").
+					layout.NewFieldSet[RepeaterTestModel]("Details").
 						Schema(
-							fields.NewInputResolvable[RepeaterTestModel]("Whatever"),
-							fields.NewInputResolvable[RepeaterTestModel]("Count"),
+							fields.NewInput[RepeaterTestModel]("Whatever"),
+							fields.NewInput[RepeaterTestModel]("Count"),
 						),
 				),
 		)
@@ -828,10 +828,10 @@ func TestRepeaterNestedPresentationalLayout(t *testing.T) {
 				t.Fatal("expected panic when nesting a repeater directly inside a repeater")
 			}
 		}()
-		repeater.NewRepeaterResolvable[RepeaterTestModel]("Outer").
+		repeater.NewRepeater[RepeaterTestModel]("Outer").
 			Schema(
-				repeater.NewRepeaterResolvable[RepeaterTestModel]("Inner").
-					Schema(fields.NewInputResolvable[RepeaterTestModel]("Whatever")),
+				repeater.NewRepeater[RepeaterTestModel]("Inner").
+					Schema(fields.NewInput[RepeaterTestModel]("Whatever")),
 			)
 	})
 
@@ -841,12 +841,12 @@ func TestRepeaterNestedPresentationalLayout(t *testing.T) {
 				t.Fatal("expected panic when nesting a repeater inside a fieldset inside a repeater")
 			}
 		}()
-		repeater.NewRepeaterResolvable[RepeaterTestModel]("Outer").
+		repeater.NewRepeater[RepeaterTestModel]("Outer").
 			Schema(
-				layout.NewFieldSetResolvable[RepeaterTestModel]("Details").
+				layout.NewFieldSet[RepeaterTestModel]("Details").
 					Schema(
-						repeater.NewRepeaterResolvable[RepeaterTestModel]("Inner").
-							Schema(fields.NewInputResolvable[RepeaterTestModel]("Whatever")),
+						repeater.NewRepeater[RepeaterTestModel]("Inner").
+							Schema(fields.NewInput[RepeaterTestModel]("Whatever")),
 					),
 			)
 	})

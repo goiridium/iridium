@@ -39,7 +39,7 @@ func TestUploadVisibilityRefusesDownloadsItTurnsDown(t *testing.T) {
 			definition := form.New[lockedAttachmentModel](slicedriver.New(&rows, nil)).
 				ID("attachment").
 				Operation("edit").
-				Schema(fields.NewFileUploadResolvable[lockedAttachmentModel]("Document", uploads).Path("documents").
+				Schema(fields.NewFileUpload[lockedAttachmentModel]("Document", uploads).Path("documents").
 					Visibility(func(_ *ctxForm.Field[lockedAttachmentModel], fileUID string) bool {
 						asked = fileUID
 						return visible
@@ -90,7 +90,7 @@ func TestUploadRouteForbidsSharedCachingOfAStoredFile(t *testing.T) {
 	definition := form.New[lockedAttachmentModel](slicedriver.New(&rows, nil)).
 		ID("attachment").
 		Operation("edit").
-		Schema(fields.NewFileUploadResolvable[lockedAttachmentModel]("Document", uploads).Path("documents"))
+		Schema(fields.NewFileUpload[lockedAttachmentModel]("Document", uploads).Path("documents"))
 	resolvable := form.NewFormResolvable("attachments/{id}", definition)
 	mux := http.NewServeMux()
 	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))

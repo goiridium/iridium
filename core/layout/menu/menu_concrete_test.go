@@ -40,7 +40,7 @@ func TestGetMenuGroupsOmitsHiddenAndEmptyGroups(t *testing.T) {
 
 func TestShowGroupNamesSupportsStaticAndCallbackValues(t *testing.T) {
 	ctx := ctxAction.NewActionContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
-	menu := NewMenuResolvable[*ctxAction.Action, struct{}]().ShowGroupNames()
+	menu := NewMenu[*ctxAction.Action, struct{}]().ShowGroupNames()
 
 	if !menu.ShowGroupNamesBool.Get(ctx) {
 		t.Fatal("expected group names to be visible")

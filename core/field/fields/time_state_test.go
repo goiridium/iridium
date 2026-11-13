@@ -100,7 +100,7 @@ func TestTimeOnlyValuesKeepTheirClockThroughSaveAndReload(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			pinServerZone(t, tc.server)
-			field := fields.NewTimeResolvable[timeStateModel]("StartTime").
+			field := fields.NewTime[timeStateModel]("StartTime").
 				ShowTime().
 				ShowSeconds().
 				HideCalendar()

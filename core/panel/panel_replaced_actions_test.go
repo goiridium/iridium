@@ -30,7 +30,7 @@ func TestReplacedPanelAndPageActionsHaveNoRoute(t *testing.T) {
 	menuAction := func(name string) *actions.MenuActionResolvable[*ctxPanel.PanelMenu, any] {
 		return panel.NewMenuAction(name).Callback(func(*ctxPanel.PanelMenu) error { ran[name] = true; return nil })
 	}
-	pageAction := corePage.NewHeaderActionResolvable[any]("page-purge").Callback(func(*ctxPanel.PanelPage) error {
+	pageAction := corePage.NewHeaderAction[any]("page-purge").Callback(func(*ctxPanel.PanelPage) error {
 		ran["page-purge"] = true
 		return nil
 	})

@@ -13,16 +13,16 @@ on a record page:
 
 ```go
 details := form.New[Order](d).Schema(
-	layout.NewCardResolvable[Order]("Summary").SchemaColumnsFixed(3).Schema(
-		display.NewTextResolvable[Order]("Reference").Copyable(),
-		display.NewBadgeResolvable[Order]("Status").VariantFn(statusVariant),
-		display.NewTextResolvable[Order]("Total").Money("CAD"),
-		display.NewTextResolvable[Order]("PlacedAt").Label("Placed").DateTime(),
-		display.NewIconResolvable[Order]("Paid"),
+	layout.NewCard[Order]("Summary").SchemaColumnsFixed(3).Schema(
+		display.NewText[Order]("Reference").Copyable(),
+		display.NewBadge[Order]("Status").VariantFn(statusVariant),
+		display.NewText[Order]("Total").Money("CAD"),
+		display.NewText[Order]("PlacedAt").Label("Placed").DateTime(),
+		display.NewIcon[Order]("Paid"),
 	),
-	display.NewRepeaterResolvable[Order]("Lines").Schema(
-		display.NewTextResolvable[Order]("Product"),
-		display.NewTextResolvable[Order]("Quantity").Numeric(),
+	display.NewRepeater[Order]("Lines").Schema(
+		display.NewText[Order]("Product"),
+		display.NewText[Order]("Quantity").Numeric(),
 	),
 )
 

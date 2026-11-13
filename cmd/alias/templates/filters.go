@@ -13,27 +13,27 @@ var FilterAliasTemplate = `
 
 // TextFilter is a free-form text input that updates the table query as it changes.
 func TextFilter(name string) *filters.TextFilterResolvable[{{.QualifiedTypeName}}] {
-	return filters.NewTextFilterResolvable[{{.QualifiedTypeName}}](name)
+	return filters.NewTextFilter[{{.QualifiedTypeName}}](name)
 }
 
 // TimeFilter is a date / date-time picker.
 func TimeFilter(name string) *filters.TimeFilterResolvable[{{.QualifiedTypeName}}] {
-	return filters.NewTimeFilterResolvable[{{.QualifiedTypeName}}](name)
+	return filters.NewTimeFilter[{{.QualifiedTypeName}}](name)
 }
 
 // TabFilter is a row of mutually-exclusive tab buttons.
 // Usually place .AboveTable().
 func TabFilter(name string) *filters.TabFilterResolvable[{{.QualifiedTypeName}}] {
-	return filters.NewTabFilterResolvable[{{.QualifiedTypeName}}](name)
+	return filters.NewTabFilter[{{.QualifiedTypeName}}](name)
 }
 
 // SwitchFilter is a single boolean toggle filter.
 func SwitchFilter(name string) *filters.SwitchFilterResolvable[{{.QualifiedTypeName}}] {
-	return filters.NewSwitchFilterResolvable[{{.QualifiedTypeName}}](name)
+	return filters.NewSwitchFilter[{{.QualifiedTypeName}}](name)
 }
 
 // SelectFilter is a dropdown; single or multi-select via .Multiple().
 func SelectFilter(name string) *filters.SelectFilterResolvable[{{.QualifiedTypeName}}] {
-	return filters.NewSelectFilterResolvable[{{.QualifiedTypeName}}](name)
+	return filters.NewSelectFilter[{{.QualifiedTypeName}}](name)
 }
 `

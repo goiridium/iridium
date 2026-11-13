@@ -10,7 +10,7 @@ import (
 type validateFnModel struct{}
 
 func TestValidateFnStacksAndReturnsErrors(t *testing.T) {
-	field := NewInputResolvable[validateFnModel]("Name").
+	field := NewInput[validateFnModel]("Name").
 		ValidateFn(func(ctx *ctxForm.Field[validateFnModel]) error {
 			return nil
 		}).

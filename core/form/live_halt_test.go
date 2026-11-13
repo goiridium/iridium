@@ -38,7 +38,7 @@ func TestHaltFromALiveCallbackRerendersTheForm(t *testing.T) {
 		Operation(enum.FormOperationCreate.String()).
 		ID("live-halt").
 		Schema(
-			fields.NewInputResolvable[liveHaltModel]("Name").Live().
+			fields.NewInput[liveHaltModel]("Name").Live().
 				AfterStateUpdated(func(state string, ctx *ctxForm.Field[liveHaltModel]) (string, error) {
 					return state, ctx.Halt("Lookup failed")
 				}),
@@ -107,7 +107,7 @@ func TestHaltToastSaysAnActionFailedOnlyForASubmit(t *testing.T) {
 			Operation(enum.FormOperationCreate.String()).
 			ID("live-halt-toast").
 			Schema(
-				fields.NewInputResolvable[liveHaltModel]("Name").Live().
+				fields.NewInput[liveHaltModel]("Name").Live().
 					AfterStateUpdated(func(state string, ctx *ctxForm.Field[liveHaltModel]) (string, error) {
 						return state, ctx.Halt("Lookup failed")
 					}),
@@ -139,7 +139,7 @@ func TestHaltToastSaysAnActionFailedOnlyForASubmit(t *testing.T) {
 		rows := []haltEditModel{{ID: 1, Name: "stored name"}}
 		definition := form.New[haltEditModel](slicedriver.New(&rows, nil)).
 			ID("halt-toast").Operation("edit").
-			Schema(fields.NewInputResolvable[haltEditModel]("Name")).
+			Schema(fields.NewInput[haltEditModel]("Name")).
 			Action(func(ctx *ctxForm.FormSubmit[haltEditModel]) error {
 				return ctx.Halt("Reopen this record before editing")
 			})

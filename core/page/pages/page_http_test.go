@@ -83,8 +83,8 @@ func TestPageRoutesKeepParameterNames(t *testing.T) {
 // A stat without an icon (Icon is optional) panicked the stats widget view
 // with a nil-pointer dereference halfway through rendering the page.
 func TestStatsWidgetRendersStatsWithoutIcons(t *testing.T) {
-	visits := stats.NewStatsWidgetResolvable("visits").Stats(
-		stats.NewStatResolvable("today").Title("Visits today").Description("42"),
+	visits := stats.New("visits").Stats(
+		stats.NewStat("today").Title("Visits today").Description("42"),
 	)
 	page := pages.NewCustomPanelPage("Dashboard", "/dashboard").HeaderWidgets(visits)
 

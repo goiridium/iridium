@@ -25,25 +25,25 @@ func TestFilterValuesOutsideTheOfferedOptionsDoNotReachTheDriver(t *testing.T) {
 		want   string
 	}{
 		"a select value not among the options": {
-			status: filters.NewSelectFilterResolvable[renderedTableModel]("Status").OptionsFn(shippedOnly),
+			status: filters.NewSelectFilter[renderedTableModel]("Status").OptionsFn(shippedOnly),
 			want:   "1,2",
 		},
 		"a disabled select option": {
-			status: filters.NewSelectFilterResolvable[renderedTableModel]("Status").Options(both).DisabledOptions([]string{"pending"}),
+			status: filters.NewSelectFilter[renderedTableModel]("Status").Options(both).DisabledOptions([]string{"pending"}),
 			want:   "1,2",
 		},
 		"a tab the filter doesn't have": {
-			status: filters.NewTabFilterResolvable[renderedTableModel]("Status").Tabs(both[:1]),
+			status: filters.NewTabFilter[renderedTableModel]("Status").Tabs(both[:1]),
 			want:   "1,2",
 		},
 		"an offered select value": {
-			status: filters.NewSelectFilterResolvable[renderedTableModel]("Status").Options(both),
+			status: filters.NewSelectFilter[renderedTableModel]("Status").Options(both),
 			want:   "2",
 		},
 		// A hidden filter without options, which a field broadcast or a link
 		// sets, offers any value.
 		"a hidden select filter without options": {
-			status: filters.NewSelectFilterResolvable[renderedTableModel]("Status").Hidden(),
+			status: filters.NewSelectFilter[renderedTableModel]("Status").Hidden(),
 			want:   "2",
 		},
 	} {
@@ -51,7 +51,7 @@ func TestFilterValuesOutsideTheOfferedOptionsDoNotReachTheDriver(t *testing.T) {
 			rows := []renderedTableModel{{ID: 1, Status: "shipped"}, {ID: 2, Status: "pending"}}
 			definition := table.New[renderedTableModel](slicedriver.New(&rows, nil)).
 				ID("events").
-				Columns(columns.NewTextColumnResolvable[renderedTableModel]("Status")).
+				Columns(columns.NewTextColumn[renderedTableModel]("Status")).
 				Filters(tc.status)
 			body := responseBody(t, serveTable(t, definition, "/events/table/data?filter[Status]=pending"))
 			if got := renderedRowIDs(body); got != tc.want {

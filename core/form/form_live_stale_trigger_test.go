@@ -39,8 +39,8 @@ func TestLiveRequestFromFieldThatIsNoLongerLiveRerenders(t *testing.T) {
 		Operation(enum.FormOperationCreate.String()).
 		ID("stale-live").
 		Schema(
-			fields.NewInputResolvable[staleLiveModel]("Mode"),
-			fields.NewInputResolvable[staleLiveModel]("Detail").
+			fields.NewInput[staleLiveModel]("Mode"),
+			fields.NewInput[staleLiveModel]("Detail").
 				LiveFn(func(ctx *ctxForm.Field[staleLiveModel]) bool {
 					mode, _ := ctx.GetRaw("Mode")
 					return mode == "advanced"

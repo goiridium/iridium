@@ -62,9 +62,9 @@ func TestRepeaterRowsKeepTheirStoredFilesWhenMoved(t *testing.T) {
 				ID("rows").
 				Operation("edit").
 				Schema(
-					fields.NewInputResolvable[attachmentRowsModel]("Title"),
-					repeater.NewRepeaterResolvable[attachmentRowsModel]("Items").
-						Schema(fields.NewFileUploadResolvable[attachmentRowsModel]("Doc", uploads).Path("documents")),
+					fields.NewInput[attachmentRowsModel]("Title"),
+					repeater.NewRepeater[attachmentRowsModel]("Items").
+						Schema(fields.NewFileUpload[attachmentRowsModel]("Doc", uploads).Path("documents")),
 				)
 			resolvable := form.NewFormResolvable("rows/{id}", definition)
 			mux := http.NewServeMux()

@@ -29,7 +29,7 @@ type SwitchResolvable[T core.Model] struct {
 	*bfield.SwitchBlockResolvable[*ctxForm.Field[T]]
 }
 
-func NewSwitchResolvable[T core.Model](name string) *SwitchResolvable[T] {
+func NewSwitch[T core.Model](name string) *SwitchResolvable[T] {
 	registerSwitch[T]()
 	sr := &SwitchResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),

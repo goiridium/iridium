@@ -99,21 +99,21 @@ func newDisplayHarness(t *testing.T) *displayHarness {
 		Operation("edit").
 		RerenderAfterSubmit().
 		Schema(
-			layout.NewCardResolvable[displayModel]("Details").Schema(
-				display.NewTextResolvable[displayModel]("Name").Label("City name").Copyable(),
-				display.NewTextResolvable[displayModel]("Population").Numeric().Suffix(" people"),
-				display.NewTextResolvable[displayModel]("Price").Money("USD"),
-				display.NewTextResolvable[displayModel]("Founded").Date(),
-				display.NewTextResolvable[displayModel]("Bio").Limit(10),
-				display.NewTextResolvable[displayModel]("Website").URLFn(func(value string, _ *ctxForm.Field[displayModel]) string { return value }).OpenURLInNewTab(),
-				display.NewTextResolvable[displayModel]("Tags").Bulleted(),
-				display.NewTextResolvable[displayModel]("Note").Placeholder("No note"),
-				display.NewTextResolvable[displayModel]("Code").Label("Code").StateFn(func(ctx *ctxForm.Field[displayModel]) string {
+			layout.NewCard[displayModel]("Details").Schema(
+				display.NewText[displayModel]("Name").Label("City name").Copyable(),
+				display.NewText[displayModel]("Population").Numeric().Suffix(" people"),
+				display.NewText[displayModel]("Price").Money("USD"),
+				display.NewText[displayModel]("Founded").Date(),
+				display.NewText[displayModel]("Bio").Limit(10),
+				display.NewText[displayModel]("Website").URLFn(func(value string, _ *ctxForm.Field[displayModel]) string { return value }).OpenURLInNewTab(),
+				display.NewText[displayModel]("Tags").Bulleted(),
+				display.NewText[displayModel]("Note").Placeholder("No note"),
+				display.NewText[displayModel]("Code").Label("Code").StateFn(func(ctx *ctxForm.Field[displayModel]) string {
 					count()
 					name, _ := ctx.Get("Name")
 					return strings.ToUpper(name[:3])
 				}),
-				display.NewBadgeResolvable[displayModel]("Status").
+				display.NewBadge[displayModel]("Status").
 					FormatFn(func(value string, _ *ctxForm.Field[displayModel]) string {
 						count()
 						return strings.ToUpper(value[:1]) + value[1:]
@@ -126,16 +126,16 @@ func newDisplayHarness(t *testing.T) *displayHarness {
 					}).
 					ColorFn(func(value string, _ *ctxForm.Field[displayModel]) string { return "#16a34a" }).
 					Icon(icons.Check),
-				display.NewIconResolvable[displayModel]("Featured"),
-				display.NewIconResolvable[displayModel]("Archived"),
-				display.NewImageResolvable[displayModel]("Logo").URLFn(func(value string, _ *ctxForm.Field[displayModel]) string { return "/storage/" + value }).Circular().Size("lg").Alt("City logo"),
-				display.NewColorResolvable[displayModel]("Brand"),
-				display.NewKeyValueResolvable[displayModel]("Meta").KeyLabel("Fact").ValueLabel("Answer"),
-				display.NewRepeaterResolvable[displayModel]("Items").Schema(
-					display.NewTextResolvable[displayModel]("Title"),
-					display.NewTextResolvable[displayModel]("Score").Suffix("/10"),
+				display.NewIcon[displayModel]("Featured"),
+				display.NewIcon[displayModel]("Archived"),
+				display.NewImage[displayModel]("Logo").URLFn(func(value string, _ *ctxForm.Field[displayModel]) string { return "/storage/" + value }).Circular().Size("lg").Alt("City logo"),
+				display.NewColor[displayModel]("Brand"),
+				display.NewKeyValue[displayModel]("Meta").KeyLabel("Fact").ValueLabel("Answer"),
+				display.NewRepeater[displayModel]("Items").Schema(
+					display.NewText[displayModel]("Title"),
+					display.NewText[displayModel]("Score").Suffix("/10"),
 				),
-				fields.NewInputResolvable[displayModel]("Title").Required(),
+				fields.NewInput[displayModel]("Title").Required(),
 			),
 		)
 	h.resolvable = form.NewFormResolvable("display/{id}", definition)

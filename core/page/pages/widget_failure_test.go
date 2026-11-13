@@ -32,11 +32,11 @@ type widgetFailureModel struct {
 func TestFailingWidgetRendersInlineErrorInsteadOfBreakingThePage(t *testing.T) {
 	batch.RegisterUserType[widgetFailureModel]()
 
-	failing := formwidget.NewFormWidgetResolvable("settings", form.New[widgetFailureModel](nil).
+	failing := formwidget.New("settings", form.New[widgetFailureModel](nil).
 		FillModel(func(*ctxForm.FormSubmit[widgetFailureModel]) (*widgetFailureModel, error) {
 			return nil, errors.New("settings store offline")
 		}).
-		Schema(fields.NewInputResolvable[widgetFailureModel]("Name")))
+		Schema(fields.NewInput[widgetFailureModel]("Name")))
 
 	for _, columns := range []map[string]int{nil, {"md": 2}} {
 		page := NewCustomPanelPage("Reports", "/reports").
@@ -75,9 +75,9 @@ func TestFailingWidgetRendersInlineErrorInsteadOfBreakingThePage(t *testing.T) {
 // read: the page rendered "hidden" widgets anyway (for example a widget meant
 // only for administrators).
 func TestHiddenWidgetsAreLeftOffThePage(t *testing.T) {
-	visible := stats.NewStatsWidgetResolvable("visible")
-	hidden := stats.NewStatsWidgetResolvable("hidden").Hidden()
-	hiddenForThisRequest := stats.NewStatsWidgetResolvable("conditional").
+	visible := stats.New("visible")
+	hidden := stats.New("hidden").Hidden()
+	hiddenForThisRequest := stats.New("conditional").
 		HiddenFn(func(*ctxWidget.Widget) bool { return true })
 
 	page := NewCustomPanelPage("Reports", "/reports").
@@ -106,11 +106,11 @@ func TestWidgetComponentRendersInlineErrorWhenItCannotResolve(t *testing.T) {
 	t.Cleanup(func() { config.Config.EnableInternalAsserts = previous })
 	batch.RegisterUserType[widgetFailureModel]()
 
-	failing := formwidget.NewFormWidgetResolvable("settings", form.New[widgetFailureModel](nil).
+	failing := formwidget.New("settings", form.New[widgetFailureModel](nil).
 		FillModel(func(*ctxForm.FormSubmit[widgetFailureModel]) (*widgetFailureModel, error) {
 			return nil, errors.New("settings store offline")
 		}).
-		Schema(fields.NewInputResolvable[widgetFailureModel]("Name")))
+		Schema(fields.NewInput[widgetFailureModel]("Name")))
 
 	var out bytes.Buffer
 	func() {

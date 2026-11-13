@@ -29,7 +29,7 @@ type SelectResolvable[T core.Model] struct {
 	*bfield.SelectBlockResolvable[*ctxForm.Field[T]]
 }
 
-func NewSelectResolvable[T core.Model](name string) *SelectResolvable[T] {
+func NewSelect[T core.Model](name string) *SelectResolvable[T] {
 	registerSelectResolvers[T]()
 	sr := &SelectResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),

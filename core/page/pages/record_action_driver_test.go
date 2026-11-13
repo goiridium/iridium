@@ -18,7 +18,7 @@ import (
 func TestRecordPageHeaderActionsUseTheFormsDriver(t *testing.T) {
 	rows := []campusRoom{{ID: "1", Name: "Lab"}}
 	var archived *campusRoom
-	action := corePage.NewHeaderRecordActionResolvable[campusRoom]("archive").
+	action := corePage.NewHeaderRecordAction[campusRoom]("archive").
 		Callback(func(ctx *ctxPanel.PanelPageRecord[campusRoom]) error {
 			archived = ctx.Model
 			return nil

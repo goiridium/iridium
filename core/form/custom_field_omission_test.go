@@ -37,7 +37,7 @@ func saveSwatch(t *testing.T, slug string, colour *fields.CustomResolvable[swatc
 	rows := []swatchModel{{ID: 1, Title: "Logo", Colour: "blue"}}
 	d := slicedriver.New(&rows, nil)
 	definition := form.New[swatchModel](d).ID(slug).Operation("edit").Schema(
-		fields.NewInputResolvable[swatchModel]("Title"),
+		fields.NewInput[swatchModel]("Title"),
 		colour,
 	)
 	resolvable := form.NewFormResolvable(slug+"/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[swatchModel]) error {
@@ -76,13 +76,13 @@ func saveSwatch(t *testing.T, slug string, colour *fields.CustomResolvable[swatc
 // of its form fail with "This form can no longer be continued". The stored
 // value is now kept, and ClearWhenOmitted empties it instead.
 func TestAnOmittedCustomControlKeepsOrClearsItsValue(t *testing.T) {
-	display := fields.NewCustomResolvable[swatchModel]("Colour").Component(templ.Raw("<p>display only</p>"))
+	display := fields.NewCustom[swatchModel]("Colour").Component(templ.Raw("<p>display only</p>"))
 	response, row := saveSwatch(t, "swatch-display", display)
 	if response.Code != http.StatusOK || row.Title != "Logo 2" || row.Colour != "blue" {
 		t.Fatalf("display-only custom field: status %d (%s), saved %+v; want 200 and Colour kept", response.Code, firstBodyLine(response.Body.String()), row)
 	}
 
-	checkbox := fields.NewCustomResolvable[swatchModel]("Colour").ClearWhenOmitted().
+	checkbox := fields.NewCustom[swatchModel]("Colour").ClearWhenOmitted().
 		Component(templ.Raw(`<input type="checkbox" name="Colour" value="blue">`))
 	response, row = saveSwatch(t, "swatch-checkbox", checkbox)
 	if response.Code != http.StatusOK || row.Title != "Logo 2" || row.Colour != "" {

@@ -42,7 +42,7 @@ func TestBulkActionRunsAWrappingDriversFindByID(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	var got []uint
 	definition := table.New[renderedTableModel](d).ID("events").BulkActions(
-		tableactions.NewBulkActionResolvable[renderedTableModel]("archive-all").Driver(d).
+		tableactions.NewBulkAction[renderedTableModel]("archive-all").Driver(d).
 			Callback(func(ctx *ctxTable.TableBulkAction[renderedTableModel]) error {
 				for _, model := range ctx.Models {
 					got = append(got, model.ID)

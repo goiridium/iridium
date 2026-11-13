@@ -77,8 +77,8 @@ func TestDefinitionSharedByTwoPagesIsLogged(t *testing.T) {
 	newTable := func() *table.TableDefinition[panelWidgetRecord] {
 		return table.New[panelWidgetRecord](nil).
 			Driver(slicedriver.New(&rows, nil)).
-			Columns(columns.NewTextColumnResolvable[panelWidgetRecord]("Status")).
-			RowActions(tableactions.NewRowActionResolvable[panelWidgetRecord]("archive").
+			Columns(columns.NewTextColumn[panelWidgetRecord]("Status")).
+			RowActions(tableactions.NewRowAction[panelWidgetRecord]("archive").
 				Callback(func(*ctxTable.TableRowAction[panelWidgetRecord]) error { return nil }))
 	}
 
@@ -88,7 +88,7 @@ func TestDefinitionSharedByTwoPagesIsLogged(t *testing.T) {
 		orders := resource.New[panelWidgetRecord]("Orders").Pages(
 			pages.NewPanelTablePage[panelWidgetRecord]("list", "list", shared))
 		dashboard := pages.NewCustomPanelPage("Dashboard", "dashboard").
-			HeaderWidgets(tablewidget.NewTableWidgetResolvable("recent", shared))
+			HeaderWidgets(tablewidget.New("recent", shared))
 		panel.New(http.NewServeMux()).Path("admin").PanelItems(orders, dashboard).RegisterRoutes()
 		if len(log.mentioning(`"archive"`, "/orders/list", "/dashboard/recent")) == 0 {
 			t.Fatalf("no warning names the archive action's two routes; warnings: %q", log.warnings)
@@ -97,7 +97,7 @@ func TestDefinitionSharedByTwoPagesIsLogged(t *testing.T) {
 
 	t.Run("a widget on two pages", func(t *testing.T) {
 		log := captureWarnings(t)
-		recent := tablewidget.NewTableWidgetResolvable("recent", newTable())
+		recent := tablewidget.New("recent", newTable())
 		panel.New(http.NewServeMux()).Path("admin").PanelItems(
 			pages.NewCustomPanelPage("Dashboard", "dashboard").HeaderWidgets(recent),
 			pages.NewCustomPanelPage("Reports", "reports").FooterWidgets(recent),
@@ -111,7 +111,7 @@ func TestDefinitionSharedByTwoPagesIsLogged(t *testing.T) {
 		log := captureWarnings(t)
 		orders := resource.New[panelWidgetRecord]("Orders").Pages(
 			pages.NewPanelTablePage[panelWidgetRecord]("list", "list", newTable()).
-				HeaderWidgets(tablewidget.NewTableWidgetResolvable("recent", newTable())))
+				HeaderWidgets(tablewidget.New("recent", newTable())))
 		panel.New(http.NewServeMux()).Path("admin").PanelItems(orders).RegisterRoutes()
 		panel.New(http.NewServeMux()).Path("staff").PanelItems(orders).RegisterRoutes()
 		if found := log.mentioning("registered at"); len(found) != 0 {

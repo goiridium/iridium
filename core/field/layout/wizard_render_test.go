@@ -38,17 +38,17 @@ func init() {
 // wizardSteps is a three-step wizard with the steps at disabled disabled.
 func wizardSteps(disabled ...int) *wizard.WizardResolvable[wizardRenderModel] {
 	steps := []*wizard.WizardStepResolvable[wizardRenderModel]{
-		wizard.NewWizardStepResolvable[wizardRenderModel]("Basics").
-			Schema(fields.NewInputResolvable[wizardRenderModel]("Name")),
-		wizard.NewWizardStepResolvable[wizardRenderModel]("Location").
-			Schema(fields.NewInputResolvable[wizardRenderModel]("Region")),
-		wizard.NewWizardStepResolvable[wizardRenderModel]("Details").
-			Schema(fields.NewInputResolvable[wizardRenderModel]("Description")),
+		wizard.NewWizardStep[wizardRenderModel]("Basics").
+			Schema(fields.NewInput[wizardRenderModel]("Name")),
+		wizard.NewWizardStep[wizardRenderModel]("Location").
+			Schema(fields.NewInput[wizardRenderModel]("Region")),
+		wizard.NewWizardStep[wizardRenderModel]("Details").
+			Schema(fields.NewInput[wizardRenderModel]("Description")),
 	}
 	for _, index := range disabled {
 		steps[index].Disabled()
 	}
-	return wizard.NewWizardResolvable[wizardRenderModel]("Wizard").Schema(steps[0], steps[1], steps[2])
+	return wizard.NewWizard[wizardRenderModel]("Wizard").Schema(steps[0], steps[1], steps[2])
 }
 
 // renderWizardForm renders definition's create form as a request would and
@@ -189,13 +189,13 @@ func TestTheWizardsSubmitFollowsTheForm(t *testing.T) {
 // step and ColumnSpan on its fields did nothing. A step lays its fields out in
 // a grid, as a tab does.
 func TestAWizardStepLaysItsFieldsOutInAGrid(t *testing.T) {
-	step := wizard.NewWizardStepResolvable[wizardRenderModel]("Basics").SchemaColumnsFixed(2).Schema(
-		fields.NewInputResolvable[wizardRenderModel]("Name"),
-		fields.NewInputResolvable[wizardRenderModel]("Region"),
-		fields.NewInputResolvable[wizardRenderModel]("Description").ColumnSpanFull(),
+	step := wizard.NewWizardStep[wizardRenderModel]("Basics").SchemaColumnsFixed(2).Schema(
+		fields.NewInput[wizardRenderModel]("Name"),
+		fields.NewInput[wizardRenderModel]("Region"),
+		fields.NewInput[wizardRenderModel]("Description").ColumnSpanFull(),
 	)
 	doc := renderWizardForm(t, form.New[wizardRenderModel](nil).Schema(
-		wizard.NewWizardResolvable[wizardRenderModel]("Wizard").Schema(step)))
+		wizard.NewWizard[wizardRenderModel]("Wizard").Schema(step)))
 	grid := doc.Find("section.ir-wizard-step-content [data-grid]")
 	if grid.Length() != 1 || !grid.HasClass("grid-cols-2") {
 		t.Fatalf("the step has %d grids, class %q; want one with grid-cols-2", grid.Length(), grid.AttrOr("class", ""))

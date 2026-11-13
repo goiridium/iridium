@@ -24,9 +24,9 @@ func TestTextAreaSpellCheckFnCanTurnSpellCheckingOff(t *testing.T) {
 		textArea *TextAreaResolvable[inputResolvableModel]
 		set, on  bool
 	}{
-		"unset":     {NewTextAreaResolvable[inputResolvableModel]("Notes"), false, false},
-		"on":        {NewTextAreaResolvable[inputResolvableModel]("Notes").SpellCheck(), true, true},
-		"fn, false": {NewTextAreaResolvable[inputResolvableModel]("Notes").SpellCheckFn(func(*ctxForm.Field[inputResolvableModel]) bool { return false }), true, false},
+		"unset":     {NewTextArea[inputResolvableModel]("Notes"), false, false},
+		"on":        {NewTextArea[inputResolvableModel]("Notes").SpellCheck(), true, true},
+		"fn, false": {NewTextArea[inputResolvableModel]("Notes").SpellCheckFn(func(*ctxForm.Field[inputResolvableModel]) bool { return false }), true, false},
 	} {
 		concrete, err := registry.ResolveConcreteWithContext[*TextAreaResolvable[inputResolvableModel], *TextAreaConcrete](ctx, resolvers.TextAreaResolver, tc.textArea)
 		if err != nil {

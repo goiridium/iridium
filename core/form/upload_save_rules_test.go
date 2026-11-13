@@ -40,14 +40,14 @@ func TestSaveChecksClaimedUploadsAgainstTheFieldsRules(t *testing.T) {
 	}{
 		"another field with the same path": {
 			strict: func(driver files.FilePondDriver) *fields.FileUploadResolvable[saveRulesModel] {
-				return fields.NewFileUploadResolvable[saveRulesModel]("Strict", driver).AllowedExtensions(pdfOnly)
+				return fields.NewFileUpload[saveRulesModel]("Strict", driver).AllowedExtensions(pdfOnly)
 			},
 			uploadedTo: "Loose",
 			posted:     url.Values{"Kind": {""}},
 		},
 		"limits that read another field": {
 			strict: func(driver files.FilePondDriver) *fields.FileUploadResolvable[saveRulesModel] {
-				return fields.NewFileUploadResolvable[saveRulesModel]("Strict", driver).
+				return fields.NewFileUpload[saveRulesModel]("Strict", driver).
 					AllowedExtensionsFn(func(ctx *ctxForm.Field[saveRulesModel]) []string {
 						if kind, _ := ctx.GetRaw("Kind"); kind == "strict" {
 							return pdfOnly
@@ -72,8 +72,8 @@ func TestSaveChecksClaimedUploadsAgainstTheFieldsRules(t *testing.T) {
 				ID("save-rules").
 				Operation("create").
 				Schema(
-					fields.NewInputResolvable[saveRulesModel]("Kind"),
-					fields.NewFileUploadResolvable[saveRulesModel]("Loose", driver).Path("documents"),
+					fields.NewInput[saveRulesModel]("Kind"),
+					fields.NewFileUpload[saveRulesModel]("Loose", driver).Path("documents"),
 					tc.strict(driver).Path("documents"),
 				).
 				Action(func(*ctxForm.FormSubmit[saveRulesModel]) error {
@@ -142,7 +142,7 @@ func TestSaveChecksFileRulesOnTheSavedFiles(t *testing.T) {
 			definition := form.New[ruledUploadModel](slicedriver.New(&rows, nil)).
 				ID("saved-rules").
 				Operation("create").
-				Schema(fields.NewFileUploadResolvable[ruledUploadModel]("Document", driver).Path("documents").Multiple().FileRules(rule)).
+				Schema(fields.NewFileUpload[ruledUploadModel]("Document", driver).Path("documents").Multiple().FileRules(rule)).
 				Action(func(*ctxForm.FormSubmit[ruledUploadModel]) error {
 					ran = true
 					return nil

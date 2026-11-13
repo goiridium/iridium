@@ -16,7 +16,7 @@ type StatResolvable struct {
 	IconObj        tools.Resolvable[*ctxWidget.Widget, *icon.Icon]
 }
 
-func NewStatResolvable(name string) *StatResolvable {
+func NewStat(name string) *StatResolvable {
 	RegisterStatResolvers()
 	return &StatResolvable{
 		Name: name,

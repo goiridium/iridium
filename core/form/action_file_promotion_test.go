@@ -117,7 +117,7 @@ func TestCustomActionKeepsPromotedUploads(t *testing.T) {
 	definition := form.New[attachmentModel](nil).
 		ID("attachment").
 		Operation("create").
-		Schema(fields.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents")).
+		Schema(fields.NewFileUpload[attachmentModel]("Document", uploads).Path("documents")).
 		Action(func(ctx *ctxForm.FormSubmit[attachmentModel]) error {
 			model, err := ctx.FormModel()
 			if err != nil {
@@ -164,7 +164,7 @@ func TestFailedActionRemovesItsPromotedUploads(t *testing.T) {
 			definition := form.New[attachmentModel](nil).
 				ID("attachment").
 				Operation("create").
-				Schema(fields.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents")).
+				Schema(fields.NewFileUpload[attachmentModel]("Document", uploads).Path("documents")).
 				Action(fail)
 			resolvable := form.NewFormResolvable("attachments", definition)
 			mux := http.NewServeMux()
@@ -217,8 +217,8 @@ func TestLockedUploadFieldDoesNotBlockSaving(t *testing.T) {
 				ID("locked-upload").
 				Operation("edit").
 				Schema(
-					fields.NewInputResolvable[lockedAttachmentModel]("Name"),
-					lock(fields.NewFileUploadResolvable[lockedAttachmentModel]("Document", uploads).Path("documents")),
+					fields.NewInput[lockedAttachmentModel]("Name"),
+					lock(fields.NewFileUpload[lockedAttachmentModel]("Document", uploads).Path("documents")),
 				)
 			resolvable := form.NewFormResolvable("locked-upload/{id}", definition)
 			mux := http.NewServeMux()
@@ -271,8 +271,8 @@ func TestLockedUploadFieldRefusesForgedReferences(t *testing.T) {
 					ID("locked-upload").
 					Operation("edit").
 					Schema(
-						fields.NewInputResolvable[lockedAttachmentModel]("Name"),
-						lock(fields.NewFileUploadResolvable[lockedAttachmentModel]("Document", uploads).Path("documents")),
+						fields.NewInput[lockedAttachmentModel]("Name"),
+						lock(fields.NewFileUpload[lockedAttachmentModel]("Document", uploads).Path("documents")),
 					)
 				resolvable := form.NewFormResolvable("locked-upload/{id}", definition)
 				mux := http.NewServeMux()
@@ -325,7 +325,7 @@ func TestFailedParallelSaveKeepsTheOtherSavesUpload(t *testing.T) {
 	definition := form.New[attachmentModel](nil).
 		ID("attachment").
 		Operation("create").
-		Schema(fields.NewFileUploadResolvable[attachmentModel]("Document", racedMoveDriver{driver}).Path("documents")).
+		Schema(fields.NewFileUpload[attachmentModel]("Document", racedMoveDriver{driver}).Path("documents")).
 		Action(func(ctx *ctxForm.FormSubmit[attachmentModel]) error {
 			return ctx.Halt("This attachment is already saved")
 		})
