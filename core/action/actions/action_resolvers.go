@@ -328,7 +328,7 @@ func registerTableBulkAction[T core.Model]() {
 				TableRequest: request.NewTableRequestForTable(r, ""),
 			}
 			if skipped > 0 {
-				bulkCtx.AppendHXTrigger("notify", map[string]any{
+				bulkCtx.Trigger("notify", map[string]any{
 					"type":        "warning",
 					"message":     i18n.T(r.Context(), "ui.table.bulk_rows_skipped_title"),
 					"description": i18n.T(r.Context(), "ui.table.bulk_rows_skipped", skipped),

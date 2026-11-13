@@ -65,7 +65,7 @@ func getCityActionsTable(driver *gormdriver.GormDriver[City]) *table.TableDefini
 						return err
 					}
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Deleted-Count", strconv.Itoa(len(rows)))
-					ctx.AppendHXTrigger("refresh-table", nil)
+					ctx.Trigger("refresh-table", nil)
 					return nil
 				}),
 		).

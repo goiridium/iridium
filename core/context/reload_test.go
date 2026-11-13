@@ -85,7 +85,7 @@ func TestReloadWithoutHXCurrentURLUsesThisSitesReferer(t *testing.T) {
 	}
 }
 
-// HXRedirect swaps #content, but a standalone page has no panel chrome to
+// Redirect swaps #content, but a standalone page has no panel chrome to
 // keep, and the page it goes to may be a panel page that renders only its
 // content: from a standalone page it loads the URL as a full page.
 func TestHXRedirectFromAStandalonePageLoadsAFullPage(t *testing.T) {
@@ -107,7 +107,7 @@ func TestHXRedirectFromAStandalonePageLoadsAFullPage(t *testing.T) {
 			response := httptest.NewRecorder()
 			ctx := NewContext(request.WithContext(parent), response)
 
-			ctx.HXRedirect("/dashboard")
+			ctx.Redirect("/dashboard")
 
 			if got := response.Header().Get("HX-Redirect"); got != tc.redirect {
 				t.Errorf("HX-Redirect %q, want %q", got, tc.redirect)

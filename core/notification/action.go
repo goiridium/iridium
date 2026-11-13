@@ -76,10 +76,10 @@ func NewAction[T any](key string, callback func(ctx *ctxNotification.Action[T]) 
 			return err
 		}
 		if ctx.Persisted {
-			ctx.AppendHXTrigger("persisted-notifications-changed", nil)
+			ctx.Trigger("persisted-notifications-changed", nil)
 			return nil
 		}
-		ctx.AppendHXTrigger("toast-burn", map[string]string{"id": ctx.ToastID})
+		ctx.Trigger("toast-burn", map[string]string{"id": ctx.ToastID})
 		return nil
 	}
 	return definition

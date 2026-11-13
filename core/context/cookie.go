@@ -102,7 +102,7 @@ func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 	}
 	// The tables' saved search and filters in this browser belong to whoever
 	// used it before: clear them, as signing out does.
-	c.AppendHXTrigger("ClearHTMXSession", nil)
+	c.Trigger("ClearHTMXSession", nil)
 	return user, nil
 }
 
@@ -212,7 +212,7 @@ func (a *Context) LogoutUser() error {
 	// visitor's toasts go, so the next person on this browser gets a new one.
 	a.DestroyAnonSession()
 
-	a.AppendHXTrigger("ClearHTMXSession", nil)
+	a.Trigger("ClearHTMXSession", nil)
 	a.HardRedirect("/login")
 	return nil
 }

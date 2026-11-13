@@ -129,16 +129,16 @@ func joinPanelPath(panelPath, relative string) string {
 	return combined
 }
 
-// HXRedirect performs an HTMX-boosted navigation to a panel-relative URL,
+// Redirect performs an HTMX-boosted navigation to a panel-relative URL,
 // swapping only the #content element.
-func (a *Context) HXRedirect(url string) {
-	a.HXRedirectRaw(joinPanelPath(a.GetPanelPath(), url))
+func (a *Context) Redirect(url string) {
+	a.RedirectRaw(joinPanelPath(a.GetPanelPath(), url))
 }
 
-// HXRedirectRaw performs an HTMX-boosted navigation to an absolute URL,
+// RedirectRaw performs an HTMX-boosted navigation to an absolute URL,
 // swapping only the #content element. From a standalone page, which has no
 // panel chrome to keep, it loads the URL as a full page (HardRedirectRaw).
-func (a *Context) HXRedirectRaw(url string) {
+func (a *Context) RedirectRaw(url string) {
 	if standalone, _ := a.Request.Context().Value(ctxkeys.StandalonePage).(bool); standalone {
 		a.HardRedirectRaw(url)
 		return
@@ -203,13 +203,13 @@ func (a *Context) HardReload() {
 }
 
 // HardRedirect triggers a full page navigation to a panel-relative URL.
-// Unlike HXRedirect, this reloads the entire page including scripts and layout.
+// Unlike Redirect, this reloads the entire page including scripts and layout.
 func (a *Context) HardRedirect(url string) {
 	a.HardRedirectRaw(joinPanelPath(a.GetPanelPath(), url))
 }
 
 // HardRedirectRaw triggers a full page navigation to an absolute URL.
-// Unlike HXRedirectRaw, this reloads the entire page including scripts and layout.
+// Unlike RedirectRaw, this reloads the entire page including scripts and layout.
 func (a *Context) HardRedirectRaw(url string) {
 	if a.Request.Header.Get("HX-Request") == "true" {
 		a.Writer.Header().Set("HX-Redirect", url)
@@ -222,11 +222,12 @@ func (a *Context) HardRedirectRaw(url string) {
 // RefreshNavigation asks the current client to re-render its sidebar.
 // Use an SSE broadcast when navigation must refresh independently of a request.
 func (a *Context) RefreshNavigation() {
-	a.AppendHXTrigger("iridium-nav-refresh", nil)
+	a.Trigger("iridium-nav-refresh", nil)
 }
 
-// AppendHXTrigger appends a trigger to the HX-Trigger header.
-func (a *Context) AppendHXTrigger(key string, value any) {
+// Trigger sends the browser the client event key, with value as its detail,
+// through the response's HX-Trigger header. Several calls send several events.
+func (a *Context) Trigger(key string, value any) {
 	header := a.Writer.Header()
 	if value == nil {
 		value = map[string]any{}

@@ -687,7 +687,7 @@ func (a *Panel) NavTopIcon(icon *icon.Icon) *Panel {
 }
 
 // NavTopLink sets where the top menu links. The URL is used as written, not
-// relative to the panel's path as PanelNavLink and HXRedirect are: give the
+// relative to the panel's path as PanelNavLink and Redirect are: give the
 // full path ("/admin") or another site's URL.
 func (a *Panel) NavTopLink(link string) *Panel {
 	a.NavTopMenu.LinkStr = link

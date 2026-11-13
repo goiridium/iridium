@@ -211,7 +211,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A scoped GORM `Create` or `Upsert` (a driver with `WithGlobalQuery`) leaves the model's associations out (D25). **Migration:** Save related rows through their own scoped driver, or call `WithAssociations()` on a driver whose scope covers them. (Security audit)
 - [ ] `LocalFileUploader.MoveProcessed` and `MoveProcessedForOwner` return `files.ErrAlreadyStored` instead of `nil` for a file already in storage (FM181). **Migration:** Treat `errors.Is(err, files.ErrAlreadyStored)` as done if you call them yourself. A custom `FilePondDriver` should return it too, or a failed save of a draft that a parallel save already stored deletes that save's file. (Pre-beta re-check)
 
-## Sessions, auth and login (15)
+## Sessions, auth and login (16)
 
 - [ ] `ctx.User()`, `ctx.UserPtr()` and `session.FromCtx(ctx).User()` return no user for a session past its expiry, or whose lookup returns no user or another user. **Migration:** None for sessions made by `LoginUser`; a session an app builds itself needs `user_id` and an `expires_at` (Unix seconds, int64). (Section 2)
 - [ ] The app refuses to start unless `AppKey` decodes to at least 32 bytes and `AppEncryptionKey` to exactly 32. **Migration:** Generate new keys (`openssl rand -base64 64` and `openssl rand -base64 32`); a new `AppKey` signs every user out once. (Section 2)
@@ -228,6 +228,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `RequireUserAccount` lets through only routes registered as `/login` or under it, judged by the matched route (AU21). **Migration:** None, unless a protected page relied on the old path match. (Security audit)
 - [ ] `LoginUser` clears the browser's saved table search and filters, as signing out does (BR40). **Migration:** None. (Security audit)
 - [ ] `LogoutUser` expires the browser's anonymous ID, as `LoginUser` does (AU22). **Migration:** None. (Security audit)
+- [ ] `ctx.HXRedirect`, `ctx.HXRedirectRaw` and `ctx.AppendHXTrigger` are renamed `ctx.Redirect`, `ctx.RedirectRaw` and `ctx.Trigger` (AU25). **Migration:** Rename the calls: `perl -pi -e 's/\bHXRedirectRaw\b/RedirectRaw/g; s/\bHXRedirect\b/Redirect/g; s/\bAppendHXTrigger\b/Trigger/g'` over the app's Go files. (Owner request)
 
 ## Network, middleware and SSE (16)
 

@@ -168,7 +168,7 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
 - `StandalonePages(...)` serves pages without the panel shell (sign-in, sign-up), as `RegisterExternalPages` does
   outside every panel. The default view wraps the page in `root.StandaloneShell`: the panel's notification stream
   (toasts) and a `#content` that `ctx.Reload` and a form's reload after a save replace. A custom `View` gets them by
-  rendering `@root.Root() { @root.StandaloneShell() { ... } }`. From a standalone page `ctx.HXRedirect` loads the
+  rendering `@root.Root() { @root.StandaloneShell() { ... } }`. From a standalone page `ctx.Redirect` loads the
   page it names in full; a page outside every panel has no notification stream.
 
 ### Authentication
@@ -351,7 +351,7 @@ form.NewForm[Order](d).
   touched is saved unchanged. See `docs/forms.md`.
 - Options: `WarnOnUnsavedChanges`, `RerenderAfterSubmit`, `RequiresConfirmation`, `SubmitLabel`,
   `SuccessNotification` / `DisableSuccessNotification`.
-- After a save: `ctx.HXRedirect(url)` (htmx navigation), `ctx.HardRedirect(url)` (full load) or `ctx.Reload()`.
+- After a save: `ctx.Redirect(url)` (htmx navigation), `ctx.HardRedirect(url)` (full load) or `ctx.Reload()`.
 
 ### Display fields
 

@@ -24,5 +24,5 @@ func (a *Action[T]) GetNotificationActionRouteValues() (string, string, string) 
 // CloseNotificationPanel closes the persisted notification panel after a
 // successful action response.
 func (a *Action[T]) CloseNotificationPanel() {
-	a.AppendHXTrigger(closeNotificationPanelTrigger, nil)
+	a.Trigger(closeNotificationPanelTrigger, nil)
 }

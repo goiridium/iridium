@@ -1028,7 +1028,7 @@ func resolveFormAction(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error
 			message = i18n.T(ctx.Typed, defaultConfirmationMessageKey)
 		}
 
-		ctx.Base.AppendHXTrigger(confirmationEventName, map[string]string{
+		ctx.Base.Trigger(confirmationEventName, map[string]string{
 			"title":   title,
 			"message": message,
 		})
@@ -1140,7 +1140,7 @@ func resolveFormAction(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error
 			ctx.Base.Reload()
 		} else {
 			ctx.Base.Writer.Header().Set("HX-Reswap", "none")
-			ctx.Base.AppendHXTrigger("refresh-table", nil)
+			ctx.Base.Trigger("refresh-table", nil)
 		}
 	} else if formDefinition.ReloadAfterSubmitBool && !navigationResponse {
 		ctx.Base.Reload()
@@ -1150,7 +1150,7 @@ func resolveFormAction(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error
 	// modal forms unless the response is the rerendered form itself; that
 	// response intentionally stays visible for previews and summaries.
 	if v.ModalHeaderObj != nil && rerendered == nil {
-		ctx.Base.AppendHXTrigger("iridium:modal-close", map[string]bool{"skipUnsaved": true})
+		ctx.Base.Trigger("iridium:modal-close", map[string]bool{"skipUnsaved": true})
 	}
 	if rerendered != nil {
 		// The rerendered form replaces the one in the page, so its

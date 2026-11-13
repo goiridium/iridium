@@ -717,6 +717,7 @@ Read in full.
 | AU22 | P3 (security) | core/context/cookie.go `LogoutUser` | (Security audit, 2026-11, deferred areas.) Signing in expires the browser's anonymous ID; signing out kept it. That ID is where an anonymous visitor's toasts go and what their toast actions are bound to, so the next person on a shared browser carried an ID the previous user could read from their own cookies, open a stream with, and use to receive and act on the next person's toasts. Signing out expires it too (docs/sessions.md). | FIXED 90380df4e |
 | AU23 | P3 (DX) | bootstrap/auth/gate/gates.go `runGate`; bootstrap/auth/policy/policies.go `Check` | (Pre-beta re-check, docs N3.) A gate or policy check that panicked denied with no log, so a typed gate's type check, which panics in development, failed silently. The recovered panic is logged. | FIXED d0a8d35c8 |
 | AU24 | P3 | bootstrap/auth/gate/gates.go `typedGateSubjects` | (Pre-beta re-check.) The gate decided "no user" with a helper of its own that saw only a nil pointer, unlike `user.IsNil`: a typed nil of another kind reached a typed gate's callback as a user. It uses `user.IsNil`. L 1. | FIXED c0504f8f5 |
+| AU25 | P3 (API) | core/context/context.go `Redirect`, `RedirectRaw`, `Trigger` (were `HXRedirect`, `HXRedirectRaw`, `AppendHXTrigger`) | (Owner decision, 2026-11-12.) The context's navigation and client-event helpers named htmx: `HXRedirect`, `HXRedirectRaw` and `AppendHXTrigger`, beside `HardRedirect`, `Reload` and `HardReload`. They are `Redirect`, `RedirectRaw` and `Trigger` (`ctx.Trigger("refresh-table", nil)` reads as what it does). A rename: the suite compiling is the test. Breaking change. | FIXED (this commit) |
 
 ### Network and middleware (`network/middleware`, `network/sse`)
 
@@ -2264,6 +2265,7 @@ Made in phase 2 round 1 (each also in its area's `audit-notes/*.md`). No depreca
 | `TableDefinition.PerPage` takes the page sizes as arguments instead of a `[]uint` (T62). | `PerPage([]uint{25, 50, 100})` becomes `PerPage(25, 50, 100)`, or `PerPage(sizes...)` for a slice. |
 | Every on/off builder takes an optional bool, `(on ...bool)`: `Sortable()` turns it on and `Sortable(false)` off; the parameter of those that took one is renamed `on` (FM195). | Nothing to change for calls. A method value of one of these builders (`f := field.Disabled`) now has the type `func(...bool) *T`. Replace `X(cond)` patterns written as `if cond { b.X() }` with `b.X(cond)` where it reads better. |
 | The form's `DisableSuccessNotification`, `DisableReloadAfterSubmit`, `HideFooter` and `WarnOnRecordChange`, and the panel's `HideCollapser`, `HideSidebarSwitcher`, `HideThemeSwitcher`, `HideTopBar` and `NavTopHidden`, take an optional bool (FM196). | Nothing to change for calls; `HideFooter(cond)` replaces `if cond { f.HideFooter() }`. |
+| `ctx.HXRedirect`, `ctx.HXRedirectRaw` and `ctx.AppendHXTrigger` are renamed `ctx.Redirect`, `ctx.RedirectRaw` and `ctx.Trigger` (AU25). | Rename the calls: `perl -pi -e 's/\bHXRedirectRaw\b/RedirectRaw/g; s/\bHXRedirect\b/Redirect/g; s/\bAppendHXTrigger\b/Trigger/g'` over the app's Go files. |
 
 ---
 
