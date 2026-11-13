@@ -14,7 +14,7 @@ func TestFilterPositionsTakeAnOptionalBool(t *testing.T) {
 }
 
 func TestStickyFalseTurnsOffRequiredAndHidden(t *testing.T) {
-	tab := filters.NewTabFilter[FilterModel]("status").Sticky().Sticky(false)
+	tab := filters.NewTab[FilterModel]("status").Sticky().Sticky(false)
 	if tab.RequiredBool || tab.HideFromActiveFiltersBool {
 		t.Errorf("Sticky(false) left required=%v hidden=%v", tab.RequiredBool, tab.HideFromActiveFiltersBool)
 	}

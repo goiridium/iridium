@@ -24,7 +24,7 @@ func TestHeaderActionsReceiveTheTablesState(t *testing.T) {
 	d := slicedriver.New(&rows, nil)
 	var seen *ctxTable.Table[renderedTableModel]
 	definition := table.New[renderedTableModel](d).ID("events").
-		Filters(filters.NewTextFilter[renderedTableModel]("Status")).
+		Filters(filters.NewText[renderedTableModel]("Status")).
 		HeaderActions(tableactions.NewHeaderAction[renderedTableModel]("export").
 			Callback(func(ctx *ctxTable.Table[renderedTableModel]) error {
 				seen = ctx

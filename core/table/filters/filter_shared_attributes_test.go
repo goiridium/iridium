@@ -21,16 +21,16 @@ type sharedAttrsModel struct{ ID uint }
 func TestFilterRenderDoesNotMutateConfiguredAttributes(t *testing.T) {
 	cases := map[string]func(map[string]any) filters.ITableFilterResolvable[sharedAttrsModel]{
 		"select": func(a map[string]any) filters.ITableFilterResolvable[sharedAttrsModel] {
-			return filters.NewSelectFilter[sharedAttrsModel]("status").Attributes(a)
+			return filters.NewSelect[sharedAttrsModel]("status").Attributes(a)
 		},
 		"switch": func(a map[string]any) filters.ITableFilterResolvable[sharedAttrsModel] {
-			return filters.NewSwitchFilter[sharedAttrsModel]("active").Attributes(a)
+			return filters.NewSwitch[sharedAttrsModel]("active").Attributes(a)
 		},
 		"text": func(a map[string]any) filters.ITableFilterResolvable[sharedAttrsModel] {
-			return filters.NewTextFilter[sharedAttrsModel]("name").Attributes(a)
+			return filters.NewText[sharedAttrsModel]("name").Attributes(a)
 		},
 		"time": func(a map[string]any) filters.ITableFilterResolvable[sharedAttrsModel] {
-			return filters.NewTimeFilter[sharedAttrsModel]("at").Attributes(a)
+			return filters.NewTime[sharedAttrsModel]("at").Attributes(a)
 		},
 	}
 	for name, build := range cases {

@@ -42,7 +42,7 @@ func TestAStandaloneTablePageRendersADocument(t *testing.T) {
 	rows := []documentRow{{ID: 1, Name: "Ada"}}
 	newPage := func() *pages.TablePage[documentRow] {
 		definition := table.New[documentRow](slicedriver.New(&rows, nil)).ID("orders").
-			Columns(columns.NewTextColumn[documentRow]("Name"))
+			Columns(columns.NewText[documentRow]("Name"))
 		return pages.NewStandaloneTablePage[documentRow]("Orders", "/orders", definition)
 	}
 
@@ -62,7 +62,7 @@ func TestAStandaloneTablePageRendersADocument(t *testing.T) {
 func TestAPanelTablePageUsesItsView(t *testing.T) {
 	rows := []documentRow{{ID: 1, Name: "Ada"}}
 	definition := table.New[documentRow](slicedriver.New(&rows, nil)).ID("orders").
-		Columns(columns.NewTextColumn[documentRow]("Name"))
+		Columns(columns.NewText[documentRow]("Name"))
 	page := pages.NewPanelTablePage[documentRow]("Orders", "/orders", definition).
 		ViewFn(func(w http.ResponseWriter, r *http.Request, table templ.Component) (templ.Component, error) {
 			return templ.Join(templ.Raw(`<section data-custom-view>`), table, templ.Raw(`</section>`)), nil

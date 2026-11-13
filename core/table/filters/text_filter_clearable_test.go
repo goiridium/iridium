@@ -16,13 +16,13 @@ func TestATextFiltersClearButtonCanBeTurnedOff(t *testing.T) {
 	resolve := func(f *filters.TextFilterResolvable[FilterModel]) bool {
 		return f.Resolve(ctx).(*filters.TextFilterConcrete[FilterModel]).IsClearable()
 	}
-	if !resolve(filters.NewTextFilter[FilterModel]("Name")) {
+	if !resolve(filters.NewText[FilterModel]("Name")) {
 		t.Error("a text filter has no clear button by default")
 	}
-	if resolve(filters.NewTextFilter[FilterModel]("Name").Clearable(false)) {
+	if resolve(filters.NewText[FilterModel]("Name").Clearable(false)) {
 		t.Error("Clearable(false) kept the clear button")
 	}
-	if !resolve(filters.NewTextFilter[FilterModel]("Name").Clearable(false).Clearable()) {
+	if !resolve(filters.NewText[FilterModel]("Name").Clearable(false).Clearable()) {
 		t.Error("Clearable() didn't turn it back on")
 	}
 }

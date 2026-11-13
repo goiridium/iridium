@@ -24,7 +24,7 @@ func perPageTable(rows int) *table.TableDefinition[renderedTableModel] {
 	return table.New[renderedTableModel](slicedriver.New(&models, nil)).
 		ID("events").
 		PerPage(25, 10, 50).
-		Columns(columns.NewTextColumn[renderedTableModel]("Status"))
+		Columns(columns.NewText[renderedTableModel]("Status"))
 }
 
 // PerPage documents its first option as the default page size. Requests

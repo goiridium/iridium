@@ -21,8 +21,8 @@ func TestMultipleFilterAppliesEveryDefaultValue(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}, {ID: 2, Status: "pending"}, {ID: 3, Status: "lost"}}
 	definition := table.New[renderedTableModel](slicedriver.New(&rows, nil)).
 		ID("events").
-		Columns(columns.NewTextColumn[renderedTableModel]("Status")).
-		Filters(filters.NewSelectFilter[renderedTableModel]("Status").
+		Columns(columns.NewText[renderedTableModel]("Status")).
+		Filters(filters.NewSelect[renderedTableModel]("Status").
 			Multiple().
 			Options([]collections.Pair[string, string]{
 				{Key: "shipped", Value: "Shipped"},

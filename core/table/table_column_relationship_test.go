@@ -30,8 +30,8 @@ func TestAColumnCanNameTheRelationItReads(t *testing.T) {
 	var query driver.Query
 	recording := queryRecordingDriver{query: &query}
 	definition := New[tableDriverContextModel](recording).ID("events").Columns(
-		columns.NewTextColumn[tableDriverContextModel]("Name"),
-		columns.NewCustomColumn[tableDriverContextModel]("Owner").Relationship("Owner"),
+		columns.NewText[tableDriverContextModel]("Name"),
+		columns.NewCustom[tableDriverContextModel]("Owner").Relationship("Owner"),
 	)
 	if _, err := registry.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
 		httptest.NewRecorder(), httptest.NewRequest("GET", "/events", nil), resolvers.TableResolverList, NewTableResolvable("/events", definition),

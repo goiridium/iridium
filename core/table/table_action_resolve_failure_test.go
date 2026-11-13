@@ -48,7 +48,7 @@ func TestTableLeavesOutActionsThatCannotResolve(t *testing.T) {
 		"row action":    table.New[renderedTableModel](d).ID("events").RowActions(row),
 	} {
 		t.Run(name, func(t *testing.T) {
-			definition.Columns(columns.NewTextColumn[renderedTableModel]("Status"))
+			definition.Columns(columns.NewText[renderedTableModel]("Status"))
 			defaults.RegisterDefaultViews()
 			mux := http.NewServeMux()
 			table.NewTableResolvable("/events", definition).RegisterRoutes(wrapper.NewGeneralMux(mux))

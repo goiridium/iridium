@@ -20,7 +20,7 @@ func disabledFilterTable(status *filters.SelectFilterResolvable[renderedTableMod
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}, {ID: 2, Status: "pending"}}
 	return table.New[renderedTableModel](slicedriver.New(&rows, nil)).
 		ID("events").
-		Columns(columns.NewTextColumn[renderedTableModel]("Status")).
+		Columns(columns.NewText[renderedTableModel]("Status")).
 		Filters(status.Options([]collections.Pair[string, string]{
 			{Key: "shipped", Value: "Shipped"},
 			{Key: "pending", Value: "Pending"},
@@ -38,7 +38,7 @@ func TestDisabledFilterIgnoresRequestValues(t *testing.T) {
 		"/events/table/row?filter[Status]=pending",
 	} {
 		t.Run(url, func(t *testing.T) {
-			definition := disabledFilterTable(filters.NewSelectFilter[renderedTableModel]("Status").
+			definition := disabledFilterTable(filters.NewSelect[renderedTableModel]("Status").
 				Disabled().
 				DefaultValue("shipped"))
 			if got := renderedRowIDs(responseBody(t, serveTable(t, definition, url))); got != "1" {
@@ -51,7 +51,7 @@ func TestDisabledFilterIgnoresRequestValues(t *testing.T) {
 // A filter disabled only for some requests (DisabledFn) is locked for those,
 // and one without a default applies no filter at all when locked.
 func TestDisabledFnFilterWithoutDefaultAppliesNoFilter(t *testing.T) {
-	definition := disabledFilterTable(filters.NewSelectFilter[renderedTableModel]("Status").
+	definition := disabledFilterTable(filters.NewSelect[renderedTableModel]("Status").
 		DisabledFn(func(ctx *ctxDriver.Column) bool {
 			return ctx.Request.URL.Query().Get("locked") == "1"
 		}))
@@ -68,7 +68,7 @@ func TestDisabledFnFilterWithoutDefaultAppliesNoFilter(t *testing.T) {
 // saved from what a request sent, and the filter may have been disabled for
 // this user since.
 func TestDisabledFilterIgnoresStoredState(t *testing.T) {
-	definition := disabledFilterTable(filters.NewSelectFilter[renderedTableModel]("Status").
+	definition := disabledFilterTable(filters.NewSelect[renderedTableModel]("Status").
 		Disabled().
 		DefaultValue("shipped")).
 		Persist().
@@ -85,7 +85,7 @@ func TestDisabledFilterIgnoresStoredState(t *testing.T) {
 // chip has no dismiss button and "Clear all" keeps it), and a Multiple filter
 // is seeded with a list, as the client expects of it.
 func TestDisabledFilterIsSeededAsRequired(t *testing.T) {
-	definition := disabledFilterTable(filters.NewSelectFilter[renderedTableModel]("Status").
+	definition := disabledFilterTable(filters.NewSelect[renderedTableModel]("Status").
 		Multiple().
 		Disabled().
 		DefaultValue("shipped"))

@@ -125,9 +125,9 @@ func NewVenueResource() resource.IResource[Venue] {
 		Pages(
 			pages.NewPanelTablePage[Venue]("", "", table.New[Venue](source).
 				Columns(
-					columns.NewTextColumn[Venue]("Name"),
-					columns.NewBadgeColumn[Venue]("Status"),
-					columns.NewTextColumn[Venue]("Capacity").Numeric(),
+					columns.NewText[Venue]("Name"),
+					columns.NewBadge[Venue]("Status"),
+					columns.NewText[Venue]("Capacity").Numeric(),
 				).
 				ClickRecordPage(view)).
 				Title("Venues").

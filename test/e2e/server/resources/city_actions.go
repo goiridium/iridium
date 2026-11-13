@@ -35,11 +35,11 @@ func newPagedActionsPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 func getCityActionsTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.New[City](driver).
 		Columns(
-			columns.NewTextColumn[City]("Name").Sortable(),
-			columns.NewTextColumn[City]("Population").Sortable().Numeric(),
+			columns.NewText[City]("Name").Sortable(),
+			columns.NewText[City]("Population").Sortable().Numeric(),
 		).
 		Filters(
-			filters.NewTextFilter[City]("Region").Label("City region").AboveTable(),
+			filters.NewText[City]("Region").Label("City region").AboveTable(),
 		).
 		BulkActions(
 			tableactions.NewBulkAction[City]("verify-selected").

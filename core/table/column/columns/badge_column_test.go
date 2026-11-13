@@ -24,7 +24,7 @@ type badgeStatusModel struct {
 // status column does. The settings are per-cell callbacks, so they only take
 // effect if the cell resolvable is resolved for every row.
 func statusBadgeColumn(prefix *icon.Icon) *columns.BadgeColumnResolvable[badgeStatusModel] {
-	return columns.NewBadgeColumn[badgeStatusModel]("Status").
+	return columns.NewBadge[badgeStatusModel]("Status").
 		CustomColorFn(func(ctx *ctxDriver.TableCell[badgeStatusModel]) string {
 			if ctx.Model.Status == "cancelled" {
 				return "#1e3a8a"

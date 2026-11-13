@@ -27,7 +27,7 @@ func TestTablePageServesRowsWithoutRegisteringTheModel(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	rows := []unregisteredTableRecord{{ID: 1, Reference: "A-1001"}}
 	definition := table.New[unregisteredTableRecord](slicedriver.New(&rows, nil)).
-		Columns(columns.NewTextColumn[unregisteredTableRecord]("Reference"))
+		Columns(columns.NewText[unregisteredTableRecord]("Reference"))
 	mux := http.NewServeMux()
 	panel.New(mux).Path("admin").
 		PanelItems(pages.NewPanelTablePage[unregisteredTableRecord]("orders", "orders", definition)).

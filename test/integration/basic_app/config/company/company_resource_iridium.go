@@ -221,35 +221,35 @@ func Table(d ...driver.IDriver[Company]) *table.TableDefinition[Company] {
 
 // TextColumn will render a new text column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
 func TextColumn(name string) *columns.TextColumnResolvable[Company] {
-	return columns.NewTextColumn[Company](name)
+	return columns.NewText[Company](name)
 }
 
 // BadgeColumn will render a new badge column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
 func BadgeColumn(name string) *columns.BadgeColumnResolvable[Company] {
-	return columns.NewBadgeColumn[Company](name)
+	return columns.NewBadge[Company](name)
 }
 
 // ImageColumn will render a new image column in your table. It will retrieve the associated field in your chosen struct by your provided name to insert into it's href tag.
 // Be sure to make sure your application is serving that image content to have it be displayed properly.
 func ImageColumn(name string) *columns.ImageColumnResolvable[Company] {
-	return columns.NewImageColumn[Company](name)
+	return columns.NewImage[Company](name)
 }
 
 // IconColumn will render a new icon column in your table.
 // IconColumn requires you to use the Icon/IconFn callbacks to set the icon based on your row's data.
 // We do not pull data from your associated struct here.
 func IconColumn(name string) *columns.IconColumnResolvable[Company] {
-	return columns.NewIconColumn[Company](name)
+	return columns.NewIcon[Company](name)
 }
 
 // CustomColumn accepts a templ component to render in a new column apart of your table.
 func CustomColumn(name string) *columns.CustomColumnResolvable[Company] {
-	return columns.NewCustomColumn[Company](name)
+	return columns.NewCustom[Company](name)
 }
 
 // SelectColumn renders an inline editable select that validates with the same rules as a form select.
 func SelectColumn(name string) *columns.SelectColumnResolvable[Company] {
-	return columns.NewSelectColumn[Company](name)
+	return columns.NewSelect[Company](name)
 }
 
 // Table Actions
@@ -292,28 +292,28 @@ func HeaderAction(name string) *tableactions.HeaderAction[Company] {
 
 // TextFilter is a free-form text input that updates the table query as it changes.
 func TextFilter(name string) *filters.TextFilterResolvable[Company] {
-	return filters.NewTextFilter[Company](name)
+	return filters.NewText[Company](name)
 }
 
 // TimeFilter is a date / date-time picker.
 func TimeFilter(name string) *filters.TimeFilterResolvable[Company] {
-	return filters.NewTimeFilter[Company](name)
+	return filters.NewTime[Company](name)
 }
 
 // TabFilter is a row of mutually-exclusive tab buttons.
 // Usually place .AboveTable().
 func TabFilter(name string) *filters.TabFilterResolvable[Company] {
-	return filters.NewTabFilter[Company](name)
+	return filters.NewTab[Company](name)
 }
 
 // SwitchFilter is a single boolean toggle filter.
 func SwitchFilter(name string) *filters.SwitchFilterResolvable[Company] {
-	return filters.NewSwitchFilter[Company](name)
+	return filters.NewSwitch[Company](name)
 }
 
 // SelectFilter is a dropdown; single or multi-select via .Multiple().
 func SelectFilter(name string) *filters.SelectFilterResolvable[Company] {
-	return filters.NewSelectFilter[Company](name)
+	return filters.NewSelect[Company](name)
 }
 
 /*############*/

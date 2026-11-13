@@ -195,11 +195,11 @@ func newFlyoutFixturePage() pages.IPanelPage {
 func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.New[City](driver).
 		Columns(
-			columns.NewTextColumn[City]("Name").Sortable().Searchable(),
-			columns.NewTextColumn[City]("Population").Sortable().Numeric(),
+			columns.NewText[City]("Name").Sortable().Searchable(),
+			columns.NewText[City]("Population").Sortable().Numeric(),
 		).
 		Filters(
-			filters.NewTextFilter[City]("Region").Label("City region").AboveTable(),
+			filters.NewText[City]("Region").Label("City region").AboveTable(),
 		).
 		BulkActions(
 			tableactions.NewBulkAction[City]("verify-selected").
@@ -217,7 +217,7 @@ func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[Ci
 func getCityShortcutTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.New[City](driver).
 		Columns(
-			columns.NewTextColumn[City]("Name").Sortable().Searchable(),
+			columns.NewText[City]("Name").Sortable().Searchable(),
 		).
 		HeaderActions(
 			tableactions.NewHeaderAction[City]("shortcut-new").
@@ -247,8 +247,8 @@ func getCityShortcutTable(driver *gormdriver.GormDriver[City]) *table.TableDefin
 func getCityModalTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.New[City](driver).
 		Columns(
-			columns.NewTextColumn[City]("Name").Sortable(),
-			columns.NewTextColumn[City]("Population").Sortable().Numeric(),
+			columns.NewText[City]("Name").Sortable(),
+			columns.NewText[City]("Population").Sortable().Numeric(),
 		).
 		ClickModalForm(getCityModalForm(driver)).
 		ClickModalTitle("Preview city").
@@ -283,11 +283,11 @@ func getCityInfiniteTable(driver *gormdriver.GormDriver[City]) *table.TableDefin
 		InfiniteScroll().
 		Live().
 		Columns(
-			columns.NewTextColumn[City]("Name").Sortable(),
-			columns.NewTextColumn[City]("Population").Sortable().Numeric(),
+			columns.NewText[City]("Name").Sortable(),
+			columns.NewText[City]("Population").Sortable().Numeric(),
 		).
 		Filters(
-			filters.NewSelectFilter[City]("Region").Hidden(),
+			filters.NewSelect[City]("Region").Hidden(),
 		)
 }
 

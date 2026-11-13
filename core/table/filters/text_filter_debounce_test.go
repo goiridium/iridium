@@ -15,8 +15,8 @@ import (
 // before NewApp(cfg) sets it, so it kept the default 500ms. The
 // configured value is read when the filter renders; its own DebounceMs wins.
 func TestTextFilterReadsTheConfiguredDebounceWhenItRenders(t *testing.T) {
-	plain := filters.NewTextFilter[FilterModel]("Name")
-	own := filters.NewTextFilter[FilterModel]("Status").Debounce(250 * time.Millisecond)
+	plain := filters.NewText[FilterModel]("Name")
+	own := filters.NewText[FilterModel]("Status").Debounce(250 * time.Millisecond)
 	previous := irconfig.Config.InputDebounceMs
 	irconfig.Config.InputDebounceMs = 100
 	t.Cleanup(func() { irconfig.Config.InputDebounceMs = previous })

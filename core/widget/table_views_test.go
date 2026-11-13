@@ -27,7 +27,7 @@ func TestTableWidgetOfAModelNothingRegisteredRenders(t *testing.T) {
 	rows := []unregisteredWidgetRecord{{ID: 1, Shipment: "shipment-on-its-way"}}
 	shipments := tablewidget.New("shipments", table.New[unregisteredWidgetRecord](nil).
 		Driver(slicedriver.New(&rows, nil)).
-		Columns(columns.NewTextColumn[unregisteredWidgetRecord]("Shipment")))
+		Columns(columns.NewText[unregisteredWidgetRecord]("Shipment")))
 
 	request := httptest.NewRequest("GET", "/shipments", nil)
 	response := httptest.NewRecorder()

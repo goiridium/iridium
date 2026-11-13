@@ -34,7 +34,7 @@ type inlineSelectModel struct {
 func newInlineSelectColumn(t *testing.T, data *[]inlineSelectModel) (*columns.SelectColumnResolvable[inlineSelectModel], *slicedriver.SliceDriver[inlineSelectModel]) {
 	t.Helper()
 	driver := slicedriver.New(data, &sync.RWMutex{})
-	column := columns.NewSelectColumn[inlineSelectModel]("Status").
+	column := columns.NewSelect[inlineSelectModel]("Status").
 		Options([]collections.Pair[string, string]{
 			{Key: "draft", Value: "Draft"},
 			{Key: "published", Value: "Published"},
@@ -79,7 +79,7 @@ func TestSelectColumnInlineUpdateValidatesAndPersists(t *testing.T) {
 func TestNullableSelectColumnInlineUpdatePersistsEmptyValue(t *testing.T) {
 	data := []inlineSelectModel{{ID: 1, Status: "draft"}}
 	driver := slicedriver.New(&data, &sync.RWMutex{})
-	column := columns.NewSelectColumn[inlineSelectModel]("Status").
+	column := columns.NewSelect[inlineSelectModel]("Status").
 		Options([]collections.Pair[string, string]{{Key: "draft", Value: "Draft"}}).
 		Nullable().
 		AuthorizeUsing(func(_ *ctxTable.InlineEdit[inlineSelectModel]) bool { return true }).
@@ -253,7 +253,7 @@ func TestSelectColumnCanReuseFormSelectConfiguration(t *testing.T) {
 	shared := fields.NewSelect[inlineSelectModel]("Status").
 		Options([]collections.Pair[string, string]{{Key: "draft", Value: "Draft"}}).
 		Required()
-	column := columns.NewSelectColumn[inlineSelectModel]("Status").
+	column := columns.NewSelect[inlineSelectModel]("Status").
 		Field(shared)
 
 	if column.SelectField == shared {
@@ -268,7 +268,7 @@ func TestSelectColumnCanReuseFormSelectConfiguration(t *testing.T) {
 }
 
 func TestSelectColumnSearchBuildersRemainDistinct(t *testing.T) {
-	column := columns.NewSelectColumn[inlineSelectModel]("Status").
+	column := columns.NewSelect[inlineSelectModel]("Status").
 		SelectSearchable().
 		Searchable()
 

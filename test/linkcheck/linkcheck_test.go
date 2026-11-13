@@ -465,12 +465,12 @@ func main() {
 	panel.New(http.NewServeMux()).Path("admin").PanelItems(
 		pages.NewPanelTablePage("Orders", "orders", table.New[orderRecord](slicedriver.New(&orders, nil)).
 			Columns(
-				columns.NewTextColumn[orderRecord]("OrderTableKey"),
-				columns.NewBadgeColumn[orderRecord]("ID"),
+				columns.NewText[orderRecord]("OrderTableKey"),
+				columns.NewBadge[orderRecord]("ID"),
 			).
-			Filters(filters.NewTabFilter[orderRecord]("OrderTableKey")),
+			Filters(filters.NewTab[orderRecord]("OrderTableKey")),
 		).HeaderWidgets(tablewidget.New("shipments", table.New[shipmentRecord](slicedriver.New(&shipments, nil)).
-			Columns(columns.NewTextColumn[shipmentRecord]("ShipmentTableKey")))),
+			Columns(columns.NewText[shipmentRecord]("ShipmentTableKey")))),
 	).RegisterRoutes()
 }
 `

@@ -16,7 +16,7 @@ type SwitchFilterResolvable[T core.Model] struct {
 	CheckboxBool tools.Resolvable[*ctxDriver.Column, bool]
 }
 
-func NewSwitchFilter[T core.Model](name string) *SwitchFilterResolvable[T] {
+func NewSwitch[T core.Model](name string) *SwitchFilterResolvable[T] {
 	return &SwitchFilterResolvable[T]{
 		UniversalFilterResolvable: NewUniversalFilterResolvable[T](name),
 		FilterFieldResolvable:     NewFilterFieldResolvable(name),

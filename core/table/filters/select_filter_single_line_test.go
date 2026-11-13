@@ -15,13 +15,13 @@ func TestSelectFilterSingleLine(t *testing.T) {
 		return f.Resolve(ctx).(*filters.SelectFilterConcrete[FilterModel]).IsSingleLine()
 	}
 
-	if singleLine(filters.NewSelectFilter[FilterModel]("Status").Multiple()) {
+	if singleLine(filters.NewSelect[FilterModel]("Status").Multiple()) {
 		t.Error("a select filter keeps its badges on one line by default")
 	}
-	if !singleLine(filters.NewSelectFilter[FilterModel]("Status").Multiple().SingleLine()) {
+	if !singleLine(filters.NewSelect[FilterModel]("Status").Multiple().SingleLine()) {
 		t.Error("SingleLine() didn't reach the filter")
 	}
-	if !singleLine(filters.NewSelectFilter[FilterModel]("Status").Multiple().
+	if !singleLine(filters.NewSelect[FilterModel]("Status").Multiple().
 		SingleLineFn(func(*ctxDriver.Column) bool { return true })) {
 		t.Error("SingleLineFn() didn't reach the filter")
 	}

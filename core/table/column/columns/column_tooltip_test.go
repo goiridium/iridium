@@ -8,7 +8,7 @@ import (
 )
 
 func TestColumnTooltipResolvesAndPreservesBuilderChaining(t *testing.T) {
-	column := columns.NewTextColumn[inlineSelectModel]("Status").
+	column := columns.NewText[inlineSelectModel]("Status").
 		Tooltip("Current scheduling status").
 		Sortable()
 
@@ -20,7 +20,7 @@ func TestColumnTooltipResolvesAndPreservesBuilderChaining(t *testing.T) {
 
 func TestColumnTooltipFnReceivesColumnContext(t *testing.T) {
 	ctx := &ctxDriver.Column{}
-	column := columns.NewTextColumn[inlineSelectModel]("Status").
+	column := columns.NewText[inlineSelectModel]("Status").
 		TooltipFn(func(received *ctxDriver.Column) string {
 			if received != ctx {
 				t.Fatal("expected the resolved column context")

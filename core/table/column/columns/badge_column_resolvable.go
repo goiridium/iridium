@@ -17,7 +17,7 @@ type BadgeColumnResolvable[T core.Model] struct {
 	BadgeColumnCellResolvable[T]
 }
 
-func NewBadgeColumn[T core.Model](name string) *BadgeColumnResolvable[T] {
+func NewBadge[T core.Model](name string) *BadgeColumnResolvable[T] {
 	RegisterBadgeColumnResolvers[T]()
 	return &BadgeColumnResolvable[T]{
 		ColumnResolvable: *column.NewColumnResolvable[T](name),
