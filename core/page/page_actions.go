@@ -9,12 +9,21 @@ import (
 	"github.com/goiridium/iridium/network/routes"
 )
 
-func NewHeaderActionResolvable[T core.Model](name string) *actions.ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, T] {
+// HeaderAction is an action in a page's header.
+type HeaderAction[T core.Model] = actions.ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, T]
+
+// HeaderRecordAction is an action in a record page's header: its callback gets
+// the page's record.
+type HeaderRecordAction[T core.Model] = actions.ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T]
+
+// NewHeaderActionResolvable returns an action for a page's header.
+func NewHeaderActionResolvable[T core.Model](name string) *HeaderAction[T] {
 	actions.RegisterPageHeaderAction[T]()
 	return actions.NewActionResolvable[*ctxPanel.PanelPage, T](name, resolvers.ActionResolver, routes.DefaultHeaderActionsPrefix)
 }
 
-func NewHeaderRecordActionResolvable[T core.Model](name string, d ...driver.IDriver[T]) *actions.ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T] {
+// NewHeaderRecordActionResolvable returns an action for a record page's header.
+func NewHeaderRecordActionResolvable[T core.Model](name string, d ...driver.IDriver[T]) *HeaderRecordAction[T] {
 	actions.RegisterPageHeaderRecordAction[T]()
 	return actions.NewRecordActionResolvableDisparate[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T](name, resolvers.ActionResolverRecordAction, routes.DefaultHeaderActionsPrefix, d...)
 }
