@@ -27,7 +27,7 @@ func TestScopedUpsertRefusesACompositeKeyThatIncludesID(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	scoped := gormdriver.NewGormDriver[tenantDoc](db).WithGlobalQuery(func(query *gorm.DB) *gorm.DB {
+	scoped := gormdriver.NewWithDB[tenantDoc](db).WithGlobalQuery(func(query *gorm.DB) *gorm.DB {
 		return query.Where("tenant_id = ?", "A")
 	})
 

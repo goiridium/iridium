@@ -95,7 +95,7 @@ func peopleStores(t *testing.T) map[string]peopleStore {
 	}
 	return map[string]peopleStore{
 		"slice driver": {driver: slice, stored: func() string { return storedJSON(t, rows, nil, nil) }},
-		"GORM driver with SQLite": {driver: gormdriver.NewGormDriver[displayPerson](db), stored: func() string {
+		"GORM driver with SQLite": {driver: gormdriver.NewWithDB[displayPerson](db), stored: func() string {
 			var (
 				people    []displayPerson
 				companies []displayCompany

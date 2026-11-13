@@ -29,8 +29,8 @@ refuse.
 2. **Build a panel**, give it the standard middleware, and list its resources and pages in `PanelItems`.
 3. **One resource per model**: `iridium make:resource Model` scaffolds the list, view, create and edit pages; then
    add columns to `Table`, fields to `Form` (create and edit) and display fields to `Details` (view).
-4. **Drivers**: call `gormdriver.SetGlobalDB(db)` once. `gormdriver.Get[T]()` returns a **new** driver on every
-   call, so configure one and share it. Use `slicedriver.NewSliceDriver(&rows, nil)` in tests.
+4. **Drivers**: call `gormdriver.SetGlobalDB(db)` once, then build each model's driver with `gormdriver.New[T]()`;
+   configure it once and share it. Use `slicedriver.NewSliceDriver(&rows, nil)` in tests.
 5. **Access control lives in three places**: `CanAccess` on pages, navigation groups and resources,
    `Can`/`Hidden`/`Disabled` on actions, and the **driver** for which rows a user may see (`DriverFn` or
    `WithGlobalQuery`). Filters are not access control.
@@ -75,7 +75,7 @@ func main() {
 	admin := panel.NewPanel(mux).
 		ID("admin").
 		Path("admin").
-		PanelItems(order_resource.OrderResource(gormdriver.Get[models.Order]())).
+		PanelItems(order_resource.OrderResource(gormdriver.New[models.Order]())).
 		Middleware(middleware.RecoveryMiddleware, middleware.SecurityHeaders, middleware.CSRFMiddleware).
 		PanelMiddleware(middleware.Compression, middleware.Spa, middleware.ErrorPages)
 
@@ -203,8 +203,8 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
 
 ### Drivers and data access
 
-- **GORM**: `gormdriver.SetGlobalDB(db)` once, then `gormdriver.Get[T]()`. Each call is a new driver; share the one
-  you configure.
+- **GORM**: `gormdriver.SetGlobalDB(db)` once, then `gormdriver.New[T]()`, a new driver on that database; share the
+  one you configure. `gormdriver.NewWithDB[T](db)` builds one on another database.
 - **Slice**: `slicedriver.NewSliceDriver(&rows, mu)`, for tests and in-memory data.
 - **Scope rows per user or tenant in the driver**, never in filters:
 
@@ -216,7 +216,7 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
   		return nil, errors.New("not signed in")
   	}
   	teamID := u.(*models.User).TeamID
-  	return gormdriver.Get[Order]().WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
+  	return gormdriver.New[Order]().WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
   		return q.Where("team_id = ?", teamID)
   	}), nil
   }
@@ -531,7 +531,6 @@ tests, Iridium's own Playwright setup (`playwright.config.ts`, `test/e2e`) is a 
 - Showing a record with a disabled form or custom components where a display field fits (`DisplayText`,
   `DisplayBadge`, ...).
 - Trusting filters, hidden fields or the table state a request sends to limit what a user may see or do.
-- Calling `gormdriver.Get[T]()` and expecting a driver configured elsewhere.
 - Hand-building panel URLs; use the page's `URL`.
 - Forms that read `ctx.Request.FormValue` (CRLF line breaks, unvalidated values).
 - Removing middleware from the scaffold's list without knowing what it guards (recovery, security headers, CSRF).

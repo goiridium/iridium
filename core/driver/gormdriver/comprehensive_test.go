@@ -44,7 +44,7 @@ func newSQLiteDB(t *testing.T, models ...any) *gorm.DB {
 func newTestDriver(t *testing.T) driver.IDriver[drivertest.TestModel] {
 	t.Helper()
 	db := newSQLiteDB(t, &drivertest.TestModel{})
-	return gormdriver.NewGormDriver[drivertest.TestModel](db)
+	return gormdriver.NewWithDB[drivertest.TestModel](db)
 }
 
 // newTestDriverRaw returns the concrete *GormDriver so that GORM-specific
@@ -52,7 +52,7 @@ func newTestDriver(t *testing.T) driver.IDriver[drivertest.TestModel] {
 func newTestDriverRaw(t *testing.T) (*gormdriver.GormDriver[drivertest.TestModel], *gorm.DB) {
 	t.Helper()
 	db := newSQLiteDB(t, &drivertest.TestModel{})
-	return gormdriver.NewGormDriver[drivertest.TestModel](db), db
+	return gormdriver.NewWithDB[drivertest.TestModel](db), db
 }
 
 // colCtx is a convenience wrapper around drivertest.NewCtx kept local for
@@ -74,10 +74,10 @@ func TestGormDriver_BehaviouralSuite_SQLite(t *testing.T) {
 func TestGormDriver_ScopedSuite_SQLite(t *testing.T) {
 	drivertest.RunScopedSuite(t, func(t *testing.T) (driver.IDriver[drivertest.TestModel], driver.IDriver[drivertest.TestModel]) {
 		db := newSQLiteDB(t, &drivertest.TestModel{})
-		scoped := gormdriver.NewGormDriver[drivertest.TestModel](db).WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
+		scoped := gormdriver.NewWithDB[drivertest.TestModel](db).WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
 			return q.Where("status = ?", drivertest.ScopeStatus)
 		})
-		return scoped, gormdriver.NewGormDriver[drivertest.TestModel](db)
+		return scoped, gormdriver.NewWithDB[drivertest.TestModel](db)
 	})
 }
 
@@ -177,7 +177,7 @@ func TestGormDriver_AutoPreload_NestedFieldTriggersPreload(t *testing.T) {
 		t.Fatalf("Create TestModelWithUser: %v", err)
 	}
 
-	d := gormdriver.NewGormDriver[drivertest.TestModelWithUser](db)
+	d := gormdriver.NewWithDB[drivertest.TestModelWithUser](db)
 
 	// A column key of "User.Name" must trigger auto-preload of the User
 	// relation.
@@ -209,7 +209,7 @@ func TestGormDriver_AutoPreload_NotDuplicatedWhenAlreadyPreloadedInGlobalQuery(t
 	db.Create(user)
 	db.Create(&drivertest.TestModelWithUser{Title: "Doc2", UserID: user.ID})
 
-	d := gormdriver.NewGormDriver[drivertest.TestModelWithUser](db)
+	d := gormdriver.NewWithDB[drivertest.TestModelWithUser](db)
 	// Explicitly preload in GlobalQuery - the driver must not add a second
 	// Preload clause for the same association.
 	d = d.WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
@@ -244,7 +244,7 @@ func TestGormDriver_FindByID_WithExplicitRelation(t *testing.T) {
 	item := &drivertest.TestModelWithUser{Title: "Doc3", UserID: user.ID}
 	db.Create(item)
 
-	d := gormdriver.NewGormDriver[drivertest.TestModelWithUser](db)
+	d := gormdriver.NewWithDB[drivertest.TestModelWithUser](db)
 
 	found, err := d.FindByID(context.Background(), fmt.Sprint(item.ID), "User")
 	if err != nil {
@@ -615,7 +615,7 @@ func TestGormDriver_Postgres_CRUD(t *testing.T) {
 
 	db := openPostgresDB(t, dsn)
 	setupPostgresSchema(t, db)
-	d := gormdriver.NewGormDriver[drivertest.TestModel](db)
+	d := gormdriver.NewWithDB[drivertest.TestModel](db)
 
 	t.Run("Create_and_FindByID", func(t *testing.T) {
 		created, err := d.Create(context.Background(), &drivertest.TestModel{Name: "PG Alice"})
@@ -743,7 +743,7 @@ func TestGormDriver_RelCol_TriggersPreload(t *testing.T) {
 	db.Create(user)
 	db.Create(&drivertest.TestModelWithUser{Title: "RelColDoc", UserID: user.ID})
 
-	d := gormdriver.NewGormDriver[drivertest.TestModelWithUser](db)
+	d := gormdriver.NewWithDB[drivertest.TestModelWithUser](db)
 
 	// Use RelCol - the column key is "Title" (no dot) but the relationship
 	// name is explicitly "User". The driver must preload User via the
@@ -776,7 +776,7 @@ func TestGormDriver_RelCol_AndDotSniffing_NoDuplicate(t *testing.T) {
 	db.Create(user)
 	db.Create(&drivertest.TestModelWithUser{Title: "DualDoc", UserID: user.ID})
 
-	d := gormdriver.NewGormDriver[drivertest.TestModelWithUser](db)
+	d := gormdriver.NewWithDB[drivertest.TestModelWithUser](db)
 
 	// Both a dotted column key AND an explicit RelCol point to "User".
 	// The driver must not Preload("User") twice - that would error or
@@ -813,7 +813,7 @@ func TestGormDriver_HasMany_PreloadedViaFindByID(t *testing.T) {
 	db.Create(&drivertest.TestComment{ParentID: parent.ID, Body: "comment-1"})
 	db.Create(&drivertest.TestComment{ParentID: parent.ID, Body: "comment-2"})
 
-	d := gormdriver.NewGormDriver[drivertest.TestModelWithHasMany](db)
+	d := gormdriver.NewWithDB[drivertest.TestModelWithHasMany](db)
 
 	// HasMany slice fields (Comments.Body) can't be used as flat column keys
 	// in ListQuery, so verify preloading through FindByID.
@@ -837,7 +837,7 @@ func TestGormDriver_HasMany_PreloadedViaRelCol(t *testing.T) {
 	db.Create(&drivertest.TestComment{ParentID: parent.ID, Body: "c2"})
 	db.Create(&drivertest.TestComment{ParentID: parent.ID, Body: "c3"})
 
-	d := gormdriver.NewGormDriver[drivertest.TestModelWithHasMany](db)
+	d := gormdriver.NewWithDB[drivertest.TestModelWithHasMany](db)
 
 	// Use RelCol with explicit "Comments" - no dot in the column key.
 	res, err := drivertest.ListQuery(d,
@@ -883,7 +883,7 @@ func TestGormDriver_ManyToMany_PreloadedViaFindByID(t *testing.T) {
 		t.Fatalf("Create: %v", err)
 	}
 
-	d := gormdriver.NewGormDriver[drivertest.TestModelWithTags](db)
+	d := gormdriver.NewWithDB[drivertest.TestModelWithTags](db)
 
 	// ManyToMany slice fields cannot be used as flat column keys in
 	// ListQuery (Tags.Name has no single scalar value), so we verify
@@ -915,7 +915,7 @@ func TestGormDriver_ManyToMany_PreloadedViaRelCol(t *testing.T) {
 	}
 	db.Create(item)
 
-	d := gormdriver.NewGormDriver[drivertest.TestModelWithTags](db)
+	d := gormdriver.NewWithDB[drivertest.TestModelWithTags](db)
 
 	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModelWithTags](
@@ -950,7 +950,7 @@ func TestGormDriver_FindByID_HasMany_WithPreload(t *testing.T) {
 	db.Create(&drivertest.TestComment{ParentID: parent.ID, Body: "fb1"})
 	db.Create(&drivertest.TestComment{ParentID: parent.ID, Body: "fb2"})
 
-	d := gormdriver.NewGormDriver[drivertest.TestModelWithHasMany](db)
+	d := gormdriver.NewWithDB[drivertest.TestModelWithHasMany](db)
 
 	found, err := d.FindByID(context.Background(), fmt.Sprint(parent.ID), "Comments")
 	if err != nil {
@@ -974,7 +974,7 @@ func TestGormDriver_FindByID_ManyToMany_WithPreload(t *testing.T) {
 	}
 	db.Create(item)
 
-	d := gormdriver.NewGormDriver[drivertest.TestModelWithTags](db)
+	d := gormdriver.NewWithDB[drivertest.TestModelWithTags](db)
 
 	found, err := d.FindByID(context.Background(), fmt.Sprint(item.ID), "Tags")
 	if err != nil {
@@ -1000,7 +1000,7 @@ func TestGormDriver_GlobalQuery_WithRelationshipPreload(t *testing.T) {
 	db.Create(&drivertest.TestModelWithUser{Title: "Show", UserID: u1.ID})
 	db.Create(&drivertest.TestModelWithUser{Title: "Hide", UserID: u2.ID})
 
-	d := gormdriver.NewGormDriver[drivertest.TestModelWithUser](db)
+	d := gormdriver.NewWithDB[drivertest.TestModelWithUser](db)
 	d = d.WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
 		return q.Where("title = ?", "Show")
 	})
@@ -1049,7 +1049,7 @@ func openPostgresDB(t *testing.T, dsn string) *gorm.DB {
 func newSlugDriver(t *testing.T) *gormdriver.GormDriver[drivertest.SlugModel] {
 	t.Helper()
 	db := newSQLiteDB(t, &drivertest.SlugModel{})
-	return gormdriver.NewGormDriver[drivertest.SlugModel](db)
+	return gormdriver.NewWithDB[drivertest.SlugModel](db)
 }
 
 func TestGormDriver_StringPK_Create_and_FindByID(t *testing.T) {

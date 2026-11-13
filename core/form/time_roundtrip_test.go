@@ -61,7 +61,7 @@ func scheduleStores(t *testing.T, stored scheduleModel) map[string]scheduleStore
 	}
 	return map[string]scheduleStore{
 		"slice driver": {driver: slice, read: func() scheduleModel { return rows[0] }},
-		"GORM driver with SQLite": {driver: gormdriver.NewGormDriver[scheduleModel](db), read: func() scheduleModel {
+		"GORM driver with SQLite": {driver: gormdriver.NewWithDB[scheduleModel](db), read: func() scheduleModel {
 			var row scheduleModel
 			if err := db.First(&row, 1).Error; err != nil {
 				t.Fatal(err)

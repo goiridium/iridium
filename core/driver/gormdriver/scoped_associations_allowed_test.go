@@ -11,7 +11,7 @@ import (
 // does by default.
 func TestScopedDriverSavesAssociationsWhenAllowed(t *testing.T) {
 	db := newSQLiteDB(t, &scopedProject{}, &scopedTask{})
-	allowed := gormdriver.NewGormDriver[scopedProject](db).WithGlobalQuery(tenantScope("A")).WithAssociations()
+	allowed := gormdriver.NewWithDB[scopedProject](db).WithGlobalQuery(tenantScope("A")).WithAssociations()
 	if _, err := allowed.Create(context.Background(), &scopedProject{ID: 4, Tenant: "A", Name: "A's", Tasks: []scopedTask{{Title: "new"}}}); err != nil {
 		t.Fatal(err)
 	}

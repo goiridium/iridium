@@ -41,7 +41,7 @@ func postgresDryRun(t *testing.T) (*gorm.DB, *[]string) {
 // model's column, qualified with its table.
 func TestDefaultQueriesUseTheModelColumnOnPostgres(t *testing.T) {
 	db, statements := postgresDryRun(t)
-	d := gormdriver.NewGormDriver[drivertest.TestModel](db)
+	d := gormdriver.NewWithDB[drivertest.TestModel](db)
 	_, err := d.Query(context.Background(), driver.Query{
 		Filters: []driver.Filter{
 			{Name: "Status", Values: []string{"open"}},
@@ -80,7 +80,7 @@ func TestDefaultQueriesUseTheModelColumnOnPostgres(t *testing.T) {
 // instead of the database's "no such column".
 func TestDefaultQueriesRefuseRelationFieldsWithAClearError(t *testing.T) {
 	db := newSQLiteDB(t, &drivertest.TestUser{}, &drivertest.TestModelWithUser{})
-	d := gormdriver.NewGormDriver[drivertest.TestModelWithUser](db)
+	d := gormdriver.NewWithDB[drivertest.TestModelWithUser](db)
 	for name, query := range map[string]driver.Query{
 		"filter": {Filters: []driver.Filter{{Name: "User.Name", Values: []string{"Ann"}}}, Limit: 10},
 		"search": {Search: driver.Search{Value: "Ann", Fields: []string{"User.Name"}}, Limit: 10},
@@ -100,7 +100,7 @@ func TestDefaultQueriesRefuseRelationFieldsWithAClearError(t *testing.T) {
 // LIKE, and Postgres has no LIKE (or LOWER) for a number column.
 func TestDefaultSearchOnPostgresIgnoresCaseAndWildcards(t *testing.T) {
 	db, statements := postgresDryRun(t)
-	d := gormdriver.NewGormDriver[drivertest.TestModel](db)
+	d := gormdriver.NewWithDB[drivertest.TestModel](db)
 	_, err := d.Query(context.Background(), driver.Query{
 		Search: driver.Search{Value: "Par%_!", Fields: []string{"Name", "Score"}},
 		Limit:  10,

@@ -25,14 +25,14 @@ func NewCityResource() CityResource {
 }
 
 func GetCityTable() *CityTable {
-	return Table(gormdriver.Get[City]()).
+	return Table(gormdriver.New[City]()).
 		Columns(
 			TextColumn("Name").Sortable(),
 		)
 }
 
 func GetCityForm() *CityForm {
-	return Form(gormdriver.Get[City]()).
+	return Form(gormdriver.New[City]()).
 		Schema(
 			FormInput("Name").Required(),
 		)
