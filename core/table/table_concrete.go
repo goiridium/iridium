@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/table/config"
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/core/tools"
 )
 
@@ -24,8 +24,8 @@ type ITable[T core.Model] interface {
 	IsPaginated() bool
 	IsInfiniteScroll() bool
 	GetPaginationOptions() PaginationOptions
-	GetFilters() *collections.OrderedMap[string, filter.ITableFilter[T]]
-	GetFilterList() []filter.ITableFilter[T]
+	GetFilters() *collections.OrderedMap[string, filters.ITableFilter[T]]
+	GetFilterList() []filters.ITableFilter[T]
 	GetSort() []Sort
 	HasABulkAction() bool
 	HasOneSearchableField() bool
@@ -40,7 +40,7 @@ type TableConcrete[T core.Model] struct {
 	GroupedActions                 *action.RowGroupedActionsResolvable[T]
 	SortArr                        []Sort
 	MultiSortBool                  bool
-	FiltersMap                     *collections.OrderedMap[string, filter.ITableFilter[T]]
+	FiltersMap                     *collections.OrderedMap[string, filters.ITableFilter[T]]
 	PaginationPerPageArr           []uint
 	PaginationStyleStr             config.PaginationStyle
 	InfiniteScrollBool             bool
@@ -81,7 +81,7 @@ func NewTableConcrete[T core.Model](schema ...column.IColumnConcrete[T]) *TableC
 		ColumnsMap:              collections.NewOrderedMap[string, column.IColumnConcrete[T]](),
 		BulkActionsArr:          make([]actions.IActionConcrete, 0),
 		ActionsArr:              make([]actions.IActionResolvable[T], 0),
-		FiltersMap:              collections.NewOrderedMap[string, filter.ITableFilter[T]](),
+		FiltersMap:              collections.NewOrderedMap[string, filters.ITableFilter[T]](),
 		SortArr:                 make([]Sort, 0),
 		MultiSortBool:           true,
 		BulkActionPositionStr:   config.BulkActionsHeader,
@@ -119,15 +119,15 @@ func (t *TableConcrete[T]) IsPaginated() bool {
 	return t.PaginationStyleStr != config.PaginationStyleNone
 }
 
-func (t *TableConcrete[T]) GetFilters() *collections.OrderedMap[string, filter.ITableFilter[T]] {
+func (t *TableConcrete[T]) GetFilters() *collections.OrderedMap[string, filters.ITableFilter[T]] {
 	return t.FiltersMap
 }
 
-func (t *TableConcrete[T]) GetFilterList() []filter.ITableFilter[T] {
+func (t *TableConcrete[T]) GetFilterList() []filters.ITableFilter[T] {
 	return t.FiltersMap.Values()
 }
 
-func (t *TableConcrete[T]) SetFilters(filters ...filter.ITableFilter[T]) *TableConcrete[T] {
+func (t *TableConcrete[T]) SetFilters(filters ...filters.ITableFilter[T]) *TableConcrete[T] {
 	for _, filter := range filters {
 		t.FiltersMap.Set(filter.GetKey(), filter)
 	}

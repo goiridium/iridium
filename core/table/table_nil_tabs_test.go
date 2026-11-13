@@ -7,7 +7,7 @@ import (
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filters"
 )
 
 // A tab filter given nil tabs panicked: an ordered map given as nil failed
@@ -29,7 +29,7 @@ func TestTabFilterWithNilTabsRenders(t *testing.T) {
 				definition = table.New[renderedTableModel](slicedriver.New(&rows, nil)).
 					ID("events").
 					Columns(columns.NewTextColumnResolvable[renderedTableModel]("Status")).
-					Filters(filter.NewTabFilterResolvable[renderedTableModel]("Status").Tabs(tabs))
+					Filters(filters.NewTabFilterResolvable[renderedTableModel]("Status").Tabs(tabs))
 			}()
 			defer func() {
 				if recovered := recover(); recovered != nil {

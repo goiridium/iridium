@@ -17,7 +17,7 @@ import (
 	coretable "github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/table/column/columns"
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/network/request"
 	tableview "github.com/goiridium/iridium/view/core/table"
 )
@@ -42,7 +42,7 @@ func TestInitialStateHoldsOnlyKnownFiltersAndSortableColumns(t *testing.T) {
 	instance := &coretable.TableInstance{
 		FEIDable: id.StaticFEIDable("events"),
 		Columns:  []column.IColumnHeader{name, notes},
-		Filters:  []filter.ITableFilterView{regionFilter{}},
+		Filters:  []filters.ITableFilterView{regionFilter{}},
 		TableRequest: request.TableRequest{
 			Filters: []request.TableFilter{{Name: "Region", Values: []string{"North"}}, {Name: "Renamed", Values: []string{"x"}}},
 			Sort:    []request.TableSort{{Column: "Name", Direction: "asc"}, {Column: "Notes", Direction: "desc"}, {Column: "Gone", Direction: "asc"}},
@@ -91,7 +91,7 @@ func TestTheTableConfigNamesItsFiltersForTheChips(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	instance := &coretable.TableInstance{
 		FEIDable:     id.StaticFEIDable("cities"),
-		Filters:      []filter.ITableFilterView{labelledRegionFilter{}},
+		Filters:      []filters.ITableFilterView{labelledRegionFilter{}},
 		TableRequest: request.TableRequest{Page: 1, PerPage: 10},
 	}
 	var out bytes.Buffer

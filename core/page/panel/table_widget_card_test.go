@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/page/panel"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filters"
 	tableWidget "github.com/goiridium/iridium/core/widget/table"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -27,7 +27,7 @@ func TestTableWidgetDrawsOneCard(t *testing.T) {
 	rows := []hiddenWidgetRecord{{ID: 1, Status: "open"}}
 	widget := tableWidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](slicedriver.New(&rows, nil)).
 		Columns(columns.NewTextColumnResolvable[hiddenWidgetRecord]("Status")).
-		Filters(filter.NewTabFilterResolvable[hiddenWidgetRecord]("Status").AboveTable().
+		Filters(filters.NewTabFilterResolvable[hiddenWidgetRecord]("Status").AboveTable().
 			Tabs([]collections.Pair[string, string]{{Key: "open", Value: "Open"}}))).
 		Label("Orders")
 

@@ -1,4 +1,4 @@
-package filter
+package filters
 
 import (
 	"time"
@@ -9,7 +9,7 @@ import (
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	config2 "github.com/goiridium/iridium/core/field/fields/config"
-	"github.com/goiridium/iridium/core/table/filter/config"
+	"github.com/goiridium/iridium/core/table/filters/config"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/iridiumgo/iridium-icons/icon"
 )

@@ -1,4 +1,4 @@
-package filter_test
+package filters_test
 
 import (
 	"maps"
@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/network/request"
 )
 
@@ -19,18 +19,18 @@ type sharedAttrsModel struct{ ID uint }
 // fatal "concurrent map writes" and take down the whole process (not a
 // recoverable panic). Rendering must leave the configured map untouched.
 func TestFilterRenderDoesNotMutateConfiguredAttributes(t *testing.T) {
-	cases := map[string]func(map[string]any) filter.ITableFilterResolvable[sharedAttrsModel]{
-		"select": func(a map[string]any) filter.ITableFilterResolvable[sharedAttrsModel] {
-			return filter.NewSelectFilterResolvable[sharedAttrsModel]("status").Attributes(a)
+	cases := map[string]func(map[string]any) filters.ITableFilterResolvable[sharedAttrsModel]{
+		"select": func(a map[string]any) filters.ITableFilterResolvable[sharedAttrsModel] {
+			return filters.NewSelectFilterResolvable[sharedAttrsModel]("status").Attributes(a)
 		},
-		"switch": func(a map[string]any) filter.ITableFilterResolvable[sharedAttrsModel] {
-			return filter.NewSwitchFilterResolvable[sharedAttrsModel]("active").Attributes(a)
+		"switch": func(a map[string]any) filters.ITableFilterResolvable[sharedAttrsModel] {
+			return filters.NewSwitchFilterResolvable[sharedAttrsModel]("active").Attributes(a)
 		},
-		"text": func(a map[string]any) filter.ITableFilterResolvable[sharedAttrsModel] {
-			return filter.NewTextFilterResolvable[sharedAttrsModel]("name").Attributes(a)
+		"text": func(a map[string]any) filters.ITableFilterResolvable[sharedAttrsModel] {
+			return filters.NewTextFilterResolvable[sharedAttrsModel]("name").Attributes(a)
 		},
-		"time": func(a map[string]any) filter.ITableFilterResolvable[sharedAttrsModel] {
-			return filter.NewTimeFilterResolvable[sharedAttrsModel]("at").Attributes(a)
+		"time": func(a map[string]any) filters.ITableFilterResolvable[sharedAttrsModel] {
+			return filters.NewTimeFilterResolvable[sharedAttrsModel]("at").Attributes(a)
 		},
 	}
 	for name, build := range cases {

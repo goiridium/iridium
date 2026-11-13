@@ -15,7 +15,7 @@ import (
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -43,7 +43,7 @@ type overriddenViewModel struct {
 // An app replaces one model's column or tab filter view by overriding the
 // view for that model's column instance or tab filter, and can wrap
 // Iridium's view with ViewFor. The views take a model-free cell (and
-// filter.ITabFilterView), so an override for the model's own type compiled
+// filters.ITabFilterView), so an override for the model's own type compiled
 // but was never used: the table rendered Iridium's views.
 func TestColumnAndTabFilterViewsOverriddenForTheirModelRender(t *testing.T) {
 	registry.OverrideView(views.TextColumn, func(c *columns.TextColumnInstance[overriddenViewModel]) (templ.Component, error) {
@@ -62,7 +62,7 @@ func TestColumnAndTabFilterViewsOverriddenForTheirModelRender(t *testing.T) {
 			return wrapped.Render(ctx, w)
 		}), nil
 	})
-	registry.OverrideView(views.TableTabsFilter, func(f *filter.TabFilterConcrete[overriddenViewModel]) (templ.Component, error) {
+	registry.OverrideView(views.TableTabsFilter, func(f *filters.TabFilterConcrete[overriddenViewModel]) (templ.Component, error) {
 		return templ.Raw(`<div data-overridden-tabs="` + f.GetName() + `"></div>`), nil
 	})
 
@@ -70,7 +70,7 @@ func TestColumnAndTabFilterViewsOverriddenForTheirModelRender(t *testing.T) {
 	definition := table.New[overriddenViewModel](slicedriver.New(&rows, nil)).
 		ID("overridden").
 		Columns(columns.NewTextColumnResolvable[overriddenViewModel]("Name")).
-		Filters(filter.NewTabFilterResolvable[overriddenViewModel]("Status").
+		Filters(filters.NewTabFilterResolvable[overriddenViewModel]("Status").
 			Tabs([]collections.Pair[string, string]{{Key: "open", Value: "Open"}}))
 
 	body := responseBody(t, serveTableOf(t, definition, "/events/table"))

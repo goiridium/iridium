@@ -250,7 +250,7 @@ table.New[Order](d).
 		columns.NewTextColumnResolvable[Order]("Total").Sortable().Numeric(),
 		columns.NewBadgeColumnResolvable[Order]("Status"),
 	).
-	Filters(tableFilter.NewSelectFilterResolvable[Order]("Status").Options(statusOptions)).
+	Filters(filters.NewSelectFilterResolvable[Order]("Status").Options(statusOptions)).
 	HeaderActions(tableAction.NewHeaderActionResolvable[Order]("export").Label("Export").Callback(export)).
 	RowActions(tableAction.NewRowActionResolvable[Order]("refund").Label("Refund").
 		Can(canRefund).RequiresConfirmation().Callback(refund)).
@@ -501,7 +501,7 @@ All toasts on screen share one position: a toast with an explicit `.Position(...
 - A table, its rows and a table widget have one view for every model (`*table.TableInstance`,
   `*table.TableRowInstance`, `*widgetTable.TableWidgetInstance`). A column's view can be overridden for one model
   (`*columns.TextColumnInstance[Order]`) or for every model's cells (`*columns.TextCell`), and a tab filter's
-  likewise (`*filter.TabFilterConcrete[Order]`, `filter.ITabFilterView`).
+  likewise (`*filters.TabFilterConcrete[Order]`, `filters.ITabFilterView`).
 - Change what a field does with its builders, or with `OverrideResolver` for its type
   (`*fields.InputResolvable[Order]`). On a field type of your own, Iridium calls `FieldNode()`,
   `Resolve`, `Copy` and the state and layout interfaces of `core/field` it implements, and no other method: a hook

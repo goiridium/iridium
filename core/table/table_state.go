@@ -6,7 +6,7 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/logger"
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/network/request"
 )
 
@@ -104,7 +104,7 @@ func lockDisabledFilters[T core.Model](ctx *ctxDriver.Column, definition *TableD
 
 // isDisabledFilter reports whether a resolved filter is disabled for this
 // request.
-func isDisabledFilter(f filter.ITableFilterView) bool {
+func isDisabledFilter(f filters.ITableFilterView) bool {
 	d, ok := any(f).(interface{ IsDisabled() bool })
 	return ok && d.IsDisabled()
 }
@@ -112,7 +112,7 @@ func isDisabledFilter(f filter.ITableFilterView) bool {
 // disabledFilterValues returns the values a disabled filter is locked to: its
 // default values when it has several, otherwise the single default the first
 // render applies (see filterDefaultValue).
-func disabledFilterValues(f filter.ITableFilterView) []string {
+func disabledFilterValues(f filters.ITableFilterView) []string {
 	return filterDefaultValues(f)
 }
 

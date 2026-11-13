@@ -1,4 +1,4 @@
-package filter
+package filters
 
 import (
 	stdcontext "context"
@@ -8,7 +8,7 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/table/filter/config"
+	"github.com/goiridium/iridium/core/table/filters/config"
 )
 
 type SelectFilterConcrete[T core.Model] struct {
@@ -83,7 +83,7 @@ func (swc *SelectFilterConcrete[T]) DisabledOptions(keys []string) *SelectFilter
 	return swc
 }
 
-// Offers implements filter.IOfferedValues: value is one of the options, and
+// Offers implements filters.IOfferedValues: value is one of the options, and
 // not a disabled one. A filter without options (a hidden one that a field
 // broadcast or a link sets) takes any value that isn't disabled.
 func (swc *SelectFilterConcrete[T]) Offers(value string) bool {
@@ -97,7 +97,7 @@ func (swc *SelectFilterConcrete[T]) Offers(value string) bool {
 	return ok
 }
 
-// GetValueLabels implements filter.IFilterLabels: maps each option key to its
+// GetValueLabels implements filters.IFilterLabels: maps each option key to its
 // label so the active-filters bar shows the chosen label rather than the raw
 // stored option key.
 func (swc *SelectFilterConcrete[T]) GetValueLabels() map[string]string {

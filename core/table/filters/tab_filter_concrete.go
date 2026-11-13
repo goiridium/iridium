@@ -1,4 +1,4 @@
-package filter
+package filters
 
 import (
 	"reflect"
@@ -8,7 +8,7 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/table/filter/config"
+	"github.com/goiridium/iridium/core/table/filters/config"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
@@ -151,7 +151,7 @@ func (tfc *TabFilterConcrete[T]) Sticky(on ...bool) *TabFilterConcrete[T] {
 	return tfc
 }
 
-// GetValueLabels implements filter.IFilterLabels: maps each tab key to its label
+// GetValueLabels implements filters.IFilterLabels: maps each tab key to its label
 // so the active-filters bar can show the label instead of the raw key.
 func (tfc *TabFilterConcrete[T]) GetValueLabels() map[string]string {
 	labels := make(map[string]string)
@@ -164,7 +164,7 @@ func (tfc *TabFilterConcrete[T]) GetValueLabels() map[string]string {
 	return labels
 }
 
-// Offers implements filter.IOfferedValues: value is one of the tabs. A filter
+// Offers implements filters.IOfferedValues: value is one of the tabs. A filter
 // without tabs takes any value.
 func (tfc *TabFilterConcrete[T]) Offers(value string) bool {
 	if tfc.TabsMap == nil || tfc.TabsMap.Len() == 0 {
@@ -174,7 +174,7 @@ func (tfc *TabFilterConcrete[T]) Offers(value string) bool {
 	return ok
 }
 
-// IsFilterRequired implements filter.IRequiredFilter.
+// IsFilterRequired implements filters.IRequiredFilter.
 func (tfc *TabFilterConcrete[T]) IsFilterRequired() bool {
 	return tfc.RequiredBool
 }
@@ -183,7 +183,7 @@ func (tfc *TabFilterConcrete[T]) IsMultiple() bool {
 	return tfc.MultipleBool
 }
 
-// GetRequiredDefault implements filter.IRequiredFilter: the default tab is the
+// GetRequiredDefault implements filters.IRequiredFilter: the default tab is the
 // value the table falls back to when a required filter would be cleared.
 func (tfc *TabFilterConcrete[T]) GetRequiredDefault() string {
 	return tfc.GetDefaultTabKey()

@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filters"
 )
 
 // A Multiple filter's DefaultValueArr applied only its first value: the table
@@ -22,7 +22,7 @@ func TestMultipleFilterAppliesEveryDefaultValue(t *testing.T) {
 	definition := table.New[renderedTableModel](slicedriver.New(&rows, nil)).
 		ID("events").
 		Columns(columns.NewTextColumnResolvable[renderedTableModel]("Status")).
-		Filters(filter.NewSelectFilterResolvable[renderedTableModel]("Status").
+		Filters(filters.NewSelectFilterResolvable[renderedTableModel]("Status").
 			Multiple().
 			Options([]collections.Pair[string, string]{
 				{Key: "shipped", Value: "Shipped"},

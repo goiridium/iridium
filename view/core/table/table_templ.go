@@ -12,7 +12,7 @@ import "github.com/iridiumgo/iridium-icons/icon/icons"
 import "github.com/goiridium/iridium/core/field/fields"
 import "github.com/goiridium/iridium/core/table"
 import "strconv"
-import "github.com/goiridium/iridium/core/table/filter"
+import "github.com/goiridium/iridium/core/table/filters"
 import "encoding/json"
 import "github.com/goiridium/iridium/core/context/ctxkeys"
 import "github.com/goiridium/iridium/i18n"
@@ -428,7 +428,7 @@ func (c *Table) PinnedFilters() templ.Component {
 			templ_7745c5c3_Var9 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		var aboveTableFilters = make([]filter.ITableFilterView, 0)
+		var aboveTableFilters = make([]filters.ITableFilterView, 0)
 		for _, filter := range c.Filters {
 			if !filter.IsHidden() {
 				if filter.IsAboveTable() {

@@ -445,7 +445,7 @@ import (
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filters"
 	widgetTable "github.com/goiridium/iridium/core/widget/table"
 )
 
@@ -468,7 +468,7 @@ func main() {
 				columns.NewTextColumnResolvable[orderRecord]("OrderTableKey"),
 				columns.NewBadgeColumnResolvable[orderRecord]("ID"),
 			).
-			Filters(filter.NewTabFilterResolvable[orderRecord]("OrderTableKey")),
+			Filters(filters.NewTabFilterResolvable[orderRecord]("OrderTableKey")),
 		).HeaderWidgets(widgetTable.NewTableWidgetResolvable("shipments", table.New[shipmentRecord](slicedriver.New(&shipments, nil)).
 			Columns(columns.NewTextColumnResolvable[shipmentRecord]("ShipmentTableKey")))),
 	).RegisterRoutes()

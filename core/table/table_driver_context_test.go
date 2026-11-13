@@ -17,7 +17,7 @@ import (
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/table/column/columns"
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/request"
 	"gorm.io/driver/sqlite"
@@ -77,7 +77,7 @@ func TestTableDriverFnSeesFilterDefaultsOnFirstLoad(t *testing.T) {
 	var seen []string
 	definition := New[tableDriverContextModel](nil).
 		ID("audit").
-		Filters(filter.NewTimeFilterResolvable[tableDriverContextModel]("Date").DefaultValue("2026-07-11")).
+		Filters(filters.NewTimeFilterResolvable[tableDriverContextModel]("Date").DefaultValue("2026-07-11")).
 		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[tableDriverContextModel], error) {
 			value, _ := ctx.TableRequest.FilterValue("Date")
 			seen = append(seen, value)

@@ -25,7 +25,7 @@ import (
 	"github.com/goiridium/iridium/core/table"
 	tableAction "github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/column/columns"
-	tableFilter "github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -200,7 +200,7 @@ func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[Ci
 			columns.NewTextColumnResolvable[City]("Population").Sortable().Numeric(),
 		).
 		Filters(
-			tableFilter.NewTextFilterResolvable[City]("Region").Label("City region").AboveTable(),
+			filters.NewTextFilterResolvable[City]("Region").Label("City region").AboveTable(),
 		).
 		BulkActions(
 			tableAction.NewBulkActionResolvable[City]("verify-selected").
@@ -288,7 +288,7 @@ func getCityInfiniteTable(driver *gormdriver.GormDriver[City]) *table.TableDefin
 			columns.NewTextColumnResolvable[City]("Population").Sortable().Numeric(),
 		).
 		Filters(
-			tableFilter.NewSelectFilterResolvable[City]("Region").Hidden(),
+			filters.NewSelectFilterResolvable[City]("Region").Hidden(),
 		)
 }
 
