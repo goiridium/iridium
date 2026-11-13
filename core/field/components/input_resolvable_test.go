@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/context/ctxForm"
@@ -153,7 +154,7 @@ func TestVisualPasswordFnControlsPresentationWithoutChangingInputType(t *testing
 func TestSelectSearchDebounceUsesMilliseconds(t *testing.T) {
 	ctx := &ctxForm.Field[inputResolvableModel]{}
 	selectField := NewSelectResolvable[inputResolvableModel]("Status").
-		DebounceMsFn(func(*ctxForm.Field[inputResolvableModel]) uint { return 275 })
+		DebounceFn(func(*ctxForm.Field[inputResolvableModel]) time.Duration { return 275 * time.Millisecond })
 
 	if got := selectField.DebounceMsInt.Get(ctx); got != 275 {
 		t.Fatalf("expected DebounceMsFn to resolve milliseconds, got %d", got)

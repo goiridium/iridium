@@ -1,6 +1,8 @@
 package table
 
 import (
+	"time"
+
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/actions"
@@ -841,15 +843,16 @@ func (rt *TableDefinition[T]) DoubleClickModalFull() *TableDefinition[T] {
 	return rt
 }
 
-// SearchDebounceMs specifies the debounce time in miliseconds for the table's search input
-func (tr *TableDefinition[T]) SearchDebounceMs(ms int) *TableDefinition[T] {
-	tools.SetFieldValue(&tr.SearchDebounceMsInt, ms)
+// SearchDebounce waits d after the user stops typing in the table's search
+// before it refreshes.
+func (tr *TableDefinition[T]) SearchDebounce(d time.Duration) *TableDefinition[T] {
+	tools.SetFieldValue(&tr.SearchDebounceMsInt, int(d.Milliseconds()))
 	return tr
 }
 
-// SearchDebounceMsFn is a callback alias for SearchDebounceMs
-func (tr *TableDefinition[T]) SearchDebounceMsFn(fn func(ctx *ctxDriver.Column) int) *TableDefinition[T] {
-	tools.SetFieldValue(&tr.SearchDebounceMsInt, fn)
+// SearchDebounceFn is a callback alias for SearchDebounce
+func (tr *TableDefinition[T]) SearchDebounceFn(fn func(ctx *ctxDriver.Column) time.Duration) *TableDefinition[T] {
+	tools.SetFieldValue(&tr.SearchDebounceMsInt, func(ctx *ctxDriver.Column) int { return int(fn(ctx).Milliseconds()) })
 	return tr
 }
 
@@ -900,15 +903,16 @@ func (tr *TableDefinition[T]) PollFn(fn func(ctx *ctxDriver.Column) bool) *Table
 	return tr
 }
 
-// PollMs sets the poll rate in miliseconds for the table.
-func (tr *TableDefinition[T]) PollMs(ms int) *TableDefinition[T] {
-	tools.SetFieldValue(&tr.PollMsInt, ms)
+// PollInterval turns on polling for the table, refreshing it every d. Poll
+// does the same at the default rate.
+func (tr *TableDefinition[T]) PollInterval(d time.Duration) *TableDefinition[T] {
+	tools.SetFieldValue(&tr.PollMsInt, int(d.Milliseconds()))
 	return tr
 }
 
-// PollMsFn is a callback alias for PollMs
-func (tr *TableDefinition[T]) PollMsFn(fn func(ctx *ctxDriver.Column) int) *TableDefinition[T] {
-	tools.SetFieldValue(&tr.PollMsInt, fn)
+// PollIntervalFn is a callback alias for PollInterval; zero turns polling off.
+func (tr *TableDefinition[T]) PollIntervalFn(fn func(ctx *ctxDriver.Column) time.Duration) *TableDefinition[T] {
+	tools.SetFieldValue(&tr.PollMsInt, func(ctx *ctxDriver.Column) int { return int(fn(ctx).Milliseconds()) })
 	return tr
 }
 

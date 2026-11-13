@@ -324,7 +324,7 @@ form.New[Order](d).
   clear button empties it unless the field is `Required`, `Disabled` or `ReadOnly`.
 - **Validation**: field builders (`Required`, `MinLength`, `MaxLength`, `Email`, `MinValue`, ...), `Rules(rules.X(...))`
   (adds to the field's rules) and `ValidateFn`. Every rule runs on the server.
-- **Live fields**: `Live()` (with `DebounceMs` for text) re-resolves the form on change; `LiveOnBlur()` sends a
+- **Live fields**: `Live()` (with `Debounce` for text) re-resolves the form on change; `LiveOnBlur()` sends a
   text field's change once, when the user leaves it. In `HiddenFn`,
   `DisabledFn`, `OptionsFn` and other callbacks, read other fields with `ctx.Get("Field")` (a string) or
   `ctx.GetAs[int]("Field")` (typed), and change them from `AfterStateUpdated` with `ctx.Set("Field", value)`: the

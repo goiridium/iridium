@@ -459,7 +459,7 @@ func TestTextFilter(t *testing.T) {
 			request.TableRequest{},
 		)
 		concrete := filter.NewTextFilterResolvable[FilterModel]("price").
-			DebounceMs(250).
+			Debounce(250 * time.Millisecond).
 			Resolve(ctx).(*filter.TextFilterConcrete[FilterModel])
 		if concrete.DebounceMsInt != 250 {
 			t.Errorf("expected DebounceMsInt 250, got %d", concrete.DebounceMsInt)
@@ -493,7 +493,7 @@ func TestTextFilter(t *testing.T) {
 	})
 
 	t.Run("DebounceMs overrides the global rate", func(t *testing.T) {
-		tf := filter.NewTextFilterConcrete[FilterModel]("name").DebounceMs(300)
+		tf := filter.NewTextFilterConcrete[FilterModel]("name").Debounce(300 * time.Millisecond)
 		tf.Component()
 		if tf.AttributesMap["@input.debounce.300ms"] == nil {
 			t.Error("expected @input.debounce.300ms binding")
@@ -501,7 +501,7 @@ func TestTextFilter(t *testing.T) {
 	})
 
 	t.Run("DebounceMs(0) emits undebounced bindings", func(t *testing.T) {
-		tf := filter.NewTextFilterConcrete[FilterModel]("name").DebounceMs(0)
+		tf := filter.NewTextFilterConcrete[FilterModel]("name").Debounce(0)
 		tf.Component()
 		if tf.AttributesMap["@input"] == nil {
 			t.Error("expected plain @input binding")

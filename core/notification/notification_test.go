@@ -3,6 +3,7 @@ package notification_test
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/notification"
@@ -138,8 +139,8 @@ func TestNotificationBuilders(t *testing.T) {
 		}
 	})
 
-	t.Run("TimeoutMs overrides default timeout", func(t *testing.T) {
-		n := notification.New("x").TimeoutMs(1234)
+	t.Run("Timeout overrides default timeout", func(t *testing.T) {
+		n := notification.New("x").Timeout(1234 * time.Millisecond)
 		if n.TimeoutMsInt != 1234 {
 			t.Errorf("expected timeout 1234, got %d", n.TimeoutMsInt)
 		}
@@ -166,7 +167,7 @@ func TestNotificationBuilders(t *testing.T) {
 			Success().
 			Icon(icons.Check).
 			BottomRight().
-			TimeoutMs(2000).
+			Timeout(2000 * time.Millisecond).
 			Dismissible(false).
 			Sticky()
 		if n.TitleStr != "Hello" || n.DescriptionStr != "World" {
@@ -198,7 +199,7 @@ func TestGenerateNotifyCmd(t *testing.T) {
 			Description("Something happened").
 			Success().
 			BottomLeft().
-			TimeoutMs(3000).
+			Timeout(3000 * time.Millisecond).
 			Sticky()
 		cmd := notification.GenerateNotifyCmd(n)
 		if cmd.TypeStr != "success" {

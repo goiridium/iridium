@@ -1,6 +1,8 @@
 package components
 
 import (
+	"time"
+
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
@@ -127,9 +129,9 @@ func (c *SelectNativeConcrete) Live(on ...bool) *SelectNativeConcrete {
 	return c
 }
 
-// DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
-func (c *SelectNativeConcrete) DebounceMs(debounce uint) *SelectNativeConcrete {
-	c.DebounceMsInt = debounce
+// Debounce waits d after the last change before a Live field sends it.
+func (c *SelectNativeConcrete) Debounce(d time.Duration) *SelectNativeConcrete {
+	c.DebounceMsInt = uint(max(d.Milliseconds(), 0))
 	return c
 }
 

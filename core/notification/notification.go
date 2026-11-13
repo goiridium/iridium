@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"reflect"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap"
@@ -318,11 +319,10 @@ func (n *Notification) GetPositionFor(recipient user.IUser) NotificationPosition
 	return config.Config.GetNotificationPositionFor(recipient)
 }
 
-// TimeoutMs sets how long the toast shows, in milliseconds (5000 by
-// default). Zero or less keeps it until the user dismisses it, as Sticky
-// does.
-func (n *Notification) TimeoutMs(timeout int) *Notification {
-	n.TimeoutMsInt = timeout
+// Timeout sets how long the toast shows (5 seconds by default). Zero or less
+// keeps it until the user dismisses it, as Sticky does.
+func (n *Notification) Timeout(d time.Duration) *Notification {
+	n.TimeoutMsInt = int(d.Milliseconds())
 	return n
 }
 

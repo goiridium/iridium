@@ -1,6 +1,8 @@
 package components
 
 import (
+	"time"
+
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/rules"
@@ -158,9 +160,9 @@ func (c *TextAreaConcrete) Live(on ...bool) *TextAreaConcrete {
 	return c
 }
 
-// DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
-func (c *TextAreaConcrete) DebounceMs(debounce uint) *TextAreaConcrete {
-	c.DebounceMsInt = debounce
+// Debounce waits d after the last change before a Live field sends it.
+func (c *TextAreaConcrete) Debounce(d time.Duration) *TextAreaConcrete {
+	c.DebounceMsInt = uint(max(d.Milliseconds(), 0))
 	return c
 }
 

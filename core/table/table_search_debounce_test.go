@@ -3,6 +3,7 @@ package table
 import (
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
@@ -16,7 +17,7 @@ import (
 // own SearchDebounceMs wins.
 func TestTableSearchReadsTheConfiguredDebounceWhenItResolves(t *testing.T) {
 	plain := New[tableDriverContextModel](tableDriverContextTestDriver{}).FEID("events")
-	own := New[tableDriverContextModel](tableDriverContextTestDriver{}).FEID("events").SearchDebounceMs(250)
+	own := New[tableDriverContextModel](tableDriverContextTestDriver{}).FEID("events").SearchDebounce(250 * time.Millisecond)
 	previous := irconfig.Config.InputDebounceMs
 	irconfig.Config.InputDebounceMs = 100
 	t.Cleanup(func() { irconfig.Config.InputDebounceMs = previous })

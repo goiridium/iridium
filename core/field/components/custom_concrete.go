@@ -1,6 +1,8 @@
 package components
 
 import (
+	"time"
+
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/rules"
 
@@ -110,9 +112,9 @@ func (c *CustomConcrete) Live(on ...bool) *CustomConcrete {
 	return c
 }
 
-// DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
-func (c *CustomConcrete) DebounceMs(debounce uint) *CustomConcrete {
-	c.DebounceMsInt = debounce
+// Debounce waits d after the last change before a Live field sends it.
+func (c *CustomConcrete) Debounce(d time.Duration) *CustomConcrete {
+	c.DebounceMsInt = uint(max(d.Milliseconds(), 0))
 	return c
 }
 

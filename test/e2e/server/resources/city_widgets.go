@@ -1,6 +1,8 @@
 package resources
 
 import (
+	"time"
+
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
@@ -18,7 +20,7 @@ func getWidgetsForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionRes
 			components.NewInputResolvable[City]("Population").
 				Numeric().
 				Live().
-				DebounceMs(150).
+				Debounce(150*time.Millisecond).
 				AfterStateUpdatedAs(func(state int, ctx *ctxForm.Field[City]) (int, error) {
 					if state > 0 {
 						_ = ctx.Set("Description", "population set")

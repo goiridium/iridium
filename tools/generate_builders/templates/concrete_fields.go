@@ -146,9 +146,9 @@ func (c *{{.Name}}Concrete) Live(on ...bool) *{{.Name}}Concrete {
 	return c
 }
 
-{{end}}{{if .ExcludedBuilder "DebounceMs"}}{{else}}// DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
-func (c *{{.Name}}Concrete) DebounceMs(debounce uint) *{{.Name}}Concrete {
-	c.DebounceMsInt = debounce
+{{end}}{{if .ExcludedBuilder "Debounce"}}{{else}}// Debounce waits d after the last change before a Live field sends it.
+func (c *{{.Name}}Concrete) Debounce(d time.Duration) *{{.Name}}Concrete {
+	c.DebounceMsInt = uint(max(d.Milliseconds(), 0))
 	return c
 }
 

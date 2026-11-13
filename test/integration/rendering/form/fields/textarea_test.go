@@ -2,6 +2,7 @@ package fields_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/collections"
@@ -199,7 +200,7 @@ func TestTextArea(t *testing.T) {
 		{
 			Name: "Debounce",
 			Form: Form("name", d).Schema(
-				FormTextArea("Name").DebounceMs(750).Live(),
+				FormTextArea("Name").Debounce(750 * time.Millisecond).Live(),
 			),
 			Checks: []ElementCheck{
 				{
@@ -214,8 +215,8 @@ func TestTextArea(t *testing.T) {
 		{
 			Name: "DebounceFn",
 			Form: Form("name", d).Schema(
-				FormTextArea("Name").DebounceMsFn(func(ctx *ctxForm.Field[BasicModel]) uint {
-					return 234
+				FormTextArea("Name").DebounceFn(func(ctx *ctxForm.Field[BasicModel]) time.Duration {
+					return 234 * time.Millisecond
 				}).Live(),
 			),
 			Checks: []ElementCheck{
