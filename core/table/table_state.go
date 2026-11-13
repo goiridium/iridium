@@ -11,17 +11,17 @@ import (
 )
 
 func usesClientTablePersistence[T core.Model](definition *TableDefinition[T], ctx *ctxDriver.Column) bool {
-	return definition.PersistBool.Get(ctx) && definition.LoadTableStateFn == nil && definition.SaveTableStateFn == nil
+	return definition.PersistBool.Get(&ctx.Table) && definition.LoadTableStateFn == nil && definition.SaveTableStateFn == nil
 }
 
 func applyTableRequestLifecycle[T core.Model](ctx *ctxDriver.Column, definition *TableDefinition[T], feID string) {
 	incomingIsExplicit := request.HasTableStateForTable(ctx.Request, feID)
 	state := request.NewTableRequestForTable(ctx.Request, feID)
-	persist := definition.PersistBool.Get(ctx)
+	persist := definition.PersistBool.Get(&ctx.Table)
 	var persistedState *request.TableRequest
 
 	if persist && definition.LoadTableStateFn != nil {
-		if loaded, err := definition.LoadTableStateFn(ctx, feID); err != nil {
+		if loaded, err := definition.LoadTableStateFn(&ctx.Table, feID); err != nil {
 			// Persistence must never prevent a table from rendering.
 			logger.Error("Unable to load persisted table state: %v", err)
 		} else if loaded != nil {
@@ -37,7 +37,7 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxDriver.Column, definition 
 	}
 
 	if !state.PerPageSet {
-		state.PerPage = defaultPerPage(definition.PaginationPerPageArr.Get(ctx))
+		state.PerPage = defaultPerPage(definition.PaginationPerPageArr.Get(&ctx.Table))
 	}
 	state = request.NormalizeTableRequest(state)
 	ctx.TableRequest = state
@@ -45,9 +45,9 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxDriver.Column, definition 
 	if definition.OnTableRequestFn != nil {
 		// The hook is app code: bound what it returns, but keep every filter
 		// it and the disabled-filter lock set.
-		state = request.BoundTableRequest(definition.OnTableRequestFn(ctx, state))
+		state = request.BoundTableRequest(definition.OnTableRequestFn(&ctx.Table, state))
 	}
-	state = limitTableSorts(state, definition.MultiSortBool.Get(ctx))
+	state = limitTableSorts(state, definition.MultiSortBool.Get(&ctx.Table))
 	ctx.TableRequest = state
 
 	if persist && incomingIsExplicit && (persistedState == nil || !sameTableState(*persistedState, state)) {
@@ -55,7 +55,7 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxDriver.Column, definition 
 		if saver == nil {
 			return
 		}
-		if err := saver(ctx, feID, state); err != nil {
+		if err := saver(&ctx.Table, feID, state); err != nil {
 			logger.Error("Unable to save persisted table state: %v", err)
 		}
 	}

@@ -46,25 +46,25 @@ func registerTableResolvers[T core.Model]() {
 				ActionsArr:                     rt.TableDefinition.ActionsArr,
 				GroupedActions:                 rt.TableDefinition.GroupedAction,
 				SortArr:                        rt.TableDefinition.Sort,
-				MultiSortBool:                  rt.TableDefinition.MultiSortBool.Get(ctx),
+				MultiSortBool:                  rt.TableDefinition.MultiSortBool.Get(&ctx.Table),
 				FiltersMap:                     rt.TableDefinition.ResolveFilters(ctx),
-				PaginationPerPageArr:           rt.TableDefinition.PaginationPerPageArr.Get(ctx),
-				PaginationStyleStr:             rt.TableDefinition.PaginationStyleStr.Get(ctx),
-				InfiniteScrollBool:             rt.TableDefinition.InfiniteScrollBool.Get(ctx),
-				InfiniteScrollingBottomBarBool: rt.TableDefinition.InfiniteScrollingBottomBarBool.Get(ctx),
+				PaginationPerPageArr:           rt.TableDefinition.PaginationPerPageArr.Get(&ctx.Table),
+				PaginationStyleStr:             rt.TableDefinition.PaginationStyleStr.Get(&ctx.Table),
+				InfiniteScrollBool:             rt.TableDefinition.InfiniteScrollBool.Get(&ctx.Table),
+				InfiniteScrollingBottomBarBool: rt.TableDefinition.InfiniteScrollingBottomBarBool.Get(&ctx.Table),
 				ClickURLStr:                    rt.TableDefinition.ClickURLStr,
 				ClickRecordPageTarget:          rt.TableDefinition.ClickRecordPageTarget,
-				ClickToSelectBool:              rt.TableDefinition.ClickToSelectBool.Get(ctx),
+				ClickToSelectBool:              rt.TableDefinition.ClickToSelectBool.Get(&ctx.Table),
 				RowClickActionResolvable:       rt.TableDefinition.RowClickActionResolvable,
 				DoubleClickActionResolvable:    rt.TableDefinition.DoubleClickActionResolvable,
-				BulkActionPositionStr:          rt.TableDefinition.BulkActionPositionStr.Get(ctx),
-				ActiveFilterPositionStr:        rt.TableDefinition.ActiveFilterPositionStr.Get(ctx),
-				GroupedActionPositionStr:       rt.TableDefinition.GroupedActionPositionStr.Get(ctx),
-				DensityStr:                     rt.TableDefinition.DensityStr.Get(ctx),
-				RightClickContextMenuBool:      rt.TableDefinition.RightClickContextMenuBool.Get(ctx),
-				DragSelectRowsBool:             rt.TableDefinition.DragSelectRowsBool.Get(ctx),
-				LiveBool:                       rt.TableDefinition.LiveBool.Get(ctx),
-				PollMsInt:                      rt.TableDefinition.PollMsInt.Get(ctx),
+				BulkActionPositionStr:          rt.TableDefinition.BulkActionPositionStr.Get(&ctx.Table),
+				ActiveFilterPositionStr:        rt.TableDefinition.ActiveFilterPositionStr.Get(&ctx.Table),
+				GroupedActionPositionStr:       rt.TableDefinition.GroupedActionPositionStr.Get(&ctx.Table),
+				DensityStr:                     rt.TableDefinition.DensityStr.Get(&ctx.Table),
+				RightClickContextMenuBool:      rt.TableDefinition.RightClickContextMenuBool.Get(&ctx.Table),
+				DragSelectRowsBool:             rt.TableDefinition.DragSelectRowsBool.Get(&ctx.Table),
+				LiveBool:                       rt.TableDefinition.LiveBool.Get(&ctx.Table),
+				PollMsInt:                      rt.TableDefinition.PollMsInt.Get(&ctx.Table),
 				SearchDebounceMsInt:            searchDebounceMs(rt.TableDefinition, ctx),
 			}, nil
 		},
@@ -216,8 +216,8 @@ func registerTableResolvers[T core.Model]() {
 				data.Page = int64(loadedThroughPage)
 				data.Limit = ctx.TableRequest.PerPage
 			}
-			tableAttributes := v.TableDefinition.AttributesMap.Get(ctx)
-			infiniteRowAttributes := v.TableDefinition.InfiniteRowAttributesMap.Get(ctx)
+			tableAttributes := v.TableDefinition.AttributesMap.Get(&ctx.Table)
+			infiniteRowAttributes := v.TableDefinition.InfiniteRowAttributesMap.Get(&ctx.Table)
 
 			hasNextPage := data.Page*int64(ctx.TableRequest.PerPage) < data.Count
 
@@ -360,9 +360,9 @@ func registerTableResolvers[T core.Model]() {
 			tableFooter.ViewHooks = viewHooks
 
 			return &TableInstance{
-				Title:             v.TableDefinition.TitleStr.Get(ctx),
-				TitleIcon:         v.TableDefinition.TitleIconObj.Get(ctx),
-				TitleDescription:  v.TableDefinition.TitleDescriptionStr.Get(ctx),
+				Title:             v.TableDefinition.TitleStr.Get(&ctx.Table),
+				TitleIcon:         v.TableDefinition.TitleIconObj.Get(&ctx.Table),
+				TitleDescription:  v.TableDefinition.TitleDescriptionStr.Get(&ctx.Table),
 				FEIDable:          id.StaticFEIDable(feID),
 				BaseSlug:          resolvedTableSlug,
 				PaginationPerPage: concreteTable.PaginationPerPageArr,
@@ -389,15 +389,15 @@ func registerTableResolvers[T core.Model]() {
 				Density:                       concreteTable.DensityStr,
 				ClickToSelect:                 concreteTable.ClickToSelectBool,
 				DragSelectRows:                concreteTable.DragSelectRowsBool,
-				ShowSortLabels:                v.TableDefinition.ShowSortLabelsBool.Get(ctx),
+				ShowSortLabels:                v.TableDefinition.ShowSortLabelsBool.Get(&ctx.Table),
 				MultiSort:                     concreteTable.MultiSortBool,
 				IsLive:                        concreteTable.LiveBool,
 				PollMs:                        concreteTable.PollMsInt,
 				TableContentURL:               panelPath + resolvedTableSlug + "/table/data",
 				SearchDebounceMs:              concreteTable.SearchDebounceMsInt,
-				EmptyMessage:                  v.TableDefinition.EmptyMessageStr.Get(ctx),
+				EmptyMessage:                  v.TableDefinition.EmptyMessageStr.Get(&ctx.Table),
 				Attributes:                    tableAttributes,
-				Reorderable:                   v.TableDefinition.ReorderableBool.Get(ctx),
+				Reorderable:                   v.TableDefinition.ReorderableBool.Get(&ctx.Table),
 				HiddenColumnKeys:              hiddenKeysSlice(hiddenKeys),
 				TableRequest:                  ctx.TableRequest,
 				PersistClientState:            usesClientTablePersistence(v.TableDefinition, ctx),
@@ -873,7 +873,7 @@ func reorderColumns[T core.Model](columns []column.IColumnConcrete[T], order []s
 // built before the app sets its configuration.
 func searchDebounceMs[T core.Model](definition *TableDefinition[T], ctx *ctxDriver.Column) int {
 	if definition.SearchDebounceMsInt.IsSet() {
-		return definition.SearchDebounceMsInt.Get(ctx)
+		return definition.SearchDebounceMsInt.Get(&ctx.Table)
 	}
 	return int(irconfig.Config.GetInputDebounceMs())
 }

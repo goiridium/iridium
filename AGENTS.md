@@ -272,6 +272,8 @@ table.New[Order](d).
 - `URL(url)` or `URLFn(ctx)` (per row) makes an action a link, an `<a href>` in a menu too, and
   `OpenInNewTab()` opens it in a new tab. The URL is used as given: build a panel link with `page.URL` or
   `ctx.PanelPath()`. `Link()` only styles a button that still runs its callback.
+- A table's own callbacks (`PerPageFn`, `TitleFn`, `EmptyMessageFn`, ...) get a `*ctxDriver.Table`: the request and
+  the table's search, filters, sort and page. A column's and a filter's callbacks get a `*ctxDriver.Column`.
 - Behaviour: `InfiniteScroll()`, `Live()` (refreshes over SSE), `Poll`, `MultiSort`, `Persist`, `ClickRecordPage`,
   `ClickModalForm`, `RightClickContextMenu`.
 - A row action's `ctx.Model` is never nil in its callback or its per-row callbacks (`Can`, `HiddenFn`, ...): a

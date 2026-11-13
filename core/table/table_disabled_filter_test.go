@@ -72,7 +72,7 @@ func TestDisabledFilterIgnoresStoredState(t *testing.T) {
 		Disabled().
 		DefaultValue("shipped")).
 		Persist().
-		LoadTableStateUsing(func(*ctxDriver.Column, string) (*request.TableRequest, error) {
+		LoadTableStateUsing(func(*ctxDriver.Table, string) (*request.TableRequest, error) {
 			return &request.TableRequest{Filters: []request.TableFilter{{Name: "Status", Values: []string{"pending"}}}}, nil
 		})
 

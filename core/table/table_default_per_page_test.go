@@ -49,10 +49,10 @@ func TestTableUsesFirstPerPageOptionByDefault(t *testing.T) {
 	t.Run("stored page size", func(t *testing.T) {
 		definition := perPageTable(80).
 			Persist().
-			LoadTableStateUsing(func(*ctxDriver.Column, string) (*request.TableRequest, error) {
+			LoadTableStateUsing(func(*ctxDriver.Table, string) (*request.TableRequest, error) {
 				return &request.TableRequest{Page: 1, PerPage: 50}, nil
 			}).
-			SaveTableStateUsing(func(*ctxDriver.Column, string, request.TableRequest) error { return nil })
+			SaveTableStateUsing(func(*ctxDriver.Table, string, request.TableRequest) error { return nil })
 		body := responseBody(t, serveTable(t, definition, "/events/table/data"))
 		if got := strings.Count(body, "data-row-id="); got != 50 {
 			t.Fatalf("rows = %d, want the stored 50", got)

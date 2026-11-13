@@ -28,8 +28,8 @@ func TestTableCallbacksTakeTheContextTheyAreResolvedWith(t *testing.T) {
 	})
 	definition := table.New[renderedTableModel](slicedriver.New(&models, nil)).
 		ID("events").
-		PerPageFn(func(*ctxDriver.Column) []uint { return []uint{5, 50} }).
-		PaginationStyleFn(func(*ctxDriver.Column) config.PaginationStyle { return config.PaginationStyleNone }).
+		PerPageFn(func(*ctxDriver.Table) []uint { return []uint{5, 50} }).
+		PaginationStyleFn(func(*ctxDriver.Table) config.PaginationStyle { return config.PaginationStyleNone }).
 		Columns(status)
 
 	body := responseBody(t, serveTable(t, definition, "/events/table/data"))

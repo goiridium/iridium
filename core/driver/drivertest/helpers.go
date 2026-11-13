@@ -88,10 +88,10 @@ func Filters[T core.Model](fs ...*TestFilter[T]) []*TestFilter[T] {
 
 // NewCtx builds a *ctxDriver.Column from a TableRequest.
 func NewCtx(req request.TableRequest) *ctxDriver.Column {
-	return &ctxDriver.Column{
+	return &ctxDriver.Column{Table: ctxDriver.Table{
 		Context:      context.NewContext(nil, nil),
 		TableRequest: req,
-	}
+	}}
 }
 
 // DefaultCtx returns a context for page 1 with 10 items per page and no filters.
