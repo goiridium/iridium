@@ -19,8 +19,7 @@ import (
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
-	"github.com/goiridium/iridium/core/page/panel"
-	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
@@ -164,21 +163,21 @@ func NewCityResource() resource.IResource[City] {
 		)
 }
 
-func newFlyoutFixturePage() panelPage.IPanelPage {
-	deepPages := make([]panelPage.IPanelPage, 0, 20)
+func newFlyoutFixturePage() pages.IPanelPage {
+	deepPages := make([]pages.IPanelPage, 0, 20)
 	for i := 1; i <= 20; i++ {
-		deepPages = append(deepPages, panel.NewCustomPanelPage(
+		deepPages = append(deepPages, pages.NewCustomPanelPage(
 			fmt.Sprintf("Deep item %02d", i),
 			fmt.Sprintf("deep-item-%02d", i),
 		))
 	}
 
-	nested := panel.NewCustomPanelPage("Nested group", "nested").
+	nested := pages.NewCustomPanelPage("Nested group", "nested").
 		SubPages(deepPages...)
 
-	fixturePages := make([]panelPage.IPanelPage, 0, 11)
+	fixturePages := make([]pages.IPanelPage, 0, 11)
 	for i := 1; i <= 10; i++ {
-		fixturePages = append(fixturePages, panel.NewCustomPanelPage(
+		fixturePages = append(fixturePages, pages.NewCustomPanelPage(
 			fmt.Sprintf("Flyout item %02d", i),
 			fmt.Sprintf("flyout-item-%02d", i),
 		))
@@ -187,7 +186,7 @@ func newFlyoutFixturePage() panelPage.IPanelPage {
 
 	// First in the City flyout, whose list scrolls after about a dozen
 	// items, so the flyout tests reach it without scrolling.
-	return panel.NewCustomPanelPage("Flyout fixture", "flyout-fixture").
+	return pages.NewCustomPanelPage("Flyout fixture", "flyout-fixture").
 		NavIcon(icons.Building).
 		NavOrder(1).
 		SubPages(fixturePages...)
@@ -327,32 +326,32 @@ func getCityForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolv
 		})
 }
 
-func newListPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelTablePage[City]("", "", getCityTable(driver)).
+func newListPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelTablePage[City]("", "", getCityTable(driver)).
 		Title("Cities").
 		Description("List of cities")
 }
 
-func newShortcutsPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelTablePage[City]("shortcuts", "shortcuts", getCityShortcutTable(driver)).
+func newShortcutsPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelTablePage[City]("shortcuts", "shortcuts", getCityShortcutTable(driver)).
 		Title("Keyboard shortcuts").
 		Description("Actions with plain-letter shortcuts")
 }
 
-func newModalListPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelTablePage[City]("modal", "modal", getCityModalTable(driver)).
+func newModalListPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelTablePage[City]("modal", "modal", getCityModalTable(driver)).
 		Title("Modal Form Test").
 		Description("Tests modal forms that rerender after submit")
 }
 
-func newInfiniteListPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelTablePage[City]("Infinite", "infinite", getCityInfiniteTable(driver)).
+func newInfiniteListPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelTablePage[City]("Infinite", "infinite", getCityInfiniteTable(driver)).
 		Title("Cities (Infinite Scroll)").
 		Description("Cities with infinite scroll")
 }
 
-func newViewPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormRecordPage[City]("view", "{id}/view", getCityForm(driver).Disabled()).
+func newViewPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormRecordPage[City]("view", "{id}/view", getCityForm(driver).Disabled()).
 		Operation(enum.FormOperationView.String()).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[City]) string {
 			return "Viewing #" + strconv.Itoa(int(ctx.Model.ID)) + " City"
@@ -360,14 +359,14 @@ func newViewPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 		Description("Viewing a city")
 }
 
-func newCreatePage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormPage[City]("create", "create", getCityForm(driver)).
+func newCreatePage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("create", "create", getCityForm(driver)).
 		Title("Create City").
 		Description("Create a new city")
 }
 
-func newEditPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormRecordPage[City]("edit", "{id}/edit", getCityForm(driver)).
+func newEditPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormRecordPage[City]("edit", "{id}/edit", getCityForm(driver)).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[City]) string {
 			return "Editing #" + strconv.Itoa(int(ctx.Model.ID)) + " City"
 		}).
@@ -376,8 +375,8 @@ func newEditPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 
 // newQuietFormPage renders the city form with unsaved-change protection
 // explicitly disabled, so E2E can confirm the opt-out.
-func newQuietFormPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormPage[City]("quiet", "quiet", getCityForm(driver).WarnOnUnsavedChanges(false)).
+func newQuietFormPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("quiet", "quiet", getCityForm(driver).WarnOnUnsavedChanges(false)).
 		Title("Quiet Form").
 		Description("City form without unsaved-change protection")
 }
@@ -428,8 +427,8 @@ func getLayoutForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionReso
 		)
 }
 
-func newLayoutPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormPage[City]("layout", "layout", getLayoutForm(driver)).
+func newLayoutPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("layout", "layout", getLayoutForm(driver)).
 		Title("Layout Test").
 		Description("Tests form layout features")
 }
@@ -489,13 +488,13 @@ func getRepeaterForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionRe
 		})
 }
 
-func newRepeaterPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormPage[City]("repeater", "repeater", getRepeaterForm(driver)).
+func newRepeaterPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("repeater", "repeater", getRepeaterForm(driver)).
 		Title("Repeater Test").
 		Description("Tests repeater structural commands")
 }
 
-func newRepeaterValidationPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
+func newRepeaterValidationPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 	definition := form.New[City](driver).
 		FillState(func(ctx *ctxForm.FormSubmit[City]) error {
 			return ctx.SetStateCollection("Items", []string{"item-a"})
@@ -506,13 +505,13 @@ func newRepeaterValidationPage(driver *gormdriver.GormDriver[City]) panelPage.IP
 				Schema(fields.NewInputResolvable[City]("Name").Required()),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error { return nil })
-	return panel.NewPanelFormPage[City]("repeater-validation", "repeater-validation", definition).
+	return pages.NewPanelFormPage[City]("repeater-validation", "repeater-validation", definition).
 		Title("Repeater Validation Test")
 }
 
 // newKeyValuePage is a create form whose key-value field is seeded with three
 // pairs in the draft. Its action saves nothing.
-func newKeyValuePage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
+func newKeyValuePage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 	definition := form.New[City](driver).
 		FillState(func(ctx *ctxForm.FormSubmit[City]) error {
 			if err := ctx.SetStateCollection("Attributes", []string{"attr-a", "attr-b", "attr-c"}); err != nil {
@@ -534,7 +533,7 @@ func newKeyValuePage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 				Reorderable(),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error { return nil })
-	return panel.NewPanelFormPage[City]("key-value", "key-value", definition).
+	return pages.NewPanelFormPage[City]("key-value", "key-value", definition).
 		Title("Key-value Test")
 }
 
@@ -542,21 +541,21 @@ func newKeyValuePage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 // inspection (a date-and-time picker). A spec stores both with a time of day,
 // so the date-only field holds a kept instant, and refreshes the form as a
 // live update would.
-func newDatesPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
+func newDatesPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 	definition := form.New[City](driver).
 		Schema(
 			fields.NewInputResolvable[City]("Name").Required(),
 			fields.NewTimeResolvable[City]("Founded"),
 			fields.NewTimeResolvable[City]("Inspected").ShowTime(),
 		)
-	return panel.NewPanelFormRecordPage[City]("dates", "{id}/dates", definition).
+	return pages.NewPanelFormRecordPage[City]("dates", "{id}/dates", definition).
 		Title("City Dates")
 }
 
 // newReadOnlyPickerPage seeds a read-only multiple date-time picker. Its
 // calendar still opens for browsing, but the server rejects any change to a
 // read-only field, so nothing clicked there may reach the submission.
-func newReadOnlyPickerPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
+func newReadOnlyPickerPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 	definition := form.New[City](driver).
 		RerenderAfterSubmit().
 		FillState(func(ctx *ctxForm.FormSubmit[City]) error {
@@ -573,6 +572,6 @@ func newReadOnlyPickerPage(driver *gormdriver.GormDriver[City]) panelPage.IPanel
 				ReadOnly(),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error { return nil })
-	return panel.NewPanelFormPage[City]("read-only-picker", "read-only-picker", definition).
+	return pages.NewPanelFormPage[City]("read-only-picker", "read-only-picker", definition).
 		Title("Read-only Picker Test")
 }

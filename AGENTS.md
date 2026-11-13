@@ -138,12 +138,12 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
 - `panel.New(mux).ID("admin").Path("admin")` serves under `/admin`. A panel needs a path of its own:
   `Path("")` and `Path("/")` panic. `NavStyle(panel.NavLeft)` and the `NavTop...` options shape the sidebar and top
   bar.
-- `PanelItems(...)` takes resources and pages. Pages:
-  - `panel.NewPanelTablePage[T](name, slug, table)`: a table.
-  - `panel.NewPanelFormPage[T](name, slug, form)`: a form without a record (create).
-  - `panel.NewPanelFormRecordPage[T](name, "{id}/edit", form)`: a form on one record (edit, view). Build a view
+- `PanelItems(...)` takes resources and pages. Pages (`core/page/pages`):
+  - `pages.NewPanelTablePage[T](name, slug, table)`: a table.
+  - `pages.NewPanelFormPage[T](name, slug, form)`: a form without a record (create).
+  - `pages.NewPanelFormRecordPage[T](name, "{id}/edit", form)`: a form on one record (edit, view). Build a view
     page from display fields (see [Display fields](#display-fields)), not a disabled copy of the edit form.
-  - `panel.NewCustomPanelPage(name, slug)`: your own content; `SubPages(...)` nests pages under it.
+  - `pages.NewCustomPanelPage(name, slug)`: your own content; `SubPages(...)` nests pages under it.
 - Page options: `Title` / `TitleFn`, `Description`, `Operation(enum.FormOperationEdit.String())`, `CanAccess`,
   `HeaderWidgets` / `FooterWidgets`, `NavHidden`, `TabHidden`.
 - Resources group pages: `resource.New[T]("Order").NavGroup("Sales").NavIcon(...)
@@ -390,7 +390,7 @@ details := form.New[Order](d).Schema(
 		display.NewTextResolvable[Order]("Quantity").Numeric(),
 	),
 )
-view := panel.NewPanelFormRecordPage[Order]("View", "{id}/view", details).
+view := pages.NewPanelFormRecordPage[Order]("View", "{id}/view", details).
 	Operation(enum.FormOperationView.String())
 ```
 

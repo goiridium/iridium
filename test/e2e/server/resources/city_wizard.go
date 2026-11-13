@@ -6,8 +6,7 @@ import (
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/wizard"
 	"github.com/goiridium/iridium/core/form"
-	"github.com/goiridium/iridium/core/page/panel"
-	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 )
 
 // getWizardForm is a guided three-step wizard on a create form that keeps
@@ -30,8 +29,8 @@ func getWizardForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionReso
 		})
 }
 
-func newWizardPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormPage[City]("wizard", "wizard", getWizardForm(driver)).
+func newWizardPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("wizard", "wizard", getWizardForm(driver)).
 		Title("Wizard").
 		NavHidden()
 }

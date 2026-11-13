@@ -7,8 +7,7 @@ import (
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
-	"github.com/goiridium/iridium/core/page/panel"
-	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/filters"
@@ -18,16 +17,16 @@ import (
 // newInfiniteActionsPage is a live infinite-scroll table whose rows can be
 // selected and have their own actions and an actions menu, for the specs
 // that check every row's components. It is left out of the sidebar.
-func newInfiniteActionsPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelTablePage[City]("infinite-actions", "infinite-actions", getCityActionsTable(driver).InfiniteScroll().Live()).
+func newInfiniteActionsPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelTablePage[City]("infinite-actions", "infinite-actions", getCityActionsTable(driver).InfiniteScroll().Live()).
 		Title("Cities with actions (infinite)").
 		Description("Selectable rows with actions, loaded as you scroll").
 		NavHidden()
 }
 
 // newPagedActionsPage is the same live table with pages.
-func newPagedActionsPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelTablePage[City]("paged-actions", "paged-actions", getCityActionsTable(driver).Live()).
+func newPagedActionsPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelTablePage[City]("paged-actions", "paged-actions", getCityActionsTable(driver).Live()).
 		Title("Cities with actions (paged)").
 		Description("Selectable rows with actions, a page at a time").
 		NavHidden()

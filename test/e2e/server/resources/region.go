@@ -2,15 +2,15 @@ package resources
 
 import (
 	"github.com/goiridium/iridium/core/context/ctxPanel"
-	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 // NewRegionPage is a sidebar page whose route has a value ({region}), for the
 // specs that check the sidebar links to the region being shown. The sidebar
 // shows it only on a region's page, where the value is known.
-func NewRegionPage() *panel.CustomPanelPage {
-	return panel.NewCustomPanelPage("Region", "regions/{region}").
+func NewRegionPage() *pages.CustomPanelPage {
+	return pages.NewCustomPanelPage("Region", "regions/{region}").
 		NavIcon(icons.Building).
 		TitleFn(func(ctx *ctxPanel.PanelPage) string {
 			return "Region " + ctx.GetRequest().PathValue("region")

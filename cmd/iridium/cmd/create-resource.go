@@ -232,7 +232,7 @@ const resourceTemplate = `package {{.Package}}
 import (
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/form"
-	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/table"
 
@@ -249,8 +249,8 @@ func {{.ModelName}}Resource(d driver.IDriver[{{.Model}}]) *resource.BaseResource
 }
 
 // List is the resource's first page: the table of records.
-func List(d driver.IDriver[{{.Model}}]) *panel.PanelTablePage[{{.Model}}] {
-	return panel.NewPanelTablePage[{{.Model}}]("List", "", Table(d)).
+func List(d driver.IDriver[{{.Model}}]) *pages.PanelTablePage[{{.Model}}] {
+	return pages.NewPanelTablePage[{{.Model}}]("List", "", Table(d)).
 		Title("{{.TitleName}}")
 }
 
@@ -277,14 +277,14 @@ import (
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/form"
-	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 
 	{{.ModelImport}}
 )
 
 // View shows one record.
-func View(d driver.IDriver[{{.Model}}]) *panel.PanelFormRecordPage[{{.Model}}] {
-	return panel.NewPanelFormRecordPage[{{.Model}}]("View", "{id}/view", Details(d)).
+func View(d driver.IDriver[{{.Model}}]) *pages.PanelFormRecordPage[{{.Model}}] {
+	return pages.NewPanelFormRecordPage[{{.Model}}]("View", "{id}/view", Details(d)).
 		Title("{{.TitleName}}").
 		Operation(enum.FormOperationView.String()).
 		TabHidden()
@@ -307,18 +307,18 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 
 	{{.ModelImport}}
 )
 
 // Create adds a record.
-func Create(d driver.IDriver[{{.Model}}]) *panel.PanelFormPage[{{.Model}}] {
+func Create(d driver.IDriver[{{.Model}}]) *pages.PanelFormPage[{{.Model}}] {
 	f := Form(d).Action(func(ctx *ctxForm.FormSubmit[{{.Model}}]) error {
 		_, err := ctx.Save()
 		return err
 	})
-	return panel.NewPanelFormPage[{{.Model}}]("Create", "create", f).
+	return pages.NewPanelFormPage[{{.Model}}]("Create", "create", f).
 		Title("Create {{.TitleName}}").
 		Operation(enum.FormOperationCreate.String())
 }
@@ -330,18 +330,18 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 
 	{{.ModelImport}}
 )
 
 // Edit changes a record.
-func Edit(d driver.IDriver[{{.Model}}]) *panel.PanelFormRecordPage[{{.Model}}] {
+func Edit(d driver.IDriver[{{.Model}}]) *pages.PanelFormRecordPage[{{.Model}}] {
 	f := Form(d).Action(func(ctx *ctxForm.FormSubmit[{{.Model}}]) error {
 		_, err := ctx.Save()
 		return err
 	})
-	return panel.NewPanelFormRecordPage[{{.Model}}]("Edit", "{id}/edit", f).
+	return pages.NewPanelFormRecordPage[{{.Model}}]("Edit", "{id}/edit", f).
 		Title("Edit {{.TitleName}}").
 		Operation(enum.FormOperationEdit.String()).
 		TabHidden()

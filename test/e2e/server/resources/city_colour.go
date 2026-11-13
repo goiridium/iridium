@@ -7,8 +7,7 @@ import (
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
-	"github.com/goiridium/iridium/core/page/panel"
-	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 )
 
 // getColourForm has a live colour field, whose picks re-render the form, a
@@ -34,8 +33,8 @@ func getColourForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionReso
 		})
 }
 
-func newColourPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormPage[City]("colour", "colour", getColourForm(driver)).
+func newColourPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("colour", "colour", getColourForm(driver)).
 		Title("Colour").
 		NavHidden()
 }

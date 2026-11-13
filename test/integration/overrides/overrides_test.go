@@ -33,7 +33,7 @@ import (
 	"github.com/goiridium/iridium/core/field/layout/wizard"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/iridium"
-	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	corePanel "github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/table"
@@ -186,13 +186,13 @@ func serveGuarded(t *testing.T) *http.ServeMux {
 			ID("test").
 			Path("test").
 			PanelItems(resource.New[guarded]("Guarded").Pages(
-				panel.NewPanelTablePage[guarded]("", "", guardedTable(d)),
-				panel.NewPanelFormPage[guarded]("create", "create", guardedForm(d)),
-				panel.NewPanelFormRecordPage[guarded]("edit", "{id}/edit", guardedForm(d)),
-				panel.NewPanelFormRecordPage[guarded]("view", "{id}/view", guardedForm(d).Disabled()).
+				pages.NewPanelTablePage[guarded]("", "", guardedTable(d)),
+				pages.NewPanelFormPage[guarded]("create", "create", guardedForm(d)),
+				pages.NewPanelFormRecordPage[guarded]("edit", "{id}/edit", guardedForm(d)),
+				pages.NewPanelFormRecordPage[guarded]("view", "{id}/view", guardedForm(d).Disabled()).
 					Operation(enum.FormOperationView.String()),
-				panel.NewPanelFormPage[guarded]("wizard", "wizard", guardedWizardForm(d)),
-				panel.NewCustomPanelPage("Widgets", "widgets").
+				pages.NewPanelFormPage[guarded]("wizard", "wizard", guardedWizardForm(d)),
+				pages.NewCustomPanelPage("Widgets", "widgets").
 					HeaderWidgets(widgetTable.NewTableWidgetResolvable("table", guardedTable(d))),
 			)).
 			Middleware(middleware.Recovery, middleware.SecurityHeaders)).
@@ -280,10 +280,10 @@ func TestAnOverrideForOneModelsTypesRuns(t *testing.T) {
 		"table action button": countResolver[*blocks.ButtonResolvable[*ctxTable.Table[M]], *blocks.ButtonConcrete, *ctxTable.Table[M]](resolvers.ButtonResolver),
 
 		// Pages and widgets.
-		"table page":       countResolver[*panel.PanelTablePage[M], *panel.PanelPageInstance, *ctxPanel.PanelPage](resolvers.TablePanelPageResolver),
-		"form page":        countResolver[*panel.PanelFormPage[M], *panel.PanelPageInstance, *ctxPanel.PanelPage](resolvers.FormPanelPageResolver),
-		"record form page": countResolver[*panel.PanelFormRecordPage[M], *panel.PanelPageInstance, *ctxPanel.PanelPageRecord[M]](resolvers.RecordFormPanelPageResolver),
-		"record page base": countResolver[*panel.PanelPageResolvable[*ctxPanel.PanelPageRecord[M]], *panel.PanelPageConcrete, *ctxPanel.PanelPageRecord[M]](resolvers.BasePanelPageResolver),
+		"table page":       countResolver[*pages.PanelTablePage[M], *pages.PanelPageInstance, *ctxPanel.PanelPage](resolvers.TablePanelPageResolver),
+		"form page":        countResolver[*pages.PanelFormPage[M], *pages.PanelPageInstance, *ctxPanel.PanelPage](resolvers.FormPanelPageResolver),
+		"record form page": countResolver[*pages.PanelFormRecordPage[M], *pages.PanelPageInstance, *ctxPanel.PanelPageRecord[M]](resolvers.RecordFormPanelPageResolver),
+		"record page base": countResolver[*pages.PanelPageResolvable[*ctxPanel.PanelPageRecord[M]], *pages.PanelPageConcrete, *ctxPanel.PanelPageRecord[M]](resolvers.BasePanelPageResolver),
 		"table widget":     countResolver[*widgetTable.TableWidgetResolvable[M], *widgetTable.TableWidgetInstance, *ctxWidget.Widget](resolvers.TableWidgetResolver),
 	}
 

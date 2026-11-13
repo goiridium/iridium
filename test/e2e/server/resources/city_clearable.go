@@ -5,15 +5,14 @@ import (
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
-	"github.com/goiridium/iridium/core/page/panel"
-	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 )
 
 // newClearablePage is a form whose clearable input is enabled by a live
 // switch, for the spec that checks a live update can turn a field's controls
 // on. It is left out of the sidebar.
-func newClearablePage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormPage[City]("clearable", "clearable", getClearableForm(driver)).
+func newClearablePage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("clearable", "clearable", getClearableForm(driver)).
 		Title("Clearable").
 		Description("A clearable input enabled by a live switch").
 		NavHidden()

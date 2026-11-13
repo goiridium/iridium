@@ -26,7 +26,7 @@ details := form.New[Order](d).Schema(
 	),
 )
 
-panel.NewPanelFormRecordPage[Order]("View", "{id}/view", details).
+pages.NewPanelFormRecordPage[Order]("View", "{id}/view", details).
 	Operation(enum.FormOperationView.String())
 ```
 

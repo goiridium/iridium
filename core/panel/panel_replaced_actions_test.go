@@ -12,7 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxAction"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	corePage "github.com/goiridium/iridium/core/page"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 )
 
@@ -36,7 +36,7 @@ func TestReplacedPanelAndPageActionsHaveNoRoute(t *testing.T) {
 	})
 
 	firstMenu := panel.NewUserMenu().Actions(menuAction("menu-impersonate"))
-	reports := pagepanel.NewCustomPanelPage("Reports", "/reports").
+	reports := pages.NewCustomPanelPage("Reports", "/reports").
 		Content(templ.Raw("reports")).
 		HeaderActions(pageAction).
 		HeaderActions()

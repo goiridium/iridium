@@ -19,7 +19,7 @@ import (
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/form"
-	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
@@ -123,7 +123,7 @@ func NewVenueResource() resource.IResource[Venue] {
 		NavIcon(icons.Landmark).
 		NavGroup("Resources").
 		Pages(
-			panel.NewPanelTablePage[Venue]("", "", table.New[Venue](source).
+			pages.NewPanelTablePage[Venue]("", "", table.New[Venue](source).
 				Columns(
 					columns.NewTextColumnResolvable[Venue]("Name"),
 					columns.NewBadgeColumnResolvable[Venue]("Status"),
@@ -137,7 +137,7 @@ func NewVenueResource() resource.IResource[Venue] {
 		)
 }
 
-func newVenueViewPage(source *slicedriver.SliceDriver[Venue]) *panel.PanelFormRecordPage[Venue] {
+func newVenueViewPage(source *slicedriver.SliceDriver[Venue]) *pages.PanelFormRecordPage[Venue] {
 	details := form.New[Venue](source).
 		SchemaColumns(map[string]int{"xs": 1, "lg": 2}).
 		Schema(
@@ -246,7 +246,7 @@ func newVenueViewPage(source *slicedriver.SliceDriver[Venue]) *panel.PanelFormRe
 						Placeholder("No upcoming events"),
 				),
 		)
-	return panel.NewPanelFormRecordPage[Venue]("view", "{id}/view", details).
+	return pages.NewPanelFormRecordPage[Venue]("view", "{id}/view", details).
 		Operation(enum.FormOperationView.String()).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[Venue]) string { return ctx.Model.Name }).
 		Description("Every display field, on one record")
@@ -255,7 +255,7 @@ func newVenueViewPage(source *slicedriver.SliceDriver[Venue]) *panel.PanelFormRe
 // newVenueEditPage mixes display fields with inputs: the status badge and
 // code above the fields a user edits, and a display field of every other kind
 // below them, so saving the form shows they stay as they were.
-func newVenueEditPage(source *slicedriver.SliceDriver[Venue]) *panel.PanelFormRecordPage[Venue] {
+func newVenueEditPage(source *slicedriver.SliceDriver[Venue]) *pages.PanelFormRecordPage[Venue] {
 	edit := form.New[Venue](source).
 		Schema(
 			layout.NewCardResolvable[Venue]("Venue").
@@ -289,7 +289,7 @@ func newVenueEditPage(source *slicedriver.SliceDriver[Venue]) *panel.PanelFormRe
 			_, err := ctx.Save()
 			return err
 		})
-	return panel.NewPanelFormRecordPage[Venue]("edit", "{id}/edit", edit).
+	return pages.NewPanelFormRecordPage[Venue]("edit", "{id}/edit", edit).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[Venue]) string { return "Edit " + ctx.Model.Name }).
 		Description("Display fields beside inputs")
 }

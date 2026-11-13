@@ -6,8 +6,7 @@ import (
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
-	"github.com/goiridium/iridium/core/page/panel"
-	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/tableactions"
@@ -16,8 +15,8 @@ import (
 // newRowMenuPage is a table whose rows have an actions menu that also opens
 // on right-click, with a resizable column. It is left out of the sidebar so
 // the navigation specs see the same links as before.
-func newRowMenuPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelTablePage[City]("row-menu", "row-menu", getCityRowMenuTable(driver)).
+func newRowMenuPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelTablePage[City]("row-menu", "row-menu", getCityRowMenuTable(driver)).
 		Title("Row menu").
 		Description("Rows with an actions menu").
 		NavHidden()

@@ -168,7 +168,7 @@ func (cpp *{{.Name}}) NavIconFn(fn func(ctx {{.NavContext}}) *icon.Icon) *{{.Nam
 }
 
 // NavOrder sets the order of the page in the navigation bar, relative to the other entries in the same group:
-// lower first. Entries without one (IPanel.DefaultOrder, 1000) keep the order they were registered in.
+// lower first. Entries without one (DefaultOrder, 1000) keep the order they were registered in.
 func (cpp *{{.Name}}) NavOrder(value int) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationOrderInt, value)
 	return cpp
@@ -242,7 +242,7 @@ func (cpp *{{.Name}}) TabIconFn(fn func(ctx {{.NavContext}}) *icon.Icon) *{{.Nam
 	return cpp
 }
 
-// TabOrder sets the page's order among sibling page tabs: lower first. Tabs without one (IPanel.DefaultOrder,
+// TabOrder sets the page's order among sibling page tabs: lower first. Tabs without one (DefaultOrder,
 // 1000) keep the order they were registered in.
 func (cpp *{{.Name}}) TabOrder(value int) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabOrderInt, value)
@@ -298,7 +298,7 @@ func (cpp *{{.Name}}) TabShortcutHidden(on ...bool) *{{.Name}} {
 
 // SubPages groups pages that belong to the same resource. The pages share a
 // tab strip and each route is composed beneath this page.
-func (cpp *{{.Name}}) SubPages(pages ...IPanel.IPanelPage) *{{.Name}} {
+func (cpp *{{.Name}}) SubPages(pages ...IPanelPage) *{{.Name}} {
 	cpp.PanelPageResolvable.setSubPages(pages)
 	return cpp
 }
@@ -306,7 +306,7 @@ func (cpp *{{.Name}}) SubPages(pages ...IPanel.IPanelPage) *{{.Name}} {
 // NestedPages mounts child-resource pages beneath segment. Nested pages keep
 // their own navigation and tabs, so relationship drill-downs remain isolated
 // from the parent resource's SubPages.
-func (cpp *{{.Name}}) NestedPages(segment string, pages ...IPanel.IPanelPage) *{{.Name}} {
+func (cpp *{{.Name}}) NestedPages(segment string, pages ...IPanelPage) *{{.Name}} {
 	cpp.PanelPageResolvable.addNestedPages(segment, pages)
 	return cpp
 }

@@ -8,7 +8,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
@@ -30,7 +30,7 @@ func TestTablePageServesRowsWithoutRegisteringTheModel(t *testing.T) {
 		Columns(columns.NewTextColumnResolvable[unregisteredTableRecord]("Reference"))
 	mux := http.NewServeMux()
 	panel.New(mux).Path("admin").
-		PanelItems(pagepanel.NewPanelTablePage[unregisteredTableRecord]("orders", "orders", definition)).
+		PanelItems(pages.NewPanelTablePage[unregisteredTableRecord]("orders", "orders", definition)).
 		RegisterRoutes()
 
 	request := httptest.NewRequest(http.MethodGet, "/admin/orders/table/data", nil)

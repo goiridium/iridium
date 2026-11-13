@@ -4,7 +4,7 @@ import (
 	"runtime/debug"
 	"testing"
 
-	"github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/iridiumgo/iridium-icons/icon"
 )
 
@@ -12,18 +12,18 @@ import (
 // children kept however the application likes.
 type customNavElement struct {
 	slug, label string
-	children    []IPanel.IPanelNavElement
+	children    []pages.IPanelNavElement
 }
 
-func (e *customNavElement) GetSlug() string                                  { return e.slug }
-func (e *customNavElement) GetNavigationLabel() string                       { return e.label }
-func (e *customNavElement) GetNavigationOrder() int                          { return 0 }
-func (e *customNavElement) GetNavigationIcon() *icon.Icon                    { return nil }
-func (e *customNavElement) GetNavigationGroup() string                       { return "" }
-func (e *customNavElement) GetNavigationTooltip() string                     { return "" }
-func (e *customNavElement) HasNavigationTooltip() bool                       { return false }
-func (e *customNavElement) IsNavigationVisible() bool                        { return true }
-func (e *customNavElement) GetNavigationChildren() []IPanel.IPanelNavElement { return e.children }
+func (e *customNavElement) GetSlug() string                                 { return e.slug }
+func (e *customNavElement) GetNavigationLabel() string                      { return e.label }
+func (e *customNavElement) GetNavigationOrder() int                         { return 0 }
+func (e *customNavElement) GetNavigationIcon() *icon.Icon                   { return nil }
+func (e *customNavElement) GetNavigationGroup() string                      { return "" }
+func (e *customNavElement) GetNavigationTooltip() string                    { return "" }
+func (e *customNavElement) HasNavigationTooltip() bool                      { return false }
+func (e *customNavElement) IsNavigationVisible() bool                       { return true }
+func (e *customNavElement) GetNavigationChildren() []pages.IPanelNavElement { return e.children }
 
 // A custom navigation element whose children lead back to one of its
 // ancestors made the sidebar builder recurse until the stack overflowed: a
@@ -35,11 +35,11 @@ func TestNavigationCycleIsCutWhereAnElementRepeats(t *testing.T) {
 	reports := &customNavElement{slug: "/reports", label: "Reports"}
 	monthly := &customNavElement{slug: "/reports/monthly", label: "Monthly"}
 	archive := &customNavElement{slug: "/reports/archive", label: "Archive"}
-	reports.children = []IPanel.IPanelNavElement{monthly, archive}
-	monthly.children = []IPanel.IPanelNavElement{reports} // leads back to its parent
-	archive.children = []IPanel.IPanelNavElement{archive} // leads back to itself
+	reports.children = []pages.IPanelNavElement{monthly, archive}
+	monthly.children = []pages.IPanelNavElement{reports} // leads back to its parent
+	archive.children = []pages.IPanelNavElement{archive} // leads back to itself
 
-	navBar := NewNavBarWithContext("/admin", []IPanel.IPanelNavElement{reports}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
+	navBar := NewNavBarWithContext("/admin", []pages.IPanelNavElement{reports}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
 	if len(navBar.Links) != 1 {
 		t.Fatalf("top-level links = %d, want 1", len(navBar.Links))
 	}
@@ -58,8 +58,8 @@ func TestNavigationCycleIsCutWhereAnElementRepeats(t *testing.T) {
 // children, so no element repeats and the tree never ends.
 type endlessNavElement struct{ customNavElement }
 
-func (e *endlessNavElement) GetNavigationChildren() []IPanel.IPanelNavElement {
-	return []IPanel.IPanelNavElement{&endlessNavElement{customNavElement{slug: "/deep/more", label: "More"}}}
+func (e *endlessNavElement) GetNavigationChildren() []pages.IPanelNavElement {
+	return []pages.IPanelNavElement{&endlessNavElement{customNavElement{slug: "/deep/more", label: "More"}}}
 }
 
 // An element whose children are new objects on every call has no repeating
@@ -70,7 +70,7 @@ func TestNavigationStopsAtItsDepthLimit(t *testing.T) {
 	ctx := testNavCtx()
 	root := &endlessNavElement{customNavElement{slug: "/deep", label: "Deep"}}
 
-	navBar := NewNavBarWithContext("/admin", []IPanel.IPanelNavElement{root}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
+	navBar := NewNavBarWithContext("/admin", []pages.IPanelNavElement{root}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
 	depth := 0
 	for group := navBar.Links[0]; len(group.SubGroups) > 0; group = group.SubGroups[0] {
 		depth++

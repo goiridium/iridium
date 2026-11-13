@@ -8,8 +8,7 @@ import (
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
-	"github.com/goiridium/iridium/core/page/panel"
-	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 )
 
 // getWidgetsForm pairs a live text field with the Alpine-backed widgets whose
@@ -48,8 +47,8 @@ func getWidgetsForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionRes
 		})
 }
 
-func newWidgetsPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormPage[City]("widgets", "widgets", getWidgetsForm(driver)).
+func newWidgetsPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("widgets", "widgets", getWidgetsForm(driver)).
 		Title("Widgets Test").
 		Description("Exercises Alpine-backed fields under latency")
 }

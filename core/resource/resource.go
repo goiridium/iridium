@@ -4,7 +4,7 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/traits"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
-	"github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -14,12 +14,12 @@ import (
 // BaseResource groups the pages of one model under a slug and a sidebar
 // entry. Each page's table or form has its own driver.
 type BaseResource[T core.Model] struct {
-	*IPanel.PanelNavElement
+	*pages.PanelNavElement
 	*traits.Actionable
 	name     string
 	slug     string
 	icon     *icon.Icon
-	subPages []IPanel.IPanelPage
+	subPages []pages.IPanelPage
 	// accessChecks guard every page of the resource (CanAccess).
 	accessChecks []func(ctx *ctxPanel.PanelPage) bool
 }
@@ -31,12 +31,12 @@ func New[T core.Model](name string) *BaseResource[T] {
 	return &BaseResource[T]{
 		name:            name,
 		slug:            slug,
-		PanelNavElement: IPanel.NewPanelNavElement(name, slug),
+		PanelNavElement: pages.NewPanelNavElement(name, slug),
 		Actionable:      traits.NewActionable(),
 	}
 }
 
-func (r *BaseResource[T]) GetSubPages() []IPanel.IPanelPage {
+func (r *BaseResource[T]) GetSubPages() []pages.IPanelPage {
 	return r.subPages
 }
 
@@ -58,10 +58,10 @@ func (r *BaseResource[T]) GetIcon() *icon.Icon { return r.icon }
 // off the User resource). The resource's slug is prefixed onto each sub-page's
 // slug automatically, and actions defined on the sub-page are wired into the
 // resource's action tree with the same prefix.
-func (r *BaseResource[T]) Pages(pages ...IPanel.IPanelPage) *BaseResource[T] {
-	r.subPages = pages
-	r.NavigationChildren = make([]IPanel.IPanelNavElement, 0, len(pages))
-	for _, page := range pages {
+func (r *BaseResource[T]) Pages(subPages ...pages.IPanelPage) *BaseResource[T] {
+	r.subPages = subPages
+	r.NavigationChildren = make([]pages.IPanelNavElement, 0, len(subPages))
+	for _, page := range subPages {
 		r.NavigationChildren = append(r.NavigationChildren, page)
 	}
 	return r
@@ -89,7 +89,7 @@ func (r *BaseResource[T]) NavShowDenied(on ...bool) *BaseResource[T] {
 // RegisterRoutes registers every page of the resource on mux.
 func (r *BaseResource[T]) RegisterRoutes(mux wrapper.IMux) {
 	if len(r.accessChecks) > 0 {
-		mux = mux.WithMiddleware(IPanel.AccessMiddleware(r.accessChecks...))
+		mux = mux.WithMiddleware(pages.AccessMiddleware(r.accessChecks...))
 	}
 	for _, p := range r.GetSubPages() {
 		p.CompileRoute(r.slug)
@@ -101,7 +101,7 @@ func (r *BaseResource[T]) RegisterRoutes(mux wrapper.IMux) {
 // the panel's stack its SkipAuth and SkipPanel ask for. The panel uses it.
 func (r *BaseResource[T]) RegisterTieredRoutes(stack *wrapper.PanelMuxStack) {
 	if len(r.accessChecks) > 0 {
-		stack = stack.WithMiddleware(IPanel.AccessMiddleware(r.accessChecks...))
+		stack = stack.WithMiddleware(pages.AccessMiddleware(r.accessChecks...))
 	}
 	for _, p := range r.GetSubPages() {
 		p.CompileRoute(r.slug)
@@ -151,7 +151,7 @@ func (r *BaseResource[T]) NavVisibleFn(fn func(ctx *ctxPanel.PanelPage) bool) *B
 }
 
 // NavOrder sets the sort order among siblings in the sidebar.
-// Lower numbers appear first. Entries without an order (IPanel.DefaultOrder,
+// Lower numbers appear first. Entries without an order (pages.DefaultOrder,
 // 1000) keep the order they were registered in, so set this when you want an
 // arrangement that survives reordering of registration code.
 func (r *BaseResource[T]) NavOrder(o int) *BaseResource[T] {

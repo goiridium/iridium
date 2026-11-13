@@ -6,14 +6,13 @@ import (
 
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/layout/navigation"
-	"github.com/goiridium/iridium/core/page/panel"
-	"github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 )
 
 // navTestCtx builds a request-scoped panel page context for nav tests and
 // ensures the nav element resolvers are registered.
 func navTestCtx() *ctxPanel.PanelPage {
-	IPanel.RegisterNavResolvers()
+	pages.RegisterNavResolvers()
 	return ctxPanel.NewPanelPageContext(
 		httptest.NewRequest("GET", "/admin", nil),
 		httptest.NewRecorder(),
@@ -32,7 +31,7 @@ func TestNavigationLabelIsUsedByNavigation(t *testing.T) {
 
 func TestNavigationTargetsFirstResourcePage(t *testing.T) {
 	resource := New[struct{}]("Jobs").
-		Pages(panel.NewCustomPanelPage("List", "/list").NavHidden())
+		Pages(pages.NewCustomPanelPage("List", "/list").NavHidden())
 	group := navigation.NewNavLinkGroup("/admin", resource, navTestCtx())
 
 	if group.Link.URL != "/admin/jobs/list" {
@@ -41,9 +40,9 @@ func TestNavigationTargetsFirstResourcePage(t *testing.T) {
 }
 
 func TestNavigationSkipsLockedFirstResourcePage(t *testing.T) {
-	locked := panel.NewCustomPanelPage("Locked", "/locked").
+	locked := pages.NewCustomPanelPage("Locked", "/locked").
 		CanAccess(func(*ctxPanel.PanelPage) bool { return false })
-	allowed := panel.NewCustomPanelPage("Allowed", "/allowed")
+	allowed := pages.NewCustomPanelPage("Allowed", "/allowed")
 	resource := New[struct{}]("Jobs").Pages(locked, allowed)
 
 	group := navigation.NewNavLinkGroup("/admin", resource, navTestCtx())

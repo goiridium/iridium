@@ -7,7 +7,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 )
 
@@ -35,11 +35,11 @@ func TestPanelResolveLeavesDeniedPagesOut(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	deny := func(*ctxPanel.PanelPage) bool { return false }
 
-	allowed := pagepanel.NewCustomPanelPage("Allowed", "/allowed").
+	allowed := pages.NewCustomPanelPage("Allowed", "/allowed").
 		CanAccess(func(*ctxPanel.PanelPage) bool { return true })
-	denied := pagepanel.NewCustomPanelPage("Denied", "/denied").CanAccess(deny)
-	shown := pagepanel.NewCustomPanelPage("Shown", "/shown").CanAccess(deny).NavShowDenied()
-	hidden := pagepanel.NewCustomPanelPage("Hidden", "/hidden").NavHidden()
+	denied := pages.NewCustomPanelPage("Denied", "/denied").CanAccess(deny)
+	shown := pages.NewCustomPanelPage("Shown", "/shown").CanAccess(deny).NavShowDenied()
+	hidden := pages.NewCustomPanelPage("Hidden", "/hidden").NavHidden()
 
 	byName := navLocks(t, panel.New(http.NewServeMux()).PanelItems(allowed, denied, shown, hidden))
 	if len(byName) != 2 || byName["Allowed"] || !byName["Shown"] {
@@ -52,10 +52,10 @@ func TestPanelResolveLeavesDeniedPagesOut(t *testing.T) {
 func TestPanelShowDeniedNavigationGreysOutDeniedPages(t *testing.T) {
 	defaults.RegisterDefaultViews()
 
-	allowed := pagepanel.NewCustomPanelPage("Allowed", "/allowed")
-	denied := pagepanel.NewCustomPanelPage("Denied", "/denied").
+	allowed := pages.NewCustomPanelPage("Allowed", "/allowed")
+	denied := pages.NewCustomPanelPage("Denied", "/denied").
 		CanAccess(func(*ctxPanel.PanelPage) bool { return false })
-	hidden := pagepanel.NewCustomPanelPage("Hidden", "/hidden").
+	hidden := pages.NewCustomPanelPage("Hidden", "/hidden").
 		CanAccess(func(*ctxPanel.PanelPage) bool { return false }).
 		NavHidden()
 
@@ -72,7 +72,7 @@ func TestPanelShowDeniedNavigationGreysOutDeniedPages(t *testing.T) {
 func TestPanelResolveNavBarIsStableAcrossRenders(t *testing.T) {
 	defaults.RegisterDefaultViews()
 
-	page := pagepanel.NewCustomPanelPage("Dashboard", "/dashboard")
+	page := pages.NewCustomPanelPage("Dashboard", "/dashboard")
 	p := panel.New(http.NewServeMux()).PanelItems(page)
 
 	first := p.Resolve(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/admin", nil)).GetNavBar()

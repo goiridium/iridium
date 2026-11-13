@@ -5,8 +5,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/context/ctxPanel"
-	"github.com/goiridium/iridium/core/page/panel"
-	"github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/resource"
 )
 
@@ -35,16 +34,16 @@ func TestNavEntriesOfTheSameOrderKeepRegistrationOrder(t *testing.T) {
 // registered in (as PanelItems promised) nor alphabetical. They keep their
 // registration order, and NavOrder still moves an entry.
 func TestTheSidebarFollowsRegistrationOrderByDefault(t *testing.T) {
-	IPanel.RegisterNavResolvers()
-	var pages []IPanel.IPanelNavElement
+	pages.RegisterNavResolvers()
+	var elements []pages.IPanelNavElement
 	for _, name := range []string{"Zeta", "Alpha", "Mid", "Beta"} {
-		page := panel.NewCustomPanelPage(name, "/"+name)
+		page := pages.NewCustomPanelPage(name, "/"+name)
 		page.CompileRoute("")
-		pages = append(pages, page)
+		elements = append(elements, page)
 	}
-	pages[3].(*panel.CustomPanelPage).NavOrder(5)
+	elements[3].(*pages.CustomPanelPage).NavOrder(5)
 	ctx := ctxPanel.NewPanelPageContext(httptest.NewRequest("GET", "/admin", nil), httptest.NewRecorder())
-	navBar := NewNavBarWithContext("/admin", pages, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
+	navBar := NewNavBarWithContext("/admin", elements, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
 
 	var got []string
 	for _, link := range navBar.Links {
@@ -64,13 +63,13 @@ func TestTheSidebarFollowsRegistrationOrderByDefault(t *testing.T) {
 // A resource's group carries the URL all its pages live under, so the
 // sidebar can open it on a record page that isn't a link in it.
 func TestAResourceGroupKnowsItsBranch(t *testing.T) {
-	IPanel.RegisterNavResolvers()
-	cities := resource.New[struct{}]("Cities").Pages(panel.NewCustomPanelPage("List", "/list"))
+	pages.RegisterNavResolvers()
+	cities := resource.New[struct{}]("Cities").Pages(pages.NewCustomPanelPage("List", "/list"))
 	for _, page := range cities.GetSubPages() {
 		page.CompileRoute(cities.GetSlug())
 	}
 	ctx := ctxPanel.NewPanelPageContext(httptest.NewRequest("GET", "/admin/cities/1/view", nil), httptest.NewRecorder())
-	navBar := NewNavBarWithContext("/admin", []IPanel.IPanelNavElement{cities}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
+	navBar := NewNavBarWithContext("/admin", []pages.IPanelNavElement{cities}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
 	if len(navBar.Links) != 1 || navBar.Links[0].BranchPrefix != "/admin/cities" {
 		t.Fatalf("the resource group's branch is %q, want /admin/cities", navBar.Links[0].BranchPrefix)
 	}

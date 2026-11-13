@@ -7,8 +7,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/page/panel"
-	"github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
@@ -38,13 +37,13 @@ func GetCityForm() *CityForm {
 		)
 }
 
-func NewListPage() IPanel.IPanelPage {
-	return panel.NewPanelTablePage("", "", GetCityTable()).
+func NewListPage() pages.IPanelPage {
+	return pages.NewPanelTablePage("", "", GetCityTable()).
 		Title("Cities").
 		Description("List of cities")
 }
-func NewViewPage() IPanel.IPanelPage {
-	return panel.NewPanelFormRecordPage("view", "{id}/view", GetCityForm().Disabled()).
+func NewViewPage() pages.IPanelPage {
+	return pages.NewPanelFormRecordPage("view", "{id}/view", GetCityForm().Disabled()).
 		Operation(enum.FormOperationView.String()).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[City]) string {
 			return "Viewing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " City"
@@ -52,14 +51,14 @@ func NewViewPage() IPanel.IPanelPage {
 		Description("Viewing a city")
 }
 
-func NewCreatePage() IPanel.IPanelPage {
-	return panel.NewPanelFormPage("create", "create", GetCityForm()).
+func NewCreatePage() pages.IPanelPage {
+	return pages.NewPanelFormPage("create", "create", GetCityForm()).
 		Title("Create City").
 		Description("Create a new city")
 }
 
-func NewEditPage() IPanel.IPanelPage {
-	return panel.NewPanelFormRecordPage[City]("edit", "{id}/edit", GetCityForm()).
+func NewEditPage() pages.IPanelPage {
+	return pages.NewPanelFormRecordPage[City]("edit", "{id}/edit", GetCityForm()).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[City]) string {
 			return "Editing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " City"
 		}).

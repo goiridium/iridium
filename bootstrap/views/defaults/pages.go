@@ -4,7 +4,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/views"
 	new2 "github.com/goiridium/iridium/core/page"
-	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/view/root/page"
 )
@@ -19,8 +19,8 @@ func pageViews() {
 		},
 	)
 
-	registry.RegisterNamedView[*panel.PanelPageInstance](
-		views.PanelPage, func(u *panel.PanelPageInstance) (templ.Component, error) {
+	registry.RegisterNamedView[*pages.PanelPageInstance](
+		views.PanelPage, func(u *pages.PanelPageInstance) (templ.Component, error) {
 			return page.NewPanelPage(u).Component(), nil
 		},
 	)

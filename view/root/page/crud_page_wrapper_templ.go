@@ -8,10 +8,10 @@ package page
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/goiridium/iridium/core/page/panel"
+import "github.com/goiridium/iridium/core/page/pages"
 
 type CRUDPageWrapper struct {
-	panel.PanelPageConcrete
+	pages.PanelPageConcrete
 }
 
 func (cpw *CRUDPageWrapper) Component() templ.Component {

@@ -8,7 +8,7 @@ package page
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/goiridium/iridium/core/page/panel"
+import "github.com/goiridium/iridium/core/page/pages"
 import "github.com/goiridium/iridium/core/field/fieldUtil"
 import "github.com/goiridium/iridium/view/blocks"
 import "fmt"
@@ -19,10 +19,10 @@ import "github.com/goiridium/iridium/internal/registry"
 import "github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 
 type PanelPage struct {
-	panel.PanelPageInstance
+	pages.PanelPageInstance
 }
 
-func NewPanelPage(u *panel.PanelPageInstance) *PanelPage {
+func NewPanelPage(u *pages.PanelPageInstance) *PanelPage {
 	return &PanelPage{
 		PanelPageInstance: *u,
 	}

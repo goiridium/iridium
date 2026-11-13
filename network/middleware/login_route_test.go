@@ -9,7 +9,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/network/sse"
 	"github.com/gorilla/sessions"
@@ -32,19 +32,19 @@ func TestRequireUserAccountExemptsOnlyTheLoginRoutes(t *testing.T) {
 	panel.New(mux).ID("admin").Path("admin").
 		AuthMiddleware(RequireUserAccount).
 		PanelItems(
-			pagepanel.NewCustomPanelPage("Reports", "/reports"),
-			pagepanel.NewPanelNavGroup("Admin").Children(
-				pagepanel.NewCustomPanelPage("Login activity", "/login"),
+			pages.NewCustomPanelPage("Reports", "/reports"),
+			pages.NewPanelNavGroup("Admin").Children(
+				pages.NewCustomPanelPage("Login activity", "/login"),
 			),
-			pagepanel.NewCustomPanelPage("Board", "/{team}/board"),
+			pages.NewCustomPanelPage("Board", "/{team}/board"),
 		).
 		RegisterRoutes()
 	// RequireUserAccount on every route, the login page included.
 	panel.New(mux).ID("portal").Path("portal").
 		PanelMiddleware(RequireUserAccount).
 		PanelItems(
-			pagepanel.NewCustomPanelPage("Sign in", "/login").SkipAuth(),
-			pagepanel.NewCustomPanelPage("Reports", "/reports"),
+			pages.NewCustomPanelPage("Sign in", "/login").SkipAuth(),
+			pages.NewCustomPanelPage("Reports", "/reports"),
 		).
 		RegisterRoutes()
 	if sse.GlobalBroker != nil {

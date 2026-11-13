@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 )
 
@@ -39,7 +39,7 @@ func TestPanelsAndPagesKeepTheirOwnMiddleware(t *testing.T) {
 			PanelMiddleware(shared...).PanelMiddleware(record(name + "-panel")).
 			AuthMiddleware(shared...).AuthMiddleware(record(name + "-auth")).
 			PanelItems(
-				pagepanel.NewCustomPanelPage("Reports", "/reports").
+				pages.NewCustomPanelPage("Reports", "/reports").
 					Middleware(shared...).Middleware(record(name + "-page")),
 			).
 			RegisterRoutes()

@@ -7,7 +7,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
-	"github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/iridiumgo/iridium-icons/icon"
 
@@ -38,7 +38,7 @@ type NavLink struct {
 
 // NewNavLink builds a sidebar leaf. Pass a panel page context to resolve
 // request-aware metadata; omitting it preserves the legacy static behavior.
-func NewNavLink(prefix string, navEle IPanel.IPanelNavElement, contexts ...*ctxPanel.PanelPage) *NavLink {
+func NewNavLink(prefix string, navEle pages.IPanelNavElement, contexts ...*ctxPanel.PanelPage) *NavLink {
 	var ctx *ctxPanel.PanelPage
 	if len(contexts) > 0 {
 		ctx = contexts[0]
@@ -46,11 +46,11 @@ func NewNavLink(prefix string, navEle IPanel.IPanelNavElement, contexts ...*ctxP
 	return newNavLink(prefix, navEle, 0, ctx)
 }
 
-func newNavLink(prefix string, navEle IPanel.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage) *NavLink {
-	return newNavLinkWithConcrete(prefix, navEle, depth, ctx, IPanel.ResolveNavElementConcrete(navEle, ctx))
+func newNavLink(prefix string, navEle pages.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage) *NavLink {
+	return newNavLinkWithConcrete(prefix, navEle, depth, ctx, pages.ResolveNavElementConcrete(navEle, ctx))
 }
 
-func newNavLinkWithConcrete(prefix string, navEle IPanel.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage, concrete *IPanel.PanelNavElementConcrete) *NavLink {
+func newNavLinkWithConcrete(prefix string, navEle pages.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage, concrete *pages.PanelNavElementConcrete) *NavLink {
 	navigable := true
 	if element, ok := navEle.(interface{ IsNavigable() bool }); ok {
 		navigable = element.IsNavigable()

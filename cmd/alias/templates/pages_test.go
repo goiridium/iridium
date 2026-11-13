@@ -30,10 +30,10 @@ func TestPageAliasTemplateProducesValidGo(t *testing.T) {
 	if _, err := format.Source([]byte(source)); err != nil {
 		t.Fatalf("format generated page aliases: %v\n%s", err, source)
 	}
-	if !strings.Contains(source, "func PanelNavGroup(name string) *panel.PanelNavGroup") {
+	if !strings.Contains(source, "func PanelNavGroup(name string) *pages.PanelNavGroup") {
 		t.Fatal("expected PanelNavGroup to retain its fluent builder type")
 	}
-	if !strings.Contains(source, "func PanelNavLink(name string, url string) *panel.PanelNavLink") {
+	if !strings.Contains(source, "func PanelNavLink(name string, url string) *pages.PanelNavLink") {
 		t.Fatal("expected PanelNavLink to retain its fluent builder type")
 	}
 	if !strings.Contains(source, "func RecordAction(name string, drivers ...driver.IDriver[event.BroadcastEvent])") {
