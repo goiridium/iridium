@@ -281,6 +281,11 @@ table.New[Order](d).
 ### Forms
 
 ```go
+var statusOptions = []collections.Pair[string, string]{
+	collections.Option("open", "Open"),
+	collections.Option("refunded", "Refunded"),
+}
+
 form.New[Order](d).
 	Schema(
 		components.NewInputResolvable[Order]("Reference").Required().MaxLength(32),

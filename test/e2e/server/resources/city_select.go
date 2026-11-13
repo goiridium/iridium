@@ -11,18 +11,18 @@ import (
 )
 
 var cityTagOptions = []collections.Pair[string, string]{
-	{Key: "coastal", Value: "Coastal"},
-	{Key: "capital", Value: "Capital"},
-	{Key: "historic", Value: "Historic"},
-	{Key: "industrial", Value: "Industrial"},
-	{Key: "university", Value: "University town"},
-	{Key: "port", Value: "Port"},
-	{Key: "mountain", Value: "Mountain"},
-	{Key: "river", Value: "River crossing"},
-	{Key: "tourist", Value: "Tourist destination"},
-	{Key: "rail", Value: "Rail hub"},
-	{Key: "festival", Value: "Festival city"},
-	{Key: "border", Value: "Border town"},
+	collections.Option("coastal", "Coastal"),
+	collections.Option("capital", "Capital"),
+	collections.Option("historic", "Historic"),
+	collections.Option("industrial", "Industrial"),
+	collections.Option("university", "University town"),
+	collections.Option("port", "Port"),
+	collections.Option("mountain", "Mountain"),
+	collections.Option("river", "River crossing"),
+	collections.Option("tourist", "Tourist destination"),
+	collections.Option("rail", "Rail hub"),
+	collections.Option("festival", "Festival city"),
+	collections.Option("border", "Border town"),
 }
 
 // getSingleLineSelectForm puts a single-line multiple select, holding more

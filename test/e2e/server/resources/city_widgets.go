@@ -29,14 +29,14 @@ func getWidgetsForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionRes
 			components.NewSelectResolvable[City]("Tags").
 				Multiple().
 				Options([]collections.Pair[string, string]{
-					{Key: "coastal", Value: "Coastal"},
-					{Key: "capital", Value: "Capital"},
-					{Key: "historic", Value: "Historic"},
+					collections.Option("coastal", "Coastal"),
+					collections.Option("capital", "Capital"),
+					collections.Option("historic", "Historic"),
 				}),
 			components.NewRadioResolvable[City]("Region").
 				Options([]collections.Pair[string, string]{
-					{Key: "Edmonton", Value: "Edmonton"},
-					{Key: "Kamloops", Value: "Kamloops"},
+					collections.Option("Edmonton", "Edmonton"),
+					collections.Option("Kamloops", "Kamloops"),
 				}).
 				Live(),
 			components.NewInputResolvable[City]("Description"),

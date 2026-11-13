@@ -39,16 +39,16 @@ func getLiveForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolv
 				}),
 			components.NewSelectResolvable[City]("Region").
 				Options([]collections.Pair[string, string]{
-					{Key: "Edmonton", Value: "Edmonton"},
-					{Key: "Red Deer", Value: "Red Deer"},
-					{Key: "Kamloops", Value: "Kamloops"},
+					collections.Option("Edmonton", "Edmonton"),
+					collections.Option("Red Deer", "Red Deer"),
+					collections.Option("Kamloops", "Kamloops"),
 				}).
 				Live(),
 			components.NewInputResolvable[City]("Description"),
 			components.NewSelectResolvable[City]("Logo").
 				Options([]collections.Pair[string, string]{
-					{Key: "round", Value: "Round"},
-					{Key: "square", Value: "Square"},
+					collections.Option("round", "Round"),
+					collections.Option("square", "Square"),
 				}),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error {
