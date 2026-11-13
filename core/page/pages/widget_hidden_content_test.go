@@ -38,7 +38,7 @@ func TestHiddenPageWidgetsAreNotLoadedForTheUsersTheyAreHiddenFrom(t *testing.T)
 	loaded := map[string]int{}
 
 	orders := tablewidget.New("orders", table.New[hiddenWidgetRecord](nil).
-		Columns(columns.NewTextColumn[hiddenWidgetRecord]("Status")).
+		Columns(columns.NewText[hiddenWidgetRecord]("Status")).
 		DriverFn(func(*ctxDriver.TableResolve) (driver.IDriver[hiddenWidgetRecord], error) {
 			loaded["orders"]++
 			return slicedriver.New(&rows, nil), nil

@@ -255,7 +255,7 @@ func List(d driver.IDriver[{{.Model}}]) *pages.PanelTablePage[{{.Model}}] {
 }
 
 // Table lists the records. Add a column for each field to show, for example
-// columns.NewTextColumn[{{.Model}}]("Name") from
+// columns.NewText[{{.Model}}]("Name") from
 // github.com/goiridium/iridium/core/table/column/columns.
 func Table(d driver.IDriver[{{.Model}}]) *table.TableDefinition[{{.Model}}] {
 	return table.New[{{.Model}}](d).

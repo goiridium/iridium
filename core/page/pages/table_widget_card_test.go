@@ -26,8 +26,8 @@ func TestTableWidgetDrawsOneCard(t *testing.T) {
 	configureFormState(t)
 	rows := []hiddenWidgetRecord{{ID: 1, Status: "open"}}
 	widget := tablewidget.New("orders", table.New[hiddenWidgetRecord](slicedriver.New(&rows, nil)).
-		Columns(columns.NewTextColumn[hiddenWidgetRecord]("Status")).
-		Filters(filters.NewTabFilter[hiddenWidgetRecord]("Status").AboveTable().
+		Columns(columns.NewText[hiddenWidgetRecord]("Status")).
+		Filters(filters.NewTab[hiddenWidgetRecord]("Status").AboveTable().
 			Tabs([]collections.Pair[string, string]{{Key: "open", Value: "Open"}}))).
 		Label("Orders")
 

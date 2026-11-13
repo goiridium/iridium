@@ -106,9 +106,9 @@ func main() {
   them at boot.
 - **Builders are generic over your model**: `form.New[Order](d)`, `fields.NewInput[Order]("Reference")`.
   The field name is the model's struct field name; nested and repeated fields use paths
-  (`Items[0].Name`). A constructor is `New` plus the component (`columns.NewTextColumn`, `filters.NewSelectFilter`),
-  or plain `New` where the package names it (`tablewidget.New`); the type it returns keeps `Resolvable`
-  (`*fields.InputResolvable[Order]`).
+  (`Items[0].Name`). A constructor is `New` plus the kind of component (`fields.NewInput`, `columns.NewText`,
+  `filters.NewSelect`: the package already says column or filter), or plain `New` where the package names the
+  component (`tablewidget.New`). The type it returns keeps its full name (`*columns.TextColumnResolvable[Order]`).
 - Most builders have a `...Fn` twin that takes a callback (`Label` / `LabelFn`, `Hidden` / `HiddenFn`), evaluated
   per request with a typed context.
 - Every on/off builder takes an optional bool: `Sortable()` turns it on, `Sortable(false)` off, so a condition passes
@@ -252,11 +252,11 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
 ```go
 table.New[Order](d).
 	Columns(
-		columns.NewTextColumn[Order]("Reference").Sortable().Searchable(),
-		columns.NewTextColumn[Order]("Total").Sortable().Numeric(),
-		columns.NewBadgeColumn[Order]("Status"),
+		columns.NewText[Order]("Reference").Sortable().Searchable(),
+		columns.NewText[Order]("Total").Sortable().Numeric(),
+		columns.NewBadge[Order]("Status"),
 	).
-	Filters(filters.NewSelectFilter[Order]("Status").Options(statusOptions)).
+	Filters(filters.NewSelect[Order]("Status").Options(statusOptions)).
 	HeaderActions(tableactions.NewHeaderAction[Order]("export").Label("Export").Callback(export)).
 	RowActions(tableactions.NewRowAction[Order]("refund").Label("Refund").
 		Can(canRefund).RequiresConfirmation().Callback(refund)).

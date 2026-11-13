@@ -48,11 +48,11 @@ func formattedTable(t *testing.T, cols ...table.IColumnResolvable[formattedRow])
 // written by hand in a StateFn.
 func TestTextColumnFormatsItsValuesAsADisplayTextFieldDoes(t *testing.T) {
 	body := formattedTable(t,
-		columns.NewTextColumn[formattedRow]("Paid").Date(),
-		columns.NewTextColumn[formattedRow]("Total").Money("USD"),
-		columns.NewTextColumn[formattedRow]("Note").Limit(6),
-		columns.NewTextColumn[formattedRow]("Quantity").Prefix("x").Suffix(" units"),
-		columns.NewTextColumn[formattedRow]("Empty").Placeholder("none"),
+		columns.NewText[formattedRow]("Paid").Date(),
+		columns.NewText[formattedRow]("Total").Money("USD"),
+		columns.NewText[formattedRow]("Note").Limit(6),
+		columns.NewText[formattedRow]("Quantity").Prefix("x").Suffix(" units"),
+		columns.NewText[formattedRow]("Empty").Placeholder("none"),
 	)
 	for key, want := range map[string]string{
 		"Paid":     "9 Mar 2026",
@@ -77,7 +77,7 @@ func TestTextColumnFormatsItsValuesAsADisplayTextFieldDoes(t *testing.T) {
 // of the column's own.
 func TestTextColumnDateTimeTakesALayout(t *testing.T) {
 	body := formattedTable(t,
-		columns.NewTextColumn[formattedRow]("Paid").DateTime("2006-01-02 15:04"),
+		columns.NewText[formattedRow]("Paid").DateTime("2006-01-02 15:04"),
 	)
 	want := time.Date(2026, 3, 9, 15, 4, 0, 0, time.UTC).In(config.Config.GetLocation()).Format("2006-01-02 15:04")
 	if cell := cellMarkup(t, body, "Paid"); !strings.Contains(cell, want) {

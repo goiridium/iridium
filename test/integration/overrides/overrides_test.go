@@ -105,14 +105,14 @@ func countView[U any](name string) func() int64 {
 func guardedTable(d *slicedriver.SliceDriver[guarded]) *table.TableDefinition[guarded] {
 	return table.New[guarded](d).
 		Columns(
-			columns.NewTextColumn[guarded]("Name"),
-			columns.NewBadgeColumn[guarded]("Status"),
-			columns.NewIconColumn[guarded]("Kind").Icon(icons.Building),
-			columns.NewImageColumn[guarded]("Logo"),
-			columns.NewSelectColumn[guarded]("Mode").Options(guardedOptions),
-			columns.NewCustomColumn[guarded]("Extra").Component(templ.Raw(`<span>extra</span>`)),
+			columns.NewText[guarded]("Name"),
+			columns.NewBadge[guarded]("Status"),
+			columns.NewIcon[guarded]("Kind").Icon(icons.Building),
+			columns.NewImage[guarded]("Logo"),
+			columns.NewSelect[guarded]("Mode").Options(guardedOptions),
+			columns.NewCustom[guarded]("Extra").Component(templ.Raw(`<span>extra</span>`)),
 		).
-		Filters(filters.NewTabFilter[guarded]("Status").Tabs(guardedOptions)).
+		Filters(filters.NewTab[guarded]("Status").Tabs(guardedOptions)).
 		HeaderActions(tableactions.NewHeaderAction[guarded]("add").
 			Callback(func(*ctxTable.Table[guarded]) error { return nil })).
 		BulkActions(tableactions.NewBulkAction[guarded]("verify").

@@ -52,7 +52,7 @@ func TestStateCallbackNotReapplied(t *testing.T) {
 }
 
 func TestColumnSizingConfiguration(t *testing.T) {
-	resolvable := columns.NewTextColumn[searchModel]("description").
+	resolvable := columns.NewText[searchModel]("description").
 		Resizable().
 		MaxTextWidth(320)
 

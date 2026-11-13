@@ -53,7 +53,7 @@ func TestWidgetComponentRendersForTheUsersItIsShownTo(t *testing.T) {
 			HiddenFn(hiddenFromGuests), "Monthly sales"},
 		{"table", tablewidget.New("orders", table.New[hiddenWidgetRecord](nil).
 			Driver(slicedriver.New(&rows, nil)).
-			Columns(columns.NewTextColumn[hiddenWidgetRecord]("Status"))).
+			Columns(columns.NewText[hiddenWidgetRecord]("Status"))).
 			HiddenFn(hiddenFromGuests), "awaiting-pickup"},
 		{"form", formwidget.New("settings", form.New[hiddenWidgetRecord](nil).
 			Schema(fields.NewInput[hiddenWidgetRecord]("Status").Label("Pickup status"))).

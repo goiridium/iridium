@@ -97,7 +97,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `SetRoutePrefix` is removed from `ActionResolvable` and `MenuActionResolvable` (AC20). **Migration:** Nothing in Iridium called it; give the prefix when the action is built. (Owner request)
 - [ ] The actions', menu actions', buttons' and filters' `Attributes` take a `templ.Attributes` and their `AttributesFn` callbacks return one; the button's `SetAttributes` is renamed `Attributes` (AC21). **Migration:** Calls passing a map literal or a `map[string]any` compile unchanged. Change an `AttributesFn` callback's return type from `map[string]any` to `templ.Attributes`, and rename `SetAttributes(` to `Attributes(`. (Owner request)
 
-## Tables, filters and columns (16)
+## Tables, filters and columns (17)
 
 - [ ] A disabled table filter ignores the value a request, a link or a stored table state gives it and applies its default, or no value (T20). **Migration:** Enable the filter where a link or stored state must set it, or set the value from `OnTableRequest`. (Section 8)
 - [ ] `PerPageFn` and `PaginationStyleFn` take `func(*ctxDriver.Column)`; `ColumnResolvable.CellAttributesFn` takes `func(*ctxDriver.TableCell[T])` (T13, T14). **Migration:** Change the callback's parameter type (the old ones never worked). (Section 8)
@@ -115,6 +115,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `core/table/column/components` is now `core/table/column/columns`, `package columns` (T68). **Migration:** Change the import to `github.com/goiridium/iridium/core/table/column/columns`, drop the `tableComponents` alias and write `columns.` for the columns; run `go generate` so generated alias files import the new path. A local variable named `columns` hides the package in its scope: rename it. (Owner request)
 - [ ] `core/table/filter` is now `core/table/filters`, `package filters` (T69). **Migration:** Change the import to `github.com/goiridium/iridium/core/table/filters` (and `core/table/filters/config`), drop the `tableFilter` alias and write `filters.` for the filters; run `go generate` so generated alias files import the new path. A local variable named `filters` hides the package in its scope: rename it. (Owner request)
 - [ ] `core/table/action` is now `core/table/tableactions`, `package tableactions` (T70). **Migration:** Change the import to `github.com/goiridium/iridium/core/table/tableactions`, drop the `tableAction` alias and write `tableactions.` for the table's actions; run `go generate` so generated alias files import the new path. (Owner request)
+- [ ] Column and filter constructors drop the repeated noun: `columns.NewText`, `columns.NewBadge`, `columns.NewIcon`, `columns.NewImage`, `columns.NewSelect`, `columns.NewCustom`, `filters.NewText`, `filters.NewSelect`, `filters.NewSwitch`, `filters.NewTab`, `filters.NewTime` (T71). **Migration:** Rename `columns.New…Column` to `columns.New…` and `filters.New…Filter` to `filters.New…` (`perl -pi -e 's/\bcolumns\.New(Text|Badge|Icon|Image|Select|Custom)Column\b/columns.New$1/g; s/\bfilters\.New(Text|Select|Switch|Tab|Time)Filter\b/filters.New$1/g'`, after CL34's rename); run `go generate` so generated alias files use the new names. (Owner request)
 
 ## Rules and validation (19)
 

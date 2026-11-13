@@ -15,7 +15,7 @@ func TestFullTableRouteRendersTheTable(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}}
 	definition := table.New[renderedTableModel](slicedriver.New(&rows, nil)).
 		ID("events").
-		Columns(columns.NewTextColumn[renderedTableModel]("Status"))
+		Columns(columns.NewText[renderedTableModel]("Status"))
 
 	body := responseBody(t, serveTable(t, definition, "/events/table"))
 	if !strings.Contains(body, "shipped") {

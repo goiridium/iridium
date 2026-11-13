@@ -37,7 +37,7 @@ func TestWidgetLabelsAreShownAsHeadings(t *testing.T) {
 		},
 		"table": func(label string) widget.IWidgetResolvable {
 			return tablewidget.New("orders", table.New[hiddenWidgetRecord](slicedriver.New(&rows, nil)).
-				Columns(columns.NewTextColumn[hiddenWidgetRecord]("Status"))).
+				Columns(columns.NewText[hiddenWidgetRecord]("Status"))).
 				LabelFn(func(*ctxWidget.Widget) string { return label })
 		},
 		"form": func(label string) widget.IWidgetResolvable {

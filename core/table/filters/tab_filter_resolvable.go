@@ -29,7 +29,7 @@ type TabFilterResolvable[T core.Model] struct {
 	labelShown bool
 }
 
-func NewTabFilter[T core.Model](name string) *TabFilterResolvable[T] {
+func NewTab[T core.Model](name string) *TabFilterResolvable[T] {
 	RegisterTabFilterView[T]()
 	return &TabFilterResolvable[T]{
 		UniversalFilterResolvable: NewUniversalFilterResolvable[T](name),

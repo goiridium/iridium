@@ -40,12 +40,12 @@ type SelectColumnResolvable[T core.Model] struct {
 	UpdateFn    func(state string, ctx *ctxTable.InlineEdit[T]) error
 }
 
-// NewSelectColumn builds a select column. It is editable only with
+// NewSelect builds a select column. It is editable only with
 // UpdateUsing, which saves a selection, and where its authorization allows:
 // without UpdateUsing every cell is read-only. The default authorization asks
 // the model's "update" gate or policy, so a model with neither also needs
 // AuthorizeUsing.
-func NewSelectColumn[T core.Model](name string) *SelectColumnResolvable[T] {
+func NewSelect[T core.Model](name string) *SelectColumnResolvable[T] {
 	RegisterSelectColumnResolvers[T]()
 	return &SelectColumnResolvable[T]{
 		ColumnResolvable: *column.NewColumnResolvable[T](name),

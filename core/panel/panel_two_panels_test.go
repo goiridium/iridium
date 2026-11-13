@@ -41,7 +41,7 @@ func TestResourceRegisteredInTwoPanelsServesItsRenderedURLsInBoth(t *testing.T) 
 	newTable := func(action string) *table.TableDefinition[panelWidgetRecord] {
 		return table.New[panelWidgetRecord](nil).
 			Driver(slicedriver.New(&rows, nil)).
-			Columns(columns.NewTextColumn[panelWidgetRecord]("Status")).
+			Columns(columns.NewText[panelWidgetRecord]("Status")).
 			RowActions(tableactions.NewRowAction[panelWidgetRecord](action).
 				Callback(func(*ctxTable.TableRowAction[panelWidgetRecord]) error {
 					ran[action]++

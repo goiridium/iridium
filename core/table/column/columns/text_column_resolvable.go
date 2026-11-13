@@ -15,7 +15,7 @@ type TextColumnResolvable[T core.Model] struct {
 	TextColumnCellResolvable[T]
 }
 
-func NewTextColumn[T core.Model](name string) *TextColumnResolvable[T] {
+func NewText[T core.Model](name string) *TextColumnResolvable[T] {
 	RegisterTextColumnResolvers[T]()
 	return &TextColumnResolvable[T]{
 		ColumnResolvable: *column.NewColumnResolvable[T](name),

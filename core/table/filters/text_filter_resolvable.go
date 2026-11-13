@@ -30,7 +30,7 @@ type TextFilterResolvable[T core.Model] struct {
 	debounceSet   bool
 }
 
-func NewTextFilter[T core.Model](name string) *TextFilterResolvable[T] {
+func NewText[T core.Model](name string) *TextFilterResolvable[T] {
 	resolvable := &TextFilterResolvable[T]{
 		UniversalFilterResolvable: NewUniversalFilterResolvable[T](name),
 		FilterFieldResolvable:     NewFilterFieldResolvable(name),

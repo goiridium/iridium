@@ -28,8 +28,8 @@ func TestTabFilterWithNilTabsRenders(t *testing.T) {
 				}()
 				definition = table.New[renderedTableModel](slicedriver.New(&rows, nil)).
 					ID("events").
-					Columns(columns.NewTextColumn[renderedTableModel]("Status")).
-					Filters(filters.NewTabFilter[renderedTableModel]("Status").Tabs(tabs))
+					Columns(columns.NewText[renderedTableModel]("Status")).
+					Filters(filters.NewTab[renderedTableModel]("Status").Tabs(tabs))
 			}()
 			defer func() {
 				if recovered := recover(); recovered != nil {
