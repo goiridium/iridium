@@ -79,6 +79,19 @@ func (a *Context) User() (user.IUser, bool) {
 	return u, true
 }
 
+// UserAs returns the signed-in user as the app's own user type, which the
+// type argument names: ctx.UserAs[*AppUser](). ok is false when nobody is
+// signed in, or when the user is of another type.
+func (a *Context) UserAs[T user.IUser]() (T, bool) {
+	u, ok := a.User()
+	if !ok {
+		var zero T
+		return zero, false
+	}
+	t, ok := u.(T)
+	return t, ok
+}
+
 // PanelPath attempts to get your current panel's path form your request context for you
 // this should be set via middleware attached to your panel.
 func (a *Context) PanelPath() string {
