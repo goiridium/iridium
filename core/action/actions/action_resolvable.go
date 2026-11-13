@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"github.com/a-h/templ"
 	"net/http"
 	"strings"
 
@@ -437,14 +438,14 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SizeFn(size func(
 // hx-swap, a link's target and the like), so you can change where it posts or
 // where its response goes; yours replaces Iridium's also when either is bound
 // through Alpine (:hx-post). A class joins the button's own classes.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Attributes(attributes map[string]any) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Attributes(attributes templ.Attributes) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, map[string]any(attributes))
 	return mar
 }
 
 // AttributesFn is a callback alias for Attributes
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) AttributesFn(attributes func(ctx ButtonContext) map[string]any) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) AttributesFn(attributes func(ctx ButtonContext) templ.Attributes) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, func(ctx ButtonContext) map[string]any { return attributes(ctx) })
 	return mar
 }
 

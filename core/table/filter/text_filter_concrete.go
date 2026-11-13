@@ -326,7 +326,7 @@ func (swc *TextFilterConcrete[T]) Disabled(on ...bool) *TextFilterConcrete[T] {
 }
 
 // Attributes allows you to supply custom HTML attributes to this filter
-func (swc *TextFilterConcrete[T]) Attributes(attrs map[string]any) *TextFilterConcrete[T] {
+func (swc *TextFilterConcrete[T]) Attributes(attrs templ.Attributes) *TextFilterConcrete[T] {
 	swc.AttributesMap = attrs
 	return swc
 }

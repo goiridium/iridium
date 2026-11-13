@@ -110,7 +110,8 @@ func (b *ButtonConcrete) SetSize(size config.ButtonSize) *ButtonConcrete {
 	return b
 }
 
-func (b *ButtonConcrete) SetAttributes(attributes map[string]any) *ButtonConcrete {
+// Attributes sets extra HTML attributes on the button.
+func (b *ButtonConcrete) Attributes(attributes templ.Attributes) *ButtonConcrete {
 	b.AttributesMap = attributes
 	return b
 }

@@ -283,7 +283,7 @@ func (swc *TabFilterConcrete[T]) Disabled(on ...bool) *TabFilterConcrete[T] {
 }
 
 // Attributes allows you to supply custom HTML attributes to this filter
-func (swc *TabFilterConcrete[T]) Attributes(attrs map[string]any) *TabFilterConcrete[T] {
+func (swc *TabFilterConcrete[T]) Attributes(attrs templ.Attributes) *TabFilterConcrete[T] {
 	swc.AttributesMap = attrs
 	return swc
 }

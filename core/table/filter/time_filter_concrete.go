@@ -186,7 +186,7 @@ func (swc *TimeFilterConcrete[T]) Disabled(on ...bool) *TimeFilterConcrete[T] {
 }
 
 // Attributes allows you to supply custom HTML attributes to this filter
-func (swc *TimeFilterConcrete[T]) Attributes(attrs map[string]any) *TimeFilterConcrete[T] {
+func (swc *TimeFilterConcrete[T]) Attributes(attrs templ.Attributes) *TimeFilterConcrete[T] {
 	swc.AttributesMap = attrs
 	return swc
 }

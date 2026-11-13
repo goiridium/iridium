@@ -1,6 +1,7 @@
 package filter
 
 import (
+	"github.com/a-h/templ"
 	"strings"
 	"time"
 
@@ -276,8 +277,8 @@ func (swc *TimeFilterResolvable[T]) HiddenFn(fn func(ctx *ctxDriver.Column) bool
 
 // Attributes allows you to supply custom HTML attributes to this filter. A
 // class joins the filter element's own classes.
-func (swc *TimeFilterResolvable[T]) Attributes(attrs map[string]any) *TimeFilterResolvable[T] {
-	tools.SetFieldValue(&swc.AttributesMap, attrs)
+func (swc *TimeFilterResolvable[T]) Attributes(attrs templ.Attributes) *TimeFilterResolvable[T] {
+	tools.SetFieldValue(&swc.AttributesMap, map[string]any(attrs))
 	return swc
 }
 
