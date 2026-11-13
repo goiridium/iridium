@@ -188,8 +188,8 @@ func (d *BadgeResolvable[T]) DescriptionFn(description func(ctx *ctxForm.Field[T
 }
 
 // Inline puts the label beside the value instead of above it.
-func (d *BadgeResolvable[T]) Inline() *BadgeResolvable[T] {
-	d.custom.Inline()
+func (d *BadgeResolvable[T]) Inline(on ...bool) *BadgeResolvable[T] {
+	d.custom.Inline(on...)
 	return d
 }
 
@@ -200,8 +200,8 @@ func (d *BadgeResolvable[T]) InlineFn(inline func(ctx *ctxForm.Field[T]) bool) *
 }
 
 // Hidden hides the field. See Visible for the inverse.
-func (d *BadgeResolvable[T]) Hidden() *BadgeResolvable[T] {
-	d.custom.Hidden()
+func (d *BadgeResolvable[T]) Hidden(on ...bool) *BadgeResolvable[T] {
+	d.custom.Hidden(on...)
 	return d
 }
 
@@ -212,8 +212,8 @@ func (d *BadgeResolvable[T]) HiddenFn(hidden func(ctx *ctxForm.Field[T]) bool) *
 }
 
 // Visible shows the field; fields are visible by default. See Hidden.
-func (d *BadgeResolvable[T]) Visible(con ...bool) *BadgeResolvable[T] {
-	d.custom.Visible(con...)
+func (d *BadgeResolvable[T]) Visible(on ...bool) *BadgeResolvable[T] {
+	d.custom.Visible(on...)
 	return d
 }
 
@@ -243,8 +243,8 @@ func (d *BadgeResolvable[T]) ColumnSpanFixed(spans int) *BadgeResolvable[T] {
 }
 
 // ColumnSpanFull spans the whole grid the field is in.
-func (d *BadgeResolvable[T]) ColumnSpanFull() *BadgeResolvable[T] {
-	d.custom.ColumnSpanFull()
+func (d *BadgeResolvable[T]) ColumnSpanFull(on ...bool) *BadgeResolvable[T] {
+	d.custom.ColumnSpanFull(on...)
 	return d
 }
 
@@ -295,8 +295,8 @@ func (d *BadgeResolvable[T]) PlaceholderFn(text func(ctx *ctxForm.Field[T]) stri
 }
 
 // Copyable lets the reader click a value to copy it to the clipboard.
-func (d *BadgeResolvable[T]) Copyable(copyable ...bool) *BadgeResolvable[T] {
-	tools.SetFieldValue(&d.copyable, len(copyable) == 0 || copyable[0])
+func (d *BadgeResolvable[T]) Copyable(on ...bool) *BadgeResolvable[T] {
+	tools.SetFieldValue(&d.copyable, len(on) == 0 || on[0])
 	return d
 }
 

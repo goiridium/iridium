@@ -104,6 +104,8 @@ func main() {
   (`Items[0].Name`).
 - Most builders have a `...Fn` twin that takes a callback (`Label` / `LabelFn`, `Hidden` / `HiddenFn`), evaluated
   per request with a typed context.
+- Every on/off builder takes an optional bool: `Sortable()` turns it on, `Sortable(false)` off, so a condition passes
+  straight through (`Required(isNew)`).
 
 ### Configuration
 

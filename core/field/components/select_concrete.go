@@ -72,29 +72,29 @@ func (i *SelectConcrete) NoResults(noResults string) *SelectConcrete {
 
 // Nullable lets a select be cleared back to no value. For a multiple select it
 // also lowers the implicit minimum selection count from one to zero.
-func (i *SelectConcrete) Nullable() *SelectConcrete {
-	i.NullableSingleBool = true
+func (i *SelectConcrete) Nullable(on ...bool) *SelectConcrete {
+	i.NullableSingleBool = len(on) == 0 || on[0]
 	return i
 }
 
 // Searchable adds a search input at the top of the dropdown that
 // filters the visible options client-side.
-func (i *SelectConcrete) Searchable() *SelectConcrete {
-	i.SearchableBool = true
+func (i *SelectConcrete) Searchable(on ...bool) *SelectConcrete {
+	i.SearchableBool = len(on) == 0 || on[0]
 	return i
 }
 
 // Scrollable caps the dropdown's height and adds a scrollbar instead
 // of letting it grow to fit every option. It is the default.
-func (i *SelectConcrete) Scrollable() *SelectConcrete {
-	i.ScrollableBool = true
+func (i *SelectConcrete) Scrollable(on ...bool) *SelectConcrete {
+	i.ScrollableBool = len(on) == 0 || on[0]
 	return i
 }
 
 // SingleLine keeps a multiple select one line tall: its selected badges stay
 // on one row that scrolls sideways instead of wrapping onto new lines.
-func (i *SelectConcrete) SingleLine() *SelectConcrete {
-	i.SingleLineBool = true
+func (i *SelectConcrete) SingleLine(on ...bool) *SelectConcrete {
+	i.SingleLineBool = len(on) == 0 || on[0]
 	return i
 }
 
@@ -204,44 +204,44 @@ func (c *SelectConcrete) Description(description string) *SelectConcrete {
 
 // Required marks this field as required and fails if no non-blank value is submitted.
 // Also shows a red asterisk indicator on the field label.
-func (c *SelectConcrete) Required() *SelectConcrete {
-	c.RequiredBool = true
+func (c *SelectConcrete) Required(on ...bool) *SelectConcrete {
+	c.RequiredBool = len(on) == 0 || on[0]
 	return c
 }
 
 // HideRequired hides the required indicator without changing validation.
-func (c *SelectConcrete) HideRequired() *SelectConcrete {
-	c.HideRequiredBool = true
+func (c *SelectConcrete) HideRequired(on ...bool) *SelectConcrete {
+	c.HideRequiredBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Disabled allows you to disable your field. Disabled fields still travel with
 // the form state during HTMX requests, but they skip validation and are not
 // dehydrated into the model.
-func (c *SelectConcrete) Disabled() *SelectConcrete {
-	c.DisabledBool = true
+func (c *SelectConcrete) Disabled(on ...bool) *SelectConcrete {
+	c.DisabledBool = len(on) == 0 || on[0]
 	return c
 }
 
 // ReadOnly keeps the field in the form state while preventing normal browser
 // edits. Readonly fields skip validation and only update the model when
 // Dehydrated is also enabled.
-func (c *SelectConcrete) ReadOnly() *SelectConcrete {
-	c.ReadOnlyBool = true
+func (c *SelectConcrete) ReadOnly(on ...bool) *SelectConcrete {
+	c.ReadOnlyBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Dehydrated allows a readonly field to write its current form-state value
 // back into the model. Its rules still run while it is read-only, since that
 // value is saved.
-func (c *SelectConcrete) Dehydrated() *SelectConcrete {
-	c.DehydratedBool = true
+func (c *SelectConcrete) Dehydrated(on ...bool) *SelectConcrete {
+	c.DehydratedBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Live make changes to this field trigger a server request to run your field's validation and AfterStateUpdated functions.
-func (c *SelectConcrete) Live() *SelectConcrete {
-	c.LiveBool = true
+func (c *SelectConcrete) Live(on ...bool) *SelectConcrete {
+	c.LiveBool = len(on) == 0 || on[0]
 	return c
 }
 
@@ -265,7 +265,11 @@ func (c *SelectConcrete) ColumnSpanFixed(spans int) *SelectConcrete {
 }
 
 // ColumnSpanFull will set this field's column span to the maximum allowed by the surrounding grid / form.
-func (c *SelectConcrete) ColumnSpanFull() *SelectConcrete {
+func (c *SelectConcrete) ColumnSpanFull(on ...bool) *SelectConcrete {
+	if len(on) > 0 && !on[0] {
+		c.ColumnSpanMap = nil
+		return c
+	}
 	c.ColumnSpanMap = map[string]int{}
 	return c
 }
@@ -277,30 +281,26 @@ func (c *SelectConcrete) Attributes(attributes templ.Attributes) *SelectConcrete
 }
 
 // Inline will make your label sit inline with the field input instead of above it.
-func (c *SelectConcrete) Inline() *SelectConcrete {
-	c.InlineBool = true
+func (c *SelectConcrete) Inline(on ...bool) *SelectConcrete {
+	c.InlineBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field. See Visible for the inverse.
-func (c *SelectConcrete) Hidden() *SelectConcrete {
-	c.HiddenBool = true
+func (c *SelectConcrete) Hidden(on ...bool) *SelectConcrete {
+	c.HiddenBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Visible makes the field visible. By default, all fields are visible. See Hidden for the inverse.
-func (c *SelectConcrete) Visible(con ...bool) *SelectConcrete {
-	if len(con) > 0 {
-		c.HiddenBool = !con[0]
-		return c
-	}
-	c.HiddenBool = false
+func (c *SelectConcrete) Visible(on ...bool) *SelectConcrete {
+	c.HiddenBool = len(on) > 0 && !on[0]
 	return c
 }
 
 // NoImplicitRules disables any automatically-applied validation rules for this field.
-func (c *SelectConcrete) NoImplicitRules() *SelectConcrete {
-	c.ImplicitRulesBool = false
+func (c *SelectConcrete) NoImplicitRules(on ...bool) *SelectConcrete {
+	c.ImplicitRulesBool = len(on) > 0 && !on[0]
 	return c
 }
 

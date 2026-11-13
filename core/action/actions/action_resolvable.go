@@ -294,8 +294,8 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ShortcutFn(shortc
 // Disabled renders the action's button disabled and refuses the action's
 // routes (its callback and modal form) with 403.
 // Use DisabledFn for a per-request decision.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Disabled() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	tools.SetFieldValue(&mar.ButtonObj.DisabledBool, true)
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Disabled(on ...bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.DisabledBool, len(on) == 0 || on[0])
 	return mar
 }
 
@@ -309,8 +309,8 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) DisabledFn(disabl
 // Hidden leaves the action's button out and refuses the action's routes (its
 // callback and modal form) with 403.
 // Use HiddenFn for a per-request decision.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Hidden() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	tools.SetFieldValue(&mar.ButtonObj.HiddenBool, true)
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Hidden(on ...bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.HiddenBool, len(on) == 0 || on[0])
 	return mar
 }
 
@@ -322,8 +322,8 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) HiddenFn(fn func(
 }
 
 // HideShortcut does not display the shortcut inside the button
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) HideShortcut() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	tools.SetFieldValue(&mar.ButtonObj.HideShortcutBool, true)
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) HideShortcut(on ...bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.HideShortcutBool, len(on) == 0 || on[0])
 	return mar
 }
 
@@ -389,8 +389,8 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) URLFn(fn func(ctx
 }
 
 // OpenInNewTab opens a link action's URL (URL, URLFn) in a new tab.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) OpenInNewTab() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	tools.SetFieldValue(&mar.NewTabBool, true)
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) OpenInNewTab(on ...bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.NewTabBool, len(on) == 0 || on[0])
 	return mar
 }
 
@@ -453,8 +453,8 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) AttributesFn(attr
 }
 
 // RequiresConfirmation will display a window asking the user to confirm before sending the action's network request to the server.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) RequiresConfirmation() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	tools.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, true)
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) RequiresConfirmation(on ...bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, len(on) == 0 || on[0])
 	return mar
 }
 

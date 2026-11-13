@@ -98,8 +98,8 @@ func (rw *FormWidgetResolvable[M]) LabelFn(fn func(ctx *ctxWidget.Widget) string
 // Hidden hides the widget: a page leaves it out and refuses its routes (data,
 // rows, forms, actions) with 403, so it can keep a widget's data from users
 // who should not see it.
-func (rw *FormWidgetResolvable[M]) Hidden() *FormWidgetResolvable[M] {
-	tools.SetFieldValue(&rw.HiddenBool, true)
+func (rw *FormWidgetResolvable[M]) Hidden(on ...bool) *FormWidgetResolvable[M] {
+	tools.SetFieldValue(&rw.HiddenBool, len(on) == 0 || on[0])
 	return rw
 }
 
@@ -112,12 +112,8 @@ func (rw *FormWidgetResolvable[M]) HiddenFn(fn func(ctx *ctxWidget.Widget) bool)
 
 // Visible makes the widget visible, or hidden with Visible(false). Widgets are
 // visible by default. See Hidden for the inverse.
-func (rw *FormWidgetResolvable[M]) Visible(con ...bool) *FormWidgetResolvable[M] {
-	if len(con) > 0 {
-		tools.SetFieldValue(&rw.HiddenBool, !con[0])
-		return rw
-	}
-	tools.SetFieldValue(&rw.HiddenBool, false)
+func (rw *FormWidgetResolvable[M]) Visible(on ...bool) *FormWidgetResolvable[M] {
+	tools.SetFieldValue(&rw.HiddenBool, len(on) > 0 && !on[0])
 	return rw
 }
 
@@ -145,7 +141,11 @@ func (rw *FormWidgetResolvable[M]) SpanFixed(span int) *FormWidgetResolvable[M] 
 }
 
 // SpanFull makes the widget span the full width of the page's widget grid.
-func (rw *FormWidgetResolvable[M]) SpanFull() *FormWidgetResolvable[M] {
+func (rw *FormWidgetResolvable[M]) SpanFull(on ...bool) *FormWidgetResolvable[M] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&rw.ColumnSpanMap, map[string]int(nil))
+		return rw
+	}
 	tools.SetFieldValue(&rw.ColumnSpanMap, map[string]int{})
 	return rw
 }

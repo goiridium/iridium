@@ -43,8 +43,8 @@ func (cr *CustomResolvable[T]) ComponentFn(fn func(ctx *ctxForm.Field[T]) templ.
 // component that renders no control (display-only markup) leaves it alone. A
 // checkbox can also save false when unchecked without this: render a hidden
 // input with the field's name and the value false before it.
-func (cr *CustomResolvable[T]) ClearWhenOmitted() *CustomResolvable[T] {
-	cr.ClearsWhenOmittedBool = true
+func (cr *CustomResolvable[T]) ClearWhenOmitted(on ...bool) *CustomResolvable[T] {
+	cr.ClearsWhenOmittedBool = len(on) == 0 || on[0]
 	return cr
 }
 
@@ -113,8 +113,8 @@ func (cr *CustomResolvable[T]) DescriptionFn(fn func(ctx *ctxForm.Field[T]) stri
 }
 
 // HideRequired hides the required indicator without changing validation.
-func (cr *CustomResolvable[T]) HideRequired() *CustomResolvable[T] {
-	tools.SetFieldValue(&cr.HideRequiredBool, true)
+func (cr *CustomResolvable[T]) HideRequired(on ...bool) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.HideRequiredBool, len(on) == 0 || on[0])
 	return cr
 }
 
@@ -125,8 +125,8 @@ func (cr *CustomResolvable[T]) HideRequiredFn(fn func(ctx *ctxForm.Field[T]) boo
 }
 
 // Disabled disables this field.
-func (cr *CustomResolvable[T]) Disabled() *CustomResolvable[T] {
-	tools.SetFieldValue(&cr.DisabledBool, true)
+func (cr *CustomResolvable[T]) Disabled(on ...bool) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.DisabledBool, len(on) == 0 || on[0])
 	return cr
 }
 
@@ -137,8 +137,8 @@ func (cr *CustomResolvable[T]) DisabledFn(value func(ctx *ctxForm.Field[T]) bool
 }
 
 // ReadOnly keeps the field in the form state while preventing normal browser edits.
-func (cr *CustomResolvable[T]) ReadOnly() *CustomResolvable[T] {
-	tools.SetFieldValue(&cr.ReadOnlyBool, true)
+func (cr *CustomResolvable[T]) ReadOnly(on ...bool) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.ReadOnlyBool, len(on) == 0 || on[0])
 	return cr
 }
 
@@ -150,8 +150,8 @@ func (cr *CustomResolvable[T]) ReadOnlyFn(value func(ctx *ctxForm.Field[T]) bool
 
 // Dehydrated allows a readonly field to write its current form-state value back into the model.
 // Its rules still run while it is read-only, since that value is saved.
-func (cr *CustomResolvable[T]) Dehydrated() *CustomResolvable[T] {
-	tools.SetFieldValue(&cr.DehydratedBool, true)
+func (cr *CustomResolvable[T]) Dehydrated(on ...bool) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.DehydratedBool, len(on) == 0 || on[0])
 	return cr
 }
 
@@ -162,8 +162,8 @@ func (cr *CustomResolvable[T]) DehydratedFn(value func(ctx *ctxForm.Field[T]) bo
 }
 
 // Inline makes the label sit inline with the field input instead of above it.
-func (cr *CustomResolvable[T]) Inline() *CustomResolvable[T] {
-	tools.SetFieldValue(&cr.InlineBool, true)
+func (cr *CustomResolvable[T]) Inline(on ...bool) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.InlineBool, len(on) == 0 || on[0])
 	return cr
 }
 
@@ -174,8 +174,8 @@ func (cr *CustomResolvable[T]) InlineFn(value func(ctx *ctxForm.Field[T]) bool) 
 }
 
 // Hidden hides the field from the form. See Visible for the inverse.
-func (cr *CustomResolvable[T]) Hidden() *CustomResolvable[T] {
-	tools.SetFieldValue(&cr.HiddenBool, true)
+func (cr *CustomResolvable[T]) Hidden(on ...bool) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.HiddenBool, len(on) == 0 || on[0])
 	return cr
 }
 
@@ -186,12 +186,8 @@ func (cr *CustomResolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) 
 }
 
 // Visible makes the field visible. By default, all fields are visible. See Hidden for the inverse.
-func (cr *CustomResolvable[T]) Visible(con ...bool) *CustomResolvable[T] {
-	if len(con) > 0 {
-		tools.SetFieldValue(&cr.HiddenBool, !con[0])
-		return cr
-	}
-	tools.SetFieldValue(&cr.HiddenBool, false)
+func (cr *CustomResolvable[T]) Visible(on ...bool) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.HiddenBool, len(on) > 0 && !on[0])
 	return cr
 }
 
@@ -228,7 +224,11 @@ func (cr *CustomResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) ma
 }
 
 // ColumnSpanFull sets this field's column span to the maximum allowed.
-func (cr *CustomResolvable[T]) ColumnSpanFull() *CustomResolvable[T] {
+func (cr *CustomResolvable[T]) ColumnSpanFull(on ...bool) *CustomResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&cr.ColumnSpanMap, map[string]int(nil))
+		return cr
+	}
 	tools.SetFieldValue(&cr.ColumnSpanMap, map[string]int{})
 	return cr
 }
@@ -253,8 +253,8 @@ func (cr *CustomResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T
 }
 
 // Live makes changes to this field trigger a server request to run validation and AfterStateUpdated.
-func (cr *CustomResolvable[T]) Live() *CustomResolvable[T] {
-	tools.SetFieldValue(&cr.LiveBool, true)
+func (cr *CustomResolvable[T]) Live(on ...bool) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.LiveBool, len(on) == 0 || on[0])
 	return cr
 }
 
@@ -265,8 +265,8 @@ func (cr *CustomResolvable[T]) LiveFn(value func(ctx *ctxForm.Field[T]) bool) *C
 }
 
 // Broadcast emits client-side field-change events for this field.
-func (cr *CustomResolvable[T]) Broadcast() *CustomResolvable[T] {
-	tools.SetFieldValue(&cr.BroadcastBool, true)
+func (cr *CustomResolvable[T]) Broadcast(on ...bool) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.BroadcastBool, len(on) == 0 || on[0])
 	return cr
 }
 
@@ -288,8 +288,14 @@ func (cr *CustomResolvable[T]) DebounceMsFn(debounce func(ctx *ctxForm.Field[T])
 	return cr
 }
 
-// Required marks this field as required.
-func (cr *CustomResolvable[T]) Required() *CustomResolvable[T] {
+// Required marks this field as required. Required(false) leaves it optional,
+// dropping the rule an earlier Required added.
+func (cr *CustomResolvable[T]) Required(on ...bool) *CustomResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&cr.RequiredBool, false)
+		cr.ValidationRulesArr = rules.WithoutRequired(cr.ValidationRulesArr)
+		return cr
+	}
 	tools.SetFieldValue(&cr.RequiredBool, true)
 	cr.ValidationRulesArr = append(cr.ValidationRulesArr, rules.Required())
 	return cr
@@ -303,8 +309,8 @@ func (cr *CustomResolvable[T]) RequiredFn(fn func(ctx *ctxForm.Field[T]) bool) *
 }
 
 // NoImplicitRules disables any automatically-applied validation rules for this field.
-func (cr *CustomResolvable[T]) NoImplicitRules() *CustomResolvable[T] {
-	cr.ImplicitRulesBool = false
+func (cr *CustomResolvable[T]) NoImplicitRules(on ...bool) *CustomResolvable[T] {
+	cr.ImplicitRulesBool = len(on) > 0 && !on[0]
 	return cr
 }
 

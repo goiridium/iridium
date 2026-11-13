@@ -54,8 +54,8 @@ func (i *InputConcrete) Placeholder(placeholder string) *InputConcrete {
 
 // Clearable renders a clear (X) control at the input's far right that empties
 // the input via Alpine when clicked.
-func (i *InputConcrete) Clearable() *InputConcrete {
-	i.ClearableBool = true
+func (i *InputConcrete) Clearable(on ...bool) *InputConcrete {
+	i.ClearableBool = len(on) == 0 || on[0]
 	return i
 }
 
@@ -79,8 +79,8 @@ func (i *InputConcrete) RetainsState() bool {
 
 // VisualPassword masks the input and adds a reveal control without changing
 // its HTML type or identifying it to the browser as a credential field.
-func (i *InputConcrete) VisualPassword() *InputConcrete {
-	i.VisualPasswordBool = true
+func (i *InputConcrete) VisualPassword(on ...bool) *InputConcrete {
+	i.VisualPasswordBool = len(on) == 0 || on[0]
 	return i
 }
 
@@ -116,8 +116,8 @@ func (i *InputConcrete) NumericStep(step float64) *InputConcrete {
 }
 
 // Autocomplete includes the html 'autocomplete' attribute to the input element.
-func (i *InputConcrete) Autocomplete() *InputConcrete {
-	i.AutocompleteBool = true
+func (i *InputConcrete) Autocomplete(on ...bool) *InputConcrete {
+	i.AutocompleteBool = len(on) == 0 || on[0]
 	return i
 }
 
@@ -302,38 +302,38 @@ func (c *InputConcrete) Description(description string) *InputConcrete {
 
 // Required marks this field as required and fails if no non-blank value is submitted.
 // Also shows a red asterisk indicator on the field label.
-func (c *InputConcrete) Required() *InputConcrete {
-	c.RequiredBool = true
+func (c *InputConcrete) Required(on ...bool) *InputConcrete {
+	c.RequiredBool = len(on) == 0 || on[0]
 	return c
 }
 
 // HideRequired hides the required indicator without changing validation.
-func (c *InputConcrete) HideRequired() *InputConcrete {
-	c.HideRequiredBool = true
+func (c *InputConcrete) HideRequired(on ...bool) *InputConcrete {
+	c.HideRequiredBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Disabled allows you to disable your field. Disabled fields still travel with
 // the form state during HTMX requests, but they skip validation and are not
 // dehydrated into the model.
-func (c *InputConcrete) Disabled() *InputConcrete {
-	c.DisabledBool = true
+func (c *InputConcrete) Disabled(on ...bool) *InputConcrete {
+	c.DisabledBool = len(on) == 0 || on[0]
 	return c
 }
 
 // ReadOnly keeps the field in the form state while preventing normal browser
 // edits. Readonly fields skip validation and only update the model when
 // Dehydrated is also enabled.
-func (c *InputConcrete) ReadOnly() *InputConcrete {
-	c.ReadOnlyBool = true
+func (c *InputConcrete) ReadOnly(on ...bool) *InputConcrete {
+	c.ReadOnlyBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Dehydrated allows a readonly field to write its current form-state value
 // back into the model. Its rules still run while it is read-only, since that
 // value is saved.
-func (c *InputConcrete) Dehydrated() *InputConcrete {
-	c.DehydratedBool = true
+func (c *InputConcrete) Dehydrated(on ...bool) *InputConcrete {
+	c.DehydratedBool = len(on) == 0 || on[0]
 	return c
 }
 
@@ -344,8 +344,8 @@ func (c *InputConcrete) DefaultValue(value string) *InputConcrete {
 }
 
 // Live make changes to this field trigger a server request to run your field's validation and AfterStateUpdated functions.
-func (c *InputConcrete) Live() *InputConcrete {
-	c.LiveBool = true
+func (c *InputConcrete) Live(on ...bool) *InputConcrete {
+	c.LiveBool = len(on) == 0 || on[0]
 	return c
 }
 
@@ -369,7 +369,11 @@ func (c *InputConcrete) ColumnSpanFixed(spans int) *InputConcrete {
 }
 
 // ColumnSpanFull will set this field's column span to the maximum allowed by the surrounding grid / form.
-func (c *InputConcrete) ColumnSpanFull() *InputConcrete {
+func (c *InputConcrete) ColumnSpanFull(on ...bool) *InputConcrete {
+	if len(on) > 0 && !on[0] {
+		c.ColumnSpanMap = nil
+		return c
+	}
 	c.ColumnSpanMap = map[string]int{}
 	return c
 }
@@ -381,30 +385,26 @@ func (c *InputConcrete) Attributes(attributes templ.Attributes) *InputConcrete {
 }
 
 // Inline will make your label sit inline with the field input instead of above it.
-func (c *InputConcrete) Inline() *InputConcrete {
-	c.InlineBool = true
+func (c *InputConcrete) Inline(on ...bool) *InputConcrete {
+	c.InlineBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field. See Visible for the inverse.
-func (c *InputConcrete) Hidden() *InputConcrete {
-	c.HiddenBool = true
+func (c *InputConcrete) Hidden(on ...bool) *InputConcrete {
+	c.HiddenBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Visible makes the field visible. By default, all fields are visible. See Hidden for the inverse.
-func (c *InputConcrete) Visible(con ...bool) *InputConcrete {
-	if len(con) > 0 {
-		c.HiddenBool = !con[0]
-		return c
-	}
-	c.HiddenBool = false
+func (c *InputConcrete) Visible(on ...bool) *InputConcrete {
+	c.HiddenBool = len(on) > 0 && !on[0]
 	return c
 }
 
 // NoImplicitRules disables any automatically-applied validation rules for this field.
-func (c *InputConcrete) NoImplicitRules() *InputConcrete {
-	c.ImplicitRulesBool = false
+func (c *InputConcrete) NoImplicitRules(on ...bool) *InputConcrete {
+	c.ImplicitRulesBool = len(on) > 0 && !on[0]
 	return c
 }
 

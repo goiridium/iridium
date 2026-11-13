@@ -128,8 +128,8 @@ func (tfc *TabFilterConcrete[T]) IsHidden() bool {
 // Required marks this tab filter as non-dismissable — the user must always have
 // a tab selected. Combine with DefaultTab to set the initial selection. See the
 // IRequiredFilter interface for the behaviour this enables.
-func (tfc *TabFilterConcrete[T]) Required() *TabFilterConcrete[T] {
-	tfc.RequiredBool = true
+func (tfc *TabFilterConcrete[T]) Required(on ...bool) *TabFilterConcrete[T] {
+	tfc.RequiredBool = len(on) == 0 || on[0]
 	return tfc
 }
 
@@ -142,18 +142,19 @@ func (tfc *TabFilterConcrete[T]) Multiple() *TabFilterConcrete[T] {
 // HideFromActiveFilters removes this filter from the active-filters bar and
 // exempts it from "Clear all". The filter still applies — it's just managed via
 // its own control (the tab strip) rather than the active-filters chips.
-func (tfc *TabFilterConcrete[T]) HideFromActiveFilters() *TabFilterConcrete[T] {
-	tfc.HideFromActiveFiltersBool = true
+func (tfc *TabFilterConcrete[T]) HideFromActiveFilters(on ...bool) *TabFilterConcrete[T] {
+	tfc.HideFromActiveFiltersBool = len(on) == 0 || on[0]
 	return tfc
 }
 
 // Sticky is the convenience for a "silent" tab filter: it's Required (always one
 // tab selected, never cleared away) AND hidden from the active-filters bar. The
 // table sets the default on first render and the user flips between tabs, but
-// can never end up in an unfiltered state. Pair with DefaultTab.
-func (tfc *TabFilterConcrete[T]) Sticky() *TabFilterConcrete[T] {
-	tfc.RequiredBool = true
-	tfc.HideFromActiveFiltersBool = true
+// can never end up in an unfiltered state. Pair with DefaultTab. Sticky(false)
+// turns both off.
+func (tfc *TabFilterConcrete[T]) Sticky(on ...bool) *TabFilterConcrete[T] {
+	tfc.RequiredBool = len(on) == 0 || on[0]
+	tfc.HideFromActiveFiltersBool = len(on) == 0 || on[0]
 	return tfc
 }
 
@@ -263,8 +264,8 @@ func (swc *TabFilterConcrete[T]) Label(label string) *TabFilterConcrete[T] {
 }
 
 // Inline specifies if the label should be placed inline with the filter component
-func (swc *TabFilterConcrete[T]) Inline() *TabFilterConcrete[T] {
-	swc.InlineBool = true
+func (swc *TabFilterConcrete[T]) Inline(on ...bool) *TabFilterConcrete[T] {
+	swc.InlineBool = len(on) == 0 || on[0]
 	return swc
 }
 
@@ -283,8 +284,8 @@ func (swc *TabFilterConcrete[T]) Tooltip(tip string) *TabFilterConcrete[T] {
 // Disabled shows the filter but keeps the user from changing it. The table
 // ignores any value a request gives a disabled filter and applies its default
 // (or no value), so a disabled filter can keep a user to one scope.
-func (swc *TabFilterConcrete[T]) Disabled() *TabFilterConcrete[T] {
-	swc.DisabledBool = true
+func (swc *TabFilterConcrete[T]) Disabled(on ...bool) *TabFilterConcrete[T] {
+	swc.DisabledBool = len(on) == 0 || on[0]
 	return swc
 }
 
@@ -306,7 +307,11 @@ func (swc *TabFilterConcrete[T]) DefaultValueArr(value []string) *TabFilterConcr
 }
 
 // Pinned places this filter to the right of the filter modal inline with your search bar.
-func (swc *TabFilterConcrete[T]) Pinned() *TabFilterConcrete[T] {
+func (swc *TabFilterConcrete[T]) Pinned(on ...bool) *TabFilterConcrete[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.Pinned)
+		return swc
+	}
 	swc.PositionSet.Add(config.Pinned)
 	return swc
 }
@@ -314,13 +319,21 @@ func (swc *TabFilterConcrete[T]) Pinned() *TabFilterConcrete[T] {
 // AboveTable places this filter above the table - the most common
 // placement for tab filters because they're meant to be the user's
 // primary navigation across "kinds of rows".
-func (swc *TabFilterConcrete[T]) AboveTable() *TabFilterConcrete[T] {
+func (swc *TabFilterConcrete[T]) AboveTable(on ...bool) *TabFilterConcrete[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.AboveTable)
+		return swc
+	}
 	swc.PositionSet.Add(config.AboveTable)
 	return swc
 }
 
 // InFilterModal places this filter in the filter modal.
-func (swc *TabFilterConcrete[T]) InFilterModal() *TabFilterConcrete[T] {
+func (swc *TabFilterConcrete[T]) InFilterModal(on ...bool) *TabFilterConcrete[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.Modal)
+		return swc
+	}
 	swc.PositionSet.Add(config.Modal)
 	return swc
 }

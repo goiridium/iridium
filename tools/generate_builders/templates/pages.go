@@ -183,8 +183,8 @@ func (cpp *{{.Name}}) NavigationOrderFn(fn func(ctx {{.NavContext}}) int) *{{.Na
 // NavigationHidden will hide the following page from your navigation bar (the
 // sidebar). It remains reachable and still appears in the page-tab strip;
 // use PageTabHidden to hide it from the tabs instead.
-func (cpp *{{.Name}}) NavigationHidden() *{{.Name}} {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, false)
+func (cpp *{{.Name}}) NavigationHidden(on ...bool) *{{.Name}} {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, len(on) > 0 && !on[0])
 	return cpp
 }
 
@@ -199,8 +199,8 @@ func (cpp *{{.Name}}) NavigationHiddenFn(fn func(ctx {{.NavContext}}) bool) *{{.
 
 // NavigationVisible explicitly shows this page in the sidebar. Visible is the
 // default, so this is mainly useful to override a shared base page that hid it.
-func (cpp *{{.Name}}) NavigationVisible() *{{.Name}} {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, true)
+func (cpp *{{.Name}}) NavigationVisible(on ...bool) *{{.Name}} {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, len(on) == 0 || on[0])
 	return cpp
 }
 
@@ -213,8 +213,8 @@ func (cpp *{{.Name}}) NavigationVisibleFn(fn func(ctx {{.NavContext}}) bool) *{{
 // ShowDeniedNavigation shows this page greyed out and not clickable in the
 // sidebar and the page tabs when its CanAccess refuses the request, where it
 // would be left out. The panel's ShowDeniedNavigation does this for every page.
-func (cpp *{{.Name}}) ShowDeniedNavigation() *{{.Name}} {
-	cpp.PanelPageResolvable.ShowDeniedNavigationBool = true
+func (cpp *{{.Name}}) ShowDeniedNavigation(on ...bool) *{{.Name}} {
+	cpp.PanelPageResolvable.ShowDeniedNavigationBool = len(on) == 0 || on[0]
 	return cpp
 }
 
@@ -258,8 +258,8 @@ func (cpp *{{.Name}}) PageTabOrderFn(fn func(ctx {{.NavContext}}) int) *{{.Name}
 // PageTabHidden hides this page from the page-tab strip while leaving
 // it in the sidebar (the inverse of NavigationHidden). Useful for a sub-page you
 // want reachable from the side nav but not shown as a tab on its siblings.
-func (cpp *{{.Name}}) PageTabHidden() *{{.Name}} {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, false)
+func (cpp *{{.Name}}) PageTabHidden(on ...bool) *{{.Name}} {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, len(on) > 0 && !on[0])
 	return cpp
 }
 
@@ -271,8 +271,8 @@ func (cpp *{{.Name}}) PageTabHiddenFn(fn func(ctx {{.NavContext}}) bool) *{{.Nam
 
 // PageTabVisible explicitly shows this page in the page-tab strip. Visible is
 // the default, so this is mainly useful to override a shared base page that hid it.
-func (cpp *{{.Name}}) PageTabVisible() *{{.Name}} {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, true)
+func (cpp *{{.Name}}) PageTabVisible(on ...bool) *{{.Name}} {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, len(on) == 0 || on[0])
 	return cpp
 }
 
@@ -291,8 +291,8 @@ func (cpp *{{.Name}}) PageTabShortcut(shortcut string) *{{.Name}} {
 
 // HidePageTabShortcut hides the shortcut badge from the tab label while
 // keeping the keyboard shortcut active.
-func (cpp *{{.Name}}) HidePageTabShortcut() *{{.Name}} {
-	cpp.PanelPageTab.HidePageTabShortcutBool = true
+func (cpp *{{.Name}}) HidePageTabShortcut(on ...bool) *{{.Name}} {
+	cpp.PanelPageTab.HidePageTabShortcutBool = len(on) == 0 || on[0]
 	return cpp
 }
 
@@ -368,12 +368,12 @@ func (cpp *{{.Name}}) NoVerticalPadding() *{{.Name}} {
 // SkipPanel, with SkipAuth, serves this page without the panel's
 // PanelMiddleware too. On its own it has no effect: the auth middleware runs
 // inside the panel middleware, so a page behind authentication gets both.
-func (p *{{.Name}}) SkipPanel() *{{.Name}} { p.SkipPanelBool = true; return p }
+func (p *{{.Name}}) SkipPanel(on ...bool) *{{.Name}} { p.SkipPanelBool = len(on) == 0 || on[0]; return p }
 // SkipAuth serves this page without the panel's AuthMiddleware (for example a
 // login page). The panel's PanelMiddleware still applies unless SkipPanel is
 // also set. The page's sub-pages and nested pages are behind authentication
 // unless they skip it too.
-func (p *{{.Name}}) SkipAuth() *{{.Name}}  { p.SkipAuthBool = true; return p }
+func (p *{{.Name}}) SkipAuth(on ...bool) *{{.Name}} { p.SkipAuthBool = len(on) == 0 || on[0]; return p }
 
 // END GENERATED METHODS
 `

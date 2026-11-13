@@ -100,8 +100,8 @@ func (rw *TableWidgetResolvable[M]) LabelFn(fn func(ctx *ctxWidget.Widget) strin
 // Hidden hides the widget: a page leaves it out and refuses its routes (data,
 // rows, forms, actions) with 403, so it can keep a widget's data from users
 // who should not see it.
-func (rw *TableWidgetResolvable[M]) Hidden() *TableWidgetResolvable[M] {
-	tools.SetFieldValue(&rw.HiddenBool, true)
+func (rw *TableWidgetResolvable[M]) Hidden(on ...bool) *TableWidgetResolvable[M] {
+	tools.SetFieldValue(&rw.HiddenBool, len(on) == 0 || on[0])
 	return rw
 }
 
@@ -114,12 +114,8 @@ func (rw *TableWidgetResolvable[M]) HiddenFn(fn func(ctx *ctxWidget.Widget) bool
 
 // Visible makes the widget visible, or hidden with Visible(false). Widgets are
 // visible by default. See Hidden for the inverse.
-func (rw *TableWidgetResolvable[M]) Visible(con ...bool) *TableWidgetResolvable[M] {
-	if len(con) > 0 {
-		tools.SetFieldValue(&rw.HiddenBool, !con[0])
-		return rw
-	}
-	tools.SetFieldValue(&rw.HiddenBool, false)
+func (rw *TableWidgetResolvable[M]) Visible(on ...bool) *TableWidgetResolvable[M] {
+	tools.SetFieldValue(&rw.HiddenBool, len(on) > 0 && !on[0])
 	return rw
 }
 
@@ -147,7 +143,11 @@ func (rw *TableWidgetResolvable[M]) SpanFixed(span int) *TableWidgetResolvable[M
 }
 
 // SpanFull makes the widget span the full width of the page's widget grid.
-func (rw *TableWidgetResolvable[M]) SpanFull() *TableWidgetResolvable[M] {
+func (rw *TableWidgetResolvable[M]) SpanFull(on ...bool) *TableWidgetResolvable[M] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&rw.ColumnSpanMap, map[string]int(nil))
+		return rw
+	}
 	tools.SetFieldValue(&rw.ColumnSpanMap, map[string]int{})
 	return rw
 }

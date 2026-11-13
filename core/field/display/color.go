@@ -40,8 +40,8 @@ func (d *ColorResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 
 // HideText shows only the swatches; each still names its colour for screen
 // readers and in its tooltip.
-func (d *ColorResolvable[T]) HideText() *ColorResolvable[T] {
-	d.hideText = true
+func (d *ColorResolvable[T]) HideText(on ...bool) *ColorResolvable[T] {
+	d.hideText = len(on) == 0 || on[0]
 	return d
 }
 
@@ -138,8 +138,8 @@ func (d *ColorResolvable[T]) DescriptionFn(description func(ctx *ctxForm.Field[T
 }
 
 // Inline puts the label beside the value instead of above it.
-func (d *ColorResolvable[T]) Inline() *ColorResolvable[T] {
-	d.custom.Inline()
+func (d *ColorResolvable[T]) Inline(on ...bool) *ColorResolvable[T] {
+	d.custom.Inline(on...)
 	return d
 }
 
@@ -150,8 +150,8 @@ func (d *ColorResolvable[T]) InlineFn(inline func(ctx *ctxForm.Field[T]) bool) *
 }
 
 // Hidden hides the field. See Visible for the inverse.
-func (d *ColorResolvable[T]) Hidden() *ColorResolvable[T] {
-	d.custom.Hidden()
+func (d *ColorResolvable[T]) Hidden(on ...bool) *ColorResolvable[T] {
+	d.custom.Hidden(on...)
 	return d
 }
 
@@ -162,8 +162,8 @@ func (d *ColorResolvable[T]) HiddenFn(hidden func(ctx *ctxForm.Field[T]) bool) *
 }
 
 // Visible shows the field; fields are visible by default. See Hidden.
-func (d *ColorResolvable[T]) Visible(con ...bool) *ColorResolvable[T] {
-	d.custom.Visible(con...)
+func (d *ColorResolvable[T]) Visible(on ...bool) *ColorResolvable[T] {
+	d.custom.Visible(on...)
 	return d
 }
 
@@ -193,8 +193,8 @@ func (d *ColorResolvable[T]) ColumnSpanFixed(spans int) *ColorResolvable[T] {
 }
 
 // ColumnSpanFull spans the whole grid the field is in.
-func (d *ColorResolvable[T]) ColumnSpanFull() *ColorResolvable[T] {
-	d.custom.ColumnSpanFull()
+func (d *ColorResolvable[T]) ColumnSpanFull(on ...bool) *ColorResolvable[T] {
+	d.custom.ColumnSpanFull(on...)
 	return d
 }
 
@@ -245,8 +245,8 @@ func (d *ColorResolvable[T]) PlaceholderFn(text func(ctx *ctxForm.Field[T]) stri
 }
 
 // Copyable lets the reader click a value to copy it to the clipboard.
-func (d *ColorResolvable[T]) Copyable(copyable ...bool) *ColorResolvable[T] {
-	tools.SetFieldValue(&d.copyable, len(copyable) == 0 || copyable[0])
+func (d *ColorResolvable[T]) Copyable(on ...bool) *ColorResolvable[T] {
+	tools.SetFieldValue(&d.copyable, len(on) == 0 || on[0])
 	return d
 }
 

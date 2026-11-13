@@ -60,12 +60,8 @@ func (rm *MenuResolvable[Context, T]) Actions(actions ...*actions.MenuActionReso
 }
 
 // ShowGroupNames controls whether named menu groups display their names.
-func (rm *MenuResolvable[Context, T]) ShowGroupNames(show ...bool) *MenuResolvable[Context, T] {
-	visible := true
-	if len(show) > 0 {
-		visible = show[0]
-	}
-	tools.SetFieldValue(&rm.ShowGroupNamesBool, visible)
+func (rm *MenuResolvable[Context, T]) ShowGroupNames(on ...bool) *MenuResolvable[Context, T] {
+	tools.SetFieldValue(&rm.ShowGroupNamesBool, len(on) == 0 || on[0])
 	return rm
 }
 
@@ -111,8 +107,8 @@ func (rm *MenuResolvable[Context, T]) AvatarFn(fn func(ctx Context) string) *Men
 // set: the menu shows the first letter of its label in a circle instead. That
 // circle stays because in the mini sidebar and the top bar, where the label
 // is hidden, it is the only part of the button to click.
-func (rm *MenuResolvable[Context, T]) NoAvatar() *MenuResolvable[Context, T] {
-	rm.NoAvatarBool = true
+func (rm *MenuResolvable[Context, T]) NoAvatar(on ...bool) *MenuResolvable[Context, T] {
+	rm.NoAvatarBool = len(on) == 0 || on[0]
 	return rm
 }
 

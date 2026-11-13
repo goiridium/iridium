@@ -93,8 +93,8 @@ func (g *PanelNavGroup) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *PanelN
 
 // ShowDeniedNavigation shows the group greyed out and not clickable in the
 // sidebar when its CanAccess refuses the request, where it would be left out.
-func (g *PanelNavGroup) ShowDeniedNavigation() *PanelNavGroup {
-	g.ShowDeniedNavigationBool = true
+func (g *PanelNavGroup) ShowDeniedNavigation(on ...bool) *PanelNavGroup {
+	g.ShowDeniedNavigationBool = len(on) == 0 || on[0]
 	return g
 }
 
@@ -157,8 +157,8 @@ func (g *PanelNavGroup) NavigationOrder(value int) *PanelNavGroup {
 	return g
 }
 
-func (g *PanelNavGroup) NavigationHidden() *PanelNavGroup {
-	tools.SetFieldValue(&g.NavigationVisibleBool, false)
+func (g *PanelNavGroup) NavigationHidden(on ...bool) *PanelNavGroup {
+	tools.SetFieldValue(&g.NavigationVisibleBool, len(on) > 0 && !on[0])
 	return g
 }
 
@@ -201,8 +201,8 @@ func (g *PanelNavGroup) NavigationHiddenFn(fn func(ctx *ctxPanel.PanelPage) bool
 }
 
 // NavigationVisible explicitly shows this group in the sidebar. Visible is the default.
-func (g *PanelNavGroup) NavigationVisible() *PanelNavGroup {
-	tools.SetFieldValue(&g.NavigationVisibleBool, true)
+func (g *PanelNavGroup) NavigationVisible(on ...bool) *PanelNavGroup {
+	tools.SetFieldValue(&g.NavigationVisibleBool, len(on) == 0 || on[0])
 	return g
 }
 
@@ -214,8 +214,8 @@ func (g *PanelNavGroup) NavigationVisibleFn(fn func(ctx *ctxPanel.PanelPage) boo
 
 // NavigateToFirstChild makes the group label link to its first visible page in
 // navigation order. The chevron remains available for expanding the group.
-func (g *PanelNavGroup) NavigateToFirstChild() *PanelNavGroup {
-	g.NavigateToFirstChildBool = true
+func (g *PanelNavGroup) NavigateToFirstChild(on ...bool) *PanelNavGroup {
+	g.NavigateToFirstChildBool = len(on) == 0 || on[0]
 	return g
 }
 

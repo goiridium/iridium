@@ -311,8 +311,8 @@ func (cpp *PanelFormPage[T]) NavigationOrderFn(fn func(ctx *ctxPanel.PanelPage) 
 // NavigationHidden will hide the following page from your navigation bar (the
 // sidebar). It remains reachable and still appears in the page-tab strip;
 // use PageTabHidden to hide it from the tabs instead.
-func (cpp *PanelFormPage[T]) NavigationHidden() *PanelFormPage[T] {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, false)
+func (cpp *PanelFormPage[T]) NavigationHidden(on ...bool) *PanelFormPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, len(on) > 0 && !on[0])
 	return cpp
 }
 
@@ -327,8 +327,8 @@ func (cpp *PanelFormPage[T]) NavigationHiddenFn(fn func(ctx *ctxPanel.PanelPage)
 
 // NavigationVisible explicitly shows this page in the sidebar. Visible is the
 // default, so this is mainly useful to override a shared base page that hid it.
-func (cpp *PanelFormPage[T]) NavigationVisible() *PanelFormPage[T] {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, true)
+func (cpp *PanelFormPage[T]) NavigationVisible(on ...bool) *PanelFormPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, len(on) == 0 || on[0])
 	return cpp
 }
 
@@ -341,8 +341,8 @@ func (cpp *PanelFormPage[T]) NavigationVisibleFn(fn func(ctx *ctxPanel.PanelPage
 // ShowDeniedNavigation shows this page greyed out and not clickable in the
 // sidebar and the page tabs when its CanAccess refuses the request, where it
 // would be left out. The panel's ShowDeniedNavigation does this for every page.
-func (cpp *PanelFormPage[T]) ShowDeniedNavigation() *PanelFormPage[T] {
-	cpp.PanelPageResolvable.ShowDeniedNavigationBool = true
+func (cpp *PanelFormPage[T]) ShowDeniedNavigation(on ...bool) *PanelFormPage[T] {
+	cpp.PanelPageResolvable.ShowDeniedNavigationBool = len(on) == 0 || on[0]
 	return cpp
 }
 
@@ -386,8 +386,8 @@ func (cpp *PanelFormPage[T]) PageTabOrderFn(fn func(ctx *ctxPanel.PanelPage) int
 // PageTabHidden hides this page from the page-tab strip while leaving
 // it in the sidebar (the inverse of NavigationHidden). Useful for a sub-page you
 // want reachable from the side nav but not shown as a tab on its siblings.
-func (cpp *PanelFormPage[T]) PageTabHidden() *PanelFormPage[T] {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, false)
+func (cpp *PanelFormPage[T]) PageTabHidden(on ...bool) *PanelFormPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, len(on) > 0 && !on[0])
 	return cpp
 }
 
@@ -399,8 +399,8 @@ func (cpp *PanelFormPage[T]) PageTabHiddenFn(fn func(ctx *ctxPanel.PanelPage) bo
 
 // PageTabVisible explicitly shows this page in the page-tab strip. Visible is
 // the default, so this is mainly useful to override a shared base page that hid it.
-func (cpp *PanelFormPage[T]) PageTabVisible() *PanelFormPage[T] {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, true)
+func (cpp *PanelFormPage[T]) PageTabVisible(on ...bool) *PanelFormPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, len(on) == 0 || on[0])
 	return cpp
 }
 
@@ -419,8 +419,8 @@ func (cpp *PanelFormPage[T]) PageTabShortcut(shortcut string) *PanelFormPage[T] 
 
 // HidePageTabShortcut hides the shortcut badge from the tab label while
 // keeping the keyboard shortcut active.
-func (cpp *PanelFormPage[T]) HidePageTabShortcut() *PanelFormPage[T] {
-	cpp.PanelPageTab.HidePageTabShortcutBool = true
+func (cpp *PanelFormPage[T]) HidePageTabShortcut(on ...bool) *PanelFormPage[T] {
+	cpp.PanelPageTab.HidePageTabShortcutBool = len(on) == 0 || on[0]
 	return cpp
 }
 
@@ -496,12 +496,18 @@ func (cpp *PanelFormPage[T]) NoVerticalPadding() *PanelFormPage[T] {
 // SkipPanel, with SkipAuth, serves this page without the panel's
 // PanelMiddleware too. On its own it has no effect: the auth middleware runs
 // inside the panel middleware, so a page behind authentication gets both.
-func (p *PanelFormPage[T]) SkipPanel() *PanelFormPage[T] { p.SkipPanelBool = true; return p }
+func (p *PanelFormPage[T]) SkipPanel(on ...bool) *PanelFormPage[T] {
+	p.SkipPanelBool = len(on) == 0 || on[0]
+	return p
+}
 
 // SkipAuth serves this page without the panel's AuthMiddleware (for example a
 // login page). The panel's PanelMiddleware still applies unless SkipPanel is
 // also set. The page's sub-pages and nested pages are behind authentication
 // unless they skip it too.
-func (p *PanelFormPage[T]) SkipAuth() *PanelFormPage[T] { p.SkipAuthBool = true; return p }
+func (p *PanelFormPage[T]) SkipAuth(on ...bool) *PanelFormPage[T] {
+	p.SkipAuthBool = len(on) == 0 || on[0]
+	return p
+}
 
 // END GENERATED METHODS

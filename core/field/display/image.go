@@ -89,8 +89,8 @@ func (d *ImageResolvable[T]) Size(size string) *ImageResolvable[T] {
 }
 
 // Circular crops the images to circles, as for avatars.
-func (d *ImageResolvable[T]) Circular(circular ...bool) *ImageResolvable[T] {
-	tools.SetFieldValue(&d.circular, len(circular) == 0 || circular[0])
+func (d *ImageResolvable[T]) Circular(on ...bool) *ImageResolvable[T] {
+	tools.SetFieldValue(&d.circular, len(on) == 0 || on[0])
 	return d
 }
 
@@ -169,8 +169,8 @@ func (d *ImageResolvable[T]) DescriptionFn(description func(ctx *ctxForm.Field[T
 }
 
 // Inline puts the label beside the value instead of above it.
-func (d *ImageResolvable[T]) Inline() *ImageResolvable[T] {
-	d.custom.Inline()
+func (d *ImageResolvable[T]) Inline(on ...bool) *ImageResolvable[T] {
+	d.custom.Inline(on...)
 	return d
 }
 
@@ -181,8 +181,8 @@ func (d *ImageResolvable[T]) InlineFn(inline func(ctx *ctxForm.Field[T]) bool) *
 }
 
 // Hidden hides the field. See Visible for the inverse.
-func (d *ImageResolvable[T]) Hidden() *ImageResolvable[T] {
-	d.custom.Hidden()
+func (d *ImageResolvable[T]) Hidden(on ...bool) *ImageResolvable[T] {
+	d.custom.Hidden(on...)
 	return d
 }
 
@@ -193,8 +193,8 @@ func (d *ImageResolvable[T]) HiddenFn(hidden func(ctx *ctxForm.Field[T]) bool) *
 }
 
 // Visible shows the field; fields are visible by default. See Hidden.
-func (d *ImageResolvable[T]) Visible(con ...bool) *ImageResolvable[T] {
-	d.custom.Visible(con...)
+func (d *ImageResolvable[T]) Visible(on ...bool) *ImageResolvable[T] {
+	d.custom.Visible(on...)
 	return d
 }
 
@@ -224,8 +224,8 @@ func (d *ImageResolvable[T]) ColumnSpanFixed(spans int) *ImageResolvable[T] {
 }
 
 // ColumnSpanFull spans the whole grid the field is in.
-func (d *ImageResolvable[T]) ColumnSpanFull() *ImageResolvable[T] {
-	d.custom.ColumnSpanFull()
+func (d *ImageResolvable[T]) ColumnSpanFull(on ...bool) *ImageResolvable[T] {
+	d.custom.ColumnSpanFull(on...)
 	return d
 }
 

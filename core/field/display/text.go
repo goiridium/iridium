@@ -72,8 +72,8 @@ func (d *TextResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 
 // Numeric groups a plain decimal value with the reader's locale separators
 // (1234567.5 shows as 1,234,567.5 in English), as a numeric text column does.
-func (d *TextResolvable[T]) Numeric(numeric ...bool) *TextResolvable[T] {
-	tools.SetFieldValue(&d.numeric, len(numeric) == 0 || numeric[0])
+func (d *TextResolvable[T]) Numeric(on ...bool) *TextResolvable[T] {
+	tools.SetFieldValue(&d.numeric, len(on) == 0 || on[0])
 	return d
 }
 
@@ -137,8 +137,8 @@ func (d *TextResolvable[T]) Suffix(text string) *TextResolvable[T] {
 }
 
 // Bulleted shows several values as a bulleted list instead of one per line.
-func (d *TextResolvable[T]) Bulleted(bulleted ...bool) *TextResolvable[T] {
-	tools.SetFieldValue(&d.bulleted, len(bulleted) == 0 || bulleted[0])
+func (d *TextResolvable[T]) Bulleted(on ...bool) *TextResolvable[T] {
+	tools.SetFieldValue(&d.bulleted, len(on) == 0 || on[0])
 	return d
 }
 
@@ -150,8 +150,8 @@ func (d *TextResolvable[T]) URL(fn func(value string, ctx *ctxForm.Field[T]) str
 }
 
 // OpenURLInNewTab opens the field's links in a new tab.
-func (d *TextResolvable[T]) OpenURLInNewTab() *TextResolvable[T] {
-	d.newTab = true
+func (d *TextResolvable[T]) OpenURLInNewTab(on ...bool) *TextResolvable[T] {
+	d.newTab = len(on) == 0 || on[0]
 	return d
 }
 
@@ -281,8 +281,8 @@ func (d *TextResolvable[T]) DescriptionFn(description func(ctx *ctxForm.Field[T]
 }
 
 // Inline puts the label beside the value instead of above it.
-func (d *TextResolvable[T]) Inline() *TextResolvable[T] {
-	d.custom.Inline()
+func (d *TextResolvable[T]) Inline(on ...bool) *TextResolvable[T] {
+	d.custom.Inline(on...)
 	return d
 }
 
@@ -293,8 +293,8 @@ func (d *TextResolvable[T]) InlineFn(inline func(ctx *ctxForm.Field[T]) bool) *T
 }
 
 // Hidden hides the field. See Visible for the inverse.
-func (d *TextResolvable[T]) Hidden() *TextResolvable[T] {
-	d.custom.Hidden()
+func (d *TextResolvable[T]) Hidden(on ...bool) *TextResolvable[T] {
+	d.custom.Hidden(on...)
 	return d
 }
 
@@ -305,8 +305,8 @@ func (d *TextResolvable[T]) HiddenFn(hidden func(ctx *ctxForm.Field[T]) bool) *T
 }
 
 // Visible shows the field; fields are visible by default. See Hidden.
-func (d *TextResolvable[T]) Visible(con ...bool) *TextResolvable[T] {
-	d.custom.Visible(con...)
+func (d *TextResolvable[T]) Visible(on ...bool) *TextResolvable[T] {
+	d.custom.Visible(on...)
 	return d
 }
 
@@ -336,8 +336,8 @@ func (d *TextResolvable[T]) ColumnSpanFixed(spans int) *TextResolvable[T] {
 }
 
 // ColumnSpanFull spans the whole grid the field is in.
-func (d *TextResolvable[T]) ColumnSpanFull() *TextResolvable[T] {
-	d.custom.ColumnSpanFull()
+func (d *TextResolvable[T]) ColumnSpanFull(on ...bool) *TextResolvable[T] {
+	d.custom.ColumnSpanFull(on...)
 	return d
 }
 
@@ -388,8 +388,8 @@ func (d *TextResolvable[T]) PlaceholderFn(text func(ctx *ctxForm.Field[T]) strin
 }
 
 // Copyable lets the reader click a value to copy it to the clipboard.
-func (d *TextResolvable[T]) Copyable(copyable ...bool) *TextResolvable[T] {
-	tools.SetFieldValue(&d.copyable, len(copyable) == 0 || copyable[0])
+func (d *TextResolvable[T]) Copyable(on ...bool) *TextResolvable[T] {
+	tools.SetFieldValue(&d.copyable, len(on) == 0 || on[0])
 	return d
 }
 

@@ -107,8 +107,8 @@ func (tfc *TextFilterResolvable[T]) NumericStep(step float64) *TextFilterResolva
 	tfc.NumericStepFlt = step
 	return tfc
 }
-func (tfc *TextFilterResolvable[T]) Autocomplete() *TextFilterResolvable[T] {
-	tfc.AutocompleteBool = true
+func (tfc *TextFilterResolvable[T]) Autocomplete(on ...bool) *TextFilterResolvable[T] {
+	tfc.AutocompleteBool = len(on) == 0 || on[0]
 	return tfc
 }
 func (tfc *TextFilterResolvable[T]) PrefixIcon(ic *icon.Icon) *TextFilterResolvable[T] {
@@ -132,8 +132,8 @@ func (tfc *TextFilterResolvable[T]) DebounceMs(debounce uint) *TextFilterResolva
 // Clearable renders a clear (X) control at the filter input's far right that
 // empties the input via Alpine when clicked. On by default for text filters;
 // Clearable(false) removes it.
-func (tfc *TextFilterResolvable[T]) Clearable(enabled ...bool) *TextFilterResolvable[T] {
-	tfc.ClearableBool = len(enabled) == 0 || enabled[0]
+func (tfc *TextFilterResolvable[T]) Clearable(on ...bool) *TextFilterResolvable[T] {
+	tfc.ClearableBool = len(on) == 0 || on[0]
 	return tfc
 }
 
@@ -221,8 +221,8 @@ func (swc *TextFilterResolvable[T]) LabelFn(fn func(ctx *ctxDriver.Column) strin
 }
 
 // Inline specifies if the label should be placed inline with the filter component
-func (swc *TextFilterResolvable[T]) Inline() *TextFilterResolvable[T] {
-	tools.SetFieldValue(&swc.InlineBool, true)
+func (swc *TextFilterResolvable[T]) Inline(on ...bool) *TextFilterResolvable[T] {
+	tools.SetFieldValue(&swc.InlineBool, len(on) == 0 || on[0])
 	return swc
 }
 
@@ -253,8 +253,8 @@ func (swc *TextFilterResolvable[T]) TooltipFn(fn func(ctx *ctxDriver.Column) str
 // Disabled shows the filter but keeps the user from changing it. The table
 // ignores any value a request gives a disabled filter and applies its default
 // (or no value), so a disabled filter can keep a user to one scope.
-func (swc *TextFilterResolvable[T]) Disabled() *TextFilterResolvable[T] {
-	tools.SetFieldValue(&swc.DisabledBool, true)
+func (swc *TextFilterResolvable[T]) Disabled(on ...bool) *TextFilterResolvable[T] {
+	tools.SetFieldValue(&swc.DisabledBool, len(on) == 0 || on[0])
 	return swc
 }
 
@@ -268,8 +268,8 @@ func (swc *TextFilterResolvable[T]) DisabledFn(fn func(ctx *ctxDriver.Column) bo
 // takes the value a request gives it (a field's Broadcast, a link into the
 // table), so it is not access control: scope the rows in the driver
 // (DriverFn, WithGlobalQuery), or lock the filter with Disabled or DisabledFn.
-func (swc *TextFilterResolvable[T]) Hidden() *TextFilterResolvable[T] {
-	tools.SetFieldValue(&swc.HiddenBool, true)
+func (swc *TextFilterResolvable[T]) Hidden(on ...bool) *TextFilterResolvable[T] {
+	tools.SetFieldValue(&swc.HiddenBool, len(on) == 0 || on[0])
 	return swc
 }
 
@@ -313,25 +313,37 @@ func (swc *TextFilterResolvable[T]) DefaultValueArrFn(fn func(ctx *ctxDriver.Col
 }
 
 // HideFromActiveFilters keeps this filter out of the active-filters bar and Clear All.
-func (swc *TextFilterResolvable[T]) HideFromActiveFilters() *TextFilterResolvable[T] {
-	swc.HideFromActiveFiltersBool = true
+func (swc *TextFilterResolvable[T]) HideFromActiveFilters(on ...bool) *TextFilterResolvable[T] {
+	swc.HideFromActiveFiltersBool = len(on) == 0 || on[0]
 	return swc
 }
 
 // Pinned places this filter to the right of the filter modal inline with your search bar.
-func (swc *TextFilterResolvable[T]) Pinned() *TextFilterResolvable[T] {
+func (swc *TextFilterResolvable[T]) Pinned(on ...bool) *TextFilterResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.Pinned)
+		return swc
+	}
 	swc.PositionSet.Add(config.Pinned)
 	return swc
 }
 
 // AboveTable places this filter above the table.
-func (swc *TextFilterResolvable[T]) AboveTable() *TextFilterResolvable[T] {
+func (swc *TextFilterResolvable[T]) AboveTable(on ...bool) *TextFilterResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.AboveTable)
+		return swc
+	}
 	swc.PositionSet.Add(config.AboveTable)
 	return swc
 }
 
 // InFilterModal places this filter in the filter modal.
-func (swc *TextFilterResolvable[T]) InFilterModal() *TextFilterResolvable[T] {
+func (swc *TextFilterResolvable[T]) InFilterModal(on ...bool) *TextFilterResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.Modal)
+		return swc
+	}
 	swc.PositionSet.Add(config.Modal)
 	return swc
 }

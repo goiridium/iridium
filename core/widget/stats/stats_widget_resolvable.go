@@ -85,8 +85,8 @@ func (rw *StatsWidgetResolvable) LabelFn(fn func(ctx *ctxWidget.Widget) string) 
 // Hidden hides the widget: a page leaves it out and refuses its routes (data,
 // rows, forms, actions) with 403, so it can keep a widget's data from users
 // who should not see it.
-func (rw *StatsWidgetResolvable) Hidden() *StatsWidgetResolvable {
-	tools.SetFieldValue(&rw.HiddenBool, true)
+func (rw *StatsWidgetResolvable) Hidden(on ...bool) *StatsWidgetResolvable {
+	tools.SetFieldValue(&rw.HiddenBool, len(on) == 0 || on[0])
 	return rw
 }
 
@@ -99,12 +99,8 @@ func (rw *StatsWidgetResolvable) HiddenFn(fn func(ctx *ctxWidget.Widget) bool) *
 
 // Visible makes the widget visible, or hidden with Visible(false). Widgets are
 // visible by default. See Hidden for the inverse.
-func (rw *StatsWidgetResolvable) Visible(con ...bool) *StatsWidgetResolvable {
-	if len(con) > 0 {
-		tools.SetFieldValue(&rw.HiddenBool, !con[0])
-		return rw
-	}
-	tools.SetFieldValue(&rw.HiddenBool, false)
+func (rw *StatsWidgetResolvable) Visible(on ...bool) *StatsWidgetResolvable {
+	tools.SetFieldValue(&rw.HiddenBool, len(on) > 0 && !on[0])
 	return rw
 }
 
@@ -132,7 +128,11 @@ func (rw *StatsWidgetResolvable) SpanFixed(span int) *StatsWidgetResolvable {
 }
 
 // SpanFull makes the widget span the full width of the page's widget grid.
-func (rw *StatsWidgetResolvable) SpanFull() *StatsWidgetResolvable {
+func (rw *StatsWidgetResolvable) SpanFull(on ...bool) *StatsWidgetResolvable {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&rw.ColumnSpanMap, map[string]int(nil))
+		return rw
+	}
 	tools.SetFieldValue(&rw.ColumnSpanMap, map[string]int{})
 	return rw
 }

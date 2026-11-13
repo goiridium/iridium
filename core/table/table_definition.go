@@ -103,16 +103,13 @@ type TableDefinition[T core.Model] struct {
 // ClickToSelect makes a selectable row toggle its selection on a single click.
 // It cannot be combined with Click, ClickURL, ClickRecordPage, or a click-modal
 // configuration. Use DoubleClick to add an independent double-click operation.
-func (rt *TableDefinition[T]) ClickToSelect(enabled ...bool) *TableDefinition[T] {
-	on := true
-	if len(enabled) > 0 {
-		on = enabled[0]
-	}
-	if on && (rt.setClick || rt.hasClickAction) {
+func (rt *TableDefinition[T]) ClickToSelect(on ...bool) *TableDefinition[T] {
+	enable := len(on) == 0 || on[0]
+	if enable && (rt.setClick || rt.hasClickAction) {
 		panic("ClickToSelect can not be combined with Click, ClickURL, or ClickModal functions. Choose one single-click behaviour.")
 	}
-	tools.SetFieldValue(&rt.ClickToSelectBool, on)
-	if on {
+	tools.SetFieldValue(&rt.ClickToSelectBool, enable)
+	if enable {
 		rt.setClick = true
 	}
 	return rt
@@ -176,12 +173,8 @@ func (rt *TableDefinition[T]) GroupedActionPositionFn(fn func(ctx *ctxDriver.Col
 
 // RightClickContextMenu lets rows open their GroupedActions menu from the
 // browser context-menu gesture.
-func (rt *TableDefinition[T]) RightClickContextMenu(enabled ...bool) *TableDefinition[T] {
-	on := true
-	if len(enabled) > 0 {
-		on = enabled[0]
-	}
-	tools.SetFieldValue(&rt.RightClickContextMenuBool, on)
+func (rt *TableDefinition[T]) RightClickContextMenu(on ...bool) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.RightClickContextMenuBool, len(on) == 0 || on[0])
 	return rt
 }
 
@@ -193,12 +186,8 @@ func (rt *TableDefinition[T]) RightClickContextMenuFn(fn func(ctx *ctxDriver.Col
 
 // DragSelectRows lets selectable rows be clicked and dragged without holding
 // shift. This is opt-in because it takes over normal row click behaviour.
-func (rt *TableDefinition[T]) DragSelectRows(enabled ...bool) *TableDefinition[T] {
-	on := true
-	if len(enabled) > 0 {
-		on = enabled[0]
-	}
-	tools.SetFieldValue(&rt.DragSelectRowsBool, on)
+func (rt *TableDefinition[T]) DragSelectRows(on ...bool) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.DragSelectRowsBool, len(on) == 0 || on[0])
 	return rt
 }
 
@@ -254,12 +243,8 @@ func (rt *TableDefinition[T]) EmptyMessageFn(fn func(ctx *ctxDriver.Column) stri
 // Reorderable(false) turns it off again. A table is not reorderable until it
 // is set. Reordering is resolved server-side via the col_order parameter; when
 // disabled, no drag handles are rendered.
-func (rt *TableDefinition[T]) Reorderable(enabled ...bool) *TableDefinition[T] {
-	on := true
-	if len(enabled) > 0 {
-		on = enabled[0]
-	}
-	tools.SetFieldValue(&rt.ReorderableBool, on)
+func (rt *TableDefinition[T]) Reorderable(on ...bool) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.ReorderableBool, len(on) == 0 || on[0])
 	return rt
 }
 
@@ -274,12 +259,8 @@ func (rt *TableDefinition[T]) ReorderableFn(fn func(ctx *ctxDriver.Column) bool)
 // active-filters bar — alongside filters and search — so an operator can plainly
 // see the table is sorted (and clear a sort from the chip). Enabled by default.
 // Pass false to disable explicitly.
-func (rt *TableDefinition[T]) ActiveSortingLabels(enabled ...bool) *TableDefinition[T] {
-	on := true
-	if len(enabled) > 0 {
-		on = enabled[0]
-	}
-	tools.SetFieldValue(&rt.ShowSortLabelsBool, on)
+func (rt *TableDefinition[T]) ActiveSortingLabels(on ...bool) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.ShowSortLabelsBool, len(on) == 0 || on[0])
 	return rt
 }
 
@@ -293,12 +274,8 @@ func (rt *TableDefinition[T]) ActiveSortingLabelsFn(fn func(ctx *ctxDriver.Colum
 // MultiSort enables or disables sorting by more than one column at a time.
 // It is enabled by default. When disabled, selecting a new column replaces the
 // existing sort and the server accepts only the highest-priority sort.
-func (rt *TableDefinition[T]) MultiSort(enabled ...bool) *TableDefinition[T] {
-	on := true
-	if len(enabled) > 0 {
-		on = enabled[0]
-	}
-	tools.SetFieldValue(&rt.MultiSortBool, on)
+func (rt *TableDefinition[T]) MultiSort(on ...bool) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.MultiSortBool, len(on) == 0 || on[0])
 	return rt
 }
 
@@ -309,12 +286,8 @@ func (rt *TableDefinition[T]) MultiSortFn(fn func(ctx *ctxDriver.Column) bool) *
 }
 
 // Live enables event-driven background refreshes and the live-update control.
-func (rt *TableDefinition[T]) Live(enabled ...bool) *TableDefinition[T] {
-	on := true
-	if len(enabled) > 0 {
-		on = enabled[0]
-	}
-	tools.SetFieldValue(&rt.LiveBool, on)
+func (rt *TableDefinition[T]) Live(on ...bool) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.LiveBool, len(on) == 0 || on[0])
 	return rt
 }
 
@@ -588,8 +561,8 @@ func (rt *TableDefinition[T]) RowBackgroundColorFn(fn func(ctx *ctxTable.TableRo
 // refresh begins; the shifted offset can repeat or skip one row. This is not a
 // point-in-time audit view, so exact traversal requires a snapshot or an
 // application-specific cursor workflow.
-func (rt *TableDefinition[T]) InfiniteScroll() *TableDefinition[T] {
-	tools.SetFieldValue(&rt.InfiniteScrollBool, true)
+func (rt *TableDefinition[T]) InfiniteScroll(on ...bool) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.InfiniteScrollBool, len(on) == 0 || on[0])
 	return rt
 }
 
@@ -601,12 +574,8 @@ func (rt *TableDefinition[T]) InfiniteScrollFn(fn func(ctx *ctxDriver.Column) bo
 }
 
 // InfiniteScrollingBottomBar shows the total record count below an infinite-scrolling table.
-func (rt *TableDefinition[T]) InfiniteScrollingBottomBar(enabled ...bool) *TableDefinition[T] {
-	on := true
-	if len(enabled) > 0 {
-		on = enabled[0]
-	}
-	tools.SetFieldValue(&rt.InfiniteScrollingBottomBarBool, on)
+func (rt *TableDefinition[T]) InfiniteScrollingBottomBar(on ...bool) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.InfiniteScrollingBottomBarBool, len(on) == 0 || on[0])
 	return rt
 }
 
@@ -908,8 +877,13 @@ func (tr *TableDefinition[T]) ActiveFilterPositionFn(fn func(ctx *ctxDriver.Colu
 	return tr
 }
 
-// Poll turns on polling for your table a the default rate of DefaultPollRateMs
-func (tr *TableDefinition[T]) Poll() *TableDefinition[T] {
+// Poll turns on polling for your table at the default rate of DefaultPollRateMs.
+// Poll(false) turns it off.
+func (tr *TableDefinition[T]) Poll(on ...bool) *TableDefinition[T] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&tr.PollMsInt, 0)
+		return tr
+	}
 	tools.SetFieldValue(&tr.PollMsInt, DefaultPollRateMs)
 	return tr
 }
@@ -978,8 +952,8 @@ func (rt *TableDefinition[T]) FEIDFn(fn func(ctx *context.Context) string) *Tabl
 
 // Persist saves table state in the browser's local storage. A stable FEID is
 // required so the same table can restore its state on a later visit.
-func (rt *TableDefinition[T]) Persist() *TableDefinition[T] {
-	tools.SetFieldValue(&rt.PersistBool, true)
+func (rt *TableDefinition[T]) Persist(on ...bool) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.PersistBool, len(on) == 0 || on[0])
 	return rt
 }
 

@@ -38,8 +38,8 @@ func (i *TextAreaResolvable[T]) PlaceholderFn(fn func(fieldContext *ctxForm.Fiel
 	return i
 }
 
-func (i *TextAreaResolvable[T]) Resizable() *TextAreaResolvable[T] {
-	tools.SetFieldValue(&i.ResizableBool, true)
+func (i *TextAreaResolvable[T]) Resizable(on ...bool) *TextAreaResolvable[T] {
+	tools.SetFieldValue(&i.ResizableBool, len(on) == 0 || on[0])
 	return i
 }
 
@@ -68,8 +68,8 @@ func (i *TextAreaResolvable[T]) MinLengthFn(fn func(fieldContext *ctxForm.Field[
 	return i
 }
 
-func (i *TextAreaResolvable[T]) SpellCheck() *TextAreaResolvable[T] {
-	tools.SetFieldValue(&i.SpellCheckBool, true)
+func (i *TextAreaResolvable[T]) SpellCheck(on ...bool) *TextAreaResolvable[T] {
+	tools.SetFieldValue(&i.SpellCheckBool, len(on) == 0 || on[0])
 	return i
 }
 
@@ -118,8 +118,8 @@ func (r *TextAreaResolvable[T]) Relationship(relation field.Relationship) *TextA
 }
 
 // Live make changes to this field trigger a server request to run your field's validation and AfterStateUpdated functions.
-func (r *TextAreaResolvable[T]) Live() *TextAreaResolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
+func (r *TextAreaResolvable[T]) Live(on ...bool) *TextAreaResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -131,9 +131,10 @@ func (r *TextAreaResolvable[T]) LiveFn(value func(ctx *ctxForm.Field[T]) bool) *
 
 // LiveOnBlur makes this field live, as Live does, but a text field sends its change once, when the user leaves it,
 // instead of while they type. A toggle, select or picker sends each change as it is made either way.
-func (r *TextAreaResolvable[T]) LiveOnBlur() *TextAreaResolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveOnBlurBool, true)
+// LiveOnBlur(false) makes the field not live, as LiveOnBlurFn does when it returns false.
+func (r *TextAreaResolvable[T]) LiveOnBlur(on ...bool) *TextAreaResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, len(on) == 0 || on[0])
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveOnBlurBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -146,8 +147,8 @@ func (r *TextAreaResolvable[T]) LiveOnBlurFn(value func(ctx *ctxForm.Field[T]) b
 }
 
 // Broadcast emits client-side field-change events for this field.
-func (r *TextAreaResolvable[T]) Broadcast() *TextAreaResolvable[T] {
-	tools.SetFieldValue(&r.BroadcastBool, true)
+func (r *TextAreaResolvable[T]) Broadcast(on ...bool) *TextAreaResolvable[T] {
+	tools.SetFieldValue(&r.BroadcastBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -206,8 +207,8 @@ func (r *TextAreaResolvable[T]) DescriptionFn(fn func(ctx *ctxForm.Field[T]) str
 }
 
 // HideRequired hides the required indicator without changing validation.
-func (r *TextAreaResolvable[T]) HideRequired() *TextAreaResolvable[T] {
-	tools.SetFieldValue(&r.HideRequiredBool, true)
+func (r *TextAreaResolvable[T]) HideRequired(on ...bool) *TextAreaResolvable[T] {
+	tools.SetFieldValue(&r.HideRequiredBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -256,8 +257,8 @@ func (r *TextAreaResolvable[T]) DefaultValueFnAs[S types.Value](fn func(ctx *ctx
 // Disabled allows you to disable your field. Disabled fields still travel with
 // the form state during HTMX requests, but they skip validation and are not
 // dehydrated into the model.
-func (r *TextAreaResolvable[T]) Disabled() *TextAreaResolvable[T] {
-	tools.SetFieldValue(&r.DisabledBool, true)
+func (r *TextAreaResolvable[T]) Disabled(on ...bool) *TextAreaResolvable[T] {
+	tools.SetFieldValue(&r.DisabledBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -270,8 +271,8 @@ func (r *TextAreaResolvable[T]) DisabledFn(value func(ctx *ctxForm.Field[T]) boo
 // ReadOnly keeps the field in the form state while preventing normal browser
 // edits. Readonly fields skip validation and only update the model when
 // Dehydrated is also enabled.
-func (r *TextAreaResolvable[T]) ReadOnly() *TextAreaResolvable[T] {
-	tools.SetFieldValue(&r.ReadOnlyBool, true)
+func (r *TextAreaResolvable[T]) ReadOnly(on ...bool) *TextAreaResolvable[T] {
+	tools.SetFieldValue(&r.ReadOnlyBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -284,8 +285,8 @@ func (r *TextAreaResolvable[T]) ReadOnlyFn(value func(ctx *ctxForm.Field[T]) boo
 // Dehydrated allows a readonly field to write its current form-state value
 // back into the model. Its rules still run while it is read-only, since that
 // value is saved.
-func (r *TextAreaResolvable[T]) Dehydrated() *TextAreaResolvable[T] {
-	tools.SetFieldValue(&r.DehydratedBool, true)
+func (r *TextAreaResolvable[T]) Dehydrated(on ...bool) *TextAreaResolvable[T] {
+	tools.SetFieldValue(&r.DehydratedBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -323,7 +324,11 @@ func (r *TextAreaResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) m
 }
 
 // ColumnSpanFull will set this field's column span to the maximum allowed by the surrounding grid / form.
-func (r *TextAreaResolvable[T]) ColumnSpanFull() *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T]) ColumnSpanFull(on ...bool) *TextAreaResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&r.ColumnSpanMap, map[string]int(nil))
+		return r
+	}
 	tools.SetFieldValue(&r.ColumnSpanMap, map[string]int{})
 	return r
 }
@@ -431,8 +436,8 @@ func (r *TextAreaResolvable[T]) AfterStateUpdatedArr(fn func(state []string, ctx
 }
 
 // Inline will make your label sit inline with the field input instead of above it.
-func (ir *TextAreaResolvable[T]) Inline() *TextAreaResolvable[T] {
-	tools.SetFieldValue(&ir.InlineBool, true)
+func (ir *TextAreaResolvable[T]) Inline(on ...bool) *TextAreaResolvable[T] {
+	tools.SetFieldValue(&ir.InlineBool, len(on) == 0 || on[0])
 	return ir
 }
 
@@ -443,8 +448,8 @@ func (ir *TextAreaResolvable[T]) InlineFn(value func(ctx *ctxForm.Field[T]) bool
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field. See Visible for the inverse.
-func (ir *TextAreaResolvable[T]) Hidden() *TextAreaResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, true)
+func (ir *TextAreaResolvable[T]) Hidden(on ...bool) *TextAreaResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) == 0 || on[0])
 	return ir
 }
 
@@ -455,12 +460,8 @@ func (ir *TextAreaResolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool
 }
 
 // Visible makes the field visible. By default, all fields are visible. See Hidden for the inverse.
-func (ir *TextAreaResolvable[T]) Visible(con ...bool) *TextAreaResolvable[T] {
-	if len(con) > 0 {
-		tools.SetFieldValue(&ir.HiddenBool, !con[0])
-		return ir
-	}
-	tools.SetFieldValue(&ir.HiddenBool, false)
+func (ir *TextAreaResolvable[T]) Visible(on ...bool) *TextAreaResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) > 0 && !on[0])
 	return ir
 }
 
@@ -523,8 +524,8 @@ func (ir *TextAreaResolvable[T]) LengthBetweenFn(fn func(ctx *ctxForm.Field[T]) 
 // NoImplicitRules disables the validation rules this field adds on its own
 // (its type's, such as an email input's, and those of limits such as
 // MaxLength), wherever it is called in the chain.
-func (ir *TextAreaResolvable[T]) NoImplicitRules() *TextAreaResolvable[T] {
-	ir.ImplicitRulesBool = false
+func (ir *TextAreaResolvable[T]) NoImplicitRules(on ...bool) *TextAreaResolvable[T] {
+	ir.ImplicitRulesBool = len(on) > 0 && !on[0]
 	return ir
 }
 
@@ -565,8 +566,14 @@ func (r *TextAreaResolvable[T]) ProhibitsFn(fn func(ctx *ctxForm.Field[T]) (othe
 }
 
 // Required marks this field as required and fails if no non-blank value is submitted.
-// Also shows a red asterisk indicator on the field label.
-func (r *TextAreaResolvable[T]) Required() *TextAreaResolvable[T] {
+// Also shows a red asterisk indicator on the field label. Required(false) leaves the
+// field optional, dropping the rule an earlier Required added.
+func (r *TextAreaResolvable[T]) Required(on ...bool) *TextAreaResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&r.RequiredBool, false)
+		r.ValidationRulesArr = rules.WithoutRequired(r.ValidationRulesArr)
+		return r
+	}
 	tools.SetFieldValue(&r.RequiredBool, true)
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
 	return r

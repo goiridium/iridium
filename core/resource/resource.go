@@ -80,8 +80,8 @@ func (r *BaseResource[T]) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *Base
 // ShowDeniedNavigation shows the resource greyed out and not clickable in
 // the sidebar when its CanAccess refuses the request, where it would be left
 // out.
-func (r *BaseResource[T]) ShowDeniedNavigation() *BaseResource[T] {
-	r.ShowDeniedNavigationBool = true
+func (r *BaseResource[T]) ShowDeniedNavigation(on ...bool) *BaseResource[T] {
+	r.ShowDeniedNavigationBool = len(on) == 0 || on[0]
 	return r
 }
 
@@ -123,8 +123,8 @@ func (r *BaseResource[T]) Slug(slug string) *BaseResource[T] {
 // Useful for resources that exist only as click-through targets (e.g. a
 // detail page reached from another resource's row action) where having
 // them in the navbar would be noise.
-func (r *BaseResource[T]) NavigationHidden() *BaseResource[T] {
-	tools.SetFieldValue(&r.PanelNavElement.NavigationVisibleBool, false)
+func (r *BaseResource[T]) NavigationHidden(on ...bool) *BaseResource[T] {
+	tools.SetFieldValue(&r.PanelNavElement.NavigationVisibleBool, len(on) > 0 && !on[0])
 	return r
 }
 
@@ -138,8 +138,8 @@ func (r *BaseResource[T]) NavigationHiddenFn(fn func(ctx *ctxPanel.PanelPage) bo
 
 // NavigationVisible explicitly shows this resource in the sidebar. Visible is
 // the default; use this to override a shared base resource that hid it.
-func (r *BaseResource[T]) NavigationVisible() *BaseResource[T] {
-	tools.SetFieldValue(&r.PanelNavElement.NavigationVisibleBool, true)
+func (r *BaseResource[T]) NavigationVisible(on ...bool) *BaseResource[T] {
+	tools.SetFieldValue(&r.PanelNavElement.NavigationVisibleBool, len(on) == 0 || on[0])
 	return r
 }
 

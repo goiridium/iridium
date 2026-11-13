@@ -147,12 +147,8 @@ func (tcr *BadgeColumnResolvable[T]) CellTooltipFn(fn func(ctx *ctxDriver.TableC
 }
 
 // ClickToCopy makes the cell copy its displayed value to the clipboard when clicked.
-func (tcr *BadgeColumnResolvable[T]) ClickToCopy(enabled ...bool) *BadgeColumnResolvable[T] {
-	on := true
-	if len(enabled) > 0 {
-		on = enabled[0]
-	}
-	tcr.ClickToCopyBool = on
+func (tcr *BadgeColumnResolvable[T]) ClickToCopy(on ...bool) *BadgeColumnResolvable[T] {
+	tcr.ClickToCopyBool = len(on) == 0 || on[0]
 	return tcr
 }
 
@@ -181,13 +177,18 @@ func (tcr *BadgeColumnResolvable[T]) TooltipFn(fn func(ctx *ctxDriver.Column) st
 }
 
 // Toggleable allows users to toggle the visiblity (client side) of this column on and off
-func (tcr *BadgeColumnResolvable[T]) Toggleable() *BadgeColumnResolvable[T] {
-	tcr.ToggleableBool = true
+func (tcr *BadgeColumnResolvable[T]) Toggleable(on ...bool) *BadgeColumnResolvable[T] {
+	tcr.ToggleableBool = len(on) == 0 || on[0]
 	return tcr
 }
 
-// HiddenByDefault sets the Toggleable state of this column to false by default (it also ensure this field is toggleable)
-func (tcr *BadgeColumnResolvable[T]) HiddenByDefault() *BadgeColumnResolvable[T] {
+// HiddenByDefault hides this column until the user shows it, and makes it Toggleable so they can.
+// HiddenByDefault(false) shows it by default and leaves Toggleable as it is.
+func (tcr *BadgeColumnResolvable[T]) HiddenByDefault(on ...bool) *BadgeColumnResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tcr.HiddenByDefaultBool = false
+		return tcr
+	}
 	tcr.ToggleableBool = true
 	tcr.HiddenByDefaultBool = true
 	return tcr
@@ -195,8 +196,8 @@ func (tcr *BadgeColumnResolvable[T]) HiddenByDefault() *BadgeColumnResolvable[T]
 
 // Resizable lets the user drag this column's right edge to change its width.
 // Widths are applied client-side and persisted in the URL so they survive a reload.
-func (tcr *BadgeColumnResolvable[T]) Resizable() *BadgeColumnResolvable[T] {
-	tcr.ResizableBool = true
+func (tcr *BadgeColumnResolvable[T]) Resizable(on ...bool) *BadgeColumnResolvable[T] {
+	tcr.ResizableBool = len(on) == 0 || on[0]
 	return tcr
 }
 
@@ -210,8 +211,8 @@ func (tcr *BadgeColumnResolvable[T]) MaxTextWidth(width int) *BadgeColumnResolva
 }
 
 // Exclude permanently hides this column server-side. It will never be sent to the frontend.
-func (tcr *BadgeColumnResolvable[T]) Exclude() *BadgeColumnResolvable[T] {
-	tools.SetFieldValue(&tcr.HiddenBool, true)
+func (tcr *BadgeColumnResolvable[T]) Exclude(on ...bool) *BadgeColumnResolvable[T] {
+	tools.SetFieldValue(&tcr.HiddenBool, len(on) == 0 || on[0])
 	return tcr
 }
 
@@ -222,8 +223,8 @@ func (tcr *BadgeColumnResolvable[T]) ExcludeFn(fn func(ctx *ctxDriver.Column) bo
 }
 
 // Include makes the column visible after shared configuration has excluded it.
-func (tcr *BadgeColumnResolvable[T]) Include() *BadgeColumnResolvable[T] {
-	tools.SetFieldValue(&tcr.HiddenBool, false)
+func (tcr *BadgeColumnResolvable[T]) Include(on ...bool) *BadgeColumnResolvable[T] {
+	tools.SetFieldValue(&tcr.HiddenBool, len(on) > 0 && !on[0])
 	return tcr
 }
 
@@ -237,8 +238,8 @@ func (tcr *BadgeColumnResolvable[T]) IncludeFn(fn func(ctx *ctxDriver.Column) bo
 
 // Sortable allows you to make this column sortable. Iridium's drivers provide default sorting for most columns. Register a
 // custom sort query on your driver with driver.WithSort(name, ...) (see GormDriver.WithSort / SliceDriver.WithSort).
-func (tcr *BadgeColumnResolvable[T]) Sortable() *BadgeColumnResolvable[T] {
-	tools.SetFieldValue(&tcr.SortableBool, true)
+func (tcr *BadgeColumnResolvable[T]) Sortable(on ...bool) *BadgeColumnResolvable[T] {
+	tools.SetFieldValue(&tcr.SortableBool, len(on) == 0 || on[0])
 	return tcr
 }
 
@@ -250,8 +251,8 @@ func (tcr *BadgeColumnResolvable[T]) SortableFn(fn func(ctx *ctxDriver.Column) b
 
 // Searchable allows you to make this column searchable. Iridium's drivers provide default searching for most columns. Register a
 // custom search query on your driver with driver.WithSearch(name, ...) (see GormDriver.WithSearch / SliceDriver.WithSearch).
-func (tcr *BadgeColumnResolvable[T]) Searchable() *BadgeColumnResolvable[T] {
-	tools.SetFieldValue(&tcr.SearchableBool, true)
+func (tcr *BadgeColumnResolvable[T]) Searchable(on ...bool) *BadgeColumnResolvable[T] {
+	tools.SetFieldValue(&tcr.SearchableBool, len(on) == 0 || on[0])
 	return tcr
 }
 

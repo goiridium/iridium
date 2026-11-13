@@ -42,8 +42,14 @@ func (ir *{{.Name}}Resolvable[T]) ValidateFn(fn rules.CustomValidationCallback[T
 
 var Required = `
 // Required marks this field as required and fails if no non-blank value is submitted.
-// Also shows a red asterisk indicator on the field label.
-func (r *{{.Name}}Resolvable[T]) Required() *{{.Name}}Resolvable[T] {
+// Also shows a red asterisk indicator on the field label. Required(false) leaves the
+// field optional, dropping the rule an earlier Required added.
+func (r *{{.Name}}Resolvable[T]) Required(on ...bool) *{{.Name}}Resolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&r.RequiredBool, false)
+		r.ValidationRulesArr = rules.WithoutRequired(r.ValidationRulesArr)
+		return r
+	}
 	tools.SetFieldValue(&r.RequiredBool, true)
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
 	return r
@@ -148,8 +154,8 @@ var NoImplicitRules = `
 // NoImplicitRules disables the validation rules this field adds on its own
 // (its type's, such as an email input's, and those of limits such as
 // MaxLength), wherever it is called in the chain.
-func (ir *{{.Name}}Resolvable[T]) NoImplicitRules() *{{.Name}}Resolvable[T] {
-	ir.ImplicitRulesBool = false
+func (ir *{{.Name}}Resolvable[T]) NoImplicitRules(on ...bool) *{{.Name}}Resolvable[T] {
+	ir.ImplicitRulesBool = len(on) > 0 && !on[0]
 	return ir
 }
 `

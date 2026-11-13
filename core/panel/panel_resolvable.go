@@ -199,8 +199,8 @@ func (a *Panel) resolveTopBarVisibility(w http.ResponseWriter, r *http.Request) 
 // user's CanAccess refuses greyed out and not clickable, instead of leaving
 // them out. A page, navigation group or resource can show its own with its
 // ShowDeniedNavigation while the panel hides the rest.
-func (a *Panel) ShowDeniedNavigation() *Panel {
-	a.showDeniedNavigation = true
+func (a *Panel) ShowDeniedNavigation(on ...bool) *Panel {
+	a.showDeniedNavigation = len(on) == 0 || on[0]
 	return a
 }
 
@@ -281,7 +281,15 @@ func (a *Panel) HideTopBar() *Panel {
 }
 
 // RevealTopBar keeps the page header collapsed until the pointer approaches the top of the page.
-func (a *Panel) RevealTopBar() *Panel {
+// RevealTopBar(false) shows it again, unless HideTopBar hid it.
+func (a *Panel) RevealTopBar(on ...bool) *Panel {
+	if len(on) > 0 && !on[0] {
+		if a.topBarVisibility == TopBarRevealable {
+			a.topBarVisibility = TopBarVisible
+		}
+		a.topBarRevealableFn = nil
+		return a
+	}
 	a.topBarVisibility = TopBarRevealable
 	a.topBarRevealableFn = nil
 	return a

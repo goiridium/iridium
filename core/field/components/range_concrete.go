@@ -87,38 +87,38 @@ func (c *RangeConcrete) Description(description string) *RangeConcrete {
 
 // Required marks this field as required and fails if no non-blank value is submitted.
 // Also shows a red asterisk indicator on the field label.
-func (c *RangeConcrete) Required() *RangeConcrete {
-	c.RequiredBool = true
+func (c *RangeConcrete) Required(on ...bool) *RangeConcrete {
+	c.RequiredBool = len(on) == 0 || on[0]
 	return c
 }
 
 // HideRequired hides the required indicator without changing validation.
-func (c *RangeConcrete) HideRequired() *RangeConcrete {
-	c.HideRequiredBool = true
+func (c *RangeConcrete) HideRequired(on ...bool) *RangeConcrete {
+	c.HideRequiredBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Disabled allows you to disable your field. Disabled fields still travel with
 // the form state during HTMX requests, but they skip validation and are not
 // dehydrated into the model.
-func (c *RangeConcrete) Disabled() *RangeConcrete {
-	c.DisabledBool = true
+func (c *RangeConcrete) Disabled(on ...bool) *RangeConcrete {
+	c.DisabledBool = len(on) == 0 || on[0]
 	return c
 }
 
 // ReadOnly keeps the field in the form state while preventing normal browser
 // edits. Readonly fields skip validation and only update the model when
 // Dehydrated is also enabled.
-func (c *RangeConcrete) ReadOnly() *RangeConcrete {
-	c.ReadOnlyBool = true
+func (c *RangeConcrete) ReadOnly(on ...bool) *RangeConcrete {
+	c.ReadOnlyBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Dehydrated allows a readonly field to write its current form-state value
 // back into the model. Its rules still run while it is read-only, since that
 // value is saved.
-func (c *RangeConcrete) Dehydrated() *RangeConcrete {
-	c.DehydratedBool = true
+func (c *RangeConcrete) Dehydrated(on ...bool) *RangeConcrete {
+	c.DehydratedBool = len(on) == 0 || on[0]
 	return c
 }
 
@@ -129,8 +129,8 @@ func (c *RangeConcrete) DefaultValue(value string) *RangeConcrete {
 }
 
 // Live make changes to this field trigger a server request to run your field's validation and AfterStateUpdated functions.
-func (c *RangeConcrete) Live() *RangeConcrete {
-	c.LiveBool = true
+func (c *RangeConcrete) Live(on ...bool) *RangeConcrete {
+	c.LiveBool = len(on) == 0 || on[0]
 	return c
 }
 
@@ -154,7 +154,11 @@ func (c *RangeConcrete) ColumnSpanFixed(spans int) *RangeConcrete {
 }
 
 // ColumnSpanFull will set this field's column span to the maximum allowed by the surrounding grid / form.
-func (c *RangeConcrete) ColumnSpanFull() *RangeConcrete {
+func (c *RangeConcrete) ColumnSpanFull(on ...bool) *RangeConcrete {
+	if len(on) > 0 && !on[0] {
+		c.ColumnSpanMap = nil
+		return c
+	}
 	c.ColumnSpanMap = map[string]int{}
 	return c
 }
@@ -166,30 +170,26 @@ func (c *RangeConcrete) Attributes(attributes templ.Attributes) *RangeConcrete {
 }
 
 // Inline will make your label sit inline with the field input instead of above it.
-func (c *RangeConcrete) Inline() *RangeConcrete {
-	c.InlineBool = true
+func (c *RangeConcrete) Inline(on ...bool) *RangeConcrete {
+	c.InlineBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field. See Visible for the inverse.
-func (c *RangeConcrete) Hidden() *RangeConcrete {
-	c.HiddenBool = true
+func (c *RangeConcrete) Hidden(on ...bool) *RangeConcrete {
+	c.HiddenBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Visible makes the field visible. By default, all fields are visible. See Hidden for the inverse.
-func (c *RangeConcrete) Visible(con ...bool) *RangeConcrete {
-	if len(con) > 0 {
-		c.HiddenBool = !con[0]
-		return c
-	}
-	c.HiddenBool = false
+func (c *RangeConcrete) Visible(on ...bool) *RangeConcrete {
+	c.HiddenBool = len(on) > 0 && !on[0]
 	return c
 }
 
 // NoImplicitRules disables any automatically-applied validation rules for this field.
-func (c *RangeConcrete) NoImplicitRules() *RangeConcrete {
-	c.ImplicitRulesBool = false
+func (c *RangeConcrete) NoImplicitRules(on ...bool) *RangeConcrete {
+	c.ImplicitRulesBool = len(on) > 0 && !on[0]
 	return c
 }
 

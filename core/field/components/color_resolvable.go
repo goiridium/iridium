@@ -55,8 +55,8 @@ func (r *ColorResolvable[T]) Relationship(relation field.Relationship) *ColorRes
 }
 
 // Live make changes to this field trigger a server request to run your field's validation and AfterStateUpdated functions.
-func (r *ColorResolvable[T]) Live() *ColorResolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
+func (r *ColorResolvable[T]) Live(on ...bool) *ColorResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -68,9 +68,10 @@ func (r *ColorResolvable[T]) LiveFn(value func(ctx *ctxForm.Field[T]) bool) *Col
 
 // LiveOnBlur makes this field live, as Live does, but a text field sends its change once, when the user leaves it,
 // instead of while they type. A toggle, select or picker sends each change as it is made either way.
-func (r *ColorResolvable[T]) LiveOnBlur() *ColorResolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveOnBlurBool, true)
+// LiveOnBlur(false) makes the field not live, as LiveOnBlurFn does when it returns false.
+func (r *ColorResolvable[T]) LiveOnBlur(on ...bool) *ColorResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, len(on) == 0 || on[0])
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveOnBlurBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -83,8 +84,8 @@ func (r *ColorResolvable[T]) LiveOnBlurFn(value func(ctx *ctxForm.Field[T]) bool
 }
 
 // Broadcast emits client-side field-change events for this field.
-func (r *ColorResolvable[T]) Broadcast() *ColorResolvable[T] {
-	tools.SetFieldValue(&r.BroadcastBool, true)
+func (r *ColorResolvable[T]) Broadcast(on ...bool) *ColorResolvable[T] {
+	tools.SetFieldValue(&r.BroadcastBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -143,8 +144,8 @@ func (r *ColorResolvable[T]) DescriptionFn(fn func(ctx *ctxForm.Field[T]) string
 }
 
 // HideRequired hides the required indicator without changing validation.
-func (r *ColorResolvable[T]) HideRequired() *ColorResolvable[T] {
-	tools.SetFieldValue(&r.HideRequiredBool, true)
+func (r *ColorResolvable[T]) HideRequired(on ...bool) *ColorResolvable[T] {
+	tools.SetFieldValue(&r.HideRequiredBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -193,8 +194,8 @@ func (r *ColorResolvable[T]) DefaultValueFnAs[S types.Value](fn func(ctx *ctxFor
 // Disabled allows you to disable your field. Disabled fields still travel with
 // the form state during HTMX requests, but they skip validation and are not
 // dehydrated into the model.
-func (r *ColorResolvable[T]) Disabled() *ColorResolvable[T] {
-	tools.SetFieldValue(&r.DisabledBool, true)
+func (r *ColorResolvable[T]) Disabled(on ...bool) *ColorResolvable[T] {
+	tools.SetFieldValue(&r.DisabledBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -207,8 +208,8 @@ func (r *ColorResolvable[T]) DisabledFn(value func(ctx *ctxForm.Field[T]) bool) 
 // ReadOnly keeps the field in the form state while preventing normal browser
 // edits. Readonly fields skip validation and only update the model when
 // Dehydrated is also enabled.
-func (r *ColorResolvable[T]) ReadOnly() *ColorResolvable[T] {
-	tools.SetFieldValue(&r.ReadOnlyBool, true)
+func (r *ColorResolvable[T]) ReadOnly(on ...bool) *ColorResolvable[T] {
+	tools.SetFieldValue(&r.ReadOnlyBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -221,8 +222,8 @@ func (r *ColorResolvable[T]) ReadOnlyFn(value func(ctx *ctxForm.Field[T]) bool) 
 // Dehydrated allows a readonly field to write its current form-state value
 // back into the model. Its rules still run while it is read-only, since that
 // value is saved.
-func (r *ColorResolvable[T]) Dehydrated() *ColorResolvable[T] {
-	tools.SetFieldValue(&r.DehydratedBool, true)
+func (r *ColorResolvable[T]) Dehydrated(on ...bool) *ColorResolvable[T] {
+	tools.SetFieldValue(&r.DehydratedBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -260,7 +261,11 @@ func (r *ColorResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[
 }
 
 // ColumnSpanFull will set this field's column span to the maximum allowed by the surrounding grid / form.
-func (r *ColorResolvable[T]) ColumnSpanFull() *ColorResolvable[T] {
+func (r *ColorResolvable[T]) ColumnSpanFull(on ...bool) *ColorResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&r.ColumnSpanMap, map[string]int(nil))
+		return r
+	}
 	tools.SetFieldValue(&r.ColumnSpanMap, map[string]int{})
 	return r
 }
@@ -368,8 +373,8 @@ func (r *ColorResolvable[T]) AfterStateUpdatedArr(fn func(state []string, ctx *c
 }
 
 // Inline will make your label sit inline with the field input instead of above it.
-func (ir *ColorResolvable[T]) Inline() *ColorResolvable[T] {
-	tools.SetFieldValue(&ir.InlineBool, true)
+func (ir *ColorResolvable[T]) Inline(on ...bool) *ColorResolvable[T] {
+	tools.SetFieldValue(&ir.InlineBool, len(on) == 0 || on[0])
 	return ir
 }
 
@@ -380,8 +385,8 @@ func (ir *ColorResolvable[T]) InlineFn(value func(ctx *ctxForm.Field[T]) bool) *
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field. See Visible for the inverse.
-func (ir *ColorResolvable[T]) Hidden() *ColorResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, true)
+func (ir *ColorResolvable[T]) Hidden(on ...bool) *ColorResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) == 0 || on[0])
 	return ir
 }
 
@@ -392,12 +397,8 @@ func (ir *ColorResolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) *
 }
 
 // Visible makes the field visible. By default, all fields are visible. See Hidden for the inverse.
-func (ir *ColorResolvable[T]) Visible(con ...bool) *ColorResolvable[T] {
-	if len(con) > 0 {
-		tools.SetFieldValue(&ir.HiddenBool, !con[0])
-		return ir
-	}
-	tools.SetFieldValue(&ir.HiddenBool, false)
+func (ir *ColorResolvable[T]) Visible(on ...bool) *ColorResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) > 0 && !on[0])
 	return ir
 }
 
@@ -436,8 +437,8 @@ func (ir *ColorResolvable[T]) IsFn(fn func(ctx *ctxForm.Field[T]) (expected []st
 // NoImplicitRules disables the validation rules this field adds on its own
 // (its type's, such as an email input's, and those of limits such as
 // MaxLength), wherever it is called in the chain.
-func (ir *ColorResolvable[T]) NoImplicitRules() *ColorResolvable[T] {
-	ir.ImplicitRulesBool = false
+func (ir *ColorResolvable[T]) NoImplicitRules(on ...bool) *ColorResolvable[T] {
+	ir.ImplicitRulesBool = len(on) > 0 && !on[0]
 	return ir
 }
 
@@ -478,8 +479,14 @@ func (r *ColorResolvable[T]) ProhibitsFn(fn func(ctx *ctxForm.Field[T]) (other s
 }
 
 // Required marks this field as required and fails if no non-blank value is submitted.
-// Also shows a red asterisk indicator on the field label.
-func (r *ColorResolvable[T]) Required() *ColorResolvable[T] {
+// Also shows a red asterisk indicator on the field label. Required(false) leaves the
+// field optional, dropping the rule an earlier Required added.
+func (r *ColorResolvable[T]) Required(on ...bool) *ColorResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&r.RequiredBool, false)
+		r.ValidationRulesArr = rules.WithoutRequired(r.ValidationRulesArr)
+		return r
+	}
 	tools.SetFieldValue(&r.RequiredBool, true)
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
 	return r

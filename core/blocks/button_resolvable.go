@@ -74,8 +74,8 @@ func (br *ButtonResolvable[Context]) IconFn(icon func(ctx Context) *icon.Icon) *
 }
 
 // HTMLLink renders this button as an HTML anchor rather than a form button.
-func (br *ButtonResolvable[Context]) HTMLLink() *ButtonResolvable[Context] {
-	tools.SetFieldValue(&br.IsHTMLLinkBool, true)
+func (br *ButtonResolvable[Context]) HTMLLink(on ...bool) *ButtonResolvable[Context] {
+	tools.SetFieldValue(&br.IsHTMLLinkBool, len(on) == 0 || on[0])
 	return br
 }
 
@@ -105,8 +105,8 @@ func (br *ButtonResolvable[Context]) SizeFn(size func(ctx Context) config.Button
 	return br
 }
 
-func (br *ButtonResolvable[Context]) Disabled() *ButtonResolvable[Context] {
-	tools.SetFieldValue(&br.DisabledBool, true)
+func (br *ButtonResolvable[Context]) Disabled(on ...bool) *ButtonResolvable[Context] {
+	tools.SetFieldValue(&br.DisabledBool, len(on) == 0 || on[0])
 	return br
 }
 
@@ -115,8 +115,8 @@ func (br *ButtonResolvable[Context]) DisabledFn(disabled func(ctx Context) bool)
 	return br
 }
 
-func (br *ButtonResolvable[Context]) Hidden() *ButtonResolvable[Context] {
-	tools.SetFieldValue(&br.HiddenBool, true)
+func (br *ButtonResolvable[Context]) Hidden(on ...bool) *ButtonResolvable[Context] {
+	tools.SetFieldValue(&br.HiddenBool, len(on) == 0 || on[0])
 	return br
 }
 
@@ -138,8 +138,8 @@ func (br *ButtonResolvable[Context]) ShortcutFn(shortcut func(ctx Context) strin
 	return br
 }
 
-func (br *ButtonResolvable[Context]) HideShortcut() *ButtonResolvable[Context] {
-	tools.SetFieldValue(&br.HideShortcutBool, true)
+func (br *ButtonResolvable[Context]) HideShortcut(on ...bool) *ButtonResolvable[Context] {
+	tools.SetFieldValue(&br.HideShortcutBool, len(on) == 0 || on[0])
 	return br
 }
 
@@ -148,8 +148,8 @@ func (br *ButtonResolvable[Context]) HideShortcutFn(hideShortcut func(ctx Contex
 	return br
 }
 
-func (mar *ButtonResolvable[Context]) RequiresConfirmation() *ButtonResolvable[Context] {
-	tools.SetFieldValue(&mar.RequiresConfirmationBool, true)
+func (mar *ButtonResolvable[Context]) RequiresConfirmation(on ...bool) *ButtonResolvable[Context] {
+	tools.SetFieldValue(&mar.RequiresConfirmationBool, len(on) == 0 || on[0])
 	return mar
 }
 

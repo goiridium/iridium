@@ -100,8 +100,11 @@ func (fp *TablePage[T]) Middleware(middleware ...func(http.Handler) http.Handler
 	return fp
 }
 
-func (p *TablePage[T]) SkipPanel() *TablePage[T] {
-	p.SkipPanelBool = true
+func (p *TablePage[T]) SkipPanel(on ...bool) *TablePage[T] {
+	p.SkipPanelBool = len(on) == 0 || on[0]
 	return p
 }
-func (p *TablePage[T]) SkipAuth() *TablePage[T] { p.SkipAuthBool = true; return p }
+func (p *TablePage[T]) SkipAuth(on ...bool) *TablePage[T] {
+	p.SkipAuthBool = len(on) == 0 || on[0]
+	return p
+}

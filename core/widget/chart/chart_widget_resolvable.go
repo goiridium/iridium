@@ -115,8 +115,8 @@ func (rw *ChartWidgetResolvable[Context]) LabelFn(fn func(ctx Context) string) *
 // Hidden hides the widget: a page leaves it out and refuses its routes (data,
 // rows, forms, actions) with 403, so it can keep a widget's data from users
 // who should not see it.
-func (rw *ChartWidgetResolvable[Context]) Hidden() *ChartWidgetResolvable[Context] {
-	tools.SetFieldValue(&rw.HiddenBool, true)
+func (rw *ChartWidgetResolvable[Context]) Hidden(on ...bool) *ChartWidgetResolvable[Context] {
+	tools.SetFieldValue(&rw.HiddenBool, len(on) == 0 || on[0])
 	return rw
 }
 
@@ -129,12 +129,8 @@ func (rw *ChartWidgetResolvable[Context]) HiddenFn(fn func(ctx Context) bool) *C
 
 // Visible makes the widget visible, or hidden with Visible(false). Widgets are
 // visible by default. See Hidden for the inverse.
-func (rw *ChartWidgetResolvable[Context]) Visible(con ...bool) *ChartWidgetResolvable[Context] {
-	if len(con) > 0 {
-		tools.SetFieldValue(&rw.HiddenBool, !con[0])
-		return rw
-	}
-	tools.SetFieldValue(&rw.HiddenBool, false)
+func (rw *ChartWidgetResolvable[Context]) Visible(on ...bool) *ChartWidgetResolvable[Context] {
+	tools.SetFieldValue(&rw.HiddenBool, len(on) > 0 && !on[0])
 	return rw
 }
 
@@ -162,7 +158,11 @@ func (rw *ChartWidgetResolvable[Context]) SpanFixed(span int) *ChartWidgetResolv
 }
 
 // SpanFull makes the widget span the full width of the page's widget grid.
-func (rw *ChartWidgetResolvable[Context]) SpanFull() *ChartWidgetResolvable[Context] {
+func (rw *ChartWidgetResolvable[Context]) SpanFull(on ...bool) *ChartWidgetResolvable[Context] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&rw.ColumnSpanMap, map[string]int(nil))
+		return rw
+	}
 	tools.SetFieldValue(&rw.ColumnSpanMap, map[string]int{})
 	return rw
 }

@@ -94,8 +94,8 @@ func (mar *MenuActionResolvable[Context, T]) ShortcutFn(shortcut func(ctx Contex
 	return mar
 }
 
-func (mar *MenuActionResolvable[Context, T]) Disabled() *MenuActionResolvable[Context, T] {
-	tools.SetFieldValue(&mar.ButtonObj.DisabledBool, true)
+func (mar *MenuActionResolvable[Context, T]) Disabled(on ...bool) *MenuActionResolvable[Context, T] {
+	tools.SetFieldValue(&mar.ButtonObj.DisabledBool, len(on) == 0 || on[0])
 	return mar
 }
 
@@ -106,8 +106,8 @@ func (mar *MenuActionResolvable[Context, T]) DisabledFn(disabled func(ctx Contex
 
 // Hidden leaves the menu item out and refuses the action's routes (its
 // callback and modal form) with 403.
-func (mar *MenuActionResolvable[Context, T]) Hidden() *MenuActionResolvable[Context, T] {
-	mar.ActionResolvable.Hidden()
+func (mar *MenuActionResolvable[Context, T]) Hidden(on ...bool) *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.Hidden(on...)
 	return mar
 }
 
@@ -119,8 +119,8 @@ func (mar *MenuActionResolvable[Context, T]) HiddenFn(fn func(ctx Context) bool)
 }
 
 // HideShortcut does not display the shortcut inside the button
-func (mar *MenuActionResolvable[Context, T]) HideShortcut() *MenuActionResolvable[Context, T] {
-	tools.SetFieldValue(&mar.ButtonObj.HideShortcutBool, true)
+func (mar *MenuActionResolvable[Context, T]) HideShortcut(on ...bool) *MenuActionResolvable[Context, T] {
+	tools.SetFieldValue(&mar.ButtonObj.HideShortcutBool, len(on) == 0 || on[0])
 	return mar
 }
 
@@ -251,8 +251,8 @@ func (mar *MenuActionResolvable[Context, T]) GroupNameFn(fn func(ctx Context) st
 	return mar
 }
 
-func (mar *MenuActionResolvable[Context, T]) RequiresConfirmation() *MenuActionResolvable[Context, T] {
-	tools.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, true)
+func (mar *MenuActionResolvable[Context, T]) RequiresConfirmation(on ...bool) *MenuActionResolvable[Context, T] {
+	tools.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, len(on) == 0 || on[0])
 	return mar
 }
 
@@ -376,8 +376,8 @@ func (mar *MenuActionResolvable[Context, T]) URLFn(fn func(ctx Context) string) 
 }
 
 // OpenInNewTab opens the menu item's URL in a new tab.
-func (mar *MenuActionResolvable[Context, T]) OpenInNewTab() *MenuActionResolvable[Context, T] {
-	mar.ActionResolvable.OpenInNewTab()
+func (mar *MenuActionResolvable[Context, T]) OpenInNewTab(on ...bool) *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.OpenInNewTab(on...)
 	return mar
 }
 

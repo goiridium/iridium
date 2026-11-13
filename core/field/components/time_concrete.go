@@ -82,20 +82,20 @@ func (i *TimeConcrete) DisplayFormat(format string) *TimeConcrete {
 }
 
 // Time24Hr forces the picker to use 24 hour time.
-func (i *TimeConcrete) Time24Hr() *TimeConcrete {
-	i.Time24HrBool = true
+func (i *TimeConcrete) Time24Hr(on ...bool) *TimeConcrete {
+	i.Time24HrBool = len(on) == 0 || on[0]
 	return i
 }
 
 // HideCalendar hides the calendar, leaving only the time input.
-func (i *TimeConcrete) HideCalendar() *TimeConcrete {
-	i.HideCalendarBool = true
+func (i *TimeConcrete) HideCalendar(on ...bool) *TimeConcrete {
+	i.HideCalendarBool = len(on) == 0 || on[0]
 	return i
 }
 
 // NativeMobile uses the browser's native picker on mobile instead of flatpickr.
-func (i *TimeConcrete) NativeMobile() *TimeConcrete {
-	i.NativeMobileBool = true
+func (i *TimeConcrete) NativeMobile(on ...bool) *TimeConcrete {
+	i.NativeMobileBool = len(on) == 0 || on[0]
 	return i
 }
 
@@ -112,20 +112,20 @@ func (i *TimeConcrete) MinuteIncrement(increment uint) *TimeConcrete {
 }
 
 // ShowSeconds includes seconds in the time selection.
-func (i *TimeConcrete) ShowSeconds() *TimeConcrete {
-	i.HasSecondsBool = true
+func (i *TimeConcrete) ShowSeconds(on ...bool) *TimeConcrete {
+	i.HasSecondsBool = len(on) == 0 || on[0]
 	return i
 }
 
 // WeekNumbers shows week numbers in the calendar.
-func (i *TimeConcrete) WeekNumbers() *TimeConcrete {
-	i.WeekNumbersBool = true
+func (i *TimeConcrete) WeekNumbers(on ...bool) *TimeConcrete {
+	i.WeekNumbersBool = len(on) == 0 || on[0]
 	return i
 }
 
 // ShowTime includes a time picker alongside the calendar.
-func (i *TimeConcrete) ShowTime() *TimeConcrete {
-	i.HasTimeBool = true
+func (i *TimeConcrete) ShowTime(on ...bool) *TimeConcrete {
+	i.HasTimeBool = len(on) == 0 || on[0]
 	return i
 }
 
@@ -142,8 +142,8 @@ func (i *TimeConcrete) DefaultMinute(minute uint) *TimeConcrete {
 }
 
 // AllowInput allows users to type dates directly into the picker input.
-func (i *TimeConcrete) AllowInput() *TimeConcrete {
-	i.AllowInputBool = true
+func (i *TimeConcrete) AllowInput(on ...bool) *TimeConcrete {
+	i.AllowInputBool = len(on) == 0 || on[0]
 	return i
 }
 
@@ -274,38 +274,38 @@ func (c *TimeConcrete) Description(description string) *TimeConcrete {
 
 // Required marks this field as required and fails if no non-blank value is submitted.
 // Also shows a red asterisk indicator on the field label.
-func (c *TimeConcrete) Required() *TimeConcrete {
-	c.RequiredBool = true
+func (c *TimeConcrete) Required(on ...bool) *TimeConcrete {
+	c.RequiredBool = len(on) == 0 || on[0]
 	return c
 }
 
 // HideRequired hides the required indicator without changing validation.
-func (c *TimeConcrete) HideRequired() *TimeConcrete {
-	c.HideRequiredBool = true
+func (c *TimeConcrete) HideRequired(on ...bool) *TimeConcrete {
+	c.HideRequiredBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Disabled allows you to disable your field. Disabled fields still travel with
 // the form state during HTMX requests, but they skip validation and are not
 // dehydrated into the model.
-func (c *TimeConcrete) Disabled() *TimeConcrete {
-	c.DisabledBool = true
+func (c *TimeConcrete) Disabled(on ...bool) *TimeConcrete {
+	c.DisabledBool = len(on) == 0 || on[0]
 	return c
 }
 
 // ReadOnly keeps the field in the form state while preventing normal browser
 // edits. Readonly fields skip validation and only update the model when
 // Dehydrated is also enabled.
-func (c *TimeConcrete) ReadOnly() *TimeConcrete {
-	c.ReadOnlyBool = true
+func (c *TimeConcrete) ReadOnly(on ...bool) *TimeConcrete {
+	c.ReadOnlyBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Dehydrated allows a readonly field to write its current form-state value
 // back into the model. Its rules still run while it is read-only, since that
 // value is saved.
-func (c *TimeConcrete) Dehydrated() *TimeConcrete {
-	c.DehydratedBool = true
+func (c *TimeConcrete) Dehydrated(on ...bool) *TimeConcrete {
+	c.DehydratedBool = len(on) == 0 || on[0]
 	return c
 }
 
@@ -316,8 +316,8 @@ func (c *TimeConcrete) DefaultValue(value string) *TimeConcrete {
 }
 
 // Live make changes to this field trigger a server request to run your field's validation and AfterStateUpdated functions.
-func (c *TimeConcrete) Live() *TimeConcrete {
-	c.LiveBool = true
+func (c *TimeConcrete) Live(on ...bool) *TimeConcrete {
+	c.LiveBool = len(on) == 0 || on[0]
 	return c
 }
 
@@ -341,7 +341,11 @@ func (c *TimeConcrete) ColumnSpanFixed(spans int) *TimeConcrete {
 }
 
 // ColumnSpanFull will set this field's column span to the maximum allowed by the surrounding grid / form.
-func (c *TimeConcrete) ColumnSpanFull() *TimeConcrete {
+func (c *TimeConcrete) ColumnSpanFull(on ...bool) *TimeConcrete {
+	if len(on) > 0 && !on[0] {
+		c.ColumnSpanMap = nil
+		return c
+	}
 	c.ColumnSpanMap = map[string]int{}
 	return c
 }
@@ -353,30 +357,26 @@ func (c *TimeConcrete) Attributes(attributes templ.Attributes) *TimeConcrete {
 }
 
 // Inline will make your label sit inline with the field input instead of above it.
-func (c *TimeConcrete) Inline() *TimeConcrete {
-	c.InlineBool = true
+func (c *TimeConcrete) Inline(on ...bool) *TimeConcrete {
+	c.InlineBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field. See Visible for the inverse.
-func (c *TimeConcrete) Hidden() *TimeConcrete {
-	c.HiddenBool = true
+func (c *TimeConcrete) Hidden(on ...bool) *TimeConcrete {
+	c.HiddenBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Visible makes the field visible. By default, all fields are visible. See Hidden for the inverse.
-func (c *TimeConcrete) Visible(con ...bool) *TimeConcrete {
-	if len(con) > 0 {
-		c.HiddenBool = !con[0]
-		return c
-	}
-	c.HiddenBool = false
+func (c *TimeConcrete) Visible(on ...bool) *TimeConcrete {
+	c.HiddenBool = len(on) > 0 && !on[0]
 	return c
 }
 
 // NoImplicitRules disables any automatically-applied validation rules for this field.
-func (c *TimeConcrete) NoImplicitRules() *TimeConcrete {
-	c.ImplicitRulesBool = false
+func (c *TimeConcrete) NoImplicitRules(on ...bool) *TimeConcrete {
+	c.ImplicitRulesBool = len(on) > 0 && !on[0]
 	return c
 }
 

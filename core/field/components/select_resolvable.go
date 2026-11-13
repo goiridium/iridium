@@ -67,8 +67,8 @@ func (s *SelectResolvable[T]) NoResultsFn(fn func(ctx *ctxForm.Field[T]) string)
 
 // Nullable lets a select be cleared back to no value. For a multiple select it
 // also lowers the implicit minimum selection count from one to zero.
-func (s *SelectResolvable[T]) Nullable() *SelectResolvable[T] {
-	tools.SetFieldValue(&s.NullableSingleBool, true)
+func (s *SelectResolvable[T]) Nullable(on ...bool) *SelectResolvable[T] {
+	tools.SetFieldValue(&s.NullableSingleBool, len(on) == 0 || on[0])
 	return s
 }
 
@@ -81,8 +81,8 @@ func (s *SelectResolvable[T]) NullableFn(fn func(ctx *ctxForm.Field[T]) bool) *S
 // Searchable adds a search input at the top of the dropdown that
 // filters the visible options client-side (or via SearchResultsUsing if
 // set).
-func (s *SelectResolvable[T]) Searchable() *SelectResolvable[T] {
-	tools.SetFieldValue(&s.SearchableBool, true)
+func (s *SelectResolvable[T]) Searchable(on ...bool) *SelectResolvable[T] {
+	tools.SetFieldValue(&s.SearchableBool, len(on) == 0 || on[0])
 	return s
 }
 
@@ -95,14 +95,14 @@ func (s *SelectResolvable[T]) SearchableFn(fn func(ctx *ctxForm.Field[T]) bool) 
 // Scrollable caps the dropdown's height and adds a scrollbar instead
 // of letting it grow to fit every option. It is the default; NoScroll lets
 // the dropdown grow to fit every option instead.
-func (s *SelectResolvable[T]) Scrollable() *SelectResolvable[T] {
-	tools.SetFieldValue(&s.ScrollableBool, true)
+func (s *SelectResolvable[T]) Scrollable(on ...bool) *SelectResolvable[T] {
+	tools.SetFieldValue(&s.ScrollableBool, len(on) == 0 || on[0])
 	return s
 }
 
 // NoScroll lets the dropdown grow to fit every option instead of scrolling.
-func (s *SelectResolvable[T]) NoScroll() *SelectResolvable[T] {
-	tools.SetFieldValue(&s.ScrollableBool, false)
+func (s *SelectResolvable[T]) NoScroll(on ...bool) *SelectResolvable[T] {
+	tools.SetFieldValue(&s.ScrollableBool, len(on) > 0 && !on[0])
 	return s
 }
 
@@ -115,8 +115,8 @@ func (s *SelectResolvable[T]) ScrollableFn(fn func(ctx *ctxForm.Field[T]) bool) 
 // SingleLine keeps a multiple select one line tall: its selected badges stay
 // on one row that scrolls sideways, as the table's active filters do, instead
 // of wrapping onto new lines. A single select is always one line.
-func (s *SelectResolvable[T]) SingleLine() *SelectResolvable[T] {
-	tools.SetFieldValue(&s.SingleLineBool, true)
+func (s *SelectResolvable[T]) SingleLine(on ...bool) *SelectResolvable[T] {
+	tools.SetFieldValue(&s.SingleLineBool, len(on) == 0 || on[0])
 	return s
 }
 
@@ -315,7 +315,13 @@ func (s *SelectResolvable[T]) ValidateKey(fn func(ctx *ctxForm.Field[T], value s
 
 // Grouping
 
-func (s *SelectResolvable[T]) Native() *SelectResolvable[T] {
+// Native renders the browser's own select instead of Iridium's, which drops the
+// select's actions. Native(false) keeps Iridium's select.
+func (s *SelectResolvable[T]) Native(on ...bool) *SelectResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		s.NativeBool = false
+		return s
+	}
 	s.Actionable.ClearActions()
 	s.NativeBool = true
 	return s
@@ -444,8 +450,8 @@ func (r *SelectResolvable[T]) Relationship(relation field.Relationship) *SelectR
 }
 
 // Live make changes to this field trigger a server request to run your field's validation and AfterStateUpdated functions.
-func (r *SelectResolvable[T]) Live() *SelectResolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
+func (r *SelectResolvable[T]) Live(on ...bool) *SelectResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -457,9 +463,10 @@ func (r *SelectResolvable[T]) LiveFn(value func(ctx *ctxForm.Field[T]) bool) *Se
 
 // LiveOnBlur makes this field live, as Live does, but a text field sends its change once, when the user leaves it,
 // instead of while they type. A toggle, select or picker sends each change as it is made either way.
-func (r *SelectResolvable[T]) LiveOnBlur() *SelectResolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveOnBlurBool, true)
+// LiveOnBlur(false) makes the field not live, as LiveOnBlurFn does when it returns false.
+func (r *SelectResolvable[T]) LiveOnBlur(on ...bool) *SelectResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, len(on) == 0 || on[0])
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveOnBlurBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -472,8 +479,8 @@ func (r *SelectResolvable[T]) LiveOnBlurFn(value func(ctx *ctxForm.Field[T]) boo
 }
 
 // Broadcast emits client-side field-change events for this field.
-func (r *SelectResolvable[T]) Broadcast() *SelectResolvable[T] {
-	tools.SetFieldValue(&r.BroadcastBool, true)
+func (r *SelectResolvable[T]) Broadcast(on ...bool) *SelectResolvable[T] {
+	tools.SetFieldValue(&r.BroadcastBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -532,8 +539,8 @@ func (r *SelectResolvable[T]) DescriptionFn(fn func(ctx *ctxForm.Field[T]) strin
 }
 
 // HideRequired hides the required indicator without changing validation.
-func (r *SelectResolvable[T]) HideRequired() *SelectResolvable[T] {
-	tools.SetFieldValue(&r.HideRequiredBool, true)
+func (r *SelectResolvable[T]) HideRequired(on ...bool) *SelectResolvable[T] {
+	tools.SetFieldValue(&r.HideRequiredBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -582,8 +589,8 @@ func (r *SelectResolvable[T]) DefaultValueFnAs[S types.Value](fn func(ctx *ctxFo
 // Disabled allows you to disable your field. Disabled fields still travel with
 // the form state during HTMX requests, but they skip validation and are not
 // dehydrated into the model.
-func (r *SelectResolvable[T]) Disabled() *SelectResolvable[T] {
-	tools.SetFieldValue(&r.DisabledBool, true)
+func (r *SelectResolvable[T]) Disabled(on ...bool) *SelectResolvable[T] {
+	tools.SetFieldValue(&r.DisabledBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -596,8 +603,8 @@ func (r *SelectResolvable[T]) DisabledFn(value func(ctx *ctxForm.Field[T]) bool)
 // ReadOnly keeps the field in the form state while preventing normal browser
 // edits. Readonly fields skip validation and only update the model when
 // Dehydrated is also enabled.
-func (r *SelectResolvable[T]) ReadOnly() *SelectResolvable[T] {
-	tools.SetFieldValue(&r.ReadOnlyBool, true)
+func (r *SelectResolvable[T]) ReadOnly(on ...bool) *SelectResolvable[T] {
+	tools.SetFieldValue(&r.ReadOnlyBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -610,8 +617,8 @@ func (r *SelectResolvable[T]) ReadOnlyFn(value func(ctx *ctxForm.Field[T]) bool)
 // Dehydrated allows a readonly field to write its current form-state value
 // back into the model. Its rules still run while it is read-only, since that
 // value is saved.
-func (r *SelectResolvable[T]) Dehydrated() *SelectResolvable[T] {
-	tools.SetFieldValue(&r.DehydratedBool, true)
+func (r *SelectResolvable[T]) Dehydrated(on ...bool) *SelectResolvable[T] {
+	tools.SetFieldValue(&r.DehydratedBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -649,7 +656,11 @@ func (r *SelectResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map
 }
 
 // ColumnSpanFull will set this field's column span to the maximum allowed by the surrounding grid / form.
-func (r *SelectResolvable[T]) ColumnSpanFull() *SelectResolvable[T] {
+func (r *SelectResolvable[T]) ColumnSpanFull(on ...bool) *SelectResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&r.ColumnSpanMap, map[string]int(nil))
+		return r
+	}
 	tools.SetFieldValue(&r.ColumnSpanMap, map[string]int{})
 	return r
 }
@@ -757,8 +768,8 @@ func (r *SelectResolvable[T]) AfterStateUpdatedArr(fn func(state []string, ctx *
 }
 
 // Inline will make your label sit inline with the field input instead of above it.
-func (ir *SelectResolvable[T]) Inline() *SelectResolvable[T] {
-	tools.SetFieldValue(&ir.InlineBool, true)
+func (ir *SelectResolvable[T]) Inline(on ...bool) *SelectResolvable[T] {
+	tools.SetFieldValue(&ir.InlineBool, len(on) == 0 || on[0])
 	return ir
 }
 
@@ -769,8 +780,8 @@ func (ir *SelectResolvable[T]) InlineFn(value func(ctx *ctxForm.Field[T]) bool) 
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field. See Visible for the inverse.
-func (ir *SelectResolvable[T]) Hidden() *SelectResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, true)
+func (ir *SelectResolvable[T]) Hidden(on ...bool) *SelectResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) == 0 || on[0])
 	return ir
 }
 
@@ -781,12 +792,8 @@ func (ir *SelectResolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) 
 }
 
 // Visible makes the field visible. By default, all fields are visible. See Hidden for the inverse.
-func (ir *SelectResolvable[T]) Visible(con ...bool) *SelectResolvable[T] {
-	if len(con) > 0 {
-		tools.SetFieldValue(&ir.HiddenBool, !con[0])
-		return ir
-	}
-	tools.SetFieldValue(&ir.HiddenBool, false)
+func (ir *SelectResolvable[T]) Visible(on ...bool) *SelectResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) > 0 && !on[0])
 	return ir
 }
 
@@ -873,8 +880,8 @@ func (ir *SelectResolvable[T]) MinLengthFn(fn func(ctx *ctxForm.Field[T]) (lengt
 // NoImplicitRules disables the validation rules this field adds on its own
 // (its type's, such as an email input's, and those of limits such as
 // MaxLength), wherever it is called in the chain.
-func (ir *SelectResolvable[T]) NoImplicitRules() *SelectResolvable[T] {
-	ir.ImplicitRulesBool = false
+func (ir *SelectResolvable[T]) NoImplicitRules(on ...bool) *SelectResolvable[T] {
+	ir.ImplicitRulesBool = len(on) > 0 && !on[0]
 	return ir
 }
 
@@ -915,8 +922,14 @@ func (r *SelectResolvable[T]) ProhibitsFn(fn func(ctx *ctxForm.Field[T]) (other 
 }
 
 // Required marks this field as required and fails if no non-blank value is submitted.
-// Also shows a red asterisk indicator on the field label.
-func (r *SelectResolvable[T]) Required() *SelectResolvable[T] {
+// Also shows a red asterisk indicator on the field label. Required(false) leaves the
+// field optional, dropping the rule an earlier Required added.
+func (r *SelectResolvable[T]) Required(on ...bool) *SelectResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&r.RequiredBool, false)
+		r.ValidationRulesArr = rules.WithoutRequired(r.ValidationRulesArr)
+		return r
+	}
 	tools.SetFieldValue(&r.RequiredBool, true)
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Required())
 	return r

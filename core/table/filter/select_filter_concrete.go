@@ -49,20 +49,20 @@ func (swc *SelectFilterConcrete[T]) NoResults(noResults string) *SelectFilterCon
 	return swc
 }
 
-func (swc *SelectFilterConcrete[T]) Scrollable() *SelectFilterConcrete[T] {
-	swc.ScrollableBool = true
+func (swc *SelectFilterConcrete[T]) Scrollable(on ...bool) *SelectFilterConcrete[T] {
+	swc.ScrollableBool = len(on) == 0 || on[0]
 	return swc
 }
 
-func (swc *SelectFilterConcrete[T]) NoScroll() *SelectFilterConcrete[T] {
-	swc.ScrollableBool = false
+func (swc *SelectFilterConcrete[T]) NoScroll(on ...bool) *SelectFilterConcrete[T] {
+	swc.ScrollableBool = len(on) > 0 && !on[0]
 	return swc
 }
 
 // SingleLine keeps a multiple select filter one line tall: its selected badges
 // stay on one row that scrolls sideways.
-func (swc *SelectFilterConcrete[T]) SingleLine() *SelectFilterConcrete[T] {
-	swc.SingleLineBool = true
+func (swc *SelectFilterConcrete[T]) SingleLine(on ...bool) *SelectFilterConcrete[T] {
+	swc.SingleLineBool = len(on) == 0 || on[0]
 	return swc
 }
 
@@ -141,8 +141,8 @@ func (swc *SelectFilterConcrete[T]) Label(label string) *SelectFilterConcrete[T]
 }
 
 // Inline specifies if the label should be placed inline with the filter component
-func (swc *SelectFilterConcrete[T]) Inline() *SelectFilterConcrete[T] {
-	swc.InlineBool = true
+func (swc *SelectFilterConcrete[T]) Inline(on ...bool) *SelectFilterConcrete[T] {
+	swc.InlineBool = len(on) == 0 || on[0]
 	return swc
 }
 
@@ -161,8 +161,8 @@ func (swc *SelectFilterConcrete[T]) Tooltip(tip string) *SelectFilterConcrete[T]
 // Disabled shows the filter but keeps the user from changing it. The table
 // ignores any value a request gives a disabled filter and applies its default
 // (or no value), so a disabled filter can keep a user to one scope.
-func (swc *SelectFilterConcrete[T]) Disabled() *SelectFilterConcrete[T] {
-	swc.DisabledBool = true
+func (swc *SelectFilterConcrete[T]) Disabled(on ...bool) *SelectFilterConcrete[T] {
+	swc.DisabledBool = len(on) == 0 || on[0]
 	return swc
 }
 
@@ -184,25 +184,37 @@ func (swc *SelectFilterConcrete[T]) DefaultValueArr(value []string) *SelectFilte
 }
 
 // HideFromActiveFilters keeps this filter out of the active-filters bar and Clear All.
-func (swc *SelectFilterConcrete[T]) HideFromActiveFilters() *SelectFilterConcrete[T] {
-	swc.HideFromActiveFiltersBool = true
+func (swc *SelectFilterConcrete[T]) HideFromActiveFilters(on ...bool) *SelectFilterConcrete[T] {
+	swc.HideFromActiveFiltersBool = len(on) == 0 || on[0]
 	return swc
 }
 
 // Pinned places this filter to the right of the filter modal inline with your search bar.
-func (swc *SelectFilterConcrete[T]) Pinned() *SelectFilterConcrete[T] {
+func (swc *SelectFilterConcrete[T]) Pinned(on ...bool) *SelectFilterConcrete[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.Pinned)
+		return swc
+	}
 	swc.PositionSet.Add(config.Pinned)
 	return swc
 }
 
 // AboveTable places this filter above the table.
-func (swc *SelectFilterConcrete[T]) AboveTable() *SelectFilterConcrete[T] {
+func (swc *SelectFilterConcrete[T]) AboveTable(on ...bool) *SelectFilterConcrete[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.AboveTable)
+		return swc
+	}
 	swc.PositionSet.Add(config.AboveTable)
 	return swc
 }
 
 // InFilterModal places this filter in the filter modal.
-func (swc *SelectFilterConcrete[T]) InFilterModal() *SelectFilterConcrete[T] {
+func (swc *SelectFilterConcrete[T]) InFilterModal(on ...bool) *SelectFilterConcrete[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.Modal)
+		return swc
+	}
 	swc.PositionSet.Add(config.Modal)
 	return swc
 }

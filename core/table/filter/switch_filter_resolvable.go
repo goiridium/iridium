@@ -23,8 +23,8 @@ func NewSwitchFilterResolvable[T core.Model](name string) *SwitchFilterResolvabl
 }
 
 // Checkbox renders the switch as a checkbox instead of a toggle.
-func (swc *SwitchFilterResolvable[T]) Checkbox() *SwitchFilterResolvable[T] {
-	tools.SetFieldValue(&swc.CheckboxBool, true)
+func (swc *SwitchFilterResolvable[T]) Checkbox(on ...bool) *SwitchFilterResolvable[T] {
+	tools.SetFieldValue(&swc.CheckboxBool, len(on) == 0 || on[0])
 	return swc
 }
 
@@ -60,8 +60,8 @@ func (swc *SwitchFilterResolvable[T]) LabelFn(fn func(ctx *ctxDriver.Column) str
 }
 
 // Inline specifies if the label should be placed inline with the filter component
-func (swc *SwitchFilterResolvable[T]) Inline() *SwitchFilterResolvable[T] {
-	tools.SetFieldValue(&swc.InlineBool, true)
+func (swc *SwitchFilterResolvable[T]) Inline(on ...bool) *SwitchFilterResolvable[T] {
+	tools.SetFieldValue(&swc.InlineBool, len(on) == 0 || on[0])
 	return swc
 }
 
@@ -92,8 +92,8 @@ func (swc *SwitchFilterResolvable[T]) TooltipFn(fn func(ctx *ctxDriver.Column) s
 // Disabled shows the filter but keeps the user from changing it. The table
 // ignores any value a request gives a disabled filter and applies its default
 // (or no value), so a disabled filter can keep a user to one scope.
-func (swc *SwitchFilterResolvable[T]) Disabled() *SwitchFilterResolvable[T] {
-	tools.SetFieldValue(&swc.DisabledBool, true)
+func (swc *SwitchFilterResolvable[T]) Disabled(on ...bool) *SwitchFilterResolvable[T] {
+	tools.SetFieldValue(&swc.DisabledBool, len(on) == 0 || on[0])
 	return swc
 }
 
@@ -107,8 +107,8 @@ func (swc *SwitchFilterResolvable[T]) DisabledFn(fn func(ctx *ctxDriver.Column) 
 // takes the value a request gives it (a field's Broadcast, a link into the
 // table), so it is not access control: scope the rows in the driver
 // (DriverFn, WithGlobalQuery), or lock the filter with Disabled or DisabledFn.
-func (swc *SwitchFilterResolvable[T]) Hidden() *SwitchFilterResolvable[T] {
-	tools.SetFieldValue(&swc.HiddenBool, true)
+func (swc *SwitchFilterResolvable[T]) Hidden(on ...bool) *SwitchFilterResolvable[T] {
+	tools.SetFieldValue(&swc.HiddenBool, len(on) == 0 || on[0])
 	return swc
 }
 
@@ -152,25 +152,37 @@ func (swc *SwitchFilterResolvable[T]) DefaultValueArrFn(fn func(ctx *ctxDriver.C
 }
 
 // HideFromActiveFilters keeps this filter out of the active-filters bar and Clear All.
-func (swc *SwitchFilterResolvable[T]) HideFromActiveFilters() *SwitchFilterResolvable[T] {
-	swc.HideFromActiveFiltersBool = true
+func (swc *SwitchFilterResolvable[T]) HideFromActiveFilters(on ...bool) *SwitchFilterResolvable[T] {
+	swc.HideFromActiveFiltersBool = len(on) == 0 || on[0]
 	return swc
 }
 
 // Pinned places this filter to the right of the filter modal inline with your search bar.
-func (swc *SwitchFilterResolvable[T]) Pinned() *SwitchFilterResolvable[T] {
+func (swc *SwitchFilterResolvable[T]) Pinned(on ...bool) *SwitchFilterResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.Pinned)
+		return swc
+	}
 	swc.PositionSet.Add(config.Pinned)
 	return swc
 }
 
 // AboveTable places this filter above the table.
-func (swc *SwitchFilterResolvable[T]) AboveTable() *SwitchFilterResolvable[T] {
+func (swc *SwitchFilterResolvable[T]) AboveTable(on ...bool) *SwitchFilterResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.AboveTable)
+		return swc
+	}
 	swc.PositionSet.Add(config.AboveTable)
 	return swc
 }
 
 // InFilterModal places this filter in the filter modal.
-func (swc *SwitchFilterResolvable[T]) InFilterModal() *SwitchFilterResolvable[T] {
+func (swc *SwitchFilterResolvable[T]) InFilterModal(on ...bool) *SwitchFilterResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.Modal)
+		return swc
+	}
 	swc.PositionSet.Add(config.Modal)
 	return swc
 }
