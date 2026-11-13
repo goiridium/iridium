@@ -12,7 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/form"
 	coreTable "github.com/goiridium/iridium/core/table"
-	tableAction "github.com/goiridium/iridium/core/table/action"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	tableWidget "github.com/goiridium/iridium/core/widget/table"
 )
 
@@ -29,7 +29,7 @@ func (m *widgetBulkActionModel) SetID(id string) {
 }
 
 func TestFooterTableWidgetBulkActionUsesComposedPageRoute(t *testing.T) {
-	bulkAction := tableAction.NewBulkActionResolvable[widgetBulkActionModel]("clear").
+	bulkAction := tableactions.NewBulkActionResolvable[widgetBulkActionModel]("clear").
 		Callback(func(*ctxTable.TableBulkAction[widgetBulkActionModel]) error { return nil })
 	definition := coreTable.New[widgetBulkActionModel](nil).
 		BulkActions(bulkAction)

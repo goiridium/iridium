@@ -9,8 +9,8 @@ import (
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/context"
 	"github.com/goiridium/iridium/core/context/ctxTable"
-	tableAction "github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/config"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -49,7 +49,7 @@ func TestGroupedRowActionsIncludeRowIDInRoute(t *testing.T) {
 		Callback(func(ctx *ctxTable.TableRowAction[groupedActionTestModel]) error { return nil })
 
 	table := New[groupedActionTestModel](nil).
-		GroupedActions(tableAction.NewRowGroupedActionsResolvable[groupedActionTestModel]().
+		GroupedActions(tableactions.NewRowGroupedActionsResolvable[groupedActionTestModel]().
 			MenuActions(menuAction),
 		)
 
@@ -79,7 +79,7 @@ func TestGroupedRowActionsIncludeRowIDInRoute(t *testing.T) {
 }
 
 func TestGroupedRowActionPositionControlsActionColumns(t *testing.T) {
-	grouped := &tableAction.RowGroupedActionsConcrete{}
+	grouped := &tableactions.RowGroupedActionsConcrete{}
 
 	right := &TableInstance{
 		GroupedActionPositionStr: config.GroupedActionsRight,
@@ -109,7 +109,7 @@ func TestGroupedRowActionPositionControlsActionColumns(t *testing.T) {
 }
 
 func TestRightClickContextMenuRequiresGroupedActions(t *testing.T) {
-	grouped := &tableAction.RowGroupedActionsConcrete{}
+	grouped := &tableactions.RowGroupedActionsConcrete{}
 
 	enabled := &TableRowInstance{
 		GroupedActions:            grouped,

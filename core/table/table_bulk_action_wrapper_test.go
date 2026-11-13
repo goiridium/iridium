@@ -14,7 +14,7 @@ import (
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
-	tableAction "github.com/goiridium/iridium/core/table/action"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -42,7 +42,7 @@ func TestBulkActionRunsAWrappingDriversFindByID(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	var got []uint
 	definition := table.New[renderedTableModel](d).ID("events").BulkActions(
-		tableAction.NewBulkActionResolvable[renderedTableModel]("archive-all").Driver(d).
+		tableactions.NewBulkActionResolvable[renderedTableModel]("archive-all").Driver(d).
 			Callback(func(ctx *ctxTable.TableBulkAction[renderedTableModel]) error {
 				for _, model := range ctx.Models {
 					got = append(got, model.ID)

@@ -10,9 +10,9 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/iridium/id"
 	coretable "github.com/goiridium/iridium/core/table"
-	"github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/core/table/tableactions"
 )
 
 func renderTableComponent(t *testing.T, component templ.Component) string {
@@ -342,7 +342,7 @@ func TestTableRowActionsShareOneLazyMenuSurface(t *testing.T) {
 	row := &coretable.TableRowInstance{
 		ID:                        "event-42",
 		RightClickContextMenuBool: true,
-		GroupedActions:            &action.RowGroupedActionsConcrete{},
+		GroupedActions:            &tableactions.RowGroupedActionsConcrete{},
 	}
 	markup := renderTableComponent(t, NewTableRow(row).Component())
 

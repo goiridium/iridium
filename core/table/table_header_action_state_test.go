@@ -9,8 +9,8 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
-	tableAction "github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/filters"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/network/request"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -25,7 +25,7 @@ func TestHeaderActionsReceiveTheTablesState(t *testing.T) {
 	var seen *ctxTable.Table[renderedTableModel]
 	definition := table.New[renderedTableModel](d).ID("events").
 		Filters(filters.NewTextFilterResolvable[renderedTableModel]("Status")).
-		HeaderActions(tableAction.NewHeaderActionResolvable[renderedTableModel]("export").
+		HeaderActions(tableactions.NewHeaderActionResolvable[renderedTableModel]("export").
 			Callback(func(ctx *ctxTable.Table[renderedTableModel]) error {
 				seen = ctx
 				return nil

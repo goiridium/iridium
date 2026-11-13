@@ -21,10 +21,10 @@ import (
 	"github.com/goiridium/iridium/core/iridium/id"
 	"github.com/goiridium/iridium/core/logger"
 	coreRoutes "github.com/goiridium/iridium/core/routes"
-	"github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/table/config"
 	"github.com/goiridium/iridium/core/table/filters"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/request"
 )
@@ -263,7 +263,7 @@ func registerTableResolvers[T core.Model]() {
 					Model:  &rowResult.Model,
 				}
 
-				var concreteGroupedActions *action.RowGroupedActionsConcrete
+				var concreteGroupedActions *tableactions.RowGroupedActionsConcrete
 				// TODO implement copy for actions
 				if concreteTable.GroupedActions != nil {
 					concreteGroupedActions = concreteTable.GroupedActions.Resolve(tableRowActionContext)

@@ -13,8 +13,8 @@ import (
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/table"
-	tableAction "github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -32,13 +32,13 @@ func failingSlug(string) routes.SlugResolver {
 func TestTableLeavesOutActionsThatCannotResolve(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}}
 	d := slicedriver.New(&rows, nil)
-	header := tableAction.NewHeaderActionResolvable[renderedTableModel]("export").
+	header := tableactions.NewHeaderActionResolvable[renderedTableModel]("export").
 		Callback(func(*ctxTable.Table[renderedTableModel]) error { return nil })
 	header.SetSlugResolver(failingSlug)
-	bulk := tableAction.NewBulkActionResolvable[renderedTableModel]("archive").Driver(d).
+	bulk := tableactions.NewBulkActionResolvable[renderedTableModel]("archive").Driver(d).
 		Callback(func(*ctxTable.TableBulkAction[renderedTableModel]) error { return nil })
 	bulk.SetSlugResolver(failingSlug)
-	row := tableAction.NewRowActionResolvable[renderedTableModel]("open").Driver(d).
+	row := tableactions.NewRowActionResolvable[renderedTableModel]("open").Driver(d).
 		Callback(func(*ctxTable.TableRowAction[renderedTableModel]) error { return nil })
 	row.SetSlugResolver(failingSlug)
 

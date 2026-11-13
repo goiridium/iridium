@@ -251,10 +251,10 @@ table.New[Order](d).
 		columns.NewBadgeColumnResolvable[Order]("Status"),
 	).
 	Filters(filters.NewSelectFilterResolvable[Order]("Status").Options(statusOptions)).
-	HeaderActions(tableAction.NewHeaderActionResolvable[Order]("export").Label("Export").Callback(export)).
-	RowActions(tableAction.NewRowActionResolvable[Order]("refund").Label("Refund").
+	HeaderActions(tableactions.NewHeaderActionResolvable[Order]("export").Label("Export").Callback(export)).
+	RowActions(tableactions.NewRowActionResolvable[Order]("refund").Label("Refund").
 		Can(canRefund).RequiresConfirmation().Callback(refund)).
-	BulkActions(tableAction.NewBulkActionResolvable[Order]("archive").Label("Archive").Callback(archive)).
+	BulkActions(tableactions.NewBulkActionResolvable[Order]("archive").Label("Archive").Callback(archive)).
 	PerPage(25, 50, 100)
 ```
 

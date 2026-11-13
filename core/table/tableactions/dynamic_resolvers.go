@@ -1,4 +1,4 @@
-package action
+package tableactions
 
 import (
 	"reflect"

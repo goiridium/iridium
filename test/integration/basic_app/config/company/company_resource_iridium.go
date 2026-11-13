@@ -20,9 +20,9 @@ import (
 	"github.com/goiridium/iridium/core/page/panel"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/table"
-	"github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/filters"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/core/widget/stats"
 	widgetTable "github.com/goiridium/iridium/core/widget/table"
 )
@@ -202,8 +202,8 @@ func WizardStep(name string) *wizard.WizardStepResolvable[Company] {
 /*#########*/
 type CompanyTable = table.TableDefinition[Company]
 type TableCellContext = *ctxDriver.TableCell[Company]
-type TableGroupedActions = action.RowGroupedActionsResolvable[Company]
-type TableMenuAction = action.MenuAction[Company]
+type TableGroupedActions = tableactions.RowGroupedActionsResolvable[Company]
+type TableMenuAction = tableactions.MenuAction[Company]
 
 // Table returns a new table definition instance. Pass a driver here, or call
 // .DriverFn(...) before rendering if the driver is request-scoped.
@@ -256,32 +256,32 @@ func SelectColumn(name string) *columns.SelectColumnResolvable[Company] {
 
 // BulkAction is an action that operates over a set of rows. These actions only appear to your user
 // if they have selected at least one row in your table.
-func BulkAction(name string) *action.BulkAction[Company] {
-	return action.NewBulkActionResolvable[Company](name)
+func BulkAction(name string) *tableactions.BulkAction[Company] {
+	return tableactions.NewBulkActionResolvable[Company](name)
 }
 
 // RowAction is an action placed within a table row.
-func RowAction(name string) *action.RowAction[Company] {
-	return action.NewRowActionResolvable[Company](name)
+func RowAction(name string) *tableactions.RowAction[Company] {
+	return tableactions.NewRowActionResolvable[Company](name)
 }
 
 // GroupedActions allows you to specify a menu of actions apart of a table row.
-func GroupedActions() *action.RowGroupedActionsResolvable[Company] {
-	return action.NewRowGroupedActionsResolvable[Company]()
+func GroupedActions() *tableactions.RowGroupedActionsResolvable[Company] {
+	return tableactions.NewRowGroupedActionsResolvable[Company]()
 }
 
 // MenuAction is a single entry in a table row's grouped-actions menu. Its
 // callback receives the row context (Model, RowIndex, ...). Pass these to
 // GroupedActions().MenuActions(...).
-func MenuAction(name string) *action.MenuAction[Company] {
-	return action.NewMenuActionResolvable[Company](name)
+func MenuAction(name string) *tableactions.MenuAction[Company] {
+	return tableactions.NewMenuActionResolvable[Company](name)
 }
 
 // HeaderAction is an action placed within the table header. Its callback
 // receives the table's current state: search, filters, sort, page and the
 // table's front-end id (ctx.TableRequest, ctx.TableFEID).
-func HeaderAction(name string) *action.HeaderAction[Company] {
-	return action.NewHeaderActionResolvable[Company](name)
+func HeaderAction(name string) *tableactions.HeaderAction[Company] {
+	return tableactions.NewHeaderActionResolvable[Company](name)
 }
 
 /*###########*/

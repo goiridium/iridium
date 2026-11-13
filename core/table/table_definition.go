@@ -17,9 +17,9 @@ import (
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/net"
 	coreRoutes "github.com/goiridium/iridium/core/routes"
-	"github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/config"
 	"github.com/goiridium/iridium/core/table/filters"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/network/request"
@@ -39,7 +39,7 @@ type TableDefinition[T core.Model] struct {
 	HeaderActionsArr               []actions.IActionResolvable[T]
 	BulkActionsArr                 []actions.IActionResolvable[T]
 	ActionsArr                     []actions.IActionResolvable[T]
-	GroupedAction                  *action.RowGroupedActionsResolvable[T]
+	GroupedAction                  *tableactions.RowGroupedActionsResolvable[T]
 	Sort                           []Sort
 	FiltersMap                     *collections.OrderedMap[string, filters.ITableFilterResolvable[T]]
 	PaginationPerPageArr           tools.Resolvable[*ctxDriver.Table, []uint]
@@ -489,7 +489,7 @@ func (rt *TableDefinition[T]) BulkActions(actions ...actions.IActionResolvable[T
 //
 // Each menu action's callback receives the row context (Model, RowIndex, …), and
 // its routes are registered here so the callbacks actually fire.
-func (rt *TableDefinition[T]) GroupedActions(a *action.RowGroupedActionsResolvable[T]) *TableDefinition[T] {
+func (rt *TableDefinition[T]) GroupedActions(a *tableactions.RowGroupedActionsResolvable[T]) *TableDefinition[T] {
 	rt.GroupedAction = a
 	rt.Actionable.RemoveSource(groupedActionsRoutes)
 	for _, menuAction := range a.Menu.MenuActions {
@@ -658,7 +658,7 @@ func (rt *TableDefinition[T]) ClickRecordPage(target coreRoutes.RecordURLTarget)
 // action directly.
 func (rt *TableDefinition[T]) ensureClickAction() *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T] {
 	if rt.rowClickAction == nil {
-		a := action.NewRowActionResolvable[T](routes2.TableRowClick)
+		a := tableactions.NewRowActionResolvable[T](routes2.TableRowClick)
 		a.SetDriver(rt.actionModelDriver())
 		rt.rowClickAction = a
 		rt.RowClickActionResolvable = a
@@ -670,7 +670,7 @@ func (rt *TableDefinition[T]) ensureClickAction() *actions.ActionResolvable[*ctx
 // ensureDoubleClickAction lazily creates the table-owned double-click action.
 func (rt *TableDefinition[T]) ensureDoubleClickAction() *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T] {
 	if rt.doubleClickAction == nil {
-		a := action.NewRowActionResolvable[T](routes2.TableRowDoubleClick)
+		a := tableactions.NewRowActionResolvable[T](routes2.TableRowDoubleClick)
 		a.SetDriver(rt.actionModelDriver())
 		rt.doubleClickAction = a
 		rt.DoubleClickActionResolvable = a

@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
-	tableAction "github.com/goiridium/iridium/core/table/action"
+	"github.com/goiridium/iridium/core/table/tableactions"
 )
 
 func tableActionContext() *ctxTable.Table[urlActionCity] {
@@ -49,7 +49,7 @@ func TestAnActionsAttributesWinOverTheOnesThatRunIt(t *testing.T) {
 		t.Errorf("the link should open in the app's window, still without access to this page: %s", link)
 	}
 
-	export := element.FindString(renderAction(t, tableAction.NewHeaderActionResolvable[urlActionCity]("Export").
+	export := element.FindString(renderAction(t, tableactions.NewHeaderActionResolvable[urlActionCity]("Export").
 		Callback(func(*ctxTable.Table[urlActionCity]) error { return nil }).
 		Attributes(map[string]any{"hx-post": "/admin/exports"}).
 		Resolve(tableActionContext())))

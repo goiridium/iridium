@@ -23,9 +23,9 @@ import (
 	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/table"
-	tableAction "github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/filters"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -203,7 +203,7 @@ func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[Ci
 			filters.NewTextFilterResolvable[City]("Region").Label("City region").AboveTable(),
 		).
 		BulkActions(
-			tableAction.NewBulkActionResolvable[City]("verify-selected").
+			tableactions.NewBulkActionResolvable[City]("verify-selected").
 				Label("Verify selected").
 				Callback(func(ctx *ctxTable.TableBulkAction[City]) error {
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Selected-Count", strconv.Itoa(len(ctx.Models)))
@@ -221,21 +221,21 @@ func getCityShortcutTable(driver *gormdriver.GormDriver[City]) *table.TableDefin
 			columns.NewTextColumnResolvable[City]("Name").Sortable().Searchable(),
 		).
 		HeaderActions(
-			tableAction.NewHeaderActionResolvable[City]("shortcut-new").
+			tableactions.NewHeaderActionResolvable[City]("shortcut-new").
 				Label("New").
 				Shortcut("N").
 				Callback(func(ctx *ctxTable.Table[City]) error {
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Shortcut", "new")
 					return nil
 				}),
-			tableAction.NewHeaderActionResolvable[City]("shortcut-note").
+			tableactions.NewHeaderActionResolvable[City]("shortcut-note").
 				Label("Add note").
 				ModalForm(form.New[City](driver).
 					Schema(fields.NewInputResolvable[City]("Notes")).
 					Action(func(ctx *ctxForm.FormSubmit[City]) error { return nil })),
 		).
 		RowActions(
-			tableAction.NewRowActionResolvable[City]("shortcut-edit").
+			tableactions.NewRowActionResolvable[City]("shortcut-edit").
 				Label("Edit").
 				Shortcut("E").
 				Callback(func(ctx *ctxTable.TableRowAction[City]) error {
