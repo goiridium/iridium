@@ -883,7 +883,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 			f := GetNewTestForm(driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("name").
-						MutateStateBeforeValidate(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
+						MutateStateBeforeValidation(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
 							return state + "-mutated", nil
 						}),
 				).Action(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil }).AfterAction(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
@@ -904,7 +904,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 			f := GetNewTestForm(driver).
 				Schema(
 					components.NewInputResolvable[TestForm]("name").
-						MutateStateBeforeValidate(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
+						MutateStateBeforeValidation(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
 							return state + "-mutated", errors.New("error")
 						}),
 				).Action(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
@@ -925,7 +925,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 				Schema(
 					components.NewInputResolvable[TestForm]("name").
 						Required().
-						MutateStateBeforeValidate(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
+						MutateStateBeforeValidation(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
 							return "Now can pass required", nil
 						}),
 				).Action(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
@@ -945,7 +945,7 @@ func TestRunValidationLifecycle(t *testing.T) {
 				Schema(
 					components.NewInputResolvable[TestForm]("name").
 						Required().
-						MutateStateBeforeValidate(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
+						MutateStateBeforeValidation(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
 							return "", nil
 						}),
 				).Action(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
@@ -2172,7 +2172,7 @@ func TestLockedFieldActionLifecycle(t *testing.T) {
 		f := GetNewTestForm(driver).
 			Schema(
 				components.NewInputResolvable[TestForm]("Name").
-					MutateStateBeforeValidate(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
+					MutateStateBeforeValidation(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
 						_, err := ctx.Get("Age")
 						return state, err
 					}),
@@ -2201,7 +2201,7 @@ func TestLockedFieldActionLifecycle(t *testing.T) {
 		f := GetNewTestForm(driver).
 			Schema(
 				components.NewInputResolvable[TestForm]("Name").
-					MutateStateBeforeValidate(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
+					MutateStateBeforeValidation(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
 						_, err := ctx.Get("Age")
 						return state, err
 					}),
@@ -2231,7 +2231,7 @@ func TestLockedFieldActionLifecycle(t *testing.T) {
 		f := GetNewTestForm(driver).
 			Schema(
 				components.NewInputResolvable[TestForm]("Name").
-					MutateStateBeforeValidate(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
+					MutateStateBeforeValidation(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
 						var err error
 						observed, err = ctx.Get("Age")
 						if err != nil {

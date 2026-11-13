@@ -203,7 +203,7 @@ func (a *AnyFormField) FormatStateUsing() func(state []string, ctx any) ([]strin
 	return a.ops.stateHook(a, formatStateHook)
 }
 
-func (a *AnyFormField) MutateStateBeforeValidate() func(state []string, ctx any) ([]string, error) {
+func (a *AnyFormField) MutateStateBeforeValidation() func(state []string, ctx any) ([]string, error) {
 	return a.ops.stateHook(a, mutateBeforeValidateHook)
 }
 

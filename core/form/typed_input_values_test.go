@@ -50,8 +50,8 @@ func TestValuesThatDoNotFitTheFieldTypeAreValidationErrors(t *testing.T) {
 			level := components.NewInputResolvable[typedValuesModel]("Level")
 			count := components.NewInputResolvable[typedValuesModel]("Count")
 			if tc.hook {
-				level.MutateStateBeforeValidateAs(func(s int8, _ *ctxForm.Field[typedValuesModel]) (int8, error) { return s, nil })
-				count.MutateStateBeforeValidateAs(func(s int, _ *ctxForm.Field[typedValuesModel]) (int, error) { return s, nil })
+				level.MutateStateBeforeValidationAs(func(s int8, _ *ctxForm.Field[typedValuesModel]) (int8, error) { return s, nil })
+				count.MutateStateBeforeValidationAs(func(s int, _ *ctxForm.Field[typedValuesModel]) (int, error) { return s, nil })
 			}
 			if tc.live {
 				count.Live().AfterStateUpdatedAs(func(s int, _ *ctxForm.Field[typedValuesModel]) (int, error) { return s, nil })

@@ -1180,7 +1180,7 @@ func (flm *formLifecycle) runActionLifecycle(runAction bool) (*field.FormResolut
 			continue
 		}
 		touched.Add(path)
-		if fn := node.ResolvableField.MutateStateBeforeValidate(); fn != nil {
+		if fn := node.ResolvableField.MutateStateBeforeValidation(); fn != nil {
 			fieldCtx := flm.createFieldLevelContext(node)
 			newState, err := fn(flm.stateValues(path), fieldCtx)
 			if err != nil {

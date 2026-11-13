@@ -272,10 +272,10 @@ cannot be part of an interface, so `Provider` keeps `User()`. Remove
 ### 13. `MutateStateBeforeValidation` everywhere
 
 Decided 2026-11-12. A form has `MutateStateBeforeValidation`; every field
-has `MutateStateBeforeValidate`. Rename the fields' builder (and its `As`
+has `MutateStateBeforeValidation`. Rename the fields' builder (and its `As`
 twin) to `MutateStateBeforeValidation`, in the template
 `resolvable_form_fields.go`. The field template's comment on
-`MutateStateBeforeFill` wrongly says "MutateStateBeforeValidate ... on
+`MutateStateBeforeFill` wrongly says "MutateStateBeforeValidation ... on
 initial form load"; fix it in the same commit.
 
 ### 14. Negative builders take an optional bool too

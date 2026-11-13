@@ -340,7 +340,7 @@ func (r *SwitchResolvable[T]) FormatStateUsingArr(fn func(state []string, ctx *c
 	return r
 }
 
-// MutateStateBeforeValidate allows you to modify the field's state on inital form load.
+// MutateStateBeforeFill allows you to modify the field's state on initial form load.
 func (r *SwitchResolvable[T]) MutateStateBeforeFill(fn func(state bool, ctx *ctxForm.Field[T]) (bool, error)) *SwitchResolvable[T] {
 	field.NoteStateType[T, bool](r.FieldNode(), "MutateStateBeforeFill")
 	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn)
@@ -356,18 +356,18 @@ func (r *SwitchResolvable[T]) MutateStateBeforeFillAs[S types.Value](fn func(sta
 	return r
 }
 
-// MutateStateBeforeValidate allows you to modify the field's state prior to running validation Rules.
-func (r *SwitchResolvable[T]) MutateStateBeforeValidate(fn func(state bool, ctx *ctxForm.Field[T]) (bool, error)) *SwitchResolvable[T] {
-	field.NoteStateType[T, bool](r.FieldNode(), "MutateStateBeforeValidate")
+// MutateStateBeforeValidation allows you to modify the field's state prior to running validation Rules.
+func (r *SwitchResolvable[T]) MutateStateBeforeValidation(fn func(state bool, ctx *ctxForm.Field[T]) (bool, error)) *SwitchResolvable[T] {
+	field.NoteStateType[T, bool](r.FieldNode(), "MutateStateBeforeValidation")
 	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }
 
-// MutateStateBeforeValidateAs is MutateStateBeforeValidate for a state read as another type S, which the argument names: a
+// MutateStateBeforeValidationAs is MutateStateBeforeValidation for a state read as another type S, which the argument names: a
 // number on an Integer() input, a []string on a Multiple() field. A form's
 // Schema refuses a type the field can't hold.
-func (r *SwitchResolvable[T]) MutateStateBeforeValidateAs[S types.Value](fn func(state S, ctx *ctxForm.Field[T]) (S, error)) *SwitchResolvable[T] {
-	field.NoteStateType[T, S](r.FieldNode(), "MutateStateBeforeValidateAs")
+func (r *SwitchResolvable[T]) MutateStateBeforeValidationAs[S types.Value](fn func(state S, ctx *ctxForm.Field[T]) (S, error)) *SwitchResolvable[T] {
+	field.NoteStateType[T, S](r.FieldNode(), "MutateStateBeforeValidationAs")
 	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn)
 	return r
 }

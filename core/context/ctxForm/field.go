@@ -127,7 +127,7 @@ func (ctx *Field[M]) setTyped(target string, value any, state []string) error {
 // Fail marks the current field's validation as failed and attaches msg as a
 // validation message shown on the field. It is the imperative counterpart to a
 // rule returning (false, msg): use it from any field callback (a custom rule, a
-// MutateStateBeforeValidate / AfterStateUpdated hook) when you need to run real
+// MutateStateBeforeValidation / AfterStateUpdated hook) when you need to run real
 // logic to decide validity and surface your own message. The form stays alive
 // so the user can correct the input — this is "soft" failure. For an
 // unrecoverable, operational error that should abort the whole submission, use

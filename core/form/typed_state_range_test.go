@@ -31,7 +31,7 @@ func TestTypedStateHookRefusesAValueOutsideItsType(t *testing.T) {
 	d := slicedriver.New(&rows, nil)
 	definition := form.New[typedRangeModel](d).FEID("typed").Operation("edit").Schema(
 		components.NewInputResolvable[typedRangeModel]("Level").
-			MutateStateBeforeValidateAs(func(state int8, ctx *ctxForm.Field[typedRangeModel]) (int8, error) {
+			MutateStateBeforeValidationAs(func(state int8, ctx *ctxForm.Field[typedRangeModel]) (int8, error) {
 				return state, nil
 			}),
 	)
