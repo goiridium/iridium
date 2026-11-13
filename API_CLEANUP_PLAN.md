@@ -14,7 +14,9 @@ cautions:
 
 ## Goal
 
-Make the public builder API consistent before the next alpha is cut. Every
+Make the public builder API consistent before this branch is released. The
+owner will merge it to `main` as 0.2.0 (owner, 2026-11-12); `main` as it
+stands is tagged separately as 0.1.1 and gets none of this. Every
 item below was decided by the owner on 2026-11-11. None of it is about
 compile time. Each item is a breaking change to a pre-release API, so no
 compatibility shims: rename, migrate every caller in this repository, and
@@ -27,7 +29,7 @@ the apps will be migrated.
 
 ## Where the branch stands
 
-Five commits on top of `8acba615c`, none pushed:
+Five API commits on top of `8acba615c`, pushed to `origin`:
 
 | Commit | What it did |
 |---|---|
@@ -39,6 +41,16 @@ Five commits on top of `8acba615c`, none pushed:
 
 The full Go suite passed under `TZ=UTC` and `TZ=America/Toronto` at
 `c5543736f`. Not run on this branch: `-race`, `npm run test:js`, Playwright.
+
+After those and this plan's own commit come six runtime speed fixes,
+`1d70b09cd` to `ef910b3d2` (AUDIT rows D26, D27, NW26, R4, PG42, I5), which
+are in this worktree only and not pushed. Keep them and build on top. They
+change no public name except two additions: `driver.WithRecordMemo` and
+`i18n.ClientCatalogJSON`. The suite passed after them (default `TZ` only)
+except `TestSigtermRightAfterListeningShutsDownGracefully` in `core/iridium`,
+which fails with "address already in use" when the whole suite runs in
+parallel and passes when its package runs alone; with the `-p 1` this plan
+asks for it should not appear.
 
 A separate branch, `claude/lazy-builders-prototype`, holds an abandoned
 compile-time experiment. Ignore it.
@@ -72,7 +84,8 @@ Read `MAINTAINING.md` first. The points that matter most here:
   this session). If builds fail with "no space left on device", run
   `buildlock go clean -cache`, and post on `agentboard` that you did. The
   owner approved this for this work.
-- **Commits**: no `Co-Authored-By` trailer. Do not push. Do not merge.
+- **Commits**: no `Co-Authored-By` trailer. Do not push this branch. Do not
+  merge. Do not create a 0.2.0 tag; the owner does all three.
 - **Checks before each commit**: `buildlock go vet ./...`, then
   `TZ=UTC buildlock go test -count=1 -p 1 ./...`. Before finishing, also run
   the suite under `TZ=America/Toronto` and
