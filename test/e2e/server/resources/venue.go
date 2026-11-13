@@ -149,7 +149,7 @@ func newVenueViewPage(source *slicedriver.SliceDriver[Venue]) *panel.PanelFormRe
 					display.NewTextResolvable[Venue]("Code").Prefix("#").Copyable().Tooltip("Click to copy"),
 					venueStatusBadge(),
 					display.NewBadgeResolvable[Venue]("Category").
-						Format(func(value string, _ *ctxForm.Field[Venue]) string { return titleCase(value) }).
+						FormatFn(func(value string, _ *ctxForm.Field[Venue]) string { return titleCase(value) }).
 						ColorFn(func(value string, _ *ctxForm.Field[Venue]) string {
 							return map[string]string{"concert": "#7c3aed", "theatre": "#db2777", "sport": "#0891b2"}[value]
 						}),
@@ -165,7 +165,7 @@ func newVenueViewPage(source *slicedriver.SliceDriver[Venue]) *panel.PanelFormRe
 					display.NewIconResolvable[Venue]("Accessible").Label("Step-free access"),
 					display.NewIconResolvable[Venue]("Licensed").Label("Licensed bar"),
 					display.NewIconResolvable[Venue]("Rating").
-						StateArr(func(ctx *ctxForm.Field[Venue]) []string {
+						StateArrFn(func(ctx *ctxForm.Field[Venue]) []string {
 							record, err := ctx.Record()
 							if err != nil || record == nil {
 								return nil
@@ -176,7 +176,7 @@ func newVenueViewPage(source *slicedriver.SliceDriver[Venue]) *panel.PanelFormRe
 							}
 							return stars
 						}).
-						Format(func(value string, _ *ctxForm.Field[Venue]) string {
+						FormatFn(func(value string, _ *ctxForm.Field[Venue]) string {
 							if value == "true" {
 								return "Star"
 							}
@@ -192,11 +192,11 @@ func newVenueViewPage(source *slicedriver.SliceDriver[Venue]) *panel.PanelFormRe
 						Size("sm"),
 					display.NewBadgeResolvable[Venue]("Tags").Variant(display.BadgeOutline).Placeholder("No tags"),
 					display.NewTextResolvable[Venue]("Website").
-						URL(func(value string, _ *ctxForm.Field[Venue]) string { return value }).
+						URLFn(func(value string, _ *ctxForm.Field[Venue]) string { return value }).
 						OpenURLInNewTab().
 						Placeholder("No website"),
 					display.NewTextResolvable[Venue]("Email").
-						URL(func(value string, _ *ctxForm.Field[Venue]) string { return "mailto:" + value }).
+						URLFn(func(value string, _ *ctxForm.Field[Venue]) string { return "mailto:" + value }).
 						Placeholder("No email"),
 					display.NewTextResolvable[Venue]("Description").Limit(90).ColumnSpanFull().Placeholder("No description"),
 					display.NewTextResolvable[Venue]("Notes").Inline().Placeholder("No notes").ColumnSpanFull(),
@@ -230,7 +230,7 @@ func newVenueViewPage(source *slicedriver.SliceDriver[Venue]) *panel.PanelFormRe
 									}
 									return icons.Ticket
 								}).
-								Format(func(value string, _ *ctxForm.Field[Venue]) string {
+								FormatFn(func(value string, _ *ctxForm.Field[Venue]) string {
 									if value == "true" {
 										return "Sold out"
 									}
@@ -296,7 +296,7 @@ func newVenueEditPage(source *slicedriver.SliceDriver[Venue]) *panel.PanelFormRe
 
 func venueStatusBadge() *display.BadgeResolvable[Venue] {
 	return display.NewBadgeResolvable[Venue]("Status").
-		Format(func(value string, _ *ctxForm.Field[Venue]) string { return titleCase(value) }).
+		FormatFn(func(value string, _ *ctxForm.Field[Venue]) string { return titleCase(value) }).
 		VariantFn(func(value string, _ *ctxForm.Field[Venue]) display.BadgeVariant {
 			switch value {
 			case "open":

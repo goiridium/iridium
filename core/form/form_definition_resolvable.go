@@ -491,12 +491,12 @@ func (fd *FormDefinitionResolvable[T]) SubmitTooltipFn(fn func(ctx *ctxForm.Form
 	return fd
 }
 
-// SubmitButton replaces the default submit button with an arbitrary
+// SubmitButtonFn replaces the default submit button with an arbitrary
 // component. The callback is invoked on each render (fill, live, and action
 // validation re-renders) and the returned component is rendered in place of the
 // default label + loader button. The caller owns the markup and must render a
 // type="submit" control; tooltip wrapping is not applied.
-func (fd *FormDefinitionResolvable[T]) SubmitButton(fn func(ctx *ctxForm.FormSubmit[T]) templ.Component) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) SubmitButtonFn(fn func(ctx *ctxForm.FormSubmit[T]) templ.Component) *FormDefinitionResolvable[T] {
 	fd.SubmitButtonResolverFn = fn
 	return fd
 }

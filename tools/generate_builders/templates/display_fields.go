@@ -129,23 +129,23 @@ func (d *{{.Name}}Resolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field
 	return d
 }
 
-// State sets the value the field shows in place of the record's: a computed
+// StateFn sets the value the field shows in place of the record's: a computed
 // or related value. It runs when the field renders, not while a form saves.
-func (d *{{.Name}}Resolvable[T]) State(state func(ctx *ctxForm.Field[T]) string) *{{.Name}}Resolvable[T] {
+func (d *{{.Name}}Resolvable[T]) StateFn(state func(ctx *ctxForm.Field[T]) string) *{{.Name}}Resolvable[T] {
 	d.state = func(ctx *ctxForm.Field[T]) []string { return []string{state(ctx)} }
 	return d
 }
 
-// StateArr is State for several values, each shown on its own.
-func (d *{{.Name}}Resolvable[T]) StateArr(state func(ctx *ctxForm.Field[T]) []string) *{{.Name}}Resolvable[T] {
+// StateArrFn is StateFn for several values, each shown on its own.
+func (d *{{.Name}}Resolvable[T]) StateArrFn(state func(ctx *ctxForm.Field[T]) []string) *{{.Name}}Resolvable[T] {
 	d.state = state
 	return d
 }
 
-// Format turns each value into the text shown for it, such as a status
+// FormatFn turns each value into the text shown for it, such as a status
 // code into its name. Styles chosen from the value (a badge's variant, an
 // icon) still see the value itself.
-func (d *{{.Name}}Resolvable[T]) Format(format func(value string, ctx *ctxForm.Field[T]) string) *{{.Name}}Resolvable[T] {
+func (d *{{.Name}}Resolvable[T]) FormatFn(format func(value string, ctx *ctxForm.Field[T]) string) *{{.Name}}Resolvable[T] {
 	d.format = format
 	return d
 }
