@@ -81,7 +81,7 @@ func TestRefreshNavigationAppendsHXTrigger(t *testing.T) {
 	request := httptest.NewRequest(http.MethodPost, "/admin/action", nil)
 	response := httptest.NewRecorder()
 	ctx := NewContext(request, response)
-	ctx.AppendHXTrigger("existing-event", map[string]string{"status": "ready"})
+	ctx.Trigger("existing-event", map[string]string{"status": "ready"})
 
 	ctx.RefreshNavigation()
 

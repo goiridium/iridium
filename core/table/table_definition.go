@@ -678,7 +678,7 @@ func (rt *TableDefinition[T]) ensureDoubleClickAction() *actions.ActionResolvabl
 
 // Click registers a server-side callback that runs when a row is clicked. The
 // callback receives the row's context (Model, RowIndex, and helpers like
-// HXRedirect / RefreshTable) — the same context a row action gets — so you can
+// Redirect / RefreshTable) — the same context a row action gets — so you can
 // do whatever you want without wrapping it in an Action yourself.
 func (rt *TableDefinition[T]) Click(fn func(ctx *ctxTable.TableRowAction[T]) error) *TableDefinition[T] {
 	if rt.setClick {

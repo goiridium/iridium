@@ -253,7 +253,7 @@ func TestFormActionRedirectTakesPrecedenceOverDefaultReload(t *testing.T) {
 
 	recorder := submitForm(t, form.NewForm[TestForm](driver).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
-			ctx.HXRedirectRaw("/next")
+			ctx.RedirectRaw("/next")
 			return nil
 		}))
 

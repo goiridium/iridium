@@ -81,7 +81,7 @@ nextURL, err := roomPage.URL(ctx.Request, routes.Set("room", nextRoomID))
 if err != nil {
 	return err
 }
-ctx.HXRedirect(nextURL)
+ctx.Redirect(nextURL)
 ```
 
 All values are escaped as path segments. `URL` returns an error if any required

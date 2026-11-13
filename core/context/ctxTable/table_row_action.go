@@ -39,5 +39,5 @@ func (a *TableRowAction[T]) IntParam(name string, minValue, maxValue int) (int, 
 }
 
 func (a *TableRowAction[T]) RefreshTable() {
-	a.AppendHXTrigger("refresh-table", nil)
+	a.Trigger("refresh-table", nil)
 }

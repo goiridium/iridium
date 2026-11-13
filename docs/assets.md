@@ -161,7 +161,7 @@ Return to Iridium's built-in theme with `$store.theme.clear()` or
 the same. An HTMX response can use either value:
 
 ```go
-ctx.AppendHXTrigger("iridium:theme", map[string]string{
+ctx.Trigger("iridium:theme", map[string]string{
     "theme": "default",
 })
 ```
@@ -177,7 +177,7 @@ script at the top of the page's head applies it before the page paints.
 An HTMX response can change the theme using the same allowlisted client path:
 
 ```go
-ctx.AppendHXTrigger("iridium:theme", map[string]string{
+ctx.Trigger("iridium:theme", map[string]string{
     "theme": "ocean",
 })
 ```

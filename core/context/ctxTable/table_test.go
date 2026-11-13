@@ -15,7 +15,7 @@ type refreshRow struct{ ID uint }
 func TestRefreshTableKeepsTheOtherTriggers(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	ctx := &Table[refreshRow]{Context: context.NewContext(httptest.NewRequest("POST", "/", nil), recorder)}
-	ctx.AppendHXTrigger("notify", map[string]string{"message": "Exported"})
+	ctx.Trigger("notify", map[string]string{"message": "Exported"})
 	ctx.RefreshTable()
 
 	var triggers map[string]any

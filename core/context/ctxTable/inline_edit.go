@@ -19,5 +19,5 @@ type InlineEdit[T core.Model] struct {
 }
 
 func (i *InlineEdit[T]) RefreshTable() {
-	i.AppendHXTrigger("refresh-table", nil)
+	i.Trigger("refresh-table", nil)
 }

@@ -13,7 +13,7 @@ func TestAppendHXTriggerKeepsBareEvents(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	recorder.Header().Set("HX-Trigger", "refresh-table, iridium-nav-refresh")
 	ctx := NewContext(httptest.NewRequest(http.MethodPost, "/", nil), recorder)
-	ctx.AppendHXTrigger("notify", map[string]string{"message": "Saved"})
+	ctx.Trigger("notify", map[string]string{"message": "Saved"})
 
 	var triggers map[string]any
 	if err := json.Unmarshal([]byte(recorder.Header().Get("HX-Trigger")), &triggers); err != nil {

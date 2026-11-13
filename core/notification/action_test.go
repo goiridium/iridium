@@ -89,7 +89,7 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 		NewAction("retry-export", func(ctx *ctxNotification.Action[notificationActionPayload]) error {
 			if ctx.Persisted {
 				ctx.CloseNotificationPanel()
-				ctx.HXRedirectRaw("/exports")
+				ctx.RedirectRaw("/exports")
 			}
 			called <- ctx
 			return nil

@@ -23,5 +23,5 @@ func (a *TableBulkAction[T]) GetModels() []T {
 // RefreshTable asks the client to refresh its tables, keeping the other
 // triggers already on the response, as Table.RefreshTable does.
 func (a *TableBulkAction[T]) RefreshTable() {
-	a.AppendHXTrigger("refresh-table", nil)
+	a.Trigger("refresh-table", nil)
 }
