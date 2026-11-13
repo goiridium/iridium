@@ -9,14 +9,14 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import (
-	"github.com/goiridium/iridium/core/widget/table"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 )
 
 type TableWidget struct {
-	*table.TableWidgetInstance
+	*tablewidget.TableWidgetInstance
 }
 
-func NewTableWidget(u *table.TableWidgetInstance) *TableWidget {
+func NewTableWidget(u *tablewidget.TableWidgetInstance) *TableWidget {
 	return &TableWidget{
 		TableWidgetInstance: u,
 	}

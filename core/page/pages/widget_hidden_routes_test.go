@@ -22,7 +22,7 @@ import (
 	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/core/tools"
 	formWidget "github.com/goiridium/iridium/core/widget/form"
-	tableWidget "github.com/goiridium/iridium/core/widget/table"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -73,7 +73,7 @@ func TestHiddenWidgetRoutesRefuseTheUsersTheyAreHiddenFrom(t *testing.T) {
 	rows := []hiddenWidgetRecord{{ID: 1, Status: "open"}}
 	records := slicedriver.New(&rows, nil)
 
-	orders := tableWidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](nil).
+	orders := tablewidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](nil).
 		ID("orders").
 		RowActions(tableactions.NewRowActionResolvable[hiddenWidgetRecord]("archive").
 			Callback(func(*ctxTable.TableRowAction[hiddenWidgetRecord]) error {

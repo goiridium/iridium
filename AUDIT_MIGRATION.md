@@ -55,7 +55,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `Notification.PersistAll` is removed: `Persist` takes any number of recipients. The package functions `notification.Notify` and `NotifyTo` are removed (NT24). **Migration:** `n.PersistAll(users...)` becomes `n.Persist(users...)`; `notification.Notify(ctx, n)` becomes `n.Send(ctx)` and `notification.NotifyTo(n, users...)` becomes `n.SendTo(users...)`. (Owner request)
 - [ ] `Notification.MustBeDismissed()` is renamed `Sticky()`, and `NotDismissable()` is replaced by `Dismissible(false)` (NT25). **Migration:** `perl -pi -e 's/\.MustBeDismissed\(\)/.Sticky()/g; s/\.NotDismissable\(\)/.Dismissible(false)/g'` over the app's Go files. (Owner request)
 
-## Widgets (18)
+## Widgets (19)
 
 - [ ] A widget hidden with `SetHidden`/`SetHiddenFn` now refuses its routes with 403 for the requests it is hidden from. **Migration:** None unless something called a hidden widget's routes on purpose; use `CanAccess` or a visible widget for that. (Section 1)
 - [ ] Widget `SetName(name)` / `SetNameFn(fn)` and the chart's `WidgetName` / `WidgetNameFn` removed. **Migration:** Use `Label(name)` / `LabelFn(fn)` on the widget. (Section 4)
@@ -75,6 +75,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Every widget's slug starts with "/", so chart and stats widgets sit beneath their page's route, and a chart's DOM id is `chart-<slug with each run of other characters as _>` (WG17). **Migration:** Update selectors or routes that used a chart's or stats widget's glued slug (`/reportssales`, `#chart-/reportssales`). (Docs rewrite)
 - [ ] `ChartWidgetConcrete.Options`, `SetOptions` and `GetChartJSOptions` are removed; nothing read them (BR33). **Migration:** delete the calls.
 - [ ] Chart categories and series names are escaped in the legend and tooltips (BR38). **Migration:** None, unless a chart label was meant as HTML: it now shows as text. (Security audit)
+- [ ] `core/widget/table` is now `core/widget/tablewidget`, `package tablewidget` (WG21). **Migration:** Change the import to `github.com/goiridium/iridium/core/widget/tablewidget`, drop the `widgetTable` alias and write `tablewidget.`; run `go generate` so generated alias files import the new path. (Owner request)
 
 ## Actions (16)
 

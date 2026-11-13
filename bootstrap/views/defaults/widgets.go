@@ -7,7 +7,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/widget/stats"
-	widgetTable "github.com/goiridium/iridium/core/widget/table"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 	"github.com/goiridium/iridium/internal/registry"
 	viewWidgets "github.com/goiridium/iridium/view/core/widgets"
 )
@@ -28,8 +28,8 @@ func widgetViews() {
 			return viewWidgets.NewFormWidget(u).Component(), nil
 		},
 	)
-	registry.RegisterNamedView[*widgetTable.TableWidgetInstance](
-		views.TableWidget, func(u *widgetTable.TableWidgetInstance) (templ.Component, error) {
+	registry.RegisterNamedView[*tablewidget.TableWidgetInstance](
+		views.TableWidget, func(u *tablewidget.TableWidgetInstance) (templ.Component, error) {
 			return viewWidgets.NewTableWidget(u).Component(), nil
 		},
 	)

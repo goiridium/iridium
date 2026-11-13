@@ -19,7 +19,7 @@ import (
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
 	formWidget "github.com/goiridium/iridium/core/widget/form"
-	tableWidget "github.com/goiridium/iridium/core/widget/table"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -37,7 +37,7 @@ func TestHiddenPageWidgetsAreNotLoadedForTheUsersTheyAreHiddenFrom(t *testing.T)
 	rows := []hiddenWidgetRecord{{ID: 1, Status: "awaiting-pickup"}}
 	loaded := map[string]int{}
 
-	orders := tableWidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](nil).
+	orders := tablewidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](nil).
 		Columns(columns.NewTextColumnResolvable[hiddenWidgetRecord]("Status")).
 		DriverFn(func(*ctxDriver.TableResolve) (driver.IDriver[hiddenWidgetRecord], error) {
 			loaded["orders"]++

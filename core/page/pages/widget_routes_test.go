@@ -16,7 +16,7 @@ import (
 	"github.com/goiridium/iridium/core/widget/chart"
 	formWidget "github.com/goiridium/iridium/core/widget/form"
 	"github.com/goiridium/iridium/core/widget/stats"
-	tableWidget "github.com/goiridium/iridium/core/widget/table"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 )
 
 // The chart widget registered "/widget/" + its slug, which under a page is
@@ -29,7 +29,7 @@ func TestPageWidgetRoutesAreCleanPathsBeneathThePage(t *testing.T) {
 	page := pages.NewCustomPanelPage("Reports", "/reports").HeaderWidgets(
 		chart.NewChartWidgetResolvable[*ctxWidget.Widget]("sales"),
 		stats.NewStatsWidgetResolvable("visits"),
-		tableWidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](nil)),
+		tablewidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](nil)),
 		formWidget.NewFormWidgetResolvable("settings", form.New[hiddenWidgetRecord](nil).
 			Schema(fields.NewInputResolvable[hiddenWidgetRecord]("Status"))),
 	)
@@ -56,7 +56,7 @@ func TestPageWidgetRoutesAreCleanPathsBeneathThePage(t *testing.T) {
 // ServeMux refuses with a panic.
 func TestWidgetListedTwiceOnAPageRegistersItsRoutesOnce(t *testing.T) {
 	rows := []hiddenWidgetRecord{{ID: 1, Status: "open"}}
-	orders := tableWidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](slicedriver.New(&rows, nil)))
+	orders := tablewidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](slicedriver.New(&rows, nil)))
 	page := pages.NewCustomPanelPage("Reports", "/reports").HeaderWidgets(orders).FooterWidgets(orders)
 
 	response, panicked := servePage(t, page, http.MethodGet, "/reports")

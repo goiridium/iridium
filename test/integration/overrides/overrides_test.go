@@ -41,7 +41,7 @@ import (
 	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/core/table/tableactions"
-	widgetTable "github.com/goiridium/iridium/core/widget/table"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 	"github.com/goiridium/iridium/network/middleware"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
@@ -193,7 +193,7 @@ func serveGuarded(t *testing.T) *http.ServeMux {
 					Operation(enum.FormOperationView.String()),
 				pages.NewPanelFormPage[guarded]("wizard", "wizard", guardedWizardForm(d)),
 				pages.NewCustomPanelPage("Widgets", "widgets").
-					HeaderWidgets(widgetTable.NewTableWidgetResolvable("table", guardedTable(d))),
+					HeaderWidgets(tablewidget.NewTableWidgetResolvable("table", guardedTable(d))),
 			)).
 			Middleware(middleware.Recovery, middleware.SecurityHeaders)).
 		Initialize(mux)
@@ -284,7 +284,7 @@ func TestAnOverrideForOneModelsTypesRuns(t *testing.T) {
 		"form page":        countResolver[*pages.PanelFormPage[M], *pages.PanelPageInstance, *ctxPanel.PanelPage](resolvers.FormPanelPageResolver),
 		"record form page": countResolver[*pages.PanelFormRecordPage[M], *pages.PanelPageInstance, *ctxPanel.PanelPageRecord[M]](resolvers.RecordFormPanelPageResolver),
 		"record page base": countResolver[*pages.PanelPageResolvable[*ctxPanel.PanelPageRecord[M]], *pages.PanelPageConcrete, *ctxPanel.PanelPageRecord[M]](resolvers.BasePanelPageResolver),
-		"table widget":     countResolver[*widgetTable.TableWidgetResolvable[M], *widgetTable.TableWidgetInstance, *ctxWidget.Widget](resolvers.TableWidgetResolver),
+		"table widget":     countResolver[*tablewidget.TableWidgetResolvable[M], *tablewidget.TableWidgetInstance, *ctxWidget.Widget](resolvers.TableWidgetResolver),
 	}
 
 	mux := serveGuarded(t)
