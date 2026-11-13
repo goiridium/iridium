@@ -29,7 +29,7 @@ func TestALiveRequestWithoutItsFieldIsABadRequest(t *testing.T) {
 	batch.RegisterUserType[liveTriggerModel]()
 	viewdefaults.RegisterDefaultViews()
 
-	definition := form.NewForm[liveTriggerModel](nil).
+	definition := form.New[liveTriggerModel](nil).
 		Operation(enum.FormOperationCreate.String()).
 		FEID("live-trigger").
 		Schema(components.NewInputResolvable[liveTriggerModel]("Detail").Live())

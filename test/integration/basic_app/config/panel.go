@@ -10,7 +10,7 @@ import (
 )
 
 func NewTestPanel(mux *http.ServeMux) *panel.Panel {
-	return panel.NewPanel(mux).
+	return panel.New(mux).
 		ID("test").
 		Path("test").
 		PanelItems(city.NewCityResource(), company.NewCompanyResource()).

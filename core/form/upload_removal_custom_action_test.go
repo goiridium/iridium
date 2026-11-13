@@ -29,7 +29,7 @@ func newCustomActionRemovalHarness(t *testing.T, store func(rows []lockedAttachm
 		mux:     http.NewServeMux(),
 	}
 	h.uploads.storage["stored-1"] = &files.FileReadData{}
-	definition := form.NewForm[lockedAttachmentModel](slicedriver.New(&h.rows, nil)).
+	definition := form.New[lockedAttachmentModel](slicedriver.New(&h.rows, nil)).
 		FEID("attachment").
 		Operation("edit").
 		Schema(

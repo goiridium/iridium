@@ -102,7 +102,7 @@ func TestRepeaterResolvesEverySupportedComponentForFixedArray(t *testing.T) {
 		"Items[0].Custom":     {""},
 	}
 	ctx := newAllComponentContext(data)
-	definition := form.NewForm[allComponentRepeaterModel](nil).
+	definition := form.New[allComponentRepeaterModel](nil).
 		Schema(allComponentRepeaterSchema(emptyFilePondDriver{}))
 	manager := newRepeaterLifecycleManager(
 		definition.Resolve(ctx),
@@ -143,7 +143,7 @@ func TestRepeaterResolvesEverySupportedComponentForFixedArray(t *testing.T) {
 func TestRepeaterRowFieldsHaveTheirOwnIDs(t *testing.T) {
 	data := url.Values{"Items[0].Input": {"first"}, "Items[1].Input": {"second"}}
 	ctx := newAllComponentContext(data)
-	definition := form.NewForm[allComponentRepeaterModel](nil).
+	definition := form.New[allComponentRepeaterModel](nil).
 		Schema(allComponentRepeaterSchema(emptyFilePondDriver{}))
 	manager := newRepeaterLifecycleManager(definition.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
 	result, err := manager.RunLoadLifecycle()
@@ -179,7 +179,7 @@ func TestFixedArrayRepeaterRoundTripsEmbeddedStructs(t *testing.T) {
 	}
 	ctx := newAllComponentContext(data)
 	var submitted *allComponentRepeaterModel
-	definition := form.NewForm[allComponentRepeaterModel](nil).
+	definition := form.New[allComponentRepeaterModel](nil).
 		Schema(
 			repeater.NewRepeaterResolvable[allComponentRepeaterModel]("Items").
 				FixedCount(2).

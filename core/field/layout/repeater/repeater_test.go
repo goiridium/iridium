@@ -56,7 +56,7 @@ func newCtx() *ctxForm.FormSubmit[RepeaterTestModel] {
 }
 
 func basicForm() *form.FormDefinitionResolvable[RepeaterTestModel] {
-	return form.NewForm[RepeaterTestModel](repeaterTestDriver).
+	return form.New[RepeaterTestModel](repeaterTestDriver).
 		AfterAction(func(ctx *ctxForm.FormSubmit[RepeaterTestModel]) error { return nil }).
 		Action(func(ctx *ctxForm.FormSubmit[RepeaterTestModel]) error { return nil })
 }

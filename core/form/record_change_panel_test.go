@@ -76,7 +76,7 @@ func TestRecordChangeReachesOnlyTheFormsPanel(t *testing.T) {
 	portal := openPanelStream(t, streams.URL, "/portal")
 
 	records := []TestForm{{Id: 42, Name: "Original"}}
-	definition := form.NewForm[TestForm](slicedriver.New(&records, &sync.RWMutex{})).
+	definition := form.New[TestForm](slicedriver.New(&records, &sync.RWMutex{})).
 		FEID("customer-form").
 		WarnOnRecordChange().
 		DisableSuccessNotification().

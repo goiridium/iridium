@@ -52,7 +52,7 @@ func newRepCountHarness(t *testing.T, row repCountModel) *repCountHarness {
 	viewdefaults.RegisterDefaultViews()
 	h := &repCountHarness{rows: []repCountModel{row}, mux: http.NewServeMux()}
 	d := slicedriver.New(&h.rows, nil)
-	definition := form.NewForm[repCountModel](d).FEID("rc").Operation("edit").Schema(
+	definition := form.New[repCountModel](d).FEID("rc").Operation("edit").Schema(
 		components.NewInputResolvable[repCountModel]("Title"),
 		repeater.NewRepeaterResolvable[repCountModel]("Lines").Deletable().
 			Schema(components.NewInputResolvable[repCountModel]("Text")),
@@ -209,7 +209,7 @@ func TestSavingKeepsRepeatersTheUserCannotChange(t *testing.T) {
 		Editable: []repCountLine{{"e1"}, {"e2"}},
 	}}
 	d := slicedriver.New(&rows, nil)
-	definition := form.NewForm[repLockedModel](d).FEID("rl").Operation("edit").Schema(
+	definition := form.New[repLockedModel](d).FEID("rl").Operation("edit").Schema(
 		components.NewInputResolvable[repLockedModel]("Title"),
 		repeater.NewRepeaterResolvable[repLockedModel]("Locked").Disabled().
 			Schema(components.NewInputResolvable[repLockedModel]("Text")),
@@ -291,7 +291,7 @@ func TestFillModelRepeaterKeepsBlankItemsThroughFormModel(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	stored := repCommentsModel{Comments: []repCountComment{{"a"}, {""}, {"c"}}}
 	var saved *repCommentsModel
-	definition := form.NewForm[repCommentsModel](nil).FEID("oc").
+	definition := form.New[repCommentsModel](nil).FEID("oc").
 		FillModel(func(*ctxForm.FormSubmit[repCommentsModel]) (*repCommentsModel, error) {
 			copied := stored
 			return &copied, nil

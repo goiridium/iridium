@@ -43,7 +43,7 @@ func TestPasswordValidationFollowsInteraction(t *testing.T) {
 	batch.RegisterUserType[account]()
 	saves := 0
 	var savedState *formstate.State
-	definition := form.NewForm[account](nil).Operation("create").Schema(
+	definition := form.New[account](nil).Operation("create").Schema(
 		components.NewInputResolvable[account]("Username").Live().Required(),
 		components.NewInputResolvable[account]("Password").Password().Required(),
 	).Action(func(ctx *ctxForm.FormSubmit[account]) error {

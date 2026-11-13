@@ -26,10 +26,10 @@ type unregisteredTableRecord struct {
 func TestTablePageServesRowsWithoutRegisteringTheModel(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	rows := []unregisteredTableRecord{{ID: 1, Reference: "A-1001"}}
-	definition := table.NewTable[unregisteredTableRecord](slicedriver.New(&rows, nil)).
+	definition := table.New[unregisteredTableRecord](slicedriver.New(&rows, nil)).
 		Columns(tableComponents.NewTextColumnResolvable[unregisteredTableRecord]("Reference"))
 	mux := http.NewServeMux()
-	panel.NewPanel(mux).Path("admin").
+	panel.New(mux).Path("admin").
 		PanelItems(pagepanel.NewPanelTablePage[unregisteredTableRecord]("orders", "orders", definition)).
 		RegisterRoutes()
 

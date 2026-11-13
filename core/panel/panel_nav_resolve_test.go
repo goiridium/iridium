@@ -41,7 +41,7 @@ func TestPanelResolveLeavesDeniedPagesOut(t *testing.T) {
 	shown := pagepanel.NewCustomPanelPage("Shown", "/shown").CanAccess(deny).ShowDeniedNavigation()
 	hidden := pagepanel.NewCustomPanelPage("Hidden", "/hidden").NavigationHidden()
 
-	byName := navLocks(t, panel.NewPanel(http.NewServeMux()).PanelItems(allowed, denied, shown, hidden))
+	byName := navLocks(t, panel.New(http.NewServeMux()).PanelItems(allowed, denied, shown, hidden))
 	if len(byName) != 2 || byName["Allowed"] || !byName["Shown"] {
 		t.Fatalf("nav links (name: locked) = %v, want Allowed unlocked and Shown locked only", byName)
 	}
@@ -59,7 +59,7 @@ func TestPanelShowDeniedNavigationGreysOutDeniedPages(t *testing.T) {
 		CanAccess(func(*ctxPanel.PanelPage) bool { return false }).
 		NavigationHidden()
 
-	byName := navLocks(t, panel.NewPanel(http.NewServeMux()).ShowDeniedNavigation().PanelItems(allowed, denied, hidden))
+	byName := navLocks(t, panel.New(http.NewServeMux()).ShowDeniedNavigation().PanelItems(allowed, denied, hidden))
 	if len(byName) != 2 || byName["Allowed"] || !byName["Denied"] {
 		t.Fatalf("nav links (name: locked) = %v, want Allowed unlocked and Denied locked only", byName)
 	}
@@ -73,7 +73,7 @@ func TestPanelResolveNavBarIsStableAcrossRenders(t *testing.T) {
 	defaults.RegisterDefaultViews()
 
 	page := pagepanel.NewCustomPanelPage("Dashboard", "/dashboard")
-	p := panel.NewPanel(http.NewServeMux()).PanelItems(page)
+	p := panel.New(http.NewServeMux()).PanelItems(page)
 
 	first := p.Resolve(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/admin", nil)).GetNavBar()
 	second := p.Resolve(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/admin", nil)).GetNavBar()

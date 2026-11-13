@@ -14,7 +14,7 @@ func TestDynamicFormDisabledDoesNotMutateRegisteredSchema(t *testing.T) {
 
 	disabled := true
 	baseField := components.NewInputResolvable[TestForm]("Name")
-	definition := form.NewForm[TestForm](nil).
+	definition := form.New[TestForm](nil).
 		DisabledFn(func(_ *ctxForm.FormSubmit[TestForm]) bool {
 			return disabled
 		}).

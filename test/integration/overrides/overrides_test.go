@@ -103,7 +103,7 @@ func countView[U any](name string) func() int64 {
 }
 
 func guardedTable(d *slicedriver.SliceDriver[guarded]) *table.TableDefinition[guarded] {
-	return table.NewTable[guarded](d).
+	return table.New[guarded](d).
 		Columns(
 			tableComponents.NewTextColumnResolvable[guarded]("Name"),
 			tableComponents.NewBadgeColumnResolvable[guarded]("Status"),
@@ -125,7 +125,7 @@ func guardedTable(d *slicedriver.SliceDriver[guarded]) *table.TableDefinition[gu
 }
 
 func guardedForm(d *slicedriver.SliceDriver[guarded]) *form.FormDefinitionResolvable[guarded] {
-	return form.NewForm[guarded](d).
+	return form.New[guarded](d).
 		Schema(
 			layout.NewGridResolvable[guarded]("Main").Schema(
 				components.NewInputResolvable[guarded]("Name"),
@@ -155,7 +155,7 @@ func guardedForm(d *slicedriver.SliceDriver[guarded]) *form.FormDefinitionResolv
 }
 
 func guardedWizardForm(d *slicedriver.SliceDriver[guarded]) *form.FormDefinitionResolvable[guarded] {
-	return form.NewForm[guarded](d).
+	return form.New[guarded](d).
 		Schema(
 			wizard.NewWizardResolvable[guarded]("Wizard").Schema(
 				wizard.NewWizardStepResolvable[guarded]("Files").Schema(
@@ -182,10 +182,10 @@ func serveGuarded(t *testing.T) *http.ServeMux {
 
 	mux := http.NewServeMux()
 	iridium.NewApp(cfg).
-		RegisterPanels(corePanel.NewPanel(mux).
+		RegisterPanels(corePanel.New(mux).
 			ID("test").
 			Path("test").
-			PanelItems(resource.NewResource[guarded]("Guarded").Pages(
+			PanelItems(resource.New[guarded]("Guarded").Pages(
 				panel.NewPanelTablePage[guarded]("", "", guardedTable(d)),
 				panel.NewPanelFormPage[guarded]("create", "create", guardedForm(d)),
 				panel.NewPanelFormRecordPage[guarded]("edit", "{id}/edit", guardedForm(d)),

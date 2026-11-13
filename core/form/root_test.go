@@ -17,7 +17,7 @@ func TestPopulate(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	t.Run("test form tree population", func(t *testing.T) {
-		f := form.NewForm[TestForm](nodeDriver).
+		f := form.New[TestForm](nodeDriver).
 			Schema(
 				components.NewInputResolvable[TestForm]("joe"),
 				components.NewInputResolvable[TestForm]("mary"),
@@ -76,13 +76,13 @@ func TestPopulate(t *testing.T) {
 	})
 
 	t.Run("ensure empty form doesn't throw error", func(t *testing.T) {
-		f := form.NewForm[TestForm](nodeDriver)
+		f := form.New[TestForm](nodeDriver)
 		ctx := basicEmptyCtx()
 		_ = form.NewFormTree[TestForm](f.Resolve(ctx).FieldsArr, ctx)
 	})
 
 	t.Run("duplicate data paths panic", func(t *testing.T) {
-		f := form.NewForm[TestForm](nodeDriver).
+		f := form.New[TestForm](nodeDriver).
 			Schema(
 				layout.NewGridResolvable[TestForm]("left").
 					Schema(
@@ -129,7 +129,7 @@ func TestPopulate(t *testing.T) {
 	// the tree before the duplicate check could see it, so the first field
 	// silently vanished.
 	t.Run("duplicate names at one level panic", func(t *testing.T) {
-		f := form.NewForm[TestForm](nodeDriver).
+		f := form.New[TestForm](nodeDriver).
 			Schema(
 				components.NewInputResolvable[TestForm]("name"),
 				components.NewSelectResolvable[TestForm]("name"),

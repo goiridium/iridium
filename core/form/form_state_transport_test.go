@@ -189,7 +189,7 @@ func TestNonRetainedPasswordIsNotRenderedOrCheckpointed(t *testing.T) {
 		httptest.NewRequest("GET", "/secret", nil),
 		httptest.NewRecorder(), nil, "create", nil,
 	)
-	definition := NewForm[nonRetainedFormModel](nil).
+	definition := New[nonRetainedFormModel](nil).
 		Operation("create").
 		Schema(components.NewInputResolvable[nonRetainedFormModel]("Secret").Password()).
 		Resolve(ctx)

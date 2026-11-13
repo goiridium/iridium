@@ -70,7 +70,7 @@ func TestDefaultSaveMergesFormFieldsAndRefreshesAfterActionModel(t *testing.T) {
 		"7",
 		dr,
 	)
-	definition := form.NewForm[TestForm](dr).
+	definition := form.New[TestForm](dr).
 		Schema(components.NewInputResolvable[TestForm]("Name")).
 		AfterAction(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			model, recordErr := ctx.Record()
@@ -129,7 +129,7 @@ func TestDriverConfigurationPreservesLifecycleHooks(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			called := false
-			definition := form.NewForm[TestForm](nil).Action(func(*ctxForm.FormSubmit[TestForm]) error {
+			definition := form.New[TestForm](nil).Action(func(*ctxForm.FormSubmit[TestForm]) error {
 				called = true
 				return nil
 			})
@@ -165,7 +165,7 @@ func TestActionUsesFillModelAsDriverlessRecordResolver(t *testing.T) {
 		"7",
 		nil,
 	)
-	definition := form.NewForm[TestForm](nil).
+	definition := form.New[TestForm](nil).
 		FillModel(func(ctx *ctxForm.FormSubmit[TestForm]) (*TestForm, error) {
 			copy := *backing
 			return &copy, nil
@@ -202,7 +202,7 @@ func TestActionUsesFillModelAsDriverlessRecordResolver(t *testing.T) {
 func TestFillResolverUsesFillModelWithoutDriver(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	definition := form.NewForm[TestForm](nil).
+	definition := form.New[TestForm](nil).
 		FillModel(func(ctx *ctxForm.FormSubmit[TestForm]) (*TestForm, error) {
 			return &TestForm{Id: 7, Name: "from-fill-model"}, nil
 		}).

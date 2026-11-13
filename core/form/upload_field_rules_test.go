@@ -43,7 +43,7 @@ func TestUploadFieldRunsItsRules(t *testing.T) {
 			viewdefaults.RegisterDefaultViews()
 			uploads := newPromotionFileDriver("upload-1", "upload-2")
 			ran := false
-			definition := form.NewForm[attachmentModel](nil).
+			definition := form.New[attachmentModel](nil).
 				FEID("attachment").
 				Operation("create").
 				Schema(tc.configure(components.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents"))).

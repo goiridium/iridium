@@ -35,7 +35,7 @@ func TestLiveRequestFromFieldThatIsNoLongerLiveRerenders(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 
 	callbacks := 0
-	definition := form.NewForm[staleLiveModel](nil).
+	definition := form.New[staleLiveModel](nil).
 		Operation(enum.FormOperationCreate.String()).
 		FEID("stale-live").
 		Schema(

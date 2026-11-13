@@ -41,9 +41,9 @@ type FieldContext = *ctxForm.Field[User]
 
 func Form(d ...driver.IDriver[User]) *form.FormDefinitionResolvable[User] {
 	if len(d) == 0 {
-		return form.NewForm[User](nil)
+		return form.New[User](nil)
 	} else if len(d) == 1 {
-		return form.NewForm[User](d[0])
+		return form.New[User](d[0])
 	} else {
 		panic("Form function accepts at most one driver argument")
 	}
@@ -212,9 +212,9 @@ type TableMenuAction = actions.MenuActionResolvable[*ctxTable.TableRowAction[Use
 // .DriverFn(...) before rendering if the driver is request-scoped.
 func Table(d ...driver.IDriver[User]) *table.TableDefinition[User] {
 	if len(d) == 0 {
-		return table.NewTable[User](nil)
+		return table.New[User](nil)
 	} else if len(d) == 1 {
-		return table.NewTable[User](d[0])
+		return table.New[User](d[0])
 	} else {
 		panic("Table function accepts at most one driver argument")
 	}
@@ -329,7 +329,7 @@ type UserResource = resource.IResource[User]
 // (List/Create/Edit/View) and the sidebar entry; each page's table or form
 // takes the driver. See core/resource/resource.go for the full setter list.
 func Resource(name string) *resource.BaseResource[User] {
-	return resource.NewResource[User](name)
+	return resource.New[User](name)
 }
 
 /*#########*/

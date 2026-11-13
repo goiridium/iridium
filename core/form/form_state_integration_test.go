@@ -46,7 +46,7 @@ func TestInitialFormRenderIssuesAnEncryptedStateCheckpoint(t *testing.T) {
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 	batch.RegisterUserType[TestForm]()
 
-	definition := form.NewForm[TestForm](driver).
+	definition := form.New[TestForm](driver).
 		Operation(enum.FormOperationCreate.String()).
 		Schema(components.NewInputResolvable[TestForm]("Name")).
 		FillState(func(ctx *ctxForm.FormSubmit[TestForm]) error {
@@ -85,7 +85,7 @@ func TestInitialFormRenderRetainsModelArrayValues(t *testing.T) {
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 	batch.RegisterUserType[initialArrayForm]()
 
-	definition := form.NewForm[initialArrayForm](nil).
+	definition := form.New[initialArrayForm](nil).
 		Operation(enum.FormOperationCreate.String()).
 		Schema(
 			components.NewInputResolvable[initialArrayForm]("Tags[0]"),
@@ -130,7 +130,7 @@ func TestInitialFormRenderAllowsFieldDefaultsForEmptyModelValues(t *testing.T) {
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 	batch.RegisterUserType[TestForm]()
 
-	definition := form.NewForm[TestForm](nil).
+	definition := form.New[TestForm](nil).
 		Operation(enum.FormOperationCreate.String()).
 		Schema(
 			components.NewInputResolvable[TestForm]("Name").DefaultValue("definition default"),
@@ -162,7 +162,7 @@ func TestInitialCreateRenderKeepsFillModelZeroValues(t *testing.T) {
 	configureStatefulForms(t)
 	batch.RegisterUserType[TestForm]()
 
-	definition := form.NewForm[TestForm](nil).
+	definition := form.New[TestForm](nil).
 		Operation(enum.FormOperationCreate.String()).
 		Schema(
 			components.NewInputResolvable[TestForm]("Age").DefaultValueAs(42),
@@ -190,7 +190,7 @@ func TestInitialEditRenderPreservesZeroModelValues(t *testing.T) {
 	configureStatefulForms(t)
 	batch.RegisterUserType[TestForm]()
 
-	definition := form.NewForm[TestForm](nil).
+	definition := form.New[TestForm](nil).
 		Operation(enum.FormOperationEdit.String()).
 		Schema(
 			components.NewInputResolvable[TestForm]("Age").DefaultValueAs(42),
@@ -230,7 +230,7 @@ func TestLiveRequestRestoresCheckpointAppliesCompleteSubmissionAndRenewsRevision
 	batch.RegisterUserType[TestForm]()
 
 	var callbackValue string
-	definition := form.NewForm[TestForm](driver).
+	definition := form.New[TestForm](driver).
 		Operation(enum.FormOperationCreate.String()).
 		Schema(components.NewInputResolvable[TestForm]("Name").
 			Live().
@@ -310,7 +310,7 @@ func TestLiveStructuralCommandAddsFirstEmptyRepeaterItem(t *testing.T) {
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 	batch.RegisterUserType[TestForm]()
 
-	definition := form.NewForm[TestForm](driver).
+	definition := form.New[TestForm](driver).
 		Operation(enum.FormOperationCreate.String()).
 		Schema(repeater.NewRepeaterResolvable[TestForm]("Items").
 			Deletable().
@@ -397,7 +397,7 @@ func TestLiveStructuralCommandRemovesRepeaterItem(t *testing.T) {
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 	batch.RegisterUserType[TestForm]()
 
-	definition := form.NewForm[TestForm](driver).
+	definition := form.New[TestForm](driver).
 		Operation(enum.FormOperationCreate.String()).
 		Schema(repeater.NewRepeaterResolvable[TestForm]("Items").
 			Reorderable().
@@ -531,7 +531,7 @@ func TestLiveStructuralCommandReordersRepeaterItems(t *testing.T) {
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 	batch.RegisterUserType[TestForm]()
 
-	definition := form.NewForm[TestForm](driver).
+	definition := form.New[TestForm](driver).
 		Operation(enum.FormOperationCreate.String()).
 		Schema(repeater.NewRepeaterResolvable[TestForm]("Items").
 			Reorderable().

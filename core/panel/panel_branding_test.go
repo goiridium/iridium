@@ -9,12 +9,12 @@ import (
 	"github.com/goiridium/iridium/core/panel"
 )
 
-// A panel copied AppName, AppDescription and AppIcon when NewPanel ran, so a
+// A panel copied AppName, AppDescription and AppIcon when panel.New ran, so a
 // panel built before NewApp(cfg) showed "Iridium / v0.1.0". The top
 // menu reads them when the panel renders; the panel's own title wins.
 func TestPanelBrandingReadsTheConfigWhenItRenders(t *testing.T) {
-	plain := panel.NewPanel(http.NewServeMux())
-	own := panel.NewPanel(http.NewServeMux()).NavTopTitle("Back office")
+	plain := panel.New(http.NewServeMux())
+	own := panel.New(http.NewServeMux()).NavTopTitle("Back office")
 	previousName, previousDescription := config.Config.AppName, config.Config.AppDescription
 	config.Config.AppName, config.Config.AppDescription = "Acme", "Orders"
 	t.Cleanup(func() { config.Config.AppName, config.Config.AppDescription = previousName, previousDescription })

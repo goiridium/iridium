@@ -62,7 +62,7 @@ func TestMultipleRemoteSearchSelectKeepsItsSearchRoute(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			settings := formWidget.NewFormWidgetResolvable("settings", form.NewForm[remoteTagsRecord](nil).Schema(schema()))
+			settings := formWidget.NewFormWidgetResolvable("settings", form.New[remoteTagsRecord](nil).Schema(schema()))
 			page := panel.NewCustomPanelPage("Reports", "/reports").HeaderWidgets(settings)
 			page.CompileRoute("")
 			mux := http.NewServeMux()

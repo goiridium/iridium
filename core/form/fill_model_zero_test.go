@@ -61,7 +61,7 @@ func renderSettingsForm[T core.Model](t *testing.T, definition *form.FormDefinit
 // settings page storing Mode 0 therefore showed no option selected although
 // "0" is one of the select's options. A supplied model now shows as it is.
 func TestFillModelKeepsZeroValues(t *testing.T) {
-	definition := form.NewForm[fillModelSettings](nil).
+	definition := form.New[fillModelSettings](nil).
 		FillModel(func(*ctxForm.FormSubmit[fillModelSettings]) (*fillModelSettings, error) {
 			return &fillModelSettings{Mode: 0, Port: 0}, nil
 		})
@@ -88,7 +88,7 @@ func TestFillModelKeepsZeroValues(t *testing.T) {
 // A model field that should start empty says so with a nil pointer: the
 // select shows no option and the input shows its DefaultValue.
 func TestFillModelNilPointerStartsEmpty(t *testing.T) {
-	definition := form.NewForm[fillModelOptionalSettings](nil).
+	definition := form.New[fillModelOptionalSettings](nil).
 		FillModel(func(*ctxForm.FormSubmit[fillModelOptionalSettings]) (*fillModelOptionalSettings, error) {
 			return &fillModelOptionalSettings{}, nil
 		})
@@ -106,7 +106,7 @@ func TestFillModelNilPointerStartsEmpty(t *testing.T) {
 // carry no information and still render empty.
 func TestCreateFormStartsWithoutZeroValues(t *testing.T) {
 	var rows []fillModelSettings
-	definition := form.NewForm[fillModelSettings](slicedriver.New(&rows, nil))
+	definition := form.New[fillModelSettings](slicedriver.New(&rows, nil))
 	mode, port := renderSettingsForm(t, definition,
 		components.NewSelectResolvable[fillModelSettings]("Mode").Options(fillModelModes),
 		components.NewInputResolvable[fillModelSettings]("Port"),

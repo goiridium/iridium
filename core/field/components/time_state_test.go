@@ -61,7 +61,7 @@ func saveAndReload(t *testing.T, field *components.TimeResolvable[timeStateModel
 	t.Helper()
 	batch.RegisterUserType[timeStateModel]()
 	var saved time.Time
-	definition := form.NewForm[timeStateModel](nil).
+	definition := form.New[timeStateModel](nil).
 		Schema(field).
 		Action(func(ctx *ctxForm.FormSubmit[timeStateModel]) error {
 			model, err := ctx.FormModel()

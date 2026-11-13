@@ -51,11 +51,11 @@ func TestWidgetComponentRendersForTheUsersItIsShownTo(t *testing.T) {
 		{"chart", chart.NewChartWidgetResolvable[*ctxWidget.Widget]("sales").
 			Label("Monthly sales").
 			HiddenFn(hiddenFromGuests), "Monthly sales"},
-		{"table", tableWidget.NewTableWidgetResolvable("orders", table.NewTable[hiddenWidgetRecord](nil).
+		{"table", tableWidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](nil).
 			Driver(slicedriver.New(&rows, nil)).
 			Columns(tableComponents.NewTextColumnResolvable[hiddenWidgetRecord]("Status"))).
 			HiddenFn(hiddenFromGuests), "awaiting-pickup"},
-		{"form", formWidget.NewFormWidgetResolvable("settings", form.NewForm[hiddenWidgetRecord](nil).
+		{"form", formWidget.NewFormWidgetResolvable("settings", form.New[hiddenWidgetRecord](nil).
 			Schema(components.NewInputResolvable[hiddenWidgetRecord]("Status").Label("Pickup status"))).
 			HiddenFn(hiddenFromGuests), "Pickup status"},
 	} {

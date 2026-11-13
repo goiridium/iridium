@@ -13,7 +13,7 @@ import (
 // without its chrome, with the default view. Its form sends a toast, then
 // reloads the page as a form does by default after a save.
 func NewStandaloneContactPage() page.IPage {
-	contact := form.NewForm[City](nil).
+	contact := form.New[City](nil).
 		Schema(components.NewInputResolvable[City]("Name").Label("Your name")).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error {
 			notification.New("Message received").Success().Send(ctx)

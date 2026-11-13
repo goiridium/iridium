@@ -40,7 +40,7 @@ func TestDisabledSelectOptionIsRejectedBeforeAction(t *testing.T) {
 		enum.FormOperationCreate,
 		nil,
 	)
-	definition := form.NewForm[disabledOptionSelectForm](nil).
+	definition := form.New[disabledOptionSelectForm](nil).
 		Schema(
 			components.NewSelectResolvable[disabledOptionSelectForm]("Status").
 				Options([]collections.Pair[string, string]{
@@ -87,7 +87,7 @@ func TestNullableMultipleIntSelectEmptySubmissionHydratesEmptySlice(t *testing.T
 		enum.FormOperationCreate,
 		nil,
 	)
-	definition := form.NewForm[nullableMultipleIntSelectForm](nil).
+	definition := form.New[nullableMultipleIntSelectForm](nil).
 		Schema(
 			components.NewSelectResolvable[nullableMultipleIntSelectForm]("Categories").
 				Nullable().

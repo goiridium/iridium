@@ -28,7 +28,7 @@ var cityTagOptions = []collections.Pair[string, string]{
 // getSingleLineSelectForm puts a single-line multiple select, holding more
 // choices than fit on its row, beside an input of the standard height.
 func getSingleLineSelectForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
-	return form.NewForm[City](driver).
+	return form.New[City](driver).
 		SchemaColumnsFixed(2).
 		Schema(
 			components.NewInputResolvable[City]("Name"),

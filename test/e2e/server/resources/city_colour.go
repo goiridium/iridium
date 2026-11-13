@@ -13,7 +13,7 @@ import (
 // live name that sets the colour ("ocean" picks the sea's blue), and a
 // read-only colour with an upper-case default.
 func getColourForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
-	return form.NewForm[City](driver).
+	return form.New[City](driver).
 		Schema(
 			components.NewInputResolvable[City]("Name").Live().DebounceMs(50).
 				AfterStateUpdated(func(state string, ctx *ctxForm.Field[City]) (string, error) {

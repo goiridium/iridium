@@ -40,7 +40,7 @@ func newViewHarness(t *testing.T) *viewHarness {
 		h.hooks.Add(1)
 		return nil
 	}
-	definition := form.NewForm[viewableModel](slicedriver.New(&h.rows, nil)).
+	definition := form.New[viewableModel](slicedriver.New(&h.rows, nil)).
 		FEID("viewable").
 		Operation(enum.FormOperationView.String()).
 		BeforeAction(count).

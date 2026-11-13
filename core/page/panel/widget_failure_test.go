@@ -32,7 +32,7 @@ type widgetFailureModel struct {
 func TestFailingWidgetRendersInlineErrorInsteadOfBreakingThePage(t *testing.T) {
 	batch.RegisterUserType[widgetFailureModel]()
 
-	failing := formWidget.NewFormWidgetResolvable("settings", form.NewForm[widgetFailureModel](nil).
+	failing := formWidget.NewFormWidgetResolvable("settings", form.New[widgetFailureModel](nil).
 		FillModel(func(*ctxForm.FormSubmit[widgetFailureModel]) (*widgetFailureModel, error) {
 			return nil, errors.New("settings store offline")
 		}).
@@ -106,7 +106,7 @@ func TestWidgetComponentRendersInlineErrorWhenItCannotResolve(t *testing.T) {
 	t.Cleanup(func() { config.Config.EnableInternalAsserts = previous })
 	batch.RegisterUserType[widgetFailureModel]()
 
-	failing := formWidget.NewFormWidgetResolvable("settings", form.NewForm[widgetFailureModel](nil).
+	failing := formWidget.NewFormWidgetResolvable("settings", form.New[widgetFailureModel](nil).
 		FillModel(func(*ctxForm.FormSubmit[widgetFailureModel]) (*widgetFailureModel, error) {
 			return nil, errors.New("settings store offline")
 		}).

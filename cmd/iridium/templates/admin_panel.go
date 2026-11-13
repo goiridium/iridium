@@ -16,7 +16,7 @@ import (
 //	mux := http.NewServeMux()
 //	err := iridium.NewApp(cfg).RegisterPanels(panels.NewAdminPanel(mux)).Serve(mux)
 func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
-	p := panel.NewPanel(mux).
+	p := panel.New(mux).
 		ID("admin").
 		Path("admin").
 		PanelItems(

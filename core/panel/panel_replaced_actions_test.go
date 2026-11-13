@@ -43,7 +43,7 @@ func TestReplacedPanelAndPageActionsHaveNoRoute(t *testing.T) {
 
 	var patterns []string
 	base := http.NewServeMux()
-	panel.NewPanel(base).Path("admin").
+	panel.New(base).Path("admin").
 		ObserveRoutes(func(pattern string) { patterns = append(patterns, pattern) }).
 		HeaderActions(panelAction("panel-purge")).
 		HeaderActions(panelAction("panel-refresh")).

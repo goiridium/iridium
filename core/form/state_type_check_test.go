@@ -143,7 +143,7 @@ func TestSchemaRefusesATypedCallbackItsFieldCantHold(t *testing.T) {
 						}
 					}
 				}()
-				form.NewForm[M](nil).Schema(tc.field())
+				form.New[M](nil).Schema(tc.field())
 			}()
 			switch {
 			case tc.refused == "" && panicked != "":

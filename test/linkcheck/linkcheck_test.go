@@ -165,10 +165,10 @@ type orderRecord struct {
 }
 
 func main() {
-	panel.NewPanel(http.NewServeMux()).Path("admin").PanelItems(
-		pagepanel.NewPanelFormPage("Settings", "settings", form.NewForm[settingsRecord](nil)),
-		pagepanel.NewPanelFormRecordPage("Edit", "settings/{id}/edit", form.NewForm[settingsRecord](nil)),
-		pagepanel.NewPanelTablePage("Orders", "orders", table.NewTable[orderRecord](nil)),
+	panel.New(http.NewServeMux()).Path("admin").PanelItems(
+		pagepanel.NewPanelFormPage("Settings", "settings", form.New[settingsRecord](nil)),
+		pagepanel.NewPanelFormRecordPage("Edit", "settings/{id}/edit", form.New[settingsRecord](nil)),
+		pagepanel.NewPanelTablePage("Orders", "orders", table.New[orderRecord](nil)),
 	).RegisterRoutes()
 }
 `
@@ -220,9 +220,9 @@ func init() {
 }
 
 func main() {
-	panel.NewPanel(http.NewServeMux()).Path("admin").PanelItems(
-		pagepanel.NewPanelFormPage("Notes", "notes", form.NewForm[noteRecord](nil)),
-		pagepanel.NewPanelTablePage("Orders", "orders", table.NewTable[orderRecord](nil)),
+	panel.New(http.NewServeMux()).Path("admin").PanelItems(
+		pagepanel.NewPanelFormPage("Notes", "notes", form.New[noteRecord](nil)),
+		pagepanel.NewPanelTablePage("Orders", "orders", table.New[orderRecord](nil)),
 	).RegisterRoutes()
 }
 `
@@ -279,11 +279,11 @@ type noteRecord struct {
 }
 
 func main() {
-	panel.NewPanel(http.NewServeMux()).Path("admin").PanelItems(
-		pagepanel.NewPanelFormPage("Contact", "contact", form.NewForm[contactRecord](nil).Schema(
+	panel.New(http.NewServeMux()).Path("admin").PanelItems(
+		pagepanel.NewPanelFormPage("Contact", "contact", form.New[contactRecord](nil).Schema(
 			components.NewInputResolvable[contactRecord]("ContactOnlyKey"),
 		)),
-		pagepanel.NewPanelFormPage("Note", "note", form.NewForm[noteRecord](nil).Schema(
+		pagepanel.NewPanelFormPage("Note", "note", form.New[noteRecord](nil).Schema(
 			components.NewInputResolvable[noteRecord]("NoteOnlyKey"),
 		)),
 	).RegisterRoutes()
@@ -351,8 +351,8 @@ type contactRecord struct {
 }
 
 func main() {
-	panel.NewPanel(http.NewServeMux()).Path("admin").PanelItems(
-		pagepanel.NewPanelFormPage("Contact", "contact", form.NewForm[contactRecord](nil).Schema(
+	panel.New(http.NewServeMux()).Path("admin").PanelItems(
+		pagepanel.NewPanelFormPage("Contact", "contact", form.New[contactRecord](nil).Schema(
 			layout.NewFieldSetResolvable[contactRecord]("Details").Schema(
 				components.NewInputResolvable[contactRecord]("ContactOnlyKey"),
 				components.NewSelectResolvable[contactRecord]("Kind"),
@@ -462,14 +462,14 @@ type shipmentRecord struct {
 func main() {
 	var orders []orderRecord
 	var shipments []shipmentRecord
-	panel.NewPanel(http.NewServeMux()).Path("admin").PanelItems(
-		pagepanel.NewPanelTablePage("Orders", "orders", table.NewTable[orderRecord](slicedriver.New(&orders, nil)).
+	panel.New(http.NewServeMux()).Path("admin").PanelItems(
+		pagepanel.NewPanelTablePage("Orders", "orders", table.New[orderRecord](slicedriver.New(&orders, nil)).
 			Columns(
 				components.NewTextColumnResolvable[orderRecord]("OrderTableKey"),
 				components.NewBadgeColumnResolvable[orderRecord]("ID"),
 			).
 			Filters(filter.NewTabFilterResolvable[orderRecord]("OrderTableKey")),
-		).HeaderWidgets(widgetTable.NewTableWidgetResolvable("shipments", table.NewTable[shipmentRecord](slicedriver.New(&shipments, nil)).
+		).HeaderWidgets(widgetTable.NewTableWidgetResolvable("shipments", table.New[shipmentRecord](slicedriver.New(&shipments, nil)).
 			Columns(components.NewTextColumnResolvable[shipmentRecord]("ShipmentTableKey")))),
 	).RegisterRoutes()
 }

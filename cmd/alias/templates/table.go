@@ -23,9 +23,9 @@ type TableMenuAction = actions.MenuActionResolvable[*ctxTable.TableRowAction[{{.
 // .DriverFn(...) before rendering if the driver is request-scoped.
 func Table(d ...driver.IDriver[{{.QualifiedTypeName}}]) *table.TableDefinition[{{.QualifiedTypeName}}] {
 	if len(d) == 0 {
-		return table.NewTable[{{.QualifiedTypeName}}](nil)
+		return table.New[{{.QualifiedTypeName}}](nil)
 	} else if len(d) == 1 {
-		return table.NewTable[{{.QualifiedTypeName}}](d[0])
+		return table.New[{{.QualifiedTypeName}}](d[0])
 	} else {
 		panic("Table function accepts at most one driver argument")
 	}

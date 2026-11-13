@@ -12,7 +12,7 @@ import (
 func TestGetNode(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 	t.Run("test node navigation", func(t *testing.T) {
-		f := form.NewForm[TestForm](nodeDriver).
+		f := form.New[TestForm](nodeDriver).
 			Schema(
 				components.NewInputResolvable[TestForm]("joe"),
 				components.NewInputResolvable[TestForm]("mary"),
@@ -36,7 +36,7 @@ func TestGetNode(t *testing.T) {
 		// flat map equals just "mary" - gorilla wouldn't see the "grid"
 		// segment either. Tree navigation by NAME ("./grid/mary") still
 		// walks the structural tree regardless of how nodes are keyed.
-		f := form.NewForm[TestForm](nodeDriver).
+		f := form.New[TestForm](nodeDriver).
 			Schema(
 				components.NewInputResolvable[TestForm]("joe"),
 				layout.NewGridResolvable[TestForm]("grid").
@@ -63,7 +63,7 @@ func TestGetNode(t *testing.T) {
 		searchPath("./grid/./mary")
 	})
 	t.Run("test nested node navigation from bottom up", func(t *testing.T) {
-		f := form.NewForm[TestForm](nodeDriver).
+		f := form.New[TestForm](nodeDriver).
 			Schema(
 				components.NewInputResolvable[TestForm]("joe"),
 				layout.NewGridResolvable[TestForm]("grid").
@@ -93,7 +93,7 @@ func TestGetNode(t *testing.T) {
 		searchPath("./../joe")
 	})
 	t.Run("test many nested and nested to nested", func(t *testing.T) {
-		f := form.NewForm[TestForm](nodeDriver).
+		f := form.New[TestForm](nodeDriver).
 			Schema(
 				components.NewInputResolvable[TestForm]("joe"),
 				layout.NewGridResolvable[TestForm]("grid1").
@@ -143,7 +143,7 @@ func TestGetNode(t *testing.T) {
 		searchPath("harry", "../grid4/grid5/garry", "garry")
 	})
 	t.Run("test invalid path", func(t *testing.T) {
-		f := form.NewForm[TestForm](nodeDriver).
+		f := form.New[TestForm](nodeDriver).
 			Schema(
 				components.NewInputResolvable[TestForm]("joe"),
 				components.NewInputResolvable[TestForm]("barry"),
@@ -169,7 +169,7 @@ func TestGetNode(t *testing.T) {
 		search("=dwpa=rti34=0tkgks[")
 	})
 	t.Run("can search for itself", func(t *testing.T) {
-		f := form.NewForm[TestForm](nodeDriver).
+		f := form.New[TestForm](nodeDriver).
 			Schema(
 				components.NewInputResolvable[TestForm]("joe"),
 			)

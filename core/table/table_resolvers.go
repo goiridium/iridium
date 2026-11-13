@@ -140,7 +140,7 @@ func registerTableResolvers[T core.Model]() {
 				return &TableInstance{}, err
 			}
 			if d == nil {
-				return &TableInstance{}, errors.New("table requires a driver: pass one to NewTable/Table, call .Driver(...), or configure .DriverFn(...) to return a driver")
+				return &TableInstance{}, errors.New("table requires a driver: pass one to table.New/Table, call .Driver(...), or configure .DriverFn(...) to return a driver")
 			}
 
 			// SECOND PASS — resolve the full concrete table against the

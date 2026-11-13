@@ -29,7 +29,7 @@ func TestReadOnlyResolutionKeepsAStaleSelectValue(t *testing.T) {
 		enum.FormOperationCreate,
 		nil,
 	)
-	definition := NewForm[readOnlySelectModel](nil).
+	definition := New[readOnlySelectModel](nil).
 		Schema(
 			components.NewSelectResolvable[readOnlySelectModel]("Priority").
 				Options([]collections.Pair[string, string]{{Key: "high", Value: "High"}}),

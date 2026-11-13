@@ -74,7 +74,7 @@ func TestArrayBindingFill(t *testing.T) {
 	batch.RegisterUserType[FixedModel]()
 
 	t.Run("slice field: resolver extracts correct element by index", func(t *testing.T) {
-		f := form.NewForm[SliceModel](nil).Schema(
+		f := form.New[SliceModel](nil).Schema(
 			components.NewInputResolvable[SliceModel]("Tags[0]"),
 			components.NewInputResolvable[SliceModel]("Tags[1]"),
 			components.NewInputResolvable[SliceModel]("Tags[2]"),
@@ -107,7 +107,7 @@ func TestArrayBindingFill(t *testing.T) {
 	})
 
 	t.Run("fixed array field: resolver extracts correct element by index", func(t *testing.T) {
-		f := form.NewForm[FixedModel](nil).Schema(
+		f := form.New[FixedModel](nil).Schema(
 			components.NewInputResolvable[FixedModel]("Flags[0]"),
 			components.NewInputResolvable[FixedModel]("Flags[1]"),
 			components.NewInputResolvable[FixedModel]("Flags[2]"),
@@ -140,7 +140,7 @@ func TestArrayBindingFill(t *testing.T) {
 	})
 
 	t.Run("OOB index on fixed array: falls back to default (no panic)", func(t *testing.T) {
-		f := form.NewForm[FixedModel](nil).Schema(
+		f := form.New[FixedModel](nil).Schema(
 			components.NewInputResolvable[FixedModel]("Flags[0]"),
 			// Flags[5] exceeds [3]string capacity — resolver must not panic
 			components.NewInputResolvable[FixedModel]("Flags[5]").
@@ -165,7 +165,7 @@ func TestArrayBindingFill(t *testing.T) {
 	})
 
 	t.Run("absent index key: falls back to default", func(t *testing.T) {
-		f := form.NewForm[SliceModel](nil).Schema(
+		f := form.New[SliceModel](nil).Schema(
 			components.NewInputResolvable[SliceModel]("Tags[0]").
 				DefaultValue("fallback"),
 		)
@@ -195,7 +195,7 @@ func TestArrayBindingAction(t *testing.T) {
 
 	t.Run("slice field: submitted indexed keys decode into model slice", func(t *testing.T) {
 		var captured *SliceModel
-		f := form.NewForm[SliceModel](nil).
+		f := form.New[SliceModel](nil).
 			Schema(
 				components.NewInputResolvable[SliceModel]("Tags[0]"),
 				components.NewInputResolvable[SliceModel]("Tags[1]"),
@@ -233,7 +233,7 @@ func TestArrayBindingAction(t *testing.T) {
 
 	t.Run("fixed array field: submitted indexed keys decode into model array", func(t *testing.T) {
 		var captured *FixedModel
-		f := form.NewForm[FixedModel](nil).
+		f := form.New[FixedModel](nil).
 			Schema(
 				components.NewInputResolvable[FixedModel]("Flags[0]"),
 				components.NewInputResolvable[FixedModel]("Flags[1]"),
@@ -271,7 +271,7 @@ func TestArrayBindingAction(t *testing.T) {
 
 	t.Run("OOB index on fixed array: extra element is silently dropped by decoder", func(t *testing.T) {
 		var captured *FixedModel
-		f := form.NewForm[FixedModel](nil).
+		f := form.New[FixedModel](nil).
 			Schema(
 				components.NewInputResolvable[FixedModel]("Flags[0]"),
 				components.NewInputResolvable[FixedModel]("Flags[1]"),
@@ -313,7 +313,7 @@ func TestArrayBindingAction(t *testing.T) {
 
 	t.Run("array fields coexist with scalar fields in the same form", func(t *testing.T) {
 		var captured *SliceModel
-		f := form.NewForm[SliceModel](nil).
+		f := form.New[SliceModel](nil).
 			Schema(
 				components.NewInputResolvable[SliceModel]("Name"),
 				components.NewInputResolvable[SliceModel]("Tags[0]"),

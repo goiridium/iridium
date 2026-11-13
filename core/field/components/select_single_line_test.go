@@ -40,7 +40,7 @@ func TestSelectSingleLineReachesTheRenderedSelect(t *testing.T) {
 
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			definition := form.NewForm[singleLineModel](nil).Schema(test.field)
+			definition := form.New[singleLineModel](nil).Schema(test.field)
 			ctx := ctxForm.NewFormSubmitContext[singleLineModel](
 				httptest.NewRequest("GET", "/", nil),
 				httptest.NewRecorder(),

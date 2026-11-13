@@ -48,12 +48,12 @@ func (m *recordingMux) WithMiddleware(_ ...func(http.Handler) http.Handler) wrap
 }
 
 func TestNestedPagesComposeThreeRequestScopedRecordRoutes(t *testing.T) {
-	buildingPage := NewPanelFormRecordPage("Edit", "/{id}/edit", form.NewForm[campusBuilding](nil)).
+	buildingPage := NewPanelFormRecordPage("Edit", "/{id}/edit", form.New[campusBuilding](nil)).
 		RecordParam("building").
 		Route("/campuses/{campus}/buildings/{building}/edit")
-	roomPage := NewPanelFormRecordPage("Edit", "/{id}/edit", form.NewForm[campusRoom](nil)).
+	roomPage := NewPanelFormRecordPage("Edit", "/{id}/edit", form.New[campusRoom](nil)).
 		RecordParam("room")
-	fixturePage := NewPanelFormRecordPage("Edit", "/{id}/edit", form.NewForm[roomFixture](nil)).
+	fixturePage := NewPanelFormRecordPage("Edit", "/{id}/edit", form.New[roomFixture](nil)).
 		RecordParam("fixture")
 
 	buildingPage.NestedPages("rooms", roomPage)
@@ -152,7 +152,7 @@ func TestRecordPageDriverResolvesFromAncestorRouteScope(t *testing.T) {
 	northDriver := slicedriver.New(&northRooms, nil)
 	southDriver := slicedriver.New(&southRooms, nil)
 
-	definition := form.NewForm[campusRoom](nil).DriverFn(func(ctx *ctxDriver.Resolve) (driver.IDriver[campusRoom], error) {
+	definition := form.New[campusRoom](nil).DriverFn(func(ctx *ctxDriver.Resolve) (driver.IDriver[campusRoom], error) {
 		campus, err := routes.IntParam(ctx.Request, "campus", 1, 2)
 		if err != nil {
 			return nil, err
@@ -203,7 +203,7 @@ func TestRecordPageDriverResolvesFromAncestorRouteScope(t *testing.T) {
 func TestRecordPageHeaderActionsUseNamedRecordParameterAndCompiledRoute(t *testing.T) {
 	action := corePage.NewHeaderRecordActionResolvable[campusRoom]("next").
 		Callback(func(*ctxPanel.PanelPageRecord[campusRoom]) error { return nil })
-	page := NewPanelFormRecordPage("Edit", "/{id}/edit", form.NewForm[campusRoom](nil)).
+	page := NewPanelFormRecordPage("Edit", "/{id}/edit", form.New[campusRoom](nil)).
 		RecordParam("room").
 		Route("/campuses/{campus}/rooms/{room}/edit").
 		HeaderActions(action)

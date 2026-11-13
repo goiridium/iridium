@@ -31,10 +31,10 @@ func standaloneShellPanel(t *testing.T) *http.ServeMux {
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 	t.Cleanup(func() { config.Config, auth.Store = previous, previousStore })
 
-	feedback := form.NewForm[standaloneFeedback](nil).
+	feedback := form.New[standaloneFeedback](nil).
 		Schema(components.NewInputResolvable[standaloneFeedback]("Message").Label("Your message"))
 	base := http.NewServeMux()
-	panel.NewPanel(base).Path("admin").
+	panel.New(base).Path("admin").
 		PanelMiddleware(middleware.Spa).
 		PanelItems(pagepanel.NewCustomPanelPage("Dashboard", "/dashboard")).
 		StandalonePages(pagepanel.NewFormPage[standaloneFeedback]("Feedback", "feedback", feedback)).

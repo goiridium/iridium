@@ -41,7 +41,7 @@ func renderTablePage(t *testing.T, page *panel.TablePage[documentRow]) string {
 func TestAStandaloneTablePageRendersADocument(t *testing.T) {
 	rows := []documentRow{{ID: 1, Name: "Ada"}}
 	newPage := func() *panel.TablePage[documentRow] {
-		definition := table.NewTable[documentRow](slicedriver.New(&rows, nil)).FEID("orders").
+		definition := table.New[documentRow](slicedriver.New(&rows, nil)).FEID("orders").
 			Columns(tableComponents.NewTextColumnResolvable[documentRow]("Name"))
 		return panel.NewTablePage[documentRow]("Orders", "/orders", definition)
 	}
@@ -61,7 +61,7 @@ func TestAStandaloneTablePageRendersADocument(t *testing.T) {
 // A panel table page's View renders its content inside the panel page.
 func TestAPanelTablePageUsesItsView(t *testing.T) {
 	rows := []documentRow{{ID: 1, Name: "Ada"}}
-	definition := table.NewTable[documentRow](slicedriver.New(&rows, nil)).FEID("orders").
+	definition := table.New[documentRow](slicedriver.New(&rows, nil)).FEID("orders").
 		Columns(tableComponents.NewTextColumnResolvable[documentRow]("Name"))
 	page := panel.NewPanelTablePage[documentRow]("Orders", "/orders", definition).
 		View(func(w http.ResponseWriter, r *http.Request, table templ.Component) (templ.Component, error) {

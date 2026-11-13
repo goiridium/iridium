@@ -94,7 +94,7 @@ func newDisplayHarness(t *testing.T) *displayHarness {
 	viewdefaults.RegisterDefaultViews()
 	h := &displayHarness{rows: []displayModel{displayRecord()}}
 	count := func() { h.callbacks++ }
-	definition := form.NewForm[displayModel](slicedriver.New(&h.rows, nil)).
+	definition := form.New[displayModel](slicedriver.New(&h.rows, nil)).
 		FEID("display").
 		Operation("edit").
 		RerenderAfterSubmit().

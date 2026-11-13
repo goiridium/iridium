@@ -30,7 +30,7 @@ func TestNumberInputOnAnIntegerFieldTakesWholeNumbers(t *testing.T) {
 			batch.RegisterUserType[steppedModel]()
 			viewdefaults.RegisterDefaultViews()
 			rows := []steppedModel{{ID: 1, Count: 5}}
-			definition := form.NewForm[steppedModel](slicedriver.New(&rows, nil)).
+			definition := form.New[steppedModel](slicedriver.New(&rows, nil)).
 				FEID("whole").
 				Operation("edit").
 				Schema(components.NewInputResolvable[steppedModel]("Count").Number())

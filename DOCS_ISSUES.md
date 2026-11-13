@@ -583,7 +583,7 @@ severity sections when you triage.
 ### P1. A panel at the site root redirects every route to itself (medium)
 - **Where:** `core/panel/panel_resolvable.go:458-459` mounts `a.path+"/{path...}"`, which becomes `//{path...}` when
   the path is `""` or `"/"`.
-- **Repro:** `panel.NewPanel(mux).Path("").PanelItems(dashboard, resource).PanelMiddleware(middleware.Spa).RegisterRoutes()`,
+- **Repro:** `panel.New(mux).Path("").PanelItems(dashboard, resource).PanelMiddleware(middleware.Spa).RegisterRoutes()`,
   then GET `/customers/list`: 307 to the same URL, looping. Only `/` is served.
 - **Expected:** a panel at the root works, or `Path("")` panics with a clear message. **INPUT:** should root panels
   be supported?
@@ -987,7 +987,7 @@ you triage. **INPUT** = needs an owner decision.
 
 ### D34. The generated `CreatePage`/`EditPage` fallback action can never run (docs #21)
 - **Severity:** low (dead code, misleading comment)
-- **Status:** Confirmed (`form.NewForm[Car](nil).FormHooksArr.Action == nil` is false)
+- **Status:** Confirmed (`form.New[Car](nil).FormHooksArr.Action == nil` is false)
 - **Where:**
   - `cmd/alias/templates/pages.go:54,71` check `f.FormHooksArr.Action == nil`.
   - `NewFormLifecycleHooks` always installs a default `Save` action (`core/form/lifecycle.go:65-73`, set at

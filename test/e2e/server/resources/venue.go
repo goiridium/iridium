@@ -118,12 +118,12 @@ var venues = []Venue{
 func NewVenueResource() resource.IResource[Venue] {
 	source := slicedriver.New(&venues, nil)
 	view := newVenueViewPage(source)
-	return resource.NewResource[Venue]("Venue").
+	return resource.New[Venue]("Venue").
 		NavigationLabel("Display fields").
 		NavigationIcon(icons.Landmark).
 		NavigationGroup("Resources").
 		Pages(
-			panel.NewPanelTablePage[Venue]("", "", table.NewTable[Venue](source).
+			panel.NewPanelTablePage[Venue]("", "", table.New[Venue](source).
 				Columns(
 					tableComponents.NewTextColumnResolvable[Venue]("Name"),
 					tableComponents.NewBadgeColumnResolvable[Venue]("Status"),
@@ -138,7 +138,7 @@ func NewVenueResource() resource.IResource[Venue] {
 }
 
 func newVenueViewPage(source *slicedriver.SliceDriver[Venue]) *panel.PanelFormRecordPage[Venue] {
-	details := form.NewForm[Venue](source).
+	details := form.New[Venue](source).
 		SchemaColumns(map[string]int{"xs": 1, "lg": 2}).
 		Schema(
 			layout.NewCardResolvable[Venue]("Overview").
@@ -256,7 +256,7 @@ func newVenueViewPage(source *slicedriver.SliceDriver[Venue]) *panel.PanelFormRe
 // code above the fields a user edits, and a display field of every other kind
 // below them, so saving the form shows they stay as they were.
 func newVenueEditPage(source *slicedriver.SliceDriver[Venue]) *panel.PanelFormRecordPage[Venue] {
-	edit := form.NewForm[Venue](source).
+	edit := form.New[Venue](source).
 		Schema(
 			layout.NewCardResolvable[Venue]("Venue").
 				SchemaColumnsFixed(2).

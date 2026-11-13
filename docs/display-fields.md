@@ -12,7 +12,7 @@ status badge above an edit form, say). A view page is a form of display fields
 on a record page:
 
 ```go
-details := form.NewForm[Order](d).Schema(
+details := form.New[Order](d).Schema(
 	layout.NewCardResolvable[Order]("Summary").SchemaColumnsFixed(3).Schema(
 		display.NewTextResolvable[Order]("Reference").Copyable(),
 		display.NewBadgeResolvable[Order]("Status").VariantFn(statusVariant),

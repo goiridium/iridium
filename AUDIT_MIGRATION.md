@@ -277,7 +277,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `TablePage.CanAccess` takes a `*ctxPanel.PanelPage`, as every other page's does; it took a `*context.Context` (PG40). **Migration:** Change the callback's parameter to `*ctxPanel.PanelPage`; the context's methods are on it. (Pre-beta re-check)
 - [ ] `panel.Path("")` and `Path("/")` panic: a panel at the site root answered every route but `/` with a redirect to itself (PG41). **Migration:** Give the panel a path of its own, such as `Path("admin")`. (Pre-beta re-check)
 
-## Boot, config, logging and CLI (13)
+## Boot, config, logging and CLI (14)
 
 - [ ] `Serve` returns an `error` instead of calling `os.Exit` (S1, phase 1). **Migration:** `if err := app.Serve(mux); err != nil { log.Fatal(err) }` (Round 1)
 - [ ] `i18n.SetDefaultLocale` (and so `Initialize`) keeps the translator's catalogue instead of resetting it to the built-in one, and the supported locales are the catalogue's. **Migration:** None, unless an app relied on `Initialize` discarding its `SetTranslator` catalogue. (Section 5)
@@ -292,6 +292,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `iridium.Version()` and the start-up banner give the Iridium version Go recorded in the build (`v0.1.0-beta.1`, or `(devel)` for Iridium's own checkout); they said `0.1.0` and `v0.0.1` (S9). **Migration:** None, unless something parsed `Version()`: compare module versions instead. (Pre-beta re-check)
 - [ ] `config.IridiumConfig.AppEnv` is a `config.Env` and `InternalLogLevel` a `config.LogLevel`; `logger.Level`, its constants, `logger.ParseLevel` and `LevelFromString` moved to `config` as `LogLevel`, `LogLevelDebug`..., `ParseLogLevel` (AU26). **Migration:** `cfg.AppEnv = "development"` becomes `cfg.AppEnv = config.EnvDevelopment` (`"test"`: `config.EnvTest`; `"production"`: leave it unset), and `cfg.AppEnv = os.Getenv("APP_ENV")` becomes `cfg.AppEnv, _ = config.ParseEnv(os.Getenv("APP_ENV"))`. `cfg.InternalLogLevel = "error"` becomes `config.LogLevelError`, and `logger.LevelDebug` (and the rest) `config.LogLevelDebug`. (Owner request)
 - [ ] `iridium.NewIridiumApp` is renamed `iridium.NewApp`, `config.NewIridiumConfig` `config.New`, `config.SetIridiumConfig` `config.Set`, `slicedriver.NewSliceDriver` `slicedriver.New` and `slicedriver.NewPtrSliceDriver` `slicedriver.NewPtr` (CL32). **Migration:** `perl -pi -e 's/\bNewIridiumApp\b/NewApp/g; s/\bNewIridiumConfig\b/New/g; s/\bSetIridiumConfig\b/Set/g; s/\bslicedriver\.NewSliceDriver\b/slicedriver.New/g; s/\bslicedriver\.NewPtrSliceDriver\b/slicedriver.NewPtr/g'` over the app's Go files (the second and third only where the call is qualified with Iridium's `config` package). (Owner request)
+- [ ] `form.NewForm`, `table.NewTable`, `panel.NewPanel` and `resource.NewResource` are renamed `form.New`, `table.New`, `panel.New` and `resource.New` (CL33). **Migration:** `perl -pi -e 's/\bform\.NewForm\[/form.New[/g; s/\btable\.NewTable\[/table.New[/g; s/\bpanel\.NewPanel\(/panel.New(/g; s/\bresource\.NewResource\[/resource.New[/g'` over the app's Go files (adjust the qualifiers where the imports are aliased), then `go generate ./...` to regenerate the `*_iridium.go` helpers. (Owner request)
 
 ## Browser and views (8)
 

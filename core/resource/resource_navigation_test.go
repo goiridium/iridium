@@ -21,7 +21,7 @@ func navTestCtx() *ctxPanel.PanelPage {
 }
 
 func TestNavigationLabelIsUsedByNavigation(t *testing.T) {
-	resource := NewResource[struct{}]("BroadcastEvent").NavigationLabel("Broadcast events")
+	resource := New[struct{}]("BroadcastEvent").NavigationLabel("Broadcast events")
 	if got := resource.ResolveNavElement(navTestCtx()).Label; got != "Broadcast events" {
 		t.Fatalf("expected navigation label, got %q", got)
 	}
@@ -31,7 +31,7 @@ func TestNavigationLabelIsUsedByNavigation(t *testing.T) {
 }
 
 func TestNavigationTargetsFirstResourcePage(t *testing.T) {
-	resource := NewResource[struct{}]("Jobs").
+	resource := New[struct{}]("Jobs").
 		Pages(panel.NewCustomPanelPage("List", "/list").NavigationHidden())
 	group := navigation.NewNavLinkGroup("/admin", resource, navTestCtx())
 
@@ -44,7 +44,7 @@ func TestNavigationSkipsLockedFirstResourcePage(t *testing.T) {
 	locked := panel.NewCustomPanelPage("Locked", "/locked").
 		CanAccess(func(*ctxPanel.PanelPage) bool { return false })
 	allowed := panel.NewCustomPanelPage("Allowed", "/allowed")
-	resource := NewResource[struct{}]("Jobs").Pages(locked, allowed)
+	resource := New[struct{}]("Jobs").Pages(locked, allowed)
 
 	group := navigation.NewNavLinkGroup("/admin", resource, navTestCtx())
 	if got, want := group.Link.URL, "/admin/jobs/allowed"; got != want {

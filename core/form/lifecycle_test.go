@@ -2354,7 +2354,7 @@ func arrcmp(a, b []string) bool {
 }
 
 func GetNewTestForm(driver driver2.IDriver[TestForm]) *form.FormDefinitionResolvable[TestForm] {
-	return form.NewForm[TestForm](driver).AfterAction(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+	return form.New[TestForm](driver).AfterAction(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
 }
 
 func TestDisabledLayoutPropagation(t *testing.T) {

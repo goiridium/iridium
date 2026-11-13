@@ -65,7 +65,7 @@ func TestTheSidebarFollowsRegistrationOrderByDefault(t *testing.T) {
 // sidebar can open it on a record page that isn't a link in it.
 func TestAResourceGroupKnowsItsBranch(t *testing.T) {
 	IPanel.RegisterNavResolvers()
-	cities := resource.NewResource[struct{}]("Cities").Pages(panel.NewCustomPanelPage("List", "/list"))
+	cities := resource.New[struct{}]("Cities").Pages(panel.NewCustomPanelPage("List", "/list"))
 	for _, page := range cities.GetSubPages() {
 		page.CompileRoute(cities.GetSlug())
 	}

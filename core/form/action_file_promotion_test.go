@@ -114,7 +114,7 @@ func TestCustomActionKeepsPromotedUploads(t *testing.T) {
 
 	uploads := newPromotionFileDriver("upload-1")
 	var stored []attachmentModel
-	definition := form.NewForm[attachmentModel](nil).
+	definition := form.New[attachmentModel](nil).
 		FEID("attachment").
 		Operation("create").
 		Schema(components.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents")).
@@ -161,7 +161,7 @@ func TestFailedActionRemovesItsPromotedUploads(t *testing.T) {
 			viewdefaults.RegisterDefaultViews()
 
 			uploads := newPromotionFileDriver("upload-1")
-			definition := form.NewForm[attachmentModel](nil).
+			definition := form.New[attachmentModel](nil).
 				FEID("attachment").
 				Operation("create").
 				Schema(components.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents")).
@@ -213,7 +213,7 @@ func TestLockedUploadFieldDoesNotBlockSaving(t *testing.T) {
 			uploads := newPromotionFileDriver()
 			uploads.storage["stored-1"] = &files.FileReadData{}
 			rows := []lockedAttachmentModel{{ID: 1, Name: "old", Document: "stored-1"}}
-			definition := form.NewForm[lockedAttachmentModel](slicedriver.New(&rows, nil)).
+			definition := form.New[lockedAttachmentModel](slicedriver.New(&rows, nil)).
 				FEID("locked-upload").
 				Operation("edit").
 				Schema(
@@ -267,7 +267,7 @@ func TestLockedUploadFieldRefusesForgedReferences(t *testing.T) {
 					{ID: 1, Name: "old", Document: "stored-1"},
 					{ID: 2, Name: "other", Document: "stored-2"},
 				}
-				definition := form.NewForm[lockedAttachmentModel](slicedriver.New(&rows, nil)).
+				definition := form.New[lockedAttachmentModel](slicedriver.New(&rows, nil)).
 					FEID("locked-upload").
 					Operation("edit").
 					Schema(
@@ -322,7 +322,7 @@ func TestFailedParallelSaveKeepsTheOtherSavesUpload(t *testing.T) {
 
 	root := t.TempDir()
 	driver := files.NewLocalFileUploader(filepath.Join(root, "tmp"), filepath.Join(root, "storage"), false)
-	definition := form.NewForm[attachmentModel](nil).
+	definition := form.New[attachmentModel](nil).
 		FEID("attachment").
 		Operation("create").
 		Schema(components.NewFileUploadResolvable[attachmentModel]("Document", racedMoveDriver{driver}).Path("documents")).

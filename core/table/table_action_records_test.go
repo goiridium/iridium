@@ -69,7 +69,7 @@ func newActionRecordsHarnessWithDriver(t *testing.T, modelDriver driver.IDriver[
 		}
 	}
 
-	definition := NewTable[tableDriverContextModel](nil).
+	definition := New[tableDriverContextModel](nil).
 		FEID("events").
 		RowActions(tableAction.NewRowActionResolvable[tableDriverContextModel]("archive").Callback(record("row"))).
 		BulkActions(tableAction.NewBulkActionResolvable[tableDriverContextModel]("archive-all").
@@ -110,7 +110,7 @@ func (h *actionRecordsHarness) post(t *testing.T, path string, form url.Values) 
 func withID(route, id string) string { return strings.Replace(route, "{id}", id, 1) }
 
 // Table actions used to copy the table's driver when they were attached, so
-// NewTable(nil).RowActions(...).DriverFn(...) left every action without a
+// New(nil).RowActions(...).DriverFn(...) left every action without a
 // driver ("row action requires a driver", or an assert panic in development).
 func TestTableActionsUseDriverConfiguredAfterThem(t *testing.T) {
 	rows := []tableDriverContextModel{{ID: 1, Name: "one"}, {ID: 2, Name: "two"}}

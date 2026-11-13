@@ -23,7 +23,7 @@ func TestRecordPageHeaderActionsUseTheFormsDriver(t *testing.T) {
 			archived = ctx.Model
 			return nil
 		})
-	page := NewPanelFormRecordPage("Edit", "/{id}/edit", form.NewForm[campusRoom](slicedriver.New(&rows, nil))).
+	page := NewPanelFormRecordPage("Edit", "/{id}/edit", form.New[campusRoom](slicedriver.New(&rows, nil))).
 		HeaderActions(action)
 	page.CompileRoute("")
 	mux := http.NewServeMux()

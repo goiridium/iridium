@@ -20,7 +20,7 @@ func TestNavLinksFillRouteValuesFromTheRequest(t *testing.T) {
 	IPanel.RegisterNavResolvers()
 	members := panel.NewCustomPanelPage("Members", "/members").Route("/teams/{team}/members")
 	members.CompileRoute("")
-	cities := resource.NewResource[struct{}]("Cities").Pages(
+	cities := resource.New[struct{}]("Cities").Pages(
 		panel.NewCustomPanelPage("Profile", "/profile").Route("/{id}/profile"),
 		panel.NewCustomPanelPage("List", "/list"),
 	)

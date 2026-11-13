@@ -66,7 +66,7 @@ func TestRefusedActionsShowNoButton(t *testing.T) {
 	}
 
 	t.Run("row action", func(t *testing.T) {
-		_, byID := renderRows(t, table.NewTable[renderedTableModel](d).FEID("events").RowActions(
+		_, byID := renderRows(t, table.New[renderedTableModel](d).FEID("events").RowActions(
 			tableAction.NewRowActionResolvable[renderedTableModel]("archive").Driver(d).Callback(run).Can(rowOneOnly).Shortcut("Shift+A")))
 		if !strings.Contains(byID["1"], "/table/actions/1/archive") {
 			t.Error("row 1, which Can allows, shows no archive button")
@@ -77,7 +77,7 @@ func TestRefusedActionsShowNoButton(t *testing.T) {
 	})
 
 	t.Run("grouped action", func(t *testing.T) {
-		_, byID := renderRows(t, table.NewTable[renderedTableModel](d).FEID("events").RightClickContextMenu().GroupedActions(
+		_, byID := renderRows(t, table.New[renderedTableModel](d).FEID("events").RightClickContextMenu().GroupedActions(
 			tableAction.NewRowGroupedActionsResolvable[renderedTableModel]().MenuActions(
 				actions.NewMenuActionResolvable[*ctxTable.TableRowAction[renderedTableModel], renderedTableModel]("pin").
 					Callback(run).Can(rowOneOnly))))
@@ -90,7 +90,7 @@ func TestRefusedActionsShowNoButton(t *testing.T) {
 	})
 
 	t.Run("row click action", func(t *testing.T) {
-		definition := table.NewTable[renderedTableModel](d).FEID("events")
+		definition := table.New[renderedTableModel](d).FEID("events")
 		definition.RowClickActionResolvable = tableAction.NewRowActionResolvable[renderedTableModel]("inspect-row").Driver(d).Callback(run).Can(rowOneOnly)
 		_, byID := renderRows(t, definition)
 		if !strings.Contains(byID["1"], "inspect-row") {
@@ -102,7 +102,7 @@ func TestRefusedActionsShowNoButton(t *testing.T) {
 	})
 
 	t.Run("header action", func(t *testing.T) {
-		body, _ := renderRows(t, table.NewTable[renderedTableModel](d).FEID("events").HeaderActions(
+		body, _ := renderRows(t, table.New[renderedTableModel](d).FEID("events").HeaderActions(
 			tableAction.NewHeaderActionResolvable[renderedTableModel]("export").
 				Callback(func(*ctxTable.Table[renderedTableModel]) error { return nil }).
 				Can(func(*ctxTable.Table[renderedTableModel]) bool { return false })))
@@ -112,7 +112,7 @@ func TestRefusedActionsShowNoButton(t *testing.T) {
 	})
 
 	t.Run("a Can that panics at render", func(t *testing.T) {
-		_, byID := renderRows(t, table.NewTable[renderedTableModel](d).FEID("events").RowActions(
+		_, byID := renderRows(t, table.New[renderedTableModel](d).FEID("events").RowActions(
 			tableAction.NewRowActionResolvable[renderedTableModel]("archive").Driver(d).Callback(run).
 				Can(func(ctx *ctxTable.TableRowAction[renderedTableModel]) bool {
 					if ctx.Model.ID == 2 {
@@ -126,7 +126,7 @@ func TestRefusedActionsShowNoButton(t *testing.T) {
 	})
 
 	t.Run("bulk action keeps its button", func(t *testing.T) {
-		body, _ := renderRows(t, table.NewTable[renderedTableModel](d).FEID("events").BulkActions(
+		body, _ := renderRows(t, table.New[renderedTableModel](d).FEID("events").BulkActions(
 			tableAction.NewBulkActionResolvable[renderedTableModel]("archive-all").Driver(d).
 				Callback(func(*ctxTable.TableBulkAction[renderedTableModel]) error { return nil }).
 				Can(func(*ctxTable.TableBulkAction[renderedTableModel]) bool { return false })))

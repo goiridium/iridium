@@ -10,7 +10,7 @@ func newCrossingPanels(t *testing.T) *http.ServeMux {
 	t.Helper()
 	baseMux := http.NewServeMux()
 	for _, path := range []string{"admin", "operator"} {
-		stack := NewPanel(baseMux).Path(path).generateStack()
+		stack := New(baseMux).Path(path).generateStack()
 		stack.Root.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusNoContent)
 		})

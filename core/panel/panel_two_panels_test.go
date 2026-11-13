@@ -39,7 +39,7 @@ func TestResourceRegisteredInTwoPanelsServesItsRenderedURLsInBoth(t *testing.T) 
 	rows := []panelWidgetRecord{{ID: 1, Status: "open"}}
 	ran := map[string]int{}
 	newTable := func(action string) *table.TableDefinition[panelWidgetRecord] {
-		return table.NewTable[panelWidgetRecord](nil).
+		return table.New[panelWidgetRecord](nil).
 			Driver(slicedriver.New(&rows, nil)).
 			Columns(tableComponents.NewTextColumnResolvable[panelWidgetRecord]("Status")).
 			RowActions(tableAction.NewRowActionResolvable[panelWidgetRecord](action).
@@ -48,14 +48,14 @@ func TestResourceRegisteredInTwoPanelsServesItsRenderedURLsInBoth(t *testing.T) 
 					return nil
 				}))
 	}
-	orders := resource.NewResource[panelWidgetRecord]("Orders").Pages(
+	orders := resource.New[panelWidgetRecord]("Orders").Pages(
 		pagepanel.NewPanelTablePage[panelWidgetRecord]("list", "list", newTable("archive")).
 			HeaderWidgets(tableWidget.NewTableWidgetResolvable("recent", newTable("flag"))),
 	)
 
 	panels := map[string]*http.ServeMux{"/admin": http.NewServeMux(), "/staff": http.NewServeMux()}
-	panel.NewPanel(panels["/admin"]).Path("admin").PanelItems(orders).RegisterRoutes()
-	panel.NewPanel(panels["/staff"]).Path("staff").PanelItems(orders).RegisterRoutes()
+	panel.New(panels["/admin"]).Path("admin").PanelItems(orders).RegisterRoutes()
+	panel.New(panels["/staff"]).Path("staff").PanelItems(orders).RegisterRoutes()
 
 	for prefix, mux := range panels {
 		serve := func(method, target string) int {

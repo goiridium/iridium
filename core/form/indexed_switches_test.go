@@ -43,7 +43,7 @@ func TestSwitchesOnSlicePositionsSaveEveryPosition(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			var saved []bool
-			definition := form.NewForm[servicesModel](nil).
+			definition := form.New[servicesModel](nil).
 				FEID("services").
 				Operation("create").
 				Schema(

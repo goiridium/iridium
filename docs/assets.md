@@ -290,7 +290,7 @@ per-request nonce every page needs in `CSPMode`, come from
 `middleware.SecurityHeadersMiddleware`, which you mount on the panel:
 
 ```go
-panel.NewPanel(mux).
+panel.New(mux).
     Middleware(
         middleware.RecoveryMiddleware,
         middleware.SecurityHeadersMiddleware, // instead of SecurityHeaders

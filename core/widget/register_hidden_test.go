@@ -30,7 +30,7 @@ func TestRegisteredWidgetRefusesHiddenUsersAndServesItsActions(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	rows := []registeredWidgetRecord{{ID: 1, Status: "awaiting-pickup"}}
 	archived := 0
-	orders := tableWidget.NewTableWidgetResolvable("orders", table.NewTable[registeredWidgetRecord](nil).
+	orders := tableWidget.NewTableWidgetResolvable("orders", table.New[registeredWidgetRecord](nil).
 		Driver(slicedriver.New(&rows, nil)).
 		Columns(tableComponents.NewTextColumnResolvable[registeredWidgetRecord]("Status")).
 		RowActions(tableAction.NewRowActionResolvable[registeredWidgetRecord]("archive").

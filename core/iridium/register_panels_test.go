@@ -24,7 +24,7 @@ func TestRegisterPanelsTakesARegisteredPanelWithoutAnObserver(t *testing.T) {
 		return NewApp(cfg)
 	}
 	registered := func(path string) *panel.Panel {
-		p := panel.NewPanel(http.NewServeMux()).Path(path)
+		p := panel.New(http.NewServeMux()).Path(path)
 		p.RegisterRoutes()
 		return p
 	}

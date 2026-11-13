@@ -129,7 +129,7 @@ func NewCityResource() resource.IResource[City] {
 		WithFilter("Region", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
 			return query.Where("region = ?", filter.Get())
 		})
-	return resource.NewResource[City]("City").
+	return resource.New[City]("City").
 		NavigationIcon(icons.Building).
 		NavigationGroup("Resources").
 		Pages(
@@ -194,7 +194,7 @@ func newFlyoutFixturePage() panelPage.IPanelPage {
 }
 
 func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
-	return table.NewTable[City](driver).
+	return table.New[City](driver).
 		Columns(
 			tableComponents.NewTextColumnResolvable[City]("Name").Sortable().Searchable(),
 			tableComponents.NewTextColumnResolvable[City]("Population").Sortable().Numeric(),
@@ -216,7 +216,7 @@ func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[Ci
 // row action, next to the table search, for the keyboard shortcut specs.
 // Each action names itself in a response header.
 func getCityShortcutTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
-	return table.NewTable[City](driver).
+	return table.New[City](driver).
 		Columns(
 			tableComponents.NewTextColumnResolvable[City]("Name").Sortable().Searchable(),
 		).
@@ -230,7 +230,7 @@ func getCityShortcutTable(driver *gormdriver.GormDriver[City]) *table.TableDefin
 				}),
 			tableAction.NewHeaderActionResolvable[City]("shortcut-note").
 				Label("Add note").
-				ModalForm(form.NewForm[City](driver).
+				ModalForm(form.New[City](driver).
 					Schema(components.NewInputResolvable[City]("Notes")).
 					Action(func(ctx *ctxForm.FormSubmit[City]) error { return nil })),
 		).
@@ -246,7 +246,7 @@ func getCityShortcutTable(driver *gormdriver.GormDriver[City]) *table.TableDefin
 }
 
 func getCityModalTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
-	return table.NewTable[City](driver).
+	return table.New[City](driver).
 		Columns(
 			tableComponents.NewTextColumnResolvable[City]("Name").Sortable(),
 			tableComponents.NewTextColumnResolvable[City]("Population").Sortable().Numeric(),
@@ -257,7 +257,7 @@ func getCityModalTable(driver *gormdriver.GormDriver[City]) *table.TableDefiniti
 }
 
 func getCityModalForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
-	return form.NewForm[City](driver).
+	return form.New[City](driver).
 		RerenderAfterSubmit().
 		Schema(
 			components.NewInputResolvable[City]("Name").Required(),
@@ -280,7 +280,7 @@ func getCityModalForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionR
 }
 
 func getCityInfiniteTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
-	return table.NewTable[City](driver).
+	return table.New[City](driver).
 		InfiniteScroll().
 		Live().
 		Columns(
@@ -293,7 +293,7 @@ func getCityInfiniteTable(driver *gormdriver.GormDriver[City]) *table.TableDefin
 }
 
 func getCityForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
-	return form.NewForm[City](driver).
+	return form.New[City](driver).
 		WarnOnUnsavedChanges().
 		Schema(
 			components.NewInputResolvable[City]("Name").
@@ -385,7 +385,7 @@ func newQuietFormPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage 
 // getLayoutForm builds a form that exercises column spans, grid nesting,
 // card sections, and the textarea component for E2E layout testing.
 func getLayoutForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
-	return form.NewForm[City](driver).
+	return form.New[City](driver).
 		SchemaColumnsFixed(2).
 		Schema(
 			// Full-width name field
@@ -437,7 +437,7 @@ func newLayoutPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 // getRepeaterForm builds a create form whose repeater is seeded with three
 // items in the draft. Values live in form state only; the test never submits.
 func getRepeaterForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
-	return form.NewForm[City](driver).
+	return form.New[City](driver).
 		FillState(func(ctx *ctxForm.FormSubmit[City]) error {
 			if err := ctx.SetStateCollection("Items", []string{"item-a", "item-b", "item-c"}); err != nil {
 				return err
@@ -496,7 +496,7 @@ func newRepeaterPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 }
 
 func newRepeaterValidationPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	definition := form.NewForm[City](driver).
+	definition := form.New[City](driver).
 		FillState(func(ctx *ctxForm.FormSubmit[City]) error {
 			return ctx.SetStateCollection("Items", []string{"item-a"})
 		}).
@@ -513,7 +513,7 @@ func newRepeaterValidationPage(driver *gormdriver.GormDriver[City]) panelPage.IP
 // newKeyValuePage is a create form whose key-value field is seeded with three
 // pairs in the draft. Its action saves nothing.
 func newKeyValuePage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	definition := form.NewForm[City](driver).
+	definition := form.New[City](driver).
 		FillState(func(ctx *ctxForm.FormSubmit[City]) error {
 			if err := ctx.SetStateCollection("Attributes", []string{"attr-a", "attr-b", "attr-c"}); err != nil {
 				return err
@@ -543,7 +543,7 @@ func newKeyValuePage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 // so the date-only field holds a kept instant, and refreshes the form as a
 // live update would.
 func newDatesPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	definition := form.NewForm[City](driver).
+	definition := form.New[City](driver).
 		Schema(
 			components.NewInputResolvable[City]("Name").Required(),
 			components.NewTimeResolvable[City]("Founded"),
@@ -557,7 +557,7 @@ func newDatesPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 // calendar still opens for browsing, but the server rejects any change to a
 // read-only field, so nothing clicked there may reach the submission.
 func newReadOnlyPickerPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	definition := form.NewForm[City](driver).
+	definition := form.New[City](driver).
 		RerenderAfterSubmit().
 		FillState(func(ctx *ctxForm.FormSubmit[City]) error {
 			return ctx.SetStateValue("Occurrences", formstate.Present(

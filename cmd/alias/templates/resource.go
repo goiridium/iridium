@@ -15,6 +15,6 @@ type {{.TypeName}}Resource = resource.IResource[{{.QualifiedTypeName}}]
 // (List/Create/Edit/View) and the sidebar entry; each page's table or form
 // takes the driver. See core/resource/resource.go for the full setter list.
 func Resource(name string) *resource.BaseResource[{{.QualifiedTypeName}}] {
-	return resource.NewResource[{{.QualifiedTypeName}}](name)
+	return resource.New[{{.QualifiedTypeName}}](name)
 }
 `

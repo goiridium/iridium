@@ -171,7 +171,7 @@ func TestModalFormRendersChrome(t *testing.T) {
 		// This is the actual user-visible guarantee: by the time a form
 		// is resolved into a FormConcrete (which is what the view
 		// receives), the modal chrome it'll render with is in place.
-		def := form.NewForm[ModalFormUser](modalFormDriver).
+		def := form.New[ModalFormUser](modalFormDriver).
 			Schema(components.NewInputResolvable[ModalFormUser]("Name"))
 		a := newAction("notify").
 			ModalTitle("Pick a name").
@@ -233,7 +233,7 @@ func TestModalFormRendersChrome(t *testing.T) {
 	t.Run("forms not wrapped by a modal action have nil chrome (no regression)", func(t *testing.T) {
 		// Standalone forms must NOT pick up chrome out of nowhere - this
 		// is the unsupported-feature-still-works guarantee.
-		def := form.NewForm[ModalFormUser](modalFormDriver).
+		def := form.New[ModalFormUser](modalFormDriver).
 			Schema(components.NewInputResolvable[ModalFormUser]("Name"))
 		f := form.NewFormResolvable[ModalFormUser]("/standalone", def)
 		ctx := newFormCtx()
@@ -436,7 +436,7 @@ func (f *fakeNonFormRegisterable) GetActionable() *traits.Actionable {
 }
 
 func newModalTestFormDefinition() *form.FormDefinitionResolvable[ModalFormUser] {
-	return form.NewForm[ModalFormUser](modalFormDriver)
+	return form.New[ModalFormUser](modalFormDriver)
 }
 
 func registeredModalTestForm(

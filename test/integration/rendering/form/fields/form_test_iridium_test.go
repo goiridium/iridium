@@ -16,7 +16,7 @@ type BasicModelForm = form.FormDefinitionResolvable[BasicModel]
 type FieldContext = *ctxForm.Field[BasicModel]
 
 func Form(value string, driver driver.IDriver[BasicModel]) *form.FormDefinitionResolvable[BasicModel] {
-	return form.NewForm[BasicModel](driver)
+	return form.New[BasicModel](driver)
 }
 
 // Form Fields

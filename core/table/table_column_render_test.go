@@ -65,7 +65,7 @@ func cellMarkup(t *testing.T, body, key string) string {
 // the default primary style whatever the column configured.
 func TestBadgeColumnRendersConfiguredVariantColourAndIcons(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "failed"}, {ID: 2, Status: "ok"}}
-	definition := table.NewTable[renderedTableModel](slicedriver.New(&rows, nil)).
+	definition := table.New[renderedTableModel](slicedriver.New(&rows, nil)).
 		FEID("events").
 		Columns(tableComponents.NewBadgeColumnResolvable[renderedTableModel]("Status").
 			VariantFn(func(ctx *ctxDriver.TableCell[renderedTableModel]) badgeconfig.BadgeVariant {
