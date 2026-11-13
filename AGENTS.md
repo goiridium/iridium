@@ -267,7 +267,8 @@ table.New[Order](d).
   the value as the type its callback names (`func(paid time.Time, ctx ...) string`).
 - Filters: text, select, switch, tab, time. A **disabled** filter ignores request values and applies its default;
   a **hidden** one still takes them.
-- Actions: header, row, bulk and grouped (a row menu). `ModalForm(...)` opens a form in a modal; `Shortcut("E")`
+- Actions: header, row, bulk and grouped (a row menu). `ModalForm(...)` opens a form in a modal, whose
+  `ModalTitleFn`, `ModalDescriptionFn` and `ModalSubmitLabelFn` work its text out per request; `Shortcut("E")`
   binds a key. `Can`, `Hidden` and `Disabled` refuse the action's routes, not only its button.
 - `URL(url)` or `URLFn(ctx)` (per row) makes an action a link, an `<a href>` in a menu too, and
   `OpenInNewTab()` opens it in a new tab. The URL is used as given: build a panel link with `page.URL` or

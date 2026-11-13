@@ -43,6 +43,11 @@ type ActionResolvable[RoutingContext context.CustomContext, ButtonContext contex
 	modalDescription string
 	modalSubmitLabel string
 	modalSize        config.ModalSize
+	// modalTitleFn, modalDescriptionFn and modalSubmitLabelFn work out the
+	// modal's text per request (ModalTitleFn and friends).
+	modalTitleFn       func(ctx ButtonContext) string
+	modalDescriptionFn func(ctx ButtonContext) string
+	modalSubmitLabelFn func(ctx ButtonContext) string
 	// registeredRoute is the route the action was last registered at.
 	registeredRoute string
 	// callbackRegistered marks an action whose callback route is registered:
@@ -511,6 +516,54 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalSubmitLabel(
 	return mar
 }
 
+// ModalTitleFn is the per-request variant of ModalTitle: fn gets the context
+// the action's other callbacks get, each time its modal form is served.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalTitleFn(fn func(ctx ButtonContext) string) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	mar.modalTitleFn = fn
+	return mar
+}
+
+// ModalDescriptionFn is the per-request variant of ModalDescription.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalDescriptionFn(fn func(ctx ButtonContext) string) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	mar.modalDescriptionFn = fn
+	return mar
+}
+
+// ModalSubmitLabelFn is the per-request variant of ModalSubmitLabel.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalSubmitLabelFn(fn func(ctx ButtonContext) string) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	mar.modalSubmitLabelFn = fn
+	return mar
+}
+
+// hasModalTextFns reports whether the modal's text is worked out per request.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) hasModalTextFns() bool {
+	return mar.modalTitleFn != nil || mar.modalDescriptionFn != nil || mar.modalSubmitLabelFn != nil
+}
+
+// withModalChrome returns r carrying the modal text worked out for ctx, which
+// the modal form reads when it renders.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) withModalChrome(r *http.Request, ctx RoutingContext) *http.Request {
+	buttonCtx, ok := buttonContextFor[RoutingContext, ButtonContext, T](ctx)
+	if !ok {
+		logger.Error("action %q: cannot build its button context to work out its modal's text", mar.GetName())
+		return r
+	}
+	var chrome net.ModalChrome
+	if mar.modalTitleFn != nil {
+		title := mar.modalTitleFn(buttonCtx)
+		chrome.Title = &title
+	}
+	if mar.modalDescriptionFn != nil {
+		description := mar.modalDescriptionFn(buttonCtx)
+		chrome.Description = &description
+	}
+	if mar.modalSubmitLabelFn != nil {
+		label := mar.modalSubmitLabelFn(buttonCtx)
+		chrome.SubmitLabel = &label
+	}
+	return net.WithModalChrome(r, chrome)
+}
+
 // ModalSize sets the rendered width of the modal when using a ModalForm.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalSize(size config.ModalSize) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	mar.modalSize = size
@@ -623,6 +676,9 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Copy() IActionRes
 		modalTitle:         mar.modalTitle,
 		modalDescription:   mar.modalDescription,
 		modalSubmitLabel:   mar.modalSubmitLabel,
+		modalTitleFn:       mar.modalTitleFn,
+		modalDescriptionFn: mar.modalDescriptionFn,
+		modalSubmitLabelFn: mar.modalSubmitLabelFn,
 		modalSize:          mar.modalSize,
 		callbackRegistered: mar.callbackRegistered,
 		URLStr:             mar.URLStr,

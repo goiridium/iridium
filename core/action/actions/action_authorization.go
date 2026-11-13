@@ -75,7 +75,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) needsRequestCheck
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) refuseRequests(actionRoute string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if !mar.needsRequestCheck() {
+			if !mar.needsRequestCheck() && !mar.hasModalTextFns() {
 				if mar.ButtonObj.HiddenBool.StaticValue || mar.ButtonObj.DisabledBool.StaticValue {
 					i18n.Error(r.Context(), w, "errors.forbidden", http.StatusForbidden)
 					return
@@ -91,6 +91,9 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) refuseRequests(ac
 			if mar.refuses(ctx) {
 				i18n.Error(r.Context(), w, "errors.forbidden", http.StatusForbidden)
 				return
+			}
+			if mar.hasModalTextFns() {
+				r = mar.withModalChrome(r, ctx)
 			}
 			next.ServeHTTP(w, r)
 		})

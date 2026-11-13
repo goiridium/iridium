@@ -249,6 +249,33 @@ func (cf *FormResolvable[T]) SubmitLabel(label string) *FormResolvable[T] {
 	return cf
 }
 
+// modalHeaderFor returns the modal header for a request: the static header,
+// with the text an action worked out for this request (net.ModalChrome) in
+// place of the static text.
+func (cf *FormResolvableBase) modalHeaderFor(r *http.Request) *ModalHeader {
+	chrome, ok := net.ModalChromeFrom(r)
+	if cf.ModalHeaderObj == nil || !ok || (chrome.Title == nil && chrome.Description == nil) {
+		return cf.ModalHeaderObj
+	}
+	header := *cf.ModalHeaderObj
+	if chrome.Title != nil {
+		header.Title = *chrome.Title
+	}
+	if chrome.Description != nil {
+		header.Description = *chrome.Description
+	}
+	return &header
+}
+
+// resolveSubmitLabelFor is resolveSubmitLabel with the submit label an action
+// worked out for the request, when it has one.
+func (cf *FormResolvableBase) resolveSubmitLabelFor(r *http.Request, definitionLabel string) string {
+	if chrome, ok := net.ModalChromeFrom(r); ok && chrome.SubmitLabel != nil {
+		return *chrome.SubmitLabel
+	}
+	return cf.resolveSubmitLabel(definitionLabel)
+}
+
 // resolveSubmitLabel returns the effective submit label for a render, giving
 // the route-level override (set by SubmitLabel or the action-modal flow's
 // ModalSubmitLabel) precedence over the definition-level value.
