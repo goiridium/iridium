@@ -5,13 +5,13 @@ import (
 	"sort"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/layout/menu"
 	"github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type NavBar struct {
@@ -168,5 +168,5 @@ func (nb *NavBar) Sort() {
 }
 
 func (nc *NavBar) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.NavBar, nc)
+	return registry.MustResolveTypedView(views.NavBar, nc)
 }

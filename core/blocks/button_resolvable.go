@@ -7,12 +7,12 @@ import (
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
 	"github.com/iridiumgo/iridium-icons/icon"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/blocks/config"
 	"github.com/goiridium/iridium/core/context"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type ButtonResolvable[Context context.CustomContext] struct {
@@ -179,13 +179,13 @@ func (mar *ButtonResolvable[Context]) ConfirmationTitleFn(title func(ctx Context
 }
 
 func (br *ButtonResolvable[Context]) ResolveToConcrete(ctx Context) *ButtonConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*ButtonResolvable[Context], *ButtonConcrete, Context](
+	return registry.MustResolveConcreteWithContext[*ButtonResolvable[Context], *ButtonConcrete, Context](
 		ctx, resolvers.ButtonResolver, br,
 	)
 }
 
 func (br *ButtonResolvable[Context]) ResolveToComponent(ctx Context) templ.Component {
-	return bootstrap.MustResolveComponentFromResolvableWithContext[*ButtonResolvable[Context], *ButtonConcrete, Context](
+	return registry.MustResolveComponentFromResolvableWithContext[*ButtonResolvable[Context], *ButtonConcrete, Context](
 		ctx, resolvers.ButtonResolver, views.Button, br,
 	)
 }

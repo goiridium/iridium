@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	appconfig "github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
@@ -20,6 +19,7 @@ import (
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/types"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/iridiumgo/iridium-icons/icon"
 )
 
@@ -782,7 +782,7 @@ func (i *TimeResolvable[T]) PostfixIconFn(fn func(fieldContext *ctxForm.Field[T]
 
 // Other
 func (i *TimeResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return bootstrap.MustResolveConcreteWithContext[*TimeResolvable[T], *TimeConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*TimeResolvable[T], *TimeConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.TimeResolver, i,
 	)
 }

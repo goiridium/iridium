@@ -5,12 +5,12 @@ import (
 
 	"github.com/a-h/templ"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // ColorResolvable shows each of a record's values as a colour swatch beside
@@ -82,7 +82,7 @@ func (c *ColorConcrete) Component() templ.Component {
 	if c.HiddenBool {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveTypedView(views.DisplayColor, c)
+	return registry.MustResolveTypedView(views.DisplayColor, c)
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY

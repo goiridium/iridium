@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context"
@@ -13,6 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/routes"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -38,7 +38,7 @@ func NewStandaloneFormPage[T core.Model](name string, slug string, f *form.FormD
 				Slug:       slug,
 				ContentObj: f.Component(),
 			}
-			return bootstrap.ResolveTypedView(views.BasePage, PageInstance)
+			return registry.ResolveTypedView(views.BasePage, PageInstance)
 		},
 	}
 }

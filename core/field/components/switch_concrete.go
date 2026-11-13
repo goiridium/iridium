@@ -8,9 +8,9 @@ import (
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/rules"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type SwitchConcrete struct {
@@ -65,7 +65,7 @@ func (cr *SwitchConcrete) Component() templ.Component {
 	if cr.HiddenBool {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveTypedView(views.FormSwitch, cr)
+	return registry.MustResolveTypedView(views.FormSwitch, cr)
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY

@@ -1,12 +1,12 @@
 package components
 
 import (
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/table/column/components/config"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/iridiumgo/iridium-icons/icon"
 )
 
@@ -18,7 +18,7 @@ type BadgeColumnCellResolvable[T core.Model] struct {
 }
 
 func (bccr *BadgeColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCell[T]) *BadgeColumnCellConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*BadgeColumnCellResolvable[T], *BadgeColumnCellConcrete, *ctxDriver.TableCell[T]](
+	return registry.MustResolveConcreteWithContext[*BadgeColumnCellResolvable[T], *BadgeColumnCellConcrete, *ctxDriver.TableCell[T]](
 		ctx, resolvers.BadgeColumnResolver, bccr,
 	)
 }

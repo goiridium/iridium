@@ -7,7 +7,6 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/collections"
@@ -30,6 +29,7 @@ import (
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/helpers"
 	"github.com/goiridium/iridium/network/sse"
 )
@@ -491,25 +491,25 @@ func RegisterFormResolver[T core.Model]() {
 }
 
 func registerFormResolver[T core.Model]() {
-	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
+	registry.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverFill,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
 			return newFormSubmitContext(w, r, v, true)
 		},
 	)
-	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
+	registry.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverLive,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
 			return newFormSubmitContext(w, r, v, false)
 		},
 	)
-	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
+	registry.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverRefresh,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
 			return newFormSubmitContext(w, r, v, false)
 		},
 	)
-	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
+	registry.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverAction,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
 			return newFormSubmitContext(w, r, v, false)
@@ -517,7 +517,7 @@ func registerFormResolver[T core.Model]() {
 	)
 
 	// Main form render
-	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+	registry.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverFill,
 		func(ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			return resolveFormFill(ctxForm.Erase(ctx), handleOf(v))
@@ -527,7 +527,7 @@ func registerFormResolver[T core.Model]() {
 	// Draft-preserving self-refresh. This is used by advisory record changes
 	// and other form-local refreshes; it never refills from the persisted
 	// record and therefore cannot erase an accepted dirty draft.
-	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+	registry.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverRefresh,
 		func(ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			return resolveFormRefresh(ctxForm.Erase(ctx), handleOf(v))
@@ -535,7 +535,7 @@ func registerFormResolver[T core.Model]() {
 	)
 
 	// Live handler
-	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+	registry.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverLive,
 		func(ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			return resolveFormLive(ctxForm.Erase(ctx), handleOf(v))
@@ -543,14 +543,14 @@ func registerFormResolver[T core.Model]() {
 	)
 
 	// Action submit
-	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+	registry.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverAction,
 		func(ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			return resolveFormAction(ctxForm.Erase(ctx), handleOf(v))
 		},
 	)
 
-	bootstrap.RegisterContextResolver[*FormDefinitionResolvable[T], *FormDefinitionConcrete[T], *ctxForm.FormSubmit[T]](
+	registry.RegisterContextResolver[*FormDefinitionResolvable[T], *FormDefinitionConcrete[T], *ctxForm.FormSubmit[T]](
 		resolvers.FormDefinitionResolver, func(ctx *ctxForm.FormSubmit[T], v *FormDefinitionResolvable[T]) (*FormDefinitionConcrete[T], error) {
 			if v.WarnOnRecordChangeBool && !v.HasExplicitFEIDBool {
 				return nil, errors.New("WarnOnRecordChange requires an explicit FEID")

@@ -6,13 +6,13 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/context"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/sse"
 )
 
@@ -20,7 +20,7 @@ func TestWarnOnRecordChangeRequiresExplicitFEID(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	definition := form.New[TestForm](nil).WarnOnRecordChange()
-	_, err := bootstrap.ResolveConcreteWithContext[
+	_, err := registry.ResolveConcreteWithContext[
 		*form.FormDefinitionResolvable[TestForm],
 		*form.FormDefinitionConcrete[TestForm],
 		*ctxForm.FormSubmit[TestForm],
@@ -38,7 +38,7 @@ func TestWarnOnRecordChangeAcceptsFEIDFn(t *testing.T) {
 			return "customer-form"
 		}).
 		WarnOnRecordChange()
-	concrete, err := bootstrap.ResolveConcreteWithContext[
+	concrete, err := registry.ResolveConcreteWithContext[
 		*form.FormDefinitionResolvable[TestForm],
 		*form.FormDefinitionConcrete[TestForm],
 		*ctxForm.FormSubmit[TestForm],
@@ -57,7 +57,7 @@ func TestWarnOnRecordChangeAcceptsFEIDPrefix(t *testing.T) {
 	definition := form.New[TestForm](nil).
 		IDPrefix("customer-form").
 		WarnOnRecordChange()
-	concrete, err := bootstrap.ResolveConcreteWithContext[
+	concrete, err := registry.ResolveConcreteWithContext[
 		*form.FormDefinitionResolvable[TestForm],
 		*form.FormDefinitionConcrete[TestForm],
 		*ctxForm.FormSubmit[TestForm],
@@ -110,7 +110,7 @@ func TestRecordInvalidFromFormReadsStashedContextMetadata(t *testing.T) {
 	request := statefulFormRequest[TestForm](t, "POST", "/customers/42/action?feid=customer-form", initial, cookies, "record-invalid", nil, nil, nil)
 	request.SetPathValue("id", "42")
 
-	_, err := bootstrap.ResolveConcreteWithRequest[
+	_, err := registry.ResolveConcreteWithRequest[
 		*form.FormResolvable[TestForm],
 		*form.FormConcrete,
 		*ctxForm.FormSubmit[TestForm],
@@ -156,7 +156,7 @@ func TestWarnOnRecordChangeAddsMetadataToRecordForm(t *testing.T) {
 	request := httptest.NewRequest("GET", "/customers/42/form", nil)
 	request.SetPathValue("id", "42")
 
-	concrete, err := bootstrap.ResolveConcreteWithRequest[
+	concrete, err := registry.ResolveConcreteWithRequest[
 		*form.FormResolvable[TestForm],
 		*form.FormConcrete,
 		*ctxForm.FormSubmit[TestForm],
@@ -201,7 +201,7 @@ func TestWarnOnRecordChangeBroadcastsOnlyForExistingRecords(t *testing.T) {
 	request := statefulFormRequest[TestForm](t, "POST", "/customers/42/action?feid=customer-form", initial, cookies, "record-existing", nil, nil, nil)
 	request.SetPathValue("id", "42")
 
-	_, err := bootstrap.ResolveConcreteWithRequest[
+	_, err := registry.ResolveConcreteWithRequest[
 		*form.FormResolvable[TestForm],
 		*form.FormConcrete,
 		*ctxForm.FormSubmit[TestForm],
@@ -219,7 +219,7 @@ func TestWarnOnRecordChangeBroadcastsOnlyForExistingRecords(t *testing.T) {
 	createRecorder := httptest.NewRecorder()
 	createRequest := statefulFormRequest[TestForm](t, "POST", "/customers/action?feid=customer-form", createInitial, createCookies, "record-create", nil, nil, nil)
 
-	_, err = bootstrap.ResolveConcreteWithRequest[
+	_, err = registry.ResolveConcreteWithRequest[
 		*form.FormResolvable[TestForm],
 		*form.FormConcrete,
 		*ctxForm.FormSubmit[TestForm],

@@ -6,13 +6,13 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/field/fieldUtil"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/context"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/widget"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 	"github.com/goiridium/iridium/view/utils"
 )
@@ -61,13 +61,13 @@ func (rw *ChartWidgetResolvable[Context]) ChartTypeFn(fn func(Context) string) *
 }
 
 func (rw *ChartWidgetResolvable[Context]) ResolveViaRequest(r *http.Request, w http.ResponseWriter) widget.IWidgetConcrete {
-	return bootstrap.MustResolveConcreteWithRequest[*ChartWidgetResolvable[Context], *ChartWidgetConcrete, Context](
+	return registry.MustResolveConcreteWithRequest[*ChartWidgetResolvable[Context], *ChartWidgetConcrete, Context](
 		w, r, resolvers.ChartWidgetResolver, rw,
 	)
 }
 
 func (rw *ChartWidgetResolvable[Context]) Resolve(ctx Context) widget.IWidgetConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*ChartWidgetResolvable[Context], *ChartWidgetConcrete, Context](
+	return registry.MustResolveConcreteWithContext[*ChartWidgetResolvable[Context], *ChartWidgetConcrete, Context](
 		ctx, resolvers.ChartWidgetResolver, rw,
 	)
 }
@@ -83,7 +83,7 @@ func (rw *ChartWidgetResolvable[Context]) Component(w http.ResponseWriter, r *ht
 	if rw.HiddenFor(w, r) {
 		return templ.NopComponent
 	}
-	comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*ChartWidgetResolvable[Context], *ChartWidgetConcrete, Context](
+	comp, err := registry.ResolveComponentFromResolvableWithRequest[*ChartWidgetResolvable[Context], *ChartWidgetConcrete, Context](
 		w, r, resolvers.ChartWidgetResolver, views.ChartWidget, rw,
 	)
 	if err != nil {

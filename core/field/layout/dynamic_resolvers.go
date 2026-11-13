@@ -3,10 +3,10 @@ package layout
 import (
 	"reflect"
 
-	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
-var layoutResolverTypes bootstrap.Registrations
+var layoutResolverTypes registry.Registrations
 
 func registerLayoutResolverOnce[T any](register func()) {
 	layoutResolverTypes.Do(reflect.TypeFor[T](), register)

@@ -1,6 +1,6 @@
 package page
 
-import "github.com/goiridium/iridium/bootstrap"
+import "github.com/goiridium/iridium/internal/registry"
 import "github.com/goiridium/iridium/bootstrap/views"
 import "github.com/goiridium/iridium/i18n"
 
@@ -49,7 +49,7 @@ templ ErrorPage(e *ErrorPageData) {
 
 // statusErrorPage renders the shared error view for one status.
 templ statusErrorPage(status, titleKey, descKey string) {
-	{{comp, err := bootstrap.ResolveTypedView(views.ErrorView, errorPageData(ctx, status, titleKey, descKey))}}
+	{{comp, err := registry.ResolveTypedView(views.ErrorView, errorPageData(ctx, status, titleKey, descKey))}}
 	if err != nil {
 		<p>{ i18n.T(ctx, "errors.internal") }</p>
 	} else {

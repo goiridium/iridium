@@ -7,7 +7,6 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
@@ -16,6 +15,7 @@ import (
 	"github.com/goiridium/iridium/core/field/components"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type lockedRowItem struct {
@@ -71,7 +71,7 @@ func TestLockedRepeaterRowFieldDoesNotSaveARefusedDraftValue(t *testing.T) {
 					request.Header.Set(name, value)
 				}
 				recorder := httptest.NewRecorder()
-				concrete, _ := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[lockedRowsModel], *form.FormConcrete, *ctxForm.FormSubmit[lockedRowsModel]](
+				concrete, _ := registry.ResolveConcreteWithRequest[*form.FormResolvable[lockedRowsModel], *form.FormConcrete, *ctxForm.FormSubmit[lockedRowsModel]](
 					recorder, request, resolver, resolvable,
 				)
 				cookies = keepCookies(cookies, recorder)

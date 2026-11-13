@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/traits"
@@ -20,6 +19,7 @@ import (
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 	"github.com/iridiumgo/iridium-icons/icon"
 )
@@ -114,7 +114,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Callback(fn func(
 		mar.registrationRoute(),
 		func(route string, mux wrapper.IMux) {
 			mar.useRoute(route)
-			bootstrap.RegisterAction[*ActionResolvable[RoutingContext, ButtonContext, T], RoutingContext](
+			registry.RegisterAction[*ActionResolvable[RoutingContext, ButtonContext, T], RoutingContext](
 				route,
 				func(ctx RoutingContext) error {
 					if mar.refuses(ctx) {
@@ -193,7 +193,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Resolve(ctx conte
 			mar.ButtonObj.NameStr, ctx, *new(ButtonContext))
 		return nil
 	}
-	return orNil(bootstrap.MustResolveConcreteWithContext[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
+	return orNil(registry.MustResolveConcreteWithContext[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
 		buttonCtx, mar.Resolver, mar,
 	))
 }
@@ -214,7 +214,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetRecordParam(na
 
 // ResolveRaw is Resolve for a request; nil when the action can't be resolved.
 func (ar *ActionResolvable[RoutingContext, ButtonContext, T]) ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) IActionConcrete {
-	return orNil(bootstrap.MustResolveConcreteWithRequest[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
+	return orNil(registry.MustResolveConcreteWithRequest[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
 		httpWriter, httpRequest, ar.Resolver, ar,
 	))
 }

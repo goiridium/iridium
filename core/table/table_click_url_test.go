@@ -5,10 +5,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // A row's click URL is rendered into hx-get, and htmx runs a js: or
@@ -25,7 +25,7 @@ func TestRowClickURLRefusesAScriptURL(t *testing.T) {
 		ID("orders").
 		ClickURLFn(func(ctx *ctxDriver.TableRow[tableDriverContextModel]) string { return ctx.Model.Name })
 
-	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
+	instance, err := registry.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
 		httptest.NewRecorder(),
 		httptest.NewRequest(http.MethodGet, "/orders", nil),
 		resolvers.TableResolverList,

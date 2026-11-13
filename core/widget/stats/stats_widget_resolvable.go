@@ -6,10 +6,10 @@ import (
 	"github.com/goiridium/iridium/core/field/fieldUtil"
 	"github.com/goiridium/iridium/core/tools"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/widget"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 
 	"net/http"
@@ -36,13 +36,13 @@ func (rsw *StatsWidgetResolvable) Stats(stats ...*StatResolvable) *StatsWidgetRe
 }
 
 func (rsw *StatsWidgetResolvable) ResolveViaRequest(r *http.Request, w http.ResponseWriter) widget.IWidgetConcrete {
-	return bootstrap.MustResolveConcreteWithRequest[*StatsWidgetResolvable, *StatsWidgetConcrete, *ctxWidget.Widget](
+	return registry.MustResolveConcreteWithRequest[*StatsWidgetResolvable, *StatsWidgetConcrete, *ctxWidget.Widget](
 		w, r, resolvers.StatsWidgetResolver, rsw,
 	)
 }
 
 func (rsw *StatsWidgetResolvable) Resolve(ctx *ctxWidget.Widget) widget.IWidgetConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*StatsWidgetResolvable, *StatsWidgetConcrete, *ctxWidget.Widget](
+	return registry.MustResolveConcreteWithContext[*StatsWidgetResolvable, *StatsWidgetConcrete, *ctxWidget.Widget](
 		ctx, resolvers.StatsWidgetResolver, rsw,
 	)
 }
@@ -58,7 +58,7 @@ func (rsw *StatsWidgetResolvable) Component(w http.ResponseWriter, r *http.Reque
 	if rsw.HiddenFor(w, r) {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveComponentFromResolvableWithRequest[*StatsWidgetResolvable, *StatsWidgetConcrete, *ctxWidget.Widget](
+	return registry.MustResolveComponentFromResolvableWithRequest[*StatsWidgetResolvable, *StatsWidgetConcrete, *ctxWidget.Widget](
 		w, r, resolvers.StatsWidgetResolver, views.StatWidget, rsw,
 	)
 }

@@ -1,6 +1,6 @@
 package app
 
-import "github.com/goiridium/iridium/bootstrap"
+import "github.com/goiridium/iridium/internal/registry"
 import "github.com/goiridium/iridium/bootstrap/views"
 import "github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 
@@ -12,19 +12,19 @@ templ SideBarHeader(hideCollapser bool) {
 	>
 		<div class="ir-nav-header-actions">
 			<div class="ir-nav-header-left">
-				@bootstrap.MustResolveStaticView(hooks.LeftHeaderActionsBefore)
+				@registry.MustResolveStaticView(hooks.LeftHeaderActionsBefore)
 				if !hideCollapser {
-					@bootstrap.MustResolveStaticView(views.SidebarCollapser)
+					@registry.MustResolveStaticView(views.SidebarCollapser)
 				}
-				@bootstrap.MustResolveStaticView(hooks.LeftHeaderActionsAfter)
+				@registry.MustResolveStaticView(hooks.LeftHeaderActionsAfter)
 			</div>
 			<div class="ir-nav-header-centre">
-				@bootstrap.MustResolveStaticView(hooks.CentreHeaderActions)
+				@registry.MustResolveStaticView(hooks.CentreHeaderActions)
 			</div>
 			<div class="ir-nav-header-right">
-				@bootstrap.MustResolveStaticView(hooks.RightHeaderActionsBefore)
+				@registry.MustResolveStaticView(hooks.RightHeaderActionsBefore)
 				{children...}
-				@bootstrap.MustResolveStaticView(hooks.RightHeaderActionsAfter)
+				@registry.MustResolveStaticView(hooks.RightHeaderActionsAfter)
 			</div>
 		</div>
 	</header>

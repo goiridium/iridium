@@ -40,7 +40,7 @@ read = {
  'core/action/actions/action_resolvable.go': (P,'constructors, Callback/Can/registration, ModalForm, Copy'),
  'core/action/actions/menu_action_resolvable.go': (P,'constructor, Copy, Callback'),
  # bootstrap
- 'bootstrap/registry.go': (P,'static/named view registration, RegisterAction, context factories, typed view resolution, Must* fallbacks'),
+ 'internal/registry/registry.go': (P,'static/named view registration, RegisterAction, context factories, typed view resolution, Must* fallbacks'),
  'bootstrap/auth/gate/gates.go': (F,''), 'bootstrap/auth/policy/policies.go': (P,'registry, lookup'),
  # notifications / panel / pages / resource
  'core/notification/slicestore/store.go': (F,''),
@@ -487,7 +487,7 @@ read = {
  'i18n/translations/ko.go': (F,''),
  'i18n/translations/pt.go': (F,''),
  'i18n/translations/zh.go': (F,''),
- 'bootstrap/registry.go': (F,''),
+ 'internal/registry/registry.go': (F,''),
  'bootstrap/views/views.go': (F,''),
  'core/asset/head.go': (F,''),
  'tools/generate_builders/main.go': (F,''),
@@ -501,7 +501,7 @@ read = {
  'core/tools/data.go': (F,''), 'core/tools/map.go': (F,''), 'core/tools/middleware.go': (F,''), 'core/tools/resolver.go': (F,''),
  'core/collections/ordered_map.go': (F,''), 'core/collections/set.go': (F,''), 'core/collections/pair.go': (F,''),
  'core/collections/interfaces.go': (F,''),
- 'bootstrap/utils.go': (F,''), 'bootstrap/batch/cycle.go': (F,''), 'bootstrap/resolvers/resolvers.go': (F,''),
+ 'internal/registry/utils.go': (F,''), 'bootstrap/batch/cycle.go': (F,''), 'bootstrap/resolvers/resolvers.go': (F,''),
  'bootstrap/defaults/defaults.go': (F,''), 'bootstrap/defaults/fields.go': (F,''),
  'bootstrap/views/typed/columns.go': (F,''), 'bootstrap/views/typed/filters.go': (F,''), 'bootstrap/views/typed/tables.go': (F,''),
  'view/theme/colours.go': (F,''), 'view/utils/helpers.go': (F,''),
@@ -540,7 +540,7 @@ read = {
  # section 7 reviewer coverage ("Coverage: remaining Go files" in the section 7 reviewer's
  # review.md, stored on audit/wip-handoff as audit-wip/scratchpad/pair/browser/review.md):
  # the 27 files still Partial or unread after the sections 1-6 fold, read in full at 937d4951
- 'bootstrap/register_once.go': (F,''),
+ 'internal/registry/register_once.go': (F,''),
  'bootstrap/views/defaults/blocks.go': (F,''), 'bootstrap/views/defaults/fields.go': (F,''),
  'bootstrap/views/defaults/layouts.go': (F,''), 'bootstrap/views/defaults/hooks/consts.go': (F,''),
  'bootstrap/views/typed/widgets.go': (F,''),

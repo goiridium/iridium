@@ -1,4 +1,4 @@
-package bootstrap
+package registry
 
 import (
 	"errors"
@@ -74,12 +74,6 @@ func ensureInitialized() {
 			staticReg.views = collections.NewCowMap[staticViewKey, templ.Component]()
 		},
 	)
-}
-
-// GetActionMap returns a snapshot of the current actions.
-func GetActionMap() map[string]http.HandlerFunc {
-	ensureInitialized()
-	return namedReg.actionMap.Load()
 }
 
 // ---------- Helpers ----------

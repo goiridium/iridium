@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
@@ -16,6 +15,7 @@ import (
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // The names of a row's fields, which are those of collections.Pair.
@@ -243,7 +243,7 @@ func (kv *KeyValueResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 }
 
 func (kv *KeyValueResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return bootstrap.MustResolveConcreteWithContext[*KeyValueResolvable[T], *KeyValueConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*KeyValueResolvable[T], *KeyValueConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.KeyValueResolver, kv,
 	)
 }

@@ -1,4 +1,4 @@
-package bootstrap
+package registry
 
 import (
 	"bytes"
@@ -293,7 +293,7 @@ func TestTypedViews(t *testing.T) {
 		if err == nil {
 			t.Error("expected error, got none. you can not provide a nil concrete to a view resolver")
 		}
-		if !strings.Contains(err.Error(), cardView) || !strings.Contains(err.Error(), "*bootstrap.ConcreteType") {
+		if !strings.Contains(err.Error(), cardView) || !strings.Contains(err.Error(), "*registry.ConcreteType") {
 			t.Errorf("expected error to identify the view and concrete type, got %q", err)
 		}
 		if called {

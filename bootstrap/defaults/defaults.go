@@ -3,18 +3,18 @@ package defaults
 import (
 	"net/http"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func RegisterDefaultOthers() {
 	fields()
 
-	bootstrap.RegisterContextFactory[*panel.PanelFormPage[user.IUser], *ctxPanel.PanelPage](
+	registry.RegisterContextFactory[*panel.PanelFormPage[user.IUser], *ctxPanel.PanelPage](
 		resolvers.FormPanelPageResolver, func(w http.ResponseWriter, r *http.Request, v *panel.PanelFormPage[user.IUser]) (*ctxPanel.PanelPage, error) {
 			return &ctxPanel.PanelPage{
 				Context: context.NewContext(r, w),

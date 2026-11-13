@@ -2,13 +2,13 @@ package components
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/table/column/components/config"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/iridiumgo/iridium-icons/icon"
 )
 
@@ -69,7 +69,7 @@ func (bcr *BadgeColumnResolvable[T]) CustomColorFn(fn func(ctx *ctxDriver.TableC
 }
 
 func (tcr *BadgeColumnResolvable[T]) Resolve(ctx *ctxDriver.Column) column.IColumnConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*BadgeColumnResolvable[T], *BadgeColumnConcrete[T], *ctxDriver.Column](
+	return registry.MustResolveConcreteWithContext[*BadgeColumnResolvable[T], *BadgeColumnConcrete[T], *ctxDriver.Column](
 		ctx, resolvers.BadgeColumnResolver, tcr,
 	)
 }

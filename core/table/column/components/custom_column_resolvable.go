@@ -2,12 +2,12 @@ package components
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // CustomColumnResolvable renders your own templ component in each cell. It has
@@ -38,7 +38,7 @@ func (cc *CustomColumnResolvable[T]) ComponentFn(fn func(ctx *ctxDriver.TableCel
 }
 
 func (tcr *CustomColumnResolvable[T]) Resolve(ctx *ctxDriver.Column) column.IColumnConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*CustomColumnResolvable[T], *CustomColumnConcrete[T], *ctxDriver.Column](
+	return registry.MustResolveConcreteWithContext[*CustomColumnResolvable[T], *CustomColumnConcrete[T], *ctxDriver.Column](
 		ctx, resolvers.CustomColumnResolver, tcr,
 	)
 }

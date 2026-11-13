@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
@@ -19,6 +18,7 @@ import (
 	table2 "github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/widget"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 	"github.com/iridiumgo/iridium-icons/icon"
 )
@@ -59,7 +59,7 @@ func (pfp *PanelTablePage[T]) ViewFn(fn func(w http.ResponseWriter, r *http.Requ
 }
 
 func (pfp *PanelTablePage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	return bootstrap.ResolveComponentFromResolvableWithRequest[*PanelTablePage[T], *PanelPageInstance, *ctxPanel.PanelPage](
+	return registry.ResolveComponentFromResolvableWithRequest[*PanelTablePage[T], *PanelPageInstance, *ctxPanel.PanelPage](
 		w, r, resolvers.TablePanelPageResolver, views.PanelPage, pfp,
 	)
 }

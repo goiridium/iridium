@@ -1,11 +1,11 @@
 package nested
 
 import (
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 const (
@@ -62,7 +62,7 @@ func (i *FileUploadConfigResolvable[T]) Copy() *FileUploadConfigResolvable[T] {
 }
 
 func (i *FileUploadConfigResolvable[T]) Resolve(ctx *ctxForm.Field[T]) *FileUploadConfigConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*FileUploadConfigResolvable[T], *FileUploadConfigConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*FileUploadConfigResolvable[T], *FileUploadConfigConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.FileUploadConfigResolver, i,
 	)
 }

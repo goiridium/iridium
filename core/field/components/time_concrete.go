@@ -10,9 +10,9 @@ import (
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/iridiumgo/iridium-icons/icon"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type TimeConcrete struct {
@@ -227,7 +227,7 @@ func (cr *TimeConcrete) Component() templ.Component {
 	if cr.HiddenBool {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveTypedView(views.FormTimePicker, cr)
+	return registry.MustResolveTypedView(views.FormTimePicker, cr)
 }
 
 // clockBound is a time-only field's bound: its wall clock on 0000-01-01 in

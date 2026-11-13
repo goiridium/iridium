@@ -4,7 +4,6 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
@@ -12,6 +11,7 @@ import (
 	"github.com/goiridium/iridium/core/field/fieldUtil"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type CustomResolvable[T core.Model] struct {
@@ -351,7 +351,7 @@ func (ir *CustomResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 }
 
 func (ir *CustomResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return bootstrap.MustResolveConcreteWithContext[*CustomResolvable[T], *CustomConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*CustomResolvable[T], *CustomConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.CustomResolver, ir,
 	)
 }

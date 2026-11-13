@@ -1,7 +1,6 @@
 package components
 
 import (
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
@@ -10,6 +9,7 @@ import (
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/attributes"
 	"github.com/goiridium/iridium/core/rules"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func RegisterRadio[T core.Model]() {
@@ -23,7 +23,7 @@ func registerRadio[T core.Model]() {
 }
 
 func registerRadioResolver[T core.Model]() {
-	bootstrap.RegisterContextResolver[*RadioResolvable[T], *RadioConcrete, *ctxForm.Field[T]](
+	registry.RegisterContextResolver[*RadioResolvable[T], *RadioConcrete, *ctxForm.Field[T]](
 		resolvers.RadioResolver,
 		func(ctx *ctxForm.Field[T], i *RadioResolvable[T]) (*RadioConcrete, error) {
 			return resolveRadio(ctx, i.BaseFormFieldResolvable.Resolve(ctx), i.RadioBlockResolvable, i.UserDefinedRules.GetRules())

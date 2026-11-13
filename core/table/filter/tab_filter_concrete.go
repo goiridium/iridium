@@ -4,12 +4,12 @@ import (
 	"reflect"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/table/filter/config"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // TabFilterConcrete renders a row of mutually-exclusive tab buttons above
@@ -207,10 +207,10 @@ func (tfc *TabFilterConcrete[T]) Component() templ.Component {
 		return templ.NopComponent
 	}
 	RegisterTabFilterView[T]()
-	return bootstrap.MustResolveTypedView(views.TableTabsFilter, tfc)
+	return registry.MustResolveTypedView(views.TableTabsFilter, tfc)
 }
 
-var tabFilterViewTypes bootstrap.Registrations
+var tabFilterViewTypes registry.Registrations
 
 // RegisterTabFilterView registers the tab filter view for a model's own
 // *TabFilterConcrete, rendering the view of ITabFilterView, which is compiled
@@ -218,8 +218,8 @@ var tabFilterViewTypes bootstrap.Registrations
 // override for its *TabFilterConcrete, which can wrap it with ViewFor.
 func RegisterTabFilterView[T core.Model]() {
 	tabFilterViewTypes.Do(reflect.TypeFor[*TabFilterConcrete[T]](), func() {
-		bootstrap.RegisterNamedView(views.TableTabsFilter, func(f *TabFilterConcrete[T]) (templ.Component, error) {
-			return bootstrap.ResolveTypedView[ITabFilterView](views.TableTabsFilter, f)
+		registry.RegisterNamedView(views.TableTabsFilter, func(f *TabFilterConcrete[T]) (templ.Component, error) {
+			return registry.ResolveTypedView[ITabFilterView](views.TableTabsFilter, f)
 		})
 	})
 }

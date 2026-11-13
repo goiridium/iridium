@@ -7,11 +7,11 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 	corepage "github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/page/panel"
 	"github.com/goiridium/iridium/core/widget"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func TestWidgetsContainerClassKeepsSharedSpacingForGridLayouts(t *testing.T) {
@@ -109,11 +109,11 @@ func TestPanelPageMarksHeaderWidgetContainerOnlyWhenItHasWidgets(t *testing.T) {
 // showed on a full load and vanished on the next navigation. They come with
 // the page now.
 func TestPanelPageRendersTheContentHooks(t *testing.T) {
-	bootstrap.RegisterStaticView(hooks.ContentTop, templ.Raw(`<div data-content-top-hook></div>`))
-	bootstrap.RegisterStaticView(hooks.ContentBottom, templ.Raw(`<div data-content-bottom-hook></div>`))
+	registry.RegisterStaticView(hooks.ContentTop, templ.Raw(`<div data-content-top-hook></div>`))
+	registry.RegisterStaticView(hooks.ContentBottom, templ.Raw(`<div data-content-bottom-hook></div>`))
 	t.Cleanup(func() {
-		bootstrap.RegisterStaticView(hooks.ContentTop, templ.NopComponent)
-		bootstrap.RegisterStaticView(hooks.ContentBottom, templ.NopComponent)
+		registry.RegisterStaticView(hooks.ContentTop, templ.NopComponent)
+		registry.RegisterStaticView(hooks.ContentBottom, templ.NopComponent)
 	})
 	instance := &panel.PanelPageInstance{
 		PanelPageConcrete: &panel.PanelPageConcrete{TitleStr: "Orders"},

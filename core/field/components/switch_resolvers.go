@@ -3,7 +3,6 @@ package components
 import (
 	"strings"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
@@ -11,6 +10,7 @@ import (
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/attributes"
 	"github.com/goiridium/iridium/core/rules"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func registerSwitch[T core.Model]() {
@@ -20,7 +20,7 @@ func registerSwitch[T core.Model]() {
 }
 
 func registerSwitchResolver[T core.Model]() {
-	bootstrap.RegisterContextResolver[*SwitchResolvable[T], *SwitchConcrete, *ctxForm.Field[T]](
+	registry.RegisterContextResolver[*SwitchResolvable[T], *SwitchConcrete, *ctxForm.Field[T]](
 		resolvers.SwitchResolver,
 		func(ctx *ctxForm.Field[T], i *SwitchResolvable[T]) (*SwitchConcrete, error) {
 			return resolveSwitch(ctx, i.BaseFormFieldResolvable.Resolve(ctx), i.SwitchBlockResolvable, i.UserDefinedRules.GetRules())

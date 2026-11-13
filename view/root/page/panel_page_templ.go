@@ -15,7 +15,7 @@ import "fmt"
 import "github.com/goiridium/iridium/core/security/csp"
 import "github.com/goiridium/iridium/config"
 import "github.com/goiridium/iridium/view/root"
-import "github.com/goiridium/iridium/bootstrap"
+import "github.com/goiridium/iridium/internal/registry"
 import "github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 
 type PanelPage struct {
@@ -528,7 +528,7 @@ func (p *PanelPage) Component() templ.Component {
 // contentHook renders a content hook an app registered (the defaults register
 // empty ones), and nothing when none is registered.
 func contentHook(name string) templ.Component {
-	if hook, err := bootstrap.ResolveStaticView(name); err == nil && hook != nil {
+	if hook, err := registry.ResolveStaticView(name); err == nil && hook != nil {
 		return hook
 	}
 	return templ.NopComponent

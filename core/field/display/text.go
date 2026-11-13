@@ -5,7 +5,6 @@ import (
 
 	"github.com/a-h/templ"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
@@ -14,6 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/internal/format"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // Default layouts of Date and DateTime.
@@ -183,7 +183,7 @@ func (t *TextConcrete) Component() templ.Component {
 	if t.HiddenBool {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveTypedView(views.DisplayText, t)
+	return registry.MustResolveTypedView(views.DisplayText, t)
 }
 
 // TextItem is one value of a text display field as shown.

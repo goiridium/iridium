@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
@@ -18,6 +17,7 @@ import (
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/types"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type FileUploadResolvable[T core.Model] struct {
@@ -364,7 +364,7 @@ func (r *FileUploadResolvable[T]) Visibility(fn func(ctx *ctxForm.Field[T], file
 
 // Other
 func (fup *FileUploadResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return bootstrap.MustResolveConcreteWithContext[*FileUploadResolvable[T], *FileUploadConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*FileUploadResolvable[T], *FileUploadConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.FileUploadResolver, fup,
 	)
 }

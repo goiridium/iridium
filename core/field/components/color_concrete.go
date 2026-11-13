@@ -4,11 +4,11 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/rules"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type ColorConcrete struct {
@@ -31,7 +31,7 @@ func (c *ColorConcrete) Component() templ.Component {
 	if c.HiddenBool {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveTypedView(views.FormColor, c)
+	return registry.MustResolveTypedView(views.FormColor, c)
 }
 
 // GenerateImplicitRules adds the format the colour input sends, # and six

@@ -2,12 +2,12 @@ package components
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type ImageColumnResolvable[T core.Model] struct {
@@ -55,7 +55,7 @@ func (icr *ImageColumnResolvable[T]) RoundedFn(fn func(ctx *ctxDriver.TableCell[
 }
 
 func (tcr *ImageColumnResolvable[T]) Resolve(ctx *ctxDriver.Column) column.IColumnConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*ImageColumnResolvable[T], *ImageColumnConcrete[T], *ctxDriver.Column](
+	return registry.MustResolveConcreteWithContext[*ImageColumnResolvable[T], *ImageColumnConcrete[T], *ctxDriver.Column](
 		ctx, resolvers.ImageColumnResolver, tcr,
 	)
 }

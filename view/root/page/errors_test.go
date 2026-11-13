@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func errorPages() map[string]templ.Component {
@@ -45,7 +45,7 @@ func renderErrorPage(t *testing.T, status string, page templ.Component) (out str
 // ErrorPages middleware answered a full page load with 401.
 func TestErrorPagesRender(t *testing.T) {
 	t.Run("error view fails", func(t *testing.T) {
-		bootstrap.RegisterNamedView(views.ErrorView, func(*ErrorPageData) (templ.Component, error) {
+		registry.RegisterNamedView(views.ErrorView, func(*ErrorPageData) (templ.Component, error) {
 			return nil, errors.New("error view unavailable")
 		})
 		for status, page := range errorPages() {
@@ -55,7 +55,7 @@ func TestErrorPagesRender(t *testing.T) {
 		}
 	})
 	t.Run("error view works", func(t *testing.T) {
-		bootstrap.RegisterNamedView(views.ErrorView, func(u *ErrorPageData) (templ.Component, error) {
+		registry.RegisterNamedView(views.ErrorView, func(u *ErrorPageData) (templ.Component, error) {
 			return ErrorPage(u), nil
 		})
 		for status, page := range errorPages() {

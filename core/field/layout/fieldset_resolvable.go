@@ -2,11 +2,11 @@ package layout
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/internal/registry"
 
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/tools"
@@ -32,7 +32,7 @@ func (rg *FieldSetResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 }
 
 func (rg *FieldSetResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return bootstrap.MustResolveConcreteWithContext[*FieldSetResolvable[T], *FieldSetConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*FieldSetResolvable[T], *FieldSetConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.FieldSetResolver, rg,
 	)
 }

@@ -1,10 +1,10 @@
 package components
 
 import (
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func RegisterCustomResolvers[T core.Model]() {
@@ -15,7 +15,7 @@ func RegisterCustomResolvers[T core.Model]() {
 
 func registerCustomResolver[T core.Model]() {
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*CustomResolvable[T], *CustomConcrete, *ctxForm.Field[T]](
+	registry.RegisterContextResolver[*CustomResolvable[T], *CustomConcrete, *ctxForm.Field[T]](
 		resolvers.CustomResolver, func(ctx *ctxForm.Field[T], v *CustomResolvable[T]) (*CustomConcrete, error) {
 			cc := &CustomConcrete{
 				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),

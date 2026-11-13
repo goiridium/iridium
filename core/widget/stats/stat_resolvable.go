@@ -4,9 +4,9 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxWidget"
 	"github.com/iridiumgo/iridium-icons/icon"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type StatResolvable struct {
@@ -60,7 +60,7 @@ func (rs *StatResolvable) IconFn(fn func(ctx *ctxWidget.Widget) *icon.Icon) *Sta
 }
 
 func (rs *StatResolvable) Resolve(ctx *ctxWidget.Widget) *StatConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*StatResolvable, *StatConcrete, *ctxWidget.Widget](
+	return registry.MustResolveConcreteWithContext[*StatResolvable, *StatConcrete, *ctxWidget.Widget](
 		ctx, resolvers.StatResolver, rs,
 	)
 }

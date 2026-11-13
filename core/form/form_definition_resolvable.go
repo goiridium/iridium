@@ -4,7 +4,6 @@ import (
 	"maps"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	traits2 "github.com/goiridium/iridium/core/action/traits"
@@ -17,6 +16,7 @@ import (
 	"github.com/goiridium/iridium/core/iridium/id"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 	routes2 "github.com/goiridium/iridium/network/routes"
 )
 
@@ -548,7 +548,7 @@ func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 }
 
 func (fd *FormDefinitionResolvable[T]) Resolve(ctx *ctxForm.FormSubmit[T]) *FormDefinitionConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*FormDefinitionResolvable[T], *FormDefinitionConcrete[T], *ctxForm.FormSubmit[T]](
+	return registry.MustResolveConcreteWithContext[*FormDefinitionResolvable[T], *FormDefinitionConcrete[T], *ctxForm.FormSubmit[T]](
 		ctx, resolvers.FormDefinitionResolver, fd,
 	)
 }

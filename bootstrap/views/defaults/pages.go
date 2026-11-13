@@ -2,15 +2,15 @@ package defaults
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	new2 "github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/view/root/page"
 )
 
 func pageViews() {
-	bootstrap.RegisterNamedView[*new2.BasePageInstance](
+	registry.RegisterNamedView[*new2.BasePageInstance](
 		views.BasePage, func(u *new2.BasePageInstance) (templ.Component, error) {
 			if u.ContentObj == nil {
 				return templ.NopComponent, nil
@@ -19,22 +19,22 @@ func pageViews() {
 		},
 	)
 
-	bootstrap.RegisterNamedView[*panel.PanelPageInstance](
+	registry.RegisterNamedView[*panel.PanelPageInstance](
 		views.PanelPage, func(u *panel.PanelPageInstance) (templ.Component, error) {
 			return page.NewPanelPage(u).Component(), nil
 		},
 	)
 
 	// Error pages (static views)
-	bootstrap.RegisterNamedView[*page.ErrorPageData](
+	registry.RegisterNamedView[*page.ErrorPageData](
 		views.ErrorView, func(u *page.ErrorPageData) (templ.Component, error) {
 			return page.ErrorPage(u), nil
 		},
 	)
-	bootstrap.RegisterStaticView(views.ErrorNotFoundView, page.NotFoundPage())
-	bootstrap.RegisterStaticView(views.ErrorInternalServerErrorView, page.InternalServerErrorPage())
-	bootstrap.RegisterStaticView(views.ErrorForbiddenPageView, page.ForbiddenPage())
-	bootstrap.RegisterStaticView(views.ErrorUnauthorizedView, page.UnauthorizedPage())
-	bootstrap.RegisterStaticView(views.ErrorBadRequestView, page.BadRequestPage())
-	bootstrap.RegisterStaticView(views.ErrorServiceUnavailableView, page.ServiceUnavailablePage())
+	registry.RegisterStaticView(views.ErrorNotFoundView, page.NotFoundPage())
+	registry.RegisterStaticView(views.ErrorInternalServerErrorView, page.InternalServerErrorPage())
+	registry.RegisterStaticView(views.ErrorForbiddenPageView, page.ForbiddenPage())
+	registry.RegisterStaticView(views.ErrorUnauthorizedView, page.UnauthorizedPage())
+	registry.RegisterStaticView(views.ErrorBadRequestView, page.BadRequestPage())
+	registry.RegisterStaticView(views.ErrorServiceUnavailableView, page.ServiceUnavailablePage())
 }

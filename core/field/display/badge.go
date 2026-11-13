@@ -5,7 +5,6 @@ import (
 
 	"github.com/iridiumgo/iridium-icons/icon"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
@@ -13,6 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/internal/format"
 	"github.com/goiridium/iridium/core/table/column/components/config"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // BadgeVariant is a badge's built-in style, the same as a badge column's.
@@ -132,7 +132,7 @@ func (b *BadgeConcrete) Component() templ.Component {
 	if b.HiddenBool {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveTypedView(views.DisplayBadge, b)
+	return registry.MustResolveTypedView(views.DisplayBadge, b)
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY

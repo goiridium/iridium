@@ -3,10 +3,10 @@ package components
 import (
 	"reflect"
 
-	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
-var componentResolverTypes bootstrap.Registrations
+var componentResolverTypes registry.Registrations
 
 func registerComponentResolverOnce[T any](register func()) {
 	componentResolverTypes.Do(reflect.TypeFor[T](), register)

@@ -3,13 +3,13 @@ package action
 import (
 	"net/http"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context"
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/internal/recordlookup"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/request"
 )
 
@@ -23,7 +23,7 @@ func registerGroupedRowActions[T core.Model]() {
 	// Register Base Row Action Context for context
 	// actions.RegisterActionResolver[*context.TableRowAction[T]]()
 
-	bootstrap.RegisterContextFactory[*RowGroupedActionsResolvable[T], *ctxTable.TableRowAction[T]](
+	registry.RegisterContextFactory[*RowGroupedActionsResolvable[T], *ctxTable.TableRowAction[T]](
 		resolvers.GroupedActionResolver,
 		func(w http.ResponseWriter, r *http.Request, v *RowGroupedActionsResolvable[T]) (*ctxTable.TableRowAction[T], error) {
 			model, _, err := driver.GetModelFromRequest[T](r, "id", v.Driver)
@@ -40,7 +40,7 @@ func registerGroupedRowActions[T core.Model]() {
 	)
 
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*RowGroupedActionsResolvable[T], *RowGroupedActionsConcrete, *ctxTable.TableRowAction[T]](
+	registry.RegisterContextResolver[*RowGroupedActionsResolvable[T], *RowGroupedActionsConcrete, *ctxTable.TableRowAction[T]](
 		resolvers.GroupedActionResolver,
 		func(ctx *ctxTable.TableRowAction[T], v *RowGroupedActionsResolvable[T]) (*RowGroupedActionsConcrete, error) {
 

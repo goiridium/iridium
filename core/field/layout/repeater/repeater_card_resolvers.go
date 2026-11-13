@@ -1,10 +1,10 @@
 package repeater
 
 import (
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func RegisterRepeaterCardResolvers[T core.Model]() {
@@ -14,7 +14,7 @@ func RegisterRepeaterCardResolvers[T core.Model]() {
 }
 
 func registerRepeaterCardResolvers[T core.Model]() {
-	bootstrap.RegisterContextResolver[*RepeaterCardResolvable[T], *RepeaterCardConcrete, *ctxForm.Field[T]](
+	registry.RegisterContextResolver[*RepeaterCardResolvable[T], *RepeaterCardConcrete, *ctxForm.Field[T]](
 		resolvers.RepeaterCardResolver, func(ctx *ctxForm.Field[T], v *RepeaterCardResolvable[T]) (*RepeaterCardConcrete, error) {
 			return &RepeaterCardConcrete{
 				BaseFormFieldLayoutConcrete: v.BaseFormFieldLayoutResolvable.Resolve(ctx),

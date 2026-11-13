@@ -8,7 +8,7 @@ package page
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/goiridium/iridium/bootstrap"
+import "github.com/goiridium/iridium/internal/registry"
 import "github.com/goiridium/iridium/bootstrap/views"
 import "github.com/goiridium/iridium/i18n"
 
@@ -150,7 +150,7 @@ func statusErrorPage(status, titleKey, descKey string) templ.Component {
 			templ_7745c5c3_Var7 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		comp, err := bootstrap.ResolveTypedView(views.ErrorView, errorPageData(ctx, status, titleKey, descKey))
+		comp, err := registry.ResolveTypedView(views.ErrorView, errorPageData(ctx, status, titleKey, descKey))
 		if err != nil {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<p>")
 			if templ_7745c5c3_Err != nil {

@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 	coreNav "github.com/goiridium/iridium/core/layout/navigation"
 	"github.com/goiridium/iridium/i18n"
@@ -47,7 +47,7 @@ templ NavBar(nav *coreNav.NavBar) {
             }
 
             <div x-show="showLeftContent" x-transition.opacity x-cloak>
-                @bootstrap.MustResolveStaticView(hooks.NavLeftTop)
+                @registry.MustResolveStaticView(hooks.NavLeftTop)
             </div>
 
             <template x-if="showLeftContent">
@@ -74,7 +74,7 @@ templ NavBar(nav *coreNav.NavBar) {
             </template>
 
             <div data-sidebar-footer x-show="showLeftContent" x-transition.opacity x-cloak>
-                @bootstrap.MustResolveStaticView(hooks.NavLeftBottom)
+                @registry.MustResolveStaticView(hooks.NavLeftBottom)
                 <footer>
                     if nav.UserMenuObj != nil {
                         @nav.UserMenuObj.Component()

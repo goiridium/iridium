@@ -5,11 +5,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // A field copied the app's InputDebounceMs when it was built, usually before
@@ -34,7 +34,7 @@ func TestFieldsReadTheConfiguredDebounceWhenTheyResolve(t *testing.T) {
 		field *InputResolvable[inputResolvableModel]
 		want  uint
 	}{"built before the config": {plain, 100}, "with its own DebounceMs": {own, 250}} {
-		concrete, err := bootstrap.ResolveConcreteWithContext[*InputResolvable[inputResolvableModel], *InputConcrete](ctx, resolvers.InputResolver, tc.field)
+		concrete, err := registry.ResolveConcreteWithContext[*InputResolvable[inputResolvableModel], *InputConcrete](ctx, resolvers.InputResolver, tc.field)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -42,7 +42,7 @@ func TestFieldsReadTheConfiguredDebounceWhenTheyResolve(t *testing.T) {
 			t.Errorf("%s: debounce %dms, want %dms", name, concrete.DebounceMsInt, tc.want)
 		}
 	}
-	concrete, err := bootstrap.ResolveConcreteWithContext[*SelectResolvable[inputResolvableModel], *SelectConcrete](ctx, resolvers.SelectResolver, kind)
+	concrete, err := registry.ResolveConcreteWithContext[*SelectResolvable[inputResolvableModel], *SelectConcrete](ctx, resolvers.SelectResolver, kind)
 	if err != nil {
 		t.Fatal(err)
 	}

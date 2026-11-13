@@ -4,11 +4,11 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/internal/registry"
 
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/tools"
@@ -52,7 +52,7 @@ func (rg *CardResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 }
 
 func (rg *CardResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return bootstrap.MustResolveConcreteWithContext[*CardResolvable[T], *CardConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*CardResolvable[T], *CardConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.CardResolver, rg,
 	)
 }

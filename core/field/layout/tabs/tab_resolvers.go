@@ -1,11 +1,11 @@
 package tabs
 
 import (
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func RegisterTabResolvers[T core.Model]() {
@@ -15,10 +15,10 @@ func RegisterTabResolvers[T core.Model]() {
 }
 
 func registerTabResolvers[T core.Model]() {
-	bootstrap.RegisterContextResolver[*TabResolvable[T], *TabConcrete, *ctxForm.Field[T]](
+	registry.RegisterContextResolver[*TabResolvable[T], *TabConcrete, *ctxForm.Field[T]](
 		resolvers.TabResolver, func(ctx *ctxForm.Field[T], v *TabResolvable[T]) (*TabConcrete, error) {
 			return &TabConcrete{
-				BaseFormFieldLayoutConcrete: bootstrap.MustResolveConcreteWithContext[*field.BaseFormFieldLayoutResolvable[T], *field.BaseFormFieldLayoutConcrete, *ctxForm.Field[T]](
+				BaseFormFieldLayoutConcrete: registry.MustResolveConcreteWithContext[*field.BaseFormFieldLayoutResolvable[T], *field.BaseFormFieldLayoutConcrete, *ctxForm.Field[T]](
 					ctx, resolvers.BaseFormFieldLayoutResolver, v.BaseFormFieldLayoutResolvable,
 				),
 				PrefixIconObj:  v.PrefixIconObj.Get(ctx),

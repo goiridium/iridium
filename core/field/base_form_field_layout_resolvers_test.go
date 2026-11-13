@@ -3,9 +3,9 @@ package field
 import (
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type layoutWithoutBaseModel struct{ ID uint }
@@ -26,7 +26,7 @@ func TestLayoutResolverReturnsItsBaseFieldError(t *testing.T) {
 				t.Fatalf("resolving a layout whose base field can't resolve panicked: %v", recovered)
 			}
 		}()
-		_, err = bootstrap.ResolveConcreteWithContext[*BaseFormFieldLayoutResolvable[layoutWithoutBaseModel], *BaseFormFieldLayoutConcrete, *ctxForm.Field[layoutWithoutBaseModel]](
+		_, err = registry.ResolveConcreteWithContext[*BaseFormFieldLayoutResolvable[layoutWithoutBaseModel], *BaseFormFieldLayoutConcrete, *ctxForm.Field[layoutWithoutBaseModel]](
 			&ctxForm.Field[layoutWithoutBaseModel]{}, resolvers.BaseFormFieldLayoutResolver, layout,
 		)
 	}()

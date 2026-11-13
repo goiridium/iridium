@@ -2,8 +2,8 @@ package bfield
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type IColorBlock interface {
@@ -18,7 +18,7 @@ func NewColorBlock() *ColorBlock {
 }
 
 func (cb *ColorBlock) BlockComponent(block IColorBlock) templ.Component {
-	return bootstrap.MustResolveTypedView(views.ColorBlock, block)
+	return registry.MustResolveTypedView(views.ColorBlock, block)
 }
 
 // BrowserColour is the value an <input type="color"> holds for value, or ""

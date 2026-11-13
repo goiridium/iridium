@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
@@ -12,6 +11,7 @@ import (
 	"github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/table"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -62,7 +62,7 @@ func (fp *TablePage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (te
 	if fp.viewFn != nil {
 		return fp.content(w, r)
 	}
-	return bootstrap.ResolveTypedView(views.BasePage, &page.BasePageInstance{
+	return registry.ResolveTypedView(views.BasePage, &page.BasePageInstance{
 		Name:       fp.NameStr,
 		Slug:       fp.SlugStr,
 		ContentObj: fp.TableResolvable.ResolveRaw(w, r),

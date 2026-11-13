@@ -7,11 +7,11 @@ import (
 	"github.com/goiridium/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium-icons/icon"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type TabResolvable[T core.Model] struct {
@@ -101,7 +101,7 @@ func (tr *TabResolvable[T]) ShortcutFn(fn func(ctx *ctxForm.Field[T]) *shortcuts
 
 // Resolve resolves the current tab to it's concrete representation based on the current request context
 func (tr *TabResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return bootstrap.MustResolveConcreteWithContext[*TabResolvable[T], *TabConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*TabResolvable[T], *TabConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.TabResolver, tr,
 	)
 }

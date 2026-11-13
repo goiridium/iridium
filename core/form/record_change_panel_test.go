@@ -10,13 +10,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/sse"
 )
 
@@ -90,7 +90,7 @@ func TestRecordChangeReachesOnlyTheFormsPanel(t *testing.T) {
 	request := statefulFormRequest[TestForm](t, http.MethodPost, "/customers/42/action?feid=customer-form", initial, cookies, "record-in-admin", nil, nil, nil)
 	request.SetPathValue("id", "42")
 	request = request.WithContext(stdcontext.WithValue(request.Context(), ctxkeys.PanelPath, "/admin"))
-	if _, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	if _, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
 		httptest.NewRecorder(), request, resolvers.FormResolverAction, resolvable,
 	); err != nil {
 		t.Fatal(err)

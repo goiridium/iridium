@@ -7,7 +7,6 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
@@ -18,6 +17,7 @@ import (
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -139,7 +139,7 @@ func TestHiddenRepeaterRowFieldKeepsItsRules(t *testing.T) {
 			request.Header.Set(name, value)
 		}
 		recorder := httptest.NewRecorder()
-		concrete, _ := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[hiddenRowsModel], *form.FormConcrete, *ctxForm.FormSubmit[hiddenRowsModel]](
+		concrete, _ := registry.ResolveConcreteWithRequest[*form.FormResolvable[hiddenRowsModel], *form.FormConcrete, *ctxForm.FormSubmit[hiddenRowsModel]](
 			recorder, request, resolver, resolvable,
 		)
 		cookies = keepCookies(cookies, recorder)
