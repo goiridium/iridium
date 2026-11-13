@@ -10,7 +10,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	widgetTable "github.com/goiridium/iridium/core/widget/table"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 	"gorm.io/gorm"
 )
 
@@ -20,7 +20,7 @@ import (
 func TestTableWidgetBuiltFromTheTableHelperRenders(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	rows := []City{{Model: gorm.Model{ID: 1}, Name: "Lisbon"}}
-	widget := widgetTable.NewTableWidgetResolvable("cities",
+	widget := tablewidget.NewTableWidgetResolvable("cities",
 		Table(slicedriver.New(&rows, nil)).Columns(TextColumn("Name")))
 
 	var out bytes.Buffer

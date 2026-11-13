@@ -1,4 +1,4 @@
-package table
+package tablewidget
 
 import (
 	"github.com/a-h/templ"

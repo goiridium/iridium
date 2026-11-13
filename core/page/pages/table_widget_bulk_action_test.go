@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/form"
 	coreTable "github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/tableactions"
-	tableWidget "github.com/goiridium/iridium/core/widget/table"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 )
 
 type widgetBulkActionModel struct {
@@ -39,7 +39,7 @@ func TestFooterTableWidgetBulkActionUsesComposedPageRoute(t *testing.T) {
 		form.New[widgetBulkActionModel](nil),
 	).
 		Route("/channeltables/{headend}").
-		FooterWidgets(tableWidget.NewTableWidgetResolvable("channels", definition))
+		FooterWidgets(tablewidget.NewTableWidgetResolvable("channels", definition))
 	page.CompileRoute("")
 
 	mux := &recordingMux{}

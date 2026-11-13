@@ -16,7 +16,7 @@ import (
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/tableactions"
-	tableWidget "github.com/goiridium/iridium/core/widget/table"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 )
 
 type panelWidgetRecord struct {
@@ -50,7 +50,7 @@ func TestResourceRegisteredInTwoPanelsServesItsRenderedURLsInBoth(t *testing.T) 
 	}
 	orders := resource.New[panelWidgetRecord]("Orders").Pages(
 		pages.NewPanelTablePage[panelWidgetRecord]("list", "list", newTable("archive")).
-			HeaderWidgets(tableWidget.NewTableWidgetResolvable("recent", newTable("flag"))),
+			HeaderWidgets(tablewidget.NewTableWidgetResolvable("recent", newTable("flag"))),
 	)
 
 	panels := map[string]*http.ServeMux{"/admin": http.NewServeMux(), "/staff": http.NewServeMux()}

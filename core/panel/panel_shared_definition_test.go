@@ -18,7 +18,7 @@ import (
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/tableactions"
-	tableWidget "github.com/goiridium/iridium/core/widget/table"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 )
 
 // warningLog collects the warnings logged while it is installed.
@@ -88,7 +88,7 @@ func TestDefinitionSharedByTwoPagesIsLogged(t *testing.T) {
 		orders := resource.New[panelWidgetRecord]("Orders").Pages(
 			pages.NewPanelTablePage[panelWidgetRecord]("list", "list", shared))
 		dashboard := pages.NewCustomPanelPage("Dashboard", "dashboard").
-			HeaderWidgets(tableWidget.NewTableWidgetResolvable("recent", shared))
+			HeaderWidgets(tablewidget.NewTableWidgetResolvable("recent", shared))
 		panel.New(http.NewServeMux()).Path("admin").PanelItems(orders, dashboard).RegisterRoutes()
 		if len(log.mentioning(`"archive"`, "/orders/list", "/dashboard/recent")) == 0 {
 			t.Fatalf("no warning names the archive action's two routes; warnings: %q", log.warnings)
@@ -97,7 +97,7 @@ func TestDefinitionSharedByTwoPagesIsLogged(t *testing.T) {
 
 	t.Run("a widget on two pages", func(t *testing.T) {
 		log := captureWarnings(t)
-		recent := tableWidget.NewTableWidgetResolvable("recent", newTable())
+		recent := tablewidget.NewTableWidgetResolvable("recent", newTable())
 		panel.New(http.NewServeMux()).Path("admin").PanelItems(
 			pages.NewCustomPanelPage("Dashboard", "dashboard").HeaderWidgets(recent),
 			pages.NewCustomPanelPage("Reports", "reports").FooterWidgets(recent),
@@ -111,7 +111,7 @@ func TestDefinitionSharedByTwoPagesIsLogged(t *testing.T) {
 		log := captureWarnings(t)
 		orders := resource.New[panelWidgetRecord]("Orders").Pages(
 			pages.NewPanelTablePage[panelWidgetRecord]("list", "list", newTable()).
-				HeaderWidgets(tableWidget.NewTableWidgetResolvable("recent", newTable())))
+				HeaderWidgets(tablewidget.NewTableWidgetResolvable("recent", newTable())))
 		panel.New(http.NewServeMux()).Path("admin").PanelItems(orders).RegisterRoutes()
 		panel.New(http.NewServeMux()).Path("staff").PanelItems(orders).RegisterRoutes()
 		if found := log.mentioning("registered at"); len(found) != 0 {

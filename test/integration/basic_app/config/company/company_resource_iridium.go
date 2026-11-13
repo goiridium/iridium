@@ -24,7 +24,7 @@ import (
 	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/core/widget/stats"
-	widgetTable "github.com/goiridium/iridium/core/widget/table"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 )
 
 // Company resource type aliases
@@ -443,8 +443,8 @@ func init() {
 // TableWidget creates a new widget based on your supplied table definition.
 // The slug is the relative slug based on the current page. For example, a page at /admin/appointments
 // with a table widget with slug "my-widget", will have its routes registered at /admin/appointments/my-widgets/**
-func TableWidget(slug string, t *table.TableDefinition[Company]) *widgetTable.TableWidgetResolvable[Company] {
-	return widgetTable.NewTableWidgetResolvable(slug, t)
+func TableWidget(slug string, t *table.TableDefinition[Company]) *tablewidget.TableWidgetResolvable[Company] {
+	return tablewidget.NewTableWidgetResolvable(slug, t)
 }
 
 // StatWidget creates a new basic statistics widget. You can provide a list of Stats via the Stats

@@ -22,7 +22,7 @@ import (
 	"github.com/goiridium/iridium/core/widget/chart"
 	formWidget "github.com/goiridium/iridium/core/widget/form"
 	"github.com/goiridium/iridium/core/widget/stats"
-	tableWidget "github.com/goiridium/iridium/core/widget/table"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 	"github.com/gorilla/sessions"
 )
 
@@ -51,7 +51,7 @@ func TestWidgetComponentRendersForTheUsersItIsShownTo(t *testing.T) {
 		{"chart", chart.NewChartWidgetResolvable[*ctxWidget.Widget]("sales").
 			Label("Monthly sales").
 			HiddenFn(hiddenFromGuests), "Monthly sales"},
-		{"table", tableWidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](nil).
+		{"table", tablewidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](nil).
 			Driver(slicedriver.New(&rows, nil)).
 			Columns(columns.NewTextColumnResolvable[hiddenWidgetRecord]("Status"))).
 			HiddenFn(hiddenFromGuests), "awaiting-pickup"},

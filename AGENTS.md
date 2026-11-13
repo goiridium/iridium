@@ -471,7 +471,7 @@ All toasts on screen share one position: a toast with an explicit `.Position(...
 
 ### Widgets
 
-- `stats.NewStatsWidgetResolvable(slug)` (with `stats.NewStatResolvable`), `widgetTable.NewTableWidgetResolvable(slug,
+- `stats.NewStatsWidgetResolvable(slug)` (with `stats.NewStatResolvable`), `tablewidget.NewTableWidgetResolvable(slug,
   table)`, `widgetForm.NewFormWidgetResolvable(slug, form)` and `chart.NewChartWidgetResolvable[Ctx](slug)`.
 - Put them on a page with `HeaderWidgets(...)` or `FooterWidgets(...)`. A hidden widget also refuses its routes.
 - A non-empty `Label` shows as the widget's heading.
@@ -499,7 +499,7 @@ All toasts on screen share one position: a toast with an explicit `.Position(...
   type is built) is replaced. Inside an override, `bootstrap.ViewFor`, `StaticViewFor` or `ResolverFor` returns
   the one it replaces, to wrap it.
 - A table, its rows and a table widget have one view for every model (`*table.TableInstance`,
-  `*table.TableRowInstance`, `*widgetTable.TableWidgetInstance`). A column's view can be overridden for one model
+  `*table.TableRowInstance`, `*tablewidget.TableWidgetInstance`). A column's view can be overridden for one model
   (`*columns.TextColumnInstance[Order]`) or for every model's cells (`*columns.TextCell`), and a tab filter's
   likewise (`*filters.TabFilterConcrete[Order]`, `filters.ITabFilterView`).
 - Change what a field does with its builders, or with `OverrideResolver` for its type

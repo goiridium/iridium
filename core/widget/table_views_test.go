@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
-	tableWidget "github.com/goiridium/iridium/core/widget/table"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 )
 
 type unregisteredWidgetRecord struct {
@@ -25,7 +25,7 @@ type unregisteredWidgetRecord struct {
 func TestTableWidgetOfAModelNothingRegisteredRenders(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	rows := []unregisteredWidgetRecord{{ID: 1, Shipment: "shipment-on-its-way"}}
-	shipments := tableWidget.NewTableWidgetResolvable("shipments", table.New[unregisteredWidgetRecord](nil).
+	shipments := tablewidget.NewTableWidgetResolvable("shipments", table.New[unregisteredWidgetRecord](nil).
 		Driver(slicedriver.New(&rows, nil)).
 		Columns(columns.NewTextColumnResolvable[unregisteredWidgetRecord]("Shipment")))
 

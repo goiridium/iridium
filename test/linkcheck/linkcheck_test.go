@@ -24,7 +24,7 @@ import (
 // and the views that render it.
 var tablePackages = []string{
 	"github.com/goiridium/iridium/core/table",
-	"github.com/goiridium/iridium/core/widget/table",
+	"github.com/goiridium/iridium/core/widget/tablewidget",
 	"github.com/goiridium/iridium/view/core/table",
 	"github.com/goiridium/iridium/view/core/widgets",
 }
@@ -446,7 +446,7 @@ import (
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/filters"
-	widgetTable "github.com/goiridium/iridium/core/widget/table"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 )
 
 type orderRecord struct {
@@ -469,7 +469,7 @@ func main() {
 				columns.NewBadgeColumnResolvable[orderRecord]("ID"),
 			).
 			Filters(filters.NewTabFilterResolvable[orderRecord]("OrderTableKey")),
-		).HeaderWidgets(widgetTable.NewTableWidgetResolvable("shipments", table.New[shipmentRecord](slicedriver.New(&shipments, nil)).
+		).HeaderWidgets(tablewidget.NewTableWidgetResolvable("shipments", table.New[shipmentRecord](slicedriver.New(&shipments, nil)).
 			Columns(columns.NewTextColumnResolvable[shipmentRecord]("ShipmentTableKey")))),
 	).RegisterRoutes()
 }

@@ -14,7 +14,7 @@ import (
 	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/core/widget"
-	tableWidget "github.com/goiridium/iridium/core/widget/table"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -30,7 +30,7 @@ func TestRegisteredWidgetRefusesHiddenUsersAndServesItsActions(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	rows := []registeredWidgetRecord{{ID: 1, Status: "awaiting-pickup"}}
 	archived := 0
-	orders := tableWidget.NewTableWidgetResolvable("orders", table.New[registeredWidgetRecord](nil).
+	orders := tablewidget.NewTableWidgetResolvable("orders", table.New[registeredWidgetRecord](nil).
 		Driver(slicedriver.New(&rows, nil)).
 		Columns(columns.NewTextColumnResolvable[registeredWidgetRecord]("Status")).
 		RowActions(tableactions.NewRowActionResolvable[registeredWidgetRecord]("archive").
