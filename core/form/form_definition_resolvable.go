@@ -205,8 +205,8 @@ func (fd *FormDefinitionResolvable[T]) FEID(feID string) *FormDefinitionResolvab
 // producer addresses the same form definition.
 // This is not a fool-proof concurrency lock. If a client misses a SSE notification
 // indicating the record has changed, then they will never be warned.
-func (fd *FormDefinitionResolvable[T]) WarnOnRecordChange() *FormDefinitionResolvable[T] {
-	fd.WarnOnRecordChangeBool = true
+func (fd *FormDefinitionResolvable[T]) WarnOnRecordChange(on ...bool) *FormDefinitionResolvable[T] {
+	fd.WarnOnRecordChangeBool = len(on) == 0 || on[0]
 	return fd
 }
 
@@ -361,15 +361,15 @@ func (fd *FormDefinitionResolvable[T]) SuccessNotification(value *notification.N
 
 // DisableSuccessNotification prevents this form from sending an automatic
 // success notification. Notifications sent manually from hooks are unaffected.
-func (fd *FormDefinitionResolvable[T]) DisableSuccessNotification() *FormDefinitionResolvable[T] {
-	fd.SuccessNotificationDisabled = true
+func (fd *FormDefinitionResolvable[T]) DisableSuccessNotification(on ...bool) *FormDefinitionResolvable[T] {
+	fd.SuccessNotificationDisabled = len(on) == 0 || on[0]
 	return fd
 }
 
 // DisableReloadAfterSubmit keeps the submitted form response in place after a
 // successful action. Redirects always take precedence over the default reload.
-func (fd *FormDefinitionResolvable[T]) DisableReloadAfterSubmit() *FormDefinitionResolvable[T] {
-	tools.SetFieldValue(&fd.ReloadAfterSubmitBool, false)
+func (fd *FormDefinitionResolvable[T]) DisableReloadAfterSubmit(on ...bool) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.ReloadAfterSubmitBool, len(on) > 0 && !on[0])
 	return fd
 }
 
@@ -427,8 +427,8 @@ func (fd *FormDefinitionResolvable[T]) CardFn(card func(ctx *ctxForm.FormSubmit[
 // footer slots). It only hides them: the form's action route still accepts a
 // submission. For a form shown for display only, use Disabled() or the view
 // operation, which the server enforces.
-func (fd *FormDefinitionResolvable[T]) HideFooter() *FormDefinitionResolvable[T] {
-	tools.SetFieldValue(&fd.HideFooterBool, true)
+func (fd *FormDefinitionResolvable[T]) HideFooter(on ...bool) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.HideFooterBool, len(on) == 0 || on[0])
 	return fd
 }
 

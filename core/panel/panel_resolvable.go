@@ -274,7 +274,14 @@ func (a *Panel) NavStyle(style NavigationStyle) *Panel {
 }
 
 // HideTopBar removes the page header when the panel uses left-side navigation.
-func (a *Panel) HideTopBar() *Panel {
+// HideTopBar(false) shows it again, unless RevealTopBar made it revealable.
+func (a *Panel) HideTopBar(on ...bool) *Panel {
+	if len(on) > 0 && !on[0] {
+		if a.topBarVisibility == TopBarHidden {
+			a.topBarVisibility = TopBarVisible
+		}
+		return a
+	}
 	a.topBarVisibility = TopBarHidden
 	a.topBarRevealableFn = nil
 	return a
@@ -302,20 +309,20 @@ func (a *Panel) RevealTopBarFn(fn func(ctx *ircontext.Context) bool) *Panel {
 }
 
 // HideCollapser removes the sidebar collapse button from the page header.
-func (a *Panel) HideCollapser() *Panel {
-	a.hideCollapser = true
+func (a *Panel) HideCollapser(on ...bool) *Panel {
+	a.hideCollapser = len(on) == 0 || on[0]
 	return a
 }
 
 // HideThemeSwitcher removes the built-in light and dark mode control.
-func (a *Panel) HideThemeSwitcher() *Panel {
-	a.hideThemeSwitcher = true
+func (a *Panel) HideThemeSwitcher(on ...bool) *Panel {
+	a.hideThemeSwitcher = len(on) == 0 || on[0]
 	return a
 }
 
 // HideSidebarSwitcher removes the built-in sidebar position control.
-func (a *Panel) HideSidebarSwitcher() *Panel {
-	a.hideSidebarSwitcher = true
+func (a *Panel) HideSidebarSwitcher(on ...bool) *Panel {
+	a.hideSidebarSwitcher = len(on) == 0 || on[0]
 	return a
 }
 
@@ -699,8 +706,8 @@ func (a *Panel) NavTopAttributes(attributes templ.Attributes) *Panel {
 	a.NavTopMenu.Attributes = attributes
 	return a
 }
-func (a *Panel) NavTopHidden() *Panel {
-	a.NavTopMenu.HiddenBool = true
+func (a *Panel) NavTopHidden(on ...bool) *Panel {
+	a.NavTopMenu.HiddenBool = len(on) == 0 || on[0]
 	return a
 }
 
