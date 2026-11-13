@@ -22,7 +22,10 @@ type TablePage[T core.Model] struct {
 	viewFn func(w http.ResponseWriter, r *http.Request, table templ.Component) (templ.Component, error)
 }
 
-func NewTablePage[T core.Model](name string, slug string, t *table.TableDefinition[T]) *TablePage[T] {
+// NewStandaloneTablePage builds a table page served without a panel's chrome:
+// register it with a panel's StandalonePages or the app's
+// RegisterStandalonePages. NewPanelTablePage builds one inside the panel.
+func NewStandaloneTablePage[T core.Model](name string, slug string, t *table.TableDefinition[T]) *TablePage[T] {
 	batch.RegisterUserType[T]()
 	slug = routes.Slugify(slug)
 	resolvableTable := table.NewTableResolvable[T](slug, t)

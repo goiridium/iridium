@@ -106,13 +106,13 @@ func PanelFormRecordPage(name string, f *form.FormDefinitionResolvable[{{.Qualif
 	return panel.NewPanelFormRecordPage[{{.QualifiedTypeName}}](name, "/{id}/" + name, f)
 }
 
-// FormPage creates a new FormPage outside of a panel.
-func FormPage(name string, f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.FormPage[{{.QualifiedTypeName}}] {
-	return panel.NewFormPage[{{.QualifiedTypeName}}](name, name, f)
+// StandaloneFormPage creates a form page outside a panel's chrome.
+func StandaloneFormPage(name string, f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.FormPage[{{.QualifiedTypeName}}] {
+	return panel.NewStandaloneFormPage[{{.QualifiedTypeName}}](name, name, f)
 }
 
-// TablePage creates a new TablePage outside of a Panel.
-func TablePage(name string, t *table.TableDefinition[{{.QualifiedTypeName}}]) *panel.TablePage[{{.QualifiedTypeName}}] {
-	return panel.NewTablePage[{{.QualifiedTypeName}}](name, name, t)
+// StandaloneTablePage creates a table page outside a panel's chrome.
+func StandaloneTablePage(name string, t *table.TableDefinition[{{.QualifiedTypeName}}]) *panel.TablePage[{{.QualifiedTypeName}}] {
+	return panel.NewStandaloneTablePage[{{.QualifiedTypeName}}](name, name, t)
 }
 `

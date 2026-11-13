@@ -43,7 +43,7 @@ func TestAStandaloneTablePageRendersADocument(t *testing.T) {
 	newPage := func() *panel.TablePage[documentRow] {
 		definition := table.New[documentRow](slicedriver.New(&rows, nil)).FEID("orders").
 			Columns(tableComponents.NewTextColumnResolvable[documentRow]("Name"))
-		return panel.NewTablePage[documentRow]("Orders", "/orders", definition)
+		return panel.NewStandaloneTablePage[documentRow]("Orders", "/orders", definition)
 	}
 
 	if markup := renderTablePage(t, newPage()); !strings.Contains(strings.ToLower(markup), "<html") || !strings.Contains(markup, "Ada") {

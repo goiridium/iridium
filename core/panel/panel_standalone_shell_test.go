@@ -37,7 +37,7 @@ func standaloneShellPanel(t *testing.T) *http.ServeMux {
 	panel.New(base).Path("admin").
 		PanelMiddleware(middleware.Spa).
 		PanelItems(pagepanel.NewCustomPanelPage("Dashboard", "/dashboard")).
-		StandalonePages(pagepanel.NewFormPage[standaloneFeedback]("Feedback", "feedback", feedback)).
+		StandalonePages(pagepanel.NewStandaloneFormPage[standaloneFeedback]("Feedback", "feedback", feedback)).
 		RegisterRoutes()
 	return base
 }

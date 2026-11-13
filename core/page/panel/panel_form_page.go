@@ -45,7 +45,7 @@ func NewPanelFormPage[T core.Model](name string, slug string, f *form.FormDefini
 	registerFormPageResolvers[T]()
 	slug = routes.Slugify(slug)
 	return &PanelFormPage[T]{
-		FormPage:            NewFormPage[T](name, slug, f),
+		FormPage:            NewStandaloneFormPage[T](name, slug, f),
 		PanelPageResolvable: NewPanelPage[panelFormPageContext](name, slug, f.Actionable),
 	}
 }
