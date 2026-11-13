@@ -42,7 +42,7 @@ func TestRemovingARepeaterRowLeavesASameNamedNestedRepeaterAlone(t *testing.T) {
 		Items:   []pathLine{{"current a"}, {"current b"}},
 		Archive: pathArchive{Items: []pathLine{{"archived a"}, {"archived b"}}},
 	}}
-	d := slicedriver.NewSliceDriver(&rows, nil)
+	d := slicedriver.New(&rows, nil)
 	definition := form.NewForm[pathModel](d).FEID("paths").Operation("edit").Schema(
 		repeater.NewRepeaterResolvable[pathModel]("Items").Deletable().
 			Schema(components.NewInputResolvable[pathModel]("Note")),
@@ -103,7 +103,7 @@ func TestSameNamedNestedRepeaterDoesNotAddRows(t *testing.T) {
 		Items:   []pathLine{{"current a"}},
 		Archive: pathArchive{Items: []pathLine{{"archived a"}, {"archived b"}, {"archived c"}}},
 	}}
-	d := slicedriver.NewSliceDriver(&rows, nil)
+	d := slicedriver.New(&rows, nil)
 	definition := form.NewForm[pathModel](d).FEID("paths").Operation("edit").Schema(
 		repeater.NewRepeaterResolvable[pathModel]("Items").Deletable().
 			Schema(components.NewInputResolvable[pathModel]("Note")),

@@ -30,7 +30,7 @@ func TestRecordModalLiveRequestUsesTheInitialRecordDefinition(t *testing.T) {
 	batch.RegisterUserType[modalLiveModel]()
 
 	records := []modalLiveModel{{ID: "42", Name: "before", Conditional: "kept"}}
-	recordDriver := slicedriver.NewSliceDriver(&records, &sync.RWMutex{})
+	recordDriver := slicedriver.New(&records, &sync.RWMutex{})
 	var liveModelID string
 	definition := form.NewForm[modalLiveModel](recordDriver).
 		Operation("edit").

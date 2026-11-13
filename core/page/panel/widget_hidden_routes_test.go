@@ -71,7 +71,7 @@ func TestHiddenWidgetRoutesRefuseTheUsersTheyAreHiddenFrom(t *testing.T) {
 
 	reached := map[string]int{}
 	rows := []hiddenWidgetRecord{{ID: 1, Status: "open"}}
-	records := slicedriver.NewSliceDriver(&rows, nil)
+	records := slicedriver.New(&rows, nil)
 
 	orders := tableWidget.NewTableWidgetResolvable("orders", table.NewTable[hiddenWidgetRecord](nil).
 		FEID("orders").

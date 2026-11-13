@@ -26,7 +26,7 @@ func TestMergeClass(t *testing.T) {
 func TestWithoutOwnAttributeDropsTheUsersCopy(t *testing.T) {
 	previous := config.Config
 	t.Cleanup(func() { config.Config = previous })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	config.Config.EnableInternalAsserts = false
 
 	attrs := templ.Attributes{"x-data": "appState", "title": "x"}

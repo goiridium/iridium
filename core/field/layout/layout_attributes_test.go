@@ -21,7 +21,7 @@ import (
 func TestLayoutAttributesAreKept(t *testing.T) {
 	previous := config.Config
 	t.Cleanup(func() { config.Config = previous })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	config.Config.AppEnv = config.EnvDevelopment
 
 	attrs := templ.Attributes{"data-layout": "kept"}

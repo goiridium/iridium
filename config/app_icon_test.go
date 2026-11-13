@@ -10,7 +10,7 @@ import (
 // stylesheet shades by theme, and resizing it keeps them.
 func TestDefaultAppIconIsTheIridiumMark(t *testing.T) {
 	var out strings.Builder
-	if err := NewIridiumConfig().AppIcon.Size("xl").Component().Render(context.Background(), &out); err != nil {
+	if err := New().AppIcon.Size("xl").Component().Render(context.Background(), &out); err != nil {
 		t.Fatal(err)
 	}
 	html := out.String()

@@ -43,7 +43,7 @@ func TestServeReturnsErrorWhenItCannotStart(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			cfg := config.NewIridiumConfig()
+			cfg := config.New()
 			cfg.AppHost = tc.host
 			cfg.AppPort = tc.port
 			cfg.ShowStartupBanner = false

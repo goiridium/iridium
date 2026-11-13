@@ -88,7 +88,7 @@ func TestRecordCanAccessIsNotEvaluatedWithoutARecord(t *testing.T) {
 func TestRecordCanAccessOnMissingRecordIsNotFound(t *testing.T) {
 	rows := []recordAccessModel{{ID: 1}}
 	page := NewPanelFormRecordPage("Edit", "/{id}/edit",
-		form.NewForm[recordAccessModel](slicedriver.NewSliceDriver(&rows, nil)),
+		form.NewForm[recordAccessModel](slicedriver.New(&rows, nil)),
 	).CanAccess(func(*ctxPanel.PanelPageRecord[recordAccessModel]) bool { return true })
 
 	serve := func(id string) (*httptest.ResponseRecorder, bool) {

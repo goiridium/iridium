@@ -203,7 +203,7 @@ func TestUploadRulesJudgeTheNewFileOnly(t *testing.T) {
 			}
 			rows := []ruledUploadModel{{ID: 1, Document: tc.document}}
 			field := tc.configure(components.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).Path("documents").Multiple())
-			definition := form.NewForm[ruledUploadModel](slicedriver.NewSliceDriver(&rows, nil)).
+			definition := form.NewForm[ruledUploadModel](slicedriver.New(&rows, nil)).
 				FEID("ruled").
 				Operation("edit").
 				Schema(field)

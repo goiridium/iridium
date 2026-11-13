@@ -116,7 +116,7 @@ var venues = []Venue{
 // rows open a view page of display fields, and an edit page mixing display
 // fields with inputs.
 func NewVenueResource() resource.IResource[Venue] {
-	source := slicedriver.NewSliceDriver(&venues, nil)
+	source := slicedriver.New(&venues, nil)
 	view := newVenueViewPage(source)
 	return resource.NewResource[Venue]("Venue").
 		NavigationLabel("Display fields").

@@ -22,7 +22,7 @@ import (
 func TestThePageSetsItsThemeBeforeItPaints(t *testing.T) {
 	previous := config.Config
 	t.Cleanup(func() { config.Config = previous })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	viewdefaults.RegisterDefaultViews()
 
 	ctx := context.WithValue(context.Background(), ctxkeys.NonceKey, "page-nonce")

@@ -17,7 +17,7 @@ import (
 func TestTemporaryActionTokensAreSignedWithTheirOwnKey(t *testing.T) {
 	previous := config.Config
 	t.Cleanup(func() { config.Config = previous })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	appKey := []byte("01234567890123456789012345678901")
 	config.Config.AppKey = base64.StdEncoding.EncodeToString(appKey)
 

@@ -149,8 +149,8 @@ func TestNestedPageRoutesApplyEachPageMiddlewareOnce(t *testing.T) {
 func TestRecordPageDriverResolvesFromAncestorRouteScope(t *testing.T) {
 	northRooms := []campusRoom{{ID: "5", Name: "North Sentinel"}}
 	southRooms := []campusRoom{{ID: "5", Name: "South Sentinel"}}
-	northDriver := slicedriver.NewSliceDriver(&northRooms, nil)
-	southDriver := slicedriver.NewSliceDriver(&southRooms, nil)
+	northDriver := slicedriver.New(&northRooms, nil)
+	southDriver := slicedriver.New(&southRooms, nil)
 
 	definition := form.NewForm[campusRoom](nil).DriverFn(func(ctx *ctxDriver.Resolve) (driver.IDriver[campusRoom], error) {
 		campus, err := routes.IntParam(ctx.Request, "campus", 1, 2)

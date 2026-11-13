@@ -50,7 +50,7 @@ func newKVHarness(t *testing.T, configure func(*repeater.KeyValueResolvable[kvMo
 	if configure != nil {
 		configure(meta)
 	}
-	definition := form.NewForm[kvModel](slicedriver.NewSliceDriver(&h.rows, nil)).
+	definition := form.NewForm[kvModel](slicedriver.New(&h.rows, nil)).
 		FEID("kv").
 		Operation("edit").
 		RerenderAfterSubmit().

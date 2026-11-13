@@ -41,7 +41,7 @@ func TestCustomSelectKeepsAndRefusesARetiredValue(t *testing.T) {
 			rows := []nativeCountryModel{{ID: 1, Name: "old", Country: tc.stored}}
 			country := components.NewSelectResolvable[nativeCountryModel]("Country").
 				Options([]collections.Pair[string, string]{{Key: "ca", Value: "Canada"}, {Key: "fr", Value: "France"}})
-			definition := form.NewForm[nativeCountryModel](slicedriver.NewSliceDriver(&rows, nil)).
+			definition := form.NewForm[nativeCountryModel](slicedriver.New(&rows, nil)).
 				FEID("country").
 				Operation("edit").
 				Schema(components.NewInputResolvable[nativeCountryModel]("Name"), country)

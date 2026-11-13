@@ -14,7 +14,7 @@ import (
 func TestRefreshSession(t *testing.T) {
 	previousConfig, previousStore := config.Config, auth.Store
 	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	config.Config.SessionMaxAge = time.Hour
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
 

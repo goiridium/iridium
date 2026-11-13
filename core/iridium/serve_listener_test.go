@@ -24,7 +24,7 @@ func useServeListenerConfig(t *testing.T) *config.IridiumConfig {
 	t.Cleanup(func() { config.Config, auth.Store, sse.GlobalBroker = previousConfig, previousStore, previousBroker })
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.ShowStartupBanner = false
 	cfg.EnableInternalLogging = false
 	config.Config = cfg

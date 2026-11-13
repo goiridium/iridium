@@ -20,7 +20,7 @@ func useLoginUser(t *testing.T, u user.IUser, appEnv string) {
 		config.Config, auth.Store, user.UserFactory = previousConfig, previousStore, previousFactory
 	})
 	user.UserFactory = func() user.IUser { return u }
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	config.Config.AppEnv, _ = config.ParseEnv(appEnv)
 	auth.Store = sessions.NewCookieStore(
 		[]byte("0123456789abcdef0123456789abcdef"),

@@ -36,7 +36,7 @@ var renderedStateToken = regexp.MustCompile(`name="` + form.StateFieldName + `"[
 func configureStatefulForms(t *testing.T) {
 	previousConfig, previousStore := config.Config, auth.Store
 	t.Cleanup(func() { config.Config = previousConfig; auth.Store = previousStore })
-	c := config.NewIridiumConfig()
+	c := config.New()
 	c.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{17}, 32))
 	c.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{34}, 32))
 	config.Config = c

@@ -21,7 +21,7 @@ import (
 // user's search, filters, sort and page.
 func TestHeaderActionsReceiveTheTablesState(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}, {ID: 2, Status: "pending"}}
-	d := slicedriver.NewSliceDriver(&rows, nil)
+	d := slicedriver.New(&rows, nil)
 	var seen *ctxTable.Table[renderedTableModel]
 	definition := table.NewTable[renderedTableModel](d).FEID("events").
 		Filters(tableFilter.NewTextFilterResolvable[renderedTableModel]("Status")).

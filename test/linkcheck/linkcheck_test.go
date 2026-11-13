@@ -463,13 +463,13 @@ func main() {
 	var orders []orderRecord
 	var shipments []shipmentRecord
 	panel.NewPanel(http.NewServeMux()).Path("admin").PanelItems(
-		pagepanel.NewPanelTablePage("Orders", "orders", table.NewTable[orderRecord](slicedriver.NewSliceDriver(&orders, nil)).
+		pagepanel.NewPanelTablePage("Orders", "orders", table.NewTable[orderRecord](slicedriver.New(&orders, nil)).
 			Columns(
 				components.NewTextColumnResolvable[orderRecord]("OrderTableKey"),
 				components.NewBadgeColumnResolvable[orderRecord]("ID"),
 			).
 			Filters(filter.NewTabFilterResolvable[orderRecord]("OrderTableKey")),
-		).HeaderWidgets(widgetTable.NewTableWidgetResolvable("shipments", table.NewTable[shipmentRecord](slicedriver.NewSliceDriver(&shipments, nil)).
+		).HeaderWidgets(widgetTable.NewTableWidgetResolvable("shipments", table.NewTable[shipmentRecord](slicedriver.New(&shipments, nil)).
 			Columns(components.NewTextColumnResolvable[shipmentRecord]("ShipmentTableKey")))),
 	).RegisterRoutes()
 }

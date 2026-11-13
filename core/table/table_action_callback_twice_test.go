@@ -19,7 +19,7 @@ import (
 // first.
 func TestActionCallbackCanBeReplaced(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}}
-	d := slicedriver.NewSliceDriver(&rows, nil)
+	d := slicedriver.New(&rows, nil)
 	ran := ""
 	definition := table.NewTable[renderedTableModel](d).FEID("events").
 		RowActions(tableAction.NewRowActionResolvable[renderedTableModel]("archive").Driver(d).

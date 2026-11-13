@@ -172,16 +172,16 @@ func guardedWizardForm(d *slicedriver.SliceDriver[guarded]) *form.FormDefinition
 func serveGuarded(t *testing.T) *http.ServeMux {
 	t.Helper()
 	rows := []guarded{{ID: 1, Name: "Ada", Status: "a", Kind: "a", Mode: "a", Choice: "a", Items: []guardedItem{{Label: "first"}}}}
-	d := slicedriver.NewSliceDriver(&rows, nil)
+	d := slicedriver.New(&rows, nil)
 
-	cfg := iridiumconfig.NewIridiumConfig()
+	cfg := iridiumconfig.New()
 	// Test-only keys - never use these values in production
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 	cfg.AppEnv = iridiumconfig.EnvTest
 
 	mux := http.NewServeMux()
-	iridium.NewIridiumApp(cfg).
+	iridium.NewApp(cfg).
 		RegisterPanels(corePanel.NewPanel(mux).
 			ID("test").
 			Path("test").

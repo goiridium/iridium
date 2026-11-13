@@ -40,7 +40,7 @@ func TestSelectInARepeaterKeepsAValueNotInItsOptions(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 
 	rows := []statusLinesModel{{ID: 1, Title: "t", Lines: []statusLine{{Status: "retired"}}}}
-	definition := form.NewForm[statusLinesModel](slicedriver.NewSliceDriver(&rows, nil)).
+	definition := form.NewForm[statusLinesModel](slicedriver.New(&rows, nil)).
 		FEID("lines").
 		Operation("edit").
 		Schema(

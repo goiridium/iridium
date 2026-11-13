@@ -14,7 +14,7 @@ The cookie is marked `Secure`, so the browser only sends it over HTTPS, unless
 (`config.EnvProduction`) runs with production settings; set it for local work:
 
 ```go
-cfg := config.NewIridiumConfig()
+cfg := config.New()
 cfg.AppEnv = config.EnvDevelopment // local work only; leave unset in production
 ```
 
@@ -112,7 +112,7 @@ To limit that without adding storage:
   buttons already sent stop working.
 
 ```go
-cfg := config.NewIridiumConfig()
+cfg := config.New()
 cfg.SessionMaxAge = 2 * time.Hour
 ```
 

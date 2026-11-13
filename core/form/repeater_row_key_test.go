@@ -29,7 +29,7 @@ func newShownKeyForm(t *testing.T) (*[]keptRowsModel, *form.FormResolvable[keptR
 	batch.RegisterUserType[keptRowsModel]()
 	viewdefaults.RegisterDefaultViews()
 	rows := []keptRowsModel{{ID: 1, Name: "old", Items: []keptRow{storedRow(11, "a", "s1"), storedRow(12, "b", "s2")}}}
-	definition := form.NewForm[keptRowsModel](slicedriver.NewSliceDriver(&rows, nil)).
+	definition := form.NewForm[keptRowsModel](slicedriver.New(&rows, nil)).
 		FEID("shown-key").
 		Operation("edit").
 		RerenderAfterSubmit().

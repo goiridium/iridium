@@ -23,7 +23,7 @@ import (
 func TestRequireUserAccountExemptsOnlyTheLoginRoutes(t *testing.T) {
 	previousConfig, previousStore, previousBroker := config.Config, auth.Store, sse.GlobalBroker
 	t.Cleanup(func() { config.Config, auth.Store, sse.GlobalBroker = previousConfig, previousStore, previousBroker })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x44}, 32))
 	sse.GlobalBroker = nil
 	viewdefaults.RegisterDefaultViews()

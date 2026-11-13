@@ -21,7 +21,7 @@ import (
 // read back as a hint (a malformed or negative one is 0).
 func TestRowAndMenuActionsReceiveTheirRowIndex(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}, {ID: 2, Status: "pending"}}
-	d := slicedriver.NewSliceDriver(&rows, nil)
+	d := slicedriver.New(&rows, nil)
 	seen := map[string]int{}
 	record := func(name string) func(*ctxTable.TableRowAction[renderedTableModel]) error {
 		return func(ctx *ctxTable.TableRowAction[renderedTableModel]) error {

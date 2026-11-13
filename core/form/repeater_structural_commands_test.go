@@ -40,7 +40,7 @@ func TestRepeaterStructuralCommandsRejectForgedIntent(t *testing.T) {
 	batch.RegisterUserType[repCmdModel]()
 	viewdefaults.RegisterDefaultViews()
 	rows := []repCmdModel{{ID: 1, Comments: []repCmdItem{{"a"}, {"b"}, {"c"}}, Folders: [2]repCmdFolder{{true, "/x"}, {false, "/y"}}}}
-	d := slicedriver.NewSliceDriver(&rows, nil)
+	d := slicedriver.New(&rows, nil)
 	definition := form.NewForm[repCmdModel](d).FEID("rp").Operation("edit").Schema(
 		repeater.NewRepeaterResolvable[repCmdModel]("Comments").Deletable().Reorderable().
 			Schema(components.NewInputResolvable[repCmdModel]("Comment")),

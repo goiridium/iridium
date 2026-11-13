@@ -57,7 +57,7 @@ func TestLengthRulesRefuseLongWhitespaceValues(t *testing.T) {
 			batch.RegisterUserType[lengthLimitedModel]()
 			viewdefaults.RegisterDefaultViews()
 			rows := []lengthLimitedModel{{ID: 1, Code: "A1"}}
-			definition := form.NewForm[lengthLimitedModel](slicedriver.NewSliceDriver(&rows, nil)).
+			definition := form.NewForm[lengthLimitedModel](slicedriver.New(&rows, nil)).
 				FEID("limited").
 				Operation("edit").
 				Schema(tc.schema)

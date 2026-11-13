@@ -54,7 +54,7 @@ func TestSavingAnEditFormKeepsFieldsItDoesNotShow(t *testing.T) {
 		Secret:    "hash",
 		Address:   unshownAddress{Street: "Main", Geo: unshownAmount{cents: 7}},
 	}}
-	definition := form.NewForm[unshownFieldsModel](slicedriver.NewSliceDriver(&rows, nil)).
+	definition := form.NewForm[unshownFieldsModel](slicedriver.New(&rows, nil)).
 		FEID("unshown").
 		Operation("edit").
 		Schema(

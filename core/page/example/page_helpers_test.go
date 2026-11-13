@@ -25,7 +25,7 @@ func TestPageHelpersLeaveTheFormTheyAreGivenUnchanged(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	previousConfig, previousStore := config.Config, auth.Store
 	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 	config.Config = cfg
@@ -60,7 +60,7 @@ func TestTheLoginPagesEmailIsNotLive(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	previousConfig, previousStore := config.Config, auth.Store
 	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 	config.Config = cfg

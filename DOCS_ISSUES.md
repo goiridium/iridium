@@ -608,7 +608,7 @@ severity sections when you triage.
 
 ### P4. Panel branding reads `config.Config` when `NewPanel` runs (low)
 - **Where:** `core/layout/navigation/nav_top_menu.go:21` copies AppName/AppDescription/AppIcon at construction. A
-  panel built before `NewIridiumApp(cfg)` shows "Iridium / v0.1.0". Same class of bug as D-items about
+  panel built before `NewApp(cfg)` shows "Iridium / v0.1.0". Same class of bug as D-items about
   `InputDebounceMs`. Read the config lazily.
 
 ### P5. `NavSideFullyCollapsible` does nothing (low; INPUT: implement or remove)
@@ -655,7 +655,7 @@ severity sections when you triage.
 
 ### P14. The default file uploader keeps the storage paths that were set when the field was built (medium)
 - **Where:** `core/field/components/file_upload_resolvable.go:43` reads `config.Config` at construction. A field built
-  before `NewIridiumApp(cfg)` (the normal `main.go` order) keeps `./storage/tmp`/`./storage/files` and ignores the
+  before `NewApp(cfg)` (the normal `main.go` order) keeps `./storage/tmp`/`./storage/files` and ignores the
   configured paths. Reproduced. Same class as P4 and the `InputDebounceMs` item: read the config lazily, per request.
 
 ### P15. `FileUpload` `Path`/`PathFn` values aren't cleaned before `filepath.Join` (WON'T FIX: owner decision 2026-10-12, apps own their paths; the docs keep a short warning)
@@ -756,7 +756,7 @@ you triage. **INPUT** = needs an owner decision.
   `core/field/base_field_concrete.go:121`), so standalone fields post nothing. `blocks.NewButton(name)` uses its argument
   as the label and renders `name=""`. Default `DataPathStr`/`TreePathStr` to the name.
 - **Q11. Asserts can panic in production during setup (medium).** `config.Config`'s package default has
-  `EnableInternalAsserts: true` (`config/config.go:497`) until `NewIridiumApp` runs, so an assert hit during setup
+  `EnableInternalAsserts: true` (`config/config.go:497`) until `NewApp` runs, so an assert hit during setup
   before that (e.g. `asset.Theme("default")`) panics even in production.
 - **Q12. Logging (low).** A logger installed with `SetLogger` gets every level, because filtering lives inside `StdLogger`
   (`core/logger/logging.go`). `LevelFromString` treats an unknown string ("warning") as debug.
@@ -877,7 +877,7 @@ you triage. **INPUT** = needs an owner decision.
 - **Q42. Two fields with the same name at the same level don't trigger the "duplicate data paths" panic (low).**
   `core/form/root.go:77`; the second seems to overwrite the first.
 
-- **Q43. Apps can't be built in parallel tests (low; INPUT).** `NewIridiumApp`/`Initialize` write package globals
+- **Q43. Apps can't be built in parallel tests (low; INPUT).** `NewApp`/`Initialize` write package globals
   (`iridium.App` in `core/iridium/app.go:39`, `config.Config`, `auth.Store` at `app.go:123`), and building resources
   touches shared registries too. Repro: `t.Parallel()` on tests that each build an app, then `go test -race` reports a
   data race. Building apps one after another is fine (the docs say so).
@@ -957,7 +957,7 @@ you triage. **INPUT** = needs an owner decision.
   - `core/field/base_form_field_resolvable.go:34` and `core/field/base_form_field_concrete.go:18`.
   - The same pattern: `core/blocks/bfield/select_resolvable.go:44`, `core/table/table_definition.go:156`,
     `core/table/filter/text_filter_resolvable.go:32` and `text_filter_concrete.go:33`.
-- **What happens:** with `cfg.InputDebounceMs = 100`, a live field built before `NewIridiumApp(cfg)` (e.g. in a
+- **What happens:** with `cfg.InputDebounceMs = 100`, a live field built before `NewApp(cfg)` (e.g. in a
   package-level `var`) renders `delay:500ms`; built after, `delay:100ms`.
 - **Fix:** store "unset" and fall back to `config.Config.GetInputDebounceMs()` while resolving
   (`base_form_field_resolver.go:25`, the select block resolver, and the table and filter resolvers).

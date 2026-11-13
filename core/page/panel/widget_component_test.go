@@ -52,7 +52,7 @@ func TestWidgetComponentRendersForTheUsersItIsShownTo(t *testing.T) {
 			Label("Monthly sales").
 			HiddenFn(hiddenFromGuests), "Monthly sales"},
 		{"table", tableWidget.NewTableWidgetResolvable("orders", table.NewTable[hiddenWidgetRecord](nil).
-			Driver(slicedriver.NewSliceDriver(&rows, nil)).
+			Driver(slicedriver.New(&rows, nil)).
 			Columns(tableComponents.NewTextColumnResolvable[hiddenWidgetRecord]("Status"))).
 			HiddenFn(hiddenFromGuests), "awaiting-pickup"},
 		{"form", formWidget.NewFormWidgetResolvable("settings", form.NewForm[hiddenWidgetRecord](nil).
@@ -82,7 +82,7 @@ func configureFormState(t *testing.T) {
 	t.Helper()
 	previousConfig, previousStore := config.Config, auth.Store
 	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 	config.Config = cfg

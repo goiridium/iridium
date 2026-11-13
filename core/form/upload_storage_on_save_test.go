@@ -29,7 +29,7 @@ func TestSavingUploadsChecksTheStorageLimitAgain(t *testing.T) {
 	root := t.TempDir()
 	driver := files.NewLocalFileUploader(filepath.Join(root, "tmp"), filepath.Join(root, "storage"), false)
 	rows := []ruledUploadModel{{ID: 1}, {ID: 2}}
-	definition := form.NewForm[ruledUploadModel](slicedriver.NewSliceDriver(&rows, nil)).
+	definition := form.NewForm[ruledUploadModel](slicedriver.New(&rows, nil)).
 		FEID("ruled").
 		Operation("edit").
 		Schema(components.NewFileUploadResolvable[ruledUploadModel]("Document", driver).Path("documents").StorageMaxDirSize(20))

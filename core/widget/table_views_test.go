@@ -26,7 +26,7 @@ func TestTableWidgetOfAModelNothingRegisteredRenders(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	rows := []unregisteredWidgetRecord{{ID: 1, Shipment: "shipment-on-its-way"}}
 	shipments := tableWidget.NewTableWidgetResolvable("shipments", table.NewTable[unregisteredWidgetRecord](nil).
-		Driver(slicedriver.NewSliceDriver(&rows, nil)).
+		Driver(slicedriver.New(&rows, nil)).
 		Columns(tableComponents.NewTextColumnResolvable[unregisteredWidgetRecord]("Shipment")))
 
 	request := httptest.NewRequest("GET", "/shipments", nil)

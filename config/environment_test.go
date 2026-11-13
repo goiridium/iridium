@@ -15,11 +15,11 @@ func configForEnv(t *testing.T, appEnv string) *config.IridiumConfig {
 	t.Helper()
 	previous := config.Config
 	t.Cleanup(func() { config.Config = previous })
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 64))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 	cfg.AppEnv, _ = config.ParseEnv(appEnv)
-	config.SetIridiumConfig(cfg)
+	config.Set(cfg)
 	return cfg
 }
 

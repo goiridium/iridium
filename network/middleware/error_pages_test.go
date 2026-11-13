@@ -26,7 +26,7 @@ import (
 func TestScaffoldPanelMiddlewareStreamsSSE(t *testing.T) {
 	previousConfig, previousStore, previousBroker := config.Config, auth.Store, sse.GlobalBroker
 	t.Cleanup(func() { config.Config, auth.Store, sse.GlobalBroker = previousConfig, previousStore, previousBroker })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 	sse.GlobalBroker = nil
 	viewdefaults.RegisterDefaultViews()
@@ -125,7 +125,7 @@ func TestErrorPagesKeepsTheErrorsHeaders(t *testing.T) {
 func TestErrorPagesAnswersHTMXErrorsInTheResponse(t *testing.T) {
 	previousConfig, previousStore, previousBroker := config.Config, auth.Store, sse.GlobalBroker
 	t.Cleanup(func() { config.Config, auth.Store, sse.GlobalBroker = previousConfig, previousStore, previousBroker })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 	viewdefaults.RegisterDefaultViews()
 	broker := sse.NewBroker()
@@ -167,7 +167,7 @@ func TestErrorPagesAnswersHTMXErrorsInTheResponse(t *testing.T) {
 func TestPanelMiddlewareHandlesUnmatchedRoutes(t *testing.T) {
 	previousConfig, previousStore, previousBroker := config.Config, auth.Store, sse.GlobalBroker
 	t.Cleanup(func() { config.Config, auth.Store, sse.GlobalBroker = previousConfig, previousStore, previousBroker })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32))
 	sse.GlobalBroker = nil
 	viewdefaults.RegisterDefaultViews()
@@ -210,7 +210,7 @@ func TestPanelMiddlewareHandlesUnmatchedRoutes(t *testing.T) {
 func TestErrorPagesLinkHome(t *testing.T) {
 	previousConfig, previousStore, previousBroker := config.Config, auth.Store, sse.GlobalBroker
 	t.Cleanup(func() { config.Config, auth.Store, sse.GlobalBroker = previousConfig, previousStore, previousBroker })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32))
 	viewdefaults.RegisterDefaultViews()
 

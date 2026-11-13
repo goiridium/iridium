@@ -31,7 +31,7 @@ func TestRegisteredWidgetRefusesHiddenUsersAndServesItsActions(t *testing.T) {
 	rows := []registeredWidgetRecord{{ID: 1, Status: "awaiting-pickup"}}
 	archived := 0
 	orders := tableWidget.NewTableWidgetResolvable("orders", table.NewTable[registeredWidgetRecord](nil).
-		Driver(slicedriver.NewSliceDriver(&rows, nil)).
+		Driver(slicedriver.New(&rows, nil)).
 		Columns(tableComponents.NewTextColumnResolvable[registeredWidgetRecord]("Status")).
 		RowActions(tableAction.NewRowActionResolvable[registeredWidgetRecord]("archive").
 			Callback(func(*ctxTable.TableRowAction[registeredWidgetRecord]) error {

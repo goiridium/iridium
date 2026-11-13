@@ -26,7 +26,7 @@ func lookupRows(n int) []lookupRow {
 // ten thousand. With no global query it walks the store.
 func TestFindByIDDoesNotListTheWholeStore(t *testing.T) {
 	rows := lookupRows(10_000)
-	d := slicedriver.NewSliceDriver(&rows, nil)
+	d := slicedriver.New(&rows, nil)
 	ctx := context.Background()
 
 	result := testing.Benchmark(func(b *testing.B) {
@@ -44,7 +44,7 @@ func TestFindByIDDoesNotListTheWholeStore(t *testing.T) {
 
 func BenchmarkFindByID(b *testing.B) {
 	rows := lookupRows(10_000)
-	d := slicedriver.NewSliceDriver(&rows, nil)
+	d := slicedriver.New(&rows, nil)
 	ctx := context.Background()
 	b.ReportAllocs()
 	for b.Loop() {

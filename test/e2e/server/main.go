@@ -51,7 +51,7 @@ func main() {
 	db := resources.InitDB()
 	gormdriver.SetGlobalDB(db)
 
-	cfg := iridiumconfig.NewIridiumConfig()
+	cfg := iridiumconfig.New()
 	cfg.AppName = "Iridium E2E"
 	// Test-only keys - never use in production
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
@@ -77,13 +77,13 @@ func main() {
 		return &notification.Record{}
 	})
 
-	iridium.NewIridiumApp(cfg).
+	iridium.NewApp(cfg).
 		PersistedNotifications(persistedCentre).
 		RegisterPanels(newTestPanel(mux)).
 		Initialize(mux)
 
 	// Example: register custom view hooks.
-	// NewIridiumApp registers all hooks with NopComponent (renders nothing),
+	// NewApp registers all hooks with NopComponent (renders nothing),
 	// so any RegisterStaticView call after it will override the default.
 	//
 	// In a real app these would be proper templ components defined in a .templ file.

@@ -30,7 +30,7 @@ refuse.
 3. **One resource per model**: `iridium make:resource Model` scaffolds the list, view, create and edit pages; then
    add columns to `Table`, fields to `Form` (create and edit) and display fields to `Details` (view).
 4. **Drivers**: call `gormdriver.SetGlobalDB(db)` once, then build each model's driver with `gormdriver.New[T]()`;
-   configure it once and share it. Use `slicedriver.NewSliceDriver(&rows, nil)` in tests.
+   configure it once and share it. Use `slicedriver.New(&rows, nil)` in tests.
 5. **Access control lives in three places**: `CanAccess` on pages, navigation groups and resources,
    `Can`/`Hidden`/`Disabled` on actions, and the **driver** for which rows a user may see (`DriverFn` or
    `WithGlobalQuery`). Filters are not access control.
@@ -65,7 +65,7 @@ import (
 func main() {
 	gormdriver.SetGlobalDB(openDB())
 
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.AppName = "Back office"
 	cfg.AppKey = mustEnv("APP_KEY")                     // openssl rand -base64 64
 	cfg.AppEncryptionKey = mustEnv("APP_ENCRYPTION_KEY") // openssl rand -base64 32
@@ -79,7 +79,7 @@ func main() {
 		Middleware(middleware.RecoveryMiddleware, middleware.SecurityHeaders, middleware.CSRFMiddleware).
 		PanelMiddleware(middleware.Compression, middleware.Spa, middleware.ErrorPages)
 
-	if err := iridium.NewIridiumApp(cfg).RegisterPanels(admin).Serve(mux); err != nil {
+	if err := iridium.NewApp(cfg).RegisterPanels(admin).Serve(mux); err != nil {
 		log.Fatal(err)
 	}
 }
@@ -110,7 +110,7 @@ func main() {
 
 ### Configuration
 
-`config.NewIridiumConfig()` gives the defaults. The settings an app usually touches:
+`config.New()` gives the defaults. The settings an app usually touches:
 
 | Setting | What it does |
 |---|---|
@@ -205,7 +205,7 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
 
 - **GORM**: `gormdriver.SetGlobalDB(db)` once, then `gormdriver.New[T]()`, a new driver on that database; share the
   one you configure. `gormdriver.NewWithDB[T](db)` builds one on another database.
-- **Slice**: `slicedriver.NewSliceDriver(&rows, mu)`, for tests and in-memory data.
+- **Slice**: `slicedriver.New(&rows, mu)`, for tests and in-memory data.
 - **Scope rows per user or tenant in the driver**, never in filters:
 
   ```go
@@ -501,15 +501,15 @@ All toasts on screen share one position: a toast with an explicit `.Position(...
 
 ```go
 func TestPanelServesItsPages(t *testing.T) {
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{1}, 64))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{2}, 32))
 	cfg.AppEnv = config.EnvTest
 	orders := []models.Order{{ID: 1, Reference: "A-1"}}
 	mux := http.NewServeMux()
 	admin := panel.NewPanel(mux).ID("admin").Path("admin").
-		PanelItems(order_resource.OrderResource(slicedriver.NewSliceDriver(&orders, nil)))
-	iridium.NewIridiumApp(cfg).RegisterPanels(admin).Initialize(mux)
+		PanelItems(order_resource.OrderResource(slicedriver.New(&orders, nil)))
+	iridium.NewApp(cfg).RegisterPanels(admin).Initialize(mux)
 
 	// table/data serves the table's rows.
 	for _, path := range []string{"/admin/order", "/admin/order/table/data", "/admin/order/create", "/admin/order/1/edit"} {

@@ -28,12 +28,12 @@ type IridiumApp struct {
 	routeObserver          func(string)
 }
 
-func NewIridiumApp(cfgs ...*config.IridiumConfig) *IridiumApp {
+func NewApp(cfgs ...*config.IridiumConfig) *IridiumApp {
 	var cfg *config.IridiumConfig
 	if len(cfgs) > 0 {
 		cfg = cfgs[0]
 	} else {
-		cfg = config.NewIridiumConfig()
+		cfg = config.New()
 	}
 	App = &IridiumApp{
 		Panels:        make([]*panel.Panel, 0),
@@ -148,7 +148,7 @@ func (app *IridiumApp) ServeListener(ctx context.Context, mux *http.ServeMux, ln
 }
 
 func (app *IridiumApp) setConfig(cfg *config.IridiumConfig) *IridiumApp {
-	config.SetIridiumConfig(cfg)
+	config.Set(cfg)
 	app.Config = cfg
 	return app
 }

@@ -147,7 +147,7 @@ func TestErrorPages_PreservesCSRFWhenAFormEstablishesItsSession(t *testing.T) {
 		auth.Store = previousStore
 	})
 
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	auth.Store = sessions.NewCookieStore([]byte("error-pages-csrf-session-key-0123456789"))
 
 	// This is the real ordering used by a panel: CSRF writes its protected

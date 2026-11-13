@@ -34,7 +34,7 @@ func saveWithoutColour(t *testing.T, slug, stored string) (*httptest.ResponseRec
 	batch.RegisterUserType[paletteModel]()
 	viewdefaults.RegisterDefaultViews()
 	rows := []paletteModel{{ID: 1, Title: "Logo", Colour: stored}}
-	d := slicedriver.NewSliceDriver(&rows, nil)
+	d := slicedriver.New(&rows, nil)
 	definition := form.NewForm[paletteModel](d).FEID(slug).Operation("edit").Schema(
 		components.NewInputResolvable[paletteModel]("Title"),
 		components.NewColorResolvable[paletteModel]("Colour"),

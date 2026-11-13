@@ -31,7 +31,7 @@ func failingSlug(string) routes.SlugResolver {
 // logged) and the table renders.
 func TestTableLeavesOutActionsThatCannotResolve(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}}
-	d := slicedriver.NewSliceDriver(&rows, nil)
+	d := slicedriver.New(&rows, nil)
 	header := tableAction.NewHeaderActionResolvable[renderedTableModel]("export").
 		Callback(func(*ctxTable.Table[renderedTableModel]) error { return nil })
 	header.SetSlugResolver(failingSlug)

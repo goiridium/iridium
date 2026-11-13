@@ -45,7 +45,7 @@ func TestFieldCallbacksReadingTheirOwnRawValueGetTheCurrentValue(t *testing.T) {
 			return prefix + " " + value
 		}
 	}
-	definition := form.NewForm[M](slicedriver.NewSliceDriver(&rows, nil)).FEID("self-read").Operation("edit").
+	definition := form.NewForm[M](slicedriver.New(&rows, nil)).FEID("self-read").Operation("edit").
 		Schema(
 			components.NewInputResolvable[M]("Name").LabelFn(rawLabel("Name", "Name:")),
 			components.NewCustomResolvable[M]("Color").ComponentFn(func(ctx *ctxForm.Field[M]) templ.Component {

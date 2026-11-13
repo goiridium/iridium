@@ -11,7 +11,7 @@ import (
 )
 
 // A text filter copied the app's InputDebounceMs when it was built, usually
-// before NewIridiumApp(cfg) sets it, so it kept the default 500ms. The
+// before NewApp(cfg) sets it, so it kept the default 500ms. The
 // configured value is read when the filter renders; its own DebounceMs wins.
 func TestTextFilterReadsTheConfiguredDebounceWhenItRenders(t *testing.T) {
 	plain := filter.NewTextFilterResolvable[FilterModel]("Name")

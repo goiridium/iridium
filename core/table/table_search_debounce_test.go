@@ -11,7 +11,7 @@ import (
 )
 
 // A table copied the app's InputDebounceMs for its search when it was built,
-// usually before NewIridiumApp(cfg) sets it, so its search kept the default
+// usually before NewApp(cfg) sets it, so its search kept the default
 // 500ms. The configured value is read when the table resolves; the table's
 // own SearchDebounceMs wins.
 func TestTableSearchReadsTheConfiguredDebounceWhenItResolves(t *testing.T) {

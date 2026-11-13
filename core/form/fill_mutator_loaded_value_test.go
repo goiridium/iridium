@@ -48,7 +48,7 @@ func TestFillMutatorReceivesTheLoadedValue(t *testing.T) {
 			}
 			return strconv.Itoa(unit - 80), nil
 		})
-	definition := form.NewForm[fillMutatorChannel](slicedriver.NewSliceDriver(&rows, nil)).
+	definition := form.NewForm[fillMutatorChannel](slicedriver.New(&rows, nil)).
 		Operation("edit").
 		Schema(layout.NewGridResolvable[fillMutatorChannel]("container").Schema(
 			layout.NewFieldSetResolvable[fillMutatorChannel]("SplicerSettings").Schema(dev),
@@ -84,7 +84,7 @@ func TestFillMutatorReceivesTheDefaultForAnEmptyValue(t *testing.T) {
 			return state, nil
 		})
 	var rows []fillMutatorChannel
-	definition := form.NewForm[fillMutatorChannel](slicedriver.NewSliceDriver(&rows, nil)).Schema(dev)
+	definition := form.NewForm[fillMutatorChannel](slicedriver.New(&rows, nil)).Schema(dev)
 	resolvable := form.NewFormResolvable("channels", definition)
 	renderStatefulFormRequest(t, resolvable, httptest.NewRequest(http.MethodGet, "/channels/form", nil))
 

@@ -30,7 +30,7 @@ func saveLengthLimited(t *testing.T, schema []field.IFormFieldResolvable[lengthL
 	viewdefaults.RegisterDefaultViews()
 	stored.ID = 1
 	rows := []lengthLimitedModel{stored}
-	definition := form.NewForm[lengthLimitedModel](slicedriver.NewSliceDriver(&rows, nil)).
+	definition := form.NewForm[lengthLimitedModel](slicedriver.New(&rows, nil)).
 		FEID("consent").
 		Operation("edit").
 		Schema(schema...)
@@ -113,7 +113,7 @@ func TestHiddenRepeaterRowFieldKeepsItsRules(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	var hide atomic.Bool
 	rows := []hiddenRowsModel{{ID: 1, Name: "n", Items: []hiddenRowItem{{ID: 11, Code: "ok"}}}}
-	definition := form.NewForm[hiddenRowsModel](slicedriver.NewSliceDriver(&rows, nil)).
+	definition := form.NewForm[hiddenRowsModel](slicedriver.New(&rows, nil)).
 		FEID("hidden-row").
 		Operation("edit").
 		RerenderAfterSubmit().
