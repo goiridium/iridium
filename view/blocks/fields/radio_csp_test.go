@@ -19,9 +19,9 @@ func TestRadioStampsOptionHTMXAttributesInCSPMode(t *testing.T) {
 	t.Cleanup(func() { config.Config = previousConfig })
 
 	radio := components.NewRadioConcrete("Status").
-		Options(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
+		Options([]collections.Pair[string, string]{
 			{Key: "active", Value: "Active"},
-		})).
+		}).
 		OptionAttributes(map[string]templ.Attributes{
 			"active": {"hx-post": "/status/active"},
 		})
@@ -45,10 +45,10 @@ func TestRadioStampsDataPrefixedHTMXAttributesInCSPMode(t *testing.T) {
 	t.Cleanup(func() { config.Config = previousConfig })
 
 	radio := components.NewRadioConcrete("Status").
-		Options(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
+		Options([]collections.Pair[string, string]{
 			{Key: "active", Value: "Active"},
 			{Key: "paused", Value: "Paused"},
-		})).
+		}).
 		OptionAttributes(map[string]templ.Attributes{
 			"active": {"data-hx-post": "/status/active"},
 			"paused": {"x-bind:hx-post": "statusRoute('paused')"},

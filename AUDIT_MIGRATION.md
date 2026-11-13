@@ -130,7 +130,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `validation.file_size_max` and `validation.directory_size_max` take a size string (RU4). **Migration:** An app catalogue overriding them must use `%s`; the new `ui.size.*` and `ui.number.decimal_separator` keys are translated in the nine built-in locales. (Section 8)
 - [ ] The translations of validation rules Iridium doesn't have (`validation.required_if`, `validation.confirmed`, `validation.uuid` and the like) are removed (RU18). **Migration:** a custom rule that used one returns its own message, or the app adds the key to its own translator's catalog.
 
-## Forms and fields (63)
+## Forms and fields (64)
 
 - [ ] `WizardResolvable.Schema` panics at boot on a child that is not a wizard step (FM17). **Migration:** Wrap the fields in a `WizardStep(...)`; they were never rendered before. (Round 1)
 - [ ] Removed `GetGridClasses`/`GetSpanClasses` from `CardConcrete` and `FieldSetConcrete` (FM18). **Migration:** Use `fieldUtil.BuildGridColsClass` / `fieldUtil.BuildColumnSpanAttrs`. (Round 1)
@@ -195,6 +195,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A form's `Schema` panics, while the form is built, on an `As` callback whose state type its field can't hold (an `int` on a text input whose model field is a string), and on a callback that reads one value of a field that holds several (FM194). **Migration:** read the state as a type the field holds or as a string, or make an input that holds a number a number input with `Number()`, `Integer()` or `Float()`; read a `Multiple` or `Range` field with the `As` builder and a list (`AfterStateUpdatedAs(func(state []string, ...))`). (Owner request)
 - [ ] Every on/off builder takes an optional bool, `(on ...bool)`: `Sortable()` turns it on and `Sortable(false)` off; the parameter of those that took one is renamed `on` (FM195). **Migration:** Nothing to change for calls. A method value of one of these builders (`f := field.Disabled`) now has the type `func(...bool) *T`. Replace `X(cond)` patterns written as `if cond { b.X() }` with `b.X(cond)` where it reads better. (Owner request)
 - [ ] The form's `DisableSuccessNotification`, `DisableReloadAfterSubmit`, `HideFooter` and `WarnOnRecordChange`, and the panel's `HideCollapser`, `HideSidebarSwitcher`, `HideThemeSwitcher`, `HideTopBar` and `NavTopHidden`, take an optional bool (FM196). **Migration:** Nothing to change for calls; `HideFooter(cond)` replaces `if cond { f.HideFooter() }`. (Owner request)
+- [ ] `SelectResolvable.OptionsOrderedMap` and the tab filter's `TabsOrderedMap` are removed, and the concrete select, native select, radio and tab buttons' `Options` take a `[]collections.Pair[string, string]` (FM198). **Migration:** `OptionsOrderedMap(m)` becomes `Options(m.Items())` and `TabsOrderedMap(m)` `Tabs(m.Items())`; pass a concrete's `Options` the pairs, or `m.Items()`. (Owner request)
 
 ## Drivers (16)
 

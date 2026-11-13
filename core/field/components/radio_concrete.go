@@ -27,8 +27,8 @@ func (i *RadioConcrete) GetName() string {
 	return i.DataPathStr
 }
 
-func (cr *RadioConcrete) Options(options collections.IOrderedMap[string, string]) *RadioConcrete {
-	cr.OptionsMap = collections.OrEmpty(options)
+func (cr *RadioConcrete) Options(options []collections.Pair[string, string]) *RadioConcrete {
+	cr.OptionsMap = collections.NewOrderedMapFromPairs(options)
 	return cr
 }
 

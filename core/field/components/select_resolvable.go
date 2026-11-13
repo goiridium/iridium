@@ -170,14 +170,6 @@ func (s *SelectResolvable[T]) Options(options []collections.Pair[string, string]
 	return s
 }
 
-// OptionsOrderedMap sets the dropdown's options directly from an
-// already-built ordered map, for callers that have one on hand (e.g. shared
-// enum collections) and don't want to convert it back into pairs first.
-func (s *SelectResolvable[T]) OptionsOrderedMap(options collections.IOrderedMap[string, string]) *SelectResolvable[T] {
-	tools.SetFieldValue(&s.OptionsArr, collections.OrEmpty(options))
-	return s
-}
-
 // OptionsFn is a callback alias for Options
 func (s *SelectResolvable[T]) OptionsFn(fn func(ctx *ctxForm.Field[T]) []collections.Pair[string, string]) *SelectResolvable[T] {
 	tools.SetFieldValue(&s.OptionsArr, func(ctx *ctxForm.Field[T]) collections.IOrderedMap[string, string] {

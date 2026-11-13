@@ -87,7 +87,7 @@ func (f *Footer) Component() templ.Component {
 			}
 		}
 		templ_7745c5c3_Err = components.NewSelectConcrete("pagination").
-			Options(paginationOptions).
+			Options(paginationOptions.Items()).
 			DefaultValue(firstOption).
 			Attributes(map[string]any{
 				"x-init": "bindPagination()",

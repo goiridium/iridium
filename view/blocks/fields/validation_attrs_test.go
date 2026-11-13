@@ -75,7 +75,7 @@ func TestValidationMessagesDescribeTheirControl(t *testing.T) {
 
 	t.Run("custom select trigger", func(t *testing.T) {
 		sel := components.NewSelectConcrete("Region").
-			Options(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{{Key: "a", Value: "A"}}))
+			Options([]collections.Pair[string, string]{{Key: "a", Value: "A"}})
 		sel.ValidationMessageArr = []string{"Pick a region"}
 		doc := renderDocument(t, NewSelect(sel).Component())
 		if got := describedText(t, doc, doc.Find(`#Region-trigger`)); got != "Pick a region" {
@@ -85,7 +85,7 @@ func TestValidationMessagesDescribeTheirControl(t *testing.T) {
 
 	t.Run("radio group", func(t *testing.T) {
 		radio := components.NewRadioConcrete("Status").
-			Options(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{{Key: "a", Value: "A"}}))
+			Options([]collections.Pair[string, string]{{Key: "a", Value: "A"}})
 		radio.ValidationMessageArr = []string{"Pick a status"}
 		doc := renderDocument(t, NewRadio(radio).Component())
 		if got := describedText(t, doc, doc.Find(`fieldset#Status`)); got != "Pick a status" {
