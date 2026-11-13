@@ -130,7 +130,7 @@ func TestMultipleUploadTypedCallbacksSeeEveryFile(t *testing.T) {
 		FEID("attachments-typed").
 		Operation("create").
 		Schema(components.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents").Multiple().
-			MutateStateBeforeValidateAs(func(state []string, ctx *ctxForm.Field[attachmentModel]) ([]string, error) {
+			MutateStateBeforeValidationAs(func(state []string, ctx *ctxForm.Field[attachmentModel]) ([]string, error) {
 				seen = state
 				return state, nil
 			})).

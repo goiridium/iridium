@@ -149,8 +149,8 @@ func (s *SelectColumnResolvable[T]) FieldHiddenFn(fn func(ctx *ctxForm.Field[T])
 	return s
 }
 
-func (s *SelectColumnResolvable[T]) MutateStateBeforeValidate(fn func(state string, ctx *ctxForm.Field[T]) (string, error)) *SelectColumnResolvable[T] {
-	s.SelectField.MutateStateBeforeValidate(fn)
+func (s *SelectColumnResolvable[T]) MutateStateBeforeValidation(fn func(state string, ctx *ctxForm.Field[T]) (string, error)) *SelectColumnResolvable[T] {
+	s.SelectField.MutateStateBeforeValidation(fn)
 	return s
 }
 

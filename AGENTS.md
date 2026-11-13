@@ -332,7 +332,7 @@ form.New[Order](d).
   changing nothing, for a value the target can't hold ("abc" for an `Integer()` input), and runs the target's
   `AfterStateUpdated` but not its rules.
 - **Typed callbacks** (`DefaultValue`, `AfterStateUpdated`, `FormatStateUsing`, `MutateStateBeforeFill`,
-  `MutateStateBeforeValidate`) read the state as the field's own type: a `string`, or a `bool` for a switch, a
+  `MutateStateBeforeValidation`) read the state as the field's own type: a `string`, or a `bool` for a switch, a
   `time.Time` for a time field, a `float64` for a range. Each has an `As` twin that reads it as the type its
   callback names: `Integer().AfterStateUpdatedAs(func(state int, ...) (int, error))`,
   `Multiple().DefaultValueAs([]string{"a"})`. `Schema` panics, when the form is built, on an `As` type the field
