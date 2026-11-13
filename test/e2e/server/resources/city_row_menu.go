@@ -10,7 +10,7 @@ import (
 	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
 	"github.com/goiridium/iridium/core/table"
 	tableAction "github.com/goiridium/iridium/core/table/action"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 )
 
 // newRowMenuPage is a table whose rows have an actions menu that also opens
@@ -26,7 +26,7 @@ func newRowMenuPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 func getCityRowMenuTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.New[City](driver).
 		Columns(
-			tableComponents.NewTextColumnResolvable[City]("Name").Sortable().Resizable().CellTooltip("City details"),
+			columns.NewTextColumnResolvable[City]("Name").Sortable().Resizable().CellTooltip("City details"),
 		).
 		GroupedActions(tableAction.NewRowGroupedActionsResolvable[City]().MenuActions(
 			actions.NewMenuActionResolvable[*ctxTable.TableRowAction[City], City]("pin").

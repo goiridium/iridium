@@ -12,7 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/network/request"
 )
 
@@ -24,7 +24,7 @@ func perPageTable(rows int) *table.TableDefinition[renderedTableModel] {
 	return table.New[renderedTableModel](slicedriver.New(&models, nil)).
 		ID("events").
 		PerPage(25, 10, 50).
-		Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status"))
+		Columns(columns.NewTextColumnResolvable[renderedTableModel]("Status"))
 }
 
 // PerPage documents its first option as the default page size. Requests

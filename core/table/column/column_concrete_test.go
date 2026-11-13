@@ -7,7 +7,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/table/column"
-	"github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
@@ -52,7 +52,7 @@ func TestStateCallbackNotReapplied(t *testing.T) {
 }
 
 func TestColumnSizingConfiguration(t *testing.T) {
-	resolvable := components.NewTextColumnResolvable[searchModel]("description").
+	resolvable := columns.NewTextColumnResolvable[searchModel]("description").
 		Resizable().
 		MaxTextWidth(320)
 

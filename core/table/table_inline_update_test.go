@@ -16,7 +16,7 @@ import (
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -34,7 +34,7 @@ func TestInlineUpdateOfAnExcludedColumnIsNotFound(t *testing.T) {
 			updates := 0
 			definition := table.New[renderedTableModel](slicedriver.New(&rows, &sync.RWMutex{})).
 				ID("events").
-				Columns(tableComponents.NewSelectColumnResolvable[renderedTableModel]("Status").
+				Columns(columns.NewSelectColumnResolvable[renderedTableModel]("Status").
 					Options([]collections.Pair[string, string]{{Key: "open", Value: "Open"}, {Key: "closed", Value: "Closed"}}).
 					ExcludeFn(func(*ctxDriver.Column) bool { return excluded }).
 					AuthorizeUsing(func(*ctxTable.InlineEdit[renderedTableModel]) bool { return true }).
@@ -89,7 +89,7 @@ func TestInlineSelectStoresOnlyItsOptions(t *testing.T) {
 			var saved []string
 			definition := table.New[renderedTableModel](slicedriver.New(&rows, &sync.RWMutex{})).
 				ID("events").
-				Columns(tableComponents.NewSelectColumnResolvable[renderedTableModel]("Status").
+				Columns(columns.NewSelectColumnResolvable[renderedTableModel]("Status").
 					Field(fields.NewSelectResolvable[renderedTableModel]("Status").DisabledOptions([]string{"archived"})).
 					OptionsFn(func(*ctxForm.Field[renderedTableModel]) []collections.Pair[string, string] {
 						return []collections.Pair[string, string]{{Key: "open", Value: "Open"}, {Key: "closed", Value: "Closed"}, {Key: "archived", Value: "Archived"}}

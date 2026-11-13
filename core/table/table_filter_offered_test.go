@@ -7,7 +7,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/filter"
 )
 
@@ -51,7 +51,7 @@ func TestFilterValuesOutsideTheOfferedOptionsDoNotReachTheDriver(t *testing.T) {
 			rows := []renderedTableModel{{ID: 1, Status: "shipped"}, {ID: 2, Status: "pending"}}
 			definition := table.New[renderedTableModel](slicedriver.New(&rows, nil)).
 				ID("events").
-				Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status")).
+				Columns(columns.NewTextColumnResolvable[renderedTableModel]("Status")).
 				Filters(tc.status)
 			body := responseBody(t, serveTable(t, definition, "/events/table/data?filter[Status]=pending"))
 			if got := renderedRowIDs(body); got != tc.want {

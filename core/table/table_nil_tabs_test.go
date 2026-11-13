@@ -6,7 +6,7 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/filter"
 )
 
@@ -28,7 +28,7 @@ func TestTabFilterWithNilTabsRenders(t *testing.T) {
 				}()
 				definition = table.New[renderedTableModel](slicedriver.New(&rows, nil)).
 					ID("events").
-					Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status")).
+					Columns(columns.NewTextColumnResolvable[renderedTableModel]("Status")).
 					Filters(filter.NewTabFilterResolvable[renderedTableModel]("Status").Tabs(tabs))
 			}()
 			defer func() {

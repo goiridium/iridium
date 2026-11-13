@@ -12,7 +12,7 @@ import (
 	coretable "github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/column"
-	"github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 )
 
 func renderTableComponent(t *testing.T, component templ.Component) string {
@@ -232,7 +232,7 @@ func TestActiveFiltersLabelIsAClearButtonWithTooltip(t *testing.T) {
 }
 
 func TestColumnHeaderRendersTeleportedTooltip(t *testing.T) {
-	status := components.NewTextColumnResolvable[struct{}]("Status").
+	status := columns.NewTextColumnResolvable[struct{}]("Status").
 		Tooltip("Current scheduling status").
 		Resolve(&ctxDriver.Column{})
 	instance := &coretable.TableInstance{

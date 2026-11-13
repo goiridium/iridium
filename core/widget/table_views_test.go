@@ -9,7 +9,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	tableWidget "github.com/goiridium/iridium/core/widget/table"
 )
 
@@ -27,7 +27,7 @@ func TestTableWidgetOfAModelNothingRegisteredRenders(t *testing.T) {
 	rows := []unregisteredWidgetRecord{{ID: 1, Shipment: "shipment-on-its-way"}}
 	shipments := tableWidget.NewTableWidgetResolvable("shipments", table.New[unregisteredWidgetRecord](nil).
 		Driver(slicedriver.New(&rows, nil)).
-		Columns(tableComponents.NewTextColumnResolvable[unregisteredWidgetRecord]("Shipment")))
+		Columns(columns.NewTextColumnResolvable[unregisteredWidgetRecord]("Shipment")))
 
 	request := httptest.NewRequest("GET", "/shipments", nil)
 	response := httptest.NewRecorder()

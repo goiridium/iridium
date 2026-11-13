@@ -195,12 +195,12 @@ func builderConfigs() []FieldConfig {
 		{Name: "WizardStep", FilePath: "core/field/layout/wizard/wizard_step_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
 
 		// Resolvable Columns
-		{Name: "TextColumn", FilePath: "core/table/column/components/text_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
-		{Name: "ImageColumn", FilePath: "core/table/column/components/image_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
-		{Name: "IconColumn", FilePath: "core/table/column/components/icon_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
-		{Name: "CustomColumn", FilePath: "core/table/column/components/custom_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
-		{Name: "BadgeColumn", FilePath: "core/table/column/components/badge_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
-		{Name: "SelectColumn", FilePath: "core/table/column/components/select_column_resolvable.go", TemplateType: TemplateResolvableTableColumns, RuleGroups: []string{"general", "array", "string"}, RuleTypeParams: "T", RuleFieldPrefix: "SelectField."},
+		{Name: "TextColumn", FilePath: "core/table/column/columns/text_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
+		{Name: "ImageColumn", FilePath: "core/table/column/columns/image_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
+		{Name: "IconColumn", FilePath: "core/table/column/columns/icon_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
+		{Name: "CustomColumn", FilePath: "core/table/column/columns/custom_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
+		{Name: "BadgeColumn", FilePath: "core/table/column/columns/badge_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
+		{Name: "SelectColumn", FilePath: "core/table/column/columns/select_column_resolvable.go", TemplateType: TemplateResolvableTableColumns, RuleGroups: []string{"general", "array", "string"}, RuleTypeParams: "T", RuleFieldPrefix: "SelectField."},
 
 		// Pages
 		{Name: "CustomPanelPage", FilePath: "core/page/panel/custom_panel_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxPanel.PanelPage", Option2: "any", NavContext: "*ctxPanel.PanelPage"},

@@ -11,7 +11,7 @@ import (
 	pagepanel "github.com/goiridium/iridium/core/page/panel"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 )
 
 // Only this test uses the type, so nothing else registers it.
@@ -27,7 +27,7 @@ func TestTablePageServesRowsWithoutRegisteringTheModel(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	rows := []unregisteredTableRecord{{ID: 1, Reference: "A-1001"}}
 	definition := table.New[unregisteredTableRecord](slicedriver.New(&rows, nil)).
-		Columns(tableComponents.NewTextColumnResolvable[unregisteredTableRecord]("Reference"))
+		Columns(columns.NewTextColumnResolvable[unregisteredTableRecord]("Reference"))
 	mux := http.NewServeMux()
 	panel.New(mux).Path("admin").
 		PanelItems(pagepanel.NewPanelTablePage[unregisteredTableRecord]("orders", "orders", definition)).

@@ -11,7 +11,7 @@ import (
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/filter"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -34,7 +34,7 @@ func TestTableFiltersTheDriverCannotApplyAreReported(t *testing.T) {
 		return nil
 	}
 	bad := table.New[renderedTableModel](slicedriver.New(&rows, nil)).ID("events").
-		Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status")).
+		Columns(columns.NewTextColumnResolvable[renderedTableModel]("Status")).
 		Filters(filter.NewTextFilterResolvable[renderedTableModel]("Nope"))
 	if recovered := register(bad); recovered == nil || !strings.Contains(fmt.Sprint(recovered), `"Nope" names no exported field`) {
 		t.Fatalf("registering a table with an unusable filter: %v; want the driver's message", recovered)
@@ -42,7 +42,7 @@ func TestTableFiltersTheDriverCannotApplyAreReported(t *testing.T) {
 	good := table.New[renderedTableModel](slicedriver.New(&rows, nil).
 		WithFilter("Nope", func(*renderedTableModel, driver.Filter) bool { return true })).
 		ID("events").
-		Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status")).
+		Columns(columns.NewTextColumnResolvable[renderedTableModel]("Status")).
 		Filters(filter.NewTextFilterResolvable[renderedTableModel]("Nope"), filter.NewSelectFilterResolvable[renderedTableModel]("Status"))
 	if recovered := register(good); recovered != nil {
 		t.Fatalf("a filter with its own query and one on a field were refused: %v", recovered)
@@ -55,7 +55,7 @@ func TestTableFiltersTheDriverCannotApplyAreReported(t *testing.T) {
 		DriverFn(func(*ctxDriver.TableResolve) (driver.IDriver[renderedTableModel], error) {
 			return slicedriver.New(&rows, nil), nil
 		}).
-		Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status")).
+		Columns(columns.NewTextColumnResolvable[renderedTableModel]("Status")).
 		Filters(filter.NewTextFilterResolvable[renderedTableModel]("Nope"))
 	// The rows route serves infinite scroll's next pages; it answered the
 	// generic error even in development.

@@ -255,8 +255,8 @@ func List(d driver.IDriver[{{.Model}}]) *panel.PanelTablePage[{{.Model}}] {
 }
 
 // Table lists the records. Add a column for each field to show, for example
-// components.NewTextColumnResolvable[{{.Model}}]("Name") from
-// github.com/goiridium/iridium/core/table/column/components.
+// columns.NewTextColumnResolvable[{{.Model}}]("Name") from
+// github.com/goiridium/iridium/core/table/column/columns.
 func Table(d driver.IDriver[{{.Model}}]) *table.TableDefinition[{{.Model}}] {
 	return table.New[{{.Model}}](d).
 		Columns()

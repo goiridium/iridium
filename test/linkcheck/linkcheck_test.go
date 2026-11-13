@@ -444,7 +444,7 @@ import (
 	pagepanel "github.com/goiridium/iridium/core/page/panel"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/core/table"
-	"github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/filter"
 	widgetTable "github.com/goiridium/iridium/core/widget/table"
 )
@@ -465,12 +465,12 @@ func main() {
 	panel.New(http.NewServeMux()).Path("admin").PanelItems(
 		pagepanel.NewPanelTablePage("Orders", "orders", table.New[orderRecord](slicedriver.New(&orders, nil)).
 			Columns(
-				components.NewTextColumnResolvable[orderRecord]("OrderTableKey"),
-				components.NewBadgeColumnResolvable[orderRecord]("ID"),
+				columns.NewTextColumnResolvable[orderRecord]("OrderTableKey"),
+				columns.NewBadgeColumnResolvable[orderRecord]("ID"),
 			).
 			Filters(filter.NewTabFilterResolvable[orderRecord]("OrderTableKey")),
 		).HeaderWidgets(widgetTable.NewTableWidgetResolvable("shipments", table.New[shipmentRecord](slicedriver.New(&shipments, nil)).
-			Columns(components.NewTextColumnResolvable[shipmentRecord]("ShipmentTableKey")))),
+			Columns(columns.NewTextColumnResolvable[shipmentRecord]("ShipmentTableKey")))),
 	).RegisterRoutes()
 }
 `

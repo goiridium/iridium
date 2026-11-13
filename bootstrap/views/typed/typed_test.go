@@ -5,7 +5,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/bootstrap/views/typed"
-	"github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/filter"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -26,12 +26,12 @@ func TestColumnAndFilterViewsRegisterTheModelsViews(t *testing.T) {
 	typed.WidgetViews[typedViewsModel]()
 
 	registered := map[string]bool{}
-	_, registered["text"] = registry.ViewFor[*components.TextColumnInstance[typedViewsModel]](views.TextColumn)
-	_, registered["icon"] = registry.ViewFor[*components.IconColumnInstance[typedViewsModel]](views.IconColumn)
-	_, registered["badge"] = registry.ViewFor[*components.BadgeColumnInstance[typedViewsModel]](views.BadgeColumn)
-	_, registered["image"] = registry.ViewFor[*components.ImageColumnInstance[typedViewsModel]](views.ImageColumn)
-	_, registered["select"] = registry.ViewFor[*components.SelectColumnInstance[typedViewsModel]](views.SelectColumn)
-	_, registered["custom"] = registry.ViewFor[*components.CustomColumnInstance[typedViewsModel]](views.CustomColumn)
+	_, registered["text"] = registry.ViewFor[*columns.TextColumnInstance[typedViewsModel]](views.TextColumn)
+	_, registered["icon"] = registry.ViewFor[*columns.IconColumnInstance[typedViewsModel]](views.IconColumn)
+	_, registered["badge"] = registry.ViewFor[*columns.BadgeColumnInstance[typedViewsModel]](views.BadgeColumn)
+	_, registered["image"] = registry.ViewFor[*columns.ImageColumnInstance[typedViewsModel]](views.ImageColumn)
+	_, registered["select"] = registry.ViewFor[*columns.SelectColumnInstance[typedViewsModel]](views.SelectColumn)
+	_, registered["custom"] = registry.ViewFor[*columns.CustomColumnInstance[typedViewsModel]](views.CustomColumn)
 	_, registered["tab filter"] = registry.ViewFor[*filter.TabFilterConcrete[typedViewsModel]](views.TableTabsFilter)
 	for view, ok := range registered {
 		if !ok {

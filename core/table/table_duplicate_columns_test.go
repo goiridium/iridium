@@ -8,7 +8,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 )
 
 // Two columns of the same name in one Columns call collapsed silently: the
@@ -23,8 +23,8 @@ func TestTwoColumnsOfTheSameNameAssert(t *testing.T) {
 	recovered := func() (recovered any) {
 		defer func() { recovered = recover() }()
 		table.New[renderedTableModel](slicedriver.New(&rows, nil)).Columns(
-			tableComponents.NewTextColumnResolvable[renderedTableModel]("Status"),
-			tableComponents.NewTextColumnResolvable[renderedTableModel]("Status").Label("State"),
+			columns.NewTextColumnResolvable[renderedTableModel]("Status"),
+			columns.NewTextColumnResolvable[renderedTableModel]("Status").Label("State"),
 		)
 		return nil
 	}()
@@ -33,8 +33,8 @@ func TestTwoColumnsOfTheSameNameAssert(t *testing.T) {
 	}
 
 	replaced := table.New[renderedTableModel](slicedriver.New(&rows, nil)).
-		Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status")).
-		Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status").Label("State"))
+		Columns(columns.NewTextColumnResolvable[renderedTableModel]("Status")).
+		Columns(columns.NewTextColumnResolvable[renderedTableModel]("Status").Label("State"))
 	if replaced.ColumnsMap.Len() != 1 {
 		t.Fatalf("a later Columns call should replace the column, got %d columns", replaced.ColumnsMap.Len())
 	}

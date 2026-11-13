@@ -16,7 +16,7 @@ import (
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/routes"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/filter"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/request"
@@ -403,7 +403,7 @@ func TestTableHotSwapsConfiguredDriverTypes(t *testing.T) {
 
 	definition := New[tableDriverContextModel](nil).
 		ID("events").
-		Columns(tableComponents.NewTextColumnResolvable[tableDriverContextModel]("Name").Searchable()).
+		Columns(columns.NewTextColumnResolvable[tableDriverContextModel]("Name").Searchable()).
 		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[tableDriverContextModel], error) {
 			if ctx.Request.URL.Query().Get("backend") == "gorm" {
 				return gormSource, nil

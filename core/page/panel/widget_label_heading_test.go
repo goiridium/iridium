@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/panel"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/widget"
 	formWidget "github.com/goiridium/iridium/core/widget/form"
 	"github.com/goiridium/iridium/core/widget/stats"
@@ -37,7 +37,7 @@ func TestWidgetLabelsAreShownAsHeadings(t *testing.T) {
 		},
 		"table": func(label string) widget.IWidgetResolvable {
 			return tableWidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](slicedriver.New(&rows, nil)).
-				Columns(tableComponents.NewTextColumnResolvable[hiddenWidgetRecord]("Status"))).
+				Columns(columns.NewTextColumnResolvable[hiddenWidgetRecord]("Status"))).
 				LabelFn(func(*ctxWidget.Widget) string { return label })
 		},
 		"form": func(label string) widget.IWidgetResolvable {

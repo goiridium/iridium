@@ -14,7 +14,7 @@ import (
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/table"
 	tableAction "github.com/goiridium/iridium/core/table/action"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -48,7 +48,7 @@ func TestTableLeavesOutActionsThatCannotResolve(t *testing.T) {
 		"row action":    table.New[renderedTableModel](d).ID("events").RowActions(row),
 	} {
 		t.Run(name, func(t *testing.T) {
-			definition.Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status"))
+			definition.Columns(columns.NewTextColumnResolvable[renderedTableModel]("Status"))
 			defaults.RegisterDefaultViews()
 			mux := http.NewServeMux()
 			table.NewTableResolvable("/events", definition).RegisterRoutes(wrapper.NewGeneralMux(mux))

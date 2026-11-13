@@ -22,7 +22,7 @@ import (
 	"github.com/goiridium/iridium/core/page/panel"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 )
 
 func init() {
@@ -125,9 +125,9 @@ func NewVenueResource() resource.IResource[Venue] {
 		Pages(
 			panel.NewPanelTablePage[Venue]("", "", table.New[Venue](source).
 				Columns(
-					tableComponents.NewTextColumnResolvable[Venue]("Name"),
-					tableComponents.NewBadgeColumnResolvable[Venue]("Status"),
-					tableComponents.NewTextColumnResolvable[Venue]("Capacity").Numeric(),
+					columns.NewTextColumnResolvable[Venue]("Name"),
+					columns.NewBadgeColumnResolvable[Venue]("Status"),
+					columns.NewTextColumnResolvable[Venue]("Capacity").Numeric(),
 				).
 				ClickRecordPage(view)).
 				Title("Venues").

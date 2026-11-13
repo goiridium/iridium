@@ -14,7 +14,7 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/filter"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -46,8 +46,8 @@ type overriddenViewModel struct {
 // filter.ITabFilterView), so an override for the model's own type compiled
 // but was never used: the table rendered Iridium's views.
 func TestColumnAndTabFilterViewsOverriddenForTheirModelRender(t *testing.T) {
-	registry.OverrideView(views.TextColumn, func(c *tableComponents.TextColumnInstance[overriddenViewModel]) (templ.Component, error) {
-		base, ok := registry.ViewFor[*tableComponents.TextColumnInstance[overriddenViewModel]](views.TextColumn)
+	registry.OverrideView(views.TextColumn, func(c *columns.TextColumnInstance[overriddenViewModel]) (templ.Component, error) {
+		base, ok := registry.ViewFor[*columns.TextColumnInstance[overriddenViewModel]](views.TextColumn)
 		if !ok {
 			return templ.Raw(`<td data-col-key="Name">no view to wrap</td>`), nil
 		}
@@ -69,7 +69,7 @@ func TestColumnAndTabFilterViewsOverriddenForTheirModelRender(t *testing.T) {
 	rows := []overriddenViewModel{{ID: 1, Name: "Ada", Status: "open"}}
 	definition := table.New[overriddenViewModel](slicedriver.New(&rows, nil)).
 		ID("overridden").
-		Columns(tableComponents.NewTextColumnResolvable[overriddenViewModel]("Name")).
+		Columns(columns.NewTextColumnResolvable[overriddenViewModel]("Name")).
 		Filters(filter.NewTabFilterResolvable[overriddenViewModel]("Status").
 			Tabs([]collections.Pair[string, string]{{Key: "open", Value: "Open"}}))
 

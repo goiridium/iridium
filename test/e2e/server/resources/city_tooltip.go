@@ -7,7 +7,7 @@ import (
 	"github.com/goiridium/iridium/core/page/panel"
 	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 )
 
 // longFieldTooltip is help text taller than the room above or below its field
@@ -29,7 +29,7 @@ const longFieldTooltip = "Describe the city for the public listing. Mention its 
 func getCityTooltipModalTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.New[City](driver).
 		Columns(
-			tableComponents.NewTextColumnResolvable[City]("Name"),
+			columns.NewTextColumnResolvable[City]("Name"),
 		).
 		ClickModalForm(form.New[City](driver).
 			Schema(

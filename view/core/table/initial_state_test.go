@@ -16,7 +16,7 @@ import (
 	"github.com/goiridium/iridium/core/iridium/id"
 	coretable "github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column"
-	"github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/filter"
 	"github.com/goiridium/iridium/network/request"
 	tableview "github.com/goiridium/iridium/view/core/table"
@@ -37,8 +37,8 @@ func (regionFilter) Component() templ.Component      { return templ.NopComponent
 // and showed as chips, though the server ignored them.
 func TestInitialStateHoldsOnlyKnownFiltersAndSortableColumns(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
-	name := components.NewTextColumnResolvable[struct{}]("Name").Sortable().Resolve(&ctxDriver.Column{})
-	notes := components.NewTextColumnResolvable[struct{}]("Notes").Resolve(&ctxDriver.Column{})
+	name := columns.NewTextColumnResolvable[struct{}]("Name").Sortable().Resolve(&ctxDriver.Column{})
+	notes := columns.NewTextColumnResolvable[struct{}]("Notes").Resolve(&ctxDriver.Column{})
 	instance := &coretable.TableInstance{
 		FEIDable: id.StaticFEIDable("events"),
 		Columns:  []column.IColumnHeader{name, notes},
