@@ -31,7 +31,7 @@ func NewRowGroupedActions[T core.Model]() *RowGroupedActionsResolvable[T] {
 		Style(config.ButtonStyleGhost)
 
 	rgar := &RowGroupedActionsResolvable[T]{
-		Menu:    *menu.NewMenu[*ctxTable.TableRowAction[T], T](),
+		Menu:    *menu.New[*ctxTable.TableRowAction[T], T](),
 		Trigger: trigger,
 	}
 	return rgar
