@@ -54,8 +54,8 @@ func (rgar *RowGroupedActionsResolvable[T]) MenuActions(acts ...*actions.MenuAct
 	return rgar
 }
 
-func (rgar *RowGroupedActionsResolvable[T]) ShowGroupNames(show ...bool) *RowGroupedActionsResolvable[T] {
-	rgar.Menu.ShowGroupNames(show...)
+func (rgar *RowGroupedActionsResolvable[T]) ShowGroupNames(on ...bool) *RowGroupedActionsResolvable[T] {
+	rgar.Menu.ShowGroupNames(on...)
 	return rgar
 }
 
@@ -129,8 +129,8 @@ func (rgar *RowGroupedActionsResolvable[T]) ShortcutFn(shortcut func(ctx *ctxTab
 	return rgar
 }
 
-func (rgar *RowGroupedActionsResolvable[T]) HideShortcut() *RowGroupedActionsResolvable[T] {
-	tools.SetFieldValue(&rgar.Trigger.HideShortcutBool, true)
+func (rgar *RowGroupedActionsResolvable[T]) HideShortcut(on ...bool) *RowGroupedActionsResolvable[T] {
+	tools.SetFieldValue(&rgar.Trigger.HideShortcutBool, len(on) == 0 || on[0])
 	return rgar
 }
 

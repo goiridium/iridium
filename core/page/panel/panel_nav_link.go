@@ -48,8 +48,8 @@ func normalizeDestination(url string) string {
 // path. Use it for external links ("https://…") or already-absolute paths.
 // Absolute external destinations are rendered as browser-native links so HTMX
 // does not try to fetch them into the current panel.
-func (l *PanelNavLink) FullURL() *PanelNavLink {
-	l.fullURL = true
+func (l *PanelNavLink) FullURL(on ...bool) *PanelNavLink {
+	l.fullURL = len(on) == 0 || on[0]
 	return l
 }
 
@@ -101,8 +101,8 @@ func (l *PanelNavLink) NavigationOrder(value int) *PanelNavLink {
 	return l
 }
 
-func (l *PanelNavLink) NavigationHidden() *PanelNavLink {
-	tools.SetFieldValue(&l.NavigationVisibleBool, false)
+func (l *PanelNavLink) NavigationHidden(on ...bool) *PanelNavLink {
+	tools.SetFieldValue(&l.NavigationVisibleBool, len(on) > 0 && !on[0])
 	return l
 }
 
@@ -145,8 +145,8 @@ func (l *PanelNavLink) NavigationHiddenFn(fn func(ctx *ctxPanel.PanelPage) bool)
 }
 
 // NavigationVisible explicitly shows this link in the sidebar. Visible is the default.
-func (l *PanelNavLink) NavigationVisible() *PanelNavLink {
-	tools.SetFieldValue(&l.NavigationVisibleBool, true)
+func (l *PanelNavLink) NavigationVisible(on ...bool) *PanelNavLink {
+	tools.SetFieldValue(&l.NavigationVisibleBool, len(on) == 0 || on[0])
 	return l
 }
 

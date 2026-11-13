@@ -18,8 +18,8 @@ func (swc *{{.Name}}Resolvable[T]) LabelFn(fn func(ctx *ctxDriver.Column) string
 }
 
 // Inline specifies if the label should be placed inline with the filter component
-func (swc *{{.Name}}Resolvable[T]) Inline() *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&swc.InlineBool, true)
+func (swc *{{.Name}}Resolvable[T]) Inline(on ...bool) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&swc.InlineBool, len(on) == 0 || on[0])
 	return swc
 }
 
@@ -50,8 +50,8 @@ func (swc *{{.Name}}Resolvable[T]) TooltipFn(fn func(ctx *ctxDriver.Column) stri
 // Disabled shows the filter but keeps the user from changing it. The table
 // ignores any value a request gives a disabled filter and applies its default
 // (or no value), so a disabled filter can keep a user to one scope.
-func (swc *{{.Name}}Resolvable[T]) Disabled() *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&swc.DisabledBool, true)
+func (swc *{{.Name}}Resolvable[T]) Disabled(on ...bool) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&swc.DisabledBool, len(on) == 0 || on[0])
 	return swc
 }
 
@@ -65,8 +65,8 @@ func (swc *{{.Name}}Resolvable[T]) DisabledFn(fn func(ctx *ctxDriver.Column) boo
 // takes the value a request gives it (a field's Broadcast, a link into the
 // table), so it is not access control: scope the rows in the driver
 // (DriverFn, WithGlobalQuery), or lock the filter with Disabled or DisabledFn.
-func (swc *{{.Name}}Resolvable[T]) Hidden() *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&swc.HiddenBool, true)
+func (swc *{{.Name}}Resolvable[T]) Hidden(on ...bool) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&swc.HiddenBool, len(on) == 0 || on[0])
 	return swc
 }
 
@@ -110,25 +110,37 @@ func (swc *{{.Name}}Resolvable[T]) DefaultValueArrFn(fn func(ctx *ctxDriver.Colu
 }
 
 // HideFromActiveFilters keeps this filter out of the active-filters bar and Clear All.
-func (swc *{{.Name}}Resolvable[T]) HideFromActiveFilters() *{{.Name}}Resolvable[T] {
-	swc.HideFromActiveFiltersBool = true
+func (swc *{{.Name}}Resolvable[T]) HideFromActiveFilters(on ...bool) *{{.Name}}Resolvable[T] {
+	swc.HideFromActiveFiltersBool = len(on) == 0 || on[0]
 	return swc
 }
 
 // Pinned places this filter to the right of the filter modal inline with your search bar.
-func (swc *{{.Name}}Resolvable[T]) Pinned() *{{.Name}}Resolvable[T] {
+func (swc *{{.Name}}Resolvable[T]) Pinned(on ...bool) *{{.Name}}Resolvable[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.Pinned)
+		return swc
+	}
 	swc.PositionSet.Add(config.Pinned)
 	return swc
 }
 
 // AboveTable places this filter above the table.
-func (swc *{{.Name}}Resolvable[T]) AboveTable() *{{.Name}}Resolvable[T] {
+func (swc *{{.Name}}Resolvable[T]) AboveTable(on ...bool) *{{.Name}}Resolvable[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.AboveTable)
+		return swc
+	}
 	swc.PositionSet.Add(config.AboveTable)
 	return swc
 }
 
 // InFilterModal places this filter in the filter modal.
-func (swc *{{.Name}}Resolvable[T]) InFilterModal() *{{.Name}}Resolvable[T] {
+func (swc *{{.Name}}Resolvable[T]) InFilterModal(on ...bool) *{{.Name}}Resolvable[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.Modal)
+		return swc
+	}
 	swc.PositionSet.Add(config.Modal)
 	return swc
 }

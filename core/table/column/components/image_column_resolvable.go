@@ -44,8 +44,8 @@ func (icr *ImageColumnResolvable[T]) AltPathFn(fn func(ctx *ctxDriver.TableCell[
 	return icr
 }
 
-func (icr *ImageColumnResolvable[T]) Rounded() *ImageColumnResolvable[T] {
-	tools.SetFieldValue(&icr.RoundedBool, true)
+func (icr *ImageColumnResolvable[T]) Rounded(on ...bool) *ImageColumnResolvable[T] {
+	tools.SetFieldValue(&icr.RoundedBool, len(on) == 0 || on[0])
 	return icr
 }
 
@@ -133,12 +133,8 @@ func (tcr *ImageColumnResolvable[T]) CellTooltipFn(fn func(ctx *ctxDriver.TableC
 }
 
 // ClickToCopy makes the cell copy its displayed value to the clipboard when clicked.
-func (tcr *ImageColumnResolvable[T]) ClickToCopy(enabled ...bool) *ImageColumnResolvable[T] {
-	on := true
-	if len(enabled) > 0 {
-		on = enabled[0]
-	}
-	tcr.ClickToCopyBool = on
+func (tcr *ImageColumnResolvable[T]) ClickToCopy(on ...bool) *ImageColumnResolvable[T] {
+	tcr.ClickToCopyBool = len(on) == 0 || on[0]
 	return tcr
 }
 
@@ -167,13 +163,18 @@ func (tcr *ImageColumnResolvable[T]) TooltipFn(fn func(ctx *ctxDriver.Column) st
 }
 
 // Toggleable allows users to toggle the visiblity (client side) of this column on and off
-func (tcr *ImageColumnResolvable[T]) Toggleable() *ImageColumnResolvable[T] {
-	tcr.ToggleableBool = true
+func (tcr *ImageColumnResolvable[T]) Toggleable(on ...bool) *ImageColumnResolvable[T] {
+	tcr.ToggleableBool = len(on) == 0 || on[0]
 	return tcr
 }
 
-// HiddenByDefault sets the Toggleable state of this column to false by default (it also ensure this field is toggleable)
-func (tcr *ImageColumnResolvable[T]) HiddenByDefault() *ImageColumnResolvable[T] {
+// HiddenByDefault hides this column until the user shows it, and makes it Toggleable so they can.
+// HiddenByDefault(false) shows it by default and leaves Toggleable as it is.
+func (tcr *ImageColumnResolvable[T]) HiddenByDefault(on ...bool) *ImageColumnResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tcr.HiddenByDefaultBool = false
+		return tcr
+	}
 	tcr.ToggleableBool = true
 	tcr.HiddenByDefaultBool = true
 	return tcr
@@ -181,8 +182,8 @@ func (tcr *ImageColumnResolvable[T]) HiddenByDefault() *ImageColumnResolvable[T]
 
 // Resizable lets the user drag this column's right edge to change its width.
 // Widths are applied client-side and persisted in the URL so they survive a reload.
-func (tcr *ImageColumnResolvable[T]) Resizable() *ImageColumnResolvable[T] {
-	tcr.ResizableBool = true
+func (tcr *ImageColumnResolvable[T]) Resizable(on ...bool) *ImageColumnResolvable[T] {
+	tcr.ResizableBool = len(on) == 0 || on[0]
 	return tcr
 }
 
@@ -196,8 +197,8 @@ func (tcr *ImageColumnResolvable[T]) MaxTextWidth(width int) *ImageColumnResolva
 }
 
 // Exclude permanently hides this column server-side. It will never be sent to the frontend.
-func (tcr *ImageColumnResolvable[T]) Exclude() *ImageColumnResolvable[T] {
-	tools.SetFieldValue(&tcr.HiddenBool, true)
+func (tcr *ImageColumnResolvable[T]) Exclude(on ...bool) *ImageColumnResolvable[T] {
+	tools.SetFieldValue(&tcr.HiddenBool, len(on) == 0 || on[0])
 	return tcr
 }
 
@@ -208,8 +209,8 @@ func (tcr *ImageColumnResolvable[T]) ExcludeFn(fn func(ctx *ctxDriver.Column) bo
 }
 
 // Include makes the column visible after shared configuration has excluded it.
-func (tcr *ImageColumnResolvable[T]) Include() *ImageColumnResolvable[T] {
-	tools.SetFieldValue(&tcr.HiddenBool, false)
+func (tcr *ImageColumnResolvable[T]) Include(on ...bool) *ImageColumnResolvable[T] {
+	tools.SetFieldValue(&tcr.HiddenBool, len(on) > 0 && !on[0])
 	return tcr
 }
 
@@ -223,8 +224,8 @@ func (tcr *ImageColumnResolvable[T]) IncludeFn(fn func(ctx *ctxDriver.Column) bo
 
 // Sortable allows you to make this column sortable. Iridium's drivers provide default sorting for most columns. Register a
 // custom sort query on your driver with driver.WithSort(name, ...) (see GormDriver.WithSort / SliceDriver.WithSort).
-func (tcr *ImageColumnResolvable[T]) Sortable() *ImageColumnResolvable[T] {
-	tools.SetFieldValue(&tcr.SortableBool, true)
+func (tcr *ImageColumnResolvable[T]) Sortable(on ...bool) *ImageColumnResolvable[T] {
+	tools.SetFieldValue(&tcr.SortableBool, len(on) == 0 || on[0])
 	return tcr
 }
 
@@ -236,8 +237,8 @@ func (tcr *ImageColumnResolvable[T]) SortableFn(fn func(ctx *ctxDriver.Column) b
 
 // Searchable allows you to make this column searchable. Iridium's drivers provide default searching for most columns. Register a
 // custom search query on your driver with driver.WithSearch(name, ...) (see GormDriver.WithSearch / SliceDriver.WithSearch).
-func (tcr *ImageColumnResolvable[T]) Searchable() *ImageColumnResolvable[T] {
-	tools.SetFieldValue(&tcr.SearchableBool, true)
+func (tcr *ImageColumnResolvable[T]) Searchable(on ...bool) *ImageColumnResolvable[T] {
+	tools.SetFieldValue(&tcr.SearchableBool, len(on) == 0 || on[0])
 	return tcr
 }
 

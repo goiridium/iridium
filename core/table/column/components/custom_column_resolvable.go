@@ -140,13 +140,18 @@ func (tcr *CustomColumnResolvable[T]) TooltipFn(fn func(ctx *ctxDriver.Column) s
 }
 
 // Toggleable allows users to toggle the visiblity (client side) of this column on and off
-func (tcr *CustomColumnResolvable[T]) Toggleable() *CustomColumnResolvable[T] {
-	tcr.ToggleableBool = true
+func (tcr *CustomColumnResolvable[T]) Toggleable(on ...bool) *CustomColumnResolvable[T] {
+	tcr.ToggleableBool = len(on) == 0 || on[0]
 	return tcr
 }
 
-// HiddenByDefault sets the Toggleable state of this column to false by default (it also ensure this field is toggleable)
-func (tcr *CustomColumnResolvable[T]) HiddenByDefault() *CustomColumnResolvable[T] {
+// HiddenByDefault hides this column until the user shows it, and makes it Toggleable so they can.
+// HiddenByDefault(false) shows it by default and leaves Toggleable as it is.
+func (tcr *CustomColumnResolvable[T]) HiddenByDefault(on ...bool) *CustomColumnResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tcr.HiddenByDefaultBool = false
+		return tcr
+	}
 	tcr.ToggleableBool = true
 	tcr.HiddenByDefaultBool = true
 	return tcr
@@ -154,14 +159,14 @@ func (tcr *CustomColumnResolvable[T]) HiddenByDefault() *CustomColumnResolvable[
 
 // Resizable lets the user drag this column's right edge to change its width.
 // Widths are applied client-side and persisted in the URL so they survive a reload.
-func (tcr *CustomColumnResolvable[T]) Resizable() *CustomColumnResolvable[T] {
-	tcr.ResizableBool = true
+func (tcr *CustomColumnResolvable[T]) Resizable(on ...bool) *CustomColumnResolvable[T] {
+	tcr.ResizableBool = len(on) == 0 || on[0]
 	return tcr
 }
 
 // Exclude permanently hides this column server-side. It will never be sent to the frontend.
-func (tcr *CustomColumnResolvable[T]) Exclude() *CustomColumnResolvable[T] {
-	tools.SetFieldValue(&tcr.HiddenBool, true)
+func (tcr *CustomColumnResolvable[T]) Exclude(on ...bool) *CustomColumnResolvable[T] {
+	tools.SetFieldValue(&tcr.HiddenBool, len(on) == 0 || on[0])
 	return tcr
 }
 
@@ -172,8 +177,8 @@ func (tcr *CustomColumnResolvable[T]) ExcludeFn(fn func(ctx *ctxDriver.Column) b
 }
 
 // Include makes the column visible after shared configuration has excluded it.
-func (tcr *CustomColumnResolvable[T]) Include() *CustomColumnResolvable[T] {
-	tools.SetFieldValue(&tcr.HiddenBool, false)
+func (tcr *CustomColumnResolvable[T]) Include(on ...bool) *CustomColumnResolvable[T] {
+	tools.SetFieldValue(&tcr.HiddenBool, len(on) > 0 && !on[0])
 	return tcr
 }
 
@@ -187,8 +192,8 @@ func (tcr *CustomColumnResolvable[T]) IncludeFn(fn func(ctx *ctxDriver.Column) b
 
 // Sortable allows you to make this column sortable. Iridium's drivers provide default sorting for most columns. Register a
 // custom sort query on your driver with driver.WithSort(name, ...) (see GormDriver.WithSort / SliceDriver.WithSort).
-func (tcr *CustomColumnResolvable[T]) Sortable() *CustomColumnResolvable[T] {
-	tools.SetFieldValue(&tcr.SortableBool, true)
+func (tcr *CustomColumnResolvable[T]) Sortable(on ...bool) *CustomColumnResolvable[T] {
+	tools.SetFieldValue(&tcr.SortableBool, len(on) == 0 || on[0])
 	return tcr
 }
 
@@ -200,8 +205,8 @@ func (tcr *CustomColumnResolvable[T]) SortableFn(fn func(ctx *ctxDriver.Column) 
 
 // Searchable allows you to make this column searchable. Iridium's drivers provide default searching for most columns. Register a
 // custom search query on your driver with driver.WithSearch(name, ...) (see GormDriver.WithSearch / SliceDriver.WithSearch).
-func (tcr *CustomColumnResolvable[T]) Searchable() *CustomColumnResolvable[T] {
-	tools.SetFieldValue(&tcr.SearchableBool, true)
+func (tcr *CustomColumnResolvable[T]) Searchable(on ...bool) *CustomColumnResolvable[T] {
+	tools.SetFieldValue(&tcr.SearchableBool, len(on) == 0 || on[0])
 	return tcr
 }
 

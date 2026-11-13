@@ -47,8 +47,8 @@ func (rg *FieldSetResolvable[T]) LabelFn(value func(ctx *ctxForm.Field[T]) strin
 	return rg
 }
 
-func (rg *FieldSetResolvable[T]) HideBorder() *FieldSetResolvable[T] {
-	tools.SetFieldValue(&rg.BorderHiddenBool, true)
+func (rg *FieldSetResolvable[T]) HideBorder(on ...bool) *FieldSetResolvable[T] {
+	tools.SetFieldValue(&rg.BorderHiddenBool, len(on) == 0 || on[0])
 	return rg
 }
 
@@ -127,7 +127,11 @@ func (rg *FieldSetResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) 
 
 // ColumnSpanFull allows you to set a full column span for your layout. This is for the grid/form that contains your layout.
 // For controlling the column span of the fields inside your layout, use the SchemaColumns methods.
-func (rg *FieldSetResolvable[T]) ColumnSpanFull() *FieldSetResolvable[T] {
+func (rg *FieldSetResolvable[T]) ColumnSpanFull(on ...bool) *FieldSetResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&rg.ColumnSpanMap, map[string]int(nil))
+		return rg
+	}
 	tools.SetFieldValue(&rg.ColumnSpanMap, map[string]int{})
 	return rg
 }
@@ -155,8 +159,8 @@ func (rg *FieldSetResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field.
-func (ir *FieldSetResolvable[T]) Hidden() *FieldSetResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, true)
+func (ir *FieldSetResolvable[T]) Hidden(on ...bool) *FieldSetResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) == 0 || on[0])
 	return ir
 }
 
@@ -167,12 +171,8 @@ func (ir *FieldSetResolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool
 }
 
 // Visible makes the layout visible. By default, all layouts are visible. See Hidden for the inverse.
-func (ir *FieldSetResolvable[T]) Visible(con ...bool) *FieldSetResolvable[T] {
-	if len(con) > 0 {
-		tools.SetFieldValue(&ir.HiddenBool, !con[0])
-		return ir
-	}
-	tools.SetFieldValue(&ir.HiddenBool, false)
+func (ir *FieldSetResolvable[T]) Visible(on ...bool) *FieldSetResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) > 0 && !on[0])
 	return ir
 }
 
@@ -187,8 +187,8 @@ func (ir *FieldSetResolvable[T]) VisibleFn(value func(ctx *ctxForm.Field[T]) boo
 // Disabled disables this layout. When a layout is disabled, every form
 // component nested underneath it is disabled too (they can not be interacted
 // with and are not submitted with the form).
-func (ir *FieldSetResolvable[T]) Disabled() *FieldSetResolvable[T] {
-	tools.SetFieldValue(&ir.DisabledBool, true)
+func (ir *FieldSetResolvable[T]) Disabled(on ...bool) *FieldSetResolvable[T] {
+	tools.SetFieldValue(&ir.DisabledBool, len(on) == 0 || on[0])
 	return ir
 }
 

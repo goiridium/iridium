@@ -65,8 +65,8 @@ func (i *FileUploadConcrete) MaxParallelUploads(count int) *FileUploadConcrete {
 }
 
 // Draggable enables drag-and-drop file uploads.
-func (i *FileUploadConcrete) Draggable() *FileUploadConcrete {
-	i.DraggableBool = true
+func (i *FileUploadConcrete) Draggable(on ...bool) *FileUploadConcrete {
+	i.DraggableBool = len(on) == 0 || on[0]
 	return i
 }
 
@@ -87,14 +87,14 @@ func (i *FileUploadConcrete) Accept(accept []string) *FileUploadConcrete {
 
 // Capture enables the `capture` api for this file upload.
 // that attribute is generally used for mobile to allow users to open their camera.
-func (i *FileUploadConcrete) Capture() *FileUploadConcrete {
-	i.CaptureBool = true
+func (i *FileUploadConcrete) Capture(on ...bool) *FileUploadConcrete {
+	i.CaptureBool = len(on) == 0 || on[0]
 	return i
 }
 
 // NoCapture disables the `capture` api for this file upload.
-func (i *FileUploadConcrete) NoCapture() *FileUploadConcrete {
-	i.CaptureBool = false
+func (i *FileUploadConcrete) NoCapture(on ...bool) *FileUploadConcrete {
+	i.CaptureBool = len(on) > 0 && !on[0]
 	return i
 }
 
@@ -381,38 +381,38 @@ func (c *FileUploadConcrete) Description(description string) *FileUploadConcrete
 
 // Required marks this field as required and fails if no non-blank value is submitted.
 // Also shows a red asterisk indicator on the field label.
-func (c *FileUploadConcrete) Required() *FileUploadConcrete {
-	c.RequiredBool = true
+func (c *FileUploadConcrete) Required(on ...bool) *FileUploadConcrete {
+	c.RequiredBool = len(on) == 0 || on[0]
 	return c
 }
 
 // HideRequired hides the required indicator without changing validation.
-func (c *FileUploadConcrete) HideRequired() *FileUploadConcrete {
-	c.HideRequiredBool = true
+func (c *FileUploadConcrete) HideRequired(on ...bool) *FileUploadConcrete {
+	c.HideRequiredBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Disabled allows you to disable your field. Disabled fields still travel with
 // the form state during HTMX requests, but they skip validation and are not
 // dehydrated into the model.
-func (c *FileUploadConcrete) Disabled() *FileUploadConcrete {
-	c.DisabledBool = true
+func (c *FileUploadConcrete) Disabled(on ...bool) *FileUploadConcrete {
+	c.DisabledBool = len(on) == 0 || on[0]
 	return c
 }
 
 // ReadOnly keeps the field in the form state while preventing normal browser
 // edits. Readonly fields skip validation and only update the model when
 // Dehydrated is also enabled.
-func (c *FileUploadConcrete) ReadOnly() *FileUploadConcrete {
-	c.ReadOnlyBool = true
+func (c *FileUploadConcrete) ReadOnly(on ...bool) *FileUploadConcrete {
+	c.ReadOnlyBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Dehydrated allows a readonly field to write its current form-state value
 // back into the model. Its rules still run while it is read-only, since that
 // value is saved.
-func (c *FileUploadConcrete) Dehydrated() *FileUploadConcrete {
-	c.DehydratedBool = true
+func (c *FileUploadConcrete) Dehydrated(on ...bool) *FileUploadConcrete {
+	c.DehydratedBool = len(on) == 0 || on[0]
 	return c
 }
 
@@ -423,8 +423,8 @@ func (c *FileUploadConcrete) DefaultValue(value string) *FileUploadConcrete {
 }
 
 // Live make changes to this field trigger a server request to run your field's validation and AfterStateUpdated functions.
-func (c *FileUploadConcrete) Live() *FileUploadConcrete {
-	c.LiveBool = true
+func (c *FileUploadConcrete) Live(on ...bool) *FileUploadConcrete {
+	c.LiveBool = len(on) == 0 || on[0]
 	return c
 }
 
@@ -448,7 +448,11 @@ func (c *FileUploadConcrete) ColumnSpanFixed(spans int) *FileUploadConcrete {
 }
 
 // ColumnSpanFull will set this field's column span to the maximum allowed by the surrounding grid / form.
-func (c *FileUploadConcrete) ColumnSpanFull() *FileUploadConcrete {
+func (c *FileUploadConcrete) ColumnSpanFull(on ...bool) *FileUploadConcrete {
+	if len(on) > 0 && !on[0] {
+		c.ColumnSpanMap = nil
+		return c
+	}
 	c.ColumnSpanMap = map[string]int{}
 	return c
 }
@@ -460,30 +464,26 @@ func (c *FileUploadConcrete) Attributes(attributes templ.Attributes) *FileUpload
 }
 
 // Inline will make your label sit inline with the field input instead of above it.
-func (c *FileUploadConcrete) Inline() *FileUploadConcrete {
-	c.InlineBool = true
+func (c *FileUploadConcrete) Inline(on ...bool) *FileUploadConcrete {
+	c.InlineBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field. See Visible for the inverse.
-func (c *FileUploadConcrete) Hidden() *FileUploadConcrete {
-	c.HiddenBool = true
+func (c *FileUploadConcrete) Hidden(on ...bool) *FileUploadConcrete {
+	c.HiddenBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Visible makes the field visible. By default, all fields are visible. See Hidden for the inverse.
-func (c *FileUploadConcrete) Visible(con ...bool) *FileUploadConcrete {
-	if len(con) > 0 {
-		c.HiddenBool = !con[0]
-		return c
-	}
-	c.HiddenBool = false
+func (c *FileUploadConcrete) Visible(on ...bool) *FileUploadConcrete {
+	c.HiddenBool = len(on) > 0 && !on[0]
 	return c
 }
 
 // NoImplicitRules disables any automatically-applied validation rules for this field.
-func (c *FileUploadConcrete) NoImplicitRules() *FileUploadConcrete {
-	c.ImplicitRulesBool = false
+func (c *FileUploadConcrete) NoImplicitRules(on ...bool) *FileUploadConcrete {
+	c.ImplicitRulesBool = len(on) > 0 && !on[0]
 	return c
 }
 

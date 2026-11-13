@@ -122,8 +122,8 @@ func (tfc *TextFilterConcrete[T]) NumericStep(step float64) *TextFilterConcrete[
 	return tfc
 }
 
-func (tfc *TextFilterConcrete[T]) Autocomplete() *TextFilterConcrete[T] {
-	tfc.AutocompleteBool = true
+func (tfc *TextFilterConcrete[T]) Autocomplete(on ...bool) *TextFilterConcrete[T] {
+	tfc.AutocompleteBool = len(on) == 0 || on[0]
 	return tfc
 }
 
@@ -146,8 +146,8 @@ func (tfc *TextFilterConcrete[T]) DebounceMs(debounce uint) *TextFilterConcrete[
 
 // Clearable renders a clear (X) control at the filter input's far right that
 // empties the input via Alpine when clicked. On by default for text filters.
-func (tfc *TextFilterConcrete[T]) Clearable() *TextFilterConcrete[T] {
-	tfc.ClearableBool = true
+func (tfc *TextFilterConcrete[T]) Clearable(on ...bool) *TextFilterConcrete[T] {
+	tfc.ClearableBool = len(on) == 0 || on[0]
 	return tfc
 }
 
@@ -300,8 +300,8 @@ func (swc *TextFilterConcrete[T]) Label(label string) *TextFilterConcrete[T] {
 }
 
 // Inline specifies if the label should be placed inline with the filter component
-func (swc *TextFilterConcrete[T]) Inline() *TextFilterConcrete[T] {
-	swc.InlineBool = true
+func (swc *TextFilterConcrete[T]) Inline(on ...bool) *TextFilterConcrete[T] {
+	swc.InlineBool = len(on) == 0 || on[0]
 	return swc
 }
 
@@ -320,8 +320,8 @@ func (swc *TextFilterConcrete[T]) Tooltip(tip string) *TextFilterConcrete[T] {
 // Disabled shows the filter but keeps the user from changing it. The table
 // ignores any value a request gives a disabled filter and applies its default
 // (or no value), so a disabled filter can keep a user to one scope.
-func (swc *TextFilterConcrete[T]) Disabled() *TextFilterConcrete[T] {
-	swc.DisabledBool = true
+func (swc *TextFilterConcrete[T]) Disabled(on ...bool) *TextFilterConcrete[T] {
+	swc.DisabledBool = len(on) == 0 || on[0]
 	return swc
 }
 
@@ -343,25 +343,37 @@ func (swc *TextFilterConcrete[T]) DefaultValueArr(value []string) *TextFilterCon
 }
 
 // HideFromActiveFilters keeps this filter out of the active-filters bar and Clear All.
-func (swc *TextFilterConcrete[T]) HideFromActiveFilters() *TextFilterConcrete[T] {
-	swc.HideFromActiveFiltersBool = true
+func (swc *TextFilterConcrete[T]) HideFromActiveFilters(on ...bool) *TextFilterConcrete[T] {
+	swc.HideFromActiveFiltersBool = len(on) == 0 || on[0]
 	return swc
 }
 
 // Pinned places this filter to the right of the filter modal inline with your search bar.
-func (swc *TextFilterConcrete[T]) Pinned() *TextFilterConcrete[T] {
+func (swc *TextFilterConcrete[T]) Pinned(on ...bool) *TextFilterConcrete[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.Pinned)
+		return swc
+	}
 	swc.PositionSet.Add(config.Pinned)
 	return swc
 }
 
 // AboveTable places this filter above the table.
-func (swc *TextFilterConcrete[T]) AboveTable() *TextFilterConcrete[T] {
+func (swc *TextFilterConcrete[T]) AboveTable(on ...bool) *TextFilterConcrete[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.AboveTable)
+		return swc
+	}
 	swc.PositionSet.Add(config.AboveTable)
 	return swc
 }
 
 // InFilterModal places this filter in the filter modal.
-func (swc *TextFilterConcrete[T]) InFilterModal() *TextFilterConcrete[T] {
+func (swc *TextFilterConcrete[T]) InFilterModal(on ...bool) *TextFilterConcrete[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.Modal)
+		return swc
+	}
 	swc.PositionSet.Add(config.Modal)
 	return swc
 }

@@ -44,8 +44,8 @@ func (cr *RadioConcrete) OptionAttributes(attributes map[string]templ.Attributes
 }
 
 // Grouped will group the options by their first letter for rendering.
-func (cr *RadioConcrete) Grouped() *RadioConcrete {
-	cr.GroupedBool = true
+func (cr *RadioConcrete) Grouped(on ...bool) *RadioConcrete {
+	cr.GroupedBool = len(on) == 0 || on[0]
 	return cr
 }
 
@@ -105,38 +105,38 @@ func (c *RadioConcrete) Description(description string) *RadioConcrete {
 
 // Required marks this field as required and fails if no non-blank value is submitted.
 // Also shows a red asterisk indicator on the field label.
-func (c *RadioConcrete) Required() *RadioConcrete {
-	c.RequiredBool = true
+func (c *RadioConcrete) Required(on ...bool) *RadioConcrete {
+	c.RequiredBool = len(on) == 0 || on[0]
 	return c
 }
 
 // HideRequired hides the required indicator without changing validation.
-func (c *RadioConcrete) HideRequired() *RadioConcrete {
-	c.HideRequiredBool = true
+func (c *RadioConcrete) HideRequired(on ...bool) *RadioConcrete {
+	c.HideRequiredBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Disabled allows you to disable your field. Disabled fields still travel with
 // the form state during HTMX requests, but they skip validation and are not
 // dehydrated into the model.
-func (c *RadioConcrete) Disabled() *RadioConcrete {
-	c.DisabledBool = true
+func (c *RadioConcrete) Disabled(on ...bool) *RadioConcrete {
+	c.DisabledBool = len(on) == 0 || on[0]
 	return c
 }
 
 // ReadOnly keeps the field in the form state while preventing normal browser
 // edits. Readonly fields skip validation and only update the model when
 // Dehydrated is also enabled.
-func (c *RadioConcrete) ReadOnly() *RadioConcrete {
-	c.ReadOnlyBool = true
+func (c *RadioConcrete) ReadOnly(on ...bool) *RadioConcrete {
+	c.ReadOnlyBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Dehydrated allows a readonly field to write its current form-state value
 // back into the model. Its rules still run while it is read-only, since that
 // value is saved.
-func (c *RadioConcrete) Dehydrated() *RadioConcrete {
-	c.DehydratedBool = true
+func (c *RadioConcrete) Dehydrated(on ...bool) *RadioConcrete {
+	c.DehydratedBool = len(on) == 0 || on[0]
 	return c
 }
 
@@ -147,8 +147,8 @@ func (c *RadioConcrete) DefaultValue(value string) *RadioConcrete {
 }
 
 // Live make changes to this field trigger a server request to run your field's validation and AfterStateUpdated functions.
-func (c *RadioConcrete) Live() *RadioConcrete {
-	c.LiveBool = true
+func (c *RadioConcrete) Live(on ...bool) *RadioConcrete {
+	c.LiveBool = len(on) == 0 || on[0]
 	return c
 }
 
@@ -172,7 +172,11 @@ func (c *RadioConcrete) ColumnSpanFixed(spans int) *RadioConcrete {
 }
 
 // ColumnSpanFull will set this field's column span to the maximum allowed by the surrounding grid / form.
-func (c *RadioConcrete) ColumnSpanFull() *RadioConcrete {
+func (c *RadioConcrete) ColumnSpanFull(on ...bool) *RadioConcrete {
+	if len(on) > 0 && !on[0] {
+		c.ColumnSpanMap = nil
+		return c
+	}
 	c.ColumnSpanMap = map[string]int{}
 	return c
 }
@@ -184,30 +188,26 @@ func (c *RadioConcrete) Attributes(attributes templ.Attributes) *RadioConcrete {
 }
 
 // Inline will make your label sit inline with the field input instead of above it.
-func (c *RadioConcrete) Inline() *RadioConcrete {
-	c.InlineBool = true
+func (c *RadioConcrete) Inline(on ...bool) *RadioConcrete {
+	c.InlineBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field. See Visible for the inverse.
-func (c *RadioConcrete) Hidden() *RadioConcrete {
-	c.HiddenBool = true
+func (c *RadioConcrete) Hidden(on ...bool) *RadioConcrete {
+	c.HiddenBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Visible makes the field visible. By default, all fields are visible. See Hidden for the inverse.
-func (c *RadioConcrete) Visible(con ...bool) *RadioConcrete {
-	if len(con) > 0 {
-		c.HiddenBool = !con[0]
-		return c
-	}
-	c.HiddenBool = false
+func (c *RadioConcrete) Visible(on ...bool) *RadioConcrete {
+	c.HiddenBool = len(on) > 0 && !on[0]
 	return c
 }
 
 // NoImplicitRules disables any automatically-applied validation rules for this field.
-func (c *RadioConcrete) NoImplicitRules() *RadioConcrete {
-	c.ImplicitRulesBool = false
+func (c *RadioConcrete) NoImplicitRules(on ...bool) *RadioConcrete {
+	c.ImplicitRulesBool = len(on) > 0 && !on[0]
 	return c
 }
 

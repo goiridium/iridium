@@ -213,12 +213,8 @@ func (fd *FormDefinitionResolvable[T]) WarnOnRecordChange() *FormDefinitionResol
 // WarnOnUnsavedChanges asks the browser to protect edits made in this form
 // before navigation, unload, or modal close. Passing false explicitly opts the
 // form out when the application-wide default is enabled.
-func (fd *FormDefinitionResolvable[T]) WarnOnUnsavedChanges(enabled ...bool) *FormDefinitionResolvable[T] {
-	on := true
-	if len(enabled) > 0 {
-		on = enabled[0]
-	}
-	fd.WarnOnUnsavedChangesBool = on
+func (fd *FormDefinitionResolvable[T]) WarnOnUnsavedChanges(on ...bool) *FormDefinitionResolvable[T] {
+	fd.WarnOnUnsavedChangesBool = len(on) == 0 || on[0]
 	fd.WarnOnUnsavedChangesConfiguredBool = true
 	return fd
 }
@@ -380,22 +376,27 @@ func (fd *FormDefinitionResolvable[T]) DisableReloadAfterSubmit() *FormDefinitio
 // ReloadModalParentAfterSubmit reloads the page hosting a modal form after a
 // successful action. This is useful when the modal edits a record page rather
 // than a table that can be refreshed in place.
-func (fd *FormDefinitionResolvable[T]) ReloadModalParentAfterSubmit() *FormDefinitionResolvable[T] {
-	tools.SetFieldValue(&fd.ReloadModalParentBool, true)
+func (fd *FormDefinitionResolvable[T]) ReloadModalParentAfterSubmit(on ...bool) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.ReloadModalParentBool, len(on) == 0 || on[0])
 	return fd
 }
 
 // RerenderAfterSubmit keeps the submitted form state in the response after a
 // successful action instead of issuing a full-page reload. This is useful for
 // server-rendered previews or summaries that are part of the form itself.
-func (fd *FormDefinitionResolvable[T]) RerenderAfterSubmit() *FormDefinitionResolvable[T] {
-	tools.SetFieldValue(&fd.RerenderAfterSubmitBool, true)
+func (fd *FormDefinitionResolvable[T]) RerenderAfterSubmit(on ...bool) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.RerenderAfterSubmitBool, len(on) == 0 || on[0])
 	return fd
 }
 
 // Disabled will set all fields to Disabled and prevent any actions associated with this form or any of it's components from being
-// registered.
-func (fd *FormDefinitionResolvable[T]) Disabled() *FormDefinitionResolvable[T] {
+// registered. Disabled(false) leaves the form enabled.
+func (fd *FormDefinitionResolvable[T]) Disabled(on ...bool) *FormDefinitionResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&fd.DisabledBool, false)
+		fd.actionsDisabled = false
+		return fd
+	}
 	tools.SetFieldValue(&fd.DisabledBool, true)
 	fd.actionsDisabled = true
 	fd.Actionable = traits2.NewActionable()
@@ -411,8 +412,8 @@ func (fd *FormDefinitionResolvable[T]) DisabledFn(disabled func(ctx *ctxForm.For
 }
 
 // Card places the form inside the standard bordered card surface.
-func (fd *FormDefinitionResolvable[T]) Card() *FormDefinitionResolvable[T] {
-	tools.SetFieldValue(&fd.CardBool, true)
+func (fd *FormDefinitionResolvable[T]) Card(on ...bool) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.CardBool, len(on) == 0 || on[0])
 	return fd
 }
 
@@ -437,8 +438,8 @@ func (fd *FormDefinitionResolvable[T]) HideFooterFn(fn func(ctx *ctxForm.FormSub
 	return fd
 }
 
-func (fd *FormDefinitionResolvable[T]) RequiresConfirmation() *FormDefinitionResolvable[T] {
-	tools.SetFieldValue(&fd.RequiresConfirmationBool, true)
+func (fd *FormDefinitionResolvable[T]) RequiresConfirmation(on ...bool) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.RequiresConfirmationBool, len(on) == 0 || on[0])
 	return fd
 }
 func (fd *FormDefinitionResolvable[T]) RequiresConfirmationFn(fn func(ctx *ctxForm.FormSubmit[T]) bool) *FormDefinitionResolvable[T] {

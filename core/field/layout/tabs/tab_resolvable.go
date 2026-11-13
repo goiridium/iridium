@@ -187,7 +187,11 @@ func (rg *TabResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[s
 
 // ColumnSpanFull allows you to set a full column span for your layout. This is for the grid/form that contains your layout.
 // For controlling the column span of the fields inside your layout, use the SchemaColumns methods.
-func (rg *TabResolvable[T]) ColumnSpanFull() *TabResolvable[T] {
+func (rg *TabResolvable[T]) ColumnSpanFull(on ...bool) *TabResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&rg.ColumnSpanMap, map[string]int(nil))
+		return rg
+	}
 	tools.SetFieldValue(&rg.ColumnSpanMap, map[string]int{})
 	return rg
 }
@@ -215,8 +219,8 @@ func (rg *TabResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) 
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field.
-func (ir *TabResolvable[T]) Hidden() *TabResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, true)
+func (ir *TabResolvable[T]) Hidden(on ...bool) *TabResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) == 0 || on[0])
 	return ir
 }
 
@@ -227,12 +231,8 @@ func (ir *TabResolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) *Ta
 }
 
 // Visible makes the layout visible. By default, all layouts are visible. See Hidden for the inverse.
-func (ir *TabResolvable[T]) Visible(con ...bool) *TabResolvable[T] {
-	if len(con) > 0 {
-		tools.SetFieldValue(&ir.HiddenBool, !con[0])
-		return ir
-	}
-	tools.SetFieldValue(&ir.HiddenBool, false)
+func (ir *TabResolvable[T]) Visible(on ...bool) *TabResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) > 0 && !on[0])
 	return ir
 }
 
@@ -247,8 +247,8 @@ func (ir *TabResolvable[T]) VisibleFn(value func(ctx *ctxForm.Field[T]) bool) *T
 // Disabled disables this layout. When a layout is disabled, every form
 // component nested underneath it is disabled too (they can not be interacted
 // with and are not submitted with the form).
-func (ir *TabResolvable[T]) Disabled() *TabResolvable[T] {
-	tools.SetFieldValue(&ir.DisabledBool, true)
+func (ir *TabResolvable[T]) Disabled(on ...bool) *TabResolvable[T] {
+	tools.SetFieldValue(&ir.DisabledBool, len(on) == 0 || on[0])
 	return ir
 }
 

@@ -106,8 +106,8 @@ func (tfc *TabFilterResolvable[T]) DefaultTab(key string) *TabFilterResolvable[T
 // Required marks this tab filter as non-dismissable: the user must always have a
 // tab selected, and clearing filters re-applies the default tab rather than
 // removing it. Pair with DefaultTab to choose the fallback.
-func (tfc *TabFilterResolvable[T]) Required() *TabFilterResolvable[T] {
-	tfc.RequiredBool = true
+func (tfc *TabFilterResolvable[T]) Required(on ...bool) *TabFilterResolvable[T] {
+	tfc.RequiredBool = len(on) == 0 || on[0]
 	return tfc
 }
 
@@ -125,18 +125,18 @@ func (tfc *TabFilterResolvable[T]) MultipleFn(fn func(ctx *ctxDriver.Column) boo
 
 // HideFromActiveFilters removes this filter from the active-filters bar and
 // exempts it from "Clear all" (its current value is left untouched).
-func (tfc *TabFilterResolvable[T]) HideFromActiveFilters() *TabFilterResolvable[T] {
-	tfc.HideFromActiveFiltersBool = true
+func (tfc *TabFilterResolvable[T]) HideFromActiveFilters(on ...bool) *TabFilterResolvable[T] {
+	tfc.HideFromActiveFiltersBool = len(on) == 0 || on[0]
 	return tfc
 }
 
 // Sticky is the convenience for a "silent" tab filter: Required AND hidden from
 // the active-filters bar. The default is applied on first render and the user
 // flips between tabs without ever reaching an unfiltered state. Pair with
-// DefaultTab.
-func (tfc *TabFilterResolvable[T]) Sticky() *TabFilterResolvable[T] {
-	tfc.RequiredBool = true
-	tfc.HideFromActiveFiltersBool = true
+// DefaultTab. Sticky(false) turns both off.
+func (tfc *TabFilterResolvable[T]) Sticky(on ...bool) *TabFilterResolvable[T] {
+	tfc.RequiredBool = len(on) == 0 || on[0]
+	tfc.HideFromActiveFiltersBool = len(on) == 0 || on[0]
 	return tfc
 }
 
@@ -177,8 +177,8 @@ func (tfc *TabFilterResolvable[T]) LabelFn(fn func(ctx *ctxDriver.Column) string
 
 // Disabled shows the tabs disabled and applies the filter's default whatever
 // the request asks, as for other filters.
-func (tfc *TabFilterResolvable[T]) Disabled() *TabFilterResolvable[T] {
-	tools.SetFieldValue(&tfc.DisabledBool, true)
+func (tfc *TabFilterResolvable[T]) Disabled(on ...bool) *TabFilterResolvable[T] {
+	tools.SetFieldValue(&tfc.DisabledBool, len(on) == 0 || on[0])
 	return tfc
 }
 
@@ -201,8 +201,8 @@ func (tfc *TabFilterResolvable[T]) AttributesFn(fn func(ctx *ctxDriver.Column) m
 	return tfc
 }
 
-func (tfc *TabFilterResolvable[T]) Inline() *TabFilterResolvable[T] {
-	tools.SetFieldValue(&tfc.InlineBool, true)
+func (tfc *TabFilterResolvable[T]) Inline(on ...bool) *TabFilterResolvable[T] {
+	tools.SetFieldValue(&tfc.InlineBool, len(on) == 0 || on[0])
 	return tfc
 }
 
@@ -220,8 +220,8 @@ func (tfc *TabFilterResolvable[T]) Tooltip(tip string) *TabFilterResolvable[T] {
 // takes the value a request gives it (a field's Broadcast, a link into the
 // table), so it is not access control: scope the rows in the driver
 // (DriverFn, WithGlobalQuery).
-func (tfc *TabFilterResolvable[T]) Hidden() *TabFilterResolvable[T] {
-	tools.SetFieldValue(&tfc.HiddenBool, true)
+func (tfc *TabFilterResolvable[T]) Hidden(on ...bool) *TabFilterResolvable[T] {
+	tools.SetFieldValue(&tfc.HiddenBool, len(on) == 0 || on[0])
 	return tfc
 }
 
@@ -231,17 +231,29 @@ func (tfc *TabFilterResolvable[T]) HiddenFn(fn func(ctx *ctxDriver.Column) bool)
 	return tfc
 }
 
-func (tfc *TabFilterResolvable[T]) Pinned() *TabFilterResolvable[T] {
+func (tfc *TabFilterResolvable[T]) Pinned(on ...bool) *TabFilterResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tfc.PositionSet.Delete(config.Pinned)
+		return tfc
+	}
 	tfc.PositionSet.Add(config.Pinned)
 	return tfc
 }
 
-func (tfc *TabFilterResolvable[T]) AboveTable() *TabFilterResolvable[T] {
+func (tfc *TabFilterResolvable[T]) AboveTable(on ...bool) *TabFilterResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tfc.PositionSet.Delete(config.AboveTable)
+		return tfc
+	}
 	tfc.PositionSet.Add(config.AboveTable)
 	return tfc
 }
 
-func (tfc *TabFilterResolvable[T]) InFilterModal() *TabFilterResolvable[T] {
+func (tfc *TabFilterResolvable[T]) InFilterModal(on ...bool) *TabFilterResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tfc.PositionSet.Delete(config.Modal)
+		return tfc
+	}
 	tfc.PositionSet.Add(config.Modal)
 	return tfc
 }

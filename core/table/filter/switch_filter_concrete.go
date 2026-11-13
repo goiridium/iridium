@@ -23,8 +23,8 @@ func NewSwitchFilterConcrete[T core.Model](name string) *SwitchFilterConcrete[T]
 	}
 }
 
-func (swc *SwitchFilterConcrete[T]) Checkbox() *SwitchFilterConcrete[T] {
-	swc.CheckboxBool = true
+func (swc *SwitchFilterConcrete[T]) Checkbox(on ...bool) *SwitchFilterConcrete[T] {
+	swc.CheckboxBool = len(on) == 0 || on[0]
 	return swc
 }
 
@@ -68,8 +68,8 @@ func (swc *SwitchFilterConcrete[T]) Label(label string) *SwitchFilterConcrete[T]
 }
 
 // Inline specifies if the label should be placed inline with the filter component
-func (swc *SwitchFilterConcrete[T]) Inline() *SwitchFilterConcrete[T] {
-	swc.InlineBool = true
+func (swc *SwitchFilterConcrete[T]) Inline(on ...bool) *SwitchFilterConcrete[T] {
+	swc.InlineBool = len(on) == 0 || on[0]
 	return swc
 }
 
@@ -88,8 +88,8 @@ func (swc *SwitchFilterConcrete[T]) Tooltip(tip string) *SwitchFilterConcrete[T]
 // Disabled shows the filter but keeps the user from changing it. The table
 // ignores any value a request gives a disabled filter and applies its default
 // (or no value), so a disabled filter can keep a user to one scope.
-func (swc *SwitchFilterConcrete[T]) Disabled() *SwitchFilterConcrete[T] {
-	swc.DisabledBool = true
+func (swc *SwitchFilterConcrete[T]) Disabled(on ...bool) *SwitchFilterConcrete[T] {
+	swc.DisabledBool = len(on) == 0 || on[0]
 	return swc
 }
 
@@ -111,25 +111,37 @@ func (swc *SwitchFilterConcrete[T]) DefaultValueArr(value []string) *SwitchFilte
 }
 
 // HideFromActiveFilters keeps this filter out of the active-filters bar and Clear All.
-func (swc *SwitchFilterConcrete[T]) HideFromActiveFilters() *SwitchFilterConcrete[T] {
-	swc.HideFromActiveFiltersBool = true
+func (swc *SwitchFilterConcrete[T]) HideFromActiveFilters(on ...bool) *SwitchFilterConcrete[T] {
+	swc.HideFromActiveFiltersBool = len(on) == 0 || on[0]
 	return swc
 }
 
 // Pinned places this filter to the right of the filter modal inline with your search bar.
-func (swc *SwitchFilterConcrete[T]) Pinned() *SwitchFilterConcrete[T] {
+func (swc *SwitchFilterConcrete[T]) Pinned(on ...bool) *SwitchFilterConcrete[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.Pinned)
+		return swc
+	}
 	swc.PositionSet.Add(config.Pinned)
 	return swc
 }
 
 // AboveTable places this filter above the table.
-func (swc *SwitchFilterConcrete[T]) AboveTable() *SwitchFilterConcrete[T] {
+func (swc *SwitchFilterConcrete[T]) AboveTable(on ...bool) *SwitchFilterConcrete[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.AboveTable)
+		return swc
+	}
 	swc.PositionSet.Add(config.AboveTable)
 	return swc
 }
 
 // InFilterModal places this filter in the filter modal.
-func (swc *SwitchFilterConcrete[T]) InFilterModal() *SwitchFilterConcrete[T] {
+func (swc *SwitchFilterConcrete[T]) InFilterModal(on ...bool) *SwitchFilterConcrete[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.Modal)
+		return swc
+	}
 	swc.PositionSet.Add(config.Modal)
 	return swc
 }

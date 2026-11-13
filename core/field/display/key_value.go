@@ -95,8 +95,8 @@ func (d *KeyValueResolvable[T]) Placeholder(text string) *KeyValueResolvable[T] 
 }
 
 // Hidden hides the field. See Visible for the inverse.
-func (d *KeyValueResolvable[T]) Hidden() *KeyValueResolvable[T] {
-	d.kv.Hidden()
+func (d *KeyValueResolvable[T]) Hidden(on ...bool) *KeyValueResolvable[T] {
+	d.kv.Hidden(on...)
 	return d
 }
 
@@ -107,8 +107,8 @@ func (d *KeyValueResolvable[T]) HiddenFn(hidden func(ctx *ctxForm.Field[T]) bool
 }
 
 // Visible shows the field; fields are visible by default. See Hidden.
-func (d *KeyValueResolvable[T]) Visible(con ...bool) *KeyValueResolvable[T] {
-	d.kv.Visible(con...)
+func (d *KeyValueResolvable[T]) Visible(on ...bool) *KeyValueResolvable[T] {
+	d.kv.Visible(on...)
 	return d
 }
 
@@ -131,8 +131,8 @@ func (d *KeyValueResolvable[T]) ColumnSpanFixed(spans int) *KeyValueResolvable[T
 }
 
 // ColumnSpanFull spans the whole grid the field is in.
-func (d *KeyValueResolvable[T]) ColumnSpanFull() *KeyValueResolvable[T] {
-	d.kv.ColumnSpanFull()
+func (d *KeyValueResolvable[T]) ColumnSpanFull(on ...bool) *KeyValueResolvable[T] {
+	d.kv.ColumnSpanFull(on...)
 	return d
 }
 

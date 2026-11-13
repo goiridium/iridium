@@ -63,38 +63,38 @@ func (c *CustomConcrete) Description(description string) *CustomConcrete {
 
 // Required marks this field as required and fails if no non-blank value is submitted.
 // Also shows a red asterisk indicator on the field label.
-func (c *CustomConcrete) Required() *CustomConcrete {
-	c.RequiredBool = true
+func (c *CustomConcrete) Required(on ...bool) *CustomConcrete {
+	c.RequiredBool = len(on) == 0 || on[0]
 	return c
 }
 
 // HideRequired hides the required indicator without changing validation.
-func (c *CustomConcrete) HideRequired() *CustomConcrete {
-	c.HideRequiredBool = true
+func (c *CustomConcrete) HideRequired(on ...bool) *CustomConcrete {
+	c.HideRequiredBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Disabled allows you to disable your field. Disabled fields still travel with
 // the form state during HTMX requests, but they skip validation and are not
 // dehydrated into the model.
-func (c *CustomConcrete) Disabled() *CustomConcrete {
-	c.DisabledBool = true
+func (c *CustomConcrete) Disabled(on ...bool) *CustomConcrete {
+	c.DisabledBool = len(on) == 0 || on[0]
 	return c
 }
 
 // ReadOnly keeps the field in the form state while preventing normal browser
 // edits. Readonly fields skip validation and only update the model when
 // Dehydrated is also enabled.
-func (c *CustomConcrete) ReadOnly() *CustomConcrete {
-	c.ReadOnlyBool = true
+func (c *CustomConcrete) ReadOnly(on ...bool) *CustomConcrete {
+	c.ReadOnlyBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Dehydrated allows a readonly field to write its current form-state value
 // back into the model. Its rules still run while it is read-only, since that
 // value is saved.
-func (c *CustomConcrete) Dehydrated() *CustomConcrete {
-	c.DehydratedBool = true
+func (c *CustomConcrete) Dehydrated(on ...bool) *CustomConcrete {
+	c.DehydratedBool = len(on) == 0 || on[0]
 	return c
 }
 
@@ -105,8 +105,8 @@ func (c *CustomConcrete) DefaultValue(value string) *CustomConcrete {
 }
 
 // Live make changes to this field trigger a server request to run your field's validation and AfterStateUpdated functions.
-func (c *CustomConcrete) Live() *CustomConcrete {
-	c.LiveBool = true
+func (c *CustomConcrete) Live(on ...bool) *CustomConcrete {
+	c.LiveBool = len(on) == 0 || on[0]
 	return c
 }
 
@@ -130,7 +130,11 @@ func (c *CustomConcrete) ColumnSpanFixed(spans int) *CustomConcrete {
 }
 
 // ColumnSpanFull will set this field's column span to the maximum allowed by the surrounding grid / form.
-func (c *CustomConcrete) ColumnSpanFull() *CustomConcrete {
+func (c *CustomConcrete) ColumnSpanFull(on ...bool) *CustomConcrete {
+	if len(on) > 0 && !on[0] {
+		c.ColumnSpanMap = nil
+		return c
+	}
 	c.ColumnSpanMap = map[string]int{}
 	return c
 }
@@ -142,30 +146,26 @@ func (c *CustomConcrete) Attributes(attributes templ.Attributes) *CustomConcrete
 }
 
 // Inline will make your label sit inline with the field input instead of above it.
-func (c *CustomConcrete) Inline() *CustomConcrete {
-	c.InlineBool = true
+func (c *CustomConcrete) Inline(on ...bool) *CustomConcrete {
+	c.InlineBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field. See Visible for the inverse.
-func (c *CustomConcrete) Hidden() *CustomConcrete {
-	c.HiddenBool = true
+func (c *CustomConcrete) Hidden(on ...bool) *CustomConcrete {
+	c.HiddenBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Visible makes the field visible. By default, all fields are visible. See Hidden for the inverse.
-func (c *CustomConcrete) Visible(con ...bool) *CustomConcrete {
-	if len(con) > 0 {
-		c.HiddenBool = !con[0]
-		return c
-	}
-	c.HiddenBool = false
+func (c *CustomConcrete) Visible(on ...bool) *CustomConcrete {
+	c.HiddenBool = len(on) > 0 && !on[0]
 	return c
 }
 
 // NoImplicitRules disables any automatically-applied validation rules for this field.
-func (c *CustomConcrete) NoImplicitRules() *CustomConcrete {
-	c.ImplicitRulesBool = false
+func (c *CustomConcrete) NoImplicitRules(on ...bool) *CustomConcrete {
+	c.ImplicitRulesBool = len(on) > 0 && !on[0]
 	return c
 }
 

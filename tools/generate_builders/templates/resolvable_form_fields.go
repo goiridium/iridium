@@ -12,8 +12,8 @@ func (r *{{.Name}}Resolvable[T]) Relationship(relation field.Relationship) *{{.N
 
 
 // Live make changes to this field trigger a server request to run your field's validation and AfterStateUpdated functions.
-func (r *{{.Name}}Resolvable[T]) Live() *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
+func (r *{{.Name}}Resolvable[T]) Live(on ...bool) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -25,9 +25,10 @@ func (r *{{.Name}}Resolvable[T]) LiveFn(value func(ctx *ctxForm.Field[T]) bool) 
 
 // LiveOnBlur makes this field live, as Live does, but a text field sends its change once, when the user leaves it,
 // instead of while they type. A toggle, select or picker sends each change as it is made either way.
-func (r *{{.Name}}Resolvable[T]) LiveOnBlur() *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, true)
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveOnBlurBool, true)
+// LiveOnBlur(false) makes the field not live, as LiveOnBlurFn does when it returns false.
+func (r *{{.Name}}Resolvable[T]) LiveOnBlur(on ...bool) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, len(on) == 0 || on[0])
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveOnBlurBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -40,8 +41,8 @@ func (r *{{.Name}}Resolvable[T]) LiveOnBlurFn(value func(ctx *ctxForm.Field[T]) 
 }
 
 // Broadcast emits client-side field-change events for this field.
-func (r *{{.Name}}Resolvable[T]) Broadcast() *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&r.BroadcastBool, true)
+func (r *{{.Name}}Resolvable[T]) Broadcast(on ...bool) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&r.BroadcastBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -102,8 +103,8 @@ func (r *{{.Name}}Resolvable[T]) DescriptionFn(fn func(ctx *ctxForm.Field[T]) st
 }
 
 // HideRequired hides the required indicator without changing validation.
-func (r *{{.Name}}Resolvable[T]) HideRequired() *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&r.HideRequiredBool, true)
+func (r *{{.Name}}Resolvable[T]) HideRequired(on ...bool) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&r.HideRequiredBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -152,8 +153,8 @@ func (r *{{.Name}}Resolvable[T]) DefaultValueFnAs[S types.Value](fn func(ctx *ct
 // Disabled allows you to disable your field. Disabled fields still travel with
 // the form state during HTMX requests, but they skip validation and are not
 // dehydrated into the model.
-func (r *{{.Name}}Resolvable[T]) Disabled() *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&r.DisabledBool, true)
+func (r *{{.Name}}Resolvable[T]) Disabled(on ...bool) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&r.DisabledBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -166,8 +167,8 @@ func (r *{{.Name}}Resolvable[T]) DisabledFn(value func(ctx *ctxForm.Field[T]) bo
 // ReadOnly keeps the field in the form state while preventing normal browser
 // edits. Readonly fields skip validation and only update the model when
 // Dehydrated is also enabled.
-func (r *{{.Name}}Resolvable[T]) ReadOnly() *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&r.ReadOnlyBool, true)
+func (r *{{.Name}}Resolvable[T]) ReadOnly(on ...bool) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&r.ReadOnlyBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -180,8 +181,8 @@ func (r *{{.Name}}Resolvable[T]) ReadOnlyFn(value func(ctx *ctxForm.Field[T]) bo
 // Dehydrated allows a readonly field to write its current form-state value
 // back into the model. Its rules still run while it is read-only, since that
 // value is saved.
-func (r *{{.Name}}Resolvable[T]) Dehydrated() *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&r.DehydratedBool, true)
+func (r *{{.Name}}Resolvable[T]) Dehydrated(on ...bool) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&r.DehydratedBool, len(on) == 0 || on[0])
 	return r
 }
 
@@ -219,7 +220,11 @@ func (r *{{.Name}}Resolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) 
 }
 
 // ColumnSpanFull will set this field's column span to the maximum allowed by the surrounding grid / form.
-func (r *{{.Name}}Resolvable[T]) ColumnSpanFull() *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) ColumnSpanFull(on ...bool) *{{.Name}}Resolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&r.ColumnSpanMap,map[string]int(nil))
+		return r
+	}
 	tools.SetFieldValue(&r.ColumnSpanMap, map[string]int{})
 	return r
 }
@@ -334,8 +339,8 @@ func (r *{{.Name}}Resolvable[T]) AfterStateUpdatedArr(fn func(state []string, ct
 }
 
 // Inline will make your label sit inline with the field input instead of above it.
-func (ir *{{.Name}}Resolvable[T]) Inline() *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&ir.InlineBool, true)
+func (ir *{{.Name}}Resolvable[T]) Inline(on ...bool) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&ir.InlineBool, len(on) == 0 || on[0])
 	return ir
 }
 
@@ -346,8 +351,8 @@ func (ir *{{.Name}}Resolvable[T]) InlineFn(value func(ctx *ctxForm.Field[T]) boo
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field. See Visible for the inverse.
-func (ir *{{.Name}}Resolvable[T]) Hidden() *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, true)
+func (ir *{{.Name}}Resolvable[T]) Hidden(on ...bool) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) == 0 || on[0])
 	return ir
 }
 
@@ -358,12 +363,8 @@ func (ir *{{.Name}}Resolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) boo
 }
 
 // Visible makes the field visible. By default, all fields are visible. See Hidden for the inverse.
-func (ir *{{.Name}}Resolvable[T]) Visible(con ...bool) *{{.Name}}Resolvable[T] {
-	if len(con) > 0 {
-		tools.SetFieldValue(&ir.HiddenBool, !con[0])
-		return ir
-	}
-	tools.SetFieldValue(&ir.HiddenBool, false)
+func (ir *{{.Name}}Resolvable[T]) Visible(on ...bool) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) > 0 && !on[0])
 	return ir
 }
 

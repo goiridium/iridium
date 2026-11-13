@@ -112,8 +112,8 @@ func (d *RepeaterResolvable[T]) Placeholder(text string) *RepeaterResolvable[T] 
 }
 
 // Hidden hides the field. See Visible for the inverse.
-func (d *RepeaterResolvable[T]) Hidden() *RepeaterResolvable[T] {
-	d.r.Hidden()
+func (d *RepeaterResolvable[T]) Hidden(on ...bool) *RepeaterResolvable[T] {
+	d.r.Hidden(on...)
 	return d
 }
 
@@ -124,8 +124,8 @@ func (d *RepeaterResolvable[T]) HiddenFn(hidden func(ctx *ctxForm.Field[T]) bool
 }
 
 // Visible shows the field; fields are visible by default. See Hidden.
-func (d *RepeaterResolvable[T]) Visible(con ...bool) *RepeaterResolvable[T] {
-	d.r.Visible(con...)
+func (d *RepeaterResolvable[T]) Visible(on ...bool) *RepeaterResolvable[T] {
+	d.r.Visible(on...)
 	return d
 }
 
@@ -148,8 +148,8 @@ func (d *RepeaterResolvable[T]) ColumnSpanFixed(spans int) *RepeaterResolvable[T
 }
 
 // ColumnSpanFull spans the whole grid the field is in.
-func (d *RepeaterResolvable[T]) ColumnSpanFull() *RepeaterResolvable[T] {
-	d.r.ColumnSpanFull()
+func (d *RepeaterResolvable[T]) ColumnSpanFull(on ...bool) *RepeaterResolvable[T] {
+	d.r.ColumnSpanFull(on...)
 	return d
 }
 

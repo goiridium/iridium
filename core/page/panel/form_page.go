@@ -102,11 +102,14 @@ func (ptp *FormPage[T]) Middleware(middleware ...func(http.Handler) http.Handler
 	ptp.MiddlewareArr = middleware
 	return ptp
 }
-func (p *FormPage[T]) SkipPanel() *FormPage[T] {
-	p.SkipPanelBool = true
+func (p *FormPage[T]) SkipPanel(on ...bool) *FormPage[T] {
+	p.SkipPanelBool = len(on) == 0 || on[0]
 	return p
 }
-func (p *FormPage[T]) SkipAuth() *FormPage[T] { p.SkipAuthBool = true; return p }
+func (p *FormPage[T]) SkipAuth(on ...bool) *FormPage[T] {
+	p.SkipAuthBool = len(on) == 0 || on[0]
+	return p
+}
 
 // Operation tags the form with one of the FormOperation values
 // (Create / Edit / View). See more in the form.Operation function.

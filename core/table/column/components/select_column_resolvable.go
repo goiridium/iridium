@@ -92,32 +92,32 @@ func (s *SelectColumnResolvable[T]) Placeholder(value string) *SelectColumnResol
 	return s
 }
 
-func (s *SelectColumnResolvable[T]) Nullable() *SelectColumnResolvable[T] {
-	s.SelectField.Nullable()
+func (s *SelectColumnResolvable[T]) Nullable(on ...bool) *SelectColumnResolvable[T] {
+	s.SelectField.Nullable(on...)
 	return s
 }
 
 // SelectSearchable enables client-side searching inside the select. The
 // column's Searchable method controls table-wide searching.
-func (s *SelectColumnResolvable[T]) SelectSearchable() *SelectColumnResolvable[T] {
-	s.SelectField.Searchable()
+func (s *SelectColumnResolvable[T]) SelectSearchable(on ...bool) *SelectColumnResolvable[T] {
+	s.SelectField.Searchable(on...)
 	return s
 }
 
 // Scrollable caps the dropdown's height (the default).
-func (s *SelectColumnResolvable[T]) Scrollable() *SelectColumnResolvable[T] {
-	s.SelectField.Scrollable()
+func (s *SelectColumnResolvable[T]) Scrollable(on ...bool) *SelectColumnResolvable[T] {
+	s.SelectField.Scrollable(on...)
 	return s
 }
 
 // NoScroll lets the dropdown grow to fit every option instead of scrolling.
-func (s *SelectColumnResolvable[T]) NoScroll() *SelectColumnResolvable[T] {
-	s.SelectField.NoScroll()
+func (s *SelectColumnResolvable[T]) NoScroll(on ...bool) *SelectColumnResolvable[T] {
+	s.SelectField.NoScroll(on...)
 	return s
 }
 
-func (s *SelectColumnResolvable[T]) Disabled() *SelectColumnResolvable[T] {
-	s.SelectField.Disabled()
+func (s *SelectColumnResolvable[T]) Disabled(on ...bool) *SelectColumnResolvable[T] {
+	s.SelectField.Disabled(on...)
 	return s
 }
 
@@ -126,8 +126,8 @@ func (s *SelectColumnResolvable[T]) DisabledFn(fn func(ctx *ctxForm.Field[T]) bo
 	return s
 }
 
-func (s *SelectColumnResolvable[T]) ReadOnly() *SelectColumnResolvable[T] {
-	s.SelectField.ReadOnly()
+func (s *SelectColumnResolvable[T]) ReadOnly(on ...bool) *SelectColumnResolvable[T] {
+	s.SelectField.ReadOnly(on...)
 	return s
 }
 
@@ -138,8 +138,8 @@ func (s *SelectColumnResolvable[T]) ReadOnlyFn(fn func(ctx *ctxForm.Field[T]) bo
 
 // FieldHidden hides the underlying select input while keeping the column
 // itself visible. To hide the whole column from the table use Exclude.
-func (s *SelectColumnResolvable[T]) FieldHidden() *SelectColumnResolvable[T] {
-	s.SelectField.Hidden()
+func (s *SelectColumnResolvable[T]) FieldHidden(on ...bool) *SelectColumnResolvable[T] {
+	s.SelectField.Hidden(on...)
 	return s
 }
 
@@ -464,12 +464,8 @@ func (tcr *SelectColumnResolvable[T]) CellTooltipFn(fn func(ctx *ctxDriver.Table
 }
 
 // ClickToCopy makes the cell copy its displayed value to the clipboard when clicked.
-func (tcr *SelectColumnResolvable[T]) ClickToCopy(enabled ...bool) *SelectColumnResolvable[T] {
-	on := true
-	if len(enabled) > 0 {
-		on = enabled[0]
-	}
-	tcr.ClickToCopyBool = on
+func (tcr *SelectColumnResolvable[T]) ClickToCopy(on ...bool) *SelectColumnResolvable[T] {
+	tcr.ClickToCopyBool = len(on) == 0 || on[0]
 	return tcr
 }
 
@@ -498,13 +494,18 @@ func (tcr *SelectColumnResolvable[T]) TooltipFn(fn func(ctx *ctxDriver.Column) s
 }
 
 // Toggleable allows users to toggle the visiblity (client side) of this column on and off
-func (tcr *SelectColumnResolvable[T]) Toggleable() *SelectColumnResolvable[T] {
-	tcr.ToggleableBool = true
+func (tcr *SelectColumnResolvable[T]) Toggleable(on ...bool) *SelectColumnResolvable[T] {
+	tcr.ToggleableBool = len(on) == 0 || on[0]
 	return tcr
 }
 
-// HiddenByDefault sets the Toggleable state of this column to false by default (it also ensure this field is toggleable)
-func (tcr *SelectColumnResolvable[T]) HiddenByDefault() *SelectColumnResolvable[T] {
+// HiddenByDefault hides this column until the user shows it, and makes it Toggleable so they can.
+// HiddenByDefault(false) shows it by default and leaves Toggleable as it is.
+func (tcr *SelectColumnResolvable[T]) HiddenByDefault(on ...bool) *SelectColumnResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tcr.HiddenByDefaultBool = false
+		return tcr
+	}
 	tcr.ToggleableBool = true
 	tcr.HiddenByDefaultBool = true
 	return tcr
@@ -512,8 +513,8 @@ func (tcr *SelectColumnResolvable[T]) HiddenByDefault() *SelectColumnResolvable[
 
 // Resizable lets the user drag this column's right edge to change its width.
 // Widths are applied client-side and persisted in the URL so they survive a reload.
-func (tcr *SelectColumnResolvable[T]) Resizable() *SelectColumnResolvable[T] {
-	tcr.ResizableBool = true
+func (tcr *SelectColumnResolvable[T]) Resizable(on ...bool) *SelectColumnResolvable[T] {
+	tcr.ResizableBool = len(on) == 0 || on[0]
 	return tcr
 }
 
@@ -527,8 +528,8 @@ func (tcr *SelectColumnResolvable[T]) MaxTextWidth(width int) *SelectColumnResol
 }
 
 // Exclude permanently hides this column server-side. It will never be sent to the frontend.
-func (tcr *SelectColumnResolvable[T]) Exclude() *SelectColumnResolvable[T] {
-	tools.SetFieldValue(&tcr.HiddenBool, true)
+func (tcr *SelectColumnResolvable[T]) Exclude(on ...bool) *SelectColumnResolvable[T] {
+	tools.SetFieldValue(&tcr.HiddenBool, len(on) == 0 || on[0])
 	return tcr
 }
 
@@ -539,8 +540,8 @@ func (tcr *SelectColumnResolvable[T]) ExcludeFn(fn func(ctx *ctxDriver.Column) b
 }
 
 // Include makes the column visible after shared configuration has excluded it.
-func (tcr *SelectColumnResolvable[T]) Include() *SelectColumnResolvable[T] {
-	tools.SetFieldValue(&tcr.HiddenBool, false)
+func (tcr *SelectColumnResolvable[T]) Include(on ...bool) *SelectColumnResolvable[T] {
+	tools.SetFieldValue(&tcr.HiddenBool, len(on) > 0 && !on[0])
 	return tcr
 }
 
@@ -554,8 +555,8 @@ func (tcr *SelectColumnResolvable[T]) IncludeFn(fn func(ctx *ctxDriver.Column) b
 
 // Sortable allows you to make this column sortable. Iridium's drivers provide default sorting for most columns. Register a
 // custom sort query on your driver with driver.WithSort(name, ...) (see GormDriver.WithSort / SliceDriver.WithSort).
-func (tcr *SelectColumnResolvable[T]) Sortable() *SelectColumnResolvable[T] {
-	tools.SetFieldValue(&tcr.SortableBool, true)
+func (tcr *SelectColumnResolvable[T]) Sortable(on ...bool) *SelectColumnResolvable[T] {
+	tools.SetFieldValue(&tcr.SortableBool, len(on) == 0 || on[0])
 	return tcr
 }
 
@@ -567,8 +568,8 @@ func (tcr *SelectColumnResolvable[T]) SortableFn(fn func(ctx *ctxDriver.Column) 
 
 // Searchable allows you to make this column searchable. Iridium's drivers provide default searching for most columns. Register a
 // custom search query on your driver with driver.WithSearch(name, ...) (see GormDriver.WithSearch / SliceDriver.WithSearch).
-func (tcr *SelectColumnResolvable[T]) Searchable() *SelectColumnResolvable[T] {
-	tools.SetFieldValue(&tcr.SearchableBool, true)
+func (tcr *SelectColumnResolvable[T]) Searchable(on ...bool) *SelectColumnResolvable[T] {
+	tools.SetFieldValue(&tcr.SearchableBool, len(on) == 0 || on[0])
 	return tcr
 }
 
@@ -653,8 +654,8 @@ func (ir *SelectColumnResolvable[T]) MinLengthFn(fn func(ctx *ctxForm.Field[T]) 
 // NoImplicitRules disables the validation rules this field adds on its own
 // (its type's, such as an email input's, and those of limits such as
 // MaxLength), wherever it is called in the chain.
-func (ir *SelectColumnResolvable[T]) NoImplicitRules() *SelectColumnResolvable[T] {
-	ir.SelectField.ImplicitRulesBool = false
+func (ir *SelectColumnResolvable[T]) NoImplicitRules(on ...bool) *SelectColumnResolvable[T] {
+	ir.SelectField.ImplicitRulesBool = len(on) > 0 && !on[0]
 	return ir
 }
 
@@ -695,8 +696,14 @@ func (r *SelectColumnResolvable[T]) ProhibitsFn(fn func(ctx *ctxForm.Field[T]) (
 }
 
 // Required marks this field as required and fails if no non-blank value is submitted.
-// Also shows a red asterisk indicator on the field label.
-func (r *SelectColumnResolvable[T]) Required() *SelectColumnResolvable[T] {
+// Also shows a red asterisk indicator on the field label. Required(false) leaves the
+// field optional, dropping the rule an earlier Required added.
+func (r *SelectColumnResolvable[T]) Required(on ...bool) *SelectColumnResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&r.SelectField.RequiredBool, false)
+		r.SelectField.ValidationRulesArr = rules.WithoutRequired(r.SelectField.ValidationRulesArr)
+		return r
+	}
 	tools.SetFieldValue(&r.SelectField.RequiredBool, true)
 	r.SelectField.ValidationRulesArr = append(r.SelectField.ValidationRulesArr, rules.Required())
 	return r

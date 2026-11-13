@@ -79,8 +79,8 @@ func (swc *SelectFilterResolvable[T]) NoResultsFn(fn func(ctx *ctxDriver.Column)
 
 // Searchable adds a search input at the top of the dropdown that filters the
 // visible options client-side. Mirrors the form select's Searchable().
-func (swc *SelectFilterResolvable[T]) Searchable() *SelectFilterResolvable[T] {
-	tools.SetFieldValue(&swc.SearchableBool, true)
+func (swc *SelectFilterResolvable[T]) Searchable(on ...bool) *SelectFilterResolvable[T] {
+	tools.SetFieldValue(&swc.SearchableBool, len(on) == 0 || on[0])
 	return swc
 }
 
@@ -93,8 +93,8 @@ func (swc *SelectFilterResolvable[T]) SearchableFn(fn func(ctx *ctxDriver.Column
 // Nullable lets a single-select filter be cleared back to "no value" after an
 // option has been picked, exposing an X button next to the input. Mirrors the
 // form select's Nullable().
-func (swc *SelectFilterResolvable[T]) Nullable() *SelectFilterResolvable[T] {
-	tools.SetFieldValue(&swc.NullableBool, true)
+func (swc *SelectFilterResolvable[T]) Nullable(on ...bool) *SelectFilterResolvable[T] {
+	tools.SetFieldValue(&swc.NullableBool, len(on) == 0 || on[0])
 	return swc
 }
 
@@ -130,20 +130,20 @@ func (swc *SelectFilterResolvable[T]) PostfixIconFn(fn func(ctx *ctxDriver.Colum
 	return swc
 }
 
-func (swc *SelectFilterResolvable[T]) Scrollable() *SelectFilterResolvable[T] {
-	tools.SetFieldValue(&swc.ScrollableBool, true)
+func (swc *SelectFilterResolvable[T]) Scrollable(on ...bool) *SelectFilterResolvable[T] {
+	tools.SetFieldValue(&swc.ScrollableBool, len(on) == 0 || on[0])
 	return swc
 }
 
-func (swc *SelectFilterResolvable[T]) NoScroll() *SelectFilterResolvable[T] {
-	tools.SetFieldValue(&swc.ScrollableBool, false)
+func (swc *SelectFilterResolvable[T]) NoScroll(on ...bool) *SelectFilterResolvable[T] {
+	tools.SetFieldValue(&swc.ScrollableBool, len(on) > 0 && !on[0])
 	return swc
 }
 
 // SingleLine keeps a multiple select filter one line tall: its selected badges
 // stay on one row that scrolls sideways. Mirrors the form select's SingleLine().
-func (swc *SelectFilterResolvable[T]) SingleLine() *SelectFilterResolvable[T] {
-	tools.SetFieldValue(&swc.SingleLineBool, true)
+func (swc *SelectFilterResolvable[T]) SingleLine(on ...bool) *SelectFilterResolvable[T] {
+	tools.SetFieldValue(&swc.SingleLineBool, len(on) == 0 || on[0])
 	return swc
 }
 
@@ -214,8 +214,8 @@ func (swc *SelectFilterResolvable[T]) LabelFn(fn func(ctx *ctxDriver.Column) str
 }
 
 // Inline specifies if the label should be placed inline with the filter component
-func (swc *SelectFilterResolvable[T]) Inline() *SelectFilterResolvable[T] {
-	tools.SetFieldValue(&swc.InlineBool, true)
+func (swc *SelectFilterResolvable[T]) Inline(on ...bool) *SelectFilterResolvable[T] {
+	tools.SetFieldValue(&swc.InlineBool, len(on) == 0 || on[0])
 	return swc
 }
 
@@ -246,8 +246,8 @@ func (swc *SelectFilterResolvable[T]) TooltipFn(fn func(ctx *ctxDriver.Column) s
 // Disabled shows the filter but keeps the user from changing it. The table
 // ignores any value a request gives a disabled filter and applies its default
 // (or no value), so a disabled filter can keep a user to one scope.
-func (swc *SelectFilterResolvable[T]) Disabled() *SelectFilterResolvable[T] {
-	tools.SetFieldValue(&swc.DisabledBool, true)
+func (swc *SelectFilterResolvable[T]) Disabled(on ...bool) *SelectFilterResolvable[T] {
+	tools.SetFieldValue(&swc.DisabledBool, len(on) == 0 || on[0])
 	return swc
 }
 
@@ -261,8 +261,8 @@ func (swc *SelectFilterResolvable[T]) DisabledFn(fn func(ctx *ctxDriver.Column) 
 // takes the value a request gives it (a field's Broadcast, a link into the
 // table), so it is not access control: scope the rows in the driver
 // (DriverFn, WithGlobalQuery), or lock the filter with Disabled or DisabledFn.
-func (swc *SelectFilterResolvable[T]) Hidden() *SelectFilterResolvable[T] {
-	tools.SetFieldValue(&swc.HiddenBool, true)
+func (swc *SelectFilterResolvable[T]) Hidden(on ...bool) *SelectFilterResolvable[T] {
+	tools.SetFieldValue(&swc.HiddenBool, len(on) == 0 || on[0])
 	return swc
 }
 
@@ -306,25 +306,37 @@ func (swc *SelectFilterResolvable[T]) DefaultValueArrFn(fn func(ctx *ctxDriver.C
 }
 
 // HideFromActiveFilters keeps this filter out of the active-filters bar and Clear All.
-func (swc *SelectFilterResolvable[T]) HideFromActiveFilters() *SelectFilterResolvable[T] {
-	swc.HideFromActiveFiltersBool = true
+func (swc *SelectFilterResolvable[T]) HideFromActiveFilters(on ...bool) *SelectFilterResolvable[T] {
+	swc.HideFromActiveFiltersBool = len(on) == 0 || on[0]
 	return swc
 }
 
 // Pinned places this filter to the right of the filter modal inline with your search bar.
-func (swc *SelectFilterResolvable[T]) Pinned() *SelectFilterResolvable[T] {
+func (swc *SelectFilterResolvable[T]) Pinned(on ...bool) *SelectFilterResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.Pinned)
+		return swc
+	}
 	swc.PositionSet.Add(config.Pinned)
 	return swc
 }
 
 // AboveTable places this filter above the table.
-func (swc *SelectFilterResolvable[T]) AboveTable() *SelectFilterResolvable[T] {
+func (swc *SelectFilterResolvable[T]) AboveTable(on ...bool) *SelectFilterResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.AboveTable)
+		return swc
+	}
 	swc.PositionSet.Add(config.AboveTable)
 	return swc
 }
 
 // InFilterModal places this filter in the filter modal.
-func (swc *SelectFilterResolvable[T]) InFilterModal() *SelectFilterResolvable[T] {
+func (swc *SelectFilterResolvable[T]) InFilterModal(on ...bool) *SelectFilterResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.Modal)
+		return swc
+	}
 	swc.PositionSet.Add(config.Modal)
 	return swc
 }

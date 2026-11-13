@@ -32,8 +32,8 @@ func (i *TextAreaConcrete) Placeholder(placeholder string) *TextAreaConcrete {
 }
 
 // Resizable allows the user to resize the textarea.
-func (i *TextAreaConcrete) Resizable() *TextAreaConcrete {
-	i.ResizableBool = true
+func (i *TextAreaConcrete) Resizable(on ...bool) *TextAreaConcrete {
+	i.ResizableBool = len(on) == 0 || on[0]
 	return i
 }
 
@@ -50,9 +50,9 @@ func (i *TextAreaConcrete) MinLength(minLength int) *TextAreaConcrete {
 }
 
 // SpellCheck enables spell checking on the textarea.
-func (i *TextAreaConcrete) SpellCheck() *TextAreaConcrete {
-	i.SpellCheckBool = true
-	i.SpellCheckSetBool = true
+func (i *TextAreaConcrete) SpellCheck(on ...bool) *TextAreaConcrete {
+	i.SpellCheckBool = len(on) == 0 || on[0]
+	i.SpellCheckSetBool = len(on) == 0 || on[0]
 	return i
 }
 
@@ -111,38 +111,38 @@ func (c *TextAreaConcrete) Description(description string) *TextAreaConcrete {
 
 // Required marks this field as required and fails if no non-blank value is submitted.
 // Also shows a red asterisk indicator on the field label.
-func (c *TextAreaConcrete) Required() *TextAreaConcrete {
-	c.RequiredBool = true
+func (c *TextAreaConcrete) Required(on ...bool) *TextAreaConcrete {
+	c.RequiredBool = len(on) == 0 || on[0]
 	return c
 }
 
 // HideRequired hides the required indicator without changing validation.
-func (c *TextAreaConcrete) HideRequired() *TextAreaConcrete {
-	c.HideRequiredBool = true
+func (c *TextAreaConcrete) HideRequired(on ...bool) *TextAreaConcrete {
+	c.HideRequiredBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Disabled allows you to disable your field. Disabled fields still travel with
 // the form state during HTMX requests, but they skip validation and are not
 // dehydrated into the model.
-func (c *TextAreaConcrete) Disabled() *TextAreaConcrete {
-	c.DisabledBool = true
+func (c *TextAreaConcrete) Disabled(on ...bool) *TextAreaConcrete {
+	c.DisabledBool = len(on) == 0 || on[0]
 	return c
 }
 
 // ReadOnly keeps the field in the form state while preventing normal browser
 // edits. Readonly fields skip validation and only update the model when
 // Dehydrated is also enabled.
-func (c *TextAreaConcrete) ReadOnly() *TextAreaConcrete {
-	c.ReadOnlyBool = true
+func (c *TextAreaConcrete) ReadOnly(on ...bool) *TextAreaConcrete {
+	c.ReadOnlyBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Dehydrated allows a readonly field to write its current form-state value
 // back into the model. Its rules still run while it is read-only, since that
 // value is saved.
-func (c *TextAreaConcrete) Dehydrated() *TextAreaConcrete {
-	c.DehydratedBool = true
+func (c *TextAreaConcrete) Dehydrated(on ...bool) *TextAreaConcrete {
+	c.DehydratedBool = len(on) == 0 || on[0]
 	return c
 }
 
@@ -153,8 +153,8 @@ func (c *TextAreaConcrete) DefaultValue(value string) *TextAreaConcrete {
 }
 
 // Live make changes to this field trigger a server request to run your field's validation and AfterStateUpdated functions.
-func (c *TextAreaConcrete) Live() *TextAreaConcrete {
-	c.LiveBool = true
+func (c *TextAreaConcrete) Live(on ...bool) *TextAreaConcrete {
+	c.LiveBool = len(on) == 0 || on[0]
 	return c
 }
 
@@ -178,7 +178,11 @@ func (c *TextAreaConcrete) ColumnSpanFixed(spans int) *TextAreaConcrete {
 }
 
 // ColumnSpanFull will set this field's column span to the maximum allowed by the surrounding grid / form.
-func (c *TextAreaConcrete) ColumnSpanFull() *TextAreaConcrete {
+func (c *TextAreaConcrete) ColumnSpanFull(on ...bool) *TextAreaConcrete {
+	if len(on) > 0 && !on[0] {
+		c.ColumnSpanMap = nil
+		return c
+	}
 	c.ColumnSpanMap = map[string]int{}
 	return c
 }
@@ -190,30 +194,26 @@ func (c *TextAreaConcrete) Attributes(attributes templ.Attributes) *TextAreaConc
 }
 
 // Inline will make your label sit inline with the field input instead of above it.
-func (c *TextAreaConcrete) Inline() *TextAreaConcrete {
-	c.InlineBool = true
+func (c *TextAreaConcrete) Inline(on ...bool) *TextAreaConcrete {
+	c.InlineBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field. See Visible for the inverse.
-func (c *TextAreaConcrete) Hidden() *TextAreaConcrete {
-	c.HiddenBool = true
+func (c *TextAreaConcrete) Hidden(on ...bool) *TextAreaConcrete {
+	c.HiddenBool = len(on) == 0 || on[0]
 	return c
 }
 
 // Visible makes the field visible. By default, all fields are visible. See Hidden for the inverse.
-func (c *TextAreaConcrete) Visible(con ...bool) *TextAreaConcrete {
-	if len(con) > 0 {
-		c.HiddenBool = !con[0]
-		return c
-	}
-	c.HiddenBool = false
+func (c *TextAreaConcrete) Visible(on ...bool) *TextAreaConcrete {
+	c.HiddenBool = len(on) > 0 && !on[0]
 	return c
 }
 
 // NoImplicitRules disables any automatically-applied validation rules for this field.
-func (c *TextAreaConcrete) NoImplicitRules() *TextAreaConcrete {
-	c.ImplicitRulesBool = false
+func (c *TextAreaConcrete) NoImplicitRules(on ...bool) *TextAreaConcrete {
+	c.ImplicitRulesBool = len(on) > 0 && !on[0]
 	return c
 }
 

@@ -60,16 +60,16 @@ func (dtf *TimeFilterResolvable[T]) DisplayFormat(format string) *TimeFilterReso
 	dtf.DisplayFormatStr = format
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T]) Time24Hr() *TimeFilterResolvable[T] {
-	dtf.Time24HrBool = true
+func (dtf *TimeFilterResolvable[T]) Time24Hr(on ...bool) *TimeFilterResolvable[T] {
+	dtf.Time24HrBool = len(on) == 0 || on[0]
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T]) HideCalendar() *TimeFilterResolvable[T] {
-	dtf.HideCalendarBool = true
+func (dtf *TimeFilterResolvable[T]) HideCalendar(on ...bool) *TimeFilterResolvable[T] {
+	dtf.HideCalendarBool = len(on) == 0 || on[0]
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T]) NativeMobile() *TimeFilterResolvable[T] {
-	dtf.NativeMobileBool = true
+func (dtf *TimeFilterResolvable[T]) NativeMobile(on ...bool) *TimeFilterResolvable[T] {
+	dtf.NativeMobileBool = len(on) == 0 || on[0]
 	return dtf
 }
 func (dtf *TimeFilterResolvable[T]) HourIncrement(increment uint) *TimeFilterResolvable[T] {
@@ -80,16 +80,16 @@ func (dtf *TimeFilterResolvable[T]) MinuteIncrement(increment uint) *TimeFilterR
 	dtf.MinuteIncrementInt = increment
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T]) ShowSeconds() *TimeFilterResolvable[T] {
-	dtf.HasSecondsBool = true
+func (dtf *TimeFilterResolvable[T]) ShowSeconds(on ...bool) *TimeFilterResolvable[T] {
+	dtf.HasSecondsBool = len(on) == 0 || on[0]
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T]) WeekNumbers() *TimeFilterResolvable[T] {
-	dtf.WeekNumbersBool = true
+func (dtf *TimeFilterResolvable[T]) WeekNumbers(on ...bool) *TimeFilterResolvable[T] {
+	dtf.WeekNumbersBool = len(on) == 0 || on[0]
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T]) ShowTime() *TimeFilterResolvable[T] {
-	dtf.HasTimeBool = true
+func (dtf *TimeFilterResolvable[T]) ShowTime(on ...bool) *TimeFilterResolvable[T] {
+	dtf.HasTimeBool = len(on) == 0 || on[0]
 	return dtf
 }
 func (dtf *TimeFilterResolvable[T]) DefaultHour(hour uint) *TimeFilterResolvable[T] {
@@ -100,8 +100,8 @@ func (dtf *TimeFilterResolvable[T]) DefaultMinute(minute uint) *TimeFilterResolv
 	dtf.DefaultMinuteInt = minute
 	return dtf
 }
-func (dtf *TimeFilterResolvable[T]) AllowInput() *TimeFilterResolvable[T] {
-	dtf.AllowInputBool = true
+func (dtf *TimeFilterResolvable[T]) AllowInput(on ...bool) *TimeFilterResolvable[T] {
+	dtf.AllowInputBool = len(on) == 0 || on[0]
 	return dtf
 }
 func (dtf *TimeFilterResolvable[T]) MaxDate(date time.Time) *TimeFilterResolvable[T] {
@@ -216,8 +216,8 @@ func (swc *TimeFilterResolvable[T]) LabelFn(fn func(ctx *ctxDriver.Column) strin
 }
 
 // Inline specifies if the label should be placed inline with the filter component
-func (swc *TimeFilterResolvable[T]) Inline() *TimeFilterResolvable[T] {
-	tools.SetFieldValue(&swc.InlineBool, true)
+func (swc *TimeFilterResolvable[T]) Inline(on ...bool) *TimeFilterResolvable[T] {
+	tools.SetFieldValue(&swc.InlineBool, len(on) == 0 || on[0])
 	return swc
 }
 
@@ -248,8 +248,8 @@ func (swc *TimeFilterResolvable[T]) TooltipFn(fn func(ctx *ctxDriver.Column) str
 // Disabled shows the filter but keeps the user from changing it. The table
 // ignores any value a request gives a disabled filter and applies its default
 // (or no value), so a disabled filter can keep a user to one scope.
-func (swc *TimeFilterResolvable[T]) Disabled() *TimeFilterResolvable[T] {
-	tools.SetFieldValue(&swc.DisabledBool, true)
+func (swc *TimeFilterResolvable[T]) Disabled(on ...bool) *TimeFilterResolvable[T] {
+	tools.SetFieldValue(&swc.DisabledBool, len(on) == 0 || on[0])
 	return swc
 }
 
@@ -263,8 +263,8 @@ func (swc *TimeFilterResolvable[T]) DisabledFn(fn func(ctx *ctxDriver.Column) bo
 // takes the value a request gives it (a field's Broadcast, a link into the
 // table), so it is not access control: scope the rows in the driver
 // (DriverFn, WithGlobalQuery), or lock the filter with Disabled or DisabledFn.
-func (swc *TimeFilterResolvable[T]) Hidden() *TimeFilterResolvable[T] {
-	tools.SetFieldValue(&swc.HiddenBool, true)
+func (swc *TimeFilterResolvable[T]) Hidden(on ...bool) *TimeFilterResolvable[T] {
+	tools.SetFieldValue(&swc.HiddenBool, len(on) == 0 || on[0])
 	return swc
 }
 
@@ -308,25 +308,37 @@ func (swc *TimeFilterResolvable[T]) DefaultValueArrFn(fn func(ctx *ctxDriver.Col
 }
 
 // HideFromActiveFilters keeps this filter out of the active-filters bar and Clear All.
-func (swc *TimeFilterResolvable[T]) HideFromActiveFilters() *TimeFilterResolvable[T] {
-	swc.HideFromActiveFiltersBool = true
+func (swc *TimeFilterResolvable[T]) HideFromActiveFilters(on ...bool) *TimeFilterResolvable[T] {
+	swc.HideFromActiveFiltersBool = len(on) == 0 || on[0]
 	return swc
 }
 
 // Pinned places this filter to the right of the filter modal inline with your search bar.
-func (swc *TimeFilterResolvable[T]) Pinned() *TimeFilterResolvable[T] {
+func (swc *TimeFilterResolvable[T]) Pinned(on ...bool) *TimeFilterResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.Pinned)
+		return swc
+	}
 	swc.PositionSet.Add(config.Pinned)
 	return swc
 }
 
 // AboveTable places this filter above the table.
-func (swc *TimeFilterResolvable[T]) AboveTable() *TimeFilterResolvable[T] {
+func (swc *TimeFilterResolvable[T]) AboveTable(on ...bool) *TimeFilterResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.AboveTable)
+		return swc
+	}
 	swc.PositionSet.Add(config.AboveTable)
 	return swc
 }
 
 // InFilterModal places this filter in the filter modal.
-func (swc *TimeFilterResolvable[T]) InFilterModal() *TimeFilterResolvable[T] {
+func (swc *TimeFilterResolvable[T]) InFilterModal(on ...bool) *TimeFilterResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.Modal)
+		return swc
+	}
 	swc.PositionSet.Add(config.Modal)
 	return swc
 }

@@ -191,8 +191,8 @@ func (d *IconResolvable[T]) DescriptionFn(description func(ctx *ctxForm.Field[T]
 }
 
 // Inline puts the label beside the value instead of above it.
-func (d *IconResolvable[T]) Inline() *IconResolvable[T] {
-	d.custom.Inline()
+func (d *IconResolvable[T]) Inline(on ...bool) *IconResolvable[T] {
+	d.custom.Inline(on...)
 	return d
 }
 
@@ -203,8 +203,8 @@ func (d *IconResolvable[T]) InlineFn(inline func(ctx *ctxForm.Field[T]) bool) *I
 }
 
 // Hidden hides the field. See Visible for the inverse.
-func (d *IconResolvable[T]) Hidden() *IconResolvable[T] {
-	d.custom.Hidden()
+func (d *IconResolvable[T]) Hidden(on ...bool) *IconResolvable[T] {
+	d.custom.Hidden(on...)
 	return d
 }
 
@@ -215,8 +215,8 @@ func (d *IconResolvable[T]) HiddenFn(hidden func(ctx *ctxForm.Field[T]) bool) *I
 }
 
 // Visible shows the field; fields are visible by default. See Hidden.
-func (d *IconResolvable[T]) Visible(con ...bool) *IconResolvable[T] {
-	d.custom.Visible(con...)
+func (d *IconResolvable[T]) Visible(on ...bool) *IconResolvable[T] {
+	d.custom.Visible(on...)
 	return d
 }
 
@@ -246,8 +246,8 @@ func (d *IconResolvable[T]) ColumnSpanFixed(spans int) *IconResolvable[T] {
 }
 
 // ColumnSpanFull spans the whole grid the field is in.
-func (d *IconResolvable[T]) ColumnSpanFull() *IconResolvable[T] {
-	d.custom.ColumnSpanFull()
+func (d *IconResolvable[T]) ColumnSpanFull(on ...bool) *IconResolvable[T] {
+	d.custom.ColumnSpanFull(on...)
 	return d
 }
 

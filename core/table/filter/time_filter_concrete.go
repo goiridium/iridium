@@ -55,18 +55,18 @@ func (dtf *TimeFilterConcrete[T]) DisplayFormat(format string) *TimeFilterConcre
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T]) Time24Hr() *TimeFilterConcrete[T] {
-	dtf.Time24HrBool = true
+func (dtf *TimeFilterConcrete[T]) Time24Hr(on ...bool) *TimeFilterConcrete[T] {
+	dtf.Time24HrBool = len(on) == 0 || on[0]
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T]) HideCalendar() *TimeFilterConcrete[T] {
-	dtf.HideCalendarBool = true
+func (dtf *TimeFilterConcrete[T]) HideCalendar(on ...bool) *TimeFilterConcrete[T] {
+	dtf.HideCalendarBool = len(on) == 0 || on[0]
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T]) NativeMobile() *TimeFilterConcrete[T] {
-	dtf.NativeMobileBool = true
+func (dtf *TimeFilterConcrete[T]) NativeMobile(on ...bool) *TimeFilterConcrete[T] {
+	dtf.NativeMobileBool = len(on) == 0 || on[0]
 	return dtf
 }
 
@@ -80,18 +80,18 @@ func (dtf *TimeFilterConcrete[T]) MinuteIncrement(increment uint) *TimeFilterCon
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T]) ShowSeconds() *TimeFilterConcrete[T] {
-	dtf.HasSecondsBool = true
+func (dtf *TimeFilterConcrete[T]) ShowSeconds(on ...bool) *TimeFilterConcrete[T] {
+	dtf.HasSecondsBool = len(on) == 0 || on[0]
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T]) WeekNumbers() *TimeFilterConcrete[T] {
-	dtf.WeekNumbersBool = true
+func (dtf *TimeFilterConcrete[T]) WeekNumbers(on ...bool) *TimeFilterConcrete[T] {
+	dtf.WeekNumbersBool = len(on) == 0 || on[0]
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T]) ShowTime() *TimeFilterConcrete[T] {
-	dtf.HasTimeBool = true
+func (dtf *TimeFilterConcrete[T]) ShowTime(on ...bool) *TimeFilterConcrete[T] {
+	dtf.HasTimeBool = len(on) == 0 || on[0]
 	return dtf
 }
 
@@ -105,8 +105,8 @@ func (dtf *TimeFilterConcrete[T]) DefaultMinute(minute uint) *TimeFilterConcrete
 	return dtf
 }
 
-func (dtf *TimeFilterConcrete[T]) AllowInput() *TimeFilterConcrete[T] {
-	dtf.AllowInputBool = true
+func (dtf *TimeFilterConcrete[T]) AllowInput(on ...bool) *TimeFilterConcrete[T] {
+	dtf.AllowInputBool = len(on) == 0 || on[0]
 	return dtf
 }
 
@@ -160,8 +160,8 @@ func (swc *TimeFilterConcrete[T]) Label(label string) *TimeFilterConcrete[T] {
 }
 
 // Inline specifies if the label should be placed inline with the filter component
-func (swc *TimeFilterConcrete[T]) Inline() *TimeFilterConcrete[T] {
-	swc.InlineBool = true
+func (swc *TimeFilterConcrete[T]) Inline(on ...bool) *TimeFilterConcrete[T] {
+	swc.InlineBool = len(on) == 0 || on[0]
 	return swc
 }
 
@@ -180,8 +180,8 @@ func (swc *TimeFilterConcrete[T]) Tooltip(tip string) *TimeFilterConcrete[T] {
 // Disabled shows the filter but keeps the user from changing it. The table
 // ignores any value a request gives a disabled filter and applies its default
 // (or no value), so a disabled filter can keep a user to one scope.
-func (swc *TimeFilterConcrete[T]) Disabled() *TimeFilterConcrete[T] {
-	swc.DisabledBool = true
+func (swc *TimeFilterConcrete[T]) Disabled(on ...bool) *TimeFilterConcrete[T] {
+	swc.DisabledBool = len(on) == 0 || on[0]
 	return swc
 }
 
@@ -203,25 +203,37 @@ func (swc *TimeFilterConcrete[T]) DefaultValueArr(value []string) *TimeFilterCon
 }
 
 // HideFromActiveFilters keeps this filter out of the active-filters bar and Clear All.
-func (swc *TimeFilterConcrete[T]) HideFromActiveFilters() *TimeFilterConcrete[T] {
-	swc.HideFromActiveFiltersBool = true
+func (swc *TimeFilterConcrete[T]) HideFromActiveFilters(on ...bool) *TimeFilterConcrete[T] {
+	swc.HideFromActiveFiltersBool = len(on) == 0 || on[0]
 	return swc
 }
 
 // Pinned places this filter to the right of the filter modal inline with your search bar.
-func (swc *TimeFilterConcrete[T]) Pinned() *TimeFilterConcrete[T] {
+func (swc *TimeFilterConcrete[T]) Pinned(on ...bool) *TimeFilterConcrete[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.Pinned)
+		return swc
+	}
 	swc.PositionSet.Add(config.Pinned)
 	return swc
 }
 
 // AboveTable places this filter above the table.
-func (swc *TimeFilterConcrete[T]) AboveTable() *TimeFilterConcrete[T] {
+func (swc *TimeFilterConcrete[T]) AboveTable(on ...bool) *TimeFilterConcrete[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.AboveTable)
+		return swc
+	}
 	swc.PositionSet.Add(config.AboveTable)
 	return swc
 }
 
 // InFilterModal places this filter in the filter modal.
-func (swc *TimeFilterConcrete[T]) InFilterModal() *TimeFilterConcrete[T] {
+func (swc *TimeFilterConcrete[T]) InFilterModal(on ...bool) *TimeFilterConcrete[T] {
+	if len(on) > 0 && !on[0] {
+		swc.PositionSet.Delete(config.Modal)
+		return swc
+	}
 	swc.PositionSet.Add(config.Modal)
 	return swc
 }

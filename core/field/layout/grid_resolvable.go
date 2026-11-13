@@ -103,7 +103,11 @@ func (rg *GridResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[
 
 // ColumnSpanFull allows you to set a full column span for your layout. This is for the grid/form that contains your layout.
 // For controlling the column span of the fields inside your layout, use the SchemaColumns methods.
-func (rg *GridResolvable[T]) ColumnSpanFull() *GridResolvable[T] {
+func (rg *GridResolvable[T]) ColumnSpanFull(on ...bool) *GridResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&rg.ColumnSpanMap, map[string]int(nil))
+		return rg
+	}
 	tools.SetFieldValue(&rg.ColumnSpanMap, map[string]int{})
 	return rg
 }
@@ -131,8 +135,8 @@ func (rg *GridResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T])
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field.
-func (ir *GridResolvable[T]) Hidden() *GridResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, true)
+func (ir *GridResolvable[T]) Hidden(on ...bool) *GridResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) == 0 || on[0])
 	return ir
 }
 
@@ -143,12 +147,8 @@ func (ir *GridResolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) *G
 }
 
 // Visible makes the layout visible. By default, all layouts are visible. See Hidden for the inverse.
-func (ir *GridResolvable[T]) Visible(con ...bool) *GridResolvable[T] {
-	if len(con) > 0 {
-		tools.SetFieldValue(&ir.HiddenBool, !con[0])
-		return ir
-	}
-	tools.SetFieldValue(&ir.HiddenBool, false)
+func (ir *GridResolvable[T]) Visible(on ...bool) *GridResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) > 0 && !on[0])
 	return ir
 }
 
@@ -163,8 +163,8 @@ func (ir *GridResolvable[T]) VisibleFn(value func(ctx *ctxForm.Field[T]) bool) *
 // Disabled disables this layout. When a layout is disabled, every form
 // component nested underneath it is disabled too (they can not be interacted
 // with and are not submitted with the form).
-func (ir *GridResolvable[T]) Disabled() *GridResolvable[T] {
-	tools.SetFieldValue(&ir.DisabledBool, true)
+func (ir *GridResolvable[T]) Disabled(on ...bool) *GridResolvable[T] {
+	tools.SetFieldValue(&ir.DisabledBool, len(on) == 0 || on[0])
 	return ir
 }
 
