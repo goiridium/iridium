@@ -13,7 +13,14 @@ func NewUserMenu() *menu.MenuResolvable[*ctxPanel.PanelMenu, any] {
 	return menu.NewMenuResolvable[*ctxPanel.PanelMenu, any]()
 }
 
-func NewMenuAction(name string) *actions.MenuActionResolvable[*ctxPanel.PanelMenu, any] {
+// MenuAction is an entry of the panel's user menu or top bar menu.
+type MenuAction = actions.MenuActionResolvable[*ctxPanel.PanelMenu, any]
+
+// HeaderAction is an action in the panel's header (HeaderActions).
+type HeaderAction = actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]
+
+// NewMenuAction returns an entry for the panel's user menu or top bar menu.
+func NewMenuAction(name string) *MenuAction {
 	return actions.NewMenuActionResolvable[*ctxPanel.PanelMenu, any](name)
 }
 
@@ -21,6 +28,6 @@ func NewMenuAction(name string) *actions.MenuActionResolvable[*ctxPanel.PanelMen
 // resolves with resolvers.ActionResolver, as a page's header actions do. The
 // name is also the action's route slug (/header-actions/<slug>, any letters
 // kept); give the button its text with Label.
-func NewHeaderAction(name string) *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any] {
+func NewHeaderAction(name string) *HeaderAction {
 	return actions.NewActionResolvableDisparate[*ctxAction.Action, *ctxAction.Action, any](name, resolvers.ActionResolver, routes.DefaultHeaderActionsPrefix)
 }

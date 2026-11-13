@@ -3,12 +3,9 @@ package example
 
 import (
 	"github.com/goiridium/iridium/bootstrap/batch"
-	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
-	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/components"
@@ -206,7 +203,7 @@ func WizardStep(name string) *wizard.WizardStepResolvable[User] {
 type UserTable = table.TableDefinition[User]
 type TableCellContext = *ctxDriver.TableCell[User]
 type TableGroupedActions = action.RowGroupedActionsResolvable[User]
-type TableMenuAction = actions.MenuActionResolvable[*ctxTable.TableRowAction[User], User]
+type TableMenuAction = action.MenuAction[User]
 
 // Table returns a new table definition instance. Pass a driver here, or call
 // .DriverFn(...) before rendering if the driver is request-scoped.
@@ -276,8 +273,8 @@ func GroupedActions() *action.RowGroupedActionsResolvable[User] {
 // MenuAction is a single entry in a table row's grouped-actions menu. Its
 // callback receives the row context (Model, RowIndex, ...). Pass these to
 // GroupedActions().MenuActions(...).
-func MenuAction(name string) *actions.MenuActionResolvable[*ctxTable.TableRowAction[User], User] {
-	return actions.NewMenuActionResolvable[*ctxTable.TableRowAction[User], User](name)
+func MenuAction(name string) *action.MenuAction[User] {
+	return action.NewMenuActionResolvable[User](name)
 }
 
 // HeaderAction is an action placed within the table header. Its callback
@@ -337,14 +334,14 @@ func Resource(name string) *resource.BaseResource[User] {
 /*#########*/
 
 // Action constructs a header-level action button on a panel page.
-func Action(name string) *actions.ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, User] {
+func Action(name string) *page.HeaderAction[User] {
 	return page.NewHeaderActionResolvable[User](name)
 }
 
 // RecordAction constructs an action button bound to a single record page. The
 // callback receives a context with the record loaded. Pass a static driver or
 // use DriverFn when the driver depends on the active route scope.
-func RecordAction(name string, drivers ...driver.IDriver[User]) *actions.ActionResolvable[*ctxPanel.PanelPageRecord[User], *ctxPanel.PanelPageRecord[User], User] {
+func RecordAction(name string, drivers ...driver.IDriver[User]) *page.HeaderRecordAction[User] {
 	return page.NewHeaderRecordActionResolvable[User](name, drivers...)
 }
 

@@ -13,6 +13,15 @@ import (
 // user sees it, not on a record.
 type HeaderAction[T core.Model] = actions.ActionResolvable[*ctxTable.Table[T], *ctxTable.Table[T], T]
 
+// MenuAction is an entry in a row's grouped-actions menu; its callback gets
+// the row.
+type MenuAction[T core.Model] = actions.MenuActionResolvable[*ctxTable.TableRowAction[T], T]
+
+// NewMenuActionResolvable returns an entry for a row's grouped-actions menu.
+func NewMenuActionResolvable[T core.Model](name string) *MenuAction[T] {
+	return actions.NewMenuActionResolvable[*ctxTable.TableRowAction[T], T](name)
+}
+
 // RowAction is an action on one row of a table.
 type RowAction[T core.Model] = actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]
 

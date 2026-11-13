@@ -5,9 +5,7 @@ var PageAliasImportTemplate = []string{
 	"github.com/goiridium/iridium/core/page/panel",
 	"github.com/goiridium/iridium/core/page",
 	"github.com/goiridium/iridium/core/form",
-	"github.com/goiridium/iridium/core/context/ctxPanel",
 	"github.com/goiridium/iridium/core/enum",
-	"github.com/goiridium/iridium/core/action/actions",
 	"github.com/goiridium/iridium/core/driver",
 }
 
@@ -17,14 +15,14 @@ var PageAliasTemplate = `
 /*#########*/
 
 // Action constructs a header-level action button on a panel page.
-func Action(name string) *actions.ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, {{.QualifiedTypeName}}] {
+func Action(name string) *page.HeaderAction[{{.QualifiedTypeName}}] {
 	return page.NewHeaderActionResolvable[{{.QualifiedTypeName}}](name)
 }
 
 // RecordAction constructs an action button bound to a single record page. The
 // callback receives a context with the record loaded. Pass a static driver or
 // use DriverFn when the driver depends on the active route scope.
-func RecordAction(name string, drivers ...driver.IDriver[{{.QualifiedTypeName}}]) *actions.ActionResolvable[*ctxPanel.PanelPageRecord[{{.QualifiedTypeName}}], *ctxPanel.PanelPageRecord[{{.QualifiedTypeName}}], {{.QualifiedTypeName}}] {
+func RecordAction(name string, drivers ...driver.IDriver[{{.QualifiedTypeName}}]) *page.HeaderRecordAction[{{.QualifiedTypeName}}] {
 	return page.NewHeaderRecordActionResolvable[{{.QualifiedTypeName}}](name, drivers...)
 }
 
