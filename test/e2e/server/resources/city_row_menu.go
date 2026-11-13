@@ -20,7 +20,7 @@ func newRowMenuPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 	return panel.NewPanelTablePage[City]("row-menu", "row-menu", getCityRowMenuTable(driver)).
 		Title("Row menu").
 		Description("Rows with an actions menu").
-		NavigationHidden()
+		NavHidden()
 }
 
 func getCityRowMenuTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {

@@ -145,11 +145,11 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
     page from display fields (see [Display fields](#display-fields)), not a disabled copy of the edit form.
   - `panel.NewCustomPanelPage(name, slug)`: your own content; `SubPages(...)` nests pages under it.
 - Page options: `Title` / `TitleFn`, `Description`, `Operation(enum.FormOperationEdit.String())`, `CanAccess`,
-  `HeaderWidgets` / `FooterWidgets`, `NavigationHidden`, `PageTabHidden`.
-- Resources group pages: `resource.New[T]("Order").NavigationGroup("Sales").NavigationIcon(...)
+  `HeaderWidgets` / `FooterWidgets`, `NavHidden`, `PageTabHidden`.
+- Resources group pages: `resource.New[T]("Order").NavGroup("Sales").NavIcon(...)
   .Pages(list, create, edit, view)`. A resource has no driver: each page's table or form takes one.
 - The sidebar and page tabs follow the order items are registered in (`PanelItems`, `Pages`, `SubPages`).
-  `NavigationOrder(n)` / `PageTabOrder(n)` move one: lower first, and an item without one is at 1000.
+  `NavOrder(n)` / `PageTabOrder(n)` move one: lower first, and an item without one is at 1000.
 - Related records (`/buildings/{building}/rooms/{room}`): `NestedPages`, `RecordParam` and `ClickRecordPage`, in
   `docs/nested-pages.md`. Build links with `page.URL(r, routes.Set(...))`, not by hand.
 - `CanAccess` called twice requires both checks to pass.

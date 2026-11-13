@@ -194,7 +194,7 @@ type PanelNavElementConcrete struct {
 	HasTooltip bool
 	Group      string
 	Order      int
-	// Visible is false for an element hidden with NavigationHidden, and for
+	// Visible is false for an element hidden with NavHidden, and for
 	// a locked one unless ShowDenied.
 	Visible bool
 	// Locked marks an element whose access gate (CanAccess) resolved false.

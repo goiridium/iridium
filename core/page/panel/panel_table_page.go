@@ -208,95 +208,95 @@ func (cpp *PanelTablePage[T]) FooterColumnsFixed(columns int) *PanelTablePage[T]
 	return cpp
 }
 
-// NavigationLabel sets the page label in the sidebar.
-func (cpp *PanelTablePage[T]) NavigationLabel(value string) *PanelTablePage[T] {
+// NavLabel sets the page label in the sidebar.
+func (cpp *PanelTablePage[T]) NavLabel(value string) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationLabelStr, value)
 	return cpp
 }
 
-// NavigationLabelFn is a callback alias for NavigationLabel. It is evaluated
+// NavLabelFn is a callback alias for NavLabel. It is evaluated
 // each time the navigation bar is (re)built for a request, e.g. on a full page
 // load or an explicit navigation refresh swap.
-func (cpp *PanelTablePage[T]) NavigationLabelFn(fn func(ctx *ctxPanel.PanelPage) string) *PanelTablePage[T] {
+func (cpp *PanelTablePage[T]) NavLabelFn(fn func(ctx *ctxPanel.PanelPage) string) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationLabelStr, fn)
 	return cpp
 }
 
-// NavigationTooltip shows supporting text when the navigation item is hovered.
-func (cpp *PanelTablePage[T]) NavigationTooltip(value string) *PanelTablePage[T] {
+// NavTooltip shows supporting text when the navigation item is hovered.
+func (cpp *PanelTablePage[T]) NavTooltip(value string) *PanelTablePage[T] {
 	cpp.PanelNavElement.SetNavigationTooltip(value)
 	return cpp
 }
 
-// NavigationTooltipFn is a callback alias for NavigationTooltip.
-func (cpp *PanelTablePage[T]) NavigationTooltipFn(fn func(ctx *ctxPanel.PanelPage) string) *PanelTablePage[T] {
+// NavTooltipFn is a callback alias for NavTooltip.
+func (cpp *PanelTablePage[T]) NavTooltipFn(fn func(ctx *ctxPanel.PanelPage) string) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelNavElement.NavigationTooltipStr, fn)
 	return cpp
 }
 
-// NavigationGroup sets the group of the page in the navigation bar.
-func (cpp *PanelTablePage[T]) NavigationGroup(value string) *PanelTablePage[T] {
+// NavGroup sets the group of the page in the navigation bar.
+func (cpp *PanelTablePage[T]) NavGroup(value string) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationGroupStr, value)
 	return cpp
 }
 
-// NavigationGroupFn is a callback alias for NavigationGroup.
-func (cpp *PanelTablePage[T]) NavigationGroupFn(fn func(ctx *ctxPanel.PanelPage) string) *PanelTablePage[T] {
+// NavGroupFn is a callback alias for NavGroup.
+func (cpp *PanelTablePage[T]) NavGroupFn(fn func(ctx *ctxPanel.PanelPage) string) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationGroupStr, fn)
 	return cpp
 }
 
-// NavigationIcon sets the icon of the page in the navigation bar.
-func (cpp *PanelTablePage[T]) NavigationIcon(value *icon.Icon) *PanelTablePage[T] {
+// NavIcon sets the icon of the page in the navigation bar.
+func (cpp *PanelTablePage[T]) NavIcon(value *icon.Icon) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationIconObj, value)
 	return cpp
 }
 
-// NavigationIconFn is a callback alias for NavigationIcon.
-func (cpp *PanelTablePage[T]) NavigationIconFn(fn func(ctx *ctxPanel.PanelPage) *icon.Icon) *PanelTablePage[T] {
+// NavIconFn is a callback alias for NavIcon.
+func (cpp *PanelTablePage[T]) NavIconFn(fn func(ctx *ctxPanel.PanelPage) *icon.Icon) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationIconObj, fn)
 	return cpp
 }
 
-// NavigationOrder sets the order of the page in the navigation bar, relative to the other entries in the same group:
+// NavOrder sets the order of the page in the navigation bar, relative to the other entries in the same group:
 // lower first. Entries without one (IPanel.DefaultOrder, 1000) keep the order they were registered in.
-func (cpp *PanelTablePage[T]) NavigationOrder(value int) *PanelTablePage[T] {
+func (cpp *PanelTablePage[T]) NavOrder(value int) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationOrderInt, value)
 	return cpp
 }
 
-// NavigationOrderFn is a callback alias for NavigationOrder.
-func (cpp *PanelTablePage[T]) NavigationOrderFn(fn func(ctx *ctxPanel.PanelPage) int) *PanelTablePage[T] {
+// NavOrderFn is a callback alias for NavOrder.
+func (cpp *PanelTablePage[T]) NavOrderFn(fn func(ctx *ctxPanel.PanelPage) int) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationOrderInt, fn)
 	return cpp
 }
 
-// NavigationHidden will hide the following page from your navigation bar (the
+// NavHidden will hide the following page from your navigation bar (the
 // sidebar). It remains reachable and still appears in the page-tab strip;
 // use PageTabHidden to hide it from the tabs instead.
-func (cpp *PanelTablePage[T]) NavigationHidden(on ...bool) *PanelTablePage[T] {
+func (cpp *PanelTablePage[T]) NavHidden(on ...bool) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, len(on) > 0 && !on[0])
 	return cpp
 }
 
-// NavigationHiddenFn is a callback alias for NavigationHidden. It is evaluated
+// NavHiddenFn is a callback alias for NavHidden. It is evaluated
 // each time the navigation bar is (re)built for a request, so a page can hide
 // itself per user. A page whose CanAccess refuses the request is already left
 // out (see ShowDeniedNavigation).
-func (cpp *PanelTablePage[T]) NavigationHiddenFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelTablePage[T] {
+func (cpp *PanelTablePage[T]) NavHiddenFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, func(ctx *ctxPanel.PanelPage) bool { return !fn(ctx) })
 	return cpp
 }
 
-// NavigationVisible explicitly shows this page in the sidebar. Visible is the
+// NavVisible explicitly shows this page in the sidebar. Visible is the
 // default, so this is mainly useful to override a shared base page that hid it.
-func (cpp *PanelTablePage[T]) NavigationVisible(on ...bool) *PanelTablePage[T] {
+func (cpp *PanelTablePage[T]) NavVisible(on ...bool) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, len(on) == 0 || on[0])
 	return cpp
 }
 
-// NavigationVisibleFn is a callback alias for NavigationVisible, evaluated per request.
-func (cpp *PanelTablePage[T]) NavigationVisibleFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelTablePage[T] {
+// NavVisibleFn is a callback alias for NavVisible, evaluated per request.
+func (cpp *PanelTablePage[T]) NavVisibleFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, fn)
 	return cpp
 }
@@ -347,7 +347,7 @@ func (cpp *PanelTablePage[T]) PageTabOrderFn(fn func(ctx *ctxPanel.PanelPage) in
 }
 
 // PageTabHidden hides this page from the page-tab strip while leaving
-// it in the sidebar (the inverse of NavigationHidden). Useful for a sub-page you
+// it in the sidebar (the inverse of NavHidden). Useful for a sub-page you
 // want reachable from the side nav but not shown as a tab on its siblings.
 func (cpp *PanelTablePage[T]) PageTabHidden(on ...bool) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, len(on) > 0 && !on[0])

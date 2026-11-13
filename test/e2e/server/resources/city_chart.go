@@ -22,5 +22,5 @@ func newChartPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 		Title("Chart").
 		Description("A chart widget above the table").
 		HeaderWidgets(populations).
-		NavigationHidden()
+		NavHidden()
 }

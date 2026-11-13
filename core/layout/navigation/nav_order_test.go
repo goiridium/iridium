@@ -30,10 +30,10 @@ func TestNavEntriesOfTheSameOrderKeepRegistrationOrder(t *testing.T) {
 	}
 }
 
-// Pages without a NavigationOrder were sorted by a hash of their name, so the
+// Pages without a NavOrder were sorted by a hash of their name, so the
 // default sidebar order was stable but arbitrary: neither the order they were
 // registered in (as PanelItems promised) nor alphabetical. They keep their
-// registration order, and NavigationOrder still moves an entry.
+// registration order, and NavOrder still moves an entry.
 func TestTheSidebarFollowsRegistrationOrderByDefault(t *testing.T) {
 	IPanel.RegisterNavResolvers()
 	var pages []IPanel.IPanelNavElement
@@ -42,7 +42,7 @@ func TestTheSidebarFollowsRegistrationOrderByDefault(t *testing.T) {
 		page.CompileRoute("")
 		pages = append(pages, page)
 	}
-	pages[3].(*panel.CustomPanelPage).NavigationOrder(5)
+	pages[3].(*panel.CustomPanelPage).NavOrder(5)
 	ctx := ctxPanel.NewPanelPageContext(httptest.NewRequest("GET", "/admin", nil), httptest.NewRecorder())
 	navBar := NewNavBarWithContext("/admin", pages, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
 

@@ -37,5 +37,5 @@ func getColourForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionReso
 func newColourPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 	return panel.NewPanelFormPage[City]("colour", "colour", getColourForm(driver)).
 		Title("Colour").
-		NavigationHidden()
+		NavHidden()
 }

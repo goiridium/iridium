@@ -69,9 +69,9 @@ func TestPanelPageNavigationAndTabPresentationAreIndependent(t *testing.T) {
 	navigationIcon := &icon.Icon{}
 	tabIcon := &icon.Icon{}
 	page := NewCustomPanelPage("Reports", "/reports").
-		NavigationLabel("Sidebar reports").
-		NavigationIcon(navigationIcon).
-		NavigationOrder(40).
+		NavLabel("Sidebar reports").
+		NavIcon(navigationIcon).
+		NavOrder(40).
 		PageTabLabel("Overview").
 		PageTabIcon(tabIcon).
 		PageTabOrder(5)
@@ -192,10 +192,10 @@ func TestNavigationFnVariantsResolveThroughBuilders(t *testing.T) {
 	)
 
 	page := NewCustomPanelPage("Events", "/events").
-		NavigationLabelFn(func(*ctxPanel.PanelPage) string { return "Upcoming events" }).
-		NavigationOrderFn(func(*ctxPanel.PanelPage) int { return 3 }).
+		NavLabelFn(func(*ctxPanel.PanelPage) string { return "Upcoming events" }).
+		NavOrderFn(func(*ctxPanel.PanelPage) int { return 3 }).
 		PageTabLabelFn(func(*ctxPanel.PanelPage) string { return "Live" }).
-		NavigationHiddenFn(func(*ctxPanel.PanelPage) bool { return false })
+		NavHiddenFn(func(*ctxPanel.PanelPage) bool { return false })
 
 	nav := page.ResolveNavElement(ctx)
 	if nav.Label != "Upcoming events" {
@@ -205,16 +205,16 @@ func TestNavigationFnVariantsResolveThroughBuilders(t *testing.T) {
 		t.Errorf("resolved order = %d, want 3", nav.Order)
 	}
 	if !nav.Visible {
-		t.Error("NavigationHiddenFn returning false must keep the page visible")
+		t.Error("NavHiddenFn returning false must keep the page visible")
 	}
 	if tab := page.ResolvePageTab(ctx); tab.Name != "Live" {
 		t.Errorf("resolved tab label = %q, want %q", tab.Name, "Live")
 	}
 
 	hidden := NewCustomPanelPage("Hidden", "/hidden").
-		NavigationHiddenFn(func(*ctxPanel.PanelPage) bool { return true })
+		NavHiddenFn(func(*ctxPanel.PanelPage) bool { return true })
 	if hidden.ResolveNavElement(ctx).Visible {
-		t.Error("NavigationHiddenFn returning true must hide the page")
+		t.Error("NavHiddenFn returning true must hide the page")
 	}
 }
 

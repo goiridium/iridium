@@ -22,8 +22,8 @@ func NewCompanyResource() CompanyResource {
 	}, nil)
 
 	return Resource("Company").
-		NavigationIcon(icons.Calendar).
-		NavigationGroup("Resources").
+		NavIcon(icons.Calendar).
+		NavGroup("Resources").
 		Pages(
 			NewListPage(),
 			NewViewPage(),

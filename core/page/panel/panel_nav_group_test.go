@@ -54,10 +54,10 @@ func TestPanelNavGroupNestsAndRegistersPagesWithoutItsOwnRoute(t *testing.T) {
 func TestPanelNavGroupNavigationMetadata(t *testing.T) {
 	group := NewPanelNavGroup("Settings").
 		Slug("configuration").
-		NavigationLabel("Configuration").
-		NavigationTooltip("Application configuration").
-		NavigationGroup("Administration").
-		NavigationOrder(12)
+		NavLabel("Configuration").
+		NavTooltip("Application configuration").
+		NavGroup("Administration").
+		NavOrder(12)
 
 	if got, want := group.GetSlug(), "/configuration"; got != want {
 		t.Fatalf("slug = %q, want %q", got, want)
@@ -179,8 +179,8 @@ func TestPanelNavGroupAcceptsRouteFreeNavigationLinks(t *testing.T) {
 }
 
 func TestPanelNavGroupCanNavigateToFirstVisibleChildByNavigationOrder(t *testing.T) {
-	later := NewCustomPanelPage("Later", "/later").NavigationOrder(20)
-	first := NewCustomPanelPage("First", "/first").NavigationOrder(10)
+	later := NewCustomPanelPage("Later", "/later").NavOrder(20)
+	first := NewCustomPanelPage("First", "/first").NavOrder(10)
 	group := NewPanelNavGroup("Events").
 		NavigateToFirstChild().
 		Children(later, first)
@@ -199,9 +199,9 @@ func TestPanelNavGroupCanNavigateToFirstVisibleChildByNavigationOrder(t *testing
 
 func TestPanelNavGroupSkipsLockedFirstChild(t *testing.T) {
 	locked := NewCustomPanelPage("Locked", "/locked").
-		NavigationOrder(10).
+		NavOrder(10).
 		CanAccess(func(*ctxPanel.PanelPage) bool { return false })
-	allowed := NewCustomPanelPage("Allowed", "/allowed").NavigationOrder(20)
+	allowed := NewCustomPanelPage("Allowed", "/allowed").NavOrder(20)
 	group := NewPanelNavGroup("Events").
 		NavigateToFirstChild().
 		Children(locked, allowed)
@@ -216,9 +216,9 @@ func TestPanelNavGroupSkipsLockedFirstChild(t *testing.T) {
 }
 
 func TestPanelNavGroupNavigatesThroughFirstOrderedNestedGroup(t *testing.T) {
-	direct := NewCustomPanelPage("Direct", "/direct").NavigationOrder(20)
+	direct := NewCustomPanelPage("Direct", "/direct").NavOrder(20)
 	nestedPage := NewCustomPanelPage("Nested", "/nested")
-	nested := NewPanelNavGroup("Earlier").NavigationOrder(10).Children(nestedPage)
+	nested := NewPanelNavGroup("Earlier").NavOrder(10).Children(nestedPage)
 	group := NewPanelNavGroup("Events").
 		NavigateToFirstChild().
 		Children(direct, nested)

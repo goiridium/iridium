@@ -119,9 +119,9 @@ func NewVenueResource() resource.IResource[Venue] {
 	source := slicedriver.New(&venues, nil)
 	view := newVenueViewPage(source)
 	return resource.New[Venue]("Venue").
-		NavigationLabel("Display fields").
-		NavigationIcon(icons.Landmark).
-		NavigationGroup("Resources").
+		NavLabel("Display fields").
+		NavIcon(icons.Landmark).
+		NavGroup("Resources").
 		Pages(
 			panel.NewPanelTablePage[Venue]("", "", table.New[Venue](source).
 				Columns(

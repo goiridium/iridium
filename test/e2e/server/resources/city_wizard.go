@@ -33,5 +33,5 @@ func getWizardForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionReso
 func newWizardPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 	return panel.NewPanelFormPage[City]("wizard", "wizard", getWizardForm(driver)).
 		Title("Wizard").
-		NavigationHidden()
+		NavHidden()
 }

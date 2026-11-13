@@ -336,9 +336,9 @@ browser stay in milliseconds; only the Go API changes.
 
 ### 20. `Navigation…` becomes `Nav…` on pages
 
-Decided 2026-11-12. `NavigationLabel`, `NavigationTooltip`,
-`NavigationGroup`, `NavigationIcon`, `NavigationOrder`, `NavigationHidden`,
-`NavigationVisible` and their `Fn` twins become `NavLabel`, `NavTooltip`,
+Decided 2026-11-12. `NavLabel`, `NavTooltip`,
+`NavGroup`, `NavIcon`, `NavOrder`, `NavHidden`,
+`NavVisible` and their `Fn` twins become `NavLabel`, `NavTooltip`,
 `NavGroup`, `NavIcon`, `NavOrder`, `NavHidden`, `NavVisible`. They are
 generated (template `pages.go`, the `NavContext` option). `BaseResource`
 and the navigation group have the same builders; rename them too. The panel's

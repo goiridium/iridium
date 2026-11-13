@@ -16,7 +16,7 @@ func newClearablePage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage 
 	return panel.NewPanelFormPage[City]("clearable", "clearable", getClearableForm(driver)).
 		Title("Clearable").
 		Description("A clearable input enabled by a live switch").
-		NavigationHidden()
+		NavHidden()
 }
 
 func getClearableForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
