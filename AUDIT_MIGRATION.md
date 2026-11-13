@@ -255,7 +255,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Streams are capped: `sse.MaxStreams` (10000) in all and `sse.MaxStreamsPerClient` (32) per signed-in user or anonymous browser, past which a new stream gets 503 with `Retry-After`; an anonymous stream ends after `sse.AnonymousStreamLifetime` (30 minutes) with the reconnect event, and its page opens a new one (NW25). **Migration:** None for most apps; raise the limits at boot for more open tabs, and set `AnonymousStreamLifetime` to 0 to keep anonymous streams open. (Pre-beta re-check)
 - [ ] `middleware.RecoveryMiddleware`, `CSRFMiddleware` and `CORSMiddleware` are renamed `Recovery`, `CSRF` and `CORS`; `SecurityHeadersMiddleware` is renamed `SecurityHeadersCSP`; `CompressionMiddleware` is removed (NW27). **Migration:** `perl -pi -e 's/\bRecoveryMiddleware\b/Recovery/g; s/\bCSRFMiddleware\b/CSRF/g; s/\bCORSMiddleware\b/CORS/g; s/\bCompressionMiddleware\b/Compression/g; s/\bSecurityHeadersMiddleware\b/SecurityHeadersCSP/g'` over the app's Go files. (Owner request)
 
-## Panels, pages and navigation (20)
+## Panels, pages and navigation (21)
 
 - [ ] Calling `CanAccess` (or `BasePage.AuthMiddleware`) more than once requires every check to pass instead of keeping only the last (PG2). **Migration:** Remove the earlier `CanAccess` you meant to override, or combine the predicates yourself. (Round 1)
 - [ ] Page route parameter names keep their case and underscores (`{teamID}` no longer becomes `{teamid}`). **Migration:** Read route params by the name declared in the route. (Round 1)
@@ -277,6 +277,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Navigation-group and page-tab links send htmx the URL their `href` uses, through `templ.URL`, so a script URL becomes `about:invalid` (BR41). **Migration:** None. (Security audit)
 - [ ] `TablePage.CanAccess` takes a `*ctxPanel.PanelPage`, as every other page's does; it took a `*context.Context` (PG40). **Migration:** Change the callback's parameter to `*ctxPanel.PanelPage`; the context's methods are on it. (Pre-beta re-check)
 - [ ] `panel.Path("")` and `Path("/")` panic: a panel at the site root answered every route but `/` with a redirect to itself (PG41). **Migration:** Give the panel a path of its own, such as `Path("admin")`. (Pre-beta re-check)
+- [ ] `IridiumApp.RegisterExternalPages`, `GetExternalPages` and the `ExternalPages` field are renamed `RegisterStandalonePages`, `GetStandalonePages` and `StandalonePages`; the view `root.ExternalRoot` is renamed `root.StandaloneRoot` (PG43). **Migration:** `perl -pi -e 's/\bRegisterExternalPages\b/RegisterStandalonePages/g; s/\bGetExternalPages\b/GetStandalonePages/g; s/\bExternalRoot\b/StandaloneRoot/g'` over the app's Go and templ files. (Owner request)
 
 ## Boot, config, logging and CLI (14)
 
