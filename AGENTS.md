@@ -76,7 +76,7 @@ func main() {
 		ID("admin").
 		Path("admin").
 		PanelItems(order_resource.OrderResource(gormdriver.New[models.Order]())).
-		Middleware(middleware.RecoveryMiddleware, middleware.SecurityHeaders, middleware.CSRFMiddleware).
+		Middleware(middleware.Recovery, middleware.SecurityHeaders, middleware.CSRF).
 		PanelMiddleware(middleware.Compression, middleware.Spa, middleware.ErrorPages)
 
 	if err := iridium.NewApp(cfg).RegisterPanels(admin).Serve(mux); err != nil {
@@ -118,7 +118,7 @@ func main() {
 | `AppKey`, `AppEncryptionKey` | Required. Sign and encrypt cookies and form checkpoints. Rotating `AppKey` signs everyone out |
 | `AppEnv` | `config.EnvDevelopment` or `config.EnvTest` relax the defaults; unset (`EnvProduction`) is production. `config.ParseEnv(os.Getenv("APP_ENV"))` reads development, dev, local, test or production |
 | `AppHost`, `AppPort` | Where `Serve` listens. In production a busy port is an error |
-| `CSPMode` | Strict Content Security Policy with nonces. Needs `middleware.SecurityHeadersMiddleware` in place of `SecurityHeaders` |
+| `CSPMode` | Strict Content Security Policy with nonces. Needs `middleware.SecurityHeadersCSP` in place of `SecurityHeaders` |
 | `RootFileStoragePath`, `RootFileTempStoragePath` | Upload storage (default `./storage/files`, `./storage/tmp`) |
 | `SessionMaxAge`, `Cookie*` | Session lifetime and cookie attributes |
 | `LoginThrottle`, `TrustedProxies` | Sign-in limits; list your proxies or every client shares one address |

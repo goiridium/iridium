@@ -36,12 +36,12 @@ func TestSecurityHeadersWithoutACSP(t *testing.T) {
 		t.Errorf("SecurityHeaders sent a CSP: %q", csp)
 	}
 
-	// SecurityHeadersMiddleware sends the same headers (and, in CSPMode, a CSP).
+	// SecurityHeadersCSP sends the same headers (and, in CSPMode, a CSP).
 	withCSP := httptest.NewRecorder()
-	SecurityHeadersMiddleware(okHandler).ServeHTTP(withCSP, httptest.NewRequest(http.MethodGet, "/admin", nil))
+	SecurityHeadersCSP(okHandler).ServeHTTP(withCSP, httptest.NewRequest(http.MethodGet, "/admin", nil))
 	for name, value := range want {
 		if got := withCSP.Header().Get(name); got != value {
-			t.Errorf("SecurityHeadersMiddleware: %s = %q, want %q", name, got, value)
+			t.Errorf("SecurityHeadersCSP: %s = %q, want %q", name, got, value)
 		}
 	}
 }
@@ -57,7 +57,7 @@ func TestProductionHSTSLeavesSubdomainsAndPreloadToTheApp(t *testing.T) {
 
 	hsts := func() string {
 		recorder := httptest.NewRecorder()
-		SecurityHeadersMiddleware(okHandler).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
+		SecurityHeadersCSP(okHandler).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
 		return recorder.Header().Get("Strict-Transport-Security")
 	}
 	if got := hsts(); got != "max-age=31536000" {

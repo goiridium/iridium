@@ -21,7 +21,7 @@ func serveWithCSPMode(t *testing.T, cspMode bool) (policy string, nonce string) 
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		nonce, _ = r.Context().Value(ctxkeys.NonceKey).(string)
 	})
-	SecurityHeadersMiddleware(handler).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/admin", nil))
+	SecurityHeadersCSP(handler).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/admin", nil))
 	return recorder.Header().Get("Content-Security-Policy"), nonce
 }
 

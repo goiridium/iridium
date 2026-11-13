@@ -28,7 +28,9 @@ func configureCSRFCookie(session *sessions.Session, request *http.Request) {
 	session.Options = config.Config.CookieOptions(request, maxAge)
 }
 
-func CSRFMiddleware(next http.Handler) http.Handler {
+// CSRF issues each browser a CSRF token and refuses a state-changing request
+// that doesn't send it back.
+func CSRF(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		key := config.Config.CSRFCookieName()
 

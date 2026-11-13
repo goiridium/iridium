@@ -212,7 +212,7 @@ type IridiumConfig struct {
 	// CSPMode loads Alpine's CSP build and htmx's CSP extension, so the panel
 	// runs under a Content-Security-Policy without 'unsafe-eval'.
 	//
-	// CSPMode needs middleware.SecurityHeadersMiddleware mounted on the panel:
+	// CSPMode needs middleware.SecurityHeadersCSP mounted on the panel:
 	// it gives every request the nonce the page's scripts and htmx attributes
 	// carry, and sends the policy. Iridium mounts no middleware by itself, and
 	// without that one there is no nonce: htmx refuses to run anything and

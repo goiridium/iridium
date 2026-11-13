@@ -20,10 +20,6 @@ var gzipWriters = sync.Pool{
 // Compression gzip-compresses larger panel responses when the client supports
 // it. Place it before Spa so it wraps the final response body.
 func Compression(next http.Handler) http.Handler {
-	return CompressionMiddleware(next)
-}
-
-func CompressionMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !clientAcceptsGzip(r) || shouldSkipCompressionRequest(r) || isSpaCaptureWriter(w) {
 			next.ServeHTTP(w, r)

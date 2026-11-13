@@ -287,18 +287,18 @@ text. For a custom field view or any component in such markup:
 
 Iridium sends no Content-Security-Policy by itself. The policy, and the
 per-request nonce every page needs in `CSPMode`, come from
-`middleware.SecurityHeadersMiddleware`, which you mount on the panel:
+`middleware.SecurityHeadersCSP`, which you mount on the panel:
 
 ```go
 panel.New(mux).
     Middleware(
-        middleware.RecoveryMiddleware,
-        middleware.SecurityHeadersMiddleware, // instead of SecurityHeaders
-        middleware.CSRFMiddleware,
+        middleware.Recovery,
+        middleware.SecurityHeadersCSP, // instead of SecurityHeaders
+        middleware.CSRF,
     )
 ```
 
-**`CSPMode` needs `SecurityHeadersMiddleware`.** Without it there is no nonce:
+**`CSPMode` needs `SecurityHeadersCSP`.** Without it there is no nonce:
 the page's scripts render `nonce=""`, no element gets `hx-nonce`, and htmx's
 CSP extension refuses to run anything, so every htmx interaction in the panel
 does nothing. With `CSPMode` off the middleware sends only the other security

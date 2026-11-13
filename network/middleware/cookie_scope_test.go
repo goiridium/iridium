@@ -68,7 +68,7 @@ func TestCookiesAreSetAndDeletedWithTheConfiguredPathAndDomain(t *testing.T) {
 	user.UserFactory = func() user.IUser { return account }
 
 	csrf := httptest.NewRecorder()
-	CSRFMiddleware(okHandler).ServeHTTP(csrf, httptest.NewRequest(http.MethodGet, "/admin", nil))
+	CSRF(okHandler).ServeHTTP(csrf, httptest.NewRequest(http.MethodGet, "/admin", nil))
 	checkScope(t, "CSRF token", setCookie(t, csrf, config.Config.CSRFCookieName()), false)
 
 	login := httptest.NewRecorder()
@@ -127,7 +127,7 @@ func TestCookiesUseTheConfiguredPrefix(t *testing.T) {
 	otherApp := &http.Cookie{Name: "ir-session", Value: "signed-in-to-the-other-app"}
 
 	csrf := httptest.NewRecorder()
-	CSRFMiddleware(okHandler).ServeHTTP(csrf, httptest.NewRequest(http.MethodGet, "/admin", nil))
+	CSRF(okHandler).ServeHTTP(csrf, httptest.NewRequest(http.MethodGet, "/admin", nil))
 	setCookie(t, csrf, "cps-csrf")
 
 	loginRequest := httptest.NewRequest(http.MethodPost, "/admin/login", nil)
