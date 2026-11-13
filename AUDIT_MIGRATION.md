@@ -41,7 +41,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] **Go 1.27.2:** Iridium's `go.mod` requires it (DEP3: four HTTP/2 server advisories in 1.27.0 and 1.27.1).
   `go get` raises the app's `go` line; with `GOTOOLCHAIN=local`, update an older toolchain first.
 
-## Notifications (10)
+## Notifications (11)
 
 - [ ] An action payload over 8 KiB leaves the action off the notification (logged as an error) instead of panicking. **Migration:** Put an ID in the payload and load the rest in the action. (Section 2)
 - [ ] Temporary notification action tokens are signed with a derived key: buttons sent before the upgrade (valid 24 hours by default) answer `ErrNotificationActionInvalid` afterwards. **Migration:** None; send the notification again if it matters. (Section 2)
@@ -53,6 +53,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A notification action's `Hidden`/`HiddenFn`/`Disabled`/`DisabledFn` refuse its invoke route with 403, as they refuse every other action's routes (NT22). **Migration:** None, unless something posted to a hidden or disabled notification action on purpose: guard it with `Can` instead. (Security audit)
 - [ ] A toast action sent to an anonymous browser is bound to a digest of its session; one sent before the upgrade answers 404 afterwards (NT23). **Migration:** None; send the notification again if it matters. (Security audit)
 - [ ] `Notification.PersistAll` is removed: `Persist` takes any number of recipients. The package functions `notification.Notify` and `NotifyTo` are removed (NT24). **Migration:** `n.PersistAll(users...)` becomes `n.Persist(users...)`; `notification.Notify(ctx, n)` becomes `n.Send(ctx)` and `notification.NotifyTo(n, users...)` becomes `n.SendTo(users...)`. (Owner request)
+- [ ] `Notification.MustBeDismissed()` is renamed `Sticky()`, and `NotDismissable()` is replaced by `Dismissible(false)` (NT25). **Migration:** `perl -pi -e 's/\.MustBeDismissed\(\)/.Sticky()/g; s/\.NotDismissable\(\)/.Dismissible(false)/g'` over the app's Go files. (Owner request)
 
 ## Widgets (18)
 

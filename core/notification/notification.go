@@ -319,23 +319,25 @@ func (n *Notification) GetPositionFor(recipient user.IUser) NotificationPosition
 }
 
 // TimeoutMs sets how long the toast shows, in milliseconds (5000 by
-// default). Zero or less keeps it until the user dismisses it, as
-// MustBeDismissed does.
+// default). Zero or less keeps it until the user dismisses it, as Sticky
+// does.
 func (n *Notification) TimeoutMs(timeout int) *Notification {
 	n.TimeoutMsInt = timeout
 	return n
 }
 
-// NotDismissable hides the toast's close button; it closes when its timeout
-// ends. A toast that must be dismissed keeps its button.
-func (n *Notification) NotDismissable() *Notification {
-	n.DismissableBool = false
+// Dismissible shows the toast's close button, as it does by default.
+// Dismissible(false) hides it, and the toast closes when its timeout ends. A
+// sticky toast keeps its button whatever this says, or nobody could close it.
+func (n *Notification) Dismissible(on ...bool) *Notification {
+	n.DismissableBool = len(on) == 0 || on[0]
 	return n
 }
 
-// MustBeDismissed keeps the toast until the user closes it. It always has a
-// close button, even with NotDismissable, or nobody could close it.
-func (n *Notification) MustBeDismissed() *Notification {
-	n.MustBeDismissedBool = true
+// Sticky keeps the toast until the user closes it, whatever its timeout, and
+// gives it a close button. Sticky(false) lets it close when its timeout ends.
+// Not to be confused with Persist, which stores it in the notification centre.
+func (n *Notification) Sticky(on ...bool) *Notification {
+	n.MustBeDismissedBool = len(on) == 0 || on[0]
 	return n
 }
