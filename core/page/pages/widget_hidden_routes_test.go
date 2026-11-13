@@ -21,7 +21,7 @@ import (
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/core/tools"
-	formWidget "github.com/goiridium/iridium/core/widget/form"
+	"github.com/goiridium/iridium/core/widget/formwidget"
 	"github.com/goiridium/iridium/core/widget/tablewidget"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -86,7 +86,7 @@ func TestHiddenWidgetRoutesRefuseTheUsersTheyAreHiddenFrom(t *testing.T) {
 		})).
 		HiddenFn(hiddenFromGuests)
 
-	settings := formWidget.NewFormWidgetResolvable("settings", form.New[hiddenWidgetRecord](nil).
+	settings := formwidget.NewFormWidgetResolvable("settings", form.New[hiddenWidgetRecord](nil).
 		ID("settings").
 		DriverFn(func(*ctxDriver.Resolve) (driver.IDriver[hiddenWidgetRecord], error) {
 			reached["form driver"]++

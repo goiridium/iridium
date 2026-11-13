@@ -18,7 +18,7 @@ import (
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
-	formWidget "github.com/goiridium/iridium/core/widget/form"
+	"github.com/goiridium/iridium/core/widget/formwidget"
 	"github.com/goiridium/iridium/core/widget/tablewidget"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -44,7 +44,7 @@ func TestHiddenPageWidgetsAreNotLoadedForTheUsersTheyAreHiddenFrom(t *testing.T)
 			return slicedriver.New(&rows, nil), nil
 		})).
 		HiddenFn(hiddenFromGuests)
-	settings := formWidget.NewFormWidgetResolvable("settings", form.New[hiddenWidgetRecord](nil).
+	settings := formwidget.NewFormWidgetResolvable("settings", form.New[hiddenWidgetRecord](nil).
 		FillModel(func(*ctxForm.FormSubmit[hiddenWidgetRecord]) (*hiddenWidgetRecord, error) {
 			loaded["settings"]++
 			return nil, errors.New("settings store offline")

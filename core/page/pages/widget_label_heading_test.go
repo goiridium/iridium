@@ -15,7 +15,7 @@ import (
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/widget"
-	formWidget "github.com/goiridium/iridium/core/widget/form"
+	"github.com/goiridium/iridium/core/widget/formwidget"
 	"github.com/goiridium/iridium/core/widget/stats"
 	"github.com/goiridium/iridium/core/widget/tablewidget"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -41,7 +41,7 @@ func TestWidgetLabelsAreShownAsHeadings(t *testing.T) {
 				LabelFn(func(*ctxWidget.Widget) string { return label })
 		},
 		"form": func(label string) widget.IWidgetResolvable {
-			return formWidget.NewFormWidgetResolvable("settings", form.New[hiddenWidgetRecord](nil).
+			return formwidget.NewFormWidgetResolvable("settings", form.New[hiddenWidgetRecord](nil).
 				Schema(fields.NewInputResolvable[hiddenWidgetRecord]("Status"))).
 				LabelFn(func(*ctxWidget.Widget) string { return label })
 		},

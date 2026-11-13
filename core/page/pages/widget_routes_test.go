@@ -14,7 +14,7 @@ import (
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/widget/chart"
-	formWidget "github.com/goiridium/iridium/core/widget/form"
+	"github.com/goiridium/iridium/core/widget/formwidget"
 	"github.com/goiridium/iridium/core/widget/stats"
 	"github.com/goiridium/iridium/core/widget/tablewidget"
 )
@@ -30,7 +30,7 @@ func TestPageWidgetRoutesAreCleanPathsBeneathThePage(t *testing.T) {
 		chart.NewChartWidgetResolvable[*ctxWidget.Widget]("sales"),
 		stats.NewStatsWidgetResolvable("visits"),
 		tablewidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](nil)),
-		formWidget.NewFormWidgetResolvable("settings", form.New[hiddenWidgetRecord](nil).
+		formwidget.NewFormWidgetResolvable("settings", form.New[hiddenWidgetRecord](nil).
 			Schema(fields.NewInputResolvable[hiddenWidgetRecord]("Status"))),
 	)
 	page.CompileRoute("")

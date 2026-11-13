@@ -15,7 +15,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxWidget"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
-	formWidget "github.com/goiridium/iridium/core/widget/form"
+	"github.com/goiridium/iridium/core/widget/formwidget"
 	"github.com/goiridium/iridium/core/widget/stats"
 )
 
@@ -32,7 +32,7 @@ type widgetFailureModel struct {
 func TestFailingWidgetRendersInlineErrorInsteadOfBreakingThePage(t *testing.T) {
 	batch.RegisterUserType[widgetFailureModel]()
 
-	failing := formWidget.NewFormWidgetResolvable("settings", form.New[widgetFailureModel](nil).
+	failing := formwidget.NewFormWidgetResolvable("settings", form.New[widgetFailureModel](nil).
 		FillModel(func(*ctxForm.FormSubmit[widgetFailureModel]) (*widgetFailureModel, error) {
 			return nil, errors.New("settings store offline")
 		}).
@@ -106,7 +106,7 @@ func TestWidgetComponentRendersInlineErrorWhenItCannotResolve(t *testing.T) {
 	t.Cleanup(func() { config.Config.EnableInternalAsserts = previous })
 	batch.RegisterUserType[widgetFailureModel]()
 
-	failing := formWidget.NewFormWidgetResolvable("settings", form.New[widgetFailureModel](nil).
+	failing := formwidget.NewFormWidgetResolvable("settings", form.New[widgetFailureModel](nil).
 		FillModel(func(*ctxForm.FormSubmit[widgetFailureModel]) (*widgetFailureModel, error) {
 			return nil, errors.New("settings store offline")
 		}).

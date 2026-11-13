@@ -20,7 +20,7 @@ import (
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/widget/chart"
-	formWidget "github.com/goiridium/iridium/core/widget/form"
+	"github.com/goiridium/iridium/core/widget/formwidget"
 	"github.com/goiridium/iridium/core/widget/stats"
 	"github.com/goiridium/iridium/core/widget/tablewidget"
 	"github.com/gorilla/sessions"
@@ -55,7 +55,7 @@ func TestWidgetComponentRendersForTheUsersItIsShownTo(t *testing.T) {
 			Driver(slicedriver.New(&rows, nil)).
 			Columns(columns.NewTextColumnResolvable[hiddenWidgetRecord]("Status"))).
 			HiddenFn(hiddenFromGuests), "awaiting-pickup"},
-		{"form", formWidget.NewFormWidgetResolvable("settings", form.New[hiddenWidgetRecord](nil).
+		{"form", formwidget.NewFormWidgetResolvable("settings", form.New[hiddenWidgetRecord](nil).
 			Schema(fields.NewInputResolvable[hiddenWidgetRecord]("Status").Label("Pickup status"))).
 			HiddenFn(hiddenFromGuests), "Pickup status"},
 	} {

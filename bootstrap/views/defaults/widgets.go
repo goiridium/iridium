@@ -3,7 +3,7 @@ package defaults
 import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/widget/chart"
-	"github.com/goiridium/iridium/core/widget/form"
+	"github.com/goiridium/iridium/core/widget/formwidget"
 
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/widget/stats"
@@ -23,8 +23,8 @@ func widgetViews() {
 			return viewWidgets.NewChart(u).Component(), nil
 		},
 	)
-	registry.RegisterNamedView[*form.FormWidgetInstance](
-		views.FormWidget, func(u *form.FormWidgetInstance) (templ.Component, error) {
+	registry.RegisterNamedView[*formwidget.FormWidgetInstance](
+		views.FormWidget, func(u *formwidget.FormWidgetInstance) (templ.Component, error) {
 			return viewWidgets.NewFormWidget(u).Component(), nil
 		},
 	)
