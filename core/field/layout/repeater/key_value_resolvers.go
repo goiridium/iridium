@@ -33,7 +33,7 @@ func registerKeyValueResolvers[T core.Model]() {
 					ReorderableBool:             v.ReorderableBool.Get(ctx),
 					MinCount:                    v.MinRowCount.Get(&ctx.FormSubmit),
 					MaxCount:                    v.MaxRowCount.Get(&ctx.FormSubmit),
-					LiveRoute:                   ctx.GetPanelPath() + route + routes.FormLiveRoute,
+					LiveRoute:                   ctx.PanelPath() + route + routes.FormLiveRoute,
 				},
 				KeyLabelStr:   v.KeyLabelStr.Get(ctx),
 				ValueLabelStr: v.ValueLabelStr.Get(ctx),

@@ -143,12 +143,12 @@ func notify(ctx context.CustomContext, notification *Notification) {
 	}
 
 	// Try to send to Authenticated User
-	account := ctx.UserPtr()
+	account, _ := ctx.User()
 	signedIn := account != nil && account.GetID() != 0
 	sessionID := ""
 	if !signedIn {
 		account = nil
-		sessionID = ctx.GetAnonSession()
+		sessionID = ctx.AnonSession()
 	}
 	cmd := generateNotifyCmd(ctx, account, notification, sessionID)
 

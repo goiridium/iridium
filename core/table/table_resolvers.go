@@ -82,7 +82,7 @@ func registerTableResolvers[T core.Model]() {
 	bootstrap.RegisterContextResolver[*TableResolvable[T], *TableInstance, *ctxDriver.Column](
 		resolvers.TableResolverList,
 		func(ctx *ctxDriver.Column, v *TableResolvable[T]) (*TableInstance, error) {
-			panelPath := ctx.GetPanelPath()
+			panelPath := ctx.PanelPath()
 
 			// Re-parse the request scoped to THIS table's FE id. On the initial
 			// page load the browser URL carries each table's filters/search/sort

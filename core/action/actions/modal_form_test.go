@@ -304,7 +304,7 @@ func TestActionModalURL(t *testing.T) {
 
 		// Resolve via the action's own resolver path so we exercise the
 		// real attribute-generation branch (Registerable != nil).
-		// Use a real request so GetPanelPath() inside the resolver
+		// Use a real request so PanelPath() inside the resolver
 		// doesn't panic on a nil Request - this matches what production
 		// hands the resolver.
 		ctx := &ctxAction.Action{
@@ -405,7 +405,7 @@ func newAction(name string) *actions.ActionResolvable[*ctxAction.Action, *ctxAct
 }
 
 // actionCtx builds a context.Context with a real Request/Writer pair so
-// that resolver code that calls ctx.GetPanelPath() / ctx.GetRequest()
+// that resolver code that calls ctx.PanelPath() / ctx.GetRequest()
 // inside the action attribute generation doesn't panic on a nil Request.
 func actionCtx() context.Context {
 	return context.NewContext(

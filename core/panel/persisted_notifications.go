@@ -122,7 +122,7 @@ func (a *Panel) persistedNotificationMutation(w http.ResponseWriter, r *http.Req
 
 func persistedNotificationUserID(w http.ResponseWriter, r *http.Request) (uint, bool) {
 	ctx := ircontext.NewContext(r, w)
-	account := ctx.UserPtr()
+	account, _ := ctx.User()
 	if account == nil || account.GetID() == 0 {
 		i18n.Error(r.Context(), w, "errors.unauthorized", http.StatusUnauthorized)
 		return 0, false

@@ -36,9 +36,9 @@ func GenerateNotifyCmd(notification *Notification) NotifySSE {
 // the request that will receive their callbacks.
 func GenerateNotifyCmdWithContext(ctx context.CustomContext, notification *Notification) NotifySSE {
 	sessionID := ""
-	account := ctx.UserPtr()
+	account, _ := ctx.User()
 	if account == nil {
-		sessionID = ctx.GetAnonSession()
+		sessionID = ctx.AnonSession()
 	}
 	return generateNotifyCmd(ctx, account, notification, sessionID)
 }

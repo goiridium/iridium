@@ -357,7 +357,7 @@ func remoteSearchDebounceMs[C selectContext](ctx C, field *bfield.SelectBlockRes
 }
 
 func selectRemoteSearchURL[C selectContext](ctx C, s selectParts[C]) string {
-	fallback := coreRoutes.Join(ctx.GetPanelPath(), s.routeSlug)
+	fallback := coreRoutes.Join(ctx.PanelPath(), s.routeSlug)
 	if s.node.SlugResolver == nil {
 		return fallback
 	}
@@ -367,6 +367,6 @@ func selectRemoteSearchURL[C selectContext](ctx C, s selectParts[C]) string {
 	}
 	// The form's search route checks the field, named by its control path,
 	// against the form's checkpoint, which the select sends with each search.
-	return coreRoutes.Join(ctx.GetPanelPath(), formPath, networkRoutes.FormSearchRoute) +
+	return coreRoutes.Join(ctx.PanelPath(), formPath, networkRoutes.FormSearchRoute) +
 		"?field=" + url.QueryEscape(s.node.FormIdentifier())
 }

@@ -102,7 +102,7 @@ func ParameterNames(pattern string) []string {
 
 // ResolveContext expands route values from a framework request context.
 func ResolveContext(pattern string, ctx context.CustomContext, values ...Value) (string, error) {
-	return resolve(pattern, ctx.GetRouteValue, false, values...)
+	return resolve(pattern, ctx.Param, false, values...)
 }
 
 func resolve(pattern string, routeValue func(string) string, allowMissing bool, values ...Value) (string, error) {

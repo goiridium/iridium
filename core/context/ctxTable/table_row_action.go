@@ -21,16 +21,12 @@ type TableRowAction[T core.Model] struct {
 	RowIndex int
 }
 
-func (a *TableRowAction[T]) GetRouteValue(name string) string {
+// Param returns a route value, including the current row's record ID.
+func (a *TableRowAction[T]) Param(name string) string {
 	if name == "id" && a.Model != nil {
 		return core.GetID[T](a.Model)
 	}
-	return a.Context.GetRouteValue(name)
-}
-
-// Param returns a route value, including the current row's record ID.
-func (a *TableRowAction[T]) Param(name string) string {
-	return a.GetRouteValue(name)
+	return a.Context.Param(name)
 }
 
 // IntParam validates a bounded integer route value.

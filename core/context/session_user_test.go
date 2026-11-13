@@ -82,9 +82,6 @@ func TestUserChecksTheSessionExpiry(t *testing.T) {
 			if ok != c.want || (u != nil) != c.want {
 				t.Fatalf("User() = (%v, %v), want signed in: %v", u, ok, c.want)
 			}
-			if got := ctx.UserPtr(); (got != nil) != c.want {
-				t.Fatalf("UserPtr() = %v, want signed in: %v", got, c.want)
-			}
 		})
 	}
 }

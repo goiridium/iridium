@@ -43,16 +43,12 @@ func (p *PanelPageRecord[T]) GetRecordID() string {
 	return p.Request.PathValue(p.RecordParamStr)
 }
 
-func (p *PanelPageRecord[T]) GetRouteValue(name string) string {
+// Param returns a route value, including the page's configured record target.
+func (p *PanelPageRecord[T]) Param(name string) string {
 	if name == p.RecordParamStr {
 		return p.GetRecordID()
 	}
-	return p.Context.GetRouteValue(name)
-}
-
-// Param returns a route value, including the page's configured record target.
-func (p *PanelPageRecord[T]) Param(name string) string {
-	return p.GetRouteValue(name)
+	return p.Context.Param(name)
 }
 
 // IntParam validates a bounded integer route value.

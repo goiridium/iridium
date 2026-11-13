@@ -278,10 +278,10 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// decided by the panel's middleware and carried in via WithAuthorized.
 	ctx := context.NewContext(r, w)
 	var userID uint
-	if user := ctx.UserPtr(); user != nil {
+	if user, ok := ctx.User(); ok {
 		userID = user.GetID()
 	}
-	sessionID := ctx.GetAnonSession()
+	sessionID := ctx.AnonSession()
 
 	flusher, ok := w.(http.Flusher)
 	if !ok {
@@ -322,7 +322,7 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		UserID:     userID,
 		SessionID:  sessionID,
 		Authorized: isAuthorized(r),
-		PanelPath:  ctx.GetPanelPath(),
+		PanelPath:  ctx.PanelPath(),
 		queue:      queue,
 	}:
 	case <-time.After(time.Second):

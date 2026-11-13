@@ -66,18 +66,13 @@ func (fs *FormSubmit[M]) RecordInstanceID() string {
 	return fs.RecordInstanceIDStr
 }
 
-// GetRouteValue returns the form's target record for its configured parameter
-// and otherwise delegates to the request path.
-func (fs *FormSubmit[M]) GetRouteValue(name string) string {
+// Param returns a route value: the form's target record for its configured
+// parameter, and otherwise the value captured by the request's route.
+func (fs *FormSubmit[M]) Param(name string) string {
 	if name == fs.RecordParamStr && fs.TargetID != "" {
 		return fs.TargetID
 	}
-	return fs.Context.GetRouteValue(name)
-}
-
-// Param returns a route value, including the form's configured record target.
-func (fs *FormSubmit[M]) Param(name string) string {
-	return fs.GetRouteValue(name)
+	return fs.Context.Param(name)
 }
 
 // IntParam validates a bounded integer route value.

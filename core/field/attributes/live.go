@@ -34,7 +34,7 @@ func GenerateLiveButtonFieldAttributes(field *field.BaseFormFieldConcrete, ctx i
 func generateLiveRouteAttributes(field *field.BaseFormFieldConcrete, ctx iridiumContext.CustomContext, attrFn func(route string) map[string]any) (map[string]any, error) {
 	att := field.AttributesMap
 	if field.LiveBool == true {
-		panelStr := ctx.GetPanelPath()
+		panelStr := ctx.PanelPath()
 		if ctx.GetRequest() == nil {
 			return nil, errors.New("request is nil when attempting to generate live field attributes")
 		}

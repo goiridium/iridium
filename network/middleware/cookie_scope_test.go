@@ -92,7 +92,7 @@ func TestCookiesAreSetAndDeletedWithTheConfiguredPathAndDomain(t *testing.T) {
 
 	anonymous := httptest.NewRecorder()
 	anonymousCtx := corecontext.NewContext(httptest.NewRequest(http.MethodGet, "/admin", nil), anonymous)
-	anonymousCtx.GetAnonSession()
+	anonymousCtx.AnonSession()
 	checkScope(t, "anonymous session", setCookie(t, anonymous, config.Config.AnonCookieName()), false)
 
 	binding := httptest.NewRecorder()

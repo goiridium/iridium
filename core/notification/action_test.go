@@ -108,7 +108,7 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 			return nil
 		}).
 			HiddenFn(func(ctx *ctxNotification.Action[notificationActionPayload]) bool {
-				account := ctx.UserPtr()
+				account, _ := ctx.User()
 				return account == nil || account.GetID() != 9
 			}).
 			Label("View").
@@ -668,7 +668,7 @@ func TestTemporaryNotificationActionCannotCrossPanelAuthorizationBoundaries(t *t
 		called = true
 		return nil
 	}).Can(func(ctx *ctxNotification.Action[notificationActionPayload]) bool {
-		return ctx.GetPanelPath() == "/admin"
+		return ctx.PanelPath() == "/admin"
 	}))
 	other := Register(NewAction("different-panel-action", func(*ctxNotification.Action[notificationActionPayload]) error {
 		t.Fatal("a token issued for another action invoked this callback")
@@ -730,7 +730,7 @@ func TestPersistedNotificationActionCannotCrossPanelAuthorizationBoundaries(t *t
 		called = true
 		return nil
 	}).Can(func(ctx *ctxNotification.Action[notificationActionPayload]) bool {
-		return ctx.GetPanelPath() == "/admin"
+		return ctx.PanelPath() == "/admin"
 	}))
 	other := Register(NewAction("different-persisted-action", func(*ctxNotification.Action[notificationActionPayload]) error {
 		t.Fatal("an unattached persisted action invoked this callback")

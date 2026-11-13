@@ -90,7 +90,7 @@ func typedGateSubjects[Ctx context.CustomContext, User user.IUser](ctx context.C
 		return zeroUser, zeroCtx, false
 	}
 
-	current := ctx.UserPtr()
+	current, _ := ctx.User()
 	if user.IsNil(current) {
 		return zeroUser, zeroCtx, false
 	}

@@ -296,7 +296,7 @@ func buildPageTabs(ctx context.CustomContext, tabs []IPanel.IPanelPageTab) ([]Pa
 	if len(tabs) == 0 {
 		return nil, nil
 	}
-	prefix := ctx.GetPanelPath()
+	prefix := ctx.PanelPath()
 	currentPath := ""
 	if r := ctx.GetRequest(); r != nil && r.URL != nil {
 		currentPath = prefix + r.URL.Path
