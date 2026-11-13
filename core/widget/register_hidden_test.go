@@ -11,8 +11,8 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxWidget"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
-	tableAction "github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/core/widget"
 	tableWidget "github.com/goiridium/iridium/core/widget/table"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -33,7 +33,7 @@ func TestRegisteredWidgetRefusesHiddenUsersAndServesItsActions(t *testing.T) {
 	orders := tableWidget.NewTableWidgetResolvable("orders", table.New[registeredWidgetRecord](nil).
 		Driver(slicedriver.New(&rows, nil)).
 		Columns(columns.NewTextColumnResolvable[registeredWidgetRecord]("Status")).
-		RowActions(tableAction.NewRowActionResolvable[registeredWidgetRecord]("archive").
+		RowActions(tableactions.NewRowActionResolvable[registeredWidgetRecord]("archive").
 			Callback(func(*ctxTable.TableRowAction[registeredWidgetRecord]) error {
 				archived++
 				return nil

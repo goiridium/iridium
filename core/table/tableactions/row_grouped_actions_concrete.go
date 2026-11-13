@@ -1,4 +1,4 @@
-package action
+package tableactions
 
 import (
 	"github.com/a-h/templ"

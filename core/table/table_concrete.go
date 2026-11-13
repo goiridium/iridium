@@ -7,10 +7,10 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/enum"
 	coreRoutes "github.com/goiridium/iridium/core/routes"
-	"github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/table/config"
 	"github.com/goiridium/iridium/core/table/filters"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/core/tools"
 )
 
@@ -37,7 +37,7 @@ type TableConcrete[T core.Model] struct {
 	HeaderActionsArr               []actions.IActionConcrete
 	BulkActionsArr                 []actions.IActionConcrete
 	ActionsArr                     []actions.IActionResolvable[T]
-	GroupedActions                 *action.RowGroupedActionsResolvable[T]
+	GroupedActions                 *tableactions.RowGroupedActionsResolvable[T]
 	SortArr                        []Sort
 	MultiSortBool                  bool
 	FiltersMap                     *collections.OrderedMap[string, filters.ITableFilter[T]]

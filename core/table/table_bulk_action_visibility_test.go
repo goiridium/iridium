@@ -7,13 +7,13 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/context/ctxTable"
-	tableAction "github.com/goiridium/iridium/core/table/action"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
 func TestHiddenBulkActionsDoNotEnableRowSelection(t *testing.T) {
 	modelDriver := tableDriverContextTestDriver{}
-	hiddenAction := tableAction.NewBulkActionResolvable[tableDriverContextModel]("archive").Driver(modelDriver).
+	hiddenAction := tableactions.NewBulkActionResolvable[tableDriverContextModel]("archive").Driver(modelDriver).
 		HiddenFn(func(*ctxTable.Table[tableDriverContextModel]) bool { return true })
 	definition := New[tableDriverContextModel](modelDriver).
 		ID("events").
@@ -42,8 +42,8 @@ func TestHiddenBulkActionsDoNotEnableRowSelection(t *testing.T) {
 
 func TestVisibleBulkActionStillEnablesRowSelection(t *testing.T) {
 	modelDriver := tableDriverContextTestDriver{}
-	hiddenAction := tableAction.NewBulkActionResolvable[tableDriverContextModel]("archive").Driver(modelDriver).Hidden()
-	visibleAction := tableAction.NewBulkActionResolvable[tableDriverContextModel]("delete").Driver(modelDriver)
+	hiddenAction := tableactions.NewBulkActionResolvable[tableDriverContextModel]("archive").Driver(modelDriver).Hidden()
+	visibleAction := tableactions.NewBulkActionResolvable[tableDriverContextModel]("delete").Driver(modelDriver)
 	definition := New[tableDriverContextModel](modelDriver).
 		ID("events").
 		BulkActions(hiddenAction, visibleAction)

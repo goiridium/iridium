@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/core/context"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/context/ctxTable"
-	tableAction "github.com/goiridium/iridium/core/table/action"
+	"github.com/goiridium/iridium/core/table/tableactions"
 )
 
 // A page's HeaderActions take any action of the model, so a table's header
@@ -20,7 +20,7 @@ import (
 func TestAnActionRenderedWithTheWrongContextIsLeftOut(t *testing.T) {
 	previous := config.Config.EnableInternalAsserts
 	t.Cleanup(func() { config.Config.EnableInternalAsserts = previous })
-	export := tableAction.NewHeaderActionResolvable[renderedTableModel]("export").
+	export := tableactions.NewHeaderActionResolvable[renderedTableModel]("export").
 		Callback(func(*ctxTable.Table[renderedTableModel]) error { return nil })
 	page := &ctxPanel.PanelPage{Context: context.NewContext(httptest.NewRequest("GET", "/orders", nil), httptest.NewRecorder())}
 	resolve := func() (recovered any, resolvedNil bool) {

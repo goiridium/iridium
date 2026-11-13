@@ -4,9 +4,9 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/table"
-	"github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/filters"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/internal/registry"
 	tableView "github.com/goiridium/iridium/view/core/table"
 	"github.com/goiridium/iridium/view/core/table/actions"
@@ -17,8 +17,8 @@ import (
 // tableViews registers the views of a table, its rows, columns and filters.
 // None of them depends on the table's model, so they register once.
 func tableViews() {
-	registry.RegisterNamedView[*action.RowGroupedActionsConcrete](
-		views.TableGroupedActions, func(u *action.RowGroupedActionsConcrete) (templ.Component, error) {
+	registry.RegisterNamedView[*tableactions.RowGroupedActionsConcrete](
+		views.TableGroupedActions, func(u *tableactions.RowGroupedActionsConcrete) (templ.Component, error) {
 			return actions.NewRowGroupedActions(u).Component(), nil
 		},
 	)

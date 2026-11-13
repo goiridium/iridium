@@ -20,7 +20,7 @@ import (
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/logger"
-	tableAction "github.com/goiridium/iridium/core/table/action"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -71,15 +71,15 @@ func newActionRecordsHarnessWithDriver(t *testing.T, modelDriver driver.IDriver[
 
 	definition := New[tableDriverContextModel](nil).
 		ID("events").
-		RowActions(tableAction.NewRowActionResolvable[tableDriverContextModel]("archive").Callback(record("row"))).
-		BulkActions(tableAction.NewBulkActionResolvable[tableDriverContextModel]("archive-all").
+		RowActions(tableactions.NewRowActionResolvable[tableDriverContextModel]("archive").Callback(record("row"))).
+		BulkActions(tableactions.NewBulkActionResolvable[tableDriverContextModel]("archive-all").
 			Callback(func(ctx *ctxTable.TableBulkAction[tableDriverContextModel]) error {
 				for _, m := range ctx.Models {
 					h.calls["bulk"] = append(h.calls["bulk"], m.ID)
 				}
 				return nil
 			})).
-		GroupedActions(tableAction.NewRowGroupedActionsResolvable[tableDriverContextModel]().MenuActions(
+		GroupedActions(tableactions.NewRowGroupedActionsResolvable[tableDriverContextModel]().MenuActions(
 			actions.NewMenuActionResolvable[*ctxTable.TableRowAction[tableDriverContextModel], tableDriverContextModel]("pin").
 				Callback(record("menu")),
 		)).

@@ -5,9 +5,9 @@ import (
 	"github.com/goiridium/iridium/core/action/actions"
 
 	"github.com/goiridium/iridium/bootstrap/views"
-	"github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/table/config"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -19,7 +19,7 @@ type TableRowInstance struct {
 	Model                     any
 	Columns                   []column.IColumnCell
 	Actions                   []actions.IActionConcrete
-	GroupedActions            *action.RowGroupedActionsConcrete
+	GroupedActions            *tableactions.RowGroupedActionsConcrete
 	GroupedActionPositionStr  config.GroupedActionsPosition
 	RightClickContextMenuBool bool
 	RenderLeftActionColumn    bool

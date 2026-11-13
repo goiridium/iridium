@@ -16,8 +16,8 @@ import (
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/table"
-	tableAction "github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	tableWidget "github.com/goiridium/iridium/core/widget/table"
 )
 
@@ -78,7 +78,7 @@ func TestDefinitionSharedByTwoPagesIsLogged(t *testing.T) {
 		return table.New[panelWidgetRecord](nil).
 			Driver(slicedriver.New(&rows, nil)).
 			Columns(columns.NewTextColumnResolvable[panelWidgetRecord]("Status")).
-			RowActions(tableAction.NewRowActionResolvable[panelWidgetRecord]("archive").
+			RowActions(tableactions.NewRowActionResolvable[panelWidgetRecord]("archive").
 				Callback(func(*ctxTable.TableRowAction[panelWidgetRecord]) error { return nil }))
 	}
 

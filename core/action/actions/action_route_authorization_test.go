@@ -22,7 +22,7 @@ import (
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/table"
-	tableAction "github.com/goiridium/iridium/core/table/action"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -228,7 +228,7 @@ func TestRowActionModalFormChecksCanAgainstTheRecord(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	orders := []refundOrder{{ID: 1, Note: "open"}, {ID: 2, Note: "locked"}}
 	orderDriver := slicedriver.New(&orders, nil)
-	action := tableAction.NewRowActionResolvable[refundOrder]("refund").Driver(orderDriver).
+	action := tableactions.NewRowActionResolvable[refundOrder]("refund").Driver(orderDriver).
 		Can(func(ctx *ctxTable.TableRowAction[refundOrder]) bool {
 			return ctx.Model != nil && ctx.Model.Note != "locked"
 		}).
@@ -269,7 +269,7 @@ func TestBulkActionHiddenFnRefusesItsCallback(t *testing.T) {
 	orderDriver := slicedriver.New(&orders, nil)
 	for _, hidden := range []bool{true, false} {
 		called := false
-		action := tableAction.NewBulkActionResolvable[refundOrder]("archive").Driver(orderDriver).
+		action := tableactions.NewBulkActionResolvable[refundOrder]("archive").Driver(orderDriver).
 			HiddenFn(func(ctx *ctxTable.Table[refundOrder]) bool { return ctx != nil && hidden }).
 			Callback(func(*ctxTable.TableBulkAction[refundOrder]) error {
 				called = true
@@ -293,7 +293,7 @@ func TestBulkActionRefusesAnEmptySelection(t *testing.T) {
 	orders := []refundOrder{{ID: 1, Note: "open"}}
 	orderDriver := slicedriver.New(&orders, nil)
 	called := false
-	action := tableAction.NewBulkActionResolvable[refundOrder]("delete-selected").Driver(orderDriver).
+	action := tableactions.NewBulkActionResolvable[refundOrder]("delete-selected").Driver(orderDriver).
 		Callback(func(*ctxTable.TableBulkAction[refundOrder]) error {
 			called = true
 			return nil

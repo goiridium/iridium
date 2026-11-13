@@ -37,10 +37,10 @@ import (
 	corePanel "github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/table"
-	tableAction "github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/filters"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	widgetTable "github.com/goiridium/iridium/core/widget/table"
 	"github.com/goiridium/iridium/network/middleware"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
@@ -113,13 +113,13 @@ func guardedTable(d *slicedriver.SliceDriver[guarded]) *table.TableDefinition[gu
 			columns.NewCustomColumnResolvable[guarded]("Extra").Component(templ.Raw(`<span>extra</span>`)),
 		).
 		Filters(filters.NewTabFilterResolvable[guarded]("Status").Tabs(guardedOptions)).
-		HeaderActions(tableAction.NewHeaderActionResolvable[guarded]("add").
+		HeaderActions(tableactions.NewHeaderActionResolvable[guarded]("add").
 			Callback(func(*ctxTable.Table[guarded]) error { return nil })).
-		BulkActions(tableAction.NewBulkActionResolvable[guarded]("verify").
+		BulkActions(tableactions.NewBulkActionResolvable[guarded]("verify").
 			Callback(func(*ctxTable.TableBulkAction[guarded]) error { return nil })).
-		RowActions(tableAction.NewRowActionResolvable[guarded]("open").
+		RowActions(tableactions.NewRowActionResolvable[guarded]("open").
 			Callback(func(*ctxTable.TableRowAction[guarded]) error { return nil })).
-		GroupedActions(tableAction.NewRowGroupedActionsResolvable[guarded]().
+		GroupedActions(tableactions.NewRowGroupedActionsResolvable[guarded]().
 			MenuActions(actions.NewMenuActionResolvable[*ctxTable.TableRowAction[guarded], guarded]("archive").
 				Callback(func(*ctxTable.TableRowAction[guarded]) error { return nil })))
 }
@@ -275,7 +275,7 @@ func TestAnOverrideForOneModelsTypesRuns(t *testing.T) {
 		"row action":          countResolver[*actions.ActionResolvable[*ctxTable.TableRowAction[M], *ctxTable.TableRowAction[M], M], *actions.ActionConcrete, *ctxTable.TableRowAction[M]](resolvers.BaseActionResolver),
 		"bulk action":         countResolver[*actions.ActionResolvable[*ctxTable.TableBulkAction[M], *ctxTable.Table[M], M], *actions.ActionConcrete, *ctxTable.Table[M]](resolvers.BaseActionResolver),
 		"header action":       countResolver[*actions.ActionResolvable[*ctxTable.Table[M], *ctxTable.Table[M], M], *actions.ActionConcrete, *ctxTable.Table[M]](resolvers.BaseActionResolver),
-		"grouped actions":     countResolver[*tableAction.RowGroupedActionsResolvable[M], *tableAction.RowGroupedActionsConcrete, *ctxTable.TableRowAction[M]](resolvers.GroupedActionResolver),
+		"grouped actions":     countResolver[*tableactions.RowGroupedActionsResolvable[M], *tableactions.RowGroupedActionsConcrete, *ctxTable.TableRowAction[M]](resolvers.GroupedActionResolver),
 		"row action button":   countResolver[*blocks.ButtonResolvable[*ctxTable.TableRowAction[M]], *blocks.ButtonConcrete, *ctxTable.TableRowAction[M]](resolvers.ButtonResolver),
 		"table action button": countResolver[*blocks.ButtonResolvable[*ctxTable.Table[M]], *blocks.ButtonConcrete, *ctxTable.Table[M]](resolvers.ButtonResolver),
 

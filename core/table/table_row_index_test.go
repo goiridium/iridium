@@ -12,7 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
-	tableAction "github.com/goiridium/iridium/core/table/action"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -30,9 +30,9 @@ func TestRowAndMenuActionsReceiveTheirRowIndex(t *testing.T) {
 		}
 	}
 	definition := table.New[renderedTableModel](d).ID("events").
-		RowActions(tableAction.NewRowActionResolvable[renderedTableModel]("archive").Driver(d).Callback(record("archive"))).
+		RowActions(tableactions.NewRowActionResolvable[renderedTableModel]("archive").Driver(d).Callback(record("archive"))).
 		RightClickContextMenu().
-		GroupedActions(tableAction.NewRowGroupedActionsResolvable[renderedTableModel]().MenuActions(
+		GroupedActions(tableactions.NewRowGroupedActionsResolvable[renderedTableModel]().MenuActions(
 			actions.NewMenuActionResolvable[*ctxTable.TableRowAction[renderedTableModel], renderedTableModel]("pin").Callback(record("pin"))))
 	_, byID := renderRows(t, definition)
 

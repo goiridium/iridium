@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/table"
-	tableAction "github.com/goiridium/iridium/core/table/action"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/network/wrapper"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -52,7 +52,7 @@ func TestBulkActionLoadsTheSelectionInOneQuery(t *testing.T) {
 	d := gormdriver.NewWithDB[bulkQueryRecord](db)
 	var got []uint
 	definition := table.New[bulkQueryRecord](d).ID("records").BulkActions(
-		tableAction.NewBulkActionResolvable[bulkQueryRecord]("archive-all").Driver(d).
+		tableactions.NewBulkActionResolvable[bulkQueryRecord]("archive-all").Driver(d).
 			Callback(func(ctx *ctxTable.TableBulkAction[bulkQueryRecord]) error {
 				for _, model := range ctx.Models {
 					got = append(got, model.ID)
