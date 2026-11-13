@@ -145,17 +145,17 @@ func TestNotificationBuilders(t *testing.T) {
 		}
 	})
 
-	t.Run("NotDismissable flips the flag off", func(t *testing.T) {
-		n := notification.New("x").NotDismissable()
+	t.Run("Dismissible(false) flips the flag off", func(t *testing.T) {
+		n := notification.New("x").Dismissible(false)
 		if n.DismissableBool {
-			t.Errorf("expected NotDismissable() to clear DismissableBool")
+			t.Errorf("expected Dismissible(false) to clear DismissableBool")
 		}
 	})
 
-	t.Run("MustBeDismissed sets the strict-dismiss flag", func(t *testing.T) {
-		n := notification.New("x").MustBeDismissed()
+	t.Run("Sticky sets the strict-dismiss flag", func(t *testing.T) {
+		n := notification.New("x").Sticky()
 		if !n.MustBeDismissedBool {
-			t.Errorf("expected MustBeDismissed() to set MustBeDismissedBool")
+			t.Errorf("expected Sticky() to set MustBeDismissedBool")
 		}
 	})
 
@@ -167,8 +167,8 @@ func TestNotificationBuilders(t *testing.T) {
 			Icon(icons.Check).
 			BottomRight().
 			TimeoutMs(2000).
-			NotDismissable().
-			MustBeDismissed()
+			Dismissible(false).
+			Sticky()
 		if n.TitleStr != "Hello" || n.DescriptionStr != "World" {
 			t.Errorf("title/desc lost in chain: %+v", n)
 		}
@@ -199,7 +199,7 @@ func TestGenerateNotifyCmd(t *testing.T) {
 			Success().
 			BottomLeft().
 			TimeoutMs(3000).
-			MustBeDismissed()
+			Sticky()
 		cmd := notification.GenerateNotifyCmd(n)
 		if cmd.TypeStr != "success" {
 			t.Errorf("Type: expected 'success', got %q", cmd.TypeStr)
