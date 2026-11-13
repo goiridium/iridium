@@ -500,6 +500,10 @@ All toasts on screen share one position: a toast with an explicit `.Position(...
   a plain `Register...` call made before Iridium's own registration (some happen lazily, when the first field of a
   type is built) is replaced. Inside an override, `bootstrap.ViewFor`, `StaticViewFor` or `ResolverFor` returns
   the one it replaces, to wrap it.
+- A component of your own (a field, widget or block with its own builder, resolver and view) registers and
+  resolves through `bootstrap/extend`: `extend.RegisterContextResolver` turns the builder into the value its view
+  renders, `bootstrap.RegisterNamedView` registers the view, and `extend.MustResolveConcreteWithContext` and
+  `extend.MustResolveTypedView` resolve them when Iridium renders it.
 - A table, its rows and a table widget have one view for every model (`*table.TableInstance`,
   `*table.TableRowInstance`, `*tablewidget.TableWidgetInstance`). A column's view can be overridden for one model
   (`*columns.TextColumnInstance[Order]`) or for every model's cells (`*columns.TextCell`), and a tab filter's
