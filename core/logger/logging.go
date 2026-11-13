@@ -3,55 +3,23 @@ package logger
 import (
 	"fmt"
 	"log"
-	"strings"
 	"sync/atomic"
 
 	"github.com/goiridium/iridium/config"
 )
 
-type Level int32
-
-const (
-	LevelDebug Level = iota
-	LevelInfo
-	LevelWarn
-	LevelError
-)
-
-// ParseLevel reads a level name in any case: "debug", "info", "warn" (or
-// "warning") or "error". ok is false for any other name.
-func ParseLevel(s string) (level Level, ok bool) {
-	switch strings.ToLower(strings.TrimSpace(s)) {
-	case "debug":
-		return LevelDebug, true
-	case "info":
-		return LevelInfo, true
-	case "warn", "warning":
-		return LevelWarn, true
-	case "error":
-		return LevelError, true
-	}
-	return LevelDebug, false
-}
-
-// LevelFromString is ParseLevel, with debug (every level) for a name it
-// doesn't know.
-func LevelFromString(s string) Level {
-	level, _ := ParseLevel(s)
-	return level
-}
-
 var globalLevel atomic.Int32 = atomic.Int32{}
 var enabled atomic.Bool
 
-func SetLevel(l Level) { globalLevel.Store(int32(l)) }
-func getLevel() Level  { return Level(globalLevel.Load()) }
+// SetLevel sets the least severe level logged (the app's InternalLogLevel).
+func SetLevel(l config.LogLevel) { globalLevel.Store(int32(l)) }
+func getLevel() config.LogLevel  { return config.LogLevel(globalLevel.Load()) }
 
 // GetLevel returns the level set with SetLevel: messages below it are not
 // logged.
-func GetLevel() Level       { return getLevel() }
-func SetEnabled(value bool) { enabled.Store(value) }
-func Enabled() bool         { return enabled.Load() }
+func GetLevel() config.LogLevel { return getLevel() }
+func SetEnabled(value bool)     { enabled.Store(value) }
+func Enabled() bool             { return enabled.Load() }
 
 // ILogger receives what Iridium logs. Each method gets a printf format and its
 // arguments, to be formatted together (fmt.Sprintf(msg, args...)); a message
@@ -67,28 +35,28 @@ type ILogger interface {
 type StdLogger struct{}
 
 func (l *StdLogger) Debug(msg string, args ...any) {
-	if getLevel() > LevelDebug {
+	if getLevel() > config.LogLevelDebug {
 		return
 	}
 	log.Printf("[DEBUG] "+msg, args...)
 }
 
 func (l *StdLogger) Info(msg string, args ...any) {
-	if getLevel() > LevelInfo {
+	if getLevel() > config.LogLevelInfo {
 		return
 	}
 	log.Printf("[INFO] "+msg, args...)
 }
 
 func (l *StdLogger) Warn(msg string, args ...any) {
-	if getLevel() > LevelWarn {
+	if getLevel() > config.LogLevelWarn {
 		return
 	}
 	log.Printf("[WARN] "+msg, args...)
 }
 
 func (l *StdLogger) Error(msg string, args ...any) {
-	if getLevel() > LevelError {
+	if getLevel() > config.LogLevelError {
 		return
 	}
 	log.Printf("[ERROR] "+msg, args...)
@@ -103,7 +71,7 @@ var Log ILogger = &StdLogger{}
 func SetLogger(l ILogger) { Log = l }
 
 // logs reports whether a message at level is logged.
-func logs(level Level) bool {
+func logs(level config.LogLevel) bool {
 	return Enabled() && getLevel() <= level
 }
 
@@ -112,25 +80,25 @@ func logs(level Level) bool {
 // path) can hold a % without being read as a verb.
 
 func Debug(msg string, args ...any) {
-	if logs(LevelDebug) {
+	if logs(config.LogLevelDebug) {
 		msg, args = literal(msg, args)
 		Log.Debug(msg, args...)
 	}
 }
 func Info(msg string, args ...any) {
-	if logs(LevelInfo) {
+	if logs(config.LogLevelInfo) {
 		msg, args = literal(msg, args)
 		Log.Info(msg, args...)
 	}
 }
 func Warn(msg string, args ...any) {
-	if logs(LevelWarn) {
+	if logs(config.LogLevelWarn) {
 		msg, args = literal(msg, args)
 		Log.Warn(msg, args...)
 	}
 }
 func Error(msg string, args ...any) {
-	if logs(LevelError) {
+	if logs(config.LogLevelError) {
 		msg, args = literal(msg, args)
 		Log.Error(msg, args...)
 	}

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxRules"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/i18n"
@@ -96,7 +97,7 @@ func TestRegexLogsAnInvalidPattern(t *testing.T) {
 	logger.SetLogger(captured)
 	t.Cleanup(func() { logger.SetLogger(previous) })
 	previousLevel := logger.GetLevel()
-	logger.SetLevel(logger.LevelDebug)
+	logger.SetLevel(config.LogLevelDebug)
 	t.Cleanup(func() { logger.SetLevel(previousLevel) })
 	ctx := NewFieldContext()
 

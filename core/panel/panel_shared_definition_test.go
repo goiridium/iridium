@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/logger"
@@ -33,7 +34,7 @@ func captureWarnings(t *testing.T) *warningLog {
 	logger.SetLogger(log)
 	t.Cleanup(func() { logger.SetLogger(previous) })
 	previousLevel := logger.GetLevel()
-	logger.SetLevel(logger.LevelDebug)
+	logger.SetLevel(config.LogLevelDebug)
 	t.Cleanup(func() { logger.SetLevel(previousLevel) })
 	return log
 }

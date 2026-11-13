@@ -52,8 +52,8 @@ cfg.LoginThrottle = config.LoginThrottle{
 // cfg.LoginThrottle.Disabled = true turns every failure limit off.
 ```
 
-Throttling is off when `AppEnv` is a development value (`development`, `dev`,
-`local`, `test`), so local work and tests are never locked out or made to wait;
+Throttling is off when `AppEnv` is `config.EnvDevelopment` or `config.EnvTest`,
+so local work and tests are never locked out or made to wait;
 that includes the cap on concurrent password checks below.
 
 The counts live in the process's memory: they start over when the app restarts,

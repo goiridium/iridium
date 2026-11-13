@@ -4,7 +4,6 @@ import (
 	"context"
 	"net"
 	"net/http"
-	"strings"
 
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
@@ -44,11 +43,7 @@ func NewIridiumApp(cfgs ...*config.IridiumConfig) *IridiumApp {
 	notification.SetPersistedCentre(nil)
 	App.setConfig(cfg)
 	logger.SetEnabled(cfg.EnableInternalLogging)
-	level, known := logger.ParseLevel(cfg.InternalLogLevel)
-	logger.SetLevel(level)
-	if !known && cfg.InternalLogLevel != "" {
-		logger.Warn("InternalLogLevel %q is not debug, info, warn or error: logging every level", cfg.InternalLogLevel)
-	}
+	logger.SetLevel(cfg.InternalLogLevel)
 	logEnvironment(cfg)
 	logNotificationPosition(cfg)
 
@@ -65,20 +60,16 @@ func logNotificationPosition(cfg *config.IridiumConfig) {
 }
 
 // logEnvironment says at startup when the app runs with development settings,
-// which a deployment must not, and which settings an AppEnv that is neither
-// development nor production gets.
+// which a deployment must not.
 func logEnvironment(cfg *config.IridiumConfig) {
-	if cfg.IsDevelopment() {
-		asserts := ""
-		if cfg.EnableInternalAsserts {
-			asserts = " internal asserts panic,"
-		}
-		logger.Warn("Iridium is running with development settings (AppEnv %q): session cookies are not Secure over plain HTTP,%s and assets are not cached. Leave AppEnv unset or set it to \"production\" for a deployment.", cfg.AppEnv, asserts)
+	if !cfg.IsDevelopment() {
 		return
 	}
-	if cfg.AppEnv != "" && !strings.EqualFold(cfg.AppEnv, "production") && !strings.EqualFold(cfg.AppEnv, "prod") {
-		logger.Info("AppEnv %q is not a development value (development, dev, local, test), so Iridium runs with production settings.", cfg.AppEnv)
+	asserts := ""
+	if cfg.EnableInternalAsserts {
+		asserts = " internal asserts panic,"
 	}
+	logger.Warn("Iridium is running with development settings (AppEnv %s): session cookies are not Secure over plain HTTP,%s and assets are not cached. Leave AppEnv unset (EnvProduction) for a deployment.", cfg.AppEnv, asserts)
 }
 
 // PersistedNotifications enables the authenticated notification inbox using

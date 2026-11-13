@@ -274,7 +274,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `TablePage.CanAccess` takes a `*ctxPanel.PanelPage`, as every other page's does; it took a `*context.Context` (PG40). **Migration:** Change the callback's parameter to `*ctxPanel.PanelPage`; the context's methods are on it. (Pre-beta re-check)
 - [ ] `panel.Path("")` and `Path("/")` panic: a panel at the site root answered every route but `/` with a redirect to itself (PG41). **Migration:** Give the panel a path of its own, such as `Path("admin")`. (Pre-beta re-check)
 
-## Boot, config, logging and CLI (11)
+## Boot, config, logging and CLI (12)
 
 - [ ] `Serve` returns an `error` instead of calling `os.Exit` (S1, phase 1). **Migration:** `if err := app.Serve(mux); err != nil { log.Fatal(err) }` (Round 1)
 - [ ] `i18n.SetDefaultLocale` (and so `Initialize`) keeps the translator's catalogue instead of resetting it to the built-in one, and the supported locales are the catalogue's. **Migration:** None, unless an app relied on `Initialize` discarding its `SetTranslator` catalogue. (Section 5)
@@ -287,6 +287,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A logger installed with `logger.SetLogger` gets only the levels `SetLevel` allows (the app's `InternalLogLevel`; error only before the app sets it), and level names are read in any case with `warning` for warn (L10). **Migration:** A logger that did its own filtering can keep it; one that relied on getting every level sets `logger.SetLevel(logger.LevelDebug)`. Tests capturing warnings set the level they need (`logger.GetLevel` restores it). (Docs rewrite)
 - [ ] The application translator's `Locale` is the default locale (`i18n.DefaultLocale`), and `FallbackLocal` is only for missing keys, kept by `SetDefaultLocale`; with the built-in translator a missing key falls back to English (I4). **Migration:** Nothing for most apps. An app that read `DefaultLocale()` as the fallback reads `GlobalTranslator.FallbackLocal`. (Docs rewrite)
 - [ ] `iridium.Version()` and the start-up banner give the Iridium version Go recorded in the build (`v0.1.0-beta.1`, or `(devel)` for Iridium's own checkout); they said `0.1.0` and `v0.0.1` (S9). **Migration:** None, unless something parsed `Version()`: compare module versions instead. (Pre-beta re-check)
+- [ ] `config.IridiumConfig.AppEnv` is a `config.Env` and `InternalLogLevel` a `config.LogLevel`; `logger.Level`, its constants, `logger.ParseLevel` and `LevelFromString` moved to `config` as `LogLevel`, `LogLevelDebug`..., `ParseLogLevel` (AU26). **Migration:** `cfg.AppEnv = "development"` becomes `cfg.AppEnv = config.EnvDevelopment` (`"test"`: `config.EnvTest`; `"production"`: leave it unset), and `cfg.AppEnv = os.Getenv("APP_ENV")` becomes `cfg.AppEnv, _ = config.ParseEnv(os.Getenv("APP_ENV"))`. `cfg.InternalLogLevel = "error"` becomes `config.LogLevelError`, and `logger.LevelDebug` (and the rest) `config.LogLevelDebug`. (Owner request)
 
 ## Browser and views (8)
 

@@ -144,7 +144,7 @@ func TestServeListenerServesAHandlerWrappingTheInitializedMux(t *testing.T) {
 	cfg := useServeListenerConfig(t)
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
-	cfg.AppEnv = "test"
+	cfg.AppEnv = config.EnvTest
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /ping", func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "pong") })

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/logger"
 )
 
@@ -25,7 +26,7 @@ func TestWarnIfMultipleUploadAllowsOneFile(t *testing.T) {
 	logger.SetLogger(recorded)
 	t.Cleanup(func() { logger.SetLogger(originalLogger) })
 	previousLevel := logger.GetLevel()
-	logger.SetLevel(logger.LevelDebug)
+	logger.SetLevel(config.LogLevelDebug)
 	t.Cleanup(func() { logger.SetLevel(previousLevel) })
 
 	warnIfMultipleUploadAllowsOneFile(true, 1)
@@ -44,7 +45,7 @@ func TestMultipleUploadWithLargerLimitDoesNotWarn(t *testing.T) {
 	logger.SetLogger(recorded)
 	t.Cleanup(func() { logger.SetLogger(originalLogger) })
 	previousLevel := logger.GetLevel()
-	logger.SetLevel(logger.LevelDebug)
+	logger.SetLevel(config.LogLevelDebug)
 	t.Cleanup(func() { logger.SetLevel(previousLevel) })
 
 	warnIfMultipleUploadAllowsOneFile(true, 2)
@@ -60,7 +61,7 @@ func TestMultipleUploadWithoutLimitDoesNotWarn(t *testing.T) {
 	logger.SetLogger(recorded)
 	t.Cleanup(func() { logger.SetLogger(originalLogger) })
 	previousLevel := logger.GetLevel()
-	logger.SetLevel(logger.LevelDebug)
+	logger.SetLevel(config.LogLevelDebug)
 	t.Cleanup(func() { logger.SetLevel(previousLevel) })
 
 	warnIfMultipleUploadAllowsOneFile(true, 0)

@@ -25,7 +25,7 @@ func TestLoginClearsTheBrowsersSavedTableState(t *testing.T) {
 	account := &loginTestUser{id: 42, identifier: "user@example.com", passwordHash: passwordHash}
 	user.UserFactory = func() user.IUser { return account }
 	config.Config = config.NewIridiumConfig()
-	config.Config.AppEnv = "test"
+	config.Config.AppEnv = config.EnvTest
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"))
 
 	for name, tc := range map[string]struct {

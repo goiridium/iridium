@@ -643,7 +643,7 @@ func TestSecurityHeadersMiddleware_NonceInContext(t *testing.T) {
 
 func TestSecurityHeadersMiddleware_NoHSTSOutsideProduction(t *testing.T) {
 	origEnv := config.Config.AppEnv
-	config.Config.AppEnv = "development"
+	config.Config.AppEnv = config.EnvDevelopment
 	t.Cleanup(func() { config.Config.AppEnv = origEnv })
 
 	handler := SecurityHeadersMiddleware(okHandler)

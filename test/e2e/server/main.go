@@ -44,7 +44,7 @@ const e2eFavicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
 
 func main() {
 	// Silence debug logs so Playwright's webServer stdout check works cleanly
-	logger.SetLevel(logger.LevelFromString("error"))
+	logger.SetLevel(iridiumconfig.LogLevelError)
 
 	mux := http.NewServeMux()
 
@@ -56,7 +56,7 @@ func main() {
 	// Test-only keys - never use in production
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
-	cfg.AppEnv = "test"
+	cfg.AppEnv = iridiumconfig.EnvTest
 	cfg.CSPMode = true
 	testFilesRoot := os.Getenv("E2E_FILES_ROOT")
 	if testFilesRoot == "" {

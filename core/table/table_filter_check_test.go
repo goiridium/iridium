@@ -60,7 +60,7 @@ func TestTableFiltersTheDriverCannotApplyAreReported(t *testing.T) {
 	// The rows route serves infinite scroll's next pages; it answered the
 	// generic error even in development.
 	for env, want := range map[string]string{"development": "register a custom filter with WithFilter", "production": "Something went wrong"} {
-		config.Config.AppEnv = env
+		config.Config.AppEnv, _ = config.ParseEnv(env)
 		for _, route := range []string{"/events/table/data?filter[Nope]=x", "/events/table/row?filter[Nope]=x"} {
 			response := serveTable(t, dynamic, route)
 			if response.Code != http.StatusInternalServerError || !strings.Contains(response.Body.String(), want) {

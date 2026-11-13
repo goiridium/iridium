@@ -340,7 +340,7 @@ func TestActionRecordLookupLogsDriverFailuresAsErrors(t *testing.T) {
 	logger.SetLogger(capture)
 	t.Cleanup(func() { logger.SetLogger(previous) })
 	previousLevel := logger.GetLevel()
-	logger.SetLevel(logger.LevelDebug)
+	logger.SetLevel(config.LogLevelDebug)
 	t.Cleanup(func() { logger.SetLevel(previousLevel) })
 
 	rows := []tableDriverContextModel{{ID: 1, Name: "kept"}, {ID: 2, Name: "kept"}}

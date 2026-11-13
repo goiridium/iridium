@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/netip"
 	"reflect"
-	"strings"
 	"time"
 
 	"github.com/goiridium/iridium/core/auth/user"
@@ -55,14 +54,16 @@ type IridiumConfig struct {
 	FormStateLimits        formstate.Limits
 	// AppLocale is the default locale used when a request has no account or cookie preference.
 	AppLocale string
-	// AppEnv names the environment the application runs in. Only a development
-	// value (development, dev, local or test, in any case) relaxes Iridium's
-	// safety defaults: session cookies go out without Secure over plain HTTP,
-	// internal asserts panic (see EnableInternalAsserts), static assets are not
-	// cached, and no Strict-Transport-Security header is sent. Any other value,
-	// or none, runs with production settings. Set it to "development" for local
-	// work; Iridium logs a warning at startup while it is.
-	AppEnv string
+	// AppEnv is the environment the application runs in. EnvDevelopment and
+	// EnvTest relax Iridium's safety defaults: session cookies go out without
+	// Secure over plain HTTP, internal asserts panic (see
+	// EnableInternalAsserts), static assets are not cached, and no
+	// Strict-Transport-Security header is sent. EnvProduction, the zero value,
+	// keeps them, so an app that never sets AppEnv runs with production
+	// settings. Read it from the environment with ParseEnv
+	// (os.Getenv("APP_ENV")). Iridium logs a warning at startup while it runs
+	// with development settings.
+	AppEnv Env
 	// AppHost defines the default serving host. This only applies if you allow Iridium to serve your application.
 	AppHost string
 	// AppPort defines the default serving port. This only applies if you allow Iridium to serve your application.
@@ -72,8 +73,10 @@ type IridiumConfig struct {
 	// defined TimeZone for your database as well.
 	TimeZone *time.Location
 
-	// InternalLogLevel sets the logging level for the internal logger. Valid levels are: "debug", "info", "warn", "error".
-	InternalLogLevel string
+	// InternalLogLevel is the least severe level the internal logger logs:
+	// LogLevelDebug (every level, the default), LogLevelInfo, LogLevelWarn or
+	// LogLevelError. ParseLogLevel reads one from a name.
+	InternalLogLevel LogLevel
 	// EnableInternalLogging controls whether Iridium emits its internal logs.
 	EnableInternalLogging bool
 
@@ -95,7 +98,7 @@ type IridiumConfig struct {
 	// EnableInternalAsserts configures whether or not Iridium will panic internally when certain conditions are met. When set to `false` Iridium logs the error instead.
 	// For example, if you pass incorrect types into iridium's bootstrap module, this will cause a panic. These are errors you want to panic on
 	// since they are fundamental and need to be addressed by developers prior to shipping. They are not safely recoverable and are developer mis-configurations.
-	// It is on by default, and Iridium turns it off unless AppEnv is a development value, so a deployment keeps running.
+	// It is on by default, and Iridium turns it off unless AppEnv is EnvDevelopment or EnvTest, so a deployment keeps running.
 	EnableInternalAsserts bool
 
 	// HTMXPreload enables HTMX's preload extension for your application on all links. This allows HTMX to
@@ -267,7 +270,6 @@ func NewIridiumConfig() *IridiumConfig {
 		AppLocale:                 "en",
 		AppHost:                   "localhost",
 		AppPort:                   "3333",
-		InternalLogLevel:          "debug",
 		EnableInternalLogging:     true,
 		DefaultScreenSize:         enum.PageSize8Xl,
 		TimeZone:                  time.Local,
@@ -367,25 +369,14 @@ func SetIridiumConfig(config *IridiumConfig) {
 	}
 }
 
-// developmentEnvs are the AppEnv values that relax the safety defaults.
-var developmentEnvs = []string{"development", "dev", "local", "test"}
-
-// IsDevelopment reports whether AppEnv is a development value (see AppEnv).
+// IsDevelopment reports whether AppEnv relaxes the safety defaults:
+// EnvDevelopment or EnvTest (see AppEnv).
 func (c *IridiumConfig) IsDevelopment() bool {
-	if c == nil {
-		return false
-	}
-	env := strings.TrimSpace(c.AppEnv)
-	for _, development := range developmentEnvs {
-		if strings.EqualFold(env, development) {
-			return true
-		}
-	}
-	return false
+	return c != nil && c.AppEnv != EnvProduction
 }
 
-// IsProduction reports whether the app runs with production settings: for
-// every AppEnv but a development one, an unset AppEnv included.
+// IsProduction reports whether the app runs with production settings: with
+// EnvProduction, the zero value of AppEnv.
 func (c *IridiumConfig) IsProduction() bool {
 	return !c.IsDevelopment()
 }
@@ -402,7 +393,7 @@ func (c *IridiumConfig) GetCookieSecure() bool {
 // AppEnv). The request's Host doesn't relax it: a reverse proxy on the same
 // machine forwards public traffic with a loopback Host (nginx's default).
 // Chromium and Firefox accept a Secure cookie from http://localhost, so local
-// sign-in works there either way; set AppEnv to "development" for local work.
+// sign-in works there either way; set AppEnv to EnvDevelopment for local work.
 func (c *IridiumConfig) GetCookieSecureForRequest(_ *http.Request) bool {
 	return c.GetCookieSecure()
 }
@@ -591,7 +582,7 @@ func init() {
 }
 
 // defaultConfig is the configuration until the app sets its own. AppEnv is
-// unset, so it has production settings: an assert hit while the app is being
+// EnvProduction, so it has production settings: an assert hit while the app is being
 // built (a theme or asset registered before NewIridiumApp) is logged instead
 // of panicking in production.
 func defaultConfig() *IridiumConfig {

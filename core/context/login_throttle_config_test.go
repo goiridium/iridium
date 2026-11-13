@@ -50,13 +50,13 @@ func failTimes(t *testing.T, n int, addr, identifier string) {
 // In development nothing is throttled, whatever the limits.
 func TestLoginThrottleIsOffInDevelopment(t *testing.T) {
 	throttledApp(t, config.LoginThrottle{MaxFailures: 1, MaxFailuresPerIdentifier: 1, MaxFailuresPerAddress: 1})
-	config.Config.AppEnv = "development"
+	config.Config.AppEnv = config.EnvDevelopment
 	failTimes(t, 5, "203.0.113.1:1", "ada@example.com")
 	if err := signInFrom("203.0.113.1:1", "ada@example.com", "right"); err != nil {
 		t.Fatalf("sign-in in development after failures: %v", err)
 	}
 
-	config.Config.AppEnv = "production"
+	config.Config.AppEnv = config.EnvProduction
 	config.Config.LoginThrottle.Disabled = true
 	failTimes(t, 5, "203.0.113.2:1", "ada@example.com")
 	if err := signInFrom("203.0.113.2:1", "ada@example.com", "right"); err != nil {
@@ -252,7 +252,7 @@ func TestConcurrentPasswordChecksAreCappedOnlyOutsideDevelopment(t *testing.T) {
 	}{{"development", 4}, {"production", 1}} {
 		t.Run(tc.appEnv, func(t *testing.T) {
 			throttledApp(t, config.LoginThrottle{MaxConcurrentChecks: 1, Disabled: true})
-			config.Config.AppEnv = tc.appEnv
+			config.Config.AppEnv, _ = config.ParseEnv(tc.appEnv)
 			// Each check waits briefly for the other three to be running.
 			var running, most atomic.Int32
 			compareHashAndPassword = func([]byte, []byte) error {

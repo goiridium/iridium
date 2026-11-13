@@ -3,6 +3,8 @@ package logger
 import (
 	"fmt"
 	"testing"
+
+	"github.com/goiridium/iridium/config"
 )
 
 type recordingLogger struct{ lines []string }
@@ -29,7 +31,7 @@ func TestAnInstalledLoggerGetsOnlyTheConfiguredLevels(t *testing.T) {
 	recording := &recordingLogger{}
 	SetLogger(recording)
 	SetEnabled(true)
-	SetLevel(LevelWarn)
+	SetLevel(config.LogLevelWarn)
 
 	Debug("noise")
 	Info("started")
@@ -37,18 +39,5 @@ func TestAnInstalledLoggerGetsOnlyTheConfiguredLevels(t *testing.T) {
 	Error("failed")
 	if fmt.Sprint(recording.lines) != "[warn slow error failed]" {
 		t.Errorf("at warn the logger got %v", recording.lines)
-	}
-}
-
-// LevelFromString read only exact lower-case names and took any other as
-// debug: InternalLogLevel "warning" (or "WARN") logged everything.
-func TestLevelNamesAreReadLeniently(t *testing.T) {
-	for name, want := range map[string]Level{"warning": LevelWarn, "WARN": LevelWarn, " Info ": LevelInfo, "error": LevelError, "debug": LevelDebug} {
-		if got := LevelFromString(name); got != want {
-			t.Errorf("LevelFromString(%q) = %d, want %d", name, got, want)
-		}
-	}
-	if _, ok := ParseLevel("verbose"); ok {
-		t.Error("ParseLevel accepted an unknown name")
 	}
 }

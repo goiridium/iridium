@@ -139,7 +139,7 @@ func TestGeneratedResources(t *testing.T) {
 	cfg := config.NewIridiumConfig()
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
-	cfg.AppEnv = "test"
+	cfg.AppEnv = config.EnvTest
 	users := []models.User{{ID: 1, Name: "Ada", Email: "ada@example.com"}}
 	orders := []form.Order{{ID: 1, Total: 12}}
 	mux := http.NewServeMux()

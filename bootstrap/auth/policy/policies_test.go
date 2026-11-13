@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/auth"
+	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context"
 	"github.com/goiridium/iridium/core/logger"
 )
@@ -99,7 +100,7 @@ func TestModelPolicyDeniesWrongModelsAndPanics(t *testing.T) {
 	previousLogger, previousEnabled, previousLevel := logger.Log, logger.Enabled(), logger.GetLevel()
 	logger.SetLogger(recorder)
 	logger.SetEnabled(true)
-	logger.SetLevel(logger.LevelError)
+	logger.SetLevel(config.LogLevelError)
 	t.Cleanup(func() {
 		logger.SetLogger(previousLogger)
 		logger.SetEnabled(previousEnabled)

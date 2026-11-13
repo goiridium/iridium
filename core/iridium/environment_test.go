@@ -43,7 +43,7 @@ func TestStartupWarnsAboutDevelopmentSettings(t *testing.T) {
 			cfg := config.NewIridiumConfig()
 			cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 64))
 			cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
-			cfg.AppEnv = appEnv
+			cfg.AppEnv, _ = config.ParseEnv(appEnv)
 			NewIridiumApp(cfg)
 
 			warned := false

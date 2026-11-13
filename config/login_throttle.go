@@ -7,7 +7,7 @@ import (
 
 // LoginThrottle limits sign-ins through LoginUser; see docs/authentication.md.
 // A setting left at zero takes its default, and a negative limit turns that
-// limit off. None of these limits apply when AppEnv is a development value.
+// limit off. None of these limits apply when AppEnv is EnvDevelopment or EnvTest.
 type LoginThrottle struct {
 	// Disabled turns the failure limits off. The cap on concurrent password
 	// checks (MaxConcurrentChecks) still applies.

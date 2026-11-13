@@ -56,7 +56,7 @@ func TestUnboundFieldNamesAreWarnedAboutInDevelopment(t *testing.T) {
 	previousLogger, previousEnabled, previousLevel := logger.Log, logger.Enabled(), logger.GetLevel()
 	logger.SetLogger(recorder)
 	logger.SetEnabled(true)
-	logger.SetLevel(logger.LevelWarn)
+	logger.SetLevel(config.LogLevelWarn)
 	t.Cleanup(func() {
 		logger.SetLogger(previousLogger)
 		logger.SetEnabled(previousEnabled)
@@ -66,7 +66,7 @@ func TestUnboundFieldNamesAreWarnedAboutInDevelopment(t *testing.T) {
 	save := func(t *testing.T, env string) {
 		t.Helper()
 		configureStatefulForms(t)
-		config.Config.AppEnv = env
+		config.Config.AppEnv, _ = config.ParseEnv(env)
 		batch.RegisterUserType[unboundFieldModel]()
 		viewdefaults.RegisterDefaultViews()
 		rows := []unboundFieldModel{{ID: 1, Name: "stored"}}

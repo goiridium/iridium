@@ -25,7 +25,7 @@ refuse.
 
 1. **Boot with real keys and an explicit environment.** `AppKey` must decode to at least 32 bytes and
    `AppEncryptionKey` to exactly 32 (base64), or the app refuses to start. An unset `AppEnv` runs with production
-   settings (secure cookies, HSTS, login throttling); set `AppEnv = "development"` for local work only.
+   settings (secure cookies, HSTS, login throttling); set `AppEnv = config.EnvDevelopment` for local work only.
 2. **Build a panel**, give it the standard middleware, and list its resources and pages in `PanelItems`.
 3. **One resource per model**: `iridium make:resource Model` scaffolds the list, view, create and edit pages; then
    add columns to `Table`, fields to `Form` (create and edit) and display fields to `Details` (view).
@@ -50,6 +50,7 @@ package main
 import (
 	"log"
 	"net/http"
+	"os"
 
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
@@ -68,7 +69,7 @@ func main() {
 	cfg.AppName = "Back office"
 	cfg.AppKey = mustEnv("APP_KEY")                     // openssl rand -base64 64
 	cfg.AppEncryptionKey = mustEnv("APP_ENCRYPTION_KEY") // openssl rand -base64 32
-	cfg.AppEnv = envOr("APP_ENV", "")                    // "development" locally; unset in production
+	cfg.AppEnv, _ = config.ParseEnv(os.Getenv("APP_ENV")) // "development" locally; unset in production
 
 	mux := http.NewServeMux()
 	admin := panel.NewPanel(mux).
@@ -115,7 +116,7 @@ func main() {
 |---|---|
 | `AppName`, `AppIcon`, `AppLocale`, `TimeZone` | Branding, language and the zone time fields show |
 | `AppKey`, `AppEncryptionKey` | Required. Sign and encrypt cookies and form checkpoints. Rotating `AppKey` signs everyone out |
-| `AppEnv` | `development`, `dev`, `local` or `test` relax the defaults; anything else, or unset, is production |
+| `AppEnv` | `config.EnvDevelopment` or `config.EnvTest` relax the defaults; unset (`EnvProduction`) is production. `config.ParseEnv(os.Getenv("APP_ENV"))` reads development, dev, local, test or production |
 | `AppHost`, `AppPort` | Where `Serve` listens. In production a busy port is an error |
 | `CSPMode` | Strict Content Security Policy with nonces. Needs `middleware.SecurityHeadersMiddleware` in place of `SecurityHeaders` |
 | `RootFileStoragePath`, `RootFileTempStoragePath` | Upload storage (default `./storage/files`, `./storage/tmp`) |
@@ -503,7 +504,7 @@ func TestPanelServesItsPages(t *testing.T) {
 	cfg := config.NewIridiumConfig()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{1}, 64))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{2}, 32))
-	cfg.AppEnv = "test"
+	cfg.AppEnv = config.EnvTest
 	orders := []models.Order{{ID: 1, Reference: "A-1"}}
 	mux := http.NewServeMux()
 	admin := panel.NewPanel(mux).ID("admin").Path("admin").
@@ -521,7 +522,7 @@ func TestPanelServesItsPages(t *testing.T) {
 }
 ```
 
-Never put real keys in tests. `AppEnv = "test"` turns off login throttling and secure-only cookies. For browser
+Never put real keys in tests. `AppEnv = config.EnvTest` turns off login throttling and secure-only cookies. For browser
 tests, Iridium's own Playwright setup (`playwright.config.ts`, `test/e2e`) is a working template.
 
 ### Things to avoid
