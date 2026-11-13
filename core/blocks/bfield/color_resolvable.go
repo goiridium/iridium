@@ -1,12 +1,12 @@
 package bfield
 
 import (
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 )
 
-type ColorBlockResolvable[Ctx context.CustomContext] struct{}
+type ColorBlockResolvable[Ctx ctxBase.CustomContext] struct{}
 
-func NewColorBlockResolvable[Ctx context.CustomContext]() *ColorBlockResolvable[Ctx] {
+func NewColorBlockResolvable[Ctx ctxBase.CustomContext]() *ColorBlockResolvable[Ctx] {
 	return &ColorBlockResolvable[Ctx]{}
 }
 

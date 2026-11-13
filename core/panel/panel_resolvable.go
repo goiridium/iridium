@@ -10,8 +10,8 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/action/traits"
-	ircontext "github.com/goiridium/iridium/core/context"
 	"github.com/goiridium/iridium/core/context/ctxAction"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/driver"
@@ -63,7 +63,7 @@ type Panel struct {
 	HeaderActionsArr       []*actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]
 	HeaderTemplComponents  []templ.Component
 	topBarVisibility       TopBarVisibility
-	topBarRevealableFn     func(ctx *ircontext.Context) bool
+	topBarRevealableFn     func(ctx *ctxBase.Context) bool
 	hideCollapser          bool
 	hideThemeSwitcher      bool
 	hideSidebarSwitcher    bool
@@ -102,7 +102,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	var concreteActions []actions.IActionConcrete
 	for _, act := range a.HeaderActionsArr {
 		// An action that can't resolve for this request is left out.
-		if concrete := act.Resolve(&ctxAction.Action{Context: ircontext.NewContext(r, w)}); concrete != nil {
+		if concrete := act.Resolve(&ctxAction.Action{Context: ctxBase.NewContext(r, w)}); concrete != nil {
 			concreteActions = append(concreteActions, concrete)
 		}
 	}
@@ -110,7 +110,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	var concreteMenu *menu.MenuConcrete
 	if a.UserMenuObj != nil {
 		concreteMenu = a.UserMenuObj.ResolveToConcrete(&ctxPanel.PanelMenu{
-			Context: ircontext.NewContext(r, w),
+			Context: ctxBase.NewContext(r, w),
 		})
 	}
 
@@ -118,7 +118,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	var persistedTrigger templ.Component
 	var persistedCentre templ.Component
 	if a.persistedNotifications != nil {
-		ctx := ircontext.NewContext(r, w)
+		ctx := ctxBase.NewContext(r, w)
 		if account, ok := ctx.User(); ok {
 			count, err := a.persistedNotifications.UnreadCount(account.GetID())
 			if err != nil {
@@ -134,7 +134,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	navTopMenu := a.NavTopMenu.WithAppDefaults()
 	if a.navTopAction != nil {
 		resolvedAction := a.navTopAction.Resolve(&ctxAction.Action{
-			Context: ircontext.NewContext(r, w),
+			Context: ctxBase.NewContext(r, w),
 		})
 		if resolvedAction != nil && !resolvedAction.GetButtonBlock().IsHidden() {
 			actionAttributes := resolvedAction.GetButtonBlock().AttributesMap
@@ -189,7 +189,7 @@ func (a *Panel) resolveTopBarVisibility(w http.ResponseWriter, r *http.Request) 
 	if a.topBarRevealableFn == nil {
 		return a.topBarVisibility
 	}
-	ctx := ircontext.NewContext(r, w)
+	ctx := ctxBase.NewContext(r, w)
 	if a.topBarRevealableFn(&ctx) {
 		return TopBarRevealable
 	}
@@ -304,7 +304,7 @@ func (a *Panel) RevealTopBar(on ...bool) *Panel {
 }
 
 // RevealTopBarFn makes the page header revealable when the callback returns true.
-func (a *Panel) RevealTopBarFn(fn func(ctx *ircontext.Context) bool) *Panel {
+func (a *Panel) RevealTopBarFn(fn func(ctx *ctxBase.Context) bool) *Panel {
 	a.topBarRevealableFn = fn
 	return a
 }
@@ -596,7 +596,7 @@ func (a *Panel) authorizeSSE(stream http.Handler) http.Handler {
 		}
 		// The user the broker registers the stream for (ctx.User reads the
 		// session when no middleware has set one).
-		ctx := ircontext.NewContext(subject, &discardResponseWriter{header: http.Header{}})
+		ctx := ctxBase.NewContext(subject, &discardResponseWriter{header: http.Header{}})
 		if account, ok := ctx.User(); ok {
 			identity.userID = account.GetID()
 		}

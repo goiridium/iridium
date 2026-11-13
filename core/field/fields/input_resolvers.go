@@ -8,7 +8,7 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/blocks/bfield/constants"
-	iridiumContext "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/context/ctxRules"
 	"github.com/goiridium/iridium/core/field"
@@ -40,7 +40,7 @@ func registerInputResolver[T core.Model]() {
 // model shares uses it.
 type fieldContext interface {
 	ctxRules.ICtxRule
-	iridiumContext.CustomContext
+	ctxBase.CustomContext
 }
 
 func resolveInput[C fieldContext](ctx C, base *field.BaseFormFieldConcrete, block *bfield.InputBlockResolvable[C],

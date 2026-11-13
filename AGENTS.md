@@ -187,7 +187,7 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
 3. In a form action, `ctx.LoginUser(identifier, password)` signs in (answers `ErrInvalidCredentials` or
    `ErrTooManyAttempts`), and `ctx.LogoutUser()` signs out. Sign out with an htmx request so the browser also clears
    saved table state.
-4. Hash passwords with `HashPassword` from `core/context` (bcrypt cost 12). Implement
+4. Hash passwords with `HashPassword` from `core/context/ctxBase` (bcrypt cost 12). Implement
    `user.PasswordHashUpdater` to upgrade old hashes on sign-in.
 5. `ctx.User()` gives the signed-in user in every callback context.
 6. **Policies** group one model's checks; ask them with `gate.Can(ctx, "update", order)` (a table's select column
@@ -195,7 +195,7 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
 
    ```go
    policy.RegisterTypedPolicy[Order](policy.For[Order]().
-   	Ability("view", func(ctx context.CustomContext, o *Order) bool { _, ok := ctx.User(); return ok }).
+   	Ability("view", func(ctx ctxBase.CustomContext, o *Order) bool { _, ok := ctx.User(); return ok }).
    	Ability("refund", canRefund))
    ```
 7. Sessions last `SessionMaxAge` from sign-in. To keep active users signed in, add
@@ -212,7 +212,7 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
 
   ```go
   // teamOrders is the driver for the signed-in user's team.
-  func teamOrders(ctx context.CustomContext) (driver.IDriver[Order], error) {
+  func teamOrders(ctx ctxBase.CustomContext) (driver.IDriver[Order], error) {
   	u, ok := ctx.User()
   	if !ok {
   		return nil, errors.New("not signed in")

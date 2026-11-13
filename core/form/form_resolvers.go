@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/context/ctxRules"
@@ -450,7 +450,7 @@ func newFormSubmitContext[T core.Model](
 	}
 	op := v.FormDefinition.OperationStr.GetStatic()
 	if loadRecord && v.FormDefinition.OperationStr.Resolver != nil {
-		op = v.FormDefinition.OperationStr.Get(new(context.NewContext(r, w)))
+		op = v.FormDefinition.OperationStr.Get(new(ctxBase.NewContext(r, w)))
 	}
 	if op == "" {
 		if !loadRecord && v.FormDefinition.OperationStr.Resolver != nil {

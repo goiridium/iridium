@@ -13,8 +13,8 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/action/traits"
-	"github.com/goiridium/iridium/core/context"
 	"github.com/goiridium/iridium/core/context/ctxAction"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/context/ctxTable"
@@ -350,7 +350,7 @@ func TestPanelMenuActionOverAModelRendersAndRunsItsCallback(t *testing.T) {
 			}
 		}()
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
-		concrete := action.Resolve(&ctxPanel.PanelMenu{Context: context.NewContext(request, httptest.NewRecorder())})
+		concrete := action.Resolve(&ctxPanel.PanelMenu{Context: ctxBase.NewContext(request, httptest.NewRecorder())})
 		if concrete == nil || concrete.GetButtonBlock().GetLabel() != "Switch account" {
 			t.Fatalf("rendered %+v, want the menu action's button", concrete)
 		}

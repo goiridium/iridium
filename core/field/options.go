@@ -2,7 +2,7 @@ package field
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/tools"
 )
 
@@ -10,7 +10,7 @@ import (
 // field's context type C, *ctxForm.Field[T]: C is a pointer, so Go compiles
 // the code that reads them once for every model, where keyed by the model
 // it would compile it again for each.
-type fieldOptions[C context.CustomContext] struct {
+type fieldOptions[C ctxBase.CustomContext] struct {
 	HiddenBool                  tools.Resolvable[C, bool]
 	RequiredBool                tools.Resolvable[C, bool]
 	HideRequiredBool            tools.Resolvable[C, bool]
@@ -32,7 +32,7 @@ type fieldOptions[C context.CustomContext] struct {
 	AfterStateUpdatedFn         func(state []string, ctx C) ([]string, error)
 }
 
-func newFieldOptions[C context.CustomContext](name string) fieldOptions[C] {
+func newFieldOptions[C ctxBase.CustomContext](name string) fieldOptions[C] {
 	keep := func(state []string, ctx C) ([]string, error) { return state, nil }
 	return fieldOptions[C]{
 		HiddenBool:                  tools.Resolvable[C, bool]{StaticValue: false, IsStatic: true},
@@ -53,7 +53,7 @@ func newFieldOptions[C context.CustomContext](name string) fieldOptions[C] {
 
 // formFieldOptions are a form field's live settings, keyed by its context
 // type as fieldOptions are.
-type formFieldOptions[C context.CustomContext] struct {
+type formFieldOptions[C ctxBase.CustomContext] struct {
 	LiveBool tools.Resolvable[C, bool]
 	// LiveOnBlurBool sends a live field's change when the user leaves the
 	// field instead of while they type.
@@ -64,7 +64,7 @@ type formFieldOptions[C context.CustomContext] struct {
 // canRunLiveCallback checks to see if the field is able to run a live callback
 // This is a check against unwanted request attempting to run live callbacks on fields they shouldn't be able to.
 // This could be because the field is disabled, or the live callback is disabled for a particular user, etc.
-func canRunLiveCallback[C context.CustomContext](o *fieldOptions[C], fo *formFieldOptions[C], ctx C) bool {
+func canRunLiveCallback[C ctxBase.CustomContext](o *fieldOptions[C], fo *formFieldOptions[C], ctx C) bool {
 	isDisabled := o.DisabledBool.Get(ctx)
 	isReadOnly := o.ReadOnlyBool.Get(ctx)
 	isLive := fo.LiveBool.Get(ctx)

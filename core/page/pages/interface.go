@@ -7,7 +7,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/action/traits"
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/page"
@@ -345,7 +345,7 @@ func (n *PanelNavElement) AddAccessCheck(fn func(ctx *ctxPanel.PanelPage) bool) 
 func AccessMiddleware(checks ...func(ctx *ctxPanel.PanelPage) bool) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			ctx := &ctxPanel.PanelPage{Context: context.NewContext(r, w)}
+			ctx := &ctxPanel.PanelPage{Context: ctxBase.NewContext(r, w)}
 			for _, check := range checks {
 				if !check(ctx) {
 					i18n.Error(r.Context(), w, "errors.forbidden", http.StatusForbidden)

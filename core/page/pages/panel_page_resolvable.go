@@ -11,7 +11,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/action/traits"
-	iridiumContext "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/routes"
@@ -28,7 +28,7 @@ const headerActionsRoutes = "page/header-actions"
 
 // PanelPageResolvable is what every panel page has in common. It is keyed by
 // the page's context type, not its model, so every page shares its code.
-type PanelPageResolvable[PageContext iridiumContext.CustomContext] struct {
+type PanelPageResolvable[PageContext ctxBase.CustomContext] struct {
 	*PanelNavElement
 	*PanelPageTab
 	Carrier             *traits.Actionable
@@ -78,7 +78,7 @@ func denyPageAccess(w http.ResponseWriter, r *http.Request) {
 	i18n.Error(r.Context(), w, "errors.forbidden", http.StatusForbidden)
 }
 
-func NewPanelPage[PageContext iridiumContext.CustomContext](name string, slug string, actionable *traits.Actionable) *PanelPageResolvable[PageContext] {
+func NewPanelPage[PageContext ctxBase.CustomContext](name string, slug string, actionable *traits.Actionable) *PanelPageResolvable[PageContext] {
 	registerPanelPageResolvers[PageContext]()
 	slug = routes.Slugify(slug)
 	a := traits.NewActionable()

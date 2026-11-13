@@ -2,7 +2,7 @@ package ctxTable
 
 import (
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/network/request"
 )
@@ -10,7 +10,7 @@ import (
 // InlineEdit contains the trusted record and submitted state for an editable
 // table cell. The record is always reloaded by ID before this context is built.
 type InlineEdit[T core.Model] struct {
-	context.Context
+	ctxBase.Context
 	Model        *T
 	Driver       driver.IDriver[T]
 	ColumnKey    string

@@ -5,8 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	ircontext "github.com/goiridium/iridium/core/context"
 	"github.com/goiridium/iridium/core/context/ctxAction"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 )
 
 func TestPanelHeaderDefaults(t *testing.T) {
@@ -24,7 +24,7 @@ func TestPanelHeaderDefaults(t *testing.T) {
 }
 
 func TestPanelRevealTopBarFnResolvesPerRequest(t *testing.T) {
-	p := New(http.NewServeMux()).RevealTopBarFn(func(ctx *ircontext.Context) bool {
+	p := New(http.NewServeMux()).RevealTopBarFn(func(ctx *ctxBase.Context) bool {
 		return ctx.Request.Header.Get("X-Reveal-Top-Bar") == "true"
 	})
 

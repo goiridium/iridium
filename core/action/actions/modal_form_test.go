@@ -13,8 +13,8 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/action/traits"
-	"github.com/goiridium/iridium/core/context"
 	"github.com/goiridium/iridium/core/context/ctxAction"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
@@ -407,8 +407,8 @@ func newAction(name string) *actions.ActionResolvable[*ctxAction.Action, *ctxAct
 // actionCtx builds a context.Context with a real Request/Writer pair so
 // that resolver code that calls ctx.PanelPath() / ctx.GetRequest()
 // inside the action attribute generation doesn't panic on a nil Request.
-func actionCtx() context.Context {
-	return context.NewContext(
+func actionCtx() ctxBase.Context {
+	return ctxBase.NewContext(
 		httptest.NewRequest("GET", "/", nil),
 		httptest.NewRecorder(),
 	)

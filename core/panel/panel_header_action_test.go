@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context"
 	"github.com/goiridium/iridium/core/context/ctxAction"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/core/routes"
@@ -24,7 +24,7 @@ func TestPanelLeavesOutHeaderActionsThatCannotResolve(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	broken := panel.NewHeaderAction("export").Callback(func(*ctxAction.Action) error { return nil })
 	broken.SetSlugResolver(func(string) routes.SlugResolver {
-		return func(context.CustomContext) (string, error) { return "", errors.New("no such route value") }
+		return func(ctxBase.CustomContext) (string, error) { return "", errors.New("no such route value") }
 	})
 	working := panel.NewHeaderAction("refresh-cache").Callback(func(*ctxAction.Action) error { return nil })
 	mux := http.NewServeMux()

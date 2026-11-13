@@ -5,7 +5,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
-	irctx "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/context/ctxWidget"
 	"github.com/goiridium/iridium/internal/registry"
@@ -16,13 +16,13 @@ func RegisterWidgetResolvers[T core.Model]() {
 	RegisterWidgetResolversWithContext[*ctxForm.Field[T]]()
 }
 
-func RegisterWidgetResolversWithContext[Context irctx.CustomContext]() {
+func RegisterWidgetResolversWithContext[Context ctxBase.CustomContext]() {
 	registerWidgetResolverOnce[*WidgetResolvable[Context]](func() {
 		registerWidgetResolver[Context]()
 	})
 }
 
-func registerWidgetResolver[Context irctx.CustomContext]() {
+func registerWidgetResolver[Context ctxBase.CustomContext]() {
 	widgetContextFactoryOnce.Do(func() {
 		registry.RegisterContextFactory[*WidgetResolvable[*ctxWidget.Widget], *ctxWidget.Widget](
 			resolvers.WidgetResolver,

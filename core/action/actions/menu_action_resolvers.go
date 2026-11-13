@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -20,14 +20,14 @@ func registerMenuResolvers[T core.Model]() {
 	registry.RegisterActionContextFactoryAllRoutes[*MenuActionResolvable[*ctxPanel.PanelMenu, any], *ctxPanel.PanelMenu](
 		func(w http.ResponseWriter, r *http.Request, v *MenuActionResolvable[*ctxPanel.PanelMenu, any]) (*ctxPanel.PanelMenu, error) {
 			return &ctxPanel.PanelMenu{
-				Context: context.NewContext(r, w),
+				Context: ctxBase.NewContext(r, w),
 			}, nil
 		},
 	)
 	registry.RegisterActionContextFactoryAllRoutes[*MenuActionResolvable[*ctxPanel.PanelMenu, T], *ctxPanel.PanelMenu](
 		func(w http.ResponseWriter, r *http.Request, v *MenuActionResolvable[*ctxPanel.PanelMenu, T]) (*ctxPanel.PanelMenu, error) {
 			return &ctxPanel.PanelMenu{
-				Context: context.NewContext(r, w),
+				Context: ctxBase.NewContext(r, w),
 			}, nil
 		},
 	)

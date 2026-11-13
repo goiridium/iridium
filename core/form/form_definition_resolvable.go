@@ -7,7 +7,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	traits2 "github.com/goiridium/iridium/core/action/traits"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver"
@@ -23,7 +23,7 @@ import (
 type FormDefinitionResolvable[T core.Model] struct {
 	*traits2.Actionable
 	*id.FEIDable
-	OperationStr                tools.Resolvable[*context.Context, string]
+	OperationStr                tools.Resolvable[*ctxBase.Context, string]
 	FieldsArr                   tools.Resolvable[*ctxForm.FormSubmit[T], []field.IFormFieldResolvable[T]]
 	FieldsMap                   tools.Resolvable[*ctxForm.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]
 	schemaFields                []field.IFormFieldResolvable[T]
@@ -243,7 +243,7 @@ func (fd *FormDefinitionResolvable[T]) IDPrefix(prefix string) *FormDefinitionRe
 // when one form definition is rendered as several independently-scoped
 // instances. Returning "" falls back to the echoed "feid" param, a host context
 // override, then the static ID. See id.FEIDable.ResolveFEID for precedence.
-func (fd *FormDefinitionResolvable[T]) IDFn(fn func(ctx *context.Context) string) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) IDFn(fn func(ctx *ctxBase.Context) string) *FormDefinitionResolvable[T] {
 	fd.FEIDable.SetFEIDFn(fn)
 	fd.HasExplicitFEIDBool = true
 	return fd
@@ -268,7 +268,7 @@ func (rt *FormDefinitionResolvable[T]) Operation(o string) *FormDefinitionResolv
 }
 
 // OperationFn is a callback alias for Operation
-func (rt *FormDefinitionResolvable[T]) OperationFn(fn func(ctx *context.Context) string) *FormDefinitionResolvable[T] {
+func (rt *FormDefinitionResolvable[T]) OperationFn(fn func(ctx *ctxBase.Context) string) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&rt.OperationStr, fn)
 	return rt
 }

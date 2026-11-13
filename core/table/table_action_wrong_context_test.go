@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/table/tableactions"
@@ -22,7 +22,7 @@ func TestAnActionRenderedWithTheWrongContextIsLeftOut(t *testing.T) {
 	t.Cleanup(func() { config.Config.EnableInternalAsserts = previous })
 	export := tableactions.NewHeaderActionResolvable[renderedTableModel]("export").
 		Callback(func(*ctxTable.Table[renderedTableModel]) error { return nil })
-	page := &ctxPanel.PanelPage{Context: context.NewContext(httptest.NewRequest("GET", "/orders", nil), httptest.NewRecorder())}
+	page := &ctxPanel.PanelPage{Context: ctxBase.NewContext(httptest.NewRequest("GET", "/orders", nil), httptest.NewRecorder())}
 	resolve := func() (recovered any, resolvedNil bool) {
 		defer func() { recovered = recover() }()
 		return nil, export.Resolve(page) == nil

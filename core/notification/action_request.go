@@ -3,12 +3,12 @@ package notification
 import (
 	"net/http"
 
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxNotification"
 )
 
 func notificationActionContextFromRequest[T any](w http.ResponseWriter, r *http.Request, key string) (*ctxNotification.Action[T], error) {
-	base := context.NewContext(r, w)
+	base := ctxBase.NewContext(r, w)
 	if token := r.URL.Query().Get("token"); token != "" {
 		claims, err := decodeTemporaryAction(token)
 		if err != nil || claims.Key != key {

@@ -1,7 +1,7 @@
 package ctxPanel
 
-import "github.com/goiridium/iridium/core/context"
+import "github.com/goiridium/iridium/core/context/ctxBase"
 
 type PanelMenu struct {
-	context.Context
+	ctxBase.Context
 }

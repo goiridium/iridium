@@ -3,7 +3,7 @@ package actions
 import (
 	"net/http"
 
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/tools"
@@ -103,7 +103,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) refuseRequests(ac
 // buttonContextFor turns an action's routing context into the context its
 // button resolves with. They are the same for every action except bulk
 // actions, which run with the selected records and render with the table's.
-func buttonContextFor[RoutingContext context.CustomContext, ButtonContext context.CustomContext, T any](ctx RoutingContext) (ButtonContext, bool) {
+func buttonContextFor[RoutingContext ctxBase.CustomContext, ButtonContext ctxBase.CustomContext, T any](ctx RoutingContext) (ButtonContext, bool) {
 	if buttonCtx, ok := any(ctx).(ButtonContext); ok {
 		return buttonCtx, true
 	}
@@ -115,6 +115,6 @@ func buttonContextFor[RoutingContext context.CustomContext, ButtonContext contex
 	return zero, false
 }
 
-func resolvesPerRequest[Context context.CustomContext, V any](value *tools.Resolvable[Context, V]) bool {
+func resolvesPerRequest[Context ctxBase.CustomContext, V any](value *tools.Resolvable[Context, V]) bool {
 	return !value.IsStatic && value.Resolver != nil
 }

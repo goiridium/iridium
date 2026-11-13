@@ -3,8 +3,8 @@ package blocks
 import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
-	irctx "github.com/goiridium/iridium/core/context"
 	"github.com/goiridium/iridium/core/context/ctxAction"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
@@ -13,13 +13,13 @@ func RegisterButtonResolvers[T core.Model]() {
 	RegisterButtonResolversWithContext[*ctxAction.Action]()
 }
 
-func RegisterButtonResolversWithContext[Ctx irctx.CustomContext]() {
+func RegisterButtonResolversWithContext[Ctx ctxBase.CustomContext]() {
 	registerButtonResolverOnce[*ButtonResolvable[Ctx]](func() {
 		registerButtonResolversWithContext[Ctx]()
 	})
 }
 
-func registerButtonResolversWithContext[Ctx irctx.CustomContext]() {
+func registerButtonResolversWithContext[Ctx ctxBase.CustomContext]() {
 	registry.RegisterContextResolver[*ButtonResolvable[Ctx], *ButtonConcrete, Ctx](
 		resolvers.ButtonResolver,
 		func(ctx Ctx, v *ButtonResolvable[Ctx]) (*ButtonConcrete, error) {
@@ -46,7 +46,7 @@ func registerLegacyButtonResolvers[T core.Model]() {
 	)
 }
 
-func resolveButton[Context irctx.CustomContext](ctx Context, v *ButtonResolvable[Context]) *ButtonConcrete {
+func resolveButton[Context ctxBase.CustomContext](ctx Context, v *ButtonResolvable[Context]) *ButtonConcrete {
 	return &ButtonConcrete{
 		NameStr:                  v.NameStr,
 		LabelStr:                 v.LabelStr.Get(ctx),

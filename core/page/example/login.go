@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	ircontext "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/notification"
@@ -52,7 +52,7 @@ func GetLoginForm() *form.FormDefinitionResolvable[User] {
 			}
 
 			_, err := ctx.LoginUser(model.Email, model.Password)
-			if errors.Is(err, ircontext.ErrTooManyAttempts) {
+			if errors.Is(err, ctxBase.ErrTooManyAttempts) {
 				notification.New(i18n.T(ctx, "errors.too_many_attempts")).
 					Danger().
 					Send(ctx)

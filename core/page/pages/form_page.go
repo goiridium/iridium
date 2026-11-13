@@ -6,7 +6,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/form"
@@ -73,7 +73,7 @@ func (fp *FormPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *FormPag
 		return http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
 				if fn(&ctxPanel.PanelPage{
-					Context: context.NewContext(r, w),
+					Context: ctxBase.NewContext(r, w),
 				}) {
 					next.ServeHTTP(w, r)
 					return

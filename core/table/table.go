@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"strconv"
 
-	context2 "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/network/request"
@@ -89,7 +89,7 @@ func HandleInlineTableUpdate[T core.Model](t *TableResolvable[T]) http.HandlerFu
 			return
 		}
 		d, err := t.TableDefinition.ModelDriver.Resolve(&ctxDriver.TableResolve{
-			Context:      context2.NewContext(r, w),
+			Context:      ctxBase.NewContext(r, w),
 			TableRequest: tableRequest,
 		})
 		if err != nil || d == nil {

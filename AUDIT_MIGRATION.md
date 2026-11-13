@@ -229,7 +229,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `LocalFileUploader.MoveProcessed` and `MoveProcessedForOwner` return `files.ErrAlreadyStored` instead of `nil` for a file already in storage (FM181). **Migration:** Treat `errors.Is(err, files.ErrAlreadyStored)` as done if you call them yourself. A custom `FilePondDriver` should return it too, or a failed save of a draft that a parallel save already stored deletes that save's file. (Pre-beta re-check)
 - [ ] `gormdriver.Get[T]()` is renamed `gormdriver.New[T]()` and `gormdriver.NewGormDriver[T](db)` `gormdriver.NewWithDB[T](db)` (D28). **Migration:** `perl -pi -e 's/\bgormdriver\.Get\[/gormdriver.New[/g; s/\bNewGormDriver\b/NewWithDB/g'` over the app's Go files. (Owner request)
 
-## Sessions, auth and login (18)
+## Sessions, auth and login (19)
 
 - [ ] `ctx.User()`, `ctx.UserPtr()` and `session.FromCtx(ctx).User()` return no user for a session past its expiry, or whose lookup returns no user or another user. **Migration:** None for sessions made by `LoginUser`; a session an app builds itself needs `user_id` and an `expires_at` (Unix seconds, int64). (Section 2)
 - [ ] The app refuses to start unless `AppKey` decodes to at least 32 bytes and `AppEncryptionKey` to exactly 32. **Migration:** Generate new keys (`openssl rand -base64 64` and `openssl rand -base64 32`); a new `AppKey` signs every user out once. (Section 2)
@@ -249,6 +249,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `ctx.HXRedirect`, `ctx.HXRedirectRaw` and `ctx.AppendHXTrigger` are renamed `ctx.Redirect`, `ctx.RedirectRaw` and `ctx.Trigger` (AU25). **Migration:** Rename the calls: `perl -pi -e 's/\bHXRedirectRaw\b/RedirectRaw/g; s/\bHXRedirect\b/Redirect/g; s/\bAppendHXTrigger\b/Trigger/g'` over the app's Go files. (Owner request)
 - [ ] On the callback contexts, `GetPanelPath()` is renamed `PanelPath()`, `GetAnonSession()` `AnonSession()`, `GetRouteValue(name)` is removed in favour of `Param(name)`, and `UserPtr()` is removed (AU27). **Migration:** `perl -pi -e 's/\bGetPanelPath\b/PanelPath/g; s/\bGetAnonSession\b/AnonSession/g; s/\bGetRouteValue\b/Param/g'`; replace `u := ctx.UserPtr()` with `u, _ := ctx.User()` and `if u := ctx.UserPtr(); u != nil {` with `if u, ok := ctx.User(); ok {`. A type of your own that implements `context.CustomContext` drops `UserPtr` and `GetRouteValue` and renames the other two. (Owner request)
 - [ ] `user.As[T](ctx)` is replaced by the context method `ctx.UserAs[T]()` (AU28). **Migration:** `user.As[*AppUser](ctx)` becomes `ctx.UserAs[*AppUser]()`. (Owner request)
+- [ ] The base context package `core/context` is now `core/context/ctxBase`, `package ctxBase`; its sub-packages keep their paths (AU29). **Migration:** Change the import `github.com/goiridium/iridium/core/context` to `github.com/goiridium/iridium/core/context/ctxBase` (leave `core/context/ctxForm` and the other sub-packages alone) and write `ctxBase.` for it (`ctxBase.CustomContext`, `ctxBase.HashPassword`), dropping any alias the app gave it. (Owner request)
 
 ## Network, middleware and SSE (17)
 

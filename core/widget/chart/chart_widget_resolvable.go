@@ -8,7 +8,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/widget"
@@ -17,13 +17,13 @@ import (
 	"github.com/goiridium/iridium/view/utils"
 )
 
-type ChartWidgetResolvable[Context context.CustomContext] struct {
+type ChartWidgetResolvable[Context ctxBase.CustomContext] struct {
 	widget.WidgetResolvable[Context]
 	Type tools.Resolvable[Context, string]
 	Data tools.Resolvable[Context, map[string]any]
 }
 
-func NewChartWidgetResolvable[Context context.CustomContext](slug string) *ChartWidgetResolvable[Context] {
+func NewChartWidgetResolvable[Context ctxBase.CustomContext](slug string) *ChartWidgetResolvable[Context] {
 	RegisterChartResolversWithContext[Context]()
 	return &ChartWidgetResolvable[Context]{
 		WidgetResolvable: *widget.NewWidgetResolvable[Context](slug),

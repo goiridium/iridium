@@ -8,7 +8,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/attributes"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxNotification"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/internal/registry"
@@ -16,13 +16,13 @@ import (
 
 var actionResolverTypes registry.Registrations
 
-func (a *registeredNotificationAction[T]) Resolve(ctx context.CustomContext, invocation ActionInvocation, notificationID string, persisted bool, toastID, recipientSessionID string) (actions.IActionConcrete, error) {
+func (a *registeredNotificationAction[T]) Resolve(ctx ctxBase.CustomContext, invocation ActionInvocation, notificationID string, persisted bool, toastID, recipientSessionID string) (actions.IActionConcrete, error) {
 	payload, err := decodeActionPayload[T](invocation.Payload)
 	if err != nil {
 		return nil, err
 	}
 	actionCtx := &ctxNotification.Action[T]{
-		Context:            context.NewContext(ctx.GetRequest(), ctx.GetWriter()),
+		Context:            ctxBase.NewContext(ctx.GetRequest(), ctx.GetWriter()),
 		NotificationID:     notificationID,
 		ActionID:           invocation.ID,
 		ActionKey:          invocation.Key,
@@ -40,7 +40,7 @@ func (a *registeredNotificationAction[T]) Resolve(ctx context.CustomContext, inv
 	return a.definition.Resolve(actionCtx), nil
 }
 
-func (a *registeredNotificationAction[T]) resolve(ctx context.CustomContext, invocation ActionInvocation, notificationID string, persisted bool, toastID, recipientSessionID string) (actions.IActionConcrete, error) {
+func (a *registeredNotificationAction[T]) resolve(ctx ctxBase.CustomContext, invocation ActionInvocation, notificationID string, persisted bool, toastID, recipientSessionID string) (actions.IActionConcrete, error) {
 	return a.Resolve(ctx, invocation, notificationID, persisted, toastID, recipientSessionID)
 }
 
@@ -80,8 +80,8 @@ func registerNotificationActionResolvers[T any]() {
 	})
 }
 
-func notificationActionSlugResolver(slug string) func(context.CustomContext) (string, error) {
-	return func(value context.CustomContext) (string, error) {
+func notificationActionSlugResolver(slug string) func(ctxBase.CustomContext) (string, error) {
+	return func(value ctxBase.CustomContext) (string, error) {
 		routeValues, ok := value.(interface {
 			GetNotificationActionRouteValues() (string, string, string)
 		})
@@ -100,7 +100,7 @@ func notificationActionSlugResolver(slug string) func(context.CustomContext) (st
 	}
 }
 
-func resolveActions(ctx context.CustomContext, invocations []ActionInvocation, notificationID string, persisted bool, toastID, recipientSessionID string) []actions.IActionConcrete {
+func resolveActions(ctx ctxBase.CustomContext, invocations []ActionInvocation, notificationID string, persisted bool, toastID, recipientSessionID string) []actions.IActionConcrete {
 	result := make([]actions.IActionConcrete, 0, len(invocations))
 	for _, invocation := range invocations {
 		definition, ok := lookupAction(invocation.Key)
@@ -123,6 +123,6 @@ func resolveActions(ctx context.CustomContext, invocations []ActionInvocation, n
 
 // ResolvePersistedActions resolves the registered button definitions attached
 // to a stored notification for rendering in the notification centre.
-func ResolvePersistedActions(ctx context.CustomContext, record PersistedModel) []actions.IActionConcrete {
+func ResolvePersistedActions(ctx ctxBase.CustomContext, record PersistedModel) []actions.IActionConcrete {
 	return resolveActions(ctx, record.GetNotificationActions(), record.GetNotificationID(), true, "", "")
 }

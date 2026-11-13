@@ -4,17 +4,17 @@ import (
 	"net/http"
 
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/internal/routeparam"
 )
 
 type PanelPage struct {
-	context.Context
+	ctxBase.Context
 }
 
 func NewPanelPageContext(request *http.Request, writer http.ResponseWriter) *PanelPage {
 	return &PanelPage{
-		Context: context.NewContext(request, writer),
+		Context: ctxBase.NewContext(request, writer),
 	}
 }
 
