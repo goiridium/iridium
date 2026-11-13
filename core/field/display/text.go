@@ -142,9 +142,9 @@ func (d *TextResolvable[T]) Bulleted(on ...bool) *TextResolvable[T] {
 	return d
 }
 
-// URL links each value to the address fn returns for it; an empty address
+// URLFn links each value to the address fn returns for it; an empty address
 // leaves that value unlinked. Unsafe schemes such as javascript: are refused.
-func (d *TextResolvable[T]) URL(fn func(value string, ctx *ctxForm.Field[T]) string) *TextResolvable[T] {
+func (d *TextResolvable[T]) URLFn(fn func(value string, ctx *ctxForm.Field[T]) string) *TextResolvable[T] {
 	d.url = fn
 	return d
 }
@@ -353,23 +353,23 @@ func (d *TextResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) 
 	return d
 }
 
-// State sets the value the field shows in place of the record's: a computed
+// StateFn sets the value the field shows in place of the record's: a computed
 // or related value. It runs when the field renders, not while a form saves.
-func (d *TextResolvable[T]) State(state func(ctx *ctxForm.Field[T]) string) *TextResolvable[T] {
+func (d *TextResolvable[T]) StateFn(state func(ctx *ctxForm.Field[T]) string) *TextResolvable[T] {
 	d.state = func(ctx *ctxForm.Field[T]) []string { return []string{state(ctx)} }
 	return d
 }
 
-// StateArr is State for several values, each shown on its own.
-func (d *TextResolvable[T]) StateArr(state func(ctx *ctxForm.Field[T]) []string) *TextResolvable[T] {
+// StateArrFn is StateFn for several values, each shown on its own.
+func (d *TextResolvable[T]) StateArrFn(state func(ctx *ctxForm.Field[T]) []string) *TextResolvable[T] {
 	d.state = state
 	return d
 }
 
-// Format turns each value into the text shown for it, such as a status
+// FormatFn turns each value into the text shown for it, such as a status
 // code into its name. Styles chosen from the value (a badge's variant, an
 // icon) still see the value itself.
-func (d *TextResolvable[T]) Format(format func(value string, ctx *ctxForm.Field[T]) string) *TextResolvable[T] {
+func (d *TextResolvable[T]) FormatFn(format func(value string, ctx *ctxForm.Field[T]) string) *TextResolvable[T] {
 	d.format = format
 	return d
 }

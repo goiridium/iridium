@@ -50,7 +50,7 @@ func TestAStandaloneTablePageRendersADocument(t *testing.T) {
 		t.Fatalf("a standalone table page is not a document with its table: %.300s", markup)
 	}
 
-	custom := newPage().View(func(w http.ResponseWriter, r *http.Request, table templ.Component) (templ.Component, error) {
+	custom := newPage().ViewFn(func(w http.ResponseWriter, r *http.Request, table templ.Component) (templ.Component, error) {
 		return templ.Join(templ.Raw(`<main data-custom-view>`), table, templ.Raw(`</main>`)), nil
 	})
 	if markup := renderTablePage(t, custom); !strings.Contains(markup, "data-custom-view") || !strings.Contains(markup, "Ada") {
@@ -64,7 +64,7 @@ func TestAPanelTablePageUsesItsView(t *testing.T) {
 	definition := table.New[documentRow](slicedriver.New(&rows, nil)).FEID("orders").
 		Columns(tableComponents.NewTextColumnResolvable[documentRow]("Name"))
 	page := panel.NewPanelTablePage[documentRow]("Orders", "/orders", definition).
-		View(func(w http.ResponseWriter, r *http.Request, table templ.Component) (templ.Component, error) {
+		ViewFn(func(w http.ResponseWriter, r *http.Request, table templ.Component) (templ.Component, error) {
 			return templ.Join(templ.Raw(`<section data-custom-view>`), table, templ.Raw(`</section>`)), nil
 		})
 	response, panicked := servePage(t, page, http.MethodGet, "/orders")

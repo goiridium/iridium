@@ -66,13 +66,13 @@ func (pfp *PanelFormPage[T]) GetComponent(w http.ResponseWriter, r *http.Request
 	)
 }
 
-// View overrides the renderer for this form page entirely.  By default
+// ViewFn overrides the renderer for this form page entirely.  By default
 // the form is rendered through the FormViewBase view (form chrome +
 // fields).  Pass a custom function here when you want full control over
 // the layout — e.g. wrapping the form in a multi-column dashboard, or
 // inlining additional sections around it.  The provided FormConcrete is
 // the fully-resolved form ready to be embedded in your component.
-func (pfp *PanelFormPage[T]) View(fn func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error)) *PanelFormPage[T] {
+func (pfp *PanelFormPage[T]) ViewFn(fn func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error)) *PanelFormPage[T] {
 	pfp.viewResolverFn = fn
 	return pfp
 }

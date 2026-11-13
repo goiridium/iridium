@@ -36,11 +36,11 @@ func NewStandaloneTablePage[T core.Model](name string, slug string, t *table.Tab
 	return tp
 }
 
-// View overrides how the page renders around its table, as FormPage.View
+// ViewFn overrides how the page renders around its table, as FormPage.ViewFn
 // does for a form: fn gets the resolved table to embed. Without it a
 // standalone table page renders the table in the base page document, and a
 // panel table page in the panel's page.
-func (fp *TablePage[T]) View(fn func(w http.ResponseWriter, r *http.Request, table templ.Component) (templ.Component, error)) *TablePage[T] {
+func (fp *TablePage[T]) ViewFn(fn func(w http.ResponseWriter, r *http.Request, table templ.Component) (templ.Component, error)) *TablePage[T] {
 	fp.viewFn = fn
 	return fp
 }

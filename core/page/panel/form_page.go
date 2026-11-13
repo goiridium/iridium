@@ -48,7 +48,7 @@ func (fp *FormPage[T]) CustomRoutes(fn func(mux wrapper.IMux)) *FormPage[T] {
 	return fp
 }
 
-func (fp *FormPage[T]) View(fn func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error)) *FormPage[T] {
+func (fp *FormPage[T]) ViewFn(fn func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error)) *FormPage[T] {
 	fp.viewResolverFn = fn
 	return fp
 }

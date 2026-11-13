@@ -105,16 +105,16 @@ func newDisplayHarness(t *testing.T) *displayHarness {
 				display.NewTextResolvable[displayModel]("Price").Money("USD"),
 				display.NewTextResolvable[displayModel]("Founded").Date(),
 				display.NewTextResolvable[displayModel]("Bio").Limit(10),
-				display.NewTextResolvable[displayModel]("Website").URL(func(value string, _ *ctxForm.Field[displayModel]) string { return value }).OpenURLInNewTab(),
+				display.NewTextResolvable[displayModel]("Website").URLFn(func(value string, _ *ctxForm.Field[displayModel]) string { return value }).OpenURLInNewTab(),
 				display.NewTextResolvable[displayModel]("Tags").Bulleted(),
 				display.NewTextResolvable[displayModel]("Note").Placeholder("No note"),
-				display.NewTextResolvable[displayModel]("Code").Label("Code").State(func(ctx *ctxForm.Field[displayModel]) string {
+				display.NewTextResolvable[displayModel]("Code").Label("Code").StateFn(func(ctx *ctxForm.Field[displayModel]) string {
 					count()
 					name, _ := ctx.Get("Name")
 					return strings.ToUpper(name[:3])
 				}),
 				display.NewBadgeResolvable[displayModel]("Status").
-					Format(func(value string, _ *ctxForm.Field[displayModel]) string {
+					FormatFn(func(value string, _ *ctxForm.Field[displayModel]) string {
 						count()
 						return strings.ToUpper(value[:1]) + value[1:]
 					}).
@@ -128,7 +128,7 @@ func newDisplayHarness(t *testing.T) *displayHarness {
 					Icon(icons.Check),
 				display.NewIconResolvable[displayModel]("Featured"),
 				display.NewIconResolvable[displayModel]("Archived"),
-				display.NewImageResolvable[displayModel]("Logo").URL(func(value string, _ *ctxForm.Field[displayModel]) string { return "/storage/" + value }).Circular().Size("lg").Alt("City logo"),
+				display.NewImageResolvable[displayModel]("Logo").URLFn(func(value string, _ *ctxForm.Field[displayModel]) string { return "/storage/" + value }).Circular().Size("lg").Alt("City logo"),
 				display.NewColorResolvable[displayModel]("Brand"),
 				display.NewKeyValueResolvable[displayModel]("Meta").KeyLabel("Fact").ValueLabel("Answer"),
 				display.NewRepeaterResolvable[displayModel]("Items").Schema(

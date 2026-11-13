@@ -27,7 +27,7 @@ func UserLoginPage() page.IPage {
 	return StandaloneFormPage("login", GetLoginForm()).
 		SkipAuth().
 		SkipPanel().
-		View(func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error) {
+		ViewFn(func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error) {
 			return NewLogin(f).Component(), nil
 		})
 }

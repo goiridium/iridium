@@ -63,9 +63,9 @@ of badges). Blank values are skipped; a field with nothing to show shows its
   `Placeholder`. `DisplayRepeater("Lines")` loads a has-many relation's rows;
   name another relation with `Relationship`. A save never writes to a related
   record through a display field.
-- `State(fn)` shows a computed value in place of the record's, such as one
-  worked out from several fields; `StateArr(fn)` shows several.
-- `Format(fn)` turns each value into the text shown for it, such as a status
+- `StateFn(fn)` shows a computed value in place of the record's, such as one
+  worked out from several fields; `StateArrFn(fn)` shows several.
+- `FormatFn(fn)` turns each value into the text shown for it, such as a status
   code into its name. A badge's variant and colour and an icon are still picked
   from the value itself.
 
@@ -101,7 +101,7 @@ element holding the value) and the `...Fn` variants. `DisplayKeyValue` and
   its date in the app's zone. Month and day names are English; use `State` to
   show them in the reader's language. A value that isn't a time is shown as it
   is.
-- **Links** from `URL` refuse unsafe schemes (`javascript:`); `OpenURLInNewTab`
+- **Links** from `URLFn` refuse unsafe schemes (`javascript:`); `OpenURLInNewTab`
   adds `rel="noopener noreferrer"`.
 - **Images** load under the panel's content security policy, which allows the
   app's own origin and `data:` URLs only. Serve other images through the app.

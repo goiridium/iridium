@@ -170,7 +170,7 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
   `page.ErrorHomeURL(ctx)` in a per-status view).
 - `StandalonePages(...)` serves pages without the panel shell (sign-in, sign-up), as `RegisterStandalonePages` does
   outside every panel. The default view wraps the page in `root.StandaloneShell`: the panel's notification stream
-  (toasts) and a `#content` that `ctx.Reload` and a form's reload after a save replace. A custom `View` gets them by
+  (toasts) and a `#content` that `ctx.Reload` and a form's reload after a save replace. A custom `ViewFn` gets them by
   rendering `@root.Root() { @root.StandaloneShell() { ... } }`. From a standalone page `ctx.Redirect` loads the
   page it names in full; a page outside every panel has no notification stream.
 
@@ -395,14 +395,14 @@ The view operation disables every field and hides the submit button, and the ser
 live updates, so a view page may also show the edit page's form without running its `Action`. `HideFooter` only
 hides the button.
 
-- **Fields**: `DisplayText` (`Numeric`, `Money`, `Date` / `DateTime`, `Limit`, `Prefix` / `Suffix`, `Bulleted`, `URL`),
+- **Fields**: `DisplayText` (`Numeric`, `Money`, `Date` / `DateTime`, `Limit`, `Prefix` / `Suffix`, `Bulleted`, `URLFn`),
   `DisplayBadge` (`Variant` / `VariantFn`, `Color` / `ColorFn`, `Icon`), `DisplayIcon` (`IconFn`, `ToneFn`),
-  `DisplayImage` (`URL`, `Circular`, `Size`), `DisplayColor`, `DisplayKeyValue` (a `[]Pair`, as `FormKeyValue` edits)
+  `DisplayImage` (`URLFn`, `Circular`, `Size`), `DisplayColor`, `DisplayKeyValue` (a `[]Pair`, as `FormKeyValue` edits)
   and `DisplayRepeater` (each item of a slice or has-many field, with display fields in its `Schema`).
 - **Shared options**: `Label`, `Tooltip`, `Description`, `Inline`, `Hidden` / `Visible`, `ColumnSpan...`,
   `Placeholder` (shown when there is no value), `Copyable` (text, badge, colour), and the `...Fn` variants.
-- **Values**: a field shows the value at its name. `State(fn)` / `StateArr(fn)` show a computed value instead, and
-  `Format(fn)` turns each value into its text (a badge's variant still sees the raw value). They run when the page
+- **Values**: a field shows the value at its name. `StateFn(fn)` / `StateArrFn(fn)` show a computed value instead, and
+  `FormatFn(fn)` turns each value into its text (a badge's variant still sees the raw value). They run when the page
   renders, never on save.
 - **Related records**: a dotted name shows a related record's value and loads the relation, as a column's does:
   `DisplayText("Customer.Name")`. `DisplayRepeater("Lines")` loads a has-many relation's rows. A missing related

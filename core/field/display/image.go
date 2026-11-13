@@ -61,9 +61,9 @@ func (d *ImageResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 	})
 }
 
-// URL turns each value into its image's address; an empty address shows
+// URLFn turns each value into its image's address; an empty address shows
 // no image for that value.
-func (d *ImageResolvable[T]) URL(url func(value string, ctx *ctxForm.Field[T]) string) *ImageResolvable[T] {
+func (d *ImageResolvable[T]) URLFn(url func(value string, ctx *ctxForm.Field[T]) string) *ImageResolvable[T] {
 	d.url = url
 	return d
 }
@@ -241,23 +241,23 @@ func (d *ImageResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T])
 	return d
 }
 
-// State sets the value the field shows in place of the record's: a computed
+// StateFn sets the value the field shows in place of the record's: a computed
 // or related value. It runs when the field renders, not while a form saves.
-func (d *ImageResolvable[T]) State(state func(ctx *ctxForm.Field[T]) string) *ImageResolvable[T] {
+func (d *ImageResolvable[T]) StateFn(state func(ctx *ctxForm.Field[T]) string) *ImageResolvable[T] {
 	d.state = func(ctx *ctxForm.Field[T]) []string { return []string{state(ctx)} }
 	return d
 }
 
-// StateArr is State for several values, each shown on its own.
-func (d *ImageResolvable[T]) StateArr(state func(ctx *ctxForm.Field[T]) []string) *ImageResolvable[T] {
+// StateArrFn is StateFn for several values, each shown on its own.
+func (d *ImageResolvable[T]) StateArrFn(state func(ctx *ctxForm.Field[T]) []string) *ImageResolvable[T] {
 	d.state = state
 	return d
 }
 
-// Format turns each value into the text shown for it, such as a status
+// FormatFn turns each value into the text shown for it, such as a status
 // code into its name. Styles chosen from the value (a badge's variant, an
 // icon) still see the value itself.
-func (d *ImageResolvable[T]) Format(format func(value string, ctx *ctxForm.Field[T]) string) *ImageResolvable[T] {
+func (d *ImageResolvable[T]) FormatFn(format func(value string, ctx *ctxForm.Field[T]) string) *ImageResolvable[T] {
 	d.format = format
 	return d
 }
