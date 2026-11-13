@@ -602,7 +602,7 @@ severity sections when you triage.
   breaks ties by lower-cased name, then key. Groups keep insertion order unless `NavGroupOrder` is set. So the
   default is stable but arbitrary: not registration order, and not alphabetical. The `PanelItems` comment and
   `core/resource/resource.go:150` both claim insertion order.
-- **Decision (owner):** default the sidebar (and page tabs) to registration order. `NavOrder`/`PageTabOrder`
+- **Decision (owner):** default the sidebar (and page tabs) to registration order. `NavOrder`/`TabOrder`
   still override it. Keep orders stable across renders: e.g. assign each item its registration index as the default
   order, and keep explicit orders in 0–999 sorting before or after as today.
 

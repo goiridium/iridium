@@ -87,7 +87,7 @@ func TestNavGroupCanAccessGuardsUntieredRoutes(t *testing.T) {
 }
 
 // A denied group leaves the sidebar, or shows greyed out with its pages
-// locked when it asks to (ShowDeniedNavigation).
+// locked when it asks to (NavShowDenied).
 func TestDeniedNavGroupNavigation(t *testing.T) {
 	IPanel.RegisterNavResolvers()
 	ctx := ctxPanel.NewPanelPageContext(httptest.NewRequest("GET", "/admin", nil), httptest.NewRecorder())
@@ -102,8 +102,8 @@ func TestDeniedNavGroupNavigation(t *testing.T) {
 		t.Fatalf("denied group: %d links, want none", len(links))
 	}
 
-	shown := panel.NewPanelNavGroup("Reports").CanAccess(allowIf(false)).ShowDeniedNavigation().
-		Children(panel.NewCustomPanelPage("Totals", "/totals").ShowDeniedNavigation())
+	shown := panel.NewPanelNavGroup("Reports").CanAccess(allowIf(false)).NavShowDenied().
+		Children(panel.NewCustomPanelPage("Totals", "/totals").NavShowDenied())
 	links := build(shown).Links
 	if len(links) != 1 || !links[0].Link.Locked {
 		t.Fatalf("shown group: %d links, want one locked", len(links))

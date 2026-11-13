@@ -18,10 +18,10 @@ import (
 // before beta), as the sidebar does; they were sorted by label.
 func TestSortPageTabsKeepsParentFirstThenUsesTabOrderAndRegistration(t *testing.T) {
 	IPanel.RegisterNavResolvers()
-	parent := NewCustomPanelPage("Parent", "/parent").PageTabOrder(999)
-	alpha := NewCustomPanelPage("Alpha", "/parent/alpha").PageTabOrder(20)
-	beta := NewCustomPanelPage("Beta", "/beta").PageTabOrder(10)
-	gamma := NewCustomPanelPage("Gamma", "/gamma").PageTabOrder(10)
+	parent := NewCustomPanelPage("Parent", "/parent").TabOrder(999)
+	alpha := NewCustomPanelPage("Alpha", "/parent/alpha").TabOrder(20)
+	beta := NewCustomPanelPage("Beta", "/beta").TabOrder(10)
+	gamma := NewCustomPanelPage("Gamma", "/gamma").TabOrder(10)
 
 	ctx := ctxPanel.NewPanelPageContext(
 		httptest.NewRequest("GET", "/parent", nil),
@@ -72,9 +72,9 @@ func TestPanelPageNavigationAndTabPresentationAreIndependent(t *testing.T) {
 		NavLabel("Sidebar reports").
 		NavIcon(navigationIcon).
 		NavOrder(40).
-		PageTabLabel("Overview").
-		PageTabIcon(tabIcon).
-		PageTabOrder(5)
+		TabLabel("Overview").
+		TabIcon(tabIcon).
+		TabOrder(5)
 	ctx := ctxPanel.NewPanelPageContext(
 		httptest.NewRequest("GET", "/reports", nil),
 		httptest.NewRecorder(),
@@ -105,8 +105,8 @@ func TestBuildPageTabsResolvesDynamicTabMetadata(t *testing.T) {
 	)
 
 	parent := NewCustomPanelPage("Parent", "/parent")
-	alpha := NewCustomPanelPage("Alpha", "/parent/alpha").PageTabOrder(20)
-	hidden := NewCustomPanelPage("Hidden", "/parent/{id}/hidden").PageTabOrder(30)
+	alpha := NewCustomPanelPage("Alpha", "/parent/alpha").TabOrder(20)
+	hidden := NewCustomPanelPage("Hidden", "/parent/{id}/hidden").TabOrder(30)
 
 	parent.SetPageTabs([]IPanel.IPanelPageTab{parent, alpha, hidden})
 
@@ -135,11 +135,11 @@ func TestBuildPageTabsResolvesDynamicTabMetadata(t *testing.T) {
 	}
 }
 
-// showingPanel stands in for a panel with ShowDeniedNavigation in the
+// showingPanel stands in for a panel with NavShowDenied in the
 // request context, as the panel puts itself there.
 type showingPanel struct{}
 
-func (showingPanel) ShowsDeniedNavigation() bool { return true }
+func (showingPanel) DeniedNavShown() bool { return true }
 
 // A sub-page's tab follows its CanAccess as the sidebar does: left out by
 // default, greyed out and unlinked when shown (on the page or the panel). It
@@ -150,7 +150,7 @@ func TestBuildPageTabsLeavesOutOrLocksDeniedTabs(t *testing.T) {
 	parent := NewCustomPanelPage("Parent", "/parent")
 	allowed := NewCustomPanelPage("Allowed", "/parent/allowed")
 	denied := NewCustomPanelPage("Denied", "/parent/denied").CanAccess(deny)
-	shown := NewCustomPanelPage("Shown", "/parent/shown").CanAccess(deny).ShowDeniedNavigation()
+	shown := NewCustomPanelPage("Shown", "/parent/shown").CanAccess(deny).NavShowDenied()
 	parent.SetPageTabs([]IPanel.IPanelPageTab{parent, allowed, denied, shown})
 
 	build := func(r *http.Request) map[string]PageTabConcrete {
@@ -194,7 +194,7 @@ func TestNavigationFnVariantsResolveThroughBuilders(t *testing.T) {
 	page := NewCustomPanelPage("Events", "/events").
 		NavLabelFn(func(*ctxPanel.PanelPage) string { return "Upcoming events" }).
 		NavOrderFn(func(*ctxPanel.PanelPage) int { return 3 }).
-		PageTabLabelFn(func(*ctxPanel.PanelPage) string { return "Live" }).
+		TabLabelFn(func(*ctxPanel.PanelPage) string { return "Live" }).
 		NavHiddenFn(func(*ctxPanel.PanelPage) bool { return false })
 
 	nav := page.ResolveNavElement(ctx)

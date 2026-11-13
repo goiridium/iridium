@@ -362,7 +362,7 @@ func ViewPage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormRecordPage
 	return PanelFormRecordPage("View", f.Copy().Disabled()).
 		Title("City").
 		Operation(enum.FormOperationView.String()).
-		PageTabHidden().
+		TabHidden().
 		Description("View City details.")
 }
 
@@ -380,7 +380,7 @@ func CreatePage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormPage[Cit
 func EditPage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormRecordPage[City] {
 	return PanelFormRecordPage("Edit", f.Copy()).
 		Title("Edit City").
-		PageTabHidden().
+		TabHidden().
 		Operation(enum.FormOperationEdit.String()).
 		Description("Editing a City.")
 }

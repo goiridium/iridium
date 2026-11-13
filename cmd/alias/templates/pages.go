@@ -42,7 +42,7 @@ func ViewPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.P
 	return PanelFormRecordPage("View", f.Copy().Disabled()).
 		Title("{{.TypeName}}").
 		Operation(enum.FormOperationView.String()).
-		PageTabHidden().
+		TabHidden().
 		Description("View {{.TypeName}} details.")
 }
 
@@ -60,7 +60,7 @@ func CreatePage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel
 func EditPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *panel.PanelFormRecordPage[{{.QualifiedTypeName}}] {
 	return PanelFormRecordPage("Edit", f.Copy()).
 		Title("Edit {{.TypeName}}").
-		PageTabHidden().
+		TabHidden().
 		Operation(enum.FormOperationEdit.String()).
 		Description("Editing a {{.TypeName}}.")
 }

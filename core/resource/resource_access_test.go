@@ -63,7 +63,7 @@ func TestDeniedResourceNavigation(t *testing.T) {
 	if links := build(denied); len(links) != 0 {
 		t.Fatalf("denied resource: %d links, want none", len(links))
 	}
-	shown := resource.New[struct{}]("People").CanAccess(allowIf(false)).ShowDeniedNavigation().
+	shown := resource.New[struct{}]("People").CanAccess(allowIf(false)).NavShowDenied().
 		Pages(panel.NewCustomPanelPage("List", "/list"))
 	if links := build(shown); len(links) != 1 || !links[0].Link.Locked || links[0].Link.Navigable {
 		t.Fatalf("shown resource: %#v, want one locked entry with no link", links)

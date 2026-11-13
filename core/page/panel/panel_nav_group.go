@@ -84,16 +84,16 @@ func nestGroupChildUnder(parentSlug string, child IPanel.IPanelGroupChild) {
 // fn allows; the rest get the 403 access-denied error. Checks stack like
 // middleware: each call adds one, and a request must also pass those of a
 // parent group and the page's own CanAccess. The group leaves the sidebar
-// when denied, or shows greyed out with ShowDeniedNavigation.
+// when denied, or shows greyed out with NavShowDenied.
 func (g *PanelNavGroup) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *PanelNavGroup {
 	g.AddAccessCheck(fn)
 	g.accessChecks = append(g.accessChecks, fn)
 	return g
 }
 
-// ShowDeniedNavigation shows the group greyed out and not clickable in the
+// NavShowDenied shows the group greyed out and not clickable in the
 // sidebar when its CanAccess refuses the request, where it would be left out.
-func (g *PanelNavGroup) ShowDeniedNavigation(on ...bool) *PanelNavGroup {
+func (g *PanelNavGroup) NavShowDenied(on ...bool) *PanelNavGroup {
 	g.ShowDeniedNavigationBool = len(on) == 0 || on[0]
 	return g
 }

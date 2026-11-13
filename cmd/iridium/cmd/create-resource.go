@@ -287,7 +287,7 @@ func View(d driver.IDriver[{{.Model}}]) *panel.PanelFormRecordPage[{{.Model}}] {
 	return panel.NewPanelFormRecordPage[{{.Model}}]("View", "{id}/view", Details(d)).
 		Title("{{.TitleName}}").
 		Operation(enum.FormOperationView.String()).
-		PageTabHidden()
+		TabHidden()
 }
 
 // Details is what the view page shows. Add a display field for each value to
@@ -344,6 +344,6 @@ func Edit(d driver.IDriver[{{.Model}}]) *panel.PanelFormRecordPage[{{.Model}}] {
 	return panel.NewPanelFormRecordPage[{{.Model}}]("Edit", "{id}/edit", f).
 		Title("Edit {{.TitleName}}").
 		Operation(enum.FormOperationEdit.String()).
-		PageTabHidden()
+		TabHidden()
 }
 `

@@ -375,15 +375,15 @@ Accepted by the owner 2026-11-12.
 
 Accepted by the owner 2026-11-12.
 
-Pages have `PageTabLabel`, `PageTabIcon`, `PageTabOrder`, `PageTabHidden`,
-`PageTabVisible`, `PageTabShortcut` and `HidePageTabShortcut`. To match
+Pages have `TabLabel`, `TabIcon`, `TabOrder`, `TabHidden`,
+`TabVisible`, `TabShortcut` and `TabShortcutHidden`. To match
 `Nav…` (item 20) and fix the one with a different word order:
 
 - drop `Page`: `TabLabel`, `TabIcon`, `TabOrder`, `TabHidden`, `TabVisible`,
   `TabShortcut` (and their `Fn` twins);
-- `HidePageTabShortcut()` becomes `TabShortcutHidden(on ...bool)`;
-- `ShowDeniedNavigation()` becomes `NavShowDenied(on ...bool)`, and the
-  getter `ShowsDeniedNavigation()` is unexported or renamed so the two are
+- `TabShortcutHidden()` becomes `TabShortcutHidden(on ...bool)`;
+- `NavShowDenied()` becomes `NavShowDenied(on ...bool)`, and the
+  getter `DeniedNavShown()` is unexported or renamed so the two are
   not one letter apart.
 
 ### 23. Standalone page constructors

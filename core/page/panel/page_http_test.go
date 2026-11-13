@@ -120,7 +120,7 @@ func TestPageTabWithUnavailableRouteValueFailsCleanly(t *testing.T) {
 	}
 }
 
-// A denied sub-page shown with ShowDeniedNavigation renders as a disabled tab
+// A denied sub-page shown with NavShowDenied renders as a disabled tab
 // without a link; one not shown is not in the tab strip at all.
 func TestDeniedSubPageTabsRender(t *testing.T) {
 	deny := func(*ctxPanel.PanelPage) bool { return false }
@@ -128,7 +128,7 @@ func TestDeniedSubPageTabsRender(t *testing.T) {
 	reports.SubPages(
 		panel.NewCustomPanelPage("Totals", "/totals"),
 		panel.NewCustomPanelPage("Payroll", "/payroll").CanAccess(deny),
-		panel.NewCustomPanelPage("Audit trail", "/audit-trail").CanAccess(deny).ShowDeniedNavigation(),
+		panel.NewCustomPanelPage("Audit trail", "/audit-trail").CanAccess(deny).NavShowDenied(),
 	)
 
 	response, panicked := servePage(t, reports, http.MethodGet, "/reports")

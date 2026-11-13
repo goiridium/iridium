@@ -71,7 +71,7 @@ func (pfp *PanelTablePage[T]) GetComponent(w http.ResponseWriter, r *http.Reques
 // Each call adds a check: a request must pass every one.
 // The predicate is also stored for the sidebar and the page tabs, which
 // leave this page out when access is denied, or show it greyed out and not
-// clickable with ShowDeniedNavigation (here or on the panel).
+// clickable with NavShowDenied (here or on the panel).
 func (pfp *PanelTablePage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *PanelTablePage[T] {
 	addNavigationAccessCheck(pfp.PanelPageResolvable.PanelNavElement, fn)
 	pfp.AuthMiddleware(func(next http.Handler) http.Handler {
@@ -273,7 +273,7 @@ func (cpp *PanelTablePage[T]) NavOrderFn(fn func(ctx *ctxPanel.PanelPage) int) *
 
 // NavHidden will hide the following page from your navigation bar (the
 // sidebar). It remains reachable and still appears in the page-tab strip;
-// use PageTabHidden to hide it from the tabs instead.
+// use TabHidden to hide it from the tabs instead.
 func (cpp *PanelTablePage[T]) NavHidden(on ...bool) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, len(on) > 0 && !on[0])
 	return cpp
@@ -282,7 +282,7 @@ func (cpp *PanelTablePage[T]) NavHidden(on ...bool) *PanelTablePage[T] {
 // NavHiddenFn is a callback alias for NavHidden. It is evaluated
 // each time the navigation bar is (re)built for a request, so a page can hide
 // itself per user. A page whose CanAccess refuses the request is already left
-// out (see ShowDeniedNavigation).
+// out (see NavShowDenied).
 func (cpp *PanelTablePage[T]) NavHiddenFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, func(ctx *ctxPanel.PanelPage) bool { return !fn(ctx) })
 	return cpp
@@ -301,88 +301,88 @@ func (cpp *PanelTablePage[T]) NavVisibleFn(fn func(ctx *ctxPanel.PanelPage) bool
 	return cpp
 }
 
-// ShowDeniedNavigation shows this page greyed out and not clickable in the
+// NavShowDenied shows this page greyed out and not clickable in the
 // sidebar and the page tabs when its CanAccess refuses the request, where it
-// would be left out. The panel's ShowDeniedNavigation does this for every page.
-func (cpp *PanelTablePage[T]) ShowDeniedNavigation(on ...bool) *PanelTablePage[T] {
+// would be left out. The panel's NavShowDenied does this for every page.
+func (cpp *PanelTablePage[T]) NavShowDenied(on ...bool) *PanelTablePage[T] {
 	cpp.PanelPageResolvable.ShowDeniedNavigationBool = len(on) == 0 || on[0]
 	return cpp
 }
 
-// PageTabLabel sets the label shown in the shared page-tab strip.
-func (cpp *PanelTablePage[T]) PageTabLabel(value string) *PanelTablePage[T] {
+// TabLabel sets the label shown in the shared page-tab strip.
+func (cpp *PanelTablePage[T]) TabLabel(value string) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabLabelStr, value)
 	return cpp
 }
 
-// PageTabLabelFn is a callback alias for PageTabLabel.
-func (cpp *PanelTablePage[T]) PageTabLabelFn(fn func(ctx *ctxPanel.PanelPage) string) *PanelTablePage[T] {
+// TabLabelFn is a callback alias for TabLabel.
+func (cpp *PanelTablePage[T]) TabLabelFn(fn func(ctx *ctxPanel.PanelPage) string) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabLabelStr, fn)
 	return cpp
 }
 
-// PageTabIcon sets the icon shown in the shared page-tab strip.
-func (cpp *PanelTablePage[T]) PageTabIcon(value *icon.Icon) *PanelTablePage[T] {
+// TabIcon sets the icon shown in the shared page-tab strip.
+func (cpp *PanelTablePage[T]) TabIcon(value *icon.Icon) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabIconObj, value)
 	return cpp
 }
 
-// PageTabIconFn is a callback alias for PageTabIcon.
-func (cpp *PanelTablePage[T]) PageTabIconFn(fn func(ctx *ctxPanel.PanelPage) *icon.Icon) *PanelTablePage[T] {
+// TabIconFn is a callback alias for TabIcon.
+func (cpp *PanelTablePage[T]) TabIconFn(fn func(ctx *ctxPanel.PanelPage) *icon.Icon) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabIconObj, fn)
 	return cpp
 }
 
-// PageTabOrder sets the page's order among sibling page tabs: lower first. Tabs without one (IPanel.DefaultOrder,
+// TabOrder sets the page's order among sibling page tabs: lower first. Tabs without one (IPanel.DefaultOrder,
 // 1000) keep the order they were registered in.
-func (cpp *PanelTablePage[T]) PageTabOrder(value int) *PanelTablePage[T] {
+func (cpp *PanelTablePage[T]) TabOrder(value int) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabOrderInt, value)
 	return cpp
 }
 
-// PageTabOrderFn is a callback alias for PageTabOrder.
-func (cpp *PanelTablePage[T]) PageTabOrderFn(fn func(ctx *ctxPanel.PanelPage) int) *PanelTablePage[T] {
+// TabOrderFn is a callback alias for TabOrder.
+func (cpp *PanelTablePage[T]) TabOrderFn(fn func(ctx *ctxPanel.PanelPage) int) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabOrderInt, fn)
 	return cpp
 }
 
-// PageTabHidden hides this page from the page-tab strip while leaving
+// TabHidden hides this page from the page-tab strip while leaving
 // it in the sidebar (the inverse of NavHidden). Useful for a sub-page you
 // want reachable from the side nav but not shown as a tab on its siblings.
-func (cpp *PanelTablePage[T]) PageTabHidden(on ...bool) *PanelTablePage[T] {
+func (cpp *PanelTablePage[T]) TabHidden(on ...bool) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, len(on) > 0 && !on[0])
 	return cpp
 }
 
-// PageTabHiddenFn is a callback alias for PageTabHidden.
-func (cpp *PanelTablePage[T]) PageTabHiddenFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelTablePage[T] {
+// TabHiddenFn is a callback alias for TabHidden.
+func (cpp *PanelTablePage[T]) TabHiddenFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, func(ctx *ctxPanel.PanelPage) bool { return !fn(ctx) })
 	return cpp
 }
 
-// PageTabVisible explicitly shows this page in the page-tab strip. Visible is
+// TabVisible explicitly shows this page in the page-tab strip. Visible is
 // the default, so this is mainly useful to override a shared base page that hid it.
-func (cpp *PanelTablePage[T]) PageTabVisible(on ...bool) *PanelTablePage[T] {
+func (cpp *PanelTablePage[T]) TabVisible(on ...bool) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, len(on) == 0 || on[0])
 	return cpp
 }
 
-// PageTabVisibleFn is a callback alias for PageTabVisible, evaluated per request.
-func (cpp *PanelTablePage[T]) PageTabVisibleFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelTablePage[T] {
+// TabVisibleFn is a callback alias for TabVisible, evaluated per request.
+func (cpp *PanelTablePage[T]) TabVisibleFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelTablePage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, fn)
 	return cpp
 }
 
-// PageTabShortcut sets the keyboard shortcut that opens this page from
+// TabShortcut sets the keyboard shortcut that opens this page from
 // its shared page-tab strip.
-func (cpp *PanelTablePage[T]) PageTabShortcut(shortcut string) *PanelTablePage[T] {
+func (cpp *PanelTablePage[T]) TabShortcut(shortcut string) *PanelTablePage[T] {
 	cpp.PanelPageTab.SetPageTabShortcut(shortcut)
 	return cpp
 }
 
-// HidePageTabShortcut hides the shortcut badge from the tab label while
+// TabShortcutHidden hides the shortcut badge from the tab label while
 // keeping the keyboard shortcut active.
-func (cpp *PanelTablePage[T]) HidePageTabShortcut(on ...bool) *PanelTablePage[T] {
+func (cpp *PanelTablePage[T]) TabShortcutHidden(on ...bool) *PanelTablePage[T] {
 	cpp.PanelPageTab.HidePageTabShortcutBool = len(on) == 0 || on[0]
 	return cpp
 }

@@ -362,7 +362,7 @@ func ViewPage(f *form.FormDefinitionResolvable[Company]) *panel.PanelFormRecordP
 	return PanelFormRecordPage("View", f.Copy().Disabled()).
 		Title("Company").
 		Operation(enum.FormOperationView.String()).
-		PageTabHidden().
+		TabHidden().
 		Description("View Company details.")
 }
 
@@ -380,7 +380,7 @@ func CreatePage(f *form.FormDefinitionResolvable[Company]) *panel.PanelFormPage[
 func EditPage(f *form.FormDefinitionResolvable[Company]) *panel.PanelFormRecordPage[Company] {
 	return PanelFormRecordPage("Edit", f.Copy()).
 		Title("Edit Company").
-		PageTabHidden().
+		TabHidden().
 		Operation(enum.FormOperationEdit.String()).
 		Description("Editing a Company.")
 }

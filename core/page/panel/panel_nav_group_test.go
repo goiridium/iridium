@@ -80,7 +80,7 @@ func TestPanelNavGroupNavigationMetadata(t *testing.T) {
 func TestPanelNavGroupPagesShareSiblingPageTabs(t *testing.T) {
 	upcoming := NewCustomPanelPage("Upcoming", "/upcoming")
 	onAir := NewCustomPanelPage("On Air", "/on-air")
-	asRun := NewCustomPanelPage("As Run", "/as-run").PageTabHidden()
+	asRun := NewCustomPanelPage("As Run", "/as-run").TabHidden()
 	group := NewPanelNavGroup("Events").Children(upcoming, onAir, asRun)
 
 	ctx := navTestCtx()

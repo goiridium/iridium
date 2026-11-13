@@ -338,7 +338,7 @@ func buildPageTabs(ctx context.CustomContext, tabs []IPanel.IPanelPageTab) ([]Pa
 	out := make([]PageTabConcrete, 0, len(ordered))
 	for _, tab := range ordered {
 		// Allow a page to opt out of the tab strip while still being reachable
-		// (e.g. shown only in the sidebar). See PageTabHidden.
+		// (e.g. shown only in the sidebar). See TabHidden.
 		if !tab.Visible {
 			continue
 		}
