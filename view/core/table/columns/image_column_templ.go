@@ -10,14 +10,14 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/goiridium/iridium/core/security/csp"
 
-import "github.com/goiridium/iridium/core/table/column/components"
+import "github.com/goiridium/iridium/core/table/column/columns"
 import "github.com/goiridium/iridium/view/blocks"
 
 type ImageColumn struct {
-	*components.ImageCell
+	*columns.ImageCell
 }
 
-func NewImageColumn(u *components.ImageCell) *ImageColumn {
+func NewImageColumn(u *columns.ImageCell) *ImageColumn {
 	return &ImageColumn{
 		ImageCell: u,
 	}

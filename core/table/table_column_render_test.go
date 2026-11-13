@@ -11,8 +11,8 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
-	badgeconfig "github.com/goiridium/iridium/core/table/column/components/config"
+	"github.com/goiridium/iridium/core/table/column/columns"
+	badgeconfig "github.com/goiridium/iridium/core/table/column/columns/config"
 	"github.com/goiridium/iridium/network/wrapper"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
@@ -67,7 +67,7 @@ func TestBadgeColumnRendersConfiguredVariantColourAndIcons(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "failed"}, {ID: 2, Status: "ok"}}
 	definition := table.New[renderedTableModel](slicedriver.New(&rows, nil)).
 		ID("events").
-		Columns(tableComponents.NewBadgeColumnResolvable[renderedTableModel]("Status").
+		Columns(columns.NewBadgeColumnResolvable[renderedTableModel]("Status").
 			VariantFn(func(ctx *ctxDriver.TableCell[renderedTableModel]) badgeconfig.BadgeVariant {
 				if ctx.Model.Status == "failed" {
 					return badgeconfig.BadgeDestructive

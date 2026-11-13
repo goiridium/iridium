@@ -18,7 +18,7 @@ import (
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/widget/chart"
 	formWidget "github.com/goiridium/iridium/core/widget/form"
 	"github.com/goiridium/iridium/core/widget/stats"
@@ -53,7 +53,7 @@ func TestWidgetComponentRendersForTheUsersItIsShownTo(t *testing.T) {
 			HiddenFn(hiddenFromGuests), "Monthly sales"},
 		{"table", tableWidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](nil).
 			Driver(slicedriver.New(&rows, nil)).
-			Columns(tableComponents.NewTextColumnResolvable[hiddenWidgetRecord]("Status"))).
+			Columns(columns.NewTextColumnResolvable[hiddenWidgetRecord]("Status"))).
 			HiddenFn(hiddenFromGuests), "awaiting-pickup"},
 		{"form", formWidget.NewFormWidgetResolvable("settings", form.New[hiddenWidgetRecord](nil).
 			Schema(fields.NewInputResolvable[hiddenWidgetRecord]("Status").Label("Pickup status"))).

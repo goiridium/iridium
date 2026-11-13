@@ -10,14 +10,14 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/goiridium/iridium/core/security/csp"
 
-import "github.com/goiridium/iridium/core/table/column/components"
+import "github.com/goiridium/iridium/core/table/column/columns"
 import "github.com/goiridium/iridium/view/blocks"
 
 type TextColumn struct {
-	*components.TextCell
+	*columns.TextCell
 }
 
-func NewTextColumn(u *components.TextCell) *TextColumn {
+func NewTextColumn(u *columns.TextCell) *TextColumn {
 	return &TextColumn{
 		TextCell: u,
 	}

@@ -39,7 +39,7 @@ import (
 	"github.com/goiridium/iridium/core/table"
 	tableAction "github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/column"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/filter"
 	widgetTable "github.com/goiridium/iridium/core/widget/table"
 	"github.com/goiridium/iridium/network/middleware"
@@ -105,12 +105,12 @@ func countView[U any](name string) func() int64 {
 func guardedTable(d *slicedriver.SliceDriver[guarded]) *table.TableDefinition[guarded] {
 	return table.New[guarded](d).
 		Columns(
-			tableComponents.NewTextColumnResolvable[guarded]("Name"),
-			tableComponents.NewBadgeColumnResolvable[guarded]("Status"),
-			tableComponents.NewIconColumnResolvable[guarded]("Kind").Icon(icons.Building),
-			tableComponents.NewImageColumnResolvable[guarded]("Logo"),
-			tableComponents.NewSelectColumnResolvable[guarded]("Mode").Options(guardedOptions),
-			tableComponents.NewCustomColumnResolvable[guarded]("Extra").Component(templ.Raw(`<span>extra</span>`)),
+			columns.NewTextColumnResolvable[guarded]("Name"),
+			columns.NewBadgeColumnResolvable[guarded]("Status"),
+			columns.NewIconColumnResolvable[guarded]("Kind").Icon(icons.Building),
+			columns.NewImageColumnResolvable[guarded]("Logo"),
+			columns.NewSelectColumnResolvable[guarded]("Mode").Options(guardedOptions),
+			columns.NewCustomColumnResolvable[guarded]("Extra").Component(templ.Raw(`<span>extra</span>`)),
 		).
 		Filters(filter.NewTabFilterResolvable[guarded]("Status").Tabs(guardedOptions)).
 		HeaderActions(tableAction.NewHeaderActionResolvable[guarded]("add").
@@ -246,29 +246,29 @@ func TestAnOverrideForOneModelsTypesRuns(t *testing.T) {
 		"column base":        countResolver[*column.ColumnResolvable[M], *column.ColumnConcrete[M], *ctxDriver.Column](resolvers.BaseColumnResolver),
 		"column base cell":   countResolver[*column.ColumnConcrete[M], *column.ColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.BaseColumnResolver),
 		"column cell":        countResolver[*column.ColumnCellResolvable[M], *column.ColumnCellConcrete[M], *ctxDriver.TableCell[M]](resolvers.TableCellResolver),
-		"text column":        countResolver[*tableComponents.TextColumnResolvable[M], *tableComponents.TextColumnConcrete[M], *ctxDriver.Column](resolvers.TextColumnResolver),
-		"text column cell":   countResolver[*tableComponents.TextColumnConcrete[M], *tableComponents.TextColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.TextColumnResolver),
-		"text column view":   countView[*tableComponents.TextColumnInstance[M]](views.TextColumn),
-		"text cell":          countResolver[*tableComponents.TextColumnCellResolvable[M], *tableComponents.TextColumnCellConcrete, *ctxDriver.TableCell[M]](resolvers.TextColumnResolver),
-		"badge column":       countResolver[*tableComponents.BadgeColumnResolvable[M], *tableComponents.BadgeColumnConcrete[M], *ctxDriver.Column](resolvers.BadgeColumnResolver),
-		"badge column cell":  countResolver[*tableComponents.BadgeColumnConcrete[M], *tableComponents.BadgeColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.BadgeColumnResolver),
-		"badge column view":  countView[*tableComponents.BadgeColumnInstance[M]](views.BadgeColumn),
-		"badge cell":         countResolver[*tableComponents.BadgeColumnCellResolvable[M], *tableComponents.BadgeColumnCellConcrete, *ctxDriver.TableCell[M]](resolvers.BadgeColumnResolver),
-		"icon column":        countResolver[*tableComponents.IconColumnResolvable[M], *tableComponents.IconColumnConcrete[M], *ctxDriver.Column](resolvers.IconColumnResolver),
-		"icon column cell":   countResolver[*tableComponents.IconColumnConcrete[M], *tableComponents.IconColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.IconColumnResolver),
-		"icon column view":   countView[*tableComponents.IconColumnInstance[M]](views.IconColumn),
-		"icon cell":          countResolver[*tableComponents.IconColumnCellResolvable[M], *tableComponents.IconColumnCellConcrete, *ctxDriver.TableCell[M]](resolvers.IconColumnResolver),
-		"image column":       countResolver[*tableComponents.ImageColumnResolvable[M], *tableComponents.ImageColumnConcrete[M], *ctxDriver.Column](resolvers.ImageColumnResolver),
-		"image column cell":  countResolver[*tableComponents.ImageColumnConcrete[M], *tableComponents.ImageColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.ImageColumnResolver),
-		"image column view":  countView[*tableComponents.ImageColumnInstance[M]](views.ImageColumn),
-		"image cell":         countResolver[*tableComponents.ImageColumnCellResolvable[M], *tableComponents.ImageColumnCellConcrete, *ctxDriver.TableCell[M]](resolvers.ImageColumnResolver),
-		"select column":      countResolver[*tableComponents.SelectColumnResolvable[M], *tableComponents.SelectColumnConcrete[M], *ctxDriver.Column](resolvers.SelectColumnResolver),
-		"select column cell": countResolver[*tableComponents.SelectColumnConcrete[M], *tableComponents.SelectColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.SelectColumnResolver),
-		"select column view": countView[*tableComponents.SelectColumnInstance[M]](views.SelectColumn),
-		"custom column":      countResolver[*tableComponents.CustomColumnResolvable[M], *tableComponents.CustomColumnConcrete[M], *ctxDriver.Column](resolvers.CustomColumnResolver),
-		"custom column cell": countResolver[*tableComponents.CustomColumnConcrete[M], *tableComponents.CustomColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.CustomColumnResolver),
-		"custom column view": countView[*tableComponents.CustomColumnInstance[M]](views.CustomColumn),
-		"custom cell":        countResolver[*tableComponents.CustomColumnCellResolvable[M], *tableComponents.CustomColumnCellConcrete, *ctxDriver.TableCell[M]](resolvers.CustomColumnResolver),
+		"text column":        countResolver[*columns.TextColumnResolvable[M], *columns.TextColumnConcrete[M], *ctxDriver.Column](resolvers.TextColumnResolver),
+		"text column cell":   countResolver[*columns.TextColumnConcrete[M], *columns.TextColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.TextColumnResolver),
+		"text column view":   countView[*columns.TextColumnInstance[M]](views.TextColumn),
+		"text cell":          countResolver[*columns.TextColumnCellResolvable[M], *columns.TextColumnCellConcrete, *ctxDriver.TableCell[M]](resolvers.TextColumnResolver),
+		"badge column":       countResolver[*columns.BadgeColumnResolvable[M], *columns.BadgeColumnConcrete[M], *ctxDriver.Column](resolvers.BadgeColumnResolver),
+		"badge column cell":  countResolver[*columns.BadgeColumnConcrete[M], *columns.BadgeColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.BadgeColumnResolver),
+		"badge column view":  countView[*columns.BadgeColumnInstance[M]](views.BadgeColumn),
+		"badge cell":         countResolver[*columns.BadgeColumnCellResolvable[M], *columns.BadgeColumnCellConcrete, *ctxDriver.TableCell[M]](resolvers.BadgeColumnResolver),
+		"icon column":        countResolver[*columns.IconColumnResolvable[M], *columns.IconColumnConcrete[M], *ctxDriver.Column](resolvers.IconColumnResolver),
+		"icon column cell":   countResolver[*columns.IconColumnConcrete[M], *columns.IconColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.IconColumnResolver),
+		"icon column view":   countView[*columns.IconColumnInstance[M]](views.IconColumn),
+		"icon cell":          countResolver[*columns.IconColumnCellResolvable[M], *columns.IconColumnCellConcrete, *ctxDriver.TableCell[M]](resolvers.IconColumnResolver),
+		"image column":       countResolver[*columns.ImageColumnResolvable[M], *columns.ImageColumnConcrete[M], *ctxDriver.Column](resolvers.ImageColumnResolver),
+		"image column cell":  countResolver[*columns.ImageColumnConcrete[M], *columns.ImageColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.ImageColumnResolver),
+		"image column view":  countView[*columns.ImageColumnInstance[M]](views.ImageColumn),
+		"image cell":         countResolver[*columns.ImageColumnCellResolvable[M], *columns.ImageColumnCellConcrete, *ctxDriver.TableCell[M]](resolvers.ImageColumnResolver),
+		"select column":      countResolver[*columns.SelectColumnResolvable[M], *columns.SelectColumnConcrete[M], *ctxDriver.Column](resolvers.SelectColumnResolver),
+		"select column cell": countResolver[*columns.SelectColumnConcrete[M], *columns.SelectColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.SelectColumnResolver),
+		"select column view": countView[*columns.SelectColumnInstance[M]](views.SelectColumn),
+		"custom column":      countResolver[*columns.CustomColumnResolvable[M], *columns.CustomColumnConcrete[M], *ctxDriver.Column](resolvers.CustomColumnResolver),
+		"custom column cell": countResolver[*columns.CustomColumnConcrete[M], *columns.CustomColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.CustomColumnResolver),
+		"custom column view": countView[*columns.CustomColumnInstance[M]](views.CustomColumn),
+		"custom cell":        countResolver[*columns.CustomColumnCellResolvable[M], *columns.CustomColumnCellConcrete, *ctxDriver.TableCell[M]](resolvers.CustomColumnResolver),
 		"tab filter view":    countView[*filter.TabFilterConcrete[M]](views.TableTabsFilter),
 
 		// The table's actions and their buttons.

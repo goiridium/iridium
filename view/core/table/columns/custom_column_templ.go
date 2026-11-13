@@ -10,14 +10,14 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/goiridium/iridium/core/security/csp"
 
-import "github.com/goiridium/iridium/core/table/column/components"
+import "github.com/goiridium/iridium/core/table/column/columns"
 import "github.com/goiridium/iridium/view/blocks"
 
 type CustomColumn struct {
-	*components.CustomCell
+	*columns.CustomCell
 }
 
-func NewCustomColumn(column *components.CustomCell) *CustomColumn {
+func NewCustomColumn(column *columns.CustomCell) *CustomColumn {
 	return &CustomColumn{CustomCell: column}
 }
 

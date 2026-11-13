@@ -246,9 +246,9 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
 ```go
 table.New[Order](d).
 	Columns(
-		tableComponents.NewTextColumnResolvable[Order]("Reference").Sortable().Searchable(),
-		tableComponents.NewTextColumnResolvable[Order]("Total").Sortable().Numeric(),
-		tableComponents.NewBadgeColumnResolvable[Order]("Status"),
+		columns.NewTextColumnResolvable[Order]("Reference").Sortable().Searchable(),
+		columns.NewTextColumnResolvable[Order]("Total").Sortable().Numeric(),
+		columns.NewBadgeColumnResolvable[Order]("Status"),
 	).
 	Filters(tableFilter.NewSelectFilterResolvable[Order]("Status").Options(statusOptions)).
 	HeaderActions(tableAction.NewHeaderActionResolvable[Order]("export").Label("Export").Callback(export)).
@@ -500,7 +500,7 @@ All toasts on screen share one position: a toast with an explicit `.Position(...
   the one it replaces, to wrap it.
 - A table, its rows and a table widget have one view for every model (`*table.TableInstance`,
   `*table.TableRowInstance`, `*widgetTable.TableWidgetInstance`). A column's view can be overridden for one model
-  (`*components.TextColumnInstance[Order]`) or for every model's cells (`*components.TextCell`), and a tab filter's
+  (`*columns.TextColumnInstance[Order]`) or for every model's cells (`*columns.TextCell`), and a tab filter's
   likewise (`*filter.TabFilterConcrete[Order]`, `filter.ITabFilterView`).
 - Change what a field does with its builders, or with `OverrideResolver` for its type
   (`*fields.InputResolvable[Order]`). On a field type of your own, Iridium calls `FieldNode()`,

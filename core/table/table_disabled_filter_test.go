@@ -11,7 +11,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/filter"
 	"github.com/goiridium/iridium/network/request"
 )
@@ -20,7 +20,7 @@ func disabledFilterTable(status *filter.SelectFilterResolvable[renderedTableMode
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}, {ID: 2, Status: "pending"}}
 	return table.New[renderedTableModel](slicedriver.New(&rows, nil)).
 		ID("events").
-		Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status")).
+		Columns(columns.NewTextColumnResolvable[renderedTableModel]("Status")).
 		Filters(status.Options([]collections.Pair[string, string]{
 			{Key: "shipped", Value: "Shipped"},
 			{Key: "pending", Value: "Pending"},

@@ -12,7 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 )
 
 type driverErrorModel struct {
@@ -30,7 +30,7 @@ func TestTableRenderWithFailingDriverShowsRenderingError(t *testing.T) {
 
 	definition := table.New[driverErrorModel](nil).
 		ID("channels").
-		Columns(tableComponents.NewTextColumnResolvable[driverErrorModel]("Name")).
+		Columns(columns.NewTextColumnResolvable[driverErrorModel]("Name")).
 		DriverFn(func(*ctxDriver.TableResolve) (driver.IDriver[driverErrorModel], error) {
 			return nil, errors.New("scope 99 does not exist")
 		})

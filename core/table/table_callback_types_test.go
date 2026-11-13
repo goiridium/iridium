@@ -8,7 +8,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/config"
 )
 
@@ -22,7 +22,7 @@ func TestTableCallbacksTakeTheContextTheyAreResolvedWith(t *testing.T) {
 	for i := 1; i <= 12; i++ {
 		models = append(models, renderedTableModel{ID: uint(i), Status: "open"})
 	}
-	status := tableComponents.NewTextColumnResolvable[renderedTableModel]("Status")
+	status := columns.NewTextColumnResolvable[renderedTableModel]("Status")
 	status.ColumnResolvable.CellAttributesFn(func(ctx *ctxDriver.TableCell[renderedTableModel]) templ.Attributes {
 		return templ.Attributes{"data-cell-row": ctx.Model.ID}
 	})

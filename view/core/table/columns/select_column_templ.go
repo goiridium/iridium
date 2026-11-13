@@ -8,15 +8,15 @@ package columns
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/goiridium/iridium/core/table/column/components"
+import "github.com/goiridium/iridium/core/table/column/columns"
 import "github.com/goiridium/iridium/view/blocks"
 import "github.com/goiridium/iridium/core/security/csp"
 
 type SelectColumn struct {
-	*components.SelectCell
+	*columns.SelectCell
 }
 
-func NewSelectColumn(column *components.SelectCell) *SelectColumn {
+func NewSelectColumn(column *columns.SelectCell) *SelectColumn {
 	return &SelectColumn{
 		SelectCell: column,
 	}

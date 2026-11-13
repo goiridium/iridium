@@ -11,7 +11,7 @@ import (
 	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
 	"github.com/goiridium/iridium/core/table"
 	tableAction "github.com/goiridium/iridium/core/table/action"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	tableFilter "github.com/goiridium/iridium/core/table/filter"
 )
 
@@ -36,8 +36,8 @@ func newPagedActionsPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPa
 func getCityActionsTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.New[City](driver).
 		Columns(
-			tableComponents.NewTextColumnResolvable[City]("Name").Sortable(),
-			tableComponents.NewTextColumnResolvable[City]("Population").Sortable().Numeric(),
+			columns.NewTextColumnResolvable[City]("Name").Sortable(),
+			columns.NewTextColumnResolvable[City]("Population").Sortable().Numeric(),
 		).
 		Filters(
 			tableFilter.NewTextFilterResolvable[City]("Region").Label("City region").AboveTable(),

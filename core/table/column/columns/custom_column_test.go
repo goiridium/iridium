@@ -1,0 +1,53 @@
+package columns_test
+
+import (
+	"bytes"
+	"context"
+	"github.com/goiridium/iridium/bootstrap/views/defaults"
+	"strings"
+	"testing"
+
+	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/core/table/column"
+	"github.com/goiridium/iridium/core/table/column/columns"
+)
+
+func TestCustomColumnRendersFrameworkCellWithColumnKey(t *testing.T) {
+	defaults.RegisterDefaultViews()
+	instance := &columns.CustomColumnInstance[inlineSelectModel]{
+		ColumnInstance: column.ColumnInstance[inlineSelectModel]{
+			ColumnConcrete: column.ColumnConcrete[inlineSelectModel]{Key: "ScheduleStatus"},
+		},
+		CustomColumnCellConcrete: columns.CustomColumnCellConcrete{
+			TemplComponent: templ.Raw(`<span>Custom value</span>`),
+		},
+	}
+	var rendered bytes.Buffer
+
+	if err := instance.Component().Render(context.Background(), &rendered); err != nil {
+		t.Fatalf("render custom column: %v", err)
+	}
+	html := rendered.String()
+	if !strings.Contains(html, `<td data-col-key="ScheduleStatus"`) {
+		t.Fatalf("expected framework-owned cell key, got %s", html)
+	}
+	if !strings.Contains(html, "Custom value") {
+		t.Fatalf("expected custom component contents, got %s", html)
+	}
+}
+
+func TestCustomColumnKeepsEmptyCellWhenComponentIsNil(t *testing.T) {
+	instance := &columns.CustomColumnInstance[inlineSelectModel]{
+		ColumnInstance: column.ColumnInstance[inlineSelectModel]{
+			ColumnConcrete: column.ColumnConcrete[inlineSelectModel]{Key: "Optional"},
+		},
+	}
+	var rendered bytes.Buffer
+
+	if err := instance.Component().Render(context.Background(), &rendered); err != nil {
+		t.Fatalf("render empty custom column: %v", err)
+	}
+	if !strings.Contains(rendered.String(), `data-col-key="Optional"`) {
+		t.Fatalf("expected empty custom cell to preserve its column, got %s", rendered.String())
+	}
+}

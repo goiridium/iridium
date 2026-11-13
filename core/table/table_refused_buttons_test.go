@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
 	tableAction "github.com/goiridium/iridium/core/table/action"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -21,7 +21,7 @@ import (
 // markup of each row by ID.
 func renderRows(t *testing.T, definition *table.TableDefinition[renderedTableModel]) (string, map[string]string) {
 	t.Helper()
-	definition.Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status"))
+	definition.Columns(columns.NewTextColumnResolvable[renderedTableModel]("Status"))
 	defaults.RegisterDefaultViews()
 	mux := http.NewServeMux()
 	definition.Actionable.Execute(wrapper.NewGeneralMux(mux))

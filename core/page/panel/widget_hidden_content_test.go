@@ -17,7 +17,7 @@ import (
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/panel"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	formWidget "github.com/goiridium/iridium/core/widget/form"
 	tableWidget "github.com/goiridium/iridium/core/widget/table"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -38,7 +38,7 @@ func TestHiddenPageWidgetsAreNotLoadedForTheUsersTheyAreHiddenFrom(t *testing.T)
 	loaded := map[string]int{}
 
 	orders := tableWidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](nil).
-		Columns(tableComponents.NewTextColumnResolvable[hiddenWidgetRecord]("Status")).
+		Columns(columns.NewTextColumnResolvable[hiddenWidgetRecord]("Status")).
 		DriverFn(func(*ctxDriver.TableResolve) (driver.IDriver[hiddenWidgetRecord], error) {
 			loaded["orders"]++
 			return slicedriver.New(&rows, nil), nil

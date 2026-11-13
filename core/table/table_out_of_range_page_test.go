@@ -8,7 +8,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
@@ -20,7 +20,7 @@ func resolveOutOfRangeTable(t *testing.T, rows int, url string, configure func(*
 	}
 	definition := New[tableDriverContextModel](slicedriver.New(&models, nil)).
 		ID("events").
-		Columns(tableComponents.NewTextColumnResolvable[tableDriverContextModel]("Name"))
+		Columns(columns.NewTextColumnResolvable[tableDriverContextModel]("Name"))
 	if configure != nil {
 		configure(definition)
 	}

@@ -20,7 +20,7 @@ This file is for an agent working **on Iridium itself**. Building an app with Ir
 |---|---|
 | `core/form`, `core/formstate` | Form definitions, the lifecycle (fill, live, submit), the server-side draft and signed checkpoint |
 | `core/field` | Fields (`core/field/fields`), layouts (grid, card, fieldset, tabs, wizard, repeater) and display fields (`core/field/display`) |
-| `core/table` | Tables, columns, filters, table actions, infinite scroll and live refresh |
+| `core/table` | Tables, columns (`core/table/column/columns`), filters, table actions, infinite scroll and live refresh |
 | `core/page`, `core/panel`, `core/resource` | Pages, panels, navigation, resources and their routes |
 | `core/action`, `core/widget`, `core/notification` | Actions and their routes, widgets, toasts and the notification centre |
 | `core/rules` | Validation rules |

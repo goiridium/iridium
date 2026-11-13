@@ -11,7 +11,7 @@ import (
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/page/panel"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 )
 
 type documentRow struct {
@@ -42,7 +42,7 @@ func TestAStandaloneTablePageRendersADocument(t *testing.T) {
 	rows := []documentRow{{ID: 1, Name: "Ada"}}
 	newPage := func() *panel.TablePage[documentRow] {
 		definition := table.New[documentRow](slicedriver.New(&rows, nil)).ID("orders").
-			Columns(tableComponents.NewTextColumnResolvable[documentRow]("Name"))
+			Columns(columns.NewTextColumnResolvable[documentRow]("Name"))
 		return panel.NewStandaloneTablePage[documentRow]("Orders", "/orders", definition)
 	}
 
@@ -62,7 +62,7 @@ func TestAStandaloneTablePageRendersADocument(t *testing.T) {
 func TestAPanelTablePageUsesItsView(t *testing.T) {
 	rows := []documentRow{{ID: 1, Name: "Ada"}}
 	definition := table.New[documentRow](slicedriver.New(&rows, nil)).ID("orders").
-		Columns(tableComponents.NewTextColumnResolvable[documentRow]("Name"))
+		Columns(columns.NewTextColumnResolvable[documentRow]("Name"))
 	page := panel.NewPanelTablePage[documentRow]("Orders", "/orders", definition).
 		ViewFn(func(w http.ResponseWriter, r *http.Request, table templ.Component) (templ.Component, error) {
 			return templ.Join(templ.Raw(`<section data-custom-view>`), table, templ.Raw(`</section>`)), nil

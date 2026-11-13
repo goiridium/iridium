@@ -24,7 +24,7 @@ import (
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/table"
 	tableAction "github.com/goiridium/iridium/core/table/action"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	tableFilter "github.com/goiridium/iridium/core/table/filter"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"gorm.io/driver/sqlite"
@@ -196,8 +196,8 @@ func newFlyoutFixturePage() panelPage.IPanelPage {
 func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.New[City](driver).
 		Columns(
-			tableComponents.NewTextColumnResolvable[City]("Name").Sortable().Searchable(),
-			tableComponents.NewTextColumnResolvable[City]("Population").Sortable().Numeric(),
+			columns.NewTextColumnResolvable[City]("Name").Sortable().Searchable(),
+			columns.NewTextColumnResolvable[City]("Population").Sortable().Numeric(),
 		).
 		Filters(
 			tableFilter.NewTextFilterResolvable[City]("Region").Label("City region").AboveTable(),
@@ -218,7 +218,7 @@ func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[Ci
 func getCityShortcutTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.New[City](driver).
 		Columns(
-			tableComponents.NewTextColumnResolvable[City]("Name").Sortable().Searchable(),
+			columns.NewTextColumnResolvable[City]("Name").Sortable().Searchable(),
 		).
 		HeaderActions(
 			tableAction.NewHeaderActionResolvable[City]("shortcut-new").
@@ -248,8 +248,8 @@ func getCityShortcutTable(driver *gormdriver.GormDriver[City]) *table.TableDefin
 func getCityModalTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.New[City](driver).
 		Columns(
-			tableComponents.NewTextColumnResolvable[City]("Name").Sortable(),
-			tableComponents.NewTextColumnResolvable[City]("Population").Sortable().Numeric(),
+			columns.NewTextColumnResolvable[City]("Name").Sortable(),
+			columns.NewTextColumnResolvable[City]("Population").Sortable().Numeric(),
 		).
 		ClickModalForm(getCityModalForm(driver)).
 		ClickModalTitle("Preview city").
@@ -284,8 +284,8 @@ func getCityInfiniteTable(driver *gormdriver.GormDriver[City]) *table.TableDefin
 		InfiniteScroll().
 		Live().
 		Columns(
-			tableComponents.NewTextColumnResolvable[City]("Name").Sortable(),
-			tableComponents.NewTextColumnResolvable[City]("Population").Sortable().Numeric(),
+			columns.NewTextColumnResolvable[City]("Name").Sortable(),
+			columns.NewTextColumnResolvable[City]("Population").Sortable().Numeric(),
 		).
 		Filters(
 			tableFilter.NewSelectFilterResolvable[City]("Region").Hidden(),

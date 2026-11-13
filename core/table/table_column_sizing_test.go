@@ -4,14 +4,14 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/table/column"
-	columnComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 )
 
 func TestTableColumnSizingHelpers(t *testing.T) {
 	resizableBase := column.NewColumn[groupedActionTestModel]("name")
 	resizableBase.ResizableBool = true
-	resizable := &columnComponents.TextColumnConcrete[groupedActionTestModel]{ColumnConcrete: *resizableBase}
-	fixed := &columnComponents.TextColumnConcrete[groupedActionTestModel]{
+	resizable := &columns.TextColumnConcrete[groupedActionTestModel]{ColumnConcrete: *resizableBase}
+	fixed := &columns.TextColumnConcrete[groupedActionTestModel]{
 		ColumnConcrete: *column.NewColumn[groupedActionTestModel]("status"),
 	}
 

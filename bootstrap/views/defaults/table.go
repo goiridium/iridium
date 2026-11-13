@@ -5,12 +5,12 @@ import (
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/action"
-	"github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/filter"
 	"github.com/goiridium/iridium/internal/registry"
 	tableView "github.com/goiridium/iridium/view/core/table"
 	"github.com/goiridium/iridium/view/core/table/actions"
-	"github.com/goiridium/iridium/view/core/table/columns"
+	columnView "github.com/goiridium/iridium/view/core/table/columns"
 	filterView "github.com/goiridium/iridium/view/core/table/filters"
 )
 
@@ -62,33 +62,33 @@ func tableViews() {
 
 func columnViews() {
 	registry.RegisterNamedView(
-		views.TextColumn, func(u *components.TextCell) (templ.Component, error) {
-			return columns.NewTextColumn(u).Component(), nil
+		views.TextColumn, func(u *columns.TextCell) (templ.Component, error) {
+			return columnView.NewTextColumn(u).Component(), nil
 		},
 	)
 	registry.RegisterNamedView(
-		views.IconColumn, func(u *components.IconCell) (templ.Component, error) {
-			return columns.NewIconColumn(u).Component(), nil
+		views.IconColumn, func(u *columns.IconCell) (templ.Component, error) {
+			return columnView.NewIconColumn(u).Component(), nil
 		},
 	)
 	registry.RegisterNamedView(
-		views.BadgeColumn, func(u *components.BadgeCell) (templ.Component, error) {
-			return columns.NewBadgeColumn(u).Component(), nil
+		views.BadgeColumn, func(u *columns.BadgeCell) (templ.Component, error) {
+			return columnView.NewBadgeColumn(u).Component(), nil
 		},
 	)
 	registry.RegisterNamedView(
-		views.ImageColumn, func(u *components.ImageCell) (templ.Component, error) {
-			return columns.NewImageColumn(u).Component(), nil
+		views.ImageColumn, func(u *columns.ImageCell) (templ.Component, error) {
+			return columnView.NewImageColumn(u).Component(), nil
 		},
 	)
 	registry.RegisterNamedView(
-		views.SelectColumn, func(u *components.SelectCell) (templ.Component, error) {
-			return columns.NewSelectColumn(u).Component(), nil
+		views.SelectColumn, func(u *columns.SelectCell) (templ.Component, error) {
+			return columnView.NewSelectColumn(u).Component(), nil
 		},
 	)
 	registry.RegisterNamedView(
-		views.CustomColumn, func(u *components.CustomCell) (templ.Component, error) {
-			return columns.NewCustomColumn(u).Component(), nil
+		views.CustomColumn, func(u *columns.CustomCell) (templ.Component, error) {
+			return columnView.NewCustomColumn(u).Component(), nil
 		},
 	)
 }
