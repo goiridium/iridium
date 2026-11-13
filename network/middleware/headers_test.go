@@ -15,7 +15,7 @@ func TestSecurityHeadersWithoutACSP(t *testing.T) {
 	previous := config.Config
 	t.Cleanup(func() { config.Config = previous })
 	config.Config = config.NewIridiumConfig()
-	config.Config.AppEnv = "production"
+	config.Config.AppEnv = config.EnvProduction
 
 	recorder := httptest.NewRecorder()
 	SecurityHeaders(okHandler).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/admin", nil))
@@ -53,7 +53,7 @@ func TestProductionHSTSLeavesSubdomainsAndPreloadToTheApp(t *testing.T) {
 	previous := config.Config
 	t.Cleanup(func() { config.Config = previous })
 	config.Config = config.NewIridiumConfig()
-	config.Config.AppEnv = "production"
+	config.Config.AppEnv = config.EnvProduction
 
 	hsts := func() string {
 		recorder := httptest.NewRecorder()

@@ -31,7 +31,7 @@ func TestEveryBuiltAssetIsServedFromTheEmbeddedFiles(t *testing.T) {
 	previous := config.Config
 	t.Cleanup(func() { config.Config = previous })
 	config.Config = config.NewIridiumConfig()
-	config.Config.AppEnv = "development"
+	config.Config.AppEnv = config.EnvDevelopment
 
 	root := filepath.Join("..", "static", "assets")
 	served := 0
@@ -65,7 +65,7 @@ func TestStaticAssetsVaryOnEncodingAndListNoDirectories(t *testing.T) {
 	previous := config.Config
 	t.Cleanup(func() { config.Config = previous })
 	config.Config = config.NewIridiumConfig()
-	config.Config.AppEnv = "production"
+	config.Config.AppEnv = config.EnvProduction
 
 	for _, encoding := range []string{"br", "gzip", ""} {
 		response := serveStatic(t, "/static/assets/css/iridium.css", encoding)
@@ -92,7 +92,7 @@ func TestStaticAssetsCanBeRevalidated(t *testing.T) {
 
 	for _, appEnv := range []string{"production", "development"} {
 		config.Config = config.NewIridiumConfig()
-		config.Config.AppEnv = appEnv
+		config.Config.AppEnv, _ = config.ParseEnv(appEnv)
 		tags := map[string]string{}
 		for _, encoding := range []string{"", "br", "gzip"} {
 			first := serveStatic(t, "/static/assets/js/iridium.js", encoding)

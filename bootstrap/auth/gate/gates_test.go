@@ -154,7 +154,7 @@ func TestAGateThatPanicsIsLogged(t *testing.T) {
 	previousLogger, previousEnabled, previousLevel := logger.Log, logger.Enabled(), logger.GetLevel()
 	logger.SetLogger(recorder)
 	logger.SetEnabled(true)
-	logger.SetLevel(logger.LevelError)
+	logger.SetLevel(config.LogLevelError)
 	DefineGate("gate-test-panic-log", func(context.CustomContext, ...any) bool { panic("context type mismatch") })
 	t.Cleanup(func() {
 		logger.SetLogger(previousLogger)

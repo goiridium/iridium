@@ -21,7 +21,7 @@ func TestLogoutReplacesTheAnonymousID(t *testing.T) {
 	previousConfig, previousStore := config.Config, auth.Store
 	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
 	config.Config = config.NewIridiumConfig()
-	config.Config.AppEnv = "test"
+	config.Config.AppEnv = config.EnvTest
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"))
 
 	request := httptest.NewRequest(http.MethodPost, "/panel/menu/logout/callback", nil)

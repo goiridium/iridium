@@ -32,7 +32,7 @@ func TestInitializeKeepsTheAppTranslations(t *testing.T) {
 	cfg := config.NewIridiumConfig()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 64))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
-	cfg.AppEnv = "test"
+	cfg.AppEnv = config.EnvTest
 	NewIridiumApp(cfg).Initialize(http.NewServeMux())
 
 	var got string
@@ -67,7 +67,7 @@ func TestInitializeKeepsTheTranslatorsFallbackLocale(t *testing.T) {
 	cfg := config.NewIridiumConfig()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 64))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
-	cfg.AppEnv = "test"
+	cfg.AppEnv = config.EnvTest
 	cfg.AppLocale = "it"
 	NewIridiumApp(cfg).Initialize(http.NewServeMux())
 

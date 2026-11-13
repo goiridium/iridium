@@ -20,7 +20,7 @@ func TestRegisterPanelsTakesARegisteredPanelWithoutAnObserver(t *testing.T) {
 		cfg := config.NewIridiumConfig()
 		cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 64))
 		cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
-		cfg.AppEnv = "test"
+		cfg.AppEnv = config.EnvTest
 		return NewIridiumApp(cfg)
 	}
 	registered := func(path string) *panel.Panel {

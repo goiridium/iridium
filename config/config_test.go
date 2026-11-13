@@ -89,7 +89,7 @@ func TestCookieSecureForRequest(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			cfg := NewIridiumConfig()
-			cfg.AppEnv = tt.appEnv
+			cfg.AppEnv, _ = ParseEnv(tt.appEnv)
 			cfg.CookieSecure = tt.explicit
 			request := httptest.NewRequest("GET", tt.target, nil)
 

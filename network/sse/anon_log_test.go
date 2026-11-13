@@ -38,7 +38,7 @@ func TestStreamDoesNotLogItsAnonymousID(t *testing.T) {
 	log.SetFlags(0)
 	logger.SetLogger(&logger.StdLogger{})
 	logger.SetEnabled(true)
-	logger.SetLevel(logger.LevelDebug)
+	logger.SetLevel(config.LogLevelDebug)
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"))
 
 	const anonymousID = "5f0b3c9e-anonymous-id-for-the-log-test"

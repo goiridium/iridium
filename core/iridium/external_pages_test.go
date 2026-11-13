@@ -27,7 +27,7 @@ func TestRegisterExternalPagesServesThePages(t *testing.T) {
 	cfg := config.NewIridiumConfig()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 64))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
-	cfg.AppEnv = "test"
+	cfg.AppEnv = config.EnvTest
 
 	feedback := form.NewForm[externalFeedback](nil).
 		Schema(components.NewInputResolvable[externalFeedback]("Message").Label("Your message"))
@@ -55,7 +55,7 @@ func TestAnExternalPageIsAStandalonePage(t *testing.T) {
 	cfg := config.NewIridiumConfig()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 64))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
-	cfg.AppEnv = "test"
+	cfg.AppEnv = config.EnvTest
 
 	feedback := form.NewForm[externalFeedback](nil).
 		Schema(components.NewInputResolvable[externalFeedback]("Message").Label("Your message"))

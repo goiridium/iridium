@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -127,7 +128,7 @@ func TestRegisterRoutes_LogsComponentResolutionErrors(t *testing.T) {
 	logger.SetLogger(recorded)
 	t.Cleanup(func() { logger.SetLogger(originalLogger) })
 	previousLevel := logger.GetLevel()
-	logger.SetLevel(logger.LevelDebug)
+	logger.SetLevel(config.LogLevelDebug)
 	t.Cleanup(func() { logger.SetLevel(previousLevel) })
 
 	bp := page.NewBasePage("Schedule", "schedule")

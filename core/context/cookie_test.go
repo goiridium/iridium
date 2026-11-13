@@ -68,7 +68,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 		return testUser
 	}
 	config.Config = config.NewIridiumConfig()
-	config.Config.AppEnv = "development"
+	config.Config.AppEnv = config.EnvDevelopment
 	auth.Store = sessions.NewCookieStore(
 		[]byte("0123456789abcdef0123456789abcdef"),
 		[]byte("0123456789abcdef0123456789abcdef"),

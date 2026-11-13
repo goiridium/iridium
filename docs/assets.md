@@ -54,7 +54,7 @@ func main() {
     cfg := config.NewIridiumConfig()
     cfg.AppKey = os.Getenv("APP_KEY")
     cfg.AppEncryptionKey = os.Getenv("APP_ENCRYPTION_KEY")
-    cfg.AppEnv = os.Getenv("APP_ENV") // "development" for local work; unset in production
+    cfg.AppEnv, _ = config.ParseEnv(os.Getenv("APP_ENV")) // "development" for local work; unset in production
 
     mux := http.NewServeMux()
     app := iridium.NewIridiumApp(cfg).RegisterPanels(/* ... */)
