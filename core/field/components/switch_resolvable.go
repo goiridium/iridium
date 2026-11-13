@@ -334,12 +334,6 @@ func (r *SwitchResolvable[T]) FormatStateUsingAs[S types.Value](fn func(state S,
 	return r
 }
 
-// FormatStateUsingArr works like FormatStateUsing without type casting.
-func (r *SwitchResolvable[T]) FormatStateUsingArr(fn func(state []string, ctx *ctxForm.Field[T]) ([]string, error)) *SwitchResolvable[T] {
-	r.FormatStateUsingFn = fn
-	return r
-}
-
 // MutateStateBeforeFill allows you to modify the field's state on initial form load.
 func (r *SwitchResolvable[T]) MutateStateBeforeFill(fn func(state bool, ctx *ctxForm.Field[T]) (bool, error)) *SwitchResolvable[T] {
 	field.NoteStateType[T, bool](r.FieldNode(), "MutateStateBeforeFill")
@@ -395,13 +389,6 @@ func (r *SwitchResolvable[T]) AfterStateUpdatedAs[S types.Value](fn func(state S
 func (r *SwitchResolvable[T]) CheckValueState(state []string, ctx *ctxForm.Field[T]) error {
 	_, err := ctxForm.ParseState[bool](ctx, state)
 	return err
-}
-
-// AfterStateUpdatedArr functions the same as AfterStateUpdated it does NO type casting on your behalf. You handle the underlying
-// value of the field directly.
-func (r *SwitchResolvable[T]) AfterStateUpdatedArr(fn func(state []string, ctx *ctxForm.Field[T]) ([]string, error)) *SwitchResolvable[T] {
-	r.AfterStateUpdatedFn = fn
-	return r
 }
 
 // Inline will make your label sit inline with the field input instead of above it.

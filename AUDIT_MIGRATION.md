@@ -131,7 +131,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `validation.file_size_max` and `validation.directory_size_max` take a size string (RU4). **Migration:** An app catalogue overriding them must use `%s`; the new `ui.size.*` and `ui.number.decimal_separator` keys are translated in the nine built-in locales. (Section 8)
 - [ ] The translations of validation rules Iridium doesn't have (`validation.required_if`, `validation.confirmed`, `validation.uuid` and the like) are removed (RU18). **Migration:** a custom rule that used one returns its own message, or the app adds the key to its own translator's catalog.
 
-## Forms and fields (66)
+## Forms and fields (67)
 
 - [ ] `WizardResolvable.Schema` panics at boot on a child that is not a wizard step (FM17). **Migration:** Wrap the fields in a `WizardStep(...)`; they were never rendered before. (Round 1)
 - [ ] Removed `GetGridClasses`/`GetSpanClasses` from `CardConcrete` and `FieldSetConcrete` (FM18). **Migration:** Use `fieldUtil.BuildGridColsClass` / `fieldUtil.BuildColumnSpanAttrs`. (Round 1)
@@ -199,6 +199,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `SelectResolvable.OptionsOrderedMap` and the tab filter's `TabsOrderedMap` are removed, and the concrete select, native select, radio and tab buttons' `Options` take a `[]collections.Pair[string, string]` (FM198). **Migration:** `OptionsOrderedMap(m)` becomes `Options(m.Items())` and `TabsOrderedMap(m)` `Tabs(m.Items())`; pass a concrete's `Options` the pairs, or `m.Items()`. (Owner request)
 - [ ] Builders that took milliseconds take a `time.Duration` and drop `Ms`: `DebounceMs`(`Fn`) is `Debounce`(`Fn`), `RemoteSearchDebounceMs` is `RemoteSearchDebounce`, `CollapseDurationMs` is `CollapseDuration`, `SearchDebounceMs` is `SearchDebounce`, `PollMs` is `PollInterval`, `TimeoutMs` is `Timeout` (FM199). **Migration:** `DebounceMs(300)` becomes `Debounce(300 * time.Millisecond)`, `TimeoutMs(5000)` `Timeout(5 * time.Second)` and `PollMs(2000)` `PollInterval(2 * time.Second)`; an `Fn` callback returns a `time.Duration`. (Owner request)
 - [ ] A field's `MutateStateBeforeValidate` and `MutateStateBeforeValidateAs` are renamed `MutateStateBeforeValidation` and `MutateStateBeforeValidationAs`, as on forms (FM200). **Migration:** `perl -pi -e 's/\bMutateStateBeforeValidateAs\b/MutateStateBeforeValidationAs/g; s/\bMutateStateBeforeValidate\b/MutateStateBeforeValidation/g'` over the app's Go files, then `go generate ./...`. (Owner request)
+- [ ] The form fields' `AfterStateUpdatedArr` and `FormatStateUsingArr` are removed (FM201). **Migration:** `AfterStateUpdatedArr(fn)` becomes `AfterStateUpdatedAs(fn)` and `FormatStateUsingArr(fn)` `FormatStateUsingAs(fn)`, with the same `func(state []string, ctx ...) ([]string, error)` callback. (Owner request)
 
 ## Drivers (16)
 
