@@ -96,6 +96,40 @@ Read `MAINTAINING.md` first. The points that matter most here:
   `core/field/base_form_field_concrete.go`,
   `core/form/form_state_integration_test.go`.
 
+## Ask first, then run unattended
+
+The owner runs this overnight and cannot answer once it is under way
+(owner, 2026-11-12). So every question is asked before the first change,
+in one message, and nothing after that waits on the owner.
+
+**Before changing anything**, read the whole plan and do the reading each
+question below needs, then ask them all together and wait for the answers:
+
+1. **Item 28, the package mapping.** Check the import graph for cycles
+   first, so the table you show is one that will work. Ask the owner to
+   accept or edit it.
+2. **Item 27, the `bootstrap` split.** List who calls what first. Show what
+   would stay public and where the rest would go; if the plumbing has to
+   stay importable by apps, show the smallest public surface you propose.
+3. **Item 12:** whether `NewFormResolvable` and `NewTableResolvable` are in
+   the rename.
+4. **Candidates F, H, I and J:** for each, do it tonight or leave it. For
+   any the owner wants done, say in a line or two what you would do, so the
+   yes covers a definite design.
+5. **Items 17, 18 and 26** leave a call to you (`AppendHXTrigger` to
+   `Trigger`, whether `Notify`/`NotifyTo` go, whether `InternalLogLevel`
+   becomes an enum). Read the code now and tell the owner what you will do
+   for each, so they can object.
+6. Anything else you found while reading that you would otherwise stop for.
+
+**After the answers, do not stop to ask.** Where something unexpected comes
+up, take the choice that changes less (leave the name, skip the item), go
+on to the next item, and write what happened and why in the report at the
+end. An item that cannot be finished cleanly is reverted, not left half
+done: the branch must build and pass at every commit. Where this section
+and an item disagree about showing or asking the owner something, this
+section wins.
+
 ## The work, in suggested order
 
 Small, mechanical items first; the constructor rename last, because it
