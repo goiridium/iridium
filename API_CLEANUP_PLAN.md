@@ -390,7 +390,7 @@ Pages have `PageTabLabel`, `PageTabIcon`, `PageTabOrder`, `PageTabHidden`,
 
 Accepted by the owner 2026-11-12.
 
-The owner's explanation: `NewFormPage` and `NewTablePage` build a page
+The owner's explanation: `NewStandaloneFormPage` and `NewStandaloneTablePage` build a page
 beyond the panel; `NewPanelFormPage`, `NewPanelTablePage` and
 `NewPanelFormRecordPage` build a page wrapped in the panel's chrome. All
 live in `core/page/panel`.
@@ -398,13 +398,13 @@ live in `core/page/panel`.
 Decision: name the unusual case, not the common one. The panel already has
 `StandalonePages(...)` for pages without its chrome, so use that word:
 
-- `NewFormPage` becomes `NewStandaloneFormPage`, `NewTablePage` becomes
+- `NewStandaloneFormPage` becomes `NewStandaloneFormPage`, `NewStandaloneTablePage` becomes
   `NewStandaloneTablePage`, and the generated helpers `FormPage` and
   `TablePage` become `StandaloneFormPage` and `StandaloneTablePage`;
 - the `NewPanel…` constructors keep their names.
 
-Not proposed: giving the short names (`NewFormPage`) to the panel pages.
-It reads best, but an app that already calls `NewFormPage` would silently
+Not proposed: giving the short names (`NewStandaloneFormPage`) to the panel pages.
+It reads best, but an app that already calls `NewStandaloneFormPage` would silently
 get a different kind of page.
 
 ### 24. Names that repeat their package

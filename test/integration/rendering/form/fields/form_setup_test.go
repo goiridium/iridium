@@ -19,7 +19,7 @@ func (b BasicModel) GetID() uint {
 
 func registerNewForm(mux *http.ServeMux, def *form.FormDefinitionResolvable[BasicModel]) {
 	w := wrapper.NewGeneralMux(mux)
-	p := panel.NewFormPage[BasicModel]("create", "create", def)
+	p := panel.NewStandaloneFormPage[BasicModel]("create", "create", def)
 	p.RegisterRoutes(w)
 }
 

@@ -50,7 +50,7 @@ func NewPanelFormRecordPage[T core.Model](name string, slug string, f *form.Form
 		logger.Assert("You can not create a new panel form record page without a {id} route parameter. Did you mean FormPage instead?.")
 	}
 	pfrp := &PanelFormRecordPage[T]{
-		FormPage:            NewFormPage[T](name, slug, f),
+		FormPage:            NewStandaloneFormPage[T](name, slug, f),
 		PanelPageResolvable: NewPanelPage[*ctxPanel.PanelPageRecord[T]](name, slug, f.Actionable),
 		Driver:              dd,
 		RecordParamStr:      "id",

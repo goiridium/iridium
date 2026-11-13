@@ -33,7 +33,7 @@ func TestRegisterStandalonePagesServesThePages(t *testing.T) {
 		Schema(components.NewInputResolvable[standaloneFeedback]("Message").Label("Your message"))
 	mux := http.NewServeMux()
 	NewApp(cfg).
-		RegisterStandalonePages(pagepanel.NewFormPage[standaloneFeedback]("Feedback", "feedback", feedback)).
+		RegisterStandalonePages(pagepanel.NewStandaloneFormPage[standaloneFeedback]("Feedback", "feedback", feedback)).
 		Initialize(mux)
 
 	response := httptest.NewRecorder()
@@ -61,7 +61,7 @@ func TestAnExternalPageIsAStandalonePage(t *testing.T) {
 		Schema(components.NewInputResolvable[standaloneFeedback]("Message").Label("Your message"))
 	mux := http.NewServeMux()
 	NewApp(cfg).
-		RegisterStandalonePages(pagepanel.NewFormPage[standaloneFeedback]("Feedback", "feedback", feedback)).
+		RegisterStandalonePages(pagepanel.NewStandaloneFormPage[standaloneFeedback]("Feedback", "feedback", feedback)).
 		Initialize(mux)
 
 	page := httptest.NewRecorder()

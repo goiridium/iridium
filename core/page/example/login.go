@@ -24,7 +24,7 @@ type User struct {
 // or load balancer, list it in config TrustedProxies, or every client shares
 // the proxy's address. See docs/authentication.md.
 func UserLoginPage() page.IPage {
-	return FormPage("login", GetLoginForm()).
+	return StandaloneFormPage("login", GetLoginForm()).
 		SkipAuth().
 		SkipPanel().
 		View(func(w http.ResponseWriter, r *http.Request, f *form.FormConcrete) (templ.Component, error) {

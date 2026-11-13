@@ -22,7 +22,10 @@ type FormPage[T core.Model] struct {
 	viewResolverFn func(w http.ResponseWriter, r *http.Request, form *form.FormConcrete) (templ.Component, error)
 }
 
-func NewFormPage[T core.Model](name string, slug string, f *form.FormDefinitionResolvable[T]) *FormPage[T] {
+// NewStandaloneFormPage builds a form page served without a panel's chrome:
+// register it with a panel's StandalonePages or the app's
+// RegisterStandalonePages. NewPanelFormPage builds one inside the panel.
+func NewStandaloneFormPage[T core.Model](name string, slug string, f *form.FormDefinitionResolvable[T]) *FormPage[T] {
 	slug = routes.Slugify(slug)
 	resolvableForm := form.NewFormResolvable[T](slug, f)
 

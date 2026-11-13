@@ -34,7 +34,7 @@ func NewPanelTablePage[T core.Model](name string, slug string, t *table2.TableDe
 	registerTablePageResolvers[T]()
 	slug = routes.Slugify(slug)
 	ptp := &PanelTablePage[T]{
-		TablePage:           NewTablePage[T](name, slug, t),
+		TablePage:           NewStandaloneTablePage[T](name, slug, t),
 		PanelPageResolvable: NewPanelPage[panelTablePageContext](name, slug, t.Actionable),
 	}
 	// ptp.PanelPageResolvable.Carrier.PrefixedSubActionable(slug, t.Actionable)

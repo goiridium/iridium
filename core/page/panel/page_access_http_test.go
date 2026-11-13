@@ -66,11 +66,11 @@ func deniedPages() map[string]struct {
 			CanAccess(deny), "/people"},
 		"record": {panel.NewPanelFormRecordPage("Edit", "/{id}/edit", form.New[accessRecord](records)).
 			CanAccess(func(*ctxPanel.PanelPageRecord[accessRecord]) bool { return false }), "/1/edit"},
-		"form": {panel.NewFormPage("Plain form", "/plain-form", form.New[accessRecord](records)).
+		"form": {panel.NewStandaloneFormPage("Plain form", "/plain-form", form.New[accessRecord](records)).
 			CanAccess(deny), "/plain-form"},
 		// The same check guards a plain table page: its CanAccess took a
 		// *context.Context, unlike every other page's.
-		"table": {panel.NewTablePage("Plain table", "/plain-table", table.New[accessRecord](records)).
+		"table": {panel.NewStandaloneTablePage("Plain table", "/plain-table", table.New[accessRecord](records)).
 			CanAccess(deny), "/plain-table"},
 	}
 }

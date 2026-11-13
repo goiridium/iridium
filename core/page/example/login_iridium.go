@@ -426,14 +426,14 @@ func PanelFormRecordPage(name string, f *form.FormDefinitionResolvable[User]) *p
 	return panel.NewPanelFormRecordPage[User](name, "/{id}/"+name, f)
 }
 
-// FormPage creates a new FormPage outside of a panel.
-func FormPage(name string, f *form.FormDefinitionResolvable[User]) *panel.FormPage[User] {
-	return panel.NewFormPage[User](name, name, f)
+// StandaloneFormPage creates a form page outside a panel's chrome.
+func StandaloneFormPage(name string, f *form.FormDefinitionResolvable[User]) *panel.FormPage[User] {
+	return panel.NewStandaloneFormPage[User](name, name, f)
 }
 
-// TablePage creates a new TablePage outside of a Panel.
-func TablePage(name string, t *table.TableDefinition[User]) *panel.TablePage[User] {
-	return panel.NewTablePage[User](name, name, t)
+// StandaloneTablePage creates a table page outside a panel's chrome.
+func StandaloneTablePage(name string, t *table.TableDefinition[User]) *panel.TablePage[User] {
+	return panel.NewStandaloneTablePage[User](name, name, t)
 }
 
 // Pair is a shorthand for collections.Pair[string,string].

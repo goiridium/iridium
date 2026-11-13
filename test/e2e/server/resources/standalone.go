@@ -19,5 +19,5 @@ func NewStandaloneContactPage() page.IPage {
 			notification.New("Message received").Success().Send(ctx)
 			return nil
 		})
-	return panel.NewFormPage[City]("Contact", "contact", contact)
+	return panel.NewStandaloneFormPage[City]("Contact", "contact", contact)
 }
