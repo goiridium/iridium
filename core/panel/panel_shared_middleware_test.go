@@ -35,12 +35,12 @@ func TestPanelsAndPagesKeepTheirOwnMiddleware(t *testing.T) {
 	base := http.NewServeMux()
 	for _, name := range []string{"first", "second"} {
 		panel.New(base).ID("shared-" + name).Path("shared-" + name).
-			Middleware(shared...).AppendMiddleware(record(name + "-root")).
-			PanelMiddleware(shared...).AppendPanelMiddleware(record(name + "-panel")).
-			AuthMiddleware(shared...).AppendAuthMiddleware(record(name + "-auth")).
+			Middleware(shared...).Middleware(record(name + "-root")).
+			PanelMiddleware(shared...).PanelMiddleware(record(name + "-panel")).
+			AuthMiddleware(shared...).AuthMiddleware(record(name + "-auth")).
 			PanelItems(
 				pagepanel.NewCustomPanelPage("Reports", "/reports").
-					Middleware(shared...).AppendMiddleware(record(name + "-page")),
+					Middleware(shared...).Middleware(record(name + "-page")),
 			).
 			RegisterRoutes()
 	}

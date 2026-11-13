@@ -327,12 +327,14 @@ func (a *Panel) HideSidebarSwitcher(on ...bool) *Panel {
 	return a
 }
 
-// Middleware registers HTTP middleware that wraps *every* route under this
-// panel, public pages included. It runs first, before PanelMiddleware and
+// Middleware adds HTTP middleware that wraps *every* route under this panel,
+// public pages included. It runs first, before PanelMiddleware and
 // AuthMiddleware. Use it for cross-cutting concerns like request logging,
-// security headers or CSRF.
+// security headers or CSRF. Each call adds to the list: a second call runs
+// after the first, never instead of it, so it can't drop a security
+// middleware an earlier call listed.
 func (a *Panel) Middleware(middleware ...func(next http.Handler) http.Handler) *Panel {
-	a.middleware = ownMiddleware(middleware)
+	a.middleware = append(a.middleware, middleware...)
 	return a
 }
 
@@ -343,9 +345,9 @@ func (a *Panel) Middleware(middleware ...func(next http.Handler) http.Handler) *
 // middleware answers (ErrorPages, Spa, Compression). Permission checks that
 // need the user belong in AuthMiddleware or a page's CanAccess. Order matters:
 // list Lang before Spa, which renders the page shell with the request it
-// receives.
+// receives. Each call adds to the list, as Middleware does.
 func (a *Panel) PanelMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
-	a.panelMiddleware = ownMiddleware(middleware)
+	a.panelMiddleware = append(a.panelMiddleware, middleware...)
 	return a
 }
 
@@ -353,35 +355,18 @@ func (a *Panel) PanelMiddleware(middleware ...func(next http.Handler) http.Handl
 // request and populating the auth context. It runs last, after Middleware and
 // PanelMiddleware, on every panel route except pages marked SkipAuth.
 // Typically a single session-validation middleware, followed by any
-// panel-wide check that needs the user.
+// panel-wide check that needs the user. Each call adds to the list, as
+// Middleware does.
 func (a *Panel) AuthMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
-	a.authMiddleware = ownMiddleware(middleware)
-	return a
-}
-
-// ownMiddleware copies a middleware list the caller passed, so the Append
-// variants never write into the caller's array: a list shared between tiers
-// or panels would otherwise have each addition overwrite the last.
-func ownMiddleware(middleware []func(next http.Handler) http.Handler) []func(next http.Handler) http.Handler {
-	return append([]func(next http.Handler) http.Handler(nil), middleware...)
-}
-
-// AppendMiddleware appends to the panel-wide middleware list set by Middleware.
-func (a *Panel) AppendMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
-	a.middleware = append(a.middleware, middleware...)
-	return a
-}
-
-// AppendPanelMiddleware appends to the authenticated panel middleware list set by PanelMiddleware.
-func (a *Panel) AppendPanelMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
-	a.panelMiddleware = append(a.panelMiddleware, middleware...)
-	return a
-}
-
-// AppendAuthMiddleware appends to the auth middleware list set by AuthMiddleware.
-func (a *Panel) AppendAuthMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
 	a.authMiddleware = append(a.authMiddleware, middleware...)
 	return a
+}
+
+// ownMiddleware copies a middleware list, so appending to the copy never
+// writes into the original's array: a list shared between tiers or panels
+// would otherwise have each addition overwrite the last.
+func ownMiddleware(middleware []func(next http.Handler) http.Handler) []func(next http.Handler) http.Handler {
+	return append([]func(next http.Handler) http.Handler(nil), middleware...)
 }
 
 func (a *Panel) ThemePath(path string) *Panel {

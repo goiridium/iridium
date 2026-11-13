@@ -101,8 +101,10 @@ func (ptp *FormPage[T]) Slug(slug string) {
 	ptp.Form.SetSlug(ptp.SlugStr)
 }
 
+// Middleware adds custom middleware applied to the page. Each call adds to the
+// list: a second call runs after the first.
 func (ptp *FormPage[T]) Middleware(middleware ...func(http.Handler) http.Handler) *FormPage[T] {
-	ptp.MiddlewareArr = middleware
+	ptp.MiddlewareArr = append(ptp.MiddlewareArr, middleware...)
 	return ptp
 }
 func (p *FormPage[T]) SkipPanel(on ...bool) *FormPage[T] {

@@ -98,8 +98,10 @@ func (fp *TablePage[T]) Slug(value string) {
 	fp.TableResolvable.SetSlug(fp.SlugStr)
 }
 
+// Middleware adds custom middleware applied to the page. Each call adds to the
+// list: a second call runs after the first.
 func (fp *TablePage[T]) Middleware(middleware ...func(http.Handler) http.Handler) *TablePage[T] {
-	fp.MiddlewareArr = middleware
+	fp.MiddlewareArr = append(fp.MiddlewareArr, middleware...)
 	return fp
 }
 
