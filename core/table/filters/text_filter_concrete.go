@@ -1,6 +1,7 @@
 package filters
 
 import (
+	"github.com/goiridium/iridium/core/tools"
 	"strconv"
 	"strings"
 	"time"
@@ -141,7 +142,7 @@ func (tfc *TextFilterConcrete[T]) PostfixIcon(ic *icon.Icon) *TextFilterConcrete
 // Debounce sets the wait applied between keystrokes
 // and the table refresh. Defaults to the global 500ms input debounce rate.
 func (tfc *TextFilterConcrete[T]) Debounce(d time.Duration) *TextFilterConcrete[T] {
-	tfc.DebounceMsInt = uint(max(d.Milliseconds(), 0))
+	tfc.DebounceMsInt = uint(max(tools.Milliseconds(d), 0))
 	return tfc
 }
 

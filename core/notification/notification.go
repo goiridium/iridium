@@ -2,6 +2,7 @@ package notification
 
 import (
 	stdcontext "context"
+	"github.com/goiridium/iridium/core/tools"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -322,7 +323,7 @@ func (n *Notification) GetPositionFor(recipient user.IUser) NotificationPosition
 // Timeout sets how long the toast shows (5 seconds by default). Zero or less
 // keeps it until the user dismisses it, as Sticky does.
 func (n *Notification) Timeout(d time.Duration) *Notification {
-	n.TimeoutMsInt = int(d.Milliseconds())
+	n.TimeoutMsInt = int(tools.Milliseconds(d))
 	return n
 }
 

@@ -484,14 +484,14 @@ func (r *InputResolvable[T]) BroadcastFn(value func(ctx *ctxForm.Field[T]) bool)
 // Debounce waits d after the last change before a Live field sends it, so a text field doesn't send a request
 // per keystroke.
 func (r *InputResolvable[T]) Debounce(d time.Duration) *InputResolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, uint(max(d.Milliseconds(), 0)))
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, uint(max(tools.Milliseconds(d), 0)))
 	return r
 }
 
 // DebounceFn is a callback wrapper for Debounce
 func (r *InputResolvable[T]) DebounceFn(fn func(ctx *ctxForm.Field[T]) time.Duration) *InputResolvable[T] {
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, func(ctx *ctxForm.Field[T]) uint {
-		return uint(max(fn(ctx).Milliseconds(), 0))
+		return uint(max(tools.Milliseconds(fn(ctx)), 0))
 	})
 	return r
 }

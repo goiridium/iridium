@@ -1,6 +1,7 @@
 package fields
 
 import (
+	"github.com/goiridium/iridium/core/tools"
 	"time"
 
 	"github.com/a-h/templ"
@@ -114,7 +115,7 @@ func (c *CustomConcrete) Live(on ...bool) *CustomConcrete {
 
 // Debounce waits d after the last change before a Live field sends it.
 func (c *CustomConcrete) Debounce(d time.Duration) *CustomConcrete {
-	c.DebounceMsInt = uint(max(d.Milliseconds(), 0))
+	c.DebounceMsInt = uint(max(tools.Milliseconds(d), 0))
 	return c
 }
 

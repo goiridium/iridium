@@ -156,14 +156,14 @@ func (s *SelectResolvable[T]) NormalizeStateForModel(state []string, ctx *ctxFor
 // RemoteSearchDebounce waits d after the user stops typing before a remote
 // search runs.
 func (s *SelectResolvable[T]) RemoteSearchDebounce(d time.Duration) *SelectResolvable[T] {
-	tools.SetFieldValue(&s.RemoteSearchDebounceMsInt, uint(max(d.Milliseconds(), 0)))
+	tools.SetFieldValue(&s.RemoteSearchDebounceMsInt, uint(max(tools.Milliseconds(d), 0)))
 	return s
 }
 
 // RemoteSearchDebounceFn is a callback wrapper for RemoteSearchDebounce.
 func (s *SelectResolvable[T]) RemoteSearchDebounceFn(fn func(ctx *ctxForm.Field[T]) time.Duration) *SelectResolvable[T] {
 	tools.SetFieldValue(&s.RemoteSearchDebounceMsInt, func(ctx *ctxForm.Field[T]) uint {
-		return uint(max(fn(ctx).Milliseconds(), 0))
+		return uint(max(tools.Milliseconds(fn(ctx)), 0))
 	})
 	return s
 }
@@ -491,14 +491,14 @@ func (r *SelectResolvable[T]) BroadcastFn(value func(ctx *ctxForm.Field[T]) bool
 // Debounce waits d after the last change before a Live field sends it, so a text field doesn't send a request
 // per keystroke.
 func (r *SelectResolvable[T]) Debounce(d time.Duration) *SelectResolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, uint(max(d.Milliseconds(), 0)))
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, uint(max(tools.Milliseconds(d), 0)))
 	return r
 }
 
 // DebounceFn is a callback wrapper for Debounce
 func (r *SelectResolvable[T]) DebounceFn(fn func(ctx *ctxForm.Field[T]) time.Duration) *SelectResolvable[T] {
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, func(ctx *ctxForm.Field[T]) uint {
-		return uint(max(fn(ctx).Milliseconds(), 0))
+		return uint(max(tools.Milliseconds(fn(ctx)), 0))
 	})
 	return r
 }
