@@ -17,7 +17,7 @@ import (
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page"
-	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
@@ -346,7 +346,7 @@ func RecordAction(name string, drivers ...driver.IDriver[City]) *page.HeaderReco
 }
 
 // ListPage is a preconfigured "List" page for a table. Used as scaffolding for the end user.
-func ListPage(t *table.TableDefinition[City]) *panel.PanelTablePage[City] {
+func ListPage(t *table.TableDefinition[City]) *pages.PanelTablePage[City] {
 	return PanelTablePage("List", t).
 		Title("City").
 		Description("List of Citys").
@@ -355,7 +355,7 @@ func ListPage(t *table.TableDefinition[City]) *panel.PanelTablePage[City] {
 
 // ViewPage is a preconfigured read-only detail page for a single record. It
 // disables its own copy of f, so f can also build the edit and create pages.
-func ViewPage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormRecordPage[City] {
+func ViewPage(f *form.FormDefinitionResolvable[City]) *pages.PanelFormRecordPage[City] {
 	return PanelFormRecordPage("View", f.Copy().Disabled()).
 		Title("City").
 		Operation(enum.FormOperationView.String()).
@@ -365,7 +365,7 @@ func ViewPage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormRecordPage
 
 // CreatePage is a preconfigured "Create" page for a new record, on its own
 // copy of f. A form saves its record unless you give it another Action.
-func CreatePage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormPage[City] {
+func CreatePage(f *form.FormDefinitionResolvable[City]) *pages.PanelFormPage[City] {
 	return PanelFormPage("Create", f.Copy()).
 		Title("Create City").
 		Operation(enum.FormOperationCreate.String()).
@@ -374,7 +374,7 @@ func CreatePage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormPage[Cit
 
 // EditPage is a preconfigured "Edit" page for a single record, on its own
 // copy of f. A form saves its record unless you give it another Action.
-func EditPage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormRecordPage[City] {
+func EditPage(f *form.FormDefinitionResolvable[City]) *pages.PanelFormRecordPage[City] {
 	return PanelFormRecordPage("Edit", f.Copy()).
 		Title("Edit City").
 		TabHidden().
@@ -387,50 +387,50 @@ func EditPage(f *form.FormDefinitionResolvable[City]) *panel.PanelFormRecordPage
 // in order to display custom fields.
 // If your custom page requires network routes, feel free to use the CustomRoutes
 // method apart of PanelCustomPage. That will subclass a new route under the proper middleware & mux for this page
-func PanelCustomPage(name string) *panel.CustomPanelPage {
-	return panel.NewCustomPanelPage(name, name)
+func PanelCustomPage(name string) *pages.CustomPanelPage {
+	return pages.NewCustomPanelPage(name, name)
 }
 
 // PanelNavGroup creates a navigation-only group that can be configured before
 // it is registered with a panel.
-func PanelNavGroup(name string) *panel.PanelNavGroup {
-	return panel.NewPanelNavGroup(name)
+func PanelNavGroup(name string) *pages.PanelNavGroup {
+	return pages.NewPanelNavGroup(name)
 }
 
 // PanelNavLink creates a sidebar link with no backing page or route. Links can
 // be used directly or beneath PanelNavGroup. Call FullURL() when the URL must
 // be used verbatim instead of prefixed with the panel path.
-func PanelNavLink(name string, url string) *panel.PanelNavLink {
-	return panel.NewPanelNavLink(name, url)
+func PanelNavLink(name string, url string) *pages.PanelNavLink {
+	return pages.NewPanelNavLink(name, url)
 }
 
 // PanelTablePage is a table page apart of a panel.
-func PanelTablePage(name string, t *table.TableDefinition[City]) *panel.PanelTablePage[City] {
-	return panel.NewPanelTablePage[City](name, name, t)
+func PanelTablePage(name string, t *table.TableDefinition[City]) *pages.PanelTablePage[City] {
+	return pages.NewPanelTablePage[City](name, name, t)
 }
 
 // PanelFormPage is a form page that does not have an underlying record associated it, as contracts to a PanelFormRecordPage.
 // An example would be say, a "Settings" page that edits a singleton config struct rather than a database record.
-func PanelFormPage(name string, f *form.FormDefinitionResolvable[City]) *panel.PanelFormPage[City] {
-	return panel.NewPanelFormPage[City](name, name, f)
+func PanelFormPage(name string, f *form.FormDefinitionResolvable[City]) *pages.PanelFormPage[City] {
+	return pages.NewPanelFormPage[City](name, name, f)
 }
 
 // PanelFormRecordPage creates a conventional /{id}/{name} record page. Use
 // RecordParam to give the record parameter a domain name. Route is only needed
 // to opt into a non-conventional pattern; NestedPages composes child-resource
 // pages beneath this page without joining its SubPages tab strip.
-func PanelFormRecordPage(name string, f *form.FormDefinitionResolvable[City]) *panel.PanelFormRecordPage[City] {
-	return panel.NewPanelFormRecordPage[City](name, "/{id}/"+name, f)
+func PanelFormRecordPage(name string, f *form.FormDefinitionResolvable[City]) *pages.PanelFormRecordPage[City] {
+	return pages.NewPanelFormRecordPage[City](name, "/{id}/"+name, f)
 }
 
 // StandaloneFormPage creates a form page outside a panel's chrome.
-func StandaloneFormPage(name string, f *form.FormDefinitionResolvable[City]) *panel.FormPage[City] {
-	return panel.NewStandaloneFormPage[City](name, name, f)
+func StandaloneFormPage(name string, f *form.FormDefinitionResolvable[City]) *pages.FormPage[City] {
+	return pages.NewStandaloneFormPage[City](name, name, f)
 }
 
 // StandaloneTablePage creates a table page outside a panel's chrome.
-func StandaloneTablePage(name string, t *table.TableDefinition[City]) *panel.TablePage[City] {
-	return panel.NewStandaloneTablePage[City](name, name, t)
+func StandaloneTablePage(name string, t *table.TableDefinition[City]) *pages.TablePage[City] {
+	return pages.NewStandaloneTablePage[City](name, name, t)
 }
 
 // Pair is a shorthand for collections.Pair[string,string].

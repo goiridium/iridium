@@ -4,8 +4,7 @@ import (
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
-	"github.com/goiridium/iridium/core/page/panel"
-	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
 )
@@ -41,7 +40,7 @@ func getCityTooltipModalTable(driver *gormdriver.GormDriver[City]) *table.TableD
 		ClickModalTitle("Describe city")
 }
 
-func newModalTooltipPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelTablePage[City]("modal-tooltip", "modal-tooltip", getCityTooltipModalTable(driver)).
+func newModalTooltipPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelTablePage[City]("modal-tooltip", "modal-tooltip", getCityTooltipModalTable(driver)).
 		Title("Modal Tooltip Test")
 }

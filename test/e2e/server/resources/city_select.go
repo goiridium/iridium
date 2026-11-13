@@ -6,8 +6,7 @@ import (
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
-	"github.com/goiridium/iridium/core/page/panel"
-	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 )
 
 var cityTagOptions = []collections.Pair[string, string]{
@@ -43,7 +42,7 @@ func getSingleLineSelectForm(driver *gormdriver.GormDriver[City]) *form.FormDefi
 		})
 }
 
-func newSingleLineSelectPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormPage[City]("single-line-select", "single-line-select", getSingleLineSelectForm(driver)).
+func newSingleLineSelectPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("single-line-select", "single-line-select", getSingleLineSelectForm(driver)).
 		Title("Single-line Select Test")
 }

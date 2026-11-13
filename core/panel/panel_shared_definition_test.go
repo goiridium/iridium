@@ -12,7 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/logger"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/table"
@@ -86,8 +86,8 @@ func TestDefinitionSharedByTwoPagesIsLogged(t *testing.T) {
 		log := captureWarnings(t)
 		shared := newTable()
 		orders := resource.New[panelWidgetRecord]("Orders").Pages(
-			pagepanel.NewPanelTablePage[panelWidgetRecord]("list", "list", shared))
-		dashboard := pagepanel.NewCustomPanelPage("Dashboard", "dashboard").
+			pages.NewPanelTablePage[panelWidgetRecord]("list", "list", shared))
+		dashboard := pages.NewCustomPanelPage("Dashboard", "dashboard").
 			HeaderWidgets(tableWidget.NewTableWidgetResolvable("recent", shared))
 		panel.New(http.NewServeMux()).Path("admin").PanelItems(orders, dashboard).RegisterRoutes()
 		if len(log.mentioning(`"archive"`, "/orders/list", "/dashboard/recent")) == 0 {
@@ -99,8 +99,8 @@ func TestDefinitionSharedByTwoPagesIsLogged(t *testing.T) {
 		log := captureWarnings(t)
 		recent := tableWidget.NewTableWidgetResolvable("recent", newTable())
 		panel.New(http.NewServeMux()).Path("admin").PanelItems(
-			pagepanel.NewCustomPanelPage("Dashboard", "dashboard").HeaderWidgets(recent),
-			pagepanel.NewCustomPanelPage("Reports", "reports").FooterWidgets(recent),
+			pages.NewCustomPanelPage("Dashboard", "dashboard").HeaderWidgets(recent),
+			pages.NewCustomPanelPage("Reports", "reports").FooterWidgets(recent),
 		).RegisterRoutes()
 		if len(log.mentioning("widget", "at /dashboard/recent", "at /reports")) == 0 {
 			t.Fatalf("no warning names the widget's two slugs; warnings: %q", log.warnings)
@@ -110,7 +110,7 @@ func TestDefinitionSharedByTwoPagesIsLogged(t *testing.T) {
 	t.Run("one definition per page, in two panels", func(t *testing.T) {
 		log := captureWarnings(t)
 		orders := resource.New[panelWidgetRecord]("Orders").Pages(
-			pagepanel.NewPanelTablePage[panelWidgetRecord]("list", "list", newTable()).
+			pages.NewPanelTablePage[panelWidgetRecord]("list", "list", newTable()).
 				HeaderWidgets(tableWidget.NewTableWidgetResolvable("recent", newTable())))
 		panel.New(http.NewServeMux()).Path("admin").PanelItems(orders).RegisterRoutes()
 		panel.New(http.NewServeMux()).Path("staff").PanelItems(orders).RegisterRoutes()

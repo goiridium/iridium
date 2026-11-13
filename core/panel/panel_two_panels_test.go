@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/table"
@@ -49,7 +49,7 @@ func TestResourceRegisteredInTwoPanelsServesItsRenderedURLsInBoth(t *testing.T) 
 				}))
 	}
 	orders := resource.New[panelWidgetRecord]("Orders").Pages(
-		pagepanel.NewPanelTablePage[panelWidgetRecord]("list", "list", newTable("archive")).
+		pages.NewPanelTablePage[panelWidgetRecord]("list", "list", newTable("archive")).
 			HeaderWidgets(tableWidget.NewTableWidgetResolvable("recent", newTable("flag"))),
 	)
 

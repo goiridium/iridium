@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 )
 
@@ -34,10 +34,10 @@ func TestPanelMiddlewareRunsInTheDocumentedOrder(t *testing.T) {
 		PanelMiddleware(record("panel")).
 		AuthMiddleware(record("auth")).
 		PanelItems(
-			pagepanel.NewCustomPanelPage("Reports", "/reports"),
-			pagepanel.NewCustomPanelPage("Welcome", "/welcome").SkipAuth(),
-			pagepanel.NewCustomPanelPage("Login", "/login").SkipAuth().SkipPanel(),
-			pagepanel.NewCustomPanelPage("Status", "/status").SkipPanel(),
+			pages.NewCustomPanelPage("Reports", "/reports"),
+			pages.NewCustomPanelPage("Welcome", "/welcome").SkipAuth(),
+			pages.NewCustomPanelPage("Login", "/login").SkipAuth().SkipPanel(),
+			pages.NewCustomPanelPage("Status", "/status").SkipPanel(),
 		).
 		RegisterRoutes()
 

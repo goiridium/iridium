@@ -6,7 +6,7 @@ import (
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/page"
-	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 )
 
 // NewStandaloneContactPage is a standalone page, served at the panel's path
@@ -19,5 +19,5 @@ func NewStandaloneContactPage() page.IPage {
 			notification.New("Message received").Success().Send(ctx)
 			return nil
 		})
-	return panel.NewStandaloneFormPage[City]("Contact", "contact", contact)
+	return pages.NewStandaloneFormPage[City]("Contact", "contact", contact)
 }

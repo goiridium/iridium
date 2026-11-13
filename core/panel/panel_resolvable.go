@@ -20,7 +20,7 @@ import (
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/page"
-	"github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/network/routes"
@@ -46,8 +46,8 @@ type Panel struct {
 	id                     string
 	path                   string
 	resources              map[string]resource.INavigableResource
-	panelPages             map[string]IPanel.IPanelPage
-	panelItems             []IPanel.IPanelItem
+	panelPages             map[string]pages.IPanelPage
+	panelItems             []pages.IPanelItem
 	pages                  []page.IPage
 	themePath              string
 	navStyle               NavigationStyle
@@ -80,7 +80,7 @@ type Panel struct {
 func New(mux *http.ServeMux) *Panel {
 	return &Panel{
 		resources:        make(map[string]resource.INavigableResource),
-		panelPages:       make(map[string]IPanel.IPanelPage),
+		panelPages:       make(map[string]pages.IPanelPage),
 		path:             routes.DefaultRoutePrefixAdmin,
 		id:               routes.DefaultNamePrefixAdmin,
 		baseMux:          mux,
@@ -148,7 +148,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	// The nav bar is resolved once per request, alongside the header actions
 	// and user menu it renders. Resolve runs only on shell-rendering paths
 	// (full page loads and the nav-refresh fragment).
-	navElements := make([]IPanel.IPanelNavElement, 0, len(a.panelItems))
+	navElements := make([]pages.IPanelNavElement, 0, len(a.panelItems))
 	for _, item := range a.panelItems {
 		navElements = append(navElements, item)
 	}
@@ -243,13 +243,13 @@ func (a *Panel) Path(path string) *Panel {
 
 // PanelItems appends to the panel's top-level navigation tree. Pages, resources,
 // and navigation-only groups can be mixed in the order they should appear.
-func (a *Panel) PanelItems(items ...IPanel.IPanelItem) *Panel {
+func (a *Panel) PanelItems(items ...pages.IPanelItem) *Panel {
 	for _, item := range items {
 		a.panelItems = append(a.panelItems, item)
 		switch typed := item.(type) {
 		case resource.INavigableResource:
 			a.resources[typed.GetSlug()] = typed
-		case IPanel.IPanelPage:
+		case pages.IPanelPage:
 			a.panelPages[typed.GetSlug()] = typed
 		}
 	}
@@ -425,8 +425,8 @@ func (a *Panel) GetResources() []resource.INavigableResource {
 // GetPanelPages returns the pages registered through PanelItems that make up
 // the panel's sidebar/navigation. For the standalone pages set via
 // StandalonePages, see GetStandalonePages.
-func (a *Panel) GetPanelPages() []IPanel.IPanelPage {
-	var pages []IPanel.IPanelPage
+func (a *Panel) GetPanelPages() []pages.IPanelPage {
+	var pages []pages.IPanelPage
 	for _, p := range a.panelPages {
 		pages = append(pages, p)
 	}
@@ -522,12 +522,12 @@ func (a *Panel) registerPages() {
 func (a *Panel) registerPanelItems() {
 	stack := a.generateStack()
 	for _, item := range a.panelItems {
-		if panelPage, ok := item.(IPanel.IPanelPage); ok {
+		if panelPage, ok := item.(pages.IPanelPage); ok {
 			panelPage.CompileRoute("")
 			panelPage.RegisterRoutes(stack.MuxFor(panelPage))
 			continue
 		}
-		if group, ok := item.(IPanel.IPanelNavGroup); ok {
+		if group, ok := item.(pages.IPanelNavGroup); ok {
 			group.NestUnder("")
 		}
 		if tiered, ok := item.(wrapper.TieredRegisterer); ok {

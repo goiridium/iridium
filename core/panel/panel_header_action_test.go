@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context"
 	"github.com/goiridium/iridium/core/context/ctxAction"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/core/routes"
 	networkRoutes "github.com/goiridium/iridium/network/routes"
@@ -30,7 +30,7 @@ func TestPanelLeavesOutHeaderActionsThatCannotResolve(t *testing.T) {
 	mux := http.NewServeMux()
 	panel.New(mux).Path("admin").
 		HeaderActions(broken, working).
-		PanelItems(pagepanel.NewCustomPanelPage("Reports", "reports")).
+		PanelItems(pages.NewCustomPanelPage("Reports", "reports")).
 		RegisterRoutes()
 
 	response := httptest.NewRecorder()
@@ -60,7 +60,7 @@ func TestPanelHeaderActionsRunTheirCallback(t *testing.T) {
 	mux := http.NewServeMux()
 	panel.New(mux).Path("admin").
 		HeaderActions(refresh).
-		PanelItems(pagepanel.NewCustomPanelPage("Reports", "reports")).
+		PanelItems(pages.NewCustomPanelPage("Reports", "reports")).
 		RegisterRoutes()
 
 	request := httptest.NewRequest(http.MethodPost, "/admin"+networkRoutes.DefaultHeaderActionsPrefix+"refresh-cache", nil)

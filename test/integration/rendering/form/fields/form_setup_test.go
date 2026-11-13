@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"github.com/goiridium/iridium/core/form"
-	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -19,7 +19,7 @@ func (b BasicModel) GetID() uint {
 
 func registerNewForm(mux *http.ServeMux, def *form.FormDefinitionResolvable[BasicModel]) {
 	w := wrapper.NewGeneralMux(mux)
-	p := panel.NewStandaloneFormPage[BasicModel]("create", "create", def)
+	p := pages.NewStandaloneFormPage[BasicModel]("create", "create", def)
 	p.RegisterRoutes(w)
 }
 

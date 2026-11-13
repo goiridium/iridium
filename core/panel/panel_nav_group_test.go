@@ -4,14 +4,13 @@ import (
 	"net/http"
 	"testing"
 
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
-	"github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
 type trackingNavGroup struct {
-	*IPanel.PanelNavElement
+	*pages.PanelNavElement
 	registered bool
 }
 
@@ -24,7 +23,7 @@ func (g *trackingNavGroup) IsPanelGroupChild() {}
 func (g *trackingNavGroup) NestUnder(string) {}
 
 func TestPanelItemsAcceptNavigationGroups(t *testing.T) {
-	group := pagepanel.NewPanelNavGroup("Settings")
+	group := pages.NewPanelNavGroup("Settings")
 	panel := New(http.NewServeMux()).PanelItems(group)
 
 	if len(panel.panelItems) != 1 || panel.panelItems[0] != group {
@@ -36,7 +35,7 @@ func TestPanelItemsAcceptNavigationGroups(t *testing.T) {
 }
 
 func TestPanelRegistersNavigationGroupRoutes(t *testing.T) {
-	group := &trackingNavGroup{PanelNavElement: IPanel.NewPanelNavElement("Settings", "/settings")}
+	group := &trackingNavGroup{PanelNavElement: pages.NewPanelNavElement("Settings", "/settings")}
 	group.Navigable = false
 	panel := New(http.NewServeMux()).PanelItems(group)
 
@@ -47,8 +46,8 @@ func TestPanelRegistersNavigationGroupRoutes(t *testing.T) {
 }
 
 func TestPanelItemsMixPagesGroupsAndResources(t *testing.T) {
-	page := pagepanel.NewCustomPanelPage("Dashboard", "/dashboard")
-	group := pagepanel.NewPanelNavGroup("Settings")
+	page := pages.NewCustomPanelPage("Dashboard", "/dashboard")
+	group := pages.NewPanelNavGroup("Settings")
 	res := resource.New[struct{}]("Users")
 	panel := New(http.NewServeMux()).PanelItems(page, group, res)
 

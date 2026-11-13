@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/network/middleware"
 	"github.com/gorilla/sessions"
@@ -36,8 +36,8 @@ func standaloneShellPanel(t *testing.T) *http.ServeMux {
 	base := http.NewServeMux()
 	panel.New(base).Path("admin").
 		PanelMiddleware(middleware.Spa).
-		PanelItems(pagepanel.NewCustomPanelPage("Dashboard", "/dashboard")).
-		StandalonePages(pagepanel.NewStandaloneFormPage[standaloneFeedback]("Feedback", "feedback", feedback)).
+		PanelItems(pages.NewCustomPanelPage("Dashboard", "/dashboard")).
+		StandalonePages(pages.NewStandaloneFormPage[standaloneFeedback]("Feedback", "feedback", feedback)).
 		RegisterRoutes()
 	return base
 }

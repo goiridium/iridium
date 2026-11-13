@@ -9,8 +9,7 @@ import (
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
-	"github.com/goiridium/iridium/core/page/panel"
-	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 )
 
 // getLiveForm exercises the form-state coordinator across every live
@@ -94,20 +93,20 @@ func getLiveRangeForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionR
 		})
 }
 
-func newLiveRangePage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormPage[City]("live-range", "live-range", getLiveRangeForm(driver)).
+func newLiveRangePage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("live-range", "live-range", getLiveRangeForm(driver)).
 		Title("Live Range").
 		NavHidden()
 }
 
-func newLivePasswordPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormPage[City]("live-password", "live-password", getLivePasswordForm(driver)).
+func newLivePasswordPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("live-password", "live-password", getLivePasswordForm(driver)).
 		Title("Live Password").
 		NavHidden()
 }
 
-func newLivePage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormPage[City]("live", "live", getLiveForm(driver)).
+func newLivePage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("live", "live", getLiveForm(driver)).
 		Title("Live Test").
 		Description("Exercises live requests under latency")
 }
