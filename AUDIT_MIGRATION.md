@@ -76,7 +76,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `ChartWidgetConcrete.Options`, `SetOptions` and `GetChartJSOptions` are removed; nothing read them (BR33). **Migration:** delete the calls.
 - [ ] Chart categories and series names are escaped in the legend and tooltips (BR38). **Migration:** None, unless a chart label was meant as HTML: it now shows as text. (Security audit)
 
-## Actions (14)
+## Actions (15)
 
 - [ ] An action's `Hidden`/`HiddenFn`/`Disabled`/`DisabledFn` now refuse its routes (callback, modal form and the form's field actions) with 403 for the requests they apply to, and `Can` now guards the modal form's routes too (owner decision Q5). **Migration:** None unless something posted to a hidden or disabled action on purpose (a script, or a shortcut on a hidden button): keep the action visible and guard it with `Can`, or give that logic its own route. (Section 2)
 - [ ] A bulk action's callback route answers 400 (`errors.bad_request`) when the request selects no row. **Migration:** None; the table only offers bulk actions for a selection. (Section 2)
@@ -92,6 +92,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] An action's `Attributes` now win over the attributes Iridium sets to run it (`hx-post`, `hx-swap`, `hx-vals`, a link's `href` and `target`, also when bound through Alpine as `:hx-post`) instead of losing to them (AC18). **Migration:** drop from an action's `Attributes` any of these that were there without effect; on a row action an `hx-vals` of yours replaces the row index it posts.
 - [ ] Calling a table's `RowActions`, `BulkActions`, `HeaderActions` or `GroupedActions`, a panel's `HeaderActions` or `UserMenu`, a menu's `Actions` or a page's `HeaderActions` again drops the routes of the actions it replaces (T57, AC19). **Migration:** Pass every action that should stay to the last call. (Security audit)
 - [ ] A confirmation message that starts with `js:` or `javascript:` is replaced by the default message (BR39). **Migration:** None. (Security audit)
+- [ ] `SetRoutePrefix` is removed from `ActionResolvable` and `MenuActionResolvable` (AC20). **Migration:** Nothing in Iridium called it; give the prefix when the action is built. (Owner request)
 
 ## Tables, filters and columns (11)
 

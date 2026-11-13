@@ -169,7 +169,8 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Can(fn func(ctx R
 	return mar
 }
 
-// SetDriver is a method that allows the driver to be set at runtime. Not for end user use.
+// SetDriver gives the action the driver of the table or page that holds it,
+// through IActionResolvable. An app sets Driver or DriverFn instead.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetDriver(drFn driver.Resolvable[*ctxDriver.Resolve, T]) {
 	mar.ModelDriver = drFn
 }
@@ -197,11 +198,6 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) GetActionable() *
 
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetSlugResolver(resolver routes.SlugResolverConfig) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	mar.SlugResolver = resolver
-	return mar
-}
-
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetRoutePrefix(prefix string) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	mar.routeprefix = prefix
 	return mar
 }
 

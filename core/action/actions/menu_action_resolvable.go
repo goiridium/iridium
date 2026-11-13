@@ -233,12 +233,6 @@ func (mar *MenuActionResolvable[Context, T]) SetSlugResolver(resolver coreroutes
 	return mar
 }
 
-// SetRoutePrefix overrides the route prefix used to register this menu action.
-func (mar *MenuActionResolvable[Context, T]) SetRoutePrefix(prefix string) *MenuActionResolvable[Context, T] {
-	mar.ActionResolvable.SetRoutePrefix(prefix)
-	return mar
-}
-
 // GroupName assigns this action to a named menu group.
 func (mar *MenuActionResolvable[Context, T]) GroupName(name string) *MenuActionResolvable[Context, T] {
 	tools.SetFieldValue(&mar.GroupNameStr, name)
