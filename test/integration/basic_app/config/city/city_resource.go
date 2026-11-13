@@ -14,8 +14,8 @@ import (
 
 func NewCityResource() CityResource {
 	return Resource("City").
-		NavigationIcon(icons.Calendar).
-		NavigationGroup("Resources").
+		NavIcon(icons.Calendar).
+		NavGroup("Resources").
 		Pages(
 			NewListPage(),
 			NewViewPage(),

@@ -53,7 +53,7 @@ func teamPanel(t *testing.T) *http.ServeMux {
 		PanelItems(
 			pagepanel.NewCustomPanelPage("Dashboard", "/dashboard"),
 			pagepanel.NewCustomPanelPage("Members", "/members").Route("/teams/{team}/members"),
-			pagepanel.NewCustomPanelPage("Archive", "/archive").Route("/projects/{project}/archive").NavigationHidden().
+			pagepanel.NewCustomPanelPage("Archive", "/archive").Route("/projects/{project}/archive").NavHidden().
 				CanAccess(func(*ctxPanel.PanelPage) bool { return false }),
 		).
 		RegisterRoutes()

@@ -130,8 +130,8 @@ func NewCityResource() resource.IResource[City] {
 			return query.Where("region = ?", filter.Get())
 		})
 	return resource.New[City]("City").
-		NavigationIcon(icons.Building).
-		NavigationGroup("Resources").
+		NavIcon(icons.Building).
+		NavGroup("Resources").
 		Pages(
 			newListPage(source),
 			newModalListPage(source),
@@ -188,8 +188,8 @@ func newFlyoutFixturePage() panelPage.IPanelPage {
 	// First in the City flyout, whose list scrolls after about a dozen
 	// items, so the flyout tests reach it without scrolling.
 	return panel.NewCustomPanelPage("Flyout fixture", "flyout-fixture").
-		NavigationIcon(icons.Building).
-		NavigationOrder(1).
+		NavIcon(icons.Building).
+		NavOrder(1).
 		SubPages(fixturePages...)
 }
 

@@ -11,7 +11,7 @@ import (
 // shows it only on a region's page, where the value is known.
 func NewRegionPage() *panel.CustomPanelPage {
 	return panel.NewCustomPanelPage("Region", "regions/{region}").
-		NavigationIcon(icons.Building).
+		NavIcon(icons.Building).
 		TitleFn(func(ctx *ctxPanel.PanelPage) string {
 			return "Region " + ctx.GetRequest().PathValue("region")
 		})

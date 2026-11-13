@@ -97,13 +97,13 @@ func getLiveRangeForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionR
 func newLiveRangePage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 	return panel.NewPanelFormPage[City]("live-range", "live-range", getLiveRangeForm(driver)).
 		Title("Live Range").
-		NavigationHidden()
+		NavHidden()
 }
 
 func newLivePasswordPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 	return panel.NewPanelFormPage[City]("live-password", "live-password", getLivePasswordForm(driver)).
 		Title("Live Password").
-		NavigationHidden()
+		NavHidden()
 }
 
 func newLivePage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {

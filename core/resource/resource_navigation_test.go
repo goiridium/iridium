@@ -21,7 +21,7 @@ func navTestCtx() *ctxPanel.PanelPage {
 }
 
 func TestNavigationLabelIsUsedByNavigation(t *testing.T) {
-	resource := New[struct{}]("BroadcastEvent").NavigationLabel("Broadcast events")
+	resource := New[struct{}]("BroadcastEvent").NavLabel("Broadcast events")
 	if got := resource.ResolveNavElement(navTestCtx()).Label; got != "Broadcast events" {
 		t.Fatalf("expected navigation label, got %q", got)
 	}
@@ -32,7 +32,7 @@ func TestNavigationLabelIsUsedByNavigation(t *testing.T) {
 
 func TestNavigationTargetsFirstResourcePage(t *testing.T) {
 	resource := New[struct{}]("Jobs").
-		Pages(panel.NewCustomPanelPage("List", "/list").NavigationHidden())
+		Pages(panel.NewCustomPanelPage("List", "/list").NavHidden())
 	group := navigation.NewNavLinkGroup("/admin", resource, navTestCtx())
 
 	if group.Link.URL != "/admin/jobs/list" {

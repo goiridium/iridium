@@ -53,10 +53,10 @@ func TestPanelNavLinkURLSetterOverridesDestination(t *testing.T) {
 
 func TestPanelNavLinkNavigationMetadata(t *testing.T) {
 	link := NewPanelNavLink("Reports", "reports").
-		NavigationLabel("Live Reports").
-		NavigationTooltip("Daily report dashboard").
-		NavigationGroup("Reporting").
-		NavigationOrder(7)
+		NavLabel("Live Reports").
+		NavTooltip("Daily report dashboard").
+		NavGroup("Reporting").
+		NavOrder(7)
 
 	concrete := link.ResolveNavElement(navTestCtx())
 	if got, want := concrete.Label, "Live Reports"; got != want {
@@ -74,7 +74,7 @@ func TestPanelNavLinkNavigationMetadata(t *testing.T) {
 }
 
 func TestPanelNavLinkNavigationHiddenSuppressesIt(t *testing.T) {
-	link := NewPanelNavLink("Reports", "reports").NavigationHidden()
+	link := NewPanelNavLink("Reports", "reports").NavHidden()
 
 	if link.ResolveNavElement(navTestCtx()).Visible {
 		t.Fatal("expected the hidden link to be suppressed from navigation")

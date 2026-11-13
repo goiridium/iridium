@@ -22,7 +22,7 @@ func newInfiniteActionsPage(driver *gormdriver.GormDriver[City]) panelPage.IPane
 	return panel.NewPanelTablePage[City]("infinite-actions", "infinite-actions", getCityActionsTable(driver).InfiniteScroll().Live()).
 		Title("Cities with actions (infinite)").
 		Description("Selectable rows with actions, loaded as you scroll").
-		NavigationHidden()
+		NavHidden()
 }
 
 // newPagedActionsPage is the same live table with pages.
@@ -30,7 +30,7 @@ func newPagedActionsPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPa
 	return panel.NewPanelTablePage[City]("paged-actions", "paged-actions", getCityActionsTable(driver).Live()).
 		Title("Cities with actions (paged)").
 		Description("Selectable rows with actions, a page at a time").
-		NavigationHidden()
+		NavHidden()
 }
 
 func getCityActionsTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {

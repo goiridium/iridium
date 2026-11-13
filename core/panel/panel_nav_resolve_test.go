@@ -39,7 +39,7 @@ func TestPanelResolveLeavesDeniedPagesOut(t *testing.T) {
 		CanAccess(func(*ctxPanel.PanelPage) bool { return true })
 	denied := pagepanel.NewCustomPanelPage("Denied", "/denied").CanAccess(deny)
 	shown := pagepanel.NewCustomPanelPage("Shown", "/shown").CanAccess(deny).ShowDeniedNavigation()
-	hidden := pagepanel.NewCustomPanelPage("Hidden", "/hidden").NavigationHidden()
+	hidden := pagepanel.NewCustomPanelPage("Hidden", "/hidden").NavHidden()
 
 	byName := navLocks(t, panel.New(http.NewServeMux()).PanelItems(allowed, denied, shown, hidden))
 	if len(byName) != 2 || byName["Allowed"] || !byName["Shown"] {
@@ -48,7 +48,7 @@ func TestPanelResolveLeavesDeniedPagesOut(t *testing.T) {
 }
 
 // With the panel's ShowDeniedNavigation every denied page stays in the
-// sidebar, greyed out; NavigationHidden still removes a page.
+// sidebar, greyed out; NavHidden still removes a page.
 func TestPanelShowDeniedNavigationGreysOutDeniedPages(t *testing.T) {
 	defaults.RegisterDefaultViews()
 
@@ -57,7 +57,7 @@ func TestPanelShowDeniedNavigationGreysOutDeniedPages(t *testing.T) {
 		CanAccess(func(*ctxPanel.PanelPage) bool { return false })
 	hidden := pagepanel.NewCustomPanelPage("Hidden", "/hidden").
 		CanAccess(func(*ctxPanel.PanelPage) bool { return false }).
-		NavigationHidden()
+		NavHidden()
 
 	byName := navLocks(t, panel.New(http.NewServeMux()).ShowDeniedNavigation().PanelItems(allowed, denied, hidden))
 	if len(byName) != 2 || byName["Allowed"] || !byName["Denied"] {
