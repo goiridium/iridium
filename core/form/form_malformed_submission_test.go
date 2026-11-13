@@ -45,7 +45,7 @@ func TestMalformedFormSubmissionsAreRejectedWithoutServerErrors(t *testing.T) {
 	at := time.Date(2026, 9, 24, 12, 0, 0, 0, time.Local)
 	rows := []malformedModel{{ID: 1, Name: "original", Count: 7, Kind: "x", At: at, Colour: "#000000", Ratio: 2.5, Qty: 3}}
 	definition := form.New[malformedModel](slicedriver.New(&rows, nil)).
-		FEID("malformed").
+		ID("malformed").
 		Operation("edit").
 		Schema(
 			components.NewInputResolvable[malformedModel]("Name"),

@@ -43,9 +43,9 @@ func TestTableLeavesOutActionsThatCannotResolve(t *testing.T) {
 	row.SetSlugResolver(failingSlug)
 
 	for name, definition := range map[string]*table.TableDefinition[renderedTableModel]{
-		"header action": table.New[renderedTableModel](d).FEID("events").HeaderActions(header),
-		"bulk action":   table.New[renderedTableModel](d).FEID("events").BulkActions(bulk),
-		"row action":    table.New[renderedTableModel](d).FEID("events").RowActions(row),
+		"header action": table.New[renderedTableModel](d).ID("events").HeaderActions(header),
+		"bulk action":   table.New[renderedTableModel](d).ID("events").BulkActions(bulk),
+		"row action":    table.New[renderedTableModel](d).ID("events").RowActions(row),
 	} {
 		t.Run(name, func(t *testing.T) {
 			definition.Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status"))

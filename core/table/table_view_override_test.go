@@ -68,7 +68,7 @@ func TestColumnAndTabFilterViewsOverriddenForTheirModelRender(t *testing.T) {
 
 	rows := []overriddenViewModel{{ID: 1, Name: "Ada", Status: "open"}}
 	definition := table.New[overriddenViewModel](slicedriver.New(&rows, nil)).
-		FEID("overridden").
+		ID("overridden").
 		Columns(tableComponents.NewTextColumnResolvable[overriddenViewModel]("Name")).
 		Filters(filter.NewTabFilterResolvable[overriddenViewModel]("Status").
 			Tabs([]collections.Pair[string, string]{{Key: "open", Value: "Open"}}))

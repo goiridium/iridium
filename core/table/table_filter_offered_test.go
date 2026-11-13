@@ -50,7 +50,7 @@ func TestFilterValuesOutsideTheOfferedOptionsDoNotReachTheDriver(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			rows := []renderedTableModel{{ID: 1, Status: "shipped"}, {ID: 2, Status: "pending"}}
 			definition := table.New[renderedTableModel](slicedriver.New(&rows, nil)).
-				FEID("events").
+				ID("events").
 				Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status")).
 				Filters(tc.status)
 			body := responseBody(t, serveTable(t, definition, "/events/table/data?filter[Status]=pending"))

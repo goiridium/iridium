@@ -71,7 +71,7 @@ func TestUnboundFieldNamesAreWarnedAboutInDevelopment(t *testing.T) {
 		viewdefaults.RegisterDefaultViews()
 		rows := []unboundFieldModel{{ID: 1, Name: "stored"}}
 		definition := form.New[unboundFieldModel](slicedriver.New(&rows, nil)).
-			FEID("unbound").Operation("edit").
+			ID("unbound").Operation("edit").
 			Schema(
 				components.NewInputResolvable[unboundFieldModel]("Name"),
 				components.NewInputResolvable[unboundFieldModel]("name"),

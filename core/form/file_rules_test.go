@@ -98,7 +98,7 @@ func TestUploadFieldEnforcesItsFileRules(t *testing.T) {
 
 			uploads := &recordingUploadDriver{promotionFileDriver: newPromotionFileDriver()}
 			definition := form.New[ruledUploadModel](nil).
-				FEID("ruled-uploads").
+				ID("ruled-uploads").
 				Operation("create").
 				Schema(components.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).
 					Path("documents").
@@ -204,7 +204,7 @@ func TestUploadRulesJudgeTheNewFileOnly(t *testing.T) {
 			rows := []ruledUploadModel{{ID: 1, Document: tc.document}}
 			field := tc.configure(components.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).Path("documents").Multiple())
 			definition := form.New[ruledUploadModel](slicedriver.New(&rows, nil)).
-				FEID("ruled").
+				ID("ruled").
 				Operation("edit").
 				Schema(field)
 			resolvable := form.NewFormResolvable("ruled/{id}", definition)
@@ -245,7 +245,7 @@ func TestUploadFieldEnforcesItsFilenameLength(t *testing.T) {
 
 			uploads := &recordingUploadDriver{promotionFileDriver: newPromotionFileDriver()}
 			definition := form.New[ruledUploadModel](nil).
-				FEID("named-uploads").
+				ID("named-uploads").
 				Operation("create").
 				Schema(components.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).
 					Path("documents").
@@ -291,7 +291,7 @@ func TestUploadRefusalShowsOnlyValidationMessages(t *testing.T) {
 
 			uploads := &recordingUploadDriver{promotionFileDriver: newPromotionFileDriver()}
 			definition := form.New[ruledUploadModel](nil).
-				FEID("invoice-uploads").
+				ID("invoice-uploads").
 				Operation("create").
 				Schema(components.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).
 					Path("documents").

@@ -70,7 +70,7 @@ func newActionRecordsHarnessWithDriver(t *testing.T, modelDriver driver.IDriver[
 	}
 
 	definition := New[tableDriverContextModel](nil).
-		FEID("events").
+		ID("events").
 		RowActions(tableAction.NewRowActionResolvable[tableDriverContextModel]("archive").Callback(record("row"))).
 		BulkActions(tableAction.NewBulkActionResolvable[tableDriverContextModel]("archive-all").
 			Callback(func(ctx *ctxTable.TableBulkAction[tableDriverContextModel]) error {

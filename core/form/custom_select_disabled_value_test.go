@@ -40,7 +40,7 @@ func TestCustomSelectRefusesAStoredValueThatIsNowDisabled(t *testing.T) {
 				Options([]collections.Pair[string, string]{{Key: "ca", Value: "Canada"}, {Key: "fr", Value: "France"}}).
 				DisabledOptions([]string{"fr"})
 			definition := form.New[nativeCountryModel](slicedriver.New(&rows, nil)).
-				FEID("country").
+				ID("country").
 				Operation("edit").
 				Schema(components.NewInputResolvable[nativeCountryModel]("Name"), country)
 			resolvable := form.NewFormResolvable("country/{id}", definition)

@@ -57,7 +57,7 @@ func TestValuesThatDoNotFitTheFieldTypeAreValidationErrors(t *testing.T) {
 				count.Live().AfterStateUpdatedAs(func(s int, _ *ctxForm.Field[typedValuesModel]) (int, error) { return s, nil })
 			}
 			definition := form.New[typedValuesModel](slicedriver.New(&rows, nil)).
-				FEID("typed-values").
+				ID("typed-values").
 				Operation("edit").
 				Schema(level, count)
 			resolvable := form.NewFormResolvable("typed-values/{id}", definition)

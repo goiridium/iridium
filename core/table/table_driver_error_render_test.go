@@ -29,7 +29,7 @@ func TestTableRenderWithFailingDriverShowsRenderingError(t *testing.T) {
 	defaults.RegisterDefaultViews()
 
 	definition := table.New[driverErrorModel](nil).
-		FEID("channels").
+		ID("channels").
 		Columns(tableComponents.NewTextColumnResolvable[driverErrorModel]("Name")).
 		DriverFn(func(*ctxDriver.TableResolve) (driver.IDriver[driverErrorModel], error) {
 			return nil, errors.New("scope 99 does not exist")

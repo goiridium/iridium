@@ -41,7 +41,7 @@ func TestBulkActionRunsAWrappingDriversFindByID(t *testing.T) {
 	d := checkedRowsDriver{slicedriver.New(&rows, nil)}
 	defaults.RegisterDefaultViews()
 	var got []uint
-	definition := table.New[renderedTableModel](d).FEID("events").BulkActions(
+	definition := table.New[renderedTableModel](d).ID("events").BulkActions(
 		tableAction.NewBulkActionResolvable[renderedTableModel]("archive-all").Driver(d).
 			Callback(func(ctx *ctxTable.TableBulkAction[renderedTableModel]) error {
 				for _, model := range ctx.Models {

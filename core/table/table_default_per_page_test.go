@@ -22,7 +22,7 @@ func perPageTable(rows int) *table.TableDefinition[renderedTableModel] {
 		models = append(models, renderedTableModel{ID: uint(i), Status: "open"})
 	}
 	return table.New[renderedTableModel](slicedriver.New(&models, nil)).
-		FEID("events").
+		ID("events").
 		PerPage(25, 10, 50).
 		Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status"))
 }

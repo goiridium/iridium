@@ -41,7 +41,7 @@ func TestUploadFilenamesWithinTheLimitAreStored(t *testing.T) {
 			rows := []ruledUploadModel{{ID: 1}}
 			field := components.NewFileUploadResolvable[ruledUploadModel]("Document", driver).Path("documents").Multiple()
 			definition := form.New[ruledUploadModel](slicedriver.New(&rows, nil)).
-				FEID("ruled").
+				ID("ruled").
 				Operation("edit").
 				Schema(field)
 			resolvable := form.NewFormResolvable("ruled/{id}", definition)

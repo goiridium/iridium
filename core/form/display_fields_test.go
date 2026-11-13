@@ -95,7 +95,7 @@ func newDisplayHarness(t *testing.T) *displayHarness {
 	h := &displayHarness{rows: []displayModel{displayRecord()}}
 	count := func() { h.callbacks++ }
 	definition := form.New[displayModel](slicedriver.New(&h.rows, nil)).
-		FEID("display").
+		ID("display").
 		Operation("edit").
 		RerenderAfterSubmit().
 		Schema(

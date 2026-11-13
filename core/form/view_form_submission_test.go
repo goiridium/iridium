@@ -41,7 +41,7 @@ func newViewHarness(t *testing.T) *viewHarness {
 		return nil
 	}
 	definition := form.New[viewableModel](slicedriver.New(&h.rows, nil)).
-		FEID("viewable").
+		ID("viewable").
 		Operation(enum.FormOperationView.String()).
 		BeforeAction(count).
 		Action(count).

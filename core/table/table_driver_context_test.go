@@ -48,7 +48,7 @@ func TestTableDriverFnReceivesCurrentTableRequest(t *testing.T) {
 	seenRequest := false
 
 	definition := New[tableDriverContextModel](modelDriver).
-		FEID("events").
+		ID("events").
 		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[tableDriverContextModel], error) {
 			seen = ctx.TableRequest
 			seenRequest = true
@@ -76,7 +76,7 @@ func TestTableDriverFnSeesFilterDefaultsOnFirstLoad(t *testing.T) {
 	modelDriver := tableDriverContextTestDriver{}
 	var seen []string
 	definition := New[tableDriverContextModel](nil).
-		FEID("audit").
+		ID("audit").
 		Filters(filter.NewTimeFilterResolvable[tableDriverContextModel]("Date").DefaultValue("2026-07-11")).
 		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[tableDriverContextModel], error) {
 			value, _ := ctx.TableRequest.FilterValue("Date")
@@ -98,7 +98,7 @@ func TestTableDriverFnSeesFilterDefaultsOnFirstLoad(t *testing.T) {
 }
 
 func TestTableRequiresDriverAtResolve(t *testing.T) {
-	definition := New[tableDriverContextModel](nil).FEID("events")
+	definition := New[tableDriverContextModel](nil).ID("events")
 	tableResolvable := NewTableResolvable("/events", definition)
 	req := httptest.NewRequest("GET", "/events", nil)
 
@@ -119,7 +119,7 @@ func TestTableRequiresDriverAtResolve(t *testing.T) {
 func TestTableAllowsDriverFnAtResolve(t *testing.T) {
 	modelDriver := tableDriverContextTestDriver{}
 	definition := New[tableDriverContextModel](nil).
-		FEID("events").
+		ID("events").
 		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[tableDriverContextModel], error) {
 			return modelDriver, nil
 		})
@@ -139,7 +139,7 @@ func TestTableAllowsDriverFnAtResolve(t *testing.T) {
 
 func TestTableMultiSortReachesResolvedInstance(t *testing.T) {
 	definition := New[tableDriverContextModel](tableDriverContextTestDriver{}).
-		FEID("events").
+		ID("events").
 		MultiSort(false)
 
 	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
@@ -157,7 +157,7 @@ func TestTableMultiSortReachesResolvedInstance(t *testing.T) {
 }
 
 func TestTableActiveSortingLabelsAreEnabledByDefault(t *testing.T) {
-	definition := New[tableDriverContextModel](tableDriverContextTestDriver{}).FEID("events")
+	definition := New[tableDriverContextModel](tableDriverContextTestDriver{}).ID("events")
 
 	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
 		httptest.NewRecorder(),
@@ -175,7 +175,7 @@ func TestTableActiveSortingLabelsAreEnabledByDefault(t *testing.T) {
 
 func TestTableActiveSortingLabelsCanBeDisabled(t *testing.T) {
 	definition := New[tableDriverContextModel](tableDriverContextTestDriver{}).
-		FEID("events").
+		ID("events").
 		ActiveSortingLabels(false)
 
 	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
@@ -198,7 +198,7 @@ func TestClickRecordPageResolvesAncestorsAndRowRecordParameter(t *testing.T) {
 		recordParam: "room",
 	}
 	definition := New[tableDriverContextModel](tableDriverContextTestDriver{}).
-		FEID("rooms").
+		ID("rooms").
 		ClickRecordPage(target)
 	resolvable := NewTableResolvable("/campuses/{campus}/buildings/{building}/rooms", definition)
 	request := httptest.NewRequest(http.MethodGet, "/", nil)
@@ -222,7 +222,7 @@ func TestClickRecordPageResolvesAncestorsAndRowRecordParameter(t *testing.T) {
 
 func TestDoubleClickCallbackUsesItsOwnRowAction(t *testing.T) {
 	definition := New[tableDriverContextModel](tableDriverContextTestDriver{}).
-		FEID("events").
+		ID("events").
 		ClickToSelect().
 		DoubleClick(func(*ctxTable.TableRowAction[tableDriverContextModel]) error { return nil })
 
@@ -248,7 +248,7 @@ func TestDoubleClickCallbackUsesItsOwnRowAction(t *testing.T) {
 
 func TestDoubleClickCallbackCanBeCombinedWithClick(t *testing.T) {
 	definition := New[tableDriverContextModel](tableDriverContextTestDriver{}).
-		FEID("events").
+		ID("events").
 		Click(func(*ctxTable.TableRowAction[tableDriverContextModel]) error { return nil }).
 		DoubleClick(func(*ctxTable.TableRowAction[tableDriverContextModel]) error { return nil })
 
@@ -276,7 +276,7 @@ func TestDoubleClickCallbackCanBeCombinedWithClick(t *testing.T) {
 func TestDoubleClickModalFormCanBeCombinedWithClickToSelect(t *testing.T) {
 	modalForm := form.New[tableDriverContextModel](tableDriverContextTestDriver{})
 	definition := New[tableDriverContextModel](tableDriverContextTestDriver{}).
-		FEID("events").
+		ID("events").
 		ClickToSelect().
 		DoubleClickModalForm(modalForm)
 
@@ -306,7 +306,7 @@ func TestDoubleClickHiddenFnLeavesRowsWithoutTheDoubleClick(t *testing.T) {
 	for _, hidden := range []bool{false, true} {
 		var seen *tableDriverContextModel
 		definition := New[tableDriverContextModel](tableDriverContextTestDriver{}).
-			FEID("events").
+			ID("events").
 			ClickToSelect().
 			DoubleClickModalForm(form.New[tableDriverContextModel](tableDriverContextTestDriver{})).
 			DoubleClickHiddenFn(func(ctx *ctxTable.TableRowAction[tableDriverContextModel]) bool {
@@ -341,7 +341,7 @@ func TestClickHiddenFnLeavesRowsWithoutTheClick(t *testing.T) {
 	for _, hidden := range []bool{false, true} {
 		var seen *tableDriverContextModel
 		definition := New[tableDriverContextModel](tableDriverContextTestDriver{}).
-			FEID("events").
+			ID("events").
 			Click(func(*ctxTable.TableRowAction[tableDriverContextModel]) error { return nil }).
 			ClickHiddenFn(func(ctx *ctxTable.TableRowAction[tableDriverContextModel]) bool {
 				seen = ctx.Model
@@ -402,7 +402,7 @@ func TestTableHotSwapsConfiguredDriverTypes(t *testing.T) {
 		})
 
 	definition := New[tableDriverContextModel](nil).
-		FEID("events").
+		ID("events").
 		Columns(tableComponents.NewTextColumnResolvable[tableDriverContextModel]("Name").Searchable()).
 		DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[tableDriverContextModel], error) {
 			if ctx.Request.URL.Query().Get("backend") == "gorm" {

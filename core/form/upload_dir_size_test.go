@@ -42,7 +42,7 @@ func TestUploadStorageDirectoryLimitIsOptIn(t *testing.T) {
 				field = field.StorageMaxDirSize(tc.limit)
 			}
 			definition := form.New[ruledUploadModel](slicedriver.New(&rows, nil)).
-				FEID("ruled").
+				ID("ruled").
 				Operation("edit").
 				Schema(field)
 			resolvable := form.NewFormResolvable("ruled/{id}", definition)

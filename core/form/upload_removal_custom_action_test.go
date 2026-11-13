@@ -30,7 +30,7 @@ func newCustomActionRemovalHarness(t *testing.T, store func(rows []lockedAttachm
 	}
 	h.uploads.storage["stored-1"] = &files.FileReadData{}
 	definition := form.New[lockedAttachmentModel](slicedriver.New(&h.rows, nil)).
-		FEID("attachment").
+		ID("attachment").
 		Operation("edit").
 		Schema(
 			components.NewInputResolvable[lockedAttachmentModel]("Name"),

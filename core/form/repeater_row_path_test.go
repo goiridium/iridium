@@ -40,7 +40,7 @@ func TestGetAndSetOnAMissingRepeaterRowReturnAnError(t *testing.T) {
 	var firstRow string
 	rows := []rowPathModel{{ID: 1, Title: "t", Lines: []rowPathLine{{Text: "only"}}}}
 	definition := form.New[rowPathModel](nil).
-		FEID("row-path").
+		ID("row-path").
 		Operation("edit").
 		FillModel(func(*ctxForm.FormSubmit[rowPathModel]) (*rowPathModel, error) {
 			copied := rows[0]

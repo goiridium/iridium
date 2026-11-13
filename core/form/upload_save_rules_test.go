@@ -69,7 +69,7 @@ func TestSaveChecksClaimedUploadsAgainstTheFieldsRules(t *testing.T) {
 			var rows []saveRulesModel
 			ran := false
 			definition := form.New[saveRulesModel](slicedriver.New(&rows, nil)).
-				FEID("save-rules").
+				ID("save-rules").
 				Operation("create").
 				Schema(
 					components.NewInputResolvable[saveRulesModel]("Kind"),
@@ -140,7 +140,7 @@ func TestSaveChecksFileRulesOnTheSavedFiles(t *testing.T) {
 			var rows []ruledUploadModel
 			ran := false
 			definition := form.New[ruledUploadModel](slicedriver.New(&rows, nil)).
-				FEID("saved-rules").
+				ID("saved-rules").
 				Operation("create").
 				Schema(components.NewFileUploadResolvable[ruledUploadModel]("Document", driver).Path("documents").Multiple().FileRules(rule)).
 				Action(func(*ctxForm.FormSubmit[ruledUploadModel]) error {

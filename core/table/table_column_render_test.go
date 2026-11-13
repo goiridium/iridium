@@ -66,7 +66,7 @@ func cellMarkup(t *testing.T, body, key string) string {
 func TestBadgeColumnRendersConfiguredVariantColourAndIcons(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "failed"}, {ID: 2, Status: "ok"}}
 	definition := table.New[renderedTableModel](slicedriver.New(&rows, nil)).
-		FEID("events").
+		ID("events").
 		Columns(tableComponents.NewBadgeColumnResolvable[renderedTableModel]("Status").
 			VariantFn(func(ctx *ctxDriver.TableCell[renderedTableModel]) badgeconfig.BadgeVariant {
 				if ctx.Model.Status == "failed" {

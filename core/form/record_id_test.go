@@ -72,7 +72,7 @@ func saveWithSubmittedID[T core.Model](t *testing.T, rows *[]T, routeID, otherID
 	viewdefaults.RegisterDefaultViews()
 
 	definition := form.New[T](slicedriver.New(rows, nil)).
-		FEID("record-id").
+		ID("record-id").
 		Operation("edit").
 		Schema(fields...)
 	resolvable := form.NewFormResolvable("record-id/{id}", definition)
@@ -107,7 +107,7 @@ func TestEditFormSavesAUUIDKeyedRecord(t *testing.T) {
 	other := uuid.MustParse("6ba7b810-9dad-11d1-80b4-00c04fd430c8")
 	rows := []uuidKeyedModel{{ID: id, Name: "old"}, {ID: other, Name: "other"}}
 	definition := form.New[uuidKeyedModel](slicedriver.New(&rows, nil)).
-		FEID("uuid").
+		ID("uuid").
 		Operation("edit").
 		Schema(components.NewInputResolvable[uuidKeyedModel]("Name"))
 	resolvable := form.NewFormResolvable("uuid/{id}", definition)

@@ -19,7 +19,7 @@ func resolveOutOfRangeTable(t *testing.T, rows int, url string, configure func(*
 		models = append(models, tableDriverContextModel{ID: uint(i), Name: fmt.Sprintf("row %d", i)})
 	}
 	definition := New[tableDriverContextModel](slicedriver.New(&models, nil)).
-		FEID("events").
+		ID("events").
 		Columns(tableComponents.NewTextColumnResolvable[tableDriverContextModel]("Name"))
 	if configure != nil {
 		configure(definition)

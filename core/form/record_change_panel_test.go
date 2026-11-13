@@ -77,7 +77,7 @@ func TestRecordChangeReachesOnlyTheFormsPanel(t *testing.T) {
 
 	records := []TestForm{{Id: 42, Name: "Original"}}
 	definition := form.New[TestForm](slicedriver.New(&records, &sync.RWMutex{})).
-		FEID("customer-form").
+		ID("customer-form").
 		WarnOnRecordChange().
 		DisableSuccessNotification().
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil })

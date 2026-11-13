@@ -44,7 +44,7 @@ func TestUploadFieldRunsItsRules(t *testing.T) {
 			uploads := newPromotionFileDriver("upload-1", "upload-2")
 			ran := false
 			definition := form.New[attachmentModel](nil).
-				FEID("attachment").
+				ID("attachment").
 				Operation("create").
 				Schema(tc.configure(components.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents"))).
 				Action(func(ctx *ctxForm.FormSubmit[attachmentModel]) error {

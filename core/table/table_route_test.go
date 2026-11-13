@@ -14,7 +14,7 @@ import (
 func TestFullTableRouteRendersTheTable(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}}
 	definition := table.New[renderedTableModel](slicedriver.New(&rows, nil)).
-		FEID("events").
+		ID("events").
 		Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status"))
 
 	body := responseBody(t, serveTable(t, definition, "/events/table"))

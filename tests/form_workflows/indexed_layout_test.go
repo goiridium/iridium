@@ -32,7 +32,7 @@ func TestIndexedFieldsInsideSameNamedLayoutSaveTheirEdits(t *testing.T) {
 	batch.RegisterUserType[indexedNames]()
 	viewdefaults.RegisterDefaultViews()
 	rows := []indexedNames{{ID: 1, Names: []string{"old a", "old b"}, Other: "keep"}}
-	def := form.New[indexedNames](slicedriver.New(&rows, nil)).FEID("names").Operation("edit").Schema(
+	def := form.New[indexedNames](slicedriver.New(&rows, nil)).ID("names").Operation("edit").Schema(
 		layout.NewFieldSetResolvable[indexedNames]("Names").Schema(
 			components.NewInputResolvable[indexedNames]("Names[0]"),
 			components.NewInputResolvable[indexedNames]("Names[1]"),
@@ -69,7 +69,7 @@ func TestIndexedSwitchesKeepFalseValuesAndTheirPositions(t *testing.T) {
 	for i := range 16 {
 		switches = append(switches, components.NewSwitchResolvable[mirrorSettings](fmt.Sprintf("Mirror[%d]", i)).Checkbox())
 	}
-	def := form.New[mirrorSettings](nil).FEID("mirrors").FillModel(func(*ctxForm.FormSubmit[mirrorSettings]) (*mirrorSettings, error) { return &initial, nil }).Schema(
+	def := form.New[mirrorSettings](nil).ID("mirrors").FillModel(func(*ctxForm.FormSubmit[mirrorSettings]) (*mirrorSettings, error) { return &initial, nil }).Schema(
 		layout.NewFieldSetResolvable[mirrorSettings]("Names").Schema(components.NewInputResolvable[mirrorSettings]("Names[0]"), components.NewInputResolvable[mirrorSettings]("Names[1]")),
 		layout.NewFieldSetResolvable[mirrorSettings]("Mirrors").Schema(switches...),
 	).Action(func(ctx *ctxForm.FormSubmit[mirrorSettings]) error {
@@ -99,7 +99,7 @@ func TestIndexedControlsPreserveHiddenAndUndeclaredPositions(t *testing.T) {
 	batch.RegisterUserType[indexedNames]()
 	viewdefaults.RegisterDefaultViews()
 	rows := []indexedNames{{ID: 1, Names: []string{"old a", "hidden", "old c", "undeclared"}, Other: "keep"}}
-	def := form.New[indexedNames](slicedriver.New(&rows, nil)).FEID("positions").Operation("edit").Schema(
+	def := form.New[indexedNames](slicedriver.New(&rows, nil)).ID("positions").Operation("edit").Schema(
 		layout.NewFieldSetResolvable[indexedNames]("Names").Schema(
 			components.NewInputResolvable[indexedNames]("Names[0]"),
 			components.NewInputResolvable[indexedNames]("Names[1]").Hidden(),

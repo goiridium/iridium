@@ -50,7 +50,7 @@ func TestLockedRepeaterRowFieldDoesNotSaveARefusedDraftValue(t *testing.T) {
 			}
 			rows := []lockedRowsModel{{ID: 1, Name: "n", Items: []lockedRowItem{{ID: 11, Code: "ok"}}}}
 			definition := form.New[lockedRowsModel](slicedriver.New(&rows, nil)).
-				FEID("locked-row").
+				ID("locked-row").
 				Operation("edit").
 				RerenderAfterSubmit().
 				Schema(

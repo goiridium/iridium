@@ -27,7 +27,7 @@ func TestTabFilterWithNilTabsRenders(t *testing.T) {
 					}
 				}()
 				definition = table.New[renderedTableModel](slicedriver.New(&rows, nil)).
-					FEID("events").
+					ID("events").
 					Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status")).
 					Filters(filter.NewTabFilterResolvable[renderedTableModel]("Status").Tabs(tabs))
 			}()

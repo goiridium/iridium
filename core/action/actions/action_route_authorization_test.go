@@ -87,7 +87,7 @@ func TestActionCanGuardsEveryModalFormRoute(t *testing.T) {
 	allowed := false
 	submitted := 0
 	definition := form.New[ModalFormUser](nil).
-		FEID("refund").
+		ID("refund").
 		Schema(components.NewInputResolvable[ModalFormUser]("Name")).
 		Action(func(*ctxForm.FormSubmit[ModalFormUser]) error {
 			submitted++

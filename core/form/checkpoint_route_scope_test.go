@@ -40,7 +40,7 @@ func TestCheckpointUnderOneParentRecordDoesNotOpenUnderAnother(t *testing.T) {
 		DriverFn(func(ctx *ctxDriver.Resolve) (coredriver.IDriver[campusRoom], error) {
 			return slicedriver.New(rooms[ctx.GetRequest().PathValue("campus")], nil), nil
 		}).
-		FEID("room").
+		ID("room").
 		Operation("edit").
 		Schema(components.NewInputResolvable[campusRoom]("Name"))
 	resolvable := form.NewFormResolvable("campuses/{campus}/rooms/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[campusRoom]) error {

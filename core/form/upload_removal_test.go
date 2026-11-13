@@ -38,7 +38,7 @@ func newRemovalHarness(t *testing.T) *removalHarness {
 	}
 	h.uploads.storage["stored-1"] = &files.FileReadData{}
 	definition := form.New[lockedAttachmentModel](slicedriver.New(&h.rows, nil)).
-		FEID("attachment").
+		ID("attachment").
 		Operation("edit").
 		Schema(
 			components.NewInputResolvable[lockedAttachmentModel]("Name"),
@@ -210,7 +210,7 @@ func TestRemovingARecordsFileThatLeftStorage(t *testing.T) {
 				{ID: 2, Name: "other", Document: "stored-2"},
 			}
 			definition := form.New[goneAttachmentModel](slicedriver.New(&rows, nil)).
-				FEID("gone").
+				ID("gone").
 				Operation("edit").
 				Schema(
 					components.NewInputResolvable[goneAttachmentModel]("Name"),

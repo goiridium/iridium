@@ -55,7 +55,7 @@ func TestSavingAnEditFormKeepsFieldsItDoesNotShow(t *testing.T) {
 		Address:   unshownAddress{Street: "Main", Geo: unshownAmount{cents: 7}},
 	}}
 	definition := form.New[unshownFieldsModel](slicedriver.New(&rows, nil)).
-		FEID("unshown").
+		ID("unshown").
 		Operation("edit").
 		Schema(
 			components.NewInputResolvable[unshownFieldsModel]("Name"),

@@ -34,7 +34,7 @@ func TestRecordModalLiveRequestUsesTheInitialRecordDefinition(t *testing.T) {
 	var liveModelID string
 	definition := form.New[modalLiveModel](recordDriver).
 		Operation("edit").
-		FEID("modal-live-form").
+		ID("modal-live-form").
 		Schema(
 			components.NewInputResolvable[modalLiveModel]("Name").
 				Live().

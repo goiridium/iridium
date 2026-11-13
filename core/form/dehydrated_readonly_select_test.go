@@ -29,7 +29,7 @@ func TestReadOnlyDehydratedSelectRefusesAKeyOutsideItsOptions(t *testing.T) {
 	locked := false
 	options := []collections.Pair[string, string]{{Key: "ca", Value: "Canada"}, {Key: "fr", Value: "France"}}
 	rows := []nativeCountryModel{{ID: 1, Name: "old", Country: "ca"}}
-	definition := form.New[nativeCountryModel](slicedriver.New(&rows, nil)).FEID("country").Operation("edit").Schema(
+	definition := form.New[nativeCountryModel](slicedriver.New(&rows, nil)).ID("country").Operation("edit").Schema(
 		components.NewInputResolvable[nativeCountryModel]("Name"),
 		components.NewSelectResolvable[nativeCountryModel]("Country").
 			OptionsFn(func(*ctxForm.Field[nativeCountryModel]) []collections.Pair[string, string] { return options }).
