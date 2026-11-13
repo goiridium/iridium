@@ -289,20 +289,12 @@ func GetPersistedCentre() PersistedCentre {
 	return persistedRegistry.centre
 }
 
-// Persist stores this notification for one authenticated account. Persisted
-// notifications are an explicit channel and do not also create a toast.
-func (n *Notification) Persist(recipient user.IUser) error {
-	centre := GetPersistedCentre()
-	if centre == nil {
-		return ErrPersistedNotificationsDisabled
-	}
-	return centre.Persist(n, recipient)
-}
-
-// PersistAll stores one copy for every supplied account. Callers remain
-// responsible for enumerating accounts because Iridium does not own the
-// application's user store.
-func (n *Notification) PersistAll(recipients ...user.IUser) error {
+// Persist stores one copy of this notification for each authenticated account
+// given, once per account. Persisted notifications are an explicit channel and
+// do not also create a toast. Callers enumerate the accounts, because Iridium
+// does not own the application's user store. A nil or unsaved account is an
+// error and stores nothing.
+func (n *Notification) Persist(recipients ...user.IUser) error {
 	centre := GetPersistedCentre()
 	if centre == nil {
 		return ErrPersistedNotificationsDisabled

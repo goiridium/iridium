@@ -443,7 +443,7 @@ notification.New("Export ready").Info().SendTo(users...)
 ```
 
 `Send(ctx)` reaches the current user or browser over SSE; `SendTo` reaches signed-in users. For a notification
-centre that keeps them, give the app a store with `PersistedNotifications(...)` and call `Persist(recipient)`.
+centre that keeps them, give the app a store with `PersistedNotifications(...)` and call `Persist(recipients...)`.
 Keep action payloads small (an ID): over 8 KiB, the action is left off.
 
 To let each user choose where their toasts go, have the user model implement `user.NotificationPositionProvider`.
