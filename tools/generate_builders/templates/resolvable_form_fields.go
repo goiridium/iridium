@@ -52,15 +52,18 @@ func (r *{{.Name}}Resolvable[T]) BroadcastFn(value func(ctx *ctxForm.Field[T]) b
 	return r
 }
 
-// DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
-func (r *{{.Name}}Resolvable[T]) DebounceMs(debounce uint) *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
+// Debounce waits d after the last change before a Live field sends it, so a text field doesn't send a request
+// per keystroke.
+func (r *{{.Name}}Resolvable[T]) Debounce(d time.Duration) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, uint(max(d.Milliseconds(), 0)))
 	return r
 }
 
-// DebounceMsFn is a callback wrapper for DebounceMs
-func (r *{{.Name}}Resolvable[T]) DebounceMsFn(debounce func(ctx *ctxForm.Field[T]) uint) *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
+// DebounceFn is a callback wrapper for Debounce
+func (r *{{.Name}}Resolvable[T]) DebounceFn(fn func(ctx *ctxForm.Field[T]) time.Duration) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, func(ctx *ctxForm.Field[T]) uint {
+		return uint(max(fn(ctx).Milliseconds(), 0))
+	})
 	return r
 }
 

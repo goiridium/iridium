@@ -1,6 +1,8 @@
 package components
 
 import (
+	"time"
+
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
@@ -276,15 +278,17 @@ func (cr *CustomResolvable[T]) BroadcastFn(value func(ctx *ctxForm.Field[T]) boo
 	return cr
 }
 
-// DebounceMs applies a millisecond debounce rate to this field.
-func (cr *CustomResolvable[T]) DebounceMs(debounce uint) *CustomResolvable[T] {
-	tools.SetFieldValue(&cr.DebounceMsInt, debounce)
+// Debounce waits d after the last change before a Live field sends it.
+func (cr *CustomResolvable[T]) Debounce(d time.Duration) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.DebounceMsInt, uint(max(d.Milliseconds(), 0)))
 	return cr
 }
 
-// DebounceMsFn is the callback variant of DebounceMs.
-func (cr *CustomResolvable[T]) DebounceMsFn(debounce func(ctx *ctxForm.Field[T]) uint) *CustomResolvable[T] {
-	tools.SetFieldValue(&cr.DebounceMsInt, debounce)
+// DebounceFn is a callback wrapper for Debounce.
+func (cr *CustomResolvable[T]) DebounceFn(fn func(ctx *ctxForm.Field[T]) time.Duration) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.DebounceMsInt, func(ctx *ctxForm.Field[T]) uint {
+		return uint(max(fn(ctx).Milliseconds(), 0))
+	})
 	return cr
 }
 

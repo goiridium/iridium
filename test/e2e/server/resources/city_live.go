@@ -30,7 +30,7 @@ func getLiveForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolv
 			components.NewInputResolvable[City]("Population").
 				Numeric().
 				Live().
-				DebounceMs(150).
+				Debounce(150*time.Millisecond).
 				AfterStateUpdatedAs(func(state int, ctx *ctxForm.Field[City]) (int, error) {
 					if state > 0 {
 						_ = ctx.Set("Description", "population set")
@@ -62,7 +62,7 @@ func getLiveForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolv
 func getLivePasswordForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
 	return form.New[City](driver).
 		Schema(
-			components.NewInputResolvable[City]("Name").Live().DebounceMs(50),
+			components.NewInputResolvable[City]("Name").Live().Debounce(50*time.Millisecond),
 			components.NewInputResolvable[City]("Notes").Password(),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error {

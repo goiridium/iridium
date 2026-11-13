@@ -2,6 +2,7 @@ package components
 
 import (
 	"errors"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/context/ctxRules"
@@ -428,9 +429,9 @@ func (c *FileUploadConcrete) Live(on ...bool) *FileUploadConcrete {
 	return c
 }
 
-// DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
-func (c *FileUploadConcrete) DebounceMs(debounce uint) *FileUploadConcrete {
-	c.DebounceMsInt = debounce
+// Debounce waits d after the last change before a Live field sends it.
+func (c *FileUploadConcrete) Debounce(d time.Duration) *FileUploadConcrete {
+	c.DebounceMsInt = uint(max(d.Milliseconds(), 0))
 	return c
 }
 

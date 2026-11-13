@@ -2,6 +2,7 @@ package components
 
 import (
 	"slices"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap"
@@ -441,15 +442,18 @@ func (r *FileUploadResolvable[T]) BroadcastFn(value func(ctx *ctxForm.Field[T]) 
 	return r
 }
 
-// DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
-func (r *FileUploadResolvable[T]) DebounceMs(debounce uint) *FileUploadResolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
+// Debounce waits d after the last change before a Live field sends it, so a text field doesn't send a request
+// per keystroke.
+func (r *FileUploadResolvable[T]) Debounce(d time.Duration) *FileUploadResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, uint(max(d.Milliseconds(), 0)))
 	return r
 }
 
-// DebounceMsFn is a callback wrapper for DebounceMs
-func (r *FileUploadResolvable[T]) DebounceMsFn(debounce func(ctx *ctxForm.Field[T]) uint) *FileUploadResolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
+// DebounceFn is a callback wrapper for Debounce
+func (r *FileUploadResolvable[T]) DebounceFn(fn func(ctx *ctxForm.Field[T]) time.Duration) *FileUploadResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, func(ctx *ctxForm.Field[T]) uint {
+		return uint(max(fn(ctx).Milliseconds(), 0))
+	})
 	return r
 }
 

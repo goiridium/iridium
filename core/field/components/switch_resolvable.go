@@ -1,6 +1,8 @@
 package components
 
 import (
+	"time"
+
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
@@ -116,15 +118,18 @@ func (r *SwitchResolvable[T]) BroadcastFn(value func(ctx *ctxForm.Field[T]) bool
 	return r
 }
 
-// DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
-func (r *SwitchResolvable[T]) DebounceMs(debounce uint) *SwitchResolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
+// Debounce waits d after the last change before a Live field sends it, so a text field doesn't send a request
+// per keystroke.
+func (r *SwitchResolvable[T]) Debounce(d time.Duration) *SwitchResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, uint(max(d.Milliseconds(), 0)))
 	return r
 }
 
-// DebounceMsFn is a callback wrapper for DebounceMs
-func (r *SwitchResolvable[T]) DebounceMsFn(debounce func(ctx *ctxForm.Field[T]) uint) *SwitchResolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
+// DebounceFn is a callback wrapper for Debounce
+func (r *SwitchResolvable[T]) DebounceFn(fn func(ctx *ctxForm.Field[T]) time.Duration) *SwitchResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, func(ctx *ctxForm.Field[T]) uint {
+		return uint(max(fn(ctx).Milliseconds(), 0))
+	})
 	return r
 }
 

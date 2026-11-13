@@ -2,6 +2,7 @@ package components
 
 import (
 	stdcontext "context"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap"
@@ -105,8 +106,10 @@ func (i *SelectConcrete) Multiple() *SelectConcrete {
 }
 
 // RemoteSearchDebounceMs sets the debounce rate for remote searches.
-func (i *SelectConcrete) RemoteSearchDebounceMs(debounce uint) *SelectConcrete {
-	i.SelectBlock.RemoteSearchDebounceMs = debounce
+// RemoteSearchDebounce waits d after the user stops typing before a remote
+// search runs.
+func (i *SelectConcrete) RemoteSearchDebounce(d time.Duration) *SelectConcrete {
+	i.SelectBlock.RemoteSearchDebounceMs = uint(max(d.Milliseconds(), 0))
 	return i
 }
 
@@ -245,9 +248,9 @@ func (c *SelectConcrete) Live(on ...bool) *SelectConcrete {
 	return c
 }
 
-// DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
-func (c *SelectConcrete) DebounceMs(debounce uint) *SelectConcrete {
-	c.DebounceMsInt = debounce
+// Debounce waits d after the last change before a Live field sends it.
+func (c *SelectConcrete) Debounce(d time.Duration) *SelectConcrete {
+	c.DebounceMsInt = uint(max(d.Milliseconds(), 0))
 	return c
 }
 

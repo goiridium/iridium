@@ -294,7 +294,7 @@ func handleTestNotify(w http.ResponseWriter, r *http.Request) {
 	description := q.Get("description")
 	timeoutMs := 30_000 // long timeout so Playwright can assert before it vanishes
 
-	n := notification.New(title).Description(description).TimeoutMs(timeoutMs)
+	n := notification.New(title).Description(description).Timeout(time.Duration(timeoutMs) * time.Millisecond)
 	if position := q.Get("position"); position != "" {
 		n.Position(notification.NotificationPosition(position))
 	}

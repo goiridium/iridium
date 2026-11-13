@@ -7,7 +7,7 @@ import (
 	"github.com/goiridium/iridium/core/context"
 )
 
-// TimeoutMs(0) reached the client as 0, which it read as "no timeout given"
+// A timeout of zero reached the client as 0, which it read as "no timeout given"
 // and showed the toast for 5 seconds; and Sticky with Dismissible(false)
 // made a toast nobody could close until a reload. A toast without a timeout
 // stays until dismissed, and one that must be dismissed can be.
@@ -18,7 +18,7 @@ func TestToastTimeoutAndDismissOptions(t *testing.T) {
 		stays, closeable bool
 	}{
 		"default":                    {New("Saved"), false, true},
-		"no timeout":                 {New("Saved").TimeoutMs(0), true, true},
+		"no timeout":                 {New("Saved").Timeout(0), true, true},
 		"sticky, no button":          {New("Saved").Sticky().Dismissible(false), true, true},
 		"times out without a button": {New("Saved").Dismissible(false), false, false},
 	} {

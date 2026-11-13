@@ -1,6 +1,8 @@
 package filter
 
 import (
+	"time"
+
 	"github.com/a-h/templ"
 	irconfig "github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
@@ -121,11 +123,11 @@ func (tfc *TextFilterResolvable[T]) PostfixIcon(ic *icon.Icon) *TextFilterResolv
 	return tfc
 }
 
-// DebounceMs sets the debounce (in milliseconds) applied between keystrokes
+// Debounce sets the wait applied between keystrokes
 // and the table refresh. Defaults to the app's InputDebounceMs (500ms unless
 // configured), read when the filter renders.
-func (tfc *TextFilterResolvable[T]) DebounceMs(debounce uint) *TextFilterResolvable[T] {
-	tfc.DebounceMsInt = debounce
+func (tfc *TextFilterResolvable[T]) Debounce(d time.Duration) *TextFilterResolvable[T] {
+	tfc.DebounceMsInt = uint(max(d.Milliseconds(), 0))
 	tfc.debounceSet = true
 	return tfc
 }

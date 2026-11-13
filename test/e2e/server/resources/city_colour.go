@@ -1,6 +1,8 @@
 package resources
 
 import (
+	"time"
+
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/field/components"
@@ -15,14 +17,14 @@ import (
 func getColourForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
 	return form.New[City](driver).
 		Schema(
-			components.NewInputResolvable[City]("Name").Live().DebounceMs(50).
+			components.NewInputResolvable[City]("Name").Live().Debounce(50*time.Millisecond).
 				AfterStateUpdated(func(state string, ctx *ctxForm.Field[City]) (string, error) {
 					if state == "ocean" {
 						_ = ctx.Set("Notes", "#0077be")
 					}
 					return state, nil
 				}),
-			components.NewColorResolvable[City]("Notes").Label("Colour").Live().DebounceMs(50),
+			components.NewColorResolvable[City]("Notes").Label("Colour").Live().Debounce(50*time.Millisecond),
 			components.NewColorResolvable[City]("Description").Label("Brand colour").
 				DefaultValue("#FF8800").
 				ReadOnly(),

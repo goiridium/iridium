@@ -2,6 +2,7 @@ package components
 
 import (
 	"strings"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/blocks/bfield"
@@ -138,9 +139,9 @@ func (c *SwitchConcrete) Live(on ...bool) *SwitchConcrete {
 	return c
 }
 
-// DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
-func (c *SwitchConcrete) DebounceMs(debounce uint) *SwitchConcrete {
-	c.DebounceMsInt = debounce
+// Debounce waits d after the last change before a Live field sends it.
+func (c *SwitchConcrete) Debounce(d time.Duration) *SwitchConcrete {
+	c.DebounceMsInt = uint(max(d.Milliseconds(), 0))
 	return c
 }
 

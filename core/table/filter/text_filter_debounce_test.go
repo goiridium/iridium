@@ -3,6 +3,7 @@ package filter_test
 import (
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	irconfig "github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
@@ -15,7 +16,7 @@ import (
 // configured value is read when the filter renders; its own DebounceMs wins.
 func TestTextFilterReadsTheConfiguredDebounceWhenItRenders(t *testing.T) {
 	plain := filter.NewTextFilterResolvable[FilterModel]("Name")
-	own := filter.NewTextFilterResolvable[FilterModel]("Status").DebounceMs(250)
+	own := filter.NewTextFilterResolvable[FilterModel]("Status").Debounce(250 * time.Millisecond)
 	previous := irconfig.Config.InputDebounceMs
 	irconfig.Config.InputDebounceMs = 100
 	t.Cleanup(func() { irconfig.Config.InputDebounceMs = previous })

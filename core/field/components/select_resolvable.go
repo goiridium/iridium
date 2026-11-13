@@ -2,6 +2,7 @@ package components
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap"
@@ -152,13 +153,18 @@ func (s *SelectResolvable[T]) NormalizeStateForModel(state []string, ctx *ctxFor
 	return state, nil
 }
 
-func (s *SelectResolvable[T]) RemoteSearchDebounceMs(debounce uint) *SelectResolvable[T] {
-	tools.SetFieldValue(&s.RemoteSearchDebounceMsInt, debounce)
+// RemoteSearchDebounce waits d after the user stops typing before a remote
+// search runs.
+func (s *SelectResolvable[T]) RemoteSearchDebounce(d time.Duration) *SelectResolvable[T] {
+	tools.SetFieldValue(&s.RemoteSearchDebounceMsInt, uint(max(d.Milliseconds(), 0)))
 	return s
 }
 
-func (s *SelectResolvable[T]) RemoteSearchDebounceMsFn(fn func(ctx *ctxForm.Field[T]) uint) *SelectResolvable[T] {
-	tools.SetFieldValue(&s.RemoteSearchDebounceMsInt, fn)
+// RemoteSearchDebounceFn is a callback wrapper for RemoteSearchDebounce.
+func (s *SelectResolvable[T]) RemoteSearchDebounceFn(fn func(ctx *ctxForm.Field[T]) time.Duration) *SelectResolvable[T] {
+	tools.SetFieldValue(&s.RemoteSearchDebounceMsInt, func(ctx *ctxForm.Field[T]) uint {
+		return uint(max(fn(ctx).Milliseconds(), 0))
+	})
 	return s
 }
 
@@ -482,15 +488,18 @@ func (r *SelectResolvable[T]) BroadcastFn(value func(ctx *ctxForm.Field[T]) bool
 	return r
 }
 
-// DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
-func (r *SelectResolvable[T]) DebounceMs(debounce uint) *SelectResolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
+// Debounce waits d after the last change before a Live field sends it, so a text field doesn't send a request
+// per keystroke.
+func (r *SelectResolvable[T]) Debounce(d time.Duration) *SelectResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, uint(max(d.Milliseconds(), 0)))
 	return r
 }
 
-// DebounceMsFn is a callback wrapper for DebounceMs
-func (r *SelectResolvable[T]) DebounceMsFn(debounce func(ctx *ctxForm.Field[T]) uint) *SelectResolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
+// DebounceFn is a callback wrapper for Debounce
+func (r *SelectResolvable[T]) DebounceFn(fn func(ctx *ctxForm.Field[T]) time.Duration) *SelectResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, func(ctx *ctxForm.Field[T]) uint {
+		return uint(max(fn(ctx).Milliseconds(), 0))
+	})
 	return r
 }
 

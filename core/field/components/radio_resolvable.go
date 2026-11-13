@@ -1,6 +1,8 @@
 package components
 
 import (
+	"time"
+
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/context/ctxForm"
@@ -172,15 +174,18 @@ func (r *RadioResolvable[T]) BroadcastFn(value func(ctx *ctxForm.Field[T]) bool)
 	return r
 }
 
-// DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
-func (r *RadioResolvable[T]) DebounceMs(debounce uint) *RadioResolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
+// Debounce waits d after the last change before a Live field sends it, so a text field doesn't send a request
+// per keystroke.
+func (r *RadioResolvable[T]) Debounce(d time.Duration) *RadioResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, uint(max(d.Milliseconds(), 0)))
 	return r
 }
 
-// DebounceMsFn is a callback wrapper for DebounceMs
-func (r *RadioResolvable[T]) DebounceMsFn(debounce func(ctx *ctxForm.Field[T]) uint) *RadioResolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, debounce)
+// DebounceFn is a callback wrapper for Debounce
+func (r *RadioResolvable[T]) DebounceFn(fn func(ctx *ctxForm.Field[T]) time.Duration) *RadioResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, func(ctx *ctxForm.Field[T]) uint {
+		return uint(max(fn(ctx).Milliseconds(), 0))
+	})
 	return r
 }
 

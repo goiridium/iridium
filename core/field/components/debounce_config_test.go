@@ -3,6 +3,7 @@ package components
 import (
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
@@ -18,7 +19,7 @@ import (
 // debounce is read the same way.
 func TestFieldsReadTheConfiguredDebounceWhenTheyResolve(t *testing.T) {
 	plain := NewInputResolvable[inputResolvableModel]("Name").Live()
-	own := NewInputResolvable[inputResolvableModel]("Code").Live().DebounceMs(250)
+	own := NewInputResolvable[inputResolvableModel]("Code").Live().Debounce(250 * time.Millisecond)
 	kind := NewSelectResolvable[inputResolvableModel]("Kind")
 	previous := config.Config.InputDebounceMs
 	config.Config.InputDebounceMs = 100

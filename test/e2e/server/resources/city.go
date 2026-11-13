@@ -268,7 +268,7 @@ func getCityModalForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionR
 			components.NewInputResolvable[City]("Population").
 				Numeric().
 				Live().
-				DebounceMs(150).
+				Debounce(150*time.Millisecond).
 				AfterStateUpdatedAs(func(state int, ctx *ctxForm.Field[City]) (int, error) {
 					if state > 0 {
 						_ = ctx.Set("Description", "population set")
@@ -303,7 +303,7 @@ func getCityForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolv
 			components.NewInputResolvable[City]("Population").
 				Numeric().
 				Live().
-				DebounceMs(300),
+				Debounce(300*time.Millisecond),
 			components.NewFileUploadResolvable[City]("Logo").
 				Path("city_logos").
 				StorageMaxFileCount(1).

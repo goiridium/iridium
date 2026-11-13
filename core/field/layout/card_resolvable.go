@@ -1,6 +1,8 @@
 package layout
 
 import (
+	"time"
+
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
@@ -137,13 +139,16 @@ func (rg *CardResolvable[T]) StartCollapsedFn(value func(ctx *ctxForm.Field[T]) 
 	return rg
 }
 
-func (rg *CardResolvable[T]) CollapseDurationMs(value int) *CardResolvable[T] {
-	tools.SetFieldValue(&rg.CollapseDurationMsInt, value)
+// CollapseDuration sets how long a collapsible card takes to open or close
+// (half a second by default).
+func (rg *CardResolvable[T]) CollapseDuration(d time.Duration) *CardResolvable[T] {
+	tools.SetFieldValue(&rg.CollapseDurationMsInt, int(d.Milliseconds()))
 	return rg
 }
 
-func (rg *CardResolvable[T]) CollapseDurationMsFn(value func(ctx *ctxForm.Field[T]) int) *CardResolvable[T] {
-	tools.SetFieldValue(&rg.CollapseDurationMsInt, value)
+// CollapseDurationFn is a callback wrapper for CollapseDuration.
+func (rg *CardResolvable[T]) CollapseDurationFn(fn func(ctx *ctxForm.Field[T]) time.Duration) *CardResolvable[T] {
+	tools.SetFieldValue(&rg.CollapseDurationMsInt, func(ctx *ctxForm.Field[T]) int { return int(fn(ctx).Milliseconds()) })
 	return rg
 }
 
