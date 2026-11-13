@@ -195,7 +195,7 @@ func serveGuarded(t *testing.T) *http.ServeMux {
 				panel.NewCustomPanelPage("Widgets", "widgets").
 					HeaderWidgets(widgetTable.NewTableWidgetResolvable("table", guardedTable(d))),
 			)).
-			Middleware(middleware.RecoveryMiddleware, middleware.SecurityHeaders)).
+			Middleware(middleware.Recovery, middleware.SecurityHeaders)).
 		Initialize(mux)
 	return mux
 }

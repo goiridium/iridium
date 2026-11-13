@@ -12,11 +12,11 @@ import (
 )
 
 // A handler that panics after writing more than Compression's 512-byte buffer
-// has started a gzip body. RecoveryMiddleware used to append its plain-text
+// has started a gzip body. Recovery used to append its plain-text
 // error to that body; the client got a 200 whose gzip stream ended in text.
 // The connection must be aborted instead.
 func TestRecoveryAbortsAResponseThatHasStarted(t *testing.T) {
-	server := httptest.NewServer(RecoveryMiddleware(Compression(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := httptest.NewServer(Recovery(Compression(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write([]byte("<table>" + strings.Repeat("<tr><td>row</td></tr>", 60)))
 		panic("renderer failed half way")
@@ -43,7 +43,7 @@ func TestRecoveryAbortsAResponseThatHasStarted(t *testing.T) {
 // Before anything is written the panic still gets the plain 500.
 func TestRecoveryAnswersAPanicBeforeTheResponse(t *testing.T) {
 	recorder := httptest.NewRecorder()
-	RecoveryMiddleware(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+	Recovery(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 		panic("boom")
 	})).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
 	if recorder.Code != http.StatusInternalServerError {
@@ -52,10 +52,10 @@ func TestRecoveryAnswersAPanicBeforeTheResponse(t *testing.T) {
 }
 
 // Spa captures a full page to wrap it in the shell, so Compression must not
-// compress into that capture, even with RecoveryMiddleware between them.
+// compress into that capture, even with Recovery between them.
 func TestCompressionSeesSpaThroughRecovery(t *testing.T) {
 	expected := "<main>" + strings.Repeat("full page content", 80) + "</main>"
-	handler := RecoveryMiddleware(Compression(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := Recovery(Compression(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html")
 		_, _ = w.Write([]byte(expected))
 	})))
@@ -75,7 +75,7 @@ func TestCompressionSeesSpaThroughRecovery(t *testing.T) {
 // client must get a clean 500, not an aborted connection or the partial
 // fragment followed by the error.
 func TestRecoveryAnswersAPanicBehindAnUnsentCompressionBuffer(t *testing.T) {
-	handler := RecoveryMiddleware(Compression(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := Recovery(Compression(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write([]byte("<p>partial</p>"))
 		panic("renderer failed")

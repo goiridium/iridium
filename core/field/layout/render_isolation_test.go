@@ -57,7 +57,7 @@ func loadForm(t *testing.T, fields ...field.IFormFieldResolvable[renderIsolation
 // Broadcast() wrote "data-broadcast" into the field's configured attribute
 // map, and every field starts with one shared empty map, so every render of a
 // broadcasting field wrote into state shared by all requests. Two concurrent
-// renders are Go's fatal "concurrent map writes", which RecoveryMiddleware
+// renders are Go's fatal "concurrent map writes", which Recovery
 // cannot catch: the process exits. Run with -race to also catch the
 // concurrent writes directly.
 func TestBroadcastFieldsDoNotWriteIntoSharedAttributes(t *testing.T) {

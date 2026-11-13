@@ -17,9 +17,9 @@ func NewTestPanel(mux *http.ServeMux) *panel.Panel {
 		// What `iridium init` mounts on a new panel: Iridium mounts nothing
 		// on its own.
 		Middleware(
-			middleware.RecoveryMiddleware,
+			middleware.Recovery,
 			middleware.SecurityHeaders,
-			middleware.CSRFMiddleware,
+			middleware.CSRF,
 		).
 		PanelMiddleware(
 			middleware.Compression,

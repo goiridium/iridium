@@ -338,10 +338,10 @@ func newTestPanel(mux *http.ServeMux) *panel.Panel {
 		PanelItems(resources.NewCityResource(), resources.NewVenueResource(), resources.NewRegionPage()).
 		StandalonePages(resources.NewStandaloneContactPage()).
 		Middleware(
-			middleware.SecurityHeadersMiddleware,
+			middleware.SecurityHeadersCSP,
 			// Match production panels so concurrent and queued requests are
 			// exercised against real CSRF enforcement.
-			middleware.CSRFMiddleware,
+			middleware.CSRF,
 			e2eAuthentication,
 		).
 		PanelMiddleware(

@@ -6,7 +6,9 @@ import (
 	"github.com/goiridium/iridium/config"
 )
 
-func CORSMiddleware(next http.Handler) http.Handler {
+// CORS answers cross-origin requests from the origins in config.AllowedOrigins
+// (never "null"), with credentials and the CSRF token header allowed.
+func CORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
 
