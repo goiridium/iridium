@@ -50,17 +50,19 @@ func New(title string) *Notification {
 	}
 }
 
+// Send sends this notification to the current request's account, or to its
+// browser when nobody is signed in.
 func (n *Notification) Send(ctx context.CustomContext) {
-	Notify(ctx, n)
+	notify(ctx, n)
 }
 
 // SendTo sends this notification to each distinct authenticated recipient.
 func (n *Notification) SendTo(recipients ...user.IUser) {
-	NotifyTo(n, recipients...)
+	notifyTo(n, recipients...)
 }
 
-// NotifyTo renders and sends a recipient-bound notification to each user.
-func NotifyTo(notification *Notification, recipients ...user.IUser) {
+// notifyTo renders and sends a recipient-bound notification to each user.
+func notifyTo(notification *Notification, recipients ...user.IUser) {
 	if sse.GlobalBroker == nil {
 		return
 	}
@@ -135,7 +137,7 @@ func isNilRecipient(recipient user.IUser) bool {
 	return false
 }
 
-func Notify(ctx context.CustomContext, notification *Notification) {
+func notify(ctx context.CustomContext, notification *Notification) {
 	if sse.GlobalBroker == nil {
 		return
 	}
