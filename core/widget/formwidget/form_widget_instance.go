@@ -1,4 +1,4 @@
-package form
+package formwidget
 
 import (
 	"github.com/a-h/templ"

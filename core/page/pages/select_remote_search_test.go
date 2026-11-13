@@ -18,7 +18,7 @@ import (
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/pages"
-	formWidget "github.com/goiridium/iridium/core/widget/form"
+	"github.com/goiridium/iridium/core/widget/formwidget"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -62,7 +62,7 @@ func TestMultipleRemoteSearchSelectKeepsItsSearchRoute(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			settings := formWidget.NewFormWidgetResolvable("settings", form.New[remoteTagsRecord](nil).Schema(schema()))
+			settings := formwidget.NewFormWidgetResolvable("settings", form.New[remoteTagsRecord](nil).Schema(schema()))
 			page := pages.NewCustomPanelPage("Reports", "/reports").HeaderWidgets(settings)
 			page.CompileRoute("")
 			mux := http.NewServeMux()

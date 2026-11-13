@@ -22,7 +22,7 @@ This file is for an agent working **on Iridium itself**. Building an app with Ir
 | `core/field` | Fields (`core/field/fields`), layouts (grid, card, fieldset, tabs, wizard, repeater) and display fields (`core/field/display`) |
 | `core/table` | Tables, columns (`core/table/column/columns`), filters (`core/table/filters`), table actions (`core/table/tableactions`), infinite scroll and live refresh |
 | `core/page`, `core/panel`, `core/resource` | Pages (panel pages in `core/page/pages`), panels, navigation, resources and their routes |
-| `core/action`, `core/widget`, `core/notification` | Actions and their routes, widgets, toasts and the notification centre |
+| `core/action`, `core/widget`, `core/notification` | Actions and their routes, widgets (the table and form widgets in `core/widget/tablewidget` and `core/widget/formwidget`), toasts and the notification centre |
 | `core/rules` | Validation rules |
 | `core/driver` | The driver interface, `gormdriver`, `slicedriver` |
 | `core/context` | Typed callback contexts, sessions, sign-in and throttling |

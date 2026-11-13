@@ -221,7 +221,7 @@ func builderConfigs() []FieldConfig {
 		// the others.
 		{Name: "ChartWidget", FilePath: "core/widget/chart/chart_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[Context]", Option2: "Context"},
 		{Name: "TableWidget", FilePath: "core/widget/tablewidget/table_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[M]", Option2: "*ctxWidget.Widget"},
-		{Name: "FormWidget", FilePath: "core/widget/form/form_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[M]", Option2: "*ctxWidget.Widget"},
+		{Name: "FormWidget", FilePath: "core/widget/formwidget/form_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[M]", Option2: "*ctxWidget.Widget"},
 		{Name: "StatsWidget", FilePath: "core/widget/stats/stats_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "", Option2: "*ctxWidget.Widget"},
 	}
 }

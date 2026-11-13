@@ -472,7 +472,7 @@ All toasts on screen share one position: a toast with an explicit `.Position(...
 ### Widgets
 
 - `stats.NewStatsWidgetResolvable(slug)` (with `stats.NewStatResolvable`), `tablewidget.NewTableWidgetResolvable(slug,
-  table)`, `widgetForm.NewFormWidgetResolvable(slug, form)` and `chart.NewChartWidgetResolvable[Ctx](slug)`.
+  table)`, `formwidget.NewFormWidgetResolvable(slug, form)` and `chart.NewChartWidgetResolvable[Ctx](slug)`.
 - Put them on a page with `HeaderWidgets(...)` or `FooterWidgets(...)`. A hidden widget also refuses its routes.
 - A non-empty `Label` shows as the widget's heading.
 
