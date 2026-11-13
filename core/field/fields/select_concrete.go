@@ -2,6 +2,7 @@ package fields
 
 import (
 	stdcontext "context"
+	"github.com/goiridium/iridium/core/tools"
 	"time"
 
 	"github.com/a-h/templ"
@@ -109,7 +110,7 @@ func (i *SelectConcrete) Multiple() *SelectConcrete {
 // RemoteSearchDebounce waits d after the user stops typing before a remote
 // search runs.
 func (i *SelectConcrete) RemoteSearchDebounce(d time.Duration) *SelectConcrete {
-	i.SelectBlock.RemoteSearchDebounceMs = uint(max(d.Milliseconds(), 0))
+	i.SelectBlock.RemoteSearchDebounceMs = uint(max(tools.Milliseconds(d), 0))
 	return i
 }
 
@@ -250,7 +251,7 @@ func (c *SelectConcrete) Live(on ...bool) *SelectConcrete {
 
 // Debounce waits d after the last change before a Live field sends it.
 func (c *SelectConcrete) Debounce(d time.Duration) *SelectConcrete {
-	c.DebounceMsInt = uint(max(d.Milliseconds(), 0))
+	c.DebounceMsInt = uint(max(tools.Milliseconds(d), 0))
 	return c
 }
 

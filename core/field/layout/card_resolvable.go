@@ -142,13 +142,13 @@ func (rg *CardResolvable[T]) StartCollapsedFn(value func(ctx *ctxForm.Field[T]) 
 // CollapseDuration sets how long a collapsible card takes to open or close
 // (half a second by default).
 func (rg *CardResolvable[T]) CollapseDuration(d time.Duration) *CardResolvable[T] {
-	tools.SetFieldValue(&rg.CollapseDurationMsInt, int(d.Milliseconds()))
+	tools.SetFieldValue(&rg.CollapseDurationMsInt, int(tools.Milliseconds(d)))
 	return rg
 }
 
 // CollapseDurationFn is a callback wrapper for CollapseDuration.
 func (rg *CardResolvable[T]) CollapseDurationFn(fn func(ctx *ctxForm.Field[T]) time.Duration) *CardResolvable[T] {
-	tools.SetFieldValue(&rg.CollapseDurationMsInt, func(ctx *ctxForm.Field[T]) int { return int(fn(ctx).Milliseconds()) })
+	tools.SetFieldValue(&rg.CollapseDurationMsInt, func(ctx *ctxForm.Field[T]) int { return int(tools.Milliseconds(fn(ctx))) })
 	return rg
 }
 

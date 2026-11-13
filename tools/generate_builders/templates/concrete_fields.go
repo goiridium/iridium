@@ -148,7 +148,7 @@ func (c *{{.Name}}Concrete) Live(on ...bool) *{{.Name}}Concrete {
 
 {{end}}{{if .ExcludedBuilder "Debounce"}}{{else}}// Debounce waits d after the last change before a Live field sends it.
 func (c *{{.Name}}Concrete) Debounce(d time.Duration) *{{.Name}}Concrete {
-	c.DebounceMsInt = uint(max(d.Milliseconds(), 0))
+	c.DebounceMsInt = uint(max(tools.Milliseconds(d), 0))
 	return c
 }
 

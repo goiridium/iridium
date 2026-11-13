@@ -882,13 +882,13 @@ func (rt *TableDefinition[T]) DoubleClickModalFull() *TableDefinition[T] {
 // SearchDebounce waits d after the user stops typing in the table's search
 // before it refreshes.
 func (tr *TableDefinition[T]) SearchDebounce(d time.Duration) *TableDefinition[T] {
-	tools.SetFieldValue(&tr.SearchDebounceMsInt, int(d.Milliseconds()))
+	tools.SetFieldValue(&tr.SearchDebounceMsInt, int(tools.Milliseconds(d)))
 	return tr
 }
 
 // SearchDebounceFn is a callback alias for SearchDebounce
 func (tr *TableDefinition[T]) SearchDebounceFn(fn func(ctx *ctxDriver.Table) time.Duration) *TableDefinition[T] {
-	tools.SetFieldValue(&tr.SearchDebounceMsInt, func(ctx *ctxDriver.Table) int { return int(fn(ctx).Milliseconds()) })
+	tools.SetFieldValue(&tr.SearchDebounceMsInt, func(ctx *ctxDriver.Table) int { return int(tools.Milliseconds(fn(ctx))) })
 	return tr
 }
 
@@ -942,13 +942,13 @@ func (tr *TableDefinition[T]) PollFn(fn func(ctx *ctxDriver.Table) bool) *TableD
 // PollInterval turns on polling for the table, refreshing it every d. Poll
 // does the same at the default rate.
 func (tr *TableDefinition[T]) PollInterval(d time.Duration) *TableDefinition[T] {
-	tools.SetFieldValue(&tr.PollMsInt, int(d.Milliseconds()))
+	tools.SetFieldValue(&tr.PollMsInt, int(tools.Milliseconds(d)))
 	return tr
 }
 
 // PollIntervalFn is a callback alias for PollInterval; zero turns polling off.
 func (tr *TableDefinition[T]) PollIntervalFn(fn func(ctx *ctxDriver.Table) time.Duration) *TableDefinition[T] {
-	tools.SetFieldValue(&tr.PollMsInt, func(ctx *ctxDriver.Table) int { return int(fn(ctx).Milliseconds()) })
+	tools.SetFieldValue(&tr.PollMsInt, func(ctx *ctxDriver.Table) int { return int(tools.Milliseconds(fn(ctx))) })
 	return tr
 }
 

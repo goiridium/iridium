@@ -127,7 +127,7 @@ func (tfc *TextFilterResolvable[T]) PostfixIcon(ic *icon.Icon) *TextFilterResolv
 // and the table refresh. Defaults to the app's InputDebounceMs (500ms unless
 // configured), read when the filter renders.
 func (tfc *TextFilterResolvable[T]) Debounce(d time.Duration) *TextFilterResolvable[T] {
-	tfc.DebounceMsInt = uint(max(d.Milliseconds(), 0))
+	tfc.DebounceMsInt = uint(max(tools.Milliseconds(d), 0))
 	tfc.debounceSet = true
 	return tfc
 }

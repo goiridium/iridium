@@ -2,6 +2,7 @@ package fields
 
 import (
 	"errors"
+	"github.com/goiridium/iridium/core/tools"
 	"time"
 
 	"github.com/a-h/templ"
@@ -431,7 +432,7 @@ func (c *FileUploadConcrete) Live(on ...bool) *FileUploadConcrete {
 
 // Debounce waits d after the last change before a Live field sends it.
 func (c *FileUploadConcrete) Debounce(d time.Duration) *FileUploadConcrete {
-	c.DebounceMsInt = uint(max(d.Milliseconds(), 0))
+	c.DebounceMsInt = uint(max(tools.Milliseconds(d), 0))
 	return c
 }
 

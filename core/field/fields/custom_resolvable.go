@@ -280,14 +280,14 @@ func (cr *CustomResolvable[T]) BroadcastFn(value func(ctx *ctxForm.Field[T]) boo
 
 // Debounce waits d after the last change before a Live field sends it.
 func (cr *CustomResolvable[T]) Debounce(d time.Duration) *CustomResolvable[T] {
-	tools.SetFieldValue(&cr.DebounceMsInt, uint(max(d.Milliseconds(), 0)))
+	tools.SetFieldValue(&cr.DebounceMsInt, uint(max(tools.Milliseconds(d), 0)))
 	return cr
 }
 
 // DebounceFn is a callback wrapper for Debounce.
 func (cr *CustomResolvable[T]) DebounceFn(fn func(ctx *ctxForm.Field[T]) time.Duration) *CustomResolvable[T] {
 	tools.SetFieldValue(&cr.DebounceMsInt, func(ctx *ctxForm.Field[T]) uint {
-		return uint(max(fn(ctx).Milliseconds(), 0))
+		return uint(max(tools.Milliseconds(fn(ctx)), 0))
 	})
 	return cr
 }
