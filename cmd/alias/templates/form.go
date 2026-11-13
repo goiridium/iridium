@@ -23,9 +23,9 @@ type FieldContext = *ctxForm.Field[{{.QualifiedTypeName}}]
 
 func Form(d ...driver.IDriver[{{.QualifiedTypeName}}]) *form.FormDefinitionResolvable[{{.QualifiedTypeName}}] {
 	if len(d) == 0 {
-		return form.NewForm[{{.QualifiedTypeName}}](nil)
+		return form.New[{{.QualifiedTypeName}}](nil)
 	} else if len(d) == 1 {
-		return form.NewForm[{{.QualifiedTypeName}}](d[0])
+		return form.New[{{.QualifiedTypeName}}](d[0])
 	} else {
 		panic("Form function accepts at most one driver argument")
 	}

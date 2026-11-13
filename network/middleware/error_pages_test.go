@@ -32,7 +32,7 @@ func TestScaffoldPanelMiddlewareStreamsSSE(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 
 	mux := http.NewServeMux()
-	panel.NewPanel(mux).
+	panel.New(mux).
 		ID("admin").
 		Path("admin").
 		Middleware(Compression, Spa, ErrorPages).
@@ -172,7 +172,7 @@ func TestPanelMiddlewareHandlesUnmatchedRoutes(t *testing.T) {
 	sse.GlobalBroker = nil
 	viewdefaults.RegisterDefaultViews()
 	mux := http.NewServeMux()
-	panel.NewPanel(mux).ID("admin").Path("admin").
+	panel.New(mux).ID("admin").Path("admin").
 		PanelMiddleware(Compression, Spa, ErrorPages).
 		AuthMiddleware(RequireUserAccount).
 		StandalonePages(pagepanel.NewCustomPanelPage("existing", "existing").SkipAuth().CustomRoutes(func(mux wrapper.IMux) {
@@ -236,7 +236,7 @@ func TestErrorPagesLinkHome(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			sse.GlobalBroker = nil
 			mux := http.NewServeMux()
-			panel.NewPanel(mux).ID("admin").Path(tc.panelPath).
+			panel.New(mux).ID("admin").Path(tc.panelPath).
 				PanelMiddleware(Compression, Spa, tc.errorPages).
 				RegisterRoutes()
 			defer sse.GlobalBroker.Close()

@@ -28,7 +28,7 @@ type driverErrorModel struct {
 func TestTableRenderWithFailingDriverShowsRenderingError(t *testing.T) {
 	defaults.RegisterDefaultViews()
 
-	definition := table.NewTable[driverErrorModel](nil).
+	definition := table.New[driverErrorModel](nil).
 		FEID("channels").
 		Columns(tableComponents.NewTextColumnResolvable[driverErrorModel]("Name")).
 		DriverFn(func(*ctxDriver.TableResolve) (driver.IDriver[driverErrorModel], error) {

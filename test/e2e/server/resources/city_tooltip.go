@@ -27,11 +27,11 @@ const longFieldTooltip = "Describe the city for the public listing. Mention its 
 // getCityTooltipModalTable opens a short form in a modal; its middle field has
 // the long help text.
 func getCityTooltipModalTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
-	return table.NewTable[City](driver).
+	return table.New[City](driver).
 		Columns(
 			tableComponents.NewTextColumnResolvable[City]("Name"),
 		).
-		ClickModalForm(form.NewForm[City](driver).
+		ClickModalForm(form.New[City](driver).
 			Schema(
 				components.NewInputResolvable[City]("Name"),
 				components.NewInputResolvable[City]("Description").

@@ -29,7 +29,7 @@ func TestRegisterExternalPagesServesThePages(t *testing.T) {
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 	cfg.AppEnv = config.EnvTest
 
-	feedback := form.NewForm[externalFeedback](nil).
+	feedback := form.New[externalFeedback](nil).
 		Schema(components.NewInputResolvable[externalFeedback]("Message").Label("Your message"))
 	mux := http.NewServeMux()
 	NewApp(cfg).
@@ -57,7 +57,7 @@ func TestAnExternalPageIsAStandalonePage(t *testing.T) {
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 	cfg.AppEnv = config.EnvTest
 
-	feedback := form.NewForm[externalFeedback](nil).
+	feedback := form.New[externalFeedback](nil).
 		Schema(components.NewInputResolvable[externalFeedback]("Message").Label("Your message"))
 	mux := http.NewServeMux()
 	NewApp(cfg).

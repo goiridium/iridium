@@ -75,7 +75,7 @@ func TestDefinitionSharedByTwoPagesIsLogged(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	rows := []panelWidgetRecord{{ID: 1, Status: "open"}}
 	newTable := func() *table.TableDefinition[panelWidgetRecord] {
-		return table.NewTable[panelWidgetRecord](nil).
+		return table.New[panelWidgetRecord](nil).
 			Driver(slicedriver.New(&rows, nil)).
 			Columns(tableComponents.NewTextColumnResolvable[panelWidgetRecord]("Status")).
 			RowActions(tableAction.NewRowActionResolvable[panelWidgetRecord]("archive").
@@ -85,11 +85,11 @@ func TestDefinitionSharedByTwoPagesIsLogged(t *testing.T) {
 	t.Run("a table definition on two pages", func(t *testing.T) {
 		log := captureWarnings(t)
 		shared := newTable()
-		orders := resource.NewResource[panelWidgetRecord]("Orders").Pages(
+		orders := resource.New[panelWidgetRecord]("Orders").Pages(
 			pagepanel.NewPanelTablePage[panelWidgetRecord]("list", "list", shared))
 		dashboard := pagepanel.NewCustomPanelPage("Dashboard", "dashboard").
 			HeaderWidgets(tableWidget.NewTableWidgetResolvable("recent", shared))
-		panel.NewPanel(http.NewServeMux()).Path("admin").PanelItems(orders, dashboard).RegisterRoutes()
+		panel.New(http.NewServeMux()).Path("admin").PanelItems(orders, dashboard).RegisterRoutes()
 		if len(log.mentioning(`"archive"`, "/orders/list", "/dashboard/recent")) == 0 {
 			t.Fatalf("no warning names the archive action's two routes; warnings: %q", log.warnings)
 		}
@@ -98,7 +98,7 @@ func TestDefinitionSharedByTwoPagesIsLogged(t *testing.T) {
 	t.Run("a widget on two pages", func(t *testing.T) {
 		log := captureWarnings(t)
 		recent := tableWidget.NewTableWidgetResolvable("recent", newTable())
-		panel.NewPanel(http.NewServeMux()).Path("admin").PanelItems(
+		panel.New(http.NewServeMux()).Path("admin").PanelItems(
 			pagepanel.NewCustomPanelPage("Dashboard", "dashboard").HeaderWidgets(recent),
 			pagepanel.NewCustomPanelPage("Reports", "reports").FooterWidgets(recent),
 		).RegisterRoutes()
@@ -109,11 +109,11 @@ func TestDefinitionSharedByTwoPagesIsLogged(t *testing.T) {
 
 	t.Run("one definition per page, in two panels", func(t *testing.T) {
 		log := captureWarnings(t)
-		orders := resource.NewResource[panelWidgetRecord]("Orders").Pages(
+		orders := resource.New[panelWidgetRecord]("Orders").Pages(
 			pagepanel.NewPanelTablePage[panelWidgetRecord]("list", "list", newTable()).
 				HeaderWidgets(tableWidget.NewTableWidgetResolvable("recent", newTable())))
-		panel.NewPanel(http.NewServeMux()).Path("admin").PanelItems(orders).RegisterRoutes()
-		panel.NewPanel(http.NewServeMux()).Path("staff").PanelItems(orders).RegisterRoutes()
+		panel.New(http.NewServeMux()).Path("admin").PanelItems(orders).RegisterRoutes()
+		panel.New(http.NewServeMux()).Path("staff").PanelItems(orders).RegisterRoutes()
 		if found := log.mentioning("registered at"); len(found) != 0 {
 			t.Fatalf("pages with their own definitions were warned about: %q", found)
 		}

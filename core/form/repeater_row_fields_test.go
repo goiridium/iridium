@@ -61,7 +61,7 @@ func newKeptRowsHarness(t *testing.T) *keptRowsHarness {
 		rows: []keptRowsModel{{ID: 1, Name: "old", Items: []keptRow{storedRow(11, "a", "s1"), storedRow(12, "b", "s2")}}},
 		mux:  http.NewServeMux(),
 	}
-	definition := form.NewForm[keptRowsModel](slicedriver.New(&h.rows, nil)).
+	definition := form.New[keptRowsModel](slicedriver.New(&h.rows, nil)).
 		FEID("kept-rows").
 		Operation("edit").
 		RerenderAfterSubmit().
@@ -260,7 +260,7 @@ func TestKeylessRepeaterRowsKeepTheirFieldsAcrossSaves(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	earlier := keptRowCreated.Add(-time.Hour)
 	rows := []keylessRowsModel{{ID: 1, Items: []keylessRow{{"a", earlier}, {"b", keptRowCreated}}}}
-	definition := form.NewForm[keylessRowsModel](slicedriver.New(&rows, nil)).
+	definition := form.New[keylessRowsModel](slicedriver.New(&rows, nil)).
 		FEID("keyless").
 		Operation("edit").
 		RerenderAfterSubmit().

@@ -47,7 +47,7 @@ func TestASaveKeepsAnEmptyListEmpty(t *testing.T) {
 				if disabled {
 					cars.Disabled()
 				}
-				definition := form.NewForm[garage](slicedriver.New(&rows, nil)).
+				definition := form.New[garage](slicedriver.New(&rows, nil)).
 					FEID("garage").Operation("edit").
 					Schema(components.NewInputResolvable[garage]("Name"), cars).
 					Action(func(ctx *ctxForm.FormSubmit[garage]) error { _, err := ctx.Save(); return err })

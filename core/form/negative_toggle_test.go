@@ -14,7 +14,7 @@ type negativeToggleModel struct {
 // A negative builder takes an optional bool like any other toggle: false
 // undoes it.
 func TestNegativeFormBuildersTakeAnOptionalBool(t *testing.T) {
-	fd := form.NewForm[negativeToggleModel](nil).
+	fd := form.New[negativeToggleModel](nil).
 		HideFooter().HideFooter(false).
 		DisableReloadAfterSubmit(false).
 		DisableSuccessNotification(false).

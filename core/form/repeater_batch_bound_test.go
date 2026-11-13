@@ -39,7 +39,7 @@ func TestRepeaterAddsInOneRequestStayWithinTheCurrentMaximum(t *testing.T) {
 			viewdefaults.RegisterDefaultViews()
 			limit := 5
 			rows := []repCountModel{{ID: 1, Title: "t"}}
-			definition := form.NewForm[repCountModel](slicedriver.New(&rows, nil)).FEID("rc").Operation("edit").Schema(
+			definition := form.New[repCountModel](slicedriver.New(&rows, nil)).FEID("rc").Operation("edit").Schema(
 				components.NewInputResolvable[repCountModel]("Title"),
 				repeater.NewRepeaterResolvable[repCountModel]("Lines").
 					MaxCountFn(func(*ctxForm.FormSubmit[repCountModel]) int { return limit }).

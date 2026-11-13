@@ -24,7 +24,8 @@ type BaseResource[T core.Model] struct {
 	accessChecks []func(ctx *ctxPanel.PanelPage) bool
 }
 
-func NewResource[T core.Model](name string) *BaseResource[T] {
+// New starts a resource named name for the model T: a group of its pages.
+func New[T core.Model](name string) *BaseResource[T] {
 	slug := routes.Slugify(name)
 
 	return &BaseResource[T]{

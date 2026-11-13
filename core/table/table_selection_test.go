@@ -7,7 +7,7 @@ import (
 )
 
 func TestDragSelectRowsDefaultsToEnabledWhenCalled(t *testing.T) {
-	table := NewTable[groupedActionTestModel](nil).DragSelectRows()
+	table := New[groupedActionTestModel](nil).DragSelectRows()
 
 	if !table.DragSelectRowsBool.Get(nil) {
 		t.Fatal("expected DragSelectRows() to enable drag selection")
@@ -15,7 +15,7 @@ func TestDragSelectRowsDefaultsToEnabledWhenCalled(t *testing.T) {
 }
 
 func TestDragSelectRowsCanBeDisabled(t *testing.T) {
-	table := NewTable[groupedActionTestModel](nil).DragSelectRows(false)
+	table := New[groupedActionTestModel](nil).DragSelectRows(false)
 
 	if table.DragSelectRowsBool.Get(nil) {
 		t.Fatal("expected DragSelectRows(false) to disable drag selection")
@@ -23,7 +23,7 @@ func TestDragSelectRowsCanBeDisabled(t *testing.T) {
 }
 
 func TestClickToSelectDefaultsToEnabledWhenCalled(t *testing.T) {
-	table := NewTable[groupedActionTestModel](nil).ClickToSelect()
+	table := New[groupedActionTestModel](nil).ClickToSelect()
 
 	if !table.ClickToSelectBool.Get(nil) {
 		t.Fatal("expected ClickToSelect() to enable row selection on click")
@@ -31,7 +31,7 @@ func TestClickToSelectDefaultsToEnabledWhenCalled(t *testing.T) {
 }
 
 func TestClickToSelectCanBeDisabled(t *testing.T) {
-	table := NewTable[groupedActionTestModel](nil).ClickToSelect(false)
+	table := New[groupedActionTestModel](nil).ClickToSelect(false)
 
 	if table.ClickToSelectBool.Get(nil) {
 		t.Fatal("expected ClickToSelect(false) to disable row selection on click")
@@ -50,12 +50,12 @@ func TestClickToSelectCannotBeCombinedWithSingleClickAction(t *testing.T) {
 	}
 
 	assertPanics(t, func() {
-		NewTable[groupedActionTestModel](nil).
+		New[groupedActionTestModel](nil).
 			Click(func(*ctxTable.TableRowAction[groupedActionTestModel]) error { return nil }).
 			ClickToSelect()
 	})
 	assertPanics(t, func() {
-		NewTable[groupedActionTestModel](nil).
+		New[groupedActionTestModel](nil).
 			ClickToSelect().
 			Click(func(*ctxTable.TableRowAction[groupedActionTestModel]) error { return nil })
 	})

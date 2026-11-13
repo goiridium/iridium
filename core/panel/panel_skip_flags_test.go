@@ -39,12 +39,12 @@ func TestGroupedAndResourcePagesKeepTheirSkipFlags(t *testing.T) {
 			pagepanel.NewCustomPanelPage("Terms", "/terms").SkipAuth().SkipPanel(),
 		),
 	)
-	docs := resource.NewResource[struct{}]("Docs").Pages(
+	docs := resource.New[struct{}]("Docs").Pages(
 		pagepanel.NewCustomPanelPage("Guide", "/guide").SkipAuth(),
 		pagepanel.NewCustomPanelPage("Drafts", "/drafts"),
 	)
 	base := http.NewServeMux()
-	panel.NewPanel(base).Path("admin").
+	panel.New(base).Path("admin").
 		Middleware(record("root", 0)).
 		PanelMiddleware(record("panel", 0)).
 		AuthMiddleware(record("auth", http.StatusUnauthorized)).

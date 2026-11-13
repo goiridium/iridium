@@ -34,7 +34,7 @@ func newPagedActionsPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPa
 }
 
 func getCityActionsTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
-	return table.NewTable[City](driver).
+	return table.New[City](driver).
 		Columns(
 			tableComponents.NewTextColumnResolvable[City]("Name").Sortable(),
 			tableComponents.NewTextColumnResolvable[City]("Population").Sortable().Numeric(),

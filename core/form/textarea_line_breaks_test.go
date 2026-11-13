@@ -47,7 +47,7 @@ func TestTextAreaLineBreaksFromTheBrowser(t *testing.T) {
 			if tc.readOnly {
 				notes = notes.ReadOnly()
 			}
-			definition := form.NewForm[lineBreakNotesModel](slicedriver.New(&rows, nil)).
+			definition := form.New[lineBreakNotesModel](slicedriver.New(&rows, nil)).
 				FEID("notes").
 				Operation("edit").
 				Schema(components.NewInputResolvable[lineBreakNotesModel]("Name"), notes)
@@ -89,7 +89,7 @@ func TestTextAreaLengthCountsLineBreaksAsTheBrowserDoes(t *testing.T) {
 			batch.RegisterUserType[lineBreakNotesModel]()
 			viewdefaults.RegisterDefaultViews()
 			rows := []lineBreakNotesModel{{ID: 1, Name: "old", Notes: "old"}}
-			definition := form.NewForm[lineBreakNotesModel](slicedriver.New(&rows, nil)).
+			definition := form.New[lineBreakNotesModel](slicedriver.New(&rows, nil)).
 				FEID("notes").
 				Operation("edit").
 				Schema(

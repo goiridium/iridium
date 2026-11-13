@@ -36,7 +36,7 @@ type relationshipCar struct {
 // its rows ("Lines.Product").
 func TestRepeaterRegistersTheRelationshipItsRowsComeFrom(t *testing.T) {
 	type M = relationshipCar
-	definition := form.NewForm[M](nil).Schema(
+	definition := form.New[M](nil).Schema(
 		components.NewInputResolvable[M]("Name"),
 		components.NewInputResolvable[M]("Make.Name"),
 		layout.NewCardResolvable[M]("Lines").Schema(
@@ -60,7 +60,7 @@ func TestRepeaterRegistersTheRelationshipItsRowsComeFrom(t *testing.T) {
 // isn't the repeater's own name.
 func TestRepeaterRelationshipNamesItsRows(t *testing.T) {
 	type M = relationshipCar
-	definition := form.NewForm[M](nil).Schema(
+	definition := form.New[M](nil).Schema(
 		repeater.NewRepeaterResolvable[M]("Stops").
 			Relationship(field.Relationship{Name: "Route.Stops"}).
 			Schema(components.NewInputResolvable[M]("City")),

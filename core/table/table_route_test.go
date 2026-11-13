@@ -13,7 +13,7 @@ import (
 // produces a table instance, so every request to it answered 500.
 func TestFullTableRouteRendersTheTable(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}}
-	definition := table.NewTable[renderedTableModel](slicedriver.New(&rows, nil)).
+	definition := table.New[renderedTableModel](slicedriver.New(&rows, nil)).
 		FEID("events").
 		Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status"))
 

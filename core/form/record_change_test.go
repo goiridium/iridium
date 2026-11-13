@@ -19,7 +19,7 @@ import (
 func TestWarnOnRecordChangeRequiresExplicitFEID(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	definition := form.NewForm[TestForm](nil).WarnOnRecordChange()
+	definition := form.New[TestForm](nil).WarnOnRecordChange()
 	_, err := bootstrap.ResolveConcreteWithContext[
 		*form.FormDefinitionResolvable[TestForm],
 		*form.FormDefinitionConcrete[TestForm],
@@ -33,7 +33,7 @@ func TestWarnOnRecordChangeRequiresExplicitFEID(t *testing.T) {
 func TestWarnOnRecordChangeAcceptsFEIDFn(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	definition := form.NewForm[TestForm](nil).
+	definition := form.New[TestForm](nil).
 		FEIDFn(func(ctx *context.Context) string {
 			return "customer-form"
 		}).
@@ -54,7 +54,7 @@ func TestWarnOnRecordChangeAcceptsFEIDFn(t *testing.T) {
 func TestWarnOnRecordChangeAcceptsFEIDPrefix(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	definition := form.NewForm[TestForm](nil).
+	definition := form.New[TestForm](nil).
 		FEIDPrefix("customer-form").
 		WarnOnRecordChange()
 	concrete, err := bootstrap.ResolveConcreteWithContext[
@@ -84,7 +84,7 @@ func TestRecordInvalidFromFormReadsStashedContextMetadata(t *testing.T) {
 	records := []TestForm{{Id: 42, Name: "Original"}}
 	recordDriver := slicedriver.New(&records, &sync.RWMutex{})
 	expectedInstanceID := ""
-	definition := form.NewForm[TestForm](recordDriver).
+	definition := form.New[TestForm](recordDriver).
 		FEID("customer-form").
 		WarnOnRecordChange().
 		DisableSuccessNotification().
@@ -147,7 +147,7 @@ func TestWarnOnRecordChangeAddsMetadataToRecordForm(t *testing.T) {
 
 	records := []TestForm{{Id: 42, Name: "Original"}}
 	recordDriver := slicedriver.New(&records, &sync.RWMutex{})
-	definition := form.NewForm[TestForm](recordDriver).
+	definition := form.New[TestForm](recordDriver).
 		FEID("customer-form").
 		WarnOnRecordChange()
 	resolvable := form.NewFormResolvable[TestForm]("customers/{id}", definition)
@@ -185,7 +185,7 @@ func TestWarnOnRecordChangeBroadcastsOnlyForExistingRecords(t *testing.T) {
 
 	records := []TestForm{{Id: 42, Name: "Original"}}
 	recordDriver := slicedriver.New(&records, &sync.RWMutex{})
-	definition := form.NewForm[TestForm](recordDriver).
+	definition := form.New[TestForm](recordDriver).
 		FEID("customer-form").
 		WarnOnRecordChange().
 		DisableSuccessNotification().

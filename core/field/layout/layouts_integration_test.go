@@ -61,7 +61,7 @@ func TestFormResolvesEverySupportedLayout(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx.SetState(state)
-	definition := form.NewForm[allLayoutModel](nil).Schema(
+	definition := form.New[allLayoutModel](nil).Schema(
 		layout.NewGridResolvable[allLayoutModel]("Grid").
 			Schema(components.NewInputResolvable[allLayoutModel]("GridValue")),
 		layout.NewCardResolvable[allLayoutModel]("Card").

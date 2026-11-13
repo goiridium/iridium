@@ -43,7 +43,7 @@ func TestSavingAModelWithoutAnIDSucceeds(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	var rows []logEntryModel
 	store := appendOnlyDriver{SliceDriver: slicedriver.New(&[]logEntryModel{}, nil), stored: &rows}
-	definition := form.NewForm[logEntryModel](store).
+	definition := form.New[logEntryModel](store).
 		FEID("log").
 		Operation("create").
 		Schema(components.NewInputResolvable[logEntryModel]("Message"))

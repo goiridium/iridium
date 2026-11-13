@@ -33,7 +33,7 @@ func TestResourceCanAccessGuardsEveryPage(t *testing.T) {
 	}
 	for name, test := range tests {
 		for _, tiered := range []bool{true, false} {
-			people := resource.NewResource[struct{}]("People").CanAccess(allowIf(test.resource)).
+			people := resource.New[struct{}]("People").CanAccess(allowIf(test.resource)).
 				Pages(panel.NewCustomPanelPage("List", "/list").CanAccess(allowIf(test.page)))
 			mux := http.NewServeMux()
 			general := wrapper.NewGeneralMux(mux)
@@ -58,12 +58,12 @@ func TestDeniedResourceNavigation(t *testing.T) {
 		ctx := ctxPanel.NewPanelPageContext(httptest.NewRequest("GET", "/admin", nil), httptest.NewRecorder())
 		return navigation.NewNavBarWithContext("/admin", []IPanel.IPanelNavElement{people}, ctx, nil, nil, nil, nil, navigation.NavTopMenu{}, nil).Links
 	}
-	denied := resource.NewResource[struct{}]("People").CanAccess(allowIf(false)).
+	denied := resource.New[struct{}]("People").CanAccess(allowIf(false)).
 		Pages(panel.NewCustomPanelPage("List", "/list"))
 	if links := build(denied); len(links) != 0 {
 		t.Fatalf("denied resource: %d links, want none", len(links))
 	}
-	shown := resource.NewResource[struct{}]("People").CanAccess(allowIf(false)).ShowDeniedNavigation().
+	shown := resource.New[struct{}]("People").CanAccess(allowIf(false)).ShowDeniedNavigation().
 		Pages(panel.NewCustomPanelPage("List", "/list"))
 	if links := build(shown); len(links) != 1 || !links[0].Link.Locked || links[0].Link.Navigable {
 		t.Fatalf("shown resource: %#v, want one locked entry with no link", links)

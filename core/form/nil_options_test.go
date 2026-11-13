@@ -46,7 +46,7 @@ func TestNilOptionsRenderAsNoOptions(t *testing.T) {
 			batch.RegisterUserType[nativeCountryModel]()
 			viewdefaults.RegisterDefaultViews()
 			rows := []nativeCountryModel{{ID: 1, Country: "ca"}}
-			definition := form.NewForm[nativeCountryModel](slicedriver.New(&rows, nil)).
+			definition := form.New[nativeCountryModel](slicedriver.New(&rows, nil)).
 				FEID("country").
 				Operation("edit").
 				Schema(schema)

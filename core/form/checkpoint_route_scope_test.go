@@ -36,7 +36,7 @@ func TestCheckpointUnderOneParentRecordDoesNotOpenUnderAnother(t *testing.T) {
 		"1": {{ID: 5, Name: "Hall"}},
 		"2": {{ID: 5, Name: "Lab"}},
 	}
-	definition := form.NewForm[campusRoom](nil).
+	definition := form.New[campusRoom](nil).
 		DriverFn(func(ctx *ctxDriver.Resolve) (coredriver.IDriver[campusRoom], error) {
 			return slicedriver.New(rooms[ctx.GetRequest().PathValue("campus")], nil), nil
 		}).

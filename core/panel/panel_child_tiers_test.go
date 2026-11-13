@@ -50,7 +50,7 @@ func TestPagesBeneathAPageGetTheTierTheirOwnFlagsAskFor(t *testing.T) {
 		pagepanel.NewCustomPanelPage("Status", "/status").SkipAuth(),
 	)
 	base := http.NewServeMux()
-	panel.NewPanel(base).Path("admin").
+	panel.New(base).Path("admin").
 		Middleware(record("root")).
 		PanelMiddleware(record("panel")).
 		AuthMiddleware(auth).

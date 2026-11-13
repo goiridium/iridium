@@ -17,7 +17,7 @@ func TestRegisterSSE_SharesSingleGlobalBroker(t *testing.T) {
 	// Reset global state so the test is deterministic regardless of run order.
 	sse.GlobalBroker = nil
 
-	// Construct panels directly (rather than NewPanel) to avoid resolving
+	// Construct panels directly (rather than New) to avoid resolving
 	// header views, which aren't registered in this unit test. registerSSE
 	// only touches baseMux, path, sseMiddleware and SSEBroker.
 	p1 := &Panel{baseMux: http.NewServeMux(), path: "/admin"}

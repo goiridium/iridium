@@ -66,7 +66,7 @@ func TestSuccessfulFormActionReloadsAfterCustomAfterAction(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	afterActionRan := false
-	recorder := submitForm(t, form.NewForm[TestForm](driver).
+	recorder := submitForm(t, form.New[TestForm](driver).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			return nil
 		}).
@@ -86,7 +86,7 @@ func TestSuccessfulFormActionReloadsAfterCustomAfterAction(t *testing.T) {
 func TestFormActionCanDisableDefaultReload(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	recorder := submitForm(t, form.NewForm[TestForm](driver).
+	recorder := submitForm(t, form.New[TestForm](driver).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			return nil
 		}).
@@ -100,7 +100,7 @@ func TestFormActionCanDisableDefaultReload(t *testing.T) {
 func TestSuccessfulFormActionRendersAcceptedFieldsWhenReloadDisabled(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	definition := form.NewForm[TestForm](driver).
+	definition := form.New[TestForm](driver).
 		Schema(components.NewInputResolvable[TestForm]("Name")).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil }).
 		DisableReloadAfterSubmit()
@@ -131,7 +131,7 @@ func TestSuccessfulFormActionRendersAcceptedFieldsWhenReloadDisabled(t *testing.
 func TestSuccessfulModalFormRefreshesTablesWithoutReloadingPageContent(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	recorder := submitModalForm(t, form.NewForm[TestForm](driver).
+	recorder := submitModalForm(t, form.New[TestForm](driver).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			return nil
 		}))
@@ -162,7 +162,7 @@ func TestSuccessfulModalFormRefreshesTablesWithoutReloadingPageContent(t *testin
 func TestSuccessfulModalFormRerenderKeepsModalOpen(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	recorder := submitModalForm(t, form.NewForm[TestForm](driver).
+	recorder := submitModalForm(t, form.New[TestForm](driver).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			return nil
 		}).
@@ -182,7 +182,7 @@ func TestSuccessfulModalFormRerenderKeepsModalOpen(t *testing.T) {
 func TestSuccessfulModalFormCanReloadItsParentPage(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	recorder := submitModalForm(t, form.NewForm[TestForm](driver).
+	recorder := submitModalForm(t, form.New[TestForm](driver).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			return nil
 		}).
@@ -202,7 +202,7 @@ func TestSuccessfulModalFormCanReloadItsParentPage(t *testing.T) {
 func TestSuccessfulFormCanRerenderSubmittedState(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	definition := form.NewForm[TestForm](driver).
+	definition := form.New[TestForm](driver).
 		Schema(components.NewInputResolvable[TestForm]("Name")).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			return nil
@@ -251,7 +251,7 @@ func TestSuccessfulFormCanRerenderSubmittedState(t *testing.T) {
 func TestFormActionRedirectTakesPrecedenceOverDefaultReload(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	recorder := submitForm(t, form.NewForm[TestForm](driver).
+	recorder := submitForm(t, form.New[TestForm](driver).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			ctx.RedirectRaw("/next")
 			return nil

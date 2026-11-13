@@ -143,7 +143,7 @@ func TestGeneratedResources(t *testing.T) {
 	users := []models.User{{ID: 1, Name: "Ada", Email: "ada@example.com"}}
 	orders := []form.Order{{ID: 1, Total: 12}}
 	mux := http.NewServeMux()
-	admin := panel.NewPanel(mux).ID("admin").Path("admin").PanelItems(
+	admin := panel.New(mux).ID("admin").Path("admin").PanelItems(
 		user_resource.UserResource(slicedriver.New(&users, nil)),
 		order_resource.OrderResource(slicedriver.New(&orders, nil)),
 	)

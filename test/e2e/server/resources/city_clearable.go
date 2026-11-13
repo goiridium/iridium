@@ -20,7 +20,7 @@ func newClearablePage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage 
 }
 
 func getClearableForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
-	return form.NewForm[City](driver).
+	return form.New[City](driver).
 		Schema(
 			components.NewSwitchResolvable[City]("Featured").Live(),
 			components.NewInputResolvable[City]("Notes").

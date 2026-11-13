@@ -12,7 +12,7 @@ import (
 func TestWarnOnUnsavedChangesIsOptInAndSurvivesCopy(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	definition := form.NewForm[TestForm](driver).WarnOnUnsavedChanges()
+	definition := form.New[TestForm](driver).WarnOnUnsavedChanges()
 	if !definition.WarnOnUnsavedChangesBool {
 		t.Fatal("expected unsaved-change protection to be enabled")
 	}
@@ -26,7 +26,7 @@ func TestWarnOnUnsavedChangesIsOptInAndSurvivesCopy(t *testing.T) {
 func TestCardIsOptInAndSurvivesCopy(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	definition := form.NewForm[TestForm](driver).Card()
+	definition := form.New[TestForm](driver).Card()
 	if !definition.Resolve(basicEmptyCtx()).CardBool {
 		t.Fatal("expected Card to enable the card surface")
 	}
@@ -34,7 +34,7 @@ func TestCardIsOptInAndSurvivesCopy(t *testing.T) {
 		t.Fatal("expected copied form to retain the card surface")
 	}
 
-	dynamic := form.NewForm[TestForm](driver).CardFn(func(*ctxForm.FormSubmit[TestForm]) bool {
+	dynamic := form.New[TestForm](driver).CardFn(func(*ctxForm.FormSubmit[TestForm]) bool {
 		return true
 	})
 	if !dynamic.Resolve(basicEmptyCtx()).CardBool {
@@ -49,12 +49,12 @@ func TestWarnOnUnsavedChangesUsesAppDefaultAndExplicitOptOut(t *testing.T) {
 	config.Config.WarnOnUnsavedChanges = true
 	t.Cleanup(func() { config.Config.WarnOnUnsavedChanges = previous })
 
-	inherited := form.NewForm[TestForm](driver).Resolve(basicEmptyCtx())
+	inherited := form.New[TestForm](driver).Resolve(basicEmptyCtx())
 	if !inherited.WarnOnUnsavedChangesBool {
 		t.Fatal("expected forms to inherit the application default")
 	}
 
-	optedOut := form.NewForm[TestForm](driver).WarnOnUnsavedChanges(false).Resolve(basicEmptyCtx())
+	optedOut := form.New[TestForm](driver).WarnOnUnsavedChanges(false).Resolve(basicEmptyCtx())
 	if optedOut.WarnOnUnsavedChangesBool {
 		t.Fatal("expected an explicit false to opt the form out of the application default")
 	}
@@ -67,10 +67,10 @@ func TestWarnOnUnsavedChangesDefaultsOffAndExplicitOptInWins(t *testing.T) {
 	config.Config.WarnOnUnsavedChanges = false
 	t.Cleanup(func() { config.Config.WarnOnUnsavedChanges = previous })
 
-	if form.NewForm[TestForm](driver).Resolve(basicEmptyCtx()).WarnOnUnsavedChangesBool {
+	if form.New[TestForm](driver).Resolve(basicEmptyCtx()).WarnOnUnsavedChangesBool {
 		t.Fatal("expected an unconfigured form to follow the disabled application default")
 	}
-	if !form.NewForm[TestForm](driver).WarnOnUnsavedChanges(true).Resolve(basicEmptyCtx()).WarnOnUnsavedChangesBool {
+	if !form.New[TestForm](driver).WarnOnUnsavedChanges(true).Resolve(basicEmptyCtx()).WarnOnUnsavedChangesBool {
 		t.Fatal("expected an explicit opt-in to win over the disabled application default")
 	}
 }
@@ -82,7 +82,7 @@ func TestWarnOnUnsavedChangesOptOutSurvivesCopy(t *testing.T) {
 	config.Config.WarnOnUnsavedChanges = true
 	t.Cleanup(func() { config.Config.WarnOnUnsavedChanges = previous })
 
-	optedOut := form.NewForm[TestForm](driver).WarnOnUnsavedChanges(false)
+	optedOut := form.New[TestForm](driver).WarnOnUnsavedChanges(false)
 	if optedOut.Copy().Resolve(basicEmptyCtx()).WarnOnUnsavedChangesBool {
 		t.Fatal("expected a copied form to keep its explicit opt-out over the application default")
 	}

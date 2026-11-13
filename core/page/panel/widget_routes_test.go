@@ -29,8 +29,8 @@ func TestPageWidgetRoutesAreCleanPathsBeneathThePage(t *testing.T) {
 	page := panel.NewCustomPanelPage("Reports", "/reports").HeaderWidgets(
 		chart.NewChartWidgetResolvable[*ctxWidget.Widget]("sales"),
 		stats.NewStatsWidgetResolvable("visits"),
-		tableWidget.NewTableWidgetResolvable("orders", table.NewTable[hiddenWidgetRecord](nil)),
-		formWidget.NewFormWidgetResolvable("settings", form.NewForm[hiddenWidgetRecord](nil).
+		tableWidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](nil)),
+		formWidget.NewFormWidgetResolvable("settings", form.New[hiddenWidgetRecord](nil).
 			Schema(components.NewInputResolvable[hiddenWidgetRecord]("Status"))),
 	)
 	page.CompileRoute("")
@@ -56,7 +56,7 @@ func TestPageWidgetRoutesAreCleanPathsBeneathThePage(t *testing.T) {
 // ServeMux refuses with a panic.
 func TestWidgetListedTwiceOnAPageRegistersItsRoutesOnce(t *testing.T) {
 	rows := []hiddenWidgetRecord{{ID: 1, Status: "open"}}
-	orders := tableWidget.NewTableWidgetResolvable("orders", table.NewTable[hiddenWidgetRecord](slicedriver.New(&rows, nil)))
+	orders := tableWidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](slicedriver.New(&rows, nil)))
 	page := panel.NewCustomPanelPage("Reports", "/reports").HeaderWidgets(orders).FooterWidgets(orders)
 
 	response, panicked := servePage(t, page, http.MethodGet, "/reports")

@@ -36,7 +36,7 @@ func TestSelectWithFailingSearchCallbackStillRenders(t *testing.T) {
 	owner.SearchResultsCallback = func(*ctxForm.SelectSearch) (collections.IOrderedMap[string, string], error) {
 		return nil, errors.New("directory unavailable")
 	}
-	definition := form.NewForm[remoteSelectModel](nil).
+	definition := form.New[remoteSelectModel](nil).
 		Operation(enum.FormOperationCreate.String()).
 		FEID("remote-select").
 		Schema(owner).

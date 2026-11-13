@@ -29,7 +29,7 @@ func TestPanelMiddlewareRunsInTheDocumentedOrder(t *testing.T) {
 	}
 
 	base := http.NewServeMux()
-	panel.NewPanel(base).Path("admin").
+	panel.New(base).Path("admin").
 		Middleware(record("root")).
 		PanelMiddleware(record("panel")).
 		AuthMiddleware(record("auth")).

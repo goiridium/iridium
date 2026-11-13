@@ -10,7 +10,7 @@ import (
 )
 
 func TestPanelHeaderDefaults(t *testing.T) {
-	p := NewPanel(http.NewServeMux())
+	p := New(http.NewServeMux())
 
 	if p.topBarVisibility != TopBarVisible {
 		t.Fatalf("expected top bar to be visible by default, got %q", p.topBarVisibility)
@@ -24,7 +24,7 @@ func TestPanelHeaderDefaults(t *testing.T) {
 }
 
 func TestPanelRevealTopBarFnResolvesPerRequest(t *testing.T) {
-	p := NewPanel(http.NewServeMux()).RevealTopBarFn(func(ctx *ircontext.Context) bool {
+	p := New(http.NewServeMux()).RevealTopBarFn(func(ctx *ircontext.Context) bool {
 		return ctx.Request.Header.Get("X-Reveal-Top-Bar") == "true"
 	})
 
@@ -41,7 +41,7 @@ func TestPanelRevealTopBarFnResolvesPerRequest(t *testing.T) {
 }
 
 func TestPanelHeaderConfiguration(t *testing.T) {
-	p := NewPanel(http.NewServeMux()).
+	p := New(http.NewServeMux()).
 		RevealTopBar().
 		HideCollapser().
 		HideThemeSwitcher().
@@ -64,7 +64,7 @@ func TestPanelHeaderConfiguration(t *testing.T) {
 }
 
 func TestPanelNavTopCallbackUsesStandardAction(t *testing.T) {
-	p := NewPanel(http.NewServeMux()).NavTopCallback(func(ctx *ctxAction.Action) error { return nil })
+	p := New(http.NewServeMux()).NavTopCallback(func(ctx *ctxAction.Action) error { return nil })
 	if p.navTopAction == nil {
 		t.Fatal("expected the navigation top callback to register an action")
 	}

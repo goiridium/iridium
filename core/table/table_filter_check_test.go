@@ -33,13 +33,13 @@ func TestTableFiltersTheDriverCannotApplyAreReported(t *testing.T) {
 		table.NewTableResolvable("/events", definition).RegisterRoutes(wrapper.NewGeneralMux(http.NewServeMux()))
 		return nil
 	}
-	bad := table.NewTable[renderedTableModel](slicedriver.New(&rows, nil)).FEID("events").
+	bad := table.New[renderedTableModel](slicedriver.New(&rows, nil)).FEID("events").
 		Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status")).
 		Filters(filter.NewTextFilterResolvable[renderedTableModel]("Nope"))
 	if recovered := register(bad); recovered == nil || !strings.Contains(fmt.Sprint(recovered), `"Nope" names no exported field`) {
 		t.Fatalf("registering a table with an unusable filter: %v; want the driver's message", recovered)
 	}
-	good := table.NewTable[renderedTableModel](slicedriver.New(&rows, nil).
+	good := table.New[renderedTableModel](slicedriver.New(&rows, nil).
 		WithFilter("Nope", func(*renderedTableModel, driver.Filter) bool { return true })).
 		FEID("events").
 		Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status")).
@@ -51,7 +51,7 @@ func TestTableFiltersTheDriverCannotApplyAreReported(t *testing.T) {
 	// A driver chosen per request can't be checked up front; its failure says why in development.
 	previousEnv := config.Config.AppEnv
 	t.Cleanup(func() { config.Config.AppEnv = previousEnv })
-	dynamic := table.NewTable[renderedTableModel](nil).FEID("events").
+	dynamic := table.New[renderedTableModel](nil).FEID("events").
 		DriverFn(func(*ctxDriver.TableResolve) (driver.IDriver[renderedTableModel], error) {
 			return slicedriver.New(&rows, nil), nil
 		}).

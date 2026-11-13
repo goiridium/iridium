@@ -13,7 +13,7 @@ import (
 // getWidgetsForm pairs a live text field with the Alpine-backed widgets whose
 // state must survive a morph: a date picker, a multi-select, and a live radio.
 func getWidgetsForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
-	return form.NewForm[City](driver).
+	return form.New[City](driver).
 		Schema(
 			components.NewInputResolvable[City]("Population").
 				Numeric().

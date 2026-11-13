@@ -37,7 +37,7 @@ func TestSameNamesTheOtherFieldByItsLabel(t *testing.T) {
 	batch.RegisterUserType[confirmModel]()
 	viewdefaults.RegisterDefaultViews()
 	ran := false
-	definition := form.NewForm[confirmModel](nil).FEID("confirm").Operation("create").Schema(
+	definition := form.New[confirmModel](nil).FEID("confirm").Operation("create").Schema(
 		components.NewInputResolvable[confirmModel]("Password").Label("Mot de passe"),
 		components.NewInputResolvable[confirmModel]("Confirm").Rules(rules.Same("Password")),
 		repeater.NewRepeaterResolvable[confirmModel]("Items").MinCount(1).Schema(

@@ -47,7 +47,7 @@ func teamPanel(t *testing.T) *http.ServeMux {
 		})
 	}
 	base := http.NewServeMux()
-	panel.NewPanel(base).Path("admin").
+	panel.New(base).Path("admin").
 		Middleware(signedIn).
 		PanelMiddleware(middleware.Spa).
 		PanelItems(

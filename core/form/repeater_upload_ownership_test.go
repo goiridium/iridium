@@ -58,7 +58,7 @@ func TestRepeaterRowsKeepTheirStoredFilesWhenMoved(t *testing.T) {
 				uploads.storage[id] = &files.FileReadData{}
 			}
 			rows := []attachmentRowsModel{{ID: 1, Title: "t", Items: []attachmentRow{{Doc: "stored-1"}, {Doc: "stored-2"}}}}
-			definition := form.NewForm[attachmentRowsModel](slicedriver.New(&rows, nil)).
+			definition := form.New[attachmentRowsModel](slicedriver.New(&rows, nil)).
 				FEID("rows").
 				Operation("edit").
 				Schema(

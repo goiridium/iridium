@@ -70,7 +70,7 @@ func TestFormPageMiddlewareAppliedOncePerRoute(t *testing.T) {
 	wraps := 0
 	mux := &middlewareRecordingMux{}
 
-	page := NewFormPage[middlewareTestModel]("Home", "/home", form.NewForm[middlewareTestModel](nil)).
+	page := NewFormPage[middlewareTestModel]("Home", "/home", form.New[middlewareTestModel](nil)).
 		Middleware(countingMiddleware(&wraps))
 	page.RegisterRoutes(mux)
 
@@ -86,7 +86,7 @@ func TestTablePageMiddlewareAppliedOncePerRoute(t *testing.T) {
 	wraps := 0
 	mux := &middlewareRecordingMux{}
 
-	page := NewTablePage[middlewareTestModel]("Home", "/home", table.NewTable[middlewareTestModel](nil)).
+	page := NewTablePage[middlewareTestModel]("Home", "/home", table.New[middlewareTestModel](nil)).
 		Middleware(countingMiddleware(&wraps))
 	page.RegisterRoutes(mux)
 

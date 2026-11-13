@@ -244,7 +244,7 @@ import (
 // them, for example gormdriver.New[{{.Model}}]() once gormdriver.SetGlobalDB
 // has run, and add the resource to a panel with PanelItems.
 func {{.ModelName}}Resource(d driver.IDriver[{{.Model}}]) *resource.BaseResource[{{.Model}}] {
-	return resource.NewResource[{{.Model}}]("{{.TitleName}}").
+	return resource.New[{{.Model}}]("{{.TitleName}}").
 		Pages(List(d), View(d), Create(d), Edit(d))
 }
 
@@ -258,7 +258,7 @@ func List(d driver.IDriver[{{.Model}}]) *panel.PanelTablePage[{{.Model}}] {
 // components.NewTextColumnResolvable[{{.Model}}]("Name") from
 // github.com/goiridium/iridium/core/table/column/components.
 func Table(d driver.IDriver[{{.Model}}]) *table.TableDefinition[{{.Model}}] {
-	return table.NewTable[{{.Model}}](d).
+	return table.New[{{.Model}}](d).
 		Columns()
 }
 
@@ -266,7 +266,7 @@ func Table(d driver.IDriver[{{.Model}}]) *table.TableDefinition[{{.Model}}] {
 // field to edit, for example components.NewInputResolvable[{{.Model}}]("Name")
 // from github.com/goiridium/iridium/core/field/components.
 func Form(d driver.IDriver[{{.Model}}]) *form.FormDefinitionResolvable[{{.Model}}] {
-	return form.NewForm[{{.Model}}](d).
+	return form.New[{{.Model}}](d).
 		Schema()
 }
 `
@@ -296,7 +296,7 @@ func View(d driver.IDriver[{{.Model}}]) *panel.PanelFormRecordPage[{{.Model}}] {
 // github.com/goiridium/iridium/core/field/display. Display fields show values
 // and are never saved.
 func Details(d driver.IDriver[{{.Model}}]) *form.FormDefinitionResolvable[{{.Model}}] {
-	return form.NewForm[{{.Model}}](d).
+	return form.New[{{.Model}}](d).
 		Schema()
 }
 `

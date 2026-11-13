@@ -29,7 +29,7 @@ func TestRequireUserAccountExemptsOnlyTheLoginRoutes(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 
 	mux := http.NewServeMux()
-	panel.NewPanel(mux).ID("admin").Path("admin").
+	panel.New(mux).ID("admin").Path("admin").
 		AuthMiddleware(RequireUserAccount).
 		PanelItems(
 			pagepanel.NewCustomPanelPage("Reports", "/reports"),
@@ -40,7 +40,7 @@ func TestRequireUserAccountExemptsOnlyTheLoginRoutes(t *testing.T) {
 		).
 		RegisterRoutes()
 	// RequireUserAccount on every route, the login page included.
-	panel.NewPanel(mux).ID("portal").Path("portal").
+	panel.New(mux).ID("portal").Path("portal").
 		PanelMiddleware(RequireUserAccount).
 		PanelItems(
 			pagepanel.NewCustomPanelPage("Sign in", "/login").SkipAuth(),

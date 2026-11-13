@@ -28,7 +28,7 @@ func TestPanelLeavesOutHeaderActionsThatCannotResolve(t *testing.T) {
 	})
 	working := panel.NewHeaderAction("refresh-cache").Callback(func(*ctxAction.Action) error { return nil })
 	mux := http.NewServeMux()
-	panel.NewPanel(mux).Path("admin").
+	panel.New(mux).Path("admin").
 		HeaderActions(broken, working).
 		PanelItems(pagepanel.NewCustomPanelPage("Reports", "reports")).
 		RegisterRoutes()
@@ -58,7 +58,7 @@ func TestPanelHeaderActionsRunTheirCallback(t *testing.T) {
 		return nil
 	})
 	mux := http.NewServeMux()
-	panel.NewPanel(mux).Path("admin").
+	panel.New(mux).Path("admin").
 		HeaderActions(refresh).
 		PanelItems(pagepanel.NewCustomPanelPage("Reports", "reports")).
 		RegisterRoutes()

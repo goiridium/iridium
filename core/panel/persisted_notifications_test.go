@@ -34,7 +34,7 @@ func TestPersistedNotificationRoutesEnforceCurrentUserOwnership(t *testing.T) {
 	centre := notification.NewPersistedCentre(slicestore.New(&records, nil), func() *notification.Record {
 		return &notification.Record{}
 	})
-	p := NewPanel(http.NewServeMux()).PersistedNotifications(centre)
+	p := New(http.NewServeMux()).PersistedNotifications(centre)
 
 	listRequest := authenticatedNotificationRequest(http.MethodGet, "/ir/notifications", 1)
 	listResponse := httptest.NewRecorder()

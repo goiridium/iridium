@@ -15,7 +15,7 @@ func TestApplyTableRequestLifecycleLoadsThenMutatesPersistedState(t *testing.T) 
 	loaded := request.TableRequest{Page: 3, PerPage: 25, Search: "saved"}
 	saveCalled := false
 
-	definition := NewTable[struct{}](nil).
+	definition := New[struct{}](nil).
 		FEID("events").
 		Persist().
 		LoadTableStateUsing(func(_ *ctxDriver.Column, feID string) (*request.TableRequest, error) {
@@ -55,7 +55,7 @@ func TestApplyTableRequestLifecycleExplicitStateWinsAndSavesMutation(t *testing.
 	loadCalled := false
 	var saved request.TableRequest
 
-	definition := NewTable[struct{}](nil).
+	definition := New[struct{}](nil).
 		Persist().
 		LoadTableStateUsing(func(_ *ctxDriver.Column, _ string) (*request.TableRequest, error) {
 			loadCalled = true
@@ -92,7 +92,7 @@ func TestApplyTableRequestLifecycleDoesNotSaveUnchangedExplicitState(t *testing.
 	current := request.NormalizeTableRequest(request.TableRequest{Page: 1, PerPage: 10, Search: "current", HiddenColumnsSet: true})
 	saveCalled := false
 
-	definition := NewTable[struct{}](nil).
+	definition := New[struct{}](nil).
 		Persist().
 		LoadTableStateUsing(func(_ *ctxDriver.Column, _ string) (*request.TableRequest, error) {
 			return &current, nil
@@ -112,7 +112,7 @@ func TestApplyTableRequestLifecycleDoesNotSaveUnchangedExplicitState(t *testing.
 func TestApplyTableRequestLifecycleLimitsSortsWhenMultiSortIsDisabled(t *testing.T) {
 	req := httptest.NewRequest("GET", "/table/data?feid=events&sort%5BName%5D=asc&sort%5BStatus%5D=desc&sort_order=Status%2CName", nil)
 	ctx := ctxDriver.NewColumnContext(req, httptest.NewRecorder(), request.TableRequest{})
-	definition := NewTable[struct{}](nil).FEID("events").MultiSort(false)
+	definition := New[struct{}](nil).FEID("events").MultiSort(false)
 
 	applyTableRequestLifecycle(ctx, definition, "events")
 
@@ -130,7 +130,7 @@ func TestApplyTableRequestLifecycleLimitsCallbackSortsWhenMultiSortIsDisabled(t 
 		httptest.NewRecorder(),
 		request.TableRequest{},
 	)
-	definition := NewTable[struct{}](nil).
+	definition := New[struct{}](nil).
 		MultiSort(false).
 		OnTableRequest(func(_ *ctxDriver.Column, state request.TableRequest) request.TableRequest {
 			state.Sort = []request.TableSort{
@@ -153,7 +153,7 @@ func TestPersistWithoutHooksUsesClientPersistence(t *testing.T) {
 		httptest.NewRecorder(),
 		request.TableRequest{},
 	)
-	definition := NewTable[struct{}](nil).FEID("events").Persist()
+	definition := New[struct{}](nil).FEID("events").Persist()
 
 	if !usesClientTablePersistence(definition, ctx) {
 		t.Fatal("Persist without server hooks should use localStorage")
@@ -175,7 +175,7 @@ func TestPersistFnControlsClientPersistence(t *testing.T) {
 		{name: "disabled", persist: false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			definition := NewTable[struct{}](nil).
+			definition := New[struct{}](nil).
 				FEID("events").
 				PersistFn(func(_ *ctxDriver.Column) bool { return tt.persist })
 
@@ -192,7 +192,7 @@ func TestPersistenceHooksDisableClientPersistence(t *testing.T) {
 		httptest.NewRecorder(),
 		request.TableRequest{},
 	)
-	definition := NewTable[struct{}](nil).
+	definition := New[struct{}](nil).
 		FEID("events").
 		Persist().
 		SaveTableStateUsing(func(_ *ctxDriver.Column, _ string, _ request.TableRequest) error { return nil })

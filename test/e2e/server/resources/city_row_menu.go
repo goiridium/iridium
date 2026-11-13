@@ -24,7 +24,7 @@ func newRowMenuPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 }
 
 func getCityRowMenuTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
-	return table.NewTable[City](driver).
+	return table.New[City](driver).
 		Columns(
 			tableComponents.NewTextColumnResolvable[City]("Name").Sortable().Resizable().CellTooltip("City details"),
 		).

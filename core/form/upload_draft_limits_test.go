@@ -52,7 +52,7 @@ func TestUploadLimitsCountTheDraftsUploads(t *testing.T) {
 			driver := files.NewLocalFileUploader(filepath.Join(root, "tmp"), filepath.Join(root, "storage"), false)
 			rows := []ruledUploadModel{{ID: 1}}
 			field := tc.configure(components.NewFileUploadResolvable[ruledUploadModel]("Document", driver).Path("documents").Multiple())
-			definition := form.NewForm[ruledUploadModel](slicedriver.New(&rows, nil)).
+			definition := form.New[ruledUploadModel](slicedriver.New(&rows, nil)).
 				FEID("ruled").
 				Operation("edit").
 				Schema(field)
@@ -103,7 +103,7 @@ func TestParallelUploadsStayWithinTheDraftsLimit(t *testing.T) {
 	root := t.TempDir()
 	driver := files.NewLocalFileUploader(filepath.Join(root, "tmp"), filepath.Join(root, "storage"), false)
 	rows := []ruledUploadModel{{ID: 1}}
-	definition := form.NewForm[ruledUploadModel](slicedriver.New(&rows, nil)).
+	definition := form.New[ruledUploadModel](slicedriver.New(&rows, nil)).
 		FEID("ruled").
 		Operation("edit").
 		Schema(components.NewFileUploadResolvable[ruledUploadModel]("Document", driver).Path("documents").Multiple().TempMaxFileCount(2))
@@ -157,7 +157,7 @@ func TestUploadFieldsSharingAPathCountTheirOwnFiles(t *testing.T) {
 	root := t.TempDir()
 	driver := files.NewLocalFileUploader(filepath.Join(root, "tmp"), filepath.Join(root, "storage"), false)
 	var rows []identityDocumentsModel
-	definition := form.NewForm[identityDocumentsModel](slicedriver.New(&rows, nil)).
+	definition := form.New[identityDocumentsModel](slicedriver.New(&rows, nil)).
 		FEID("identity").
 		Operation("create").
 		Schema(
@@ -192,7 +192,7 @@ func TestUploadStorageCountIsCheckedOnSave(t *testing.T) {
 			viewdefaults.RegisterDefaultViews()
 			uploads := newPromotionFileDriver("upload-1", "upload-2", "upload-3")
 			ran := false
-			definition := form.NewForm[attachmentModel](nil).
+			definition := form.New[attachmentModel](nil).
 				FEID("attachment").
 				Operation("create").
 				Schema(components.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents").Multiple().StorageMaxFileCount(2)).

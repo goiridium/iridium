@@ -13,7 +13,7 @@ import (
 // getWizardForm is a guided three-step wizard on a create form that keeps
 // its own footer and names its submit, as a form usually does.
 func getWizardForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
-	return form.NewForm[City](driver).
+	return form.New[City](driver).
 		SubmitLabel("Create city").
 		Schema(
 			wizard.NewWizardResolvable[City]("Wizard").Schema(

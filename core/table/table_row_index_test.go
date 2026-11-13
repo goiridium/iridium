@@ -29,7 +29,7 @@ func TestRowAndMenuActionsReceiveTheirRowIndex(t *testing.T) {
 			return nil
 		}
 	}
-	definition := table.NewTable[renderedTableModel](d).FEID("events").
+	definition := table.New[renderedTableModel](d).FEID("events").
 		RowActions(tableAction.NewRowActionResolvable[renderedTableModel]("archive").Driver(d).Callback(record("archive"))).
 		RightClickContextMenu().
 		GroupedActions(tableAction.NewRowGroupedActionsResolvable[renderedTableModel]().MenuActions(

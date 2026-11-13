@@ -331,7 +331,7 @@ var e2eMarkAction = notification.Register(notification.NewAction[struct{}]("e2e-
 }).Label("Mark"))
 
 func newTestPanel(mux *http.ServeMux) *panel.Panel {
-	return panel.NewPanel(mux).
+	return panel.New(mux).
 		ID("test").
 		Path("test").
 		NavStyle(panel.NavLeft).

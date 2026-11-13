@@ -18,7 +18,7 @@ import (
 // select, a plain select, a plain field, and a field whose visibility
 // follows the switch.
 func getLiveForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
-	return form.NewForm[City](driver).
+	return form.New[City](driver).
 		Schema(
 			components.NewInputResolvable[City]("Name"),
 			components.NewSwitchResolvable[City]("Featured").Live(),
@@ -60,7 +60,7 @@ func getLiveForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolv
 // renders a password back, so the one the user typed has to survive the live
 // update's re-render.
 func getLivePasswordForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
-	return form.NewForm[City](driver).
+	return form.New[City](driver).
 		Schema(
 			components.NewInputResolvable[City]("Name").Live().DebounceMs(50),
 			components.NewInputResolvable[City]("Notes").Password(),
@@ -74,7 +74,7 @@ func getLivePasswordForm(driver *gormdriver.GormDriver[City]) *form.FormDefiniti
 // AfterStateUpdated fills with the days it received, so a test can see what a
 // live request committed.
 func getLiveRangeForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
-	return form.NewForm[City](driver).
+	return form.New[City](driver).
 		Schema(
 			components.NewTimeResolvable[City]("Period").
 				Range().

@@ -68,7 +68,7 @@ func TestSaveChecksClaimedUploadsAgainstTheFieldsRules(t *testing.T) {
 			driver := files.NewLocalFileUploader(filepath.Join(root, "tmp"), filepath.Join(root, "storage"), false)
 			var rows []saveRulesModel
 			ran := false
-			definition := form.NewForm[saveRulesModel](slicedriver.New(&rows, nil)).
+			definition := form.New[saveRulesModel](slicedriver.New(&rows, nil)).
 				FEID("save-rules").
 				Operation("create").
 				Schema(
@@ -139,7 +139,7 @@ func TestSaveChecksFileRulesOnTheSavedFiles(t *testing.T) {
 			driver := files.NewLocalFileUploader(filepath.Join(root, "tmp"), filepath.Join(root, "storage"), false)
 			var rows []ruledUploadModel
 			ran := false
-			definition := form.NewForm[ruledUploadModel](slicedriver.New(&rows, nil)).
+			definition := form.New[ruledUploadModel](slicedriver.New(&rows, nil)).
 				FEID("saved-rules").
 				Operation("create").
 				Schema(components.NewFileUploadResolvable[ruledUploadModel]("Document", driver).Path("documents").Multiple().FileRules(rule)).

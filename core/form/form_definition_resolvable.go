@@ -42,7 +42,9 @@ const (
 	confirmationEventName         = "iridium:form-confirmation"
 )
 
-func NewForm[T core.Model](d driver.IDriver[T]) *FormDefinitionResolvable[T] {
+// New starts a form definition for T that loads and saves through d (nil when
+// the form takes its driver from DriverFn or the page it is on).
+func New[T core.Model](d driver.IDriver[T]) *FormDefinitionResolvable[T] {
 	RegisterFormResolver[T]()
 	resolvableDriver := driver.Static[*ctxDriver.Resolve, T](d)
 	return &FormDefinitionResolvable[T]{

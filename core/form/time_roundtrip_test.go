@@ -94,7 +94,7 @@ func saveSchedule(t *testing.T, d irdriver.IDriver[scheduleModel], schema []fiel
 	config.Config.TimeZone = zone
 	batch.RegisterUserType[scheduleModel]()
 	viewdefaults.RegisterDefaultViews()
-	definition := form.NewForm[scheduleModel](d).FEID("schedule").Operation("edit").Schema(schema...)
+	definition := form.New[scheduleModel](d).FEID("schedule").Operation("edit").Schema(schema...)
 	resolvable := form.NewFormResolvable("schedule/{id}", definition)
 	mux := http.NewServeMux()
 	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))

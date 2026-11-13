@@ -131,7 +131,7 @@ func personForm(t *testing.T, d irdriver.IDriver[displayPerson]) *http.ServeMux 
 	configureStatefulForms(t)
 	batch.RegisterUserType[displayPerson]()
 	viewdefaults.RegisterDefaultViews()
-	definition := form.NewForm[displayPerson](d).
+	definition := form.New[displayPerson](d).
 		FEID("person").
 		Operation("edit").
 		RerenderAfterSubmit().

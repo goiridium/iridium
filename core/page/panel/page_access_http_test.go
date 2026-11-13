@@ -60,17 +60,17 @@ func deniedPages() map[string]struct {
 		target string
 	}{
 		"custom": {panel.NewCustomPanelPage("Reports", "/reports").CanAccess(deny), "/reports"},
-		"panel form": {panel.NewPanelFormPage("Settings", "/settings", form.NewForm[accessRecord](records)).
+		"panel form": {panel.NewPanelFormPage("Settings", "/settings", form.New[accessRecord](records)).
 			CanAccess(deny), "/settings"},
-		"panel table": {panel.NewPanelTablePage("People", "/people", table.NewTable[accessRecord](records)).
+		"panel table": {panel.NewPanelTablePage("People", "/people", table.New[accessRecord](records)).
 			CanAccess(deny), "/people"},
-		"record": {panel.NewPanelFormRecordPage("Edit", "/{id}/edit", form.NewForm[accessRecord](records)).
+		"record": {panel.NewPanelFormRecordPage("Edit", "/{id}/edit", form.New[accessRecord](records)).
 			CanAccess(func(*ctxPanel.PanelPageRecord[accessRecord]) bool { return false }), "/1/edit"},
-		"form": {panel.NewFormPage("Plain form", "/plain-form", form.NewForm[accessRecord](records)).
+		"form": {panel.NewFormPage("Plain form", "/plain-form", form.New[accessRecord](records)).
 			CanAccess(deny), "/plain-form"},
 		// The same check guards a plain table page: its CanAccess took a
 		// *context.Context, unlike every other page's.
-		"table": {panel.NewTablePage("Plain table", "/plain-table", table.NewTable[accessRecord](records)).
+		"table": {panel.NewTablePage("Plain table", "/plain-table", table.New[accessRecord](records)).
 			CanAccess(deny), "/plain-table"},
 	}
 }

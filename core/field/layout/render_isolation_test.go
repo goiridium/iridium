@@ -45,7 +45,7 @@ func loadForm(t *testing.T, fields ...field.IFormFieldResolvable[renderIsolation
 	)
 	state := formstate.NewWithIdentity(formstate.Identity{Operation: ctx.Operation, RecordID: ctx.TargetID})
 	ctx.SetState(state)
-	definition := form.NewForm[renderIsolationModel](nil).Schema(fields...)
+	definition := form.New[renderIsolationModel](nil).Schema(fields...)
 	manager := form.NewFormLifecycleManager(definition.Resolve(ctx), ctx, options.NewIgnoreAllFieldValidation(), state)
 	result, err := manager.RunLoadLifecycle()
 	if err != nil {
@@ -118,7 +118,7 @@ func TestRepeaterCardControlsRespectCountLimits(t *testing.T) {
 		)
 		state := formstate.NewWithIdentity(formstate.Identity{Operation: ctx.Operation, RecordID: ctx.TargetID})
 		ctx.SetState(state)
-		definition := form.NewForm[repeaterLimitsModel](nil).Schema(
+		definition := form.New[repeaterLimitsModel](nil).Schema(
 			repeater.NewRepeaterResolvable[repeaterLimitsModel]("Items").
 				Deletable().Duplicable().MinCount(1).MaxCount(3).
 				Schema(components.NewInputResolvable[repeaterLimitsModel]("Text")),

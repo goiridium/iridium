@@ -135,7 +135,7 @@ func TestNativeSelectSubmitsWhatItShows(t *testing.T) {
 			if tc.configure != nil {
 				country = tc.configure(country)
 			}
-			definition := form.NewForm[nativeCountryModel](slicedriver.New(&rows, nil)).
+			definition := form.New[nativeCountryModel](slicedriver.New(&rows, nil)).
 				FEID("country").
 				Operation("edit").
 				Schema(components.NewInputResolvable[nativeCountryModel]("Name"), country)

@@ -16,7 +16,7 @@ func TestSchemaReplacesDerivedRelationships(t *testing.T) {
 	second := components.NewInputResolvable[formDefinitionCopyModel]("Second").
 		Relationship(field.Relationship{Name: "SecondRelationship"})
 
-	definition := form.NewForm[formDefinitionCopyModel](nil).Schema(first)
+	definition := form.New[formDefinitionCopyModel](nil).Schema(first)
 	definition.Schema(second)
 
 	if _, ok := definition.FieldRelationships["FirstRelationship"]; ok {
@@ -28,7 +28,7 @@ func TestSchemaReplacesDerivedRelationships(t *testing.T) {
 }
 
 func TestFormDefinitionCopyOwnsComponentState(t *testing.T) {
-	definition := form.NewForm[formDefinitionCopyModel](nil).
+	definition := form.New[formDefinitionCopyModel](nil).
 		FEID("original").
 		Schema(components.NewInputResolvable[formDefinitionCopyModel]("Name"))
 	definition.FieldRelationships["Original"] = nil
@@ -45,7 +45,7 @@ func TestFormDefinitionCopyOwnsComponentState(t *testing.T) {
 }
 
 func TestNewFormResolvableDoesNotMutateTheDefinitionItReceives(t *testing.T) {
-	definition := form.NewForm[formDefinitionCopyModel](nil)
+	definition := form.New[formDefinitionCopyModel](nil)
 	initialMutations := len(definition.FieldArrResolutionMutations)
 
 	first := form.NewFormResolvable("first", definition)

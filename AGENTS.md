@@ -72,7 +72,7 @@ func main() {
 	cfg.AppEnv, _ = config.ParseEnv(os.Getenv("APP_ENV")) // "development" locally; unset in production
 
 	mux := http.NewServeMux()
-	admin := panel.NewPanel(mux).
+	admin := panel.New(mux).
 		ID("admin").
 		Path("admin").
 		PanelItems(order_resource.OrderResource(gormdriver.New[models.Order]())).
@@ -100,7 +100,7 @@ func main() {
   `sse.MaxStreams` (10000) in all and `sse.MaxStreamsPerClient` (32) per signed-in user or anonymous browser, past
   which a new stream gets 503; an anonymous stream is renewed every `sse.AnonymousStreamLifetime` (30 minutes). Set
   them at boot.
-- **Builders are generic over your model**: `form.NewForm[Order](d)`, `components.NewInputResolvable[Order]("Reference")`.
+- **Builders are generic over your model**: `form.New[Order](d)`, `components.NewInputResolvable[Order]("Reference")`.
   The field name is the model's struct field name; nested and repeated fields use paths
   (`Items[0].Name`).
 - Most builders have a `...Fn` twin that takes a callback (`Label` / `LabelFn`, `Hidden` / `HiddenFn`), evaluated
@@ -135,7 +135,7 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
 
 ### Panels, pages and navigation
 
-- `panel.NewPanel(mux).ID("admin").Path("admin")` serves under `/admin`. A panel needs a path of its own:
+- `panel.New(mux).ID("admin").Path("admin")` serves under `/admin`. A panel needs a path of its own:
   `Path("")` and `Path("/")` panic. `NavStyle(panel.NavLeft)` and the `NavTop...` options shape the sidebar and top
   bar.
 - `PanelItems(...)` takes resources and pages. Pages:
@@ -146,7 +146,7 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
   - `panel.NewCustomPanelPage(name, slug)`: your own content; `SubPages(...)` nests pages under it.
 - Page options: `Title` / `TitleFn`, `Description`, `Operation(enum.FormOperationEdit.String())`, `CanAccess`,
   `HeaderWidgets` / `FooterWidgets`, `NavigationHidden`, `PageTabHidden`.
-- Resources group pages: `resource.NewResource[T]("Order").NavigationGroup("Sales").NavigationIcon(...)
+- Resources group pages: `resource.New[T]("Order").NavigationGroup("Sales").NavigationIcon(...)
   .Pages(list, create, edit, view)`. A resource has no driver: each page's table or form takes one.
 - The sidebar and page tabs follow the order items are registered in (`PanelItems`, `Pages`, `SubPages`).
   `NavigationOrder(n)` / `PageTabOrder(n)` move one: lower first, and an item without one is at 1000.
@@ -221,10 +221,10 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
   	}), nil
   }
 
-  list := table.NewTable[Order](nil).DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[Order], error) {
+  list := table.New[Order](nil).DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[Order], error) {
   	return teamOrders(ctx)
   })
-  edit := form.NewForm[Order](nil).DriverFn(func(ctx *ctxDriver.Resolve) (driver.IDriver[Order], error) {
+  edit := form.New[Order](nil).DriverFn(func(ctx *ctxDriver.Resolve) (driver.IDriver[Order], error) {
   	return teamOrders(ctx)
   })
   ```
@@ -242,7 +242,7 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
 ### Tables
 
 ```go
-table.NewTable[Order](d).
+table.New[Order](d).
 	Columns(
 		tableComponents.NewTextColumnResolvable[Order]("Reference").Sortable().Searchable(),
 		tableComponents.NewTextColumnResolvable[Order]("Total").Sortable().Numeric(),
@@ -281,7 +281,7 @@ table.NewTable[Order](d).
 ### Forms
 
 ```go
-form.NewForm[Order](d).
+form.New[Order](d).
 	Schema(
 		components.NewInputResolvable[Order]("Reference").Required().MaxLength(32),
 		components.NewSelectResolvable[Order]("Status").Options(statusOptions).Live(),
@@ -361,7 +361,7 @@ custom components. They go in a form's schema like fields, so cards, grids and t
 them with inputs. A view page is a form of display fields:
 
 ```go
-details := form.NewForm[Order](d).Schema(
+details := form.New[Order](d).Schema(
 	layout.NewCardResolvable[Order]("Summary").SchemaColumnsFixed(3).Schema(
 		display.NewTextResolvable[Order]("Reference").Copyable(),
 		display.NewBadgeResolvable[Order]("Status").
@@ -507,7 +507,7 @@ func TestPanelServesItsPages(t *testing.T) {
 	cfg.AppEnv = config.EnvTest
 	orders := []models.Order{{ID: 1, Reference: "A-1"}}
 	mux := http.NewServeMux()
-	admin := panel.NewPanel(mux).ID("admin").Path("admin").
+	admin := panel.New(mux).ID("admin").Path("admin").
 		PanelItems(order_resource.OrderResource(slicedriver.New(&orders, nil)))
 	iridium.NewApp(cfg).RegisterPanels(admin).Initialize(mux)
 

@@ -76,7 +76,8 @@ type Panel struct {
 	showDeniedNavigation   bool
 }
 
-func NewPanel(mux *http.ServeMux) *Panel {
+// New starts a panel whose routes register on mux. Give it an ID and a Path.
+func New(mux *http.ServeMux) *Panel {
 	return &Panel{
 		resources:        make(map[string]resource.INavigableResource),
 		panelPages:       make(map[string]IPanel.IPanelPage),
