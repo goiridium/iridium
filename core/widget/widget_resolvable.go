@@ -5,11 +5,11 @@ import (
 
 	"net/http"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/context"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // WidgetResolvable holds what every widget shares: its slug, label, hidden
@@ -54,7 +54,7 @@ func (rw *WidgetResolvable[Context]) IsHidden(ctx Context) bool {
 // hidden widget's routes before they reach its data. A widget whose context
 // cannot be built for the request counts as hidden.
 func (rw *WidgetResolvable[Context]) HiddenFor(w http.ResponseWriter, r *http.Request) bool {
-	ctx, err := bootstrap.ResolveContextFromRequest[*WidgetResolvable[Context], Context](resolvers.WidgetResolver, w, r, rw)
+	ctx, err := registry.ResolveContextFromRequest[*WidgetResolvable[Context], Context](resolvers.WidgetResolver, w, r, rw)
 	if err != nil {
 		logger.Error("widget %q: cannot check whether it is hidden: %v", rw.Slug, err)
 		return true
@@ -74,7 +74,7 @@ func (rw *WidgetResolvable[Context]) SetSlug(slug string) {
 }
 
 func (rw *WidgetResolvable[Context]) Resolve(ctx Context) *WidgetConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*WidgetResolvable[Context], *WidgetConcrete, Context](
+	return registry.MustResolveConcreteWithContext[*WidgetResolvable[Context], *WidgetConcrete, Context](
 		ctx, resolvers.WidgetResolver, rw,
 	)
 }

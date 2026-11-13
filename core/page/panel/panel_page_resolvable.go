@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/action/actions"
@@ -20,6 +19,7 @@ import (
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/widget"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -246,7 +246,7 @@ func (cpp *PanelPageResolvable[PageContext]) registerChildren(mux wrapper.IMux) 
 
 // Resolve will resolve the panelpageresolvable to its concrete form including all resolvable components like widgets and actions.
 func (ppr *PanelPageResolvable[PageContext]) Resolve(ctx PageContext) *PanelPageConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*PanelPageResolvable[PageContext], *PanelPageConcrete, PageContext](
+	return registry.MustResolveConcreteWithContext[*PanelPageResolvable[PageContext], *PanelPageConcrete, PageContext](
 		ctx, resolvers.BasePanelPageResolver, ppr,
 	)
 }

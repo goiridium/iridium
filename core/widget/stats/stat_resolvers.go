@@ -3,16 +3,16 @@ package stats
 import (
 	"sync"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 var statResolversOnce sync.Once
 
 func RegisterStatResolvers() {
 	statResolversOnce.Do(func() {
-		bootstrap.RegisterContextResolver[*StatResolvable, *StatConcrete, *ctxWidget.Widget](
+		registry.RegisterContextResolver[*StatResolvable, *StatConcrete, *ctxWidget.Widget](
 			resolvers.StatResolver, func(ctx *ctxWidget.Widget, v *StatResolvable) (*StatConcrete, error) {
 				return &StatConcrete{
 					Name:        v.Name,

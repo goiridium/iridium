@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	appconfig "github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
@@ -24,6 +23,7 @@ import (
 	"github.com/goiridium/iridium/core/internal/recordlookup"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/request"
 )
 
@@ -54,7 +54,7 @@ func RegisterGeneralAction() {
 }
 
 func registerGeneralAction() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxAction.Action, *ctxAction.Action, any], *ctxAction.Action](
+	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxAction.Action, *ctxAction.Action, any], *ctxAction.Action](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) (*ctxAction.Action, error) {
 			return &ctxAction.Action{
 				Context: context.NewContext(r, w),
@@ -78,7 +78,7 @@ func registerPanelMenuAction[T core.Model]() {
 }
 
 func registerPanelMenuActionOf[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, T], *ctxPanel.PanelMenu](
+	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, T], *ctxPanel.PanelMenu](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, T]) (*ctxPanel.PanelMenu, error) {
 			return &ctxPanel.PanelMenu{
 				Context: context.NewContext(r, w),
@@ -95,7 +95,7 @@ func RegisterPageHeaderAction[T core.Model]() {
 }
 
 func registerPageHeaderAction[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, T], *ctxPanel.PanelPage](
+	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, T], *ctxPanel.PanelPage](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, T]) (*ctxPanel.PanelPage, error) {
 			return &ctxPanel.PanelPage{
 				Context: context.NewContext(r, w),
@@ -112,7 +112,7 @@ func RegisterPageHeaderRecordAction[T core.Model]() {
 }
 
 func registerPageHeaderRecordAction[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T], *ctxPanel.PanelPageRecord[T]](
+	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T], *ctxPanel.PanelPageRecord[T]](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T]) (*ctxPanel.PanelPageRecord[T], error) {
 			dCtx := ctxDriver.NewResolveContext(w, r)
 			d, err := requiredRecordActionDriver(dCtx, v)
@@ -158,7 +158,7 @@ func RegisterTableHeaderAction[T core.Model]() {
 }
 
 func registerTableHeaderAction[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.Table[T], *ctxTable.Table[T], T], *ctxTable.Table[T]](
+	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.Table[T], *ctxTable.Table[T], T], *ctxTable.Table[T]](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxTable.Table[T], *ctxTable.Table[T], T]) (*ctxTable.Table[T], error) {
 			// The button posts the table's current state in its URL (see
 			// TableRowActionAttributes), with the table's front-end id.
@@ -181,7 +181,7 @@ func RegisterTableRowAction[T core.Model]() {
 }
 
 func registerTableRowAction[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T], *ctxTable.TableRowAction[T]](
+	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T], *ctxTable.TableRowAction[T]](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]) (*ctxTable.TableRowAction[T], error) {
 			dCtx := ctxDriver.NewResolveContext(w, r)
 			d, err := v.ModelDriver.Resolve(dCtx)
@@ -222,7 +222,7 @@ func RegisterTableMenuAction[T core.Model]() {
 }
 
 func registerTableMenuAction[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*MenuActionResolvable[*ctxTable.TableRowAction[T], T], *ctxTable.TableRowAction[T]](
+	registry.RegisterActionContextFactoryAllRoutes[*MenuActionResolvable[*ctxTable.TableRowAction[T], T], *ctxTable.TableRowAction[T]](
 		func(w http.ResponseWriter, r *http.Request, v *MenuActionResolvable[*ctxTable.TableRowAction[T], T]) (*ctxTable.TableRowAction[T], error) {
 			dCtx := ctxDriver.NewResolveContext(w, r)
 			d, err := v.ModelDriver.Resolve(dCtx)
@@ -263,7 +263,7 @@ func RegisterTableBulkAction[T core.Model]() {
 }
 
 func registerTableBulkAction[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T], *ctxTable.TableBulkAction[T]](
+	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T], *ctxTable.TableBulkAction[T]](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T]) (*ctxTable.TableBulkAction[T], error) {
 			dCtx := ctxDriver.NewResolveContext(w, r)
 			d, err := v.ModelDriver.Resolve(dCtx)
@@ -423,7 +423,7 @@ func registerConcreteResolver[RoutingContext context.CustomContext, ButtonContex
 ) {
 	blocks.RegisterButtonResolversWithContext[ButtonContext]()
 
-	bootstrap.RegisterContextResolver[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
+	registry.RegisterContextResolver[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
 		resolvers.BaseActionResolver, func(ctx ButtonContext, ar *ActionResolvable[RoutingContext, ButtonContext, T]) (*ActionConcrete, error) {
 			ac := &ActionConcrete{
 				ButtonObj:   ar.ButtonObj.ResolveToConcrete(ctx),

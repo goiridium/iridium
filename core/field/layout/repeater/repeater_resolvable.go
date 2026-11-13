@@ -7,7 +7,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
@@ -17,6 +16,7 @@ import (
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // RepeaterResolvable renders repeating card sub-forms that round-trip into a
@@ -245,7 +245,7 @@ func (rr *RepeaterResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 }
 
 func (rg *RepeaterResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return bootstrap.MustResolveConcreteWithContext[*RepeaterResolvable[T], *RepeaterConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*RepeaterResolvable[T], *RepeaterConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.RepeaterResolver, rg,
 	)
 }

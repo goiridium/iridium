@@ -4,7 +4,6 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
@@ -14,6 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/types"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type TextAreaResolvable[T core.Model] struct {
@@ -98,7 +98,7 @@ func (i *TextAreaResolvable[T]) RowsFn(fn func(fieldContext *ctxForm.Field[T]) u
 
 // Copy
 func (i *TextAreaResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return bootstrap.MustResolveConcreteWithContext[*TextAreaResolvable[T], *TextAreaConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*TextAreaResolvable[T], *TextAreaConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.TextAreaResolver, i,
 	)
 }

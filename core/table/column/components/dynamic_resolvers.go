@@ -4,16 +4,16 @@ import (
 	"reflect"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
-var tableColumnResolverTypes bootstrap.Registrations
+var tableColumnResolverTypes registry.Registrations
 
 func registerTableColumnResolverOnce[T any](register func()) {
 	tableColumnResolverTypes.Do(reflect.TypeFor[T](), register)
 }
 
-var instanceViewTypes bootstrap.Registrations
+var instanceViewTypes registry.Registrations
 
 // registerInstanceView registers, once, the view name for a column's own
 // instance type I, rendering the view of the cell that cell gives. The column
@@ -23,8 +23,8 @@ var instanceViewTypes bootstrap.Registrations
 // ViewFor.
 func registerInstanceView[I any, C any](name string, cell func(I) C) {
 	instanceViewTypes.Do(reflect.TypeFor[I](), func() {
-		bootstrap.RegisterNamedView(name, func(instance I) (templ.Component, error) {
-			return bootstrap.ResolveTypedView(name, cell(instance))
+		registry.RegisterNamedView(name, func(instance I) (templ.Component, error) {
+			return registry.ResolveTypedView(name, cell(instance))
 		})
 	})
 }
@@ -33,5 +33,5 @@ func registerInstanceView[I any, C any](name string, cell func(I) C) {
 // renders its cell's unless an app overrides it.
 func instanceView[I any, C any](name string, instance I, cell func(I) C) templ.Component {
 	registerInstanceView(name, cell)
-	return bootstrap.MustResolveTypedView(name, instance)
+	return registry.MustResolveTypedView(name, instance)
 }

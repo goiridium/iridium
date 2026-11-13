@@ -7,9 +7,9 @@ import (
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/rules"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type TextAreaConcrete struct {
@@ -86,7 +86,7 @@ func (cr *TextAreaConcrete) Component() templ.Component {
 	if cr.HiddenBool {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveTypedView(views.FormTextArea, cr)
+	return registry.MustResolveTypedView(views.FormTextArea, cr)
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY

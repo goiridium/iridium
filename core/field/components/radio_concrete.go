@@ -7,10 +7,10 @@ import (
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/rules"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type RadioConcrete struct {
@@ -80,7 +80,7 @@ func (cr *RadioConcrete) Component() templ.Component {
 	if cr.HiddenBool {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveTypedView(views.FormRadio, cr)
+	return registry.MustResolveTypedView(views.FormRadio, cr)
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY

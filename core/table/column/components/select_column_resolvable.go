@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/auth/gate"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
@@ -26,6 +25,7 @@ import (
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/request"
 )
 
@@ -57,7 +57,7 @@ func NewSelectColumnResolvable[T core.Model](name string) *SelectColumnResolvabl
 }
 
 func (s *SelectColumnResolvable[T]) Resolve(ctx *ctxDriver.Column) column.IColumnConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*SelectColumnResolvable[T], *SelectColumnConcrete[T], *ctxDriver.Column](
+	return registry.MustResolveConcreteWithContext[*SelectColumnResolvable[T], *SelectColumnConcrete[T], *ctxDriver.Column](
 		ctx, resolvers.SelectColumnResolver, s,
 	)
 }

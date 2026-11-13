@@ -4,10 +4,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // SpellCheckFn returning false left spell checking to the browser, which
@@ -28,7 +28,7 @@ func TestTextAreaSpellCheckFnCanTurnSpellCheckingOff(t *testing.T) {
 		"on":        {NewTextAreaResolvable[inputResolvableModel]("Notes").SpellCheck(), true, true},
 		"fn, false": {NewTextAreaResolvable[inputResolvableModel]("Notes").SpellCheckFn(func(*ctxForm.Field[inputResolvableModel]) bool { return false }), true, false},
 	} {
-		concrete, err := bootstrap.ResolveConcreteWithContext[*TextAreaResolvable[inputResolvableModel], *TextAreaConcrete](ctx, resolvers.TextAreaResolver, tc.textArea)
+		concrete, err := registry.ResolveConcreteWithContext[*TextAreaResolvable[inputResolvableModel], *TextAreaConcrete](ctx, resolvers.TextAreaResolver, tc.textArea)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}

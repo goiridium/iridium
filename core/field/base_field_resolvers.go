@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context"
@@ -15,6 +14,7 @@ import (
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fieldUtil"
 	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // RegisterBaseFieldResolver wires default resolvers for base fields and validation.
@@ -26,7 +26,7 @@ func RegisterBaseFieldResolver[T core.Model]() {
 
 func registerBaseFieldResolver[T core.Model]() {
 	// Base field -> concrete (context-aware, typed)
-	bootstrap.RegisterContextResolver[*BaseFieldResolvable[T], *BaseFieldConcrete, *ctxForm.Field[T]](
+	registry.RegisterContextResolver[*BaseFieldResolvable[T], *BaseFieldConcrete, *ctxForm.Field[T]](
 		resolvers.BaseFieldResolver,
 		func(ctx *ctxForm.Field[T], bf *BaseFieldResolvable[T]) (*BaseFieldConcrete, error) {
 			return resolveBaseField(ctx, ctx.Operation, bf.FieldNode(), &bf.fieldOptions, bf.ImplicitRulesBool)

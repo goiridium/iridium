@@ -1,11 +1,11 @@
 package components
 
 import (
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func RegisterTextColumnResolvers[T core.Model]() {
@@ -16,7 +16,7 @@ func RegisterTextColumnResolvers[T core.Model]() {
 
 func registerTextColumnResolvers[T core.Model]() {
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*TextColumnResolvable[T], *TextColumnConcrete[T], *ctxDriver.Column](
+	registry.RegisterContextResolver[*TextColumnResolvable[T], *TextColumnConcrete[T], *ctxDriver.Column](
 		resolvers.TextColumnResolver,
 		func(ctx *ctxDriver.Column, v *TextColumnResolvable[T]) (*TextColumnConcrete[T], error) {
 			return &TextColumnConcrete[T]{
@@ -27,7 +27,7 @@ func registerTextColumnResolvers[T core.Model]() {
 	)
 
 	// Concrete -> Instance - Used when resolving individual cells. See embedded cell struct
-	bootstrap.RegisterContextResolver[*TextColumnConcrete[T], *TextColumnInstance[T], *ctxDriver.TableCell[T]](
+	registry.RegisterContextResolver[*TextColumnConcrete[T], *TextColumnInstance[T], *ctxDriver.TableCell[T]](
 		resolvers.TextColumnResolver,
 		func(ctx *ctxDriver.TableCell[T], v *TextColumnConcrete[T]) (*TextColumnInstance[T], error) {
 			return &TextColumnInstance[T]{
@@ -38,7 +38,7 @@ func registerTextColumnResolvers[T core.Model]() {
 	)
 
 	// Cell Resolvers
-	bootstrap.RegisterContextResolver[*TextColumnCellResolvable[T], *TextColumnCellConcrete, *ctxDriver.TableCell[T]](
+	registry.RegisterContextResolver[*TextColumnCellResolvable[T], *TextColumnCellConcrete, *ctxDriver.TableCell[T]](
 		resolvers.TextColumnResolver,
 		func(ctx *ctxDriver.TableCell[T], v *TextColumnCellResolvable[T]) (*TextColumnCellConcrete, error) {
 			return &TextColumnCellConcrete{Format: v.format}, nil

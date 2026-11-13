@@ -3,10 +3,10 @@ package table
 import (
 	"reflect"
 
-	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
-var tableWidgetResolverTypes bootstrap.Registrations
+var tableWidgetResolverTypes registry.Registrations
 
 func registerTableWidgetResolverOnce[T any](register func()) {
 	tableWidgetResolverTypes.Do(reflect.TypeFor[T](), register)

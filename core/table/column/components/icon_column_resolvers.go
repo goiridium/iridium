@@ -1,11 +1,11 @@
 package components
 
 import (
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func RegisterIconColumnResolvers[T core.Model]() {
@@ -16,7 +16,7 @@ func RegisterIconColumnResolvers[T core.Model]() {
 
 func registerIconColumnResolvers[T core.Model]() {
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*IconColumnResolvable[T], *IconColumnConcrete[T], *ctxDriver.Column](
+	registry.RegisterContextResolver[*IconColumnResolvable[T], *IconColumnConcrete[T], *ctxDriver.Column](
 		resolvers.IconColumnResolver,
 		func(ctx *ctxDriver.Column, v *IconColumnResolvable[T]) (*IconColumnConcrete[T], error) {
 			return &IconColumnConcrete[T]{
@@ -27,7 +27,7 @@ func registerIconColumnResolvers[T core.Model]() {
 	)
 
 	// Concrete -> Instance - for cell level resolution
-	bootstrap.RegisterContextResolver[*IconColumnConcrete[T], *IconColumnInstance[T], *ctxDriver.TableCell[T]](
+	registry.RegisterContextResolver[*IconColumnConcrete[T], *IconColumnInstance[T], *ctxDriver.TableCell[T]](
 		resolvers.IconColumnResolver,
 		func(ctx *ctxDriver.TableCell[T], v *IconColumnConcrete[T]) (*IconColumnInstance[T], error) {
 			return &IconColumnInstance[T]{
@@ -38,7 +38,7 @@ func registerIconColumnResolvers[T core.Model]() {
 	)
 
 	// Cell Resolvers
-	bootstrap.RegisterContextResolver[*IconColumnCellResolvable[T], *IconColumnCellConcrete, *ctxDriver.TableCell[T]](
+	registry.RegisterContextResolver[*IconColumnCellResolvable[T], *IconColumnCellConcrete, *ctxDriver.TableCell[T]](
 		resolvers.IconColumnResolver,
 		func(ctx *ctxDriver.TableCell[T], v *IconColumnCellResolvable[T]) (*IconColumnCellConcrete, error) {
 			return &IconColumnCellConcrete{

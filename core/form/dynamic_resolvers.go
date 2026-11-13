@@ -3,10 +3,10 @@ package form
 import (
 	"reflect"
 
-	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
-var formResolverTypes bootstrap.Registrations
+var formResolverTypes registry.Registrations
 
 func registerFormResolverOnce[T any](register func()) {
 	formResolverTypes.Do(reflect.TypeFor[T](), register)

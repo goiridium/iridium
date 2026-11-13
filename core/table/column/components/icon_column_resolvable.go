@@ -2,12 +2,12 @@ package components
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/iridiumgo/iridium-icons/icon"
 )
 
@@ -34,7 +34,7 @@ func (tcr *IconColumnResolvable[T]) IconFn(fn func(ctx *ctxDriver.TableCell[T]) 
 }
 
 func (tcr *IconColumnResolvable[T]) Resolve(ctx *ctxDriver.Column) column.IColumnConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*IconColumnResolvable[T], *IconColumnConcrete[T], *ctxDriver.Column](
+	return registry.MustResolveConcreteWithContext[*IconColumnResolvable[T], *IconColumnConcrete[T], *ctxDriver.Column](
 		ctx, resolvers.IconColumnResolver, tcr,
 	)
 }

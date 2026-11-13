@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"sync"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/action/traits"
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
@@ -16,6 +15,7 @@ import (
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/widget"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 	"github.com/iridiumgo/iridium-icons/icon"
 )
@@ -179,7 +179,7 @@ func (n *PanelNavElement) SetNavigationTooltip(tooltip string) {
 // request (full page loads and the nav-refresh fragment), so ctx is always
 // available.
 func (n *PanelNavElement) ResolveNavElement(ctx *ctxPanel.PanelPage) *PanelNavElementConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*PanelNavElement, *PanelNavElementConcrete, *ctxPanel.PanelPage](
+	return registry.MustResolveConcreteWithContext[*PanelNavElement, *PanelNavElementConcrete, *ctxPanel.PanelPage](
 		ctx, resolvers.PanelNavElementResolver, n,
 	)
 }
@@ -277,7 +277,7 @@ func (t *PanelPageTab) IsPageTabShortcutHidden() bool {
 // ResolvePageTab resolves this tab's per-request metadata (label, icon,
 // order, visibility, shortcut) through the registered PageTab resolver.
 func (t *PanelPageTab) ResolvePageTab(ctx *ctxPanel.PanelPage) *PageTabConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*PanelPageTab, *PageTabConcrete, *ctxPanel.PanelPage](
+	return registry.MustResolveConcreteWithContext[*PanelPageTab, *PageTabConcrete, *ctxPanel.PanelPage](
 		ctx, resolvers.PageTabResolver, t,
 	)
 }
@@ -383,7 +383,7 @@ var registerNavResolversOnce sync.Once
 
 func RegisterNavResolvers() {
 	registerNavResolversOnce.Do(func() {
-		bootstrap.RegisterContextResolver[*PanelNavElement, *PanelNavElementConcrete, *ctxPanel.PanelPage](
+		registry.RegisterContextResolver[*PanelNavElement, *PanelNavElementConcrete, *ctxPanel.PanelPage](
 			resolvers.PanelNavElementResolver,
 			func(ctx *ctxPanel.PanelPage, v *PanelNavElement) (*PanelNavElementConcrete, error) {
 				locked := !v.NavigationAccessBool.Get(ctx)
@@ -401,7 +401,7 @@ func RegisterNavResolvers() {
 				}, nil
 			},
 		)
-		bootstrap.RegisterContextResolver[*PanelPageTab, *PageTabConcrete, *ctxPanel.PanelPage](
+		registry.RegisterContextResolver[*PanelPageTab, *PageTabConcrete, *ctxPanel.PanelPage](
 			resolvers.PageTabResolver,
 			func(ctx *ctxPanel.PanelPage, v *PanelPageTab) (*PageTabConcrete, error) {
 				return &PageTabConcrete{

@@ -2,13 +2,13 @@ package layout
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fieldUtil"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type GridResolvable[T core.Model] struct {
@@ -29,7 +29,7 @@ func (rg *GridResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 }
 
 func (rg *GridResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return bootstrap.MustResolveConcreteWithContext[*GridResolvable[T], *GridConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*GridResolvable[T], *GridConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.GridResolver, rg,
 	)
 }

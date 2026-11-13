@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
@@ -15,6 +14,7 @@ import (
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/widget"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -35,13 +35,13 @@ func NewFormWidgetResolvable[M core.Model](slug string, definition *form.FormDef
 }
 
 func (rw *FormWidgetResolvable[M]) Resolve(ctx *ctxWidget.Widget) widget.IWidgetConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*FormWidgetResolvable[M], *FormWidgetInstance, *ctxWidget.Widget](
+	return registry.MustResolveConcreteWithContext[*FormWidgetResolvable[M], *FormWidgetInstance, *ctxWidget.Widget](
 		ctx, resolvers.FormWidgetResolver, rw,
 	)
 }
 
 func (rw *FormWidgetResolvable[M]) ResolveViaRequest(r *http.Request, w http.ResponseWriter) widget.IWidgetConcrete {
-	return bootstrap.MustResolveConcreteWithRequest[*FormWidgetResolvable[M], *FormWidgetInstance, *ctxWidget.Widget](
+	return registry.MustResolveConcreteWithRequest[*FormWidgetResolvable[M], *FormWidgetInstance, *ctxWidget.Widget](
 		w, r, resolvers.FormWidgetResolver, rw,
 	)
 }
@@ -53,7 +53,7 @@ func (rw *FormWidgetResolvable[M]) Component(w http.ResponseWriter, r *http.Requ
 	if rw.HiddenFor(w, r) {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveComponentFromResolvableWithRequest[*FormWidgetResolvable[M], *FormWidgetInstance, *ctxWidget.Widget](
+	return registry.MustResolveComponentFromResolvableWithRequest[*FormWidgetResolvable[M], *FormWidgetInstance, *ctxWidget.Widget](
 		w, r, resolvers.FormWidgetResolver, views.FormWidget, rw,
 	)
 }

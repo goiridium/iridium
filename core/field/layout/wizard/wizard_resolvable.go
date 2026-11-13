@@ -20,13 +20,13 @@ import (
 	"fmt"
 	"github.com/a-h/templ"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fieldUtil"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // WizardResolvable is the wizard container.  It accepts a list of step
@@ -134,7 +134,7 @@ func (w *WizardResolvable[T]) BackLabelFn(fn func(ctx *ctxForm.Field[T]) string)
 }
 
 func (w *WizardResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return bootstrap.MustResolveConcreteWithContext[*WizardResolvable[T], *WizardConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*WizardResolvable[T], *WizardConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.WizardResolver, w,
 	)
 }

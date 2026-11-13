@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
@@ -15,6 +14,7 @@ import (
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/widget"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -25,13 +25,13 @@ type TableWidgetResolvable[M core.Model] struct {
 }
 
 func (rw *TableWidgetResolvable[M]) Resolve(ctx *ctxWidget.Widget) widget.IWidgetConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*TableWidgetResolvable[M], *TableWidgetInstance, *ctxWidget.Widget](
+	return registry.MustResolveConcreteWithContext[*TableWidgetResolvable[M], *TableWidgetInstance, *ctxWidget.Widget](
 		ctx, resolvers.TableWidgetResolver, rw,
 	)
 }
 
 func (rw *TableWidgetResolvable[M]) ResolveViaRequest(r *http.Request, w http.ResponseWriter) widget.IWidgetConcrete {
-	return bootstrap.MustResolveConcreteWithRequest[*TableWidgetResolvable[M], *TableWidgetInstance, *ctxWidget.Widget](
+	return registry.MustResolveConcreteWithRequest[*TableWidgetResolvable[M], *TableWidgetInstance, *ctxWidget.Widget](
 		w, r, resolvers.TableWidgetResolver, rw,
 	)
 }
@@ -54,7 +54,7 @@ func (rw *TableWidgetResolvable[M]) Component(w http.ResponseWriter, r *http.Req
 	if rw.HiddenFor(w, r) {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveComponentFromResolvableWithRequest[*TableWidgetResolvable[M], *TableWidgetInstance, *ctxWidget.Widget](
+	return registry.MustResolveComponentFromResolvableWithRequest[*TableWidgetResolvable[M], *TableWidgetInstance, *ctxWidget.Widget](
 		w, r, resolvers.TableWidgetResolver, views.TableWidget, rw,
 	)
 }

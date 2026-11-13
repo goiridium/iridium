@@ -4,13 +4,13 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fieldUtil"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // WizardStepResolvable is a single step inside a Wizard.  Each step
@@ -84,7 +84,7 @@ func (s *WizardStepResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]
 }
 
 func (s *WizardStepResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return bootstrap.MustResolveConcreteWithContext[*WizardStepResolvable[T], *WizardStepConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*WizardStepResolvable[T], *WizardStepConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.WizardStepResolver, s,
 	)
 }

@@ -1,7 +1,6 @@
 package action
 
 import (
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/actions"
@@ -12,6 +11,7 @@ import (
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/layout/menu"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
@@ -147,7 +147,7 @@ func (rgar *RowGroupedActionsResolvable[T]) SetDriver(driver driver.IDriver[T]) 
 // Other
 
 func (rgar *RowGroupedActionsResolvable[T]) Resolve(ctx *ctxTable.TableRowAction[T]) *RowGroupedActionsConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*RowGroupedActionsResolvable[T], *RowGroupedActionsConcrete, *ctxTable.TableRowAction[T]](
+	return registry.MustResolveConcreteWithContext[*RowGroupedActionsResolvable[T], *RowGroupedActionsConcrete, *ctxTable.TableRowAction[T]](
 		ctx, resolvers.GroupedActionResolver, rgar,
 	)
 }

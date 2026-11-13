@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
@@ -20,6 +19,7 @@ import (
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/types"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 	"github.com/iridiumgo/iridium-icons/icon"
 )
@@ -246,7 +246,7 @@ func (s *SelectResolvable[T]) registerSearchRoute() {
 		func(route string, mux wrapper.IMux) {
 			logger.Debug("Registering search callback route as %s", route)
 			s.ActionRouting.SlugStr = route
-			bootstrap.RegisterAction[*SelectResolvable[T], *ctxForm.SelectSearch](
+			registry.RegisterAction[*SelectResolvable[T], *ctxForm.SelectSearch](
 				route,
 				func(ctx *ctxForm.SelectSearch) error {
 					// A select in a form searches through the form's search
@@ -257,7 +257,7 @@ func (s *SelectResolvable[T]) registerSearchRoute() {
 						http.NotFound(ctx.Writer, ctx.Request)
 						return nil
 					}
-					comp, err := bootstrap.ResolveComponentFromResolvableWithContext[*SelectResolvable[T], collections.IOrderedMap[string, string], *ctxForm.SelectSearch](
+					comp, err := registry.ResolveComponentFromResolvableWithContext[*SelectResolvable[T], collections.IOrderedMap[string, string], *ctxForm.SelectSearch](
 						ctx, resolvers.SelectSearchResolver, views.SelectSearch, s,
 					)
 					if err != nil {
@@ -281,7 +281,7 @@ func (s *SelectResolvable[T]) ServeRemoteSearch(w http.ResponseWriter, r *http.R
 		return err
 	}
 	ctx := &ctxForm.SelectSearch{Context: iridiumContext.NewContext(r, w), Search: search}
-	comp, err := bootstrap.ResolveComponentFromResolvableWithContext[*SelectResolvable[T], collections.IOrderedMap[string, string], *ctxForm.SelectSearch](
+	comp, err := registry.ResolveComponentFromResolvableWithContext[*SelectResolvable[T], collections.IOrderedMap[string, string], *ctxForm.SelectSearch](
 		ctx, resolvers.SelectSearchResolver, views.SelectSearch, s,
 	)
 	if err != nil {
@@ -420,11 +420,11 @@ func cloneSelectResolvable[T core.Model](s *SelectResolvable[T]) *SelectResolvab
 
 func (s *SelectResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 	if s.NativeBool {
-		return bootstrap.MustResolveConcreteWithContext[*SelectResolvable[T], *SelectNativeConcrete, *ctxForm.Field[T]](
+		return registry.MustResolveConcreteWithContext[*SelectResolvable[T], *SelectNativeConcrete, *ctxForm.Field[T]](
 			ctx, resolvers.SelectNativeResolver, s,
 		)
 	} else {
-		return bootstrap.MustResolveConcreteWithContext[*SelectResolvable[T], *SelectConcrete, *ctxForm.Field[T]](
+		return registry.MustResolveConcreteWithContext[*SelectResolvable[T], *SelectConcrete, *ctxForm.Field[T]](
 			ctx, resolvers.SelectResolver, s,
 		)
 	}

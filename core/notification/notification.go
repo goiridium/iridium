@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/action/actions"
@@ -16,6 +15,7 @@ import (
 	"github.com/goiridium/iridium/core/context"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/sse"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
@@ -195,7 +195,7 @@ func newRecipientNotificationContext(recipient user.IUser) context.Context {
 }
 
 func (n *Notification) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.Notification, n)
+	return registry.MustResolveTypedView(views.Notification, n)
 }
 
 // Title sets the notification's headline. Equivalent to the title passed to New.

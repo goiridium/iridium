@@ -2,10 +2,10 @@ package form
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/widget"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type FormWidgetInstance struct {
@@ -14,5 +14,5 @@ type FormWidgetInstance struct {
 }
 
 func (rw *FormWidgetInstance) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.FormWidget, rw)
+	return registry.MustResolveTypedView(views.FormWidget, rw)
 }

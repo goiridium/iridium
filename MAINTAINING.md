@@ -26,7 +26,7 @@ This file is for an agent working **on Iridium itself**. Building an app with Ir
 | `core/rules` | Validation rules |
 | `core/driver` | The driver interface, `gormdriver`, `slicedriver` |
 | `core/context` | Typed callback contexts, sessions, sign-in and throttling |
-| `core/iridium`, `config`, `bootstrap` | The app, `Serve`, configuration, the view registry and type registration |
+| `core/iridium`, `config`, `bootstrap`, `internal/registry` | The app, `Serve`, configuration, type registration; `bootstrap` holds what apps call to override views and resolvers, `internal/registry` the registry behind it that Iridium's packages use |
 | `network` | Middleware (security headers, CSRF, CSP, recovery), SSE, the route wrapper |
 | `view` | templ views |
 | `static/js` | Alpine components and htmx extensions; `static/assets` is the built bundle, committed |

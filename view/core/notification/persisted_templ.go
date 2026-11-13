@@ -11,12 +11,12 @@ import templruntime "github.com/a-h/templ/runtime"
 import (
 	"context"
 	"fmt"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 	"github.com/goiridium/iridium/core/action/actions"
 	corenotification "github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/security/csp"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/view/blocks"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
@@ -179,7 +179,7 @@ func PersistedSlideOver(data PersistedTriggerData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = bootstrap.MustResolveStaticView(hooks.PersistedNotificationPanelHeaderActions).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = registry.MustResolveStaticView(hooks.PersistedNotificationPanelHeaderActions).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -208,7 +208,7 @@ func PersistedSlideOver(data PersistedTriggerData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = bootstrap.MustResolveStaticView(hooks.PersistedNotificationPanelContentBefore).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = registry.MustResolveStaticView(hooks.PersistedNotificationPanelContentBefore).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -250,7 +250,7 @@ func PersistedSlideOver(data PersistedTriggerData) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = bootstrap.MustResolveStaticView(hooks.PersistedNotificationPanelContentAfter).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = registry.MustResolveStaticView(hooks.PersistedNotificationPanelContentAfter).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

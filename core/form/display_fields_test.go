@@ -16,7 +16,6 @@ import (
 
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
@@ -28,6 +27,7 @@ import (
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -176,7 +176,7 @@ func (h *displayHarness) submit(t *testing.T, checkpoint *form.FormConcrete, coo
 	request.SetPathValue("id", "1")
 	request.Header.Set("HX-Request", "true")
 	request.Header.Set("HX-Current-URL", "/display/1/edit")
-	return bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[displayModel], *form.FormConcrete, *ctxForm.FormSubmit[displayModel]](
+	return registry.ResolveConcreteWithRequest[*form.FormResolvable[displayModel], *form.FormConcrete, *ctxForm.FormSubmit[displayModel]](
 		httptest.NewRecorder(), request, resolvers.FormResolverAction, h.resolvable,
 	)
 }

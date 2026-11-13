@@ -10,7 +10,6 @@ import (
 	"os"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/config"
@@ -19,6 +18,7 @@ import (
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/gorilla/sessions"
 )
 
@@ -56,7 +56,7 @@ func renderStatefulForm[T core.Model](t *testing.T, resolvable *form.FormResolva
 func renderStatefulFormRequest[T core.Model](t *testing.T, resolvable *form.FormResolvable[T], request *http.Request) (*form.FormConcrete, []*http.Cookie) {
 	t.Helper()
 	recorder := httptest.NewRecorder()
-	concrete, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[T], *form.FormConcrete, *ctxForm.FormSubmit[T]](
+	concrete, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[T], *form.FormConcrete, *ctxForm.FormSubmit[T]](
 		recorder, request, resolvers.FormResolverFill, resolvable,
 	)
 	if err != nil {

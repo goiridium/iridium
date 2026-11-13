@@ -1,7 +1,7 @@
 package root
 
 import (
-	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/asset"
@@ -71,10 +71,10 @@ templ document() {
 				data-htmx-preload="true"
 			}
 		>
-			@bootstrap.MustResolveStaticView(hooks.RootTop)
+			@registry.MustResolveStaticView(hooks.RootTop)
 			{ children... }
 			@notification.NotificationCentre()
-			@bootstrap.MustResolveStaticView(hooks.RootBottom)
+			@registry.MustResolveStaticView(hooks.RootBottom)
 		</body>
 	</html>
 }

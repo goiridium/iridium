@@ -7,9 +7,9 @@ import (
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/rules"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type RangeConcrete struct {
@@ -62,7 +62,7 @@ func (r *RangeConcrete) Component() templ.Component {
 	if r.HiddenBool {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveTypedView(views.FormRange, r)
+	return registry.MustResolveTypedView(views.FormRange, r)
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY

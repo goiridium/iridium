@@ -1,11 +1,11 @@
 package components
 
 import (
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func RegisterCustomColumnResolvers[T core.Model]() {
@@ -16,7 +16,7 @@ func RegisterCustomColumnResolvers[T core.Model]() {
 
 func registerCustomColumnResolvers[T core.Model]() {
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*CustomColumnResolvable[T], *CustomColumnConcrete[T], *ctxDriver.Column](
+	registry.RegisterContextResolver[*CustomColumnResolvable[T], *CustomColumnConcrete[T], *ctxDriver.Column](
 		resolvers.CustomColumnResolver,
 		func(ctx *ctxDriver.Column, v *CustomColumnResolvable[T]) (*CustomColumnConcrete[T], error) {
 			return &CustomColumnConcrete[T]{
@@ -26,7 +26,7 @@ func registerCustomColumnResolvers[T core.Model]() {
 		},
 	)
 	// Concrete -> Instance - For cell level resolution
-	bootstrap.RegisterContextResolver[*CustomColumnConcrete[T], *CustomColumnInstance[T], *ctxDriver.TableCell[T]](
+	registry.RegisterContextResolver[*CustomColumnConcrete[T], *CustomColumnInstance[T], *ctxDriver.TableCell[T]](
 		resolvers.CustomColumnResolver,
 		func(ctx *ctxDriver.TableCell[T], v *CustomColumnConcrete[T]) (*CustomColumnInstance[T], error) {
 			return &CustomColumnInstance[T]{
@@ -37,7 +37,7 @@ func registerCustomColumnResolvers[T core.Model]() {
 	)
 
 	// Cell Resolvers
-	bootstrap.RegisterContextResolver[*CustomColumnCellResolvable[T], *CustomColumnCellConcrete, *ctxDriver.TableCell[T]](
+	registry.RegisterContextResolver[*CustomColumnCellResolvable[T], *CustomColumnCellConcrete, *ctxDriver.TableCell[T]](
 		resolvers.CustomColumnResolver,
 		func(ctx *ctxDriver.TableCell[T], v *CustomColumnCellResolvable[T]) (*CustomColumnCellConcrete, error) {
 			return &CustomColumnCellConcrete{

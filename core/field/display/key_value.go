@@ -3,13 +3,13 @@ package display
 import (
 	"github.com/a-h/templ"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // KeyValueResolvable shows a record's string pairs, the value a key-value
@@ -188,5 +188,5 @@ func (kv *KeyValueConcrete) Component() templ.Component {
 	if kv.HiddenBool {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveTypedView(views.DisplayKeyValue, kv)
+	return registry.MustResolveTypedView(views.DisplayKeyValue, kv)
 }

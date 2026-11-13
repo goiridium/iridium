@@ -1,4 +1,4 @@
-package bootstrap
+package registry
 
 import (
 	"github.com/goiridium/iridium/core/auth/user"

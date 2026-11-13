@@ -3,10 +3,10 @@ package action
 import (
 	"reflect"
 
-	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
-var groupedActionResolverTypes bootstrap.Registrations
+var groupedActionResolverTypes registry.Registrations
 
 func registerGroupedActionResolverOnce[T any](register func()) {
 	groupedActionResolverTypes.Do(reflect.TypeFor[T](), register)

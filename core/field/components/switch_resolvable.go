@@ -4,7 +4,6 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
@@ -14,6 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/types"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // SwitchResolvable is a boolean field rendered as a toggle switch (default)
@@ -56,7 +56,7 @@ func (i *SwitchResolvable[T]) CheckboxFn(fn func(ctx *ctxForm.Field[T]) bool) *S
 }
 
 func (i *SwitchResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return bootstrap.MustResolveConcreteWithContext[*SwitchResolvable[T], *SwitchConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*SwitchResolvable[T], *SwitchConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.SwitchResolver, i,
 	)
 }

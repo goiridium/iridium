@@ -4,11 +4,11 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type searchModel struct{ Id uint }
@@ -106,7 +106,7 @@ func TestClickToCopyAttributes(t *testing.T) {
 // takes a resolved column's defaults, and the width is gone.
 func TestNewColumnHasAResolvedColumnsDefaults(t *testing.T) {
 	column.RegisterColumnResolvers[searchModel]()
-	resolved, err := bootstrap.ResolveConcreteWithContext[*column.ColumnResolvable[searchModel], *column.ColumnConcrete[searchModel]](
+	resolved, err := registry.ResolveConcreteWithContext[*column.ColumnResolvable[searchModel], *column.ColumnConcrete[searchModel]](
 		&ctxDriver.Column{}, resolvers.BaseColumnResolver, column.NewColumnResolvable[searchModel]("name"),
 	)
 	if err != nil {

@@ -4,7 +4,6 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
@@ -14,6 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/types"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type ColorResolvable[T core.Model] struct {
@@ -30,7 +30,7 @@ func NewColorResolvable[T core.Model](name string) *ColorResolvable[T] {
 }
 
 func (cf *ColorResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return bootstrap.MustResolveConcreteWithContext[*ColorResolvable[T], *ColorConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*ColorResolvable[T], *ColorConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.ColorResolver, cf,
 	)
 }

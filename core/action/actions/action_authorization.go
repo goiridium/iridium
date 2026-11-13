@@ -3,12 +3,12 @@ package actions
 import (
 	"net/http"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/core/context"
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // refuses reports whether the action refuses a request: Can says no, or the
@@ -83,9 +83,9 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) refuseRequests(ac
 				next.ServeHTTP(w, r)
 				return
 			}
-			ctx, err := bootstrap.ResolveActionContext[*ActionResolvable[RoutingContext, ButtonContext, T], RoutingContext](w, r, mar, actionRoute)
+			ctx, err := registry.ResolveActionContext[*ActionResolvable[RoutingContext, ButtonContext, T], RoutingContext](w, r, mar, actionRoute)
 			if err != nil {
-				bootstrap.WriteActionContextError(w, r, err)
+				registry.WriteActionContextError(w, r, err)
 				return
 			}
 			if mar.refuses(ctx) {

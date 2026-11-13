@@ -10,10 +10,10 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import (
 	"encoding/json"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/core/security/csp"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/view/core/modal"
 	"github.com/goiridium/iridium/view/root"
 )
@@ -147,7 +147,7 @@ func AppRoot(p *panel.PanelConcrete, content templ.Component) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = bootstrap.MustResolveStaticView(hooks.MainTop).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = registry.MustResolveStaticView(hooks.MainTop).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -191,7 +191,7 @@ func AppRoot(p *panel.PanelConcrete, content templ.Component) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = bootstrap.MustResolveStaticView(hooks.ContentWideTop).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = registry.MustResolveStaticView(hooks.ContentWideTop).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -215,7 +215,7 @@ func AppRoot(p *panel.PanelConcrete, content templ.Component) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = bootstrap.MustResolveStaticView(hooks.ContentWideBottom).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = registry.MustResolveStaticView(hooks.ContentWideBottom).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -11,8 +11,8 @@ import (
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/iridiumgo/iridium-icons/icon"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type NavLink struct {
@@ -130,5 +130,5 @@ func isExternalURL(value string) bool {
 }
 
 func (nl *NavLink) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.NavLink, nl)
+	return registry.MustResolveTypedView(views.NavLink, nl)
 }

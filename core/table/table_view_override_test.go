@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/collections"
@@ -17,6 +16,7 @@ import (
 	"github.com/goiridium/iridium/core/table"
 	tableComponents "github.com/goiridium/iridium/core/table/column/components"
 	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -46,8 +46,8 @@ type overriddenViewModel struct {
 // filter.ITabFilterView), so an override for the model's own type compiled
 // but was never used: the table rendered Iridium's views.
 func TestColumnAndTabFilterViewsOverriddenForTheirModelRender(t *testing.T) {
-	bootstrap.OverrideView(views.TextColumn, func(c *tableComponents.TextColumnInstance[overriddenViewModel]) (templ.Component, error) {
-		base, ok := bootstrap.ViewFor[*tableComponents.TextColumnInstance[overriddenViewModel]](views.TextColumn)
+	registry.OverrideView(views.TextColumn, func(c *tableComponents.TextColumnInstance[overriddenViewModel]) (templ.Component, error) {
+		base, ok := registry.ViewFor[*tableComponents.TextColumnInstance[overriddenViewModel]](views.TextColumn)
 		if !ok {
 			return templ.Raw(`<td data-col-key="Name">no view to wrap</td>`), nil
 		}
@@ -62,7 +62,7 @@ func TestColumnAndTabFilterViewsOverriddenForTheirModelRender(t *testing.T) {
 			return wrapped.Render(ctx, w)
 		}), nil
 	})
-	bootstrap.OverrideView(views.TableTabsFilter, func(f *filter.TabFilterConcrete[overriddenViewModel]) (templ.Component, error) {
+	registry.OverrideView(views.TableTabsFilter, func(f *filter.TabFilterConcrete[overriddenViewModel]) (templ.Component, error) {
 		return templ.Raw(`<div data-overridden-tabs="` + f.GetName() + `"></div>`), nil
 	})
 

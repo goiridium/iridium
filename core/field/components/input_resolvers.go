@@ -4,7 +4,6 @@ import (
 	"reflect"
 	"sync"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
@@ -18,6 +17,7 @@ import (
 	"github.com/goiridium/iridium/core/field/fieldUtil"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/types"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func registerInput[T core.Model]() {
@@ -27,7 +27,7 @@ func registerInput[T core.Model]() {
 }
 
 func registerInputResolver[T core.Model]() {
-	bootstrap.RegisterContextResolver(
+	registry.RegisterContextResolver(
 		resolvers.InputResolver,
 		func(ctx *ctxForm.Field[T], i *InputResolvable[T]) (*InputConcrete, error) {
 			return resolveInput(ctx, i.BaseFormFieldResolvable.Resolve(ctx), i.InputBlockResolvable,

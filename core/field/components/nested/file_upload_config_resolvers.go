@@ -1,15 +1,15 @@
 package nested
 
 import (
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func RegisterFileUploadConfigResolvers[T core.Model]() {
-	bootstrap.RegisterContextResolver[*FileUploadConfigResolvable[T], *FileUploadConfigConcrete, *ctxForm.Field[T]](
+	registry.RegisterContextResolver[*FileUploadConfigResolvable[T], *FileUploadConfigConcrete, *ctxForm.Field[T]](
 		resolvers.FileUploadConfigResolver, func(ctx *ctxForm.Field[T], v *FileUploadConfigResolvable[T]) (*FileUploadConfigConcrete, error) {
 			multiple := v.MultipleBool.Get(ctx)
 			maxStorageFileCount := v.MaxStorageFileCountInt.Get(ctx)

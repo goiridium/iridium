@@ -9,13 +9,13 @@ import (
 	"github.com/goiridium/iridium/core/field/fieldUtil"
 	"github.com/goiridium/iridium/core/types"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type RadioResolvable[T core.Model] struct {
@@ -119,7 +119,7 @@ func (r *RadioResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 }
 
 func (r *RadioResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return bootstrap.MustResolveConcreteWithContext[*RadioResolvable[T], *RadioConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*RadioResolvable[T], *RadioConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.RadioResolver, r,
 	)
 }

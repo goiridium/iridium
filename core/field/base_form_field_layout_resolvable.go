@@ -1,11 +1,11 @@
 package field
 
 import (
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type BaseFormFieldLayoutResolvable[T core.Model] struct {
@@ -100,7 +100,7 @@ func (brfl *BaseFormFieldLayoutResolvable[T]) GetFieldMap(ctx *ctxForm.FormSubmi
 	return brfl.SchemaMap.Get(ctx)
 }
 func (brfl *BaseFormFieldLayoutResolvable[T]) Resolve(ctx *ctxForm.Field[T]) *BaseFormFieldLayoutConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*BaseFormFieldLayoutResolvable[T], *BaseFormFieldLayoutConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*BaseFormFieldLayoutResolvable[T], *BaseFormFieldLayoutConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.BaseFormFieldLayoutResolver, brfl,
 	)
 }

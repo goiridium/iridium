@@ -6,15 +6,15 @@ import (
 	"reflect"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/attributes"
 	"github.com/goiridium/iridium/core/context"
 	"github.com/goiridium/iridium/core/context/ctxNotification"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
-var actionResolverTypes bootstrap.Registrations
+var actionResolverTypes registry.Registrations
 
 func (a *registeredNotificationAction[T]) Resolve(ctx context.CustomContext, invocation ActionInvocation, notificationID string, persisted bool, toastID, recipientSessionID string) (actions.IActionConcrete, error) {
 	payload, err := decodeActionPayload[T](invocation.Payload)
@@ -47,7 +47,7 @@ func (a *registeredNotificationAction[T]) resolve(ctx context.CustomContext, inv
 func registerNotificationActionResolvers[T any]() {
 	type resolvable = actions.ActionResolvable[*ctxNotification.Action[T], *ctxNotification.Action[T], any]
 	actionResolverTypes.Do(reflect.TypeFor[*resolvable](), func() {
-		bootstrap.RegisterContextResolver[*resolvable, *actions.ActionConcrete, *ctxNotification.Action[T]](
+		registry.RegisterContextResolver[*resolvable, *actions.ActionConcrete, *ctxNotification.Action[T]](
 			notificationActionResolver,
 			func(ctx *ctxNotification.Action[T], definition *resolvable) (*actions.ActionConcrete, error) {
 				concrete := &actions.ActionConcrete{

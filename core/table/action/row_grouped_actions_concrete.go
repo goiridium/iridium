@@ -2,10 +2,10 @@ package action
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/blocks"
 	"github.com/goiridium/iridium/core/layout/menu"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type RowGroupedActionsConcrete struct {
@@ -24,5 +24,5 @@ func (rac *RowGroupedActionsConcrete) HasVisibleActions() bool {
 }
 
 func (rac *RowGroupedActionsConcrete) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.TableGroupedActions, rac)
+	return registry.MustResolveTypedView(views.TableGroupedActions, rac)
 }

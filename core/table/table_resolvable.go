@@ -6,11 +6,11 @@ import (
 	"reflect"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/routes"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -79,13 +79,13 @@ func (rt *TableResolvable[M]) RegisterRoutes(mux wrapper.IMux) {
 // Resolvers
 
 func (rt *TableResolvable[M]) Resolve(ctx *ctxDriver.Column) *TableConcrete[M] {
-	return bootstrap.MustResolveConcreteWithContext[*TableResolvable[M], *TableConcrete[M], *ctxDriver.Column](
+	return registry.MustResolveConcreteWithContext[*TableResolvable[M], *TableConcrete[M], *ctxDriver.Column](
 		ctx, resolvers.TableResolver, rt,
 	)
 }
 
 func (rt *TableResolvable[M]) ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) templ.Component {
-	tableInstance := bootstrap.MustResolveConcreteWithRequest[*TableResolvable[M], *TableInstance, *ctxDriver.Column](
+	tableInstance := registry.MustResolveConcreteWithRequest[*TableResolvable[M], *TableInstance, *ctxDriver.Column](
 		httpWriter, httpRequest, resolvers.TableResolverList, rt,
 	)
 	return tableInstance.Component()

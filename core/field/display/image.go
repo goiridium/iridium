@@ -3,12 +3,12 @@ package display
 import (
 	"github.com/a-h/templ"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // ImageResolvable shows each of a record's values as an image: the value is
@@ -113,7 +113,7 @@ func (i *ImageConcrete) Component() templ.Component {
 	if i.HiddenBool {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveTypedView(views.DisplayImage, i)
+	return registry.MustResolveTypedView(views.DisplayImage, i)
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY

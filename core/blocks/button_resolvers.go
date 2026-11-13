@@ -1,11 +1,11 @@
 package blocks
 
 import (
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	irctx "github.com/goiridium/iridium/core/context"
 	"github.com/goiridium/iridium/core/context/ctxAction"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func RegisterButtonResolvers[T core.Model]() {
@@ -20,7 +20,7 @@ func RegisterButtonResolversWithContext[Ctx irctx.CustomContext]() {
 }
 
 func registerButtonResolversWithContext[Ctx irctx.CustomContext]() {
-	bootstrap.RegisterContextResolver[*ButtonResolvable[Ctx], *ButtonConcrete, Ctx](
+	registry.RegisterContextResolver[*ButtonResolvable[Ctx], *ButtonConcrete, Ctx](
 		resolvers.ButtonResolver,
 		func(ctx Ctx, v *ButtonResolvable[Ctx]) (*ButtonConcrete, error) {
 			return resolveButton(ctx, v), nil
@@ -30,7 +30,7 @@ func registerButtonResolversWithContext[Ctx irctx.CustomContext]() {
 
 func registerLegacyButtonResolvers[T core.Model]() {
 	// Record-scoped action context: ButtonResolvable[*RecordActionContext[T]] -> *ButtonConcrete
-	bootstrap.RegisterContextResolver[*ButtonResolvable[*ctxAction.RecordActionContext[T]], *ButtonConcrete, *ctxAction.RecordActionContext[T]](
+	registry.RegisterContextResolver[*ButtonResolvable[*ctxAction.RecordActionContext[T]], *ButtonConcrete, *ctxAction.RecordActionContext[T]](
 		resolvers.ButtonResolver,
 		func(ctx *ctxAction.RecordActionContext[T], v *ButtonResolvable[*ctxAction.RecordActionContext[T]]) (*ButtonConcrete, error) {
 			return resolveButton(ctx, v), nil
@@ -38,7 +38,7 @@ func registerLegacyButtonResolvers[T core.Model]() {
 	)
 
 	// Generic action context: ButtonResolvable[*Action] -> *ButtonConcrete
-	bootstrap.RegisterContextResolver[*ButtonResolvable[*ctxAction.Action], *ButtonConcrete, *ctxAction.Action](
+	registry.RegisterContextResolver[*ButtonResolvable[*ctxAction.Action], *ButtonConcrete, *ctxAction.Action](
 		resolvers.ButtonResolver,
 		func(ctx *ctxAction.Action, v *ButtonResolvable[*ctxAction.Action]) (*ButtonConcrete, error) {
 			return resolveButton(ctx, v), nil

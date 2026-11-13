@@ -3,11 +3,11 @@ package form
 import (
 	"net/http"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	iridiumContext "github.com/goiridium/iridium/core/context/ctxWidget"
 	"github.com/goiridium/iridium/core/widget"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func RegisterFormWidgetResolvers[T core.Model]() {
@@ -18,7 +18,7 @@ func RegisterFormWidgetResolvers[T core.Model]() {
 }
 
 func registerFormWidgetResolver[T core.Model]() {
-	bootstrap.RegisterContextFactory[*FormWidgetResolvable[T], *iridiumContext.Widget](
+	registry.RegisterContextFactory[*FormWidgetResolvable[T], *iridiumContext.Widget](
 		resolvers.FormWidgetResolver,
 		func(w http.ResponseWriter, r *http.Request, _ *FormWidgetResolvable[T]) (*iridiumContext.Widget, error) {
 			return iridiumContext.NewWidgetContext(r, w), nil
@@ -26,7 +26,7 @@ func registerFormWidgetResolver[T core.Model]() {
 	)
 
 	// Resolve TableWidget -> TableWidgetInstance using the widget context
-	bootstrap.RegisterContextResolver[*FormWidgetResolvable[T], *FormWidgetInstance, *iridiumContext.Widget](
+	registry.RegisterContextResolver[*FormWidgetResolvable[T], *FormWidgetInstance, *iridiumContext.Widget](
 		resolvers.FormWidgetResolver,
 		func(ctx *iridiumContext.Widget, v *FormWidgetResolvable[T]) (*FormWidgetInstance, error) {
 			// Resolve table instance via registry (uses Column from table resolver factory)

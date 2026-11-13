@@ -2,8 +2,8 @@ package bfield
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type ITextAreaBlock interface {
@@ -67,5 +67,5 @@ func (tib *TextAreaBlock) GetRows() int {
 }
 
 func (tib *TextAreaBlock) BlockComponent(block ITextAreaBlock) templ.Component {
-	return bootstrap.MustResolveTypedView(views.TextAreaBlock, block)
+	return registry.MustResolveTypedView(views.TextAreaBlock, block)
 }

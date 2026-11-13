@@ -1,13 +1,13 @@
 package field
 
 import (
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func RegisterBaseFormField[T core.Model]() {
@@ -17,10 +17,10 @@ func RegisterBaseFormField[T core.Model]() {
 }
 
 func registerBaseFormField[T core.Model]() {
-	bootstrap.RegisterContextResolver[*BaseFormFieldResolvable[T], *BaseFormFieldConcrete, *ctxForm.Field[T]](
+	registry.RegisterContextResolver[*BaseFormFieldResolvable[T], *BaseFormFieldConcrete, *ctxForm.Field[T]](
 		resolvers.BaseFormFieldResolver,
 		func(ctx *ctxForm.Field[T], bf *BaseFormFieldResolvable[T]) (*BaseFormFieldConcrete, error) {
-			base := bootstrap.MustResolveConcreteWithContext[*BaseFieldResolvable[T], *BaseFieldConcrete, *ctxForm.Field[T]](
+			base := registry.MustResolveConcreteWithContext[*BaseFieldResolvable[T], *BaseFieldConcrete, *ctxForm.Field[T]](
 				ctx, resolvers.BaseFieldResolver, bf.BaseFieldResolvable,
 			)
 			return resolveBaseFormField(ctx, base, bf.FieldNode(), &bf.formFieldOptions), nil

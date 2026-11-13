@@ -4,7 +4,6 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
@@ -14,6 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/types"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type RangeResolvable[T core.Model] struct {
@@ -65,7 +65,7 @@ func (rf *RangeResolvable[T]) StepFn(fn func(fieldContext *ctxForm.Field[T]) flo
 }
 
 func (rf *RangeResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return bootstrap.MustResolveConcreteWithContext[*RangeResolvable[T], *RangeConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*RangeResolvable[T], *RangeConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.RangeResolver, rf,
 	)
 }

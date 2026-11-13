@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
@@ -19,6 +18,7 @@ import (
 	"github.com/goiridium/iridium/core/iridium/id"
 	"github.com/goiridium/iridium/core/net"
 	"github.com/goiridium/iridium/core/routes"
+	"github.com/goiridium/iridium/internal/registry"
 	routes2 "github.com/goiridium/iridium/network/routes"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -114,7 +114,7 @@ func handleOf[T core.Model](v *FormResolvable[T]) *formHandle {
 			return v.FormDefinition.ConfirmationMessageStr.Get(typed(ctx))
 		},
 		resolveFill: func(w http.ResponseWriter, r *http.Request) (*FormConcrete, error) {
-			return bootstrap.ResolveConcreteWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+			return registry.ResolveConcreteWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 				w, r, resolvers.FormResolverFill, v,
 			)
 		},
@@ -359,32 +359,32 @@ func (cf *FormResolvable[T]) GetActionable() *traits.Actionable {
 // Resolvers
 
 func (cf *FormResolvable[T]) ResolveComponentRaw(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+	comp, err := registry.ResolveComponentFromResolvableWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		w, r, resolvers.FormResolverFill, views.FormViewBase, cf,
 	)
 	return comp, err
 }
 func (cf *FormResolvable[T]) ResolveConcreteRaw(w http.ResponseWriter, r *http.Request) (*FormConcrete, error) {
-	comp, err := bootstrap.ResolveConcreteWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+	comp, err := registry.ResolveConcreteWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		w, r, resolvers.FormResolverFill, cf,
 	)
 	return comp, err
 }
 
 func (cf *FormResolvable[T]) ResolveBase(ctx *ctxForm.FormSubmit[T]) *FormConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+	return registry.MustResolveConcreteWithContext[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		ctx, resolvers.FormResolverFill, cf,
 	)
 }
 
 func (cf *FormResolvable[T]) ResolveLive(ctx *ctxForm.FormSubmit[T]) *FormConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+	return registry.MustResolveConcreteWithContext[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		ctx, resolvers.FormResolverLive, cf,
 	)
 }
 
 func (cf *FormResolvable[T]) ResolveAction(ctx *ctxForm.FormSubmit[T]) *templ.Component {
-	return bootstrap.MustResolveConcreteWithContext[*FormResolvable[T], *templ.Component, *ctxForm.FormSubmit[T]](
+	return registry.MustResolveConcreteWithContext[*FormResolvable[T], *templ.Component, *ctxForm.FormSubmit[T]](
 		ctx, resolvers.FormResolverAction, cf,
 	)
 }

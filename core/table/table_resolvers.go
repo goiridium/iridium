@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	irconfig "github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
@@ -26,6 +25,7 @@ import (
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/table/config"
 	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/request"
 )
 
@@ -36,7 +36,7 @@ func RegisterTableResolvers[T core.Model]() {
 }
 
 func registerTableResolvers[T core.Model]() {
-	bootstrap.RegisterContextResolver[*TableResolvable[T], *TableConcrete[T], *ctxDriver.Column](
+	registry.RegisterContextResolver[*TableResolvable[T], *TableConcrete[T], *ctxDriver.Column](
 		resolvers.TableResolver, func(ctx *ctxDriver.Column, rt *TableResolvable[T]) (*TableConcrete[T], error) {
 			return &TableConcrete[T]{
 				Slug:                           rt.RootSlug,
@@ -70,7 +70,7 @@ func registerTableResolvers[T core.Model]() {
 		},
 	)
 
-	bootstrap.RegisterContextFactory[*TableResolvable[T], *ctxDriver.Column](
+	registry.RegisterContextFactory[*TableResolvable[T], *ctxDriver.Column](
 		resolvers.TableResolverList,
 		func(w http.ResponseWriter, r *http.Request, _ *TableResolvable[T]) (*ctxDriver.Column, error) {
 			tableRequest := request.NewTableRequest(r)
@@ -79,7 +79,7 @@ func registerTableResolvers[T core.Model]() {
 	)
 
 	// Resolve TableResolvable[T] -> TableInstance using the column context
-	bootstrap.RegisterContextResolver[*TableResolvable[T], *TableInstance, *ctxDriver.Column](
+	registry.RegisterContextResolver[*TableResolvable[T], *TableInstance, *ctxDriver.Column](
 		resolvers.TableResolverList,
 		func(ctx *ctxDriver.Column, v *TableResolvable[T]) (*TableInstance, error) {
 			panelPath := ctx.PanelPath()

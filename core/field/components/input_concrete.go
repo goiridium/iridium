@@ -10,9 +10,9 @@ import (
 
 	"github.com/iridiumgo/iridium-icons/icon"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type InputConcrete struct {
@@ -277,7 +277,7 @@ func (i *InputConcrete) Component() templ.Component {
 	if i.HiddenBool {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveTypedView(views.FormInput, i)
+	return registry.MustResolveTypedView(views.FormInput, i)
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY

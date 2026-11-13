@@ -7,7 +7,6 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
@@ -16,6 +15,7 @@ import (
 	"github.com/goiridium/iridium/core/field/components"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/form/options"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type lifecycleRecordDriver struct {
@@ -211,7 +211,7 @@ func TestFillResolverUsesFillModelWithoutDriver(t *testing.T) {
 	request := httptest.NewRequest("GET", "/records/7/edit", nil)
 	request.SetPathValue("id", "7")
 
-	concrete, err := bootstrap.ResolveConcreteWithRequest[
+	concrete, err := registry.ResolveConcreteWithRequest[
 		*form.FormResolvable[TestForm],
 		*form.FormConcrete,
 		*ctxForm.FormSubmit[TestForm],

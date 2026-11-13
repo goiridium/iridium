@@ -10,13 +10,13 @@ import (
 	"github.com/goiridium/iridium/core/types"
 	"github.com/iridiumgo/iridium-icons/icon"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/components/config"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type InputResolvable[T core.Model] struct {
@@ -416,7 +416,7 @@ func (ir *InputResolvable[T]) PlaceholderFn(placeholder func(ctx *ctxForm.Field[
 }
 
 func (ir *InputResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return bootstrap.MustResolveConcreteWithContext[*InputResolvable[T], *InputConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*InputResolvable[T], *InputConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.InputResolver, ir,
 	)
 }
