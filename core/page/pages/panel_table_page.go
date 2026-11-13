@@ -8,7 +8,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/actions"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fieldUtil"
@@ -77,7 +77,7 @@ func (pfp *PanelTablePage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *
 		return http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
 				if fn(&ctxPanel.PanelPage{
-					Context: context.NewContext(r, w),
+					Context: ctxBase.NewContext(r, w),
 				}) {
 					next.ServeHTTP(w, r)
 					return

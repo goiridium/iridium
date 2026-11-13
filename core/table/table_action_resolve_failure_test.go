@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/routes"
@@ -21,7 +21,7 @@ import (
 // failingSlug is a route that can't be built for the request, as a slug
 // naming a route value the page doesn't have.
 func failingSlug(string) routes.SlugResolver {
-	return func(context.CustomContext) (string, error) { return "", errors.New("no such route value") }
+	return func(ctxBase.CustomContext) (string, error) { return "", errors.New("no such route value") }
 }
 
 // An action whose route can't be resolved came back as a nil *ActionConcrete

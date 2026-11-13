@@ -4,7 +4,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
@@ -28,7 +28,7 @@ func registerBaseFormField[T core.Model]() {
 	)
 }
 
-func resolveBaseFormField[C context.CustomContext](ctx C, base *BaseFieldConcrete, node *FieldNode, o *formFieldOptions[C]) *BaseFormFieldConcrete {
+func resolveBaseFormField[C ctxBase.CustomContext](ctx C, base *BaseFieldConcrete, node *FieldNode, o *formFieldOptions[C]) *BaseFormFieldConcrete {
 	return &BaseFormFieldConcrete{
 		BaseFieldConcrete: base,
 		LiveBool:          o.LiveBool.Get(ctx),
@@ -41,7 +41,7 @@ func resolveBaseFormField[C context.CustomContext](ctx C, base *BaseFieldConcret
 // debounceMs is a field's own debounce, or else the app's InputDebounceMs as
 // configured when the field resolves: a field is often built (in a
 // package-level variable, say) before the app sets its configuration.
-func debounceMs[C context.CustomContext](own tools.Resolvable[C, uint], ctx C) uint {
+func debounceMs[C ctxBase.CustomContext](own tools.Resolvable[C, uint], ctx C) uint {
 	if own.IsSet() {
 		return own.Get(ctx)
 	}

@@ -4,7 +4,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 )
 
 // A timeout of zero reached the client as 0, which it read as "no timeout given"
@@ -12,7 +12,7 @@ import (
 // made a toast nobody could close until a reload. A toast without a timeout
 // stays until dismissed, and one that must be dismissed can be.
 func TestToastTimeoutAndDismissOptions(t *testing.T) {
-	ctx := context.NewContext(httptest.NewRequest("POST", "/", nil), httptest.NewRecorder())
+	ctx := ctxBase.NewContext(httptest.NewRequest("POST", "/", nil), httptest.NewRecorder())
 	for name, tc := range map[string]struct {
 		toast            *Notification
 		stays, closeable bool

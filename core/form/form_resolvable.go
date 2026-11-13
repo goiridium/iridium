@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/traits"
 	"github.com/goiridium/iridium/core/blocks/config"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver"
@@ -332,7 +332,7 @@ func (cf *FormResolvableBase) SetModalSize(size config.ModalSize) {
 	cf.FillViewOverride = views.FormViewModal
 }
 
-func (cf *FormResolvableBase) ResolveSlugs(ctx context.CustomContext) (actionRoute string, liveRoute string, dataRoute string, err error) {
+func (cf *FormResolvableBase) ResolveSlugs(ctx ctxBase.CustomContext) (actionRoute string, liveRoute string, dataRoute string, err error) {
 	actionRoute, err = cf.ActionSlugResolverFn(ctx)
 	if err != nil {
 		return "", "", "", err

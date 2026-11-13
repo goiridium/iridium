@@ -9,7 +9,7 @@ import (
 	action2 "github.com/goiridium/iridium/core/action/traits"
 	blocksconfig "github.com/goiridium/iridium/core/blocks/config"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/driver"
@@ -987,7 +987,7 @@ func (rt *TableDefinition[T]) IDPrefix(prefix string) *TableDefinition[T] {
 // instances (e.g. derive the id from a request value). Returning "" falls back
 // to the echoed "feid" param, a host context override, then the static ID.
 // See id.FEIDable.ResolveFEID for the full precedence.
-func (rt *TableDefinition[T]) IDFn(fn func(ctx *context.Context) string) *TableDefinition[T] {
+func (rt *TableDefinition[T]) IDFn(fn func(ctx *ctxBase.Context) string) *TableDefinition[T] {
 	rt.FEIDable.SetFEIDFn(fn)
 	return rt
 }

@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/action/actions"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/table/config"
 	"github.com/goiridium/iridium/core/table/tableactions"
@@ -65,7 +65,7 @@ func TestGroupedRowActionsIncludeRowIDInRoute(t *testing.T) {
 
 	model := groupedActionTestModel{ID: "row-123"}
 	concrete := menuAction.Resolve(&ctxTable.TableRowAction[groupedActionTestModel]{
-		Context: context.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder()),
+		Context: ctxBase.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder()),
 		Model:   &model,
 	})
 

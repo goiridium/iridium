@@ -8,7 +8,7 @@ import (
 	"net/url"
 
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/internal/routeparam"
@@ -18,7 +18,7 @@ import (
 // On certain pages, namely edit, or view it can retrieve the current record and inject it into *M based on the forms model driver.
 // This does not occur on the create page (for example), as the model is not yet created, and hence a null check is required by the end user.
 type FormSubmit[M core.Model] struct {
-	context.Context
+	ctxBase.Context
 	// TODO - Model should be removed in favour of our methods
 	Model          *M
 	Operation      string
@@ -489,7 +489,7 @@ func (fs *FormSubmit[M]) requestContext() stdcontext.Context {
 
 func NewFormSubmitContext[M core.Model, Operation ~string](request *http.Request, writer http.ResponseWriter, model *M, operation Operation, dr driver.IDriver[M], relationships ...string) *FormSubmit[M] {
 	return &FormSubmit[M]{
-		Context:             context.NewContext(request, writer),
+		Context:             ctxBase.NewContext(request, writer),
 		Model:               model,
 		Operation:           string(operation),
 		RecordParamStr:      "id",
@@ -501,7 +501,7 @@ func NewFormSubmitContext[M core.Model, Operation ~string](request *http.Request
 }
 func NewFormSubmitContextWithTargetID[M core.Model, Operation ~string](request *http.Request, writer http.ResponseWriter, model *M, operation Operation, targetID string, dr driver.IDriver[M], relationships ...string) *FormSubmit[M] {
 	return &FormSubmit[M]{
-		Context:             context.NewContext(request, writer),
+		Context:             ctxBase.NewContext(request, writer),
 		Model:               model,
 		Operation:           string(operation),
 		TargetID:            targetID,

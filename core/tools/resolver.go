@@ -3,17 +3,17 @@ package tools
 import (
 	"reflect"
 
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/logger"
 )
 
-type Resolvable[Context context.CustomContext, V any] struct {
+type Resolvable[Context ctxBase.CustomContext, V any] struct {
 	StaticValue V
 	Resolver    func(Context) V
 	IsStatic    bool
 }
 
-func SetFieldValue[Context context.CustomContext, V any](field *Resolvable[Context, V], value any) {
+func SetFieldValue[Context ctxBase.CustomContext, V any](field *Resolvable[Context, V], value any) {
 	switch v := value.(type) {
 	case V:
 		*field = Resolvable[Context, V]{StaticValue: v, IsStatic: true}

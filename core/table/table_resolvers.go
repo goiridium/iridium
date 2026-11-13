@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/core"
 	actions2 "github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/driver"
@@ -246,7 +246,7 @@ func registerTableResolvers[T core.Model]() {
 				}
 
 				tableRowActionContext := &ctxTable.TableRowAction[T]{
-					Context:      context.NewContext(ctx.Request, ctx.Writer),
+					Context:      ctxBase.NewContext(ctx.Request, ctx.Writer),
 					Model:        &rowResult.Model,
 					RowIndex:     index,
 					TableRequest: ctx.TableRequest,

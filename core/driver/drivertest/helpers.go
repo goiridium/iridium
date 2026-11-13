@@ -7,7 +7,7 @@ import (
 	stdcontext "context"
 
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/form"
@@ -89,7 +89,7 @@ func Filters[T core.Model](fs ...*TestFilter[T]) []*TestFilter[T] {
 // NewCtx builds a *ctxDriver.Column from a TableRequest.
 func NewCtx(req request.TableRequest) *ctxDriver.Column {
 	return &ctxDriver.Column{Table: ctxDriver.Table{
-		Context:      context.NewContext(nil, nil),
+		Context:      ctxBase.NewContext(nil, nil),
 		TableRequest: req,
 	}}
 }

@@ -9,7 +9,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
-	corecontext "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/gorilla/sessions"
 )
 
@@ -83,7 +83,7 @@ func TestRequireUserAccountRefusesASessionWhoseUserIsGone(t *testing.T) {
 					reached, response.Code, response.Header().Get("Location"))
 			}
 
-			ctx := corecontext.NewContext(request, httptest.NewRecorder())
+			ctx := ctxBase.NewContext(request, httptest.NewRecorder())
 			if u, ok := ctx.User(); ok || u != nil {
 				t.Fatalf("ctx.User() = (%v, %v) for a session whose user is gone", u, ok)
 			}

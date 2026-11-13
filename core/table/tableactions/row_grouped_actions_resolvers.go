@@ -5,7 +5,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/internal/recordlookup"
@@ -32,7 +32,7 @@ func registerGroupedRowActions[T core.Model]() {
 				return nil, err
 			}
 			return &ctxTable.TableRowAction[T]{
-				Context:      context.NewContext(r, w),
+				Context:      ctxBase.NewContext(r, w),
 				Model:        model,
 				TableRequest: request.NewTableRequestForTable(r, ""),
 			}, nil

@@ -1,13 +1,13 @@
 package ctxTable
 
 import (
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/network/request"
 )
 import "github.com/goiridium/iridium/core"
 
 type Table[M core.Model] struct {
-	context.Context
+	ctxBase.Context
 	TableRequest request.TableRequest
 	TableFEID    string
 }

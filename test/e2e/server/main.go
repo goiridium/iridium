@@ -24,7 +24,7 @@ import (
 	iridiumconfig "github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/asset"
 	"github.com/goiridium/iridium/core/auth/user"
-	ircontext "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxNotification"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
@@ -316,7 +316,7 @@ func handleTestNotify(w http.ResponseWriter, r *http.Request) {
 		// in as, so its token is valid when the toast's button is clicked.
 		n.Actions(notification.Invoke(e2eMarkAction))
 		signedIn := r.WithContext(context.WithValue(r.Context(), ctxkeys.User, user.IUser(e2eUser{id: 1})))
-		ctx := ircontext.NewContext(signedIn, w)
+		ctx := ctxBase.NewContext(signedIn, w)
 		cmd = notification.GenerateNotifyCmdWithContext(&ctx, n)
 	}
 	sse.GlobalBroker.SendToSession(sessionID, "notify", cmd)

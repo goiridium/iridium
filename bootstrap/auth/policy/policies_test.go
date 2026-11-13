@@ -8,7 +8,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/logger"
 )
 
@@ -23,14 +23,14 @@ func (r *policyErrorRecorder) Error(msg string, args ...any) {
 	r.errors = append(r.errors, fmt.Sprintf(msg, args...))
 }
 
-func newPolicyContext() *context.Context {
-	ctx := context.NewContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
+func newPolicyContext() *ctxBase.Context {
+	ctx := ctxBase.NewContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
 	return &ctx
 }
 
 func TestModelPolicyRunsTheAbilitysCheckWithTheModel(t *testing.T) {
 	var seen *policyTarget
-	p := For[policyTarget]().Ability("view", func(ctx context.CustomContext, target *policyTarget) bool {
+	p := For[policyTarget]().Ability("view", func(ctx ctxBase.CustomContext, target *policyTarget) bool {
 		seen = target
 		return ctx != nil && target.Owner == "ann"
 	})
@@ -52,7 +52,7 @@ func TestModelPolicyRunsTheAbilitysCheckWithTheModel(t *testing.T) {
 }
 
 func TestModelPolicyLeavesUnknownAbilitiesUndefined(t *testing.T) {
-	p := For[policyTarget]().Ability("view", func(context.CustomContext, *policyTarget) bool { return true })
+	p := For[policyTarget]().Ability("view", func(ctxBase.CustomContext, *policyTarget) bool { return true })
 
 	// Names match exactly: no capitalising, and kebab-case works like any other name.
 	for _, ability := range []string{"View", "update"} {
@@ -60,14 +60,14 @@ func TestModelPolicyLeavesUnknownAbilitiesUndefined(t *testing.T) {
 			t.Fatalf("%q should not be defined", ability)
 		}
 	}
-	p.Ability("view-any", func(context.CustomContext, *policyTarget) bool { return true })
+	p.Ability("view-any", func(ctxBase.CustomContext, *policyTarget) bool { return true })
 	if result, defined := Check(p, "view-any", newPolicyContext(), &policyTarget{}); !defined || !result.Allowed {
 		t.Fatalf("view-any = %#v, defined %v", result, defined)
 	}
 }
 
 func TestModelPolicyResponsesAndExtraArguments(t *testing.T) {
-	p := For[policyTarget]().AbilityResponse("transfer", func(ctx context.CustomContext, target *policyTarget, args ...any) auth.Response {
+	p := For[policyTarget]().AbilityResponse("transfer", func(ctx ctxBase.CustomContext, target *policyTarget, args ...any) auth.Response {
 		if len(args) == 1 && args[0] == "ann" {
 			return auth.Allow()
 		}
@@ -85,8 +85,8 @@ func TestModelPolicyResponsesAndExtraArguments(t *testing.T) {
 
 func TestModelPolicyDeniesWrongModelsAndPanics(t *testing.T) {
 	p := For[policyTarget]().
-		Ability("view", func(context.CustomContext, *policyTarget) bool { return true }).
-		Ability("boom", func(context.CustomContext, *policyTarget) bool { panic("boom") })
+		Ability("view", func(ctxBase.CustomContext, *policyTarget) bool { return true }).
+		Ability("boom", func(ctxBase.CustomContext, *policyTarget) bool { panic("boom") })
 
 	result, defined := Check(p, "view", newPolicyContext(), "not a target")
 	if !defined || result.Allowed || !strings.Contains(result.Message, "policy.policyTarget") {
@@ -116,7 +116,7 @@ func TestModelPolicyDeniesWrongModelsAndPanics(t *testing.T) {
 
 	// A nil model reaches the check, for abilities asked without a record.
 	var seenNil bool
-	p.Ability("create", func(_ context.CustomContext, target *policyTarget) bool {
+	p.Ability("create", func(_ ctxBase.CustomContext, target *policyTarget) bool {
 		seenNil = target == nil
 		return true
 	})
@@ -128,13 +128,13 @@ func TestModelPolicyDeniesWrongModelsAndPanics(t *testing.T) {
 func TestModelPolicyHooks(t *testing.T) {
 	allow := true
 	p := For[policyTarget]().
-		BeforeFn(func(_ context.CustomContext, ability string) *bool {
+		BeforeFn(func(_ ctxBase.CustomContext, ability string) *bool {
 			if ability == "admin" {
 				return &allow
 			}
 			return nil
 		}).
-		AfterFn(func(_ context.CustomContext, ability string, _ bool) bool { return ability == "fallback" })
+		AfterFn(func(_ ctxBase.CustomContext, ability string, _ bool) bool { return ability == "fallback" })
 
 	var withBefore PolicyWithBefore = p
 	var withAfter PolicyWithAfter = p

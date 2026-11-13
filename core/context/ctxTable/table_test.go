@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 )
 
 type refreshRow struct{ ID uint }
@@ -14,7 +14,7 @@ type refreshRow struct{ ID uint }
 // both events; RefreshTable used to overwrite HX-Trigger with its own name.
 func TestRefreshTableKeepsTheOtherTriggers(t *testing.T) {
 	recorder := httptest.NewRecorder()
-	ctx := &Table[refreshRow]{Context: context.NewContext(httptest.NewRequest("POST", "/", nil), recorder)}
+	ctx := &Table[refreshRow]{Context: ctxBase.NewContext(httptest.NewRequest("POST", "/", nil), recorder)}
 	ctx.Trigger("notify", map[string]string{"message": "Exported"})
 	ctx.RefreshTable()
 
@@ -34,7 +34,7 @@ func TestRefreshTableKeepsTheOtherTriggers(t *testing.T) {
 // without building the trigger itself.
 func TestABulkActionCanRefreshTheTable(t *testing.T) {
 	recorder := httptest.NewRecorder()
-	var ctx interface{ RefreshTable() } = &TableBulkAction[refreshRow]{Context: context.NewContext(httptest.NewRequest("POST", "/", nil), recorder)}
+	var ctx interface{ RefreshTable() } = &TableBulkAction[refreshRow]{Context: ctxBase.NewContext(httptest.NewRequest("POST", "/", nil), recorder)}
 	ctx.RefreshTable()
 	var triggers map[string]any
 	if err := json.Unmarshal([]byte(recorder.Header().Get("HX-Trigger")), &triggers); err != nil {

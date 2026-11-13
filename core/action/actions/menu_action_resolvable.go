@@ -6,7 +6,7 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
 	"github.com/goiridium/iridium/core/blocks/config"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/net"
 	coreroutes "github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
@@ -14,12 +14,12 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon"
 )
 
-type MenuActionResolvable[Context context.CustomContext, T core.Model] struct {
+type MenuActionResolvable[Context ctxBase.CustomContext, T core.Model] struct {
 	ActionResolvable[Context, Context, T]
 	GroupNameStr tools.Resolvable[Context, string]
 }
 
-func NewMenuActionResolvable[Context context.CustomContext, T core.Model](name string) *MenuActionResolvable[Context, T] {
+func NewMenuActionResolvable[Context ctxBase.CustomContext, T core.Model](name string) *MenuActionResolvable[Context, T] {
 	RegisterMenuResolvers[T]()
 	RegisterPanelMenuAction[T]()
 	RegisterTableMenuAction[T]()

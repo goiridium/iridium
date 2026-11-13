@@ -12,7 +12,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/action/actions"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/network/routes"
@@ -23,7 +23,7 @@ type urlActionCity struct{ ID uint }
 func urlActionPage() *ctxPanel.PanelPage {
 	request := httptest.NewRequest(http.MethodGet, "/cities", nil)
 	request = request.WithContext(stdcontext.WithValue(request.Context(), ctxkeys.PanelPath, "/admin"))
-	return &ctxPanel.PanelPage{Context: context.NewContext(request, httptest.NewRecorder())}
+	return &ctxPanel.PanelPage{Context: ctxBase.NewContext(request, httptest.NewRecorder())}
 }
 
 func renderAction(t *testing.T, concrete actions.IActionConcrete) string {
@@ -81,7 +81,7 @@ func TestAURLActionIsALink(t *testing.T) {
 
 	menu := actions.NewMenuActionResolvable[*ctxPanel.PanelMenu, urlActionCity]("Help").URL("/admin/help")
 	request := httptest.NewRequest(http.MethodGet, "/", nil)
-	item := renderAction(t, menu.Resolve(&ctxPanel.PanelMenu{Context: context.NewContext(request, httptest.NewRecorder())}))
+	item := renderAction(t, menu.Resolve(&ctxPanel.PanelMenu{Context: ctxBase.NewContext(request, httptest.NewRecorder())}))
 	if tag := anchor.FindString(item); !strings.Contains(tag, `href="/admin/help"`) || !strings.Contains(tag, "ir-menu-item") {
 		t.Errorf("the menu item should be a link: %s", item)
 	}

@@ -53,7 +53,7 @@ read = {
  'core/resource/resource.go': (P,'NewResource, GetNavigationDestination, Pages'),
  'core/routes/types.go': (F,''), 'core/routes/util.go': (F,''),
  # context
- 'core/context/context.go': (P,'User/UserPtr, HXRedirect, Reload, AppendHXTrigger'),
+ 'core/context/ctxBase/context.go': (P,'User/UserPtr, HXRedirect, Reload, AppendHXTrigger'),
  'core/context/ctxForm/form_submit.go': (P,'Halt, Record, Save, constructors'), 'core/context/ctxForm/field.go': (P,'Get/Set helpers'),
  'core/context/ctxTable/table_bulk_action.go': (F,''),
  # forms
@@ -394,8 +394,8 @@ read = {
  'core/blocks/dynamic_resolvers.go': (F,''),
  'core/blocks/bfield/constants/text.go': (F,''),
  'core/blocks/bfield/constants/range.go': (F,''),
- 'core/context/context.go': (F,''),
- 'core/context/cookie.go': (F,''),
+ 'core/context/ctxBase/context.go': (F,''),
+ 'core/context/ctxBase/cookie.go': (F,''),
  'core/context/session/session.go': (F,''),
  'core/context/ctxRules/rules.go': (F,''),
  'core/auth/user/user.go': (F,''),
@@ -508,7 +508,7 @@ read = {
  # section 2 reviewer coverage (pair/sec2/review.md SEARCH line), beyond the implementer's
  # own Files read table
  'network/middleware/max_form_size.go': (F,''),
- 'core/context/interface.go': (F,''), 'core/context/ctxAction/action.go': (F,''),
+ 'core/context/ctxBase/interface.go': (F,''), 'core/context/ctxAction/action.go': (F,''),
  'core/context/ctxDriver/column.go': (F,''), 'core/context/ctxDriver/resolve.go': (F,''),
  'core/context/ctxDriver/table_cell.go': (F,''), 'core/context/ctxDriver/table_resolve.go': (F,''),
  'core/context/ctxDriver/table_row.go': (F,''), 'core/context/ctxDriver/typed_column.go': (F,''),
@@ -570,7 +570,7 @@ read = {
  # each in full with the commits that wrote it (RV-4 to RV-10, RV-26). Every other file
  # the section 8 notes mark Full was already Full here.
  'config/login_throttle.go': (F,'new in section 8 (AU8)'), 'core/auth/throttle/throttle.go': (F,'new in section 8 (AU8)'),
- 'core/context/login_throttle.go': (F,'new in section 8 (AU8)'),
+ 'core/context/ctxBase/login_throttle.go': (F,'new in section 8 (AU8)'),
  'core/driver/drivertest/find_by_ids_suite.go': (F,'new in section 8 (AC5)'),
  # section 9 (2026-10-03): the Go files the section added, read in full by its reviewer
  # (S9-RV-1 to S9-RV-7) and again at the final fold

@@ -5,7 +5,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
-	irctx "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/context/ctxWidget"
 	"github.com/goiridium/iridium/core/widget"
@@ -17,14 +17,14 @@ func RegisterChartResolvers[T core.Model]() {
 	RegisterChartResolversWithContext[*ctxForm.Field[T]]()
 }
 
-func RegisterChartResolversWithContext[Context irctx.CustomContext]() {
+func RegisterChartResolversWithContext[Context ctxBase.CustomContext]() {
 	widget.RegisterWidgetResolversWithContext[Context]()
 	registerChartResolverOnce[*ChartWidgetResolvable[Context]](func() {
 		registerChartResolver[Context]()
 	})
 }
 
-func registerChartResolver[Context irctx.CustomContext]() {
+func registerChartResolver[Context ctxBase.CustomContext]() {
 	chartWidgetFactoryOnce.Do(func() {
 		registry.RegisterContextFactory[*ChartWidgetResolvable[*ctxWidget.Widget], *ctxWidget.Widget](
 			resolvers.ChartWidgetResolver,

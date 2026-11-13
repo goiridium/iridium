@@ -6,7 +6,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/logger"
 )
 
@@ -62,7 +62,7 @@ func OverrideView[U any](name string, fn func(u U) (templ.Component, error)) {
 // bootstrap/resolvers) for these types whether Iridium registers its own
 // before or after, as it does for a field type when the first field of that
 // type is built. To build on Iridium's resolver, call ResolverFor inside fn.
-func OverrideResolver[T any, M any, C context.CustomContext](name string, fn func(ctx C, v T) (M, error)) {
+func OverrideResolver[T any, M any, C ctxBase.CustomContext](name string, fn func(ctx C, v T) (M, error)) {
 	if fn == nil || name == "" {
 		logger.Assert("OverrideResolver needs a name and a resolver function")
 		return
@@ -93,7 +93,7 @@ func ViewFor[U any](name string) (func(u U) (templ.Component, error), bool) {
 
 // ResolverFor returns the context resolver registered for these types,
 // overrides aside: the one an override replaces, which it can build on.
-func ResolverFor[T any, M any, C context.CustomContext](name string) (func(ctx C, v T) (M, error), bool) {
+func ResolverFor[T any, M any, C ctxBase.CustomContext](name string) (func(ctx C, v T) (M, error), bool) {
 	ensureInitialized()
 	key := resolverWithCtxKey{typ: reflect.TypeFor[T](), ctxTyp: reflect.TypeFor[C](), name: name}
 	fn, ok := namedReg.ctxResolvers.Load()[key].(func(C, T) (M, error))

@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
@@ -16,7 +16,7 @@ import (
 // flag and grid span. Each widget type embeds it and gets its builders
 // (Label, Hidden, Visible, Span and their Fn variants) generated onto its own
 // type, so chains keep the widget's type.
-type WidgetResolvable[Context context.CustomContext] struct {
+type WidgetResolvable[Context ctxBase.CustomContext] struct {
 	Slug          string
 	LabelStr      tools.Resolvable[Context, string]
 	HiddenBool    tools.Resolvable[Context, bool]
@@ -25,7 +25,7 @@ type WidgetResolvable[Context context.CustomContext] struct {
 
 // NewWidgetResolvable builds a widget at slug, which starts with "/" (one is
 // added): a page puts its widgets' slugs after its own route.
-func NewWidgetResolvable[Context context.CustomContext](slug string) *WidgetResolvable[Context] {
+func NewWidgetResolvable[Context ctxBase.CustomContext](slug string) *WidgetResolvable[Context] {
 	RegisterWidgetResolversWithContext[Context]()
 	if !strings.HasPrefix(slug, "/") {
 		slug = "/" + slug

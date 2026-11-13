@@ -1,12 +1,12 @@
 package ctxNotification
 
-import "github.com/goiridium/iridium/core/context"
+import "github.com/goiridium/iridium/core/context/ctxBase"
 
 const closeNotificationPanelTrigger = "iridium:persisted-notifications-close"
 
 // Action is the isolated request and rendering context for notification actions.
 type Action[T any] struct {
-	context.Context
+	ctxBase.Context
 	NotificationID     string
 	ActionID           string
 	ActionKey          string

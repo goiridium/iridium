@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	iridiumid "github.com/goiridium/iridium/core/iridium/id"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/i18n"
@@ -276,7 +276,7 @@ func (c clientConnection) deliver(key, content string) {
 func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Identify the current user. Authorization to receive broadcasts is
 	// decided by the panel's middleware and carried in via WithAuthorized.
-	ctx := context.NewContext(r, w)
+	ctx := ctxBase.NewContext(r, w)
 	var userID uint
 	if user, ok := ctx.User(); ok {
 		userID = user.GetID()

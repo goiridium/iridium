@@ -2,12 +2,12 @@ package ctxTable
 
 import (
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/network/request"
 )
 
 type TableBulkAction[T core.Model] struct {
-	context.Context
+	ctxBase.Context
 	TableRequest request.TableRequest
 	Models       []T
 }

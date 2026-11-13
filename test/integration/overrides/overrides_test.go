@@ -16,7 +16,7 @@ import (
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/blocks"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
@@ -73,7 +73,7 @@ var guardedOptions = []collections.Pair[string, string]{{Key: "a", Value: "A"}, 
 
 // countResolver overrides the resolver name for one model's types with one
 // that counts its calls and returns what Iridium's own returns.
-func countResolver[T any, M any, C context.CustomContext](name string) func() int64 {
+func countResolver[T any, M any, C ctxBase.CustomContext](name string) func() int64 {
 	var calls atomic.Int64
 	bootstrap.OverrideResolver(name, func(ctx C, v T) (M, error) {
 		calls.Add(1)

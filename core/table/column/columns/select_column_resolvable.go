@@ -11,7 +11,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/context/ctxTable"
@@ -306,7 +306,7 @@ func (s *SelectColumnResolvable[T]) resolveField(ctx *ctxForm.Field[T], model *T
 
 func newInlineEditContext[T core.Model](r *http.Request, w http.ResponseWriter, model *T, modelDriver driver.IDriver[T], key string, state []string, tableRequest request.TableRequest) *ctxTable.InlineEdit[T] {
 	return &ctxTable.InlineEdit[T]{
-		Context:      context.NewContext(r, w),
+		Context:      ctxBase.NewContext(r, w),
 		Model:        model,
 		Driver:       modelDriver,
 		ColumnKey:    key,

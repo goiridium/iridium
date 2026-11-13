@@ -11,7 +11,7 @@ import (
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
 	"github.com/goiridium/iridium/core/blocks"
 	"github.com/goiridium/iridium/core/blocks/config"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/logger"
@@ -29,7 +29,7 @@ import (
 // or a page header. Instead, we've made this general struct that passes its specificity through different generic
 // contexts. RoutingContext handles how we resolve specific resolvable elements that concerns everything about the action
 // except how the button is rendered, which is handled via the ButtonContext.
-type ActionResolvable[RoutingContext context.CustomContext, ButtonContext context.CustomContext, T core.Model] struct {
+type ActionResolvable[RoutingContext ctxBase.CustomContext, ButtonContext ctxBase.CustomContext, T core.Model] struct {
 	*traits.Actionable
 	ActionRouting[RoutingContext]
 	ButtonObj        blocks.ButtonResolvable[ButtonContext]
@@ -59,15 +59,15 @@ type ActionResolvable[RoutingContext context.CustomContext, ButtonContext contex
 	NewTabBool tools.Resolvable[ButtonContext, bool]
 }
 
-func NewActionResolvable[Context context.CustomContext, T core.Model](name string, resolver string, routeprefix string) *ActionResolvable[Context, Context, T] {
+func NewActionResolvable[Context ctxBase.CustomContext, T core.Model](name string, resolver string, routeprefix string) *ActionResolvable[Context, Context, T] {
 	return NewActionResolvableDisparate[Context, Context, T](name, resolver, routeprefix)
 }
 
-func NewRecordActionResolvable[Context context.CustomContext, T core.Model](name string, resolver string, routeprefix string, d ...driver.IDriver[T]) *ActionResolvable[Context, Context, T] {
+func NewRecordActionResolvable[Context ctxBase.CustomContext, T core.Model](name string, resolver string, routeprefix string, d ...driver.IDriver[T]) *ActionResolvable[Context, Context, T] {
 	return NewRecordActionResolvableDisparate[Context, Context, T](name, resolver, routeprefix, d...)
 }
 
-func NewActionResolvableDisparate[RoutingContext context.CustomContext, ButtonContext context.CustomContext, T core.Model](
+func NewActionResolvableDisparate[RoutingContext ctxBase.CustomContext, ButtonContext ctxBase.CustomContext, T core.Model](
 	name string,
 	resolver string,
 	routeprefix string,
@@ -84,7 +84,7 @@ func NewActionResolvableDisparate[RoutingContext context.CustomContext, ButtonCo
 	}
 }
 
-func NewRecordActionResolvableDisparate[RoutingContext context.CustomContext, ButtonContext context.CustomContext, T core.Model](
+func NewRecordActionResolvableDisparate[RoutingContext ctxBase.CustomContext, ButtonContext ctxBase.CustomContext, T core.Model](
 	name string,
 	resolver string,
 	routeprefix string,
@@ -183,7 +183,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetDriver(drFn dr
 
 // Resolve returns the action's button for ctx, or nil when it can't be
 // resolved (its route didn't resolve, say; the failure is logged).
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Resolve(ctx context.CustomContext) IActionConcrete {
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Resolve(ctx ctxBase.CustomContext) IActionConcrete {
 	// A page's HeaderActions take any action of the model, so an action built
 	// for another place (a table's header or row action) can end up rendered
 	// with a context it can't use.

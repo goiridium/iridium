@@ -1,11 +1,11 @@
 package bfield
 
 import (
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/tools"
 )
 
-type TextAreaBlockResolvable[Ctx context.CustomContext] struct {
+type TextAreaBlockResolvable[Ctx ctxBase.CustomContext] struct {
 	PlaceholderStr tools.Resolvable[Ctx, string]
 	ResizableBool  tools.Resolvable[Ctx, bool]
 	MaxLengthInt   tools.Resolvable[Ctx, int]
@@ -14,7 +14,7 @@ type TextAreaBlockResolvable[Ctx context.CustomContext] struct {
 	RowsInt        tools.Resolvable[Ctx, int]
 }
 
-func NewTextAreaBlockResolvable[Ctx context.CustomContext]() *TextAreaBlockResolvable[Ctx] {
+func NewTextAreaBlockResolvable[Ctx ctxBase.CustomContext]() *TextAreaBlockResolvable[Ctx] {
 	return &TextAreaBlockResolvable[Ctx]{
 		MaxLengthInt: tools.Resolvable[Ctx, int]{IsStatic: true, StaticValue: -1},
 		MinLengthInt: tools.Resolvable[Ctx, int]{IsStatic: true, StaticValue: -1},

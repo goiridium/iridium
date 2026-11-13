@@ -2,13 +2,13 @@ package ctxTable
 
 import (
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/internal/routeparam"
 	"github.com/goiridium/iridium/network/request"
 )
 
 type TableRowAction[T core.Model] struct {
-	context.Context
+	ctxBase.Context
 	TableRequest request.TableRequest
 	// Model is the row's record. It is never nil in an action's callback or
 	// in its Can, Hidden, Disabled and other per-row callbacks: a request for

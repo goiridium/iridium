@@ -12,7 +12,7 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/collections"
-	iridiumContext "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/context/ctxRules"
 	"github.com/goiridium/iridium/core/field"
@@ -71,7 +71,7 @@ func registerSelectResolver[T core.Model]() {
 			// TODO - update to take the forms context
 			return &ctxForm.Field[T]{
 				FormSubmit: ctxForm.FormSubmit[T]{
-					Context: iridiumContext.NewContext(r, w),
+					Context: ctxBase.NewContext(r, w),
 				},
 			}, nil
 		},
@@ -86,7 +86,7 @@ func registerSelectResolver[T core.Model]() {
 				return nil, err
 			}
 			return &ctxForm.SelectSearch{
-				Context: iridiumContext.NewContext(r, w),
+				Context: ctxBase.NewContext(r, w),
 				Search:  search,
 			}, nil
 		},
@@ -115,7 +115,7 @@ func registerSelectResolver[T core.Model]() {
 // every model shares uses it.
 type selectContext interface {
 	ctxRules.ICtxRule
-	iridiumContext.CustomContext
+	ctxBase.CustomContext
 	CanMutateState() bool
 	SetArr(path string, value []string) error
 }
@@ -139,7 +139,7 @@ func (s *SelectResolvable[T]) parts() selectParts[*ctxForm.Field[T]] {
 	}
 }
 
-func resolveSelect[C selectContext](ctx C, requestContext iridiumContext.Context, baseField *field.BaseFormFieldConcrete, s selectParts[C]) (*SelectConcrete, error) {
+func resolveSelect[C selectContext](ctx C, requestContext ctxBase.Context, baseField *field.BaseFormFieldConcrete, s selectParts[C]) (*SelectConcrete, error) {
 	var options collections.IOrderedMap[string, string]
 	var err error
 

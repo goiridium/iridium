@@ -1,7 +1,7 @@
 package ctxDriver
 
 import (
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/network/request"
 
 	"net/http"
@@ -11,7 +11,7 @@ import (
 // or TitleFn: the request and the table's current state (search, filters, sort
 // and page).
 type Table struct {
-	context.Context
+	ctxBase.Context
 	TableRequest request.TableRequest
 	TableFEID    string
 }
@@ -51,7 +51,7 @@ func (c *Column) PaginationBounds() (int, int) {
 
 func NewColumnContext(request *http.Request, writer http.ResponseWriter, tableRequest request.TableRequest) *Column {
 	return &Column{Table: Table{
-		Context:      context.NewContext(request, writer),
+		Context:      ctxBase.NewContext(request, writer),
 		TableRequest: tableRequest,
 	}}
 }

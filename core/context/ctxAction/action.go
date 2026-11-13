@@ -4,21 +4,21 @@ import (
 	"net/http"
 
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 )
 
 type Action struct {
-	context.Context
+	ctxBase.Context
 }
 
 func NewActionContext(request *http.Request, writer http.ResponseWriter) *Action {
 	return &Action{
-		Context: context.NewContext(request, writer),
+		Context: ctxBase.NewContext(request, writer),
 	}
 }
 
 type RecordActionContext[T core.Model] struct {
-	context.Context
+	ctxBase.Context
 	Record *T
 }
 
@@ -28,7 +28,7 @@ func (a *RecordActionContext[T]) GetRecord() *T {
 
 func NewRecordActionContext[T core.Model](request *http.Request, writer http.ResponseWriter) *RecordActionContext[T] {
 	return &RecordActionContext[T]{
-		Context: context.NewContext(request, writer),
+		Context: ctxBase.NewContext(request, writer),
 		Record:  nil,
 	}
 }

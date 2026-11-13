@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/google/uuid"
@@ -84,7 +84,7 @@ type FEIDable struct {
 	// context (e.g. derived from a path/query value so one definition renders as
 	// several independently-scoped instances). A resolver returning "" falls
 	// through to the rest of the precedence chain (see ResolveFEID).
-	FEID tools.Resolvable[*context.Context, string]
+	FEID tools.Resolvable[*ctxBase.Context, string]
 
 	// Prefix, when set (via IDPrefix), is the shared grouping prefix for this
 	// component. It is kept separate from FEID so a per-instance host override
@@ -102,18 +102,18 @@ func NewFEIDable() *FEIDable {
 // StaticFEIDable builds a FEIDable with a fixed front-end id. Use it when
 // baking an already-resolved id into a concrete (post-resolution) instance.
 func StaticFEIDable(feID string) *FEIDable {
-	return &FEIDable{FEID: tools.Resolvable[*context.Context, string]{StaticValue: feID, IsStatic: true}}
+	return &FEIDable{FEID: tools.Resolvable[*ctxBase.Context, string]{StaticValue: feID, IsStatic: true}}
 }
 
 // SetFEID sets a static front-end id.
 func (f *FEIDable) SetFEID(feID string) {
-	f.FEID = tools.Resolvable[*context.Context, string]{StaticValue: feID, IsStatic: true}
+	f.FEID = tools.Resolvable[*ctxBase.Context, string]{StaticValue: feID, IsStatic: true}
 }
 
 // SetFEIDFn sets a resolver that computes the front-end id per request from the
 // bare context. Returning "" falls through to the rest of the precedence chain.
-func (f *FEIDable) SetFEIDFn(fn func(ctx *context.Context) string) {
-	f.FEID = tools.Resolvable[*context.Context, string]{Resolver: fn}
+func (f *FEIDable) SetFEIDFn(fn func(ctx *ctxBase.Context) string) {
+	f.FEID = tools.Resolvable[*ctxBase.Context, string]{Resolver: fn}
 }
 
 // SetFEIDPrefix records the shared grouping prefix and seeds a static fallback
@@ -149,7 +149,7 @@ func (f *FEIDable) GetFEID() string {
 // The "feid" param wins so that a refresh always re-renders with the id the
 // client already holds in the DOM. All client/host-supplied values are
 // sanitized because they land in a DOM id and URL namespace.
-func (f *FEIDable) ResolveFEID(ctx *context.Context) string {
+func (f *FEIDable) ResolveFEID(ctx *ctxBase.Context) string {
 	if ctx != nil {
 		if r := ctx.GetRequest(); r != nil {
 			if q := SanitizeFEID(r.URL.Query().Get("feid")); q != "" {

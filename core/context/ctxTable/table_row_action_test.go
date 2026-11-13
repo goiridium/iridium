@@ -4,7 +4,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 )
 
 type routeParameterRow struct {
@@ -16,7 +16,7 @@ func TestTableRowRouteParametersUseCurrentModelID(t *testing.T) {
 	request.SetPathValue("building", "4")
 	model := &routeParameterRow{ID: 9}
 	ctx := &TableRowAction[routeParameterRow]{
-		Context: context.NewContext(request, nil),
+		Context: ctxBase.NewContext(request, nil),
 		Model:   model,
 	}
 

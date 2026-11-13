@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/collections"
-	iridiumContext "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fieldUtil"
@@ -280,7 +280,7 @@ func (s *SelectResolvable[T]) ServeRemoteSearch(w http.ResponseWriter, r *http.R
 	if err != nil {
 		return err
 	}
-	ctx := &ctxForm.SelectSearch{Context: iridiumContext.NewContext(r, w), Search: search}
+	ctx := &ctxForm.SelectSearch{Context: ctxBase.NewContext(r, w), Search: search}
 	comp, err := registry.ResolveComponentFromResolvableWithContext[*SelectResolvable[T], collections.IOrderedMap[string, string], *ctxForm.SelectSearch](
 		ctx, resolvers.SelectSearchResolver, views.SelectSearch, s,
 	)
