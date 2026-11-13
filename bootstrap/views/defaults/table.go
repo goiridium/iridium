@@ -6,7 +6,7 @@ import (
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/column/columns"
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/internal/registry"
 	tableView "github.com/goiridium/iridium/view/core/table"
 	"github.com/goiridium/iridium/view/core/table/actions"
@@ -52,8 +52,8 @@ func tableViews() {
 			return tableView.NewPaginator(u).Component(), nil
 		},
 	)
-	registry.RegisterNamedView[filter.ITabFilterView](
-		views.TableTabsFilter, func(u filter.ITabFilterView) (templ.Component, error) {
+	registry.RegisterNamedView[filters.ITabFilterView](
+		views.TableTabsFilter, func(u filters.ITabFilterView) (templ.Component, error) {
 			return filterView.NewTabFilter(u).Component(), nil
 		},
 	)

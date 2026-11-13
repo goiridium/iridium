@@ -6,7 +6,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/bootstrap/views/typed"
 	"github.com/goiridium/iridium/core/table/column/columns"
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
@@ -32,7 +32,7 @@ func TestColumnAndFilterViewsRegisterTheModelsViews(t *testing.T) {
 	_, registered["image"] = registry.ViewFor[*columns.ImageColumnInstance[typedViewsModel]](views.ImageColumn)
 	_, registered["select"] = registry.ViewFor[*columns.SelectColumnInstance[typedViewsModel]](views.SelectColumn)
 	_, registered["custom"] = registry.ViewFor[*columns.CustomColumnInstance[typedViewsModel]](views.CustomColumn)
-	_, registered["tab filter"] = registry.ViewFor[*filter.TabFilterConcrete[typedViewsModel]](views.TableTabsFilter)
+	_, registered["tab filter"] = registry.ViewFor[*filters.TabFilterConcrete[typedViewsModel]](views.TableTabsFilter)
 	for view, ok := range registered {
 		if !ok {
 			t.Errorf("the %s view isn't registered for the model", view)

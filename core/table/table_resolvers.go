@@ -24,7 +24,7 @@ import (
 	"github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/table/config"
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/request"
 )
@@ -445,7 +445,7 @@ func buildDriverQuery[T core.Model](ctx *ctxDriver.Column, table *TableConcrete[
 		}
 	}
 
-	filters := make([]driver.Filter, 0, len(ctx.TableRequest.Filters))
+	applied := make([]driver.Filter, 0, len(ctx.TableRequest.Filters))
 	for _, requested := range ctx.TableRequest.Filters {
 		resolved, exists := table.FiltersMap.Get(requested.Name)
 		if !exists {
@@ -454,13 +454,13 @@ func buildDriverQuery[T core.Model](ctx *ctxDriver.Column, table *TableConcrete[
 		values := requested.GetAll()
 		// A select or tab filter passes on only the options it offers this
 		// request. A disabled filter's values are the server's own.
-		if offered, ok := any(resolved).(filter.IOfferedValues); ok && !isDisabledFilter(resolved) {
+		if offered, ok := any(resolved).(filters.IOfferedValues); ok && !isDisabledFilter(resolved) {
 			values = slices.DeleteFunc(values, func(value string) bool { return !offered.Offers(value) })
 			if len(values) == 0 {
 				continue
 			}
 		}
-		filters = append(filters, driver.Filter{
+		applied = append(applied, driver.Filter{
 			Name:   requested.Name,
 			Values: values,
 		})
@@ -487,7 +487,7 @@ func buildDriverQuery[T core.Model](ctx *ctxDriver.Column, table *TableConcrete[
 	offset, limit := ctx.PaginationBounds()
 	return driver.Query{
 		Fields:  fields,
-		Filters: filters,
+		Filters: applied,
 		Search: driver.Search{
 			Value:  ctx.TableRequest.Search,
 			Fields: searchFields,
@@ -657,8 +657,8 @@ type singleDefaulter interface{ GetSingleDefaultValue() string }
 // initial render, or "" when the filter has no default. Required filters take
 // precedence (their default must always be applied), then tab defaults, then a
 // plain single default value.
-func filterDefaultValue(f filter.ITableFilterView) string {
-	if rd, ok := any(f).(filter.IRequiredFilter); ok && rd.IsFilterRequired() {
+func filterDefaultValue(f filters.ITableFilterView) string {
+	if rd, ok := any(f).(filters.IRequiredFilter); ok && rd.IsFilterRequired() {
 		if v := rd.GetRequiredDefault(); v != "" {
 			return v
 		}
@@ -679,7 +679,7 @@ func filterDefaultValue(f filter.ITableFilterView) string {
 // filterDefaultValues returns every value a filter applies by default: a
 // multiple filter's DefaultValueArr whole, otherwise its single default
 // (required, tab or first default value), or none.
-func filterDefaultValues(f filter.ITableFilterView) []string {
+func filterDefaultValues(f filters.ITableFilterView) []string {
 	if d, ok := any(f).(interface{ GetDefaultValue() []string }); ok {
 		values := make([]string, 0, len(d.GetDefaultValue()))
 		for _, v := range d.GetDefaultValue() {
@@ -699,7 +699,7 @@ func filterDefaultValues(f filter.ITableFilterView) []string {
 
 // isMultipleFilter reports whether a filter takes several values, which the
 // client holds as a list.
-func isMultipleFilter(f filter.ITableFilterView) bool {
+func isMultipleFilter(f filters.ITableFilterView) bool {
 	multiple, ok := any(f).(interface{ IsMultiple() bool })
 	return ok && multiple.IsMultiple()
 }
@@ -709,7 +709,7 @@ func isMultipleFilter(f filter.ITableFilterView) bool {
 // value: the request parser drops filter[X]= (and an empty list), and the
 // client leaves empty filters out of the URL, so a filter the user cleared
 // gets its default back on a reload or from a shared link.
-func applyFilterDefaults[T core.Model](ctx *ctxDriver.Column, filters []filter.ITableFilter[T]) {
+func applyFilterDefaults[T core.Model](ctx *ctxDriver.Column, filters []filters.ITableFilter[T]) {
 	present := make(map[string]bool, len(ctx.TableRequest.Filters))
 	for _, f := range ctx.TableRequest.Filters {
 		present[f.Name] = true
@@ -888,9 +888,9 @@ func columnHeaders[T core.Model](columns []column.IColumnConcrete[T]) []column.I
 }
 
 // filterViews returns filters as the table's views read them.
-func filterViews[T core.Model](filters []filter.ITableFilter[T]) []filter.ITableFilterView {
-	views := make([]filter.ITableFilterView, len(filters))
-	for i, f := range filters {
+func filterViews[T core.Model](list []filters.ITableFilter[T]) []filters.ITableFilterView {
+	views := make([]filters.ITableFilterView, len(list))
+	for i, f := range list {
 		views[i] = f
 	}
 	return views

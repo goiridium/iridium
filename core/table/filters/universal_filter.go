@@ -1,9 +1,9 @@
-package filter
+package filters
 
 import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/table/filter/config"
+	"github.com/goiridium/iridium/core/table/filters/config"
 )
 
 // UniversalFilter is the shared base embedded by every concrete table filter.

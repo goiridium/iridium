@@ -8,7 +8,7 @@ import (
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filters"
 )
 
 // A select or tab filter's options can differ per request (OptionsFn), so an
@@ -21,29 +21,29 @@ func TestFilterValuesOutsideTheOfferedOptionsDoNotReachTheDriver(t *testing.T) {
 		return []collections.Pair[string, string]{{Key: "shipped", Value: "Shipped"}}
 	}
 	for name, tc := range map[string]struct {
-		status filter.ITableFilterResolvable[renderedTableModel]
+		status filters.ITableFilterResolvable[renderedTableModel]
 		want   string
 	}{
 		"a select value not among the options": {
-			status: filter.NewSelectFilterResolvable[renderedTableModel]("Status").OptionsFn(shippedOnly),
+			status: filters.NewSelectFilterResolvable[renderedTableModel]("Status").OptionsFn(shippedOnly),
 			want:   "1,2",
 		},
 		"a disabled select option": {
-			status: filter.NewSelectFilterResolvable[renderedTableModel]("Status").Options(both).DisabledOptions([]string{"pending"}),
+			status: filters.NewSelectFilterResolvable[renderedTableModel]("Status").Options(both).DisabledOptions([]string{"pending"}),
 			want:   "1,2",
 		},
 		"a tab the filter doesn't have": {
-			status: filter.NewTabFilterResolvable[renderedTableModel]("Status").Tabs(both[:1]),
+			status: filters.NewTabFilterResolvable[renderedTableModel]("Status").Tabs(both[:1]),
 			want:   "1,2",
 		},
 		"an offered select value": {
-			status: filter.NewSelectFilterResolvable[renderedTableModel]("Status").Options(both),
+			status: filters.NewSelectFilterResolvable[renderedTableModel]("Status").Options(both),
 			want:   "2",
 		},
 		// A hidden filter without options, which a field broadcast or a link
 		// sets, offers any value.
 		"a hidden select filter without options": {
-			status: filter.NewSelectFilterResolvable[renderedTableModel]("Status").Hidden(),
+			status: filters.NewSelectFilterResolvable[renderedTableModel]("Status").Hidden(),
 			want:   "2",
 		},
 	} {

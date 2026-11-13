@@ -1,4 +1,4 @@
-package filter
+package filters
 
 import (
 	"strings"
@@ -6,7 +6,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
-	"github.com/goiridium/iridium/core/table/filter/config"
+	"github.com/goiridium/iridium/core/table/filters/config"
 )
 
 type SwitchFilterConcrete[T core.Model] struct {

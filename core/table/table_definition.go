@@ -19,7 +19,7 @@ import (
 	coreRoutes "github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/config"
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/network/request"
@@ -41,7 +41,7 @@ type TableDefinition[T core.Model] struct {
 	ActionsArr                     []actions.IActionResolvable[T]
 	GroupedAction                  *action.RowGroupedActionsResolvable[T]
 	Sort                           []Sort
-	FiltersMap                     *collections.OrderedMap[string, filter.ITableFilterResolvable[T]]
+	FiltersMap                     *collections.OrderedMap[string, filters.ITableFilterResolvable[T]]
 	PaginationPerPageArr           tools.Resolvable[*ctxDriver.Table, []uint]
 	PaginationStyleStr             tools.Resolvable[*ctxDriver.Table, config.PaginationStyle]
 	InfiniteScrollBool             tools.Resolvable[*ctxDriver.Table, bool]
@@ -143,7 +143,7 @@ func New[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
 		HeaderActionsArr:         make([]actions.IActionResolvable[T], 0),
 		BulkActionsArr:           make([]actions.IActionResolvable[T], 0),
 		ActionsArr:               make([]actions.IActionResolvable[T], 0),
-		FiltersMap:               collections.NewOrderedMap[string, filter.ITableFilterResolvable[T]](),
+		FiltersMap:               collections.NewOrderedMap[string, filters.ITableFilterResolvable[T]](),
 		Sort:                     make([]Sort, 0),
 		ShowSortLabelsBool:       tools.Resolvable[*ctxDriver.Table, bool]{IsStatic: true, StaticValue: true},
 		MultiSortBool:            tools.Resolvable[*ctxDriver.Table, bool]{IsStatic: true, StaticValue: true},
@@ -598,7 +598,7 @@ func (rt *TableDefinition[T]) InfiniteScrollingBottomBarFn(fn func(ctx *ctxDrive
 // table action routes read the table state as the request sent it. Scope the
 // rows a user may see in the driver (DriverFn, WithGlobalQuery), or lock a
 // filter to its default with Disabled or DisabledFn.
-func (rt *TableDefinition[T]) Filters(filters ...filter.ITableFilterResolvable[T]) *TableDefinition[T] {
+func (rt *TableDefinition[T]) Filters(filters ...filters.ITableFilterResolvable[T]) *TableDefinition[T] {
 	for _, f := range filters {
 		rt.FiltersMap.Set(f.GetKey(), f)
 	}
@@ -607,8 +607,8 @@ func (rt *TableDefinition[T]) Filters(filters ...filter.ITableFilterResolvable[T
 
 // ResolveFilters resolves every registered filter resolvable into its concrete
 // form for the given request context, preserving registration order.
-func (rt *TableDefinition[T]) ResolveFilters(ctx *ctxDriver.Column) *collections.OrderedMap[string, filter.ITableFilter[T]] {
-	out := collections.NewOrderedMap[string, filter.ITableFilter[T]]()
+func (rt *TableDefinition[T]) ResolveFilters(ctx *ctxDriver.Column) *collections.OrderedMap[string, filters.ITableFilter[T]] {
+	out := collections.NewOrderedMap[string, filters.ITableFilter[T]]()
 	for _, pair := range rt.FiltersMap.Items() {
 		out.Set(pair.Key, pair.Value.Resolve(ctx))
 	}
@@ -956,7 +956,7 @@ func (rt *TableDefinition[T]) GetBulkActions() []actions.IActionResolvable[T] {
 	return rt.BulkActionsArr
 }
 
-func (rt *TableDefinition[T]) GetFilterList() []filter.ITableFilterResolvable[T] {
+func (rt *TableDefinition[T]) GetFilterList() []filters.ITableFilterResolvable[T] {
 	return rt.FiltersMap.Values()
 }
 

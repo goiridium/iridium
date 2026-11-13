@@ -2,10 +2,10 @@ package table
 
 import (
 	"github.com/goiridium/iridium/core/table/column"
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filters"
 )
 
-func knownFilterKeys(filters []filter.ITableFilterView) map[string]bool {
+func knownFilterKeys(filters []filters.ITableFilterView) map[string]bool {
 	keys := make(map[string]bool, len(filters))
 	for _, tableFilter := range filters {
 		keys[tableFilter.GetKey()] = true

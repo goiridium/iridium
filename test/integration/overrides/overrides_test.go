@@ -40,7 +40,7 @@ import (
 	tableAction "github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/table/column/columns"
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filters"
 	widgetTable "github.com/goiridium/iridium/core/widget/table"
 	"github.com/goiridium/iridium/network/middleware"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
@@ -112,7 +112,7 @@ func guardedTable(d *slicedriver.SliceDriver[guarded]) *table.TableDefinition[gu
 			columns.NewSelectColumnResolvable[guarded]("Mode").Options(guardedOptions),
 			columns.NewCustomColumnResolvable[guarded]("Extra").Component(templ.Raw(`<span>extra</span>`)),
 		).
-		Filters(filter.NewTabFilterResolvable[guarded]("Status").Tabs(guardedOptions)).
+		Filters(filters.NewTabFilterResolvable[guarded]("Status").Tabs(guardedOptions)).
 		HeaderActions(tableAction.NewHeaderActionResolvable[guarded]("add").
 			Callback(func(*ctxTable.Table[guarded]) error { return nil })).
 		BulkActions(tableAction.NewBulkActionResolvable[guarded]("verify").
@@ -269,7 +269,7 @@ func TestAnOverrideForOneModelsTypesRuns(t *testing.T) {
 		"custom column cell": countResolver[*columns.CustomColumnConcrete[M], *columns.CustomColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.CustomColumnResolver),
 		"custom column view": countView[*columns.CustomColumnInstance[M]](views.CustomColumn),
 		"custom cell":        countResolver[*columns.CustomColumnCellResolvable[M], *columns.CustomColumnCellConcrete, *ctxDriver.TableCell[M]](resolvers.CustomColumnResolver),
-		"tab filter view":    countView[*filter.TabFilterConcrete[M]](views.TableTabsFilter),
+		"tab filter view":    countView[*filters.TabFilterConcrete[M]](views.TableTabsFilter),
 
 		// The table's actions and their buttons.
 		"row action":          countResolver[*actions.ActionResolvable[*ctxTable.TableRowAction[M], *ctxTable.TableRowAction[M], M], *actions.ActionConcrete, *ctxTable.TableRowAction[M]](resolvers.BaseActionResolver),

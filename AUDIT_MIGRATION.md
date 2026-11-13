@@ -95,7 +95,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `SetRoutePrefix` is removed from `ActionResolvable` and `MenuActionResolvable` (AC20). **Migration:** Nothing in Iridium called it; give the prefix when the action is built. (Owner request)
 - [ ] The actions', menu actions', buttons' and filters' `Attributes` take a `templ.Attributes` and their `AttributesFn` callbacks return one; the button's `SetAttributes` is renamed `Attributes` (AC21). **Migration:** Calls passing a map literal or a `map[string]any` compile unchanged. Change an `AttributesFn` callback's return type from `map[string]any` to `templ.Attributes`, and rename `SetAttributes(` to `Attributes(`. (Owner request)
 
-## Tables, filters and columns (14)
+## Tables, filters and columns (15)
 
 - [ ] A disabled table filter ignores the value a request, a link or a stored table state gives it and applies its default, or no value (T20). **Migration:** Enable the filter where a link or stored state must set it, or set the value from `OnTableRequest`. (Section 8)
 - [ ] `PerPageFn` and `PaginationStyleFn` take `func(*ctxDriver.Column)`; `ColumnResolvable.CellAttributesFn` takes `func(*ctxDriver.TableCell[T])` (T13, T14). **Migration:** Change the callback's parameter type (the old ones never worked). (Section 8)
@@ -111,6 +111,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] The table's and form's `FEID`, `FEIDFn` and `FEIDPrefix` are renamed `ID`, `IDFn` and `IDPrefix` (T66). **Migration:** `perl -pi -e 's/(\.|^\s+)FEID(Fn|Prefix)?\(/$1ID$2(/g'` over the app's Go files, then `go generate ./...`. (Owner request)
 - [ ] A table's own callbacks (`PerPageFn`, `TitleFn`, `EmptyMessageFn`, `AttributesFn` and the other table-level `…Fn` builders, and `LoadTableStateUsing`, `SaveTableStateUsing` and `OnTableRequest`) take a `*ctxDriver.Table` instead of a `*ctxDriver.Column` (T67). **Migration:** Change the callback's parameter type from `*ctxDriver.Column` to `*ctxDriver.Table`; it has the same `Request`, `TableRequest` and `TableFEID`. A composite literal `ctxDriver.Column{Context: ..., TableRequest: ...}` becomes `ctxDriver.Column{Table: ctxDriver.Table{Context: ..., TableRequest: ...}}`. (Owner request)
 - [ ] `core/table/column/components` is now `core/table/column/columns`, `package columns` (T68). **Migration:** Change the import to `github.com/goiridium/iridium/core/table/column/columns`, drop the `tableComponents` alias and write `columns.` for the columns; run `go generate` so generated alias files import the new path. A local variable named `columns` hides the package in its scope: rename it. (Owner request)
+- [ ] `core/table/filter` is now `core/table/filters`, `package filters` (T69). **Migration:** Change the import to `github.com/goiridium/iridium/core/table/filters` (and `core/table/filters/config`), drop the `tableFilter` alias and write `filters.` for the filters; run `go generate` so generated alias files import the new path. A local variable named `filters` hides the package in its scope: rename it. (Owner request)
 
 ## Rules and validation (19)
 

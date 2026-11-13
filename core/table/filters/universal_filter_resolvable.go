@@ -1,9 +1,9 @@
-package filter
+package filters
 
 import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/table/filter/config"
+	"github.com/goiridium/iridium/core/table/filters/config"
 )
 
 // UniversalFilterResolvable is the resolvable counterpart of UniversalFilter. It

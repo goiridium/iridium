@@ -8,7 +8,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/iridium/id"
 	coretable "github.com/goiridium/iridium/core/table"
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filters"
 )
 
 type modalFilterStub struct{}
@@ -26,7 +26,7 @@ func (modalFilterStub) Component() templ.Component      { return templ.NopCompon
 func TestFilterPopoverTriggerHasAName(t *testing.T) {
 	instance := &coretable.TableInstance{
 		FEIDable: id.StaticFEIDable("events"),
-		Filters:  []filter.ITableFilterView{modalFilterStub{}},
+		Filters:  []filters.ITableFilterView{modalFilterStub{}},
 	}
 	markup := renderTableComponent(t, NewTable(instance).FilterPopover())
 	doc, err := goquery.NewDocumentFromReader(strings.NewReader(markup))

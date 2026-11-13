@@ -22,7 +22,7 @@ import (
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/column/columns"
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/core/widget/stats"
 	widgetTable "github.com/goiridium/iridium/core/widget/table"
 )
@@ -291,29 +291,29 @@ func HeaderAction(name string) *action.HeaderAction[Company] {
 // translates their names and values into its own query operations.
 
 // TextFilter is a free-form text input that updates the table query as it changes.
-func TextFilter(name string) *filter.TextFilterResolvable[Company] {
-	return filter.NewTextFilterResolvable[Company](name)
+func TextFilter(name string) *filters.TextFilterResolvable[Company] {
+	return filters.NewTextFilterResolvable[Company](name)
 }
 
 // TimeFilter is a date / date-time picker.
-func TimeFilter(name string) *filter.TimeFilterResolvable[Company] {
-	return filter.NewTimeFilterResolvable[Company](name)
+func TimeFilter(name string) *filters.TimeFilterResolvable[Company] {
+	return filters.NewTimeFilterResolvable[Company](name)
 }
 
 // TabFilter is a row of mutually-exclusive tab buttons.
 // Usually place .AboveTable().
-func TabFilter(name string) *filter.TabFilterResolvable[Company] {
-	return filter.NewTabFilterResolvable[Company](name)
+func TabFilter(name string) *filters.TabFilterResolvable[Company] {
+	return filters.NewTabFilterResolvable[Company](name)
 }
 
 // SwitchFilter is a single boolean toggle filter.
-func SwitchFilter(name string) *filter.SwitchFilterResolvable[Company] {
-	return filter.NewSwitchFilterResolvable[Company](name)
+func SwitchFilter(name string) *filters.SwitchFilterResolvable[Company] {
+	return filters.NewSwitchFilterResolvable[Company](name)
 }
 
 // SelectFilter is a dropdown; single or multi-select via .Multiple().
-func SelectFilter(name string) *filter.SelectFilterResolvable[Company] {
-	return filter.NewSelectFilterResolvable[Company](name)
+func SelectFilter(name string) *filters.SelectFilterResolvable[Company] {
+	return filters.NewSelectFilterResolvable[Company](name)
 }
 
 /*############*/

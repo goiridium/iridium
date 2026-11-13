@@ -1,4 +1,4 @@
-package filter
+package filters
 
 import (
 	"github.com/a-h/templ"
@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/driver"
 	config2 "github.com/goiridium/iridium/core/field/fields/config"
-	"github.com/goiridium/iridium/core/table/filter/config"
+	"github.com/goiridium/iridium/core/table/filters/config"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/iridiumgo/iridium-icons/icon"
 )
