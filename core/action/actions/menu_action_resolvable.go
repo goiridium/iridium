@@ -304,6 +304,24 @@ func (mar *MenuActionResolvable[Context, T]) ModalSubmitLabel(label string) *Men
 	return mar
 }
 
+// ModalTitleFn is the per-request variant of ModalTitle.
+func (mar *MenuActionResolvable[Context, T]) ModalTitleFn(fn func(ctx Context) string) *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.ModalTitleFn(fn)
+	return mar
+}
+
+// ModalDescriptionFn is the per-request variant of ModalDescription.
+func (mar *MenuActionResolvable[Context, T]) ModalDescriptionFn(fn func(ctx Context) string) *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.ModalDescriptionFn(fn)
+	return mar
+}
+
+// ModalSubmitLabelFn is the per-request variant of ModalSubmitLabel.
+func (mar *MenuActionResolvable[Context, T]) ModalSubmitLabelFn(fn func(ctx Context) string) *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.ModalSubmitLabelFn(fn)
+	return mar
+}
+
 // ModalSize sets the rendered width of the modal when using a ModalForm.
 func (mar *MenuActionResolvable[Context, T]) ModalSize(size config.ModalSize) *MenuActionResolvable[Context, T] {
 	mar.modalSize = size

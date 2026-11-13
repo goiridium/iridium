@@ -746,6 +746,24 @@ func (rt *TableDefinition[T]) ClickModalSubmitLabel(label string) *TableDefiniti
 	return rt
 }
 
+// ClickModalTitleFn is the per-request variant of ClickModalTitle; fn gets the row.
+func (rt *TableDefinition[T]) ClickModalTitleFn(fn func(ctx *ctxTable.TableRowAction[T]) string) *TableDefinition[T] {
+	rt.ensureClickAction().ModalTitleFn(fn)
+	return rt
+}
+
+// ClickModalDescriptionFn is the per-request variant of ClickModalDescription.
+func (rt *TableDefinition[T]) ClickModalDescriptionFn(fn func(ctx *ctxTable.TableRowAction[T]) string) *TableDefinition[T] {
+	rt.ensureClickAction().ModalDescriptionFn(fn)
+	return rt
+}
+
+// ClickModalSubmitLabelFn is the per-request variant of ClickModalSubmitLabel.
+func (rt *TableDefinition[T]) ClickModalSubmitLabelFn(fn func(ctx *ctxTable.TableRowAction[T]) string) *TableDefinition[T] {
+	rt.ensureClickAction().ModalSubmitLabelFn(fn)
+	return rt
+}
+
 // ClickModalSize sets the row-click modal size (see ModalSM/MD/LG/XL/Full for shorthands).
 func (rt *TableDefinition[T]) ClickModalSize(size blocksconfig.ModalSize) *TableDefinition[T] {
 	rt.ensureClickAction().ModalSize(size)
@@ -809,6 +827,24 @@ func (rt *TableDefinition[T]) DoubleClickModalDescription(description string) *T
 // DoubleClickModalSubmitLabel overrides the submit-button label of the double-click modal.
 func (rt *TableDefinition[T]) DoubleClickModalSubmitLabel(label string) *TableDefinition[T] {
 	rt.ensureDoubleClickAction().ModalSubmitLabel(label)
+	return rt
+}
+
+// DoubleClickModalTitleFn is the per-request variant of DoubleClickModalTitle; fn gets the row.
+func (rt *TableDefinition[T]) DoubleClickModalTitleFn(fn func(ctx *ctxTable.TableRowAction[T]) string) *TableDefinition[T] {
+	rt.ensureDoubleClickAction().ModalTitleFn(fn)
+	return rt
+}
+
+// DoubleClickModalDescriptionFn is the per-request variant of DoubleClickModalDescription.
+func (rt *TableDefinition[T]) DoubleClickModalDescriptionFn(fn func(ctx *ctxTable.TableRowAction[T]) string) *TableDefinition[T] {
+	rt.ensureDoubleClickAction().ModalDescriptionFn(fn)
+	return rt
+}
+
+// DoubleClickModalSubmitLabelFn is the per-request variant of DoubleClickModalSubmitLabel.
+func (rt *TableDefinition[T]) DoubleClickModalSubmitLabelFn(fn func(ctx *ctxTable.TableRowAction[T]) string) *TableDefinition[T] {
+	rt.ensureDoubleClickAction().ModalSubmitLabelFn(fn)
 	return rt
 }
 
