@@ -9,11 +9,9 @@ import (
 type CustomContext interface {
 	GetWriter() http.ResponseWriter
 	GetRequest() *http.Request
-	GetPanelPath() string
+	PanelPath() string
 	User() (user.IUser, bool)
-	UserPtr() user.IUser
-	GetAnonSession() string
-	GetRouteValue(name string) string
+	AnonSession() string
 	Param(name string) string
 	IntParam(name string, minValue, maxValue int) (int, error)
 }

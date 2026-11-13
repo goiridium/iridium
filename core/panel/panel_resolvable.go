@@ -118,7 +118,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	var persistedCentre templ.Component
 	if a.persistedNotifications != nil {
 		ctx := ircontext.NewContext(r, w)
-		if account := ctx.UserPtr(); account != nil {
+		if account, ok := ctx.User(); ok {
 			count, err := a.persistedNotifications.UnreadCount(account.GetID())
 			if err != nil {
 				logger.Error("persisted notification count failed: %v", err)
@@ -611,7 +611,7 @@ func (a *Panel) authorizeSSE(stream http.Handler) http.Handler {
 		// The user the broker registers the stream for (ctx.User reads the
 		// session when no middleware has set one).
 		ctx := ircontext.NewContext(subject, &discardResponseWriter{header: http.Header{}})
-		if account := ctx.UserPtr(); account != nil {
+		if account, ok := ctx.User(); ok {
 			identity.userID = account.GetID()
 		}
 		return authorized, identity

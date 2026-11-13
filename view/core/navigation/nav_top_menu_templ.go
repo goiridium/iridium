@@ -34,7 +34,7 @@ func NavTopMenu(topMenu *navigation.NavTopMenu) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		linkPath := helper.GetPanelPath(ctx) + "/"
+		linkPath := helper.PanelPath(ctx) + "/"
 		if topMenu.LinkStr != "" {
 			linkPath = topMenu.LinkStr
 		}

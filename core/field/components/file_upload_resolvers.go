@@ -32,7 +32,7 @@ func registerFileUploadResolver[T core.Model]() {
 		resolvers.FileUploadResolver,
 		func(ctx *ctxForm.Field[T], v *FileUploadResolvable[T]) (*FileUploadConcrete, error) {
 			slug, _ := v.SlugResolver(ctx)
-			slug = ctx.GetPanelPath() + slug + routes2.FormFileUploadRoute
+			slug = ctx.PanelPath() + slug + routes2.FormFileUploadRoute
 
 			fup := &FileUploadConcrete{
 				BaseFormFieldConcrete:    v.BaseFormFieldResolvable.Resolve(ctx),

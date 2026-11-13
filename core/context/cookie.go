@@ -217,12 +217,12 @@ func (a *Context) LogoutUser() error {
 	return nil
 }
 
-// GetAnonSession returns the anonymous session ID (UUID/Random String).
+// AnonSession returns the anonymous session ID (UUID/Random String).
 // If one does not exist, it creates it and sets the cookie on the response.
 // This is NOT meant to be secure. This is just an id associated with any client
 // that connects to an Iridium panel which is not authenticated so we can identify it
 // to send SSE notifications to. An auth panel identifies clients by their user_id and has no need for this.
-func (a *Context) GetAnonSession() string {
+func (a *Context) AnonSession() string {
 	if cookie, err := a.Request.Cookie(config.Config.AnonCookieName()); err == nil && cookie.Value != "" {
 		return cookie.Value
 	}

@@ -64,13 +64,13 @@ func registerNotificationActionResolvers[T any]() {
 					button.RequiresConfirmationBool,
 					button.ConfirmationMessageStr,
 					button.ConfirmationTitleStr,
-					ctx.GetPanelPath(),
+					ctx.PanelPath(),
 					ctx.GetRequest().Context(),
 				)
 				merged := make(templ.Attributes, len(button.AttributesMap)+len(generated))
 				maps.Copy(merged, button.AttributesMap)
 				maps.Copy(merged, generated)
-				if !ctx.Persisted && ctx.GetPanelPath() == "" {
+				if !ctx.Persisted && ctx.PanelPath() == "" {
 					merged["data-ir-panel-relative-action"] = true
 				}
 				button.AttributesMap = merged

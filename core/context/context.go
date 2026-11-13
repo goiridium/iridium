@@ -34,17 +34,12 @@ func (a *Context) GetRequest() *http.Request {
 	return a.Request
 }
 
-// GetRouteValue returns a named value captured by the active route.
-func (a *Context) GetRouteValue(name string) string {
+// Param returns a named value captured by the active route.
+func (a *Context) Param(name string) string {
 	if a == nil || a.Request == nil {
 		return ""
 	}
 	return a.Request.PathValue(name)
-}
-
-// Param returns a named value captured by the active route.
-func (a *Context) Param(name string) string {
-	return a.GetRouteValue(name)
 }
 
 // IntParam returns a bounded integer captured by the active route. Missing,
@@ -84,14 +79,9 @@ func (a *Context) User() (user.IUser, bool) {
 	return u, true
 }
 
-func (a *Context) UserPtr() user.IUser {
-	user, _ := a.User()
-	return user
-}
-
-// GetPanelPath attempts to get your current panel's path form your request context for you
+// PanelPath attempts to get your current panel's path form your request context for you
 // this should be set via middleware attached to your panel.
-func (a *Context) GetPanelPath() string {
+func (a *Context) PanelPath() string {
 	panelPrefix := a.Request.Context().Value(ctxkeys.PanelPath)
 	if panelPrefix == nil {
 		return ""
@@ -132,7 +122,7 @@ func joinPanelPath(panelPath, relative string) string {
 // Redirect performs an HTMX-boosted navigation to a panel-relative URL,
 // swapping only the #content element.
 func (a *Context) Redirect(url string) {
-	a.RedirectRaw(joinPanelPath(a.GetPanelPath(), url))
+	a.RedirectRaw(joinPanelPath(a.PanelPath(), url))
 }
 
 // RedirectRaw performs an HTMX-boosted navigation to an absolute URL,
@@ -167,7 +157,7 @@ func (a *Context) pageURL() string {
 		return referer.RequestURI()
 	}
 	// Inside a panel the request's path has the panel prefix stripped.
-	return joinPanelPath(a.GetPanelPath(), a.Request.URL.RequestURI())
+	return joinPanelPath(a.PanelPath(), a.Request.URL.RequestURI())
 }
 
 // Reload performs a soft reload of the #content element only, preserving the
@@ -205,7 +195,7 @@ func (a *Context) HardReload() {
 // HardRedirect triggers a full page navigation to a panel-relative URL.
 // Unlike Redirect, this reloads the entire page including scripts and layout.
 func (a *Context) HardRedirect(url string) {
-	a.HardRedirectRaw(joinPanelPath(a.GetPanelPath(), url))
+	a.HardRedirectRaw(joinPanelPath(a.PanelPath(), url))
 }
 
 // HardRedirectRaw triggers a full page navigation to an absolute URL.

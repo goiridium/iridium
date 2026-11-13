@@ -450,18 +450,18 @@ func registerConcreteResolver[RoutingContext context.CustomContext, ButtonContex
 				att = linkAttributes(url, ac.ButtonObj.DisabledBool, ar.NewTabBool.Get(ctx))
 			} else if ar.Registerable != nil {
 				att = map[string]any{
-					"hx-get":    ctx.GetPanelPath() + slug + "/modal/form",
+					"hx-get":    ctx.PanelPath() + slug + "/modal/form",
 					"hx-target": "#modal-content",
 					"hx-swap":   "innerHTML",
 				}
 			} else if ar.CallbackFn != nil {
 				if attrStrat == nil {
 					att = attributes.ActionAttributes(slug, requiresConfirmation,
-						confirmationMessage, confirmationTitle, ctx.GetPanelPath(),
+						confirmationMessage, confirmationTitle, ctx.PanelPath(),
 						ctx.GetRequest().Context(),
 					)
 				} else {
-					att = attrStrat(ctx, slug, ctx.GetPanelPath(), ac, ar)
+					att = attrStrat(ctx, slug, ctx.PanelPath(), ac, ar)
 				}
 			}
 

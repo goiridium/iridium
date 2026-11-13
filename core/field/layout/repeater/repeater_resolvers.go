@@ -40,7 +40,7 @@ func registerRepeaterResolvers[T core.Model]() {
 			if err != nil {
 				return nil, err
 			}
-			rc.LiveRoute = ctx.GetPanelPath() + route + routes.FormLiveRoute
+			rc.LiveRoute = ctx.PanelPath() + route + routes.FormLiveRoute
 
 			return rc, nil
 		},

@@ -112,7 +112,7 @@ func navRouteUserID(r *http.Request) uint {
 		return 0
 	}
 	ctx := ircontext.NewContext(r, nil)
-	if account := ctx.UserPtr(); account != nil {
+	if account, ok := ctx.User(); ok {
 		return account.GetID()
 	}
 	return 0

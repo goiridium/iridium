@@ -129,7 +129,7 @@ func finalizeFormState(ctx *ctxForm.Erased, lifecycle *formLifecycle, fields *fi
 		userID = fmt.Sprint(user.GetID())
 	}
 	binding := formstate.Binding{
-		FormID: formID, RouteFamily: routeFamily, Panel: ctx.Custom.GetPanelPath(), UserID: userID,
+		FormID: formID, RouteFamily: routeFamily, Panel: ctx.Custom.PanelPath(), UserID: userID,
 		SessionID: sessionID, Operation: *ctx.Operation, RecordID: *ctx.TargetID, FEID: feid,
 		Tenant: requestScope(ctx.Base.Request, routeFamily),
 	}
@@ -414,7 +414,7 @@ func openFormState(ctx *ctxForm.Erased, v *formHandle, token, feid string) (*for
 		return nil, formstate.NewFailure(formstate.FailureInvalid)
 	}
 	binding := formstate.Binding{
-		FormID: formID, RouteFamily: routeFamily, Panel: ctx.Custom.GetPanelPath(), UserID: userID,
+		FormID: formID, RouteFamily: routeFamily, Panel: ctx.Custom.PanelPath(), UserID: userID,
 		SessionID: sessionID, Operation: *ctx.Operation, RecordID: *ctx.TargetID, FEID: feid,
 		Tenant: requestScope(ctx.Base.Request, routeFamily),
 	}

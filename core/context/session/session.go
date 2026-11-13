@@ -37,11 +37,6 @@ func (a *SessionVars) User() (user.IUser, bool) {
 	return u, true
 }
 
-func (a *SessionVars) UserPtr() user.IUser {
-	user, _ := a.User()
-	return user
-}
-
 func (a *SessionVars) CurrentPanel() (*panel.Panel, error) {
 	val := a.ctx.GetRequest().Context().Value(ctxkeys.Panel)
 	if val == nil {

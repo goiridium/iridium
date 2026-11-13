@@ -187,7 +187,7 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
    saved table state.
 4. Hash passwords with `HashPassword` from `core/context` (bcrypt cost 12). Implement
    `user.PasswordHashUpdater` to upgrade old hashes on sign-in.
-5. `ctx.User()` / `ctx.UserPtr()` give the signed-in user in every callback context.
+5. `ctx.User()` gives the signed-in user in every callback context.
 6. **Policies** group one model's checks; ask them with `gate.Can(ctx, "update", order)` (a table's select column
    asks `update` by default). Name every ability; a check gets the model as a pointer:
 
@@ -269,7 +269,7 @@ table.NewTable[Order](d).
   binds a key. `Can`, `Hidden` and `Disabled` refuse the action's routes, not only its button.
 - `URL(url)` or `URLFn(ctx)` (per row) makes an action a link, an `<a href>` in a menu too, and
   `OpenInNewTab()` opens it in a new tab. The URL is used as given: build a panel link with `page.URL` or
-  `ctx.GetPanelPath()`. `Link()` only styles a button that still runs its callback.
+  `ctx.PanelPath()`. `Link()` only styles a button that still runs its callback.
 - Behaviour: `InfiniteScroll()`, `Live()` (refreshes over SSE), `Poll`, `MultiSort`, `Persist`, `ClickRecordPage`,
   `ClickModalForm`, `RightClickContextMenu`.
 - A row action's `ctx.Model` is never nil in its callback or its per-row callbacks (`Can`, `HiddenFn`, ...): a

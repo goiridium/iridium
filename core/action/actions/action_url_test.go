@@ -63,7 +63,7 @@ func TestAURLActionIsALink(t *testing.T) {
 	}
 
 	inPanel := renderAction(t, headerAction("Cities").URLFn(func(ctx *ctxPanel.PanelPage) string {
-		return ctx.GetPanelPath() + "/cities"
+		return ctx.PanelPath() + "/cities"
 	}).Resolve(urlActionPage()))
 	if tag := anchor.FindString(inPanel); !strings.Contains(tag, `href="/admin/cities"`) || strings.Contains(tag, "target=") {
 		t.Errorf("the panel link renders %s", inPanel)

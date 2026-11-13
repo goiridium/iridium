@@ -29,7 +29,7 @@ type MockCtx struct {
 	Number          int
 }
 
-func (m *MockCtx) GetAnonSession() string {
+func (m *MockCtx) AnonSession() string {
 	return ""
 }
 
@@ -41,16 +41,12 @@ func (m *MockCtx) GetRequest() *http.Request {
 	return httptest.NewRequest("GET", "/", nil)
 }
 
-func (m *MockCtx) GetPanelPath() string {
+func (m *MockCtx) PanelPath() string {
 	return "/admin"
 }
 
-func (m *MockCtx) GetRouteValue(name string) string {
-	return m.GetRequest().PathValue(name)
-}
-
 func (m *MockCtx) Param(name string) string {
-	return m.GetRouteValue(name)
+	return m.GetRequest().PathValue(name)
 }
 
 func (m *MockCtx) IntParam(name string, minValue, maxValue int) (int, error) {
@@ -60,10 +56,6 @@ func (m *MockCtx) IntParam(name string, minValue, maxValue int) (int, error) {
 
 func (m *MockCtx) User() (user.IUser, bool) {
 	return &User{}, true
-}
-
-func (m *MockCtx) UserPtr() user.IUser {
-	return &User{}
 }
 
 // MockTemplComponent implements templ.Component
