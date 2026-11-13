@@ -15,7 +15,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxRules"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/rules"
@@ -100,7 +100,7 @@ func TestUploadFieldEnforcesItsFileRules(t *testing.T) {
 			definition := form.New[ruledUploadModel](nil).
 				ID("ruled-uploads").
 				Operation("create").
-				Schema(components.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).
+				Schema(fields.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).
 					Path("documents").
 					FileRules(rules.AllowedExtensions([]string{".pdf"})))
 			resolvable := form.NewFormResolvable("ruled-uploads", definition)
@@ -128,11 +128,11 @@ func TestUploadFieldEnforcesItsFileRules(t *testing.T) {
 // tightened) made the field refuse every upload. They now judge the new file
 // only; count limits still count the field's files.
 func TestUploadRulesJudgeTheNewFileOnly(t *testing.T) {
-	type configure func(*components.FileUploadResolvable[ruledUploadModel]) *components.FileUploadResolvable[ruledUploadModel]
-	pdfOnly := func(f *components.FileUploadResolvable[ruledUploadModel]) *components.FileUploadResolvable[ruledUploadModel] {
+	type configure func(*fields.FileUploadResolvable[ruledUploadModel]) *fields.FileUploadResolvable[ruledUploadModel]
+	pdfOnly := func(f *fields.FileUploadResolvable[ruledUploadModel]) *fields.FileUploadResolvable[ruledUploadModel] {
 		return f.AllowedExtensions([]string{".pdf"})
 	}
-	pdfOnlyRule := func(f *components.FileUploadResolvable[ruledUploadModel]) *components.FileUploadResolvable[ruledUploadModel] {
+	pdfOnlyRule := func(f *fields.FileUploadResolvable[ruledUploadModel]) *fields.FileUploadResolvable[ruledUploadModel] {
 		return f.FileRules(rules.AllowedExtensions([]string{".pdf"}))
 	}
 	for name, tc := range map[string]struct {
@@ -156,7 +156,7 @@ func TestUploadRulesJudgeTheNewFileOnly(t *testing.T) {
 			accepted:  true,
 		},
 		"size limit, a larger file already stored": {
-			configure: func(f *components.FileUploadResolvable[ruledUploadModel]) *components.FileUploadResolvable[ruledUploadModel] {
+			configure: func(f *fields.FileUploadResolvable[ruledUploadModel]) *fields.FileUploadResolvable[ruledUploadModel] {
 				return f.MaxSizeBytes(1000)
 			},
 			stored:   map[string]*files.FileReadData{"other-1": {Name: "big.pdf", Extension: ".pdf", Size: 5000}},
@@ -181,7 +181,7 @@ func TestUploadRulesJudgeTheNewFileOnly(t *testing.T) {
 			filename:  "tool.exe",
 		},
 		"FileRules count rule still counts the field's files": {
-			configure: func(f *components.FileUploadResolvable[ruledUploadModel]) *components.FileUploadResolvable[ruledUploadModel] {
+			configure: func(f *fields.FileUploadResolvable[ruledUploadModel]) *fields.FileUploadResolvable[ruledUploadModel] {
 				return f.FileRules(rules.MaxFileCount(1))
 			},
 			stored:   map[string]*files.FileReadData{"old-1": {Name: "old.pdf", Extension: ".pdf"}},
@@ -202,7 +202,7 @@ func TestUploadRulesJudgeTheNewFileOnly(t *testing.T) {
 				uploads.temp[id] = file
 			}
 			rows := []ruledUploadModel{{ID: 1, Document: tc.document}}
-			field := tc.configure(components.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).Path("documents").Multiple())
+			field := tc.configure(fields.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).Path("documents").Multiple())
 			definition := form.New[ruledUploadModel](slicedriver.New(&rows, nil)).
 				ID("ruled").
 				Operation("edit").
@@ -247,7 +247,7 @@ func TestUploadFieldEnforcesItsFilenameLength(t *testing.T) {
 			definition := form.New[ruledUploadModel](nil).
 				ID("named-uploads").
 				Operation("create").
-				Schema(components.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).
+				Schema(fields.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).
 					Path("documents").
 					MaxFilenameLength(12))
 			resolvable := form.NewFormResolvable("named-uploads", definition)
@@ -293,7 +293,7 @@ func TestUploadRefusalShowsOnlyValidationMessages(t *testing.T) {
 			definition := form.New[ruledUploadModel](nil).
 				ID("invoice-uploads").
 				Operation("create").
-				Schema(components.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).
+				Schema(fields.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).
 					Path("documents").
 					FileRules(&rules.FileRule{ValidationCallback: func(ctxRules.ICtxRule, []rules.FileRuleData) error {
 						return tc.refusal

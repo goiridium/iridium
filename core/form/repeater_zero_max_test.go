@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
@@ -35,9 +35,9 @@ func TestRepeaterMaximumOfZeroAllowsNoRows(t *testing.T) {
 			viewdefaults.RegisterDefaultViews()
 			rows := []repCountModel{{ID: 1, Title: "t"}}
 			definition := form.New[repCountModel](slicedriver.New(&rows, nil)).ID("rc").Operation("edit").Schema(
-				components.NewInputResolvable[repCountModel]("Title"),
+				fields.NewInputResolvable[repCountModel]("Title"),
 				repeater.NewRepeaterResolvable[repCountModel]("Lines").MaxCount(tc.max).
-					Schema(components.NewInputResolvable[repCountModel]("Text")),
+					Schema(fields.NewInputResolvable[repCountModel]("Text")),
 			)
 			h := &repCountHarness{mux: http.NewServeMux()}
 			h.resolvable = form.NewFormResolvable("rc/{id}", definition)

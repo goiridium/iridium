@@ -262,7 +262,7 @@ const formProgram = `package main
 import (
 	"net/http"
 
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	pagepanel "github.com/goiridium/iridium/core/page/panel"
 	"github.com/goiridium/iridium/core/panel"
@@ -281,10 +281,10 @@ type noteRecord struct {
 func main() {
 	panel.New(http.NewServeMux()).Path("admin").PanelItems(
 		pagepanel.NewPanelFormPage("Contact", "contact", form.New[contactRecord](nil).Schema(
-			components.NewInputResolvable[contactRecord]("ContactOnlyKey"),
+			fields.NewInputResolvable[contactRecord]("ContactOnlyKey"),
 		)),
 		pagepanel.NewPanelFormPage("Note", "note", form.New[noteRecord](nil).Schema(
-			components.NewInputResolvable[noteRecord]("NoteOnlyKey"),
+			fields.NewInputResolvable[noteRecord]("NoteOnlyKey"),
 		)),
 	).RegisterRoutes()
 }
@@ -336,7 +336,7 @@ const fieldProgram = `package main
 import (
 	"net/http"
 
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/form"
 	pagepanel "github.com/goiridium/iridium/core/page/panel"
@@ -354,9 +354,9 @@ func main() {
 	panel.New(http.NewServeMux()).Path("admin").PanelItems(
 		pagepanel.NewPanelFormPage("Contact", "contact", form.New[contactRecord](nil).Schema(
 			layout.NewFieldSetResolvable[contactRecord]("Details").Schema(
-				components.NewInputResolvable[contactRecord]("ContactOnlyKey"),
-				components.NewSelectResolvable[contactRecord]("Kind"),
-				components.NewSwitchResolvable[contactRecord]("Active"),
+				fields.NewInputResolvable[contactRecord]("ContactOnlyKey"),
+				fields.NewSelectResolvable[contactRecord]("Kind"),
+				fields.NewSwitchResolvable[contactRecord]("Active"),
 			),
 		)),
 	).RegisterRoutes()
@@ -383,7 +383,7 @@ func TestFieldsLinkFewMethodsPerModel(t *testing.T) {
 		}
 		methods[receiver][method] = true
 	}
-	for _, fieldType := range []string{"components.InputResolvable", "components.SelectResolvable", "components.SwitchResolvable", "layout.FieldSetResolvable"} {
+	for _, fieldType := range []string{"fields.InputResolvable", "fields.SelectResolvable", "fields.SwitchResolvable", "layout.FieldSetResolvable"} {
 		if len(methods[fieldType]) == 0 {
 			t.Fatalf("the model links no methods of %s, so the check below would pass whatever is linked", fieldType)
 		}
@@ -413,8 +413,8 @@ func TestFieldsLinkFewMethodsPerModel(t *testing.T) {
 }
 
 // methodOf splits a method's symbol into its receiver type, as package.Type,
-// and its name: "core/field/components.(*InputResolvable[...]).Resolve"
-// gives "components.InputResolvable" and "Resolve". A closure counts as its
+// and its name: "core/field/fields.(*InputResolvable[...]).Resolve"
+// gives "fields.InputResolvable" and "Resolve". A closure counts as its
 // method.
 func methodOf(name string) (receiver, method string, ok bool) {
 	open := strings.Index(name, ".(")

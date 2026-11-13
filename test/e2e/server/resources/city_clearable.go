@@ -3,7 +3,7 @@ package resources
 import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/panel"
 	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
@@ -22,15 +22,15 @@ func newClearablePage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage 
 func getClearableForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
 	return form.New[City](driver).
 		Schema(
-			components.NewSwitchResolvable[City]("Featured").Live(),
-			components.NewInputResolvable[City]("Notes").
+			fields.NewSwitchResolvable[City]("Featured").Live(),
+			fields.NewInputResolvable[City]("Notes").
 				Clearable().
 				DisabledFn(func(ctx *ctxForm.Field[City]) bool {
 					value, _ := ctx.Get("Featured")
 					return value != "true"
 				}),
 			// Holds a value while disabled.
-			components.NewInputResolvable[City]("Description").
+			fields.NewInputResolvable[City]("Description").
 				Clearable().
 				DefaultValue("Harbour view").
 				DisabledFn(func(ctx *ctxForm.Field[City]) bool {

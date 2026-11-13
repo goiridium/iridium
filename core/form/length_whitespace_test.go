@@ -11,7 +11,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -32,23 +32,23 @@ func TestLengthRulesRefuseLongWhitespaceValues(t *testing.T) {
 		accepted bool
 	}{
 		"text input with MaxLength(5), 50 spaces": {
-			schema:  components.NewInputResolvable[lengthLimitedModel]("Code").MaxLength(5),
+			schema:  fields.NewInputResolvable[lengthLimitedModel]("Code").MaxLength(5),
 			control: "Code", value: strings.Repeat(" ", 50), accepted: false,
 		},
 		"text input with MinLength(3), two spaces": {
-			schema:  components.NewInputResolvable[lengthLimitedModel]("Code").MinLength(3),
+			schema:  fields.NewInputResolvable[lengthLimitedModel]("Code").MinLength(3),
 			control: "Code", value: "  ", accepted: false,
 		},
 		"textarea with MaxLength(10), 50 line breaks": {
-			schema:  components.NewTextAreaResolvable[lengthLimitedModel]("Note").MaxLength(10),
+			schema:  fields.NewTextAreaResolvable[lengthLimitedModel]("Note").MaxLength(10),
 			control: "Note", value: strings.Repeat("\n", 50), accepted: false,
 		},
 		"optional text input with MinLength(3), left empty": {
-			schema:  components.NewInputResolvable[lengthLimitedModel]("Code").MinLength(3),
+			schema:  fields.NewInputResolvable[lengthLimitedModel]("Code").MinLength(3),
 			control: "Code", value: "", accepted: true,
 		},
 		"text input with MaxLength(5), five spaces": {
-			schema:  components.NewInputResolvable[lengthLimitedModel]("Code").MaxLength(5),
+			schema:  fields.NewInputResolvable[lengthLimitedModel]("Code").MaxLength(5),
 			control: "Code", value: "     ", accepted: true,
 		},
 	} {

@@ -9,7 +9,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form/options"
 )
 
@@ -22,10 +22,10 @@ import (
 func TestSetWritesTheTargetsFormatAndRefusesWhatItCantHold(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 	integerAge := func() field.IFormFieldResolvable[TestForm] {
-		return components.NewInputResolvable[TestForm]("Age").Integer()
+		return fields.NewInputResolvable[TestForm]("Age").Integer()
 	}
 	textAge := func() field.IFormFieldResolvable[TestForm] {
-		return components.NewInputResolvable[TestForm]("Age")
+		return fields.NewInputResolvable[TestForm]("Age")
 	}
 	for name, tc := range map[string]struct {
 		age     func() field.IFormFieldResolvable[TestForm]
@@ -92,8 +92,8 @@ func TestSetWritesTheTargetsFormatAndRefusesWhatItCantHold(t *testing.T) {
 			f := GetNewTestForm(driver).
 				Schema(
 					tc.age(),
-					components.NewTimeResolvable[TestForm]("StartTime").ShowTime().Timezone("America/Toronto"),
-					components.NewInputResolvable[TestForm]("Name").
+					fields.NewTimeResolvable[TestForm]("StartTime").ShowTime().Timezone("America/Toronto"),
+					fields.NewInputResolvable[TestForm]("Name").
 						Live().
 						AfterStateUpdated(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
 							setErr = tc.set(ctx)

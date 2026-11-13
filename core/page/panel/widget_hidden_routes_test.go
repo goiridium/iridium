@@ -15,7 +15,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxWidget"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/panel"
 	"github.com/goiridium/iridium/core/table"
@@ -92,7 +92,7 @@ func TestHiddenWidgetRoutesRefuseTheUsersTheyAreHiddenFrom(t *testing.T) {
 			reached["form driver"]++
 			return records, nil
 		}).
-		Schema(components.NewSelectResolvable[hiddenWidgetRecord]("Status").
+		Schema(fields.NewSelectResolvable[hiddenWidgetRecord]("Status").
 			SearchResultsUsing(func(*ctxForm.SelectSearch) ([]collections.Pair[string, string], error) {
 				reached["select search"]++
 				return nil, nil

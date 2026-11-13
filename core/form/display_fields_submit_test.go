@@ -13,8 +13,8 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
 	"github.com/goiridium/iridium/core/field/display"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -151,7 +151,7 @@ func TestACreateFormWithDisplayFieldsCreatesTheRecord(t *testing.T) {
 				display.NewRepeaterResolvable[displayModel]("Items").Placeholder("No items").Schema(
 					display.NewTextResolvable[displayModel]("Title"),
 				),
-				components.NewInputResolvable[displayModel]("Title").Required(),
+				fields.NewInputResolvable[displayModel]("Title").Required(),
 			),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[displayModel]) error {

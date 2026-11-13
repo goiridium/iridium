@@ -147,34 +147,34 @@ func builderConfigs() []FieldConfig {
 	// File rules (MaxFileSize, AllowedExtensions, etc.) use a different type (*FileRule) and are set directly on the resolvable.
 	return []FieldConfig{
 		// ── Form Fields ──────────────────────────────────────────────────
-		{Name: "Input", FilePath: "core/field/components/input_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string", "number"}, ExcludeRules: []string{"Email", "Integer", "MaxLength", "MinLength"}},
-		{Name: "Time", FilePath: "core/field/components/time_resolvable.go", TemplateType: TemplateResolvableFormFields, State: "time.Time", RuleGroups: []string{"general", "date"}, ExcludeRules: []string{"HourIncrement", "MinuteIncrement", "Single"}},
-		{Name: "FileUpload", FilePath: "core/field/components/file_upload_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general"}, ExcludeRules: []string{"MaxLength", "MinLength", "ExactLength", "LengthBetween", "Single", "Is"}},
-		{Name: "Radio", FilePath: "core/field/components/radio_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "array"}},
-		{Name: "Range", FilePath: "core/field/components/range_resolvable.go", TemplateType: TemplateResolvableFormFields, StateCheck: "float64", State: "float64", RuleGroups: []string{"general", "number"}, ExcludeRules: []string{"Step"}},
+		{Name: "Input", FilePath: "core/field/fields/input_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string", "number"}, ExcludeRules: []string{"Email", "Integer", "MaxLength", "MinLength"}},
+		{Name: "Time", FilePath: "core/field/fields/time_resolvable.go", TemplateType: TemplateResolvableFormFields, State: "time.Time", RuleGroups: []string{"general", "date"}, ExcludeRules: []string{"HourIncrement", "MinuteIncrement", "Single"}},
+		{Name: "FileUpload", FilePath: "core/field/fields/file_upload_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general"}, ExcludeRules: []string{"MaxLength", "MinLength", "ExactLength", "LengthBetween", "Single", "Is"}},
+		{Name: "Radio", FilePath: "core/field/fields/radio_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "array"}},
+		{Name: "Range", FilePath: "core/field/fields/range_resolvable.go", TemplateType: TemplateResolvableFormFields, StateCheck: "float64", State: "float64", RuleGroups: []string{"general", "number"}, ExcludeRules: []string{"Step"}},
 		// A colour is always #rrggbb in lower case: rules on letters, case,
 		// length or other formats can't tell colours apart (each always fails
 		// or always passes).
-		{Name: "Color", FilePath: "core/field/components/color_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string"}, ExcludeRules: []string{"Email", "MaxLength", "MinLength", "ExactLength", "LengthBetween", "Alpha", "AlphaNumeric", "AlphaDash", "Ascii", "IPAddress", "IPAddressWithPort", "JSON", "Lowercase", "Uppercase"}},
-		{Name: "Select", FilePath: "core/field/components/select_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "array", "string"}, ExcludeRules: []string{"ArrayCountBetween"}}, // hand-written: also sets the client selection guard
-		{Name: "Switch", FilePath: "core/field/components/switch_resolvable.go", TemplateType: TemplateResolvableFormFields, StateCheck: "bool", State: "bool", RuleGroups: []string{"general", "bool"}},
-		{Name: "TextArea", FilePath: "core/field/components/text_area_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string"}, ExcludeRules: []string{"MaxLength", "MinLength"}},
+		{Name: "Color", FilePath: "core/field/fields/color_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string"}, ExcludeRules: []string{"Email", "MaxLength", "MinLength", "ExactLength", "LengthBetween", "Alpha", "AlphaNumeric", "AlphaDash", "Ascii", "IPAddress", "IPAddressWithPort", "JSON", "Lowercase", "Uppercase"}},
+		{Name: "Select", FilePath: "core/field/fields/select_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "array", "string"}, ExcludeRules: []string{"ArrayCountBetween"}}, // hand-written: also sets the client selection guard
+		{Name: "Switch", FilePath: "core/field/fields/switch_resolvable.go", TemplateType: TemplateResolvableFormFields, StateCheck: "bool", State: "bool", RuleGroups: []string{"general", "bool"}},
+		{Name: "TextArea", FilePath: "core/field/fields/text_area_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string"}, ExcludeRules: []string{"MaxLength", "MinLength"}},
 
 		// ── Concrete Form Fields ───────────────────────────────────────────
 		// Shared base builders (Label, Disabled, ColumnSpan, etc.) for the
 		// resolved components. Component-specific builders (Placeholder,
 		// options, icons, etc.) are hand-written next to the generated block.
-		{Name: "Input", FilePath: "core/field/components/input_concrete.go", TemplateType: TemplateConcreteFormBuilders},
-		{Name: "Select", FilePath: "core/field/components/select_concrete.go", TemplateType: TemplateConcreteFormBuilders, ExcludeBuilders: []string{"DefaultValue"}},
-		{Name: "SelectNative", FilePath: "core/field/components/select_native_concrete.go", TemplateType: TemplateConcreteFormBuilders},
-		{Name: "Switch", FilePath: "core/field/components/switch_concrete.go", TemplateType: TemplateConcreteFormBuilders},
-		{Name: "Radio", FilePath: "core/field/components/radio_concrete.go", TemplateType: TemplateConcreteFormBuilders},
-		{Name: "Range", FilePath: "core/field/components/range_concrete.go", TemplateType: TemplateConcreteFormBuilders},
-		{Name: "Color", FilePath: "core/field/components/color_concrete.go", TemplateType: TemplateConcreteFormBuilders},
-		{Name: "Time", FilePath: "core/field/components/time_concrete.go", TemplateType: TemplateConcreteFormBuilders},
-		{Name: "TextArea", FilePath: "core/field/components/text_area_concrete.go", TemplateType: TemplateConcreteFormBuilders},
-		{Name: "FileUpload", FilePath: "core/field/components/file_upload_concrete.go", TemplateType: TemplateConcreteFormBuilders},
-		{Name: "Custom", FilePath: "core/field/components/custom_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "Input", FilePath: "core/field/fields/input_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "Select", FilePath: "core/field/fields/select_concrete.go", TemplateType: TemplateConcreteFormBuilders, ExcludeBuilders: []string{"DefaultValue"}},
+		{Name: "SelectNative", FilePath: "core/field/fields/select_native_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "Switch", FilePath: "core/field/fields/switch_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "Radio", FilePath: "core/field/fields/radio_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "Range", FilePath: "core/field/fields/range_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "Color", FilePath: "core/field/fields/color_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "Time", FilePath: "core/field/fields/time_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "TextArea", FilePath: "core/field/fields/text_area_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "FileUpload", FilePath: "core/field/fields/file_upload_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "Custom", FilePath: "core/field/fields/custom_concrete.go", TemplateType: TemplateConcreteFormBuilders},
 
 		// Resolvable Layouts
 		{Name: "Text", FilePath: "core/field/display/text.go", TemplateType: TemplateDisplayFields},

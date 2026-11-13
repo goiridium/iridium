@@ -11,7 +11,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
@@ -43,9 +43,9 @@ func TestRepeaterStructuralCommandsRejectForgedIntent(t *testing.T) {
 	d := slicedriver.New(&rows, nil)
 	definition := form.New[repCmdModel](d).ID("rp").Operation("edit").Schema(
 		repeater.NewRepeaterResolvable[repCmdModel]("Comments").Deletable().Reorderable().
-			Schema(components.NewInputResolvable[repCmdModel]("Comment")),
+			Schema(fields.NewInputResolvable[repCmdModel]("Comment")),
 		repeater.NewRepeaterResolvable[repCmdModel]("Folders").FixedCount(2).
-			Schema(components.NewSwitchResolvable[repCmdModel]("Enabled"), components.NewInputResolvable[repCmdModel]("Path")),
+			Schema(fields.NewSwitchResolvable[repCmdModel]("Enabled"), fields.NewInputResolvable[repCmdModel]("Path")),
 	)
 	resolvable := form.NewFormResolvable("rp/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[repCmdModel]) error {
 		_, err := ctx.Save()

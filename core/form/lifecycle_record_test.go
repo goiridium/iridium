@@ -12,7 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	driver2 "github.com/goiridium/iridium/core/driver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/internal/registry"
@@ -71,7 +71,7 @@ func TestDefaultSaveMergesFormFieldsAndRefreshesAfterActionModel(t *testing.T) {
 		dr,
 	)
 	definition := form.New[TestForm](dr).
-		Schema(components.NewInputResolvable[TestForm]("Name")).
+		Schema(fields.NewInputResolvable[TestForm]("Name")).
 		AfterAction(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			model, recordErr := ctx.Record()
 			if recordErr != nil {
@@ -170,7 +170,7 @@ func TestActionUsesFillModelAsDriverlessRecordResolver(t *testing.T) {
 			copy := *backing
 			return &copy, nil
 		}).
-		Schema(components.NewInputResolvable[TestForm]("Name")).
+		Schema(fields.NewInputResolvable[TestForm]("Name")).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			model, err := ctx.FormModel()
 			if err != nil {
@@ -206,7 +206,7 @@ func TestFillResolverUsesFillModelWithoutDriver(t *testing.T) {
 		FillModel(func(ctx *ctxForm.FormSubmit[TestForm]) (*TestForm, error) {
 			return &TestForm{Id: 7, Name: "from-fill-model"}, nil
 		}).
-		Schema(components.NewInputResolvable[TestForm]("Name"))
+		Schema(fields.NewInputResolvable[TestForm]("Name"))
 	resolvable := form.NewFormResolvable("records/{id}", definition)
 	request := httptest.NewRequest("GET", "/records/7/edit", nil)
 	request.SetPathValue("id", "7")

@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
 )
@@ -29,7 +29,7 @@ func TestSelectWithFailingSearchCallbackStillRenders(t *testing.T) {
 	batch.RegisterUserType[remoteSelectModel]()
 	viewdefaults.RegisterDefaultViews()
 
-	owner := components.NewSelectResolvable[remoteSelectModel]("Owner").
+	owner := fields.NewSelectResolvable[remoteSelectModel]("Owner").
 		OptionLabelFromValue(func(_ *ctxForm.Field[remoteSelectModel], value string) (string, error) {
 			return "User " + value, nil
 		})

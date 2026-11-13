@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/blocks"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -36,8 +36,8 @@ func renderWithoutPanic(t *testing.T, c templ.Component) {
 // panicked on every render of the field. They count as no options.
 func TestNilOptionsRenderAsNoOptions(t *testing.T) {
 	for name, schema := range map[string]field.IFormFieldResolvable[nativeCountryModel]{
-		"select, Options(nil)":        components.NewSelectResolvable[nativeCountryModel]("Country").Options(nil),
-		"native select, Options(nil)": components.NewSelectResolvable[nativeCountryModel]("Country").Options(nil).Native(),
+		"select, Options(nil)":        fields.NewSelectResolvable[nativeCountryModel]("Country").Options(nil),
+		"native select, Options(nil)": fields.NewSelectResolvable[nativeCountryModel]("Country").Options(nil).Native(),
 	} {
 		t.Run(name, func(t *testing.T) {
 			configureStatefulForms(t)
@@ -70,9 +70,9 @@ func TestNilOptionsRenderAsNoOptions(t *testing.T) {
 	t.Run("concretes given Options(nil)", func(t *testing.T) {
 		viewdefaults.RegisterDefaultViews()
 		for _, c := range []templ.Component{
-			components.NewSelectConcrete("Country").Options(nil).Component(),
-			components.NewSelectNativeConcrete("Country").Options(nil).Component(),
-			components.NewRadioConcrete("Country").Options(nil).Component(),
+			fields.NewSelectConcrete("Country").Options(nil).Component(),
+			fields.NewSelectNativeConcrete("Country").Options(nil).Component(),
+			fields.NewRadioConcrete("Country").Options(nil).Component(),
 			blocks.NewTabButtonsConcrete().Options(nil).Component(),
 		} {
 			renderWithoutPanic(t, c)

@@ -14,7 +14,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -117,7 +117,7 @@ func TestCustomActionKeepsPromotedUploads(t *testing.T) {
 	definition := form.New[attachmentModel](nil).
 		ID("attachment").
 		Operation("create").
-		Schema(components.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents")).
+		Schema(fields.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents")).
 		Action(func(ctx *ctxForm.FormSubmit[attachmentModel]) error {
 			model, err := ctx.FormModel()
 			if err != nil {
@@ -164,7 +164,7 @@ func TestFailedActionRemovesItsPromotedUploads(t *testing.T) {
 			definition := form.New[attachmentModel](nil).
 				ID("attachment").
 				Operation("create").
-				Schema(components.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents")).
+				Schema(fields.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents")).
 				Action(fail)
 			resolvable := form.NewFormResolvable("attachments", definition)
 			mux := http.NewServeMux()
@@ -193,7 +193,7 @@ type lockedAttachmentModel struct {
 	Document string
 }
 
-type lockedUpload = components.FileUploadResolvable[lockedAttachmentModel]
+type lockedUpload = fields.FileUploadResolvable[lockedAttachmentModel]
 
 // A record with an attachment could not be saved while its upload field was
 // disabled, read-only or hidden (a contract shown read-only to most users):
@@ -217,8 +217,8 @@ func TestLockedUploadFieldDoesNotBlockSaving(t *testing.T) {
 				ID("locked-upload").
 				Operation("edit").
 				Schema(
-					components.NewInputResolvable[lockedAttachmentModel]("Name"),
-					lock(components.NewFileUploadResolvable[lockedAttachmentModel]("Document", uploads).Path("documents")),
+					fields.NewInputResolvable[lockedAttachmentModel]("Name"),
+					lock(fields.NewFileUploadResolvable[lockedAttachmentModel]("Document", uploads).Path("documents")),
 				)
 			resolvable := form.NewFormResolvable("locked-upload/{id}", definition)
 			mux := http.NewServeMux()
@@ -271,8 +271,8 @@ func TestLockedUploadFieldRefusesForgedReferences(t *testing.T) {
 					ID("locked-upload").
 					Operation("edit").
 					Schema(
-						components.NewInputResolvable[lockedAttachmentModel]("Name"),
-						lock(components.NewFileUploadResolvable[lockedAttachmentModel]("Document", uploads).Path("documents")),
+						fields.NewInputResolvable[lockedAttachmentModel]("Name"),
+						lock(fields.NewFileUploadResolvable[lockedAttachmentModel]("Document", uploads).Path("documents")),
 					)
 				resolvable := form.NewFormResolvable("locked-upload/{id}", definition)
 				mux := http.NewServeMux()
@@ -325,7 +325,7 @@ func TestFailedParallelSaveKeepsTheOtherSavesUpload(t *testing.T) {
 	definition := form.New[attachmentModel](nil).
 		ID("attachment").
 		Operation("create").
-		Schema(components.NewFileUploadResolvable[attachmentModel]("Document", racedMoveDriver{driver}).Path("documents")).
+		Schema(fields.NewFileUploadResolvable[attachmentModel]("Document", racedMoveDriver{driver}).Path("documents")).
 		Action(func(ctx *ctxForm.FormSubmit[attachmentModel]) error {
 			return ctx.Halt("This attachment is already saved")
 		})

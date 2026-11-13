@@ -15,8 +15,8 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/context/ctxRules"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
 	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/formstate"
@@ -1598,7 +1598,7 @@ func (flm *formLifecycle) haltedLiveResult(halt error) (*field.FormResolutionRes
 	return results, halt
 }
 
-func (flm *formLifecycle) RunFileUploadLifecycle(fileUploader *components.FileUploadConcrete, fileHeaders map[string][]*multipart.FileHeader) (uuid string, err error) {
+func (flm *formLifecycle) RunFileUploadLifecycle(fileUploader *fields.FileUploadConcrete, fileHeaders map[string][]*multipart.FileHeader) (uuid string, err error) {
 	// get the files from the file header map that match the field name
 	fs, ok := fileHeaders[fileUploader.GetFormName()]
 	if !ok {
@@ -1648,7 +1648,7 @@ func (flm *formLifecycle) RunFileUploadLifecycle(fileUploader *components.FileUp
 	return uuid, nil
 }
 
-func (flm *formLifecycle) RunFileLoadLifecycle(fileUploader *components.FileUploadConcrete, uuid string, targetedPath string) (err error) {
+func (flm *formLifecycle) RunFileLoadLifecycle(fileUploader *fields.FileUploadConcrete, uuid string, targetedPath string) (err error) {
 	changedFieldPath := fileUploader.GetFormName()
 	if _, ok := flm.FlatForm[fileUploader.GetFormName()]; !ok {
 		return errors.New("No field found for file upload: " + changedFieldPath)

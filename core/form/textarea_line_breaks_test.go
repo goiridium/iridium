@@ -9,7 +9,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -43,14 +43,14 @@ func TestTextAreaLineBreaksFromTheBrowser(t *testing.T) {
 			batch.RegisterUserType[lineBreakNotesModel]()
 			viewdefaults.RegisterDefaultViews()
 			rows := []lineBreakNotesModel{{ID: 1, Name: "old", Notes: stored}}
-			notes := components.NewTextAreaResolvable[lineBreakNotesModel]("Notes")
+			notes := fields.NewTextAreaResolvable[lineBreakNotesModel]("Notes")
 			if tc.readOnly {
 				notes = notes.ReadOnly()
 			}
 			definition := form.New[lineBreakNotesModel](slicedriver.New(&rows, nil)).
 				ID("notes").
 				Operation("edit").
-				Schema(components.NewInputResolvable[lineBreakNotesModel]("Name"), notes)
+				Schema(fields.NewInputResolvable[lineBreakNotesModel]("Name"), notes)
 			resolvable := form.NewFormResolvable("notes/{id}", definition)
 			mux := http.NewServeMux()
 			form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
@@ -93,8 +93,8 @@ func TestTextAreaLengthCountsLineBreaksAsTheBrowserDoes(t *testing.T) {
 				ID("notes").
 				Operation("edit").
 				Schema(
-					components.NewInputResolvable[lineBreakNotesModel]("Name"),
-					components.NewTextAreaResolvable[lineBreakNotesModel]("Notes").MaxLength(9),
+					fields.NewInputResolvable[lineBreakNotesModel]("Name"),
+					fields.NewTextAreaResolvable[lineBreakNotesModel]("Notes").MaxLength(9),
 				)
 			resolvable := form.NewFormResolvable("notes/{id}", definition)
 			mux := http.NewServeMux()

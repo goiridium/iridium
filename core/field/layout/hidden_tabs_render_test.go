@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/tabs"
 )
 
@@ -16,12 +16,12 @@ import (
 func TestHiddenTabsRenderNoTabButton(t *testing.T) {
 	secret := tabs.NewTabResolvable[renderIsolationModel]("SecretTab").
 		HiddenFn(func(*ctxForm.Field[renderIsolationModel]) bool { return true }).
-		Schema(components.NewInputResolvable[renderIsolationModel]("Secret"))
+		Schema(fields.NewInputResolvable[renderIsolationModel]("Secret"))
 	container := tabs.NewTabContainerResolvable[renderIsolationModel]("Tabs").
 		DefaultTab(secret.IDStr).
 		Schema(
 			tabs.NewTabResolvable[renderIsolationModel]("GeneralTab").
-				Schema(components.NewInputResolvable[renderIsolationModel]("General")),
+				Schema(fields.NewInputResolvable[renderIsolationModel]("General")),
 			secret,
 		)
 

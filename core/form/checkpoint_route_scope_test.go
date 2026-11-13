@@ -12,7 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	coredriver "github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -42,7 +42,7 @@ func TestCheckpointUnderOneParentRecordDoesNotOpenUnderAnother(t *testing.T) {
 		}).
 		ID("room").
 		Operation("edit").
-		Schema(components.NewInputResolvable[campusRoom]("Name"))
+		Schema(fields.NewInputResolvable[campusRoom]("Name"))
 	resolvable := form.NewFormResolvable("campuses/{campus}/rooms/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[campusRoom]) error {
 		_, err := ctx.Save()
 		return err

@@ -6,7 +6,7 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/panel"
 	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
@@ -17,7 +17,7 @@ import (
 func getWidgetsForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
 	return form.New[City](driver).
 		Schema(
-			components.NewInputResolvable[City]("Population").
+			fields.NewInputResolvable[City]("Population").
 				Numeric().
 				Live().
 				Debounce(150*time.Millisecond).
@@ -27,21 +27,21 @@ func getWidgetsForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionRes
 					}
 					return state, nil
 				}),
-			components.NewTimeResolvable[City]("Founded"),
-			components.NewSelectResolvable[City]("Tags").
+			fields.NewTimeResolvable[City]("Founded"),
+			fields.NewSelectResolvable[City]("Tags").
 				Multiple().
 				Options([]collections.Pair[string, string]{
 					collections.Option("coastal", "Coastal"),
 					collections.Option("capital", "Capital"),
 					collections.Option("historic", "Historic"),
 				}),
-			components.NewRadioResolvable[City]("Region").
+			fields.NewRadioResolvable[City]("Region").
 				Options([]collections.Pair[string, string]{
 					collections.Option("Edmonton", "Edmonton"),
 					collections.Option("Kamloops", "Kamloops"),
 				}).
 				Live(),
-			components.NewInputResolvable[City]("Description"),
+			fields.NewInputResolvable[City]("Description"),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error {
 			return nil

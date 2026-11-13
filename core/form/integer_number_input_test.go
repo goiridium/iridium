@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -33,7 +33,7 @@ func TestNumberInputOnAnIntegerFieldTakesWholeNumbers(t *testing.T) {
 			definition := form.New[steppedModel](slicedriver.New(&rows, nil)).
 				ID("whole").
 				Operation("edit").
-				Schema(components.NewInputResolvable[steppedModel]("Count").Number())
+				Schema(fields.NewInputResolvable[steppedModel]("Count").Number())
 			resolvable := form.NewFormResolvable("whole/{id}", definition)
 			mux := http.NewServeMux()
 			form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
@@ -41,7 +41,7 @@ func TestNumberInputOnAnIntegerFieldTakesWholeNumbers(t *testing.T) {
 			initial.SetPathValue("id", "1")
 			checkpoint, cookies := renderStatefulFormRequest(t, resolvable, initial)
 			for _, f := range checkpoint.FieldsArr {
-				if input, ok := f.(*components.InputConcrete); ok && input.NumericStepFlt != 1 {
+				if input, ok := f.(*fields.InputConcrete); ok && input.NumericStepFlt != 1 {
 					t.Fatalf("the Count input renders step %v, want 1", input.NumericStepFlt)
 				}
 			}

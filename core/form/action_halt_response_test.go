@@ -12,7 +12,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -33,7 +33,7 @@ func TestReturnedActionHaltKeepsDraftAndDoesNotReportSuccess(t *testing.T) {
 			rows := []haltEditModel{{ID: 1, Name: "stored name"}}
 			definition := form.New[haltEditModel](slicedriver.New(&rows, nil)).
 				ID("halt-edit").Operation("edit").
-				Schema(components.NewInputResolvable[haltEditModel]("Name"))
+				Schema(fields.NewInputResolvable[haltEditModel]("Name"))
 			halt := func(ctx *ctxForm.FormSubmit[haltEditModel]) error {
 				return ctx.Halt("Reopen this record before editing")
 			}
@@ -102,7 +102,7 @@ func TestValidationFailureIsNotMarkedAsHalted(t *testing.T) {
 	rows := []haltEditModel{{ID: 1, Name: "stored name"}}
 	definition := form.New[haltEditModel](slicedriver.New(&rows, nil)).
 		ID("halt-validation").Operation("edit").
-		Schema(components.NewInputResolvable[haltEditModel]("Name").Required())
+		Schema(fields.NewInputResolvable[haltEditModel]("Name").Required())
 	resolvable := form.NewFormResolvable("halt-validation/{id}", definition)
 	mux := http.NewServeMux()
 	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))

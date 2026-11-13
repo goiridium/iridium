@@ -17,7 +17,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
@@ -66,9 +66,9 @@ func newKeptRowsHarness(t *testing.T) *keptRowsHarness {
 		Operation("edit").
 		RerenderAfterSubmit().
 		Schema(
-			components.NewInputResolvable[keptRowsModel]("Name"),
+			fields.NewInputResolvable[keptRowsModel]("Name"),
 			repeater.NewRepeaterResolvable[keptRowsModel]("Items").Deletable().Reorderable().Duplicable().
-				Schema(components.NewInputResolvable[keptRowsModel]("Note")),
+				Schema(fields.NewInputResolvable[keptRowsModel]("Note")),
 		)
 	h.resolvable = form.NewFormResolvable("kept-rows/{id}", definition)
 	form.RegisterRoutes(h.resolvable, wrapper.NewGeneralMux(h.mux))
@@ -265,7 +265,7 @@ func TestKeylessRepeaterRowsKeepTheirFieldsAcrossSaves(t *testing.T) {
 		Operation("edit").
 		RerenderAfterSubmit().
 		Schema(repeater.NewRepeaterResolvable[keylessRowsModel]("Items").Deletable().
-			Schema(components.NewInputResolvable[keylessRowsModel]("Note")))
+			Schema(fields.NewInputResolvable[keylessRowsModel]("Note")))
 	resolvable := form.NewFormResolvable("keyless/{id}", definition)
 
 	save := func(checkpoint *form.FormConcrete, cookies []*http.Cookie, submitted url.Values, commands ...formstate.StructuralCommand) *form.FormConcrete {

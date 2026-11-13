@@ -4,7 +4,7 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/panel"
 	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
@@ -31,8 +31,8 @@ func getSingleLineSelectForm(driver *gormdriver.GormDriver[City]) *form.FormDefi
 	return form.New[City](driver).
 		SchemaColumnsFixed(2).
 		Schema(
-			components.NewInputResolvable[City]("Name"),
-			components.NewSelectResolvable[City]("Tags").
+			fields.NewInputResolvable[City]("Name"),
+			fields.NewSelectResolvable[City]("Tags").
 				Multiple().
 				SingleLine().
 				Options(cityTagOptions).

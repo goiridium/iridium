@@ -14,7 +14,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
@@ -34,11 +34,11 @@ func newShownKeyForm(t *testing.T) (*[]keptRowsModel, *form.FormResolvable[keptR
 		Operation("edit").
 		RerenderAfterSubmit().
 		Schema(
-			components.NewInputResolvable[keptRowsModel]("Name"),
+			fields.NewInputResolvable[keptRowsModel]("Name"),
 			repeater.NewRepeaterResolvable[keptRowsModel]("Items").
 				Schema(
-					components.NewInputResolvable[keptRowsModel]("ID"),
-					components.NewInputResolvable[keptRowsModel]("Note"),
+					fields.NewInputResolvable[keptRowsModel]("ID"),
+					fields.NewInputResolvable[keptRowsModel]("Note"),
 				),
 		)
 	return &rows, form.NewFormResolvable("shown-key/{id}", definition)

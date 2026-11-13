@@ -7,12 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 )
 
 func TestSelectPopoverIsCreatedOnlyWhileOpen(t *testing.T) {
 	var output bytes.Buffer
-	component := NewSelect(components.NewSelectConcrete("status")).Component()
+	component := NewSelect(fields.NewSelectConcrete("status")).Component()
 	if err := component.Render(context.Background(), &output); err != nil {
 		t.Fatalf("render select: %v", err)
 	}
@@ -30,7 +30,7 @@ func TestSelectPopoverIsCreatedOnlyWhileOpen(t *testing.T) {
 
 func TestSelectTriggerDoesNotNestInteractiveButtons(t *testing.T) {
 	var output bytes.Buffer
-	component := NewSelect(components.NewSelectConcrete("status").Multiple()).Component()
+	component := NewSelect(fields.NewSelectConcrete("status").Multiple()).Component()
 	if err := component.Render(context.Background(), &output); err != nil {
 		t.Fatalf("render select: %v", err)
 	}
@@ -53,7 +53,7 @@ func TestSelectTriggerDoesNotNestInteractiveButtons(t *testing.T) {
 // A live response is the accepted form state snapshot, so every selected key
 // has to be present in the markup rather than created later by Alpine.
 func TestSelectRendersEveryRepeatedHiddenInput(t *testing.T) {
-	concrete := components.NewSelectConcrete("HeadEnds").Multiple()
+	concrete := fields.NewSelectConcrete("HeadEnds").Multiple()
 	concrete.AlpineKeysArr = []string{"0", "1", "1", "", "2"}
 
 	var output bytes.Buffer
@@ -98,7 +98,7 @@ func TestSelectPopoverScrollsOnlyWhenSet(t *testing.T) {
 		scrollable bool
 		want       bool
 	}{"default": {true, true}, "no scroll": {false, false}} {
-		concrete := components.NewSelectConcrete("status")
+		concrete := fields.NewSelectConcrete("status")
 		if !tc.scrollable {
 			concrete.ScrollableBool = false
 		}

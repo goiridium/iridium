@@ -6,7 +6,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/form"
 )
@@ -19,20 +19,20 @@ func TestPopulate(t *testing.T) {
 	t.Run("test form tree population", func(t *testing.T) {
 		f := form.New[TestForm](nodeDriver).
 			Schema(
-				components.NewInputResolvable[TestForm]("joe"),
-				components.NewInputResolvable[TestForm]("mary"),
+				fields.NewInputResolvable[TestForm]("joe"),
+				fields.NewInputResolvable[TestForm]("mary"),
 				layout.NewGridResolvable[TestForm]("grid").
 					Schema(
-						components.NewInputResolvable[TestForm]("barry"),
-						components.NewSelectResolvable[TestForm]("jerry"),
+						fields.NewInputResolvable[TestForm]("barry"),
+						fields.NewSelectResolvable[TestForm]("jerry"),
 						layout.NewGridResolvable[TestForm]("nested-grid").
 							Schema(
-								components.NewInputResolvable[TestForm]("gerry"),
+								fields.NewInputResolvable[TestForm]("gerry"),
 							),
 					),
 				layout.NewCardResolvable[TestForm]("card").
 					Schema(
-						components.NewInputResolvable[TestForm]("larry"),
+						fields.NewInputResolvable[TestForm]("larry"),
 					),
 			)
 
@@ -86,13 +86,13 @@ func TestPopulate(t *testing.T) {
 			Schema(
 				layout.NewGridResolvable[TestForm]("left").
 					Schema(
-						components.NewInputResolvable[TestForm]("name"),
-						components.NewInputResolvable[TestForm]("age"),
+						fields.NewInputResolvable[TestForm]("name"),
+						fields.NewInputResolvable[TestForm]("age"),
 					),
 				layout.NewGridResolvable[TestForm]("right").
 					Schema(
-						components.NewSelectResolvable[TestForm]("name"),
-						components.NewSelectResolvable[TestForm]("age"),
+						fields.NewSelectResolvable[TestForm]("name"),
+						fields.NewSelectResolvable[TestForm]("age"),
 					),
 			)
 
@@ -131,8 +131,8 @@ func TestPopulate(t *testing.T) {
 	t.Run("duplicate names at one level panic", func(t *testing.T) {
 		f := form.New[TestForm](nodeDriver).
 			Schema(
-				components.NewInputResolvable[TestForm]("name"),
-				components.NewSelectResolvable[TestForm]("name"),
+				fields.NewInputResolvable[TestForm]("name"),
+				fields.NewSelectResolvable[TestForm]("name"),
 			)
 		ctx := basicEmptyCtx()
 

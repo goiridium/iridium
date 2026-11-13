@@ -19,8 +19,8 @@ import (
 	irdriver "github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
 	"github.com/goiridium/iridium/core/field/display"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
@@ -137,7 +137,7 @@ func personForm(t *testing.T, d irdriver.IDriver[displayPerson]) *http.ServeMux 
 		RerenderAfterSubmit().
 		Schema(
 			layout.NewCardResolvable[displayPerson]("Person").Schema(
-				components.NewInputResolvable[displayPerson]("Name").Required(),
+				fields.NewInputResolvable[displayPerson]("Name").Required(),
 				display.NewTextResolvable[displayPerson]("Company.Name").Label("Company").Placeholder("No company"),
 				display.NewBadgeResolvable[displayPerson]("Company.Country").Label("Country").Placeholder("No country"),
 				display.NewRepeaterResolvable[displayPerson]("Cars").Placeholder("No cars").Schema(

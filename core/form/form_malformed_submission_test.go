@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -48,19 +48,19 @@ func TestMalformedFormSubmissionsAreRejectedWithoutServerErrors(t *testing.T) {
 		ID("malformed").
 		Operation("edit").
 		Schema(
-			components.NewInputResolvable[malformedModel]("Name"),
-			components.NewInputResolvable[malformedModel]("Count"),
-			components.NewSwitchResolvable[malformedModel]("Enabled"),
-			components.NewSelectResolvable[malformedModel]("Kind").
+			fields.NewInputResolvable[malformedModel]("Name"),
+			fields.NewInputResolvable[malformedModel]("Count"),
+			fields.NewSwitchResolvable[malformedModel]("Enabled"),
+			fields.NewSelectResolvable[malformedModel]("Kind").
 				Options([]collections.Pair[string, string]{{Key: "x", Value: "X"}, {Key: "y", Value: "Y"}}),
-			components.NewTimeResolvable[malformedModel]("At"),
-			components.NewTextAreaResolvable[malformedModel]("Notes"),
-			components.NewColorResolvable[malformedModel]("Colour"),
-			components.NewRangeResolvable[malformedModel]("Level"),
-			components.NewSelectResolvable[malformedModel]("Tags").Multiple().
+			fields.NewTimeResolvable[malformedModel]("At"),
+			fields.NewTextAreaResolvable[malformedModel]("Notes"),
+			fields.NewColorResolvable[malformedModel]("Colour"),
+			fields.NewRangeResolvable[malformedModel]("Level"),
+			fields.NewSelectResolvable[malformedModel]("Tags").Multiple().
 				Options([]collections.Pair[string, string]{{Key: "a", Value: "A"}}),
-			components.NewInputResolvable[malformedModel]("Ratio").Numeric().NumberBetween(0, 10),
-			components.NewInputResolvable[malformedModel]("Qty").Integer().MinValue(0).MaxValue(99),
+			fields.NewInputResolvable[malformedModel]("Ratio").Numeric().NumberBetween(0, 10),
+			fields.NewInputResolvable[malformedModel]("Qty").Integer().MinValue(0).MaxValue(99),
 		)
 	resolvable := form.NewFormResolvable("things/{id}", definition).
 		Action(func(ctx *ctxForm.FormSubmit[malformedModel]) error {

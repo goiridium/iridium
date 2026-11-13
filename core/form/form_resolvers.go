@@ -18,8 +18,8 @@ import (
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
 	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files"
 	util2 "github.com/goiridium/iridium/core/files/util"
 	"github.com/goiridium/iridium/core/form/options"
@@ -88,7 +88,7 @@ func resolveRestoredFEID(ctx *ctxForm.Erased, v *formHandle, state *formstate.St
 var errActionFilesRefused = errors.New("an upload the save claims is refused by its field's rules")
 
 type actionFilePromotion struct {
-	uploader *components.FileUploadConcrete
+	uploader *fields.FileUploadConcrete
 	fileID   string
 	path     string
 	// file and node are set on a pending upload the save promotes.
@@ -107,7 +107,7 @@ func checkPromotedStorage(flm *formLifecycle, planned []actionFilePromotion, sto
 			incoming[item.path] = append(incoming[item.path], item.file)
 		}
 	}
-	checked := make(map[*components.FileUploadConcrete]bool)
+	checked := make(map[*fields.FileUploadConcrete]bool)
 	for _, item := range planned {
 		limit := item.uploader.MaxStorageDirSizeBytesInt
 		if item.file == nil || item.node == nil || limit <= 0 || checked[item.uploader] {
@@ -164,7 +164,7 @@ func prepareActionFileReferences(ctx *ctxForm.Erased, lifecycleManager *formLife
 	refused := false
 	result := lifecycleManager.currentResults
 	for path, resolved := range result.FieldsMap {
-		uploader, ok := resolved.(*components.FileUploadConcrete)
+		uploader, ok := resolved.(*fields.FileUploadConcrete)
 		if !ok || uploader == nil || uploader.Driver == nil {
 			continue
 		}

@@ -12,7 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -30,8 +30,8 @@ func TestReadOnlyDehydratedSelectRefusesAKeyOutsideItsOptions(t *testing.T) {
 	options := []collections.Pair[string, string]{{Key: "ca", Value: "Canada"}, {Key: "fr", Value: "France"}}
 	rows := []nativeCountryModel{{ID: 1, Name: "old", Country: "ca"}}
 	definition := form.New[nativeCountryModel](slicedriver.New(&rows, nil)).ID("country").Operation("edit").Schema(
-		components.NewInputResolvable[nativeCountryModel]("Name"),
-		components.NewSelectResolvable[nativeCountryModel]("Country").
+		fields.NewInputResolvable[nativeCountryModel]("Name"),
+		fields.NewSelectResolvable[nativeCountryModel]("Country").
 			OptionsFn(func(*ctxForm.Field[nativeCountryModel]) []collections.Pair[string, string] { return options }).
 			ReadOnlyFn(func(*ctxForm.Field[nativeCountryModel]) bool { return locked }).
 			Dehydrated(),

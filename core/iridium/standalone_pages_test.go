@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	pagepanel "github.com/goiridium/iridium/core/page/panel"
 )
@@ -30,7 +30,7 @@ func TestRegisterStandalonePagesServesThePages(t *testing.T) {
 	cfg.AppEnv = config.EnvTest
 
 	feedback := form.New[standaloneFeedback](nil).
-		Schema(components.NewInputResolvable[standaloneFeedback]("Message").Label("Your message"))
+		Schema(fields.NewInputResolvable[standaloneFeedback]("Message").Label("Your message"))
 	mux := http.NewServeMux()
 	NewApp(cfg).
 		RegisterStandalonePages(pagepanel.NewStandaloneFormPage[standaloneFeedback]("Feedback", "feedback", feedback)).
@@ -58,7 +58,7 @@ func TestAnExternalPageIsAStandalonePage(t *testing.T) {
 	cfg.AppEnv = config.EnvTest
 
 	feedback := form.New[standaloneFeedback](nil).
-		Schema(components.NewInputResolvable[standaloneFeedback]("Message").Label("Your message"))
+		Schema(fields.NewInputResolvable[standaloneFeedback]("Message").Label("Your message"))
 	mux := http.NewServeMux()
 	NewApp(cfg).
 		RegisterStandalonePages(pagepanel.NewStandaloneFormPage[standaloneFeedback]("Feedback", "feedback", feedback)).

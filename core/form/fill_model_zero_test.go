@@ -15,7 +15,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 )
 
@@ -34,18 +34,18 @@ var fillModelModes = []collections.Pair[string, string]{{Key: "0", Value: "Main"
 // renderSettingsForm renders a form with no record route, the way a panel form
 // page backed by FillModel is set up, and returns its Mode select and the
 // value of its Port input.
-func renderSettingsForm[T core.Model](t *testing.T, definition *form.FormDefinitionResolvable[T], fields ...field.IFormFieldResolvable[T]) (mode *components.SelectConcrete, port string) {
+func renderSettingsForm[T core.Model](t *testing.T, definition *form.FormDefinitionResolvable[T], schema ...field.IFormFieldResolvable[T]) (mode *fields.SelectConcrete, port string) {
 	t.Helper()
 	configureStatefulForms(t)
 	batch.RegisterUserType[T]()
 	viewdefaults.RegisterDefaultViews()
-	definition.Schema(fields...)
+	definition.Schema(schema...)
 	resolvable := form.NewFormResolvable("settings", definition)
 	checkpoint, _ := renderStatefulFormRequest(t, resolvable, httptest.NewRequest(http.MethodGet, "/settings/form", nil))
 	for _, field := range checkpoint.FieldsArr {
 		switch field.GetFormName() {
 		case "Mode":
-			mode, _ = field.(*components.SelectConcrete)
+			mode, _ = field.(*fields.SelectConcrete)
 		case "Port":
 			port = strings.Join(field.GetValue(), ",")
 		}
@@ -66,8 +66,8 @@ func TestFillModelKeepsZeroValues(t *testing.T) {
 			return &fillModelSettings{Mode: 0, Port: 0}, nil
 		})
 	mode, port := renderSettingsForm(t, definition,
-		components.NewSelectResolvable[fillModelSettings]("Mode").Options(fillModelModes),
-		components.NewInputResolvable[fillModelSettings]("Port").DefaultValueAs(8080),
+		fields.NewSelectResolvable[fillModelSettings]("Mode").Options(fillModelModes),
+		fields.NewInputResolvable[fillModelSettings]("Port").DefaultValueAs(8080),
 	)
 
 	if strings.Join(mode.ValueArr, ",") != "0" || strings.Join(mode.AlpineKeysArr, ",") != "0" {
@@ -93,8 +93,8 @@ func TestFillModelNilPointerStartsEmpty(t *testing.T) {
 			return &fillModelOptionalSettings{}, nil
 		})
 	mode, port := renderSettingsForm(t, definition,
-		components.NewSelectResolvable[fillModelOptionalSettings]("Mode").Options(fillModelModes),
-		components.NewInputResolvable[fillModelOptionalSettings]("Port").DefaultValueAs(8080),
+		fields.NewSelectResolvable[fillModelOptionalSettings]("Mode").Options(fillModelModes),
+		fields.NewInputResolvable[fillModelOptionalSettings]("Port").DefaultValueAs(8080),
 	)
 
 	if len(mode.AlpineKeysArr) != 0 || port != "8080" {
@@ -108,8 +108,8 @@ func TestCreateFormStartsWithoutZeroValues(t *testing.T) {
 	var rows []fillModelSettings
 	definition := form.New[fillModelSettings](slicedriver.New(&rows, nil))
 	mode, port := renderSettingsForm(t, definition,
-		components.NewSelectResolvable[fillModelSettings]("Mode").Options(fillModelModes),
-		components.NewInputResolvable[fillModelSettings]("Port"),
+		fields.NewSelectResolvable[fillModelSettings]("Mode").Options(fillModelModes),
+		fields.NewInputResolvable[fillModelSettings]("Port"),
 	)
 
 	if len(mode.AlpineKeysArr) != 0 || port != "" {

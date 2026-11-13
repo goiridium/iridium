@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -36,7 +36,7 @@ func TestRecordModalLiveRequestUsesTheInitialRecordDefinition(t *testing.T) {
 		Operation("edit").
 		ID("modal-live-form").
 		Schema(
-			components.NewInputResolvable[modalLiveModel]("Name").
+			fields.NewInputResolvable[modalLiveModel]("Name").
 				Live().
 				AfterStateUpdated(func(state string, ctx *ctxForm.Field[modalLiveModel]) (string, error) {
 					if ctx.Model != nil {
@@ -44,7 +44,7 @@ func TestRecordModalLiveRequestUsesTheInitialRecordDefinition(t *testing.T) {
 					}
 					return state, nil
 				}),
-			components.NewInputResolvable[modalLiveModel]("Conditional").HiddenFn(func(ctx *ctxForm.Field[modalLiveModel]) bool {
+			fields.NewInputResolvable[modalLiveModel]("Conditional").HiddenFn(func(ctx *ctxForm.Field[modalLiveModel]) bool {
 				return ctx.Model == nil || ctx.Model.Conditional == ""
 			}),
 		)

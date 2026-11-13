@@ -14,7 +14,7 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/panel"
@@ -51,14 +51,14 @@ func TestMultipleRemoteSearchSelectKeepsItsSearchRoute(t *testing.T) {
 	}
 	for name, schema := range map[string]func() field.IFormFieldResolvable[remoteTagsRecord]{
 		"SearchResultsUsing then Multiple": func() field.IFormFieldResolvable[remoteTagsRecord] {
-			return components.NewSelectResolvable[remoteTagsRecord]("Tags").Searchable().SearchResultsUsing(search).Multiple()
+			return fields.NewSelectResolvable[remoteTagsRecord]("Tags").Searchable().SearchResultsUsing(search).Multiple()
 		},
 		"Multiple then SearchResultsUsing": func() field.IFormFieldResolvable[remoteTagsRecord] {
-			return components.NewSelectResolvable[remoteTagsRecord]("Tags").Searchable().Multiple().SearchResultsUsing(search)
+			return fields.NewSelectResolvable[remoteTagsRecord]("Tags").Searchable().Multiple().SearchResultsUsing(search)
 		},
 		"in a repeater's rows": func() field.IFormFieldResolvable[remoteTagsRecord] {
 			return repeater.NewRepeaterResolvable[remoteTagsRecord]("Items").MinCount(1).Schema(
-				components.NewSelectResolvable[remoteTagsRecord]("Tags").Searchable().SearchResultsUsing(search).Multiple())
+				fields.NewSelectResolvable[remoteTagsRecord]("Tags").Searchable().SearchResultsUsing(search).Multiple())
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

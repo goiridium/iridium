@@ -19,8 +19,8 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
 	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/formstate"
@@ -987,7 +987,7 @@ func validateStateSchemaCompatibilityWithDormant(previous, current formstate.Sub
 	return nil
 }
 
-func fileReferenceBelongsToField(uploader *components.FileUploadConcrete, fileID, path string) bool {
+func fileReferenceBelongsToField(uploader *fields.FileUploadConcrete, fileID, path string) bool {
 	if uploader == nil || uploader.Driver == nil || fileID == "" {
 		return false
 	}
@@ -1005,7 +1005,7 @@ func fileReferenceBelongsToField(uploader *components.FileUploadConcrete, fileID
 	return exists
 }
 
-func fileReferenceBelongsToFieldForOwner(uploader *components.FileUploadConcrete, fileID, path, owner string) bool {
+func fileReferenceBelongsToFieldForOwner(uploader *fields.FileUploadConcrete, fileID, path, owner string) bool {
 	if uploader == nil || uploader.Driver == nil || fileID == "" || strings.TrimSpace(owner) == "" {
 		return false
 	}
@@ -1029,7 +1029,7 @@ func fileReferenceBelongsToFieldForOwner(uploader *components.FileUploadConcrete
 	return exists
 }
 
-func fileReferenceInStorage(uploader *components.FileUploadConcrete, fileID, path string) bool {
+func fileReferenceInStorage(uploader *fields.FileUploadConcrete, fileID, path string) bool {
 	if uploader == nil || uploader.Driver == nil || fileID == "" {
 		return false
 	}
@@ -1345,19 +1345,19 @@ func (flm *formLifecycle) buildStateContract(result *field.FormResolutionResult)
 			}
 		}
 		switch typed := concrete.(type) {
-		case *components.SwitchConcrete:
+		case *fields.SwitchConcrete:
 			parameters["missing"] = "empty"
 			parameters["switch"] = "true"
-		case *components.RadioConcrete:
+		case *fields.RadioConcrete:
 			parameters["missing"] = "empty"
 			parameters["multiple"] = strconv.FormatBool(typed.IsMultiple())
-		case *components.SelectConcrete:
+		case *fields.SelectConcrete:
 			parameters["missing"] = "empty"
 			parameters["multiple"] = strconv.FormatBool(typed.IsMultiple())
-		case *components.SelectNativeConcrete:
+		case *fields.SelectNativeConcrete:
 			parameters["missing"] = "empty"
 			parameters["multiple"] = "false"
-		case *components.TimeConcrete:
+		case *fields.TimeConcrete:
 			if timePickerIsRepeated(typed) {
 				// The picker omits empty repeated values; a fully cleared
 				// multiple/range field arrives as an omission and must be
@@ -1367,16 +1367,16 @@ func (flm *formLifecycle) buildStateContract(result *field.FormResolutionResult)
 			} else {
 				parameters["multiple"] = "false"
 			}
-		case *components.FileUploadConcrete:
+		case *fields.FileUploadConcrete:
 			parameters["missing"] = "retain"
 			parameters["multiple"] = strconv.FormatBool(typed.MultipleBool)
-		case *components.TextAreaConcrete:
+		case *fields.TextAreaConcrete:
 			parameters[lineBreaksParameter] = "lf"
-		case *components.ColorConcrete:
+		case *fields.ColorConcrete:
 			// An empty colour's input has no name (a colour input always
 			// holds a colour), so it sends nothing: an empty submission.
 			parameters["missing"] = "empty"
-		case *components.CustomConcrete:
+		case *fields.CustomConcrete:
 			// A custom component may send nothing under the field's name:
 			// display-only markup, radios with nothing picked, an unchecked
 			// checkbox. The stored value is kept unless the field asks for
@@ -1452,33 +1452,33 @@ func (flm *formLifecycle) browserValuesForContract(path string, node *FormNode, 
 	// into canonical state or the checkpoint.
 	values := append([]string(nil), concrete.GetValue()...)
 	switch typed := concrete.(type) {
-	case *components.SwitchConcrete:
+	case *fields.SwitchConcrete:
 		if browserTruthy(values) {
 			return []string{"true"}, nil
 		}
 		return []string{"false"}, nil
-	case *components.RadioConcrete:
+	case *fields.RadioConcrete:
 		return radioBrowserValues(typed, values), nil
-	case *components.SelectConcrete:
+	case *fields.SelectConcrete:
 		if typed.IsMultiple() {
 			return nonEmptyBrowserValues(values), nil
 		}
 		return firstBrowserValue(values), nil
-	case *components.SelectNativeConcrete:
+	case *fields.SelectNativeConcrete:
 		return nativeSelectBrowserValues(typed, values), nil
-	case *components.TextAreaConcrete:
+	case *fields.TextAreaConcrete:
 		return normalizeLineBreaks(firstBrowserValue(values)), nil
-	case *components.RangeConcrete:
+	case *fields.RangeConcrete:
 		if value := firstNonEmptyBrowserValue(values); value != "" {
 			return []string{value}, nil
 		}
 		return []string{strconv.FormatFloat(typed.GetMin(), 'f', -1, 64)}, nil
-	case *components.ColorConcrete:
+	case *fields.ColorConcrete:
 		if colour := bfield.BrowserColour(firstNonEmptyBrowserValue(values)); colour != "" {
 			return []string{colour}, nil
 		}
 		return []string{}, nil
-	case *components.TimeConcrete:
+	case *fields.TimeConcrete:
 		if timePickerIsRepeated(typed) {
 			return nonEmptyBrowserValues(values), nil
 		}
@@ -1524,7 +1524,7 @@ func nonEmptyBrowserValues(values []string) []string {
 	return result
 }
 
-func radioBrowserValues(radio *components.RadioConcrete, values []string) []string {
+func radioBrowserValues(radio *fields.RadioConcrete, values []string) []string {
 	if radio == nil || radio.GetOptions() == nil {
 		return nil
 	}
@@ -1541,7 +1541,7 @@ func radioBrowserValues(radio *components.RadioConcrete, values []string) []stri
 	return result
 }
 
-func nativeSelectBrowserValues(selectField *components.SelectNativeConcrete, values []string) []string {
+func nativeSelectBrowserValues(selectField *fields.SelectNativeConcrete, values []string) []string {
 	if selectField == nil {
 		return firstBrowserValue(values)
 	}
@@ -1561,7 +1561,7 @@ func nativeSelectBrowserValues(selectField *components.SelectNativeConcrete, val
 	return []string{current}
 }
 
-func timePickerIsRepeated(timeField *components.TimeConcrete) bool {
+func timePickerIsRepeated(timeField *fields.TimeConcrete) bool {
 	if timeField == nil {
 		return false
 	}

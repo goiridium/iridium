@@ -11,7 +11,7 @@ an unreachable service) should log that failure and return a message written
 for the user:
 
 ```go
-components.NewInputResolvable[User]("Email").
+fields.NewInputResolvable[User]("Email").
 	ValidateFn(func(ctx *ctxForm.Field[User]) error {
 		email, _ := ctx.Get("Email")
 		taken, err := users.EmailTaken(ctx.Request.Context(), email)
@@ -157,7 +157,7 @@ saved from the draft, and a key-value field can't sit inside a repeater.
 
 ## Time fields: what a value holds
 
-A time field (`components.NewTimeResolvable`) holds one of three kinds of
+A time field (`fields.NewTimeResolvable`) holds one of three kinds of
 value, depending on what it shows:
 
 - **A date** (the default: no `ShowTime`, no `HideCalendar`). The value is a

@@ -1,7 +1,7 @@
 package table
 
 import "github.com/goiridium/iridium/core/table"
-import "github.com/goiridium/iridium/core/field/components"
+import "github.com/goiridium/iridium/core/field/fields"
 import "fmt"
 import "context"
 import "github.com/goiridium/iridium/i18n"
@@ -35,7 +35,7 @@ templ (f *Footer) Component() {
             for _, component := range f.ViewHooks[table.HookFooterCentre] {
                 @component
             }
-            @components.NewSelectConcrete("pagination").
+            @fields.NewSelectConcrete("pagination").
                 Options(paginationOptions.Items()).
                 DefaultValue(firstOption).
                 Attributes(map[string]any{

@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -58,8 +58,8 @@ func TestSavingAnEditFormKeepsFieldsItDoesNotShow(t *testing.T) {
 		ID("unshown").
 		Operation("edit").
 		Schema(
-			components.NewInputResolvable[unshownFieldsModel]("Name"),
-			components.NewInputResolvable[unshownFieldsModel]("Address.Street"),
+			fields.NewInputResolvable[unshownFieldsModel]("Name"),
+			fields.NewInputResolvable[unshownFieldsModel]("Address.Street"),
 		)
 	resolvable := form.NewFormResolvable("unshown/{id}", definition)
 	mux := http.NewServeMux()

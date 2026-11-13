@@ -263,8 +263,8 @@ func Table(d driver.IDriver[{{.Model}}]) *table.TableDefinition[{{.Model}}] {
 }
 
 // Form is used by the create and edit pages. Add a field for each model
-// field to edit, for example components.NewInputResolvable[{{.Model}}]("Name")
-// from github.com/goiridium/iridium/core/field/components.
+// field to edit, for example fields.NewInputResolvable[{{.Model}}]("Name")
+// from github.com/goiridium/iridium/core/field/fields.
 func Form(d driver.IDriver[{{.Model}}]) *form.FormDefinitionResolvable[{{.Model}}] {
 	return form.New[{{.Model}}](d).
 		Schema()

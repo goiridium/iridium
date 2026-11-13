@@ -9,7 +9,7 @@ import (
 
 	"github.com/goiridium/iridium/core/context/ctxWidget"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/panel"
 	"github.com/goiridium/iridium/core/table"
@@ -31,7 +31,7 @@ func TestPageWidgetRoutesAreCleanPathsBeneathThePage(t *testing.T) {
 		stats.NewStatsWidgetResolvable("visits"),
 		tableWidget.NewTableWidgetResolvable("orders", table.New[hiddenWidgetRecord](nil)),
 		formWidget.NewFormWidgetResolvable("settings", form.New[hiddenWidgetRecord](nil).
-			Schema(components.NewInputResolvable[hiddenWidgetRecord]("Status"))),
+			Schema(fields.NewInputResolvable[hiddenWidgetRecord]("Status"))),
 	)
 	page.CompileRoute("")
 	var registered []recordedRoute

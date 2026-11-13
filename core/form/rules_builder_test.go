@@ -7,7 +7,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/rules"
 )
 
@@ -16,8 +16,8 @@ import (
 // Email, a generated rule builder or an earlier Rules) silently stopped
 // running and the field saved values it should refuse.
 func TestRulesAddsToTheRulesAFieldHas(t *testing.T) {
-	input := func() *components.InputResolvable[lengthLimitedModel] {
-		return components.NewInputResolvable[lengthLimitedModel]("Code")
+	input := func() *fields.InputResolvable[lengthLimitedModel] {
+		return fields.NewInputResolvable[lengthLimitedModel]("Code")
 	}
 	for name, tc := range map[string]struct {
 		field field.IFormFieldResolvable[lengthLimitedModel]
@@ -26,8 +26,8 @@ func TestRulesAddsToTheRulesAFieldHas(t *testing.T) {
 		"Email then Rules":     {input().Email().Rules(rules.MaxLength(40)), "not an email"},
 		"Uppercase then Rules": {input().Uppercase().Rules(rules.MaxLength(40)), "lower case"},
 		"Rules then Rules":     {input().Rules(rules.Uppercase()).Rules(rules.MaxLength(40)), "lower case"},
-		"text area":            {components.NewTextAreaResolvable[lengthLimitedModel]("Code").Uppercase().Rules(rules.MaxLength(40)), "lower case"},
-		"custom field": {components.NewCustomResolvable[lengthLimitedModel]("Code").
+		"text area":            {fields.NewTextAreaResolvable[lengthLimitedModel]("Code").Uppercase().Rules(rules.MaxLength(40)), "lower case"},
+		"custom field": {fields.NewCustomResolvable[lengthLimitedModel]("Code").
 			Component(templ.Raw(`<input name="Code">`)).
 			Rules(rules.Uppercase()).
 			Rules(rules.MaxLength(40)), "lower case"},

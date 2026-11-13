@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
@@ -45,9 +45,9 @@ func TestRemovingARepeaterRowLeavesASameNamedNestedRepeaterAlone(t *testing.T) {
 	d := slicedriver.New(&rows, nil)
 	definition := form.New[pathModel](d).ID("paths").Operation("edit").Schema(
 		repeater.NewRepeaterResolvable[pathModel]("Items").Deletable().
-			Schema(components.NewInputResolvable[pathModel]("Note")),
+			Schema(fields.NewInputResolvable[pathModel]("Note")),
 		repeater.NewRepeaterResolvable[pathModel]("Archive.Items").Deletable().
-			Schema(components.NewInputResolvable[pathModel]("Note")),
+			Schema(fields.NewInputResolvable[pathModel]("Note")),
 	)
 	resolvable := form.NewFormResolvable("paths/{id}", definition)
 	mux := http.NewServeMux()
@@ -106,9 +106,9 @@ func TestSameNamedNestedRepeaterDoesNotAddRows(t *testing.T) {
 	d := slicedriver.New(&rows, nil)
 	definition := form.New[pathModel](d).ID("paths").Operation("edit").Schema(
 		repeater.NewRepeaterResolvable[pathModel]("Items").Deletable().
-			Schema(components.NewInputResolvable[pathModel]("Note")),
+			Schema(fields.NewInputResolvable[pathModel]("Note")),
 		repeater.NewRepeaterResolvable[pathModel]("Archive.Items").Deletable().
-			Schema(components.NewInputResolvable[pathModel]("Note")),
+			Schema(fields.NewInputResolvable[pathModel]("Note")),
 	)
 	resolvable := form.NewFormResolvable("paths/{id}", definition)
 	mux := http.NewServeMux()

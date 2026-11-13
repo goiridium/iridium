@@ -20,7 +20,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/form/options"
 )
@@ -75,9 +75,9 @@ func TestArrayBindingFill(t *testing.T) {
 
 	t.Run("slice field: resolver extracts correct element by index", func(t *testing.T) {
 		f := form.New[SliceModel](nil).Schema(
-			components.NewInputResolvable[SliceModel]("Tags[0]"),
-			components.NewInputResolvable[SliceModel]("Tags[1]"),
-			components.NewInputResolvable[SliceModel]("Tags[2]"),
+			fields.NewInputResolvable[SliceModel]("Tags[0]"),
+			fields.NewInputResolvable[SliceModel]("Tags[1]"),
+			fields.NewInputResolvable[SliceModel]("Tags[2]"),
 		)
 		// Simulate what ParseTypeToValues produces for Tags []string{"alpha","beta","gamma"}
 		data := map[string][]string{
@@ -108,9 +108,9 @@ func TestArrayBindingFill(t *testing.T) {
 
 	t.Run("fixed array field: resolver extracts correct element by index", func(t *testing.T) {
 		f := form.New[FixedModel](nil).Schema(
-			components.NewInputResolvable[FixedModel]("Flags[0]"),
-			components.NewInputResolvable[FixedModel]("Flags[1]"),
-			components.NewInputResolvable[FixedModel]("Flags[2]"),
+			fields.NewInputResolvable[FixedModel]("Flags[0]"),
+			fields.NewInputResolvable[FixedModel]("Flags[1]"),
+			fields.NewInputResolvable[FixedModel]("Flags[2]"),
 		)
 		// ParseTypeToValues encodes [3]string the same way as []string — single key, multiple values
 		data := map[string][]string{
@@ -141,9 +141,9 @@ func TestArrayBindingFill(t *testing.T) {
 
 	t.Run("OOB index on fixed array: falls back to default (no panic)", func(t *testing.T) {
 		f := form.New[FixedModel](nil).Schema(
-			components.NewInputResolvable[FixedModel]("Flags[0]"),
+			fields.NewInputResolvable[FixedModel]("Flags[0]"),
 			// Flags[5] exceeds [3]string capacity — resolver must not panic
-			components.NewInputResolvable[FixedModel]("Flags[5]").
+			fields.NewInputResolvable[FixedModel]("Flags[5]").
 				DefaultValue("default-oob"),
 		)
 		data := map[string][]string{
@@ -166,7 +166,7 @@ func TestArrayBindingFill(t *testing.T) {
 
 	t.Run("absent index key: falls back to default", func(t *testing.T) {
 		f := form.New[SliceModel](nil).Schema(
-			components.NewInputResolvable[SliceModel]("Tags[0]").
+			fields.NewInputResolvable[SliceModel]("Tags[0]").
 				DefaultValue("fallback"),
 		)
 		// Data has no "Tags" key at all
@@ -197,9 +197,9 @@ func TestArrayBindingAction(t *testing.T) {
 		var captured *SliceModel
 		f := form.New[SliceModel](nil).
 			Schema(
-				components.NewInputResolvable[SliceModel]("Tags[0]"),
-				components.NewInputResolvable[SliceModel]("Tags[1]"),
-				components.NewInputResolvable[SliceModel]("Tags[2]"),
+				fields.NewInputResolvable[SliceModel]("Tags[0]"),
+				fields.NewInputResolvable[SliceModel]("Tags[1]"),
+				fields.NewInputResolvable[SliceModel]("Tags[2]"),
 			).
 			Action(func(ctx *ctxForm.FormSubmit[SliceModel]) error {
 				model, modelErr := ctx.FormModel()
@@ -235,9 +235,9 @@ func TestArrayBindingAction(t *testing.T) {
 		var captured *FixedModel
 		f := form.New[FixedModel](nil).
 			Schema(
-				components.NewInputResolvable[FixedModel]("Flags[0]"),
-				components.NewInputResolvable[FixedModel]("Flags[1]"),
-				components.NewInputResolvable[FixedModel]("Flags[2]"),
+				fields.NewInputResolvable[FixedModel]("Flags[0]"),
+				fields.NewInputResolvable[FixedModel]("Flags[1]"),
+				fields.NewInputResolvable[FixedModel]("Flags[2]"),
 			).
 			Action(func(ctx *ctxForm.FormSubmit[FixedModel]) error {
 				model, modelErr := ctx.FormModel()
@@ -273,11 +273,11 @@ func TestArrayBindingAction(t *testing.T) {
 		var captured *FixedModel
 		f := form.New[FixedModel](nil).
 			Schema(
-				components.NewInputResolvable[FixedModel]("Flags[0]"),
-				components.NewInputResolvable[FixedModel]("Flags[1]"),
-				components.NewInputResolvable[FixedModel]("Flags[2]"),
+				fields.NewInputResolvable[FixedModel]("Flags[0]"),
+				fields.NewInputResolvable[FixedModel]("Flags[1]"),
+				fields.NewInputResolvable[FixedModel]("Flags[2]"),
 				// Flags[5] is a developer mistake — registered but OOB for [3]string
-				components.NewInputResolvable[FixedModel]("Flags[5]"),
+				fields.NewInputResolvable[FixedModel]("Flags[5]"),
 			).
 			Action(func(ctx *ctxForm.FormSubmit[FixedModel]) error {
 				model, modelErr := ctx.FormModel()
@@ -315,9 +315,9 @@ func TestArrayBindingAction(t *testing.T) {
 		var captured *SliceModel
 		f := form.New[SliceModel](nil).
 			Schema(
-				components.NewInputResolvable[SliceModel]("Name"),
-				components.NewInputResolvable[SliceModel]("Tags[0]"),
-				components.NewInputResolvable[SliceModel]("Tags[1]"),
+				fields.NewInputResolvable[SliceModel]("Name"),
+				fields.NewInputResolvable[SliceModel]("Tags[0]"),
+				fields.NewInputResolvable[SliceModel]("Tags[1]"),
 			).
 			Action(func(ctx *ctxForm.FormSubmit[SliceModel]) error {
 				model, modelErr := ctx.FormModel()

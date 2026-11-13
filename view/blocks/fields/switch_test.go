@@ -7,12 +7,12 @@ import (
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 )
 
 func TestDisabledSwitchDoesNotSubmitItsHiddenFalseFallback(t *testing.T) {
 	var output bytes.Buffer
-	component := NewSwitch(components.NewSwitchConcrete("enabled").Disabled()).Component()
+	component := NewSwitch(fields.NewSwitchConcrete("enabled").Disabled()).Component()
 	if err := component.Render(context.Background(), &output); err != nil {
 		t.Fatalf("render switch: %v", err)
 	}
@@ -50,7 +50,7 @@ func submittedSwitch(t *testing.T, markup, name string) (togglable bool, values 
 	return togglable, values
 }
 
-func renderSwitch(t *testing.T, concrete *components.SwitchConcrete) string {
+func renderSwitch(t *testing.T, concrete *fields.SwitchConcrete) string {
 	t.Helper()
 	// A form sets the data path when it resolves the field.
 	concrete.DataPathStr = concrete.GetID()
@@ -76,7 +76,7 @@ func TestReadOnlySwitchCannotBeToggled(t *testing.T) {
 		{name: "checkbox without a value", value: "", checkbox: true, want: "false"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			concrete := components.NewSwitchConcrete("Active").ReadOnly()
+			concrete := fields.NewSwitchConcrete("Active").ReadOnly()
 			if tc.checkbox {
 				concrete.Checkbox()
 			}
@@ -93,7 +93,7 @@ func TestReadOnlySwitchCannotBeToggled(t *testing.T) {
 	}
 
 	t.Run("editable", func(t *testing.T) {
-		concrete := components.NewSwitchConcrete("Active")
+		concrete := fields.NewSwitchConcrete("Active")
 		concrete.SetValue([]string{"true"})
 		togglable, values := submittedSwitch(t, renderSwitch(t, concrete), "Active")
 		if !togglable || len(values) != 2 || values[0] != "true" || values[1] != "false" {

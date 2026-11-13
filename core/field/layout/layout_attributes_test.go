@@ -8,7 +8,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/field/layout/tabs"
@@ -25,8 +25,8 @@ func TestLayoutAttributesAreKept(t *testing.T) {
 	config.Config.AppEnv = config.EnvDevelopment
 
 	attrs := templ.Attributes{"data-layout": "kept"}
-	name := func() *components.InputResolvable[renderIsolationModel] {
-		return components.NewInputResolvable[renderIsolationModel]("Name")
+	name := func() *fields.InputResolvable[renderIsolationModel] {
+		return fields.NewInputResolvable[renderIsolationModel]("Name")
 	}
 	for kind, build := range map[string]func() field.IFormFieldResolvable[renderIsolationModel]{
 		"card": func() field.IFormFieldResolvable[renderIsolationModel] {

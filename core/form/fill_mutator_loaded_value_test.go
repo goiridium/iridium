@@ -14,7 +14,7 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/form"
 )
@@ -36,7 +36,7 @@ func TestFillMutatorReceivesTheLoadedValue(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	rows := []fillMutatorChannel{{ID: 1, DEV: 80}}
 	var received []string
-	dev := components.NewSelectResolvable[fillMutatorChannel]("DEV").
+	dev := fields.NewSelectResolvable[fillMutatorChannel]("DEV").
 		OptionsFn(func(*ctxForm.Field[fillMutatorChannel]) []collections.Pair[string, string] {
 			return []collections.Pair[string, string]{{Key: "0", Value: "Unit 1"}, {Key: "1", Value: "Unit 2"}}
 		}).
@@ -77,7 +77,7 @@ func TestFillMutatorReceivesTheDefaultForAnEmptyValue(t *testing.T) {
 	batch.RegisterUserType[fillMutatorChannel]()
 	viewdefaults.RegisterDefaultViews()
 	var received []string
-	dev := components.NewInputResolvable[fillMutatorChannel]("DEV").
+	dev := fields.NewInputResolvable[fillMutatorChannel]("DEV").
 		DefaultValue("81").
 		MutateStateBeforeFill(func(state string, _ *ctxForm.Field[fillMutatorChannel]) (string, error) {
 			received = append(received, state)

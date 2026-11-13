@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 )
 
 func TestRadioStampsOptionHTMXAttributesInCSPMode(t *testing.T) {
@@ -18,7 +18,7 @@ func TestRadioStampsOptionHTMXAttributesInCSPMode(t *testing.T) {
 	config.Config = &config.IridiumConfig{CSPMode: true}
 	t.Cleanup(func() { config.Config = previousConfig })
 
-	radio := components.NewRadioConcrete("Status").
+	radio := fields.NewRadioConcrete("Status").
 		Options([]collections.Pair[string, string]{
 			{Key: "active", Value: "Active"},
 		}).
@@ -44,7 +44,7 @@ func TestRadioStampsDataPrefixedHTMXAttributesInCSPMode(t *testing.T) {
 	config.Config = &config.IridiumConfig{CSPMode: true}
 	t.Cleanup(func() { config.Config = previousConfig })
 
-	radio := components.NewRadioConcrete("Status").
+	radio := fields.NewRadioConcrete("Status").
 		Options([]collections.Pair[string, string]{
 			{Key: "active", Value: "Active"},
 			{Key: "paused", Value: "Paused"},

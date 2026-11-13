@@ -12,7 +12,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/internal/registry"
@@ -42,7 +42,7 @@ func TestLockedRepeaterRowFieldDoesNotSaveARefusedDraftValue(t *testing.T) {
 			viewdefaults.RegisterDefaultViews()
 			var locked atomic.Bool
 			isLocked := func(*ctxForm.Field[lockedRowsModel]) bool { return locked.Load() }
-			code := components.NewInputResolvable[lockedRowsModel]("Code").MaxLength(3)
+			code := fields.NewInputResolvable[lockedRowsModel]("Code").MaxLength(3)
 			if lockWith == "DisabledFn" {
 				code.DisabledFn(isLocked)
 			} else {
@@ -54,7 +54,7 @@ func TestLockedRepeaterRowFieldDoesNotSaveARefusedDraftValue(t *testing.T) {
 				Operation("edit").
 				RerenderAfterSubmit().
 				Schema(
-					components.NewInputResolvable[lockedRowsModel]("Name"),
+					fields.NewInputResolvable[lockedRowsModel]("Name"),
 					repeater.NewRepeaterResolvable[lockedRowsModel]("Items").Schema(code),
 				)
 			resolvable := form.NewFormResolvable("locked-row/{id}", definition)

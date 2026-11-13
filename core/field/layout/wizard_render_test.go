@@ -17,7 +17,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/wizard"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -39,11 +39,11 @@ func init() {
 func wizardSteps(disabled ...int) *wizard.WizardResolvable[wizardRenderModel] {
 	steps := []*wizard.WizardStepResolvable[wizardRenderModel]{
 		wizard.NewWizardStepResolvable[wizardRenderModel]("Basics").
-			Schema(components.NewInputResolvable[wizardRenderModel]("Name")),
+			Schema(fields.NewInputResolvable[wizardRenderModel]("Name")),
 		wizard.NewWizardStepResolvable[wizardRenderModel]("Location").
-			Schema(components.NewInputResolvable[wizardRenderModel]("Region")),
+			Schema(fields.NewInputResolvable[wizardRenderModel]("Region")),
 		wizard.NewWizardStepResolvable[wizardRenderModel]("Details").
-			Schema(components.NewInputResolvable[wizardRenderModel]("Description")),
+			Schema(fields.NewInputResolvable[wizardRenderModel]("Description")),
 	}
 	for _, index := range disabled {
 		steps[index].Disabled()
@@ -190,9 +190,9 @@ func TestTheWizardsSubmitFollowsTheForm(t *testing.T) {
 // a grid, as a tab does.
 func TestAWizardStepLaysItsFieldsOutInAGrid(t *testing.T) {
 	step := wizard.NewWizardStepResolvable[wizardRenderModel]("Basics").SchemaColumnsFixed(2).Schema(
-		components.NewInputResolvable[wizardRenderModel]("Name"),
-		components.NewInputResolvable[wizardRenderModel]("Region"),
-		components.NewInputResolvable[wizardRenderModel]("Description").ColumnSpanFull(),
+		fields.NewInputResolvable[wizardRenderModel]("Name"),
+		fields.NewInputResolvable[wizardRenderModel]("Region"),
+		fields.NewInputResolvable[wizardRenderModel]("Description").ColumnSpanFull(),
 	)
 	doc := renderWizardForm(t, form.New[wizardRenderModel](nil).Schema(
 		wizard.NewWizardResolvable[wizardRenderModel]("Wizard").Schema(step)))

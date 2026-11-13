@@ -8,13 +8,13 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/goiridium/iridium/core/field/components"
+import "github.com/goiridium/iridium/core/field/fields"
 
 type SelectNative struct {
-	*components.SelectNativeConcrete
+	*fields.SelectNativeConcrete
 }
 
-func NewSelectNative(u *components.SelectNativeConcrete) *SelectNative {
+func NewSelectNative(u *fields.SelectNativeConcrete) *SelectNative {
 	return &SelectNative{
 		SelectNativeConcrete: u,
 	}

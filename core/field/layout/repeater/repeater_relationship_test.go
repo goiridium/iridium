@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
@@ -37,14 +37,14 @@ type relationshipCar struct {
 func TestRepeaterRegistersTheRelationshipItsRowsComeFrom(t *testing.T) {
 	type M = relationshipCar
 	definition := form.New[M](nil).Schema(
-		components.NewInputResolvable[M]("Name"),
-		components.NewInputResolvable[M]("Make.Name"),
+		fields.NewInputResolvable[M]("Name"),
+		fields.NewInputResolvable[M]("Make.Name"),
 		layout.NewCardResolvable[M]("Lines").Schema(
 			repeater.NewRepeaterResolvable[M]("Lines").Schema(
-				components.NewInputResolvable[M]("Note"),
-				components.NewInputResolvable[M]("Product.Name"),
+				fields.NewInputResolvable[M]("Note"),
+				fields.NewInputResolvable[M]("Product.Name"),
 				// The old workaround names the repeater's relationship on a field.
-				components.NewInputResolvable[M]("Note").Relationship(field.Relationship{Name: "Lines"}),
+				fields.NewInputResolvable[M]("Note").Relationship(field.Relationship{Name: "Lines"}),
 			),
 		),
 	)
@@ -63,7 +63,7 @@ func TestRepeaterRelationshipNamesItsRows(t *testing.T) {
 	definition := form.New[M](nil).Schema(
 		repeater.NewRepeaterResolvable[M]("Stops").
 			Relationship(field.Relationship{Name: "Route.Stops"}).
-			Schema(components.NewInputResolvable[M]("City")),
+			Schema(fields.NewInputResolvable[M]("City")),
 	)
 
 	got := slices.Sorted(maps.Keys(definition.FieldRelationships))

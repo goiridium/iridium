@@ -11,7 +11,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 )
 
@@ -47,13 +47,13 @@ func TestFieldCallbacksReadingTheirOwnRawValueGetTheCurrentValue(t *testing.T) {
 	}
 	definition := form.New[M](slicedriver.New(&rows, nil)).ID("self-read").Operation("edit").
 		Schema(
-			components.NewInputResolvable[M]("Name").LabelFn(rawLabel("Name", "Name:")),
-			components.NewCustomResolvable[M]("Color").ComponentFn(func(ctx *ctxForm.Field[M]) templ.Component {
+			fields.NewInputResolvable[M]("Name").LabelFn(rawLabel("Name", "Name:")),
+			fields.NewCustomResolvable[M]("Color").ComponentFn(func(ctx *ctxForm.Field[M]) templ.Component {
 				value, _ := ctx.GetRaw("Color")
 				return templ.Raw("<p>colour " + value + "</p>")
 			}),
-			components.NewInputResolvable[M]("First").LabelFn(rawLabel("Last", "Last is")),
-			components.NewInputResolvable[M]("Last").LabelFn(rawLabel("First", "First is")),
+			fields.NewInputResolvable[M]("First").LabelFn(rawLabel("Last", "Last is")),
+			fields.NewInputResolvable[M]("Last").LabelFn(rawLabel("First", "First is")),
 		)
 	resolvable := form.NewFormResolvable("self-read/{id}", definition)
 	request := httptest.NewRequest(http.MethodGet, "/self-read/1/form", nil)

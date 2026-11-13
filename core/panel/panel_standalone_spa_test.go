@@ -11,7 +11,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	pagepanel "github.com/goiridium/iridium/core/page/panel"
 	"github.com/goiridium/iridium/core/panel"
@@ -39,7 +39,7 @@ func TestSpaLeavesStandalonePagesUnwrapped(t *testing.T) {
 	t.Cleanup(func() { config.Config, auth.Store = previous, previousStore })
 
 	feedback := form.New[standaloneFeedback](nil).
-		Schema(components.NewInputResolvable[standaloneFeedback]("Message").Label("Your message"))
+		Schema(fields.NewInputResolvable[standaloneFeedback]("Message").Label("Your message"))
 	base := http.NewServeMux()
 	panel.New(base).Path("admin").
 		PanelMiddleware(middleware.Spa).

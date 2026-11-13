@@ -7,7 +7,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form/options"
 )
 
@@ -19,7 +19,7 @@ func TestSuccessfulCustomActionMarksStateClean(t *testing.T) {
 
 	run := func(action func(*ctxForm.FormSubmit[TestForm]) error) (*ctxForm.FormSubmit[TestForm], error) {
 		f := GetNewTestForm(driver).
-			Schema(components.NewInputResolvable[TestForm]("Name")).
+			Schema(fields.NewInputResolvable[TestForm]("Name")).
 			Action(action)
 		ctx := basicEmptyCtx()
 		manager := newLifecycleManager[TestForm](f.Resolve(ctx), url.Values{
