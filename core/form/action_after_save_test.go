@@ -65,7 +65,7 @@ func TestSuccessfulSaveIsNotReportedAsAValidationFailure(t *testing.T) {
 				return nil
 			}}
 			definition := form.New[bookingModel](slicedriver.New(&rows, nil)).
-				FEID("booking").
+				ID("booking").
 				Operation("create").
 				Schema(components.NewInputResolvable[bookingModel]("Slot").Rules(slotFree))
 			configure(definition)

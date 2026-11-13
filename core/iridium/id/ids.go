@@ -86,7 +86,7 @@ type FEIDable struct {
 	// through to the rest of the precedence chain (see ResolveFEID).
 	FEID tools.Resolvable[*context.Context, string]
 
-	// Prefix, when set (via FEIDPrefix), is the shared grouping prefix for this
+	// Prefix, when set (via IDPrefix), is the shared grouping prefix for this
 	// component. It is kept separate from FEID so a per-instance host override
 	// (the layout manager's block id) can be COMBINED with it as
 	// "<prefix>-<override>" instead of replacing it — otherwise the override
@@ -140,7 +140,7 @@ func (f *FEIDable) GetFEID() string {
 //  2. the FEID resolver — the developer hook, when set and non-empty;
 //  3. a ctxkeys.FEIDOverride value on the request context — placed by a host
 //     that renders one definition many times (the layout manager). When a
-//     grouping Prefix is set (FEIDPrefix), the override is combined with it as
+//     grouping Prefix is set (IDPrefix), the override is combined with it as
 //     "<prefix>-<override>" so the prefix is preserved (keeping SSE
 //     UpdateByFEIDPrefix working) while each instance stays unique; otherwise
 //     the override is used as-is;

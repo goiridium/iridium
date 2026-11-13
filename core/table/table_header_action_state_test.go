@@ -23,7 +23,7 @@ func TestHeaderActionsReceiveTheTablesState(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}, {ID: 2, Status: "pending"}}
 	d := slicedriver.New(&rows, nil)
 	var seen *ctxTable.Table[renderedTableModel]
-	definition := table.New[renderedTableModel](d).FEID("events").
+	definition := table.New[renderedTableModel](d).ID("events").
 		Filters(tableFilter.NewTextFilterResolvable[renderedTableModel]("Status")).
 		HeaderActions(tableAction.NewHeaderActionResolvable[renderedTableModel]("export").
 			Callback(func(ctx *ctxTable.Table[renderedTableModel]) error {

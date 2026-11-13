@@ -35,7 +35,7 @@ func newUndeletableHarness(t *testing.T, static bool) *removalHarness {
 		upload = upload.DeletableFn(func(*ctxForm.Field[lockedAttachmentModel]) bool { return false })
 	}
 	definition := form.New[lockedAttachmentModel](slicedriver.New(&h.rows, nil)).
-		FEID("attachment").
+		ID("attachment").
 		Operation("edit").
 		Schema(
 			components.NewInputResolvable[lockedAttachmentModel]("Name"),

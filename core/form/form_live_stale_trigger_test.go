@@ -37,7 +37,7 @@ func TestLiveRequestFromFieldThatIsNoLongerLiveRerenders(t *testing.T) {
 	callbacks := 0
 	definition := form.New[staleLiveModel](nil).
 		Operation(enum.FormOperationCreate.String()).
-		FEID("stale-live").
+		ID("stale-live").
 		Schema(
 			components.NewInputResolvable[staleLiveModel]("Mode"),
 			components.NewInputResolvable[staleLiveModel]("Detail").

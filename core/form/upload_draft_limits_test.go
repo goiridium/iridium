@@ -53,7 +53,7 @@ func TestUploadLimitsCountTheDraftsUploads(t *testing.T) {
 			rows := []ruledUploadModel{{ID: 1}}
 			field := tc.configure(components.NewFileUploadResolvable[ruledUploadModel]("Document", driver).Path("documents").Multiple())
 			definition := form.New[ruledUploadModel](slicedriver.New(&rows, nil)).
-				FEID("ruled").
+				ID("ruled").
 				Operation("edit").
 				Schema(field)
 			resolvable := form.NewFormResolvable("ruled/{id}", definition)
@@ -104,7 +104,7 @@ func TestParallelUploadsStayWithinTheDraftsLimit(t *testing.T) {
 	driver := files.NewLocalFileUploader(filepath.Join(root, "tmp"), filepath.Join(root, "storage"), false)
 	rows := []ruledUploadModel{{ID: 1}}
 	definition := form.New[ruledUploadModel](slicedriver.New(&rows, nil)).
-		FEID("ruled").
+		ID("ruled").
 		Operation("edit").
 		Schema(components.NewFileUploadResolvable[ruledUploadModel]("Document", driver).Path("documents").Multiple().TempMaxFileCount(2))
 	resolvable := form.NewFormResolvable("ruled/{id}", definition)
@@ -158,7 +158,7 @@ func TestUploadFieldsSharingAPathCountTheirOwnFiles(t *testing.T) {
 	driver := files.NewLocalFileUploader(filepath.Join(root, "tmp"), filepath.Join(root, "storage"), false)
 	var rows []identityDocumentsModel
 	definition := form.New[identityDocumentsModel](slicedriver.New(&rows, nil)).
-		FEID("identity").
+		ID("identity").
 		Operation("create").
 		Schema(
 			components.NewFileUploadResolvable[identityDocumentsModel]("Front", driver).Path("identity").StorageMaxFileCount(1),
@@ -193,7 +193,7 @@ func TestUploadStorageCountIsCheckedOnSave(t *testing.T) {
 			uploads := newPromotionFileDriver("upload-1", "upload-2", "upload-3")
 			ran := false
 			definition := form.New[attachmentModel](nil).
-				FEID("attachment").
+				ID("attachment").
 				Operation("create").
 				Schema(components.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents").Multiple().StorageMaxFileCount(2)).
 				Action(func(ctx *ctxForm.FormSubmit[attachmentModel]) error {

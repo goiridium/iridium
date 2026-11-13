@@ -27,7 +27,7 @@ func TestTableCallbacksTakeTheContextTheyAreResolvedWith(t *testing.T) {
 		return templ.Attributes{"data-cell-row": ctx.Model.ID}
 	})
 	definition := table.New[renderedTableModel](slicedriver.New(&models, nil)).
-		FEID("events").
+		ID("events").
 		PerPageFn(func(*ctxDriver.Column) []uint { return []uint{5, 50} }).
 		PaginationStyleFn(func(*ctxDriver.Column) config.PaginationStyle { return config.PaginationStyleNone }).
 		Columns(status)

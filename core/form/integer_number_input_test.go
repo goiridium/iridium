@@ -31,7 +31,7 @@ func TestNumberInputOnAnIntegerFieldTakesWholeNumbers(t *testing.T) {
 			viewdefaults.RegisterDefaultViews()
 			rows := []steppedModel{{ID: 1, Count: 5}}
 			definition := form.New[steppedModel](slicedriver.New(&rows, nil)).
-				FEID("whole").
+				ID("whole").
 				Operation("edit").
 				Schema(components.NewInputResolvable[steppedModel]("Count").Number())
 			resolvable := form.NewFormResolvable("whole/{id}", definition)

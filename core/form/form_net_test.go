@@ -100,7 +100,7 @@ func TestModalFormSelfSyncWithoutCheckpointRequiresReload(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 
 	definition := form.New[formRouteTestModel](nil).
-		FEID("modal-record-form").
+		ID("modal-record-form").
 		FillModel(func(ctx *ctxForm.FormSubmit[formRouteTestModel]) (*formRouteTestModel, error) {
 			return &formRouteTestModel{ID: "42"}, nil
 		})

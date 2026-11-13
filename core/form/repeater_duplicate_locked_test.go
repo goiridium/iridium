@@ -48,7 +48,7 @@ func TestDuplicatedRowDoesNotCopyFieldsTheUserCannotChange(t *testing.T) {
 	stored := lockedCopyRow{ID: 11, Note: "a", Total: "10.00", Status: "approved", ApprovedBy: "manager", Cost: "9.99"}
 	rows := []lockedCopyModel{{ID: 1, Items: []lockedCopyRow{stored}}}
 	definition := form.New[lockedCopyModel](slicedriver.New(&rows, nil)).
-		FEID("locked-copy").
+		ID("locked-copy").
 		Operation("edit").
 		Schema(
 			repeater.NewRepeaterResolvable[lockedCopyModel]("Items").Duplicable().Schema(

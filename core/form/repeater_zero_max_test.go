@@ -34,7 +34,7 @@ func TestRepeaterMaximumOfZeroAllowsNoRows(t *testing.T) {
 			batch.RegisterUserType[repCountModel]()
 			viewdefaults.RegisterDefaultViews()
 			rows := []repCountModel{{ID: 1, Title: "t"}}
-			definition := form.New[repCountModel](slicedriver.New(&rows, nil)).FEID("rc").Operation("edit").Schema(
+			definition := form.New[repCountModel](slicedriver.New(&rows, nil)).ID("rc").Operation("edit").Schema(
 				components.NewInputResolvable[repCountModel]("Title"),
 				repeater.NewRepeaterResolvable[repCountModel]("Lines").MaxCount(tc.max).
 					Schema(components.NewInputResolvable[repCountModel]("Text")),

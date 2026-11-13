@@ -45,7 +45,7 @@ func TestNilOptionsRenderAsNoOptions(t *testing.T) {
 			viewdefaults.RegisterDefaultViews()
 			rows := []nativeCountryModel{{ID: 1, Country: "ca"}}
 			definition := form.New[nativeCountryModel](slicedriver.New(&rows, nil)).
-				FEID("country").
+				ID("country").
 				Operation("edit").
 				Schema(schema)
 			resolvable := form.NewFormResolvable("country/{id}", definition)

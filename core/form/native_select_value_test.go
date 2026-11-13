@@ -136,7 +136,7 @@ func TestNativeSelectSubmitsWhatItShows(t *testing.T) {
 				country = tc.configure(country)
 			}
 			definition := form.New[nativeCountryModel](slicedriver.New(&rows, nil)).
-				FEID("country").
+				ID("country").
 				Operation("edit").
 				Schema(components.NewInputResolvable[nativeCountryModel]("Name"), country)
 			resolvable := form.NewFormResolvable("country/{id}", definition)

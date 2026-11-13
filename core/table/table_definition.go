@@ -928,28 +928,30 @@ func (rt *TableDefinition[T]) GetDriver() driver.Resolvable[*ctxDriver.TableReso
 	return rt.ModelDriver
 }
 
-func (rt *TableDefinition[T]) FEID(feID string) *TableDefinition[T] {
+// ID sets the table's front-end id, the DOM id that SSE refreshes and saved
+// table state address it by.
+func (rt *TableDefinition[T]) ID(feID string) *TableDefinition[T] {
 	rt.FEIDable.SetFEID(feID)
 	return rt
 }
 
-// FEIDPrefix sets the table's front-end id to the given prefix plus a short
-// random suffix (e.g. FEIDPrefix("events") -> "events-1a2b3c4d"). Use this when
+// IDPrefix sets the table's front-end id to the given prefix plus a short
+// random suffix (e.g. IDPrefix("events") -> "events-1a2b3c4d"). Use this when
 // many tables should be refreshable as a group via SSE
 // UpdateByFEIDPrefix("events") while still keeping unique DOM ids so they don't
 // trip over each other — particularly when the same table is rendered multiple
 // times (e.g. under the layout manager).
-func (rt *TableDefinition[T]) FEIDPrefix(prefix string) *TableDefinition[T] {
+func (rt *TableDefinition[T]) IDPrefix(prefix string) *TableDefinition[T] {
 	rt.FEIDable.SetFEIDPrefix(prefix)
 	return rt
 }
 
-// FEIDFn sets a per-request hook that computes the table's front-end id. Use it
+// IDFn sets a per-request hook that computes the table's front-end id. Use it
 // when one table definition is rendered as several independently-scoped
 // instances (e.g. derive the id from a request value). Returning "" falls back
-// to the echoed "feid" param, a host context override, then the static FEID.
+// to the echoed "feid" param, a host context override, then the static ID.
 // See id.FEIDable.ResolveFEID for the full precedence.
-func (rt *TableDefinition[T]) FEIDFn(fn func(ctx *context.Context) string) *TableDefinition[T] {
+func (rt *TableDefinition[T]) IDFn(fn func(ctx *context.Context) string) *TableDefinition[T] {
 	rt.FEIDable.SetFEIDFn(fn)
 	return rt
 }

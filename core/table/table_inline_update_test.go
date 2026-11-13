@@ -33,7 +33,7 @@ func TestInlineUpdateOfAnExcludedColumnIsNotFound(t *testing.T) {
 			rows := []renderedTableModel{{ID: 1, Status: "open"}}
 			updates := 0
 			definition := table.New[renderedTableModel](slicedriver.New(&rows, &sync.RWMutex{})).
-				FEID("events").
+				ID("events").
 				Columns(tableComponents.NewSelectColumnResolvable[renderedTableModel]("Status").
 					Options([]collections.Pair[string, string]{{Key: "open", Value: "Open"}, {Key: "closed", Value: "Closed"}}).
 					ExcludeFn(func(*ctxDriver.Column) bool { return excluded }).
@@ -88,7 +88,7 @@ func TestInlineSelectStoresOnlyItsOptions(t *testing.T) {
 			rows := []renderedTableModel{{ID: 1, Status: "open"}}
 			var saved []string
 			definition := table.New[renderedTableModel](slicedriver.New(&rows, &sync.RWMutex{})).
-				FEID("events").
+				ID("events").
 				Columns(tableComponents.NewSelectColumnResolvable[renderedTableModel]("Status").
 					Field(fieldComponents.NewSelectResolvable[renderedTableModel]("Status").DisabledOptions([]string{"archived"})).
 					OptionsFn(func(*ctxForm.Field[renderedTableModel]) []collections.Pair[string, string] {

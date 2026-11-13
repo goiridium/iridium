@@ -29,11 +29,11 @@ func TestSchemaReplacesDerivedRelationships(t *testing.T) {
 
 func TestFormDefinitionCopyOwnsComponentState(t *testing.T) {
 	definition := form.New[formDefinitionCopyModel](nil).
-		FEID("original").
+		ID("original").
 		Schema(components.NewInputResolvable[formDefinitionCopyModel]("Name"))
 	definition.FieldRelationships["Original"] = nil
 
-	copied := definition.Copy().FEID("copy")
+	copied := definition.Copy().ID("copy")
 	copied.FieldRelationships["Copy"] = nil
 
 	if definition.GetFEID() != "original" {

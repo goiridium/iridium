@@ -36,7 +36,7 @@ func TestHaltFromALiveCallbackRerendersTheForm(t *testing.T) {
 
 	definition := form.New[liveHaltModel](nil).
 		Operation(enum.FormOperationCreate.String()).
-		FEID("live-halt").
+		ID("live-halt").
 		Schema(
 			components.NewInputResolvable[liveHaltModel]("Name").Live().
 				AfterStateUpdated(func(state string, ctx *ctxForm.Field[liveHaltModel]) (string, error) {
@@ -105,7 +105,7 @@ func TestHaltToastSaysAnActionFailedOnlyForASubmit(t *testing.T) {
 		viewdefaults.RegisterDefaultViews()
 		definition := form.New[liveHaltModel](nil).
 			Operation(enum.FormOperationCreate.String()).
-			FEID("live-halt-toast").
+			ID("live-halt-toast").
 			Schema(
 				components.NewInputResolvable[liveHaltModel]("Name").Live().
 					AfterStateUpdated(func(state string, ctx *ctxForm.Field[liveHaltModel]) (string, error) {
@@ -138,7 +138,7 @@ func TestHaltToastSaysAnActionFailedOnlyForASubmit(t *testing.T) {
 		viewdefaults.RegisterDefaultViews()
 		rows := []haltEditModel{{ID: 1, Name: "stored name"}}
 		definition := form.New[haltEditModel](slicedriver.New(&rows, nil)).
-			FEID("halt-toast").Operation("edit").
+			ID("halt-toast").Operation("edit").
 			Schema(components.NewInputResolvable[haltEditModel]("Name")).
 			Action(func(ctx *ctxForm.FormSubmit[haltEditModel]) error {
 				return ctx.Halt("Reopen this record before editing")

@@ -34,7 +34,7 @@ func formattedTable(t *testing.T, columns ...table.IColumnResolvable[formattedRo
 		ID: 1, Paid: time.Date(2026, 3, 9, 15, 4, 0, 0, time.UTC), Total: 1234.5,
 		Note: "a note that runs on for a while", Quantity: 3,
 	}}
-	definition := table.New[formattedRow](slicedriver.New(&rows, nil)).FEID("orders").Columns(columns...)
+	definition := table.New[formattedRow](slicedriver.New(&rows, nil)).ID("orders").Columns(columns...)
 	mux := http.NewServeMux()
 	table.NewTableResolvable("/orders", definition).RegisterRoutes(wrapper.NewGeneralMux(mux))
 	recorder := httptest.NewRecorder()

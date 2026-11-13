@@ -36,7 +36,7 @@ func TestRefreshedFormRendersAndSavesDatesAsTheFirstRender(t *testing.T) {
 					config.Config.TimeZone = appZone
 					batch.RegisterUserType[scheduleModel]()
 					viewdefaults.RegisterDefaultViews()
-					definition := form.New[scheduleModel](store.driver).FEID("schedule").Operation("edit").Schema(
+					definition := form.New[scheduleModel](store.driver).ID("schedule").Operation("edit").Schema(
 						components.NewTimeResolvable[scheduleModel]("Opens").ShowTime(),
 						components.NewTimeResolvable[scheduleModel]("Day"),
 					)

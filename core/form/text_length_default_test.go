@@ -39,7 +39,7 @@ func TestTextInputsHaveNoDefaultMaximumLength(t *testing.T) {
 			viewdefaults.RegisterDefaultViews()
 			rows := []lengthLimitedModel{{ID: 1, Code: "A1"}}
 			definition := form.New[lengthLimitedModel](slicedriver.New(&rows, nil)).
-				FEID("limited").Operation("edit").Schema(tc.input)
+				ID("limited").Operation("edit").Schema(tc.input)
 			resolvable := form.NewFormResolvable("limited/{id}", definition)
 			mux := http.NewServeMux()
 			form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))

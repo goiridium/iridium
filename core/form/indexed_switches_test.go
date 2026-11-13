@@ -44,7 +44,7 @@ func TestSwitchesOnSlicePositionsSaveEveryPosition(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			var saved []bool
 			definition := form.New[servicesModel](nil).
-				FEID("services").
+				ID("services").
 				Operation("create").
 				Schema(
 					components.NewSwitchResolvable[servicesModel]("EnabledServices[0]"),

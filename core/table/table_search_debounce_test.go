@@ -16,8 +16,8 @@ import (
 // 500ms. The configured value is read when the table resolves; the table's
 // own SearchDebounceMs wins.
 func TestTableSearchReadsTheConfiguredDebounceWhenItResolves(t *testing.T) {
-	plain := New[tableDriverContextModel](tableDriverContextTestDriver{}).FEID("events")
-	own := New[tableDriverContextModel](tableDriverContextTestDriver{}).FEID("events").SearchDebounce(250 * time.Millisecond)
+	plain := New[tableDriverContextModel](tableDriverContextTestDriver{}).ID("events")
+	own := New[tableDriverContextModel](tableDriverContextTestDriver{}).ID("events").SearchDebounce(250 * time.Millisecond)
 	previous := irconfig.Config.InputDebounceMs
 	irconfig.Config.InputDebounceMs = 100
 	t.Cleanup(func() { irconfig.Config.InputDebounceMs = previous })

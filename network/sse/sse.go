@@ -450,7 +450,7 @@ type RecordEventPayload struct {
 
 // UpdateByFEIDPrefix refreshes every front-end component whose FEID starts with
 // the given prefix, in a single broadcast — no need to enumerate each full
-// FEID. Assign structured IDs with .FEID("event-list"), .FEID("event-table"),
+// FEID. Assign structured IDs with .ID("event-list"), .ID("event-table"),
 // etc., then call UpdateByFEIDPrefix("event-") to refresh them all at once.
 func (b *Broker) UpdateByFEIDPrefix(prefix string) {
 	if prefix == "" {

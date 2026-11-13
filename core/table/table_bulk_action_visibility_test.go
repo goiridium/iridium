@@ -16,7 +16,7 @@ func TestHiddenBulkActionsDoNotEnableRowSelection(t *testing.T) {
 	hiddenAction := tableAction.NewBulkActionResolvable[tableDriverContextModel]("archive").Driver(modelDriver).
 		HiddenFn(func(*ctxTable.Table[tableDriverContextModel]) bool { return true })
 	definition := New[tableDriverContextModel](modelDriver).
-		FEID("events").
+		ID("events").
 		BulkActions(hiddenAction)
 
 	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
@@ -45,7 +45,7 @@ func TestVisibleBulkActionStillEnablesRowSelection(t *testing.T) {
 	hiddenAction := tableAction.NewBulkActionResolvable[tableDriverContextModel]("archive").Driver(modelDriver).Hidden()
 	visibleAction := tableAction.NewBulkActionResolvable[tableDriverContextModel]("delete").Driver(modelDriver)
 	definition := New[tableDriverContextModel](modelDriver).
-		FEID("events").
+		ID("events").
 		BulkActions(hiddenAction, visibleAction)
 
 	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](

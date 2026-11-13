@@ -41,7 +41,7 @@ func TestSelectInARepeaterKeepsAValueNotInItsOptions(t *testing.T) {
 
 	rows := []statusLinesModel{{ID: 1, Title: "t", Lines: []statusLine{{Status: "retired"}}}}
 	definition := form.New[statusLinesModel](slicedriver.New(&rows, nil)).
-		FEID("lines").
+		ID("lines").
 		Operation("edit").
 		Schema(
 			components.NewInputResolvable[statusLinesModel]("Title").Live(),

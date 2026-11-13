@@ -36,7 +36,7 @@ func newLockableHarness(t *testing.T) *lockableHarness {
 	viewdefaults.RegisterDefaultViews()
 	h := &lockableHarness{rows: []lockableModel{{ID: 1, Name: "draft"}}, mux: http.NewServeMux()}
 	definition := form.New[lockableModel](slicedriver.New(&h.rows, nil)).
-		FEID("lockable").
+		ID("lockable").
 		Operation("edit").
 		DisabledFn(func(*ctxForm.FormSubmit[lockableModel]) bool { return h.locked.Load() }).
 		Schema(components.NewInputResolvable[lockableModel]("Name").Live())

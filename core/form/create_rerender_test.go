@@ -109,7 +109,7 @@ func TestCreateFormThatStaysOnThePageStartsAFreshDraftAfterSaving(t *testing.T) 
 
 			tickets := []ticketModel{}
 			definition := form.New[ticketModel](slicedriver.New(&tickets, nil)).
-				FEID("ticket").
+				ID("ticket").
 				SuccessNotification(notification.New("Ticket saved")).
 				Operation("create").
 				Schema(components.NewInputResolvable[ticketModel]("Title")).

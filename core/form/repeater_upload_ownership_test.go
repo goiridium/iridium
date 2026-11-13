@@ -59,7 +59,7 @@ func TestRepeaterRowsKeepTheirStoredFilesWhenMoved(t *testing.T) {
 			}
 			rows := []attachmentRowsModel{{ID: 1, Title: "t", Items: []attachmentRow{{Doc: "stored-1"}, {Doc: "stored-2"}}}}
 			definition := form.New[attachmentRowsModel](slicedriver.New(&rows, nil)).
-				FEID("rows").
+				ID("rows").
 				Operation("edit").
 				Schema(
 					components.NewInputResolvable[attachmentRowsModel]("Title"),

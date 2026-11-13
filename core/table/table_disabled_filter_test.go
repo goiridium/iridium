@@ -19,7 +19,7 @@ import (
 func disabledFilterTable(status *filter.SelectFilterResolvable[renderedTableModel]) *table.TableDefinition[renderedTableModel] {
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}, {ID: 2, Status: "pending"}}
 	return table.New[renderedTableModel](slicedriver.New(&rows, nil)).
-		FEID("events").
+		ID("events").
 		Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status")).
 		Filters(status.Options([]collections.Pair[string, string]{
 			{Key: "shipped", Value: "Shipped"},

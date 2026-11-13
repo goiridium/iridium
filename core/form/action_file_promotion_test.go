@@ -115,7 +115,7 @@ func TestCustomActionKeepsPromotedUploads(t *testing.T) {
 	uploads := newPromotionFileDriver("upload-1")
 	var stored []attachmentModel
 	definition := form.New[attachmentModel](nil).
-		FEID("attachment").
+		ID("attachment").
 		Operation("create").
 		Schema(components.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents")).
 		Action(func(ctx *ctxForm.FormSubmit[attachmentModel]) error {
@@ -162,7 +162,7 @@ func TestFailedActionRemovesItsPromotedUploads(t *testing.T) {
 
 			uploads := newPromotionFileDriver("upload-1")
 			definition := form.New[attachmentModel](nil).
-				FEID("attachment").
+				ID("attachment").
 				Operation("create").
 				Schema(components.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents")).
 				Action(fail)
@@ -214,7 +214,7 @@ func TestLockedUploadFieldDoesNotBlockSaving(t *testing.T) {
 			uploads.storage["stored-1"] = &files.FileReadData{}
 			rows := []lockedAttachmentModel{{ID: 1, Name: "old", Document: "stored-1"}}
 			definition := form.New[lockedAttachmentModel](slicedriver.New(&rows, nil)).
-				FEID("locked-upload").
+				ID("locked-upload").
 				Operation("edit").
 				Schema(
 					components.NewInputResolvable[lockedAttachmentModel]("Name"),
@@ -268,7 +268,7 @@ func TestLockedUploadFieldRefusesForgedReferences(t *testing.T) {
 					{ID: 2, Name: "other", Document: "stored-2"},
 				}
 				definition := form.New[lockedAttachmentModel](slicedriver.New(&rows, nil)).
-					FEID("locked-upload").
+					ID("locked-upload").
 					Operation("edit").
 					Schema(
 						components.NewInputResolvable[lockedAttachmentModel]("Name"),
@@ -323,7 +323,7 @@ func TestFailedParallelSaveKeepsTheOtherSavesUpload(t *testing.T) {
 	root := t.TempDir()
 	driver := files.NewLocalFileUploader(filepath.Join(root, "tmp"), filepath.Join(root, "storage"), false)
 	definition := form.New[attachmentModel](nil).
-		FEID("attachment").
+		ID("attachment").
 		Operation("create").
 		Schema(components.NewFileUploadResolvable[attachmentModel]("Document", racedMoveDriver{driver}).Path("documents")).
 		Action(func(ctx *ctxForm.FormSubmit[attachmentModel]) error {

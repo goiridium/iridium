@@ -20,7 +20,7 @@ import (
 func TestMultipleFilterAppliesEveryDefaultValue(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}, {ID: 2, Status: "pending"}, {ID: 3, Status: "lost"}}
 	definition := table.New[renderedTableModel](slicedriver.New(&rows, nil)).
-		FEID("events").
+		ID("events").
 		Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status")).
 		Filters(filter.NewSelectFilterResolvable[renderedTableModel]("Status").
 			Multiple().

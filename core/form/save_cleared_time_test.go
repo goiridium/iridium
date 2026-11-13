@@ -30,7 +30,7 @@ func TestClearingAnOptionalTimeSavesNil(t *testing.T) {
 	due := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
 	rows := []clearedTimeModel{{ID: 1, DueAt: &due}}
 	definition := form.New[clearedTimeModel](slicedriver.New(&rows, nil)).
-		FEID("cleared").
+		ID("cleared").
 		Operation("edit").
 		Schema(components.NewTimeResolvable[clearedTimeModel]("DueAt"))
 	resolvable := form.NewFormResolvable("cleared/{id}", definition)

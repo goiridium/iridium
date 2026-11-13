@@ -62,7 +62,7 @@ func newKeptRowsHarness(t *testing.T) *keptRowsHarness {
 		mux:  http.NewServeMux(),
 	}
 	definition := form.New[keptRowsModel](slicedriver.New(&h.rows, nil)).
-		FEID("kept-rows").
+		ID("kept-rows").
 		Operation("edit").
 		RerenderAfterSubmit().
 		Schema(
@@ -261,7 +261,7 @@ func TestKeylessRepeaterRowsKeepTheirFieldsAcrossSaves(t *testing.T) {
 	earlier := keptRowCreated.Add(-time.Hour)
 	rows := []keylessRowsModel{{ID: 1, Items: []keylessRow{{"a", earlier}, {"b", keptRowCreated}}}}
 	definition := form.New[keylessRowsModel](slicedriver.New(&rows, nil)).
-		FEID("keyless").
+		ID("keyless").
 		Operation("edit").
 		RerenderAfterSubmit().
 		Schema(repeater.NewRepeaterResolvable[keylessRowsModel]("Items").Deletable().

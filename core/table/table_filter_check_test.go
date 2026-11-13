@@ -33,7 +33,7 @@ func TestTableFiltersTheDriverCannotApplyAreReported(t *testing.T) {
 		table.NewTableResolvable("/events", definition).RegisterRoutes(wrapper.NewGeneralMux(http.NewServeMux()))
 		return nil
 	}
-	bad := table.New[renderedTableModel](slicedriver.New(&rows, nil)).FEID("events").
+	bad := table.New[renderedTableModel](slicedriver.New(&rows, nil)).ID("events").
 		Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status")).
 		Filters(filter.NewTextFilterResolvable[renderedTableModel]("Nope"))
 	if recovered := register(bad); recovered == nil || !strings.Contains(fmt.Sprint(recovered), `"Nope" names no exported field`) {
@@ -41,7 +41,7 @@ func TestTableFiltersTheDriverCannotApplyAreReported(t *testing.T) {
 	}
 	good := table.New[renderedTableModel](slicedriver.New(&rows, nil).
 		WithFilter("Nope", func(*renderedTableModel, driver.Filter) bool { return true })).
-		FEID("events").
+		ID("events").
 		Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status")).
 		Filters(filter.NewTextFilterResolvable[renderedTableModel]("Nope"), filter.NewSelectFilterResolvable[renderedTableModel]("Status"))
 	if recovered := register(good); recovered != nil {
@@ -51,7 +51,7 @@ func TestTableFiltersTheDriverCannotApplyAreReported(t *testing.T) {
 	// A driver chosen per request can't be checked up front; its failure says why in development.
 	previousEnv := config.Config.AppEnv
 	t.Cleanup(func() { config.Config.AppEnv = previousEnv })
-	dynamic := table.New[renderedTableModel](nil).FEID("events").
+	dynamic := table.New[renderedTableModel](nil).ID("events").
 		DriverFn(func(*ctxDriver.TableResolve) (driver.IDriver[renderedTableModel], error) {
 			return slicedriver.New(&rows, nil), nil
 		}).

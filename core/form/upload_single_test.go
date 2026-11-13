@@ -40,7 +40,7 @@ func TestSingleUploadFieldRefusesSeveralFilesOnSave(t *testing.T) {
 			}
 			ran := false
 			definition := form.New[attachmentModel](nil).
-				FEID("attachment").
+				ID("attachment").
 				Operation("create").
 				Schema(document).
 				Action(func(ctx *ctxForm.FormSubmit[attachmentModel]) error {
@@ -82,7 +82,7 @@ func TestSingleUploadFieldRefusesSeveralFilesInOneUpload(t *testing.T) {
 
 	uploads := &recordingUploadDriver{promotionFileDriver: newPromotionFileDriver()}
 	definition := form.New[ruledUploadModel](nil).
-		FEID("single-upload").
+		ID("single-upload").
 		Operation("create").
 		Schema(components.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).Path("documents"))
 	resolvable := form.NewFormResolvable("single-upload", definition)
@@ -127,7 +127,7 @@ func TestMultipleUploadTypedCallbacksSeeEveryFile(t *testing.T) {
 	uploads := newPromotionFileDriver("upload-1", "upload-2")
 	var seen []string
 	definition := form.New[attachmentModel](nil).
-		FEID("attachments-typed").
+		ID("attachments-typed").
 		Operation("create").
 		Schema(components.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents").Multiple().
 			MutateStateBeforeValidationAs(func(state []string, ctx *ctxForm.Field[attachmentModel]) ([]string, error) {

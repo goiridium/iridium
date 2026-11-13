@@ -86,7 +86,7 @@ func TestRemoteSearchSelectRejectsUnknownKeys(t *testing.T) {
 				})
 			rows := []remoteOwnerModel{}
 			definition := form.New[remoteOwnerModel](slicedriver.New(&rows, nil)).
-				FEID("remote-owner").
+				ID("remote-owner").
 				Operation("create").
 				Schema(tc.configure(owner))
 			resolvable := form.NewFormResolvable("remote-owner", definition)

@@ -38,7 +38,7 @@ func TestSelectWithFailingSearchCallbackStillRenders(t *testing.T) {
 	}
 	definition := form.New[remoteSelectModel](nil).
 		Operation(enum.FormOperationCreate.String()).
-		FEID("remote-select").
+		ID("remote-select").
 		Schema(owner).
 		FillState(func(ctx *ctxForm.FormSubmit[remoteSelectModel]) error {
 			return ctx.SetStateValue("Owner", formstate.Present("42"))

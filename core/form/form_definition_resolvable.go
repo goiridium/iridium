@@ -195,7 +195,9 @@ func (fd *FormDefinitionResolvable[T]) SchemaColumnsFixedFn(fn func(ctx *ctxForm
 	return fd
 }
 
-func (fd *FormDefinitionResolvable[T]) FEID(feID string) *FormDefinitionResolvable[T] {
+// ID sets the form's front-end id, the DOM id that live updates, SSE refreshes
+// and record-change warnings address it by.
+func (fd *FormDefinitionResolvable[T]) ID(feID string) *FormDefinitionResolvable[T] {
 	fd.FEIDable.SetFEID(feID)
 	fd.HasExplicitFEIDBool = true
 	return fd
@@ -225,23 +227,23 @@ func (fd *FormDefinitionResolvable[T]) warnOnUnsavedChangesEnabled() bool {
 	return warnOnUnsavedChangesEnabled(&fd.definitionOptions)
 }
 
-// FEIDPrefix sets the form's front-end id to the given prefix plus a short
-// random suffix (e.g. FEIDPrefix("events") -> "events-1a2b3c4d"). Use this when
+// IDPrefix sets the form's front-end id to the given prefix plus a short
+// random suffix (e.g. IDPrefix("events") -> "events-1a2b3c4d"). Use this when
 // many forms should be refreshable or warned as a group through the matching
 // SSE prefix APIs while still keeping unique DOM ids so they don't trip over
 // each other — particularly when the same form is rendered multiple times
 // (e.g. under the layout manager).
-func (fd *FormDefinitionResolvable[T]) FEIDPrefix(prefix string) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) IDPrefix(prefix string) *FormDefinitionResolvable[T] {
 	fd.FEIDable.SetFEIDPrefix(prefix)
 	fd.HasExplicitFEIDBool = true
 	return fd
 }
 
-// FEIDFn sets a per-request hook that computes the form's front-end id. Use it
+// IDFn sets a per-request hook that computes the form's front-end id. Use it
 // when one form definition is rendered as several independently-scoped
 // instances. Returning "" falls back to the echoed "feid" param, a host context
-// override, then the static FEID. See id.FEIDable.ResolveFEID for precedence.
-func (fd *FormDefinitionResolvable[T]) FEIDFn(fn func(ctx *context.Context) string) *FormDefinitionResolvable[T] {
+// override, then the static ID. See id.FEIDable.ResolveFEID for precedence.
+func (fd *FormDefinitionResolvable[T]) IDFn(fn func(ctx *context.Context) string) *FormDefinitionResolvable[T] {
 	fd.FEIDable.SetFEIDFn(fn)
 	fd.HasExplicitFEIDBool = true
 	return fd

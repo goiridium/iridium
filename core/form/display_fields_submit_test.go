@@ -137,7 +137,7 @@ func TestACreateFormWithDisplayFieldsCreatesTheRecord(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	var rows []displayModel
 	definition := form.New[displayModel](slicedriver.New(&rows, nil)).
-		FEID("new-display").
+		ID("new-display").
 		Operation("create").
 		Schema(
 			layout.NewCardResolvable[displayModel]("New").Schema(

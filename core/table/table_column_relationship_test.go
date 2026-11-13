@@ -29,7 +29,7 @@ func (d queryRecordingDriver) Query(ctx context.Context, q driver.Query) (*drive
 func TestAColumnCanNameTheRelationItReads(t *testing.T) {
 	var query driver.Query
 	recording := queryRecordingDriver{query: &query}
-	definition := New[tableDriverContextModel](recording).FEID("events").Columns(
+	definition := New[tableDriverContextModel](recording).ID("events").Columns(
 		columnComponents.NewTextColumnResolvable[tableDriverContextModel]("Name"),
 		columnComponents.NewCustomColumnResolvable[tableDriverContextModel]("Owner").Relationship("Owner"),
 	)
