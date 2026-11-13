@@ -18,17 +18,17 @@ func TestApplyTableRequestLifecycleLoadsThenMutatesPersistedState(t *testing.T) 
 	definition := New[struct{}](nil).
 		ID("events").
 		Persist().
-		LoadTableStateUsing(func(_ *ctxDriver.Column, feID string) (*request.TableRequest, error) {
+		LoadTableStateUsing(func(_ *ctxDriver.Table, feID string) (*request.TableRequest, error) {
 			if feID != "events" {
 				t.Fatalf("unexpected FEID %q", feID)
 			}
 			return &loaded, nil
 		}).
-		SaveTableStateUsing(func(_ *ctxDriver.Column, _ string, _ request.TableRequest) error {
+		SaveTableStateUsing(func(_ *ctxDriver.Table, _ string, _ request.TableRequest) error {
 			saveCalled = true
 			return nil
 		}).
-		OnTableRequest(func(_ *ctxDriver.Column, state request.TableRequest) request.TableRequest {
+		OnTableRequest(func(_ *ctxDriver.Table, state request.TableRequest) request.TableRequest {
 			if state.Search != "saved" {
 				t.Fatalf("hook received search %q before persisted state", state.Search)
 			}
@@ -57,18 +57,18 @@ func TestApplyTableRequestLifecycleExplicitStateWinsAndSavesMutation(t *testing.
 
 	definition := New[struct{}](nil).
 		Persist().
-		LoadTableStateUsing(func(_ *ctxDriver.Column, _ string) (*request.TableRequest, error) {
+		LoadTableStateUsing(func(_ *ctxDriver.Table, _ string) (*request.TableRequest, error) {
 			loadCalled = true
 			return &request.TableRequest{Page: 1, PerPage: 10, Search: "persisted"}, nil
 		}).
-		SaveTableStateUsing(func(_ *ctxDriver.Column, feID string, state request.TableRequest) error {
+		SaveTableStateUsing(func(_ *ctxDriver.Table, feID string, state request.TableRequest) error {
 			if feID != "events" {
 				t.Fatalf("unexpected FEID %q", feID)
 			}
 			saved = state
 			return nil
 		}).
-		OnTableRequest(func(_ *ctxDriver.Column, state request.TableRequest) request.TableRequest {
+		OnTableRequest(func(_ *ctxDriver.Table, state request.TableRequest) request.TableRequest {
 			state.Search = "mutated"
 			return state
 		})
@@ -94,10 +94,10 @@ func TestApplyTableRequestLifecycleDoesNotSaveUnchangedExplicitState(t *testing.
 
 	definition := New[struct{}](nil).
 		Persist().
-		LoadTableStateUsing(func(_ *ctxDriver.Column, _ string) (*request.TableRequest, error) {
+		LoadTableStateUsing(func(_ *ctxDriver.Table, _ string) (*request.TableRequest, error) {
 			return &current, nil
 		}).
-		SaveTableStateUsing(func(_ *ctxDriver.Column, _ string, _ request.TableRequest) error {
+		SaveTableStateUsing(func(_ *ctxDriver.Table, _ string, _ request.TableRequest) error {
 			saveCalled = true
 			return nil
 		})
@@ -132,7 +132,7 @@ func TestApplyTableRequestLifecycleLimitsCallbackSortsWhenMultiSortIsDisabled(t 
 	)
 	definition := New[struct{}](nil).
 		MultiSort(false).
-		OnTableRequest(func(_ *ctxDriver.Column, state request.TableRequest) request.TableRequest {
+		OnTableRequest(func(_ *ctxDriver.Table, state request.TableRequest) request.TableRequest {
 			state.Sort = []request.TableSort{
 				{Column: "Name", Direction: enum.SortDirectionAscending},
 				{Column: "Status", Direction: enum.SortDirectionDescending},
@@ -177,7 +177,7 @@ func TestPersistFnControlsClientPersistence(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			definition := New[struct{}](nil).
 				ID("events").
-				PersistFn(func(_ *ctxDriver.Column) bool { return tt.persist })
+				PersistFn(func(_ *ctxDriver.Table) bool { return tt.persist })
 
 			if got := usesClientTablePersistence(definition, ctx); got != tt.persist {
 				t.Fatalf("expected client persistence to be %t, got %t", tt.persist, got)
@@ -195,7 +195,7 @@ func TestPersistenceHooksDisableClientPersistence(t *testing.T) {
 	definition := New[struct{}](nil).
 		ID("events").
 		Persist().
-		SaveTableStateUsing(func(_ *ctxDriver.Column, _ string, _ request.TableRequest) error { return nil })
+		SaveTableStateUsing(func(_ *ctxDriver.Table, _ string, _ request.TableRequest) error { return nil })
 
 	if usesClientTablePersistence(definition, ctx) {
 		t.Fatal("server persistence hooks should disable localStorage persistence")
