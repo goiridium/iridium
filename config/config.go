@@ -375,7 +375,9 @@ func Set(config *IridiumConfig) {
 // IsDevelopment reports whether AppEnv relaxes the safety defaults:
 // EnvDevelopment or EnvTest (see AppEnv).
 func (c *IridiumConfig) IsDevelopment() bool {
-	return c != nil && c.AppEnv != EnvProduction
+	// The two values are named, so a value that is neither (Env(7)) keeps
+	// the safety defaults instead of relaxing them.
+	return c != nil && (c.AppEnv == EnvDevelopment || c.AppEnv == EnvTest)
 }
 
 // IsProduction reports whether the app runs with production settings: with

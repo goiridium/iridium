@@ -38,3 +38,12 @@ func TestParseEnvReadsTheEnvironmentNames(t *testing.T) {
 		t.Error("EnvTest should relax the defaults and an unset AppEnv should not")
 	}
 }
+
+// IsDevelopment was "not EnvProduction", so an Env that is none of the three
+// (a miscalculated or converted value) relaxed the safety defaults.
+func TestAnUnknownEnvKeepsTheSafetyDefaults(t *testing.T) {
+	cfg := &config.IridiumConfig{AppEnv: config.Env(7)}
+	if cfg.IsDevelopment() || !cfg.IsProduction() {
+		t.Error("an AppEnv that is no named environment should run with production settings")
+	}
+}

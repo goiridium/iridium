@@ -69,7 +69,11 @@ func main() {
 	cfg.AppName = "Back office"
 	cfg.AppKey = mustEnv("APP_KEY")                     // openssl rand -base64 64
 	cfg.AppEncryptionKey = mustEnv("APP_ENCRYPTION_KEY") // openssl rand -base64 32
-	cfg.AppEnv, _ = config.ParseEnv(os.Getenv("APP_ENV")) // "development" locally; unset in production
+	env, known := config.ParseEnv(os.Getenv("APP_ENV")) // "development" locally; unset in production
+	if !known {
+		log.Printf("APP_ENV %q is not an environment Iridium knows: running with production settings", os.Getenv("APP_ENV"))
+	}
+	cfg.AppEnv = env
 
 	mux := http.NewServeMux()
 	admin := panel.New(mux).
