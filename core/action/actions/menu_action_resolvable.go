@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
@@ -133,14 +134,14 @@ func (mar *MenuActionResolvable[Context, T]) HideShortcutFn(hideShortcut func(ct
 // Attributes sets html attributes on the menu item. As on an action, they win
 // over the attributes Iridium sets to run it, and a class joins the item's own
 // classes.
-func (mar *MenuActionResolvable[Context, T]) Attributes(attributes map[string]any) *MenuActionResolvable[Context, T] {
-	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
+func (mar *MenuActionResolvable[Context, T]) Attributes(attributes templ.Attributes) *MenuActionResolvable[Context, T] {
+	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, map[string]any(attributes))
 	return mar
 }
 
 // AttributesFn is a callback alias for Attributes
-func (mar *MenuActionResolvable[Context, T]) AttributesFn(attributes func(ctx Context) map[string]any) *MenuActionResolvable[Context, T] {
-	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
+func (mar *MenuActionResolvable[Context, T]) AttributesFn(attributes func(ctx Context) templ.Attributes) *MenuActionResolvable[Context, T] {
+	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, func(ctx Context) map[string]any { return attributes(ctx) })
 	return mar
 }
 

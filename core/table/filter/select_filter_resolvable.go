@@ -1,6 +1,7 @@
 package filter
 
 import (
+	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
@@ -274,8 +275,8 @@ func (swc *SelectFilterResolvable[T]) HiddenFn(fn func(ctx *ctxDriver.Column) bo
 
 // Attributes allows you to supply custom HTML attributes to this filter. A
 // class joins the filter element's own classes.
-func (swc *SelectFilterResolvable[T]) Attributes(attrs map[string]any) *SelectFilterResolvable[T] {
-	tools.SetFieldValue(&swc.AttributesMap, attrs)
+func (swc *SelectFilterResolvable[T]) Attributes(attrs templ.Attributes) *SelectFilterResolvable[T] {
+	tools.SetFieldValue(&swc.AttributesMap, map[string]any(attrs))
 	return swc
 }
 

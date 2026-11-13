@@ -190,8 +190,10 @@ func (br *ButtonResolvable[Context]) ResolveToComponent(ctx Context) templ.Compo
 	)
 }
 
-func (br *ButtonResolvable[Context]) SetAttributes(attributes map[string]any) *ButtonResolvable[Context] {
-	tools.SetFieldValue(&br.AttributesMap, attributes)
+// Attributes sets extra HTML attributes on the button. A class joins the
+// button's own classes.
+func (br *ButtonResolvable[Context]) Attributes(attributes templ.Attributes) *ButtonResolvable[Context] {
+	tools.SetFieldValue(&br.AttributesMap, map[string]any(attributes))
 	return br
 }
 

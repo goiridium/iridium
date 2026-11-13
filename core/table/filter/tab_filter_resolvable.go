@@ -184,14 +184,14 @@ func (tfc *TabFilterResolvable[T]) DisabledFn(fn func(ctx *ctxDriver.Column) boo
 
 // Attributes sets attributes on the filter's tab strip (TabsAttributes sets
 // them on each tab).
-func (tfc *TabFilterResolvable[T]) Attributes(attrs map[string]any) *TabFilterResolvable[T] {
-	tools.SetFieldValue(&tfc.AttributesMap, attrs)
+func (tfc *TabFilterResolvable[T]) Attributes(attrs templ.Attributes) *TabFilterResolvable[T] {
+	tools.SetFieldValue(&tfc.AttributesMap, map[string]any(attrs))
 	return tfc
 }
 
 // AttributesFn is a callback alias for Attributes.
-func (tfc *TabFilterResolvable[T]) AttributesFn(fn func(ctx *ctxDriver.Column) map[string]any) *TabFilterResolvable[T] {
-	tools.SetFieldValue(&tfc.AttributesMap, fn)
+func (tfc *TabFilterResolvable[T]) AttributesFn(fn func(ctx *ctxDriver.Column) templ.Attributes) *TabFilterResolvable[T] {
+	tools.SetFieldValue(&tfc.AttributesMap, func(ctx *ctxDriver.Column) map[string]any { return fn(ctx) })
 	return tfc
 }
 

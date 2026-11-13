@@ -94,7 +94,7 @@ func (swc *SwitchFilterConcrete[T]) Disabled(on ...bool) *SwitchFilterConcrete[T
 }
 
 // Attributes allows you to supply custom HTML attributes to this filter
-func (swc *SwitchFilterConcrete[T]) Attributes(attrs map[string]any) *SwitchFilterConcrete[T] {
+func (swc *SwitchFilterConcrete[T]) Attributes(attrs templ.Attributes) *SwitchFilterConcrete[T] {
 	swc.AttributesMap = attrs
 	return swc
 }
