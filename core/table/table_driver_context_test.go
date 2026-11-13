@@ -387,7 +387,7 @@ func TestTableHotSwapsConfiguredDriverTypes(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	gormSource := gormdriver.NewGormDriver[tableDriverContextModel](db).
+	gormSource := gormdriver.NewWithDB[tableDriverContextModel](db).
 		WithSearch("Name", func(query *gorm.DB, search driver.Search) *gorm.DB {
 			return query.Where("name = ?", "Gorm "+search.Value)
 		})

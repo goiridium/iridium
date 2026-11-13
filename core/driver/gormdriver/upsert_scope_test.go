@@ -47,7 +47,7 @@ func TestScopedUpsertDoesNotTakeOverASoftDeletedRowOutsideTheScope(t *testing.T)
 		t.Fatal(err)
 	}
 
-	scoped := gormdriver.NewGormDriver[tenantNote](db).WithGlobalQuery(tenantScope("A"))
+	scoped := gormdriver.NewWithDB[tenantNote](db).WithGlobalQuery(tenantScope("A"))
 	_, err := scoped.Upsert(context.Background(), &tenantNote{ID: 5, Tenant: "A", Title: "A's upsert"})
 	if !errors.Is(err, driver.ErrNotFound) {
 		t.Errorf("Upsert onto another tenant's deleted row: error %v, want driver.ErrNotFound", err)
@@ -89,7 +89,7 @@ func TestScopedUpsertRefusesACompositeKeyModel(t *testing.T) {
 	if err := db.Create(&tenantCode{Tenant: "B", Code: "x", Title: "B's code"}).Error; err != nil {
 		t.Fatal(err)
 	}
-	scoped := gormdriver.NewGormDriver[tenantCode](db).WithGlobalQuery(tenantScope("A"))
+	scoped := gormdriver.NewWithDB[tenantCode](db).WithGlobalQuery(tenantScope("A"))
 	if _, err := scoped.Upsert(context.Background(), &tenantCode{Tenant: "B", Code: "x", Title: "overwritten"}); err == nil {
 		t.Error("a scoped Upsert of a composite-key model was not refused")
 	}

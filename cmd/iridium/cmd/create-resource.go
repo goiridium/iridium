@@ -241,7 +241,7 @@ import (
 
 // {{.ModelName}}Resource is the admin section for {{.Model}}: a table of the
 // records and pages to view, create and edit one. Pass the driver that stores
-// them, for example gormdriver.Get[{{.Model}}]() once gormdriver.SetGlobalDB
+// them, for example gormdriver.New[{{.Model}}]() once gormdriver.SetGlobalDB
 // has run, and add the resource to a panel with PanelItems.
 func {{.ModelName}}Resource(d driver.IDriver[{{.Model}}]) *resource.BaseResource[{{.Model}}] {
 	return resource.NewResource[{{.Model}}]("{{.TitleName}}").
