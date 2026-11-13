@@ -704,12 +704,6 @@ func (r *SelectResolvable[T]) FormatStateUsingAs[S types.Value](fn func(state S,
 	return r
 }
 
-// FormatStateUsingArr works like FormatStateUsing without type casting.
-func (r *SelectResolvable[T]) FormatStateUsingArr(fn func(state []string, ctx *ctxForm.Field[T]) ([]string, error)) *SelectResolvable[T] {
-	r.FormatStateUsingFn = fn
-	return r
-}
-
 // MutateStateBeforeFill allows you to modify the field's state on initial form load.
 func (r *SelectResolvable[T]) MutateStateBeforeFill(fn func(state string, ctx *ctxForm.Field[T]) (string, error)) *SelectResolvable[T] {
 	field.NoteStateType[T, string](r.FieldNode(), "MutateStateBeforeFill")
@@ -758,13 +752,6 @@ func (r *SelectResolvable[T]) AfterStateUpdated(fn func(state string, ctx *ctxFo
 func (r *SelectResolvable[T]) AfterStateUpdatedAs[S types.Value](fn func(state S, ctx *ctxForm.Field[T]) (S, error)) *SelectResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "AfterStateUpdatedAs")
 	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
-	return r
-}
-
-// AfterStateUpdatedArr functions the same as AfterStateUpdated it does NO type casting on your behalf. You handle the underlying
-// value of the field directly.
-func (r *SelectResolvable[T]) AfterStateUpdatedArr(fn func(state []string, ctx *ctxForm.Field[T]) ([]string, error)) *SelectResolvable[T] {
-	r.AfterStateUpdatedFn = fn
 	return r
 }
 

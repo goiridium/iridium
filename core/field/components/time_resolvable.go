@@ -1076,12 +1076,6 @@ func (r *TimeResolvable[T]) FormatStateUsingAs[S types.Value](fn func(state S, c
 	return r
 }
 
-// FormatStateUsingArr works like FormatStateUsing without type casting.
-func (r *TimeResolvable[T]) FormatStateUsingArr(fn func(state []string, ctx *ctxForm.Field[T]) ([]string, error)) *TimeResolvable[T] {
-	r.FormatStateUsingFn = fn
-	return r
-}
-
 // MutateStateBeforeFill allows you to modify the field's state on initial form load.
 func (r *TimeResolvable[T]) MutateStateBeforeFill(fn func(state time.Time, ctx *ctxForm.Field[T]) (time.Time, error)) *TimeResolvable[T] {
 	field.NoteStateType[T, time.Time](r.FieldNode(), "MutateStateBeforeFill")
@@ -1130,13 +1124,6 @@ func (r *TimeResolvable[T]) AfterStateUpdated(fn func(state time.Time, ctx *ctxF
 func (r *TimeResolvable[T]) AfterStateUpdatedAs[S types.Value](fn func(state S, ctx *ctxForm.Field[T]) (S, error)) *TimeResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "AfterStateUpdatedAs")
 	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
-	return r
-}
-
-// AfterStateUpdatedArr functions the same as AfterStateUpdated it does NO type casting on your behalf. You handle the underlying
-// value of the field directly.
-func (r *TimeResolvable[T]) AfterStateUpdatedArr(fn func(state []string, ctx *ctxForm.Field[T]) ([]string, error)) *TimeResolvable[T] {
-	r.AfterStateUpdatedFn = fn
 	return r
 }
 

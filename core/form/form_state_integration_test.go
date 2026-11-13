@@ -234,7 +234,7 @@ func TestLiveRequestRestoresCheckpointAppliesCompleteSubmissionAndRenewsRevision
 		Operation(enum.FormOperationCreate.String()).
 		Schema(components.NewInputResolvable[TestForm]("Name").
 			Live().
-			AfterStateUpdatedArr(func(value []string, _ *ctxForm.Field[TestForm]) ([]string, error) {
+			AfterStateUpdatedAs(func(value []string, _ *ctxForm.Field[TestForm]) ([]string, error) {
 				callbackValue = value[0]
 				return []string{"server:" + value[0]}, nil
 			})).

@@ -658,12 +658,6 @@ func (r *FileUploadResolvable[T]) FormatStateUsingAs[S types.Value](fn func(stat
 	return r
 }
 
-// FormatStateUsingArr works like FormatStateUsing without type casting.
-func (r *FileUploadResolvable[T]) FormatStateUsingArr(fn func(state []string, ctx *ctxForm.Field[T]) ([]string, error)) *FileUploadResolvable[T] {
-	r.FormatStateUsingFn = fn
-	return r
-}
-
 // MutateStateBeforeFill allows you to modify the field's state on initial form load.
 func (r *FileUploadResolvable[T]) MutateStateBeforeFill(fn func(state string, ctx *ctxForm.Field[T]) (string, error)) *FileUploadResolvable[T] {
 	field.NoteStateType[T, string](r.FieldNode(), "MutateStateBeforeFill")
@@ -712,13 +706,6 @@ func (r *FileUploadResolvable[T]) AfterStateUpdated(fn func(state string, ctx *c
 func (r *FileUploadResolvable[T]) AfterStateUpdatedAs[S types.Value](fn func(state S, ctx *ctxForm.Field[T]) (S, error)) *FileUploadResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "AfterStateUpdatedAs")
 	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
-	return r
-}
-
-// AfterStateUpdatedArr functions the same as AfterStateUpdated it does NO type casting on your behalf. You handle the underlying
-// value of the field directly.
-func (r *FileUploadResolvable[T]) AfterStateUpdatedArr(fn func(state []string, ctx *ctxForm.Field[T]) ([]string, error)) *FileUploadResolvable[T] {
-	r.AfterStateUpdatedFn = fn
 	return r
 }
 
