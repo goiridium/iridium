@@ -117,7 +117,7 @@ type PanelNavElement struct {
 	// NavigationAccessBool resolves whether the current user may access this
 	// element. When it resolves false the element is locked: it leaves the
 	// sidebar and the page tabs, or shows greyed out and not clickable when
-	// ShowDeniedNavigationBool or the panel's ShowDeniedNavigation says so.
+	// ShowDeniedNavigationBool or the panel's NavShowDenied says so.
 	// It is wired automatically by CanAccess; the default is allowed.
 	NavigationAccessBool tools.Resolvable[*ctxPanel.PanelPage, bool]
 	// ShowDeniedNavigationBool shows this element greyed out when it is
@@ -201,7 +201,7 @@ type PanelNavElementConcrete struct {
 	// When shown, it renders greyed out and cannot be navigated to.
 	Locked bool
 	// ShowDenied says a locked element is shown greyed out rather than
-	// hidden: the element's ShowDeniedNavigation or the panel's.
+	// hidden: the element's NavShowDenied or the panel's.
 	ShowDenied bool
 }
 
@@ -314,7 +314,7 @@ type PageTabConcrete struct {
 	Order        int
 	Visible      bool
 	// Locked marks the tab of a page whose CanAccess refuses the request,
-	// shown greyed out because of ShowDeniedNavigation.
+	// shown greyed out because of NavShowDenied.
 	Locked bool
 }
 
@@ -358,14 +358,14 @@ func AccessMiddleware(checks ...func(ctx *ctxPanel.PanelPage) bool) func(http.Ha
 }
 
 // PanelShowsDeniedNavigation reports whether the panel serving ctx's request
-// shows locked entries greyed out (Panel.ShowDeniedNavigation) instead of
+// shows locked entries greyed out (Panel.NavShowDenied) instead of
 // hiding them. Outside a panel's request it is false.
 func PanelShowsDeniedNavigation(ctx *ctxPanel.PanelPage) bool {
 	if ctx == nil || ctx.Request == nil {
 		return false
 	}
-	p, ok := ctx.Request.Context().Value(ctxkeys.Panel).(interface{ ShowsDeniedNavigation() bool })
-	return ok && p.ShowsDeniedNavigation()
+	p, ok := ctx.Request.Context().Value(ctxkeys.Panel).(interface{ DeniedNavShown() bool })
+	return ok && p.DeniedNavShown()
 }
 
 // DefaultOrder is the navigation and page tab order of an element that sets

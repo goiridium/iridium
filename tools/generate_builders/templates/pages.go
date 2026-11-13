@@ -182,7 +182,7 @@ func (cpp *{{.Name}}) NavOrderFn(fn func(ctx {{.NavContext}}) int) *{{.Name}} {
 
 // NavHidden will hide the following page from your navigation bar (the
 // sidebar). It remains reachable and still appears in the page-tab strip;
-// use PageTabHidden to hide it from the tabs instead.
+// use TabHidden to hide it from the tabs instead.
 func (cpp *{{.Name}}) NavHidden(on ...bool) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, len(on) > 0 && !on[0])
 	return cpp
@@ -191,7 +191,7 @@ func (cpp *{{.Name}}) NavHidden(on ...bool) *{{.Name}} {
 // NavHiddenFn is a callback alias for NavHidden. It is evaluated
 // each time the navigation bar is (re)built for a request, so a page can hide
 // itself per user. A page whose CanAccess refuses the request is already left
-// out (see ShowDeniedNavigation).
+// out (see NavShowDenied).
 func (cpp *{{.Name}}) NavHiddenFn(fn func(ctx {{.NavContext}}) bool) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, func(ctx {{.NavContext}}) bool { return !fn(ctx) })
 	return cpp
@@ -210,88 +210,88 @@ func (cpp *{{.Name}}) NavVisibleFn(fn func(ctx {{.NavContext}}) bool) *{{.Name}}
 	return cpp
 }
 
-// ShowDeniedNavigation shows this page greyed out and not clickable in the
+// NavShowDenied shows this page greyed out and not clickable in the
 // sidebar and the page tabs when its CanAccess refuses the request, where it
-// would be left out. The panel's ShowDeniedNavigation does this for every page.
-func (cpp *{{.Name}}) ShowDeniedNavigation(on ...bool) *{{.Name}} {
+// would be left out. The panel's NavShowDenied does this for every page.
+func (cpp *{{.Name}}) NavShowDenied(on ...bool) *{{.Name}} {
 	cpp.PanelPageResolvable.ShowDeniedNavigationBool = len(on) == 0 || on[0]
 	return cpp
 }
 
-// PageTabLabel sets the label shown in the shared page-tab strip.
-func (cpp *{{.Name}}) PageTabLabel(value string) *{{.Name}} {
+// TabLabel sets the label shown in the shared page-tab strip.
+func (cpp *{{.Name}}) TabLabel(value string) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabLabelStr, value)
 	return cpp
 }
 
-// PageTabLabelFn is a callback alias for PageTabLabel.
-func (cpp *{{.Name}}) PageTabLabelFn(fn func(ctx {{.NavContext}}) string) *{{.Name}} {
+// TabLabelFn is a callback alias for TabLabel.
+func (cpp *{{.Name}}) TabLabelFn(fn func(ctx {{.NavContext}}) string) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabLabelStr, fn)
 	return cpp
 }
 
-// PageTabIcon sets the icon shown in the shared page-tab strip.
-func (cpp *{{.Name}}) PageTabIcon(value *icon.Icon) *{{.Name}} {
+// TabIcon sets the icon shown in the shared page-tab strip.
+func (cpp *{{.Name}}) TabIcon(value *icon.Icon) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabIconObj, value)
 	return cpp
 }
 
-// PageTabIconFn is a callback alias for PageTabIcon.
-func (cpp *{{.Name}}) PageTabIconFn(fn func(ctx {{.NavContext}}) *icon.Icon) *{{.Name}} {
+// TabIconFn is a callback alias for TabIcon.
+func (cpp *{{.Name}}) TabIconFn(fn func(ctx {{.NavContext}}) *icon.Icon) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabIconObj, fn)
 	return cpp
 }
 
-// PageTabOrder sets the page's order among sibling page tabs: lower first. Tabs without one (IPanel.DefaultOrder,
+// TabOrder sets the page's order among sibling page tabs: lower first. Tabs without one (IPanel.DefaultOrder,
 // 1000) keep the order they were registered in.
-func (cpp *{{.Name}}) PageTabOrder(value int) *{{.Name}} {
+func (cpp *{{.Name}}) TabOrder(value int) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabOrderInt, value)
 	return cpp
 }
 
-// PageTabOrderFn is a callback alias for PageTabOrder.
-func (cpp *{{.Name}}) PageTabOrderFn(fn func(ctx {{.NavContext}}) int) *{{.Name}} {
+// TabOrderFn is a callback alias for TabOrder.
+func (cpp *{{.Name}}) TabOrderFn(fn func(ctx {{.NavContext}}) int) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabOrderInt, fn)
 	return cpp
 }
 
-// PageTabHidden hides this page from the page-tab strip while leaving
+// TabHidden hides this page from the page-tab strip while leaving
 // it in the sidebar (the inverse of NavHidden). Useful for a sub-page you
 // want reachable from the side nav but not shown as a tab on its siblings.
-func (cpp *{{.Name}}) PageTabHidden(on ...bool) *{{.Name}} {
+func (cpp *{{.Name}}) TabHidden(on ...bool) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, len(on) > 0 && !on[0])
 	return cpp
 }
 
-// PageTabHiddenFn is a callback alias for PageTabHidden.
-func (cpp *{{.Name}}) PageTabHiddenFn(fn func(ctx {{.NavContext}}) bool) *{{.Name}} {
+// TabHiddenFn is a callback alias for TabHidden.
+func (cpp *{{.Name}}) TabHiddenFn(fn func(ctx {{.NavContext}}) bool) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, func(ctx {{.NavContext}}) bool { return !fn(ctx) })
 	return cpp
 }
 
-// PageTabVisible explicitly shows this page in the page-tab strip. Visible is
+// TabVisible explicitly shows this page in the page-tab strip. Visible is
 // the default, so this is mainly useful to override a shared base page that hid it.
-func (cpp *{{.Name}}) PageTabVisible(on ...bool) *{{.Name}} {
+func (cpp *{{.Name}}) TabVisible(on ...bool) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, len(on) == 0 || on[0])
 	return cpp
 }
 
-// PageTabVisibleFn is a callback alias for PageTabVisible, evaluated per request.
-func (cpp *{{.Name}}) PageTabVisibleFn(fn func(ctx {{.NavContext}}) bool) *{{.Name}} {
+// TabVisibleFn is a callback alias for TabVisible, evaluated per request.
+func (cpp *{{.Name}}) TabVisibleFn(fn func(ctx {{.NavContext}}) bool) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, fn)
 	return cpp
 }
 
-// PageTabShortcut sets the keyboard shortcut that opens this page from
+// TabShortcut sets the keyboard shortcut that opens this page from
 // its shared page-tab strip.
-func (cpp *{{.Name}}) PageTabShortcut(shortcut string) *{{.Name}} {
+func (cpp *{{.Name}}) TabShortcut(shortcut string) *{{.Name}} {
 	cpp.PanelPageTab.SetPageTabShortcut(shortcut)
 	return cpp
 }
 
-// HidePageTabShortcut hides the shortcut badge from the tab label while
+// TabShortcutHidden hides the shortcut badge from the tab label while
 // keeping the keyboard shortcut active.
-func (cpp *{{.Name}}) HidePageTabShortcut(on ...bool) *{{.Name}} {
+func (cpp *{{.Name}}) TabShortcutHidden(on ...bool) *{{.Name}} {
 	cpp.PanelPageTab.HidePageTabShortcutBool = len(on) == 0 || on[0]
 	return cpp
 }

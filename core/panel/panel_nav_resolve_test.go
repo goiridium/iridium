@@ -29,7 +29,7 @@ func navLocks(t *testing.T, p *panel.Panel) map[string]bool {
 
 // TestPanelResolveLeavesDeniedPagesOut exercises the full wiring: CanAccess
 // predicates are evaluated during Panel.Resolve and a denied page leaves the
-// sidebar, unless it asks to be shown greyed out (ShowDeniedNavigation).
+// sidebar, unless it asks to be shown greyed out (NavShowDenied).
 // Denied pages used to stay in every user's sidebar, greyed out.
 func TestPanelResolveLeavesDeniedPagesOut(t *testing.T) {
 	defaults.RegisterDefaultViews()
@@ -38,7 +38,7 @@ func TestPanelResolveLeavesDeniedPagesOut(t *testing.T) {
 	allowed := pagepanel.NewCustomPanelPage("Allowed", "/allowed").
 		CanAccess(func(*ctxPanel.PanelPage) bool { return true })
 	denied := pagepanel.NewCustomPanelPage("Denied", "/denied").CanAccess(deny)
-	shown := pagepanel.NewCustomPanelPage("Shown", "/shown").CanAccess(deny).ShowDeniedNavigation()
+	shown := pagepanel.NewCustomPanelPage("Shown", "/shown").CanAccess(deny).NavShowDenied()
 	hidden := pagepanel.NewCustomPanelPage("Hidden", "/hidden").NavHidden()
 
 	byName := navLocks(t, panel.New(http.NewServeMux()).PanelItems(allowed, denied, shown, hidden))
@@ -47,7 +47,7 @@ func TestPanelResolveLeavesDeniedPagesOut(t *testing.T) {
 	}
 }
 
-// With the panel's ShowDeniedNavigation every denied page stays in the
+// With the panel's NavShowDenied every denied page stays in the
 // sidebar, greyed out; NavHidden still removes a page.
 func TestPanelShowDeniedNavigationGreysOutDeniedPages(t *testing.T) {
 	defaults.RegisterDefaultViews()
@@ -59,7 +59,7 @@ func TestPanelShowDeniedNavigationGreysOutDeniedPages(t *testing.T) {
 		CanAccess(func(*ctxPanel.PanelPage) bool { return false }).
 		NavHidden()
 
-	byName := navLocks(t, panel.New(http.NewServeMux()).ShowDeniedNavigation().PanelItems(allowed, denied, hidden))
+	byName := navLocks(t, panel.New(http.NewServeMux()).NavShowDenied().PanelItems(allowed, denied, hidden))
 	if len(byName) != 2 || byName["Allowed"] || !byName["Denied"] {
 		t.Fatalf("nav links (name: locked) = %v, want Allowed unlocked and Denied locked only", byName)
 	}

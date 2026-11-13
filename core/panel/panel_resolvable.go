@@ -196,17 +196,17 @@ func (a *Panel) resolveTopBarVisibility(w http.ResponseWriter, r *http.Request) 
 	return TopBarVisible
 }
 
-// ShowDeniedNavigation shows the sidebar entries and page tabs of pages the
+// NavShowDenied shows the sidebar entries and page tabs of pages the
 // user's CanAccess refuses greyed out and not clickable, instead of leaving
 // them out. A page, navigation group or resource can show its own with its
-// ShowDeniedNavigation while the panel hides the rest.
-func (a *Panel) ShowDeniedNavigation(on ...bool) *Panel {
+// NavShowDenied while the panel hides the rest.
+func (a *Panel) NavShowDenied(on ...bool) *Panel {
 	a.showDeniedNavigation = len(on) == 0 || on[0]
 	return a
 }
 
-// ShowsDeniedNavigation reports whether ShowDeniedNavigation was set.
-func (a *Panel) ShowsDeniedNavigation() bool {
+// DeniedNavShown reports whether NavShowDenied was set.
+func (a *Panel) DeniedNavShown() bool {
 	return a.showDeniedNavigation
 }
 

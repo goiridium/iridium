@@ -71,17 +71,17 @@ func (r *BaseResource[T]) Pages(pages ...IPanel.IPanelPage) *BaseResource[T] {
 // allows; the rest get the 403 access-denied error. Checks stack like
 // middleware: each call adds one, and a request must also pass the page's
 // own CanAccess. The resource leaves the sidebar when denied, or shows
-// greyed out with ShowDeniedNavigation.
+// greyed out with NavShowDenied.
 func (r *BaseResource[T]) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *BaseResource[T] {
 	r.AddAccessCheck(fn)
 	r.accessChecks = append(r.accessChecks, fn)
 	return r
 }
 
-// ShowDeniedNavigation shows the resource greyed out and not clickable in
+// NavShowDenied shows the resource greyed out and not clickable in
 // the sidebar when its CanAccess refuses the request, where it would be left
 // out.
-func (r *BaseResource[T]) ShowDeniedNavigation(on ...bool) *BaseResource[T] {
+func (r *BaseResource[T]) NavShowDenied(on ...bool) *BaseResource[T] {
 	r.ShowDeniedNavigationBool = len(on) == 0 || on[0]
 	return r
 }
