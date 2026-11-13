@@ -12,7 +12,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -57,7 +57,7 @@ func TestFormActionConfirmationCanUseSubmittedFieldState(t *testing.T) {
 
 	actionCalls := 0
 	definition := form.New[TestForm](driver).
-		Schema(components.NewInputResolvable[TestForm]("name").Required()).
+		Schema(fields.NewInputResolvable[TestForm]("name").Required()).
 		RequiresConfirmationFn(func(ctx *ctxForm.FormSubmit[TestForm]) bool {
 			return ctx.FormValues().Get("name") == "confirm"
 		}).
@@ -121,7 +121,7 @@ func TestFormConfirmationPreflightDoesNotTriggerWhenValidationFails(t *testing.T
 
 	actionCalls := 0
 	definition := form.New[TestForm](driver).
-		Schema(components.NewInputResolvable[TestForm]("name").Required()).
+		Schema(fields.NewInputResolvable[TestForm]("name").Required()).
 		RequiresConfirmation().
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			actionCalls++
@@ -172,7 +172,7 @@ func TestFormLiveValidationUsesValidationStatus(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	definition := form.New[TestForm](driver).
-		Schema(components.NewInputResolvable[TestForm]("name").Live().Required())
+		Schema(fields.NewInputResolvable[TestForm]("name").Live().Required())
 	resolvable := form.NewFormResolvable[TestForm]("validation-live", definition)
 
 	initial, cookies := renderStatefulForm(t, resolvable, "/validation-live/form")
@@ -202,7 +202,7 @@ func TestFormLiveValidationRetainsRejectedInput(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	definition := form.New[TestForm](driver).
-		Schema(components.NewInputResolvable[TestForm]("name").
+		Schema(fields.NewInputResolvable[TestForm]("name").
 			Live().
 			ValidateFn(func(ctx *ctxForm.Field[TestForm]) error {
 				if ctx.FormValues().Get("name") == "bb" {
@@ -239,7 +239,7 @@ func TestFormActionValidationDoesNotCloseModal(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	definition := form.New[TestForm](driver).
-		Schema(components.NewInputResolvable[TestForm]("name").Required()).
+		Schema(fields.NewInputResolvable[TestForm]("name").Required()).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			return nil
 		})

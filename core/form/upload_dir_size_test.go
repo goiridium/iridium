@@ -8,7 +8,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -37,7 +37,7 @@ func TestUploadStorageDirectoryLimitIsOptIn(t *testing.T) {
 			uploads := &recordingUploadDriver{promotionFileDriver: newPromotionFileDriver()}
 			uploads.storage["other-1"] = &files.FileReadData{Name: "other.pdf", Extension: ".pdf", Size: tc.stored}
 			rows := []ruledUploadModel{{ID: 1}}
-			field := components.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).Path("documents")
+			field := fields.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).Path("documents")
 			if tc.limit > 0 {
 				field = field.StorageMaxDirSize(tc.limit)
 			}

@@ -1,18 +1,18 @@
 package components
 
-import "github.com/goiridium/iridium/core/field/components"
+import "github.com/goiridium/iridium/core/field/fields"
 import "encoding/json"
 import "strings"
 import "fmt"
 import "github.com/goiridium/iridium/view/core/field/components/util"
-import "github.com/goiridium/iridium/view/blocks/fields"
+import blockfields "github.com/goiridium/iridium/view/blocks/fields"
 import "github.com/goiridium/iridium/core/security/csp"
 
 type FileUpload struct {
-    *components.FileUploadConcrete
+    *fields.FileUploadConcrete
 }
 
-func NewFileUpload(u *components.FileUploadConcrete) *FileUpload{
+func NewFileUpload(u *fields.FileUploadConcrete) *FileUpload{
     return &FileUpload{
         FileUploadConcrete: u,
     }
@@ -25,7 +25,7 @@ func (fp *FileUpload) LabelTargetID() string {
 }
 
 templ (fp *FileUpload) Component() {
-    @fields.FieldWrapper(fp) {
+    @blockfields.FieldWrapper(fp) {
         @fileUploadInner(fp)
     }
 }
@@ -116,7 +116,7 @@ templ fileUploadInner(fp *FileUpload) {
         data-deletable={ fmt.Sprintf("%t", fp.DeletableBool) }
         data-endpoint={fp.UploadEndpointStr}
         if fp.GetLabel() != "" {
-            data-label-id={ fields.LabelID(fp.GetID()) }
+            data-label-id={ blockfields.LabelID(fp.GetID()) }
         }
 		{ csp.HTMXNonceAttrs(ctx)... }
 		{ csp.WithHTMXNonce(ctx, fp.AttributesMap)... }

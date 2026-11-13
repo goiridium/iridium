@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/sse"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -38,7 +38,7 @@ func TestHaltFromALiveCallbackRerendersTheForm(t *testing.T) {
 		Operation(enum.FormOperationCreate.String()).
 		ID("live-halt").
 		Schema(
-			components.NewInputResolvable[liveHaltModel]("Name").Live().
+			fields.NewInputResolvable[liveHaltModel]("Name").Live().
 				AfterStateUpdated(func(state string, ctx *ctxForm.Field[liveHaltModel]) (string, error) {
 					return state, ctx.Halt("Lookup failed")
 				}),
@@ -107,7 +107,7 @@ func TestHaltToastSaysAnActionFailedOnlyForASubmit(t *testing.T) {
 			Operation(enum.FormOperationCreate.String()).
 			ID("live-halt-toast").
 			Schema(
-				components.NewInputResolvable[liveHaltModel]("Name").Live().
+				fields.NewInputResolvable[liveHaltModel]("Name").Live().
 					AfterStateUpdated(func(state string, ctx *ctxForm.Field[liveHaltModel]) (string, error) {
 						return state, ctx.Halt("Lookup failed")
 					}),
@@ -139,7 +139,7 @@ func TestHaltToastSaysAnActionFailedOnlyForASubmit(t *testing.T) {
 		rows := []haltEditModel{{ID: 1, Name: "stored name"}}
 		definition := form.New[haltEditModel](slicedriver.New(&rows, nil)).
 			ID("halt-toast").Operation("edit").
-			Schema(components.NewInputResolvable[haltEditModel]("Name")).
+			Schema(fields.NewInputResolvable[haltEditModel]("Name")).
 			Action(func(ctx *ctxForm.FormSubmit[haltEditModel]) error {
 				return ctx.Halt("Reopen this record before editing")
 			})

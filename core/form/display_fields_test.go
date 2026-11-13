@@ -22,8 +22,8 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
 	"github.com/goiridium/iridium/core/field/display"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
@@ -135,7 +135,7 @@ func newDisplayHarness(t *testing.T) *displayHarness {
 					display.NewTextResolvable[displayModel]("Title"),
 					display.NewTextResolvable[displayModel]("Score").Suffix("/10"),
 				),
-				components.NewInputResolvable[displayModel]("Title").Required(),
+				fields.NewInputResolvable[displayModel]("Title").Required(),
 			),
 		)
 	h.resolvable = form.NewFormResolvable("display/{id}", definition)

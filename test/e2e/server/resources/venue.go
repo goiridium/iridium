@@ -15,8 +15,8 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/field/components"
 	"github.com/goiridium/iridium/core/field/display"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/panel"
@@ -263,8 +263,8 @@ func newVenueEditPage(source *slicedriver.SliceDriver[Venue]) *panel.PanelFormRe
 				Schema(
 					display.NewTextResolvable[Venue]("Code").Prefix("#"),
 					venueStatusBadge(),
-					components.NewInputResolvable[Venue]("Name").Required().ColumnSpanFull(),
-					components.NewTextAreaResolvable[Venue]("Notes").ColumnSpanFull(),
+					fields.NewInputResolvable[Venue]("Name").Required().ColumnSpanFull(),
+					fields.NewTextAreaResolvable[Venue]("Notes").ColumnSpanFull(),
 				),
 			layout.NewCardResolvable[Venue]("On record").
 				SchemaColumnsFixed(4).

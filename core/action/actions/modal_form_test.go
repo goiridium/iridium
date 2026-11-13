@@ -19,7 +19,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/net"
@@ -172,7 +172,7 @@ func TestModalFormRendersChrome(t *testing.T) {
 		// is resolved into a FormConcrete (which is what the view
 		// receives), the modal chrome it'll render with is in place.
 		def := form.New[ModalFormUser](modalFormDriver).
-			Schema(components.NewInputResolvable[ModalFormUser]("Name"))
+			Schema(fields.NewInputResolvable[ModalFormUser]("Name"))
 		a := newAction("notify").
 			ModalTitle("Pick a name").
 			ModalDescription("This is shown to admins.").
@@ -234,7 +234,7 @@ func TestModalFormRendersChrome(t *testing.T) {
 		// Standalone forms must NOT pick up chrome out of nowhere - this
 		// is the unsupported-feature-still-works guarantee.
 		def := form.New[ModalFormUser](modalFormDriver).
-			Schema(components.NewInputResolvable[ModalFormUser]("Name"))
+			Schema(fields.NewInputResolvable[ModalFormUser]("Name"))
 		f := form.NewFormResolvable[ModalFormUser]("/standalone", def)
 		ctx := newFormCtx()
 		concrete, err := f.ResolveConcreteRaw(ctx.Writer, ctx.Request)

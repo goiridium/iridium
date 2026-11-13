@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files"
 )
 
@@ -77,7 +77,7 @@ func TestFileReferenceChecksUseTheCurrentUploaderStorageScope(t *testing.T) {
 			"documents": {"pending-id": pending},
 		},
 	}
-	uploader := &components.FileUploadConcrete{Driver: driver}
+	uploader := &fields.FileUploadConcrete{Driver: driver}
 
 	if !fileReferenceInStorage(uploader, "stored-id", "documents") {
 		t.Fatal("expected the stored reference to be accepted in its path")
@@ -102,7 +102,7 @@ func TestFileReferenceChecksRequireTheDraftOwner(t *testing.T) {
 			},
 		},
 	}
-	uploader := &components.FileUploadConcrete{Driver: driver}
+	uploader := &fields.FileUploadConcrete{Driver: driver}
 
 	if !fileReferenceBelongsToFieldForOwner(uploader, "pending-id", "documents", "draft-a") {
 		t.Fatal("expected the draft owner to be allowed to reference its pending upload")

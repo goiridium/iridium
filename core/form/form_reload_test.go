@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -101,7 +101,7 @@ func TestSuccessfulFormActionRendersAcceptedFieldsWhenReloadDisabled(t *testing.
 	batch.RegisterUserType[TestForm]()
 
 	definition := form.New[TestForm](driver).
-		Schema(components.NewInputResolvable[TestForm]("Name")).
+		Schema(fields.NewInputResolvable[TestForm]("Name")).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil }).
 		DisableReloadAfterSubmit()
 	resolvable := form.NewFormResolvable[TestForm]("accepted-action", definition)
@@ -203,7 +203,7 @@ func TestSuccessfulFormCanRerenderSubmittedState(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	definition := form.New[TestForm](driver).
-		Schema(components.NewInputResolvable[TestForm]("Name")).
+		Schema(fields.NewInputResolvable[TestForm]("Name")).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			return nil
 		}).

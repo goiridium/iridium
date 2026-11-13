@@ -14,7 +14,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -36,13 +36,13 @@ func TestCustomSelectRefusesAStoredValueThatIsNowDisabled(t *testing.T) {
 			batch.RegisterUserType[nativeCountryModel]()
 			viewdefaults.RegisterDefaultViews()
 			rows := []nativeCountryModel{{ID: 1, Name: "old", Country: "fr"}}
-			country := components.NewSelectResolvable[nativeCountryModel]("Country").
+			country := fields.NewSelectResolvable[nativeCountryModel]("Country").
 				Options([]collections.Pair[string, string]{{Key: "ca", Value: "Canada"}, {Key: "fr", Value: "France"}}).
 				DisabledOptions([]string{"fr"})
 			definition := form.New[nativeCountryModel](slicedriver.New(&rows, nil)).
 				ID("country").
 				Operation("edit").
-				Schema(components.NewInputResolvable[nativeCountryModel]("Name"), country)
+				Schema(fields.NewInputResolvable[nativeCountryModel]("Name"), country)
 			resolvable := form.NewFormResolvable("country/{id}", definition)
 			mux := http.NewServeMux()
 			form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))

@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -47,9 +47,9 @@ func TestSwitchesOnSlicePositionsSaveEveryPosition(t *testing.T) {
 				ID("services").
 				Operation("create").
 				Schema(
-					components.NewSwitchResolvable[servicesModel]("EnabledServices[0]"),
-					components.NewSwitchResolvable[servicesModel]("EnabledServices[1]"),
-					components.NewSwitchResolvable[servicesModel]("EnabledServices[2]").Checkbox(),
+					fields.NewSwitchResolvable[servicesModel]("EnabledServices[0]"),
+					fields.NewSwitchResolvable[servicesModel]("EnabledServices[1]"),
+					fields.NewSwitchResolvable[servicesModel]("EnabledServices[2]").Checkbox(),
 				).
 				Action(func(ctx *ctxForm.FormSubmit[servicesModel]) error {
 					model, err := ctx.FormModel()

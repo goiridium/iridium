@@ -25,8 +25,8 @@ import (
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
-	"github.com/goiridium/iridium/core/field/components/nested"
+	"github.com/goiridium/iridium/core/field/fields"
+	"github.com/goiridium/iridium/core/field/fields/nested"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/field/layout/tabs"
@@ -128,26 +128,26 @@ func guardedForm(d *slicedriver.SliceDriver[guarded]) *form.FormDefinitionResolv
 	return form.New[guarded](d).
 		Schema(
 			layout.NewGridResolvable[guarded]("Main").Schema(
-				components.NewInputResolvable[guarded]("Name"),
-				components.NewSelectResolvable[guarded]("Kind").Options(guardedOptions),
-				components.NewSelectResolvable[guarded]("Mode").Options(guardedOptions).Native(),
-				components.NewRadioResolvable[guarded]("Choice").Options(guardedOptions),
+				fields.NewInputResolvable[guarded]("Name"),
+				fields.NewSelectResolvable[guarded]("Kind").Options(guardedOptions),
+				fields.NewSelectResolvable[guarded]("Mode").Options(guardedOptions).Native(),
+				fields.NewRadioResolvable[guarded]("Choice").Options(guardedOptions),
 			),
 			layout.NewCardResolvable[guarded]("Details").Schema(
-				components.NewTextAreaResolvable[guarded]("Notes"),
-				components.NewSwitchResolvable[guarded]("Active"),
+				fields.NewTextAreaResolvable[guarded]("Notes"),
+				fields.NewSwitchResolvable[guarded]("Active"),
 			),
 			layout.NewFieldSetResolvable[guarded]("Look").Schema(
-				components.NewColorResolvable[guarded]("Colour"),
-				components.NewRangeResolvable[guarded]("Score"),
+				fields.NewColorResolvable[guarded]("Colour"),
+				fields.NewRangeResolvable[guarded]("Score"),
 			),
 			tabs.NewTabContainerResolvable[guarded]("Tabs").Schema(
 				tabs.NewTabResolvable[guarded]("Dates").Schema(
-					components.NewTimeResolvable[guarded]("Founded"),
+					fields.NewTimeResolvable[guarded]("Founded"),
 				),
 			),
 			repeater.NewRepeaterResolvable[guarded]("Items").Schema(
-				components.NewInputResolvable[guarded]("Label"),
+				fields.NewInputResolvable[guarded]("Label"),
 			),
 			repeater.NewKeyValueResolvable[guarded]("Attributes"),
 		).
@@ -159,8 +159,8 @@ func guardedWizardForm(d *slicedriver.SliceDriver[guarded]) *form.FormDefinition
 		Schema(
 			wizard.NewWizardResolvable[guarded]("Wizard").Schema(
 				wizard.NewWizardStepResolvable[guarded]("Files").Schema(
-					components.NewFileUploadResolvable[guarded]("Logo").Path("logos"),
-					components.NewCustomResolvable[guarded]("Extra").Component(templ.Raw(`<span>extra</span>`)),
+					fields.NewFileUploadResolvable[guarded]("Logo").Path("logos"),
+					fields.NewCustomResolvable[guarded]("Extra").Component(templ.Raw(`<span>extra</span>`)),
 				),
 			),
 		).
@@ -210,18 +210,18 @@ func TestAnOverrideForOneModelsTypesRuns(t *testing.T) {
 	type M = guarded
 	overrides := map[string]func() int64{
 		// Fields and layouts.
-		"input field":       countResolver[*components.InputResolvable[M], *components.InputConcrete, *ctxForm.Field[M]](resolvers.InputResolver),
-		"select field":      countResolver[*components.SelectResolvable[M], *components.SelectConcrete, *ctxForm.Field[M]](resolvers.SelectResolver),
-		"native select":     countResolver[*components.SelectResolvable[M], *components.SelectNativeConcrete, *ctxForm.Field[M]](resolvers.SelectNativeResolver),
-		"radio field":       countResolver[*components.RadioResolvable[M], *components.RadioConcrete, *ctxForm.Field[M]](resolvers.RadioResolver),
-		"text area":         countResolver[*components.TextAreaResolvable[M], *components.TextAreaConcrete, *ctxForm.Field[M]](resolvers.TextAreaResolver),
-		"switch field":      countResolver[*components.SwitchResolvable[M], *components.SwitchConcrete, *ctxForm.Field[M]](resolvers.SwitchResolver),
-		"colour field":      countResolver[*components.ColorResolvable[M], *components.ColorConcrete, *ctxForm.Field[M]](resolvers.ColorResolver),
-		"time field":        countResolver[*components.TimeResolvable[M], *components.TimeConcrete, *ctxForm.Field[M]](resolvers.TimeResolver),
-		"range field":       countResolver[*components.RangeResolvable[M], *components.RangeConcrete, *ctxForm.Field[M]](resolvers.RangeResolver),
-		"file upload":       countResolver[*components.FileUploadResolvable[M], *components.FileUploadConcrete, *ctxForm.Field[M]](resolvers.FileUploadResolver),
+		"input field":       countResolver[*fields.InputResolvable[M], *fields.InputConcrete, *ctxForm.Field[M]](resolvers.InputResolver),
+		"select field":      countResolver[*fields.SelectResolvable[M], *fields.SelectConcrete, *ctxForm.Field[M]](resolvers.SelectResolver),
+		"native select":     countResolver[*fields.SelectResolvable[M], *fields.SelectNativeConcrete, *ctxForm.Field[M]](resolvers.SelectNativeResolver),
+		"radio field":       countResolver[*fields.RadioResolvable[M], *fields.RadioConcrete, *ctxForm.Field[M]](resolvers.RadioResolver),
+		"text area":         countResolver[*fields.TextAreaResolvable[M], *fields.TextAreaConcrete, *ctxForm.Field[M]](resolvers.TextAreaResolver),
+		"switch field":      countResolver[*fields.SwitchResolvable[M], *fields.SwitchConcrete, *ctxForm.Field[M]](resolvers.SwitchResolver),
+		"colour field":      countResolver[*fields.ColorResolvable[M], *fields.ColorConcrete, *ctxForm.Field[M]](resolvers.ColorResolver),
+		"time field":        countResolver[*fields.TimeResolvable[M], *fields.TimeConcrete, *ctxForm.Field[M]](resolvers.TimeResolver),
+		"range field":       countResolver[*fields.RangeResolvable[M], *fields.RangeConcrete, *ctxForm.Field[M]](resolvers.RangeResolver),
+		"file upload":       countResolver[*fields.FileUploadResolvable[M], *fields.FileUploadConcrete, *ctxForm.Field[M]](resolvers.FileUploadResolver),
 		"file upload setup": countResolver[*nested.FileUploadConfigResolvable[M], *nested.FileUploadConfigConcrete, *ctxForm.Field[M]](resolvers.FileUploadConfigResolver),
-		"custom field":      countResolver[*components.CustomResolvable[M], *components.CustomConcrete, *ctxForm.Field[M]](resolvers.CustomResolver),
+		"custom field":      countResolver[*fields.CustomResolvable[M], *fields.CustomConcrete, *ctxForm.Field[M]](resolvers.CustomResolver),
 		"field base":        countResolver[*field.BaseFieldResolvable[M], *field.BaseFieldConcrete, *ctxForm.Field[M]](resolvers.BaseFieldResolver),
 		"form field base":   countResolver[*field.BaseFormFieldResolvable[M], *field.BaseFormFieldConcrete, *ctxForm.Field[M]](resolvers.BaseFormFieldResolver),
 		"layout base":       countResolver[*field.BaseFormFieldLayoutResolvable[M], *field.BaseFormFieldLayoutConcrete, *ctxForm.Field[M]](resolvers.BaseFormFieldLayoutResolver),

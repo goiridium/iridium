@@ -13,7 +13,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -29,7 +29,7 @@ type swatchModel struct {
 // Title and no value at all for Colour, as a browser does when a custom
 // component sends nothing under the field's name. It returns the response and
 // the stored row.
-func saveSwatch(t *testing.T, slug string, colour *components.CustomResolvable[swatchModel]) (*httptest.ResponseRecorder, swatchModel) {
+func saveSwatch(t *testing.T, slug string, colour *fields.CustomResolvable[swatchModel]) (*httptest.ResponseRecorder, swatchModel) {
 	t.Helper()
 	configureStatefulForms(t)
 	batch.RegisterUserType[swatchModel]()
@@ -37,7 +37,7 @@ func saveSwatch(t *testing.T, slug string, colour *components.CustomResolvable[s
 	rows := []swatchModel{{ID: 1, Title: "Logo", Colour: "blue"}}
 	d := slicedriver.New(&rows, nil)
 	definition := form.New[swatchModel](d).ID(slug).Operation("edit").Schema(
-		components.NewInputResolvable[swatchModel]("Title"),
+		fields.NewInputResolvable[swatchModel]("Title"),
 		colour,
 	)
 	resolvable := form.NewFormResolvable(slug+"/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[swatchModel]) error {
@@ -76,13 +76,13 @@ func saveSwatch(t *testing.T, slug string, colour *components.CustomResolvable[s
 // of its form fail with "This form can no longer be continued". The stored
 // value is now kept, and ClearWhenOmitted empties it instead.
 func TestAnOmittedCustomControlKeepsOrClearsItsValue(t *testing.T) {
-	display := components.NewCustomResolvable[swatchModel]("Colour").Component(templ.Raw("<p>display only</p>"))
+	display := fields.NewCustomResolvable[swatchModel]("Colour").Component(templ.Raw("<p>display only</p>"))
 	response, row := saveSwatch(t, "swatch-display", display)
 	if response.Code != http.StatusOK || row.Title != "Logo 2" || row.Colour != "blue" {
 		t.Fatalf("display-only custom field: status %d (%s), saved %+v; want 200 and Colour kept", response.Code, firstBodyLine(response.Body.String()), row)
 	}
 
-	checkbox := components.NewCustomResolvable[swatchModel]("Colour").ClearWhenOmitted().
+	checkbox := fields.NewCustomResolvable[swatchModel]("Colour").ClearWhenOmitted().
 		Component(templ.Raw(`<input type="checkbox" name="Colour" value="blue">`))
 	response, row = saveSwatch(t, "swatch-checkbox", checkbox)
 	if response.Code != http.StatusOK || row.Title != "Logo 2" || row.Colour != "" {

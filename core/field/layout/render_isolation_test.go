@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/form/options"
@@ -62,10 +62,10 @@ func loadForm(t *testing.T, fields ...field.IFormFieldResolvable[renderIsolation
 // concurrent writes directly.
 func TestBroadcastFieldsDoNotWriteIntoSharedAttributes(t *testing.T) {
 	configured := templ.Attributes{"data-test": "configured"}
-	withAttributes := components.NewInputResolvable[renderIsolationModel]("Name").
+	withAttributes := fields.NewInputResolvable[renderIsolationModel]("Name").
 		Attributes(configured).
 		Broadcast()
-	withDefaults := components.NewInputResolvable[renderIsolationModel]("Owner").Broadcast()
+	withDefaults := fields.NewInputResolvable[renderIsolationModel]("Owner").Broadcast()
 
 	var wg sync.WaitGroup
 	for range 8 {
@@ -121,7 +121,7 @@ func TestRepeaterCardControlsRespectCountLimits(t *testing.T) {
 		definition := form.New[repeaterLimitsModel](nil).Schema(
 			repeater.NewRepeaterResolvable[repeaterLimitsModel]("Items").
 				Deletable().Duplicable().MinCount(1).MaxCount(3).
-				Schema(components.NewInputResolvable[repeaterLimitsModel]("Text")),
+				Schema(fields.NewInputResolvable[repeaterLimitsModel]("Text")),
 		)
 		manager := form.NewFormLifecycleManager(definition.Resolve(ctx), ctx, options.NewIgnoreAllFieldValidation(), state)
 		result, err := manager.RunLoadLifecycle()

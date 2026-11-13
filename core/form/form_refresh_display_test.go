@@ -12,7 +12,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -37,8 +37,8 @@ func TestRefreshedFormRendersAndSavesDatesAsTheFirstRender(t *testing.T) {
 					batch.RegisterUserType[scheduleModel]()
 					viewdefaults.RegisterDefaultViews()
 					definition := form.New[scheduleModel](store.driver).ID("schedule").Operation("edit").Schema(
-						components.NewTimeResolvable[scheduleModel]("Opens").ShowTime(),
-						components.NewTimeResolvable[scheduleModel]("Day"),
+						fields.NewTimeResolvable[scheduleModel]("Opens").ShowTime(),
+						fields.NewTimeResolvable[scheduleModel]("Day"),
 					)
 					resolvable := form.NewFormResolvable("schedule/{id}", definition)
 					mux := http.NewServeMux()

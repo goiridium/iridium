@@ -1,7 +1,7 @@
 package templates
 
 var FormAliasImportTemplate = []string{
-	"github.com/goiridium/iridium/core/field/components",
+	"github.com/goiridium/iridium/core/field/fields",
 	"github.com/goiridium/iridium/core/field/display",
 	"github.com/goiridium/iridium/core/field/layout",
 	"github.com/goiridium/iridium/core/field/layout/tabs",
@@ -34,55 +34,55 @@ func Form(d ...driver.IDriver[{{.QualifiedTypeName}}]) *form.FormDefinitionResol
 // Form Fields //
 
 // FormInput is a single line text-input.
-func FormInput(name string) *components.InputResolvable[{{.QualifiedTypeName}}] {
-	return components.NewInputResolvable[{{.QualifiedTypeName}}](name)
+func FormInput(name string) *fields.InputResolvable[{{.QualifiedTypeName}}] {
+	return fields.NewInputResolvable[{{.QualifiedTypeName}}](name)
 }
 
 // FormRadio renders a group of radio buttons backed by .Options(...).
-func FormRadio(name string) *components.RadioResolvable[{{.QualifiedTypeName}}] {
-	return components.NewRadioResolvable[{{.QualifiedTypeName}}](name)
+func FormRadio(name string) *fields.RadioResolvable[{{.QualifiedTypeName}}] {
+	return fields.NewRadioResolvable[{{.QualifiedTypeName}}](name)
 }
 
 // FormSelect is a dropdown with optional search and remote loading.
-func FormSelect(name string) *components.SelectResolvable[{{.QualifiedTypeName}}] {
-	return components.NewSelectResolvable[{{.QualifiedTypeName}}](name)
+func FormSelect(name string) *fields.SelectResolvable[{{.QualifiedTypeName}}] {
+	return fields.NewSelectResolvable[{{.QualifiedTypeName}}](name)
 }
 
 // FormTextArea is a multi-line text input. 
-func FormTextArea(name string) *components.TextAreaResolvable[{{.QualifiedTypeName}}] {
-	return components.NewTextAreaResolvable[{{.QualifiedTypeName}}](name)
+func FormTextArea(name string) *fields.TextAreaResolvable[{{.QualifiedTypeName}}] {
+	return fields.NewTextAreaResolvable[{{.QualifiedTypeName}}](name)
 }
 
 // FormSwitch is a boolean toggle. Can be turned into a Checkbox as well through its configuration.
-func FormSwitch(name string) *components.SwitchResolvable[{{.QualifiedTypeName}}] {
-	return components.NewSwitchResolvable[{{.QualifiedTypeName}}](name)
+func FormSwitch(name string) *fields.SwitchResolvable[{{.QualifiedTypeName}}] {
+	return fields.NewSwitchResolvable[{{.QualifiedTypeName}}](name)
 }
 
 // FormColorPicker displays a native colour selector on the form. 
-func FormColorPicker(name string) *components.ColorResolvable[{{.QualifiedTypeName}}] {
-	return components.NewColorResolvable[{{.QualifiedTypeName}}](name)
+func FormColorPicker(name string) *fields.ColorResolvable[{{.QualifiedTypeName}}] {
+	return fields.NewColorResolvable[{{.QualifiedTypeName}}](name)
 }
 
 // FormTime is a date/time picker.
-func FormTime(name string) *components.TimeResolvable[{{.QualifiedTypeName}}] {
-	return components.NewTimeResolvable[{{.QualifiedTypeName}}](name)
+func FormTime(name string) *fields.TimeResolvable[{{.QualifiedTypeName}}] {
+	return fields.NewTimeResolvable[{{.QualifiedTypeName}}](name)
 }
 
 // FormRange is a numeric slider.
-func FormRange(name string) *components.RangeResolvable[{{.QualifiedTypeName}}] {
-	return components.NewRangeResolvable[{{.QualifiedTypeName}}](name)
+func FormRange(name string) *fields.RangeResolvable[{{.QualifiedTypeName}}] {
+	return fields.NewRangeResolvable[{{.QualifiedTypeName}}](name)
 }
 
 // FormFileUpload is a FilePond-backed uploader. Pass one or more
 // FilePondDriver instances to control where uploads land (filesystem,
 // S3, custom).
-func FormFileUpload(name string, drivers ...files.FilePondDriver) *components.FileUploadResolvable[{{.QualifiedTypeName}}] {
-	return components.NewFileUploadResolvable[{{.QualifiedTypeName}}](name, drivers...)
+func FormFileUpload(name string, drivers ...files.FilePondDriver) *fields.FileUploadResolvable[{{.QualifiedTypeName}}] {
+	return fields.NewFileUploadResolvable[{{.QualifiedTypeName}}](name, drivers...)
 }
 
 // FormCustom allows for a custom templ component to be rendered apart of a form.
-func FormCustom(name string) *components.CustomResolvable[{{.QualifiedTypeName}}] {
-	return components.NewCustomResolvable[{{.QualifiedTypeName}}](name)
+func FormCustom(name string) *fields.CustomResolvable[{{.QualifiedTypeName}}] {
+	return fields.NewCustomResolvable[{{.QualifiedTypeName}}](name)
 }
 
 // Display fields: a record's values shown in place of inputs. They sit in

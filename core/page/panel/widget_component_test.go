@@ -15,7 +15,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxWidget"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/table"
 	tableComponents "github.com/goiridium/iridium/core/table/column/components"
@@ -56,7 +56,7 @@ func TestWidgetComponentRendersForTheUsersItIsShownTo(t *testing.T) {
 			Columns(tableComponents.NewTextColumnResolvable[hiddenWidgetRecord]("Status"))).
 			HiddenFn(hiddenFromGuests), "awaiting-pickup"},
 		{"form", formWidget.NewFormWidgetResolvable("settings", form.New[hiddenWidgetRecord](nil).
-			Schema(components.NewInputResolvable[hiddenWidgetRecord]("Status").Label("Pickup status"))).
+			Schema(fields.NewInputResolvable[hiddenWidgetRecord]("Status").Label("Pickup status"))).
 			HiddenFn(hiddenFromGuests), "Pickup status"},
 	} {
 		render := func(role string) string {

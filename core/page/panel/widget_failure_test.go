@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/context/ctxWidget"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	formWidget "github.com/goiridium/iridium/core/widget/form"
 	"github.com/goiridium/iridium/core/widget/stats"
@@ -36,7 +36,7 @@ func TestFailingWidgetRendersInlineErrorInsteadOfBreakingThePage(t *testing.T) {
 		FillModel(func(*ctxForm.FormSubmit[widgetFailureModel]) (*widgetFailureModel, error) {
 			return nil, errors.New("settings store offline")
 		}).
-		Schema(components.NewInputResolvable[widgetFailureModel]("Name")))
+		Schema(fields.NewInputResolvable[widgetFailureModel]("Name")))
 
 	for _, columns := range []map[string]int{nil, {"md": 2}} {
 		page := NewCustomPanelPage("Reports", "/reports").
@@ -110,7 +110,7 @@ func TestWidgetComponentRendersInlineErrorWhenItCannotResolve(t *testing.T) {
 		FillModel(func(*ctxForm.FormSubmit[widgetFailureModel]) (*widgetFailureModel, error) {
 			return nil, errors.New("settings store offline")
 		}).
-		Schema(components.NewInputResolvable[widgetFailureModel]("Name")))
+		Schema(fields.NewInputResolvable[widgetFailureModel]("Name")))
 
 	var out bytes.Buffer
 	func() {

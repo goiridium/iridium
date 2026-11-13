@@ -8,13 +8,13 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/goiridium/iridium/core/field/components"
+import "github.com/goiridium/iridium/core/field/fields"
 
 type Range struct {
-	*components.RangeConcrete
+	*fields.RangeConcrete
 }
 
-func NewRange(u *components.RangeConcrete) *Range {
+func NewRange(u *fields.RangeConcrete) *Range {
 	return &Range{
 		RangeConcrete: u,
 	}

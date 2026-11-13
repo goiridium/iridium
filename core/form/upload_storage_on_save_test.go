@@ -11,7 +11,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -32,7 +32,7 @@ func TestSavingUploadsChecksTheStorageLimitAgain(t *testing.T) {
 	definition := form.New[ruledUploadModel](slicedriver.New(&rows, nil)).
 		ID("ruled").
 		Operation("edit").
-		Schema(components.NewFileUploadResolvable[ruledUploadModel]("Document", driver).Path("documents").StorageMaxDirSize(20))
+		Schema(fields.NewFileUploadResolvable[ruledUploadModel]("Document", driver).Path("documents").StorageMaxDirSize(20))
 	resolvable := form.NewFormResolvable("ruled/{id}", definition)
 	mux := http.NewServeMux()
 	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))

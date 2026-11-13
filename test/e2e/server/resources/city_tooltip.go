@@ -2,7 +2,7 @@ package resources
 
 import (
 	"github.com/goiridium/iridium/core/driver/gormdriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/panel"
 	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
@@ -33,10 +33,10 @@ func getCityTooltipModalTable(driver *gormdriver.GormDriver[City]) *table.TableD
 		).
 		ClickModalForm(form.New[City](driver).
 			Schema(
-				components.NewInputResolvable[City]("Name"),
-				components.NewInputResolvable[City]("Description").
+				fields.NewInputResolvable[City]("Name"),
+				fields.NewInputResolvable[City]("Description").
 					Tooltip(longFieldTooltip),
-				components.NewInputResolvable[City]("Notes"),
+				fields.NewInputResolvable[City]("Notes"),
 			)).
 		ClickModalTitle("Describe city")
 }

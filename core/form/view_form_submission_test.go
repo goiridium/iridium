@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -46,7 +46,7 @@ func newViewHarness(t *testing.T) *viewHarness {
 		BeforeAction(count).
 		Action(count).
 		AfterAction(count).
-		Schema(components.NewInputResolvable[viewableModel]("Name").Live())
+		Schema(fields.NewInputResolvable[viewableModel]("Name").Live())
 	h.resolvable = form.NewFormResolvable("viewable/{id}", definition)
 	form.RegisterRoutes(h.resolvable, wrapper.NewGeneralMux(h.mux))
 	return h

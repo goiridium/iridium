@@ -3,7 +3,7 @@ package resources
 import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/wizard"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/panel"
@@ -18,11 +18,11 @@ func getWizardForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionReso
 		Schema(
 			wizard.NewWizardResolvable[City]("Wizard").Schema(
 				wizard.NewWizardStepResolvable[City]("Basics").Label("Basics").
-					Schema(components.NewInputResolvable[City]("Name")),
+					Schema(fields.NewInputResolvable[City]("Name")),
 				wizard.NewWizardStepResolvable[City]("Location").Label("Location").
-					Schema(components.NewInputResolvable[City]("Region")),
+					Schema(fields.NewInputResolvable[City]("Region")),
 				wizard.NewWizardStepResolvable[City]("Details").Label("Details").
-					Schema(components.NewInputResolvable[City]("Description")),
+					Schema(fields.NewInputResolvable[City]("Description")),
 			),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error {

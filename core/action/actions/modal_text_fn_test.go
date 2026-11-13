@@ -10,7 +10,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/context/ctxAction"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 )
 
@@ -22,7 +22,7 @@ func TestModalTextFnsWorkOutTheTextPerRequest(t *testing.T) {
 	order := func(ctx *ctxAction.Action) string { return ctx.Request.URL.Query().Get("order") }
 	definition := form.New[ModalFormUser](nil).
 		ID("refund").
-		Schema(components.NewInputResolvable[ModalFormUser]("Name"))
+		Schema(fields.NewInputResolvable[ModalFormUser]("Name"))
 	action := actions.NewActionResolvable[*ctxAction.Action, any]("refund", resolvers.BaseActionResolver, "").
 		ModalTitle("Refund").
 		ModalTitleFn(func(ctx *ctxAction.Action) string { return "Refund order " + order(ctx) }).

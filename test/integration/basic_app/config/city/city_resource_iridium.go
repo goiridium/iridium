@@ -8,8 +8,8 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/field/components"
 	"github.com/goiridium/iridium/core/field/display"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/field/layout/tabs"
@@ -49,55 +49,55 @@ func Form(d ...driver.IDriver[City]) *form.FormDefinitionResolvable[City] {
 // Form Fields //
 
 // FormInput is a single line text-input.
-func FormInput(name string) *components.InputResolvable[City] {
-	return components.NewInputResolvable[City](name)
+func FormInput(name string) *fields.InputResolvable[City] {
+	return fields.NewInputResolvable[City](name)
 }
 
 // FormRadio renders a group of radio buttons backed by .Options(...).
-func FormRadio(name string) *components.RadioResolvable[City] {
-	return components.NewRadioResolvable[City](name)
+func FormRadio(name string) *fields.RadioResolvable[City] {
+	return fields.NewRadioResolvable[City](name)
 }
 
 // FormSelect is a dropdown with optional search and remote loading.
-func FormSelect(name string) *components.SelectResolvable[City] {
-	return components.NewSelectResolvable[City](name)
+func FormSelect(name string) *fields.SelectResolvable[City] {
+	return fields.NewSelectResolvable[City](name)
 }
 
 // FormTextArea is a multi-line text input.
-func FormTextArea(name string) *components.TextAreaResolvable[City] {
-	return components.NewTextAreaResolvable[City](name)
+func FormTextArea(name string) *fields.TextAreaResolvable[City] {
+	return fields.NewTextAreaResolvable[City](name)
 }
 
 // FormSwitch is a boolean toggle. Can be turned into a Checkbox as well through its configuration.
-func FormSwitch(name string) *components.SwitchResolvable[City] {
-	return components.NewSwitchResolvable[City](name)
+func FormSwitch(name string) *fields.SwitchResolvable[City] {
+	return fields.NewSwitchResolvable[City](name)
 }
 
 // FormColorPicker displays a native colour selector on the form.
-func FormColorPicker(name string) *components.ColorResolvable[City] {
-	return components.NewColorResolvable[City](name)
+func FormColorPicker(name string) *fields.ColorResolvable[City] {
+	return fields.NewColorResolvable[City](name)
 }
 
 // FormTime is a date/time picker.
-func FormTime(name string) *components.TimeResolvable[City] {
-	return components.NewTimeResolvable[City](name)
+func FormTime(name string) *fields.TimeResolvable[City] {
+	return fields.NewTimeResolvable[City](name)
 }
 
 // FormRange is a numeric slider.
-func FormRange(name string) *components.RangeResolvable[City] {
-	return components.NewRangeResolvable[City](name)
+func FormRange(name string) *fields.RangeResolvable[City] {
+	return fields.NewRangeResolvable[City](name)
 }
 
 // FormFileUpload is a FilePond-backed uploader. Pass one or more
 // FilePondDriver instances to control where uploads land (filesystem,
 // S3, custom).
-func FormFileUpload(name string, drivers ...files.FilePondDriver) *components.FileUploadResolvable[City] {
-	return components.NewFileUploadResolvable[City](name, drivers...)
+func FormFileUpload(name string, drivers ...files.FilePondDriver) *fields.FileUploadResolvable[City] {
+	return fields.NewFileUploadResolvable[City](name, drivers...)
 }
 
 // FormCustom allows for a custom templ component to be rendered apart of a form.
-func FormCustom(name string) *components.CustomResolvable[City] {
-	return components.NewCustomResolvable[City](name)
+func FormCustom(name string) *fields.CustomResolvable[City] {
+	return fields.NewCustomResolvable[City](name)
 }
 
 // Display fields: a record's values shown in place of inputs. They sit in

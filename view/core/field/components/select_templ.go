@@ -8,13 +8,13 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/goiridium/iridium/core/field/components"
+import "github.com/goiridium/iridium/core/field/fields"
 
 type Select struct {
-	*components.SelectConcrete
+	*fields.SelectConcrete
 }
 
-func NewSelect(u *components.SelectConcrete) *Select {
+func NewSelect(u *fields.SelectConcrete) *Select {
 	return &Select{
 		SelectConcrete: u,
 	}

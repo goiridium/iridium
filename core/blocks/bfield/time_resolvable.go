@@ -5,7 +5,7 @@ import (
 
 	"github.com/goiridium/iridium/core/blocks/bfield/constants"
 	"github.com/goiridium/iridium/core/context"
-	"github.com/goiridium/iridium/core/field/components/config"
+	"github.com/goiridium/iridium/core/field/fields/config"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/iridiumgo/iridium-icons/icon"
 )

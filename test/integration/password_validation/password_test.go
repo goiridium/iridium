@@ -17,7 +17,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/gorilla/sessions"
@@ -44,8 +44,8 @@ func TestPasswordValidationFollowsInteraction(t *testing.T) {
 	saves := 0
 	var savedState *formstate.State
 	definition := form.New[account](nil).Operation("create").Schema(
-		components.NewInputResolvable[account]("Username").Live().Required(),
-		components.NewInputResolvable[account]("Password").Password().Required(),
+		fields.NewInputResolvable[account]("Username").Live().Required(),
+		fields.NewInputResolvable[account]("Password").Password().Required(),
 	).Action(func(ctx *ctxForm.FormSubmit[account]) error {
 		saves++
 		savedState = ctx.StatePointer()

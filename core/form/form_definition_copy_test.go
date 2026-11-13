@@ -4,16 +4,16 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 )
 
 type formDefinitionCopyModel struct{}
 
 func TestSchemaReplacesDerivedRelationships(t *testing.T) {
-	first := components.NewInputResolvable[formDefinitionCopyModel]("First").
+	first := fields.NewInputResolvable[formDefinitionCopyModel]("First").
 		Relationship(field.Relationship{Name: "FirstRelationship"})
-	second := components.NewInputResolvable[formDefinitionCopyModel]("Second").
+	second := fields.NewInputResolvable[formDefinitionCopyModel]("Second").
 		Relationship(field.Relationship{Name: "SecondRelationship"})
 
 	definition := form.New[formDefinitionCopyModel](nil).Schema(first)
@@ -30,7 +30,7 @@ func TestSchemaReplacesDerivedRelationships(t *testing.T) {
 func TestFormDefinitionCopyOwnsComponentState(t *testing.T) {
 	definition := form.New[formDefinitionCopyModel](nil).
 		ID("original").
-		Schema(components.NewInputResolvable[formDefinitionCopyModel]("Name"))
+		Schema(fields.NewInputResolvable[formDefinitionCopyModel]("Name"))
 	definition.FieldRelationships["Original"] = nil
 
 	copied := definition.Copy().ID("copy")

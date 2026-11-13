@@ -11,7 +11,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/field/layout/tabs"
@@ -63,25 +63,25 @@ func TestFormResolvesEverySupportedLayout(t *testing.T) {
 	ctx.SetState(state)
 	definition := form.New[allLayoutModel](nil).Schema(
 		layout.NewGridResolvable[allLayoutModel]("Grid").
-			Schema(components.NewInputResolvable[allLayoutModel]("GridValue")),
+			Schema(fields.NewInputResolvable[allLayoutModel]("GridValue")),
 		layout.NewCardResolvable[allLayoutModel]("Card").
-			Schema(components.NewInputResolvable[allLayoutModel]("CardValue")),
+			Schema(fields.NewInputResolvable[allLayoutModel]("CardValue")),
 		layout.NewFieldSetResolvable[allLayoutModel]("FieldSet").
 			HideBorder().
-			Schema(components.NewInputResolvable[allLayoutModel]("FieldSetValue")),
+			Schema(fields.NewInputResolvable[allLayoutModel]("FieldSetValue")),
 		tabs.NewTabContainerResolvable[allLayoutModel]("Tabs").
 			Schema(
 				tabs.NewTabResolvable[allLayoutModel]("Tab").
-					Schema(components.NewInputResolvable[allLayoutModel]("TabValue")),
+					Schema(fields.NewInputResolvable[allLayoutModel]("TabValue")),
 			),
 		wizard.NewWizardResolvable[allLayoutModel]("Wizard").
 			Schema(
 				wizard.NewWizardStepResolvable[allLayoutModel]("WizardStep").
-					Schema(components.NewInputResolvable[allLayoutModel]("WizardValue")),
+					Schema(fields.NewInputResolvable[allLayoutModel]("WizardValue")),
 			),
 		repeater.NewRepeaterResolvable[allLayoutModel]("RepeaterValues").
 			FixedCount(1).
-			Schema(components.NewInputResolvable[allLayoutModel]("Value")),
+			Schema(fields.NewInputResolvable[allLayoutModel]("Value")),
 	)
 	manager := form.NewFormLifecycleManager(
 		definition.Resolve(ctx),

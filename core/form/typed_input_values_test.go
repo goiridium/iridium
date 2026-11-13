@@ -11,7 +11,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -47,8 +47,8 @@ func TestValuesThatDoNotFitTheFieldTypeAreValidationErrors(t *testing.T) {
 			batch.RegisterUserType[typedValuesModel]()
 			viewdefaults.RegisterDefaultViews()
 			rows := []typedValuesModel{{ID: 1, Level: 5, Count: 7}}
-			level := components.NewInputResolvable[typedValuesModel]("Level")
-			count := components.NewInputResolvable[typedValuesModel]("Count")
+			level := fields.NewInputResolvable[typedValuesModel]("Level")
+			count := fields.NewInputResolvable[typedValuesModel]("Count")
 			if tc.hook {
 				level.MutateStateBeforeValidationAs(func(s int8, _ *ctxForm.Field[typedValuesModel]) (int8, error) { return s, nil })
 				count.MutateStateBeforeValidationAs(func(s int, _ *ctxForm.Field[typedValuesModel]) (int, error) { return s, nil })

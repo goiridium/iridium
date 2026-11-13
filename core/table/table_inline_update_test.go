@@ -14,7 +14,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	fieldComponents "github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/table"
 	tableComponents "github.com/goiridium/iridium/core/table/column/components"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -90,7 +90,7 @@ func TestInlineSelectStoresOnlyItsOptions(t *testing.T) {
 			definition := table.New[renderedTableModel](slicedriver.New(&rows, &sync.RWMutex{})).
 				ID("events").
 				Columns(tableComponents.NewSelectColumnResolvable[renderedTableModel]("Status").
-					Field(fieldComponents.NewSelectResolvable[renderedTableModel]("Status").DisabledOptions([]string{"archived"})).
+					Field(fields.NewSelectResolvable[renderedTableModel]("Status").DisabledOptions([]string{"archived"})).
 					OptionsFn(func(*ctxForm.Field[renderedTableModel]) []collections.Pair[string, string] {
 						return []collections.Pair[string, string]{{Key: "open", Value: "Open"}, {Key: "closed", Value: "Closed"}, {Key: "archived", Value: "Archived"}}
 					}).

@@ -14,7 +14,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -73,10 +73,10 @@ func TestUnboundFieldNamesAreWarnedAboutInDevelopment(t *testing.T) {
 		definition := form.New[unboundFieldModel](slicedriver.New(&rows, nil)).
 			ID("unbound").Operation("edit").
 			Schema(
-				components.NewInputResolvable[unboundFieldModel]("Name"),
-				components.NewInputResolvable[unboundFieldModel]("name"),
-				components.NewInputResolvable[unboundFieldModel]("nickname"),
-				components.NewInputResolvable[unboundFieldModel]("Email"),
+				fields.NewInputResolvable[unboundFieldModel]("Name"),
+				fields.NewInputResolvable[unboundFieldModel]("name"),
+				fields.NewInputResolvable[unboundFieldModel]("nickname"),
+				fields.NewInputResolvable[unboundFieldModel]("Email"),
 			).
 			Action(func(ctx *ctxForm.FormSubmit[unboundFieldModel]) error {
 				_, err := ctx.Save()

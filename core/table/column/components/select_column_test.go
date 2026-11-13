@@ -16,7 +16,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	fieldComponents "github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	tableComponents "github.com/goiridium/iridium/core/table/column/components"
 	"github.com/goiridium/iridium/network/request"
 )
@@ -250,7 +250,7 @@ func TestSelectColumnAuthorizationReceivesResolvedListTableRequest(t *testing.T)
 }
 
 func TestSelectColumnCanReuseFormSelectConfiguration(t *testing.T) {
-	shared := fieldComponents.NewSelectResolvable[inlineSelectModel]("Status").
+	shared := fields.NewSelectResolvable[inlineSelectModel]("Status").
 		Options([]collections.Pair[string, string]{{Key: "draft", Value: "Draft"}}).
 		Required()
 	column := tableComponents.NewSelectColumnResolvable[inlineSelectModel]("Status").

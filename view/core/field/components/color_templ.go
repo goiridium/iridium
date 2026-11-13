@@ -8,13 +8,13 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/goiridium/iridium/core/field/components"
+import "github.com/goiridium/iridium/core/field/fields"
 
 type Color struct {
-	*components.ColorConcrete
+	*fields.ColorConcrete
 }
 
-func NewColor(u *components.ColorConcrete) *Color {
+func NewColor(u *fields.ColorConcrete) *Color {
 	return &Color{
 		ColorConcrete: u,
 	}

@@ -8,13 +8,13 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/goiridium/iridium/core/field/components"
+import "github.com/goiridium/iridium/core/field/fields"
 
 type Switch struct {
-	*components.SwitchConcrete
+	*fields.SwitchConcrete
 }
 
-func NewSwitch(u *components.SwitchConcrete) *Switch {
+func NewSwitch(u *fields.SwitchConcrete) *Switch {
 	return &Switch{
 		SwitchConcrete: u,
 	}

@@ -7,7 +7,7 @@ import (
 
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
@@ -42,93 +42,93 @@ func TestSchemaRefusesATypedCallbackItsFieldCantHold(t *testing.T) {
 	}{
 		"an int on a text field": {
 			field: func() field.IFormFieldResolvable[M] {
-				return components.NewInputResolvable[M]("Name").AfterStateUpdatedAs(intState)
+				return fields.NewInputResolvable[M]("Name").AfterStateUpdatedAs(intState)
 			},
 			refused: `form field "Name": the callback given to AfterStateUpdatedAs reads its state as int, but the field holds text`,
 		},
 		"an int default on a text field": {
 			field: func() field.IFormFieldResolvable[M] {
-				return components.NewInputResolvable[M]("Name").DefaultValueAs(3)
+				return fields.NewInputResolvable[M]("Name").DefaultValueAs(3)
 			},
 			refused: `the callback given to DefaultValueAs reads its state as int`,
 		},
 		"an int on a switch": {
 			field: func() field.IFormFieldResolvable[M] {
-				return components.NewSwitchResolvable[M]("Active").AfterStateUpdatedAs(intState)
+				return fields.NewSwitchResolvable[M]("Active").AfterStateUpdatedAs(intState)
 			},
 			refused: `but the field holds a bool`,
 		},
 		"an int on a text field inside a grid": {
 			field: func() field.IFormFieldResolvable[M] {
-				return layout.NewGridResolvable[M]("grid").Schema(components.NewInputResolvable[M]("Name").AfterStateUpdatedAs(intState))
+				return layout.NewGridResolvable[M]("grid").Schema(fields.NewInputResolvable[M]("Name").AfterStateUpdatedAs(intState))
 			},
 			refused: `form field "Name"`,
 		},
 		"an int on a text field made a number input": {
 			field: func() field.IFormFieldResolvable[M] {
-				return components.NewInputResolvable[M]("Name").Integer().AfterStateUpdatedAs(intState)
+				return fields.NewInputResolvable[M]("Name").Integer().AfterStateUpdatedAs(intState)
 			},
 		},
 		"an int set before Integer": {
 			field: func() field.IFormFieldResolvable[M] {
-				return components.NewInputResolvable[M]("Name").AfterStateUpdatedAs(intState).Integer()
+				return fields.NewInputResolvable[M]("Name").AfterStateUpdatedAs(intState).Integer()
 			},
 		},
 		"an int on a text input whose model field is an int": {
 			field: func() field.IFormFieldResolvable[M] {
-				return components.NewInputResolvable[M]("Age").AfterStateUpdatedAs(intState)
+				return fields.NewInputResolvable[M]("Age").AfterStateUpdatedAs(intState)
 			},
 		},
 		"a float on an int model field": {
 			field: func() field.IFormFieldResolvable[M] {
-				return components.NewInputResolvable[M]("Age").DefaultValueAs(1.5)
+				return fields.NewInputResolvable[M]("Age").DefaultValueAs(1.5)
 			},
 		},
 		"text on anything": {
 			field: func() field.IFormFieldResolvable[M] {
-				return components.NewSwitchResolvable[M]("Active").AfterStateUpdatedAs(func(state string, _ *stateTypeCtx) (string, error) { return state, nil })
+				return fields.NewSwitchResolvable[M]("Active").AfterStateUpdatedAs(func(state string, _ *stateTypeCtx) (string, error) { return state, nil })
 			},
 		},
 		"every selection of a multi-select": {
 			field: func() field.IFormFieldResolvable[M] {
-				return components.NewSelectResolvable[M]("Name").Multiple().DefaultValueAs([]string{"a", "b"})
+				return fields.NewSelectResolvable[M]("Name").Multiple().DefaultValueAs([]string{"a", "b"})
 			},
 		},
 		"one value read from a multi-select": {
 			field: func() field.IFormFieldResolvable[M] {
-				return components.NewSelectResolvable[M]("Name").Multiple().DefaultValue("a")
+				return fields.NewSelectResolvable[M]("Name").Multiple().DefaultValue("a")
 			},
 			refused: `the callback given to DefaultValue reads its state as one string, but the field holds several values. Read them all with DefaultValueAs and a []string`,
 		},
 		"one time read from a range, set before Range": {
 			field: func() field.IFormFieldResolvable[M] {
-				return components.NewTimeResolvable[M]("Born").DefaultValue(time.Now()).Range()
+				return fields.NewTimeResolvable[M]("Born").DefaultValue(time.Now()).Range()
 			},
 			refused: `Read them all with DefaultValueAs and a []time.Time`,
 		},
 		"every time of a range": {
 			field: func() field.IFormFieldResolvable[M] {
-				return components.NewTimeResolvable[M]("Born").Range().DefaultValueAs([]time.Time{time.Now()})
+				return fields.NewTimeResolvable[M]("Born").Range().DefaultValueAs([]time.Time{time.Now()})
 			},
 		},
 		"a bool on a switch": {
 			field: func() field.IFormFieldResolvable[M] {
-				return components.NewSwitchResolvable[M]("Active").DefaultValue(true)
+				return fields.NewSwitchResolvable[M]("Active").DefaultValue(true)
 			},
 		},
 		"a time on a time field": {
 			field: func() field.IFormFieldResolvable[M] {
-				return components.NewTimeResolvable[M]("Born").DefaultValue(time.Now())
+				return fields.NewTimeResolvable[M]("Born").DefaultValue(time.Now())
 			},
 		},
 		"a field with no model field of its name": {
 			field: func() field.IFormFieldResolvable[M] {
-				return components.NewInputResolvable[M]("Virtual").AfterStateUpdatedAs(intState)
+				return fields.NewInputResolvable[M]("Virtual").AfterStateUpdatedAs(intState)
 			},
 		},
 		"a field in a repeater's rows": {
 			field: func() field.IFormFieldResolvable[M] {
-				return repeater.NewRepeaterResolvable[M]("Lines").Schema(components.NewInputResolvable[M]("Name").AfterStateUpdatedAs(intState))
+				return repeater.NewRepeaterResolvable[M]("Lines").Schema(fields.NewInputResolvable[M]("Name").AfterStateUpdatedAs(intState))
 			},
 		},
 	} {

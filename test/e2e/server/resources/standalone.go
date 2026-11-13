@@ -2,7 +2,7 @@ package resources
 
 import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/page"
@@ -14,7 +14,7 @@ import (
 // reloads the page as a form does by default after a save.
 func NewStandaloneContactPage() page.IPage {
 	contact := form.New[City](nil).
-		Schema(components.NewInputResolvable[City]("Name").Label("Your name")).
+		Schema(fields.NewInputResolvable[City]("Name").Label("Your name")).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error {
 			notification.New("Message received").Success().Send(ctx)
 			return nil

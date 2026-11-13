@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxWidget"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/panel"
 	"github.com/goiridium/iridium/core/table"
@@ -49,7 +49,7 @@ func TestHiddenPageWidgetsAreNotLoadedForTheUsersTheyAreHiddenFrom(t *testing.T)
 			loaded["settings"]++
 			return nil, errors.New("settings store offline")
 		}).
-		Schema(components.NewInputResolvable[hiddenWidgetRecord]("Status"))).
+		Schema(fields.NewInputResolvable[hiddenWidgetRecord]("Status"))).
 		HiddenFn(hiddenFromGuests)
 
 	page := panel.NewCustomPanelPage("Reports", "/reports").HeaderWidgets(orders, settings)

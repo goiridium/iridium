@@ -9,7 +9,7 @@ import (
 	"github.com/PuerkitoBio/goquery"
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 )
 
 func renderDocument(t *testing.T, component templ.Component) *goquery.Document {
@@ -56,7 +56,7 @@ func TestValidationMessagesDescribeTheirControl(t *testing.T) {
 	const message = "Length must be between 2 and 100 characters (inclusive)"
 
 	t.Run("text input", func(t *testing.T) {
-		input := components.NewInputConcrete("Name")
+		input := fields.NewInputConcrete("Name")
 		input.ValidationMessageArr = []string{message}
 		doc := renderDocument(t, NewInput(input).Component())
 		if got := describedText(t, doc, doc.Find(`input#Name`)); got != message {
@@ -65,7 +65,7 @@ func TestValidationMessagesDescribeTheirControl(t *testing.T) {
 	})
 
 	t.Run("several messages", func(t *testing.T) {
-		input := components.NewInputConcrete("Name")
+		input := fields.NewInputConcrete("Name")
 		input.ValidationMessageArr = []string{message, "Must be unique"}
 		doc := renderDocument(t, NewInput(input).Component())
 		if got := describedText(t, doc, doc.Find(`input#Name`)); got != message+" | Must be unique" {
@@ -74,7 +74,7 @@ func TestValidationMessagesDescribeTheirControl(t *testing.T) {
 	})
 
 	t.Run("custom select trigger", func(t *testing.T) {
-		sel := components.NewSelectConcrete("Region").
+		sel := fields.NewSelectConcrete("Region").
 			Options([]collections.Pair[string, string]{{Key: "a", Value: "A"}})
 		sel.ValidationMessageArr = []string{"Pick a region"}
 		doc := renderDocument(t, NewSelect(sel).Component())
@@ -84,7 +84,7 @@ func TestValidationMessagesDescribeTheirControl(t *testing.T) {
 	})
 
 	t.Run("radio group", func(t *testing.T) {
-		radio := components.NewRadioConcrete("Status").
+		radio := fields.NewRadioConcrete("Status").
 			Options([]collections.Pair[string, string]{{Key: "a", Value: "A"}})
 		radio.ValidationMessageArr = []string{"Pick a status"}
 		doc := renderDocument(t, NewRadio(radio).Component())
@@ -94,7 +94,7 @@ func TestValidationMessagesDescribeTheirControl(t *testing.T) {
 	})
 
 	t.Run("an app's own description is kept", func(t *testing.T) {
-		input := components.NewInputConcrete("Name").Attributes(map[string]any{"aria-describedby": "name-hint"})
+		input := fields.NewInputConcrete("Name").Attributes(map[string]any{"aria-describedby": "name-hint"})
 		input.ValidationMessageArr = []string{message}
 		doc := renderDocument(t, NewInput(input).Component())
 		if got, _ := doc.Find(`input#Name`).Attr("aria-describedby"); got != "name-hint Name-error" {
@@ -107,7 +107,7 @@ func TestValidationMessagesDescribeTheirControl(t *testing.T) {
 
 	// The list of several messages opened only on mouse hover.
 	t.Run("the list of several messages opens from the keyboard", func(t *testing.T) {
-		input := components.NewInputConcrete("Name")
+		input := fields.NewInputConcrete("Name")
 		input.ValidationMessageArr = []string{message, "Must be unique"}
 		doc := renderDocument(t, NewInput(input).Component())
 		badge := doc.Find(`.ir-validation-badge`)
@@ -126,7 +126,7 @@ func TestValidationMessagesDescribeTheirControl(t *testing.T) {
 	})
 
 	t.Run("a valid field has neither", func(t *testing.T) {
-		doc := renderDocument(t, NewInput(components.NewInputConcrete("Name")).Component())
+		doc := renderDocument(t, NewInput(fields.NewInputConcrete("Name")).Component())
 		control := doc.Find(`input#Name`)
 		if _, ok := control.Attr("aria-invalid"); ok {
 			t.Fatal("unexpected aria-invalid on a valid field")

@@ -12,7 +12,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
@@ -52,11 +52,11 @@ func TestDuplicatedRowDoesNotCopyFieldsTheUserCannotChange(t *testing.T) {
 		Operation("edit").
 		Schema(
 			repeater.NewRepeaterResolvable[lockedCopyModel]("Items").Duplicable().Schema(
-				components.NewInputResolvable[lockedCopyModel]("Note"),
-				components.NewInputResolvable[lockedCopyModel]("Total").ReadOnly().Dehydrated(),
-				components.NewInputResolvable[lockedCopyModel]("Status").Disabled(),
-				components.NewInputResolvable[lockedCopyModel]("ApprovedBy").ReadOnly(),
-				components.NewInputResolvable[lockedCopyModel]("Cost").Hidden(),
+				fields.NewInputResolvable[lockedCopyModel]("Note"),
+				fields.NewInputResolvable[lockedCopyModel]("Total").ReadOnly().Dehydrated(),
+				fields.NewInputResolvable[lockedCopyModel]("Status").Disabled(),
+				fields.NewInputResolvable[lockedCopyModel]("ApprovedBy").ReadOnly(),
+				fields.NewInputResolvable[lockedCopyModel]("Cost").Hidden(),
 			),
 		)
 	resolvable := form.NewFormResolvable("locked-copy/{id}", definition)

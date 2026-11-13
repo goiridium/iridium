@@ -9,7 +9,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -39,7 +39,7 @@ func TestUploadVisibilityRefusesDownloadsItTurnsDown(t *testing.T) {
 			definition := form.New[lockedAttachmentModel](slicedriver.New(&rows, nil)).
 				ID("attachment").
 				Operation("edit").
-				Schema(components.NewFileUploadResolvable[lockedAttachmentModel]("Document", uploads).Path("documents").
+				Schema(fields.NewFileUploadResolvable[lockedAttachmentModel]("Document", uploads).Path("documents").
 					Visibility(func(_ *ctxForm.Field[lockedAttachmentModel], fileUID string) bool {
 						asked = fileUID
 						return visible
@@ -90,7 +90,7 @@ func TestUploadRouteForbidsSharedCachingOfAStoredFile(t *testing.T) {
 	definition := form.New[lockedAttachmentModel](slicedriver.New(&rows, nil)).
 		ID("attachment").
 		Operation("edit").
-		Schema(components.NewFileUploadResolvable[lockedAttachmentModel]("Document", uploads).Path("documents"))
+		Schema(fields.NewFileUploadResolvable[lockedAttachmentModel]("Document", uploads).Path("documents"))
 	resolvable := form.NewFormResolvable("attachments/{id}", definition)
 	mux := http.NewServeMux()
 	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))

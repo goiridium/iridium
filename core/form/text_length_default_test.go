@@ -11,7 +11,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -23,15 +23,15 @@ import (
 func TestTextInputsHaveNoDefaultMaximumLength(t *testing.T) {
 	long := strings.Repeat("a", 150)
 	for name, tc := range map[string]struct {
-		input     *components.InputResolvable[lengthLimitedModel]
+		input     *fields.InputResolvable[lengthLimitedModel]
 		value     string
 		accepted  bool
 		maxlength string
 	}{
-		"no limit, 150 characters":     {input: components.NewInputResolvable[lengthLimitedModel]("Code"), value: long, accepted: true},
-		"MaxLength(5), 6 characters":   {input: components.NewInputResolvable[lengthLimitedModel]("Code").MaxLength(5), value: "abcdef", maxlength: `maxlength="5"`},
-		"MinLength(3), 2 characters":   {input: components.NewInputResolvable[lengthLimitedModel]("Code").MinLength(3), value: "ab"},
-		"MinLength(3), 150 characters": {input: components.NewInputResolvable[lengthLimitedModel]("Code").MinLength(3), value: long, accepted: true},
+		"no limit, 150 characters":     {input: fields.NewInputResolvable[lengthLimitedModel]("Code"), value: long, accepted: true},
+		"MaxLength(5), 6 characters":   {input: fields.NewInputResolvable[lengthLimitedModel]("Code").MaxLength(5), value: "abcdef", maxlength: `maxlength="5"`},
+		"MinLength(3), 2 characters":   {input: fields.NewInputResolvable[lengthLimitedModel]("Code").MinLength(3), value: "ab"},
+		"MinLength(3), 150 characters": {input: fields.NewInputResolvable[lengthLimitedModel]("Code").MinLength(3), value: long, accepted: true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			configureStatefulForms(t)

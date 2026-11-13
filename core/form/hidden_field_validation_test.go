@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
@@ -56,8 +56,8 @@ func saveLengthLimited(t *testing.T, schema []field.IFormFieldResolvable[lengthL
 // no message on screen. Fields under a hidden or disabled layout were
 // validated before the layout's state reached them.
 func TestHiddenFieldsDoNotBlockTheSave(t *testing.T) {
-	note := func() *components.InputResolvable[lengthLimitedModel] {
-		return components.NewInputResolvable[lengthLimitedModel]("Note")
+	note := func() *fields.InputResolvable[lengthLimitedModel] {
+		return fields.NewInputResolvable[lengthLimitedModel]("Note")
 	}
 	for name, tc := range map[string]struct {
 		field      field.IFormFieldResolvable[lengthLimitedModel]
@@ -70,7 +70,7 @@ func TestHiddenFieldsDoNotBlockTheSave(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			schema := []field.IFormFieldResolvable[lengthLimitedModel]{
-				components.NewInputResolvable[lengthLimitedModel]("Code"),
+				fields.NewInputResolvable[lengthLimitedModel]("Code"),
 				tc.field,
 			}
 			response, rows := saveLengthLimited(t, schema, lengthLimitedModel{Code: "A1", Note: tc.storedNote}, url.Values{"Code": {"B2"}}, []string{"Code"})
@@ -82,7 +82,7 @@ func TestHiddenFieldsDoNotBlockTheSave(t *testing.T) {
 
 	t.Run("a visible field is still validated", func(t *testing.T) {
 		schema := []field.IFormFieldResolvable[lengthLimitedModel]{
-			components.NewInputResolvable[lengthLimitedModel]("Code").MinLength(3),
+			fields.NewInputResolvable[lengthLimitedModel]("Code").MinLength(3),
 			note().Hidden(),
 		}
 		response, rows := saveLengthLimited(t, schema, lengthLimitedModel{Code: "A12"}, url.Values{"Code": {"B2"}}, []string{"Code"})
@@ -118,9 +118,9 @@ func TestHiddenRepeaterRowFieldKeepsItsRules(t *testing.T) {
 		Operation("edit").
 		RerenderAfterSubmit().
 		Schema(
-			components.NewInputResolvable[hiddenRowsModel]("Name"),
+			fields.NewInputResolvable[hiddenRowsModel]("Name"),
 			repeater.NewRepeaterResolvable[hiddenRowsModel]("Items").Schema(
-				components.NewInputResolvable[hiddenRowsModel]("Code").
+				fields.NewInputResolvable[hiddenRowsModel]("Code").
 					MaxLength(3).
 					HiddenFn(func(*ctxForm.Field[hiddenRowsModel]) bool { return hide.Load() }),
 			),

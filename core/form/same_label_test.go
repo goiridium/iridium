@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/rules"
@@ -38,11 +38,11 @@ func TestSameNamesTheOtherFieldByItsLabel(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	ran := false
 	definition := form.New[confirmModel](nil).ID("confirm").Operation("create").Schema(
-		components.NewInputResolvable[confirmModel]("Password").Label("Mot de passe"),
-		components.NewInputResolvable[confirmModel]("Confirm").Rules(rules.Same("Password")),
+		fields.NewInputResolvable[confirmModel]("Password").Label("Mot de passe"),
+		fields.NewInputResolvable[confirmModel]("Confirm").Rules(rules.Same("Password")),
 		repeater.NewRepeaterResolvable[confirmModel]("Items").MinCount(1).Schema(
-			components.NewInputResolvable[confirmModel]("Secret").Label("Code secret"),
-			components.NewInputResolvable[confirmModel]("Confirm").Rules(rules.Same("Secret")),
+			fields.NewInputResolvable[confirmModel]("Secret").Label("Code secret"),
+			fields.NewInputResolvable[confirmModel]("Confirm").Rules(rules.Same("Secret")),
 		),
 	).Action(func(*ctxForm.FormSubmit[confirmModel]) error {
 		ran = true

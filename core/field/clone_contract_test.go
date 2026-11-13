@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/field/layout/tabs"
@@ -16,16 +16,16 @@ type cloneContractModel struct{}
 
 func TestEveryFormFieldCopyPreservesItsConcreteTypeAndEmbeddedState(t *testing.T) {
 	fields := []field.IFormFieldResolvable[cloneContractModel]{
-		components.NewInputResolvable[cloneContractModel]("Input"),
-		components.NewRadioResolvable[cloneContractModel]("Radio"),
-		components.NewSelectResolvable[cloneContractModel]("Select"),
-		components.NewSwitchResolvable[cloneContractModel]("Switch"),
-		components.NewTextAreaResolvable[cloneContractModel]("TextArea"),
-		components.NewColorResolvable[cloneContractModel]("Colour"),
-		components.NewTimeResolvable[cloneContractModel]("Time"),
-		components.NewRangeResolvable[cloneContractModel]("Range"),
-		components.NewFileUploadResolvable[cloneContractModel]("FileUpload"),
-		components.NewCustomResolvable[cloneContractModel]("Custom"),
+		fields.NewInputResolvable[cloneContractModel]("Input"),
+		fields.NewRadioResolvable[cloneContractModel]("Radio"),
+		fields.NewSelectResolvable[cloneContractModel]("Select"),
+		fields.NewSwitchResolvable[cloneContractModel]("Switch"),
+		fields.NewTextAreaResolvable[cloneContractModel]("TextArea"),
+		fields.NewColorResolvable[cloneContractModel]("Colour"),
+		fields.NewTimeResolvable[cloneContractModel]("Time"),
+		fields.NewRangeResolvable[cloneContractModel]("Range"),
+		fields.NewFileUploadResolvable[cloneContractModel]("FileUpload"),
+		fields.NewCustomResolvable[cloneContractModel]("Custom"),
 		layout.NewGridResolvable[cloneContractModel]("Grid"),
 		layout.NewCardResolvable[cloneContractModel]("Card"),
 		layout.NewFieldSetResolvable[cloneContractModel]("FieldSet"),
@@ -61,7 +61,7 @@ func TestEveryFormFieldCopyPreservesItsConcreteTypeAndEmbeddedState(t *testing.T
 func TestLayoutCopiesKeepTheirFieldsRelationships(t *testing.T) {
 	grid := layout.NewGridResolvable[cloneContractModel]("Grid").
 		Schema(
-			components.NewInputResolvable[cloneContractModel]("CompanyName").
+			fields.NewInputResolvable[cloneContractModel]("CompanyName").
 				Relationship(field.Relationship{Name: "Company", Type: field.BelongsTo}),
 		)
 	copied := grid.Copy().(*layout.GridResolvable[cloneContractModel])

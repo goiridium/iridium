@@ -9,7 +9,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form"
@@ -62,9 +62,9 @@ func TestRepeaterRowsKeepTheirStoredFilesWhenMoved(t *testing.T) {
 				ID("rows").
 				Operation("edit").
 				Schema(
-					components.NewInputResolvable[attachmentRowsModel]("Title"),
+					fields.NewInputResolvable[attachmentRowsModel]("Title"),
 					repeater.NewRepeaterResolvable[attachmentRowsModel]("Items").
-						Schema(components.NewFileUploadResolvable[attachmentRowsModel]("Doc", uploads).Path("documents")),
+						Schema(fields.NewFileUploadResolvable[attachmentRowsModel]("Doc", uploads).Path("documents")),
 				)
 			resolvable := form.NewFormResolvable("rows/{id}", definition)
 			mux := http.NewServeMux()

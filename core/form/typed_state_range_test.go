@@ -10,7 +10,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -30,7 +30,7 @@ func TestTypedStateHookRefusesAValueOutsideItsType(t *testing.T) {
 	rows := []typedRangeModel{{ID: 1, Level: 5}}
 	d := slicedriver.New(&rows, nil)
 	definition := form.New[typedRangeModel](d).ID("typed").Operation("edit").Schema(
-		components.NewInputResolvable[typedRangeModel]("Level").
+		fields.NewInputResolvable[typedRangeModel]("Level").
 			MutateStateBeforeValidationAs(func(state int8, ctx *ctxForm.Field[typedRangeModel]) (int8, error) {
 				return state, nil
 			}),

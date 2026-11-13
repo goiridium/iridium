@@ -11,7 +11,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -41,8 +41,8 @@ func newRemovalHarness(t *testing.T) *removalHarness {
 		ID("attachment").
 		Operation("edit").
 		Schema(
-			components.NewInputResolvable[lockedAttachmentModel]("Name"),
-			components.NewFileUploadResolvable[lockedAttachmentModel]("Document", h.uploads).Path("documents"),
+			fields.NewInputResolvable[lockedAttachmentModel]("Name"),
+			fields.NewFileUploadResolvable[lockedAttachmentModel]("Document", h.uploads).Path("documents"),
 		)
 	h.resolvable = form.NewFormResolvable("attachments/{id}", definition)
 	form.RegisterRoutes(h.resolvable, wrapper.NewGeneralMux(h.mux))
@@ -176,7 +176,7 @@ type goneAttachmentModel struct {
 	Avatar   string
 }
 
-type goneUpload = components.FileUploadResolvable[goneAttachmentModel]
+type goneUpload = fields.FileUploadResolvable[goneAttachmentModel]
 
 // A stored file deleted on disk while the form showed it could not be
 // removed: the uploader's removal answered 400 ("Error during remove") and
@@ -213,9 +213,9 @@ func TestRemovingARecordsFileThatLeftStorage(t *testing.T) {
 				ID("gone").
 				Operation("edit").
 				Schema(
-					components.NewInputResolvable[goneAttachmentModel]("Name"),
-					tc.lock(components.NewFileUploadResolvable[goneAttachmentModel]("Document", uploads).Path("documents")),
-					components.NewFileUploadResolvable[goneAttachmentModel]("Avatar", uploads).Path("documents"),
+					fields.NewInputResolvable[goneAttachmentModel]("Name"),
+					tc.lock(fields.NewFileUploadResolvable[goneAttachmentModel]("Document", uploads).Path("documents")),
+					fields.NewFileUploadResolvable[goneAttachmentModel]("Avatar", uploads).Path("documents"),
 				)
 			resolvable := form.NewFormResolvable("gone/{id}", definition)
 			mux := http.NewServeMux()

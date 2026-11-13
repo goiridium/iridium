@@ -100,7 +100,7 @@ func main() {
   `sse.MaxStreams` (10000) in all and `sse.MaxStreamsPerClient` (32) per signed-in user or anonymous browser, past
   which a new stream gets 503; an anonymous stream is renewed every `sse.AnonymousStreamLifetime` (30 minutes). Set
   them at boot.
-- **Builders are generic over your model**: `form.New[Order](d)`, `components.NewInputResolvable[Order]("Reference")`.
+- **Builders are generic over your model**: `form.New[Order](d)`, `fields.NewInputResolvable[Order]("Reference")`.
   The field name is the model's struct field name; nested and repeated fields use paths
   (`Items[0].Name`).
 - Most builders have a `...Fn` twin that takes a callback (`Label` / `LabelFn`, `Hidden` / `HiddenFn`), evaluated
@@ -293,14 +293,14 @@ var statusOptions = []collections.Pair[string, string]{
 
 form.New[Order](d).
 	Schema(
-		components.NewInputResolvable[Order]("Reference").Required().MaxLength(32),
-		components.NewSelectResolvable[Order]("Status").Options(statusOptions).Live(),
-		components.NewInputResolvable[Order]("RefundReason").
+		fields.NewInputResolvable[Order]("Reference").Required().MaxLength(32),
+		fields.NewSelectResolvable[Order]("Status").Options(statusOptions).Live(),
+		fields.NewInputResolvable[Order]("RefundReason").
 			HiddenFn(func(ctx *ctxForm.Field[Order]) bool {
 				status, _ := ctx.Get("Status")
 				return status != "refunded"
 			}),
-		components.NewTimeResolvable[Order]("ShipsOn"),
+		fields.NewTimeResolvable[Order]("ShipsOn"),
 	).
 	Action(func(ctx *ctxForm.FormSubmit[Order]) error {
 		_, err := ctx.Save()
@@ -319,7 +319,7 @@ form.New[Order](d).
   `Duplicable`, `FixedCount`; `MaxCount` is 100 by default, 0 allows no rows, and `repeater.NoMaxCount` lifts the cap).
   `SchemaColumnsFixed(n)` and `ColumnSpan...` set the grid (`ColumnSpanFullFn` decides per request); a wizard step's
   fields sit in a grid, as a tab's do.
-- **Custom fields** (`components.NewCustomResolvable`) render only your component: its label, errors and live
+- **Custom fields** (`fields.NewCustomResolvable`) render only your component: its label, errors and live
   wiring are yours to render. A submission with no value under the field's name keeps the stored value;
   `ClearWhenOmitted()` empties it instead (a radio group with nothing picked, an unchecked checkbox), or render a
   hidden input with the field's name and the value `false` before a checkbox.
@@ -420,7 +420,7 @@ hides the button.
 ### File uploads
 
 ```go
-components.NewFileUploadResolvable[Order]("Invoice").
+fields.NewFileUploadResolvable[Order]("Invoice").
 	Path("invoices").
 	StorageMaxFileCount(1).
 	MaxSizeBytes(5 << 20).
@@ -503,7 +503,7 @@ All toasts on screen share one position: a toast with an explicit `.Position(...
   (`*components.TextColumnInstance[Order]`) or for every model's cells (`*components.TextCell`), and a tab filter's
   likewise (`*filter.TabFilterConcrete[Order]`, `filter.ITabFilterView`).
 - Change what a field does with its builders, or with `OverrideResolver` for its type
-  (`*components.InputResolvable[Order]`). On a field type of your own, Iridium calls `FieldNode()`,
+  (`*fields.InputResolvable[Order]`). On a field type of your own, Iridium calls `FieldNode()`,
   `Resolve`, `Copy` and the state and layout interfaces of `core/field` it implements, and no other method: a hook
   getter you define is never called.
 

@@ -9,8 +9,8 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
 	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
@@ -45,8 +45,8 @@ type KeyValueResolvable[T core.Model] struct {
 	MaxRowCount     tools.Resolvable[*ctxForm.FormSubmit[T], int]
 	MinRowCount     tools.Resolvable[*ctxForm.FormSubmit[T], int]
 	// keyField and valueField are the inputs every row copies.
-	keyField   *components.InputResolvable[T]
-	valueField *components.InputResolvable[T]
+	keyField   *fields.InputResolvable[T]
+	valueField *fields.InputResolvable[T]
 }
 
 func NewKeyValueResolvable[T core.Model](name string) *KeyValueResolvable[T] {
@@ -71,11 +71,11 @@ func NewKeyValueResolvable[T core.Model](name string) *KeyValueResolvable[T] {
 
 	// The column headers name the inputs; each input keeps its label for
 	// assistive technology and its messages, and the view hides it.
-	kv.keyField = components.NewInputResolvable[T](keyValueKeyName).
+	kv.keyField = fields.NewInputResolvable[T](keyValueKeyName).
 		LabelFn(func(ctx *ctxForm.Field[T]) string { return kv.KeyLabelStr.Get(ctx) }).
 		Required().
 		HideRequired()
-	kv.valueField = components.NewInputResolvable[T](keyValueValueName).
+	kv.valueField = fields.NewInputResolvable[T](keyValueValueName).
 		LabelFn(func(ctx *ctxForm.Field[T]) string { return kv.ValueLabelStr.Get(ctx) })
 	kv.setRows()
 	return kv
@@ -274,7 +274,7 @@ func (kv *KeyValueResolvable[T]) setRows() {
 // buildRow copies the key and value inputs into the row at index i. The key
 // input also refuses a key an earlier row uses.
 func (kv *KeyValueResolvable[T]) buildRow(i int, itemID string) *RepeaterCardResolvable[T] {
-	key := kv.keyField.Copy().(*components.InputResolvable[T])
+	key := kv.keyField.Copy().(*fields.InputResolvable[T])
 	key.ValidateFn(distinctKey[T](kv.Name, i))
 	fields := []field.IFormFieldResolvable[T]{key, kv.valueField.Copy()}
 	for j, f := range fields {

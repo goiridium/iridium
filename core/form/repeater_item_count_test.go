@@ -12,7 +12,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
@@ -53,13 +53,13 @@ func newRepCountHarness(t *testing.T, row repCountModel) *repCountHarness {
 	h := &repCountHarness{rows: []repCountModel{row}, mux: http.NewServeMux()}
 	d := slicedriver.New(&h.rows, nil)
 	definition := form.New[repCountModel](d).ID("rc").Operation("edit").Schema(
-		components.NewInputResolvable[repCountModel]("Title"),
+		fields.NewInputResolvable[repCountModel]("Title"),
 		repeater.NewRepeaterResolvable[repCountModel]("Lines").Deletable().
-			Schema(components.NewInputResolvable[repCountModel]("Text")),
+			Schema(fields.NewInputResolvable[repCountModel]("Text")),
 		repeater.NewRepeaterResolvable[repCountModel]("Notes").
-			Schema(components.NewInputResolvable[repCountModel]("Note")),
+			Schema(fields.NewInputResolvable[repCountModel]("Note")),
 		repeater.NewRepeaterResolvable[repCountModel]("tagged_lines").
-			Schema(components.NewInputResolvable[repCountModel]("Text")),
+			Schema(fields.NewInputResolvable[repCountModel]("Text")),
 	)
 	h.resolvable = form.NewFormResolvable("rc/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[repCountModel]) error {
 		_, err := ctx.Save()
@@ -210,15 +210,15 @@ func TestSavingKeepsRepeatersTheUserCannotChange(t *testing.T) {
 	}}
 	d := slicedriver.New(&rows, nil)
 	definition := form.New[repLockedModel](d).ID("rl").Operation("edit").Schema(
-		components.NewInputResolvable[repLockedModel]("Title"),
+		fields.NewInputResolvable[repLockedModel]("Title"),
 		repeater.NewRepeaterResolvable[repLockedModel]("Locked").Disabled().
-			Schema(components.NewInputResolvable[repLockedModel]("Text")),
+			Schema(fields.NewInputResolvable[repLockedModel]("Text")),
 		repeater.NewRepeaterResolvable[repLockedModel]("Secret").Hidden().
-			Schema(components.NewInputResolvable[repLockedModel]("Text")),
+			Schema(fields.NewInputResolvable[repLockedModel]("Text")),
 		repeater.NewRepeaterResolvable[repLockedModel]("ReadOnly").
-			Schema(components.NewInputResolvable[repLockedModel]("Text").ReadOnly()),
+			Schema(fields.NewInputResolvable[repLockedModel]("Text").ReadOnly()),
 		repeater.NewRepeaterResolvable[repLockedModel]("Editable").Deletable().
-			Schema(components.NewInputResolvable[repLockedModel]("Text")),
+			Schema(fields.NewInputResolvable[repLockedModel]("Text")),
 	)
 	resolvable := form.NewFormResolvable("rl/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[repLockedModel]) error {
 		_, err := ctx.Save()
@@ -297,7 +297,7 @@ func TestFillModelRepeaterKeepsBlankItemsThroughFormModel(t *testing.T) {
 			return &copied, nil
 		}).
 		Schema(repeater.NewRepeaterResolvable[repCommentsModel]("Comments").Deletable().Reorderable().
-			Schema(components.NewInputResolvable[repCommentsModel]("Comment")))
+			Schema(fields.NewInputResolvable[repCommentsModel]("Comment")))
 	resolvable := form.NewFormResolvable("oc", definition).Action(func(ctx *ctxForm.FormSubmit[repCommentsModel]) error {
 		model, err := ctx.FormModel()
 		saved = model

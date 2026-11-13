@@ -12,7 +12,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/field/layout/tabs"
 	"github.com/goiridium/iridium/core/form"
@@ -30,7 +30,7 @@ func TestTabRepeaterTriggerAddsAndSavesOnlyItsOwnCollection(t *testing.T) {
 	def := form.New[pathModel](slicedriver.New(&rows, nil)).ID("tabbed").Operation("edit").Schema(
 		tabs.NewTabContainerResolvable[pathModel]("Options").Schema(
 			tabs.NewTabResolvable[pathModel]("Current").Schema(
-				repeater.NewRepeaterResolvable[pathModel]("Items").Schema(components.NewInputResolvable[pathModel]("Note")),
+				repeater.NewRepeaterResolvable[pathModel]("Items").Schema(fields.NewInputResolvable[pathModel]("Note")),
 			),
 		),
 	)
