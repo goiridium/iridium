@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/i18n"
 )
 
-// Recovery added with AppendPanelMiddleware runs inside the panel's
+// Recovery listed last in PanelMiddleware runs inside the panel's
 // Compression, Spa and ErrorPages. What a handler wrote before panicking is
 // still held there, unsent, so the panic must get the panel's 500 rather than
 // an aborted connection. Once part of a compressed body has gone out, the

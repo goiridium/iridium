@@ -153,6 +153,8 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
 - Related records (`/buildings/{building}/rooms/{room}`): `NestedPages`, `RecordParam` and `ClickRecordPage`, in
   `docs/nested-pages.md`. Build links with `page.URL(r, routes.Set(...))`, not by hand.
 - `CanAccess` called twice requires both checks to pass.
+- `Middleware`, `PanelMiddleware` and `AuthMiddleware` add to their tier's list, as a page's `Middleware` does: a second
+  call runs after the first, never instead of it, so it can't drop the security middleware an earlier one listed.
 - A page whose `CanAccess` refuses the user leaves their sidebar and page tabs, along with what is beneath it.
   `ShowDeniedNavigation()` shows denied entries greyed out instead: on the panel for all of them, or on one page.
 - `CanAccess` on a `PanelNavGroup` or a resource guards every page beneath it. The checks stack like middleware: a
