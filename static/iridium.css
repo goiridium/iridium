@@ -3815,6 +3815,19 @@ html[data-iridium-animation-mode="none"] {
        the cell and the pagination ends up off-screen. */
     @apply text-card-foreground flex flex-col rounded-xl border border-border bg-card w-full min-w-0;
     container: ir-table / inline-size;
+    --ir-table-inner-radius: calc(var(--radius-xl) - 1px);
+  }
+
+  /* The container's rounded corners don't clip what is inside it, so that
+     popovers can leave it. Without a title or top bar, the first row that
+     paints a background meets the rounded top edge, so it rounds its own
+     corners: the active filters, or else the column header. The header is
+     rounded through the scroll wrapper, which clips it however far the table
+     is scrolled sideways. */
+  .ir-table-container[data-no-header-bars] [data-table-bar="header"] > .ir-active-filters-container,
+  .ir-table-container[data-no-header-bars]:not(:has([data-table-bar="header"]:not([hidden], [x-cloak]))) .ir-table-scroll-wrapper {
+    border-start-start-radius: var(--ir-table-inner-radius);
+    border-start-end-radius: var(--ir-table-inner-radius);
   }
 
   .ir-table-container-infinite {
