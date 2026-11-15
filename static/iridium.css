@@ -3834,6 +3834,14 @@ html[data-iridium-animation-mode="none"] {
     @apply text-card-foreground flex flex-col overflow-hidden;
   }
 
+  /* While a filter, search, sort or page change replaces a table's rows, the
+     table keeps its height until the space it holds is out of view, so a
+     shorter result doesn't shorten the page under the reader
+     (static/js/utils/held_height.js). */
+  [data-held-height] {
+    min-height: var(--ir-held-height);
+  }
+
   .ir-table-skeleton {
     animation: ir-table-skeleton-enter 120ms ease-out both;
   }

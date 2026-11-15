@@ -4,6 +4,7 @@ import { copyToClipboard } from '../utils/clipboard.js';
 import { dispatchTableFilterClear } from '../utils/table_filter_events.js';
 import { shortcutTakesKey } from '../utils/shortcut.js';
 import { tableStateKey } from '../utils/table_state.js';
+import { checkHeldHeight, holdHeight, releaseHeight } from '../utils/held_height.js';
 
 /*
     Table.js is the core javascript logic required for rendering tables in Iridium.
@@ -452,6 +453,7 @@ export default () => ({
     },
 
     destroy() {
+        releaseHeight(this.tableRoot);
         this._windowListeners.forEach(({ name, handler }) => {
             window.removeEventListener(name, handler);
         });
@@ -821,6 +823,9 @@ export default () => ({
                 this.pendingTableLayout = layout ? { ...layout, generation } : null;
                 this.pendingViewportRestore = null;
                 this.backgroundRefreshQueued = false;
+                // A shorter result must not shorten the page under the reader
+                // and pull them away from the table (held_height.js).
+                holdHeight(this.tableRoot);
             }
             this._managedTableSettleTarget = target;
             htmx.ajax('get', this.basePath + path, {
@@ -847,6 +852,7 @@ export default () => ({
                     if (!liveRefresh) this.finishInfiniteScrollToTop();
                     if (!liveRefresh) this.finishInfiniteScrollToBottom();
                     if (!liveRefresh) {
+                        checkHeldHeight(this.tableRoot);
                         this.tableReloadInFlight = false;
                         if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
                     }
@@ -866,6 +872,7 @@ export default () => ({
                 this.scrollInfiniteToBottomAfterRefresh = false;
                 this.finishBackgroundRefresh();
                 if (!liveRefresh) {
+                    checkHeldHeight(this.tableRoot);
                     this.tableReloadInFlight = false;
                     if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
                 }
