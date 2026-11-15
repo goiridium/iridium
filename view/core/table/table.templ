@@ -153,6 +153,7 @@ templ (c *Table) Component() {
 			if c.Density.String() != "" {
 				data-density={ c.Density.String() }
 			}
+			data-no-header-bars?={ !c.HasTitleHeader() && !c.HasTopBar() && !c.HasViewHook(table.HookBeforeContent) }
 		>
 			@c.TitleHeader()
 			@c.TopBar()
@@ -331,7 +332,7 @@ templ (c *Table) TopBar() {
 
 templ (c *Table) BulkActionSection() {
 	if c.HasBulkActions() {
-		<div x-show="selectedRows.length > 0" x-collapse x-cloak>
+		<div x-show="selectedRows.length > 0" x-collapse x-cloak data-table-bar={ c.BulkActionPositionStr.String() }>
 			<div class="ir-table-bulk-actions" data-position={ c.BulkActionPositionStr.String() }>
 				<div class="ir-table-selection-summary">
 					<span x-text="selectedRowCountLabel()"></span>
@@ -352,6 +353,7 @@ templ (c *Table) ActiveFilters() {
 		x-collapse
 		x-show="hasActiveFilters()"
 		x-cloak
+		data-table-bar={ c.ActiveFilterPositionStr.String() }
 	>
 		<div class="ir-active-filters-container">
 			@blocks.TooltipTarget(i18n.T(ctx, "ui.table.remove_active_filters"), "ir-active-filters-label-tooltip") {
