@@ -4242,6 +4242,39 @@ html[data-iridium-animation-mode="none"] {
     @apply flex items-center justify-start gap-1;
   }
 
+  /* Sort indicator: two-way chevrons on an unsorted column, and one chevron
+     that turns to show the direction on a sorted one. The icons share one grid
+     cell, so they cross-fade in place rather than stacking while both show.
+     table_sort.js sets --ir-sort-delay to carry a transition over when a
+     reload replaces the header; keep its duration in step with the rotate. */
+  .ir-table-sort-indicator {
+    @apply inline-grid shrink-0 place-items-center;
+  }
+
+  .ir-table-sort-indicator > * {
+    grid-area: 1 / 1;
+    transition-property: opacity, scale, rotate;
+    transition-duration: 150ms, 150ms, 200ms;
+    transition-timing-function: ease-out, ease-out, ease-in-out;
+    transition-delay: var(--ir-sort-delay, 0ms);
+  }
+
+  .ir-table-sort-indicator[data-sort="none"] > .ir-table-sort-indicator-arrow,
+  .ir-table-sort-indicator:not([data-sort="none"]) > .ir-table-sort-indicator-both {
+    opacity: 0;
+    scale: 0.6;
+  }
+
+  .ir-table-sort-indicator[data-sort="desc"] > .ir-table-sort-indicator-arrow {
+    rotate: 180deg;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ir-table-sort-indicator > * {
+      transition: none;
+    }
+  }
+
   /* Reorder + resize affordances on column headers */
   /* All column headers are positioned so their divider bar (an absolutely
      positioned child) anchors to the cell rather than the table. */
