@@ -308,17 +308,19 @@ templ (c *Table) TopBar() {
 							alpineModel = alpineModel + ".debounce." + strconv.Itoa(c.SearchDebounceMs) + "ms"
 						}
 					}}
-					@components.NewInputConcrete("Search").Placeholder(i18n.T(ctx, "ui.actions.search")).
-						PrefixIcon(icons.Search).
-						Inline().
-						Clearable().
-						Attributes(map[string]any{
-							alpineModel:        "search",
-							alpineInput:        "setSearch($event.target.value)",
-							"data-table-search": true,
-							"aria-label":        i18n.T(ctx, "ui.actions.search"),
-						}).
-						Component()
+					<div class="ir-table-search">
+						@components.NewInputConcrete("Search").Placeholder(i18n.T(ctx, "ui.actions.search")).
+							PrefixIcon(icons.Search).
+							Inline().
+							Clearable().
+							Attributes(map[string]any{
+								alpineModel:        "search",
+								alpineInput:        "setSearch($event.target.value)",
+								"data-table-search": true,
+								"aria-label":        i18n.T(ctx, "ui.actions.search"),
+							}).
+							Component()
+					</div>
 				}
 			</div>
 			</div>
