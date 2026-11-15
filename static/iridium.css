@@ -4024,6 +4024,13 @@ html[data-iridium-animation-mode="none"] {
     @apply flex flex-wrap items-end gap-2 mb-3;
   }
 
+  /* A tab filter's strip scrolls sideways when it is wider than the room it
+     has (see Tabs), so the filter may be narrower than its tabs. */
+  .ir-table-pinned-filters > *,
+  .ir-table-topbar-filters > :has(.ir-tabs) {
+    @apply min-w-0 max-w-full shrink;
+  }
+
   /* Table Title */
   /* A narrow table stacks its title, centre and description, left-aligned;
      side by side they would squeeze the description into a column a few
@@ -4936,11 +4943,39 @@ html[data-iridium-animation-mode="none"] {
       padding: 2px;
 
       &:not(.ir-tabs[data-orientation="aside"] &) {
-        /* Wrap-capable segmented pill: w-fit keeps it tight for a handful of
-           tabs, while max-w-full + flex-wrap let long tab strips (e.g. a page
-           with many sub-pages) wrap onto multiple rows instead of overflowing.
-           min-h-8 preserves the single-row height; gap-y-1 spaces wrapped rows. */
-        @apply inline-flex flex-wrap w-fit max-w-full min-h-8 items-center justify-center gap-y-1;
+        /* A segmented pill on one row. w-fit keeps it tight for a handful of
+           tabs; a strip wider than its container (a phone, or a page with
+           many sub-pages) scrolls sideways rather than wrapping onto rows
+           that read as separate strips. The first and last tabs' auto margins
+           centre the tabs while they fit, without cutting off the start once
+           they don't, as justify-content: center would. tab_strips.js keeps
+           the selected tab in view. */
+        @apply inline-flex flex-nowrap w-fit max-w-full min-h-8 items-center overflow-x-auto overscroll-x-contain;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+          display: none;
+        }
+
+        > :first-child {
+          margin-inline-start: auto;
+        }
+
+        > :last-child {
+          margin-inline-end: auto;
+        }
+      }
+
+      /* A shadow inside each end of a pill strip that has more tabs beyond
+         it. The covers scroll with the tabs: at the end the strip is scrolled
+         to, and at both ends while the tabs fit, they hide the shadow. */
+      .ir-tabs:not([data-variant="underline"], [data-orientation="aside"]) & {
+        background:
+          linear-gradient(to right, var(--color-muted) 40%, transparent) left / 2rem 100% no-repeat local,
+          linear-gradient(to left, var(--color-muted) 40%, transparent) right / 2rem 100% no-repeat local,
+          radial-gradient(farthest-side at 0 50%, color-mix(in oklab, var(--color-foreground) 22%, transparent), transparent) left / 0.75rem 100% no-repeat scroll,
+          radial-gradient(farthest-side at 100% 50%, color-mix(in oklab, var(--color-foreground) 22%, transparent), transparent) right / 0.75rem 100% no-repeat scroll,
+          var(--color-muted);
       }
 
       .ir-tabs[data-full="true"] & {
