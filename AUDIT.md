@@ -208,6 +208,7 @@ detector is clean.
 - [x] 2026-11-11: the module path moved to `github.com/goiridium/iridium` on the owner's go-ahead (DEP4): the
   repository's old organization name, `iridiumgo`, is held by nobody. The icons module's path is still in it (DEP5,
   flagged).
+- [x] 2026-11-15: owner-reported table fix: T62 (rounded corners of a table without header bars)
 
 Not reviewed: see [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) for the file-level list. Largest unread areas: `core/field/components` (field resolvers; generated builders excluded), `core/form` lifecycle internals, `core/formstate/state.go`, `core/blocks`, `core/page/panel`, `core/table/column/components`, `bootstrap/views`, `i18n`, templ views
 (grepped for unguarded indexing only; layout views read), JavaScript other than the table pagination handler, the layout components and the form-state command queue.
@@ -312,6 +313,7 @@ Not reviewed: see [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) for the file-level list
 | T59 | P3 (docs) | core/table/column/components/select_column_resolvable.go | (Pre-beta re-check, docs N4.) A select column is editable only with `UpdateUsing`, and its default authorization asks the model's "update" gate or policy; the comments didn't say so, so a column without either was read-only for no visible reason. The constructor, `UpdateUsing` and `AuthorizeUsing` comments say so. | FIXED 59ae4ffa0 |
 | T60 | P3 (DX) | core/table/table.go `HandleTableRows` | (Pre-beta re-check, docs N5.) The rows route, which serves infinite scroll's next pages, answered the generic error even in development, where the data route answers with the cause. It answers as the data route does. | FIXED d70203311 |
 | T61 | P3 | static/iridium.css `@container ir-table`; `test/e2e/tests/table_footer_layout.spec.ts` | (Owner decision.) Since T50 the page-size select was centred only once the table was 1080px wide, so in most tables it sat beside the record total. It is now centred from 560px; the paginator fits the cell it is left (prev/next only until that cell is 480px wide, then page numbers), and narrower tables still flow. The layout spec checks the select is centred at 760, 1000 and 1600px. | FIXED (this commit) |
+| T62 | P3 | view/core/table/table.templ; static/iridium.css `.ir-table-container[data-no-header-bars]`; `test/e2e/tests/table_corners.spec.ts` | (Owner report, 2026-11-15.) A table container's rounded corners don't clip its rows, so that popovers can leave it. Without a title or top bar, the column header's square, tinted corners covered the rounded top of the border, and so did the active filters when they opened above it. The container now says when no title, top bar or before-content hook sits above its rows, and the first row that paints a background rounds its own corners: the active filters, or else the column header, through the scroll wrapper, so a sideways scroll stays clipped. `view/core/table` `TestTheContainerSaysWhenNoHeaderBarSitsAboveItsRows` checks the markers; the spec hit-tests the container's top corners (the column header, or the active filters, before). | FIXED 9b4d33e56 |
 
 ### Table filters (`core/table/filter`)
 
