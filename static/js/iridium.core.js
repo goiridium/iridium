@@ -66,6 +66,7 @@ import { registerEarlyHistoryRestore } from './utils/history_restore.js';
 import { renderSafeHtml } from './utils/safe_html.js';
 import { errorResponseDescription } from './utils/request_errors.js';
 import { onHtmxEvent } from './utils/htmx_events.js';
+import { registerTabStrips } from './utils/tab_strips.js';
 import { statCount } from './components/stat_count.js';
 import { range } from './components/range.js';
 import { color } from './components/color.js';
@@ -179,6 +180,7 @@ export function init(Alpine, htmx) {
     registerGlobalPopoverCloseEvents();
     registerLoadingBar();
     registerBadgePulse();
+    registerTabStrips();
     registerPageNavigationFeedback();
     registerServerStateReconciliation();
     registerHtmxAlpineProcessing(Alpine, htmx);
