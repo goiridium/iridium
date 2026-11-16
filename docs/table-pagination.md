@@ -35,6 +35,10 @@ Every managed table request carries an increasing `request_generation`. The serv
 
 Mutation events should issue a table sync after the mutation commits. Repeated sync events coalesce into one trailing request, so bursts reconcile to the newest committed state without running one query per event.
 
+## Scroll position
+
+A search, filter, sort or page change replaces the table's rows. When the new result is shorter, the table keeps its height (the table root gets `data-held-height` and a `min-height`) until that space is out of view, so the page doesn't shorten under the reader and the browser doesn't pull the scroll position away from the table. Scrolling the space out of view, or leaving the page, gives it back. Live refreshes and infinite scrolling keep the rows in view by their own means.
+
 ## Offset pagination guarantees
 
 After a live refresh settles, every retained page was produced from one query using the current search, filters, and compound sort. Inserts or deletions before the retained range can change which records belong to those page numbers, but the retained result remains ordered and scrolling in either direction continues from the current dataset.
