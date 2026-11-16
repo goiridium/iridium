@@ -44,6 +44,10 @@ WithFilter("CreatedAt", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
 })
 ```
 
+A request carries at most 20 filters. A filter that takes several values
+sends them as one JSON array, of which the table keeps the first 100, and
+every value is cut to `request.MaxLength` bytes (255).
+
 ## Defaults and date bounds per request
 
 A filter's default is applied on the table's first load, before the driver,
