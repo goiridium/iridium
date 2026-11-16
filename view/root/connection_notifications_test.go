@@ -21,7 +21,7 @@ func TestHideConnectionNotificationsMarksThePage(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 
 	for _, hide := range []bool{false, true} {
-		config.Config = config.NewIridiumConfig()
+		config.Config = config.New()
 		config.Config.HideConnectionNotifications = hide
 
 		var out bytes.Buffer
