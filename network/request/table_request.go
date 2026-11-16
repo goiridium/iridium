@@ -13,8 +13,8 @@ import (
 	"github.com/goiridium/iridium/network/helpers"
 )
 
-// MaxLength is a maximum length for searches, and filter and sort keys as a security measure
-// against CPU exhaustion attacks.
+// MaxLength is a maximum length for searches, filter values, and filter and sort keys, as a
+// security measure against CPU exhaustion attacks.
 var MaxLength = 255
 
 // MaxPerPage caps per-page page size to stop clients from asking the database
@@ -30,6 +30,8 @@ const (
 	maxTableFilters       = 20
 	maxTableSorts         = 20
 	maxTableColumnChoices = 100
+	// maxTableFilterValues caps the values one multiple filter keeps.
+	maxTableFilterValues = 100
 )
 
 type TableRequest struct {
@@ -201,6 +203,40 @@ func clampLength(value string) string {
 	return value[:end]
 }
 
+// parseFilterValues reads a filter's value from a request: a JSON array for a
+// multiple filter, else one value. The array is parsed whole, then each value
+// is cut to MaxLength and at most maxTableFilterValues are kept. Cutting the
+// array to MaxLength first broke any whose values added up to more than that:
+// it no longer parsed, and the broken text became one value matching nothing.
+// Text too long to be such an array is cut as one value.
+func parseFilterValues(raw string) (values []string, multiple bool) {
+	if strings.HasPrefix(raw, "[") && len(raw) <= maxMultipleFilterBytes() && json.Unmarshal([]byte(raw), &values) == nil {
+		// Drop empty entries so an empty or all-blank array cannot register a
+		// filter that matches nothing.
+		kept := values[:0]
+		for _, value := range values {
+			if value = clampLength(value); value != "" {
+				kept = append(kept, value)
+				if len(kept) == maxTableFilterValues {
+					break
+				}
+			}
+		}
+		return kept, true
+	}
+	if value := clampLength(raw); value != "" {
+		return []string{value}, false
+	}
+	return nil, false
+}
+
+// maxMultipleFilterBytes bounds the JSON a multiple filter may send, so its
+// parsing stays cheap: maxTableFilterValues values of MaxLength bytes, each
+// byte escaped to at most six, quoted and separated.
+func maxMultipleFilterBytes() int {
+	return maxTableFilterValues*(MaxLength*6+3) + 2
+}
+
 // NormalizeTableRequest applies the same safety bounds to table state supplied
 // by callbacks or persistence backends as state parsed from a URL, including
 // the cap on how many filters it may carry.
@@ -300,22 +336,7 @@ func parseTableRequest(query url.Values, prefix string) TableRequest {
 		if strings.HasPrefix(key, "filter[") && strings.HasSuffix(key, "]") {
 			name, ok := helpers.UnWrapFilterName(key)
 			if len(values) > 0 && ok {
-				value := clamp(values[0])
-				var multipleValues []string
-				multiple := strings.HasPrefix(value, "[") && json.Unmarshal([]byte(value), &multipleValues) == nil
-				if multiple {
-					// Drop empty entries so an empty or all-blank array cannot
-					// register a filter that matches nothing.
-					filtered := multipleValues[:0]
-					for _, v := range multipleValues {
-						if v = clamp(v); v != "" {
-							filtered = append(filtered, v)
-						}
-					}
-					multipleValues = filtered
-				} else if value != "" {
-					multipleValues = []string{value}
-				}
+				multipleValues, multiple := parseFilterValues(values[0])
 				if len(multipleValues) == 0 {
 					// An empty filter value means "no filter" — skip it so the
 					// server never applies (or re-renders) a blank filter.
