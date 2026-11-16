@@ -3834,6 +3834,14 @@ html[data-iridium-animation-mode="none"] {
     @apply text-card-foreground flex flex-col overflow-hidden;
   }
 
+  /* While a filter, search, sort or page change replaces a table's rows, the
+     table keeps its height until the space it holds is out of view, so a
+     shorter result doesn't shorten the page under the reader
+     (static/js/utils/held_height.js). */
+  [data-held-height] {
+    min-height: var(--ir-held-height);
+  }
+
   .ir-table-skeleton {
     animation: ir-table-skeleton-enter 120ms ease-out both;
   }
@@ -4016,6 +4024,13 @@ html[data-iridium-animation-mode="none"] {
     @apply flex flex-wrap items-end gap-2 mb-3;
   }
 
+  /* A tab filter's strip scrolls sideways when it is wider than the room it
+     has (see Tabs), so the filter may be narrower than its tabs. */
+  .ir-table-pinned-filters > *,
+  .ir-table-topbar-filters > :has(.ir-tabs) {
+    @apply min-w-0 max-w-full shrink;
+  }
+
   /* Table Title */
   /* A narrow table stacks its title, centre and description, left-aligned;
      side by side they would squeeze the description into a column a few
@@ -4076,15 +4091,18 @@ html[data-iridium-animation-mode="none"] {
 
 
   /* Table Topbar */
+  /* One row that wraps only when it must. The filter controls, the header
+     actions and the search sit in it directly (their groups are display:
+     contents). The header actions and the search keep to the end of the row;
+     the search grows into what is left of the line, up to 20rem, and moves
+     down to a line of its own only when less than 10rem is left. Labels
+     above controls still align at the bottom of the toolbar. */
   .ir-table-topbar {
-    @apply flex flex-col gap-3 px-4 py-3 border-b;
+    @apply flex flex-wrap items-end gap-2 px-4 py-3 border-b;
   }
 
   .ir-table-topbar-filters {
-    /* Allow filters to wrap onto a second line only when there are truly too many
-           to fit, not on every slight width change.  min-width: 0 lets flex children
-           shrink before wrapping. */
-    @apply flex items-end gap-2 flex-wrap flex-1 min-w-0;
+    @apply contents;
 
     > * {
       @apply shrink-0;
@@ -4106,14 +4124,29 @@ html[data-iridium-animation-mode="none"] {
     }
   }
 
-  .ir-table-topbar-actions {
-    @apply flex items-center gap-2 shrink-0;
+  /* In a narrow table, a filter control fills the line it is on, rather than
+     moving below the buttons before it and leaving them alone on a line. */
+  @container ir-table (width < 640px) {
+    .ir-table-topbar-filters > :not(.ir-filter-popover, .ir-table-live-update-tooltip):has(.ir-field-wrapper) {
+      @apply min-w-0 grow shrink basis-48;
+    }
   }
 
-  @container ir-table (min-width: 640px) {
-    .ir-table-topbar {
-      @apply flex-row justify-between items-center;
-    }
+  .ir-table-topbar-actions {
+    @apply contents;
+  }
+
+  .ir-table-header-actions-slot:empty {
+    @apply hidden;
+  }
+
+  .ir-table-header-actions-slot,
+  .ir-table-header-actions-slot:empty + .ir-table-search {
+    @apply ms-auto;
+  }
+
+  .ir-table-search {
+    @apply min-w-0 grow basis-40 max-w-80;
   }
 
   .ir-table-live-update-tooltip {
@@ -4240,6 +4273,39 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-table-header-sort-icon {
     @apply flex items-center justify-start gap-1;
+  }
+
+  /* Sort indicator: two-way chevrons on an unsorted column, and one chevron
+     that turns to show the direction on a sorted one. The icons share one grid
+     cell, so they cross-fade in place rather than stacking while both show.
+     table_sort.js sets --ir-sort-delay to carry a transition over when a
+     reload replaces the header; keep its duration in step with the rotate. */
+  .ir-table-sort-indicator {
+    @apply inline-grid shrink-0 place-items-center;
+  }
+
+  .ir-table-sort-indicator > * {
+    grid-area: 1 / 1;
+    transition-property: opacity, scale, rotate;
+    transition-duration: 150ms, 150ms, 200ms;
+    transition-timing-function: ease-out, ease-out, ease-in-out;
+    transition-delay: var(--ir-sort-delay, 0ms);
+  }
+
+  .ir-table-sort-indicator[data-sort="none"] > .ir-table-sort-indicator-arrow,
+  .ir-table-sort-indicator:not([data-sort="none"]) > .ir-table-sort-indicator-both {
+    opacity: 0;
+    scale: 0.6;
+  }
+
+  .ir-table-sort-indicator[data-sort="desc"] > .ir-table-sort-indicator-arrow {
+    rotate: 180deg;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ir-table-sort-indicator > * {
+      transition: none;
+    }
   }
 
   /* Reorder + resize affordances on column headers */
@@ -4877,11 +4943,39 @@ html[data-iridium-animation-mode="none"] {
       padding: 2px;
 
       &:not(.ir-tabs[data-orientation="aside"] &) {
-        /* Wrap-capable segmented pill: w-fit keeps it tight for a handful of
-           tabs, while max-w-full + flex-wrap let long tab strips (e.g. a page
-           with many sub-pages) wrap onto multiple rows instead of overflowing.
-           min-h-8 preserves the single-row height; gap-y-1 spaces wrapped rows. */
-        @apply inline-flex flex-wrap w-fit max-w-full min-h-8 items-center justify-center gap-y-1;
+        /* A segmented pill on one row. w-fit keeps it tight for a handful of
+           tabs; a strip wider than its container (a phone, or a page with
+           many sub-pages) scrolls sideways rather than wrapping onto rows
+           that read as separate strips. The first and last tabs' auto margins
+           centre the tabs while they fit, without cutting off the start once
+           they don't, as justify-content: center would. tab_strips.js keeps
+           the selected tab in view. */
+        @apply inline-flex flex-nowrap w-fit max-w-full min-h-8 items-center overflow-x-auto overscroll-x-contain;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+          display: none;
+        }
+
+        > :first-child {
+          margin-inline-start: auto;
+        }
+
+        > :last-child {
+          margin-inline-end: auto;
+        }
+      }
+
+      /* A shadow inside each end of a pill strip that has more tabs beyond
+         it. The covers scroll with the tabs: at the end the strip is scrolled
+         to, and at both ends while the tabs fit, they hide the shadow. */
+      .ir-tabs:not([data-variant="underline"], [data-orientation="aside"]) & {
+        background:
+          linear-gradient(to right, var(--color-muted) 40%, transparent) left / 2rem 100% no-repeat local,
+          linear-gradient(to left, var(--color-muted) 40%, transparent) right / 2rem 100% no-repeat local,
+          radial-gradient(farthest-side at 0 50%, color-mix(in oklab, var(--color-foreground) 22%, transparent), transparent) left / 0.75rem 100% no-repeat scroll,
+          radial-gradient(farthest-side at 100% 50%, color-mix(in oklab, var(--color-foreground) 22%, transparent), transparent) right / 0.75rem 100% no-repeat scroll,
+          var(--color-muted);
       }
 
       .ir-tabs[data-full="true"] & {

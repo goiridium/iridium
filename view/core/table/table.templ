@@ -308,17 +308,19 @@ templ (c *Table) TopBar() {
 							alpineModel = alpineModel + ".debounce." + strconv.Itoa(c.SearchDebounceMs) + "ms"
 						}
 					}}
-					@components.NewInputConcrete("Search").Placeholder(i18n.T(ctx, "ui.actions.search")).
-						PrefixIcon(icons.Search).
-						Inline().
-						Clearable().
-						Attributes(map[string]any{
-							alpineModel:        "search",
-							alpineInput:        "setSearch($event.target.value)",
-							"data-table-search": true,
-							"aria-label":        i18n.T(ctx, "ui.actions.search"),
-						}).
-						Component()
+					<div class="ir-table-search">
+						@components.NewInputConcrete("Search").Placeholder(i18n.T(ctx, "ui.actions.search")).
+							PrefixIcon(icons.Search).
+							Inline().
+							Clearable().
+							Attributes(map[string]any{
+								alpineModel:        "search",
+								alpineInput:        "setSearch($event.target.value)",
+								"data-table-search": true,
+								"aria-label":        i18n.T(ctx, "ui.actions.search"),
+							}).
+							Component()
+					</div>
 				}
 			</div>
 			</div>
@@ -634,15 +636,17 @@ templ (c *Table) TableHeader() {
 									} else {
 										{ column.GetLabel() }
 									}
-									<span>
-						<span x-show="isAsc" x-cloak x-transition.opacity>
-							@icons.ChevronUp.Component()
-						</span>
-						<span x-show="isDesc" x-cloak x-transition.opacity>
-											@icons.ChevronDown.Component()
-										</span>
-						<span x-show="isNone" x-cloak x-transition.opacity>
+									<span
+										class="ir-table-sort-indicator"
+										data-sort={ c.sortIndicatorState(column.GetKey()) }
+										:data-sort="direction"
+										aria-hidden="true"
+									>
+										<span class="ir-table-sort-indicator-both">
 											@icons.ChevronsUpDown.Component()
+										</span>
+										<span class="ir-table-sort-indicator-arrow">
+											@icons.ChevronUp.Component()
 										</span>
 									</span>
 								</div>
@@ -960,4 +964,16 @@ func (c *Table) getTableStyles() string {
 		return "ir-table-container-infinite"
 	}
 	return ""
+}
+
+// sortIndicatorState is a column's sort as the request has it: "asc", "desc"
+// or "none". Alpine binds the same state, so the indicator is right before
+// Alpine starts and doesn't animate when a reload replaces the header.
+func (c *Table) sortIndicatorState(key string) string {
+	for _, tableSort := range c.TableRequest.Sort {
+		if tableSort.Column == key && (tableSort.Direction == "asc" || tableSort.Direction == "desc") {
+			return string(tableSort.Direction)
+		}
+	}
+	return "none"
 }

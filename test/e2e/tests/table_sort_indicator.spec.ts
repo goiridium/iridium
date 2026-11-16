@@ -1,0 +1,79 @@
+import { test, expect, Page } from '../fixtures';
+
+/**
+ * A sortable column showed one of three icons, each faded in and out with
+ * x-show. While the sort changed, the icon leaving and the icon arriving were
+ * both displayed, one above the other, so the icons jumped up and down by a
+ * whole icon. They now share one grid cell and cross-fade in place; one
+ * chevron turns to show the direction.
+ */
+
+type Frame = { height: number; tops: number[] };
+
+// Records the indicator's layout every frame while a click changes the sort.
+// offsetTop and offsetHeight ignore the icons' scale and rotation.
+async function clickAndRecord(page: Page, column: string): Promise<Frame[]> {
+  await page.evaluate(label => {
+    const frames: Frame[] = [];
+    (window as unknown as { sortFrames: Frame[] }).sortFrames = frames;
+    const started = performance.now();
+    const tick = () => {
+      const header = [...document.querySelectorAll('th')].find(th => th.textContent?.includes(label));
+      const indicator = header?.querySelector('.ir-table-header-sort-icon')?.lastElementChild as HTMLElement | null;
+      if (indicator) {
+        const shown = [...indicator.children].filter(icon => getComputedStyle(icon).display !== 'none') as HTMLElement[];
+        frames.push({ height: indicator.offsetHeight, tops: shown.map(icon => icon.offsetTop) });
+      }
+      if (performance.now() - started < 600) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }, column);
+  await page.locator('th', { hasText: column }).locator('.ir-table-header-sort-icon').click();
+  await page.waitForTimeout(700);
+  return page.evaluate(() => (window as unknown as { sortFrames: Frame[] }).sortFrames);
+}
+
+// The indicator's state and what it shows, once its transitions have ended.
+function indicatorState(page: Page, column: string) {
+  const indicator = page.locator('th', { hasText: column }).locator('.ir-table-sort-indicator');
+  return () => indicator.evaluate(element => {
+    const style = (selector: string) => getComputedStyle(element.querySelector(selector)!);
+    return {
+      sort: element.getAttribute('data-sort'),
+      both: Number(style('.ir-table-sort-indicator-both').opacity),
+      arrow: Number(style('.ir-table-sort-indicator-arrow').opacity),
+      rotate: style('.ir-table-sort-indicator-arrow').rotate,
+    };
+  });
+}
+
+test('the sort icons change in place, without jumping', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await page.goto('/test/city/modal');
+  const first = (await page.locator('th', { hasText: 'Name' }).locator('.ir-table-header-sort-icon').evaluate(sort =>
+    (sort.lastElementChild as HTMLElement).offsetHeight));
+
+  for (let click = 1; click <= 3; click++) {
+    const frames = await clickAndRecord(page, 'Name');
+    expect(frames.length, 'frames recorded').toBeGreaterThan(10);
+    for (const frame of frames) {
+      expect(frame.height, `click ${click}: the indicator grew while the icons changed`).toBe(first);
+      expect(new Set(frame.tops).size, `click ${click}: the icons stacked while they changed`).toBe(1);
+    }
+  }
+});
+
+test('one chevron turns to show the sort direction', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await page.goto('/test/city/modal');
+  const sort = page.locator('th', { hasText: 'Name' }).locator('.ir-table-header-sort-icon');
+  const state = indicatorState(page, 'Name');
+
+  await expect.poll(state).toEqual({ sort: 'none', both: 1, arrow: 0, rotate: 'none' });
+  await sort.click();
+  await expect.poll(state).toEqual({ sort: 'asc', both: 0, arrow: 1, rotate: 'none' });
+  await sort.click();
+  await expect.poll(state).toEqual({ sort: 'desc', both: 0, arrow: 1, rotate: '180deg' });
+  await sort.click();
+  await expect.poll(state).toEqual({ sort: 'none', both: 1, arrow: 0, rotate: 'none' });
+});

@@ -63,15 +63,22 @@ func TestTopNavigationChevronsReflectFlyoutDirection(t *testing.T) {
 	}
 }
 
-func TestTableTopBarCentresFilterControls(t *testing.T) {
+// The top bar's controls share one row: inputs line up on their bottom edge,
+// under any labels above them, and the live status toggle, shorter than the
+// buttons beside it, centres itself on the row.
+func TestTableTopBarAlignsItsControls(t *testing.T) {
 	css, err := FS.ReadFile("assets/css/iridium.css")
 	if err != nil {
 		t.Fatalf("read embedded stylesheet: %v", err)
 	}
 
-	rule := regexp.MustCompile(`@container ir-table \(min-width:640px\)\{\.ir-table-topbar\{([^}]*)\}`).FindSubmatch(css)
-	if len(rule) != 2 || !strings.Contains(string(rule[1]), "align-items:center") {
-		t.Fatal("desktop table topbar controls must be vertically centred")
+	rule := regexp.MustCompile(`\.ir-table-topbar\{([^}]*)\}`).FindSubmatch(css)
+	if len(rule) != 2 || !strings.Contains(string(rule[1]), "align-items:flex-end") {
+		t.Fatal("table topbar controls must line up on their bottom edge")
+	}
+	live := regexp.MustCompile(`\.ir-table-live-update-tooltip\{([^}]*)\}`).FindSubmatch(css)
+	if len(live) != 2 || !strings.Contains(string(live[1]), "align-self:center") {
+		t.Fatal("the table's live status toggle must be vertically centred on the topbar row")
 	}
 }
 
