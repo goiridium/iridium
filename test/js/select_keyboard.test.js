@@ -342,3 +342,21 @@ test('Enter on the chosen option of a required select closes it and focuses the 
     assert.deepEqual(fixture.component.keys, ['calgary']);
     assert.equal(fixture.dom.activeElement, fixture.trigger);
 }));
+
+test('an arrow key in the search box moves focus one option', () => {
+    for (const [key, label] of [['ArrowDown', 'Edmonton'], ['ArrowUp', 'Kamloops']]) {
+        withKeyboardSelect({ searchable: true }, ({ component, dom, searchInput, option, openList, settle }) => {
+            openList();
+            searchInput.focus();
+
+            // The browser runs the search box's handler, then the popover's,
+            // as the keydown bubbles up to it.
+            const event = keydown(key, { target: searchInput });
+            component.handleSearchKeydown(event);
+            component.handlePopoverKeydown(event);
+            settle();
+
+            assert.equal(dom.activeElement, option(label), key);
+        });
+    }
+});

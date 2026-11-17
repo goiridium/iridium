@@ -192,6 +192,16 @@ test.describe('Select - keyboard', () => {
     await expect(shownOptions(page, 'Region')).toHaveText(['Red Deer']);
   });
 
+  test('ArrowDown in the search box focuses the first option it shows', async ({ page }) => {
+    await page.locator('#Region-trigger').focus();
+    await page.keyboard.press('a');
+    await expect(page.locator('#Region-search')).toBeFocused();
+    await expect(shownOptions(page, 'Region')).toHaveText(['Calgary', 'Kamloops', 'Banff']);
+
+    await page.keyboard.press('ArrowDown');
+    await expect(option(page, 'Region', 'Calgary')).toBeFocused();
+  });
+
   test('a key typed on an option of a searchable select goes into its search box', async ({ page }) => {
     await page.locator('#Region-trigger').focus();
     await page.keyboard.press('Enter');

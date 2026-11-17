@@ -500,13 +500,12 @@ export const select = () => ({
         }
     },
 
+    // Every other key bubbles from the search box to the popover, whose own
+    // handler takes it; handing it on here as well moved the arrow keys twice.
     handleSearchKeydown(event) {
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            this.focusSelectedOrFirstOption();
-            return;
-        }
-        this.handlePopoverKeydown(event);
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        this.focusSelectedOrFirstOption();
     },
 
     isPrintableKey(event) {
