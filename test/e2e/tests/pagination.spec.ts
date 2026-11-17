@@ -127,9 +127,11 @@ test.describe('Pagination - display', () => {
     await expect.poll(allVisibleRowsAreSelected).toBe(true);
     await expect(table.getByText('10 selected', { exact: true })).toBeVisible();
 
+    // Next, not the page number: the paginator shows page numbers only once
+    // the table is about 1070px wide, and at the default viewport it is 984px.
     await Promise.all([
       page.waitForResponse(response => response.url().includes('table/data') && response.status() === 200),
-      table.getByRole('button', { name: '2', exact: true }).click(),
+      table.getByRole('button', { name: 'Next', exact: true }).click(),
     ]);
     await expect(rowSelections()).toHaveCount(5);
     await expect.poll(() => rowSelections().evaluateAll(inputs =>
