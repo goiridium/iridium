@@ -114,3 +114,27 @@ test('panel menu does not reopen after a close invalidates its pending mount', (
         globalThis.window = previousWindow;
     }
 });
+
+test('a submenu trigger or back row leaves the menu open', () => {
+    const menu = createMenu();
+    menu.dropdownOpen = true;
+    let pointerWatcherStopped = false;
+    menu.pointerDistanceCloser = { stop() { pointerWatcherStopped = true; } };
+    const previousSetTimeout = globalThis.setTimeout;
+    let scheduled = false;
+    globalThis.setTimeout = () => { scheduled = true; return 1; };
+    try {
+        for (const attribute of ['data-submenu-trigger', 'data-submenu-back']) {
+            const button = {
+                closest: () => button,
+                matches: selector => selector.includes(`[${attribute}]`),
+            };
+            menu.handleActionClick({ target: button });
+        }
+    } finally {
+        globalThis.setTimeout = previousSetTimeout;
+    }
+    assert.equal(scheduled, false, 'no close-all was scheduled');
+    assert.equal(pointerWatcherStopped, false);
+    assert.equal(menu.dropdownOpen, true);
+});

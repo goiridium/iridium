@@ -57,6 +57,10 @@ type ActionResolvable[RoutingContext ctxBase.CustomContext, ButtonContext ctxBas
 	// new tab (OpenInNewTab).
 	URLStr     tools.Resolvable[ButtonContext, string]
 	NewTabBool tools.Resolvable[ButtonContext, bool]
+	// parentRefuses is set on an item of a submenu: the request is refused
+	// when the submenu's trigger refuses it (its Can, Hidden or Disabled), so
+	// a branch's guard covers every route under it.
+	parentRefuses func(ctx RoutingContext) bool
 }
 
 func NewAction[Context ctxBase.CustomContext, T core.Model](name string, resolver string, routeprefix string) *ActionResolvable[Context, Context, T] {
@@ -683,5 +687,6 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Copy() IActionRes
 		callbackRegistered: mar.callbackRegistered,
 		URLStr:             mar.URLStr,
 		NewTabBool:         mar.NewTabBool,
+		parentRefuses:      mar.parentRefuses,
 	}
 }

@@ -1,5 +1,6 @@
 import { announcePopoverOpen, closeAllPopovers, createPopoverPointerDistanceCloser, isDifferentPopover } from '../utils/popovers.js';
 import { motionIsDisabled } from '../utils/motion.js';
+import { createSubmenus } from '../utils/submenus.js';
 
 const MENU_LEAVE_DURATION = 100;
 
@@ -10,6 +11,7 @@ export default () => ({
     menuId: '',
     pointerDistanceCloser: null,
     renderTimer: null,
+    submenus: null,
 
     init() {
         this.menuId = Math.random().toString(36).slice(2);
@@ -43,6 +45,7 @@ export default () => ({
         this.openRequestId++;
         this.dropdownOpen = false;
         this.pointerDistanceCloser?.stop();
+        this.submenus?.closeAll();
         this.scheduleMenuRemoval();
     },
 
@@ -67,6 +70,8 @@ export default () => ({
 
     handleActionClick(event) {
         const action = event.target?.closest?.('a, button, [hx-get], [hx-post], [hx-put], [hx-patch], [hx-delete]');
+        // A submenu's trigger and back row only open and close the submenu.
+        if (action?.matches?.('[data-submenu-trigger], [data-submenu-back]')) return;
         if (this.actionUsesHtmx(action)) {
             this.pointerDistanceCloser?.stop();
             return;
@@ -93,6 +98,10 @@ export default () => ({
         if (window.htmx && this.$refs.menuPopover) {
             window.htmx.process(this.$refs.menuPopover);
         }
+        this.submenus?.destroy();
+        this.submenus = createSubmenus(this.$refs.menuPopover, {
+            onItemClick: event => this.handleActionClick(event),
+        });
     },
 
     closeWhenAnotherPopoverOpens(event) {
@@ -103,6 +112,7 @@ export default () => ({
     },
 
     destroy() {
+        this.submenus?.destroy();
         this.pointerDistanceCloser?.stop();
         this.clearMenuRemovalTimer();
     },

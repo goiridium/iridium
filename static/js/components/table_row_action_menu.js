@@ -1,6 +1,7 @@
 import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
 import { announcePopoverOpen, closeAllPopovers, createPopoverPointerDistanceCloser, isDifferentPopover } from '../utils/popovers.js';
 import { motionIsDisabled } from '../utils/motion.js';
+import { createSubmenus } from '../utils/submenus.js';
 
 const ROW_MENU_LEAVE_DURATION = 100;
 
@@ -18,6 +19,7 @@ export default () => ({
     stopPositioning: null,
     openRequestId: 0,
     renderTimer: null,
+    submenus: null,
 
     toggleAnchoredRowMenu(event) {
         const anchor = event.currentTarget;
@@ -81,6 +83,7 @@ export default () => ({
         this.stopWatchingPointerForMenuClose();
         this.stopPositioning?.();
         this.stopPositioning = null;
+        this.submenus?.closeAll();
         this.scheduleRenderRemoval();
     },
 
@@ -160,6 +163,8 @@ export default () => ({
 
     handleActionClick(event) {
         const action = event.target?.closest?.('a, button, [hx-get], [hx-post], [hx-put], [hx-patch], [hx-delete]');
+        // A submenu's trigger and back row only open and close the submenu.
+        if (action?.matches?.('[data-submenu-trigger], [data-submenu-back]')) return;
         if (this.actionUsesHtmx(action)) {
             this.stopWatchingPointerForMenuClose();
             return;
@@ -186,6 +191,10 @@ export default () => ({
         if (window.htmx && this.$refs.rowActionMenu) {
             window.htmx.process(this.$refs.rowActionMenu);
         }
+        this.submenus?.destroy();
+        this.submenus = createSubmenus(this.$refs.rowActionMenu, {
+            onItemClick: event => this.handleActionClick(event),
+        });
     },
 
     // Close only when a swap replaces this row or the menu, such as a table
@@ -231,6 +240,7 @@ export default () => ({
     },
 
     destroy() {
+        this.submenus?.destroy();
         this.stopWatchingPointerForMenuClose();
         this.stopPositioning?.();
         this.clearRenderTimer();
