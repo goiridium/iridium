@@ -213,7 +213,8 @@ detector is clean.
   strips scroll on one row)
 - [x] 2026-11-16: T66 (a multiple filter whose values add up to more than `MaxLength`), on the owner's go-ahead
 - [x] 2026-11-17: FM190–FM194 (a select's keyboard use: focus on opening, typeahead, the first key typed, keys
-  typed in the open list, choosing the chosen option again), reported by the owner
+  typed in the open list, choosing the chosen option again), reported by the owner; FM195 (the arrow keys in a
+  select's search box moved two options), found while fixing them
 
 Not reviewed: see [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) for the file-level list. Largest unread areas: `core/field/components` (field resolvers; generated builders excluded), `core/form` lifecycle internals, `core/formstate/state.go`, `core/blocks`, `core/page/panel`, `core/table/column/components`, `bootstrap/views`, `i18n`, templ views
 (grepped for unguarded indexing only; layout views read), JavaScript other than the table pagination handler, the layout components and the form-state command queue.
@@ -543,6 +544,7 @@ Not reviewed: see [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) for the file-level list
 | FM192 | P3 | static/js/components/select.js `typeIntoList`, `typeIntoSearch`; view/blocks/fields/select.templ (`searchable` in the config); `test/integration/rendering/form/fields/select_test.go` | (Same report.) The first key typed on a closed searchable select was lost: right after asking the list to open, the select looked for its search box, which is rendered only with the list, so the key went to typeahead (which never matched, FM190). The config now says whether a select is searchable; a key that opens the list starts a new search, and the search box takes focus once the list shows. A remote select's keys go into its search box only, never into the client-side filter, and a key typed on an open remote select's trigger no longer replaces the text already in its search box. | FIXED 82739829c |
 | FM193 | P3 | static/js/components/select.js `handlePopoverKeydown` | (Follows FM191.) Once opening the list moved focus to an option, a key typed there did nothing: a searchable select's search box, and typeahead after its first key, were reached only from the trigger, so Enter and then typing no longer searched. A printable key on an option now goes to the search box, or adds to the typeahead. | FIXED 82739829c |
 | FM194 | P3 | static/js/components/select.js `selectOption`, `closeAfterChoice` | (Same report.) A single select that can't be cleared (neither `Nullable` nor `Multiple`) stayed open when its chosen option was clicked or chosen with Enter. It now closes as a native select does, keeps its value, and gives focus back to the trigger after a keyboard choice. | FIXED 82739829c |
+| FM195 | P3 | static/js/components/select.js `handleSearchKeydown`; `test/js/select_keyboard.test.js`, `test/e2e/tests/select.spec.ts` | (Found 2026-11-17 while fixing FM190–FM194.) ArrowDown or ArrowUp in a select's search box moved focus two options, so ArrowDown skipped the first match: `handleSearchKeydown` handed every key but Enter to `handlePopoverKeydown`, and the same keydown then bubbled to the popover's own handler. The search box now takes only Enter and leaves the rest to the popover. The spec filters a select by "a" and presses ArrowDown in its search box: focus went to the second match before. | FIXED 6b911efed |
 
 ### Reviewed, no change needed (regression guards added)
 
