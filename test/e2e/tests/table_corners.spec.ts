@@ -1,3 +1,4 @@
+import { inflateSync } from 'zlib';
 import { test, expect, Page } from '../fixtures';
 
 /**
@@ -7,36 +8,60 @@ import { test, expect, Page } from '../fixtures';
  * container's rounded top corners. The first row with a background now
  * rounds its own: the column header, or the active filters when they show
  * above it.
+ *
+ * The checks read what is painted, from screenshots. Hit testing can't tell:
+ * Chromium 147 (Playwright 1.59's) hit-tests the sticky header cells as if
+ * their scroll wrapper's corners were square, though it paints them clipped.
  */
 
-type Hit = 'column header' | 'active filters' | 'outside the table';
+type Paint = 'column header' | 'active filters' | 'outside the table';
 
-// What sits just inside the container's top corners, where its rounding
-// should leave only the page behind it.
-async function topCorners(page: Page): Promise<Hit[]> {
-  return page.locator('.ir-table-container').first().evaluate(container => {
-    const box = container.getBoundingClientRect();
-    return [
-      document.elementFromPoint(box.left + 2, box.top + 2),
-      document.elementFromPoint(box.right - 3, box.top + 2),
-    ].map(element => {
-      if (element?.closest('th')) return 'column header';
-      if (element?.closest('.ir-active-filters-container')) return 'active filters';
-      return 'outside the table';
-    }) as Hit[];
+// The colour painted at a point, from a one-pixel screenshot. Such an image
+// needs no unfiltering: every PNG filter adds zero to the first row's first
+// pixel.
+async function colourAt(page: Page, x: number, y: number): Promise<number[]> {
+  const png = await page.screenshot({ clip: { x: Math.floor(x), y: Math.floor(y), width: 1, height: 1 }, scale: 'css' });
+  const data: Buffer[] = [];
+  for (let offset = 8; offset < png.length; offset += png.readUInt32BE(offset) + 12) {
+    if (png.toString('latin1', offset + 4, offset + 8) === 'IDAT') {
+      data.push(png.subarray(offset + 8, offset + 8 + png.readUInt32BE(offset)));
+    }
+  }
+  return [...inflateSync(Buffer.concat(data)).subarray(1, 4)];
+}
+
+// What is painted at each point, with the column header painted red and the
+// active filters blue, colours nothing else on the page uses.
+async function paintAt(page: Page, points: [number, number][]): Promise<Paint[]> {
+  await page.evaluate(() => {
+    const paint = (selector: string, colour: string) => document.querySelectorAll<HTMLElement>(selector)
+      .forEach(element => element.style.setProperty('background-color', colour, 'important'));
+    paint('.ir-table thead, .ir-table th', 'rgb(255, 0, 0)');
+    paint('.ir-active-filters-container', 'rgb(0, 0, 255)');
   });
+  const paints: Paint[] = [];
+  for (const [x, y] of points) {
+    const [red, green, blue] = await colourAt(page, x, y);
+    if (red > 200 && green < 80 && blue < 80) paints.push('column header');
+    else if (blue > 200 && red < 80 && green < 80) paints.push('active filters');
+    else paints.push('outside the table');
+  }
+  return paints;
+}
+
+// What is painted just inside the container's top corners, where its rounding
+// should leave only the page behind it.
+async function topCorners(page: Page): Promise<Paint[]> {
+  const box = await page.locator('.ir-table-container').first().evaluate(container => container.getBoundingClientRect().toJSON());
+  return paintAt(page, [[box.left + 2, box.top + 2], [box.right - 3, box.top + 2]]);
 }
 
 // Whether the column header fills the top corners of its own box: below a
 // bar, rounding them would cut notches into it.
 async function headerCornersSquare(page: Page): Promise<boolean> {
-  return page.locator('.ir-table-scroll-wrapper').first().evaluate(wrapper => {
-    const box = wrapper.getBoundingClientRect();
-    return [
-      document.elementFromPoint(box.left + 1, box.top + 1),
-      document.elementFromPoint(box.right - 2, box.top + 1),
-    ].every(element => element?.closest('th') != null);
-  });
+  const box = await page.locator('.ir-table-scroll-wrapper').first().evaluate(wrapper => wrapper.getBoundingClientRect().toJSON());
+  const paints = await paintAt(page, [[box.left + 1, box.top + 1], [box.right - 2, box.top + 1]]);
+  return paints.every(paint => paint === 'column header');
 }
 
 test.beforeEach(async ({ page }) => {
