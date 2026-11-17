@@ -5,6 +5,17 @@ import { isLiveRequestPending, liveRequestSource } from '../utils/live_request.j
 import { TABLE_FILTER_CLEAR, isTableFilterClearFor } from '../utils/table_filter_events.js';
 
 const SELECT_LEAVE_DURATION = 100;
+// How many animation frames a key that opens the list waits for it to show,
+// about half a second at 60 Hz.
+const LIST_SHOW_FRAMES = 30;
+
+function nextFrame(callback) {
+    if (typeof globalThis.requestAnimationFrame === 'function') {
+        globalThis.requestAnimationFrame(callback);
+    } else {
+        setTimeout(callback, 16);
+    }
+}
 
 export const select = () => ({
     id: '',
@@ -18,6 +29,7 @@ export const select = () => ({
     multiple: false,
     readOnly: false,
     name: '',
+    searchable: false,
     searchingRemote: false,
     nullableSingle: true,
     maxCount: 0,
@@ -27,7 +39,10 @@ export const select = () => ({
     open: false,
     rendered: false,
     openRequestId: 0,
+    _opening: false,
     _remoteTimer: null,
+    // Keys typed on a remote select's trigger, waiting for its search box.
+    _searchDraft: '',
     typeahead: '',
     _typeaheadTimer: null,
     _externalClearHandler: null,
@@ -74,6 +89,7 @@ export const select = () => ({
         this.multiple = config.multiple || false;
         this.readOnly = config.readOnly || false;
         this.name = config.name || '';
+        this.searchable = config.searchable || false;
         this.searchingRemote = config.searchingRemote || false;
         this.nullableSingle = config.nullableSingle !== undefined ? config.nullableSingle : true;
         this.maxCount = Number.isInteger(config.maxCount) ? config.maxCount : 0;
@@ -193,9 +209,14 @@ export const select = () => ({
     selectOption(key, value, options = {}) {
         if (this.disabled || this.readOnly || this.liveInteractionLocked() || this.optionDisabled(key)) return;
         if (this.optionSelected(key)) {
-            if (!this.multiple && !this.nullableSingle) return;
-            this.removeOption(key)
-            return
+            if (this.multiple || this.nullableSingle) {
+                this.removeOption(key);
+                return;
+            }
+            // A required single select keeps its value and closes, as a native
+            // select does when its current option is chosen again.
+            this.closeAfterChoice(options);
+            return;
         }
 
         if (this.multiple) {
@@ -208,10 +229,15 @@ export const select = () => ({
         } else {
             this.keys = [key];
             this.values = [value];
-            this.closeDropdown();
-            if (options.restoreFocus) {
-                this.$nextTick(() => this.$refs.trigger?.focus());
-            }
+            this.closeAfterChoice(options);
+        }
+    },
+    // A single select closes once an option is chosen, and a choice made from
+    // the keyboard gives focus back to the trigger.
+    closeAfterChoice({ restoreFocus = false } = {}) {
+        this.closeDropdown();
+        if (restoreFocus) {
+            this.$nextTick(() => this.$refs.trigger?.focus());
         }
     },
     // A single-line select keeps its badges on one row that scrolls sideways.
@@ -295,20 +321,30 @@ export const select = () => ({
         if (this.disabled || this.readOnly || this.liveInteractionLocked()) return;
         if (this.open) return;
         const requestId = ++this.openRequestId;
+        this._opening = true;
         announcePopoverOpen({ id: this.popoverId(), type: 'select', origin: this.$el });
         this.clearRenderTimer();
         this.rendered = true;
         window.dispatchEvent(new CustomEvent('modalfilter', { detail: { id: this.id } }));
         this.$nextTick(() => {
-            if (requestId === this.openRequestId && this.rendered) this.open = true;
+            if (requestId !== this.openRequestId) return;
+            this._opening = false;
+            if (this.rendered) this.open = true;
         });
         this.$nextTick(() => this._pointerDistanceCloser?.start());
+    },
+    // The list counts as open from openDropdown, through the ticks before it
+    // is shown, until closeDropdown.
+    listOpenOrOpening() {
+        return this.open || this._opening;
     },
     closeDropdown() {
         const wasOpen = this.open;
         if (!wasOpen && !this.rendered) return;
         this.openRequestId++;
         this.open = false;
+        this._opening = false;
+        this._searchDraft = '';
         this.typeahead = '';
         this._pointerDistanceCloser?.stop();
         if (wasOpen) this.notifySelectClosed();
@@ -335,6 +371,8 @@ export const select = () => ({
     },
 
     destroy() {
+        // Drop any focus still waiting for the list to show.
+        this.openRequestId++;
         window.clearTimeout(this._typeaheadTimer);
         clearTimeout(this._remoteTimer);
         this.clearRenderTimer();
@@ -382,20 +420,52 @@ export const select = () => ({
         }
         if (this.isPrintableKey(event)) {
             event.preventDefault();
-            this.openDropdown();
-            if (this.hasSearchInput()) {
-                this.search = `${this.search}${event.key}`;
-                this.$nextTick(() => {
-                    if (this.$refs.searchInput) {
-                        this.$refs.searchInput.value = this.search;
-                        this.$refs.searchInput.focus();
-                    }
-                    if (this.searchingRemote) this.scheduleRemoteSearch();
-                });
-            } else {
-                this.matchOptionByTypeahead(event.key);
-            }
+            this.typeIntoList(event.key);
         }
+    },
+
+    // typeIntoList takes a printable key typed on the trigger or an option,
+    // opening the list if it is closed. A searchable select types the key into
+    // its search box; any other select focuses the first option whose label
+    // starts with the keys typed in quick succession.
+    typeIntoList(key) {
+        const continuing = this.listOpenOrOpening();
+        this.openDropdown();
+        if (!this.listOpenOrOpening()) return;
+        if (this.isSearchable()) {
+            this.typeIntoSearch(key, continuing);
+        } else {
+            this.matchOptionByTypeahead(key);
+        }
+    },
+
+    // A key that opens a closed list starts a new search, and keys typed
+    // while the list is open or opening add to it. The search box takes focus
+    // once the list shows, so later keys go straight into it.
+    typeIntoSearch(key, continuing) {
+        if (this.searchingRemote) {
+            // The server filters a remote select's options, so the keys go
+            // into its search box as they are, never into the client filter.
+            if (!continuing) {
+                this._searchDraft = '';
+                if (this.$refs.searchInput) this.$refs.searchInput.value = '';
+            }
+            this._searchDraft = `${this._searchDraft}${key}`;
+        } else {
+            this.search = continuing ? `${this.search}${key}` : key;
+        }
+        this.whenListShown(() => {
+            const input = this.$refs.searchInput;
+            if (!input) return;
+            if (!this.searchingRemote) {
+                input.value = this.search;
+            } else if (this._searchDraft) {
+                input.value = `${input.value}${this._searchDraft}`;
+                this._searchDraft = '';
+                this.scheduleRemoteSearch();
+            }
+            input.focus();
+        });
     },
 
     handlePopoverKeydown(event) {
@@ -416,9 +486,17 @@ export const select = () => ({
             this.focusOption(event.key === 'ArrowDown' ? 1 : -1);
             return;
         }
-        if ((event.key === 'Enter' || event.key === ' ') && event.target?.getAttribute?.('role') === 'option') {
+        if (event.target?.getAttribute?.('role') !== 'option') return;
+        if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
             this.selectOptionFromEvent(event, { restoreFocus: true });
+            return;
+        }
+        // Opening the list moves focus to an option, so a key typed there
+        // searches or picks an option just as it does on the trigger.
+        if (this.isPrintableKey(event)) {
+            event.preventDefault();
+            this.typeIntoList(event.key);
         }
     },
 
@@ -437,6 +515,13 @@ export const select = () => ({
 
     hasSearchInput() {
         return !!this.$refs.searchInput;
+    },
+
+    // The search box is only rendered while the list is, so a closed select
+    // goes by its config. The box itself still counts, for a view that leaves
+    // the flag out.
+    isSearchable() {
+        return this.searchable || this.hasSearchInput();
     },
 
     focusFromTrigger(direction) {
@@ -471,15 +556,41 @@ export const select = () => ({
                 && el.getAttribute('aria-disabled') !== 'true');
     },
 
+    // whenListShown runs callback once the list can take focus. openDropdown
+    // mounts the list hidden and opens it on the next tick, and its enter
+    // transition only shows it on a later animation frame, so a key that
+    // opens the list waits for that frame. Closing the list, or opening it
+    // again, drops the callback.
+    whenListShown(callback) {
+        const requestId = this.openRequestId;
+        let framesLeft = LIST_SHOW_FRAMES;
+        const attempt = () => {
+            if (requestId !== this.openRequestId) return;
+            if (this.open && this.popoverShown()) {
+                callback();
+            } else if (framesLeft-- > 0) {
+                nextFrame(attempt);
+            }
+        };
+        this.$nextTick(attempt);
+    },
+
+    popoverShown() {
+        const popover = this.$refs?.popover;
+        return Boolean(popover?.isConnected) && popover.getClientRects().length > 0;
+    },
+
     focusSelectedOrFirstOption() {
-        const options = this.visibleOptionElements();
-        if (options.length === 0) return;
-        const selected = options.find(el => this.optionSelected(el.dataset.optionKey));
-        (selected || options[0]).focus();
+        this.whenListShown(() => {
+            const options = this.visibleOptionElements();
+            if (options.length === 0) return;
+            const selected = options.find(el => this.optionSelected(el.dataset.optionKey));
+            (selected || options[0]).focus();
+        });
     },
 
     focusOption(direction) {
-        this.$nextTick(() => {
+        this.whenListShown(() => {
             const options = this.visibleOptionElements();
             if (options.length === 0) return;
             const current = document.activeElement?.getAttribute?.('role') === 'option'
@@ -497,9 +608,10 @@ export const select = () => ({
         window.clearTimeout(this._typeaheadTimer);
         this.typeahead = `${this.typeahead}${key}`.toLowerCase();
         this._typeaheadTimer = window.setTimeout(() => { this.typeahead = ''; }, 700);
-        this.$nextTick(() => {
+        const typed = this.typeahead;
+        this.whenListShown(() => {
             const match = this.visibleOptionElements().find(el =>
-                (el.dataset.optionValue || '').toLowerCase().startsWith(this.typeahead)
+                (el.dataset.optionValue || '').toLowerCase().startsWith(typed)
             );
             match?.focus();
         });
