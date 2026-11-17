@@ -138,3 +138,103 @@ test.describe('Select - single line', () => {
     await expect.poll(() => row.evaluate(el => Math.round(el.scrollWidth - el.clientWidth - el.scrollLeft))).toBeLessThanOrEqual(1);
   });
 });
+
+// -----------------------------------------------------------------------
+// Keyboard: Region is a searchable select that can't be cleared, with
+// Calgary chosen; Logo has no search box and nothing chosen.
+// -----------------------------------------------------------------------
+
+test.describe('Select - keyboard', () => {
+  const URL = '/test/city/keyboard-select';
+  const option = (page: Page, field: string, label: string) =>
+    page.locator(`#${field}-popover [role="option"]`, { hasText: label });
+  const shownOptions = (page: Page, field: string) =>
+    page.locator(`#${field}-popover [role="option"]`).filter({ visible: true });
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto(URL);
+    await page.waitForLoadState('load');
+  });
+
+  test('Enter opens the list on the option already chosen', async ({ page }) => {
+    await page.locator('#Region-trigger').focus();
+    await page.keyboard.press('Enter');
+    await expect(option(page, 'Region', 'Calgary')).toBeFocused();
+  });
+
+  test('Space opens a list with nothing chosen on its first option', async ({ page }) => {
+    await page.locator('#Logo-trigger').focus();
+    await page.keyboard.press('Space');
+    await expect(option(page, 'Logo', 'Round')).toBeFocused();
+  });
+
+  test('the arrow keys open the list on its first or last option', async ({ page }) => {
+    const trigger = page.locator('#Logo-trigger');
+    await trigger.focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(option(page, 'Logo', 'Round')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(option(page, 'Logo', 'Star')).toBeFocused();
+  });
+
+  test('a key typed on a closed searchable select starts its search', async ({ page }) => {
+    await page.locator('#Region-trigger').focus();
+    await page.keyboard.press('r');
+    const search = page.locator('#Region-search');
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue('r');
+    await expect(shownOptions(page, 'Region')).toHaveText(['Calgary', 'Red Deer']);
+
+    await page.keyboard.press('e');
+    await expect(search).toHaveValue('re');
+    await expect(shownOptions(page, 'Region')).toHaveText(['Red Deer']);
+  });
+
+  test('a key typed on an option of a searchable select goes into its search box', async ({ page }) => {
+    await page.locator('#Region-trigger').focus();
+    await page.keyboard.press('Enter');
+    await expect(option(page, 'Region', 'Calgary')).toBeFocused();
+
+    await page.keyboard.press('k');
+    const search = page.locator('#Region-search');
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue('k');
+    await expect(shownOptions(page, 'Region')).toHaveText(['Kamloops']);
+  });
+
+  test('typing on a select without a search box focuses the option typed', async ({ page }) => {
+    const trigger = page.locator('#Logo-trigger');
+    await trigger.focus();
+    await page.keyboard.press('s');
+    await expect(option(page, 'Logo', 'Square')).toBeFocused();
+    // The list has focus now, and the keys typed add up.
+    await page.keyboard.press('h');
+    await expect(option(page, 'Logo', 'Shield')).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await expect(page.locator('input[name="Logo"]')).toHaveValue('shield');
+    await expect(trigger).toBeFocused();
+  });
+
+  test('choosing the option already chosen closes a select that cannot be cleared', async ({ page }) => {
+    const trigger = page.locator('#Region-trigger');
+    const popover = page.locator('#Region-popover');
+    const value = page.locator('input[name="Region"]');
+
+    await trigger.click();
+    await option(page, 'Region', 'Calgary').click();
+    await expect(popover).toBeHidden();
+    await expect(value).toHaveValue('calgary');
+    await expect(trigger.locator('[data-select-value]')).toHaveText('Calgary');
+
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    await expect(option(page, 'Region', 'Calgary')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(popover).toBeHidden();
+    await expect(value).toHaveValue('calgary');
+    await expect(trigger).toBeFocused();
+  });
+});
