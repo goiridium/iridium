@@ -22,18 +22,48 @@ func newRowMenuPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 		NavHidden()
 }
 
+type cityMenuAction = actions.MenuActionResolvable[*ctxTable.TableRowAction[City], City]
+
+func cityMenuItem(name string) *cityMenuAction {
+	return actions.NewMenuAction[*ctxTable.TableRowAction[City], City](name)
+}
+
+// markRow answers a menu action with the row it ran for and its name, so a
+// spec can tell which item of which submenu ran.
+func markRow(name string) func(ctx *ctxTable.TableRowAction[City]) error {
+	return func(ctx *ctxTable.TableRowAction[City]) error {
+		ctx.GetWriter().Header().Set("X-Iridium-E2E-Pinned", strconv.Itoa(int(ctx.Model.ID)))
+		ctx.GetWriter().Header().Set("X-Iridium-E2E-Menu-Item", name)
+		return nil
+	}
+}
+
 func getCityRowMenuTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.New[City](driver).
 		Columns(
 			columns.NewText[City]("Name").Sortable().Resizable().CellTooltip("City details"),
 		).
 		GroupedActions(tableactions.NewRowGroupedActions[City]().MenuActions(
-			actions.NewMenuAction[*ctxTable.TableRowAction[City], City]("pin").
+			cityMenuItem("pin").
 				Label("Pin").
-				Callback(func(ctx *ctxTable.TableRowAction[City]) error {
-					ctx.GetWriter().Header().Set("X-Iridium-E2E-Pinned", strconv.Itoa(int(ctx.Model.ID)))
-					return nil
-				}),
+				Callback(markRow("pin")),
+			cityMenuItem("status").
+				Label("Set status").
+				Submenu(
+					cityMenuItem("draft").Label("Draft").Callback(markRow("status/draft")),
+					cityMenuItem("live").Label("Live").Callback(markRow("status/live")),
+					cityMenuItem("more").Label("More").Submenu(
+						cityMenuItem("archived").Label("Archived").Callback(markRow("status/more/archived")),
+					),
+				),
+			// Only the first city's row shows this submenu, and only its
+			// routes answer: the trigger's Can covers its items.
+			cityMenuItem("danger").
+				Label("Danger zone").
+				Can(func(ctx *ctxTable.TableRowAction[City]) bool { return ctx.Model.ID == 1 }).
+				Submenu(
+					cityMenuItem("pin").Label("Pin anyway").Destructive().Callback(markRow("danger/pin")),
+				),
 		)).
 		RightClickContextMenu()
 }
