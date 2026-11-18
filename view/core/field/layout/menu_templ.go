@@ -119,7 +119,7 @@ func (m *Menu) Menu() templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = MenuItems(m.GetMenuGroups(), m.ShouldShowGroupNames(), false).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = MenuItems(m.GetMenuGroups(), m.ShouldShowGroupNames()).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -349,12 +349,12 @@ func (m *Menu) getXAnchorCommand() string {
 	return cmd
 }
 
-// MenuItems renders a menu's groups of items. A submenu's panel renders
-// hidden after its trigger; the menu's script moves it beside the menu when
-// the menu opens (utils/submenus.js), since the menu's panel scrolls and
-// would clip it. The moved panels carry no Alpine directives: the script
-// passes their clicks to the menu. nested is true inside a submenu.
-func MenuItems(groups []IViewMenuGroup, showGroupNames bool, nested bool) templ.Component {
+// MenuItems renders a menu's groups of items. A submenu is a
+// global_menu_submenu component (static/js/components/menu_submenu.js): its
+// trigger, then its panel, which is position: fixed so the menu's scrolling
+// panel doesn't clip it. Its handlers sit on the wrapper because a trigger
+// with a tooltip is inside the tooltip's x-data.
+func MenuItems(groups []IViewMenuGroup, showGroupNames bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -407,7 +407,7 @@ func MenuItems(groups []IViewMenuGroup, showGroupNames bool, nested bool) templ.
 			}
 			for _, item := range group.GetActions() {
 				if submenu, ok := item.(IViewSubmenu); ok && submenu.HasSubmenu() {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<div class=\"ir-menu-submenu\" data-submenu>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<div class=\"ir-menu-submenu\" data-submenu x-data=\"global_menu_submenu\" @pointerenter=\"pointerEnter($event)\" @pointerleave=\"pointerLeave($event)\" @click=\"onClick($event)\" @keydown=\"onKeydown($event)\" @ir-submenu-opened.window=\"closeIfUnrelated($event)\" @iridium:popover-opened.window=\"hide()\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -415,7 +415,7 @@ func MenuItems(groups []IViewMenuGroup, showGroupNames bool, nested bool) templ.
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<div class=\"ir-menu-submenu-panel\" data-submenu-panel hidden><button type=\"button\" class=\"ir-menu-item ir-menu-submenu-back\" data-submenu-back><span><span class=\"ir-menu-item-icon\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<div class=\"ir-menu-submenu-panel\" data-submenu-panel x-ref=\"panel\" x-show=\"open\" :data-open=\"open\" :data-drill=\"drill\"><button type=\"button\" class=\"ir-menu-item ir-menu-submenu-back\" data-submenu-back><span><span class=\"ir-menu-item-icon\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -430,7 +430,7 @@ func MenuItems(groups []IViewMenuGroup, showGroupNames bool, nested bool) templ.
 					var templ_7745c5c3_Var14 string
 					templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "ui.actions.back"))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/field/layout/menu.templ`, Line: 189, Col: 62}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/field/layout/menu.templ`, Line: 199, Col: 62}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
 					if templ_7745c5c3_Err != nil {
@@ -443,26 +443,26 @@ func MenuItems(groups []IViewMenuGroup, showGroupNames bool, nested bool) templ.
 					var templ_7745c5c3_Var15 string
 					templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(submenu.GetSubmenuTrigger().GetLabel())
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/field/layout/menu.templ`, Line: 190, Col: 48}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/field/layout/menu.templ`, Line: 200, Col: 48}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "</span></button><div class=\"ir-menu-separator ir-menu-submenu-back-separator\"></div>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "</span></button><div class=\"ir-menu-separator ir-menu-submenu-back-separator\"></div><div x-ref=\"items\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = MenuItems(submenu.GetSubmenuGroups(), showGroupNames, true).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = MenuItems(submenu.GetSubmenuGroups(), showGroupNames).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "</div></div>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "</div></div></div>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-				} else if nested {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<div class=\"ir-menu-submenu\">")
+				} else {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<div class=\"ir-menu-submenu\" @click=\"handleActionClick($event)\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -471,19 +471,6 @@ func MenuItems(groups []IViewMenuGroup, showGroupNames bool, nested bool) templ.
 						return templ_7745c5c3_Err
 					}
 					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "</div>")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-				} else {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<div class=\"ir-menu-submenu\" @click=\"handleActionClick($event)\">")
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = item.Component().Render(ctx, templ_7745c5c3_Buffer)
-					if templ_7745c5c3_Err != nil {
-						return templ_7745c5c3_Err
-					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "</div>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

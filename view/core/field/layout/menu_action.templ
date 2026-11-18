@@ -98,9 +98,9 @@ templ (ma *MenuAction) menuItemContent() {
 	}
 }
 
-// SubmenuTrigger is a menu item that opens a submenu. It runs nothing: the
-// menu's script opens the submenu on hover, click, Enter, Space or the right
-// arrow.
+// SubmenuTrigger is a menu item that opens a submenu. It runs nothing: its
+// global_menu_submenu wrapper opens the submenu on hover, click, Enter,
+// Space or the right arrow.
 templ (ma *MenuAction) SubmenuTrigger() {
 	if ma.IsHidden() {
 		{{ return }}

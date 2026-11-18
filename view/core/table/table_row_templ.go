@@ -504,7 +504,7 @@ func (row *TableRow) TableRowContent() templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = layout.MenuItems(row.GroupedActions.Menu.GetMenuGroups(), row.GroupedActions.Menu.ShouldShowGroupNames(), false).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = layout.MenuItems(row.GroupedActions.Menu.GetMenuGroups(), row.GroupedActions.Menu.ShouldShowGroupNames()).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

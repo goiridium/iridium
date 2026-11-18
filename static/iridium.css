@@ -3772,8 +3772,9 @@ html[data-iridium-animation-mode="none"] {
     @apply relative flex cursor-default select-none items-center rounded px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
   }
 
-  /* Submenu: a trigger row with a chevron, and a panel the script places
-     beside the menu (utils/submenus.js), or over it on a phone. */
+  /* Submenu: a trigger row with a chevron, and a fixed panel the
+     global_menu_submenu component places beside the menu, or over it on a
+     phone (static/js/components/menu_submenu.js). */
   .ir-menu-submenu {
     @apply relative w-full;
   }
@@ -3794,10 +3795,6 @@ html[data-iridium-animation-mode="none"] {
     overscroll-behavior: contain;
   }
 
-  .ir-menu-submenu-panel[hidden] {
-    display: none;
-  }
-
   .ir-menu-submenu-panel:not([data-drill]) > .ir-menu-submenu-back,
   .ir-menu-submenu-panel:not([data-drill]) > .ir-menu-submenu-back-separator {
     display: none;
@@ -3811,9 +3808,15 @@ html[data-iridium-animation-mode="none"] {
     @apply rtl:rotate-180;
   }
 
+  /* On a phone an open submenu covers the menu it opens from. It sits
+     inside that menu, so it shows itself again. */
   .ir-menu-panel[data-submenu-covered],
   .ir-menu-submenu-panel[data-submenu-covered] {
     visibility: hidden;
+  }
+
+  .ir-menu-submenu-panel[data-open] {
+    visibility: visible;
   }
 }
 
