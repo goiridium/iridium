@@ -1,11 +1,11 @@
 package tabs
 
 import (
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func RegisterTabsResolvers[T core.Model]() {
@@ -15,11 +15,11 @@ func RegisterTabsResolvers[T core.Model]() {
 }
 
 func registerTabsResolvers[T core.Model]() {
-	bootstrap.RegisterContextResolver[*TabContainerResolvable[T], *TabContainerConcrete, *ctxForm.Field[T]](
+	registry.RegisterContextResolver[*TabContainerResolvable[T], *TabContainerConcrete, *ctxForm.Field[T]](
 		resolvers.TabContainerResolver,
 		func(ctx *ctxForm.Field[T], v *TabContainerResolvable[T]) (*TabContainerConcrete, error) {
 			return &TabContainerConcrete{
-				BaseFormFieldLayoutConcrete: bootstrap.MustResolveConcreteWithContext[*field.BaseFormFieldLayoutResolvable[T], *field.BaseFormFieldLayoutConcrete, *ctxForm.Field[T]](
+				BaseFormFieldLayoutConcrete: registry.MustResolveConcreteWithContext[*field.BaseFormFieldLayoutResolvable[T], *field.BaseFormFieldLayoutConcrete, *ctxForm.Field[T]](
 					ctx, resolvers.BaseFormFieldLayoutResolver, v.BaseFormFieldLayoutResolvable,
 				),
 				DefaultTabStr: v.DefaultTabStr.Get(ctx),

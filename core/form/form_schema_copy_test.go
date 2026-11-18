@@ -5,7 +5,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 )
 
@@ -13,8 +13,8 @@ func TestDynamicFormDisabledDoesNotMutateRegisteredSchema(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	disabled := true
-	baseField := components.NewInputResolvable[TestForm, string]("Name")
-	definition := form.NewForm[TestForm](nil).
+	baseField := fields.NewInput[TestForm]("Name")
+	definition := form.New[TestForm](nil).
 		DisabledFn(func(_ *ctxForm.FormSubmit[TestForm]) bool {
 			return disabled
 		}).
@@ -24,7 +24,7 @@ func TestDynamicFormDisabledDoesNotMutateRegisteredSchema(t *testing.T) {
 	if !first.DisabledBool {
 		t.Fatal("expected the first form resolution to be disabled")
 	}
-	firstField, ok := first.FieldsMap["Name"].(*components.InputResolvable[TestForm, string])
+	firstField, ok := first.FieldsMap["Name"].(*fields.InputResolvable[TestForm])
 	if !ok {
 		t.Fatalf("expected Name to resolve as an input, got %T", first.FieldsMap["Name"])
 	}
@@ -40,7 +40,7 @@ func TestDynamicFormDisabledDoesNotMutateRegisteredSchema(t *testing.T) {
 	if second.DisabledBool {
 		t.Fatal("expected the second form resolution to be enabled")
 	}
-	secondField, ok := second.FieldsMap["Name"].(*components.InputResolvable[TestForm, string])
+	secondField, ok := second.FieldsMap["Name"].(*fields.InputResolvable[TestForm])
 	if !ok {
 		t.Fatalf("expected Name to resolve as an input, got %T", second.FieldsMap["Name"])
 	}

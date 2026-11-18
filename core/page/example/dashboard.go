@@ -1,14 +1,13 @@
 package example
 
 import (
-	"github.com/goiridium/iridium/core/page/panel"
-	"github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 )
 
-var _ IPanel.IPanelItem = (*panel.CustomPanelPage)(nil)
+var _ pages.IPanelItem = (*pages.CustomPanelPage)(nil)
 
-func GetDefaultDashboard() *panel.CustomPanelPage {
-	return panel.NewCustomPanelPage("Dashboard", "/").
-		NavigationOrder(-1000).
+func GetDefaultDashboard() *pages.CustomPanelPage {
+	return pages.NewCustomPanelPage("Dashboard", "/").
+		NavOrder(-1000).
 		Content(Dashboard())
 }

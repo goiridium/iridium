@@ -7,10 +7,9 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
-	"github.com/goiridium/iridium/core/page/panel"
-	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 )
 
 // getLiveForm exercises the form-state coordinator across every live
@@ -18,37 +17,37 @@ import (
 // select, a plain select, a plain field, and a field whose visibility
 // follows the switch.
 func getLiveForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
-	return form.NewForm[City](driver).
+	return form.New[City](driver).
 		Schema(
-			components.NewInputResolvable[City, string]("Name"),
-			components.NewSwitchResolvable[City, bool]("Featured").Live(),
-			components.NewInputResolvable[City, string]("Notes").
+			fields.NewInput[City]("Name"),
+			fields.NewSwitch[City]("Featured").Live(),
+			fields.NewInput[City]("Notes").
 				HiddenFn(func(ctx *ctxForm.Field[City]) bool {
 					value, _ := ctx.Get("Featured")
 					return value != "true"
 				}),
-			components.NewInputResolvable[City, int]("Population").
+			fields.NewInput[City]("Population").
 				Numeric().
 				Live().
-				DebounceMs(150).
-				AfterStateUpdated(func(state int, ctx *ctxForm.Field[City]) (int, error) {
+				Debounce(150*time.Millisecond).
+				AfterStateUpdatedAs(func(state int, ctx *ctxForm.Field[City]) (int, error) {
 					if state > 0 {
 						_ = ctx.Set("Description", "population set")
 					}
 					return state, nil
 				}),
-			components.NewSelectResolvable[City, string]("Region").
+			fields.NewSelect[City]("Region").
 				Options([]collections.Pair[string, string]{
-					{Key: "Edmonton", Value: "Edmonton"},
-					{Key: "Red Deer", Value: "Red Deer"},
-					{Key: "Kamloops", Value: "Kamloops"},
+					collections.Option("Edmonton", "Edmonton"),
+					collections.Option("Red Deer", "Red Deer"),
+					collections.Option("Kamloops", "Kamloops"),
 				}).
 				Live(),
-			components.NewInputResolvable[City, string]("Description"),
-			components.NewSelectResolvable[City, string]("Logo").
+			fields.NewInput[City]("Description"),
+			fields.NewSelect[City]("Logo").
 				Options([]collections.Pair[string, string]{
-					{Key: "round", Value: "Round"},
-					{Key: "square", Value: "Square"},
+					collections.Option("round", "Round"),
+					collections.Option("square", "Square"),
 				}),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error {
@@ -60,10 +59,10 @@ func getLiveForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolv
 // renders a password back, so the one the user typed has to survive the live
 // update's re-render.
 func getLivePasswordForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
-	return form.NewForm[City](driver).
+	return form.New[City](driver).
 		Schema(
-			components.NewInputResolvable[City, string]("Name").Live().DebounceMs(50),
-			components.NewInputResolvable[City, string]("Notes").Password(),
+			fields.NewInput[City]("Name").Live().Debounce(50*time.Millisecond),
+			fields.NewInput[City]("Notes").Password(),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error {
 			return nil
@@ -74,12 +73,12 @@ func getLivePasswordForm(driver *gormdriver.GormDriver[City]) *form.FormDefiniti
 // AfterStateUpdated fills with the days it received, so a test can see what a
 // live request committed.
 func getLiveRangeForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
-	return form.NewForm[City](driver).
+	return form.New[City](driver).
 		Schema(
-			components.NewTimeResolvable[City, time.Time]("Period").
+			fields.NewTime[City]("Period").
 				Range().
 				Live().
-				AfterStateUpdated(func(state []time.Time, ctx *ctxForm.Field[City]) ([]time.Time, error) {
+				AfterStateUpdatedAs(func(state []time.Time, ctx *ctxForm.Field[City]) ([]time.Time, error) {
 					days := make([]string, len(state))
 					for i, day := range state {
 						days[i] = day.Format(time.DateOnly)
@@ -87,27 +86,27 @@ func getLiveRangeForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionR
 					_ = ctx.Set("Description", strings.Join(days, ","))
 					return state, nil
 				}),
-			components.NewInputResolvable[City, string]("Description"),
+			fields.NewInput[City]("Description"),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error {
 			return nil
 		})
 }
 
-func newLiveRangePage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormPage[City]("live-range", "live-range", getLiveRangeForm(driver)).
+func newLiveRangePage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("live-range", "live-range", getLiveRangeForm(driver)).
 		Title("Live Range").
-		NavigationHidden()
+		NavHidden()
 }
 
-func newLivePasswordPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormPage[City]("live-password", "live-password", getLivePasswordForm(driver)).
+func newLivePasswordPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("live-password", "live-password", getLivePasswordForm(driver)).
 		Title("Live Password").
-		NavigationHidden()
+		NavHidden()
 }
 
-func newLivePage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormPage[City]("live", "live", getLiveForm(driver)).
+func newLivePage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("live", "live", getLiveForm(driver)).
 		Title("Live Test").
 		Description("Exercises live requests under latency")
 }

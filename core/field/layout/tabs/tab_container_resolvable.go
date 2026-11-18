@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"github.com/a-h/templ"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fieldUtil"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type TabContainerResolvable[T core.Model] struct {
@@ -19,7 +19,7 @@ type TabContainerResolvable[T core.Model] struct {
 	AsideBool     tools.Resolvable[*ctxForm.Field[T], bool]
 }
 
-func NewTabContainerResolvable[T core.Model](name string) *TabContainerResolvable[T] {
+func NewTabContainer[T core.Model](name string) *TabContainerResolvable[T] {
 	RegisterTabsResolvers[T]()
 	tcr := &TabContainerResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
@@ -56,8 +56,8 @@ func (tcr *TabContainerResolvable[T]) DefaultTabFn(fn func(ctx *ctxForm.Field[T]
 	return tcr
 }
 
-func (tcr *TabContainerResolvable[T]) Aside() *TabContainerResolvable[T] {
-	tools.SetFieldValue(&tcr.AsideBool, true)
+func (tcr *TabContainerResolvable[T]) Aside(on ...bool) *TabContainerResolvable[T] {
+	tools.SetFieldValue(&tcr.AsideBool, len(on) == 0 || on[0])
 	return tcr
 }
 
@@ -70,7 +70,7 @@ func (tcr *TabContainerResolvable[T]) AsideFn(value func(ctx *ctxForm.Field[T]) 
 
 // Resolve Converts injects the current field context to resolve the concrete tab container variant
 func (tr *TabContainerResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return bootstrap.MustResolveConcreteWithContext[*TabContainerResolvable[T], *TabContainerConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*TabContainerResolvable[T], *TabContainerConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.TabContainerResolver, tr,
 	)
 }
@@ -164,7 +164,11 @@ func (rg *TabContainerResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[
 
 // ColumnSpanFull allows you to set a full column span for your layout. This is for the grid/form that contains your layout.
 // For controlling the column span of the fields inside your layout, use the SchemaColumns methods.
-func (rg *TabContainerResolvable[T]) ColumnSpanFull() *TabContainerResolvable[T] {
+func (rg *TabContainerResolvable[T]) ColumnSpanFull(on ...bool) *TabContainerResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&rg.ColumnSpanMap, map[string]int(nil))
+		return rg
+	}
 	tools.SetFieldValue(&rg.ColumnSpanMap, map[string]int{})
 	return rg
 }
@@ -192,8 +196,8 @@ func (rg *TabContainerResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.F
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field.
-func (ir *TabContainerResolvable[T]) Hidden() *TabContainerResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, true)
+func (ir *TabContainerResolvable[T]) Hidden(on ...bool) *TabContainerResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) == 0 || on[0])
 	return ir
 }
 
@@ -204,12 +208,8 @@ func (ir *TabContainerResolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) 
 }
 
 // Visible makes the layout visible. By default, all layouts are visible. See Hidden for the inverse.
-func (ir *TabContainerResolvable[T]) Visible(con ...bool) *TabContainerResolvable[T] {
-	if len(con) > 0 {
-		tools.SetFieldValue(&ir.HiddenBool, !con[0])
-		return ir
-	}
-	tools.SetFieldValue(&ir.HiddenBool, false)
+func (ir *TabContainerResolvable[T]) Visible(on ...bool) *TabContainerResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) > 0 && !on[0])
 	return ir
 }
 
@@ -224,8 +224,8 @@ func (ir *TabContainerResolvable[T]) VisibleFn(value func(ctx *ctxForm.Field[T])
 // Disabled disables this layout. When a layout is disabled, every form
 // component nested underneath it is disabled too (they can not be interacted
 // with and are not submitted with the form).
-func (ir *TabContainerResolvable[T]) Disabled() *TabContainerResolvable[T] {
-	tools.SetFieldValue(&ir.DisabledBool, true)
+func (ir *TabContainerResolvable[T]) Disabled(on ...bool) *TabContainerResolvable[T] {
+	tools.SetFieldValue(&ir.DisabledBool, len(on) == 0 || on[0])
 	return ir
 }
 

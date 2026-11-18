@@ -5,11 +5,11 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/driver"
-	columnComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type queryRecordingDriver struct {
@@ -29,11 +29,11 @@ func (d queryRecordingDriver) Query(ctx context.Context, q driver.Query) (*drive
 func TestAColumnCanNameTheRelationItReads(t *testing.T) {
 	var query driver.Query
 	recording := queryRecordingDriver{query: &query}
-	definition := NewTable[tableDriverContextModel](recording).FEID("events").Columns(
-		columnComponents.NewTextColumnResolvable[tableDriverContextModel]("Name"),
-		columnComponents.NewCustomColumnResolvable[tableDriverContextModel]("Owner").Relationship("Owner"),
+	definition := New[tableDriverContextModel](recording).ID("events").Columns(
+		columns.NewText[tableDriverContextModel]("Name"),
+		columns.NewCustom[tableDriverContextModel]("Owner").Relationship("Owner"),
 	)
-	if _, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
+	if _, err := registry.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
 		httptest.NewRecorder(), httptest.NewRequest("GET", "/events", nil), resolvers.TableResolverList, NewTableResolvable("/events", definition),
 	); err != nil {
 		t.Fatal(err)

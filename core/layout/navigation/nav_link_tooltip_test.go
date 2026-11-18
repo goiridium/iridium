@@ -3,12 +3,12 @@ package navigation
 import (
 	"testing"
 
-	"github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 )
 
 func TestNewNavLinkIncludesNavigationTooltip(t *testing.T) {
 	t.Run("defaults to navigation label", func(t *testing.T) {
-		element := IPanel.NewPanelNavElement("Reports", "reports")
+		element := pages.NewPanelNavElement("Reports", "reports")
 		link := NewNavLink("/admin/", element, testNavCtx())
 		if link.Tooltip != "Reports" {
 			t.Fatalf("expected label as tooltip, got %q", link.Tooltip)
@@ -16,7 +16,7 @@ func TestNewNavLinkIncludesNavigationTooltip(t *testing.T) {
 	})
 
 	t.Run("uses explicit tooltip", func(t *testing.T) {
-		element := IPanel.NewPanelNavElement("Reports", "reports")
+		element := pages.NewPanelNavElement("Reports", "reports")
 		element.SetNavigationTooltip("Review scheduled reports")
 		link := NewNavLink("/admin/", element, testNavCtx())
 		if link.Tooltip != "Review scheduled reports" {
@@ -25,7 +25,7 @@ func TestNewNavLinkIncludesNavigationTooltip(t *testing.T) {
 	})
 
 	t.Run("explicit empty tooltip disables it", func(t *testing.T) {
-		element := IPanel.NewPanelNavElement("Reports", "reports")
+		element := pages.NewPanelNavElement("Reports", "reports")
 		element.SetNavigationTooltip("")
 		link := NewNavLink("/admin/", element, testNavCtx())
 		if link.Tooltip != "" {
@@ -35,7 +35,7 @@ func TestNewNavLinkIncludesNavigationTooltip(t *testing.T) {
 }
 
 func TestNewNavLinkKeepsAKeyButOmitsURLForNavigationOnlyGroups(t *testing.T) {
-	element := IPanel.NewPanelNavElement("Settings", "/settings")
+	element := pages.NewPanelNavElement("Settings", "/settings")
 	element.Navigable = false
 
 	link := NewNavLink("/admin", element, testNavCtx())
@@ -51,11 +51,11 @@ func TestNewNavLinkKeepsAKeyButOmitsURLForNavigationOnlyGroups(t *testing.T) {
 }
 
 func TestNewNavLinkGroupTracksNavigationDepth(t *testing.T) {
-	root := IPanel.NewPanelNavElement("Reports", "reports")
-	child := IPanel.NewPanelNavElement("Scheduled", "scheduled")
-	grandchild := IPanel.NewPanelNavElement("History", "history")
-	child.NavigationChildren = []IPanel.IPanelNavElement{grandchild}
-	root.NavigationChildren = []IPanel.IPanelNavElement{child}
+	root := pages.NewPanelNavElement("Reports", "reports")
+	child := pages.NewPanelNavElement("Scheduled", "scheduled")
+	grandchild := pages.NewPanelNavElement("History", "history")
+	child.NavigationChildren = []pages.IPanelNavElement{grandchild}
+	root.NavigationChildren = []pages.IPanelNavElement{child}
 
 	group := NewNavLinkGroup("/admin/", root, testNavCtx())
 	if group.Link.Depth != 0 {

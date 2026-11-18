@@ -11,7 +11,7 @@ import (
 // ReadTimeout covers a whole request body, so an app taking large uploads
 // over slow links must be able to raise it; the default stays 30 seconds.
 func TestServerReadTimeoutComesFromTheConfig(t *testing.T) {
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	if got := newServer(http.NewServeMux(), cfg).ReadTimeout; got != 30*time.Second {
 		t.Errorf("default ReadTimeout %v, want 30s", got)
 	}

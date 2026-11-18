@@ -10,7 +10,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -39,15 +39,15 @@ func TestGetAndSetOnAMissingRepeaterRowReturnAnError(t *testing.T) {
 	var getErr, setErr error
 	var firstRow string
 	rows := []rowPathModel{{ID: 1, Title: "t", Lines: []rowPathLine{{Text: "only"}}}}
-	definition := form.NewForm[rowPathModel](nil).
-		FEID("row-path").
+	definition := form.New[rowPathModel](nil).
+		ID("row-path").
 		Operation("edit").
 		FillModel(func(*ctxForm.FormSubmit[rowPathModel]) (*rowPathModel, error) {
 			copied := rows[0]
 			return &copied, nil
 		}).
 		Schema(
-			components.NewInputResolvable[rowPathModel, string]("Title").
+			fields.NewInput[rowPathModel]("Title").
 				Live().
 				AfterStateUpdated(func(state string, ctx *ctxForm.Field[rowPathModel]) (string, error) {
 					firstRow, _ = ctx.Get("Lines/[0]/Text")
@@ -55,8 +55,8 @@ func TestGetAndSetOnAMissingRepeaterRowReturnAnError(t *testing.T) {
 					setErr = ctx.Set("Lines/[2]/Text", "x")
 					return state, nil
 				}),
-			repeater.NewRepeaterResolvable[rowPathModel]("Lines").
-				Schema(components.NewInputResolvable[rowPathModel, string]("Text")),
+			repeater.NewRepeater[rowPathModel]("Lines").
+				Schema(fields.NewInput[rowPathModel]("Text")),
 		)
 	resolvable := form.NewFormResolvable("row-path", definition)
 	mux := http.NewServeMux()

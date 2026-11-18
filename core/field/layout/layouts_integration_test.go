@@ -11,7 +11,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/field/layout/tabs"
@@ -61,27 +61,27 @@ func TestFormResolvesEverySupportedLayout(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx.SetState(state)
-	definition := form.NewForm[allLayoutModel](nil).Schema(
-		layout.NewGridResolvable[allLayoutModel]("Grid").
-			Schema(components.NewInputResolvable[allLayoutModel, string]("GridValue")),
-		layout.NewCardResolvable[allLayoutModel]("Card").
-			Schema(components.NewInputResolvable[allLayoutModel, string]("CardValue")),
-		layout.NewFieldSetResolvable[allLayoutModel]("FieldSet").
+	definition := form.New[allLayoutModel](nil).Schema(
+		layout.NewGrid[allLayoutModel]("Grid").
+			Schema(fields.NewInput[allLayoutModel]("GridValue")),
+		layout.NewCard[allLayoutModel]("Card").
+			Schema(fields.NewInput[allLayoutModel]("CardValue")),
+		layout.NewFieldSet[allLayoutModel]("FieldSet").
 			HideBorder().
-			Schema(components.NewInputResolvable[allLayoutModel, string]("FieldSetValue")),
-		tabs.NewTabContainerResolvable[allLayoutModel]("Tabs").
+			Schema(fields.NewInput[allLayoutModel]("FieldSetValue")),
+		tabs.NewTabContainer[allLayoutModel]("Tabs").
 			Schema(
-				tabs.NewTabResolvable[allLayoutModel]("Tab").
-					Schema(components.NewInputResolvable[allLayoutModel, string]("TabValue")),
+				tabs.NewTab[allLayoutModel]("Tab").
+					Schema(fields.NewInput[allLayoutModel]("TabValue")),
 			),
-		wizard.NewWizardResolvable[allLayoutModel]("Wizard").
+		wizard.NewWizard[allLayoutModel]("Wizard").
 			Schema(
-				wizard.NewWizardStepResolvable[allLayoutModel]("WizardStep").
-					Schema(components.NewInputResolvable[allLayoutModel, string]("WizardValue")),
+				wizard.NewWizardStep[allLayoutModel]("WizardStep").
+					Schema(fields.NewInput[allLayoutModel]("WizardValue")),
 			),
-		repeater.NewRepeaterResolvable[allLayoutModel]("RepeaterValues").
+		repeater.NewRepeater[allLayoutModel]("RepeaterValues").
 			FixedCount(1).
-			Schema(components.NewInputResolvable[allLayoutModel, string]("Value")),
+			Schema(fields.NewInput[allLayoutModel]("Value")),
 	)
 	manager := form.NewFormLifecycleManager(
 		definition.Resolve(ctx),

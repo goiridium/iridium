@@ -12,7 +12,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
@@ -39,11 +39,11 @@ func TestRepeaterAddsInOneRequestStayWithinTheCurrentMaximum(t *testing.T) {
 			viewdefaults.RegisterDefaultViews()
 			limit := 5
 			rows := []repCountModel{{ID: 1, Title: "t"}}
-			definition := form.NewForm[repCountModel](slicedriver.NewSliceDriver(&rows, nil)).FEID("rc").Operation("edit").Schema(
-				components.NewInputResolvable[repCountModel, string]("Title"),
-				repeater.NewRepeaterResolvable[repCountModel]("Lines").
+			definition := form.New[repCountModel](slicedriver.New(&rows, nil)).ID("rc").Operation("edit").Schema(
+				fields.NewInput[repCountModel]("Title"),
+				repeater.NewRepeater[repCountModel]("Lines").
 					MaxCountFn(func(*ctxForm.FormSubmit[repCountModel]) int { return limit }).
-					Schema(components.NewInputResolvable[repCountModel, string]("Text")),
+					Schema(fields.NewInput[repCountModel]("Text")),
 			)
 			h := &repCountHarness{mux: http.NewServeMux()}
 			h.resolvable = form.NewFormResolvable("rc/{id}", definition)

@@ -12,7 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -22,7 +22,7 @@ type remoteOwnerModel struct {
 	Owner string
 }
 
-type remoteOwnerSelect = components.SelectResolvable[remoteOwnerModel, string]
+type remoteOwnerSelect = fields.SelectResolvable[remoteOwnerModel]
 
 // The current tenant's users: the search shows the first page, "7" is further
 // down, "99" belongs to another tenant.
@@ -80,13 +80,13 @@ func TestRemoteSearchSelectRejectsUnknownKeys(t *testing.T) {
 			batch.RegisterUserType[remoteOwnerModel]()
 			viewdefaults.RegisterDefaultViews()
 
-			owner := components.NewSelectResolvable[remoteOwnerModel, string]("Owner").
+			owner := fields.NewSelect[remoteOwnerModel]("Owner").
 				SearchResultsUsing(func(*ctxForm.SelectSearch) ([]collections.Pair[string, string], error) {
 					return []collections.Pair[string, string]{{Key: "1", Value: "Alice"}}, nil
 				})
 			rows := []remoteOwnerModel{}
-			definition := form.NewForm[remoteOwnerModel](slicedriver.NewSliceDriver(&rows, nil)).
-				FEID("remote-owner").
+			definition := form.New[remoteOwnerModel](slicedriver.New(&rows, nil)).
+				ID("remote-owner").
 				Operation("create").
 				Schema(tc.configure(owner))
 			resolvable := form.NewFormResolvable("remote-owner", definition)

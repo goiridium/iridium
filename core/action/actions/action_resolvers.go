@@ -9,14 +9,13 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	appconfig "github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/attributes"
 	"github.com/goiridium/iridium/core/blocks"
-	"github.com/goiridium/iridium/core/context"
 	"github.com/goiridium/iridium/core/context/ctxAction"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/context/ctxTable"
@@ -24,10 +23,11 @@ import (
 	"github.com/goiridium/iridium/core/internal/recordlookup"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/request"
 )
 
-type AttributeStrategy[RoutingContext context.CustomContext, ButtonContext context.CustomContext, T core.Model] = func(ctx ButtonContext, slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[RoutingContext, ButtonContext, T]) map[string]any
+type AttributeStrategy[RoutingContext ctxBase.CustomContext, ButtonContext ctxBase.CustomContext, T core.Model] = func(ctx ButtonContext, slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[RoutingContext, ButtonContext, T]) map[string]any
 
 func RegisterActionResolvers[T core.Model]() {
 	// General
@@ -54,10 +54,10 @@ func RegisterGeneralAction() {
 }
 
 func registerGeneralAction() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxAction.Action, *ctxAction.Action, any], *ctxAction.Action](
+	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxAction.Action, *ctxAction.Action, any], *ctxAction.Action](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) (*ctxAction.Action, error) {
 			return &ctxAction.Action{
-				Context: context.NewContext(r, w),
+				Context: ctxBase.NewContext(r, w),
 			}, nil
 		},
 	)
@@ -78,10 +78,10 @@ func registerPanelMenuAction[T core.Model]() {
 }
 
 func registerPanelMenuActionOf[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, T], *ctxPanel.PanelMenu](
+	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, T], *ctxPanel.PanelMenu](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, T]) (*ctxPanel.PanelMenu, error) {
 			return &ctxPanel.PanelMenu{
-				Context: context.NewContext(r, w),
+				Context: ctxBase.NewContext(r, w),
 			}, nil
 		},
 	)
@@ -95,10 +95,10 @@ func RegisterPageHeaderAction[T core.Model]() {
 }
 
 func registerPageHeaderAction[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, T], *ctxPanel.PanelPage](
+	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, T], *ctxPanel.PanelPage](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, T]) (*ctxPanel.PanelPage, error) {
 			return &ctxPanel.PanelPage{
-				Context: context.NewContext(r, w),
+				Context: ctxBase.NewContext(r, w),
 			}, nil
 		},
 	)
@@ -112,7 +112,7 @@ func RegisterPageHeaderRecordAction[T core.Model]() {
 }
 
 func registerPageHeaderRecordAction[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T], *ctxPanel.PanelPageRecord[T]](
+	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T], *ctxPanel.PanelPageRecord[T]](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T]) (*ctxPanel.PanelPageRecord[T], error) {
 			dCtx := ctxDriver.NewResolveContext(w, r)
 			d, err := requiredRecordActionDriver(dCtx, v)
@@ -128,7 +128,7 @@ func registerPageHeaderRecordAction[T core.Model]() {
 				return nil, &driver.RecordLookupError{Param: v.RecordParamStr, Err: errors.New("route value is missing")}
 			}
 			return &ctxPanel.PanelPageRecord[T]{
-				PanelPage:      &ctxPanel.PanelPage{Context: context.NewContext(r, w)},
+				PanelPage:      &ctxPanel.PanelPage{Context: ctxBase.NewContext(r, w)},
 				Model:          model,
 				RecordParamStr: v.RecordParamStr,
 			}, nil
@@ -158,12 +158,12 @@ func RegisterTableHeaderAction[T core.Model]() {
 }
 
 func registerTableHeaderAction[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.Table[T], *ctxTable.Table[T], T], *ctxTable.Table[T]](
+	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.Table[T], *ctxTable.Table[T], T], *ctxTable.Table[T]](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxTable.Table[T], *ctxTable.Table[T], T]) (*ctxTable.Table[T], error) {
 			// The button posts the table's current state in its URL (see
 			// TableRowActionAttributes), with the table's front-end id.
 			return &ctxTable.Table[T]{
-				Context:      context.NewContext(r, w),
+				Context:      ctxBase.NewContext(r, w),
 				TableRequest: request.NewTableRequest(r),
 				TableFEID:    r.URL.Query().Get("feid"),
 			}, nil
@@ -181,7 +181,7 @@ func RegisterTableRowAction[T core.Model]() {
 }
 
 func registerTableRowAction[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T], *ctxTable.TableRowAction[T]](
+	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T], *ctxTable.TableRowAction[T]](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]) (*ctxTable.TableRowAction[T], error) {
 			dCtx := ctxDriver.NewResolveContext(w, r)
 			d, err := v.ModelDriver.Resolve(dCtx)
@@ -193,12 +193,17 @@ func registerTableRowAction[T core.Model]() {
 				return nil, errors.New("row action requires a driver")
 			}
 			model, _, err := driver.GetModelFromRequest[T](r, "id", d)
+			if err == nil && model == nil {
+				// A row action runs on a record: a callback never sees a nil
+				// Model.
+				err = &driver.RecordLookupError{Param: "id"}
+			}
 			if err != nil {
 				recordlookup.Log("row action", err)
 				return nil, err
 			}
 			return &ctxTable.TableRowAction[T]{
-				Context:      context.NewContext(r, w),
+				Context:      ctxBase.NewContext(r, w),
 				Model:        model,
 				RowIndex:     request.RowIndex(r),
 				TableRequest: request.NewTableRequestForTable(r, ""),
@@ -217,7 +222,7 @@ func RegisterTableMenuAction[T core.Model]() {
 }
 
 func registerTableMenuAction[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*MenuActionResolvable[*ctxTable.TableRowAction[T], T], *ctxTable.TableRowAction[T]](
+	registry.RegisterActionContextFactoryAllRoutes[*MenuActionResolvable[*ctxTable.TableRowAction[T], T], *ctxTable.TableRowAction[T]](
 		func(w http.ResponseWriter, r *http.Request, v *MenuActionResolvable[*ctxTable.TableRowAction[T], T]) (*ctxTable.TableRowAction[T], error) {
 			dCtx := ctxDriver.NewResolveContext(w, r)
 			d, err := v.ModelDriver.Resolve(dCtx)
@@ -229,12 +234,17 @@ func registerTableMenuAction[T core.Model]() {
 				return nil, errors.New("table menu action requires a driver")
 			}
 			model, _, err := driver.GetModelFromRequest[T](r, "id", d)
+			if err == nil && model == nil {
+				// A row action runs on a record: a callback never sees a nil
+				// Model.
+				err = &driver.RecordLookupError{Param: "id"}
+			}
 			if err != nil {
 				recordlookup.Log("row action", err)
 				return nil, err
 			}
 			return &ctxTable.TableRowAction[T]{
-				Context:      context.NewContext(r, w),
+				Context:      ctxBase.NewContext(r, w),
 				Model:        model,
 				RowIndex:     request.RowIndex(r),
 				TableRequest: request.NewTableRequestForTable(r, ""),
@@ -253,7 +263,7 @@ func RegisterTableBulkAction[T core.Model]() {
 }
 
 func registerTableBulkAction[T core.Model]() {
-	bootstrap.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T], *ctxTable.TableBulkAction[T]](
+	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T], *ctxTable.TableBulkAction[T]](
 		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T]) (*ctxTable.TableBulkAction[T], error) {
 			dCtx := ctxDriver.NewResolveContext(w, r)
 			d, err := v.ModelDriver.Resolve(dCtx)
@@ -313,12 +323,12 @@ func registerTableBulkAction[T core.Model]() {
 			}
 
 			bulkCtx := &ctxTable.TableBulkAction[T]{
-				Context:      context.NewContext(r, w),
+				Context:      ctxBase.NewContext(r, w),
 				Models:       models,
 				TableRequest: request.NewTableRequestForTable(r, ""),
 			}
 			if skipped > 0 {
-				bulkCtx.AppendHXTrigger("notify", map[string]any{
+				bulkCtx.Trigger("notify", map[string]any{
 					"type":        "warning",
 					"message":     i18n.T(r.Context(), "ui.table.bulk_rows_skipped_title"),
 					"description": i18n.T(r.Context(), "ui.table.bulk_rows_skipped", skipped),
@@ -345,7 +355,7 @@ func registerTableBulkAction[T core.Model]() {
 // any selected record. The table only offers bulk actions for a selection, so
 // such a request is forged or raced, and a callback that acts on "the
 // selection" (deleting it, say) must not run with nothing selected.
-func emptyBulkSelection[RoutingContext context.CustomContext, T core.Model](ctx RoutingContext) bool {
+func emptyBulkSelection[RoutingContext ctxBase.CustomContext, T core.Model](ctx RoutingContext) bool {
 	bulk, ok := any(ctx).(*ctxTable.TableBulkAction[T])
 	return ok && len(bulk.Models) == 0
 }
@@ -408,12 +418,12 @@ func jsonSelectionIDs(raw string) ([]string, bool) {
 	return list, true
 }
 
-func registerConcreteResolver[RoutingContext context.CustomContext, ButtonContext context.CustomContext, T core.Model](
+func registerConcreteResolver[RoutingContext ctxBase.CustomContext, ButtonContext ctxBase.CustomContext, T core.Model](
 	attrStrat AttributeStrategy[RoutingContext, ButtonContext, T],
 ) {
 	blocks.RegisterButtonResolversWithContext[ButtonContext]()
 
-	bootstrap.RegisterContextResolver[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
+	registry.RegisterContextResolver[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
 		resolvers.BaseActionResolver, func(ctx ButtonContext, ar *ActionResolvable[RoutingContext, ButtonContext, T]) (*ActionConcrete, error) {
 			ac := &ActionConcrete{
 				ButtonObj:   ar.ButtonObj.ResolveToConcrete(ctx),
@@ -440,18 +450,18 @@ func registerConcreteResolver[RoutingContext context.CustomContext, ButtonContex
 				att = linkAttributes(url, ac.ButtonObj.DisabledBool, ar.NewTabBool.Get(ctx))
 			} else if ar.Registerable != nil {
 				att = map[string]any{
-					"hx-get":    ctx.GetPanelPath() + slug + "/modal/form",
+					"hx-get":    ctx.PanelPath() + slug + "/modal/form",
 					"hx-target": "#modal-content",
 					"hx-swap":   "innerHTML",
 				}
 			} else if ar.CallbackFn != nil {
 				if attrStrat == nil {
 					att = attributes.ActionAttributes(slug, requiresConfirmation,
-						confirmationMessage, confirmationTitle, ctx.GetPanelPath(),
+						confirmationMessage, confirmationTitle, ctx.PanelPath(),
 						ctx.GetRequest().Context(),
 					)
 				} else {
-					att = attrStrat(ctx, slug, ctx.GetPanelPath(), ac, ar)
+					att = attrStrat(ctx, slug, ctx.PanelPath(), ac, ar)
 				}
 			}
 

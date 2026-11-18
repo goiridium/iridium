@@ -7,7 +7,7 @@ import "github.com/goiridium/iridium/view/blocks"
 
 templ NavTopMenu(topMenu *navigation.NavTopMenu) {
     {{
-    linkPath := helper.GetPanelPath(ctx) + "/"
+    linkPath := helper.PanelPath(ctx) + "/"
     if topMenu.LinkStr != "" {
         linkPath = topMenu.LinkStr
     }

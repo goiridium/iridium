@@ -24,7 +24,7 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
 )
@@ -33,7 +33,7 @@ import (
 // custom field carrying the record's value through the form, and the
 // options that pick and format what is shown.
 type base[T core.Model] struct {
-	custom      *components.CustomResolvable[T]
+	custom      *fields.CustomResolvable[T]
 	state       func(ctx *ctxForm.Field[T]) []string
 	format      func(value string, ctx *ctxForm.Field[T]) string
 	placeholder tools.Resolvable[*ctxForm.Field[T], string]
@@ -41,11 +41,11 @@ type base[T core.Model] struct {
 }
 
 func newBase[T core.Model](name string) base[T] {
-	return base[T]{custom: components.NewCustomResolvable[T](name).ReadOnly()}
+	return base[T]{custom: fields.NewCustom[T](name).ReadOnly()}
 }
 
 func (b base[T]) copy() base[T] {
-	b.custom = b.custom.Copy().(*components.CustomResolvable[T])
+	b.custom = b.custom.Copy().(*fields.CustomResolvable[T])
 	return b
 }
 
@@ -54,7 +54,7 @@ func (b base[T]) copy() base[T] {
 // Format callbacks don't run while a form validates or saves.
 func (b *base[T]) resolve(ctx *ctxForm.Field[T], view func(f Field, ctx *ctxForm.Field[T]) templ.Component) field.IField {
 	resolved := b.custom.Resolve(ctx)
-	cc, ok := resolved.(*components.CustomConcrete)
+	cc, ok := resolved.(*fields.CustomConcrete)
 	if !ok {
 		// An app's resolver override returned another field: render it.
 		return resolved
@@ -67,7 +67,7 @@ func (b *base[T]) resolve(ctx *ctxForm.Field[T], view func(f Field, ctx *ctxForm
 
 // field is the shared part of what the field's view renders: its label and
 // place, and its non-blank values with the text shown for each.
-func (b *base[T]) field(ctx *ctxForm.Field[T], cc *components.CustomConcrete) Field {
+func (b *base[T]) field(ctx *ctxForm.Field[T], cc *fields.CustomConcrete) Field {
 	raw := cc.GetValue()
 	if b.state != nil {
 		raw = b.state(ctx)

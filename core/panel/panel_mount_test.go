@@ -10,7 +10,7 @@ import (
 
 func TestPanelRootMountPreservesPanelPrefix(t *testing.T) {
 	baseMux := http.NewServeMux()
-	panel := NewPanel(baseMux).Path("admin")
+	panel := New(baseMux).Path("admin")
 	stack := panel.generateStack()
 	stack.Root.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {
@@ -42,10 +42,10 @@ func TestPanelPathRefusesTheSiteRoot(t *testing.T) {
 					t.Fatalf("Path(%q) mounted a panel at the site root", path)
 				}
 			}()
-			NewPanel(http.NewServeMux()).Path(path)
+			New(http.NewServeMux()).Path(path)
 		})
 	}
-	if got := NewPanel(http.NewServeMux()).Path("admin").path; got != "/admin" {
+	if got := New(http.NewServeMux()).Path("admin").path; got != "/admin" {
 		t.Fatalf(`Path("admin") = %q, want "/admin"`, got)
 	}
 }

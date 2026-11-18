@@ -10,16 +10,16 @@ import (
 )
 
 func NewTestPanel(mux *http.ServeMux) *panel.Panel {
-	return panel.NewPanel(mux).
+	return panel.New(mux).
 		ID("test").
 		Path("test").
 		PanelItems(city.NewCityResource(), company.NewCompanyResource()).
 		// What `iridium init` mounts on a new panel: Iridium mounts nothing
 		// on its own.
 		Middleware(
-			middleware.RecoveryMiddleware,
+			middleware.Recovery,
 			middleware.SecurityHeaders,
-			middleware.CSRFMiddleware,
+			middleware.CSRF,
 		).
 		PanelMiddleware(
 			middleware.Compression,

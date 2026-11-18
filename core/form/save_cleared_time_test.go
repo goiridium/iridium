@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -29,10 +29,10 @@ func TestClearingAnOptionalTimeSavesNil(t *testing.T) {
 
 	due := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
 	rows := []clearedTimeModel{{ID: 1, DueAt: &due}}
-	definition := form.NewForm[clearedTimeModel](slicedriver.NewSliceDriver(&rows, nil)).
-		FEID("cleared").
+	definition := form.New[clearedTimeModel](slicedriver.New(&rows, nil)).
+		ID("cleared").
 		Operation("edit").
-		Schema(components.NewTimeResolvable[clearedTimeModel, *time.Time]("DueAt"))
+		Schema(fields.NewTime[clearedTimeModel]("DueAt"))
 	resolvable := form.NewFormResolvable("cleared/{id}", definition)
 	mux := http.NewServeMux()
 	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))

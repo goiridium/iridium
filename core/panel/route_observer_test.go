@@ -12,7 +12,7 @@ import (
 func TestObservedRoutesReachTheMountedHandler(t *testing.T) {
 	base := http.NewServeMux()
 	var patterns []string
-	p := NewPanel(base).Path("operator").ObserveRoutes(func(pattern string) { patterns = append(patterns, pattern) })
+	p := New(base).Path("operator").ObserveRoutes(func(pattern string) { patterns = append(patterns, pattern) })
 	stack := p.generateStack()
 	wrapper.NewPrefixMux(stack.Auth, "/events").WithMiddleware(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

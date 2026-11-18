@@ -3,7 +3,7 @@ package ctxDriver
 import (
 	"net/http"
 
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 )
 
 // Resolve is basic context wrapped only designed to allow an end
@@ -11,11 +11,11 @@ import (
 // request. Essentinally it allows you to swap your driver live
 // request.
 type Resolve struct {
-	context.Context
+	ctxBase.Context
 }
 
 func NewResolveContext(w http.ResponseWriter, r *http.Request) *Resolve {
 	return &Resolve{
-		Context: context.NewContext(r, w),
+		Context: ctxBase.NewContext(r, w),
 	}
 }

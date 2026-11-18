@@ -22,7 +22,7 @@ import (
 func TestArrayDriver_BehaviouralSuite_ValueSlice(t *testing.T) {
 	drivertest.RunBehaviouralSuite(t, func(t *testing.T) driver.IDriver[drivertest.TestModel] {
 		data := make([]drivertest.TestModel, 0)
-		return slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+		return slicedriver.New(&data, &sync.RWMutex{})
 	})
 }
 
@@ -30,7 +30,7 @@ func TestArrayDriver_ScopedSuite(t *testing.T) {
 	drivertest.RunScopedSuite(t, func(t *testing.T) (driver.IDriver[drivertest.TestModel], driver.IDriver[drivertest.TestModel]) {
 		data := make([]drivertest.TestModel, 0)
 		mu := &sync.RWMutex{}
-		scoped := slicedriver.NewSliceDriver(&data, mu).WithGlobalQuery(func(get func(i int) *drivertest.TestModel, n int) []int {
+		scoped := slicedriver.New(&data, mu).WithGlobalQuery(func(get func(i int) *drivertest.TestModel, n int) []int {
 			visible := make([]int, 0, n)
 			for i := 0; i < n; i++ {
 				if get(i).Status == drivertest.ScopeStatus {
@@ -39,13 +39,13 @@ func TestArrayDriver_ScopedSuite(t *testing.T) {
 			}
 			return visible
 		})
-		return scoped, slicedriver.NewSliceDriver(&data, mu)
+		return scoped, slicedriver.New(&data, mu)
 	})
 }
 
 func TestArrayDriver_CancelledContextStopsCRUD(t *testing.T) {
 	data := make([]drivertest.TestModel, 0)
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
@@ -73,7 +73,7 @@ func TestArrayDriver_CancelledContextStopsCRUD(t *testing.T) {
 func TestArrayDriver_BehaviouralSuite_PtrSlice(t *testing.T) {
 	drivertest.RunBehaviouralSuite(t, func(t *testing.T) driver.IDriver[drivertest.TestModel] {
 		data := make([]*drivertest.TestModel, 0)
-		return slicedriver.NewPtrSliceDriver(&data, &sync.RWMutex{})
+		return slicedriver.NewPtr(&data, &sync.RWMutex{})
 	})
 }
 
@@ -84,7 +84,7 @@ func TestArrayDriver_BehaviouralSuite_PtrSlice(t *testing.T) {
 func TestArrayDriver_AutoIncrementID_Sequential(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	r1, err := d.Create(context.Background(), &drivertest.TestModel{Name: "first"})
 	if err != nil {
@@ -110,7 +110,7 @@ func TestArrayDriver_AutoIncrementID_ContinuesFromPreExistingData(t *testing.T) 
 	t.Parallel()
 	// Seed data with ID=5.
 	existing := []drivertest.TestModel{{ID: 5, Name: "pre-existing"}}
-	d := slicedriver.NewSliceDriver(&existing, &sync.RWMutex{})
+	d := slicedriver.New(&existing, &sync.RWMutex{})
 
 	// nextID should resume from 6.
 	r, err := d.Create(context.Background(), &drivertest.TestModel{Name: "new"})
@@ -125,7 +125,7 @@ func TestArrayDriver_AutoIncrementID_ContinuesFromPreExistingData(t *testing.T) 
 func TestArrayDriver_AutoIncrementID_ExplicitIDUpdatesCounter(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	// Create with an explicit ID.
 	_, err := d.Create(context.Background(), &drivertest.TestModel{ID: 10, Name: "explicit"})
@@ -145,7 +145,7 @@ func TestArrayDriver_AutoIncrementID_ExplicitIDUpdatesCounter(t *testing.T) {
 func TestArrayDriver_AutoIncrementID_UpsertUpdatesCounter(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	// Upsert with an explicit large ID.
 	_, err := d.Upsert(context.Background(), &drivertest.TestModel{ID: 50, Name: "upserted"})
@@ -165,7 +165,7 @@ func TestArrayDriver_AutoIncrementID_UpsertUpdatesCounter(t *testing.T) {
 func TestArrayDriver_AutoIncrementID_BulkCreateAssignsConsecutive(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	results, err := d.Create(context.Background(),
 		&drivertest.TestModel{Name: "A"},
@@ -197,10 +197,10 @@ func TestArrayDriver_ValueSlice_PtrSlice_Parity(t *testing.T) {
 			var d driver.IDriver[drivertest.TestModel]
 			if name == "value-slice" {
 				data := make([]drivertest.TestModel, 0)
-				d = slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+				d = slicedriver.New(&data, &sync.RWMutex{})
 			} else {
 				data := make([]*drivertest.TestModel, 0)
-				d = slicedriver.NewPtrSliceDriver(&data, &sync.RWMutex{})
+				d = slicedriver.NewPtr(&data, &sync.RWMutex{})
 			}
 
 			created, err := d.Create(context.Background(), &drivertest.TestModel{Name: "item", Score: 7})
@@ -227,7 +227,7 @@ func TestArrayDriver_ValueSlice_PtrSlice_Parity(t *testing.T) {
 func TestArrayDriver_GlobalQuery_FiltersIndices(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	_, err := d.Create(context.Background(),
 		&drivertest.TestModel{Name: "low", Score: 1},
@@ -271,7 +271,7 @@ func TestArrayDriver_GlobalQuery_FiltersIndices(t *testing.T) {
 func TestArrayDriver_GlobalQuery_ScopesRecordOperations(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	created, err := d.Create(
 		context.Background(),
@@ -324,7 +324,7 @@ func TestArrayDriver_GlobalQuery_ScopesRecordOperations(t *testing.T) {
 func TestArrayDriver_QueryConfigurationDoesNotUseDataMutex(t *testing.T) {
 	data := make([]drivertest.TestModel, 0)
 	dataMu := &sync.RWMutex{}
-	d := slicedriver.NewSliceDriver(&data, dataMu)
+	d := slicedriver.New(&data, dataMu)
 
 	dataMu.Lock()
 	defer dataMu.Unlock()
@@ -347,7 +347,7 @@ func TestArrayDriver_QueryConfigurationDoesNotUseDataMutex(t *testing.T) {
 func TestArrayDriver_GlobalQuery_EmptyResult(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	_, err := d.Create(context.Background(), &drivertest.TestModel{Name: "item"})
 	if err != nil {
@@ -375,7 +375,7 @@ func TestArrayDriver_GlobalQuery_EmptyResult(t *testing.T) {
 func TestArrayDriver_GlobalQuery_CombinesWithSearch(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	_, err := d.Create(context.Background(),
 		&drivertest.TestModel{Name: "Alice", Score: 10},
@@ -421,7 +421,7 @@ func TestArrayDriver_GlobalQuery_CombinesWithSearch(t *testing.T) {
 func TestArrayDriver_DefaultFilter_ExactValue(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	_, err := d.Create(context.Background(),
 		&drivertest.TestModel{Name: "Alice", Status: "active"},
@@ -460,7 +460,7 @@ func TestArrayDriver_DefaultFilter_ExactValue(t *testing.T) {
 func TestArrayDriver_DefaultFilter_NoMatchReturnsZero(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	_, err := d.Create(context.Background(), &drivertest.TestModel{Name: "Alice", Status: "open"})
 	if err != nil {
@@ -494,7 +494,7 @@ func TestArrayDriver_DefaultFilter_NoMatchReturnsZero(t *testing.T) {
 func TestArrayDriver_DefaultFilter_EmptyValueSkipped(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	_, err := d.Create(context.Background(),
 		&drivertest.TestModel{Name: "A"},
@@ -536,7 +536,7 @@ func TestArrayDriver_DefaultFilter_EmptyValueSkipped(t *testing.T) {
 func TestArrayDriver_CustomFilterCallback(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	_, err := d.Create(context.Background(),
 		&drivertest.TestModel{Name: "A", Score: 5},
@@ -583,7 +583,7 @@ func TestArrayDriver_CustomFilterCallback(t *testing.T) {
 func TestArrayDriver_FilterWithoutFieldOrCallbackIsRefused(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	_, err := d.Create(context.Background(),
 		&drivertest.TestModel{Name: "A"},
@@ -619,7 +619,7 @@ func TestArrayDriver_FilterWithoutFieldOrCallbackIsRefused(t *testing.T) {
 func TestArrayDriver_CustomFilterSkippedWithoutValues(t *testing.T) {
 	t.Parallel()
 	data := []drivertest.TestModel{{ID: 1, Name: "A"}, {ID: 2, Name: "B"}}
-	d := slicedriver.NewSliceDriver(&data, nil)
+	d := slicedriver.New(&data, nil)
 	runs := 0
 	d.WithFilter("Status", func(*drivertest.TestModel, driver.Filter) bool {
 		runs++
@@ -641,7 +641,7 @@ func TestArrayDriver_CustomFilterSkippedWithoutValues(t *testing.T) {
 func TestArrayDriver_Sort_NonePreservesInsertionOrder(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	_, err := d.Create(context.Background(),
 		&drivertest.TestModel{Name: "C"},
@@ -686,7 +686,7 @@ func TestArrayDriver_Sort_NonePreservesInsertionOrder(t *testing.T) {
 func TestArrayDriver_DefaultSort_IntColumnSortsNumerically(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	_, err := d.Create(context.Background(),
 		&drivertest.TestModel{Name: "A", Score: 2},
@@ -725,7 +725,7 @@ func TestArrayDriver_DefaultSort_IntColumnSortsNumerically(t *testing.T) {
 func TestArrayDriver_DefaultSort_StringColumnCoercesToNumberWhenPossible(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	// Status holds digit-only strings - both sides parse cleanly as
 	// numbers, so the user expects numeric ordering even though the
@@ -764,7 +764,7 @@ func TestArrayDriver_DefaultSort_StringColumnCoercesToNumberWhenPossible(t *test
 func TestArrayDriver_DefaultSort_StringColumnFallsBackToLexicographic(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	// Mix numeric and non-numeric strings - coercion should NOT kick
 	// in (one side fails ParseFloat) so we want plain lexicographic.
@@ -804,7 +804,7 @@ func TestArrayDriver_DefaultSort_StringColumnFallsBackToLexicographic(t *testing
 func TestArrayDriver_CustomSortCallback_InvokedAndOverridesDefault(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	_, err := d.Create(context.Background(),
 		&drivertest.TestModel{Name: "A", Score: 3},
@@ -859,7 +859,7 @@ func TestArrayDriver_NestedStruct_ListQueryAccessesNestedField(t *testing.T) {
 		{ID: 1, Title: "Doc1", User: drivertest.TestUser{ID: 10, Name: "Alice"}},
 		{ID: 2, Title: "Doc2", User: drivertest.TestUser{ID: 20, Name: "Bob"}},
 	}
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	// "User.Name" traverses the nested struct field.
 	res, err := drivertest.ListQuery(d,
@@ -891,7 +891,7 @@ func TestArrayDriver_NestedStruct_SearchOnNestedField(t *testing.T) {
 		{ID: 1, Title: "Doc1", User: drivertest.TestUser{ID: 10, Name: "Alice"}},
 		{ID: 2, Title: "Doc2", User: drivertest.TestUser{ID: 20, Name: "Bob"}},
 	}
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	// Search on the nested "User.Name" field.
 	res, err := drivertest.ListQuery(d,
@@ -917,7 +917,7 @@ func TestArrayDriver_NestedStruct_SortOnNestedField(t *testing.T) {
 		{ID: 2, Title: "Doc2", User: drivertest.TestUser{ID: 20, Name: "Alice"}},
 		{ID: 3, Title: "Doc3", User: drivertest.TestUser{ID: 30, Name: "Mika"}},
 	}
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModelWithUser](
@@ -954,7 +954,7 @@ func TestArrayDriver_NestedStruct_AnonymousNestedStruct(t *testing.T) {
 	data[1].Author.FirstName = "John"
 	data[1].Author.LastName = "Smith"
 
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	res, err := drivertest.ListQuery(d,
 		drivertest.Cols[drivertest.TestModelWithNested](
@@ -997,7 +997,7 @@ func TestArrayDriver_RelCol_RelationshipNamePassedThrough(t *testing.T) {
 func TestArrayDriver_Concurrency_ConcurrentCreates(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	const goroutines = 50
 	errc := make(chan error, goroutines)
@@ -1037,7 +1037,7 @@ func TestArrayDriver_Concurrency_ConcurrentCreates(t *testing.T) {
 func TestArrayDriver_Concurrency_ConcurrentReadsAndWrites(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	// Pre-seed 10 items.
 	for i := 0; i < 10; i++ {
@@ -1088,7 +1088,7 @@ func TestArrayDriver_Concurrency_ConcurrentReadsAndWrites(t *testing.T) {
 func TestArrayDriver_Concurrency_ConcurrentDeletes(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	const count = 30
 	created, err := func() ([]*drivertest.TestModel, error) {
@@ -1137,7 +1137,7 @@ func TestArrayDriver_Concurrency_ConcurrentDeletes(t *testing.T) {
 func TestArrayDriver_Concurrency_UniqueIDs(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	const goroutines = 100
 	ids := make(chan uint, goroutines)
@@ -1176,7 +1176,7 @@ func TestArrayDriver_Concurrency_UniqueIDs(t *testing.T) {
 func TestArrayDriver_Concurrency_MixedOperations(t *testing.T) {
 	t.Parallel()
 	data := make([]drivertest.TestModel, 0)
-	d := slicedriver.NewSliceDriver(&data, &sync.RWMutex{})
+	d := slicedriver.New(&data, &sync.RWMutex{})
 
 	// Pre-seed.
 	seeds, err := d.Create(context.Background(),

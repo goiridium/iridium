@@ -12,7 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxAction"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	corePage "github.com/goiridium/iridium/core/page"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 )
 
@@ -30,20 +30,20 @@ func TestReplacedPanelAndPageActionsHaveNoRoute(t *testing.T) {
 	menuAction := func(name string) *actions.MenuActionResolvable[*ctxPanel.PanelMenu, any] {
 		return panel.NewMenuAction(name).Callback(func(*ctxPanel.PanelMenu) error { ran[name] = true; return nil })
 	}
-	pageAction := corePage.NewHeaderActionResolvable[any]("page-purge").Callback(func(*ctxPanel.PanelPage) error {
+	pageAction := corePage.NewHeaderAction[any]("page-purge").Callback(func(*ctxPanel.PanelPage) error {
 		ran["page-purge"] = true
 		return nil
 	})
 
 	firstMenu := panel.NewUserMenu().Actions(menuAction("menu-impersonate"))
-	reports := pagepanel.NewCustomPanelPage("Reports", "/reports").
+	reports := pages.NewCustomPanelPage("Reports", "/reports").
 		Content(templ.Raw("reports")).
 		HeaderActions(pageAction).
 		HeaderActions()
 
 	var patterns []string
 	base := http.NewServeMux()
-	panel.NewPanel(base).Path("admin").
+	panel.New(base).Path("admin").
 		ObserveRoutes(func(pattern string) { patterns = append(patterns, pattern) }).
 		HeaderActions(panelAction("panel-purge")).
 		HeaderActions(panelAction("panel-refresh")).

@@ -8,16 +8,17 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/logger"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/table"
-	tableAction "github.com/goiridium/iridium/core/table/action"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
-	tableWidget "github.com/goiridium/iridium/core/widget/table"
+	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/core/table/tableactions"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 )
 
 // warningLog collects the warnings logged while it is installed.
@@ -33,7 +34,7 @@ func captureWarnings(t *testing.T) *warningLog {
 	logger.SetLogger(log)
 	t.Cleanup(func() { logger.SetLogger(previous) })
 	previousLevel := logger.GetLevel()
-	logger.SetLevel(logger.LevelDebug)
+	logger.SetLevel(config.LogLevelDebug)
 	t.Cleanup(func() { logger.SetLevel(previousLevel) })
 	return log
 }
@@ -74,21 +75,21 @@ func TestDefinitionSharedByTwoPagesIsLogged(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	rows := []panelWidgetRecord{{ID: 1, Status: "open"}}
 	newTable := func() *table.TableDefinition[panelWidgetRecord] {
-		return table.NewTable[panelWidgetRecord](nil).
-			Driver(slicedriver.NewSliceDriver(&rows, nil)).
-			Columns(tableComponents.NewTextColumnResolvable[panelWidgetRecord]("Status")).
-			RowActions(tableAction.NewRowActionResolvable[panelWidgetRecord]("archive", nil).
+		return table.New[panelWidgetRecord](nil).
+			Driver(slicedriver.New(&rows, nil)).
+			Columns(columns.NewText[panelWidgetRecord]("Status")).
+			RowActions(tableactions.NewRowAction[panelWidgetRecord]("archive").
 				Callback(func(*ctxTable.TableRowAction[panelWidgetRecord]) error { return nil }))
 	}
 
 	t.Run("a table definition on two pages", func(t *testing.T) {
 		log := captureWarnings(t)
 		shared := newTable()
-		orders := resource.NewResource[panelWidgetRecord]("Orders").Pages(
-			pagepanel.NewPanelTablePage[panelWidgetRecord]("list", "list", shared))
-		dashboard := pagepanel.NewCustomPanelPage("Dashboard", "dashboard").
-			HeaderWidgets(tableWidget.NewTableWidgetResolvable("recent", shared))
-		panel.NewPanel(http.NewServeMux()).Path("admin").PanelItems(orders, dashboard).RegisterRoutes()
+		orders := resource.New[panelWidgetRecord]("Orders").Pages(
+			pages.NewPanelTablePage[panelWidgetRecord]("list", "list", shared))
+		dashboard := pages.NewCustomPanelPage("Dashboard", "dashboard").
+			HeaderWidgets(tablewidget.New("recent", shared))
+		panel.New(http.NewServeMux()).Path("admin").PanelItems(orders, dashboard).RegisterRoutes()
 		if len(log.mentioning(`"archive"`, "/orders/list", "/dashboard/recent")) == 0 {
 			t.Fatalf("no warning names the archive action's two routes; warnings: %q", log.warnings)
 		}
@@ -96,10 +97,10 @@ func TestDefinitionSharedByTwoPagesIsLogged(t *testing.T) {
 
 	t.Run("a widget on two pages", func(t *testing.T) {
 		log := captureWarnings(t)
-		recent := tableWidget.NewTableWidgetResolvable("recent", newTable())
-		panel.NewPanel(http.NewServeMux()).Path("admin").PanelItems(
-			pagepanel.NewCustomPanelPage("Dashboard", "dashboard").HeaderWidgets(recent),
-			pagepanel.NewCustomPanelPage("Reports", "reports").FooterWidgets(recent),
+		recent := tablewidget.New("recent", newTable())
+		panel.New(http.NewServeMux()).Path("admin").PanelItems(
+			pages.NewCustomPanelPage("Dashboard", "dashboard").HeaderWidgets(recent),
+			pages.NewCustomPanelPage("Reports", "reports").FooterWidgets(recent),
 		).RegisterRoutes()
 		if len(log.mentioning("widget", "at /dashboard/recent", "at /reports")) == 0 {
 			t.Fatalf("no warning names the widget's two slugs; warnings: %q", log.warnings)
@@ -108,11 +109,11 @@ func TestDefinitionSharedByTwoPagesIsLogged(t *testing.T) {
 
 	t.Run("one definition per page, in two panels", func(t *testing.T) {
 		log := captureWarnings(t)
-		orders := resource.NewResource[panelWidgetRecord]("Orders").Pages(
-			pagepanel.NewPanelTablePage[panelWidgetRecord]("list", "list", newTable()).
-				HeaderWidgets(tableWidget.NewTableWidgetResolvable("recent", newTable())))
-		panel.NewPanel(http.NewServeMux()).Path("admin").PanelItems(orders).RegisterRoutes()
-		panel.NewPanel(http.NewServeMux()).Path("staff").PanelItems(orders).RegisterRoutes()
+		orders := resource.New[panelWidgetRecord]("Orders").Pages(
+			pages.NewPanelTablePage[panelWidgetRecord]("list", "list", newTable()).
+				HeaderWidgets(tablewidget.New("recent", newTable())))
+		panel.New(http.NewServeMux()).Path("admin").PanelItems(orders).RegisterRoutes()
+		panel.New(http.NewServeMux()).Path("staff").PanelItems(orders).RegisterRoutes()
 		if found := log.mentioning("registered at"); len(found) != 0 {
 			t.Fatalf("pages with their own definitions were warned about: %q", found)
 		}

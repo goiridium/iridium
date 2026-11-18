@@ -11,9 +11,9 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/network/middleware"
 	"github.com/gorilla/sessions"
@@ -31,20 +31,20 @@ type standaloneFeedback struct {
 func TestSpaLeavesStandalonePagesUnwrapped(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	previous, previousStore := config.Config, auth.Store
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 	config.Config = cfg
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 	t.Cleanup(func() { config.Config, auth.Store = previous, previousStore })
 
-	feedback := form.NewForm[standaloneFeedback](nil).
-		Schema(components.NewInputResolvable[standaloneFeedback, string]("Message").Label("Your message"))
+	feedback := form.New[standaloneFeedback](nil).
+		Schema(fields.NewInput[standaloneFeedback]("Message").Label("Your message"))
 	base := http.NewServeMux()
-	panel.NewPanel(base).Path("admin").
+	panel.New(base).Path("admin").
 		PanelMiddleware(middleware.Spa).
-		PanelItems(pagepanel.NewCustomPanelPage("Dashboard", "/dashboard")).
-		StandalonePages(pagepanel.NewFormPage[standaloneFeedback]("Feedback", "feedback", feedback)).
+		PanelItems(pages.NewCustomPanelPage("Dashboard", "/dashboard")).
+		StandalonePages(pages.NewStandaloneFormPage[standaloneFeedback]("Feedback", "feedback", feedback)).
 		RegisterRoutes()
 
 	response := httptest.NewRecorder()

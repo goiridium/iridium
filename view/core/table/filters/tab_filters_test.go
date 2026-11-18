@@ -10,13 +10,13 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
-	corefilter "github.com/goiridium/iridium/core/table/filter"
+	corefilter "github.com/goiridium/iridium/core/table/filters"
 )
 
 func TestTabFilterOmitsContainerWithoutRenderableTabs(t *testing.T) {
 	tabs := collections.NewOrderedMap[string, string]()
 	tabs.Set("", "Placeholder")
-	filter := corefilter.NewTabFilterConcrete[struct{}]("status").TabsOrderedMap(tabs)
+	filter := corefilter.NewTabFilterConcrete[struct{}]("status").Tabs(tabs.Items())
 	var rendered bytes.Buffer
 
 	if err := NewTabFilter(filter).Component().Render(context.Background(), &rendered); err != nil {
@@ -35,7 +35,7 @@ func TestTabFilterStampsOptionHTMXAttributesInCSPMode(t *testing.T) {
 	tabs := collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
 		{Key: "active", Value: "Active"},
 	})
-	filter := corefilter.NewTabFilterConcrete[struct{}]("status").TabsOrderedMap(tabs)
+	filter := corefilter.NewTabFilterConcrete[struct{}]("status").Tabs(tabs.Items())
 	filter.TabsAttributeMap = map[string]templ.Attributes{
 		"active": {"hx-get": "/records/active"},
 	}
@@ -56,7 +56,7 @@ func TestTabFilterRendersMultipleSelectionFlag(t *testing.T) {
 		{Key: "draft", Value: "Draft"},
 	})
 	filter := corefilter.NewTabFilterConcrete[struct{}]("status").
-		TabsOrderedMap(tabs).
+		Tabs(tabs.Items()).
 		Multiple()
 	var rendered bytes.Buffer
 
@@ -84,12 +84,12 @@ func renderTabFilter(t *testing.T, filter *corefilter.TabFilterConcrete[struct{}
 func TestTabFilterShowsItsLabelDescriptionAndState(t *testing.T) {
 	tabs := collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{{Key: "active", Value: "Active"}})
 
-	plain := corefilter.NewTabFilterConcrete[struct{}]("status").TabsOrderedMap(tabs)
+	plain := corefilter.NewTabFilterConcrete[struct{}]("status").Tabs(tabs.Items())
 	if markup := renderTabFilter(t, plain); strings.Contains(markup, "ir-field-label") || strings.Contains(markup, ">status<") {
 		t.Errorf("a tab filter without a label shows one: %s", markup)
 	}
 
-	labelled := corefilter.NewTabFilterConcrete[struct{}]("status").TabsOrderedMap(tabs)
+	labelled := corefilter.NewTabFilterConcrete[struct{}]("status").Tabs(tabs.Items())
 	labelled.LabelStr, labelled.LabelShownBool = "Order status", true
 	labelled.DescriptionStr, labelled.TooltipStr = "Only open orders", "Filter by status"
 	labelled.DisabledBool = true

@@ -41,7 +41,7 @@ func encodeTemporaryAction[T any](ctx *ctxNotification.Action[T], invocation Act
 		ToastID:   ctx.ToastID,
 		ExpiresAt: time.Now().Add(lifetime).UnixMilli(),
 	}
-	if account := ctx.UserPtr(); account != nil && account.GetID() != 0 {
+	if account, ok := ctx.User(); ok && account.GetID() != 0 {
 		claims.UserID = account.GetID()
 	} else {
 		claims.Session = sessionDigest(ctx.RecipientSessionID)

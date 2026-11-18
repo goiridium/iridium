@@ -7,12 +7,12 @@ import (
 
 type BaseFormFieldConcrete struct {
 	*BaseFieldConcrete
-	LiveBool      bool
+	LiveBool bool
 	// LiveOnBlurBool sends a live field's change when the user leaves the
 	// field instead of while they type.
 	LiveOnBlurBool bool
 	DebounceMsInt  uint
-	SlugResolver  routes.SlugResolver
+	SlugResolver   routes.SlugResolver
 }
 
 func NewBaseFormFieldConcrete(name string) *BaseFormFieldConcrete {

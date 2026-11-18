@@ -8,7 +8,7 @@ import (
 
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/notification"
@@ -32,7 +32,7 @@ func (u *pointerPositionedUser) GetNotificationPosition() enum.NotificationPosit
 }
 
 func TestTheDefaultPositionForAUser(t *testing.T) {
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.NotificationPosition = notification.Bottom
 
 	var missing *pointerPositionedUser
@@ -79,7 +79,7 @@ func TestAToastWithoutAPositionGoesWhereItsRecipientWantsIt(t *testing.T) {
 	t.Run("sent from the user's request", func(t *testing.T) {
 		request := httptest.NewRequest("POST", "/", nil)
 		request = request.WithContext(stdcontext.WithValue(request.Context(), ctxkeys.User, user.IUser(bottomLeft)))
-		ctx := context.NewContext(request, httptest.NewRecorder())
+		ctx := ctxBase.NewContext(request, httptest.NewRecorder())
 		if got := notification.GenerateNotifyCmdWithContext(&ctx, notification.New("Saved")).Position; got != "bottom-left" {
 			t.Errorf("position = %q, want bottom-left", got)
 		}

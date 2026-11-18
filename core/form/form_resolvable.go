@@ -5,13 +5,12 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/traits"
 	"github.com/goiridium/iridium/core/blocks/config"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver"
@@ -19,6 +18,7 @@ import (
 	"github.com/goiridium/iridium/core/iridium/id"
 	"github.com/goiridium/iridium/core/net"
 	"github.com/goiridium/iridium/core/routes"
+	"github.com/goiridium/iridium/internal/registry"
 	routes2 "github.com/goiridium/iridium/network/routes"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -114,7 +114,7 @@ func handleOf[T core.Model](v *FormResolvable[T]) *formHandle {
 			return v.FormDefinition.ConfirmationMessageStr.Get(typed(ctx))
 		},
 		resolveFill: func(w http.ResponseWriter, r *http.Request) (*FormConcrete, error) {
-			return bootstrap.ResolveConcreteWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+			return registry.ResolveConcreteWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 				w, r, resolvers.FormResolverFill, v,
 			)
 		},
@@ -249,6 +249,33 @@ func (cf *FormResolvable[T]) SubmitLabel(label string) *FormResolvable[T] {
 	return cf
 }
 
+// modalHeaderFor returns the modal header for a request: the static header,
+// with the text an action worked out for this request (net.ModalChrome) in
+// place of the static text.
+func (cf *FormResolvableBase) modalHeaderFor(r *http.Request) *ModalHeader {
+	chrome, ok := net.ModalChromeFrom(r)
+	if cf.ModalHeaderObj == nil || !ok || (chrome.Title == nil && chrome.Description == nil) {
+		return cf.ModalHeaderObj
+	}
+	header := *cf.ModalHeaderObj
+	if chrome.Title != nil {
+		header.Title = *chrome.Title
+	}
+	if chrome.Description != nil {
+		header.Description = *chrome.Description
+	}
+	return &header
+}
+
+// resolveSubmitLabelFor is resolveSubmitLabel with the submit label an action
+// worked out for the request, when it has one.
+func (cf *FormResolvableBase) resolveSubmitLabelFor(r *http.Request, definitionLabel string) string {
+	if chrome, ok := net.ModalChromeFrom(r); ok && chrome.SubmitLabel != nil {
+		return *chrome.SubmitLabel
+	}
+	return cf.resolveSubmitLabel(definitionLabel)
+}
+
 // resolveSubmitLabel returns the effective submit label for a render, giving
 // the route-level override (set by SubmitLabel or the action-modal flow's
 // ModalSubmitLabel) precedence over the definition-level value.
@@ -305,7 +332,7 @@ func (cf *FormResolvableBase) SetModalSize(size config.ModalSize) {
 	cf.FillViewOverride = views.FormViewModal
 }
 
-func (cf *FormResolvableBase) ResolveSlugs(ctx context.CustomContext) (actionRoute string, liveRoute string, dataRoute string, err error) {
+func (cf *FormResolvableBase) ResolveSlugs(ctx ctxBase.CustomContext) (actionRoute string, liveRoute string, dataRoute string, err error) {
 	actionRoute, err = cf.ActionSlugResolverFn(ctx)
 	if err != nil {
 		return "", "", "", err
@@ -332,32 +359,32 @@ func (cf *FormResolvable[T]) GetActionable() *traits.Actionable {
 // Resolvers
 
 func (cf *FormResolvable[T]) ResolveComponentRaw(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+	comp, err := registry.ResolveComponentFromResolvableWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		w, r, resolvers.FormResolverFill, views.FormViewBase, cf,
 	)
 	return comp, err
 }
 func (cf *FormResolvable[T]) ResolveConcreteRaw(w http.ResponseWriter, r *http.Request) (*FormConcrete, error) {
-	comp, err := bootstrap.ResolveConcreteWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+	comp, err := registry.ResolveConcreteWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		w, r, resolvers.FormResolverFill, cf,
 	)
 	return comp, err
 }
 
 func (cf *FormResolvable[T]) ResolveBase(ctx *ctxForm.FormSubmit[T]) *FormConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+	return registry.MustResolveConcreteWithContext[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		ctx, resolvers.FormResolverFill, cf,
 	)
 }
 
 func (cf *FormResolvable[T]) ResolveLive(ctx *ctxForm.FormSubmit[T]) *FormConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+	return registry.MustResolveConcreteWithContext[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		ctx, resolvers.FormResolverLive, cf,
 	)
 }
 
 func (cf *FormResolvable[T]) ResolveAction(ctx *ctxForm.FormSubmit[T]) *templ.Component {
-	return bootstrap.MustResolveConcreteWithContext[*FormResolvable[T], *templ.Component, *ctxForm.FormSubmit[T]](
+	return registry.MustResolveConcreteWithContext[*FormResolvable[T], *templ.Component, *ctxForm.FormSubmit[T]](
 		ctx, resolvers.FormResolverAction, cf,
 	)
 }

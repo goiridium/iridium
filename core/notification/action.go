@@ -57,9 +57,13 @@ type IAction interface {
 	Invocation(payload ...any) ActionInvocation
 }
 
+// Action is a button on a notification, whose callback gets the payload T the
+// notification carries.
+type Action[T any] = actions.ActionResolvable[*ctxNotification.Action[T], *ctxNotification.Action[T], any]
+
 // NewAction creates a notification action with the existing ActionResolvable
 // implementation and a dedicated notification action context.
-func NewAction[T any](key string, callback func(ctx *ctxNotification.Action[T]) error) *actions.ActionResolvable[*ctxNotification.Action[T], *ctxNotification.Action[T], any] {
+func NewAction[T any](key string, callback func(ctx *ctxNotification.Action[T]) error) *Action[T] {
 	if callback == nil {
 		panic("notification action callback cannot be nil")
 	}
@@ -67,7 +71,7 @@ func NewAction[T any](key string, callback func(ctx *ctxNotification.Action[T]) 
 		panic("notification action key must contain only lowercase letters, numbers, hyphens, and underscores")
 	}
 	registerNotificationActionResolvers[T]()
-	definition := actions.NewActionResolvable[*ctxNotification.Action[T], any](key, notificationActionResolver, "")
+	definition := actions.NewAction[*ctxNotification.Action[T], any](key, notificationActionResolver, "")
 	definition.Resolver = notificationActionResolver
 	definition.ActionRoute.SlugStr = notificationActionRoute(key)
 	definition.SetSlugResolver(notificationActionSlugResolver)
@@ -76,10 +80,10 @@ func NewAction[T any](key string, callback func(ctx *ctxNotification.Action[T]) 
 			return err
 		}
 		if ctx.Persisted {
-			ctx.AppendHXTrigger("persisted-notifications-changed", nil)
+			ctx.Trigger("persisted-notifications-changed", nil)
 			return nil
 		}
-		ctx.AppendHXTrigger("toast-burn", map[string]string{"id": ctx.ToastID})
+		ctx.Trigger("toast-burn", map[string]string{"id": ctx.ToastID})
 		return nil
 	}
 	return definition

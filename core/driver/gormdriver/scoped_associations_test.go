@@ -44,7 +44,7 @@ func TestScopedWritesLeaveAssociationsOutUnlessAllowed(t *testing.T) {
 	if err := db.Create(&scopedProject{ID: 1, Tenant: "B", Name: "B's", Tasks: []scopedTask{{ID: 7, Title: "B's task"}}}).Error; err != nil {
 		t.Fatal(err)
 	}
-	scoped := gormdriver.NewGormDriver[scopedProject](db).WithGlobalQuery(tenantScope("A"))
+	scoped := gormdriver.NewWithDB[scopedProject](db).WithGlobalQuery(tenantScope("A"))
 
 	for name, write := range map[string]func(*scopedProject) error{
 		"Create": func(p *scopedProject) error { _, err := scoped.Create(ctx, p); return err },

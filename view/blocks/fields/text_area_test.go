@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 )
 
 // The HTML parser drops one newline right after <textarea>, so a value that
@@ -16,7 +16,7 @@ import (
 func TestTextAreaShowsItsValueExactly(t *testing.T) {
 	for _, value := range []string{"\nnotes", "\n\ntwo blank lines", "notes", "line one\nline two", "", " spaced", "<b>&amp;</b>"} {
 		for _, readOnly := range []bool{false, true} {
-			concrete := components.NewTextAreaConcrete("Notes")
+			concrete := fields.NewTextAreaConcrete("Notes")
 			if readOnly {
 				concrete.ReadOnly()
 			}
@@ -49,7 +49,7 @@ func TestTextAreaSaysWhetherToCheckSpelling(t *testing.T) {
 		"on":    {set: true, on: true, want: "true", present: true},
 		"off":   {set: true, on: false, want: "false", present: true},
 	} {
-		concrete := components.NewTextAreaConcrete("Notes")
+		concrete := fields.NewTextAreaConcrete("Notes")
 		concrete.SpellCheckSetBool, concrete.SpellCheckBool = tc.set, tc.on
 		var output bytes.Buffer
 		if err := NewTextArea(concrete).Component().Render(context.Background(), &output); err != nil {

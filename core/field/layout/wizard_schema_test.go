@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/wizard"
 )
 
@@ -23,9 +23,9 @@ func TestWizardSchemaRejectsChildrenThatAreNotSteps(t *testing.T) {
 		}
 	}()
 
-	wizard.NewWizardResolvable[allLayoutModel]("Signup").Schema(
-		wizard.NewWizardStepResolvable[allLayoutModel]("Account").
-			Schema(components.NewInputResolvable[allLayoutModel, string]("WizardValue")),
-		components.NewInputResolvable[allLayoutModel, string]("GridValue"),
+	wizard.NewWizard[allLayoutModel]("Signup").Schema(
+		wizard.NewWizardStep[allLayoutModel]("Account").
+			Schema(fields.NewInput[allLayoutModel]("WizardValue")),
+		fields.NewInput[allLayoutModel]("GridValue"),
 	)
 }

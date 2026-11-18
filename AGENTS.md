@@ -25,12 +25,12 @@ refuse.
 
 1. **Boot with real keys and an explicit environment.** `AppKey` must decode to at least 32 bytes and
    `AppEncryptionKey` to exactly 32 (base64), or the app refuses to start. An unset `AppEnv` runs with production
-   settings (secure cookies, HSTS, login throttling); set `AppEnv = "development"` for local work only.
+   settings (secure cookies, HSTS, login throttling); set `AppEnv = config.EnvDevelopment` for local work only.
 2. **Build a panel**, give it the standard middleware, and list its resources and pages in `PanelItems`.
 3. **One resource per model**: `iridium make:resource Model` scaffolds the list, view, create and edit pages; then
    add columns to `Table`, fields to `Form` (create and edit) and display fields to `Details` (view).
-4. **Drivers**: call `gormdriver.SetGlobalDB(db)` once. `gormdriver.Get[T]()` returns a **new** driver on every
-   call, so configure one and share it. Use `slicedriver.NewSliceDriver(&rows, nil)` in tests.
+4. **Drivers**: call `gormdriver.SetGlobalDB(db)` once, then build each model's driver with `gormdriver.New[T]()`;
+   configure it once and share it. Use `slicedriver.New(&rows, nil)` in tests.
 5. **Access control lives in three places**: `CanAccess` on pages, navigation groups and resources,
    `Can`/`Hidden`/`Disabled` on actions, and the **driver** for which rows a user may see (`DriverFn` or
    `WithGlobalQuery`). Filters are not access control.
@@ -50,6 +50,7 @@ package main
 import (
 	"log"
 	"net/http"
+	"os"
 
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
@@ -64,21 +65,25 @@ import (
 func main() {
 	gormdriver.SetGlobalDB(openDB())
 
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.AppName = "Back office"
 	cfg.AppKey = mustEnv("APP_KEY")                     // openssl rand -base64 64
 	cfg.AppEncryptionKey = mustEnv("APP_ENCRYPTION_KEY") // openssl rand -base64 32
-	cfg.AppEnv = envOr("APP_ENV", "")                    // "development" locally; unset in production
+	env, known := config.ParseEnv(os.Getenv("APP_ENV")) // "development" locally; unset in production
+	if !known {
+		log.Printf("APP_ENV %q is not an environment Iridium knows: running with production settings", os.Getenv("APP_ENV"))
+	}
+	cfg.AppEnv = env
 
 	mux := http.NewServeMux()
-	admin := panel.NewPanel(mux).
+	admin := panel.New(mux).
 		ID("admin").
 		Path("admin").
-		PanelItems(order_resource.OrderResource(gormdriver.Get[models.Order]())).
-		Middleware(middleware.RecoveryMiddleware, middleware.SecurityHeaders, middleware.CSRFMiddleware).
+		PanelItems(order_resource.OrderResource(gormdriver.New[models.Order]())).
+		Middleware(middleware.Recovery, middleware.SecurityHeaders, middleware.CSRF).
 		PanelMiddleware(middleware.Compression, middleware.Spa, middleware.ErrorPages)
 
-	if err := iridium.NewIridiumApp(cfg).RegisterPanels(admin).Serve(mux); err != nil {
+	if err := iridium.NewApp(cfg).RegisterPanels(admin).Serve(mux); err != nil {
 		log.Fatal(err)
 	}
 }
@@ -99,23 +104,27 @@ func main() {
   `sse.MaxStreams` (10000) in all and `sse.MaxStreamsPerClient` (32) per signed-in user or anonymous browser, past
   which a new stream gets 503; an anonymous stream is renewed every `sse.AnonymousStreamLifetime` (30 minutes). Set
   them at boot.
-- **Builders are generic over your model**: `form.NewForm[Order](d)`, `components.NewInputResolvable[Order,
-  string]("Reference")`. The field name is the model's struct field name; nested and repeated fields use paths
-  (`Items[0].Name`).
+- **Builders are generic over your model**: `form.New[Order](d)`, `fields.NewInput[Order]("Reference")`.
+  The field name is the model's struct field name; nested and repeated fields use paths
+  (`Items[0].Name`). A constructor is `New` plus the kind of component (`fields.NewInput`, `columns.NewText`,
+  `filters.NewSelect`: the package already says column or filter), or plain `New` where the package names the
+  component (`tablewidget.New`). The type it returns keeps its full name (`*columns.TextColumnResolvable[Order]`).
 - Most builders have a `...Fn` twin that takes a callback (`Label` / `LabelFn`, `Hidden` / `HiddenFn`), evaluated
   per request with a typed context.
+- Every on/off builder takes an optional bool: `Sortable()` turns it on, `Sortable(false)` off, so a condition passes
+  straight through (`Required(isNew)`).
 
 ### Configuration
 
-`config.NewIridiumConfig()` gives the defaults. The settings an app usually touches:
+`config.New()` gives the defaults. The settings an app usually touches:
 
 | Setting | What it does |
 |---|---|
 | `AppName`, `AppIcon`, `AppLocale`, `TimeZone` | Branding, language and the zone time fields show |
 | `AppKey`, `AppEncryptionKey` | Required. Sign and encrypt cookies and form checkpoints. Rotating `AppKey` signs everyone out |
-| `AppEnv` | `development`, `dev`, `local` or `test` relax the defaults; anything else, or unset, is production |
+| `AppEnv` | `config.EnvDevelopment` or `config.EnvTest` relax the defaults; unset (`EnvProduction`) is production. `config.ParseEnv(os.Getenv("APP_ENV"))` reads development, dev, local, test or production |
 | `AppHost`, `AppPort` | Where `Serve` listens. In production a busy port is an error |
-| `CSPMode` | Strict Content Security Policy with nonces. Needs `middleware.SecurityHeadersMiddleware` in place of `SecurityHeaders` |
+| `CSPMode` | Strict Content Security Policy with nonces. Needs `middleware.SecurityHeadersCSP` in place of `SecurityHeaders` |
 | `RootFileStoragePath`, `RootFileTempStoragePath` | Upload storage (default `./storage/files`, `./storage/tmp`) |
 | `SessionMaxAge`, `Cookie*` | Session lifetime and cookie attributes |
 | `LoginThrottle`, `TrustedProxies` | Sign-in limits; list your proxies or every client shares one address |
@@ -132,26 +141,28 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
 
 ### Panels, pages and navigation
 
-- `panel.NewPanel(mux).ID("admin").Path("admin")` serves under `/admin`. A panel needs a path of its own:
+- `panel.New(mux).ID("admin").Path("admin")` serves under `/admin`. A panel needs a path of its own:
   `Path("")` and `Path("/")` panic. `NavStyle(panel.NavLeft)` and the `NavTop...` options shape the sidebar and top
   bar.
-- `PanelItems(...)` takes resources and pages. Pages:
-  - `panel.NewPanelTablePage[T](name, slug, table)`: a table.
-  - `panel.NewPanelFormPage[T](name, slug, form)`: a form without a record (create).
-  - `panel.NewPanelFormRecordPage[T](name, "{id}/edit", form)`: a form on one record (edit, view). Build a view
+- `PanelItems(...)` takes resources and pages. Pages (`core/page/pages`):
+  - `pages.NewPanelTablePage[T](name, slug, table)`: a table.
+  - `pages.NewPanelFormPage[T](name, slug, form)`: a form without a record (create).
+  - `pages.NewPanelFormRecordPage[T](name, "{id}/edit", form)`: a form on one record (edit, view). Build a view
     page from display fields (see [Display fields](#display-fields)), not a disabled copy of the edit form.
-  - `panel.NewCustomPanelPage(name, slug)`: your own content; `SubPages(...)` nests pages under it.
+  - `pages.NewCustomPanelPage(name, slug)`: your own content; `SubPages(...)` nests pages under it.
 - Page options: `Title` / `TitleFn`, `Description`, `Operation(enum.FormOperationEdit.String())`, `CanAccess`,
-  `HeaderWidgets` / `FooterWidgets`, `NavigationHidden`, `PageTabHidden`.
-- Resources group pages: `resource.NewResource[T]("Order").NavigationGroup("Sales").NavigationIcon(...)
+  `HeaderWidgets` / `FooterWidgets`, `NavHidden`, `TabHidden`.
+- Resources group pages: `resource.New[T]("Order").NavGroup("Sales").NavIcon(...)
   .Pages(list, create, edit, view)`. A resource has no driver: each page's table or form takes one.
 - The sidebar and page tabs follow the order items are registered in (`PanelItems`, `Pages`, `SubPages`).
-  `NavigationOrder(n)` / `PageTabOrder(n)` move one: lower first, and an item without one is at 1000.
+  `NavOrder(n)` / `TabOrder(n)` move one: lower first, and an item without one is at 1000.
 - Related records (`/buildings/{building}/rooms/{room}`): `NestedPages`, `RecordParam` and `ClickRecordPage`, in
   `docs/nested-pages.md`. Build links with `page.URL(r, routes.Set(...))`, not by hand.
 - `CanAccess` called twice requires both checks to pass.
+- `Middleware`, `PanelMiddleware` and `AuthMiddleware` add to their tier's list, as a page's `Middleware` does: a second
+  call runs after the first, never instead of it, so it can't drop the security middleware an earlier one listed.
 - A page whose `CanAccess` refuses the user leaves their sidebar and page tabs, along with what is beneath it.
-  `ShowDeniedNavigation()` shows denied entries greyed out instead: on the panel for all of them, or on one page.
+  `NavShowDenied()` shows denied entries greyed out instead: on the panel for all of them, or on one page.
 - `CanAccess` on a `PanelNavGroup` or a resource guards every page beneath it. The checks stack like middleware: a
   request must pass the group's, any parent group's and the page's own.
 - `SkipAuth()` serves one page without the panel's `AuthMiddleware`. Its `SubPages` and `NestedPages` stay behind the
@@ -163,10 +174,10 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
   panel's root. `middleware.ErrorPagesWithHome("/admin/orders")` sends that link somewhere else; outside a panel
   it is the only way to get a link. A custom error view reads the destination from `ErrorPageData.HomeURL` (or
   `page.ErrorHomeURL(ctx)` in a per-status view).
-- `StandalonePages(...)` serves pages without the panel shell (sign-in, sign-up), as `RegisterExternalPages` does
+- `StandalonePages(...)` serves pages without the panel shell (sign-in, sign-up), as `RegisterStandalonePages` does
   outside every panel. The default view wraps the page in `root.StandaloneShell`: the panel's notification stream
-  (toasts) and a `#content` that `ctx.Reload` and a form's reload after a save replace. A custom `View` gets them by
-  rendering `@root.Root() { @root.StandaloneShell() { ... } }`. From a standalone page `ctx.HXRedirect` loads the
+  (toasts) and a `#content` that `ctx.Reload` and a form's reload after a save replace. A custom `ViewFn` gets them by
+  rendering `@root.Root() { @root.StandaloneShell() { ... } }`. From a standalone page `ctx.Redirect` loads the
   page it names in full; a page outside every panel has no notification stream.
 
 ### Authentication
@@ -182,15 +193,15 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
 3. In a form action, `ctx.LoginUser(identifier, password)` signs in (answers `ErrInvalidCredentials` or
    `ErrTooManyAttempts`), and `ctx.LogoutUser()` signs out. Sign out with an htmx request so the browser also clears
    saved table state.
-4. Hash passwords with `HashPassword` from `core/context` (bcrypt cost 12). Implement
+4. Hash passwords with `HashPassword` from `core/context/ctxBase` (bcrypt cost 12). Implement
    `user.PasswordHashUpdater` to upgrade old hashes on sign-in.
-5. `ctx.User()` / `ctx.UserPtr()` give the signed-in user in every callback context.
+5. `ctx.User()` gives the signed-in user in every callback context.
 6. **Policies** group one model's checks; ask them with `gate.Can(ctx, "update", order)` (a table's select column
    asks `update` by default). Name every ability; a check gets the model as a pointer:
 
    ```go
    policy.RegisterTypedPolicy[Order](policy.For[Order]().
-   	Ability("view", func(ctx context.CustomContext, o *Order) bool { _, ok := ctx.User(); return ok }).
+   	Ability("view", func(ctx ctxBase.CustomContext, o *Order) bool { _, ok := ctx.User(); return ok }).
    	Ability("refund", canRefund))
    ```
 7. Sessions last `SessionMaxAge` from sign-in. To keep active users signed in, add
@@ -200,28 +211,28 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
 
 ### Drivers and data access
 
-- **GORM**: `gormdriver.SetGlobalDB(db)` once, then `gormdriver.Get[T]()`. Each call is a new driver; share the one
-  you configure.
-- **Slice**: `slicedriver.NewSliceDriver(&rows, mu)`, for tests and in-memory data.
+- **GORM**: `gormdriver.SetGlobalDB(db)` once, then `gormdriver.New[T]()`, a new driver on that database; share the
+  one you configure. `gormdriver.NewWithDB[T](db)` builds one on another database.
+- **Slice**: `slicedriver.New(&rows, mu)`, for tests and in-memory data.
 - **Scope rows per user or tenant in the driver**, never in filters:
 
   ```go
   // teamOrders is the driver for the signed-in user's team.
-  func teamOrders(ctx context.CustomContext) (driver.IDriver[Order], error) {
+  func teamOrders(ctx ctxBase.CustomContext) (driver.IDriver[Order], error) {
   	u, ok := ctx.User()
   	if !ok {
   		return nil, errors.New("not signed in")
   	}
   	teamID := u.(*models.User).TeamID
-  	return gormdriver.Get[Order]().WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
+  	return gormdriver.New[Order]().WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
   		return q.Where("team_id = ?", teamID)
   	}), nil
   }
 
-  list := table.NewTable[Order](nil).DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[Order], error) {
+  list := table.New[Order](nil).DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[Order], error) {
   	return teamOrders(ctx)
   })
-  edit := form.NewForm[Order](nil).DriverFn(func(ctx *ctxDriver.Resolve) (driver.IDriver[Order], error) {
+  edit := form.New[Order](nil).DriverFn(func(ctx *ctxDriver.Resolve) (driver.IDriver[Order], error) {
   	return teamOrders(ctx)
   })
   ```
@@ -239,32 +250,41 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
 ### Tables
 
 ```go
-table.NewTable[Order](d).
+table.New[Order](d).
 	Columns(
-		tableComponents.NewTextColumnResolvable[Order]("Reference").Sortable().Searchable(),
-		tableComponents.NewTextColumnResolvable[Order]("Total").Sortable().Numeric(),
-		tableComponents.NewBadgeColumnResolvable[Order]("Status"),
+		columns.NewText[Order]("Reference").Sortable().Searchable(),
+		columns.NewText[Order]("Total").Sortable().Numeric(),
+		columns.NewBadge[Order]("Status"),
 	).
-	Filters(tableFilter.NewSelectFilterResolvable[Order]("Status").Options(statusOptions)).
-	HeaderActions(tableAction.NewHeaderActionResolvable[Order]("export").Label("Export").Callback(export)).
-	RowActions(tableAction.NewRowActionResolvable[Order]("refund", nil).Label("Refund").
+	Filters(filters.NewSelect[Order]("Status").Options(statusOptions)).
+	HeaderActions(tableactions.NewHeaderAction[Order]("export").Label("Export").Callback(export)).
+	RowActions(tableactions.NewRowAction[Order]("refund").Label("Refund").
 		Can(canRefund).RequiresConfirmation().Callback(refund)).
-	BulkActions(tableAction.NewBulkActionResolvable[Order]("archive", nil).Label("Archive").Callback(archive)).
-	PerPage([]uint{25, 50, 100})
+	BulkActions(tableactions.NewBulkAction[Order]("archive").Label("Archive").Callback(archive)).
+	PerPage(25, 50, 100)
 ```
 
 - Columns: text, badge, icon, image, select (edits inline, refuses values outside its options) and custom. A
   column on a relation takes a dotted key (`"Customer.Name"`), which loads the relation; a column that reads a
   relation another way (a custom column's `StateFn`) names it with `Relationship("Customer")`.
+- A text column formats its values as a display text field does: `Date()`, `DateTime()`, `Money("USD")`,
+  `Limit(40)`, `Prefix`, `Suffix`, `Placeholder` (an empty cell), and `Numeric()`. They change what a cell shows,
+  not how the column sorts or searches. `StateFn` computes a cell from its value as a string; `StateFnAs` reads
+  the value as the type its callback names (`func(paid time.Time, ctx ...) string`).
 - Filters: text, select, switch, tab, time. A **disabled** filter ignores request values and applies its default;
   a **hidden** one still takes them.
-- Actions: header, row, bulk and grouped (a row menu). `ModalForm(...)` opens a form in a modal; `Shortcut("E")`
+- Actions: header, row, bulk and grouped (a row menu). `ModalForm(...)` opens a form in a modal, whose
+  `ModalTitleFn`, `ModalDescriptionFn` and `ModalSubmitLabelFn` work its text out per request; `Shortcut("E")`
   binds a key. `Can`, `Hidden` and `Disabled` refuse the action's routes, not only its button.
 - `URL(url)` or `URLFn(ctx)` (per row) makes an action a link, an `<a href>` in a menu too, and
   `OpenInNewTab()` opens it in a new tab. The URL is used as given: build a panel link with `page.URL` or
-  `ctx.GetPanelPath()`. `Link()` only styles a button that still runs its callback.
+  `ctx.PanelPath()`. `Link()` only styles a button that still runs its callback.
+- A table's own callbacks (`PerPageFn`, `TitleFn`, `EmptyMessageFn`, ...) get a `*ctxDriver.Table`: the request and
+  the table's search, filters, sort and page. A column's and a filter's callbacks get a `*ctxDriver.Column`.
 - Behaviour: `InfiniteScroll()`, `Live()` (refreshes over SSE), `Poll`, `MultiSort`, `Persist`, `ClickRecordPage`,
   `ClickModalForm`, `RightClickContextMenu`.
+- A row action's `ctx.Model` is never nil in its callback or its per-row callbacks (`Can`, `HiddenFn`, ...): a
+  request for a record that no longer exists gets a 404 first.
 - Bulk actions get the selected models in `ctx.Models`; a selection over `BulkActionMaxSelection` is refused.
 - Header actions get the table's current search, filters, sort and page in `ctx.TableRequest` (an export can
   honour them); it is the user's request, so scope the rows in the driver as everywhere else.
@@ -272,16 +292,21 @@ table.NewTable[Order](d).
 ### Forms
 
 ```go
-form.NewForm[Order](d).
+var statusOptions = []collections.Pair[string, string]{
+	collections.Option("open", "Open"),
+	collections.Option("refunded", "Refunded"),
+}
+
+form.New[Order](d).
 	Schema(
-		components.NewInputResolvable[Order, string]("Reference").Required().MaxLength(32),
-		components.NewSelectResolvable[Order, string]("Status").Options(statusOptions).Live(),
-		components.NewInputResolvable[Order, string]("RefundReason").
+		fields.NewInput[Order]("Reference").Required().MaxLength(32),
+		fields.NewSelect[Order]("Status").Options(statusOptions).Live(),
+		fields.NewInput[Order]("RefundReason").
 			HiddenFn(func(ctx *ctxForm.Field[Order]) bool {
 				status, _ := ctx.Get("Status")
 				return status != "refunded"
 			}),
-		components.NewTimeResolvable[Order, time.Time]("ShipsOn"),
+		fields.NewTime[Order]("ShipsOn"),
 	).
 	Action(func(ctx *ctxForm.FormSubmit[Order]) error {
 		_, err := ctx.Save()
@@ -292,15 +317,15 @@ form.NewForm[Order](d).
 - **Fields**: input (text, email, password, number with `Numeric()`, URL), text area, select (`Multiple`,
   `SingleLine` to keep a multiple select's badges on one row that scrolls sideways, `Searchable`, `Native`, remote
   search with `SearchResultsUsing` plus `OptionLabelFromValue`), radio, switch, time, file upload, colour, range,
-  custom, and key-value (`FormKeyValue`, `repeater.NewKeyValueResolvable`: rows of a key and a value saved into a
+  custom, and key-value (`FormKeyValue`, `repeater.NewKeyValue`: rows of a key and a value saved into a
   `[]Pair` in row order, stored with `gorm:"serializer:json"`; rows are deletable unless `Deletable(false)`, and
   `Reorderable()` lets the user drag them; every row needs a key and keys must be distinct; see `docs/forms.md`).
-- **Layout**: `layout.NewGridResolvable`, `NewCardResolvable`, `NewFieldSetResolvable`, tabs, wizard (`FormWizard` and
-  `WizardStep` in the generated aliases) and `repeater.NewRepeaterResolvable` (rows with `Reorderable`, `Deletable`,
+- **Layout**: `layout.NewGrid`, `NewCard`, `NewFieldSet`, tabs, wizard (`FormWizard` and
+  `WizardStep` in the generated aliases) and `repeater.NewRepeater` (rows with `Reorderable`, `Deletable`,
   `Duplicable`, `FixedCount`; `MaxCount` is 100 by default, 0 allows no rows, and `repeater.NoMaxCount` lifts the cap).
   `SchemaColumnsFixed(n)` and `ColumnSpan...` set the grid (`ColumnSpanFullFn` decides per request); a wizard step's
   fields sit in a grid, as a tab's do.
-- **Custom fields** (`components.NewCustomResolvable`) render only your component: its label, errors and live
+- **Custom fields** (`fields.NewCustom`) render only your component: its label, errors and live
   wiring are yours to render. A submission with no value under the field's name keeps the stored value;
   `ClearWhenOmitted()` empties it instead (a radio group with nothing picked, an unchecked checkbox), or render a
   hidden input with the field's name and the value `false` before a checkbox.
@@ -308,12 +333,20 @@ form.NewForm[Order](d).
   clear button empties it unless the field is `Required`, `Disabled` or `ReadOnly`.
 - **Validation**: field builders (`Required`, `MinLength`, `MaxLength`, `Email`, `MinValue`, ...), `Rules(rules.X(...))`
   (adds to the field's rules) and `ValidateFn`. Every rule runs on the server.
-- **Live fields**: `Live()` (with `DebounceMs` for text) re-resolves the form on change; `LiveOnBlur()` sends a
+- **Live fields**: `Live()` (with `Debounce` for text) re-resolves the form on change; `LiveOnBlur()` sends a
   text field's change once, when the user leaves it. In `HiddenFn`,
-  `DisabledFn`, `OptionsFn` and other callbacks, read other fields with `ctx.Get("Field")`, and change them from
-  `AfterStateUpdated` with `ctx.Set("Field", value)` (the generated `Set[T]` takes a typed value, a time in the
-  target's zone). `Set` returns an error, changing nothing, for a value the target can't hold ("abc" for an
-  `Integer()` input), and runs the target's `AfterStateUpdated` but not its rules.
+  `DisabledFn`, `OptionsFn` and other callbacks, read other fields with `ctx.Get("Field")` (a string) or
+  `ctx.GetAs[int]("Field")` (typed), and change them from `AfterStateUpdated` with `ctx.Set("Field", value)`: the
+  value may be typed (`ctx.Set("Age", 30)`, a time is written in the target's zone). `Set` returns an error,
+  changing nothing, for a value the target can't hold ("abc" for an `Integer()` input), and runs the target's
+  `AfterStateUpdated` but not its rules.
+- **Typed callbacks** (`DefaultValue`, `AfterStateUpdated`, `FormatStateUsing`, `MutateStateBeforeFill`,
+  `MutateStateBeforeValidation`) read the state as the field's own type: a `string`, or a `bool` for a switch, a
+  `time.Time` for a time field, a `float64` for a range. Each has an `As` twin that reads it as the type its
+  callback names: `Integer().AfterStateUpdatedAs(func(state int, ...) (int, error))`,
+  `Multiple().DefaultValueAs([]string{"a"})`. `Schema` panics, when the form is built, on an `As` type the field
+  can't hold (an `int` on a text input whose model field is a string) and on a callback that reads one value of a
+  `Multiple()` or `Range()` field.
 - **Lifecycle hooks**, in order:
   - `FillModel`: the record (or starting model) for the first render.
   - `FillState`: set draft state directly.
@@ -335,7 +368,7 @@ form.NewForm[Order](d).
   touched is saved unchanged. See `docs/forms.md`.
 - Options: `WarnOnUnsavedChanges`, `RerenderAfterSubmit`, `RequiresConfirmation`, `SubmitLabel`,
   `SuccessNotification` / `DisableSuccessNotification`.
-- After a save: `ctx.HXRedirect(url)` (htmx navigation), `ctx.HardRedirect(url)` (full load) or `ctx.Reload()`.
+- After a save: `ctx.Redirect(url)` (htmx navigation), `ctx.HardRedirect(url)` (full load) or `ctx.Reload()`.
 
 ### Display fields
 
@@ -344,26 +377,26 @@ custom components. They go in a form's schema like fields, so cards, grids and t
 them with inputs. A view page is a form of display fields:
 
 ```go
-details := form.NewForm[Order](d).Schema(
-	layout.NewCardResolvable[Order]("Summary").SchemaColumnsFixed(3).Schema(
-		display.NewTextResolvable[Order]("Reference").Copyable(),
-		display.NewBadgeResolvable[Order]("Status").
+details := form.New[Order](d).Schema(
+	layout.NewCard[Order]("Summary").SchemaColumnsFixed(3).Schema(
+		display.NewText[Order]("Reference").Copyable(),
+		display.NewBadge[Order]("Status").
 			VariantFn(func(status string, _ *ctxForm.Field[Order]) display.BadgeVariant {
 				if status == "cancelled" {
 					return display.BadgeDestructive
 				}
 				return display.BadgePrimary
 			}),
-		display.NewTextResolvable[Order]("Total").Money("CAD"),
-		display.NewTextResolvable[Order]("PlacedAt").Label("Placed").DateTime(),
-		display.NewIconResolvable[Order]("Paid"), // a bool: check or cross
+		display.NewText[Order]("Total").Money("CAD"),
+		display.NewText[Order]("PlacedAt").Label("Placed").DateTime(),
+		display.NewIcon[Order]("Paid"), // a bool: check or cross
 	),
-	display.NewRepeaterResolvable[Order]("Lines").Schema(
-		display.NewTextResolvable[Order]("Product"),
-		display.NewTextResolvable[Order]("Quantity").Numeric(),
+	display.NewRepeater[Order]("Lines").Schema(
+		display.NewText[Order]("Product"),
+		display.NewText[Order]("Quantity").Numeric(),
 	),
 )
-view := panel.NewPanelFormRecordPage[Order]("View", "{id}/view", details).
+view := pages.NewPanelFormRecordPage[Order]("View", "{id}/view", details).
 	Operation(enum.FormOperationView.String())
 ```
 
@@ -371,14 +404,14 @@ The view operation disables every field and hides the submit button, and the ser
 live updates, so a view page may also show the edit page's form without running its `Action`. `HideFooter` only
 hides the button.
 
-- **Fields**: `DisplayText` (`Numeric`, `Money`, `Date` / `DateTime`, `Limit`, `Prefix` / `Suffix`, `Bulleted`, `URL`),
+- **Fields**: `DisplayText` (`Numeric`, `Money`, `Date` / `DateTime`, `Limit`, `Prefix` / `Suffix`, `Bulleted`, `URLFn`),
   `DisplayBadge` (`Variant` / `VariantFn`, `Color` / `ColorFn`, `Icon`), `DisplayIcon` (`IconFn`, `ToneFn`),
-  `DisplayImage` (`URL`, `Circular`, `Size`), `DisplayColor`, `DisplayKeyValue` (a `[]Pair`, as `FormKeyValue` edits)
+  `DisplayImage` (`URLFn`, `Circular`, `Size`), `DisplayColor`, `DisplayKeyValue` (a `[]Pair`, as `FormKeyValue` edits)
   and `DisplayRepeater` (each item of a slice or has-many field, with display fields in its `Schema`).
 - **Shared options**: `Label`, `Tooltip`, `Description`, `Inline`, `Hidden` / `Visible`, `ColumnSpan...`,
   `Placeholder` (shown when there is no value), `Copyable` (text, badge, colour), and the `...Fn` variants.
-- **Values**: a field shows the value at its name. `State(fn)` / `StateArr(fn)` show a computed value instead, and
-  `Format(fn)` turns each value into its text (a badge's variant still sees the raw value). They run when the page
+- **Values**: a field shows the value at its name. `StateFn(fn)` / `StateArrFn(fn)` show a computed value instead, and
+  `FormatFn(fn)` turns each value into its text (a badge's variant still sees the raw value). They run when the page
   renders, never on save.
 - **Related records**: a dotted name shows a related record's value and loads the relation, as a column's does:
   `DisplayText("Customer.Name")`. `DisplayRepeater("Lines")` loads a has-many relation's rows. A missing related
@@ -393,7 +426,7 @@ hides the button.
 ### File uploads
 
 ```go
-components.NewFileUploadResolvable[Order]("Invoice").
+fields.NewFileUpload[Order]("Invoice").
 	Path("invoices").
 	StorageMaxFileCount(1).
 	MaxSizeBytes(5 << 20).
@@ -410,8 +443,8 @@ components.NewFileUploadResolvable[Order]("Invoice").
   It runs the other `FileRules` (counts, total size) on every file the saved value references.
 - Stored files can be removed unless `Deletable(false)` (or `DeletableFn` returning false); then the uploader offers
   no remove or replace and the server refuses a save that drops one.
-- `Multiple()` lets the field hold several files. Its value is then a `[]string` of file IDs, so typed callbacks
-  (`AfterStateUpdated`, `DefaultValue`) see every file; set them after `Multiple()`.
+- `Multiple()` lets the field hold several files. Its value is then a list of file IDs: `AfterStateUpdatedAs` and
+  `DefaultValueAs` with a `[]string` see every file.
 - A record whose stored file has gone missing from storage can still be saved, and the user can remove the
   reference.
 - `StorageMaxDirSize` is checked on upload and again on save, with every file the save stores.
@@ -427,7 +460,7 @@ notification.New("Export ready").Info().SendTo(users...)
 ```
 
 `Send(ctx)` reaches the current user or browser over SSE; `SendTo` reaches signed-in users. For a notification
-centre that keeps them, give the app a store with `PersistedNotifications(...)` and call `Persist(recipient)`.
+centre that keeps them, give the app a store with `PersistedNotifications(...)` and call `Persist(recipients...)`.
 Keep action payloads small (an ID): over 8 KiB, the action is left off.
 
 To let each user choose where their toasts go, have the user model implement `user.NotificationPositionProvider`.
@@ -444,8 +477,8 @@ All toasts on screen share one position: a toast with an explicit `.Position(...
 
 ### Widgets
 
-- `stats.NewStatsWidgetResolvable(slug)` (with `stats.NewStatResolvable`), `widgetTable.NewTableWidgetResolvable(slug,
-  table)`, `widgetForm.NewFormWidgetResolvable(slug, form)` and `chart.NewChartWidgetResolvable[Ctx](slug)`.
+- `stats.New(slug)` (with `stats.NewStat`), `tablewidget.New(slug, table)`, `formwidget.New(slug, form)` and
+  `chart.New[Ctx](slug)`.
 - Put them on a page with `HeaderWidgets(...)` or `FooterWidgets(...)`. A hidden widget also refuses its routes.
 - A non-empty `Label` shows as the widget's heading.
 
@@ -471,12 +504,16 @@ All toasts on screen share one position: a toast with an explicit `.Position(...
   a plain `Register...` call made before Iridium's own registration (some happen lazily, when the first field of a
   type is built) is replaced. Inside an override, `bootstrap.ViewFor`, `StaticViewFor` or `ResolverFor` returns
   the one it replaces, to wrap it.
+- A component of your own (a field, widget or block with its own builder, resolver and view) registers and
+  resolves through `bootstrap/extend`: `extend.RegisterContextResolver` turns the builder into the value its view
+  renders, `bootstrap.RegisterNamedView` registers the view, and `extend.MustResolveConcreteWithContext` and
+  `extend.MustResolveTypedView` resolve them when Iridium renders it.
 - A table, its rows and a table widget have one view for every model (`*table.TableInstance`,
-  `*table.TableRowInstance`, `*widgetTable.TableWidgetInstance`). A column's view can be overridden for one model
-  (`*components.TextColumnInstance[Order]`) or for every model's cells (`*components.TextCell`), and a tab filter's
-  likewise (`*filter.TabFilterConcrete[Order]`, `filter.ITabFilterView`).
+  `*table.TableRowInstance`, `*tablewidget.TableWidgetInstance`). A column's view can be overridden for one model
+  (`*columns.TextColumnInstance[Order]`) or for every model's cells (`*columns.TextCell`), and a tab filter's
+  likewise (`*filters.TabFilterConcrete[Order]`, `filters.ITabFilterView`).
 - Change what a field does with its builders, or with `OverrideResolver` for its type
-  (`*components.InputResolvable[Order, string]`). On a field type of your own, Iridium calls `FieldNode()`,
+  (`*fields.InputResolvable[Order]`). On a field type of your own, Iridium calls `FieldNode()`,
   `Resolve`, `Copy` and the state and layout interfaces of `core/field` it implements, and no other method: a hook
   getter you define is never called.
 
@@ -484,15 +521,15 @@ All toasts on screen share one position: a toast with an explicit `.Position(...
 
 ```go
 func TestPanelServesItsPages(t *testing.T) {
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{1}, 64))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{2}, 32))
-	cfg.AppEnv = "test"
+	cfg.AppEnv = config.EnvTest
 	orders := []models.Order{{ID: 1, Reference: "A-1"}}
 	mux := http.NewServeMux()
-	admin := panel.NewPanel(mux).ID("admin").Path("admin").
-		PanelItems(order_resource.OrderResource(slicedriver.NewSliceDriver(&orders, nil)))
-	iridium.NewIridiumApp(cfg).RegisterPanels(admin).Initialize(mux)
+	admin := panel.New(mux).ID("admin").Path("admin").
+		PanelItems(order_resource.OrderResource(slicedriver.New(&orders, nil)))
+	iridium.NewApp(cfg).RegisterPanels(admin).Initialize(mux)
 
 	// table/data serves the table's rows.
 	for _, path := range []string{"/admin/order", "/admin/order/table/data", "/admin/order/create", "/admin/order/1/edit"} {
@@ -505,7 +542,7 @@ func TestPanelServesItsPages(t *testing.T) {
 }
 ```
 
-Never put real keys in tests. `AppEnv = "test"` turns off login throttling and secure-only cookies. For browser
+Never put real keys in tests. `AppEnv = config.EnvTest` turns off login throttling and secure-only cookies. For browser
 tests, Iridium's own Playwright setup (`playwright.config.ts`, `test/e2e`) is a working template.
 
 ### Things to avoid
@@ -514,7 +551,6 @@ tests, Iridium's own Playwright setup (`playwright.config.ts`, `test/e2e`) is a 
 - Showing a record with a disabled form or custom components where a display field fits (`DisplayText`,
   `DisplayBadge`, ...).
 - Trusting filters, hidden fields or the table state a request sends to limit what a user may see or do.
-- Calling `gormdriver.Get[T]()` and expecting a driver configured elsewhere.
 - Hand-building panel URLs; use the page's `URL`.
 - Forms that read `ctx.Request.FormValue` (CRLF line breaks, unvalidated values).
 - Removing middleware from the scaffold's list without knowing what it guards (recovery, security headers, CSRF).

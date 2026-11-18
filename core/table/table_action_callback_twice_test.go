@@ -9,7 +9,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
-	tableAction "github.com/goiridium/iridium/core/table/action"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -19,10 +19,10 @@ import (
 // first.
 func TestActionCallbackCanBeReplaced(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}}
-	d := slicedriver.NewSliceDriver(&rows, nil)
+	d := slicedriver.New(&rows, nil)
 	ran := ""
-	definition := table.NewTable[renderedTableModel](d).FEID("events").
-		RowActions(tableAction.NewRowActionResolvable[renderedTableModel]("archive", d).
+	definition := table.New[renderedTableModel](d).ID("events").
+		RowActions(tableactions.NewRowAction[renderedTableModel]("archive").Driver(d).
 			Callback(func(*ctxTable.TableRowAction[renderedTableModel]) error { ran = "first"; return nil }).
 			Callback(func(*ctxTable.TableRowAction[renderedTableModel]) error { ran = "second"; return nil }))
 

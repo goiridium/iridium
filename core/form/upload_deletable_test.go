@@ -9,7 +9,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -28,17 +28,17 @@ func newUndeletableHarness(t *testing.T, static bool) *removalHarness {
 		mux:     http.NewServeMux(),
 	}
 	h.uploads.storage["stored-1"] = &files.FileReadData{}
-	upload := components.NewFileUploadResolvable[lockedAttachmentModel]("Document", h.uploads).Path("documents")
+	upload := fields.NewFileUpload[lockedAttachmentModel]("Document", h.uploads).Path("documents")
 	if static {
 		upload = upload.Deletable(false)
 	} else {
 		upload = upload.DeletableFn(func(*ctxForm.Field[lockedAttachmentModel]) bool { return false })
 	}
-	definition := form.NewForm[lockedAttachmentModel](slicedriver.NewSliceDriver(&h.rows, nil)).
-		FEID("attachment").
+	definition := form.New[lockedAttachmentModel](slicedriver.New(&h.rows, nil)).
+		ID("attachment").
 		Operation("edit").
 		Schema(
-			components.NewInputResolvable[lockedAttachmentModel, string]("Name"),
+			fields.NewInput[lockedAttachmentModel]("Name"),
 			upload,
 		)
 	h.resolvable = form.NewFormResolvable("attachments/{id}", definition)
@@ -65,7 +65,7 @@ func TestAnUploadFieldThatIsNotDeletableKeepsItsStoredFiles(t *testing.T) {
 
 func testAnUndeletableUploadKeepsItsStoredFiles(t *testing.T, h *removalHarness) {
 	for _, f := range h.checkpoint.FieldsArr {
-		if upload, ok := f.(*components.FileUploadConcrete); ok && upload.DeletableBool {
+		if upload, ok := f.(*fields.FileUploadConcrete); ok && upload.DeletableBool {
 			t.Fatal("the resolved upload field is deletable")
 		}
 	}

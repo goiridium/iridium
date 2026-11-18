@@ -5,11 +5,11 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func resolveOutOfRangeTable(t *testing.T, rows int, url string, configure func(*TableDefinition[tableDriverContextModel])) *TableInstance {
@@ -18,13 +18,13 @@ func resolveOutOfRangeTable(t *testing.T, rows int, url string, configure func(*
 	for i := 1; i <= rows; i++ {
 		models = append(models, tableDriverContextModel{ID: uint(i), Name: fmt.Sprintf("row %d", i)})
 	}
-	definition := NewTable[tableDriverContextModel](slicedriver.NewSliceDriver(&models, nil)).
-		FEID("events").
-		Columns(tableComponents.NewTextColumnResolvable[tableDriverContextModel]("Name"))
+	definition := New[tableDriverContextModel](slicedriver.New(&models, nil)).
+		ID("events").
+		Columns(columns.NewText[tableDriverContextModel]("Name"))
 	if configure != nil {
 		configure(definition)
 	}
-	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
+	instance, err := registry.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
 		httptest.NewRecorder(),
 		httptest.NewRequest("GET", url, nil),
 		resolvers.TableResolverList,

@@ -31,10 +31,10 @@ func TestTheShellSaysWhenTheSidebarSwitcherIsHidden(t *testing.T) {
 		return out.String()
 	}
 
-	if html := render(panel.NewPanel(http.NewServeMux())); strings.Contains(html, "data-nav-switcher") {
+	if html := render(panel.New(http.NewServeMux())); strings.Contains(html, "data-nav-switcher") {
 		t.Error("a panel with the switcher marked it hidden")
 	}
-	if html := render(panel.NewPanel(http.NewServeMux()).HideSidebarSwitcher()); !strings.Contains(html, `data-nav-switcher="false"`) {
+	if html := render(panel.New(http.NewServeMux()).HideSidebarSwitcher()); !strings.Contains(html, `data-nav-switcher="false"`) {
 		t.Error("a panel without the switcher didn't say so")
 	}
 }

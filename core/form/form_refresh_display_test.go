@@ -7,14 +7,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -36,9 +36,9 @@ func TestRefreshedFormRendersAndSavesDatesAsTheFirstRender(t *testing.T) {
 					config.Config.TimeZone = appZone
 					batch.RegisterUserType[scheduleModel]()
 					viewdefaults.RegisterDefaultViews()
-					definition := form.NewForm[scheduleModel](store.driver).FEID("schedule").Operation("edit").Schema(
-						components.NewTimeResolvable[scheduleModel, time.Time]("Opens").ShowTime(),
-						components.NewTimeResolvable[scheduleModel, time.Time]("Day"),
+					definition := form.New[scheduleModel](store.driver).ID("schedule").Operation("edit").Schema(
+						fields.NewTime[scheduleModel]("Opens").ShowTime(),
+						fields.NewTime[scheduleModel]("Day"),
 					)
 					resolvable := form.NewFormResolvable("schedule/{id}", definition)
 					mux := http.NewServeMux()
@@ -53,7 +53,7 @@ func TestRefreshedFormRendersAndSavesDatesAsTheFirstRender(t *testing.T) {
 						url.Values{"Opens": {first["Opens"]}, "Day": {first["Day"]}}, nil, nil)
 					request.SetPathValue("id", "1")
 					request.Header.Set("HX-Request", "true")
-					refreshed, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[scheduleModel], *form.FormConcrete, *ctxForm.FormSubmit[scheduleModel]](
+					refreshed, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[scheduleModel], *form.FormConcrete, *ctxForm.FormSubmit[scheduleModel]](
 						httptest.NewRecorder(), request, resolvers.FormResolverRefresh, resolvable)
 					if err != nil {
 						t.Fatalf("refresh: %v", err)

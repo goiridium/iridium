@@ -9,7 +9,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -43,14 +43,14 @@ func TestTextAreaLineBreaksFromTheBrowser(t *testing.T) {
 			batch.RegisterUserType[lineBreakNotesModel]()
 			viewdefaults.RegisterDefaultViews()
 			rows := []lineBreakNotesModel{{ID: 1, Name: "old", Notes: stored}}
-			notes := components.NewTextAreaResolvable[lineBreakNotesModel, string]("Notes")
+			notes := fields.NewTextArea[lineBreakNotesModel]("Notes")
 			if tc.readOnly {
 				notes = notes.ReadOnly()
 			}
-			definition := form.NewForm[lineBreakNotesModel](slicedriver.NewSliceDriver(&rows, nil)).
-				FEID("notes").
+			definition := form.New[lineBreakNotesModel](slicedriver.New(&rows, nil)).
+				ID("notes").
 				Operation("edit").
-				Schema(components.NewInputResolvable[lineBreakNotesModel, string]("Name"), notes)
+				Schema(fields.NewInput[lineBreakNotesModel]("Name"), notes)
 			resolvable := form.NewFormResolvable("notes/{id}", definition)
 			mux := http.NewServeMux()
 			form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
@@ -89,12 +89,12 @@ func TestTextAreaLengthCountsLineBreaksAsTheBrowserDoes(t *testing.T) {
 			batch.RegisterUserType[lineBreakNotesModel]()
 			viewdefaults.RegisterDefaultViews()
 			rows := []lineBreakNotesModel{{ID: 1, Name: "old", Notes: "old"}}
-			definition := form.NewForm[lineBreakNotesModel](slicedriver.NewSliceDriver(&rows, nil)).
-				FEID("notes").
+			definition := form.New[lineBreakNotesModel](slicedriver.New(&rows, nil)).
+				ID("notes").
 				Operation("edit").
 				Schema(
-					components.NewInputResolvable[lineBreakNotesModel, string]("Name"),
-					components.NewTextAreaResolvable[lineBreakNotesModel, string]("Notes").MaxLength(9),
+					fields.NewInput[lineBreakNotesModel]("Name"),
+					fields.NewTextArea[lineBreakNotesModel]("Notes").MaxLength(9),
 				)
 			resolvable := form.NewFormResolvable("notes/{id}", definition)
 			mux := http.NewServeMux()

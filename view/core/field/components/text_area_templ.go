@@ -8,13 +8,13 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/goiridium/iridium/core/field/components"
+import "github.com/goiridium/iridium/core/field/fields"
 
 type TextArea struct {
-	*components.TextAreaConcrete
+	*fields.TextAreaConcrete
 }
 
-func NewTextArea(c *components.TextAreaConcrete) *TextArea {
+func NewTextArea(c *fields.TextAreaConcrete) *TextArea {
 	return &TextArea{
 		TextAreaConcrete: c,
 	}

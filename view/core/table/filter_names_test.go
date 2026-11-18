@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filters"
 )
 
 type labelledFilterStub struct {
@@ -18,7 +18,7 @@ func (f labelledFilterStub) GetLabel() string { return f.label }
 // Active filter chips showed the filter's key ("status_id: Active"), not its
 // label; sort chips already used column labels.
 func TestFilterChipsAreNamedByTheFilterLabel(t *testing.T) {
-	names := filterNames([]filter.ITableFilterView{
+	names := filterNames([]filters.ITableFilterView{
 		labelledFilterStub{key: "status_id", label: "Status"},
 		labelledFilterStub{key: "region", label: ""},
 		modalFilterStub{},

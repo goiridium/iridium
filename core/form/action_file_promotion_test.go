@@ -14,7 +14,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -114,10 +114,10 @@ func TestCustomActionKeepsPromotedUploads(t *testing.T) {
 
 	uploads := newPromotionFileDriver("upload-1")
 	var stored []attachmentModel
-	definition := form.NewForm[attachmentModel](nil).
-		FEID("attachment").
+	definition := form.New[attachmentModel](nil).
+		ID("attachment").
 		Operation("create").
-		Schema(components.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents")).
+		Schema(fields.NewFileUpload[attachmentModel]("Document", uploads).Path("documents")).
 		Action(func(ctx *ctxForm.FormSubmit[attachmentModel]) error {
 			model, err := ctx.FormModel()
 			if err != nil {
@@ -161,10 +161,10 @@ func TestFailedActionRemovesItsPromotedUploads(t *testing.T) {
 			viewdefaults.RegisterDefaultViews()
 
 			uploads := newPromotionFileDriver("upload-1")
-			definition := form.NewForm[attachmentModel](nil).
-				FEID("attachment").
+			definition := form.New[attachmentModel](nil).
+				ID("attachment").
 				Operation("create").
-				Schema(components.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents")).
+				Schema(fields.NewFileUpload[attachmentModel]("Document", uploads).Path("documents")).
 				Action(fail)
 			resolvable := form.NewFormResolvable("attachments", definition)
 			mux := http.NewServeMux()
@@ -193,7 +193,7 @@ type lockedAttachmentModel struct {
 	Document string
 }
 
-type lockedUpload = components.FileUploadResolvable[lockedAttachmentModel, string]
+type lockedUpload = fields.FileUploadResolvable[lockedAttachmentModel]
 
 // A record with an attachment could not be saved while its upload field was
 // disabled, read-only or hidden (a contract shown read-only to most users):
@@ -213,12 +213,12 @@ func TestLockedUploadFieldDoesNotBlockSaving(t *testing.T) {
 			uploads := newPromotionFileDriver()
 			uploads.storage["stored-1"] = &files.FileReadData{}
 			rows := []lockedAttachmentModel{{ID: 1, Name: "old", Document: "stored-1"}}
-			definition := form.NewForm[lockedAttachmentModel](slicedriver.NewSliceDriver(&rows, nil)).
-				FEID("locked-upload").
+			definition := form.New[lockedAttachmentModel](slicedriver.New(&rows, nil)).
+				ID("locked-upload").
 				Operation("edit").
 				Schema(
-					components.NewInputResolvable[lockedAttachmentModel, string]("Name"),
-					lock(components.NewFileUploadResolvable[lockedAttachmentModel]("Document", uploads).Path("documents")),
+					fields.NewInput[lockedAttachmentModel]("Name"),
+					lock(fields.NewFileUpload[lockedAttachmentModel]("Document", uploads).Path("documents")),
 				)
 			resolvable := form.NewFormResolvable("locked-upload/{id}", definition)
 			mux := http.NewServeMux()
@@ -267,12 +267,12 @@ func TestLockedUploadFieldRefusesForgedReferences(t *testing.T) {
 					{ID: 1, Name: "old", Document: "stored-1"},
 					{ID: 2, Name: "other", Document: "stored-2"},
 				}
-				definition := form.NewForm[lockedAttachmentModel](slicedriver.NewSliceDriver(&rows, nil)).
-					FEID("locked-upload").
+				definition := form.New[lockedAttachmentModel](slicedriver.New(&rows, nil)).
+					ID("locked-upload").
 					Operation("edit").
 					Schema(
-						components.NewInputResolvable[lockedAttachmentModel, string]("Name"),
-						lock(components.NewFileUploadResolvable[lockedAttachmentModel]("Document", uploads).Path("documents")),
+						fields.NewInput[lockedAttachmentModel]("Name"),
+						lock(fields.NewFileUpload[lockedAttachmentModel]("Document", uploads).Path("documents")),
 					)
 				resolvable := form.NewFormResolvable("locked-upload/{id}", definition)
 				mux := http.NewServeMux()
@@ -322,10 +322,10 @@ func TestFailedParallelSaveKeepsTheOtherSavesUpload(t *testing.T) {
 
 	root := t.TempDir()
 	driver := files.NewLocalFileUploader(filepath.Join(root, "tmp"), filepath.Join(root, "storage"), false)
-	definition := form.NewForm[attachmentModel](nil).
-		FEID("attachment").
+	definition := form.New[attachmentModel](nil).
+		ID("attachment").
 		Operation("create").
-		Schema(components.NewFileUploadResolvable[attachmentModel]("Document", racedMoveDriver{driver}).Path("documents")).
+		Schema(fields.NewFileUpload[attachmentModel]("Document", racedMoveDriver{driver}).Path("documents")).
 		Action(func(ctx *ctxForm.FormSubmit[attachmentModel]) error {
 			return ctx.Halt("This attachment is already saved")
 		})

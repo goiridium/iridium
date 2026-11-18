@@ -27,7 +27,7 @@ func setUpStreamLimitTest(t *testing.T, maxStreams, perClient int, lifetime time
 		config.Config, auth.Store, user.UserFactory, GlobalBroker = previousConfig, previousStore, previousFactory, previousBroker
 		MaxStreams, MaxStreamsPerClient, AnonymousStreamLifetime = previousMax, previousPerClient, previousLifetime
 	})
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
 	user.UserFactory = func() user.IUser { return &streamTestUser{} }
 	MaxStreams, MaxStreamsPerClient, AnonymousStreamLifetime = maxStreams, perClient, lifetime

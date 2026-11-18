@@ -14,9 +14,9 @@ import (
 // your main, with a config that sets AppKey, AppEncryptionKey and AppEnv:
 //
 //	mux := http.NewServeMux()
-//	err := iridium.NewIridiumApp(cfg).RegisterPanels(panels.NewAdminPanel(mux)).Serve(mux)
+//	err := iridium.NewApp(cfg).RegisterPanels(panels.NewAdminPanel(mux)).Serve(mux)
 func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
-	p := panel.NewPanel(mux).
+	p := panel.New(mux).
 		ID("admin").
 		Path("admin").
 		PanelItems(
@@ -25,13 +25,13 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		// Every route of the panel, the login page included: recovery from
 		// panics, the security headers and CSRF protection. Iridium mounts no
 		// middleware on its own. config.CSPMode needs
-		// SecurityHeadersMiddleware in place of SecurityHeaders: it gives each
+		// SecurityHeadersCSP in place of SecurityHeaders: it gives each
 		// request the nonce that mode needs and sends the policy. Without it
 		// htmx refuses to run and nothing in the panel responds.
 		Middleware(
-			middleware.RecoveryMiddleware,
+			middleware.Recovery,
 			middleware.SecurityHeaders,
-			middleware.CSRFMiddleware,
+			middleware.CSRF,
 		).
 		PanelMiddleware(
 			middleware.Compression,

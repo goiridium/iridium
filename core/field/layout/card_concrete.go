@@ -2,9 +2,9 @@ package layout
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type CardConcrete struct {
@@ -55,5 +55,5 @@ func (g *CardConcrete) Component() templ.Component {
 	if g.HiddenBool {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveViewFromConcrete(views.Card, g)
+	return registry.MustResolveViewFromConcrete(views.Card, g)
 }

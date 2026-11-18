@@ -9,7 +9,7 @@ import (
 
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/action/actions"
-	ircontext "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxNotification"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -52,7 +52,7 @@ func TestTemporaryNotificationActionRefusesHiddenAndDisabledActions(t *testing.T
 				called = true
 				return nil
 			})))
-			base := ircontext.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder())
+			base := ctxBase.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder())
 			token, err := encodeTemporaryAction(
 				&ctxNotification.Action[notificationActionPayload]{
 					Context:            base,

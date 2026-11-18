@@ -7,15 +7,15 @@ import (
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
 	"github.com/iridiumgo/iridium-icons/icon"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/blocks/config"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
-type ButtonResolvable[Context context.CustomContext] struct {
+type ButtonResolvable[Context ctxBase.CustomContext] struct {
 	NameStr                  string
 	LabelStr                 tools.Resolvable[Context, string]
 	TooltipStr               tools.Resolvable[Context, string]
@@ -33,7 +33,7 @@ type ButtonResolvable[Context context.CustomContext] struct {
 	AttributesMap            tools.Resolvable[Context, map[string]any]
 }
 
-func NewButtonResolvable[Context context.CustomContext](name string) *ButtonResolvable[Context] {
+func NewButtonResolvable[Context ctxBase.CustomContext](name string) *ButtonResolvable[Context] {
 	RegisterButtonResolversWithContext[Context]()
 	return &ButtonResolvable[Context]{
 		NameStr:       name,
@@ -74,8 +74,8 @@ func (br *ButtonResolvable[Context]) IconFn(icon func(ctx Context) *icon.Icon) *
 }
 
 // HTMLLink renders this button as an HTML anchor rather than a form button.
-func (br *ButtonResolvable[Context]) HTMLLink() *ButtonResolvable[Context] {
-	tools.SetFieldValue(&br.IsHTMLLinkBool, true)
+func (br *ButtonResolvable[Context]) HTMLLink(on ...bool) *ButtonResolvable[Context] {
+	tools.SetFieldValue(&br.IsHTMLLinkBool, len(on) == 0 || on[0])
 	return br
 }
 
@@ -105,8 +105,8 @@ func (br *ButtonResolvable[Context]) SizeFn(size func(ctx Context) config.Button
 	return br
 }
 
-func (br *ButtonResolvable[Context]) Disabled() *ButtonResolvable[Context] {
-	tools.SetFieldValue(&br.DisabledBool, true)
+func (br *ButtonResolvable[Context]) Disabled(on ...bool) *ButtonResolvable[Context] {
+	tools.SetFieldValue(&br.DisabledBool, len(on) == 0 || on[0])
 	return br
 }
 
@@ -115,8 +115,8 @@ func (br *ButtonResolvable[Context]) DisabledFn(disabled func(ctx Context) bool)
 	return br
 }
 
-func (br *ButtonResolvable[Context]) Hidden() *ButtonResolvable[Context] {
-	tools.SetFieldValue(&br.HiddenBool, true)
+func (br *ButtonResolvable[Context]) Hidden(on ...bool) *ButtonResolvable[Context] {
+	tools.SetFieldValue(&br.HiddenBool, len(on) == 0 || on[0])
 	return br
 }
 
@@ -138,8 +138,8 @@ func (br *ButtonResolvable[Context]) ShortcutFn(shortcut func(ctx Context) strin
 	return br
 }
 
-func (br *ButtonResolvable[Context]) HideShortcut() *ButtonResolvable[Context] {
-	tools.SetFieldValue(&br.HideShortcutBool, true)
+func (br *ButtonResolvable[Context]) HideShortcut(on ...bool) *ButtonResolvable[Context] {
+	tools.SetFieldValue(&br.HideShortcutBool, len(on) == 0 || on[0])
 	return br
 }
 
@@ -148,8 +148,8 @@ func (br *ButtonResolvable[Context]) HideShortcutFn(hideShortcut func(ctx Contex
 	return br
 }
 
-func (mar *ButtonResolvable[Context]) RequiresConfirmation() *ButtonResolvable[Context] {
-	tools.SetFieldValue(&mar.RequiresConfirmationBool, true)
+func (mar *ButtonResolvable[Context]) RequiresConfirmation(on ...bool) *ButtonResolvable[Context] {
+	tools.SetFieldValue(&mar.RequiresConfirmationBool, len(on) == 0 || on[0])
 	return mar
 }
 
@@ -179,19 +179,21 @@ func (mar *ButtonResolvable[Context]) ConfirmationTitleFn(title func(ctx Context
 }
 
 func (br *ButtonResolvable[Context]) ResolveToConcrete(ctx Context) *ButtonConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*ButtonResolvable[Context], *ButtonConcrete, Context](
+	return registry.MustResolveConcreteWithContext[*ButtonResolvable[Context], *ButtonConcrete, Context](
 		ctx, resolvers.ButtonResolver, br,
 	)
 }
 
 func (br *ButtonResolvable[Context]) ResolveToComponent(ctx Context) templ.Component {
-	return bootstrap.MustResolveComponentFromResolvableWithContext[*ButtonResolvable[Context], *ButtonConcrete, Context](
+	return registry.MustResolveComponentFromResolvableWithContext[*ButtonResolvable[Context], *ButtonConcrete, Context](
 		ctx, resolvers.ButtonResolver, views.Button, br,
 	)
 }
 
-func (br *ButtonResolvable[Context]) SetAttributes(attributes map[string]any) *ButtonResolvable[Context] {
-	tools.SetFieldValue(&br.AttributesMap, attributes)
+// Attributes sets extra HTML attributes on the button. A class joins the
+// button's own classes.
+func (br *ButtonResolvable[Context]) Attributes(attributes templ.Attributes) *ButtonResolvable[Context] {
+	tools.SetFieldValue(&br.AttributesMap, map[string]any(attributes))
 	return br
 }
 

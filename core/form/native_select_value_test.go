@@ -14,7 +14,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -88,8 +88,8 @@ func readNativeSelect(t *testing.T, markup string, pick string, picked bool) nat
 // select showed a country the record did not have. The markup and the
 // server's idea of what the browser submits now agree.
 func TestNativeSelectSubmitsWhatItShows(t *testing.T) {
-	type configure func(*components.SelectResolvable[nativeCountryModel, string]) *components.SelectResolvable[nativeCountryModel, string]
-	required := func(s *components.SelectResolvable[nativeCountryModel, string]) *components.SelectResolvable[nativeCountryModel, string] {
+	type configure func(*fields.SelectResolvable[nativeCountryModel]) *fields.SelectResolvable[nativeCountryModel]
+	required := func(s *fields.SelectResolvable[nativeCountryModel]) *fields.SelectResolvable[nativeCountryModel] {
 		return s.Required()
 	}
 	for name, tc := range map[string]struct {
@@ -111,13 +111,13 @@ func TestNativeSelectSubmitsWhatItShows(t *testing.T) {
 		"required, empty, pick the first option": {configure: required, stored: "", pick: "ca", picked: true, wantShown: "Canada", wantCode: http.StatusOK, want: "ca"},
 		"required, empty, untouched":             {configure: required, stored: "", wantShown: "Choose a country", wantCode: http.StatusUnprocessableEntity, want: ""},
 		"read-only, empty, untouched": {
-			configure: func(s *components.SelectResolvable[nativeCountryModel, string]) *components.SelectResolvable[nativeCountryModel, string] {
+			configure: func(s *fields.SelectResolvable[nativeCountryModel]) *fields.SelectResolvable[nativeCountryModel] {
 				return s.ReadOnly()
 			},
 			stored: "", wantShown: "", wantCode: http.StatusOK, want: "",
 		},
 		"a disabled option is not cleared": {
-			configure: func(s *components.SelectResolvable[nativeCountryModel, string]) *components.SelectResolvable[nativeCountryModel, string] {
+			configure: func(s *fields.SelectResolvable[nativeCountryModel]) *fields.SelectResolvable[nativeCountryModel] {
 				return s.DisabledOptions([]string{"fr"})
 			},
 			stored: "fr", wantShown: "France", wantCode: http.StatusUnprocessableEntity, want: "fr",
@@ -128,17 +128,17 @@ func TestNativeSelectSubmitsWhatItShows(t *testing.T) {
 			batch.RegisterUserType[nativeCountryModel]()
 			viewdefaults.RegisterDefaultViews()
 			rows := []nativeCountryModel{{ID: 1, Name: "old", Country: tc.stored}}
-			country := components.NewSelectResolvable[nativeCountryModel, string]("Country").
+			country := fields.NewSelect[nativeCountryModel]("Country").
 				Options([]collections.Pair[string, string]{{Key: "ca", Value: "Canada"}, {Key: "fr", Value: "France"}}).
 				Placeholder("Choose a country").
 				Native()
 			if tc.configure != nil {
 				country = tc.configure(country)
 			}
-			definition := form.NewForm[nativeCountryModel](slicedriver.NewSliceDriver(&rows, nil)).
-				FEID("country").
+			definition := form.New[nativeCountryModel](slicedriver.New(&rows, nil)).
+				ID("country").
 				Operation("edit").
-				Schema(components.NewInputResolvable[nativeCountryModel, string]("Name"), country)
+				Schema(fields.NewInput[nativeCountryModel]("Name"), country)
 			resolvable := form.NewFormResolvable("country/{id}", definition)
 			mux := http.NewServeMux()
 			form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
@@ -180,8 +180,8 @@ func TestNativeSelectSubmitsWhatItShows(t *testing.T) {
 // it cannot be cleared.
 func TestRequiredNativeSelectHasNoEmptyOption(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
-	concrete := components.NewSelectNativeConcrete("Country").
-		Options(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{{Key: "ca", Value: "Canada"}, {Key: "fr", Value: "France"}}))
+	concrete := fields.NewSelectNativeConcrete("Country").
+		Options([]collections.Pair[string, string]{{Key: "ca", Value: "Canada"}, {Key: "fr", Value: "France"}})
 	concrete.RequiredBool = true
 	concrete.DataPathStr = "Country"
 	concrete.SetValue([]string{"fr"})

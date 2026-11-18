@@ -12,7 +12,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -33,14 +33,14 @@ func TestSingleUploadFieldRefusesSeveralFilesOnSave(t *testing.T) {
 			batch.RegisterUserType[attachmentModel]()
 			viewdefaults.RegisterDefaultViews()
 			uploads := newPromotionFileDriver("upload-1", "upload-2")
-			single := components.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents")
+			single := fields.NewFileUpload[attachmentModel]("Document", uploads).Path("documents")
 			var document field.IFormFieldResolvable[attachmentModel] = single
 			if tc.multiple {
 				document = single.Multiple()
 			}
 			ran := false
-			definition := form.NewForm[attachmentModel](nil).
-				FEID("attachment").
+			definition := form.New[attachmentModel](nil).
+				ID("attachment").
 				Operation("create").
 				Schema(document).
 				Action(func(ctx *ctxForm.FormSubmit[attachmentModel]) error {
@@ -81,10 +81,10 @@ func TestSingleUploadFieldRefusesSeveralFilesInOneUpload(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 
 	uploads := &recordingUploadDriver{promotionFileDriver: newPromotionFileDriver()}
-	definition := form.NewForm[ruledUploadModel](nil).
-		FEID("single-upload").
+	definition := form.New[ruledUploadModel](nil).
+		ID("single-upload").
 		Operation("create").
-		Schema(components.NewFileUploadResolvable[ruledUploadModel]("Document", uploads).Path("documents"))
+		Schema(fields.NewFileUpload[ruledUploadModel]("Document", uploads).Path("documents"))
 	resolvable := form.NewFormResolvable("single-upload", definition)
 	mux := http.NewServeMux()
 	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
@@ -126,11 +126,11 @@ func TestMultipleUploadTypedCallbacksSeeEveryFile(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	uploads := newPromotionFileDriver("upload-1", "upload-2")
 	var seen []string
-	definition := form.NewForm[attachmentModel](nil).
-		FEID("attachments-typed").
+	definition := form.New[attachmentModel](nil).
+		ID("attachments-typed").
 		Operation("create").
-		Schema(components.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents").Multiple().
-			MutateStateBeforeValidate(func(state []string, ctx *ctxForm.Field[attachmentModel]) ([]string, error) {
+		Schema(fields.NewFileUpload[attachmentModel]("Document", uploads).Path("documents").Multiple().
+			MutateStateBeforeValidationAs(func(state []string, ctx *ctxForm.Field[attachmentModel]) ([]string, error) {
 				seen = state
 				return state, nil
 			})).

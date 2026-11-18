@@ -2,12 +2,12 @@ package resource
 
 import (
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
 type INavigableResource interface {
-	IPanel.IPanelNavElement
+	pages.IPanelNavElement
 	RegisterRoutes(mux wrapper.IMux)
 	IsPanelResource()
 }
@@ -16,5 +16,5 @@ type INavigableResource interface {
 // drivers; a resource has none.
 type IResource[T core.Model] interface {
 	INavigableResource
-	GetSubPages() []IPanel.IPanelPage
+	GetSubPages() []pages.IPanelPage
 }

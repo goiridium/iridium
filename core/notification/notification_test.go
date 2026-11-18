@@ -3,6 +3,7 @@ package notification_test
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/notification"
@@ -138,24 +139,24 @@ func TestNotificationBuilders(t *testing.T) {
 		}
 	})
 
-	t.Run("TimeoutMs overrides default timeout", func(t *testing.T) {
-		n := notification.New("x").TimeoutMs(1234)
+	t.Run("Timeout overrides default timeout", func(t *testing.T) {
+		n := notification.New("x").Timeout(1234 * time.Millisecond)
 		if n.TimeoutMsInt != 1234 {
 			t.Errorf("expected timeout 1234, got %d", n.TimeoutMsInt)
 		}
 	})
 
-	t.Run("NotDismissable flips the flag off", func(t *testing.T) {
-		n := notification.New("x").NotDismissable()
+	t.Run("Dismissible(false) flips the flag off", func(t *testing.T) {
+		n := notification.New("x").Dismissible(false)
 		if n.DismissableBool {
-			t.Errorf("expected NotDismissable() to clear DismissableBool")
+			t.Errorf("expected Dismissible(false) to clear DismissableBool")
 		}
 	})
 
-	t.Run("MustBeDismissed sets the strict-dismiss flag", func(t *testing.T) {
-		n := notification.New("x").MustBeDismissed()
+	t.Run("Sticky sets the strict-dismiss flag", func(t *testing.T) {
+		n := notification.New("x").Sticky()
 		if !n.MustBeDismissedBool {
-			t.Errorf("expected MustBeDismissed() to set MustBeDismissedBool")
+			t.Errorf("expected Sticky() to set MustBeDismissedBool")
 		}
 	})
 
@@ -166,9 +167,9 @@ func TestNotificationBuilders(t *testing.T) {
 			Success().
 			Icon(icons.Check).
 			BottomRight().
-			TimeoutMs(2000).
-			NotDismissable().
-			MustBeDismissed()
+			Timeout(2000 * time.Millisecond).
+			Dismissible(false).
+			Sticky()
 		if n.TitleStr != "Hello" || n.DescriptionStr != "World" {
 			t.Errorf("title/desc lost in chain: %+v", n)
 		}
@@ -198,8 +199,8 @@ func TestGenerateNotifyCmd(t *testing.T) {
 			Description("Something happened").
 			Success().
 			BottomLeft().
-			TimeoutMs(3000).
-			MustBeDismissed()
+			Timeout(3000 * time.Millisecond).
+			Sticky()
 		cmd := notification.GenerateNotifyCmd(n)
 		if cmd.TypeStr != "success" {
 			t.Errorf("Type: expected 'success', got %q", cmd.TypeStr)

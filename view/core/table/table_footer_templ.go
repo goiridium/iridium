@@ -9,7 +9,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/goiridium/iridium/core/table"
-import "github.com/goiridium/iridium/core/field/components"
+import "github.com/goiridium/iridium/core/field/fields"
 import "fmt"
 import "context"
 import "github.com/goiridium/iridium/i18n"
@@ -86,8 +86,8 @@ func (f *Footer) Component() templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = components.NewSelectConcrete("pagination").
-			Options(paginationOptions).
+		templ_7745c5c3_Err = fields.NewSelectConcrete("pagination").
+			Options(paginationOptions.Items()).
 			DefaultValue(firstOption).
 			Attributes(map[string]any{
 				"x-init": "bindPagination()",

@@ -6,11 +6,11 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type ColumnCellResolvable[T core.Model] struct {
@@ -26,7 +26,7 @@ type ColumnCellResolvable[T core.Model] struct {
 }
 
 func (ccr *ColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCell[T]) *ColumnCellConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*ColumnCellResolvable[T], *ColumnCellConcrete[T], *ctxDriver.TableCell[T]](
+	return registry.MustResolveConcreteWithContext[*ColumnCellResolvable[T], *ColumnCellConcrete[T], *ctxDriver.TableCell[T]](
 		ctx, resolvers.TableCellResolver, ccr,
 	)
 }

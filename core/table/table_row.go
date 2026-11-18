@@ -4,12 +4,12 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/action/actions"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
-	"github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/table/config"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // TableRowInstance is a resolved table row, as its view renders it.
@@ -19,7 +19,7 @@ type TableRowInstance struct {
 	Model                     any
 	Columns                   []column.IColumnCell
 	Actions                   []actions.IActionConcrete
-	GroupedActions            *action.RowGroupedActionsConcrete
+	GroupedActions            *tableactions.RowGroupedActionsConcrete
 	GroupedActionPositionStr  config.GroupedActionsPosition
 	RightClickContextMenuBool bool
 	RenderLeftActionColumn    bool
@@ -83,7 +83,7 @@ func (tr *TableRowInstance) HasDoubleClickAction() bool {
 }
 
 func (tr *TableRowInstance) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.TableRow, tr)
+	return registry.MustResolveTypedView(views.TableRow, tr)
 }
 
 // RowClass returns the row's class string. A "class" entry in RowAttributes

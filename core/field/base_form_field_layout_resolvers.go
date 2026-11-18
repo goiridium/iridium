@@ -1,10 +1,10 @@
 package field
 
 import (
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func RegisterBaseFormFieldLayoutResolvers[T core.Model]() {
@@ -14,7 +14,7 @@ func RegisterBaseFormFieldLayoutResolvers[T core.Model]() {
 }
 
 func registerBaseFormFieldLayoutResolvers[T core.Model]() {
-	bootstrap.RegisterContextResolver[*BaseFormFieldLayoutResolvable[T], *BaseFormFieldLayoutConcrete, *ctxForm.Field[T]](
+	registry.RegisterContextResolver[*BaseFormFieldLayoutResolvable[T], *BaseFormFieldLayoutConcrete, *ctxForm.Field[T]](
 		resolvers.BaseFormFieldLayoutResolver,
 		func(ctx *ctxForm.Field[T], brfl *BaseFormFieldLayoutResolvable[T]) (*BaseFormFieldLayoutConcrete, error) {
 			// The resolved subfields in the Field and FieldMap variables are set elsewhere.
@@ -22,7 +22,7 @@ func registerBaseFormFieldLayoutResolvers[T core.Model]() {
 			// If we tried to resolve them here, then we'd end up only able to use the ctx for the layout
 			// to resolve sub fields, which breaks a lot of functionality.
 			// So we insert the final resolved fields inside the lifecycle.go resolution method. Not ideal, but its the way it is.
-			base, err := bootstrap.ResolveConcreteWithContext[*BaseFormFieldResolvable[T], *BaseFormFieldConcrete, *ctxForm.Field[T]](
+			base, err := registry.ResolveConcreteWithContext[*BaseFormFieldResolvable[T], *BaseFormFieldConcrete, *ctxForm.Field[T]](
 				ctx, resolvers.BaseFormFieldResolver, brfl.BaseFormFieldResolvable,
 			)
 			if err != nil {

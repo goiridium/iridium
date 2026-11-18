@@ -7,7 +7,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
@@ -17,6 +16,7 @@ import (
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // RepeaterResolvable renders repeating card sub-forms that round-trip into a
@@ -41,7 +41,7 @@ type RepeaterResolvable[T core.Model] struct {
 	originalFieldsArr []field.IFormFieldResolvable[T]
 }
 
-func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
+func NewRepeater[T core.Model](name string) *RepeaterResolvable[T] {
 	RegisterRepeaterResolvers[T]()
 	rr := &RepeaterResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
@@ -120,8 +120,8 @@ func (rg *RepeaterResolvable[T]) LabelFn(value func(ctx *ctxForm.Field[T]) strin
 // Reorderable shows a drag handle on each card and lets the user reorder
 // them. The browser submits an ordered structural command; server-owned item
 // IDs remain stable while model indexes are derived for this render.
-func (rg *RepeaterResolvable[T]) Reorderable() *RepeaterResolvable[T] {
-	tools.SetFieldValue(&rg.ReorderableBool, true)
+func (rg *RepeaterResolvable[T]) Reorderable(on ...bool) *RepeaterResolvable[T] {
+	tools.SetFieldValue(&rg.ReorderableBool, len(on) == 0 || on[0])
 	return rg
 }
 
@@ -136,8 +136,8 @@ func (rg *RepeaterResolvable[T]) ReorderableFn(reorderable func(ctx *ctxForm.Fie
 // iridium:repeater-update event; the server removes the owned item and the
 // form re-renders with N-1 cards. Pair with MinCount to keep at least one card
 // on screen.
-func (rg *RepeaterResolvable[T]) Deletable() *RepeaterResolvable[T] {
-	tools.SetFieldValue(&rg.DeletableBool, true)
+func (rg *RepeaterResolvable[T]) Deletable(on ...bool) *RepeaterResolvable[T] {
+	tools.SetFieldValue(&rg.DeletableBool, len(on) == 0 || on[0])
 	return rg
 }
 
@@ -152,8 +152,8 @@ func (rg *RepeaterResolvable[T]) DeletableFn(deleteable func(ctx *ctxForm.Field[
 // read-only Dehydrated fields. Its hidden, disabled and other read-only fields
 // start as in an added card, so a copy can't carry a value the user couldn't
 // set (an approval, say).
-func (rg *RepeaterResolvable[T]) Duplicable() *RepeaterResolvable[T] {
-	tools.SetFieldValue(&rg.DuplicableBool, true)
+func (rg *RepeaterResolvable[T]) Duplicable(on ...bool) *RepeaterResolvable[T] {
+	tools.SetFieldValue(&rg.DuplicableBool, len(on) == 0 || on[0])
 	return rg
 }
 
@@ -214,8 +214,8 @@ func (rg *RepeaterResolvable[T]) FixedCountFn(count func(ctx *ctxForm.FormSubmit
 // to its toolbar (the row's number and buttons); a card with a validation
 // error opens again. Collapsed state is purely client-side - it doesn't
 // survive a re-render of the form.
-func (rg *RepeaterResolvable[T]) Collapsible() *RepeaterResolvable[T] {
-	tools.SetFieldValue(&rg.CollapsibleBool, true)
+func (rg *RepeaterResolvable[T]) Collapsible(on ...bool) *RepeaterResolvable[T] {
+	tools.SetFieldValue(&rg.CollapsibleBool, len(on) == 0 || on[0])
 	return rg
 }
 
@@ -245,7 +245,7 @@ func (rr *RepeaterResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 }
 
 func (rg *RepeaterResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return bootstrap.MustResolveConcreteWithContext[*RepeaterResolvable[T], *RepeaterConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*RepeaterResolvable[T], *RepeaterConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.RepeaterResolver, rg,
 	)
 }
@@ -378,7 +378,7 @@ func (rg *RepeaterResolvable[T]) buildCardForIndex(i int, itemID string) *Repeat
 		newFields = append(newFields, newField)
 	}
 
-	rcr := NewRepeaterCardResolvable[T](cardName)
+	rcr := NewRepeaterCard[T](cardName)
 	rcr.SchemaColumnsArr = rg.SchemaColumnsArr
 	// SetCardPosition stamps both Index/RepeaterNameStr AND the data
 	// segment "<RepeaterName>[<Index>]" - the latter is what the path
@@ -564,7 +564,11 @@ func (rg *RepeaterResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) 
 
 // ColumnSpanFull allows you to set a full column span for your layout. This is for the grid/form that contains your layout.
 // For controlling the column span of the fields inside your layout, use the SchemaColumns methods.
-func (rg *RepeaterResolvable[T]) ColumnSpanFull() *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) ColumnSpanFull(on ...bool) *RepeaterResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&rg.ColumnSpanMap, map[string]int(nil))
+		return rg
+	}
 	tools.SetFieldValue(&rg.ColumnSpanMap, map[string]int{})
 	return rg
 }
@@ -592,8 +596,8 @@ func (rg *RepeaterResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field.
-func (ir *RepeaterResolvable[T]) Hidden() *RepeaterResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, true)
+func (ir *RepeaterResolvable[T]) Hidden(on ...bool) *RepeaterResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) == 0 || on[0])
 	return ir
 }
 
@@ -604,12 +608,8 @@ func (ir *RepeaterResolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool
 }
 
 // Visible makes the layout visible. By default, all layouts are visible. See Hidden for the inverse.
-func (ir *RepeaterResolvable[T]) Visible(con ...bool) *RepeaterResolvable[T] {
-	if len(con) > 0 {
-		tools.SetFieldValue(&ir.HiddenBool, !con[0])
-		return ir
-	}
-	tools.SetFieldValue(&ir.HiddenBool, false)
+func (ir *RepeaterResolvable[T]) Visible(on ...bool) *RepeaterResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) > 0 && !on[0])
 	return ir
 }
 
@@ -624,8 +624,8 @@ func (ir *RepeaterResolvable[T]) VisibleFn(value func(ctx *ctxForm.Field[T]) boo
 // Disabled disables this layout. When a layout is disabled, every form
 // component nested underneath it is disabled too (they can not be interacted
 // with and are not submitted with the form).
-func (ir *RepeaterResolvable[T]) Disabled() *RepeaterResolvable[T] {
-	tools.SetFieldValue(&ir.DisabledBool, true)
+func (ir *RepeaterResolvable[T]) Disabled(on ...bool) *RepeaterResolvable[T] {
+	tools.SetFieldValue(&ir.DisabledBool, len(on) == 0 || on[0])
 	return ir
 }
 

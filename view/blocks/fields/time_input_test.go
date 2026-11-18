@@ -6,17 +6,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/core/field/components"
-	fields "github.com/goiridium/iridium/view/blocks/fields"
+	"github.com/goiridium/iridium/core/field/fields"
+	blockfields "github.com/goiridium/iridium/view/blocks/fields"
 )
 
 func TestTimeInputRendersItsFormName(t *testing.T) {
-	timeField := components.NewTimeConcrete("StartTime")
+	timeField := fields.NewTimeConcrete("StartTime")
 	timeField.DataPathStr = "StartTime"
 	timeField.ValueArr = []string{"0000-01-01T09:00:00.000"}
 
 	var html bytes.Buffer
-	if err := fields.NewTime(timeField).Component().Render(context.Background(), &html); err != nil {
+	if err := blockfields.NewTime(timeField).Component().Render(context.Background(), &html); err != nil {
 		t.Fatalf("render time input: %v", err)
 	}
 
@@ -43,12 +43,12 @@ func TestTimeInputRendersItsFormName(t *testing.T) {
 
 func TestTimeInputMarksAReadOnlyPickerOnItsRoot(t *testing.T) {
 	pickerRoot := func(readOnly bool) string {
-		timeField := components.NewTimeConcrete("Occurrences")
+		timeField := fields.NewTimeConcrete("Occurrences")
 		timeField.DataPathStr = "Occurrences"
 		timeField.ReadOnlyBool = readOnly
 
 		var html bytes.Buffer
-		if err := fields.NewTime(timeField).Component().Render(context.Background(), &html); err != nil {
+		if err := blockfields.NewTime(timeField).Component().Render(context.Background(), &html); err != nil {
 			t.Fatalf("render time input: %v", err)
 		}
 		rendered := html.String()

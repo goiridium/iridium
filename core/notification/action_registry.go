@@ -5,7 +5,7 @@ import (
 	"sync"
 
 	"github.com/goiridium/iridium/core/action/actions"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxNotification"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/i18n"
@@ -14,7 +14,7 @@ import (
 
 type registeredAction interface {
 	IAction
-	resolve(context.CustomContext, ActionInvocation, string, bool, string, string) (actions.IActionConcrete, error)
+	resolve(ctxBase.CustomContext, ActionInvocation, string, bool, string, string) (actions.IActionConcrete, error)
 	execute(http.ResponseWriter, *http.Request)
 }
 

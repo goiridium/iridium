@@ -19,7 +19,7 @@ type checkedOrder struct {
 // CheckFilter answers, before any query, what applying the filter would.
 func TestGormDriver_CheckFilter(t *testing.T) {
 	db := newSQLiteDB(t, &checkedOrder{})
-	d := gormdriver.NewGormDriver[checkedOrder](db)
+	d := gormdriver.NewWithDB[checkedOrder](db)
 	// A name that is no field of the model may still be a column of the table.
 	for _, name := range []string{"Status", "status_code"} {
 		if err := d.CheckFilter(name); err != nil {

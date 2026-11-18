@@ -11,7 +11,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -40,13 +40,13 @@ func TestSelectInARepeaterKeepsAValueNotInItsOptions(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 
 	rows := []statusLinesModel{{ID: 1, Title: "t", Lines: []statusLine{{Status: "retired"}}}}
-	definition := form.NewForm[statusLinesModel](slicedriver.NewSliceDriver(&rows, nil)).
-		FEID("lines").
+	definition := form.New[statusLinesModel](slicedriver.New(&rows, nil)).
+		ID("lines").
 		Operation("edit").
 		Schema(
-			components.NewInputResolvable[statusLinesModel, string]("Title").Live(),
-			repeater.NewRepeaterResolvable[statusLinesModel]("Lines").
-				Schema(components.NewSelectResolvable[statusLinesModel, string]("Status").
+			fields.NewInput[statusLinesModel]("Title").Live(),
+			repeater.NewRepeater[statusLinesModel]("Lines").
+				Schema(fields.NewSelect[statusLinesModel]("Status").
 					Options([]collections.Pair[string, string]{{Key: "open", Value: "Open"}, {Key: "closed", Value: "Closed"}})),
 		)
 	resolvable := form.NewFormResolvable("lines/{id}", definition)

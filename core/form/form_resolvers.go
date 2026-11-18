@@ -7,11 +7,10 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/context/ctxRules"
@@ -19,8 +18,8 @@ import (
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
 	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files"
 	util2 "github.com/goiridium/iridium/core/files/util"
 	"github.com/goiridium/iridium/core/form/options"
@@ -30,6 +29,7 @@ import (
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/helpers"
 	"github.com/goiridium/iridium/network/sse"
 )
@@ -88,7 +88,7 @@ func resolveRestoredFEID(ctx *ctxForm.Erased, v *formHandle, state *formstate.St
 var errActionFilesRefused = errors.New("an upload the save claims is refused by its field's rules")
 
 type actionFilePromotion struct {
-	uploader *components.FileUploadConcrete
+	uploader *fields.FileUploadConcrete
 	fileID   string
 	path     string
 	// file and node are set on a pending upload the save promotes.
@@ -107,7 +107,7 @@ func checkPromotedStorage(flm *formLifecycle, planned []actionFilePromotion, sto
 			incoming[item.path] = append(incoming[item.path], item.file)
 		}
 	}
-	checked := make(map[*components.FileUploadConcrete]bool)
+	checked := make(map[*fields.FileUploadConcrete]bool)
 	for _, item := range planned {
 		limit := item.uploader.MaxStorageDirSizeBytesInt
 		if item.file == nil || item.node == nil || limit <= 0 || checked[item.uploader] {
@@ -164,7 +164,7 @@ func prepareActionFileReferences(ctx *ctxForm.Erased, lifecycleManager *formLife
 	refused := false
 	result := lifecycleManager.currentResults
 	for path, resolved := range result.FieldsMap {
-		uploader, ok := resolved.(*components.FileUploadConcrete)
+		uploader, ok := resolved.(*fields.FileUploadConcrete)
 		if !ok || uploader == nil || uploader.Driver == nil {
 			continue
 		}
@@ -450,7 +450,7 @@ func newFormSubmitContext[T core.Model](
 	}
 	op := v.FormDefinition.OperationStr.GetStatic()
 	if loadRecord && v.FormDefinition.OperationStr.Resolver != nil {
-		op = v.FormDefinition.OperationStr.Get(new(context.NewContext(r, w)))
+		op = v.FormDefinition.OperationStr.Get(new(ctxBase.NewContext(r, w)))
 	}
 	if op == "" {
 		if !loadRecord && v.FormDefinition.OperationStr.Resolver != nil {
@@ -491,25 +491,25 @@ func RegisterFormResolver[T core.Model]() {
 }
 
 func registerFormResolver[T core.Model]() {
-	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
+	registry.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverFill,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
 			return newFormSubmitContext(w, r, v, true)
 		},
 	)
-	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
+	registry.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverLive,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
 			return newFormSubmitContext(w, r, v, false)
 		},
 	)
-	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
+	registry.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverRefresh,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
 			return newFormSubmitContext(w, r, v, false)
 		},
 	)
-	bootstrap.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
+	registry.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverAction,
 		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
 			return newFormSubmitContext(w, r, v, false)
@@ -517,7 +517,7 @@ func registerFormResolver[T core.Model]() {
 	)
 
 	// Main form render
-	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+	registry.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverFill,
 		func(ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			return resolveFormFill(ctxForm.Erase(ctx), handleOf(v))
@@ -527,7 +527,7 @@ func registerFormResolver[T core.Model]() {
 	// Draft-preserving self-refresh. This is used by advisory record changes
 	// and other form-local refreshes; it never refills from the persisted
 	// record and therefore cannot erase an accepted dirty draft.
-	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+	registry.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverRefresh,
 		func(ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			return resolveFormRefresh(ctxForm.Erase(ctx), handleOf(v))
@@ -535,7 +535,7 @@ func registerFormResolver[T core.Model]() {
 	)
 
 	// Live handler
-	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+	registry.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverLive,
 		func(ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			return resolveFormLive(ctxForm.Erase(ctx), handleOf(v))
@@ -543,14 +543,14 @@ func registerFormResolver[T core.Model]() {
 	)
 
 	// Action submit
-	bootstrap.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+	registry.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
 		resolvers.FormResolverAction,
 		func(ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
 			return resolveFormAction(ctxForm.Erase(ctx), handleOf(v))
 		},
 	)
 
-	bootstrap.RegisterContextResolver[*FormDefinitionResolvable[T], *FormDefinitionConcrete[T], *ctxForm.FormSubmit[T]](
+	registry.RegisterContextResolver[*FormDefinitionResolvable[T], *FormDefinitionConcrete[T], *ctxForm.FormSubmit[T]](
 		resolvers.FormDefinitionResolver, func(ctx *ctxForm.FormSubmit[T], v *FormDefinitionResolvable[T]) (*FormDefinitionConcrete[T], error) {
 			if v.WarnOnRecordChangeBool && !v.HasExplicitFEIDBool {
 				return nil, errors.New("WarnOnRecordChange requires an explicit FEID")
@@ -680,8 +680,8 @@ func resolveFormFill(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error) 
 		DisabledBool:             formDefinition.DisabledBool,
 		CardBool:                 formDefinition.CardBool,
 		HideFooterBool:           formDefinition.HideFooterBool,
-		ModalHeaderObj:           v.ModalHeaderObj,
-		SubmitLabelStr:           v.resolveSubmitLabel(formDefinition.SubmitLabelStr),
+		ModalHeaderObj:           v.modalHeaderFor(ctx.Base.Request),
+		SubmitLabelStr:           v.resolveSubmitLabelFor(ctx.Base.Request, formDefinition.SubmitLabelStr),
 		SubmitTooltipStr:         v.resolveSubmitTooltip(formDefinition.SubmitTooltipStr),
 		SubmitButtonComponent:    formDefinition.SubmitButtonComponent,
 		RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
@@ -747,8 +747,8 @@ func resolveFormRefresh(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, erro
 		CardBool:                 formDefinition.CardBool,
 		TouchedFields:            data.Meta.Touched,
 		HideFooterBool:           formDefinition.HideFooterBool,
-		ModalHeaderObj:           v.ModalHeaderObj,
-		SubmitLabelStr:           v.resolveSubmitLabel(formDefinition.SubmitLabelStr),
+		ModalHeaderObj:           v.modalHeaderFor(ctx.Base.Request),
+		SubmitLabelStr:           v.resolveSubmitLabelFor(ctx.Base.Request, formDefinition.SubmitLabelStr),
 		SubmitTooltipStr:         v.resolveSubmitTooltip(formDefinition.SubmitTooltipStr),
 		SubmitButtonComponent:    formDefinition.SubmitButtonComponent,
 		RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
@@ -905,8 +905,8 @@ func resolveFormLive(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error) 
 		CardBool:                 formDefinition.CardBool,
 		TouchedFields:            touched.ToSlice(),
 		HideFooterBool:           formDefinition.HideFooterBool,
-		ModalHeaderObj:           v.ModalHeaderObj,
-		SubmitLabelStr:           v.resolveSubmitLabel(formDefinition.SubmitLabelStr),
+		ModalHeaderObj:           v.modalHeaderFor(ctx.Base.Request),
+		SubmitLabelStr:           v.resolveSubmitLabelFor(ctx.Base.Request, formDefinition.SubmitLabelStr),
 		SubmitTooltipStr:         v.resolveSubmitTooltip(formDefinition.SubmitTooltipStr),
 		SubmitButtonComponent:    formDefinition.SubmitButtonComponent,
 		RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
@@ -1005,8 +1005,8 @@ func resolveFormAction(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error
 			CardBool:                 formDefinition.CardBool,
 			TouchedFields:            data.Meta.Touched,
 			HideFooterBool:           formDefinition.HideFooterBool,
-			ModalHeaderObj:           v.ModalHeaderObj,
-			SubmitLabelStr:           v.resolveSubmitLabel(formDefinition.SubmitLabelStr),
+			ModalHeaderObj:           v.modalHeaderFor(ctx.Base.Request),
+			SubmitLabelStr:           v.resolveSubmitLabelFor(ctx.Base.Request, formDefinition.SubmitLabelStr),
 			SubmitTooltipStr:         v.resolveSubmitTooltip(formDefinition.SubmitTooltipStr),
 			SubmitButtonComponent:    formDefinition.SubmitButtonComponent,
 			RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
@@ -1028,7 +1028,7 @@ func resolveFormAction(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error
 			message = i18n.T(ctx.Typed, defaultConfirmationMessageKey)
 		}
 
-		ctx.Base.AppendHXTrigger(confirmationEventName, map[string]string{
+		ctx.Base.Trigger(confirmationEventName, map[string]string{
 			"title":   title,
 			"message": message,
 		})
@@ -1072,8 +1072,8 @@ func resolveFormAction(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error
 			CardBool:                 formDefinition.CardBool,
 			TouchedFields:            results.TouchedFields.ToSlice(),
 			HideFooterBool:           formDefinition.HideFooterBool,
-			ModalHeaderObj:           v.ModalHeaderObj,
-			SubmitLabelStr:           v.resolveSubmitLabel(formDefinition.SubmitLabelStr),
+			ModalHeaderObj:           v.modalHeaderFor(ctx.Base.Request),
+			SubmitLabelStr:           v.resolveSubmitLabelFor(ctx.Base.Request, formDefinition.SubmitLabelStr),
 			SubmitTooltipStr:         v.resolveSubmitTooltip(formDefinition.SubmitTooltipStr),
 			SubmitButtonComponent:    formDefinition.SubmitButtonComponent,
 			RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
@@ -1086,7 +1086,7 @@ func resolveFormAction(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error
 	if formDefinition.WarnOnRecordChangeBool && *ctx.TargetID != "" {
 		// Only the panel the form belongs to hears about its records;
 		// the broker is shared by every panel of the app.
-		broker := sse.GlobalBroker.ForPanel(ctx.Custom.GetPanelPath())
+		broker := sse.GlobalBroker.ForPanel(ctx.Custom.PanelPath())
 		if prefix := v.FEIDable.Prefix; prefix != "" {
 			broker.RecordChangedFromFormByFEIDPrefix(prefix, *ctx.TargetID, recordMetadata.instanceID)
 		} else {
@@ -1123,8 +1123,8 @@ func resolveFormAction(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error
 			CardBool:                 formDefinition.CardBool,
 			TouchedFields:            results.TouchedFields.ToSlice(),
 			HideFooterBool:           formDefinition.HideFooterBool,
-			ModalHeaderObj:           v.ModalHeaderObj,
-			SubmitLabelStr:           v.resolveSubmitLabel(formDefinition.SubmitLabelStr),
+			ModalHeaderObj:           v.modalHeaderFor(ctx.Base.Request),
+			SubmitLabelStr:           v.resolveSubmitLabelFor(ctx.Base.Request, formDefinition.SubmitLabelStr),
 			SubmitTooltipStr:         v.resolveSubmitTooltip(formDefinition.SubmitTooltipStr),
 			SubmitButtonComponent:    formDefinition.SubmitButtonComponent,
 			RequiresConfirmationBool: formDefinition.RequiresConfirmationBool,
@@ -1140,7 +1140,7 @@ func resolveFormAction(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error
 			ctx.Base.Reload()
 		} else {
 			ctx.Base.Writer.Header().Set("HX-Reswap", "none")
-			ctx.Base.AppendHXTrigger("refresh-table", nil)
+			ctx.Base.Trigger("refresh-table", nil)
 		}
 	} else if formDefinition.ReloadAfterSubmitBool && !navigationResponse {
 		ctx.Base.Reload()
@@ -1150,7 +1150,7 @@ func resolveFormAction(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error
 	// modal forms unless the response is the rerendered form itself; that
 	// response intentionally stays visible for previews and summaries.
 	if v.ModalHeaderObj != nil && rerendered == nil {
-		ctx.Base.AppendHXTrigger("iridium:modal-close", map[string]bool{"skipUnsaved": true})
+		ctx.Base.Trigger("iridium:modal-close", map[string]bool{"skipUnsaved": true})
 	}
 	if rerendered != nil {
 		// The rerendered form replaces the one in the page, so its

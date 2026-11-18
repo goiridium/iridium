@@ -18,7 +18,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
-	ircontext "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxNotification"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/network/routes"
@@ -89,7 +89,7 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 		NewAction("retry-export", func(ctx *ctxNotification.Action[notificationActionPayload]) error {
 			if ctx.Persisted {
 				ctx.CloseNotificationPanel()
-				ctx.HXRedirectRaw("/exports")
+				ctx.RedirectRaw("/exports")
 			}
 			called <- ctx
 			return nil
@@ -108,7 +108,7 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 			return nil
 		}).
 			HiddenFn(func(ctx *ctxNotification.Action[notificationActionPayload]) bool {
-				account := ctx.UserPtr()
+				account, _ := ctx.User()
 				return account == nil || account.GetID() != 9
 			}).
 			Label("View").
@@ -158,7 +158,7 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 	t.Run("temporary action", func(t *testing.T) {
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
 		request.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "temporary-session"})
-		ctx := ircontext.NewContext(request, httptest.NewRecorder())
+		ctx := ctxBase.NewContext(request, httptest.NewRecorder())
 		validFor := 15 * time.Minute
 		issuedAt := time.Now()
 		cmd := GenerateNotifyCmdWithContext(
@@ -210,7 +210,7 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 		SetPersistedCentre(&notificationActionCentre{record: record})
 
 		request := authenticatedActionRequest(http.MethodGet, "/", recipient)
-		ctx := ircontext.NewContext(request, httptest.NewRecorder())
+		ctx := ctxBase.NewContext(request, httptest.NewRecorder())
 		resolved := ResolvePersistedActions(&ctx, record)
 		if len(resolved) != 1 {
 			t.Fatalf("expected one resolved persisted action, got %d", len(resolved))
@@ -244,7 +244,7 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 	t.Run("authorization", func(t *testing.T) {
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
 		request.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "temporary-session"})
-		ctx := ircontext.NewContext(request, httptest.NewRecorder())
+		ctx := ctxBase.NewContext(request, httptest.NewRecorder())
 		cmd := GenerateNotifyCmdWithContext(
 			&ctx,
 			New("Export failed").Actions(Invoke(registered, notificationActionPayload{ExportID: 99})),
@@ -295,7 +295,7 @@ func TestNotificationActionDispatcherLooksUpActionsAtRequestTime(t *testing.T) {
 	}).Attributes(map[string]any{"data-notification-action": "retry"}))
 	request := httptest.NewRequest(http.MethodGet, "/", nil)
 	request.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "late-registration-session"})
-	ctx := ircontext.NewContext(request, httptest.NewRecorder())
+	ctx := ctxBase.NewContext(request, httptest.NewRecorder())
 	command := GenerateNotifyCmdWithContext(
 		&ctx,
 		New("Ready").Actions(Invoke(registered, notificationActionPayload{ExportID: 7})),
@@ -335,7 +335,7 @@ func TestTemporaryNotificationActionDefersOnlyMissingPanelPaths(t *testing.T) {
 	recipient := notificationActionUser{id: 9}
 
 	withoutPanelRequest := authenticatedActionRequest(http.MethodGet, "/", recipient)
-	withoutPanel := ircontext.NewContext(withoutPanelRequest, httptest.NewRecorder())
+	withoutPanel := ctxBase.NewContext(withoutPanelRequest, httptest.NewRecorder())
 	withoutPanelCommand := GenerateNotifyCmdWithContext(
 		&withoutPanel,
 		New("Ready").Actions(Invoke(registered, notificationActionPayload{})),
@@ -351,7 +351,7 @@ func TestTemporaryNotificationActionDefersOnlyMissingPanelPaths(t *testing.T) {
 
 	withPanelRequest := authenticatedActionRequest(http.MethodGet, "/admin/logs", recipient)
 	withPanelRequest = withPanelRequest.WithContext(context.WithValue(withPanelRequest.Context(), ctxkeys.PanelPath, "/admin"))
-	withPanel := ircontext.NewContext(withPanelRequest, httptest.NewRecorder())
+	withPanel := ctxBase.NewContext(withPanelRequest, httptest.NewRecorder())
 	withPanelCommand := GenerateNotifyCmdWithContext(
 		&withPanel,
 		New("Ready").Actions(Invoke(registered, notificationActionPayload{})),
@@ -458,7 +458,7 @@ func TestTemporaryNotificationActionRejectsDifferentRecipient(t *testing.T) {
 
 	owner := notificationActionUser{id: 9}
 	ownerRequest := authenticatedActionRequest(http.MethodGet, "/", owner)
-	ownerContext := ircontext.NewContext(ownerRequest, httptest.NewRecorder())
+	ownerContext := ctxBase.NewContext(ownerRequest, httptest.NewRecorder())
 	accountToken, err := encodeTemporaryAction(
 		&ctxNotification.Action[notificationActionPayload]{Context: ownerContext, ToastID: "account-toast"},
 		invocation,
@@ -498,7 +498,7 @@ func TestTemporaryNotificationActionRejectsDifferentRecipient(t *testing.T) {
 		t.Fatalf("expected another user's action to be unavailable, got %v", err)
 	}
 
-	anonymousContext := ircontext.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder())
+	anonymousContext := ctxBase.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder())
 	sessionToken, err := encodeTemporaryAction(
 		&ctxNotification.Action[notificationActionPayload]{
 			Context:            anonymousContext,
@@ -569,7 +569,7 @@ func TestPersistedNotificationActionsOmitInvalidAndUnregisteredInvocations(t *te
 	}))
 	recipient := notificationActionUser{id: 9}
 	request := authenticatedActionRequest(http.MethodGet, "/", recipient)
-	ctx := ircontext.NewContext(request, httptest.NewRecorder())
+	ctx := ctxBase.NewContext(request, httptest.NewRecorder())
 
 	invalidPayload := &Record{
 		ID:     "invalid-payload-notification",
@@ -630,7 +630,7 @@ func TestRejectedTemporaryNotificationActionDoesNotInvokeCallback(t *testing.T) 
 	RegisterActionRoutes(wrapper.NewGeneralMux(mux))
 
 	invocation := Invoke(registered, notificationActionPayload{ExportID: 7})
-	base := ircontext.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder())
+	base := ctxBase.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder())
 	token, err := encodeTemporaryAction(
 		&ctxNotification.Action[notificationActionPayload]{
 			Context:            base,
@@ -668,7 +668,7 @@ func TestTemporaryNotificationActionCannotCrossPanelAuthorizationBoundaries(t *t
 		called = true
 		return nil
 	}).Can(func(ctx *ctxNotification.Action[notificationActionPayload]) bool {
-		return ctx.GetPanelPath() == "/admin"
+		return ctx.PanelPath() == "/admin"
 	}))
 	other := Register(NewAction("different-panel-action", func(*ctxNotification.Action[notificationActionPayload]) error {
 		t.Fatal("a token issued for another action invoked this callback")
@@ -677,7 +677,7 @@ func TestTemporaryNotificationActionCannotCrossPanelAuthorizationBoundaries(t *t
 
 	mux := http.NewServeMux()
 	RegisterActionRoutes(wrapper.NewGeneralMux(mux))
-	base := ircontext.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder())
+	base := ctxBase.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder())
 	token, err := encodeTemporaryAction(
 		&ctxNotification.Action[notificationActionPayload]{
 			Context:            base,
@@ -730,7 +730,7 @@ func TestPersistedNotificationActionCannotCrossPanelAuthorizationBoundaries(t *t
 		called = true
 		return nil
 	}).Can(func(ctx *ctxNotification.Action[notificationActionPayload]) bool {
-		return ctx.GetPanelPath() == "/admin"
+		return ctx.PanelPath() == "/admin"
 	}))
 	other := Register(NewAction("different-persisted-action", func(*ctxNotification.Action[notificationActionPayload]) error {
 		t.Fatal("an unattached persisted action invoked this callback")

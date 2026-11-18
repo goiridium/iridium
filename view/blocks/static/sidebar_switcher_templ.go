@@ -41,7 +41,7 @@ func SidebarSwitcher() templ.Component {
 			IconButton().
 			SetStyle(config.ButtonStyleGhost).
 			SetTooltip(i18n.T(ctx, "ui.navigation.switcher")).
-			SetAttributes(map[string]any{
+			Attributes(map[string]any{
 				"@click":                "toggleNavOrientation();",
 				"data-sidebar-switcher": true,
 			})

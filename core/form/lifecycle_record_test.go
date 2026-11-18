@@ -7,15 +7,15 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	driver2 "github.com/goiridium/iridium/core/driver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/form/options"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type lifecycleRecordDriver struct {
@@ -70,8 +70,8 @@ func TestDefaultSaveMergesFormFieldsAndRefreshesAfterActionModel(t *testing.T) {
 		"7",
 		dr,
 	)
-	definition := form.NewForm[TestForm](dr).
-		Schema(components.NewInputResolvable[TestForm, string]("Name")).
+	definition := form.New[TestForm](dr).
+		Schema(fields.NewInput[TestForm]("Name")).
 		AfterAction(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			model, recordErr := ctx.Record()
 			if recordErr != nil {
@@ -129,7 +129,7 @@ func TestDriverConfigurationPreservesLifecycleHooks(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			called := false
-			definition := form.NewForm[TestForm](nil).Action(func(*ctxForm.FormSubmit[TestForm]) error {
+			definition := form.New[TestForm](nil).Action(func(*ctxForm.FormSubmit[TestForm]) error {
 				called = true
 				return nil
 			})
@@ -165,12 +165,12 @@ func TestActionUsesFillModelAsDriverlessRecordResolver(t *testing.T) {
 		"7",
 		nil,
 	)
-	definition := form.NewForm[TestForm](nil).
+	definition := form.New[TestForm](nil).
 		FillModel(func(ctx *ctxForm.FormSubmit[TestForm]) (*TestForm, error) {
 			copy := *backing
 			return &copy, nil
 		}).
-		Schema(components.NewInputResolvable[TestForm, string]("Name")).
+		Schema(fields.NewInput[TestForm]("Name")).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			model, err := ctx.FormModel()
 			if err != nil {
@@ -202,16 +202,16 @@ func TestActionUsesFillModelAsDriverlessRecordResolver(t *testing.T) {
 func TestFillResolverUsesFillModelWithoutDriver(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	definition := form.NewForm[TestForm](nil).
+	definition := form.New[TestForm](nil).
 		FillModel(func(ctx *ctxForm.FormSubmit[TestForm]) (*TestForm, error) {
 			return &TestForm{Id: 7, Name: "from-fill-model"}, nil
 		}).
-		Schema(components.NewInputResolvable[TestForm, string]("Name"))
+		Schema(fields.NewInput[TestForm]("Name"))
 	resolvable := form.NewFormResolvable("records/{id}", definition)
 	request := httptest.NewRequest("GET", "/records/7/edit", nil)
 	request.SetPathValue("id", "7")
 
-	concrete, err := bootstrap.ResolveConcreteWithRequest[
+	concrete, err := registry.ResolveConcreteWithRequest[
 		*form.FormResolvable[TestForm],
 		*form.FormConcrete,
 		*ctxForm.FormSubmit[TestForm],

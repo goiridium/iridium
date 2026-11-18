@@ -33,7 +33,7 @@ func TestActionButtonsDoNotSubmitTheirForm(t *testing.T) {
 		t.Errorf("type = %q, want button", got)
 	}
 
-	submit := coreblocks.NewButton("Save").SetAttributes(map[string]any{"type": "submit"})
+	submit := coreblocks.NewButton("Save").Attributes(map[string]any{"type": "submit"})
 	var rendered bytes.Buffer
 	if err := NewButton(submit).Component().Render(context.Background(), &rendered); err != nil {
 		t.Fatalf("render: %v", err)
@@ -80,7 +80,7 @@ func TestIconOnlyButtonsAreNamedByTheirTooltip(t *testing.T) {
 
 	t.Run("the app's own name is kept", func(t *testing.T) {
 		button := coreblocks.NewButton("Bell").SetIcon(icons.Bell).SetTooltip("Tooltip").IconButton().
-			SetAttributes(map[string]any{"aria-label": "Open notifications"})
+			Attributes(map[string]any{"aria-label": "Open notifications"})
 		element := renderButton(t, button)
 		if got, _ := element.Attr("aria-label"); got != "Open notifications" {
 			t.Errorf("aria-label = %q, want the app's", got)

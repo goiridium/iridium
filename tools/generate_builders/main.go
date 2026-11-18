@@ -28,7 +28,7 @@ type FieldConfig struct {
 	// field block. Use it when a component hand-writes a richer variant of a
 	// generated builder (e.g. Select's DefaultValue resolves option labels).
 	ExcludeBuilders []string
-	// RuleTypeParams overrides the default [T,Val] receiver used by rule
+	// RuleTypeParams overrides the default [T] receiver used by rule
 	// templates. Inline field columns carry driver query type parameters too.
 	RuleTypeParams string
 	// RuleFieldPrefix forwards generated rule storage to a composed field while
@@ -39,6 +39,24 @@ type FieldConfig struct {
 	// record), so this is always *ctxPanel.PanelPage even for record pages,
 	// whose other Fn variants (TitleFn etc.) use their natural Option1 context.
 	NavContext string
+	// StateCheck is the type a form field's state must read as for ctx.Set to
+	// take a value ("bool" for a switch). Empty for a field that takes any
+	// text, or that writes its own CheckValueState.
+	StateCheck string
+	// State is the type the field's typed state builders read its state as,
+	// when it isn't a string: "bool" for a switch.
+	State string
+}
+
+// NaturalState is the type a form field's typed state builders (DefaultValue,
+// AfterStateUpdated, ...) read its state as: a string, unless State says
+// otherwise. Each has an As twin, a generic method that reads the state as
+// the type its argument names.
+func (c FieldConfig) NaturalState() string {
+	if c.State != "" {
+		return c.State
+	}
+	return "string"
 }
 
 // ExcludedBuilder reports whether the named shared builder method should be
@@ -129,34 +147,34 @@ func builderConfigs() []FieldConfig {
 	// File rules (MaxFileSize, AllowedExtensions, etc.) use a different type (*FileRule) and are set directly on the resolvable.
 	return []FieldConfig{
 		// ── Form Fields ──────────────────────────────────────────────────
-		{Name: "Input", FilePath: "core/field/components/input_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string", "number"}, ExcludeRules: []string{"Email", "Integer", "MaxLength", "MinLength"}},
-		{Name: "Time", FilePath: "core/field/components/time_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "date"}, ExcludeRules: []string{"HourIncrement", "MinuteIncrement", "Single"}},
-		{Name: "FileUpload", FilePath: "core/field/components/file_upload_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general"}, ExcludeRules: []string{"MaxLength", "MinLength", "ExactLength", "LengthBetween", "Single", "Is"}},
-		{Name: "Radio", FilePath: "core/field/components/radio_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "array"}},
-		{Name: "Range", FilePath: "core/field/components/range_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "number"}, ExcludeRules: []string{"Step"}},
+		{Name: "Input", FilePath: "core/field/fields/input_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string", "number"}, ExcludeRules: []string{"Email", "Integer", "MaxLength", "MinLength"}},
+		{Name: "Time", FilePath: "core/field/fields/time_resolvable.go", TemplateType: TemplateResolvableFormFields, State: "time.Time", RuleGroups: []string{"general", "date"}, ExcludeRules: []string{"HourIncrement", "MinuteIncrement", "Single"}},
+		{Name: "FileUpload", FilePath: "core/field/fields/file_upload_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general"}, ExcludeRules: []string{"MaxLength", "MinLength", "ExactLength", "LengthBetween", "Single", "Is"}},
+		{Name: "Radio", FilePath: "core/field/fields/radio_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "array"}},
+		{Name: "Range", FilePath: "core/field/fields/range_resolvable.go", TemplateType: TemplateResolvableFormFields, StateCheck: "float64", State: "float64", RuleGroups: []string{"general", "number"}, ExcludeRules: []string{"Step"}},
 		// A colour is always #rrggbb in lower case: rules on letters, case,
 		// length or other formats can't tell colours apart (each always fails
 		// or always passes).
-		{Name: "Color", FilePath: "core/field/components/color_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string"}, ExcludeRules: []string{"Email", "MaxLength", "MinLength", "ExactLength", "LengthBetween", "Alpha", "AlphaNumeric", "AlphaDash", "Ascii", "IPAddress", "IPAddressWithPort", "JSON", "Lowercase", "Uppercase"}},
-		{Name: "Select", FilePath: "core/field/components/select_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "array", "string"}, ExcludeRules: []string{"ArrayCountBetween"}}, // hand-written: also sets the client selection guard
-		{Name: "Switch", FilePath: "core/field/components/switch_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "bool"}},
-		{Name: "TextArea", FilePath: "core/field/components/text_area_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string"}, ExcludeRules: []string{"MaxLength", "MinLength"}},
+		{Name: "Color", FilePath: "core/field/fields/color_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string"}, ExcludeRules: []string{"Email", "MaxLength", "MinLength", "ExactLength", "LengthBetween", "Alpha", "AlphaNumeric", "AlphaDash", "Ascii", "IPAddress", "IPAddressWithPort", "JSON", "Lowercase", "Uppercase"}},
+		{Name: "Select", FilePath: "core/field/fields/select_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "array", "string"}, ExcludeRules: []string{"ArrayCountBetween"}}, // hand-written: also sets the client selection guard
+		{Name: "Switch", FilePath: "core/field/fields/switch_resolvable.go", TemplateType: TemplateResolvableFormFields, StateCheck: "bool", State: "bool", RuleGroups: []string{"general", "bool"}},
+		{Name: "TextArea", FilePath: "core/field/fields/text_area_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string"}, ExcludeRules: []string{"MaxLength", "MinLength"}},
 
 		// ── Concrete Form Fields ───────────────────────────────────────────
 		// Shared base builders (Label, Disabled, ColumnSpan, etc.) for the
 		// resolved components. Component-specific builders (Placeholder,
 		// options, icons, etc.) are hand-written next to the generated block.
-		{Name: "Input", FilePath: "core/field/components/input_concrete.go", TemplateType: TemplateConcreteFormBuilders},
-		{Name: "Select", FilePath: "core/field/components/select_concrete.go", TemplateType: TemplateConcreteFormBuilders, ExcludeBuilders: []string{"DefaultValue"}},
-		{Name: "SelectNative", FilePath: "core/field/components/select_native_concrete.go", TemplateType: TemplateConcreteFormBuilders},
-		{Name: "Switch", FilePath: "core/field/components/switch_concrete.go", TemplateType: TemplateConcreteFormBuilders},
-		{Name: "Radio", FilePath: "core/field/components/radio_concrete.go", TemplateType: TemplateConcreteFormBuilders},
-		{Name: "Range", FilePath: "core/field/components/range_concrete.go", TemplateType: TemplateConcreteFormBuilders},
-		{Name: "Color", FilePath: "core/field/components/color_concrete.go", TemplateType: TemplateConcreteFormBuilders},
-		{Name: "Time", FilePath: "core/field/components/time_concrete.go", TemplateType: TemplateConcreteFormBuilders},
-		{Name: "TextArea", FilePath: "core/field/components/text_area_concrete.go", TemplateType: TemplateConcreteFormBuilders},
-		{Name: "FileUpload", FilePath: "core/field/components/file_upload_concrete.go", TemplateType: TemplateConcreteFormBuilders},
-		{Name: "Custom", FilePath: "core/field/components/custom_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "Input", FilePath: "core/field/fields/input_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "Select", FilePath: "core/field/fields/select_concrete.go", TemplateType: TemplateConcreteFormBuilders, ExcludeBuilders: []string{"DefaultValue"}},
+		{Name: "SelectNative", FilePath: "core/field/fields/select_native_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "Switch", FilePath: "core/field/fields/switch_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "Radio", FilePath: "core/field/fields/radio_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "Range", FilePath: "core/field/fields/range_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "Color", FilePath: "core/field/fields/color_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "Time", FilePath: "core/field/fields/time_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "TextArea", FilePath: "core/field/fields/text_area_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "FileUpload", FilePath: "core/field/fields/file_upload_concrete.go", TemplateType: TemplateConcreteFormBuilders},
+		{Name: "Custom", FilePath: "core/field/fields/custom_concrete.go", TemplateType: TemplateConcreteFormBuilders},
 
 		// Resolvable Layouts
 		{Name: "Text", FilePath: "core/field/display/text.go", TemplateType: TemplateDisplayFields},
@@ -177,33 +195,33 @@ func builderConfigs() []FieldConfig {
 		{Name: "WizardStep", FilePath: "core/field/layout/wizard/wizard_step_resolvable.go", TemplateType: TemplateResolvableFormLayouts},
 
 		// Resolvable Columns
-		{Name: "TextColumn", FilePath: "core/table/column/components/text_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
-		{Name: "ImageColumn", FilePath: "core/table/column/components/image_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
-		{Name: "IconColumn", FilePath: "core/table/column/components/icon_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
-		{Name: "CustomColumn", FilePath: "core/table/column/components/custom_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
-		{Name: "BadgeColumn", FilePath: "core/table/column/components/badge_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
-		{Name: "SelectColumn", FilePath: "core/table/column/components/select_column_resolvable.go", TemplateType: TemplateResolvableTableColumns, RuleGroups: []string{"general", "array", "string"}, RuleTypeParams: "T", RuleFieldPrefix: "SelectField."},
+		{Name: "TextColumn", FilePath: "core/table/column/columns/text_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
+		{Name: "ImageColumn", FilePath: "core/table/column/columns/image_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
+		{Name: "IconColumn", FilePath: "core/table/column/columns/icon_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
+		{Name: "CustomColumn", FilePath: "core/table/column/columns/custom_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
+		{Name: "BadgeColumn", FilePath: "core/table/column/columns/badge_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
+		{Name: "SelectColumn", FilePath: "core/table/column/columns/select_column_resolvable.go", TemplateType: TemplateResolvableTableColumns, RuleGroups: []string{"general", "array", "string"}, RuleTypeParams: "T", RuleFieldPrefix: "SelectField."},
 
 		// Pages
-		{Name: "CustomPanelPage", FilePath: "core/page/panel/custom_panel_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxPanel.PanelPage", Option2: "any", NavContext: "*ctxPanel.PanelPage"},
-		{Name: "PanelTablePage[T]", FilePath: "core/page/panel/panel_table_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxPanel.PanelPage", Option2: "T", NavContext: "*ctxPanel.PanelPage"},
-		{Name: "PanelFormPage[T]", FilePath: "core/page/panel/panel_form_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxPanel.PanelPage", Option2: "T", NavContext: "*ctxPanel.PanelPage"},
-		{Name: "PanelFormRecordPage[T]", FilePath: "core/page/panel/panel_form_record_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxPanel.PanelPageRecord[T]", Option2: "T", Option3: "*actions.ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T]", NavContext: "*ctxPanel.PanelPage"},
+		{Name: "CustomPanelPage", FilePath: "core/page/pages/custom_panel_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxPanel.PanelPage", Option2: "any", NavContext: "*ctxPanel.PanelPage"},
+		{Name: "PanelTablePage[T]", FilePath: "core/page/pages/panel_table_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxPanel.PanelPage", Option2: "T", NavContext: "*ctxPanel.PanelPage"},
+		{Name: "PanelFormPage[T]", FilePath: "core/page/pages/panel_form_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxPanel.PanelPage", Option2: "T", NavContext: "*ctxPanel.PanelPage"},
+		{Name: "PanelFormRecordPage[T]", FilePath: "core/page/pages/panel_form_record_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxPanel.PanelPageRecord[T]", Option2: "T", Option3: "*actions.ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T]", NavContext: "*ctxPanel.PanelPage"},
 
 		// Filters: shared resolvable methods generated onto the *Resolvable types.
 		// (Tab is hand-written because it has no bfield block.)
-		{Name: "SelectFilter", FilePath: "core/table/filter/select_filter_resolvable.go", TemplateType: TemplateTableFilters},
-		{Name: "SwitchFilter", FilePath: "core/table/filter/switch_filter_resolvable.go", TemplateType: TemplateTableFilters},
-		{Name: "TextFilter", FilePath: "core/table/filter/text_filter_resolvable.go", TemplateType: TemplateTableFilters},
-		{Name: "TimeFilter", FilePath: "core/table/filter/time_filter_resolvable.go", TemplateType: TemplateTableFilters},
+		{Name: "SelectFilter", FilePath: "core/table/filters/select_filter_resolvable.go", TemplateType: TemplateTableFilters},
+		{Name: "SwitchFilter", FilePath: "core/table/filters/switch_filter_resolvable.go", TemplateType: TemplateTableFilters},
+		{Name: "TextFilter", FilePath: "core/table/filters/text_filter_resolvable.go", TemplateType: TemplateTableFilters},
+		{Name: "TimeFilter", FilePath: "core/table/filters/time_filter_resolvable.go", TemplateType: TemplateTableFilters},
 
 		// Widgets. Option1 is the receiver's generic type-parameter clause (Stats
 		// is not generic, so it is empty) and Option2 the context the Fn
 		// variants receive: the chart's own Context, the widget context for
 		// the others.
 		{Name: "ChartWidget", FilePath: "core/widget/chart/chart_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[Context]", Option2: "Context"},
-		{Name: "TableWidget", FilePath: "core/widget/table/table_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[M]", Option2: "*ctxWidget.Widget"},
-		{Name: "FormWidget", FilePath: "core/widget/form/form_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[M]", Option2: "*ctxWidget.Widget"},
+		{Name: "TableWidget", FilePath: "core/widget/tablewidget/table_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[M]", Option2: "*ctxWidget.Widget"},
+		{Name: "FormWidget", FilePath: "core/widget/formwidget/form_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[M]", Option2: "*ctxWidget.Widget"},
 		{Name: "StatsWidget", FilePath: "core/widget/stats/stats_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "", Option2: "*ctxWidget.Widget"},
 	}
 }
@@ -337,7 +355,7 @@ func generateRuleMethods(cfg FieldConfig) (string, error) {
 			if cfg.RuleTypeParams != "" {
 				generated = strings.ReplaceAll(
 					generated,
-					cfg.Name+"Resolvable[T,Val]",
+					cfg.Name+"Resolvable[T]",
 					cfg.Name+"Resolvable["+cfg.RuleTypeParams+"]",
 				)
 			}

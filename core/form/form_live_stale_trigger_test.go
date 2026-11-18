@@ -11,7 +11,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -35,12 +35,12 @@ func TestLiveRequestFromFieldThatIsNoLongerLiveRerenders(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 
 	callbacks := 0
-	definition := form.NewForm[staleLiveModel](nil).
+	definition := form.New[staleLiveModel](nil).
 		Operation(enum.FormOperationCreate.String()).
-		FEID("stale-live").
+		ID("stale-live").
 		Schema(
-			components.NewInputResolvable[staleLiveModel, string]("Mode"),
-			components.NewInputResolvable[staleLiveModel, string]("Detail").
+			fields.NewInput[staleLiveModel]("Mode"),
+			fields.NewInput[staleLiveModel]("Detail").
 				LiveFn(func(ctx *ctxForm.Field[staleLiveModel]) bool {
 					mode, _ := ctx.GetRaw("Mode")
 					return mode == "advanced"

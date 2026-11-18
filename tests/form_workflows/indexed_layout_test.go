@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -32,10 +32,10 @@ func TestIndexedFieldsInsideSameNamedLayoutSaveTheirEdits(t *testing.T) {
 	batch.RegisterUserType[indexedNames]()
 	viewdefaults.RegisterDefaultViews()
 	rows := []indexedNames{{ID: 1, Names: []string{"old a", "old b"}, Other: "keep"}}
-	def := form.NewForm[indexedNames](slicedriver.NewSliceDriver(&rows, nil)).FEID("names").Operation("edit").Schema(
-		layout.NewFieldSetResolvable[indexedNames]("Names").Schema(
-			components.NewInputResolvable[indexedNames, string]("Names[0]"),
-			components.NewInputResolvable[indexedNames, string]("Names[1]"),
+	def := form.New[indexedNames](slicedriver.New(&rows, nil)).ID("names").Operation("edit").Schema(
+		layout.NewFieldSet[indexedNames]("Names").Schema(
+			fields.NewInput[indexedNames]("Names[0]"),
+			fields.NewInput[indexedNames]("Names[1]"),
 		),
 	)
 	resolved := form.NewFormResolvable("names/{id}", def)
@@ -67,11 +67,11 @@ func TestIndexedSwitchesKeepFalseValuesAndTheirPositions(t *testing.T) {
 	var saved *mirrorSettings
 	var switches []field.IFormFieldResolvable[mirrorSettings]
 	for i := range 16 {
-		switches = append(switches, components.NewSwitchResolvable[mirrorSettings, bool](fmt.Sprintf("Mirror[%d]", i)).Checkbox())
+		switches = append(switches, fields.NewSwitch[mirrorSettings](fmt.Sprintf("Mirror[%d]", i)).Checkbox())
 	}
-	def := form.NewForm[mirrorSettings](nil).FEID("mirrors").FillModel(func(*ctxForm.FormSubmit[mirrorSettings]) (*mirrorSettings, error) { return &initial, nil }).Schema(
-		layout.NewFieldSetResolvable[mirrorSettings]("Names").Schema(components.NewInputResolvable[mirrorSettings, string]("Names[0]"), components.NewInputResolvable[mirrorSettings, string]("Names[1]")),
-		layout.NewFieldSetResolvable[mirrorSettings]("Mirrors").Schema(switches...),
+	def := form.New[mirrorSettings](nil).ID("mirrors").FillModel(func(*ctxForm.FormSubmit[mirrorSettings]) (*mirrorSettings, error) { return &initial, nil }).Schema(
+		layout.NewFieldSet[mirrorSettings]("Names").Schema(fields.NewInput[mirrorSettings]("Names[0]"), fields.NewInput[mirrorSettings]("Names[1]")),
+		layout.NewFieldSet[mirrorSettings]("Mirrors").Schema(switches...),
 	).Action(func(ctx *ctxForm.FormSubmit[mirrorSettings]) error {
 		var err error
 		saved, err = ctx.FormModel()
@@ -99,11 +99,11 @@ func TestIndexedControlsPreserveHiddenAndUndeclaredPositions(t *testing.T) {
 	batch.RegisterUserType[indexedNames]()
 	viewdefaults.RegisterDefaultViews()
 	rows := []indexedNames{{ID: 1, Names: []string{"old a", "hidden", "old c", "undeclared"}, Other: "keep"}}
-	def := form.NewForm[indexedNames](slicedriver.NewSliceDriver(&rows, nil)).FEID("positions").Operation("edit").Schema(
-		layout.NewFieldSetResolvable[indexedNames]("Names").Schema(
-			components.NewInputResolvable[indexedNames, string]("Names[0]"),
-			components.NewInputResolvable[indexedNames, string]("Names[1]").Hidden(),
-			components.NewInputResolvable[indexedNames, string]("Names[2]"),
+	def := form.New[indexedNames](slicedriver.New(&rows, nil)).ID("positions").Operation("edit").Schema(
+		layout.NewFieldSet[indexedNames]("Names").Schema(
+			fields.NewInput[indexedNames]("Names[0]"),
+			fields.NewInput[indexedNames]("Names[1]").Hidden(),
+			fields.NewInput[indexedNames]("Names[2]"),
 		),
 	)
 	resolved := form.NewFormResolvable("positions/{id}", def)

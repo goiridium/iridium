@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 	corenotification "github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/internal/registry"
 	notificationview "github.com/goiridium/iridium/view/core/notification"
 )
 
@@ -77,9 +77,9 @@ func TestPersistedNotificationTimesDoNotDependOnTheServerZone(t *testing.T) {
 
 func TestPersistedSlideOverExposesStablePublicEvents(t *testing.T) {
 	hooks.RegisterHooks()
-	bootstrap.RegisterStaticView(hooks.PersistedNotificationPanelHeaderActions, templ.Raw(`<span data-hook="header-actions"></span>`))
-	bootstrap.RegisterStaticView(hooks.PersistedNotificationPanelContentBefore, templ.Raw(`<span data-hook="content-before"></span>`))
-	bootstrap.RegisterStaticView(hooks.PersistedNotificationPanelContentAfter, templ.Raw(`<span data-hook="content-after"></span>`))
+	registry.RegisterStaticView(hooks.PersistedNotificationPanelHeaderActions, templ.Raw(`<span data-hook="header-actions"></span>`))
+	registry.RegisterStaticView(hooks.PersistedNotificationPanelContentBefore, templ.Raw(`<span data-hook="content-before"></span>`))
+	registry.RegisterStaticView(hooks.PersistedNotificationPanelContentAfter, templ.Raw(`<span data-hook="content-after"></span>`))
 	t.Cleanup(hooks.RegisterHooks)
 
 	data := notificationview.PersistedTriggerData{BaseURL: "/admin/ir/notifications", UnreadCount: 2}

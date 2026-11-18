@@ -24,7 +24,7 @@ import (
 // and the views that render it.
 var tablePackages = []string{
 	"github.com/goiridium/iridium/core/table",
-	"github.com/goiridium/iridium/core/widget/table",
+	"github.com/goiridium/iridium/core/widget/tablewidget",
 	"github.com/goiridium/iridium/view/core/table",
 	"github.com/goiridium/iridium/view/core/widgets",
 }
@@ -149,7 +149,7 @@ import (
 	"net/http"
 
 	"github.com/goiridium/iridium/core/form"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/core/table"
 )
@@ -165,10 +165,10 @@ type orderRecord struct {
 }
 
 func main() {
-	panel.NewPanel(http.NewServeMux()).Path("admin").PanelItems(
-		pagepanel.NewPanelFormPage("Settings", "settings", form.NewForm[settingsRecord](nil)),
-		pagepanel.NewPanelFormRecordPage("Edit", "settings/{id}/edit", form.NewForm[settingsRecord](nil)),
-		pagepanel.NewPanelTablePage("Orders", "orders", table.NewTable[orderRecord](nil)),
+	panel.New(http.NewServeMux()).Path("admin").PanelItems(
+		pages.NewPanelFormPage("Settings", "settings", form.New[settingsRecord](nil)),
+		pages.NewPanelFormRecordPage("Edit", "settings/{id}/edit", form.New[settingsRecord](nil)),
+		pages.NewPanelTablePage("Orders", "orders", table.New[orderRecord](nil)),
 	).RegisterRoutes()
 }
 `
@@ -198,7 +198,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/form"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/core/table"
 )
@@ -220,9 +220,9 @@ func init() {
 }
 
 func main() {
-	panel.NewPanel(http.NewServeMux()).Path("admin").PanelItems(
-		pagepanel.NewPanelFormPage("Notes", "notes", form.NewForm[noteRecord](nil)),
-		pagepanel.NewPanelTablePage("Orders", "orders", table.NewTable[orderRecord](nil)),
+	panel.New(http.NewServeMux()).Path("admin").PanelItems(
+		pages.NewPanelFormPage("Notes", "notes", form.New[noteRecord](nil)),
+		pages.NewPanelTablePage("Orders", "orders", table.New[orderRecord](nil)),
 	).RegisterRoutes()
 }
 `
@@ -262,9 +262,9 @@ const formProgram = `package main
 import (
 	"net/http"
 
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 )
 
@@ -279,12 +279,12 @@ type noteRecord struct {
 }
 
 func main() {
-	panel.NewPanel(http.NewServeMux()).Path("admin").PanelItems(
-		pagepanel.NewPanelFormPage("Contact", "contact", form.NewForm[contactRecord](nil).Schema(
-			components.NewInputResolvable[contactRecord, string]("ContactOnlyKey"),
+	panel.New(http.NewServeMux()).Path("admin").PanelItems(
+		pages.NewPanelFormPage("Contact", "contact", form.New[contactRecord](nil).Schema(
+			fields.NewInput[contactRecord]("ContactOnlyKey"),
 		)),
-		pagepanel.NewPanelFormPage("Note", "note", form.NewForm[noteRecord](nil).Schema(
-			components.NewInputResolvable[noteRecord, string]("NoteOnlyKey"),
+		pages.NewPanelFormPage("Note", "note", form.New[noteRecord](nil).Schema(
+			fields.NewInput[noteRecord]("NoteOnlyKey"),
 		)),
 	).RegisterRoutes()
 }
@@ -336,10 +336,10 @@ const fieldProgram = `package main
 import (
 	"net/http"
 
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/form"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 )
 
@@ -351,12 +351,12 @@ type contactRecord struct {
 }
 
 func main() {
-	panel.NewPanel(http.NewServeMux()).Path("admin").PanelItems(
-		pagepanel.NewPanelFormPage("Contact", "contact", form.NewForm[contactRecord](nil).Schema(
-			layout.NewFieldSetResolvable[contactRecord]("Details").Schema(
-				components.NewInputResolvable[contactRecord, string]("ContactOnlyKey"),
-				components.NewSelectResolvable[contactRecord, string]("Kind"),
-				components.NewSwitchResolvable[contactRecord, bool]("Active"),
+	panel.New(http.NewServeMux()).Path("admin").PanelItems(
+		pages.NewPanelFormPage("Contact", "contact", form.New[contactRecord](nil).Schema(
+			layout.NewFieldSet[contactRecord]("Details").Schema(
+				fields.NewInput[contactRecord]("ContactOnlyKey"),
+				fields.NewSelect[contactRecord]("Kind"),
+				fields.NewSwitch[contactRecord]("Active"),
 			),
 		)),
 	).RegisterRoutes()
@@ -383,7 +383,7 @@ func TestFieldsLinkFewMethodsPerModel(t *testing.T) {
 		}
 		methods[receiver][method] = true
 	}
-	for _, fieldType := range []string{"components.InputResolvable", "components.SelectResolvable", "components.SwitchResolvable", "layout.FieldSetResolvable"} {
+	for _, fieldType := range []string{"fields.InputResolvable", "fields.SelectResolvable", "fields.SwitchResolvable", "layout.FieldSetResolvable"} {
 		if len(methods[fieldType]) == 0 {
 			t.Fatalf("the model links no methods of %s, so the check below would pass whatever is linked", fieldType)
 		}
@@ -413,8 +413,8 @@ func TestFieldsLinkFewMethodsPerModel(t *testing.T) {
 }
 
 // methodOf splits a method's symbol into its receiver type, as package.Type,
-// and its name: "core/field/components.(*InputResolvable[...]).Resolve"
-// gives "components.InputResolvable" and "Resolve". A closure counts as its
+// and its name: "core/field/fields.(*InputResolvable[...]).Resolve"
+// gives "fields.InputResolvable" and "Resolve". A closure counts as its
 // method.
 func methodOf(name string) (receiver, method string, ok bool) {
 	open := strings.Index(name, ".(")
@@ -441,12 +441,12 @@ import (
 	"net/http"
 
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/core/table"
-	"github.com/goiridium/iridium/core/table/column/components"
-	"github.com/goiridium/iridium/core/table/filter"
-	widgetTable "github.com/goiridium/iridium/core/widget/table"
+	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/core/table/filters"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 )
 
 type orderRecord struct {
@@ -462,15 +462,15 @@ type shipmentRecord struct {
 func main() {
 	var orders []orderRecord
 	var shipments []shipmentRecord
-	panel.NewPanel(http.NewServeMux()).Path("admin").PanelItems(
-		pagepanel.NewPanelTablePage("Orders", "orders", table.NewTable[orderRecord](slicedriver.NewSliceDriver(&orders, nil)).
+	panel.New(http.NewServeMux()).Path("admin").PanelItems(
+		pages.NewPanelTablePage("Orders", "orders", table.New[orderRecord](slicedriver.New(&orders, nil)).
 			Columns(
-				components.NewTextColumnResolvable[orderRecord]("OrderTableKey"),
-				components.NewBadgeColumnResolvable[orderRecord]("ID"),
+				columns.NewText[orderRecord]("OrderTableKey"),
+				columns.NewBadge[orderRecord]("ID"),
 			).
-			Filters(filter.NewTabFilterResolvable[orderRecord]("OrderTableKey")),
-		).HeaderWidgets(widgetTable.NewTableWidgetResolvable("shipments", table.NewTable[shipmentRecord](slicedriver.NewSliceDriver(&shipments, nil)).
-			Columns(components.NewTextColumnResolvable[shipmentRecord]("ShipmentTableKey")))),
+			Filters(filters.NewTab[orderRecord]("OrderTableKey")),
+		).HeaderWidgets(tablewidget.New("shipments", table.New[shipmentRecord](slicedriver.New(&shipments, nil)).
+			Columns(columns.NewText[shipmentRecord]("ShipmentTableKey")))),
 	).RegisterRoutes()
 }
 `
@@ -511,7 +511,7 @@ func TestPanelPageBaseLinksOnce(t *testing.T) {
 	}
 	functions := buildProgram(t, formProgram)
 	var found []string
-	for _, f := range modelCodeIn(functions, "contactRecord", "ContactOnlyKey", []string{"github.com/goiridium/iridium/core/page/panel"}) {
+	for _, f := range modelCodeIn(functions, "contactRecord", "ContactOnlyKey", []string{"github.com/goiridium/iridium/core/page/pages"}) {
 		if strings.Contains(f.name, "PanelPageResolvable[") {
 			found = append(found, f.name)
 		}

@@ -9,11 +9,11 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/logger"
-	"github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/routes"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // NavLinkGroup is a node in the sidebar navigation tree. It is recursive: each
@@ -37,7 +37,7 @@ type NavLinkGroup struct {
 
 // NewNavLinkGroup builds a nav subtree. Pass a panel page context to resolve
 // request-aware metadata; omitting it preserves the legacy static behavior.
-func NewNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement, contexts ...*ctxPanel.PanelPage) *NavLinkGroup {
+func NewNavLinkGroup(prefix string, navEle pages.IPanelNavElement, contexts ...*ctxPanel.PanelPage) *NavLinkGroup {
 	var ctx *ctxPanel.PanelPage
 	if len(contexts) > 0 {
 		ctx = contexts[0]
@@ -46,12 +46,12 @@ func NewNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement, contexts ...
 }
 
 // newNavLinkGroup is the recursive tree builder used by NewNavLinkGroup.
-func newNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage) *NavLinkGroup {
-	concrete := IPanel.ResolveNavElementConcrete(navEle, ctx)
+func newNavLinkGroup(prefix string, navEle pages.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage) *NavLinkGroup {
+	concrete := pages.ResolveNavElementConcrete(navEle, ctx)
 	return newNavLinkGroupWithConcrete(prefix, navEle, depth, ctx, concrete)
 }
 
-func newNavLinkGroupWithConcrete(prefix string, navEle IPanel.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage, concrete *IPanel.PanelNavElementConcrete) *NavLinkGroup {
+func newNavLinkGroupWithConcrete(prefix string, navEle pages.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage, concrete *pages.PanelNavElementConcrete) *NavLinkGroup {
 	return buildNavLinkGroup(prefix, navEle, depth, ctx, concrete, nil)
 }
 
@@ -68,7 +68,7 @@ type navElementKey struct {
 	pointer     uintptr
 }
 
-func keyOfNavElement(element IPanel.IPanelNavElement) (navElementKey, bool) {
+func keyOfNavElement(element pages.IPanelNavElement) (navElementKey, bool) {
 	value := reflect.ValueOf(element)
 	if value.Kind() != reflect.Pointer || value.IsNil() {
 		return navElementKey{}, false
@@ -79,7 +79,7 @@ func keyOfNavElement(element IPanel.IPanelNavElement) (navElementKey, bool) {
 // buildNavLinkGroup builds navEle's subtree. ancestors holds the elements
 // above it: a child that is one of them (or navEle itself) would repeat the
 // tree forever, so it is left out and logged.
-func buildNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage, concrete *IPanel.PanelNavElementConcrete, ancestors []navElementKey) *NavLinkGroup {
+func buildNavLinkGroup(prefix string, navEle pages.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage, concrete *pages.PanelNavElementConcrete, ancestors []navElementKey) *NavLinkGroup {
 	if key, ok := keyOfNavElement(navEle); ok {
 		ancestors = append(slices.Clip(ancestors), key)
 	}
@@ -100,7 +100,7 @@ func buildNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement, depth int,
 			logger.Warn("navigation: %q is its own ancestor under %q; it is left out there", sub.GetSlug(), navEle.GetSlug())
 			continue
 		}
-		subConcrete := IPanel.ResolveNavElementConcrete(sub, ctx)
+		subConcrete := pages.ResolveNavElementConcrete(sub, ctx)
 		if concrete.Locked && !subConcrete.Locked {
 			// What is beneath a locked element is behind its access check
 			// too, so it is locked with it.
@@ -169,7 +169,7 @@ func buildNavLinkGroup(prefix string, navEle IPanel.IPanelNavElement, depth int,
 }
 
 func (nlc *NavLinkGroup) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.NavLinkGroup, nlc)
+	return registry.MustResolveTypedView(views.NavLinkGroup, nlc)
 }
 
 func (ml *NavLinkGroup) HasSubLinks() bool {
@@ -210,7 +210,7 @@ func (ml *NavLinkGroup) Sort() {
 
 // navLinkGroupLess orders nav entries by Order. Every sort that uses it is
 // stable, so entries of the same order (by default, every entry without one:
-// IPanel.DefaultOrder) keep the order they were registered in.
+// pages.DefaultOrder) keep the order they were registered in.
 func navLinkGroupLess(a, b *NavLinkGroup) bool {
 	return a.Order < b.Order
 }

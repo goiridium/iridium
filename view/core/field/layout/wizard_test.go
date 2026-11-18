@@ -8,7 +8,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/field/layout/wizard"
 )
@@ -64,12 +64,12 @@ func TestWizardRendersItsStepCountAndKeys(t *testing.T) {
 // field (like a repeater) did not check it either, so a hidden custom field
 // inside a step was rendered with its content.
 func TestWizardStepSkipsHiddenFields(t *testing.T) {
-	custom := components.NewCustomConcrete("Secret")
+	custom := fields.NewCustomConcrete("Secret")
 	custom.TemplComponent = templ.Raw("secret-content")
 	custom.HiddenBool = true
 	hiddenRepeater := &repeater.RepeaterConcrete{BaseFormFieldLayoutConcrete: field.NewBaseFormFieldLayoutConcrete("Rows")}
 	hiddenRepeater.HiddenBool = true
-	visible := components.NewCustomConcrete("Shown")
+	visible := fields.NewCustomConcrete("Shown")
 	visible.TemplComponent = templ.Raw("shown-content")
 	step := &wizard.WizardStepConcrete{BaseFormFieldLayoutConcrete: field.NewBaseFormFieldLayoutConcrete("Account")}
 	step.Fields = []field.IField{custom, hiddenRepeater, visible}

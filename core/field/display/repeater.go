@@ -3,13 +3,13 @@ package display
 import (
 	"github.com/a-h/templ"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // RepeaterResolvable shows each item of a record's slice field (a []struct,
@@ -22,10 +22,10 @@ type RepeaterResolvable[T core.Model] struct {
 	placeholder tools.Resolvable[*ctxForm.Field[T], string]
 }
 
-// NewRepeaterResolvable returns a display field showing the items of the
+// NewRepeater returns a display field showing the items of the
 // model's field name.
-func NewRepeaterResolvable[T core.Model](name string) *RepeaterResolvable[T] {
-	return &RepeaterResolvable[T]{r: repeater.NewRepeaterResolvable[T](name).Disabled()}
+func NewRepeater[T core.Model](name string) *RepeaterResolvable[T] {
+	return &RepeaterResolvable[T]{r: repeater.NewRepeater[T](name).Disabled()}
 }
 
 // Form field //
@@ -66,7 +66,7 @@ func (d *RepeaterResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 // Builders //
 
 // Schema sets the display fields shown for each item. Their names are the
-// item's fields: Schema(NewTextResolvable[T]("Name")) shows each item's
+// item's fields: Schema(NewText[T]("Name")) shows each item's
 // Name.
 func (d *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *RepeaterResolvable[T] {
 	d.r.Schema(fields...)
@@ -112,8 +112,8 @@ func (d *RepeaterResolvable[T]) Placeholder(text string) *RepeaterResolvable[T] 
 }
 
 // Hidden hides the field. See Visible for the inverse.
-func (d *RepeaterResolvable[T]) Hidden() *RepeaterResolvable[T] {
-	d.r.Hidden()
+func (d *RepeaterResolvable[T]) Hidden(on ...bool) *RepeaterResolvable[T] {
+	d.r.Hidden(on...)
 	return d
 }
 
@@ -124,8 +124,8 @@ func (d *RepeaterResolvable[T]) HiddenFn(hidden func(ctx *ctxForm.Field[T]) bool
 }
 
 // Visible shows the field; fields are visible by default. See Hidden.
-func (d *RepeaterResolvable[T]) Visible(con ...bool) *RepeaterResolvable[T] {
-	d.r.Visible(con...)
+func (d *RepeaterResolvable[T]) Visible(on ...bool) *RepeaterResolvable[T] {
+	d.r.Visible(on...)
 	return d
 }
 
@@ -148,8 +148,8 @@ func (d *RepeaterResolvable[T]) ColumnSpanFixed(spans int) *RepeaterResolvable[T
 }
 
 // ColumnSpanFull spans the whole grid the field is in.
-func (d *RepeaterResolvable[T]) ColumnSpanFull() *RepeaterResolvable[T] {
-	d.r.ColumnSpanFull()
+func (d *RepeaterResolvable[T]) ColumnSpanFull(on ...bool) *RepeaterResolvable[T] {
+	d.r.ColumnSpanFull(on...)
 	return d
 }
 
@@ -181,5 +181,5 @@ func (r *RepeaterConcrete) Component() templ.Component {
 	if r.HiddenBool {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveTypedView(views.DisplayRepeater, r)
+	return registry.MustResolveTypedView(views.DisplayRepeater, r)
 }

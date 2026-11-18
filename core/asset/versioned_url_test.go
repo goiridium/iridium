@@ -57,7 +57,7 @@ func TestVersionedURLKeepsThePackageFolder(t *testing.T) {
 func TestVersionedRequestsAreImmutable(t *testing.T) {
 	withCleanRegistry(t)
 	previous := config.Config.AppEnv
-	config.Config.AppEnv = "production"
+	config.Config.AppEnv = config.EnvProduction
 	t.Cleanup(func() { config.Config.AppEnv = previous })
 
 	files := fstest.MapFS{"app.css": &fstest.MapFile{Data: []byte("body{}")}}

@@ -2,19 +2,21 @@ package notification
 
 import (
 	stdcontext "context"
+	"github.com/goiridium/iridium/core/tools"
 	"net/http"
 	"net/url"
 	"reflect"
+	"time"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/auth/user"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/sse"
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
@@ -50,17 +52,19 @@ func New(title string) *Notification {
 	}
 }
 
-func (n *Notification) Send(ctx context.CustomContext) {
-	Notify(ctx, n)
+// Send sends this notification to the current request's account, or to its
+// browser when nobody is signed in.
+func (n *Notification) Send(ctx ctxBase.CustomContext) {
+	notify(ctx, n)
 }
 
 // SendTo sends this notification to each distinct authenticated recipient.
 func (n *Notification) SendTo(recipients ...user.IUser) {
-	NotifyTo(n, recipients...)
+	notifyTo(n, recipients...)
 }
 
-// NotifyTo renders and sends a recipient-bound notification to each user.
-func NotifyTo(notification *Notification, recipients ...user.IUser) {
+// notifyTo renders and sends a recipient-bound notification to each user.
+func notifyTo(notification *Notification, recipients ...user.IUser) {
 	if sse.GlobalBroker == nil {
 		return
 	}
@@ -135,18 +139,18 @@ func isNilRecipient(recipient user.IUser) bool {
 	return false
 }
 
-func Notify(ctx context.CustomContext, notification *Notification) {
+func notify(ctx ctxBase.CustomContext, notification *Notification) {
 	if sse.GlobalBroker == nil {
 		return
 	}
 
 	// Try to send to Authenticated User
-	account := ctx.UserPtr()
+	account, _ := ctx.User()
 	signedIn := account != nil && account.GetID() != 0
 	sessionID := ""
 	if !signedIn {
 		account = nil
-		sessionID = ctx.GetAnonSession()
+		sessionID = ctx.AnonSession()
 	}
 	cmd := generateNotifyCmd(ctx, account, notification, sessionID)
 
@@ -173,7 +177,7 @@ func (w *notificationResponseWriter) Write(body []byte) (int, error) {
 
 func (w *notificationResponseWriter) WriteHeader(int) {}
 
-func newRecipientNotificationContext(recipient user.IUser) context.Context {
+func newRecipientNotificationContext(recipient user.IUser) ctxBase.Context {
 	requestContext := stdcontext.WithValue(stdcontext.Background(), ctxkeys.User, recipient)
 	// Render in the recipient's language, as the Lang middleware would for
 	// their own requests, not in the sender's or the app's default.
@@ -188,11 +192,11 @@ func newRecipientNotificationContext(recipient user.IUser) context.Context {
 		Header: make(http.Header),
 	}).WithContext(requestContext)
 	writer := &notificationResponseWriter{header: make(http.Header)}
-	return context.NewContext(request, writer)
+	return ctxBase.NewContext(request, writer)
 }
 
 func (n *Notification) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.Notification, n)
+	return registry.MustResolveTypedView(views.Notification, n)
 }
 
 // Title sets the notification's headline. Equivalent to the title passed to New.
@@ -316,24 +320,25 @@ func (n *Notification) GetPositionFor(recipient user.IUser) NotificationPosition
 	return config.Config.GetNotificationPositionFor(recipient)
 }
 
-// TimeoutMs sets how long the toast shows, in milliseconds (5000 by
-// default). Zero or less keeps it until the user dismisses it, as
-// MustBeDismissed does.
-func (n *Notification) TimeoutMs(timeout int) *Notification {
-	n.TimeoutMsInt = timeout
+// Timeout sets how long the toast shows (5 seconds by default). Zero or less
+// keeps it until the user dismisses it, as Sticky does.
+func (n *Notification) Timeout(d time.Duration) *Notification {
+	n.TimeoutMsInt = int(tools.Milliseconds(d))
 	return n
 }
 
-// NotDismissable hides the toast's close button; it closes when its timeout
-// ends. A toast that must be dismissed keeps its button.
-func (n *Notification) NotDismissable() *Notification {
-	n.DismissableBool = false
+// Dismissible shows the toast's close button, as it does by default.
+// Dismissible(false) hides it, and the toast closes when its timeout ends. A
+// sticky toast keeps its button whatever this says, or nobody could close it.
+func (n *Notification) Dismissible(on ...bool) *Notification {
+	n.DismissableBool = len(on) == 0 || on[0]
 	return n
 }
 
-// MustBeDismissed keeps the toast until the user closes it. It always has a
-// close button, even with NotDismissable, or nobody could close it.
-func (n *Notification) MustBeDismissed() *Notification {
-	n.MustBeDismissedBool = true
+// Sticky keeps the toast until the user closes it, whatever its timeout, and
+// gives it a close button. Sticky(false) lets it close when its timeout ends.
+// Not to be confused with Persist, which stores it in the notification centre.
+func (n *Notification) Sticky(on ...bool) *Notification {
+	n.MustBeDismissedBool = len(on) == 0 || on[0]
 	return n
 }

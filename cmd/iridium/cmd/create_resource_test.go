@@ -136,18 +136,18 @@ import (
 )
 
 func TestGeneratedResources(t *testing.T) {
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
-	cfg.AppEnv = "test"
+	cfg.AppEnv = config.EnvTest
 	users := []models.User{{ID: 1, Name: "Ada", Email: "ada@example.com"}}
 	orders := []form.Order{{ID: 1, Total: 12}}
 	mux := http.NewServeMux()
-	admin := panel.NewPanel(mux).ID("admin").Path("admin").PanelItems(
-		user_resource.UserResource(slicedriver.NewSliceDriver(&users, nil)),
-		order_resource.OrderResource(slicedriver.NewSliceDriver(&orders, nil)),
+	admin := panel.New(mux).ID("admin").Path("admin").PanelItems(
+		user_resource.UserResource(slicedriver.New(&users, nil)),
+		order_resource.OrderResource(slicedriver.New(&orders, nil)),
 	)
-	iridium.NewIridiumApp(cfg).RegisterPanels(admin).Initialize(mux)
+	iridium.NewApp(cfg).RegisterPanels(admin).Initialize(mux)
 
 	for _, path := range []string{
 		"/admin/user", "/admin/user/create", "/admin/user/1/view", "/admin/user/1/edit",
@@ -197,8 +197,8 @@ func TestMakeResourceBuildsAndServesTheResource(t *testing.T) {
 	filled := strings.Replace(string(generated), `"github.com/goiridium/iridium/core/form"`,
 		`"github.com/goiridium/iridium/core/field/display"
 	"github.com/goiridium/iridium/core/form"`, 1)
-	filled = strings.Replace(filled, "Schema()", `Schema(display.NewTextResolvable[models.User]("Name"))`, 1)
-	if filled == string(generated) || !strings.Contains(filled, "display.NewTextResolvable") {
+	filled = strings.Replace(filled, "Schema()", `Schema(display.NewText[models.User]("Name"))`, 1)
+	if filled == string(generated) || !strings.Contains(filled, "display.NewText") {
 		t.Fatalf("view.go has no Details schema to fill:\n%s", generated)
 	}
 	writeFile(t, viewFile, filled)

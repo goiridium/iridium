@@ -12,7 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/iridium/id"
 	coretable "github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column"
-	"github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/config"
 	tableview "github.com/goiridium/iridium/view/core/table"
 )
@@ -24,7 +24,7 @@ import (
 // header say where they are.
 func TestTheContainerSaysWhenNoHeaderBarSitsAboveItsRows(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
-	name := components.NewTextColumnResolvable[struct{}]("Name").Sortable().Resolve(&ctxDriver.Column{})
+	name := columns.NewText[struct{}]("Name").Sortable().Resolve(&ctxDriver.Column{})
 	instance := func(change func(*coretable.TableInstance)) *coretable.TableInstance {
 		table := &coretable.TableInstance{
 			FEIDable:                id.StaticFEIDable("cities"),

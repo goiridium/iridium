@@ -17,7 +17,7 @@ type checkedRow struct {
 // CheckFilter answers, before any query, what applying the filter would.
 func TestSliceDriverCheckFilter(t *testing.T) {
 	rows := []checkedRow{}
-	d := NewSliceDriver(&rows, nil)
+	d := New(&rows, nil)
 	if err := d.CheckFilter("Status"); err != nil {
 		t.Fatalf("a text field: %v", err)
 	}

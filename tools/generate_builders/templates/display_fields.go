@@ -57,8 +57,8 @@ func (d *{{.Name}}Resolvable[T]) DescriptionFn(description func(ctx *ctxForm.Fie
 }
 
 // Inline puts the label beside the value instead of above it.
-func (d *{{.Name}}Resolvable[T]) Inline() *{{.Name}}Resolvable[T] {
-	d.custom.Inline()
+func (d *{{.Name}}Resolvable[T]) Inline(on ...bool) *{{.Name}}Resolvable[T] {
+	d.custom.Inline(on...)
 	return d
 }
 
@@ -69,8 +69,8 @@ func (d *{{.Name}}Resolvable[T]) InlineFn(inline func(ctx *ctxForm.Field[T]) boo
 }
 
 // Hidden hides the field. See Visible for the inverse.
-func (d *{{.Name}}Resolvable[T]) Hidden() *{{.Name}}Resolvable[T] {
-	d.custom.Hidden()
+func (d *{{.Name}}Resolvable[T]) Hidden(on ...bool) *{{.Name}}Resolvable[T] {
+	d.custom.Hidden(on...)
 	return d
 }
 
@@ -81,8 +81,8 @@ func (d *{{.Name}}Resolvable[T]) HiddenFn(hidden func(ctx *ctxForm.Field[T]) boo
 }
 
 // Visible shows the field; fields are visible by default. See Hidden.
-func (d *{{.Name}}Resolvable[T]) Visible(con ...bool) *{{.Name}}Resolvable[T] {
-	d.custom.Visible(con...)
+func (d *{{.Name}}Resolvable[T]) Visible(on ...bool) *{{.Name}}Resolvable[T] {
+	d.custom.Visible(on...)
 	return d
 }
 
@@ -112,8 +112,8 @@ func (d *{{.Name}}Resolvable[T]) ColumnSpanFixed(spans int) *{{.Name}}Resolvable
 }
 
 // ColumnSpanFull spans the whole grid the field is in.
-func (d *{{.Name}}Resolvable[T]) ColumnSpanFull() *{{.Name}}Resolvable[T] {
-	d.custom.ColumnSpanFull()
+func (d *{{.Name}}Resolvable[T]) ColumnSpanFull(on ...bool) *{{.Name}}Resolvable[T] {
+	d.custom.ColumnSpanFull(on...)
 	return d
 }
 
@@ -129,23 +129,23 @@ func (d *{{.Name}}Resolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field
 	return d
 }
 
-// State sets the value the field shows in place of the record's: a computed
+// StateFn sets the value the field shows in place of the record's: a computed
 // or related value. It runs when the field renders, not while a form saves.
-func (d *{{.Name}}Resolvable[T]) State(state func(ctx *ctxForm.Field[T]) string) *{{.Name}}Resolvable[T] {
+func (d *{{.Name}}Resolvable[T]) StateFn(state func(ctx *ctxForm.Field[T]) string) *{{.Name}}Resolvable[T] {
 	d.state = func(ctx *ctxForm.Field[T]) []string { return []string{state(ctx)} }
 	return d
 }
 
-// StateArr is State for several values, each shown on its own.
-func (d *{{.Name}}Resolvable[T]) StateArr(state func(ctx *ctxForm.Field[T]) []string) *{{.Name}}Resolvable[T] {
+// StateArrFn is StateFn for several values, each shown on its own.
+func (d *{{.Name}}Resolvable[T]) StateArrFn(state func(ctx *ctxForm.Field[T]) []string) *{{.Name}}Resolvable[T] {
 	d.state = state
 	return d
 }
 
-// Format turns each value into the text shown for it, such as a status
+// FormatFn turns each value into the text shown for it, such as a status
 // code into its name. Styles chosen from the value (a badge's variant, an
 // icon) still see the value itself.
-func (d *{{.Name}}Resolvable[T]) Format(format func(value string, ctx *ctxForm.Field[T]) string) *{{.Name}}Resolvable[T] {
+func (d *{{.Name}}Resolvable[T]) FormatFn(format func(value string, ctx *ctxForm.Field[T]) string) *{{.Name}}Resolvable[T] {
 	d.format = format
 	return d
 }
@@ -164,8 +164,8 @@ func (d *{{.Name}}Resolvable[T]) PlaceholderFn(text func(ctx *ctxForm.Field[T]) 
 }
 {{if not (.ExcludedBuilder "Copyable")}}
 // Copyable lets the reader click a value to copy it to the clipboard.
-func (d *{{.Name}}Resolvable[T]) Copyable(copyable ...bool) *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&d.copyable, len(copyable) == 0 || copyable[0])
+func (d *{{.Name}}Resolvable[T]) Copyable(on ...bool) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&d.copyable, len(on) == 0 || on[0])
 	return d
 }
 

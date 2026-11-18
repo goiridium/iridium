@@ -28,7 +28,7 @@ func TestGormDriver_QueryWithAJoinedGlobalQuery(t *testing.T) {
 	if err := db.Create(&joinedOrder{Customer: joinedCustomer{Name: "Ann"}}).Error; err != nil {
 		t.Fatal(err)
 	}
-	d := gormdriver.NewGormDriver[joinedOrder](db).WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
+	d := gormdriver.NewWithDB[joinedOrder](db).WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
 		return q.Joins("Customer")
 	})
 	page, err := d.Query(context.Background(), driver.Query{Limit: 10})

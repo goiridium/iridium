@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/core/resource"
 )
@@ -32,19 +32,19 @@ func TestGroupedAndResourcePagesKeepTheirSkipFlags(t *testing.T) {
 		}
 	}
 
-	help := pagepanel.NewPanelNavGroup("Help").Children(
-		pagepanel.NewCustomPanelPage("Status", "/status").SkipAuth(),
-		pagepanel.NewCustomPanelPage("Private", "/private"),
-		pagepanel.NewPanelNavGroup("Legal").Children(
-			pagepanel.NewCustomPanelPage("Terms", "/terms").SkipAuth().SkipPanel(),
+	help := pages.NewPanelNavGroup("Help").Children(
+		pages.NewCustomPanelPage("Status", "/status").SkipAuth(),
+		pages.NewCustomPanelPage("Private", "/private"),
+		pages.NewPanelNavGroup("Legal").Children(
+			pages.NewCustomPanelPage("Terms", "/terms").SkipAuth().SkipPanel(),
 		),
 	)
-	docs := resource.NewResource[struct{}]("Docs").Pages(
-		pagepanel.NewCustomPanelPage("Guide", "/guide").SkipAuth(),
-		pagepanel.NewCustomPanelPage("Drafts", "/drafts"),
+	docs := resource.New[struct{}]("Docs").Pages(
+		pages.NewCustomPanelPage("Guide", "/guide").SkipAuth(),
+		pages.NewCustomPanelPage("Drafts", "/drafts"),
 	)
 	base := http.NewServeMux()
-	panel.NewPanel(base).Path("admin").
+	panel.New(base).Path("admin").
 		Middleware(record("root", 0)).
 		PanelMiddleware(record("panel", 0)).
 		AuthMiddleware(record("auth", http.StatusUnauthorized)).

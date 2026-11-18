@@ -7,7 +7,7 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/formstate"
 )
@@ -29,11 +29,11 @@ func TestReadOnlyResolutionKeepsAStaleSelectValue(t *testing.T) {
 		enum.FormOperationCreate,
 		nil,
 	)
-	definition := NewForm[readOnlySelectModel](nil).
+	definition := New[readOnlySelectModel](nil).
 		Schema(
-			components.NewSelectResolvable[readOnlySelectModel, string]("Priority").
+			fields.NewSelect[readOnlySelectModel]("Priority").
 				Options([]collections.Pair[string, string]{{Key: "high", Value: "High"}}),
-			components.NewSelectResolvable[readOnlySelectModel, string]("Language").
+			fields.NewSelect[readOnlySelectModel]("Language").
 				OptionsFn(func(ctx *ctxForm.Field[readOnlySelectModel]) []collections.Pair[string, string] {
 					priority, err := ctx.Get("Priority")
 					if err == nil && priority == "high" {

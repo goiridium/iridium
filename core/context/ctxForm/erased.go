@@ -4,7 +4,7 @@ import (
 	"reflect"
 
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/formstate"
 )
 
@@ -41,9 +41,9 @@ type Erased struct {
 	// Typed is the *FormSubmit[M] itself, for typed callbacks.
 	Typed any
 	// Custom is the FormSubmit as a CustomContext.
-	Custom context.CustomContext
+	Custom ctxBase.CustomContext
 	// Base is the request context the FormSubmit embeds.
-	Base *context.Context
+	Base *ctxBase.Context
 	// ModelType is M.
 	ModelType reflect.Type
 

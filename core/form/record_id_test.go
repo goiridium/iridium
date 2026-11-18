@@ -11,7 +11,7 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 	"github.com/google/uuid"
@@ -40,8 +40,8 @@ func TestEditFormSavesIntoTheRouteRecord(t *testing.T) {
 	t.Run("tagged ID", func(t *testing.T) {
 		rows := []taggedIDModel{{ID: 1, Name: "one"}, {ID: 2, Name: "two"}}
 		code := saveWithSubmittedID(t, &rows, "1", "2", "id",
-			components.NewInputResolvable[taggedIDModel, uint]("id"),
-			components.NewInputResolvable[taggedIDModel, string]("Name"))
+			fields.NewInput[taggedIDModel]("id"),
+			fields.NewInput[taggedIDModel]("Name"))
 		if rows[1] != (taggedIDModel{ID: 2, Name: "two"}) {
 			t.Fatalf("editing record 1 changed record 2: %+v (status %d)", rows, code)
 		}
@@ -52,8 +52,8 @@ func TestEditFormSavesIntoTheRouteRecord(t *testing.T) {
 	t.Run("key through IDAware", func(t *testing.T) {
 		rows := []codedModel{{Code: "de", Name: "Germany"}, {Code: "fr", Name: "France"}}
 		code := saveWithSubmittedID(t, &rows, "de", "fr", "Code",
-			components.NewInputResolvable[codedModel, string]("Code"),
-			components.NewInputResolvable[codedModel, string]("Name"))
+			fields.NewInput[codedModel]("Code"),
+			fields.NewInput[codedModel]("Name"))
 		if rows[1] != (codedModel{Code: "fr", Name: "France"}) {
 			t.Fatalf("editing de changed fr: %+v (status %d)", rows, code)
 		}
@@ -71,8 +71,8 @@ func saveWithSubmittedID[T core.Model](t *testing.T, rows *[]T, routeID, otherID
 	batch.RegisterUserType[T]()
 	viewdefaults.RegisterDefaultViews()
 
-	definition := form.NewForm[T](slicedriver.NewSliceDriver(rows, nil)).
-		FEID("record-id").
+	definition := form.New[T](slicedriver.New(rows, nil)).
+		ID("record-id").
 		Operation("edit").
 		Schema(fields...)
 	resolvable := form.NewFormResolvable("record-id/{id}", definition)
@@ -106,10 +106,10 @@ func TestEditFormSavesAUUIDKeyedRecord(t *testing.T) {
 	id := uuid.MustParse("550e8400-e29b-41d4-a716-446655440000")
 	other := uuid.MustParse("6ba7b810-9dad-11d1-80b4-00c04fd430c8")
 	rows := []uuidKeyedModel{{ID: id, Name: "old"}, {ID: other, Name: "other"}}
-	definition := form.NewForm[uuidKeyedModel](slicedriver.NewSliceDriver(&rows, nil)).
-		FEID("uuid").
+	definition := form.New[uuidKeyedModel](slicedriver.New(&rows, nil)).
+		ID("uuid").
 		Operation("edit").
-		Schema(components.NewInputResolvable[uuidKeyedModel, string]("Name"))
+		Schema(fields.NewInput[uuidKeyedModel]("Name"))
 	resolvable := form.NewFormResolvable("uuid/{id}", definition)
 	mux := http.NewServeMux()
 	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))

@@ -22,7 +22,7 @@ type formRouteTestModel struct {
 }
 
 func TestResolvableFormDataRouteIncludesFormSuffixAndRecordID(t *testing.T) {
-	definition := form.NewForm[formRouteTestModel](nil)
+	definition := form.New[formRouteTestModel](nil)
 	resolvable := form.NewFormResolvable("records/{id}", definition)
 	ctx := ctxForm.NewFormSubmitContextWithTargetID[formRouteTestModel](
 		httptest.NewRequest(http.MethodGet, "/records/42/form", nil),
@@ -43,7 +43,7 @@ func TestResolvableFormDataRouteIncludesFormSuffixAndRecordID(t *testing.T) {
 }
 
 func TestResolvableFormRoutesIncludeAncestorAndNamedRecordParameters(t *testing.T) {
-	definition := form.NewForm[formRouteTestModel](nil)
+	definition := form.New[formRouteTestModel](nil)
 	resolvable := form.NewFormResolvable("campuses/{campus}/buildings/{building}/rooms/{room}/edit", definition)
 	resolvable.SetRecordParam("room")
 	request := httptest.NewRequest(http.MethodGet, "/", nil)
@@ -77,7 +77,7 @@ func TestResolvableFormRoutesIncludeAncestorAndNamedRecordParameters(t *testing.
 func TestFormRouteReturnsNotFoundForInvalidRelationshipScope(t *testing.T) {
 	batch.RegisterUserType[formRouteTestModel]()
 	viewdefaults.RegisterDefaultViews()
-	definition := form.NewForm[formRouteTestModel](nil).
+	definition := form.New[formRouteTestModel](nil).
 		DriverFn(func(*ctxDriver.Resolve) (coreDriver.IDriver[formRouteTestModel], error) {
 			return nil, &routes.ParameterError{Name: "campus", Err: errors.New("value is missing")}
 		})
@@ -99,8 +99,8 @@ func TestModalFormSelfSyncWithoutCheckpointRequiresReload(t *testing.T) {
 	batch.RegisterUserType[formRouteTestModel]()
 	viewdefaults.RegisterDefaultViews()
 
-	definition := form.NewForm[formRouteTestModel](nil).
-		FEID("modal-record-form").
+	definition := form.New[formRouteTestModel](nil).
+		ID("modal-record-form").
 		FillModel(func(ctx *ctxForm.FormSubmit[formRouteTestModel]) (*formRouteTestModel, error) {
 			return &formRouteTestModel{ID: "42"}, nil
 		})

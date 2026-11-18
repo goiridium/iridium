@@ -6,13 +6,13 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type modalLiveModel struct {
@@ -30,13 +30,13 @@ func TestRecordModalLiveRequestUsesTheInitialRecordDefinition(t *testing.T) {
 	batch.RegisterUserType[modalLiveModel]()
 
 	records := []modalLiveModel{{ID: "42", Name: "before", Conditional: "kept"}}
-	recordDriver := slicedriver.NewSliceDriver(&records, &sync.RWMutex{})
+	recordDriver := slicedriver.New(&records, &sync.RWMutex{})
 	var liveModelID string
-	definition := form.NewForm[modalLiveModel](recordDriver).
+	definition := form.New[modalLiveModel](recordDriver).
 		Operation("edit").
-		FEID("modal-live-form").
+		ID("modal-live-form").
 		Schema(
-			components.NewInputResolvable[modalLiveModel, string]("Name").
+			fields.NewInput[modalLiveModel]("Name").
 				Live().
 				AfterStateUpdated(func(state string, ctx *ctxForm.Field[modalLiveModel]) (string, error) {
 					if ctx.Model != nil {
@@ -44,7 +44,7 @@ func TestRecordModalLiveRequestUsesTheInitialRecordDefinition(t *testing.T) {
 					}
 					return state, nil
 				}),
-			components.NewInputResolvable[modalLiveModel, string]("Conditional").HiddenFn(func(ctx *ctxForm.Field[modalLiveModel]) bool {
+			fields.NewInput[modalLiveModel]("Conditional").HiddenFn(func(ctx *ctxForm.Field[modalLiveModel]) bool {
 				return ctx.Model == nil || ctx.Model.Conditional == ""
 			}),
 		)
@@ -70,7 +70,7 @@ func TestRecordModalLiveRequestUsesTheInitialRecordDefinition(t *testing.T) {
 	liveRequest.Header.Set("X-Iridium-Field", "Name")
 
 	response := httptest.NewRecorder()
-	live, err := bootstrap.ResolveConcreteWithRequest[
+	live, err := registry.ResolveConcreteWithRequest[
 		*form.FormResolvable[modalLiveModel],
 		*form.FormConcrete,
 		*ctxForm.FormSubmit[modalLiveModel],

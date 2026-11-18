@@ -14,7 +14,7 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/form"
 )
@@ -36,7 +36,7 @@ func TestFillMutatorReceivesTheLoadedValue(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	rows := []fillMutatorChannel{{ID: 1, DEV: 80}}
 	var received []string
-	dev := components.NewSelectResolvable[fillMutatorChannel, string]("DEV").
+	dev := fields.NewSelect[fillMutatorChannel]("DEV").
 		OptionsFn(func(*ctxForm.Field[fillMutatorChannel]) []collections.Pair[string, string] {
 			return []collections.Pair[string, string]{{Key: "0", Value: "Unit 1"}, {Key: "1", Value: "Unit 2"}}
 		}).
@@ -48,10 +48,10 @@ func TestFillMutatorReceivesTheLoadedValue(t *testing.T) {
 			}
 			return strconv.Itoa(unit - 80), nil
 		})
-	definition := form.NewForm[fillMutatorChannel](slicedriver.NewSliceDriver(&rows, nil)).
+	definition := form.New[fillMutatorChannel](slicedriver.New(&rows, nil)).
 		Operation("edit").
-		Schema(layout.NewGridResolvable[fillMutatorChannel]("container").Schema(
-			layout.NewFieldSetResolvable[fillMutatorChannel]("SplicerSettings").Schema(dev),
+		Schema(layout.NewGrid[fillMutatorChannel]("container").Schema(
+			layout.NewFieldSet[fillMutatorChannel]("SplicerSettings").Schema(dev),
 		))
 	resolvable := form.NewFormResolvable("channels/{id}", definition)
 	request := httptest.NewRequest(http.MethodGet, "/channels/1/form", nil)
@@ -77,14 +77,14 @@ func TestFillMutatorReceivesTheDefaultForAnEmptyValue(t *testing.T) {
 	batch.RegisterUserType[fillMutatorChannel]()
 	viewdefaults.RegisterDefaultViews()
 	var received []string
-	dev := components.NewInputResolvable[fillMutatorChannel, string]("DEV").
+	dev := fields.NewInput[fillMutatorChannel]("DEV").
 		DefaultValue("81").
 		MutateStateBeforeFill(func(state string, _ *ctxForm.Field[fillMutatorChannel]) (string, error) {
 			received = append(received, state)
 			return state, nil
 		})
 	var rows []fillMutatorChannel
-	definition := form.NewForm[fillMutatorChannel](slicedriver.NewSliceDriver(&rows, nil)).Schema(dev)
+	definition := form.New[fillMutatorChannel](slicedriver.New(&rows, nil)).Schema(dev)
 	resolvable := form.NewFormResolvable("channels", definition)
 	renderStatefulFormRequest(t, resolvable, httptest.NewRequest(http.MethodGet, "/channels/form", nil))
 

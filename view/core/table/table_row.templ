@@ -1,6 +1,6 @@
 package table
 
-import "github.com/goiridium/iridium/core/field/components"
+import "github.com/goiridium/iridium/core/field/fields"
 import "github.com/goiridium/iridium/core/table"
 import "github.com/goiridium/iridium/core/security/csp"
 import "fmt"
@@ -135,7 +135,7 @@ templ (row *TableRow) TableRowContent() {
                data-row-id={ rowId }
           >
               // Each row's box needs its own id and a name for assistive tech.
-              @components.NewSwitchConcrete(row.selectBoxID()).
+              @fields.NewSwitchConcrete(row.selectBoxID()).
                  Label("").
                  Checkbox().
                  Attributes(map[string]any{

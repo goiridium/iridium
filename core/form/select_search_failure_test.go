@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
 )
@@ -29,16 +29,16 @@ func TestSelectWithFailingSearchCallbackStillRenders(t *testing.T) {
 	batch.RegisterUserType[remoteSelectModel]()
 	viewdefaults.RegisterDefaultViews()
 
-	owner := components.NewSelectResolvable[remoteSelectModel, string]("Owner").
+	owner := fields.NewSelect[remoteSelectModel]("Owner").
 		OptionLabelFromValue(func(_ *ctxForm.Field[remoteSelectModel], value string) (string, error) {
 			return "User " + value, nil
 		})
 	owner.SearchResultsCallback = func(*ctxForm.SelectSearch) (collections.IOrderedMap[string, string], error) {
 		return nil, errors.New("directory unavailable")
 	}
-	definition := form.NewForm[remoteSelectModel](nil).
+	definition := form.New[remoteSelectModel](nil).
 		Operation(enum.FormOperationCreate.String()).
-		FEID("remote-select").
+		ID("remote-select").
 		Schema(owner).
 		FillState(func(ctx *ctxForm.FormSubmit[remoteSelectModel]) error {
 			return ctx.SetStateValue("Owner", formstate.Present("42"))

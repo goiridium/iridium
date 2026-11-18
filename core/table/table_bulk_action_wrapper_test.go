@@ -14,7 +14,7 @@ import (
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
-	tableAction "github.com/goiridium/iridium/core/table/action"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -38,11 +38,11 @@ func (d checkedRowsDriver) FindByID(ctx context.Context, id string, relations ..
 // driver is asked row by row.
 func TestBulkActionRunsAWrappingDriversFindByID(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "a"}, {ID: 2, Status: "b"}, {ID: 3, Status: "c"}}
-	d := checkedRowsDriver{slicedriver.NewSliceDriver(&rows, nil)}
+	d := checkedRowsDriver{slicedriver.New(&rows, nil)}
 	defaults.RegisterDefaultViews()
 	var got []uint
-	definition := table.NewTable[renderedTableModel](d).FEID("events").BulkActions(
-		tableAction.NewBulkActionResolvable[renderedTableModel]("archive-all", d).
+	definition := table.New[renderedTableModel](d).ID("events").BulkActions(
+		tableactions.NewBulkAction[renderedTableModel]("archive-all").Driver(d).
 			Callback(func(ctx *ctxTable.TableBulkAction[renderedTableModel]) error {
 				for _, model := range ctx.Models {
 					got = append(got, model.ID)

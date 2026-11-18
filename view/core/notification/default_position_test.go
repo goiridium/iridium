@@ -21,7 +21,7 @@ func TestTheToastContainerCarriesTheDefaultPosition(t *testing.T) {
 		t.Helper()
 		previous := config.Config
 		t.Cleanup(func() { config.Config = previous })
-		cfg := config.NewIridiumConfig()
+		cfg := config.New()
 		cfg.NotificationPosition = position
 		config.Config = cfg
 		var output bytes.Buffer
@@ -56,7 +56,7 @@ func (u positionedViewUser) GetNotificationPosition() enum.NotificationPosition 
 func TestTheToastContainerCarriesTheUsersPosition(t *testing.T) {
 	previous := config.Config
 	t.Cleanup(func() { config.Config = previous })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 
 	render := func(account user.IUser) string {
 		t.Helper()

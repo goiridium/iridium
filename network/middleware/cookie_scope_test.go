@@ -9,7 +9,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
-	corecontext "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/gorilla/sessions"
 )
 
@@ -56,11 +56,11 @@ func checkScope(t *testing.T, what string, cookie *http.Cookie, deleted bool) {
 func TestCookiesAreSetAndDeletedWithTheConfiguredPathAndDomain(t *testing.T) {
 	previousConfig, previousStore, previousFactory := config.Config, auth.Store, user.UserFactory
 	t.Cleanup(func() { config.Config, auth.Store, user.UserFactory = previousConfig, previousStore, previousFactory })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	config.Config.CookiePath = "/admin"
 	config.Config.CookieDomain = "example.test"
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
-	hash, err := corecontext.HashPassword("correct horse")
+	hash, err := ctxBase.HashPassword("correct horse")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,11 +68,11 @@ func TestCookiesAreSetAndDeletedWithTheConfiguredPathAndDomain(t *testing.T) {
 	user.UserFactory = func() user.IUser { return account }
 
 	csrf := httptest.NewRecorder()
-	CSRFMiddleware(okHandler).ServeHTTP(csrf, httptest.NewRequest(http.MethodGet, "/admin", nil))
+	CSRF(okHandler).ServeHTTP(csrf, httptest.NewRequest(http.MethodGet, "/admin", nil))
 	checkScope(t, "CSRF token", setCookie(t, csrf, config.Config.CSRFCookieName()), false)
 
 	login := httptest.NewRecorder()
-	loginCtx := corecontext.NewContext(httptest.NewRequest(http.MethodPost, "/admin/login", nil), login)
+	loginCtx := ctxBase.NewContext(httptest.NewRequest(http.MethodPost, "/admin/login", nil), login)
 	if _, err := loginCtx.LoginUser("admin@example.test", "correct horse"); err != nil {
 		t.Fatalf("LoginUser: %v", err)
 	}
@@ -83,7 +83,7 @@ func TestCookiesAreSetAndDeletedWithTheConfiguredPathAndDomain(t *testing.T) {
 	logoutRequest := httptest.NewRequest(http.MethodPost, "/admin/logout", nil)
 	logoutRequest.AddCookie(setCookie(t, login, config.Config.SessionCookieName()))
 	logout := httptest.NewRecorder()
-	logoutCtx := corecontext.NewContext(logoutRequest, logout)
+	logoutCtx := ctxBase.NewContext(logoutRequest, logout)
 	if err := logoutCtx.LogoutUser(); err != nil {
 		t.Fatalf("LogoutUser: %v", err)
 	}
@@ -91,12 +91,12 @@ func TestCookiesAreSetAndDeletedWithTheConfiguredPathAndDomain(t *testing.T) {
 	checkScope(t, "CSRF token rotated at logout", setCookie(t, logout, config.Config.CSRFCookieName()), true)
 
 	anonymous := httptest.NewRecorder()
-	anonymousCtx := corecontext.NewContext(httptest.NewRequest(http.MethodGet, "/admin", nil), anonymous)
-	anonymousCtx.GetAnonSession()
+	anonymousCtx := ctxBase.NewContext(httptest.NewRequest(http.MethodGet, "/admin", nil), anonymous)
+	anonymousCtx.AnonSession()
 	checkScope(t, "anonymous session", setCookie(t, anonymous, config.Config.AnonCookieName()), false)
 
 	binding := httptest.NewRecorder()
-	bindingCtx := corecontext.NewContext(httptest.NewRequest(http.MethodGet, "/admin", nil), binding)
+	bindingCtx := ctxBase.NewContext(httptest.NewRequest(http.MethodGet, "/admin", nil), binding)
 	bindingCtx.GetFormBindingID()
 	checkScope(t, "form binding session", setCookie(t, binding, config.Config.SessionCookieName()), false)
 
@@ -115,10 +115,10 @@ func TestCookiesAreSetAndDeletedWithTheConfiguredPathAndDomain(t *testing.T) {
 func TestCookiesUseTheConfiguredPrefix(t *testing.T) {
 	previousConfig, previousStore, previousFactory := config.Config, auth.Store, user.UserFactory
 	t.Cleanup(func() { config.Config, auth.Store, user.UserFactory = previousConfig, previousStore, previousFactory })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	config.Config.CookiePrefix = "cps-"
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
-	hash, err := corecontext.HashPassword("correct horse")
+	hash, err := ctxBase.HashPassword("correct horse")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -127,13 +127,13 @@ func TestCookiesUseTheConfiguredPrefix(t *testing.T) {
 	otherApp := &http.Cookie{Name: "ir-session", Value: "signed-in-to-the-other-app"}
 
 	csrf := httptest.NewRecorder()
-	CSRFMiddleware(okHandler).ServeHTTP(csrf, httptest.NewRequest(http.MethodGet, "/admin", nil))
+	CSRF(okHandler).ServeHTTP(csrf, httptest.NewRequest(http.MethodGet, "/admin", nil))
 	setCookie(t, csrf, "cps-csrf")
 
 	loginRequest := httptest.NewRequest(http.MethodPost, "/admin/login", nil)
 	loginRequest.AddCookie(otherApp)
 	login := httptest.NewRecorder()
-	loginCtx := corecontext.NewContext(loginRequest, login)
+	loginCtx := ctxBase.NewContext(loginRequest, login)
 	if _, err := loginCtx.LoginUser("admin@example.test", "correct horse"); err != nil {
 		t.Fatalf("LoginUser: %v", err)
 	}

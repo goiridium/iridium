@@ -14,9 +14,9 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	fieldComponents "github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -32,9 +32,9 @@ func TestInlineUpdateOfAnExcludedColumnIsNotFound(t *testing.T) {
 			defaults.RegisterDefaultViews()
 			rows := []renderedTableModel{{ID: 1, Status: "open"}}
 			updates := 0
-			definition := table.NewTable[renderedTableModel](slicedriver.NewSliceDriver(&rows, &sync.RWMutex{})).
-				FEID("events").
-				Columns(tableComponents.NewSelectColumnResolvable[renderedTableModel]("Status").
+			definition := table.New[renderedTableModel](slicedriver.New(&rows, &sync.RWMutex{})).
+				ID("events").
+				Columns(columns.NewSelect[renderedTableModel]("Status").
 					Options([]collections.Pair[string, string]{{Key: "open", Value: "Open"}, {Key: "closed", Value: "Closed"}}).
 					ExcludeFn(func(*ctxDriver.Column) bool { return excluded }).
 					AuthorizeUsing(func(*ctxTable.InlineEdit[renderedTableModel]) bool { return true }).
@@ -87,10 +87,10 @@ func TestInlineSelectStoresOnlyItsOptions(t *testing.T) {
 			defaults.RegisterDefaultViews()
 			rows := []renderedTableModel{{ID: 1, Status: "open"}}
 			var saved []string
-			definition := table.NewTable[renderedTableModel](slicedriver.NewSliceDriver(&rows, &sync.RWMutex{})).
-				FEID("events").
-				Columns(tableComponents.NewSelectColumnResolvable[renderedTableModel]("Status").
-					Field(fieldComponents.NewSelectResolvable[renderedTableModel, string]("Status").DisabledOptions([]string{"archived"})).
+			definition := table.New[renderedTableModel](slicedriver.New(&rows, &sync.RWMutex{})).
+				ID("events").
+				Columns(columns.NewSelect[renderedTableModel]("Status").
+					Field(fields.NewSelect[renderedTableModel]("Status").DisabledOptions([]string{"archived"})).
 					OptionsFn(func(*ctxForm.Field[renderedTableModel]) []collections.Pair[string, string] {
 						return []collections.Pair[string, string]{{Key: "open", Value: "Open"}, {Key: "closed", Value: "Closed"}, {Key: "archived", Value: "Archived"}}
 					}).

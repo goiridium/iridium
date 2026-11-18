@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -44,23 +44,23 @@ func TestMalformedFormSubmissionsAreRejectedWithoutServerErrors(t *testing.T) {
 
 	at := time.Date(2026, 9, 24, 12, 0, 0, 0, time.Local)
 	rows := []malformedModel{{ID: 1, Name: "original", Count: 7, Kind: "x", At: at, Colour: "#000000", Ratio: 2.5, Qty: 3}}
-	definition := form.NewForm[malformedModel](slicedriver.NewSliceDriver(&rows, nil)).
-		FEID("malformed").
+	definition := form.New[malformedModel](slicedriver.New(&rows, nil)).
+		ID("malformed").
 		Operation("edit").
 		Schema(
-			components.NewInputResolvable[malformedModel, string]("Name"),
-			components.NewInputResolvable[malformedModel, int]("Count"),
-			components.NewSwitchResolvable[malformedModel, bool]("Enabled"),
-			components.NewSelectResolvable[malformedModel, string]("Kind").
+			fields.NewInput[malformedModel]("Name"),
+			fields.NewInput[malformedModel]("Count"),
+			fields.NewSwitch[malformedModel]("Enabled"),
+			fields.NewSelect[malformedModel]("Kind").
 				Options([]collections.Pair[string, string]{{Key: "x", Value: "X"}, {Key: "y", Value: "Y"}}),
-			components.NewTimeResolvable[malformedModel, time.Time]("At"),
-			components.NewTextAreaResolvable[malformedModel, string]("Notes"),
-			components.NewColorResolvable[malformedModel, string]("Colour"),
-			components.NewRangeResolvable[malformedModel, int]("Level"),
-			components.NewSelectResolvable[malformedModel, []string]("Tags").Multiple().
+			fields.NewTime[malformedModel]("At"),
+			fields.NewTextArea[malformedModel]("Notes"),
+			fields.NewColor[malformedModel]("Colour"),
+			fields.NewRange[malformedModel]("Level"),
+			fields.NewSelect[malformedModel]("Tags").Multiple().
 				Options([]collections.Pair[string, string]{{Key: "a", Value: "A"}}),
-			components.NewInputResolvable[malformedModel, float64]("Ratio").Numeric().NumberBetween(0, 10),
-			components.NewInputResolvable[malformedModel, int]("Qty").Integer().MinValue(0).MaxValue(99),
+			fields.NewInput[malformedModel]("Ratio").Numeric().NumberBetween(0, 10),
+			fields.NewInput[malformedModel]("Qty").Integer().MinValue(0).MaxValue(99),
 		)
 	resolvable := form.NewFormResolvable("things/{id}", definition).
 		Action(func(ctx *ctxForm.FormSubmit[malformedModel]) error {

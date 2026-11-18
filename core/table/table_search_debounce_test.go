@@ -3,20 +3,21 @@ package table
 import (
 	"net/http/httptest"
 	"testing"
+	"time"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	irconfig "github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // A table copied the app's InputDebounceMs for its search when it was built,
-// usually before NewIridiumApp(cfg) sets it, so its search kept the default
+// usually before NewApp(cfg) sets it, so its search kept the default
 // 500ms. The configured value is read when the table resolves; the table's
 // own SearchDebounceMs wins.
 func TestTableSearchReadsTheConfiguredDebounceWhenItResolves(t *testing.T) {
-	plain := NewTable[tableDriverContextModel](tableDriverContextTestDriver{}).FEID("events")
-	own := NewTable[tableDriverContextModel](tableDriverContextTestDriver{}).FEID("events").SearchDebounceMs(250)
+	plain := New[tableDriverContextModel](tableDriverContextTestDriver{}).ID("events")
+	own := New[tableDriverContextModel](tableDriverContextTestDriver{}).ID("events").SearchDebounce(250 * time.Millisecond)
 	previous := irconfig.Config.InputDebounceMs
 	irconfig.Config.InputDebounceMs = 100
 	t.Cleanup(func() { irconfig.Config.InputDebounceMs = previous })
@@ -25,7 +26,7 @@ func TestTableSearchReadsTheConfiguredDebounceWhenItResolves(t *testing.T) {
 		definition *TableDefinition[tableDriverContextModel]
 		want       int
 	}{"built before the config": {plain, 100}, "with its own SearchDebounceMs": {own, 250}} {
-		instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
+		instance, err := registry.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
 			httptest.NewRecorder(), httptest.NewRequest("GET", "/events", nil), resolvers.TableResolverList, NewTableResolvable("/events", tc.definition),
 		)
 		if err != nil {

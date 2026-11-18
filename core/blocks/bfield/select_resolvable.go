@@ -3,14 +3,14 @@ package bfield
 import (
 	"github.com/goiridium/iridium/core/blocks/bfield/constants"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/iridiumgo/iridium-icons/icon"
 )
 
-type SelectBlockResolvable[Ctx context.CustomContext] struct {
+type SelectBlockResolvable[Ctx ctxBase.CustomContext] struct {
 	SearchableBool               tools.Resolvable[Ctx, bool]
 	ScrollableBool               tools.Resolvable[Ctx, bool]
 	SingleLineBool               tools.Resolvable[Ctx, bool]
@@ -38,7 +38,7 @@ type SelectBlockResolvable[Ctx context.CustomContext] struct {
 	PostfixIconObj         tools.Resolvable[Ctx, *icon.Icon]
 }
 
-func NewSelectBlockResolvable[Ctx context.CustomContext]() *SelectBlockResolvable[Ctx] {
+func NewSelectBlockResolvable[Ctx ctxBase.CustomContext]() *SelectBlockResolvable[Ctx] {
 	return &SelectBlockResolvable[Ctx]{
 
 		ScrollableBool:        tools.Resolvable[Ctx, bool]{StaticValue: true, IsStatic: true},

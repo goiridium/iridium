@@ -20,13 +20,13 @@ import (
 	"fmt"
 	"github.com/a-h/templ"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fieldUtil"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // WizardResolvable is the wizard container.  It accepts a list of step
@@ -55,7 +55,7 @@ type WizardResolvable[T core.Model] struct {
 	BackLabelStr tools.Resolvable[*ctxForm.Field[T], string]
 }
 
-func NewWizardResolvable[T core.Model](name string) *WizardResolvable[T] {
+func NewWizard[T core.Model](name string) *WizardResolvable[T] {
 	RegisterWizardResolvers[T]()
 	return &WizardResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
@@ -85,8 +85,8 @@ func (w *WizardResolvable[T]) Schema(steps ...field.IFormFieldResolvable[T]) *Wi
 // jump directly to it (forward AND backward).  Off by default —
 // wizards usually exist to enforce a guided sequence, so keeping
 // non-linear navigation opt-in matches the typical use case.
-func (w *WizardResolvable[T]) Skippable() *WizardResolvable[T] {
-	tools.SetFieldValue(&w.SkippableBool, true)
+func (w *WizardResolvable[T]) Skippable(on ...bool) *WizardResolvable[T] {
+	tools.SetFieldValue(&w.SkippableBool, len(on) == 0 || on[0])
 	return w
 }
 
@@ -134,7 +134,7 @@ func (w *WizardResolvable[T]) BackLabelFn(fn func(ctx *ctxForm.Field[T]) string)
 }
 
 func (w *WizardResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return bootstrap.MustResolveConcreteWithContext[*WizardResolvable[T], *WizardConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*WizardResolvable[T], *WizardConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.WizardResolver, w,
 	)
 }
@@ -212,7 +212,11 @@ func (rg *WizardResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) ma
 
 // ColumnSpanFull allows you to set a full column span for your layout. This is for the grid/form that contains your layout.
 // For controlling the column span of the fields inside your layout, use the SchemaColumns methods.
-func (rg *WizardResolvable[T]) ColumnSpanFull() *WizardResolvable[T] {
+func (rg *WizardResolvable[T]) ColumnSpanFull(on ...bool) *WizardResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&rg.ColumnSpanMap, map[string]int(nil))
+		return rg
+	}
 	tools.SetFieldValue(&rg.ColumnSpanMap, map[string]int{})
 	return rg
 }
@@ -240,8 +244,8 @@ func (rg *WizardResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field.
-func (ir *WizardResolvable[T]) Hidden() *WizardResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, true)
+func (ir *WizardResolvable[T]) Hidden(on ...bool) *WizardResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) == 0 || on[0])
 	return ir
 }
 
@@ -252,12 +256,8 @@ func (ir *WizardResolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) 
 }
 
 // Visible makes the layout visible. By default, all layouts are visible. See Hidden for the inverse.
-func (ir *WizardResolvable[T]) Visible(con ...bool) *WizardResolvable[T] {
-	if len(con) > 0 {
-		tools.SetFieldValue(&ir.HiddenBool, !con[0])
-		return ir
-	}
-	tools.SetFieldValue(&ir.HiddenBool, false)
+func (ir *WizardResolvable[T]) Visible(on ...bool) *WizardResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) > 0 && !on[0])
 	return ir
 }
 
@@ -272,8 +272,8 @@ func (ir *WizardResolvable[T]) VisibleFn(value func(ctx *ctxForm.Field[T]) bool)
 // Disabled disables this layout. When a layout is disabled, every form
 // component nested underneath it is disabled too (they can not be interacted
 // with and are not submitted with the form).
-func (ir *WizardResolvable[T]) Disabled() *WizardResolvable[T] {
-	tools.SetFieldValue(&ir.DisabledBool, true)
+func (ir *WizardResolvable[T]) Disabled(on ...bool) *WizardResolvable[T] {
+	tools.SetFieldValue(&ir.DisabledBool, len(on) == 0 || on[0])
 	return ir
 }
 

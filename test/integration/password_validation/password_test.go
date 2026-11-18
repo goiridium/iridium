@@ -17,7 +17,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/gorilla/sessions"
@@ -34,8 +34,8 @@ type account struct {
 func TestPasswordValidationFollowsInteraction(t *testing.T) {
 	previousConfig, previousStore := config.Config, auth.Store
 	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
-	cfg := config.NewIridiumConfig()
-	cfg.AppEnv = "test"
+	cfg := config.New()
+	cfg.AppEnv = config.EnvTest
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 	config.Config = cfg
@@ -43,9 +43,9 @@ func TestPasswordValidationFollowsInteraction(t *testing.T) {
 	batch.RegisterUserType[account]()
 	saves := 0
 	var savedState *formstate.State
-	definition := form.NewForm[account](nil).Operation("create").Schema(
-		components.NewInputResolvable[account, string]("Username").Live().Required(),
-		components.NewInputResolvable[account, string]("Password").Password().Required(),
+	definition := form.New[account](nil).Operation("create").Schema(
+		fields.NewInput[account]("Username").Live().Required(),
+		fields.NewInput[account]("Password").Password().Required(),
 	).Action(func(ctx *ctxForm.FormSubmit[account]) error {
 		saves++
 		savedState = ctx.StatePointer()

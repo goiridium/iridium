@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -29,10 +29,10 @@ func TestALiveRequestWithoutItsFieldIsABadRequest(t *testing.T) {
 	batch.RegisterUserType[liveTriggerModel]()
 	viewdefaults.RegisterDefaultViews()
 
-	definition := form.NewForm[liveTriggerModel](nil).
+	definition := form.New[liveTriggerModel](nil).
 		Operation(enum.FormOperationCreate.String()).
-		FEID("live-trigger").
-		Schema(components.NewInputResolvable[liveTriggerModel, string]("Detail").Live())
+		ID("live-trigger").
+		Schema(fields.NewInput[liveTriggerModel]("Detail").Live())
 	resolvable := form.NewFormResolvable("live-trigger", definition)
 	mux := http.NewServeMux()
 	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))

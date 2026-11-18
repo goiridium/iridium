@@ -9,13 +9,13 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // Tone is the colour an icon is drawn in, from the theme.
@@ -43,9 +43,9 @@ type IconResolvable[T core.Model] struct {
 	size tools.Resolvable[*ctxForm.Field[T], string]
 }
 
-// NewIconResolvable returns a display field showing the model's field name
+// NewIcon returns a display field showing the model's field name
 // as icons.
-func NewIconResolvable[T core.Model](name string) *IconResolvable[T] {
+func NewIcon[T core.Model](name string) *IconResolvable[T] {
 	return &IconResolvable[T]{base: newBase[T](name)}
 }
 
@@ -135,7 +135,7 @@ func (i *IconConcrete) Component() templ.Component {
 	if i.HiddenBool {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveTypedView(views.DisplayIcon, i)
+	return registry.MustResolveTypedView(views.DisplayIcon, i)
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY
@@ -191,8 +191,8 @@ func (d *IconResolvable[T]) DescriptionFn(description func(ctx *ctxForm.Field[T]
 }
 
 // Inline puts the label beside the value instead of above it.
-func (d *IconResolvable[T]) Inline() *IconResolvable[T] {
-	d.custom.Inline()
+func (d *IconResolvable[T]) Inline(on ...bool) *IconResolvable[T] {
+	d.custom.Inline(on...)
 	return d
 }
 
@@ -203,8 +203,8 @@ func (d *IconResolvable[T]) InlineFn(inline func(ctx *ctxForm.Field[T]) bool) *I
 }
 
 // Hidden hides the field. See Visible for the inverse.
-func (d *IconResolvable[T]) Hidden() *IconResolvable[T] {
-	d.custom.Hidden()
+func (d *IconResolvable[T]) Hidden(on ...bool) *IconResolvable[T] {
+	d.custom.Hidden(on...)
 	return d
 }
 
@@ -215,8 +215,8 @@ func (d *IconResolvable[T]) HiddenFn(hidden func(ctx *ctxForm.Field[T]) bool) *I
 }
 
 // Visible shows the field; fields are visible by default. See Hidden.
-func (d *IconResolvable[T]) Visible(con ...bool) *IconResolvable[T] {
-	d.custom.Visible(con...)
+func (d *IconResolvable[T]) Visible(on ...bool) *IconResolvable[T] {
+	d.custom.Visible(on...)
 	return d
 }
 
@@ -246,8 +246,8 @@ func (d *IconResolvable[T]) ColumnSpanFixed(spans int) *IconResolvable[T] {
 }
 
 // ColumnSpanFull spans the whole grid the field is in.
-func (d *IconResolvable[T]) ColumnSpanFull() *IconResolvable[T] {
-	d.custom.ColumnSpanFull()
+func (d *IconResolvable[T]) ColumnSpanFull(on ...bool) *IconResolvable[T] {
+	d.custom.ColumnSpanFull(on...)
 	return d
 }
 
@@ -263,23 +263,23 @@ func (d *IconResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) 
 	return d
 }
 
-// State sets the value the field shows in place of the record's: a computed
+// StateFn sets the value the field shows in place of the record's: a computed
 // or related value. It runs when the field renders, not while a form saves.
-func (d *IconResolvable[T]) State(state func(ctx *ctxForm.Field[T]) string) *IconResolvable[T] {
+func (d *IconResolvable[T]) StateFn(state func(ctx *ctxForm.Field[T]) string) *IconResolvable[T] {
 	d.state = func(ctx *ctxForm.Field[T]) []string { return []string{state(ctx)} }
 	return d
 }
 
-// StateArr is State for several values, each shown on its own.
-func (d *IconResolvable[T]) StateArr(state func(ctx *ctxForm.Field[T]) []string) *IconResolvable[T] {
+// StateArrFn is StateFn for several values, each shown on its own.
+func (d *IconResolvable[T]) StateArrFn(state func(ctx *ctxForm.Field[T]) []string) *IconResolvable[T] {
 	d.state = state
 	return d
 }
 
-// Format turns each value into the text shown for it, such as a status
+// FormatFn turns each value into the text shown for it, such as a status
 // code into its name. Styles chosen from the value (a badge's variant, an
 // icon) still see the value itself.
-func (d *IconResolvable[T]) Format(format func(value string, ctx *ctxForm.Field[T]) string) *IconResolvable[T] {
+func (d *IconResolvable[T]) FormatFn(format func(value string, ctx *ctxForm.Field[T]) string) *IconResolvable[T] {
 	d.format = format
 	return d
 }

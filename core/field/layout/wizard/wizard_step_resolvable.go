@@ -4,13 +4,13 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fieldUtil"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // WizardStepResolvable is a single step inside a Wizard.  Each step
@@ -28,7 +28,7 @@ type WizardStepResolvable[T core.Model] struct {
 	IconObj        tools.Resolvable[*ctxForm.Field[T], *icon.Icon]
 }
 
-func NewWizardStepResolvable[T core.Model](name string) *WizardStepResolvable[T] {
+func NewWizardStep[T core.Model](name string) *WizardStepResolvable[T] {
 	RegisterWizardStepResolvers[T]()
 	return &WizardStepResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
@@ -84,7 +84,7 @@ func (s *WizardStepResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]
 }
 
 func (s *WizardStepResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return bootstrap.MustResolveConcreteWithContext[*WizardStepResolvable[T], *WizardStepConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*WizardStepResolvable[T], *WizardStepConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.WizardStepResolver, s,
 	)
 }
@@ -161,7 +161,11 @@ func (rg *WizardStepResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]
 
 // ColumnSpanFull allows you to set a full column span for your layout. This is for the grid/form that contains your layout.
 // For controlling the column span of the fields inside your layout, use the SchemaColumns methods.
-func (rg *WizardStepResolvable[T]) ColumnSpanFull() *WizardStepResolvable[T] {
+func (rg *WizardStepResolvable[T]) ColumnSpanFull(on ...bool) *WizardStepResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&rg.ColumnSpanMap, map[string]int(nil))
+		return rg
+	}
 	tools.SetFieldValue(&rg.ColumnSpanMap, map[string]int{})
 	return rg
 }
@@ -189,8 +193,8 @@ func (rg *WizardStepResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Fie
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field.
-func (ir *WizardStepResolvable[T]) Hidden() *WizardStepResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, true)
+func (ir *WizardStepResolvable[T]) Hidden(on ...bool) *WizardStepResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) == 0 || on[0])
 	return ir
 }
 
@@ -201,12 +205,8 @@ func (ir *WizardStepResolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) bo
 }
 
 // Visible makes the layout visible. By default, all layouts are visible. See Hidden for the inverse.
-func (ir *WizardStepResolvable[T]) Visible(con ...bool) *WizardStepResolvable[T] {
-	if len(con) > 0 {
-		tools.SetFieldValue(&ir.HiddenBool, !con[0])
-		return ir
-	}
-	tools.SetFieldValue(&ir.HiddenBool, false)
+func (ir *WizardStepResolvable[T]) Visible(on ...bool) *WizardStepResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) > 0 && !on[0])
 	return ir
 }
 
@@ -221,8 +221,8 @@ func (ir *WizardStepResolvable[T]) VisibleFn(value func(ctx *ctxForm.Field[T]) b
 // Disabled disables this layout. When a layout is disabled, every form
 // component nested underneath it is disabled too (they can not be interacted
 // with and are not submitted with the form).
-func (ir *WizardStepResolvable[T]) Disabled() *WizardStepResolvable[T] {
-	tools.SetFieldValue(&ir.DisabledBool, true)
+func (ir *WizardStepResolvable[T]) Disabled(on ...bool) *WizardStepResolvable[T] {
+	tools.SetFieldValue(&ir.DisabledBool, len(on) == 0 || on[0])
 	return ir
 }
 

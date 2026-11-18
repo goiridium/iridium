@@ -9,14 +9,14 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import (
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 )
 
 type TimePicker struct {
-	*components.TimeConcrete
+	*fields.TimeConcrete
 }
 
-func NewTimePicker(d *components.TimeConcrete) *TimePicker {
+func NewTimePicker(d *fields.TimeConcrete) *TimePicker {
 	return &TimePicker{
 		TimeConcrete: d,
 	}

@@ -3,23 +3,23 @@ package notification
 import (
 	"net/http"
 
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxNotification"
 )
 
 func notificationActionContextFromRequest[T any](w http.ResponseWriter, r *http.Request, key string) (*ctxNotification.Action[T], error) {
-	base := context.NewContext(r, w)
+	base := ctxBase.NewContext(r, w)
 	if token := r.URL.Query().Get("token"); token != "" {
 		claims, err := decodeTemporaryAction(token)
 		if err != nil || claims.Key != key {
 			return nil, ErrNotificationActionInvalid
 		}
-		account := base.UserPtr()
+		account, _ := base.User()
 		if claims.UserID != 0 {
 			if account == nil || account.GetID() != claims.UserID {
 				return nil, ErrNotificationActionNotFound
 			}
-		} else if !claims.sentToSession(base.GetAnonSession()) {
+		} else if !claims.sentToSession(base.AnonSession()) {
 			return nil, ErrNotificationActionNotFound
 		}
 		payload, err := decodeActionPayload[T](claims.Payload)
@@ -36,7 +36,7 @@ func notificationActionContextFromRequest[T any](w http.ResponseWriter, r *http.
 		}, nil
 	}
 
-	account := base.UserPtr()
+	account, _ := base.User()
 	if account == nil || account.GetID() == 0 {
 		return nil, ErrNotificationActionNotFound
 	}

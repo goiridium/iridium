@@ -31,7 +31,7 @@ func TestServeShutsDownPromptlyWithAnOpenSSEStream(t *testing.T) {
 	port := free.Addr().(*net.TCPAddr).Port
 	free.Close()
 
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.AppHost = "127.0.0.1"
 	cfg.AppPort = strconv.Itoa(port)
 	cfg.ShowStartupBanner = false

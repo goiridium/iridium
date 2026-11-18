@@ -15,7 +15,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 )
 
@@ -34,18 +34,18 @@ var fillModelModes = []collections.Pair[string, string]{{Key: "0", Value: "Main"
 // renderSettingsForm renders a form with no record route, the way a panel form
 // page backed by FillModel is set up, and returns its Mode select and the
 // value of its Port input.
-func renderSettingsForm[T core.Model](t *testing.T, definition *form.FormDefinitionResolvable[T], fields ...field.IFormFieldResolvable[T]) (mode *components.SelectConcrete, port string) {
+func renderSettingsForm[T core.Model](t *testing.T, definition *form.FormDefinitionResolvable[T], schema ...field.IFormFieldResolvable[T]) (mode *fields.SelectConcrete, port string) {
 	t.Helper()
 	configureStatefulForms(t)
 	batch.RegisterUserType[T]()
 	viewdefaults.RegisterDefaultViews()
-	definition.Schema(fields...)
+	definition.Schema(schema...)
 	resolvable := form.NewFormResolvable("settings", definition)
 	checkpoint, _ := renderStatefulFormRequest(t, resolvable, httptest.NewRequest(http.MethodGet, "/settings/form", nil))
 	for _, field := range checkpoint.FieldsArr {
 		switch field.GetFormName() {
 		case "Mode":
-			mode, _ = field.(*components.SelectConcrete)
+			mode, _ = field.(*fields.SelectConcrete)
 		case "Port":
 			port = strings.Join(field.GetValue(), ",")
 		}
@@ -61,13 +61,13 @@ func renderSettingsForm[T core.Model](t *testing.T, definition *form.FormDefinit
 // settings page storing Mode 0 therefore showed no option selected although
 // "0" is one of the select's options. A supplied model now shows as it is.
 func TestFillModelKeepsZeroValues(t *testing.T) {
-	definition := form.NewForm[fillModelSettings](nil).
+	definition := form.New[fillModelSettings](nil).
 		FillModel(func(*ctxForm.FormSubmit[fillModelSettings]) (*fillModelSettings, error) {
 			return &fillModelSettings{Mode: 0, Port: 0}, nil
 		})
 	mode, port := renderSettingsForm(t, definition,
-		components.NewSelectResolvable[fillModelSettings, string]("Mode").Options(fillModelModes),
-		components.NewInputResolvable[fillModelSettings, int]("Port").DefaultValue(8080),
+		fields.NewSelect[fillModelSettings]("Mode").Options(fillModelModes),
+		fields.NewInput[fillModelSettings]("Port").DefaultValueAs(8080),
 	)
 
 	if strings.Join(mode.ValueArr, ",") != "0" || strings.Join(mode.AlpineKeysArr, ",") != "0" {
@@ -88,13 +88,13 @@ func TestFillModelKeepsZeroValues(t *testing.T) {
 // A model field that should start empty says so with a nil pointer: the
 // select shows no option and the input shows its DefaultValue.
 func TestFillModelNilPointerStartsEmpty(t *testing.T) {
-	definition := form.NewForm[fillModelOptionalSettings](nil).
+	definition := form.New[fillModelOptionalSettings](nil).
 		FillModel(func(*ctxForm.FormSubmit[fillModelOptionalSettings]) (*fillModelOptionalSettings, error) {
 			return &fillModelOptionalSettings{}, nil
 		})
 	mode, port := renderSettingsForm(t, definition,
-		components.NewSelectResolvable[fillModelOptionalSettings, string]("Mode").Options(fillModelModes),
-		components.NewInputResolvable[fillModelOptionalSettings, int]("Port").DefaultValue(8080),
+		fields.NewSelect[fillModelOptionalSettings]("Mode").Options(fillModelModes),
+		fields.NewInput[fillModelOptionalSettings]("Port").DefaultValueAs(8080),
 	)
 
 	if len(mode.AlpineKeysArr) != 0 || port != "8080" {
@@ -106,10 +106,10 @@ func TestFillModelNilPointerStartsEmpty(t *testing.T) {
 // carry no information and still render empty.
 func TestCreateFormStartsWithoutZeroValues(t *testing.T) {
 	var rows []fillModelSettings
-	definition := form.NewForm[fillModelSettings](slicedriver.NewSliceDriver(&rows, nil))
+	definition := form.New[fillModelSettings](slicedriver.New(&rows, nil))
 	mode, port := renderSettingsForm(t, definition,
-		components.NewSelectResolvable[fillModelSettings, string]("Mode").Options(fillModelModes),
-		components.NewInputResolvable[fillModelSettings, int]("Port"),
+		fields.NewSelect[fillModelSettings]("Mode").Options(fillModelModes),
+		fields.NewInput[fillModelSettings]("Port"),
 	)
 
 	if len(mode.AlpineKeysArr) != 0 || port != "" {

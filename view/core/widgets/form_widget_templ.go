@@ -9,14 +9,14 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import (
-	"github.com/goiridium/iridium/core/widget/form"
+	"github.com/goiridium/iridium/core/widget/formwidget"
 )
 
 type FormWidget struct {
-	*form.FormWidgetInstance
+	*formwidget.FormWidgetInstance
 }
 
-func NewFormWidget(u *form.FormWidgetInstance) *FormWidget {
+func NewFormWidget(u *formwidget.FormWidgetInstance) *FormWidget {
 	return &FormWidget{
 		FormWidgetInstance: u,
 	}

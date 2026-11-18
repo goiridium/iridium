@@ -11,10 +11,9 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/blocks"
-	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -33,21 +32,20 @@ func renderWithoutPanic(t *testing.T, c templ.Component) {
 	}
 }
 
-// An options map given as nil (a lookup that found nothing, passed on as it
-// is) panicked on every render of the field. It now counts as no options.
+// Options given as nil (a lookup that found nothing, passed on as it is)
+// panicked on every render of the field. They count as no options.
 func TestNilOptionsRenderAsNoOptions(t *testing.T) {
-	var none collections.IOrderedMap[string, string]
 	for name, schema := range map[string]field.IFormFieldResolvable[nativeCountryModel]{
-		"select, OptionsOrderedMap(nil)":        components.NewSelectResolvable[nativeCountryModel, string]("Country").OptionsOrderedMap(none),
-		"native select, OptionsOrderedMap(nil)": components.NewSelectResolvable[nativeCountryModel, string]("Country").OptionsOrderedMap(none).Native(),
+		"select, Options(nil)":        fields.NewSelect[nativeCountryModel]("Country").Options(nil),
+		"native select, Options(nil)": fields.NewSelect[nativeCountryModel]("Country").Options(nil).Native(),
 	} {
 		t.Run(name, func(t *testing.T) {
 			configureStatefulForms(t)
 			batch.RegisterUserType[nativeCountryModel]()
 			viewdefaults.RegisterDefaultViews()
 			rows := []nativeCountryModel{{ID: 1, Country: "ca"}}
-			definition := form.NewForm[nativeCountryModel](slicedriver.NewSliceDriver(&rows, nil)).
-				FEID("country").
+			definition := form.New[nativeCountryModel](slicedriver.New(&rows, nil)).
+				ID("country").
 				Operation("edit").
 				Schema(schema)
 			resolvable := form.NewFormResolvable("country/{id}", definition)
@@ -71,12 +69,11 @@ func TestNilOptionsRenderAsNoOptions(t *testing.T) {
 
 	t.Run("concretes given Options(nil)", func(t *testing.T) {
 		viewdefaults.RegisterDefaultViews()
-		typedNil := (*collections.OrderedMap[string, string])(nil)
 		for _, c := range []templ.Component{
-			components.NewSelectConcrete("Country").Options(none).Component(),
-			components.NewSelectNativeConcrete("Country").Options(typedNil).Component(),
-			components.NewRadioConcrete("Country").Options(none).Component(),
-			blocks.NewTabButtonsConcrete().Options(typedNil).Component(),
+			fields.NewSelectConcrete("Country").Options(nil).Component(),
+			fields.NewSelectNativeConcrete("Country").Options(nil).Component(),
+			fields.NewRadioConcrete("Country").Options(nil).Component(),
+			blocks.NewTabButtonsConcrete().Options(nil).Component(),
 		} {
 			renderWithoutPanic(t, c)
 		}

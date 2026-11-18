@@ -1,6 +1,7 @@
 package form_test
 
 import (
+	"fmt"
 	"net/url"
 	"testing"
 	"time"
@@ -8,15 +9,9 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form/options"
-	"github.com/goiridium/iridium/core/types"
 )
-
-// setTyped is what the generated Set[T] alias calls.
-func setTyped[V types.Value](ctx *ctxForm.Field[TestForm], path string, value V) error {
-	return ctxForm.SetTyped(ctx, path, value)
-}
 
 // Set stored whatever it was given. "abc" on an Integer() input returned nil
 // and re-rendered as a number input the browser shows blank, and a time was
@@ -27,10 +22,10 @@ func setTyped[V types.Value](ctx *ctxForm.Field[TestForm], path string, value V)
 func TestSetWritesTheTargetsFormatAndRefusesWhatItCantHold(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 	integerAge := func() field.IFormFieldResolvable[TestForm] {
-		return components.NewInputResolvable[TestForm, string]("Age").Integer()
+		return fields.NewInput[TestForm]("Age").Integer()
 	}
 	textAge := func() field.IFormFieldResolvable[TestForm] {
-		return components.NewInputResolvable[TestForm, string]("Age")
+		return fields.NewInput[TestForm]("Age")
 	}
 	for name, tc := range map[string]struct {
 		age     func() field.IFormFieldResolvable[TestForm]
@@ -41,7 +36,7 @@ func TestSetWritesTheTargetsFormatAndRefusesWhatItCantHold(t *testing.T) {
 	}{
 		"text on an Integer input": {
 			age:     integerAge,
-			set:     func(ctx *ctxForm.Field[TestForm]) error { return setTyped(ctx, "Age", "abc") },
+			set:     func(ctx *ctxForm.Field[TestForm]) error { return ctx.Set("Age", "abc") },
 			wantErr: true, path: "Age", want: "7",
 		},
 		"text on an int model field": {
@@ -56,8 +51,23 @@ func TestSetWritesTheTargetsFormatAndRefusesWhatItCantHold(t *testing.T) {
 		},
 		"a number on an Integer input": {
 			age:  integerAge,
-			set:  func(ctx *ctxForm.Field[TestForm]) error { return setTyped(ctx, "Age", 42) },
+			set:  func(ctx *ctxForm.Field[TestForm]) error { return ctx.Set("Age", 42) },
 			path: "Age", want: "42",
+		},
+		"a number read with GetAs": {
+			age: integerAge,
+			set: func(ctx *ctxForm.Field[TestForm]) error {
+				age, err := ctx.GetAs[int]("Age")
+				if err != nil {
+					return err
+				}
+				raw, err := ctx.GetRawAs[int]("Age")
+				if err != nil || raw != age {
+					return fmt.Errorf("GetRawAs gave %d, %v; GetAs gave %d", raw, err, age)
+				}
+				return ctx.Set("Age", age+1)
+			},
+			path: "Age", want: "8",
 		},
 		"an empty value on an Integer input": {
 			age:  integerAge,
@@ -72,7 +82,7 @@ func TestSetWritesTheTargetsFormatAndRefusesWhatItCantHold(t *testing.T) {
 		"a time in another zone": {
 			age: integerAge,
 			set: func(ctx *ctxForm.Field[TestForm]) error {
-				return setTyped(ctx, "StartTime", time.Date(2026, 1, 15, 14, 0, 0, 0, time.UTC))
+				return ctx.Set("StartTime", time.Date(2026, 1, 15, 14, 0, 0, 0, time.UTC))
 			},
 			path: "StartTime", want: "2026-01-15T09:00:00.000",
 		},
@@ -82,8 +92,8 @@ func TestSetWritesTheTargetsFormatAndRefusesWhatItCantHold(t *testing.T) {
 			f := GetNewTestForm(driver).
 				Schema(
 					tc.age(),
-					components.NewTimeResolvable[TestForm, time.Time]("StartTime").ShowTime().Timezone("America/Toronto"),
-					components.NewInputResolvable[TestForm, string]("Name").
+					fields.NewTime[TestForm]("StartTime").ShowTime().Timezone("America/Toronto"),
+					fields.NewInput[TestForm]("Name").
 						Live().
 						AfterStateUpdated(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
 							setErr = tc.set(ctx)

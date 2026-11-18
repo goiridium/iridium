@@ -5,13 +5,13 @@ import (
 	"sort"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/layout/menu"
-	"github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type NavBar struct {
@@ -39,7 +39,7 @@ type NavBar struct {
 // NewNavBar preserves the original static-construction API. Use
 // NewNavBarWithContext when request-aware metadata must be evaluated.
 func NewNavBar(prefix string,
-	navElements []IPanel.IPanelNavElement,
+	navElements []pages.IPanelNavElement,
 	userMenu *menu.MenuConcrete,
 	actions []actions.IActionConcrete,
 	templComponents []templ.Component,
@@ -55,7 +55,7 @@ func NewNavBar(prefix string,
 // is evaluated via the provided panel page context. Every request-aware build
 // happens inside a request (full page loads and the nav-refresh fragment).
 func NewNavBarWithContext(prefix string,
-	navElements []IPanel.IPanelNavElement,
+	navElements []pages.IPanelNavElement,
 	ctx *ctxPanel.PanelPage,
 	userMenu *menu.MenuConcrete,
 	actions []actions.IActionConcrete,
@@ -71,7 +71,7 @@ func NewNavBarWithContext(prefix string,
 // through the whole tree so every element's per-request metadata is resolved
 // once.
 func newNavBar(prefix string,
-	navElements []IPanel.IPanelNavElement,
+	navElements []pages.IPanelNavElement,
 	ctx *ctxPanel.PanelPage,
 	userMenu *menu.MenuConcrete,
 	actions []actions.IActionConcrete,
@@ -83,7 +83,7 @@ func newNavBar(prefix string,
 	// Every nav build goes through here, so this is the guaranteed place to
 	// register the nav element resolvers — including panels that never
 	// construct a page (e.g. resource- or group-only panels).
-	IPanel.RegisterNavResolvers()
+	pages.RegisterNavResolvers()
 
 	links := make([]*NavLinkGroup, 0)
 	var routeParams []string
@@ -91,7 +91,7 @@ func newNavBar(prefix string,
 		if navEle == nil {
 			continue
 		}
-		concrete := IPanel.ResolveNavElementConcrete(navEle, ctx)
+		concrete := pages.ResolveNavElementConcrete(navEle, ctx)
 		if !concrete.Visible {
 			continue
 		}
@@ -168,5 +168,5 @@ func (nb *NavBar) Sort() {
 }
 
 func (nc *NavBar) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.NavBar, nc)
+	return registry.MustResolveTypedView(views.NavBar, nc)
 }

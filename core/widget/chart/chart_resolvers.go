@@ -3,13 +3,13 @@ package chart
 import (
 	"net/http"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
-	irctx "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/context/ctxWidget"
 	"github.com/goiridium/iridium/core/widget"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func RegisterChartResolvers[T core.Model]() {
@@ -17,23 +17,23 @@ func RegisterChartResolvers[T core.Model]() {
 	RegisterChartResolversWithContext[*ctxForm.Field[T]]()
 }
 
-func RegisterChartResolversWithContext[Context irctx.CustomContext]() {
+func RegisterChartResolversWithContext[Context ctxBase.CustomContext]() {
 	widget.RegisterWidgetResolversWithContext[Context]()
 	registerChartResolverOnce[*ChartWidgetResolvable[Context]](func() {
 		registerChartResolver[Context]()
 	})
 }
 
-func registerChartResolver[Context irctx.CustomContext]() {
+func registerChartResolver[Context ctxBase.CustomContext]() {
 	chartWidgetFactoryOnce.Do(func() {
-		bootstrap.RegisterContextFactory[*ChartWidgetResolvable[*ctxWidget.Widget], *ctxWidget.Widget](
+		registry.RegisterContextFactory[*ChartWidgetResolvable[*ctxWidget.Widget], *ctxWidget.Widget](
 			resolvers.ChartWidgetResolver,
 			func(w http.ResponseWriter, r *http.Request, v *ChartWidgetResolvable[*ctxWidget.Widget]) (*ctxWidget.Widget, error) {
 				return ctxWidget.NewWidgetContext(r, w), nil
 			},
 		)
 	})
-	bootstrap.RegisterContextResolver[*ChartWidgetResolvable[Context], *ChartWidgetConcrete, Context](
+	registry.RegisterContextResolver[*ChartWidgetResolvable[Context], *ChartWidgetConcrete, Context](
 		resolvers.ChartWidgetResolver,
 		func(ctx Context, v *ChartWidgetResolvable[Context]) (*ChartWidgetConcrete, error) {
 			return &ChartWidgetConcrete{

@@ -8,14 +8,14 @@ package actions
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/goiridium/iridium/core/table/action"
+import "github.com/goiridium/iridium/core/table/tableactions"
 import "strconv"
 
 type RowGroupedActions struct {
-	*action.RowGroupedActionsConcrete
+	*tableactions.RowGroupedActionsConcrete
 }
 
-func NewRowGroupedActions(u *action.RowGroupedActionsConcrete) *RowGroupedActions {
+func NewRowGroupedActions(u *tableactions.RowGroupedActionsConcrete) *RowGroupedActions {
 	return &RowGroupedActions{
 		RowGroupedActionsConcrete: u,
 	}

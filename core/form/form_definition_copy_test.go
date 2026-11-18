@@ -4,19 +4,19 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 )
 
 type formDefinitionCopyModel struct{}
 
 func TestSchemaReplacesDerivedRelationships(t *testing.T) {
-	first := components.NewInputResolvable[formDefinitionCopyModel, string]("First").
+	first := fields.NewInput[formDefinitionCopyModel]("First").
 		Relationship(field.Relationship{Name: "FirstRelationship"})
-	second := components.NewInputResolvable[formDefinitionCopyModel, string]("Second").
+	second := fields.NewInput[formDefinitionCopyModel]("Second").
 		Relationship(field.Relationship{Name: "SecondRelationship"})
 
-	definition := form.NewForm[formDefinitionCopyModel](nil).Schema(first)
+	definition := form.New[formDefinitionCopyModel](nil).Schema(first)
 	definition.Schema(second)
 
 	if _, ok := definition.FieldRelationships["FirstRelationship"]; ok {
@@ -28,12 +28,12 @@ func TestSchemaReplacesDerivedRelationships(t *testing.T) {
 }
 
 func TestFormDefinitionCopyOwnsComponentState(t *testing.T) {
-	definition := form.NewForm[formDefinitionCopyModel](nil).
-		FEID("original").
-		Schema(components.NewInputResolvable[formDefinitionCopyModel, string]("Name"))
+	definition := form.New[formDefinitionCopyModel](nil).
+		ID("original").
+		Schema(fields.NewInput[formDefinitionCopyModel]("Name"))
 	definition.FieldRelationships["Original"] = nil
 
-	copied := definition.Copy().FEID("copy")
+	copied := definition.Copy().ID("copy")
 	copied.FieldRelationships["Copy"] = nil
 
 	if definition.GetFEID() != "original" {
@@ -45,7 +45,7 @@ func TestFormDefinitionCopyOwnsComponentState(t *testing.T) {
 }
 
 func TestNewFormResolvableDoesNotMutateTheDefinitionItReceives(t *testing.T) {
-	definition := form.NewForm[formDefinitionCopyModel](nil)
+	definition := form.New[formDefinitionCopyModel](nil)
 	initialMutations := len(definition.FieldArrResolutionMutations)
 
 	first := form.NewFormResolvable("first", definition)

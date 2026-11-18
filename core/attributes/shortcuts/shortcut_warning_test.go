@@ -6,6 +6,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/logger"
 )
 
@@ -47,7 +48,7 @@ func TestNewShortcutWarnsOnceAboutWhatItCannotUse(t *testing.T) {
 	logger.SetLogger(recorder)
 	t.Cleanup(func() { logger.SetLogger(previous) })
 	previousLevel := logger.GetLevel()
-	logger.SetLevel(logger.LevelDebug)
+	logger.SetLevel(config.LogLevelDebug)
 	t.Cleanup(func() { logger.SetLevel(previousLevel) })
 
 	var wg sync.WaitGroup

@@ -7,8 +7,8 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/table/config"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type PaginationConcrete struct {
@@ -179,5 +179,5 @@ func maxInt64(a, b int64) int64 {
 }
 
 func (p *PaginationConcrete) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.TablePagination, p)
+	return registry.MustResolveTypedView(views.TablePagination, p)
 }

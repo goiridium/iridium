@@ -11,8 +11,8 @@ import (
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -33,17 +33,17 @@ func TestTableFiltersTheDriverCannotApplyAreReported(t *testing.T) {
 		table.NewTableResolvable("/events", definition).RegisterRoutes(wrapper.NewGeneralMux(http.NewServeMux()))
 		return nil
 	}
-	bad := table.NewTable[renderedTableModel](slicedriver.NewSliceDriver(&rows, nil)).FEID("events").
-		Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status")).
-		Filters(filter.NewTextFilterResolvable[renderedTableModel]("Nope"))
+	bad := table.New[renderedTableModel](slicedriver.New(&rows, nil)).ID("events").
+		Columns(columns.NewText[renderedTableModel]("Status")).
+		Filters(filters.NewText[renderedTableModel]("Nope"))
 	if recovered := register(bad); recovered == nil || !strings.Contains(fmt.Sprint(recovered), `"Nope" names no exported field`) {
 		t.Fatalf("registering a table with an unusable filter: %v; want the driver's message", recovered)
 	}
-	good := table.NewTable[renderedTableModel](slicedriver.NewSliceDriver(&rows, nil).
+	good := table.New[renderedTableModel](slicedriver.New(&rows, nil).
 		WithFilter("Nope", func(*renderedTableModel, driver.Filter) bool { return true })).
-		FEID("events").
-		Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status")).
-		Filters(filter.NewTextFilterResolvable[renderedTableModel]("Nope"), filter.NewSelectFilterResolvable[renderedTableModel]("Status"))
+		ID("events").
+		Columns(columns.NewText[renderedTableModel]("Status")).
+		Filters(filters.NewText[renderedTableModel]("Nope"), filters.NewSelect[renderedTableModel]("Status"))
 	if recovered := register(good); recovered != nil {
 		t.Fatalf("a filter with its own query and one on a field were refused: %v", recovered)
 	}
@@ -51,16 +51,16 @@ func TestTableFiltersTheDriverCannotApplyAreReported(t *testing.T) {
 	// A driver chosen per request can't be checked up front; its failure says why in development.
 	previousEnv := config.Config.AppEnv
 	t.Cleanup(func() { config.Config.AppEnv = previousEnv })
-	dynamic := table.NewTable[renderedTableModel](nil).FEID("events").
+	dynamic := table.New[renderedTableModel](nil).ID("events").
 		DriverFn(func(*ctxDriver.TableResolve) (driver.IDriver[renderedTableModel], error) {
-			return slicedriver.NewSliceDriver(&rows, nil), nil
+			return slicedriver.New(&rows, nil), nil
 		}).
-		Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status")).
-		Filters(filter.NewTextFilterResolvable[renderedTableModel]("Nope"))
+		Columns(columns.NewText[renderedTableModel]("Status")).
+		Filters(filters.NewText[renderedTableModel]("Nope"))
 	// The rows route serves infinite scroll's next pages; it answered the
 	// generic error even in development.
 	for env, want := range map[string]string{"development": "register a custom filter with WithFilter", "production": "Something went wrong"} {
-		config.Config.AppEnv = env
+		config.Config.AppEnv, _ = config.ParseEnv(env)
 		for _, route := range []string{"/events/table/data?filter[Nope]=x", "/events/table/row?filter[Nope]=x"} {
 			response := serveTable(t, dynamic, route)
 			if response.Code != http.StatusInternalServerError || !strings.Contains(response.Body.String(), want) {

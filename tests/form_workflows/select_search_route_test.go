@@ -15,7 +15,7 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -37,7 +37,7 @@ func searchTicketMux(t *testing.T) *http.ServeMux {
 	defaults.RegisterDefaultViews()
 
 	rows := []searchTicket{{ID: 1, Title: "printer jam"}}
-	owner := components.NewSelectResolvable[searchTicket, string]("Owner").
+	owner := fields.NewSelect[searchTicket]("Owner").
 		Searchable().
 		SearchResultsUsing(func(ctx *ctxForm.SelectSearch) ([]collections.Pair[string, string], error) {
 			return []collections.Pair[string, string]{{Key: "u-7", Value: "dummy manager-only person"}}, nil
@@ -45,8 +45,8 @@ func searchTicketMux(t *testing.T) *http.ServeMux {
 		HiddenFn(func(ctx *ctxForm.Field[searchTicket]) bool {
 			return ctx.Request.Header.Get("X-Role") != "manager"
 		})
-	definition := form.NewForm[searchTicket](slicedriver.NewSliceDriver(&rows, nil)).FEID("tickets").Operation("edit").Schema(
-		components.NewInputResolvable[searchTicket, string]("Title"),
+	definition := form.New[searchTicket](slicedriver.New(&rows, nil)).ID("tickets").Operation("edit").Schema(
+		fields.NewInput[searchTicket]("Title"),
 		owner,
 	)
 	resolved := form.NewFormResolvable("tickets/{id}", definition)

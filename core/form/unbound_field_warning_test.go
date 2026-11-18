@@ -14,7 +14,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -56,7 +56,7 @@ func TestUnboundFieldNamesAreWarnedAboutInDevelopment(t *testing.T) {
 	previousLogger, previousEnabled, previousLevel := logger.Log, logger.Enabled(), logger.GetLevel()
 	logger.SetLogger(recorder)
 	logger.SetEnabled(true)
-	logger.SetLevel(logger.LevelWarn)
+	logger.SetLevel(config.LogLevelWarn)
 	t.Cleanup(func() {
 		logger.SetLogger(previousLogger)
 		logger.SetEnabled(previousEnabled)
@@ -66,17 +66,17 @@ func TestUnboundFieldNamesAreWarnedAboutInDevelopment(t *testing.T) {
 	save := func(t *testing.T, env string) {
 		t.Helper()
 		configureStatefulForms(t)
-		config.Config.AppEnv = env
+		config.Config.AppEnv, _ = config.ParseEnv(env)
 		batch.RegisterUserType[unboundFieldModel]()
 		viewdefaults.RegisterDefaultViews()
 		rows := []unboundFieldModel{{ID: 1, Name: "stored"}}
-		definition := form.NewForm[unboundFieldModel](slicedriver.NewSliceDriver(&rows, nil)).
-			FEID("unbound").Operation("edit").
+		definition := form.New[unboundFieldModel](slicedriver.New(&rows, nil)).
+			ID("unbound").Operation("edit").
 			Schema(
-				components.NewInputResolvable[unboundFieldModel, string]("Name"),
-				components.NewInputResolvable[unboundFieldModel, string]("name"),
-				components.NewInputResolvable[unboundFieldModel, string]("nickname"),
-				components.NewInputResolvable[unboundFieldModel, string]("Email"),
+				fields.NewInput[unboundFieldModel]("Name"),
+				fields.NewInput[unboundFieldModel]("name"),
+				fields.NewInput[unboundFieldModel]("nickname"),
+				fields.NewInput[unboundFieldModel]("Email"),
 			).
 			Action(func(ctx *ctxForm.FormSubmit[unboundFieldModel]) error {
 				_, err := ctx.Save()

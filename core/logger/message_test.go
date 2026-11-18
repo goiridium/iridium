@@ -31,7 +31,7 @@ func TestAMessageWithoutArgumentsIsPrintedAsItIs(t *testing.T) {
 	log.SetFlags(0)
 	SetLogger(&StdLogger{})
 	SetEnabled(true)
-	SetLevel(LevelDebug)
+	SetLevel(config.LogLevelDebug)
 	config.Config.EnableInternalAsserts = false
 
 	const text = "file load failed: open /storage/files/report%20q3.pdf: 100% missing"

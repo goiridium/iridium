@@ -37,22 +37,21 @@ func SetGlobalDB(db *gorm.DB) {
 	GlobalRegistry.db = db
 }
 
-// Get returns a new driver for T on the SetGlobalDB database. Each call builds
-// its own driver, so configuring one (WithGlobalQuery, WithFilter,
-// WithAfterSave, ...) never changes another caller's. To share one
-// configuration, keep the driver Get returned and pass it around.
-func Get[T core.Model]() *GormDriver[T] {
+// New returns a new driver for T on the SetGlobalDB database. Configuring it
+// (WithGlobalQuery, WithFilter, WithAfterSave, ...) changes no other driver,
+// so to share one configuration, keep the driver and pass it around.
+func New[T core.Model]() *GormDriver[T] {
 	GlobalRegistry.mu.RLock()
 	db := GlobalRegistry.db
 	GlobalRegistry.mu.RUnlock()
 	if db == nil {
-		panic("gormdriver: no database for Get. Call SetGlobalDB() first.")
+		panic("gormdriver: no database for New. Call SetGlobalDB() first.")
 	}
-	return NewGormDriver[T](db)
+	return NewWithDB[T](db)
 }
 
-// NewGormDriver returns a driver for T on db, apart from the registry Get uses.
-func NewGormDriver[T core.Model](db *gorm.DB) *GormDriver[T] {
+// NewWithDB returns a new driver for T on db rather than the SetGlobalDB one.
+func NewWithDB[T core.Model](db *gorm.DB) *GormDriver[T] {
 	return &GormDriver[T]{
 		db:            db,
 		filterQueries: make(map[string]GormFilterQuery),

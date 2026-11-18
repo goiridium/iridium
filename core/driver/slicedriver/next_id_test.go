@@ -29,7 +29,7 @@ func TestTheNextIDSkipsRecordsAppendedOutsideTheDriver(t *testing.T) {
 		},
 	} {
 		rows := []appendedRow{{ID: 1, Name: "first"}}
-		d := slicedriver.NewSliceDriver(&rows, nil)
+		d := slicedriver.New(&rows, nil)
 		rows = append(rows, appendedRow{ID: 2, Name: "appended"})
 
 		created := &appendedRow{Name: "new"}

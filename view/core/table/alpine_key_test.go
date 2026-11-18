@@ -9,13 +9,13 @@ import (
 	"github.com/goiridium/iridium/core/iridium/id"
 	coretable "github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column"
-	"github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 )
 
 // Column keys were hand-quoted into Alpine expressions, so a key with a quote
 // ended the string early and the column's toggle broke.
 func TestColumnKeysStayWholeInExpressions(t *testing.T) {
-	col := components.NewTextColumnResolvable[struct{}]("O'Brien").Toggleable().Resolve(&ctxDriver.Column{})
+	col := columns.NewText[struct{}]("O'Brien").Toggleable().Resolve(&ctxDriver.Column{})
 	instance := &coretable.TableInstance{
 		FEIDable: id.StaticFEIDable("events"),
 		Columns:  []column.IColumnHeader{col},

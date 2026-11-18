@@ -13,13 +13,13 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/action/traits"
-	"github.com/goiridium/iridium/core/context"
 	"github.com/goiridium/iridium/core/context/ctxAction"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/net"
@@ -44,7 +44,7 @@ func init() {
 }
 
 func TestMain(m *testing.M) {
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 	config.Config = cfg
@@ -156,7 +156,7 @@ func TestActionModalSetters(t *testing.T) {
 }
 
 func TestPanelMenuActionRegistersConcreteResolver(t *testing.T) {
-	action := actions.NewMenuActionResolvable[*ctxPanel.PanelMenu, any]("Profile")
+	action := actions.NewMenuAction[*ctxPanel.PanelMenu, any]("Profile")
 	concrete := action.Resolve(&ctxPanel.PanelMenu{Context: actionCtx()})
 
 	if concrete == nil || concrete.GetButtonBlock() == nil {
@@ -171,8 +171,8 @@ func TestModalFormRendersChrome(t *testing.T) {
 		// This is the actual user-visible guarantee: by the time a form
 		// is resolved into a FormConcrete (which is what the view
 		// receives), the modal chrome it'll render with is in place.
-		def := form.NewForm[ModalFormUser](modalFormDriver).
-			Schema(components.NewInputResolvable[ModalFormUser, string]("Name"))
+		def := form.New[ModalFormUser](modalFormDriver).
+			Schema(fields.NewInput[ModalFormUser]("Name"))
 		a := newAction("notify").
 			ModalTitle("Pick a name").
 			ModalDescription("This is shown to admins.").
@@ -233,8 +233,8 @@ func TestModalFormRendersChrome(t *testing.T) {
 	t.Run("forms not wrapped by a modal action have nil chrome (no regression)", func(t *testing.T) {
 		// Standalone forms must NOT pick up chrome out of nowhere - this
 		// is the unsupported-feature-still-works guarantee.
-		def := form.NewForm[ModalFormUser](modalFormDriver).
-			Schema(components.NewInputResolvable[ModalFormUser, string]("Name"))
+		def := form.New[ModalFormUser](modalFormDriver).
+			Schema(fields.NewInput[ModalFormUser]("Name"))
 		f := form.NewFormResolvable[ModalFormUser]("/standalone", def)
 		ctx := newFormCtx()
 		concrete, err := f.ResolveConcreteRaw(ctx.Writer, ctx.Request)
@@ -304,7 +304,7 @@ func TestActionModalURL(t *testing.T) {
 
 		// Resolve via the action's own resolver path so we exercise the
 		// real attribute-generation branch (Registerable != nil).
-		// Use a real request so GetPanelPath() inside the resolver
+		// Use a real request so PanelPath() inside the resolver
 		// doesn't panic on a nil Request - this matches what production
 		// hands the resolver.
 		ctx := &ctxAction.Action{
@@ -401,14 +401,14 @@ func endsWith(s, suffix string) bool {
 // wiring under test lives on ActionResolvable itself and is independent of
 // which specific routing/button context we pick.
 func newAction(name string) *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any] {
-	return actions.NewActionResolvable[*ctxAction.Action, any](name, "", "")
+	return actions.NewAction[*ctxAction.Action, any](name, "", "")
 }
 
 // actionCtx builds a context.Context with a real Request/Writer pair so
-// that resolver code that calls ctx.GetPanelPath() / ctx.GetRequest()
+// that resolver code that calls ctx.PanelPath() / ctx.GetRequest()
 // inside the action attribute generation doesn't panic on a nil Request.
-func actionCtx() context.Context {
-	return context.NewContext(
+func actionCtx() ctxBase.Context {
+	return ctxBase.NewContext(
 		httptest.NewRequest("GET", "/", nil),
 		httptest.NewRecorder(),
 	)
@@ -436,7 +436,7 @@ func (f *fakeNonFormRegisterable) GetActionable() *traits.Actionable {
 }
 
 func newModalTestFormDefinition() *form.FormDefinitionResolvable[ModalFormUser] {
-	return form.NewForm[ModalFormUser](modalFormDriver)
+	return form.New[ModalFormUser](modalFormDriver)
 }
 
 func registeredModalTestForm(

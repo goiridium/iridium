@@ -14,10 +14,10 @@ func setConfigPanic(appKey, encryptionKey string) (recovered any) {
 		Config = previous
 		recovered = recover()
 	}()
-	cfg := NewIridiumConfig()
+	cfg := New()
 	cfg.AppKey = appKey
 	cfg.AppEncryptionKey = encryptionKey
-	SetIridiumConfig(cfg)
+	Set(cfg)
 	return nil
 }
 
@@ -27,7 +27,7 @@ func encodedKey(length int) string {
 
 // AppKey signs every session cookie; a short one makes sessions forgeable,
 // so the app refuses to start with it.
-func TestSetIridiumConfigRefusesAShortAppKey(t *testing.T) {
+func TestSetRefusesAShortAppKey(t *testing.T) {
 	for _, length := range []int{1, 8, 16, 31} {
 		recovered := setConfigPanic(encodedKey(length), encodedKey(32))
 		message := fmt.Sprint(recovered)
@@ -47,7 +47,7 @@ func TestSetIridiumConfigRefusesAShortAppKey(t *testing.T) {
 
 // The encryption key must be the 32 bytes the form state cipher and the
 // session cookies' AES-256 use, and the refusal says so.
-func TestSetIridiumConfigRefusesAnEncryptionKeyOfTheWrongSize(t *testing.T) {
+func TestSetRefusesAnEncryptionKeyOfTheWrongSize(t *testing.T) {
 	for _, length := range []int{8, 16, 64} {
 		recovered := setConfigPanic(encodedKey(64), encodedKey(length))
 		if message := fmt.Sprint(recovered); recovered == nil || !strings.Contains(message, "app_encryption_key") || !strings.Contains(message, "openssl rand -base64 32") {

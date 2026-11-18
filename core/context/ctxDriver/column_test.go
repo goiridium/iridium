@@ -7,7 +7,7 @@ import (
 )
 
 func TestPaginationBounds(t *testing.T) {
-	ctx := &Column{TableRequest: request.TableRequest{Page: 8, PerPage: 25}}
+	ctx := &Column{Table: Table{TableRequest: request.TableRequest{Page: 8, PerPage: 25}}}
 	offset, limit := ctx.PaginationBounds()
 	if offset != 175 || limit != 25 {
 		t.Fatalf("expected regular bounds 175,25; got %d,%d", offset, limit)
@@ -22,7 +22,7 @@ func TestPaginationBounds(t *testing.T) {
 
 func TestPaginationBoundsDoesNotOverflow(t *testing.T) {
 	maxInt := int(^uint(0) >> 1)
-	ctx := &Column{TableRequest: request.TableRequest{Page: maxInt, PerPage: 500}}
+	ctx := &Column{Table: Table{TableRequest: request.TableRequest{Page: maxInt, PerPage: 500}}}
 	offset, limit := ctx.PaginationBounds()
 	if offset != maxInt || limit != 500 {
 		t.Fatalf("expected saturated bounds %d,500; got %d,%d", maxInt, offset, limit)

@@ -10,16 +10,17 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/action/traits"
-	ircontext "github.com/goiridium/iridium/core/context"
 	"github.com/goiridium/iridium/core/context/ctxAction"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/layout/menu"
 	"github.com/goiridium/iridium/core/layout/navigation"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/page"
-	"github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/network/routes"
@@ -45,8 +46,8 @@ type Panel struct {
 	id                     string
 	path                   string
 	resources              map[string]resource.INavigableResource
-	panelPages             map[string]IPanel.IPanelPage
-	panelItems             []IPanel.IPanelItem
+	panelPages             map[string]pages.IPanelPage
+	panelItems             []pages.IPanelItem
 	pages                  []page.IPage
 	themePath              string
 	navStyle               NavigationStyle
@@ -62,7 +63,7 @@ type Panel struct {
 	HeaderActionsArr       []*actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]
 	HeaderTemplComponents  []templ.Component
 	topBarVisibility       TopBarVisibility
-	topBarRevealableFn     func(ctx *ircontext.Context) bool
+	topBarRevealableFn     func(ctx *ctxBase.Context) bool
 	hideCollapser          bool
 	hideThemeSwitcher      bool
 	hideSidebarSwitcher    bool
@@ -75,10 +76,11 @@ type Panel struct {
 	showDeniedNavigation   bool
 }
 
-func NewPanel(mux *http.ServeMux) *Panel {
+// New starts a panel whose routes register on mux. Give it an ID and a Path.
+func New(mux *http.ServeMux) *Panel {
 	return &Panel{
 		resources:        make(map[string]resource.INavigableResource),
-		panelPages:       make(map[string]IPanel.IPanelPage),
+		panelPages:       make(map[string]pages.IPanelPage),
 		path:             routes.DefaultRoutePrefixAdmin,
 		id:               routes.DefaultNamePrefixAdmin,
 		baseMux:          mux,
@@ -100,7 +102,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	var concreteActions []actions.IActionConcrete
 	for _, act := range a.HeaderActionsArr {
 		// An action that can't resolve for this request is left out.
-		if concrete := act.Resolve(&ctxAction.Action{Context: ircontext.NewContext(r, w)}); concrete != nil {
+		if concrete := act.Resolve(&ctxAction.Action{Context: ctxBase.NewContext(r, w)}); concrete != nil {
 			concreteActions = append(concreteActions, concrete)
 		}
 	}
@@ -108,7 +110,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	var concreteMenu *menu.MenuConcrete
 	if a.UserMenuObj != nil {
 		concreteMenu = a.UserMenuObj.ResolveToConcrete(&ctxPanel.PanelMenu{
-			Context: ircontext.NewContext(r, w),
+			Context: ctxBase.NewContext(r, w),
 		})
 	}
 
@@ -116,8 +118,8 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	var persistedTrigger templ.Component
 	var persistedCentre templ.Component
 	if a.persistedNotifications != nil {
-		ctx := ircontext.NewContext(r, w)
-		if account := ctx.UserPtr(); account != nil {
+		ctx := ctxBase.NewContext(r, w)
+		if account, ok := ctx.User(); ok {
 			count, err := a.persistedNotifications.UnreadCount(account.GetID())
 			if err != nil {
 				logger.Error("persisted notification count failed: %v", err)
@@ -132,7 +134,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	navTopMenu := a.NavTopMenu.WithAppDefaults()
 	if a.navTopAction != nil {
 		resolvedAction := a.navTopAction.Resolve(&ctxAction.Action{
-			Context: ircontext.NewContext(r, w),
+			Context: ctxBase.NewContext(r, w),
 		})
 		if resolvedAction != nil && !resolvedAction.GetButtonBlock().IsHidden() {
 			actionAttributes := resolvedAction.GetButtonBlock().AttributesMap
@@ -146,7 +148,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	// The nav bar is resolved once per request, alongside the header actions
 	// and user menu it renders. Resolve runs only on shell-rendering paths
 	// (full page loads and the nav-refresh fragment).
-	navElements := make([]IPanel.IPanelNavElement, 0, len(a.panelItems))
+	navElements := make([]pages.IPanelNavElement, 0, len(a.panelItems))
 	for _, item := range a.panelItems {
 		navElements = append(navElements, item)
 	}
@@ -187,24 +189,24 @@ func (a *Panel) resolveTopBarVisibility(w http.ResponseWriter, r *http.Request) 
 	if a.topBarRevealableFn == nil {
 		return a.topBarVisibility
 	}
-	ctx := ircontext.NewContext(r, w)
+	ctx := ctxBase.NewContext(r, w)
 	if a.topBarRevealableFn(&ctx) {
 		return TopBarRevealable
 	}
 	return TopBarVisible
 }
 
-// ShowDeniedNavigation shows the sidebar entries and page tabs of pages the
+// NavShowDenied shows the sidebar entries and page tabs of pages the
 // user's CanAccess refuses greyed out and not clickable, instead of leaving
 // them out. A page, navigation group or resource can show its own with its
-// ShowDeniedNavigation while the panel hides the rest.
-func (a *Panel) ShowDeniedNavigation() *Panel {
-	a.showDeniedNavigation = true
+// NavShowDenied while the panel hides the rest.
+func (a *Panel) NavShowDenied(on ...bool) *Panel {
+	a.showDeniedNavigation = len(on) == 0 || on[0]
 	return a
 }
 
-// ShowsDeniedNavigation reports whether ShowDeniedNavigation was set.
-func (a *Panel) ShowsDeniedNavigation() bool {
+// DeniedNavShown reports whether NavShowDenied was set.
+func (a *Panel) DeniedNavShown() bool {
 	return a.showDeniedNavigation
 }
 
@@ -241,13 +243,13 @@ func (a *Panel) Path(path string) *Panel {
 
 // PanelItems appends to the panel's top-level navigation tree. Pages, resources,
 // and navigation-only groups can be mixed in the order they should appear.
-func (a *Panel) PanelItems(items ...IPanel.IPanelItem) *Panel {
+func (a *Panel) PanelItems(items ...pages.IPanelItem) *Panel {
 	for _, item := range items {
 		a.panelItems = append(a.panelItems, item)
 		switch typed := item.(type) {
 		case resource.INavigableResource:
 			a.resources[typed.GetSlug()] = typed
-		case IPanel.IPanelPage:
+		case pages.IPanelPage:
 			a.panelPages[typed.GetSlug()] = typed
 		}
 	}
@@ -273,49 +275,66 @@ func (a *Panel) NavStyle(style NavigationStyle) *Panel {
 }
 
 // HideTopBar removes the page header when the panel uses left-side navigation.
-func (a *Panel) HideTopBar() *Panel {
+// HideTopBar(false) shows it again, unless RevealTopBar made it revealable.
+func (a *Panel) HideTopBar(on ...bool) *Panel {
+	if len(on) > 0 && !on[0] {
+		if a.topBarVisibility == TopBarHidden {
+			a.topBarVisibility = TopBarVisible
+		}
+		return a
+	}
 	a.topBarVisibility = TopBarHidden
 	a.topBarRevealableFn = nil
 	return a
 }
 
 // RevealTopBar keeps the page header collapsed until the pointer approaches the top of the page.
-func (a *Panel) RevealTopBar() *Panel {
+// RevealTopBar(false) shows it again, unless HideTopBar hid it.
+func (a *Panel) RevealTopBar(on ...bool) *Panel {
+	if len(on) > 0 && !on[0] {
+		if a.topBarVisibility == TopBarRevealable {
+			a.topBarVisibility = TopBarVisible
+		}
+		a.topBarRevealableFn = nil
+		return a
+	}
 	a.topBarVisibility = TopBarRevealable
 	a.topBarRevealableFn = nil
 	return a
 }
 
 // RevealTopBarFn makes the page header revealable when the callback returns true.
-func (a *Panel) RevealTopBarFn(fn func(ctx *ircontext.Context) bool) *Panel {
+func (a *Panel) RevealTopBarFn(fn func(ctx *ctxBase.Context) bool) *Panel {
 	a.topBarRevealableFn = fn
 	return a
 }
 
 // HideCollapser removes the sidebar collapse button from the page header.
-func (a *Panel) HideCollapser() *Panel {
-	a.hideCollapser = true
+func (a *Panel) HideCollapser(on ...bool) *Panel {
+	a.hideCollapser = len(on) == 0 || on[0]
 	return a
 }
 
 // HideThemeSwitcher removes the built-in light and dark mode control.
-func (a *Panel) HideThemeSwitcher() *Panel {
-	a.hideThemeSwitcher = true
+func (a *Panel) HideThemeSwitcher(on ...bool) *Panel {
+	a.hideThemeSwitcher = len(on) == 0 || on[0]
 	return a
 }
 
 // HideSidebarSwitcher removes the built-in sidebar position control.
-func (a *Panel) HideSidebarSwitcher() *Panel {
-	a.hideSidebarSwitcher = true
+func (a *Panel) HideSidebarSwitcher(on ...bool) *Panel {
+	a.hideSidebarSwitcher = len(on) == 0 || on[0]
 	return a
 }
 
-// Middleware registers HTTP middleware that wraps *every* route under this
-// panel, public pages included. It runs first, before PanelMiddleware and
+// Middleware adds HTTP middleware that wraps *every* route under this panel,
+// public pages included. It runs first, before PanelMiddleware and
 // AuthMiddleware. Use it for cross-cutting concerns like request logging,
-// security headers or CSRF.
+// security headers or CSRF. Each call adds to the list: a second call runs
+// after the first, never instead of it, so it can't drop a security
+// middleware an earlier call listed.
 func (a *Panel) Middleware(middleware ...func(next http.Handler) http.Handler) *Panel {
-	a.middleware = ownMiddleware(middleware)
+	a.middleware = append(a.middleware, middleware...)
 	return a
 }
 
@@ -326,9 +345,9 @@ func (a *Panel) Middleware(middleware ...func(next http.Handler) http.Handler) *
 // middleware answers (ErrorPages, Spa, Compression). Permission checks that
 // need the user belong in AuthMiddleware or a page's CanAccess. Order matters:
 // list Lang before Spa, which renders the page shell with the request it
-// receives.
+// receives. Each call adds to the list, as Middleware does.
 func (a *Panel) PanelMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
-	a.panelMiddleware = ownMiddleware(middleware)
+	a.panelMiddleware = append(a.panelMiddleware, middleware...)
 	return a
 }
 
@@ -336,35 +355,18 @@ func (a *Panel) PanelMiddleware(middleware ...func(next http.Handler) http.Handl
 // request and populating the auth context. It runs last, after Middleware and
 // PanelMiddleware, on every panel route except pages marked SkipAuth.
 // Typically a single session-validation middleware, followed by any
-// panel-wide check that needs the user.
+// panel-wide check that needs the user. Each call adds to the list, as
+// Middleware does.
 func (a *Panel) AuthMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
-	a.authMiddleware = ownMiddleware(middleware)
-	return a
-}
-
-// ownMiddleware copies a middleware list the caller passed, so the Append
-// variants never write into the caller's array: a list shared between tiers
-// or panels would otherwise have each addition overwrite the last.
-func ownMiddleware(middleware []func(next http.Handler) http.Handler) []func(next http.Handler) http.Handler {
-	return append([]func(next http.Handler) http.Handler(nil), middleware...)
-}
-
-// AppendMiddleware appends to the panel-wide middleware list set by Middleware.
-func (a *Panel) AppendMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
-	a.middleware = append(a.middleware, middleware...)
-	return a
-}
-
-// AppendPanelMiddleware appends to the authenticated panel middleware list set by PanelMiddleware.
-func (a *Panel) AppendPanelMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
-	a.panelMiddleware = append(a.panelMiddleware, middleware...)
-	return a
-}
-
-// AppendAuthMiddleware appends to the auth middleware list set by AuthMiddleware.
-func (a *Panel) AppendAuthMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
 	a.authMiddleware = append(a.authMiddleware, middleware...)
 	return a
+}
+
+// ownMiddleware copies a middleware list, so appending to the copy never
+// writes into the original's array: a list shared between tiers or panels
+// would otherwise have each addition overwrite the last.
+func ownMiddleware(middleware []func(next http.Handler) http.Handler) []func(next http.Handler) http.Handler {
+	return append([]func(next http.Handler) http.Handler(nil), middleware...)
 }
 
 func (a *Panel) ThemePath(path string) *Panel {
@@ -423,8 +425,8 @@ func (a *Panel) GetResources() []resource.INavigableResource {
 // GetPanelPages returns the pages registered through PanelItems that make up
 // the panel's sidebar/navigation. For the standalone pages set via
 // StandalonePages, see GetStandalonePages.
-func (a *Panel) GetPanelPages() []IPanel.IPanelPage {
-	var pages []IPanel.IPanelPage
+func (a *Panel) GetPanelPages() []pages.IPanelPage {
+	var pages []pages.IPanelPage
 	for _, p := range a.panelPages {
 		pages = append(pages, p)
 	}
@@ -479,6 +481,9 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 		}
 		ctx := context.WithValue(r.Context(), ctxkeys.Panel, a)
 		ctx = context.WithValue(ctx, ctxkeys.PanelPath, a.path)
+		// A record page and the form on it look the same record up; the
+		// request asks the driver once.
+		ctx = driver.WithRecordMemo(ctx)
 		if r.URL.Path == a.path {
 			r = r.Clone(ctx)
 			r.URL.Path += "/"
@@ -517,12 +522,12 @@ func (a *Panel) registerPages() {
 func (a *Panel) registerPanelItems() {
 	stack := a.generateStack()
 	for _, item := range a.panelItems {
-		if panelPage, ok := item.(IPanel.IPanelPage); ok {
+		if panelPage, ok := item.(pages.IPanelPage); ok {
 			panelPage.CompileRoute("")
 			panelPage.RegisterRoutes(stack.MuxFor(panelPage))
 			continue
 		}
-		if group, ok := item.(IPanel.IPanelNavGroup); ok {
+		if group, ok := item.(pages.IPanelNavGroup); ok {
 			group.NestUnder("")
 		}
 		if tiered, ok := item.(wrapper.TieredRegisterer); ok {
@@ -591,8 +596,8 @@ func (a *Panel) authorizeSSE(stream http.Handler) http.Handler {
 		}
 		// The user the broker registers the stream for (ctx.User reads the
 		// session when no middleware has set one).
-		ctx := ircontext.NewContext(subject, &discardResponseWriter{header: http.Header{}})
-		if account := ctx.UserPtr(); account != nil {
+		ctx := ctxBase.NewContext(subject, &discardResponseWriter{header: http.Header{}})
+		if account, ok := ctx.User(); ok {
 			identity.userID = account.GetID()
 		}
 		return authorized, identity
@@ -668,7 +673,7 @@ func (a *Panel) NavTopIcon(icon *icon.Icon) *Panel {
 }
 
 // NavTopLink sets where the top menu links. The URL is used as written, not
-// relative to the panel's path as PanelNavLink and HXRedirect are: give the
+// relative to the panel's path as PanelNavLink and Redirect are: give the
 // full path ("/admin") or another site's URL.
 func (a *Panel) NavTopLink(link string) *Panel {
 	a.NavTopMenu.LinkStr = link
@@ -687,8 +692,8 @@ func (a *Panel) NavTopAttributes(attributes templ.Attributes) *Panel {
 	a.NavTopMenu.Attributes = attributes
 	return a
 }
-func (a *Panel) NavTopHidden() *Panel {
-	a.NavTopMenu.HiddenBool = true
+func (a *Panel) NavTopHidden(on ...bool) *Panel {
+	a.NavTopMenu.HiddenBool = len(on) == 0 || on[0]
 	return a
 }
 

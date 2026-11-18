@@ -3,12 +3,12 @@ package display
 import (
 	"github.com/a-h/templ"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // ImageResolvable shows each of a record's values as an image: the value is
@@ -25,9 +25,9 @@ type ImageResolvable[T core.Model] struct {
 	circular tools.Resolvable[*ctxForm.Field[T], bool]
 }
 
-// NewImageResolvable returns a display field showing the model's field name
+// NewImage returns a display field showing the model's field name
 // as images.
-func NewImageResolvable[T core.Model](name string) *ImageResolvable[T] {
+func NewImage[T core.Model](name string) *ImageResolvable[T] {
 	return &ImageResolvable[T]{base: newBase[T](name)}
 }
 
@@ -61,9 +61,9 @@ func (d *ImageResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 	})
 }
 
-// URL turns each value into its image's address; an empty address shows
+// URLFn turns each value into its image's address; an empty address shows
 // no image for that value.
-func (d *ImageResolvable[T]) URL(url func(value string, ctx *ctxForm.Field[T]) string) *ImageResolvable[T] {
+func (d *ImageResolvable[T]) URLFn(url func(value string, ctx *ctxForm.Field[T]) string) *ImageResolvable[T] {
 	d.url = url
 	return d
 }
@@ -89,8 +89,8 @@ func (d *ImageResolvable[T]) Size(size string) *ImageResolvable[T] {
 }
 
 // Circular crops the images to circles, as for avatars.
-func (d *ImageResolvable[T]) Circular(circular ...bool) *ImageResolvable[T] {
-	tools.SetFieldValue(&d.circular, len(circular) == 0 || circular[0])
+func (d *ImageResolvable[T]) Circular(on ...bool) *ImageResolvable[T] {
+	tools.SetFieldValue(&d.circular, len(on) == 0 || on[0])
 	return d
 }
 
@@ -113,7 +113,7 @@ func (i *ImageConcrete) Component() templ.Component {
 	if i.HiddenBool {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveTypedView(views.DisplayImage, i)
+	return registry.MustResolveTypedView(views.DisplayImage, i)
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY
@@ -169,8 +169,8 @@ func (d *ImageResolvable[T]) DescriptionFn(description func(ctx *ctxForm.Field[T
 }
 
 // Inline puts the label beside the value instead of above it.
-func (d *ImageResolvable[T]) Inline() *ImageResolvable[T] {
-	d.custom.Inline()
+func (d *ImageResolvable[T]) Inline(on ...bool) *ImageResolvable[T] {
+	d.custom.Inline(on...)
 	return d
 }
 
@@ -181,8 +181,8 @@ func (d *ImageResolvable[T]) InlineFn(inline func(ctx *ctxForm.Field[T]) bool) *
 }
 
 // Hidden hides the field. See Visible for the inverse.
-func (d *ImageResolvable[T]) Hidden() *ImageResolvable[T] {
-	d.custom.Hidden()
+func (d *ImageResolvable[T]) Hidden(on ...bool) *ImageResolvable[T] {
+	d.custom.Hidden(on...)
 	return d
 }
 
@@ -193,8 +193,8 @@ func (d *ImageResolvable[T]) HiddenFn(hidden func(ctx *ctxForm.Field[T]) bool) *
 }
 
 // Visible shows the field; fields are visible by default. See Hidden.
-func (d *ImageResolvable[T]) Visible(con ...bool) *ImageResolvable[T] {
-	d.custom.Visible(con...)
+func (d *ImageResolvable[T]) Visible(on ...bool) *ImageResolvable[T] {
+	d.custom.Visible(on...)
 	return d
 }
 
@@ -224,8 +224,8 @@ func (d *ImageResolvable[T]) ColumnSpanFixed(spans int) *ImageResolvable[T] {
 }
 
 // ColumnSpanFull spans the whole grid the field is in.
-func (d *ImageResolvable[T]) ColumnSpanFull() *ImageResolvable[T] {
-	d.custom.ColumnSpanFull()
+func (d *ImageResolvable[T]) ColumnSpanFull(on ...bool) *ImageResolvable[T] {
+	d.custom.ColumnSpanFull(on...)
 	return d
 }
 
@@ -241,23 +241,23 @@ func (d *ImageResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T])
 	return d
 }
 
-// State sets the value the field shows in place of the record's: a computed
+// StateFn sets the value the field shows in place of the record's: a computed
 // or related value. It runs when the field renders, not while a form saves.
-func (d *ImageResolvable[T]) State(state func(ctx *ctxForm.Field[T]) string) *ImageResolvable[T] {
+func (d *ImageResolvable[T]) StateFn(state func(ctx *ctxForm.Field[T]) string) *ImageResolvable[T] {
 	d.state = func(ctx *ctxForm.Field[T]) []string { return []string{state(ctx)} }
 	return d
 }
 
-// StateArr is State for several values, each shown on its own.
-func (d *ImageResolvable[T]) StateArr(state func(ctx *ctxForm.Field[T]) []string) *ImageResolvable[T] {
+// StateArrFn is StateFn for several values, each shown on its own.
+func (d *ImageResolvable[T]) StateArrFn(state func(ctx *ctxForm.Field[T]) []string) *ImageResolvable[T] {
 	d.state = state
 	return d
 }
 
-// Format turns each value into the text shown for it, such as a status
+// FormatFn turns each value into the text shown for it, such as a status
 // code into its name. Styles chosen from the value (a badge's variant, an
 // icon) still see the value itself.
-func (d *ImageResolvable[T]) Format(format func(value string, ctx *ctxForm.Field[T]) string) *ImageResolvable[T] {
+func (d *ImageResolvable[T]) FormatFn(format func(value string, ctx *ctxForm.Field[T]) string) *ImageResolvable[T] {
 	d.format = format
 	return d
 }

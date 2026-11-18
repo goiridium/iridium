@@ -7,16 +7,16 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -47,16 +47,16 @@ func TestDuplicatedRowDoesNotCopyFieldsTheUserCannotChange(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	stored := lockedCopyRow{ID: 11, Note: "a", Total: "10.00", Status: "approved", ApprovedBy: "manager", Cost: "9.99"}
 	rows := []lockedCopyModel{{ID: 1, Items: []lockedCopyRow{stored}}}
-	definition := form.NewForm[lockedCopyModel](slicedriver.NewSliceDriver(&rows, nil)).
-		FEID("locked-copy").
+	definition := form.New[lockedCopyModel](slicedriver.New(&rows, nil)).
+		ID("locked-copy").
 		Operation("edit").
 		Schema(
-			repeater.NewRepeaterResolvable[lockedCopyModel]("Items").Duplicable().Schema(
-				components.NewInputResolvable[lockedCopyModel, string]("Note"),
-				components.NewInputResolvable[lockedCopyModel, string]("Total").ReadOnly().Dehydrated(),
-				components.NewInputResolvable[lockedCopyModel, string]("Status").Disabled(),
-				components.NewInputResolvable[lockedCopyModel, string]("ApprovedBy").ReadOnly(),
-				components.NewInputResolvable[lockedCopyModel, string]("Cost").Hidden(),
+			repeater.NewRepeater[lockedCopyModel]("Items").Duplicable().Schema(
+				fields.NewInput[lockedCopyModel]("Note"),
+				fields.NewInput[lockedCopyModel]("Total").ReadOnly().Dehydrated(),
+				fields.NewInput[lockedCopyModel]("Status").Disabled(),
+				fields.NewInput[lockedCopyModel]("ApprovedBy").ReadOnly(),
+				fields.NewInput[lockedCopyModel]("Cost").Hidden(),
 			),
 		)
 	resolvable := form.NewFormResolvable("locked-copy/{id}", definition)
@@ -88,7 +88,7 @@ func TestDuplicatedRowDoesNotCopyFieldsTheUserCannotChange(t *testing.T) {
 	save.SetPathValue("id", "1")
 	save.Header.Set("HX-Request", "true")
 	save.Header.Set("HX-Current-URL", "/locked-copy/1/edit")
-	if _, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[lockedCopyModel], *form.FormConcrete, *ctxForm.FormSubmit[lockedCopyModel]](
+	if _, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[lockedCopyModel], *form.FormConcrete, *ctxForm.FormSubmit[lockedCopyModel]](
 		httptest.NewRecorder(), save, resolvers.FormResolverAction, resolvable,
 	); err != nil {
 		t.Fatalf("save: %v", err)

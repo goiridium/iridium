@@ -26,8 +26,8 @@ func (rw *{{.Name}}Resolvable{{.Option1}}) LabelFn(fn func(ctx {{.Option2}}) str
 // Hidden hides the widget: a page leaves it out and refuses its routes (data,
 // rows, forms, actions) with 403, so it can keep a widget's data from users
 // who should not see it.
-func (rw *{{.Name}}Resolvable{{.Option1}}) Hidden() *{{.Name}}Resolvable{{.Option1}} {
-	tools.SetFieldValue(&rw.HiddenBool, true)
+func (rw *{{.Name}}Resolvable{{.Option1}}) Hidden(on ...bool) *{{.Name}}Resolvable{{.Option1}} {
+	tools.SetFieldValue(&rw.HiddenBool, len(on) == 0 || on[0])
 	return rw
 }
 
@@ -40,12 +40,8 @@ func (rw *{{.Name}}Resolvable{{.Option1}}) HiddenFn(fn func(ctx {{.Option2}}) bo
 
 // Visible makes the widget visible, or hidden with Visible(false). Widgets are
 // visible by default. See Hidden for the inverse.
-func (rw *{{.Name}}Resolvable{{.Option1}}) Visible(con ...bool) *{{.Name}}Resolvable{{.Option1}} {
-	if len(con) > 0 {
-		tools.SetFieldValue(&rw.HiddenBool, !con[0])
-		return rw
-	}
-	tools.SetFieldValue(&rw.HiddenBool, false)
+func (rw *{{.Name}}Resolvable{{.Option1}}) Visible(on ...bool) *{{.Name}}Resolvable{{.Option1}} {
+	tools.SetFieldValue(&rw.HiddenBool, len(on) > 0 && !on[0])
 	return rw
 }
 
@@ -73,7 +69,11 @@ func (rw *{{.Name}}Resolvable{{.Option1}}) SpanFixed(span int) *{{.Name}}Resolva
 }
 
 // SpanFull makes the widget span the full width of the page's widget grid.
-func (rw *{{.Name}}Resolvable{{.Option1}}) SpanFull() *{{.Name}}Resolvable{{.Option1}} {
+func (rw *{{.Name}}Resolvable{{.Option1}}) SpanFull(on ...bool) *{{.Name}}Resolvable{{.Option1}} {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&rw.ColumnSpanMap,map[string]int(nil))
+		return rw
+	}
 	tools.SetFieldValue(&rw.ColumnSpanMap, map[string]int{})
 	return rw
 }

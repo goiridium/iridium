@@ -24,7 +24,7 @@ import (
 	iridiumconfig "github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/asset"
 	"github.com/goiridium/iridium/core/auth/user"
-	ircontext "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxNotification"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
@@ -44,19 +44,19 @@ const e2eFavicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
 
 func main() {
 	// Silence debug logs so Playwright's webServer stdout check works cleanly
-	logger.SetLevel(logger.LevelFromString("error"))
+	logger.SetLevel(iridiumconfig.LogLevelError)
 
 	mux := http.NewServeMux()
 
 	db := resources.InitDB()
 	gormdriver.SetGlobalDB(db)
 
-	cfg := iridiumconfig.NewIridiumConfig()
+	cfg := iridiumconfig.New()
 	cfg.AppName = "Iridium E2E"
 	// Test-only keys - never use in production
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
-	cfg.AppEnv = "test"
+	cfg.AppEnv = iridiumconfig.EnvTest
 	cfg.CSPMode = true
 	testFilesRoot := os.Getenv("E2E_FILES_ROOT")
 	if testFilesRoot == "" {
@@ -77,13 +77,13 @@ func main() {
 		return &notification.Record{}
 	})
 
-	iridium.NewIridiumApp(cfg).
+	iridium.NewApp(cfg).
 		PersistedNotifications(persistedCentre).
 		RegisterPanels(newTestPanel(mux)).
 		Initialize(mux)
 
 	// Example: register custom view hooks.
-	// NewIridiumApp registers all hooks with NopComponent (renders nothing),
+	// NewApp registers all hooks with NopComponent (renders nothing),
 	// so any RegisterStaticView call after it will override the default.
 	//
 	// In a real app these would be proper templ components defined in a .templ file.
@@ -294,7 +294,7 @@ func handleTestNotify(w http.ResponseWriter, r *http.Request) {
 	description := q.Get("description")
 	timeoutMs := 30_000 // long timeout so Playwright can assert before it vanishes
 
-	n := notification.New(title).Description(description).TimeoutMs(timeoutMs)
+	n := notification.New(title).Description(description).Timeout(time.Duration(timeoutMs) * time.Millisecond)
 	if position := q.Get("position"); position != "" {
 		n.Position(notification.NotificationPosition(position))
 	}
@@ -316,7 +316,7 @@ func handleTestNotify(w http.ResponseWriter, r *http.Request) {
 		// in as, so its token is valid when the toast's button is clicked.
 		n.Actions(notification.Invoke(e2eMarkAction))
 		signedIn := r.WithContext(context.WithValue(r.Context(), ctxkeys.User, user.IUser(e2eUser{id: 1})))
-		ctx := ircontext.NewContext(signedIn, w)
+		ctx := ctxBase.NewContext(signedIn, w)
 		cmd = notification.GenerateNotifyCmdWithContext(&ctx, n)
 	}
 	sse.GlobalBroker.SendToSession(sessionID, "notify", cmd)
@@ -331,17 +331,17 @@ var e2eMarkAction = notification.Register(notification.NewAction[struct{}]("e2e-
 }).Label("Mark"))
 
 func newTestPanel(mux *http.ServeMux) *panel.Panel {
-	return panel.NewPanel(mux).
+	return panel.New(mux).
 		ID("test").
 		Path("test").
 		NavStyle(panel.NavLeft).
 		PanelItems(resources.NewCityResource(), resources.NewVenueResource(), resources.NewRegionPage()).
 		StandalonePages(resources.NewStandaloneContactPage()).
 		Middleware(
-			middleware.SecurityHeadersMiddleware,
+			middleware.SecurityHeadersCSP,
 			// Match production panels so concurrent and queued requests are
 			// exercised against real CSRF enforcement.
-			middleware.CSRFMiddleware,
+			middleware.CSRF,
 			e2eAuthentication,
 		).
 		PanelMiddleware(

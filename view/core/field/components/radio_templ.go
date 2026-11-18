@@ -8,13 +8,13 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/goiridium/iridium/core/field/components"
+import "github.com/goiridium/iridium/core/field/fields"
 
 type Radio struct {
-	*components.RadioConcrete
+	*fields.RadioConcrete
 }
 
-func NewRadio(u *components.RadioConcrete) *Radio {
+func NewRadio(u *fields.RadioConcrete) *Radio {
 	return &Radio{
 		RadioConcrete: u,
 	}

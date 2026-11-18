@@ -6,7 +6,7 @@ import (
 
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files/util"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/formstate"
@@ -92,7 +92,7 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxForm.Erased, 
 	}
 	resolvedFields := lifecycleManager.resolveFormReadOnly()
 	resolvedUploader, exists := resolvedFields.FieldsMap[concreteFieldName]
-	concreteFileUploader, isUploader := resolvedUploader.(*components.FileUploadConcrete)
+	concreteFileUploader, isUploader := resolvedUploader.(*fields.FileUploadConcrete)
 	if !exists || !isUploader || concreteFileUploader == nil {
 		writeFormError(r, w, formstate.NewFailure(formstate.FailureInvalid))
 		return
@@ -117,7 +117,7 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxForm.Erased, 
 		uuid, err := lifecycleManager.RunFileUploadLifecycle(concreteFileUploader, data.Files)
 		if err != nil {
 			// A limit's refusal says why; the uploader shows the body.
-			var refused *components.UploadRefusedError
+			var refused *fields.UploadRefusedError
 			if errors.As(err, &refused) {
 				http.Error(w, refused.Error(), http.StatusBadRequest)
 				return

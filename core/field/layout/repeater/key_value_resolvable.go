@@ -5,17 +5,17 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
 	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // The names of a row's fields, which are those of collections.Pair.
@@ -45,11 +45,11 @@ type KeyValueResolvable[T core.Model] struct {
 	MaxRowCount     tools.Resolvable[*ctxForm.FormSubmit[T], int]
 	MinRowCount     tools.Resolvable[*ctxForm.FormSubmit[T], int]
 	// keyField and valueField are the inputs every row copies.
-	keyField   *components.InputResolvable[T, string]
-	valueField *components.InputResolvable[T, string]
+	keyField   *fields.InputResolvable[T]
+	valueField *fields.InputResolvable[T]
 }
 
-func NewKeyValueResolvable[T core.Model](name string) *KeyValueResolvable[T] {
+func NewKeyValue[T core.Model](name string) *KeyValueResolvable[T] {
 	RegisterKeyValueResolvers[T]()
 	kv := &KeyValueResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
@@ -71,11 +71,11 @@ func NewKeyValueResolvable[T core.Model](name string) *KeyValueResolvable[T] {
 
 	// The column headers name the inputs; each input keeps its label for
 	// assistive technology and its messages, and the view hides it.
-	kv.keyField = components.NewInputResolvable[T, string](keyValueKeyName).
+	kv.keyField = fields.NewInput[T](keyValueKeyName).
 		LabelFn(func(ctx *ctxForm.Field[T]) string { return kv.KeyLabelStr.Get(ctx) }).
 		Required().
 		HideRequired()
-	kv.valueField = components.NewInputResolvable[T, string](keyValueValueName).
+	kv.valueField = fields.NewInput[T](keyValueValueName).
 		LabelFn(func(ctx *ctxForm.Field[T]) string { return kv.ValueLabelStr.Get(ctx) })
 	kv.setRows()
 	return kv
@@ -171,8 +171,8 @@ func (kv *KeyValueResolvable[T]) AddLabelFn(value func(ctx *ctxForm.Field[T]) st
 // Deletable(false) removes it, and the server refuses to delete a row: a row
 // the user adds then stays until the form is reloaded, and needs a key before
 // the form saves.
-func (kv *KeyValueResolvable[T]) Deletable(deletable ...bool) *KeyValueResolvable[T] {
-	tools.SetFieldValue(&kv.DeletableBool, len(deletable) == 0 || deletable[0])
+func (kv *KeyValueResolvable[T]) Deletable(on ...bool) *KeyValueResolvable[T] {
+	tools.SetFieldValue(&kv.DeletableBool, len(on) == 0 || on[0])
 	return kv
 }
 
@@ -185,8 +185,8 @@ func (kv *KeyValueResolvable[T]) DeletableFn(deletable func(ctx *ctxForm.Field[T
 // Reorderable shows a drag handle on each row and lets the user reorder the
 // rows; the model's slice takes their new order. Rows can't be reordered by
 // default.
-func (kv *KeyValueResolvable[T]) Reorderable(reorderable ...bool) *KeyValueResolvable[T] {
-	tools.SetFieldValue(&kv.ReorderableBool, len(reorderable) == 0 || reorderable[0])
+func (kv *KeyValueResolvable[T]) Reorderable(on ...bool) *KeyValueResolvable[T] {
+	tools.SetFieldValue(&kv.ReorderableBool, len(on) == 0 || on[0])
 	return kv
 }
 
@@ -243,7 +243,7 @@ func (kv *KeyValueResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 }
 
 func (kv *KeyValueResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return bootstrap.MustResolveConcreteWithContext[*KeyValueResolvable[T], *KeyValueConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*KeyValueResolvable[T], *KeyValueConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.KeyValueResolver, kv,
 	)
 }
@@ -274,7 +274,7 @@ func (kv *KeyValueResolvable[T]) setRows() {
 // buildRow copies the key and value inputs into the row at index i. The key
 // input also refuses a key an earlier row uses.
 func (kv *KeyValueResolvable[T]) buildRow(i int, itemID string) *RepeaterCardResolvable[T] {
-	key := kv.keyField.Copy().(*components.InputResolvable[T, string])
+	key := kv.keyField.Copy().(*fields.InputResolvable[T])
 	key.ValidateFn(distinctKey[T](kv.Name, i))
 	fields := []field.IFormFieldResolvable[T]{key, kv.valueField.Copy()}
 	for j, f := range fields {
@@ -284,7 +284,7 @@ func (kv *KeyValueResolvable[T]) buildRow(i int, itemID string) *RepeaterCardRes
 		fields[j] = f
 	}
 
-	row := NewRepeaterCardResolvable[T](fmt.Sprintf("[%d]", i))
+	row := NewRepeaterCard[T](fmt.Sprintf("[%d]", i))
 	row.SetCardPosition(kv.Name, i)
 	row.SetCardItemID(itemID)
 	row.ReorderableBool = kv.ReorderableBool
@@ -363,7 +363,11 @@ func (rg *KeyValueResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) 
 
 // ColumnSpanFull allows you to set a full column span for your layout. This is for the grid/form that contains your layout.
 // For controlling the column span of the fields inside your layout, use the SchemaColumns methods.
-func (rg *KeyValueResolvable[T]) ColumnSpanFull() *KeyValueResolvable[T] {
+func (rg *KeyValueResolvable[T]) ColumnSpanFull(on ...bool) *KeyValueResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&rg.ColumnSpanMap, map[string]int(nil))
+		return rg
+	}
 	tools.SetFieldValue(&rg.ColumnSpanMap, map[string]int{})
 	return rg
 }
@@ -391,8 +395,8 @@ func (rg *KeyValueResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field.
-func (ir *KeyValueResolvable[T]) Hidden() *KeyValueResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, true)
+func (ir *KeyValueResolvable[T]) Hidden(on ...bool) *KeyValueResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) == 0 || on[0])
 	return ir
 }
 
@@ -403,12 +407,8 @@ func (ir *KeyValueResolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool
 }
 
 // Visible makes the layout visible. By default, all layouts are visible. See Hidden for the inverse.
-func (ir *KeyValueResolvable[T]) Visible(con ...bool) *KeyValueResolvable[T] {
-	if len(con) > 0 {
-		tools.SetFieldValue(&ir.HiddenBool, !con[0])
-		return ir
-	}
-	tools.SetFieldValue(&ir.HiddenBool, false)
+func (ir *KeyValueResolvable[T]) Visible(on ...bool) *KeyValueResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) > 0 && !on[0])
 	return ir
 }
 
@@ -423,8 +423,8 @@ func (ir *KeyValueResolvable[T]) VisibleFn(value func(ctx *ctxForm.Field[T]) boo
 // Disabled disables this layout. When a layout is disabled, every form
 // component nested underneath it is disabled too (they can not be interacted
 // with and are not submitted with the form).
-func (ir *KeyValueResolvable[T]) Disabled() *KeyValueResolvable[T] {
-	tools.SetFieldValue(&ir.DisabledBool, true)
+func (ir *KeyValueResolvable[T]) Disabled(on ...bool) *KeyValueResolvable[T] {
+	tools.SetFieldValue(&ir.DisabledBool, len(on) == 0 || on[0])
 	return ir
 }
 

@@ -17,7 +17,7 @@ import (
 // (X-Frame-Options, against clickjacking), no MIME sniffing, a strict
 // referrer policy, a same-origin opener, no camera, microphone or
 // geolocation, and HSTS in production. It works with the regular Alpine
-// build; SecurityHeadersMiddleware sends the same headers plus a CSP for
+// build; SecurityHeadersCSP sends the same headers plus a CSP for
 // CSPMode.
 func SecurityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -26,13 +26,13 @@ func SecurityHeaders(next http.Handler) http.Handler {
 	})
 }
 
-// SecurityHeadersMiddleware sends the SecurityHeaders set and gives every
+// SecurityHeadersCSP sends the SecurityHeaders set and gives every
 // request a nonce. With config.CSPMode on it also sends the
 // Content-Security-Policy CSPMode needs: CSPMode doesn't work without this
 // middleware (htmx refuses to run without the page's nonce). With CSPMode off
 // no policy is sent, since the regular Alpine build evaluates expressions the
 // policy forbids.
-func SecurityHeadersMiddleware(next http.Handler) http.Handler {
+func SecurityHeadersCSP(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		nonce, err := newNonce()
 		if err != nil {
@@ -51,7 +51,7 @@ func SecurityHeadersMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-// ContentSecurityPolicy is the policy SecurityHeadersMiddleware sends in
+// ContentSecurityPolicy is the policy SecurityHeadersCSP sends in
 // CSPMode. Scripts must come from this site or carry the page's nonce, so a
 // script in swapped HTML from another site doesn't run (without
 // 'strict-dynamic', a script htmx re-creates isn't trusted for being created

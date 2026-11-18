@@ -15,7 +15,7 @@ import (
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/network/middleware"
 	"github.com/goiridium/iridium/network/routes"
@@ -35,7 +35,7 @@ func teamPanel(t *testing.T) *http.ServeMux {
 	t.Helper()
 	defaults.RegisterDefaultViews()
 	previous := config.Config
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	config.Config = cfg
 	t.Cleanup(func() { config.Config = previous })
@@ -47,13 +47,13 @@ func teamPanel(t *testing.T) *http.ServeMux {
 		})
 	}
 	base := http.NewServeMux()
-	panel.NewPanel(base).Path("admin").
+	panel.New(base).Path("admin").
 		Middleware(signedIn).
 		PanelMiddleware(middleware.Spa).
 		PanelItems(
-			pagepanel.NewCustomPanelPage("Dashboard", "/dashboard"),
-			pagepanel.NewCustomPanelPage("Members", "/members").Route("/teams/{team}/members"),
-			pagepanel.NewCustomPanelPage("Archive", "/archive").Route("/projects/{project}/archive").NavigationHidden().
+			pages.NewCustomPanelPage("Dashboard", "/dashboard"),
+			pages.NewCustomPanelPage("Members", "/members").Route("/teams/{team}/members"),
+			pages.NewCustomPanelPage("Archive", "/archive").Route("/projects/{project}/archive").NavHidden().
 				CanAccess(func(*ctxPanel.PanelPage) bool { return false }),
 		).
 		RegisterRoutes()

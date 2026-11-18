@@ -34,9 +34,9 @@ func GetPanel(ctx context.Context) *panel.Panel {
 	return panelPtr
 }
 
-// GetPanelPath extracts the URL prefix of the active panel from a request
+// PanelPath extracts the URL prefix of the active panel from a request
 // context. Same lifecycle and failure semantics as GetPanel.
-func GetPanelPath(ctx context.Context) string {
+func PanelPath(ctx context.Context) string {
 	if ctx == nil {
 		logger.Assert("Can not get panel path from nil context")
 		return ""

@@ -1,10 +1,10 @@
 package column
 
 import (
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func RegisterColumnResolvers[T core.Model]() {
@@ -15,7 +15,7 @@ func RegisterColumnResolvers[T core.Model]() {
 
 func registerColumnResolvers[T core.Model]() {
 	// Resolvable -> Concrete
-	bootstrap.RegisterContextResolver[*ColumnResolvable[T], *ColumnConcrete[T], *ctxDriver.Column](
+	registry.RegisterContextResolver[*ColumnResolvable[T], *ColumnConcrete[T], *ctxDriver.Column](
 		resolvers.BaseColumnResolver,
 		func(ctx *ctxDriver.Column, rc *ColumnResolvable[T]) (*ColumnConcrete[T], error) {
 			return &ColumnConcrete[T]{
@@ -35,7 +35,7 @@ func registerColumnResolvers[T core.Model]() {
 		},
 	)
 
-	bootstrap.RegisterContextResolver[*ColumnConcrete[T], *ColumnInstance[T], *ctxDriver.TableCell[T]](
+	registry.RegisterContextResolver[*ColumnConcrete[T], *ColumnInstance[T], *ctxDriver.TableCell[T]](
 		resolvers.BaseColumnResolver,
 		func(ctx *ctxDriver.TableCell[T], v *ColumnConcrete[T]) (*ColumnInstance[T], error) {
 			return &ColumnInstance[T]{

@@ -7,11 +7,11 @@ import (
 	"github.com/goiridium/iridium/core/field/fieldUtil"
 	"github.com/iridiumgo/iridium-icons/icon"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type TabResolvable[T core.Model] struct {
@@ -23,7 +23,7 @@ type TabResolvable[T core.Model] struct {
 	ShortcutObj    tools.Resolvable[*ctxForm.Field[T], *shortcuts.Shortcut]
 }
 
-func NewTabResolvable[T core.Model](name string) *TabResolvable[T] {
+func NewTab[T core.Model](name string) *TabResolvable[T] {
 	RegisterTabResolvers[T]()
 	return &TabResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
@@ -101,7 +101,7 @@ func (tr *TabResolvable[T]) ShortcutFn(fn func(ctx *ctxForm.Field[T]) *shortcuts
 
 // Resolve resolves the current tab to it's concrete representation based on the current request context
 func (tr *TabResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return bootstrap.MustResolveConcreteWithContext[*TabResolvable[T], *TabConcrete, *ctxForm.Field[T]](
+	return registry.MustResolveConcreteWithContext[*TabResolvable[T], *TabConcrete, *ctxForm.Field[T]](
 		ctx, resolvers.TabResolver, tr,
 	)
 }
@@ -187,7 +187,11 @@ func (rg *TabResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[s
 
 // ColumnSpanFull allows you to set a full column span for your layout. This is for the grid/form that contains your layout.
 // For controlling the column span of the fields inside your layout, use the SchemaColumns methods.
-func (rg *TabResolvable[T]) ColumnSpanFull() *TabResolvable[T] {
+func (rg *TabResolvable[T]) ColumnSpanFull(on ...bool) *TabResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&rg.ColumnSpanMap, map[string]int(nil))
+		return rg
+	}
 	tools.SetFieldValue(&rg.ColumnSpanMap, map[string]int{})
 	return rg
 }
@@ -215,8 +219,8 @@ func (rg *TabResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) 
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field.
-func (ir *TabResolvable[T]) Hidden() *TabResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, true)
+func (ir *TabResolvable[T]) Hidden(on ...bool) *TabResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) == 0 || on[0])
 	return ir
 }
 
@@ -227,12 +231,8 @@ func (ir *TabResolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) *Ta
 }
 
 // Visible makes the layout visible. By default, all layouts are visible. See Hidden for the inverse.
-func (ir *TabResolvable[T]) Visible(con ...bool) *TabResolvable[T] {
-	if len(con) > 0 {
-		tools.SetFieldValue(&ir.HiddenBool, !con[0])
-		return ir
-	}
-	tools.SetFieldValue(&ir.HiddenBool, false)
+func (ir *TabResolvable[T]) Visible(on ...bool) *TabResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) > 0 && !on[0])
 	return ir
 }
 
@@ -247,8 +247,8 @@ func (ir *TabResolvable[T]) VisibleFn(value func(ctx *ctxForm.Field[T]) bool) *T
 // Disabled disables this layout. When a layout is disabled, every form
 // component nested underneath it is disabled too (they can not be interacted
 // with and are not submitted with the form).
-func (ir *TabResolvable[T]) Disabled() *TabResolvable[T] {
-	tools.SetFieldValue(&ir.DisabledBool, true)
+func (ir *TabResolvable[T]) Disabled(on ...bool) *TabResolvable[T] {
+	tools.SetFieldValue(&ir.DisabledBool, len(on) == 0 || on[0])
 	return ir
 }
 

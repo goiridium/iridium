@@ -9,7 +9,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
-	corecontext "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/gorilla/sessions"
 )
 
@@ -39,7 +39,7 @@ func (u valueAccount) GetByID(uint) (user.IUser, error)           { return value
 func TestRequireUserAccountRefusesASessionWhoseUserIsGone(t *testing.T) {
 	previousConfig, previousStore, previousFactory := config.Config, auth.Store, user.UserFactory
 	t.Cleanup(func() { config.Config, auth.Store, user.UserFactory = previousConfig, previousStore, previousFactory })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
 
 	cases := map[string]func() user.IUser{
@@ -83,7 +83,7 @@ func TestRequireUserAccountRefusesASessionWhoseUserIsGone(t *testing.T) {
 					reached, response.Code, response.Header().Get("Location"))
 			}
 
-			ctx := corecontext.NewContext(request, httptest.NewRecorder())
+			ctx := ctxBase.NewContext(request, httptest.NewRecorder())
 			if u, ok := ctx.User(); ok || u != nil {
 				t.Fatalf("ctx.User() = (%v, %v) for a session whose user is gone", u, ok)
 			}

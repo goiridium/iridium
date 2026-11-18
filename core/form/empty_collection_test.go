@@ -9,7 +9,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -41,15 +41,15 @@ func TestASaveKeepsAnEmptyListEmpty(t *testing.T) {
 				batch.RegisterUserType[garage]()
 				viewdefaults.RegisterDefaultViews()
 				rows := []garage{{ID: 1, Name: "North", Cars: stored.cars}}
-				cars := repeater.NewRepeaterResolvable[garage]("Cars").Schema(
-					components.NewInputResolvable[garage, string]("Make"),
+				cars := repeater.NewRepeater[garage]("Cars").Schema(
+					fields.NewInput[garage]("Make"),
 				)
 				if disabled {
 					cars.Disabled()
 				}
-				definition := form.NewForm[garage](slicedriver.NewSliceDriver(&rows, nil)).
-					FEID("garage").Operation("edit").
-					Schema(components.NewInputResolvable[garage, string]("Name"), cars).
+				definition := form.New[garage](slicedriver.New(&rows, nil)).
+					ID("garage").Operation("edit").
+					Schema(fields.NewInput[garage]("Name"), cars).
 					Action(func(ctx *ctxForm.FormSubmit[garage]) error { _, err := ctx.Save(); return err })
 				mux := http.NewServeMux()
 				form.RegisterRoutes(form.NewFormResolvable("garages/{id}", definition), wrapper.NewGeneralMux(mux))

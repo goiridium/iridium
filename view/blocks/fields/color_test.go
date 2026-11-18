@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 )
 
-func renderColour(t *testing.T, color *components.ColorConcrete) string {
+func renderColour(t *testing.T, color *fields.ColorConcrete) string {
 	t.Helper()
 	var rendered bytes.Buffer
 	if err := NewColor(color).Component().Render(context.Background(), &rendered); err != nil {
@@ -24,7 +24,7 @@ func renderColour(t *testing.T, color *components.ColorConcrete) string {
 // colour reaches the markup now (bfield.BrowserColour): a value that isn't
 // one renders as no colour and never appears in the page.
 func TestColorWritesOnlyAColourIntoItsMarkup(t *testing.T) {
-	color := components.NewColorConcrete("Tint")
+	color := fields.NewColorConcrete("Tint")
 	color.SetValue([]string{"#a&b<c>"})
 	markup := renderColour(t, color)
 	if strings.Contains(markup, `\u00`) || strings.Contains(markup, "a&amp;b") {
@@ -41,7 +41,7 @@ func TestColorWritesOnlyAColourIntoItsMarkup(t *testing.T) {
 func TestAnEmptyColourPostsNothing(t *testing.T) {
 	input := regexp.MustCompile(`<input[^>]*type="color"[^>]*>`)
 	named := regexp.MustCompile(`\sname="Tint"`)
-	empty := components.NewColorConcrete("Tint")
+	empty := fields.NewColorConcrete("Tint")
 	empty.SetValue([]string{""})
 	markup := renderColour(t, empty)
 	if tag := input.FindString(markup); named.MatchString(tag) || !strings.Contains(tag, `data-name="Tint"`) {
@@ -51,7 +51,7 @@ func TestAnEmptyColourPostsNothing(t *testing.T) {
 		t.Errorf("an empty colour should show no colour, not black: %s", markup)
 	}
 
-	held := components.NewColorConcrete("Tint")
+	held := fields.NewColorConcrete("Tint")
 	held.SetValue([]string{"#FF8800"})
 	markup = renderColour(t, held)
 	if tag := input.FindString(markup); !named.MatchString(tag) || !strings.Contains(tag, `value="#ff8800"`) {

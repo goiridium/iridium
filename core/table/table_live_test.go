@@ -3,7 +3,7 @@ package table
 import "testing"
 
 func TestLiveIsOptIn(t *testing.T) {
-	table := NewTable[struct{}](nil)
+	table := New[struct{}](nil)
 	if table.LiveBool.Get(nil) {
 		t.Fatal("expected live updates to be disabled by default")
 	}

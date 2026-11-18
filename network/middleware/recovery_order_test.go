@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/i18n"
 )
 
-// RecoveryMiddleware added with AppendPanelMiddleware runs inside the panel's
+// Recovery listed last in PanelMiddleware runs inside the panel's
 // Compression, Spa and ErrorPages. What a handler wrote before panicking is
 // still held there, unsent, so the panic must get the panel's 500 rather than
 // an aborted connection. Once part of a compressed body has gone out, the
@@ -33,7 +33,7 @@ func TestRecoveryInsideThePanelMiddlewareAnswersWith500(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			handler := Compression(Spa(ErrorPages(RecoveryMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			handler := Compression(Spa(ErrorPages(Recovery(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "text/html; charset=utf-8")
 				_, _ = w.Write([]byte(c.written))
 				panic("renderer failed")
@@ -92,10 +92,10 @@ func TestRecoveryDropsTheHeadersOfTheUnfinishedResponse(t *testing.T) {
 		chain http.Handler
 		htmx  []bool
 	}{
-		{"Recovery outside", RecoveryMiddleware(Compression(Spa(ErrorPages(handler)))), []bool{false, true}},
-		{"Recovery inside ErrorPages", Compression(Spa(ErrorPages(RecoveryMiddleware(handler)))), []bool{false, true}},
+		{"Recovery outside", Recovery(Compression(Spa(ErrorPages(handler)))), []bool{false, true}},
+		{"Recovery inside ErrorPages", Compression(Spa(ErrorPages(Recovery(handler)))), []bool{false, true}},
 		// An HTMX response here is written straight out, so it is aborted.
-		{"Recovery inside Spa, no ErrorPages", Spa(RecoveryMiddleware(handler)), []bool{false}},
+		{"Recovery inside Spa, no ErrorPages", Spa(Recovery(handler)), []bool{false}},
 	}
 	for _, c := range cases {
 		name, chain := c.name, c.chain

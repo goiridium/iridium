@@ -1,10 +1,10 @@
 package table
 
 import "github.com/iridiumgo/iridium-icons/icon/icons"
-import "github.com/goiridium/iridium/core/field/components"
+import "github.com/goiridium/iridium/core/field/fields"
 import "github.com/goiridium/iridium/core/table"
 import "strconv"
-import "github.com/goiridium/iridium/core/table/filter"
+import "github.com/goiridium/iridium/core/table/filters"
 import "encoding/json"
 import "github.com/goiridium/iridium/core/context/ctxkeys"
 import "github.com/goiridium/iridium/i18n"
@@ -241,7 +241,7 @@ templ (c *Table) LiveToggle() {
 
 templ (c *Table) PinnedFilters() {
 	{{
-		var aboveTableFilters = make([]filter.ITableFilterView, 0)
+		var aboveTableFilters = make([]filters.ITableFilterView, 0)
 		for _, filter := range c.Filters {
 			if !filter.IsHidden() {
 				if filter.IsAboveTable() {
@@ -309,7 +309,7 @@ templ (c *Table) TopBar() {
 						}
 					}}
 					<div class="ir-table-search">
-						@components.NewInputConcrete("Search").Placeholder(i18n.T(ctx, "ui.actions.search")).
+						@fields.NewInputConcrete("Search").Placeholder(i18n.T(ctx, "ui.actions.search")).
 							PrefixIcon(icons.Search).
 							Inline().
 							Clearable().
@@ -591,7 +591,7 @@ templ (c *Table) TableHeader() {
 				<th @click.stop class="ir-table-header-checkbox-cell">
 					<div class="ir-table-header-checkbox-wrapper">
 						@blocks.TeleportedTooltipTarget(i18n.T(ctx, "ui.table.select_visible_rows"), "ir-table-header-checkbox-tooltip") {
-							@components.NewSwitchConcrete("select-all-" + c.GetFEID()).
+							@fields.NewSwitchConcrete("select-all-" + c.GetFEID()).
 								Label("").
 								Checkbox().
 								Attributes(map[string]any{

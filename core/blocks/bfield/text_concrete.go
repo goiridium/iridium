@@ -2,9 +2,9 @@ package bfield
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/blocks/bfield/constants"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/iridiumgo/iridium-icons/icon"
 )
 
@@ -95,7 +95,7 @@ func (tib *TextInputBlock) GetPostfixIcon() *icon.Icon {
 }
 
 func (tib *TextInputBlock) BlockComponent(block ITextInputBlock) templ.Component {
-	return bootstrap.MustResolveTypedView(views.InputBlock, block)
+	return registry.MustResolveTypedView(views.InputBlock, block)
 }
 
 func (tib *TextInputBlock) GetMaxValue() float64 {

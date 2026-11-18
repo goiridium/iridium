@@ -649,7 +649,7 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "Multiple renders checkboxes",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").Multiple().DefaultValue([]string{"Apple", "Orange"}).OptionsUnordered(map[string]string{
+				FormRadio("Name").Multiple().DefaultValueAs([]string{"Apple", "Orange"}).OptionsUnordered(map[string]string{
 					"Apple":  "Apple",
 					"Orange": "Orange",
 					"Banana": "Banana",

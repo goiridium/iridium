@@ -14,8 +14,8 @@ import (
 // ui.table.empty, in every locale.
 func TestAnEmptyTableHasItsOwnMessage(t *testing.T) {
 	ctx := ctxDriver.NewColumnContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder(), request.TableRequest{})
-	definition := NewTable[tableDriverContextModel](tableDriverContextTestDriver{})
-	if got, want := definition.EmptyMessageStr.Get(ctx), i18n.T(ctx, "ui.table.empty"); got != want || got == i18n.T(ctx, "fields.select.no_options") {
+	definition := New[tableDriverContextModel](tableDriverContextTestDriver{})
+	if got, want := definition.EmptyMessageStr.Get(&ctx.Table), i18n.T(ctx, "ui.table.empty"); got != want || got == i18n.T(ctx, "fields.select.no_options") {
 		t.Errorf("empty table message %q, want ui.table.empty (%q)", got, want)
 	}
 }

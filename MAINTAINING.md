@@ -19,14 +19,14 @@ This file is for an agent working **on Iridium itself**. Building an app with Ir
 | Path | What lives there |
 |---|---|
 | `core/form`, `core/formstate` | Form definitions, the lifecycle (fill, live, submit), the server-side draft and signed checkpoint |
-| `core/field` | Field components and layouts (grid, card, fieldset, tabs, wizard, repeater); display fields in `core/field/display` |
-| `core/table` | Tables, columns, filters, table actions, infinite scroll and live refresh |
-| `core/page`, `core/panel`, `core/resource` | Pages, panels, navigation, resources and their routes |
-| `core/action`, `core/widget`, `core/notification` | Actions and their routes, widgets, toasts and the notification centre |
+| `core/field` | Fields (`core/field/fields`), layouts (grid, card, fieldset, tabs, wizard, repeater) and display fields (`core/field/display`) |
+| `core/table` | Tables, columns (`core/table/column/columns`), filters (`core/table/filters`), table actions (`core/table/tableactions`), infinite scroll and live refresh |
+| `core/page`, `core/panel`, `core/resource` | Pages (panel pages in `core/page/pages`), panels, navigation, resources and their routes |
+| `core/action`, `core/widget`, `core/notification` | Actions and their routes, widgets (the table and form widgets in `core/widget/tablewidget` and `core/widget/formwidget`), toasts and the notification centre |
 | `core/rules` | Validation rules |
 | `core/driver` | The driver interface, `gormdriver`, `slicedriver` |
-| `core/context` | Typed callback contexts, sessions, sign-in and throttling |
-| `core/iridium`, `config`, `bootstrap` | The app, `Serve`, configuration, the view registry and type registration |
+| `core/context` | Typed callback contexts: the base context, sign-in and throttling in `core/context/ctxBase`, sessions in `core/context/session`, one package per kind of callback (`ctxForm`, `ctxDriver`, ...) |
+| `core/iridium`, `config`, `bootstrap`, `internal/registry` | The app, `Serve`, configuration, type registration; `bootstrap` holds what apps call to override views and resolvers, `bootstrap/extend` what a package outside Iridium calls to add a component of its own, `internal/registry` the registry behind both that Iridium's packages use |
 | `network` | Middleware (security headers, CSRF, CSP, recovery), SSE, the route wrapper |
 | `view` | templ views |
 | `static/js` | Alpine components and htmx extensions; `static/assets` is the built bundle, committed |
@@ -69,7 +69,7 @@ npm run test:js
 npx playwright test --project=chromium            # each worker starts its own e2e server
 ```
 
-- **Memory:** building the `core/form` test binary takes 11 to 14 GB. On a smaller machine, run one package at a
+- **Memory:** building the `core/form` test binary takes about 7 GB (15 GB before FM196). On a smaller machine, run one package at a
   time with `GOGC=25`, and don't build it while the e2e suite is running.
 - **Disk:** the Go build cache grows fast during full runs. `go clean -cache` frees it.
 - **E2E workers:** global setup builds the server once, and each Playwright worker starts its own copy on a free

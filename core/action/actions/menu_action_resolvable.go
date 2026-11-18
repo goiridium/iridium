@@ -1,11 +1,12 @@
 package actions
 
 import (
+	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
 	"github.com/goiridium/iridium/core/blocks/config"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/net"
 	coreroutes "github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
@@ -13,17 +14,17 @@ import (
 	"github.com/iridiumgo/iridium-icons/icon"
 )
 
-type MenuActionResolvable[Context context.CustomContext, T core.Model] struct {
+type MenuActionResolvable[Context ctxBase.CustomContext, T core.Model] struct {
 	ActionResolvable[Context, Context, T]
 	GroupNameStr tools.Resolvable[Context, string]
 }
 
-func NewMenuActionResolvable[Context context.CustomContext, T core.Model](name string) *MenuActionResolvable[Context, T] {
+func NewMenuAction[Context ctxBase.CustomContext, T core.Model](name string) *MenuActionResolvable[Context, T] {
 	RegisterMenuResolvers[T]()
 	RegisterPanelMenuAction[T]()
 	RegisterTableMenuAction[T]()
 	return &MenuActionResolvable[Context, T]{
-		ActionResolvable: *NewActionResolvable[Context, T](name, resolvers.MenuResolver, routes.DefaultMenuActionPrefix),
+		ActionResolvable: *NewAction[Context, T](name, resolvers.MenuResolver, routes.DefaultMenuActionPrefix),
 	}
 }
 
@@ -94,8 +95,8 @@ func (mar *MenuActionResolvable[Context, T]) ShortcutFn(shortcut func(ctx Contex
 	return mar
 }
 
-func (mar *MenuActionResolvable[Context, T]) Disabled() *MenuActionResolvable[Context, T] {
-	tools.SetFieldValue(&mar.ButtonObj.DisabledBool, true)
+func (mar *MenuActionResolvable[Context, T]) Disabled(on ...bool) *MenuActionResolvable[Context, T] {
+	tools.SetFieldValue(&mar.ButtonObj.DisabledBool, len(on) == 0 || on[0])
 	return mar
 }
 
@@ -106,8 +107,8 @@ func (mar *MenuActionResolvable[Context, T]) DisabledFn(disabled func(ctx Contex
 
 // Hidden leaves the menu item out and refuses the action's routes (its
 // callback and modal form) with 403.
-func (mar *MenuActionResolvable[Context, T]) Hidden() *MenuActionResolvable[Context, T] {
-	mar.ActionResolvable.Hidden()
+func (mar *MenuActionResolvable[Context, T]) Hidden(on ...bool) *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.Hidden(on...)
 	return mar
 }
 
@@ -119,8 +120,8 @@ func (mar *MenuActionResolvable[Context, T]) HiddenFn(fn func(ctx Context) bool)
 }
 
 // HideShortcut does not display the shortcut inside the button
-func (mar *MenuActionResolvable[Context, T]) HideShortcut() *MenuActionResolvable[Context, T] {
-	tools.SetFieldValue(&mar.ButtonObj.HideShortcutBool, true)
+func (mar *MenuActionResolvable[Context, T]) HideShortcut(on ...bool) *MenuActionResolvable[Context, T] {
+	tools.SetFieldValue(&mar.ButtonObj.HideShortcutBool, len(on) == 0 || on[0])
 	return mar
 }
 
@@ -133,14 +134,14 @@ func (mar *MenuActionResolvable[Context, T]) HideShortcutFn(hideShortcut func(ct
 // Attributes sets html attributes on the menu item. As on an action, they win
 // over the attributes Iridium sets to run it, and a class joins the item's own
 // classes.
-func (mar *MenuActionResolvable[Context, T]) Attributes(attributes map[string]any) *MenuActionResolvable[Context, T] {
-	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
+func (mar *MenuActionResolvable[Context, T]) Attributes(attributes templ.Attributes) *MenuActionResolvable[Context, T] {
+	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, map[string]any(attributes))
 	return mar
 }
 
 // AttributesFn is a callback alias for Attributes
-func (mar *MenuActionResolvable[Context, T]) AttributesFn(attributes func(ctx Context) map[string]any) *MenuActionResolvable[Context, T] {
-	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
+func (mar *MenuActionResolvable[Context, T]) AttributesFn(attributes func(ctx Context) templ.Attributes) *MenuActionResolvable[Context, T] {
+	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, func(ctx Context) map[string]any { return attributes(ctx) })
 	return mar
 }
 
@@ -233,12 +234,6 @@ func (mar *MenuActionResolvable[Context, T]) SetSlugResolver(resolver coreroutes
 	return mar
 }
 
-// SetRoutePrefix overrides the route prefix used to register this menu action.
-func (mar *MenuActionResolvable[Context, T]) SetRoutePrefix(prefix string) *MenuActionResolvable[Context, T] {
-	mar.ActionResolvable.SetRoutePrefix(prefix)
-	return mar
-}
-
 // GroupName assigns this action to a named menu group.
 func (mar *MenuActionResolvable[Context, T]) GroupName(name string) *MenuActionResolvable[Context, T] {
 	tools.SetFieldValue(&mar.GroupNameStr, name)
@@ -251,8 +246,8 @@ func (mar *MenuActionResolvable[Context, T]) GroupNameFn(fn func(ctx Context) st
 	return mar
 }
 
-func (mar *MenuActionResolvable[Context, T]) RequiresConfirmation() *MenuActionResolvable[Context, T] {
-	tools.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, true)
+func (mar *MenuActionResolvable[Context, T]) RequiresConfirmation(on ...bool) *MenuActionResolvable[Context, T] {
+	tools.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, len(on) == 0 || on[0])
 	return mar
 }
 
@@ -306,6 +301,24 @@ func (mar *MenuActionResolvable[Context, T]) ModalDescription(description string
 func (mar *MenuActionResolvable[Context, T]) ModalSubmitLabel(label string) *MenuActionResolvable[Context, T] {
 	mar.modalSubmitLabel = label
 	mar.applyModalChromeIfRegistered()
+	return mar
+}
+
+// ModalTitleFn is the per-request variant of ModalTitle.
+func (mar *MenuActionResolvable[Context, T]) ModalTitleFn(fn func(ctx Context) string) *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.ModalTitleFn(fn)
+	return mar
+}
+
+// ModalDescriptionFn is the per-request variant of ModalDescription.
+func (mar *MenuActionResolvable[Context, T]) ModalDescriptionFn(fn func(ctx Context) string) *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.ModalDescriptionFn(fn)
+	return mar
+}
+
+// ModalSubmitLabelFn is the per-request variant of ModalSubmitLabel.
+func (mar *MenuActionResolvable[Context, T]) ModalSubmitLabelFn(fn func(ctx Context) string) *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.ModalSubmitLabelFn(fn)
 	return mar
 }
 
@@ -376,8 +389,8 @@ func (mar *MenuActionResolvable[Context, T]) URLFn(fn func(ctx Context) string) 
 }
 
 // OpenInNewTab opens the menu item's URL in a new tab.
-func (mar *MenuActionResolvable[Context, T]) OpenInNewTab() *MenuActionResolvable[Context, T] {
-	mar.ActionResolvable.OpenInNewTab()
+func (mar *MenuActionResolvable[Context, T]) OpenInNewTab(on ...bool) *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.OpenInNewTab(on...)
 	return mar
 }
 

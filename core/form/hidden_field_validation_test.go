@@ -7,17 +7,17 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -30,8 +30,8 @@ func saveLengthLimited(t *testing.T, schema []field.IFormFieldResolvable[lengthL
 	viewdefaults.RegisterDefaultViews()
 	stored.ID = 1
 	rows := []lengthLimitedModel{stored}
-	definition := form.NewForm[lengthLimitedModel](slicedriver.NewSliceDriver(&rows, nil)).
-		FEID("consent").
+	definition := form.New[lengthLimitedModel](slicedriver.New(&rows, nil)).
+		ID("consent").
 		Operation("edit").
 		Schema(schema...)
 	resolvable := form.NewFormResolvable("consent/{id}", definition)
@@ -56,8 +56,8 @@ func saveLengthLimited(t *testing.T, schema []field.IFormFieldResolvable[lengthL
 // no message on screen. Fields under a hidden or disabled layout were
 // validated before the layout's state reached them.
 func TestHiddenFieldsDoNotBlockTheSave(t *testing.T) {
-	note := func() *components.InputResolvable[lengthLimitedModel, string] {
-		return components.NewInputResolvable[lengthLimitedModel, string]("Note")
+	note := func() *fields.InputResolvable[lengthLimitedModel] {
+		return fields.NewInput[lengthLimitedModel]("Note")
 	}
 	for name, tc := range map[string]struct {
 		field      field.IFormFieldResolvable[lengthLimitedModel]
@@ -65,12 +65,12 @@ func TestHiddenFieldsDoNotBlockTheSave(t *testing.T) {
 	}{
 		"a hidden Required field with no value":      {note().Hidden().Required(), ""},
 		"a hidden field whose value breaks its rule": {note().Hidden().MinLength(8), "x"},
-		"a field in a hidden fieldset":               {layout.NewFieldSetResolvable[lengthLimitedModel]("Extra").Hidden().Schema(note().MinLength(8)), "x"},
-		"a field in a disabled fieldset":             {layout.NewFieldSetResolvable[lengthLimitedModel]("Extra").Disabled().Schema(note().MinLength(8)), "x"},
+		"a field in a hidden fieldset":               {layout.NewFieldSet[lengthLimitedModel]("Extra").Hidden().Schema(note().MinLength(8)), "x"},
+		"a field in a disabled fieldset":             {layout.NewFieldSet[lengthLimitedModel]("Extra").Disabled().Schema(note().MinLength(8)), "x"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			schema := []field.IFormFieldResolvable[lengthLimitedModel]{
-				components.NewInputResolvable[lengthLimitedModel, string]("Code"),
+				fields.NewInput[lengthLimitedModel]("Code"),
 				tc.field,
 			}
 			response, rows := saveLengthLimited(t, schema, lengthLimitedModel{Code: "A1", Note: tc.storedNote}, url.Values{"Code": {"B2"}}, []string{"Code"})
@@ -82,7 +82,7 @@ func TestHiddenFieldsDoNotBlockTheSave(t *testing.T) {
 
 	t.Run("a visible field is still validated", func(t *testing.T) {
 		schema := []field.IFormFieldResolvable[lengthLimitedModel]{
-			components.NewInputResolvable[lengthLimitedModel, string]("Code").MinLength(3),
+			fields.NewInput[lengthLimitedModel]("Code").MinLength(3),
 			note().Hidden(),
 		}
 		response, rows := saveLengthLimited(t, schema, lengthLimitedModel{Code: "A12"}, url.Values{"Code": {"B2"}}, []string{"Code"})
@@ -113,14 +113,14 @@ func TestHiddenRepeaterRowFieldKeepsItsRules(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	var hide atomic.Bool
 	rows := []hiddenRowsModel{{ID: 1, Name: "n", Items: []hiddenRowItem{{ID: 11, Code: "ok"}}}}
-	definition := form.NewForm[hiddenRowsModel](slicedriver.NewSliceDriver(&rows, nil)).
-		FEID("hidden-row").
+	definition := form.New[hiddenRowsModel](slicedriver.New(&rows, nil)).
+		ID("hidden-row").
 		Operation("edit").
 		RerenderAfterSubmit().
 		Schema(
-			components.NewInputResolvable[hiddenRowsModel, string]("Name"),
-			repeater.NewRepeaterResolvable[hiddenRowsModel]("Items").Schema(
-				components.NewInputResolvable[hiddenRowsModel, string]("Code").
+			fields.NewInput[hiddenRowsModel]("Name"),
+			repeater.NewRepeater[hiddenRowsModel]("Items").Schema(
+				fields.NewInput[hiddenRowsModel]("Code").
 					MaxLength(3).
 					HiddenFn(func(*ctxForm.Field[hiddenRowsModel]) bool { return hide.Load() }),
 			),
@@ -139,7 +139,7 @@ func TestHiddenRepeaterRowFieldKeepsItsRules(t *testing.T) {
 			request.Header.Set(name, value)
 		}
 		recorder := httptest.NewRecorder()
-		concrete, _ := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[hiddenRowsModel], *form.FormConcrete, *ctxForm.FormSubmit[hiddenRowsModel]](
+		concrete, _ := registry.ResolveConcreteWithRequest[*form.FormResolvable[hiddenRowsModel], *form.FormConcrete, *ctxForm.FormSubmit[hiddenRowsModel]](
 			recorder, request, resolver, resolvable,
 		)
 		cookies = keepCookies(cookies, recorder)

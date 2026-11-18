@@ -8,7 +8,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/auth/gate"
 	"github.com/goiridium/iridium/bootstrap/auth/policy"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 )
 
 type probeModel struct{ ID int }
@@ -24,8 +24,8 @@ func (unregisteredModel) UnusedUnregisteredMethod() string { return "unused" }
 
 func main() {
 	policy.RegisterTypedPolicy[probeModel](policy.For[probeModel]().
-		Ability("update", func(_ context.CustomContext, model *probeModel) bool { return model.ID == 1 }))
+		Ability("update", func(_ ctxBase.CustomContext, model *probeModel) bool { return model.ID == 1 }))
 
-	ctx := context.NewContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
+	ctx := ctxBase.NewContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
 	println(gate.Can(&ctx, "update", &probeModel{ID: 1}), gate.Can(&ctx, "update", unregisteredModel{ID: 2}))
 }

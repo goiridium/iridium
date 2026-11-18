@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
-	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 	"github.com/goiridium/iridium/core/action/actions"
 	corenotification "github.com/goiridium/iridium/core/notification"
@@ -91,13 +91,13 @@ templ PersistedSlideOver(data PersistedTriggerData) {
 						<p id="ir-persisted-notifications-summary" aria-live="polite">{ i18n.T(ctx, "ui.notifications.loading") }</p>
 					</div>
 					<div class="ir-persisted-notifications-header-actions">
-						@bootstrap.MustResolveStaticView(hooks.PersistedNotificationPanelHeaderActions)
+						@registry.MustResolveStaticView(hooks.PersistedNotificationPanelHeaderActions)
 						<button type="button" class="ir-persisted-notifications-close" @click="closePanel" aria-label={ i18n.T(ctx, "ui.notifications.close") }>
 							@icons.X.Component()
 						</button>
 					</div>
 				</header>
-				@bootstrap.MustResolveStaticView(hooks.PersistedNotificationPanelContentBefore)
+				@registry.MustResolveStaticView(hooks.PersistedNotificationPanelContentBefore)
 				<div
 					id="ir-persisted-notifications-list"
 					class="ir-persisted-notifications-list"
@@ -108,7 +108,7 @@ templ PersistedSlideOver(data PersistedTriggerData) {
 				>
 					<div class="ir-persisted-notifications-loading">{ i18n.T(ctx, "ui.notifications.loading") }</div>
 				</div>
-				@bootstrap.MustResolveStaticView(hooks.PersistedNotificationPanelContentAfter)
+				@registry.MustResolveStaticView(hooks.PersistedNotificationPanelContentAfter)
 			</aside>
 		</div>
 	</div>

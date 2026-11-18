@@ -8,19 +8,19 @@ package components
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/goiridium/iridium/core/field/components"
+import "github.com/goiridium/iridium/core/field/fields"
 import "encoding/json"
 import "strings"
 import "fmt"
 import "github.com/goiridium/iridium/view/core/field/components/util"
-import "github.com/goiridium/iridium/view/blocks/fields"
+import blockfields "github.com/goiridium/iridium/view/blocks/fields"
 import "github.com/goiridium/iridium/core/security/csp"
 
 type FileUpload struct {
-	*components.FileUploadConcrete
+	*fields.FileUploadConcrete
 }
 
-func NewFileUpload(u *components.FileUploadConcrete) *FileUpload {
+func NewFileUpload(u *fields.FileUploadConcrete) *FileUpload {
 	return &FileUpload{
 		FileUploadConcrete: u,
 	}
@@ -71,7 +71,7 @@ func (fp *FileUpload) Component() templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = fields.FieldWrapper(fp).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = blockfields.FieldWrapper(fp).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -426,9 +426,9 @@ func fileUploadInner(fp *FileUpload) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var22 string
-			templ_7745c5c3_Var22, templ_7745c5c3_Err = templ.ResolveAttributeValue(fields.LabelID(fp.GetID()))
+			templ_7745c5c3_Var22, templ_7745c5c3_Err = templ.ResolveAttributeValue(blockfields.LabelID(fp.GetID()))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/field/components/file_upload.templ`, Line: 119, Col: 54}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/field/components/file_upload.templ`, Line: 119, Col: 59}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var22)
 			if templ_7745c5c3_Err != nil {

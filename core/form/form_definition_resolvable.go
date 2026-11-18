@@ -4,11 +4,10 @@ import (
 	"maps"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	traits2 "github.com/goiridium/iridium/core/action/traits"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver"
@@ -17,13 +16,14 @@ import (
 	"github.com/goiridium/iridium/core/iridium/id"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 	routes2 "github.com/goiridium/iridium/network/routes"
 )
 
 type FormDefinitionResolvable[T core.Model] struct {
 	*traits2.Actionable
 	*id.FEIDable
-	OperationStr                tools.Resolvable[*context.Context, string]
+	OperationStr                tools.Resolvable[*ctxBase.Context, string]
 	FieldsArr                   tools.Resolvable[*ctxForm.FormSubmit[T], []field.IFormFieldResolvable[T]]
 	FieldsMap                   tools.Resolvable[*ctxForm.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]
 	schemaFields                []field.IFormFieldResolvable[T]
@@ -42,7 +42,9 @@ const (
 	confirmationEventName         = "iridium:form-confirmation"
 )
 
-func NewForm[T core.Model](d driver.IDriver[T]) *FormDefinitionResolvable[T] {
+// New starts a form definition for T that loads and saves through d (nil when
+// the form takes its driver from DriverFn or the page it is on).
+func New[T core.Model](d driver.IDriver[T]) *FormDefinitionResolvable[T] {
 	RegisterFormResolver[T]()
 	resolvableDriver := driver.Static[*ctxDriver.Resolve, T](d)
 	return &FormDefinitionResolvable[T]{
@@ -64,6 +66,12 @@ func NewForm[T core.Model](d driver.IDriver[T]) *FormDefinitionResolvable[T] {
 func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *FormDefinitionResolvable[T] {
 	fd.schemaFields = make([]field.IFormFieldResolvable[T], len(fields))
 	copy(fd.schemaFields, fields)
+	// A typed callback names the type its state is read as; refuse one its
+	// field can't hold now, while the form is built, instead of when the
+	// callback first runs.
+	for _, f := range fields {
+		f.FieldNode().CheckStateTypes(fieldUtil.ModelFieldType)
+	}
 	fd.setSchemaResolvers()
 
 	// Schema replaces the field graph, so rebuild all derived metadata as well.
@@ -187,7 +195,9 @@ func (fd *FormDefinitionResolvable[T]) SchemaColumnsFixedFn(fn func(ctx *ctxForm
 	return fd
 }
 
-func (fd *FormDefinitionResolvable[T]) FEID(feID string) *FormDefinitionResolvable[T] {
+// ID sets the form's front-end id, the DOM id that live updates, SSE refreshes
+// and record-change warnings address it by.
+func (fd *FormDefinitionResolvable[T]) ID(feID string) *FormDefinitionResolvable[T] {
 	fd.FEIDable.SetFEID(feID)
 	fd.HasExplicitFEIDBool = true
 	return fd
@@ -199,20 +209,16 @@ func (fd *FormDefinitionResolvable[T]) FEID(feID string) *FormDefinitionResolvab
 // producer addresses the same form definition.
 // This is not a fool-proof concurrency lock. If a client misses a SSE notification
 // indicating the record has changed, then they will never be warned.
-func (fd *FormDefinitionResolvable[T]) WarnOnRecordChange() *FormDefinitionResolvable[T] {
-	fd.WarnOnRecordChangeBool = true
+func (fd *FormDefinitionResolvable[T]) WarnOnRecordChange(on ...bool) *FormDefinitionResolvable[T] {
+	fd.WarnOnRecordChangeBool = len(on) == 0 || on[0]
 	return fd
 }
 
 // WarnOnUnsavedChanges asks the browser to protect edits made in this form
 // before navigation, unload, or modal close. Passing false explicitly opts the
 // form out when the application-wide default is enabled.
-func (fd *FormDefinitionResolvable[T]) WarnOnUnsavedChanges(enabled ...bool) *FormDefinitionResolvable[T] {
-	on := true
-	if len(enabled) > 0 {
-		on = enabled[0]
-	}
-	fd.WarnOnUnsavedChangesBool = on
+func (fd *FormDefinitionResolvable[T]) WarnOnUnsavedChanges(on ...bool) *FormDefinitionResolvable[T] {
+	fd.WarnOnUnsavedChangesBool = len(on) == 0 || on[0]
 	fd.WarnOnUnsavedChangesConfiguredBool = true
 	return fd
 }
@@ -221,23 +227,23 @@ func (fd *FormDefinitionResolvable[T]) warnOnUnsavedChangesEnabled() bool {
 	return warnOnUnsavedChangesEnabled(&fd.definitionOptions)
 }
 
-// FEIDPrefix sets the form's front-end id to the given prefix plus a short
-// random suffix (e.g. FEIDPrefix("events") -> "events-1a2b3c4d"). Use this when
+// IDPrefix sets the form's front-end id to the given prefix plus a short
+// random suffix (e.g. IDPrefix("events") -> "events-1a2b3c4d"). Use this when
 // many forms should be refreshable or warned as a group through the matching
 // SSE prefix APIs while still keeping unique DOM ids so they don't trip over
 // each other — particularly when the same form is rendered multiple times
 // (e.g. under the layout manager).
-func (fd *FormDefinitionResolvable[T]) FEIDPrefix(prefix string) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) IDPrefix(prefix string) *FormDefinitionResolvable[T] {
 	fd.FEIDable.SetFEIDPrefix(prefix)
 	fd.HasExplicitFEIDBool = true
 	return fd
 }
 
-// FEIDFn sets a per-request hook that computes the form's front-end id. Use it
+// IDFn sets a per-request hook that computes the form's front-end id. Use it
 // when one form definition is rendered as several independently-scoped
 // instances. Returning "" falls back to the echoed "feid" param, a host context
-// override, then the static FEID. See id.FEIDable.ResolveFEID for precedence.
-func (fd *FormDefinitionResolvable[T]) FEIDFn(fn func(ctx *context.Context) string) *FormDefinitionResolvable[T] {
+// override, then the static ID. See id.FEIDable.ResolveFEID for precedence.
+func (fd *FormDefinitionResolvable[T]) IDFn(fn func(ctx *ctxBase.Context) string) *FormDefinitionResolvable[T] {
 	fd.FEIDable.SetFEIDFn(fn)
 	fd.HasExplicitFEIDBool = true
 	return fd
@@ -262,7 +268,7 @@ func (rt *FormDefinitionResolvable[T]) Operation(o string) *FormDefinitionResolv
 }
 
 // OperationFn is a callback alias for Operation
-func (rt *FormDefinitionResolvable[T]) OperationFn(fn func(ctx *context.Context) string) *FormDefinitionResolvable[T] {
+func (rt *FormDefinitionResolvable[T]) OperationFn(fn func(ctx *ctxBase.Context) string) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&rt.OperationStr, fn)
 	return rt
 }
@@ -359,37 +365,42 @@ func (fd *FormDefinitionResolvable[T]) SuccessNotification(value *notification.N
 
 // DisableSuccessNotification prevents this form from sending an automatic
 // success notification. Notifications sent manually from hooks are unaffected.
-func (fd *FormDefinitionResolvable[T]) DisableSuccessNotification() *FormDefinitionResolvable[T] {
-	fd.SuccessNotificationDisabled = true
+func (fd *FormDefinitionResolvable[T]) DisableSuccessNotification(on ...bool) *FormDefinitionResolvable[T] {
+	fd.SuccessNotificationDisabled = len(on) == 0 || on[0]
 	return fd
 }
 
 // DisableReloadAfterSubmit keeps the submitted form response in place after a
 // successful action. Redirects always take precedence over the default reload.
-func (fd *FormDefinitionResolvable[T]) DisableReloadAfterSubmit() *FormDefinitionResolvable[T] {
-	tools.SetFieldValue(&fd.ReloadAfterSubmitBool, false)
+func (fd *FormDefinitionResolvable[T]) DisableReloadAfterSubmit(on ...bool) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.ReloadAfterSubmitBool, len(on) > 0 && !on[0])
 	return fd
 }
 
 // ReloadModalParentAfterSubmit reloads the page hosting a modal form after a
 // successful action. This is useful when the modal edits a record page rather
 // than a table that can be refreshed in place.
-func (fd *FormDefinitionResolvable[T]) ReloadModalParentAfterSubmit() *FormDefinitionResolvable[T] {
-	tools.SetFieldValue(&fd.ReloadModalParentBool, true)
+func (fd *FormDefinitionResolvable[T]) ReloadModalParentAfterSubmit(on ...bool) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.ReloadModalParentBool, len(on) == 0 || on[0])
 	return fd
 }
 
 // RerenderAfterSubmit keeps the submitted form state in the response after a
 // successful action instead of issuing a full-page reload. This is useful for
 // server-rendered previews or summaries that are part of the form itself.
-func (fd *FormDefinitionResolvable[T]) RerenderAfterSubmit() *FormDefinitionResolvable[T] {
-	tools.SetFieldValue(&fd.RerenderAfterSubmitBool, true)
+func (fd *FormDefinitionResolvable[T]) RerenderAfterSubmit(on ...bool) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.RerenderAfterSubmitBool, len(on) == 0 || on[0])
 	return fd
 }
 
 // Disabled will set all fields to Disabled and prevent any actions associated with this form or any of it's components from being
-// registered.
-func (fd *FormDefinitionResolvable[T]) Disabled() *FormDefinitionResolvable[T] {
+// registered. Disabled(false) leaves the form enabled.
+func (fd *FormDefinitionResolvable[T]) Disabled(on ...bool) *FormDefinitionResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&fd.DisabledBool, false)
+		fd.actionsDisabled = false
+		return fd
+	}
 	tools.SetFieldValue(&fd.DisabledBool, true)
 	fd.actionsDisabled = true
 	fd.Actionable = traits2.NewActionable()
@@ -405,8 +416,8 @@ func (fd *FormDefinitionResolvable[T]) DisabledFn(disabled func(ctx *ctxForm.For
 }
 
 // Card places the form inside the standard bordered card surface.
-func (fd *FormDefinitionResolvable[T]) Card() *FormDefinitionResolvable[T] {
-	tools.SetFieldValue(&fd.CardBool, true)
+func (fd *FormDefinitionResolvable[T]) Card(on ...bool) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.CardBool, len(on) == 0 || on[0])
 	return fd
 }
 
@@ -420,8 +431,8 @@ func (fd *FormDefinitionResolvable[T]) CardFn(card func(ctx *ctxForm.FormSubmit[
 // footer slots). It only hides them: the form's action route still accepts a
 // submission. For a form shown for display only, use Disabled() or the view
 // operation, which the server enforces.
-func (fd *FormDefinitionResolvable[T]) HideFooter() *FormDefinitionResolvable[T] {
-	tools.SetFieldValue(&fd.HideFooterBool, true)
+func (fd *FormDefinitionResolvable[T]) HideFooter(on ...bool) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.HideFooterBool, len(on) == 0 || on[0])
 	return fd
 }
 
@@ -431,8 +442,8 @@ func (fd *FormDefinitionResolvable[T]) HideFooterFn(fn func(ctx *ctxForm.FormSub
 	return fd
 }
 
-func (fd *FormDefinitionResolvable[T]) RequiresConfirmation() *FormDefinitionResolvable[T] {
-	tools.SetFieldValue(&fd.RequiresConfirmationBool, true)
+func (fd *FormDefinitionResolvable[T]) RequiresConfirmation(on ...bool) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.RequiresConfirmationBool, len(on) == 0 || on[0])
 	return fd
 }
 func (fd *FormDefinitionResolvable[T]) RequiresConfirmationFn(fn func(ctx *ctxForm.FormSubmit[T]) bool) *FormDefinitionResolvable[T] {
@@ -482,12 +493,12 @@ func (fd *FormDefinitionResolvable[T]) SubmitTooltipFn(fn func(ctx *ctxForm.Form
 	return fd
 }
 
-// SubmitButton replaces the default submit button with an arbitrary
+// SubmitButtonFn replaces the default submit button with an arbitrary
 // component. The callback is invoked on each render (fill, live, and action
 // validation re-renders) and the returned component is rendered in place of the
 // default label + loader button. The caller owns the markup and must render a
 // type="submit" control; tooltip wrapping is not applied.
-func (fd *FormDefinitionResolvable[T]) SubmitButton(fn func(ctx *ctxForm.FormSubmit[T]) templ.Component) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) SubmitButtonFn(fn func(ctx *ctxForm.FormSubmit[T]) templ.Component) *FormDefinitionResolvable[T] {
 	fd.SubmitButtonResolverFn = fn
 	return fd
 }
@@ -537,7 +548,7 @@ func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 }
 
 func (fd *FormDefinitionResolvable[T]) Resolve(ctx *ctxForm.FormSubmit[T]) *FormDefinitionConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*FormDefinitionResolvable[T], *FormDefinitionConcrete[T], *ctxForm.FormSubmit[T]](
+	return registry.MustResolveConcreteWithContext[*FormDefinitionResolvable[T], *FormDefinitionConcrete[T], *ctxForm.FormSubmit[T]](
 		ctx, resolvers.FormDefinitionResolver, fd,
 	)
 }

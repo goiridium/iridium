@@ -11,7 +11,7 @@ import (
 func withNotificationPosition(t *testing.T, position enum.NotificationPosition) {
 	t.Helper()
 	previous := config.Config
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.NotificationPosition = position
 	config.Config = cfg
 	t.Cleanup(func() { config.Config = previous })
@@ -52,7 +52,7 @@ func TestToastsUseTheConfiguredDefaultPosition(t *testing.T) {
 }
 
 func TestTheConfigDefaultsToTopRight(t *testing.T) {
-	if got := config.NewIridiumConfig().GetNotificationPosition(); got != enum.NotificationPositionTopRight {
+	if got := config.New().GetNotificationPosition(); got != enum.NotificationPositionTopRight {
 		t.Errorf("new config position = %q", got)
 	}
 	var unset *config.IridiumConfig

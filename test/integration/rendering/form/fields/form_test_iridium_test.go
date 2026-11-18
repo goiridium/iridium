@@ -2,11 +2,9 @@
 package fields_test
 
 import (
-	"time"
-
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/field/layout/tabs"
 	"github.com/goiridium/iridium/core/form"
@@ -18,61 +16,61 @@ type BasicModelForm = form.FormDefinitionResolvable[BasicModel]
 type FieldContext = *ctxForm.Field[BasicModel]
 
 func Form(value string, driver driver.IDriver[BasicModel]) *form.FormDefinitionResolvable[BasicModel] {
-	return form.NewForm[BasicModel](driver)
+	return form.New[BasicModel](driver)
 }
 
 // Form Fields
 
-func FormInput(name string) *components.InputResolvable[BasicModel, string] {
-	return components.NewInputResolvable[BasicModel, string](name)
+func FormInput(name string) *fields.InputResolvable[BasicModel] {
+	return fields.NewInput[BasicModel](name)
 }
 
-func FormRadio(name string) *components.RadioResolvable[BasicModel, string] {
-	return components.NewRadioResolvable[BasicModel, string](name)
+func FormRadio(name string) *fields.RadioResolvable[BasicModel] {
+	return fields.NewRadio[BasicModel](name)
 }
 
-func FormSelect(name string) *components.SelectResolvable[BasicModel, string] {
-	return components.NewSelectResolvable[BasicModel, string](name)
+func FormSelect(name string) *fields.SelectResolvable[BasicModel] {
+	return fields.NewSelect[BasicModel](name)
 }
 
-func FormTextArea(name string) *components.TextAreaResolvable[BasicModel, string] {
-	return components.NewTextAreaResolvable[BasicModel, string](name)
+func FormTextArea(name string) *fields.TextAreaResolvable[BasicModel] {
+	return fields.NewTextArea[BasicModel](name)
 }
 
-func FormSwitch(name string) *components.SwitchResolvable[BasicModel, bool] {
-	return components.NewSwitchResolvable[BasicModel, bool](name)
+func FormSwitch(name string) *fields.SwitchResolvable[BasicModel] {
+	return fields.NewSwitch[BasicModel](name)
 }
 
-func FormDateTime(name string) *components.TimeResolvable[BasicModel, time.Time] {
-	return components.NewTimeResolvable[BasicModel, time.Time](name)
+func FormDateTime(name string) *fields.TimeResolvable[BasicModel] {
+	return fields.NewTime[BasicModel](name)
 }
 
-func FormRange(name string) *components.RangeResolvable[BasicModel, float64] {
-	return components.NewRangeResolvable[BasicModel, float64](name)
+func FormRange(name string) *fields.RangeResolvable[BasicModel] {
+	return fields.NewRange[BasicModel](name)
 }
 
-func FormFileUpload(name string) *components.FileUploadResolvable[BasicModel, string] {
-	return components.NewFileUploadResolvable[BasicModel](name)
+func FormFileUpload(name string) *fields.FileUploadResolvable[BasicModel] {
+	return fields.NewFileUpload[BasicModel](name)
 }
 
-func FormCustom(name string) *components.CustomResolvable[BasicModel] {
-	return components.NewCustomResolvable[BasicModel](name)
+func FormCustom(name string) *fields.CustomResolvable[BasicModel] {
+	return fields.NewCustom[BasicModel](name)
 }
 
 // Form Layouts
 
 func FormGrid(name string) *layout.GridResolvable[BasicModel] {
-	return layout.NewGridResolvable[BasicModel](name)
+	return layout.NewGrid[BasicModel](name)
 }
 
 func FormCard(name string) *layout.CardResolvable[BasicModel] {
-	return layout.NewCardResolvable[BasicModel](name)
+	return layout.NewCard[BasicModel](name)
 }
 
 func FormTabs(name string) *tabs.TabContainerResolvable[BasicModel] {
-	return tabs.NewTabContainerResolvable[BasicModel](name)
+	return tabs.NewTabContainer[BasicModel](name)
 }
 
 func FormTab(name string) *tabs.TabResolvable[BasicModel] {
-	return tabs.NewTabResolvable[BasicModel](name)
+	return tabs.NewTab[BasicModel](name)
 }

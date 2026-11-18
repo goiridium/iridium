@@ -8,7 +8,7 @@ import (
 )
 
 func TestTableViewHooksResolveInRegistrationOrder(t *testing.T) {
-	table := NewTable[struct{}](nil).
+	table := New[struct{}](nil).
 		ViewHook(HookHeaderActionsAfter, templ.Raw("first")).
 		ViewHookFn(HookHeaderActionsAfter, func(ctx *ctxDriver.Column) templ.Component {
 			if ctx == nil {
@@ -25,8 +25,8 @@ func TestTableViewHooksResolveInRegistrationOrder(t *testing.T) {
 }
 
 func TestTableViewHooksAreScopedToTheirTable(t *testing.T) {
-	withHook := NewTable[struct{}](nil).ViewHook(HookBeforeTable, templ.Raw("hook"))
-	withoutHook := NewTable[struct{}](nil)
+	withHook := New[struct{}](nil).ViewHook(HookBeforeTable, templ.Raw("hook"))
+	withoutHook := New[struct{}](nil)
 
 	if len(withHook.resolveViewHooks(&ctxDriver.Column{})[HookBeforeTable]) != 1 {
 		t.Fatal("expected hook on configured table")

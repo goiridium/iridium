@@ -11,10 +11,10 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxWidget"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
-	tableAction "github.com/goiridium/iridium/core/table/action"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/core/widget"
-	tableWidget "github.com/goiridium/iridium/core/widget/table"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -30,10 +30,10 @@ func TestRegisteredWidgetRefusesHiddenUsersAndServesItsActions(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	rows := []registeredWidgetRecord{{ID: 1, Status: "awaiting-pickup"}}
 	archived := 0
-	orders := tableWidget.NewTableWidgetResolvable("orders", table.NewTable[registeredWidgetRecord](nil).
-		Driver(slicedriver.NewSliceDriver(&rows, nil)).
-		Columns(tableComponents.NewTextColumnResolvable[registeredWidgetRecord]("Status")).
-		RowActions(tableAction.NewRowActionResolvable[registeredWidgetRecord]("archive", nil).
+	orders := tablewidget.New("orders", table.New[registeredWidgetRecord](nil).
+		Driver(slicedriver.New(&rows, nil)).
+		Columns(columns.NewText[registeredWidgetRecord]("Status")).
+		RowActions(tableactions.NewRowAction[registeredWidgetRecord]("archive").
 			Callback(func(*ctxTable.TableRowAction[registeredWidgetRecord]) error {
 				archived++
 				return nil

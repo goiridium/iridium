@@ -9,18 +9,18 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func TestFormConfirmationDefaults(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	f := form.NewForm[TestForm](driver).RequiresConfirmation()
+	f := form.New[TestForm](driver).RequiresConfirmation()
 	concrete := f.Resolve(basicEmptyCtx())
 
 	if !concrete.RequiresConfirmationBool {
@@ -37,7 +37,7 @@ func TestFormConfirmationDefaults(t *testing.T) {
 func TestFormConfirmationCopyKeepsFooterState(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	copied := form.NewForm[TestForm](driver).
+	copied := form.New[TestForm](driver).
 		HideFooter().
 		RequiresConfirmation().
 		Copy()
@@ -56,8 +56,8 @@ func TestFormActionConfirmationCanUseSubmittedFieldState(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	actionCalls := 0
-	definition := form.NewForm[TestForm](driver).
-		Schema(components.NewInputResolvable[TestForm, string]("name").Required()).
+	definition := form.New[TestForm](driver).
+		Schema(fields.NewInput[TestForm]("name").Required()).
 		RequiresConfirmationFn(func(ctx *ctxForm.FormSubmit[TestForm]) bool {
 			return ctx.FormValues().Get("name") == "confirm"
 		}).
@@ -74,7 +74,7 @@ func TestFormActionConfirmationCanUseSubmittedFieldState(t *testing.T) {
 	initial, cookies := renderStatefulForm(t, resolvable, "/confirmation-action/form")
 	req := statefulFormRequest[TestForm](t, "POST", "/confirmation-action/action", initial, cookies, "confirmation-preflight", url.Values{"name": {"confirm"}}, []string{"name"}, nil)
 
-	concrete, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	concrete, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
 		recorder,
 		req,
 		resolvers.FormResolverAction,
@@ -101,7 +101,7 @@ func TestFormActionConfirmationCanUseSubmittedFieldState(t *testing.T) {
 	}
 
 	confirmedReq := statefulFormRequest[TestForm](t, "POST", "/confirmation-action/action", concrete, cookies, "confirmation-submit", url.Values{"name": {"confirm"}}, []string{"name"}, url.Values{"_iridium_confirmation": {"confirmed"}})
-	_, err = bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	_, err = registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
 		httptest.NewRecorder(),
 		confirmedReq,
 		resolvers.FormResolverAction,
@@ -120,8 +120,8 @@ func TestFormConfirmationPreflightDoesNotTriggerWhenValidationFails(t *testing.T
 	batch.RegisterUserType[TestForm]()
 
 	actionCalls := 0
-	definition := form.NewForm[TestForm](driver).
-		Schema(components.NewInputResolvable[TestForm, string]("name").Required()).
+	definition := form.New[TestForm](driver).
+		Schema(fields.NewInput[TestForm]("name").Required()).
 		RequiresConfirmation().
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			actionCalls++
@@ -132,7 +132,7 @@ func TestFormConfirmationPreflightDoesNotTriggerWhenValidationFails(t *testing.T
 	initial, cookies := renderStatefulForm(t, resolvable, "/confirmation-validation/form")
 	recorder := httptest.NewRecorder()
 	req := statefulFormRequest[TestForm](t, "POST", "/confirmation-validation/action", initial, cookies, "confirmation-invalid", url.Values{"name": {""}}, []string{"name"}, nil)
-	concrete, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	concrete, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
 		recorder,
 		req,
 		resolvers.FormResolverAction,
@@ -150,7 +150,7 @@ func TestFormConfirmationPreflightDoesNotTriggerWhenValidationFails(t *testing.T
 
 	confirmedRecorder := httptest.NewRecorder()
 	confirmedReq := statefulFormRequest[TestForm](t, "POST", "/confirmation-validation/action", concrete, cookies, "confirmation-invalid-confirmed", url.Values{"name": {""}}, []string{"name"}, url.Values{"_iridium_confirmation": {"confirmed"}})
-	_, err = bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	_, err = registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
 		confirmedRecorder,
 		confirmedReq,
 		resolvers.FormResolverAction,
@@ -171,8 +171,8 @@ func TestFormLiveValidationUsesValidationStatus(t *testing.T) {
 	configureStatefulForms(t)
 	batch.RegisterUserType[TestForm]()
 
-	definition := form.NewForm[TestForm](driver).
-		Schema(components.NewInputResolvable[TestForm, string]("name").Live().Required())
+	definition := form.New[TestForm](driver).
+		Schema(fields.NewInput[TestForm]("name").Live().Required())
 	resolvable := form.NewFormResolvable[TestForm]("validation-live", definition)
 
 	initial, cookies := renderStatefulForm(t, resolvable, "/validation-live/form")
@@ -180,7 +180,7 @@ func TestFormLiveValidationUsesValidationStatus(t *testing.T) {
 	req := statefulFormRequest[TestForm](t, "POST", "/validation-live/live", initial, cookies, "live-invalid", url.Values{"name": {""}}, []string{"name"}, nil)
 	req.Header.Set("X-Iridium-Field", "name")
 
-	_, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	_, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
 		recorder,
 		req,
 		resolvers.FormResolverLive,
@@ -201,8 +201,8 @@ func TestFormLiveValidationRetainsRejectedInput(t *testing.T) {
 	configureStatefulForms(t)
 	batch.RegisterUserType[TestForm]()
 
-	definition := form.NewForm[TestForm](driver).
-		Schema(components.NewInputResolvable[TestForm, string]("name").
+	definition := form.New[TestForm](driver).
+		Schema(fields.NewInput[TestForm]("name").
 			Live().
 			ValidateFn(func(ctx *ctxForm.Field[TestForm]) error {
 				if ctx.FormValues().Get("name") == "bb" {
@@ -217,7 +217,7 @@ func TestFormLiveValidationRetainsRejectedInput(t *testing.T) {
 	req := statefulFormRequest[TestForm](t, "POST", "/validation-live-retains-input/live", initial, cookies, "live-invalid-retains-input", url.Values{"name": {"bb"}}, []string{"name"}, nil)
 	req.Header.Set("X-Iridium-Field", "name")
 
-	concrete, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	concrete, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
 		recorder,
 		req,
 		resolvers.FormResolverLive,
@@ -238,8 +238,8 @@ func TestFormActionValidationDoesNotCloseModal(t *testing.T) {
 	configureStatefulForms(t)
 	batch.RegisterUserType[TestForm]()
 
-	definition := form.NewForm[TestForm](driver).
-		Schema(components.NewInputResolvable[TestForm, string]("name").Required()).
+	definition := form.New[TestForm](driver).
+		Schema(fields.NewInput[TestForm]("name").Required()).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			return nil
 		})
@@ -249,7 +249,7 @@ func TestFormActionValidationDoesNotCloseModal(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	req := statefulFormRequest[TestForm](t, "POST", "/validation-action/action", initial, cookies, "action-invalid", url.Values{"name": {""}}, []string{"name"}, nil)
 
-	_, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	_, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
 		recorder,
 		req,
 		resolvers.FormResolverAction,
@@ -276,7 +276,7 @@ func resolveLiveForm(t *testing.T, resolvable *form.FormResolvable[TestForm], bo
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("X-Iridium-Field", "name")
 
-	concrete, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	concrete, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
 		httptest.NewRecorder(),
 		req,
 		resolvers.FormResolverLive,

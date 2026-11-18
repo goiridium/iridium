@@ -9,14 +9,14 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/core/table/filters"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -43,11 +43,11 @@ type overriddenViewModel struct {
 // An app replaces one model's column or tab filter view by overriding the
 // view for that model's column instance or tab filter, and can wrap
 // Iridium's view with ViewFor. The views take a model-free cell (and
-// filter.ITabFilterView), so an override for the model's own type compiled
+// filters.ITabFilterView), so an override for the model's own type compiled
 // but was never used: the table rendered Iridium's views.
 func TestColumnAndTabFilterViewsOverriddenForTheirModelRender(t *testing.T) {
-	bootstrap.OverrideView(views.TextColumn, func(c *tableComponents.TextColumnInstance[overriddenViewModel]) (templ.Component, error) {
-		base, ok := bootstrap.ViewFor[*tableComponents.TextColumnInstance[overriddenViewModel]](views.TextColumn)
+	registry.OverrideView(views.TextColumn, func(c *columns.TextColumnInstance[overriddenViewModel]) (templ.Component, error) {
+		base, ok := registry.ViewFor[*columns.TextColumnInstance[overriddenViewModel]](views.TextColumn)
 		if !ok {
 			return templ.Raw(`<td data-col-key="Name">no view to wrap</td>`), nil
 		}
@@ -62,15 +62,15 @@ func TestColumnAndTabFilterViewsOverriddenForTheirModelRender(t *testing.T) {
 			return wrapped.Render(ctx, w)
 		}), nil
 	})
-	bootstrap.OverrideView(views.TableTabsFilter, func(f *filter.TabFilterConcrete[overriddenViewModel]) (templ.Component, error) {
+	registry.OverrideView(views.TableTabsFilter, func(f *filters.TabFilterConcrete[overriddenViewModel]) (templ.Component, error) {
 		return templ.Raw(`<div data-overridden-tabs="` + f.GetName() + `"></div>`), nil
 	})
 
 	rows := []overriddenViewModel{{ID: 1, Name: "Ada", Status: "open"}}
-	definition := table.NewTable[overriddenViewModel](slicedriver.NewSliceDriver(&rows, nil)).
-		FEID("overridden").
-		Columns(tableComponents.NewTextColumnResolvable[overriddenViewModel]("Name")).
-		Filters(filter.NewTabFilterResolvable[overriddenViewModel]("Status").
+	definition := table.New[overriddenViewModel](slicedriver.New(&rows, nil)).
+		ID("overridden").
+		Columns(columns.NewText[overriddenViewModel]("Name")).
+		Filters(filters.NewTab[overriddenViewModel]("Status").
 			Tabs([]collections.Pair[string, string]{{Key: "open", Value: "Open"}}))
 
 	body := responseBody(t, serveTableOf(t, definition, "/events/table"))

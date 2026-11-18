@@ -3,10 +3,10 @@ package column
 import (
 	"reflect"
 
-	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
-var columnResolverTypes bootstrap.Registrations
+var columnResolverTypes registry.Registrations
 
 func registerColumnResolverOnce[T any](register func()) {
 	columnResolverTypes.Do(reflect.TypeFor[T](), register)
