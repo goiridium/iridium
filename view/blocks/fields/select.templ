@@ -32,6 +32,7 @@ templ (s *Select) Component() {
                 DisabledKeys    []string `json:"disabledKeys"`
                 Multiple        bool     `json:"multiple"`
                 Name            string   `json:"name"`
+                Searchable      bool     `json:"searchable"`
                 SearchingRemote bool     `json:"searchingRemote"`
                 NullableSingle  bool     `json:"nullableSingle"`
                 MaxCount        int      `json:"maxCount"`
@@ -48,6 +49,7 @@ templ (s *Select) Component() {
                 DisabledKeys:    s.GetDisabledOptionKeys(),
                 Multiple:        s.IsMultiple(),
                 Name:            s.GetName(),
+                Searchable:      s.IsSearchable(),
                 SearchingRemote: s.IsSearchingRemote(),
                 NullableSingle:  s.IsSingleNullable(),
                 MaxCount:        s.GetMaxCount(),

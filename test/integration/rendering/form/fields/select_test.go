@@ -68,3 +68,41 @@ func TestFormSelectDefaultValueFnSeedsSelectedOption(t *testing.T) {
 		t.Fatalf("expected callback disabled key in select configuration, got %#v", config.DisabledKeys)
 	}
 }
+
+// The search box is rendered only while the list is open, so the select reads
+// from its config whether a key typed on its closed trigger starts a search.
+func TestFormSelectConfigSaysWhetherItIsSearchable(t *testing.T) {
+	for _, searchable := range []bool{false, true} {
+		setup()
+		field := FormSelect("Name").OptionsUnordered(map[string]string{"1": "One"})
+		if searchable {
+			field = field.Searchable()
+		}
+		mux := http.NewServeMux()
+		registerNewForm(mux, Form("name", getDriver()).Schema(field))
+
+		request := httptest.NewRequest(http.MethodGet, "/create/form", nil)
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, request)
+		if response.Code != http.StatusOK {
+			t.Fatalf("expected 200 OK, got %d", response.Code)
+		}
+		document, err := goquery.NewDocumentFromReader(strings.NewReader(response.Body.String()))
+		if err != nil {
+			t.Fatalf("parse rendered form: %v", err)
+		}
+		rawConfig, exists := document.Find("#Name-container").Attr("data-select-config")
+		if !exists {
+			t.Fatal("expected the custom select configuration")
+		}
+		var config struct {
+			Searchable *bool `json:"searchable"`
+		}
+		if err := json.Unmarshal([]byte(rawConfig), &config); err != nil {
+			t.Fatalf("parse custom select configuration: %v", err)
+		}
+		if config.Searchable == nil || *config.Searchable != searchable {
+			t.Fatalf("searchable select %t: config has searchable %v", searchable, config.Searchable)
+		}
+	}
+}

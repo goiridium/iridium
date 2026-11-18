@@ -46,3 +46,42 @@ func newSingleLineSelectPage(driver *gormdriver.GormDriver[City]) pages.IPanelPa
 	return pages.NewPanelFormPage[City]("single-line-select", "single-line-select", getSingleLineSelectForm(driver)).
 		Title("Single-line Select Test")
 }
+
+var cityRegionOptions = []collections.Pair[string, string]{
+	{Key: "edmonton", Value: "Edmonton"},
+	{Key: "calgary", Value: "Calgary"},
+	{Key: "red-deer", Value: "Red Deer"},
+	{Key: "kamloops", Value: "Kamloops"},
+	{Key: "banff", Value: "Banff"},
+}
+
+var cityLogoOptions = []collections.Pair[string, string]{
+	{Key: "round", Value: "Round"},
+	{Key: "square", Value: "Square"},
+	{Key: "shield", Value: "Shield"},
+	{Key: "star", Value: "Star"},
+}
+
+// getKeyboardSelectForm holds the selects the keyboard spec drives: a
+// searchable select that can't be cleared, with an option chosen, and a select
+// without a search box and nothing chosen.
+func getKeyboardSelectForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
+	return form.New[City](driver).
+		Schema(
+			fields.NewInput[City]("Name"),
+			fields.NewSelect[City]("Region").
+				Searchable().
+				Options(cityRegionOptions).
+				DefaultValue("calgary"),
+			fields.NewSelect[City]("Logo").
+				Options(cityLogoOptions),
+		).
+		Action(func(ctx *ctxForm.FormSubmit[City]) error {
+			return nil
+		})
+}
+
+func newKeyboardSelectPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("keyboard-select", "keyboard-select", getKeyboardSelectForm(driver)).
+		Title("Keyboard Select Test")
+}

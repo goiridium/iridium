@@ -159,6 +159,7 @@ func NewCityResource() resource.IResource[City] {
 			newColourPage(source),
 			newWidgetsPage(source),
 			newSingleLineSelectPage(source),
+			newKeyboardSelectPage(source),
 			newFlyoutFixturePage(),
 		)
 }
