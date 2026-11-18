@@ -342,9 +342,9 @@ func (ma *MenuAction) menuItemContent() templ.Component {
 	})
 }
 
-// SubmenuTrigger is a menu item that opens a submenu. It runs nothing: the
-// menu's script opens the submenu on hover, click, Enter, Space or the right
-// arrow.
+// SubmenuTrigger is a menu item that opens a submenu. It runs nothing: its
+// global_menu_submenu wrapper opens the submenu on hover, click, Enter,
+// Space or the right arrow.
 func (ma *MenuAction) SubmenuTrigger() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

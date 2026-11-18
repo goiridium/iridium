@@ -370,8 +370,9 @@ test.describe('Table - row menu submenus', () => {
     return { errors, rowId, menu };
   }
 
+  // A submenu's panel, found by its own back row (panels nest).
   const submenuOf = (page: Page, label: string) =>
-    page.locator('[data-submenu-panel]', { has: page.locator('[data-submenu-back]', { hasText: label }) });
+    page.locator('[data-submenu-back]', { hasText: label }).locator('xpath=..');
 
   test('a submenu opens beside the menu on hover and runs its item', async ({ page }) => {
     const errors: string[] = [];
@@ -392,7 +393,7 @@ test.describe('Table - row menu submenus', () => {
     const statusBox = (await status.boundingBox())!;
     expect(statusBox.x).toBeGreaterThanOrEqual(menuBox.x + menuBox.width - 1);
     // Its back row only shows on a phone.
-    await expect(status.locator('[data-submenu-back]')).toBeHidden();
+    await expect(status.locator('[data-submenu-back]').first()).toBeHidden();
 
     const ran = page.waitForResponse(r => r.url().includes('/menu-actions/status/menu-actions/live'));
     await status.getByRole('button', { name: 'Live' }).click();
@@ -444,6 +445,7 @@ test.describe('Table - row menu submenus', () => {
     await expect(more).toBeHidden();
     await expect(status.getByRole('button', { name: 'More' })).toBeFocused();
     await page.keyboard.press('ArrowRight');
+    await expect(more.getByRole('button', { name: 'Archived' })).toBeFocused();
     const ran = page.waitForResponse(r => r.url().includes('/menu-actions/more/menu-actions/archived'));
     await page.keyboard.press('Enter');
     expect((await (await ran).allHeaders())['x-iridium-e2e-menu-item']).toBe('status/more/archived');
@@ -503,7 +505,7 @@ test.describe('Table - row menu submenus', () => {
       return Math.abs(statusBox.x - panelBox.x) + Math.abs(statusBox.y - panelBox.y) + Math.abs(statusBox.width - panelBox.width);
     }).toBeLessThanOrEqual(1);
 
-    await status.locator('[data-submenu-back]').click();
+    await status.locator('[data-submenu-back]').first().click();
     await expect(status).toBeHidden();
     await expect(panel).toHaveCSS('visibility', 'visible');
     await expect(menu).toBeVisible();
