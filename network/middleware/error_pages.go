@@ -11,8 +11,8 @@ import (
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/i18n"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/view/root"
 )
 
@@ -94,7 +94,7 @@ func errorPages(next http.Handler, home string) http.Handler {
 			case http.StatusServiceUnavailable:
 				view = views.ErrorServiceUnavailableView
 			}
-			comp, err := bootstrap.ResolveStaticView(view)
+			comp, err := registry.ResolveStaticView(view)
 			if err != nil {
 				i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 				return
@@ -153,7 +153,7 @@ func renderErrorPage(w http.ResponseWriter, r *http.Request, statusCode int, err
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(statusCode)
 
-	rootComponent := root.ExternalRoot(errorPage)
+	rootComponent := root.StandaloneRoot(errorPage)
 	if err := rootComponent.Render(r.Context(), w); err != nil {
 		logger.Error("error_pages: failed to render error page: " + err.Error())
 	}

@@ -10,6 +10,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -157,18 +158,45 @@ func processFile(filename, typeName, sourceFile, templatesSelection, group strin
 	// Add imports
 	result.WriteString("import (\n")
 
-	// Only import the source model package if it is NOT the same package
-	// (and if we are not generating for 'any', since there is no source type to import)
-	if !isAnyType && sourceFile != "" && !isSamePackage {
-		result.WriteString(fmt.Sprintf("\t\"%s\"\n", sourcePackageImport))
-	}
-
 	// Sort imports for consistency
 	var imports []string
 	for imp := range allImports {
 		imports = append(imports, imp)
 	}
 	sort.Strings(imports)
+
+	// An Iridium import whose name the package already declares (a
+	// package-level columns or pages) is imported as ir<name>, and the
+	// generated code says so.
+	taken, err := packageLevelNames(filepath.Dir(outputFilename), outputPackageName, outputFilename)
+	if err != nil {
+		return err
+	}
+	renames := map[string]string{}
+	importNames := map[string]bool{}
+	for i, imp := range imports {
+		name, path := importName(imp)
+		if taken[name] {
+			renames[name] = "ir" + name
+			imports[i] = "ir" + name + " \"" + path + "\""
+			name = "ir" + name
+		}
+		importNames[name] = true
+	}
+
+	// Only import the source model package if it is NOT the same package
+	// (and if we are not generating for 'any', since there is no source type to import).
+	// It takes another name when an Iridium import or the package has its
+	// name: a model package called pages, beside Iridium's pages.
+	sourceQualifier := sourcePackageName
+	if !isAnyType && sourceFile != "" && !isSamePackage {
+		if importNames[sourcePackageName] || taken[sourcePackageName] {
+			sourceQualifier = sourcePackageName + "model"
+			result.WriteString(fmt.Sprintf("\t%s \"%s\"\n", sourceQualifier, sourcePackageImport))
+		} else {
+			result.WriteString(fmt.Sprintf("\t\"%s\"\n", sourcePackageImport))
+		}
+	}
 
 	for _, imp := range imports {
 		// Check if import has an alias (contains space before the quote)
@@ -189,7 +217,7 @@ func processFile(filename, typeName, sourceFile, templatesSelection, group strin
 		qualifiedTypeName = "any"
 	} else if sourceFile != "" && !isSamePackage {
 		// Only prepend package name if it is NOT the same package
-		qualifiedTypeName = sourcePackageName + "." + typeName
+		qualifiedTypeName = sourceQualifier + "." + typeName
 	} else {
 		qualifiedTypeName = typeName
 	}
@@ -201,9 +229,15 @@ func processFile(filename, typeName, sourceFile, templatesSelection, group strin
 		localTypeName = "Any"
 	}
 
-	if err := generateResourceAliases(&result, localTypeName, qualifiedTypeName, selectedTemplates); err != nil {
+	var aliases strings.Builder
+	if err := generateResourceAliases(&aliases, localTypeName, qualifiedTypeName, selectedTemplates); err != nil {
 		return err
 	}
+	code := aliases.String()
+	for name, alias := range renames {
+		code = regexp.MustCompile(`\b`+regexp.QuoteMeta(name)+`\.`).ReplaceAllLiteralString(code, alias+".")
+	}
+	result.WriteString(code)
 
 	// Format the result
 	formatted, err := format.Source([]byte(result.String()))
@@ -371,4 +405,63 @@ func generateResourceAliases(w *strings.Builder, localTypeName, qualifiedTypeNam
 	}
 
 	return nil
+}
+
+// importName returns the name a template import is known by (its alias, or
+// the last element of its path) and its path.
+func importName(imp string) (name, path string) {
+	if alias, quoted, ok := strings.Cut(imp, " "); ok {
+		return alias, strings.Trim(quoted, `"`)
+	}
+	path = strings.Trim(imp, `"`)
+	return path[strings.LastIndex(path, "/")+1:], path
+}
+
+// packageLevelNames returns the names declared at package level by the Go
+// files of package pkg in dir, other than the file being generated: an import
+// of the same name in the generated file would not compile.
+func packageLevelNames(dir, pkg, generated string) (map[string]bool, error) {
+	names := map[string]bool{}
+	entries, err := os.ReadDir(dir)
+	if os.IsNotExist(err) {
+		return names, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	absGenerated, _ := filepath.Abs(generated)
+	fset := token.NewFileSet()
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go") {
+			continue
+		}
+		path := filepath.Join(dir, entry.Name())
+		if abs, _ := filepath.Abs(path); abs == absGenerated {
+			continue
+		}
+		file, err := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution)
+		if err != nil || file.Name.Name != pkg {
+			continue
+		}
+		for _, decl := range file.Decls {
+			switch d := decl.(type) {
+			case *ast.FuncDecl:
+				if d.Recv == nil {
+					names[d.Name.Name] = true
+				}
+			case *ast.GenDecl:
+				for _, spec := range d.Specs {
+					switch sp := spec.(type) {
+					case *ast.TypeSpec:
+						names[sp.Name.Name] = true
+					case *ast.ValueSpec:
+						for _, n := range sp.Names {
+							names[n.Name] = true
+						}
+					}
+				}
+			}
+		}
+	}
+	return names, nil
 }

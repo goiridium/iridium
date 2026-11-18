@@ -102,8 +102,8 @@ func TestPersistedNotificationRequiresConfigurationAndRecipient(t *testing.T) {
 	if err := notification.New("test").Persist(missing); !errors.Is(err, notification.ErrPersistedNotificationRecipient) {
 		t.Fatalf("expected recipient error for a typed nil, got %v", err)
 	}
-	if err := notification.New("test").PersistAll(persistedTestUser{id: 1}, missing); !errors.Is(err, notification.ErrPersistedNotificationRecipient) {
-		t.Fatalf("expected recipient error for a typed nil in PersistAll, got %v", err)
+	if err := notification.New("test").Persist(persistedTestUser{id: 1}, missing); !errors.Is(err, notification.ErrPersistedNotificationRecipient) {
+		t.Fatalf("expected recipient error for a typed nil in Persist, got %v", err)
 	}
 	if len(records) != 0 {
 		t.Fatalf("expected nothing stored, got %d records", len(records))
@@ -119,7 +119,7 @@ func TestPersistedNotificationPersistsForAllUniqueRecipients(t *testing.T) {
 	notification.SetPersistedCentre(centre)
 	t.Cleanup(func() { notification.SetPersistedCentre(nil) })
 
-	err := notification.New("System maintenance").Warning().PersistAll(
+	err := notification.New("System maintenance").Warning().Persist(
 		persistedTestUser{id: 7},
 		persistedTestUser{id: 8},
 		persistedTestUser{id: 7},
@@ -152,7 +152,7 @@ func TestPersistedNotificationPersistAllValidatesBeforeWriting(t *testing.T) {
 	notification.SetPersistedCentre(centre)
 	t.Cleanup(func() { notification.SetPersistedCentre(nil) })
 
-	err := notification.New("test").PersistAll(persistedTestUser{id: 1}, nil)
+	err := notification.New("test").Persist(persistedTestUser{id: 1}, nil)
 	if !errors.Is(err, notification.ErrPersistedNotificationRecipient) {
 		t.Fatalf("expected recipient error, got %v", err)
 	}

@@ -9,7 +9,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/gorilla/sessions"
 )
 
@@ -24,7 +24,7 @@ func (u *sessionTestUser) GetByID(id uint) (user.IUser, error)        { return &
 func TestSessionUserChecksTheSessionExpiry(t *testing.T) {
 	previousConfig, previousStore, previousFactory := config.Config, auth.Store, user.UserFactory
 	t.Cleanup(func() { config.Config, auth.Store, user.UserFactory = previousConfig, previousStore, previousFactory })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
 	user.UserFactory = func() user.IUser { return &sessionTestUser{} }
 
@@ -45,7 +45,7 @@ func TestSessionUserChecksTheSessionExpiry(t *testing.T) {
 			for _, cookie := range recorder.Result().Cookies() {
 				request.AddCookie(cookie)
 			}
-			ctx := context.NewContext(request, httptest.NewRecorder())
+			ctx := ctxBase.NewContext(request, httptest.NewRecorder())
 			u, ok := FromCtx(&ctx).User()
 			if want := name == "unexpired"; ok != want || (u != nil) != want {
 				t.Fatalf("User() = (%v, %v), want signed in: %v", u, ok, want)

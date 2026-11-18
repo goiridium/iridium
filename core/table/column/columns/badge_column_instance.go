@@ -1,0 +1,55 @@
+package columns
+
+import (
+	"github.com/a-h/templ"
+
+	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/internal/format"
+	"github.com/goiridium/iridium/core/table/column"
+	"github.com/goiridium/iridium/core/table/column/columns/config"
+)
+
+type BadgeColumnInstance[T core.Model] struct {
+	column.ColumnInstance[T]
+	BadgeColumnCellConcrete
+}
+
+func (b *BadgeColumnInstance[T]) GetBadgeClasses() string {
+	return b.BadgeColumnCellConcrete.GetBadgeClasses()
+}
+
+func (b *BadgeColumnInstance[T]) GetCustomStyle() string {
+	return b.BadgeColumnCellConcrete.GetCustomStyle()
+}
+
+// BadgeCell is a badge column's resolved cell, as its view renders it.
+type BadgeCell struct {
+	column.Cell
+	BadgeColumnCellConcrete
+}
+
+func (b *BadgeColumnCellConcrete) GetBadgeClasses() string {
+	if b.VariantStr == "" {
+		return string(config.BadgePrimary)
+	}
+	return string(b.VariantStr)
+}
+
+// GetCustomStyle returns the badge's inline style. CustomColor may be a bare
+// colour ("#ff0000"), which paints the badge, or a CSS declaration list. Either
+// way, an opaque hex background without an explicit text colour gets black or
+// white text, whichever reads better on it; any other background keeps the
+// badge's own text colour.
+func (b *BadgeColumnCellConcrete) GetCustomStyle() string {
+	return format.BadgeStyle(b.CustomColorStr)
+}
+
+func (b *BadgeColumnInstance[T]) Component() templ.Component {
+	return instanceView(views.BadgeColumn, b, (*BadgeColumnInstance[T]).cell)
+}
+
+// cell returns the column's cell, as a badge column's view renders it.
+func (b *BadgeColumnInstance[T]) cell() *BadgeCell {
+	return &BadgeCell{Cell: b.Cell(), BadgeColumnCellConcrete: b.BadgeColumnCellConcrete}
+}

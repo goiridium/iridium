@@ -2,61 +2,61 @@ package defaults
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
+	"github.com/goiridium/iridium/internal/registry"
 	viewComponents "github.com/goiridium/iridium/view/core/field/components"
 )
 
 func fieldViews() {
 
-	bootstrap.RegisterNamedView[*components.InputConcrete](
-		views.FormInput, func(u *components.InputConcrete) (templ.Component, error) {
+	registry.RegisterNamedView[*fields.InputConcrete](
+		views.FormInput, func(u *fields.InputConcrete) (templ.Component, error) {
 			return viewComponents.NewInput(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[*components.SelectConcrete](
-		views.FormSelect, func(u *components.SelectConcrete) (templ.Component, error) {
+	registry.RegisterNamedView[*fields.SelectConcrete](
+		views.FormSelect, func(u *fields.SelectConcrete) (templ.Component, error) {
 			return viewComponents.NewSelect(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[*components.SelectNativeConcrete](
-		views.FormSelectNative, func(u *components.SelectNativeConcrete) (templ.Component, error) {
+	registry.RegisterNamedView[*fields.SelectNativeConcrete](
+		views.FormSelectNative, func(u *fields.SelectNativeConcrete) (templ.Component, error) {
 			return viewComponents.NewSelectNative(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[*components.SwitchConcrete](
-		views.FormSwitch, func(u *components.SwitchConcrete) (templ.Component, error) {
+	registry.RegisterNamedView[*fields.SwitchConcrete](
+		views.FormSwitch, func(u *fields.SwitchConcrete) (templ.Component, error) {
 			return viewComponents.NewSwitch(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[*components.RadioConcrete](
-		views.FormRadio, func(u *components.RadioConcrete) (templ.Component, error) {
+	registry.RegisterNamedView[*fields.RadioConcrete](
+		views.FormRadio, func(u *fields.RadioConcrete) (templ.Component, error) {
 			return viewComponents.NewRadio(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[*components.RangeConcrete](
-		views.FormRange, func(u *components.RangeConcrete) (templ.Component, error) {
+	registry.RegisterNamedView[*fields.RangeConcrete](
+		views.FormRange, func(u *fields.RangeConcrete) (templ.Component, error) {
 			return viewComponents.NewRange(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[*components.ColorConcrete](
-		views.FormColor, func(u *components.ColorConcrete) (templ.Component, error) {
+	registry.RegisterNamedView[*fields.ColorConcrete](
+		views.FormColor, func(u *fields.ColorConcrete) (templ.Component, error) {
 			return viewComponents.NewColor(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[*components.TimeConcrete](
-		views.FormTimePicker, func(u *components.TimeConcrete) (templ.Component, error) {
+	registry.RegisterNamedView[*fields.TimeConcrete](
+		views.FormTimePicker, func(u *fields.TimeConcrete) (templ.Component, error) {
 			return viewComponents.NewTimePicker(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[*components.TextAreaConcrete](
-		views.FormTextArea, func(u *components.TextAreaConcrete) (templ.Component, error) {
+	registry.RegisterNamedView[*fields.TextAreaConcrete](
+		views.FormTextArea, func(u *fields.TextAreaConcrete) (templ.Component, error) {
 			return viewComponents.NewTextArea(u).Component(), nil
 		},
 	)
-	bootstrap.RegisterNamedView[*components.FileUploadConcrete](
-		views.FormFileUpload, func(u *components.FileUploadConcrete) (templ.Component, error) {
+	registry.RegisterNamedView[*fields.FileUploadConcrete](
+		views.FormFileUpload, func(u *fields.FileUploadConcrete) (templ.Component, error) {
 			return viewComponents.NewFileUpload(u).Component(), nil
 		},
 	)

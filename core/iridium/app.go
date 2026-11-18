@@ -4,7 +4,6 @@ import (
 	"context"
 	"net"
 	"net/http"
-	"strings"
 
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
@@ -22,33 +21,29 @@ var App *IridiumApp
 
 type IridiumApp struct {
 	Panels                 []*panel.Panel
-	ExternalPages          []page.IPage
+	StandalonePages        []page.IPage
 	Config                 *config.IridiumConfig
 	persistedNotifications notification.PersistedCentre
 	initialized            bool
 	routeObserver          func(string)
 }
 
-func NewIridiumApp(cfgs ...*config.IridiumConfig) *IridiumApp {
+func NewApp(cfgs ...*config.IridiumConfig) *IridiumApp {
 	var cfg *config.IridiumConfig
 	if len(cfgs) > 0 {
 		cfg = cfgs[0]
 	} else {
-		cfg = config.NewIridiumConfig()
+		cfg = config.New()
 	}
 	App = &IridiumApp{
-		Panels:        make([]*panel.Panel, 0),
-		ExternalPages: make([]page.IPage, 0),
+		Panels:          make([]*panel.Panel, 0),
+		StandalonePages: make([]page.IPage, 0),
 	}
 	form.SetDefaultFormSuccessNotification(nil)
 	notification.SetPersistedCentre(nil)
 	App.setConfig(cfg)
 	logger.SetEnabled(cfg.EnableInternalLogging)
-	level, known := logger.ParseLevel(cfg.InternalLogLevel)
-	logger.SetLevel(level)
-	if !known && cfg.InternalLogLevel != "" {
-		logger.Warn("InternalLogLevel %q is not debug, info, warn or error: logging every level", cfg.InternalLogLevel)
-	}
+	logger.SetLevel(cfg.InternalLogLevel)
 	logEnvironment(cfg)
 	logNotificationPosition(cfg)
 
@@ -65,20 +60,16 @@ func logNotificationPosition(cfg *config.IridiumConfig) {
 }
 
 // logEnvironment says at startup when the app runs with development settings,
-// which a deployment must not, and which settings an AppEnv that is neither
-// development nor production gets.
+// which a deployment must not.
 func logEnvironment(cfg *config.IridiumConfig) {
-	if cfg.IsDevelopment() {
-		asserts := ""
-		if cfg.EnableInternalAsserts {
-			asserts = " internal asserts panic,"
-		}
-		logger.Warn("Iridium is running with development settings (AppEnv %q): session cookies are not Secure over plain HTTP,%s and assets are not cached. Leave AppEnv unset or set it to \"production\" for a deployment.", cfg.AppEnv, asserts)
+	if !cfg.IsDevelopment() {
 		return
 	}
-	if cfg.AppEnv != "" && !strings.EqualFold(cfg.AppEnv, "production") && !strings.EqualFold(cfg.AppEnv, "prod") {
-		logger.Info("AppEnv %q is not a development value (development, dev, local, test), so Iridium runs with production settings.", cfg.AppEnv)
+	asserts := ""
+	if cfg.EnableInternalAsserts {
+		asserts = " internal asserts panic,"
 	}
+	logger.Warn("Iridium is running with development settings (AppEnv %s): session cookies are not Secure over plain HTTP,%s and assets are not cached. Leave AppEnv unset (EnvProduction) for a deployment.", cfg.AppEnv, asserts)
 }
 
 // PersistedNotifications enables the authenticated notification inbox using
@@ -116,8 +107,11 @@ func (app *IridiumApp) RegisterPanels(panels ...*panel.Panel) *IridiumApp {
 	return app
 }
 
-func (app *IridiumApp) RegisterExternalPages(pages ...page.IPage) *IridiumApp {
-	app.ExternalPages = append(app.ExternalPages, pages...)
+// RegisterStandalonePages serves pages outside every panel, without a panel's
+// chrome (a sign-up or feedback page). A panel's StandalonePages does the same
+// under the panel's path.
+func (app *IridiumApp) RegisterStandalonePages(pages ...page.IPage) *IridiumApp {
+	app.StandalonePages = append(app.StandalonePages, pages...)
 	return app
 }
 
@@ -157,7 +151,7 @@ func (app *IridiumApp) ServeListener(ctx context.Context, mux *http.ServeMux, ln
 }
 
 func (app *IridiumApp) setConfig(cfg *config.IridiumConfig) *IridiumApp {
-	config.SetIridiumConfig(cfg)
+	config.Set(cfg)
 	app.Config = cfg
 	return app
 }
@@ -177,8 +171,8 @@ func (app *IridiumApp) GetPanel(id string) (*panel.Panel, bool) {
 	return nil, false
 }
 
-func (app *IridiumApp) GetExternalPages() []page.IPage {
-	return app.ExternalPages
+func (app *IridiumApp) GetStandalonePages() []page.IPage {
+	return app.StandalonePages
 }
 
 func (app *IridiumApp) GetConfig() *config.IridiumConfig {

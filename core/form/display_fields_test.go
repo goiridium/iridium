@@ -16,18 +16,18 @@ import (
 
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
 	"github.com/goiridium/iridium/core/field/display"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -94,27 +94,27 @@ func newDisplayHarness(t *testing.T) *displayHarness {
 	viewdefaults.RegisterDefaultViews()
 	h := &displayHarness{rows: []displayModel{displayRecord()}}
 	count := func() { h.callbacks++ }
-	definition := form.NewForm[displayModel](slicedriver.NewSliceDriver(&h.rows, nil)).
-		FEID("display").
+	definition := form.New[displayModel](slicedriver.New(&h.rows, nil)).
+		ID("display").
 		Operation("edit").
 		RerenderAfterSubmit().
 		Schema(
-			layout.NewCardResolvable[displayModel]("Details").Schema(
-				display.NewTextResolvable[displayModel]("Name").Label("City name").Copyable(),
-				display.NewTextResolvable[displayModel]("Population").Numeric().Suffix(" people"),
-				display.NewTextResolvable[displayModel]("Price").Money("USD"),
-				display.NewTextResolvable[displayModel]("Founded").Date(),
-				display.NewTextResolvable[displayModel]("Bio").Limit(10),
-				display.NewTextResolvable[displayModel]("Website").URL(func(value string, _ *ctxForm.Field[displayModel]) string { return value }).OpenURLInNewTab(),
-				display.NewTextResolvable[displayModel]("Tags").Bulleted(),
-				display.NewTextResolvable[displayModel]("Note").Placeholder("No note"),
-				display.NewTextResolvable[displayModel]("Code").Label("Code").State(func(ctx *ctxForm.Field[displayModel]) string {
+			layout.NewCard[displayModel]("Details").Schema(
+				display.NewText[displayModel]("Name").Label("City name").Copyable(),
+				display.NewText[displayModel]("Population").Numeric().Suffix(" people"),
+				display.NewText[displayModel]("Price").Money("USD"),
+				display.NewText[displayModel]("Founded").Date(),
+				display.NewText[displayModel]("Bio").Limit(10),
+				display.NewText[displayModel]("Website").URLFn(func(value string, _ *ctxForm.Field[displayModel]) string { return value }).OpenURLInNewTab(),
+				display.NewText[displayModel]("Tags").Bulleted(),
+				display.NewText[displayModel]("Note").Placeholder("No note"),
+				display.NewText[displayModel]("Code").Label("Code").StateFn(func(ctx *ctxForm.Field[displayModel]) string {
 					count()
 					name, _ := ctx.Get("Name")
 					return strings.ToUpper(name[:3])
 				}),
-				display.NewBadgeResolvable[displayModel]("Status").
-					Format(func(value string, _ *ctxForm.Field[displayModel]) string {
+				display.NewBadge[displayModel]("Status").
+					FormatFn(func(value string, _ *ctxForm.Field[displayModel]) string {
 						count()
 						return strings.ToUpper(value[:1]) + value[1:]
 					}).
@@ -126,16 +126,16 @@ func newDisplayHarness(t *testing.T) *displayHarness {
 					}).
 					ColorFn(func(value string, _ *ctxForm.Field[displayModel]) string { return "#16a34a" }).
 					Icon(icons.Check),
-				display.NewIconResolvable[displayModel]("Featured"),
-				display.NewIconResolvable[displayModel]("Archived"),
-				display.NewImageResolvable[displayModel]("Logo").URL(func(value string, _ *ctxForm.Field[displayModel]) string { return "/storage/" + value }).Circular().Size("lg").Alt("City logo"),
-				display.NewColorResolvable[displayModel]("Brand"),
-				display.NewKeyValueResolvable[displayModel]("Meta").KeyLabel("Fact").ValueLabel("Answer"),
-				display.NewRepeaterResolvable[displayModel]("Items").Schema(
-					display.NewTextResolvable[displayModel]("Title"),
-					display.NewTextResolvable[displayModel]("Score").Suffix("/10"),
+				display.NewIcon[displayModel]("Featured"),
+				display.NewIcon[displayModel]("Archived"),
+				display.NewImage[displayModel]("Logo").URLFn(func(value string, _ *ctxForm.Field[displayModel]) string { return "/storage/" + value }).Circular().Size("lg").Alt("City logo"),
+				display.NewColor[displayModel]("Brand"),
+				display.NewKeyValue[displayModel]("Meta").KeyLabel("Fact").ValueLabel("Answer"),
+				display.NewRepeater[displayModel]("Items").Schema(
+					display.NewText[displayModel]("Title"),
+					display.NewText[displayModel]("Score").Suffix("/10"),
 				),
-				components.NewInputResolvable[displayModel, string]("Title").Required(),
+				fields.NewInput[displayModel]("Title").Required(),
 			),
 		)
 	h.resolvable = form.NewFormResolvable("display/{id}", definition)
@@ -176,7 +176,7 @@ func (h *displayHarness) submit(t *testing.T, checkpoint *form.FormConcrete, coo
 	request.SetPathValue("id", "1")
 	request.Header.Set("HX-Request", "true")
 	request.Header.Set("HX-Current-URL", "/display/1/edit")
-	return bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[displayModel], *form.FormConcrete, *ctxForm.FormSubmit[displayModel]](
+	return registry.ResolveConcreteWithRequest[*form.FormResolvable[displayModel], *form.FormConcrete, *ctxForm.FormSubmit[displayModel]](
 		httptest.NewRecorder(), request, resolvers.FormResolverAction, h.resolvable,
 	)
 }

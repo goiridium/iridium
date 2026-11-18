@@ -13,7 +13,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/rules"
@@ -34,20 +34,20 @@ type saveRulesModel struct {
 func TestSaveChecksClaimedUploadsAgainstTheFieldsRules(t *testing.T) {
 	pdfOnly := []string{".pdf"}
 	for name, tc := range map[string]struct {
-		strict     func(files.FilePondDriver) *components.FileUploadResolvable[saveRulesModel, string]
+		strict     func(files.FilePondDriver) *fields.FileUploadResolvable[saveRulesModel]
 		uploadedTo string
 		posted     url.Values
 	}{
 		"another field with the same path": {
-			strict: func(driver files.FilePondDriver) *components.FileUploadResolvable[saveRulesModel, string] {
-				return components.NewFileUploadResolvable[saveRulesModel]("Strict", driver).AllowedExtensions(pdfOnly)
+			strict: func(driver files.FilePondDriver) *fields.FileUploadResolvable[saveRulesModel] {
+				return fields.NewFileUpload[saveRulesModel]("Strict", driver).AllowedExtensions(pdfOnly)
 			},
 			uploadedTo: "Loose",
 			posted:     url.Values{"Kind": {""}},
 		},
 		"limits that read another field": {
-			strict: func(driver files.FilePondDriver) *components.FileUploadResolvable[saveRulesModel, string] {
-				return components.NewFileUploadResolvable[saveRulesModel]("Strict", driver).
+			strict: func(driver files.FilePondDriver) *fields.FileUploadResolvable[saveRulesModel] {
+				return fields.NewFileUpload[saveRulesModel]("Strict", driver).
 					AllowedExtensionsFn(func(ctx *ctxForm.Field[saveRulesModel]) []string {
 						if kind, _ := ctx.GetRaw("Kind"); kind == "strict" {
 							return pdfOnly
@@ -68,12 +68,12 @@ func TestSaveChecksClaimedUploadsAgainstTheFieldsRules(t *testing.T) {
 			driver := files.NewLocalFileUploader(filepath.Join(root, "tmp"), filepath.Join(root, "storage"), false)
 			var rows []saveRulesModel
 			ran := false
-			definition := form.NewForm[saveRulesModel](slicedriver.NewSliceDriver(&rows, nil)).
-				FEID("save-rules").
+			definition := form.New[saveRulesModel](slicedriver.New(&rows, nil)).
+				ID("save-rules").
 				Operation("create").
 				Schema(
-					components.NewInputResolvable[saveRulesModel, string]("Kind"),
-					components.NewFileUploadResolvable[saveRulesModel]("Loose", driver).Path("documents"),
+					fields.NewInput[saveRulesModel]("Kind"),
+					fields.NewFileUpload[saveRulesModel]("Loose", driver).Path("documents"),
 					tc.strict(driver).Path("documents"),
 				).
 				Action(func(*ctxForm.FormSubmit[saveRulesModel]) error {
@@ -139,10 +139,10 @@ func TestSaveChecksFileRulesOnTheSavedFiles(t *testing.T) {
 			driver := files.NewLocalFileUploader(filepath.Join(root, "tmp"), filepath.Join(root, "storage"), false)
 			var rows []ruledUploadModel
 			ran := false
-			definition := form.NewForm[ruledUploadModel](slicedriver.NewSliceDriver(&rows, nil)).
-				FEID("saved-rules").
+			definition := form.New[ruledUploadModel](slicedriver.New(&rows, nil)).
+				ID("saved-rules").
 				Operation("create").
-				Schema(components.NewFileUploadResolvable[ruledUploadModel]("Document", driver).Path("documents").Multiple().FileRules(rule)).
+				Schema(fields.NewFileUpload[ruledUploadModel]("Document", driver).Path("documents").Multiple().FileRules(rule)).
 				Action(func(*ctxForm.FormSubmit[ruledUploadModel]) error {
 					ran = true
 					return nil

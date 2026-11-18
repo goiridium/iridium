@@ -62,7 +62,7 @@ func TestSliceDriver_SortNestedIntThroughNilPointer(t *testing.T) {
 		{ID: 3, Owner: &hardeningOwner{Rank: 10}},
 		{ID: 4, Owner: &hardeningOwner{Rank: 20}},
 	}
-	d := slicedriver.NewSliceDriver(&data, nil)
+	d := slicedriver.New(&data, nil)
 
 	asc := queryIDs(t, d, driver.Query{Sorts: []driver.Sort{{Field: "Owner.Rank", Direction: driver.Ascending}}})
 	assertIDs(t, asc, 2, 3, 4, 1)
@@ -82,7 +82,7 @@ func TestSliceDriver_PointerAndInterfaceColumnsUseTheirValue(t *testing.T) {
 		{ID: 3},
 		{ID: 4, Score: &big, Extra: 424242},
 	}
-	d := slicedriver.NewSliceDriver(&data, nil)
+	d := slicedriver.New(&data, nil)
 
 	for _, field := range []string{"Score", "Extra"} {
 		t.Run(field, func(t *testing.T) {
@@ -111,7 +111,7 @@ func TestSliceDriver_UnexportedFieldIsNotQueryable(t *testing.T) {
 		{ID: 2, secret: hardeningMeta{Label: "b"}},
 		{ID: 1, secret: hardeningMeta{Label: "a"}},
 	}
-	d := slicedriver.NewSliceDriver(&data, nil)
+	d := slicedriver.New(&data, nil)
 
 	for _, field := range []string{"secret", "secret.Label"} {
 		if _, err := d.Query(context.Background(), driver.Query{
@@ -145,7 +145,7 @@ type plainNumericIDRow struct {
 // are now "not yet assigned", as in GORM.
 func TestSliceDriverAssignsIDsToZeroNumericIDs(t *testing.T) {
 	var rows []plainNumericIDRow
-	d := slicedriver.NewSliceDriver(&rows, nil)
+	d := slicedriver.New(&rows, nil)
 
 	a, b := &plainNumericIDRow{Name: "a"}, &plainNumericIDRow{Name: "b"}
 	if _, err := d.Create(context.Background(), a); err != nil {
@@ -168,7 +168,7 @@ func TestSliceDriverAssignsIDsToZeroNumericIDs(t *testing.T) {
 // with the same ID. It now fails without changing the store.
 func TestSliceDriverCreateRejectsDuplicateExplicitIDs(t *testing.T) {
 	rows := []plainNumericIDRow{{ID: 1, Name: "existing"}}
-	d := slicedriver.NewSliceDriver(&rows, nil)
+	d := slicedriver.New(&rows, nil)
 
 	if _, err := d.Create(context.Background(), &plainNumericIDRow{ID: 1, Name: "dup"}); err == nil {
 		t.Fatal("expected an error for an existing ID")

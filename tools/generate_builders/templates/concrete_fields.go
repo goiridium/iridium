@@ -99,38 +99,38 @@ func (c *{{.Name}}Concrete) Description(description string) *{{.Name}}Concrete {
 
 {{end}}{{if .ExcludedBuilder "Required"}}{{else}}// Required marks this field as required and fails if no non-blank value is submitted.
 // Also shows a red asterisk indicator on the field label.
-func (c *{{.Name}}Concrete) Required() *{{.Name}}Concrete {
-	c.RequiredBool = true
+func (c *{{.Name}}Concrete) Required(on ...bool) *{{.Name}}Concrete {
+	c.RequiredBool = len(on) == 0 || on[0]
 	return c
 }
 
 {{end}}{{if .ExcludedBuilder "HideRequired"}}{{else}}// HideRequired hides the required indicator without changing validation.
-func (c *{{.Name}}Concrete) HideRequired() *{{.Name}}Concrete {
-	c.HideRequiredBool = true
+func (c *{{.Name}}Concrete) HideRequired(on ...bool) *{{.Name}}Concrete {
+	c.HideRequiredBool = len(on) == 0 || on[0]
 	return c
 }
 
 {{end}}{{if .ExcludedBuilder "Disabled"}}{{else}}// Disabled allows you to disable your field. Disabled fields still travel with
 // the form state during HTMX requests, but they skip validation and are not
 // dehydrated into the model.
-func (c *{{.Name}}Concrete) Disabled() *{{.Name}}Concrete {
-	c.DisabledBool = true
+func (c *{{.Name}}Concrete) Disabled(on ...bool) *{{.Name}}Concrete {
+	c.DisabledBool = len(on) == 0 || on[0]
 	return c
 }
 
 {{end}}{{if .ExcludedBuilder "ReadOnly"}}{{else}}// ReadOnly keeps the field in the form state while preventing normal browser
 // edits. Readonly fields skip validation and only update the model when
 // Dehydrated is also enabled.
-func (c *{{.Name}}Concrete) ReadOnly() *{{.Name}}Concrete {
-	c.ReadOnlyBool = true
+func (c *{{.Name}}Concrete) ReadOnly(on ...bool) *{{.Name}}Concrete {
+	c.ReadOnlyBool = len(on) == 0 || on[0]
 	return c
 }
 
 {{end}}{{if .ExcludedBuilder "Dehydrated"}}{{else}}// Dehydrated allows a readonly field to write its current form-state value
 // back into the model. Its rules still run while it is read-only, since that
 // value is saved.
-func (c *{{.Name}}Concrete) Dehydrated() *{{.Name}}Concrete {
-	c.DehydratedBool = true
+func (c *{{.Name}}Concrete) Dehydrated(on ...bool) *{{.Name}}Concrete {
+	c.DehydratedBool = len(on) == 0 || on[0]
 	return c
 }
 
@@ -141,14 +141,14 @@ func (c *{{.Name}}Concrete) DefaultValue(value string) *{{.Name}}Concrete {
 }
 
 {{end}}{{if .ExcludedBuilder "Live"}}{{else}}// Live make changes to this field trigger a server request to run your field's validation and AfterStateUpdated functions.
-func (c *{{.Name}}Concrete) Live() *{{.Name}}Concrete {
-	c.LiveBool = true
+func (c *{{.Name}}Concrete) Live(on ...bool) *{{.Name}}Concrete {
+	c.LiveBool = len(on) == 0 || on[0]
 	return c
 }
 
-{{end}}{{if .ExcludedBuilder "DebounceMs"}}{{else}}// DebounceMs will apply a millisecond debounce rate to your field to prevent excessive server requests.
-func (c *{{.Name}}Concrete) DebounceMs(debounce uint) *{{.Name}}Concrete {
-	c.DebounceMsInt = debounce
+{{end}}{{if .ExcludedBuilder "Debounce"}}{{else}}// Debounce waits d after the last change before a Live field sends it.
+func (c *{{.Name}}Concrete) Debounce(d time.Duration) *{{.Name}}Concrete {
+	c.DebounceMsInt = uint(max(tools.Milliseconds(d), 0))
 	return c
 }
 
@@ -166,7 +166,11 @@ func (c *{{.Name}}Concrete) ColumnSpanFixed(spans int) *{{.Name}}Concrete {
 }
 
 {{end}}{{if .ExcludedBuilder "ColumnSpanFull"}}{{else}}// ColumnSpanFull will set this field's column span to the maximum allowed by the surrounding grid / form.
-func (c *{{.Name}}Concrete) ColumnSpanFull() *{{.Name}}Concrete {
+func (c *{{.Name}}Concrete) ColumnSpanFull(on ...bool) *{{.Name}}Concrete {
+	if len(on) > 0 && !on[0] {
+		c.ColumnSpanMap = nil
+		return c
+	}
 	c.ColumnSpanMap = map[string]int{}
 	return c
 }
@@ -178,30 +182,26 @@ func (c *{{.Name}}Concrete) Attributes(attributes templ.Attributes) *{{.Name}}Co
 }
 
 {{end}}{{if .ExcludedBuilder "Inline"}}{{else}}// Inline will make your label sit inline with the field input instead of above it.
-func (c *{{.Name}}Concrete) Inline() *{{.Name}}Concrete {
-	c.InlineBool = true
+func (c *{{.Name}}Concrete) Inline(on ...bool) *{{.Name}}Concrete {
+	c.InlineBool = len(on) == 0 || on[0]
 	return c
 }
 
 {{end}}{{if .ExcludedBuilder "Hidden"}}{{else}}// Hidden hides the field from the form. When enabled, no content will be rendered for this field. See Visible for the inverse.
-func (c *{{.Name}}Concrete) Hidden() *{{.Name}}Concrete {
-	c.HiddenBool = true
+func (c *{{.Name}}Concrete) Hidden(on ...bool) *{{.Name}}Concrete {
+	c.HiddenBool = len(on) == 0 || on[0]
 	return c
 }
 
 {{end}}{{if .ExcludedBuilder "Visible"}}{{else}}// Visible makes the field visible. By default, all fields are visible. See Hidden for the inverse.
-func (c *{{.Name}}Concrete) Visible(con ...bool) *{{.Name}}Concrete {
-	if len(con) > 0 {
-		c.HiddenBool = !con[0]
-		return c
-	}
-	c.HiddenBool = false
+func (c *{{.Name}}Concrete) Visible(on ...bool) *{{.Name}}Concrete {
+	c.HiddenBool = len(on) > 0 && !on[0]
 	return c
 }
 
 {{end}}{{if .ExcludedBuilder "NoImplicitRules"}}{{else}}// NoImplicitRules disables any automatically-applied validation rules for this field.
-func (c *{{.Name}}Concrete) NoImplicitRules() *{{.Name}}Concrete {
-	c.ImplicitRulesBool = false
+func (c *{{.Name}}Concrete) NoImplicitRules(on ...bool) *{{.Name}}Concrete {
+	c.ImplicitRulesBool = len(on) > 0 && !on[0]
 	return c
 }
 

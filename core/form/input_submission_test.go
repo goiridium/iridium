@@ -8,7 +8,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/form/options"
 )
@@ -44,8 +44,8 @@ func TestNullableIntegerInputHydratesUint8PointerModel(t *testing.T) {
 				enum.FormOperationCreate,
 				nil,
 			)
-			definition := form.NewForm[nullableUint8InputForm](nil).
-				Schema(components.NewInputResolvable[nullableUint8InputForm, string]("Amount").NullableInteger()).
+			definition := form.New[nullableUint8InputForm](nil).
+				Schema(fields.NewInput[nullableUint8InputForm]("Amount").NullableInteger()).
 				Action(func(ctx *ctxForm.FormSubmit[nullableUint8InputForm]) error {
 					model, modelErr := ctx.FormModel()
 					if modelErr != nil {

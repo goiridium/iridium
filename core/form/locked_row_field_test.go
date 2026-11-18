@@ -7,15 +7,15 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type lockedRowItem struct {
@@ -42,20 +42,20 @@ func TestLockedRepeaterRowFieldDoesNotSaveARefusedDraftValue(t *testing.T) {
 			viewdefaults.RegisterDefaultViews()
 			var locked atomic.Bool
 			isLocked := func(*ctxForm.Field[lockedRowsModel]) bool { return locked.Load() }
-			code := components.NewInputResolvable[lockedRowsModel, string]("Code").MaxLength(3)
+			code := fields.NewInput[lockedRowsModel]("Code").MaxLength(3)
 			if lockWith == "DisabledFn" {
 				code.DisabledFn(isLocked)
 			} else {
 				code.ReadOnlyFn(isLocked)
 			}
 			rows := []lockedRowsModel{{ID: 1, Name: "n", Items: []lockedRowItem{{ID: 11, Code: "ok"}}}}
-			definition := form.NewForm[lockedRowsModel](slicedriver.NewSliceDriver(&rows, nil)).
-				FEID("locked-row").
+			definition := form.New[lockedRowsModel](slicedriver.New(&rows, nil)).
+				ID("locked-row").
 				Operation("edit").
 				RerenderAfterSubmit().
 				Schema(
-					components.NewInputResolvable[lockedRowsModel, string]("Name"),
-					repeater.NewRepeaterResolvable[lockedRowsModel]("Items").Schema(code),
+					fields.NewInput[lockedRowsModel]("Name"),
+					repeater.NewRepeater[lockedRowsModel]("Items").Schema(code),
 				)
 			resolvable := form.NewFormResolvable("locked-row/{id}", definition)
 			initial := httptest.NewRequest(http.MethodGet, "/locked-row/1/form", nil)
@@ -71,7 +71,7 @@ func TestLockedRepeaterRowFieldDoesNotSaveARefusedDraftValue(t *testing.T) {
 					request.Header.Set(name, value)
 				}
 				recorder := httptest.NewRecorder()
-				concrete, _ := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[lockedRowsModel], *form.FormConcrete, *ctxForm.FormSubmit[lockedRowsModel]](
+				concrete, _ := registry.ResolveConcreteWithRequest[*form.FormResolvable[lockedRowsModel], *form.FormConcrete, *ctxForm.FormSubmit[lockedRowsModel]](
 					recorder, request, resolver, resolvable,
 				)
 				cookies = keepCookies(cookies, recorder)

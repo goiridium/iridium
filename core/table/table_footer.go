@@ -6,8 +6,8 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/table/config"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/request"
 )
 
@@ -25,5 +25,5 @@ func NewTableFooterConcrete(request *request.TableRequest, total int64, perPageO
 }
 
 func (tf *TableFooterConcrete) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.TableFooter, tf)
+	return registry.MustResolveTypedView(views.TableFooter, tf)
 }

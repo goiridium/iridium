@@ -10,13 +10,13 @@ import (
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/table"
-	tableAction "github.com/goiridium/iridium/core/table/action"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
-	tableWidget "github.com/goiridium/iridium/core/widget/table"
+	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/core/table/tableactions"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 )
 
 type panelWidgetRecord struct {
@@ -39,23 +39,23 @@ func TestResourceRegisteredInTwoPanelsServesItsRenderedURLsInBoth(t *testing.T) 
 	rows := []panelWidgetRecord{{ID: 1, Status: "open"}}
 	ran := map[string]int{}
 	newTable := func(action string) *table.TableDefinition[panelWidgetRecord] {
-		return table.NewTable[panelWidgetRecord](nil).
-			Driver(slicedriver.NewSliceDriver(&rows, nil)).
-			Columns(tableComponents.NewTextColumnResolvable[panelWidgetRecord]("Status")).
-			RowActions(tableAction.NewRowActionResolvable[panelWidgetRecord](action, nil).
+		return table.New[panelWidgetRecord](nil).
+			Driver(slicedriver.New(&rows, nil)).
+			Columns(columns.NewText[panelWidgetRecord]("Status")).
+			RowActions(tableactions.NewRowAction[panelWidgetRecord](action).
 				Callback(func(*ctxTable.TableRowAction[panelWidgetRecord]) error {
 					ran[action]++
 					return nil
 				}))
 	}
-	orders := resource.NewResource[panelWidgetRecord]("Orders").Pages(
-		pagepanel.NewPanelTablePage[panelWidgetRecord]("list", "list", newTable("archive")).
-			HeaderWidgets(tableWidget.NewTableWidgetResolvable("recent", newTable("flag"))),
+	orders := resource.New[panelWidgetRecord]("Orders").Pages(
+		pages.NewPanelTablePage[panelWidgetRecord]("list", "list", newTable("archive")).
+			HeaderWidgets(tablewidget.New("recent", newTable("flag"))),
 	)
 
 	panels := map[string]*http.ServeMux{"/admin": http.NewServeMux(), "/staff": http.NewServeMux()}
-	panel.NewPanel(panels["/admin"]).Path("admin").PanelItems(orders).RegisterRoutes()
-	panel.NewPanel(panels["/staff"]).Path("staff").PanelItems(orders).RegisterRoutes()
+	panel.New(panels["/admin"]).Path("admin").PanelItems(orders).RegisterRoutes()
+	panel.New(panels["/staff"]).Path("staff").PanelItems(orders).RegisterRoutes()
 
 	for prefix, mux := range panels {
 		serve := func(method, target string) int {

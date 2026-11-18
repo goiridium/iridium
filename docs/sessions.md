@@ -10,18 +10,18 @@ Signing in itself, its limits on failed attempts and password hashing are in
 [authentication.md](authentication.md).
 
 The cookie is marked `Secure`, so the browser only sends it over HTTPS, unless
-`AppEnv` is a development value (`development`, `dev`, `local` or `test`). An
-unset `AppEnv` runs with production settings; set it for local work:
+`AppEnv` is `config.EnvDevelopment` or `config.EnvTest`. An unset `AppEnv`
+(`config.EnvProduction`) runs with production settings; set it for local work:
 
 ```go
-cfg := config.NewIridiumConfig()
-cfg.AppEnv = "development" // local work only; leave unset in production
+cfg := config.New()
+cfg.AppEnv = config.EnvDevelopment // local work only; leave unset in production
 ```
 
 `CookieSecure` overrides the choice either way. Chromium and Firefox accept a
 `Secure` cookie from `http://localhost`, so signing in locally works there
 without `AppEnv`; Safari refuses it, so it can't sign in over plain HTTP unless
-`AppEnv` is a development value.
+`AppEnv` is `config.EnvDevelopment`.
 
 ## Several apps on one host
 
@@ -112,7 +112,7 @@ To limit that without adding storage:
   buttons already sent stop working.
 
 ```go
-cfg := config.NewIridiumConfig()
+cfg := config.New()
 cfg.SessionMaxAge = 2 * time.Hour
 ```
 

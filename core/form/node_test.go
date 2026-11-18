@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/batch"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/form"
 )
@@ -12,10 +12,10 @@ import (
 func TestGetNode(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 	t.Run("test node navigation", func(t *testing.T) {
-		f := form.NewForm[TestForm](nodeDriver).
+		f := form.New[TestForm](nodeDriver).
 			Schema(
-				components.NewInputResolvable[TestForm, string]("joe"),
-				components.NewInputResolvable[TestForm, string]("mary"),
+				fields.NewInput[TestForm]("joe"),
+				fields.NewInput[TestForm]("mary"),
 			)
 
 		ctx := basicEmptyCtx()
@@ -36,12 +36,12 @@ func TestGetNode(t *testing.T) {
 		// flat map equals just "mary" - gorilla wouldn't see the "grid"
 		// segment either. Tree navigation by NAME ("./grid/mary") still
 		// walks the structural tree regardless of how nodes are keyed.
-		f := form.NewForm[TestForm](nodeDriver).
+		f := form.New[TestForm](nodeDriver).
 			Schema(
-				components.NewInputResolvable[TestForm, string]("joe"),
-				layout.NewGridResolvable[TestForm]("grid").
+				fields.NewInput[TestForm]("joe"),
+				layout.NewGrid[TestForm]("grid").
 					Schema(
-						components.NewInputResolvable[TestForm, string]("mary"),
+						fields.NewInput[TestForm]("mary"),
 					),
 			)
 
@@ -63,12 +63,12 @@ func TestGetNode(t *testing.T) {
 		searchPath("./grid/./mary")
 	})
 	t.Run("test nested node navigation from bottom up", func(t *testing.T) {
-		f := form.NewForm[TestForm](nodeDriver).
+		f := form.New[TestForm](nodeDriver).
 			Schema(
-				components.NewInputResolvable[TestForm, string]("joe"),
-				layout.NewGridResolvable[TestForm]("grid").
+				fields.NewInput[TestForm]("joe"),
+				layout.NewGrid[TestForm]("grid").
 					Schema(
-						components.NewInputResolvable[TestForm, string]("mary"),
+						fields.NewInput[TestForm]("mary"),
 					),
 			)
 
@@ -93,26 +93,26 @@ func TestGetNode(t *testing.T) {
 		searchPath("./../joe")
 	})
 	t.Run("test many nested and nested to nested", func(t *testing.T) {
-		f := form.NewForm[TestForm](nodeDriver).
+		f := form.New[TestForm](nodeDriver).
 			Schema(
-				components.NewInputResolvable[TestForm, string]("joe"),
-				layout.NewGridResolvable[TestForm]("grid1").
+				fields.NewInput[TestForm]("joe"),
+				layout.NewGrid[TestForm]("grid1").
 					Schema(
-						components.NewInputResolvable[TestForm, string]("mary"),
-						layout.NewGridResolvable[TestForm]("grid2").
+						fields.NewInput[TestForm]("mary"),
+						layout.NewGrid[TestForm]("grid2").
 							Schema(
-								components.NewInputResolvable[TestForm, string]("harry"),
-								layout.NewGridResolvable[TestForm]("grid3").
+								fields.NewInput[TestForm]("harry"),
+								layout.NewGrid[TestForm]("grid3").
 									Schema(
-										components.NewInputResolvable[TestForm, string]("barry"),
+										fields.NewInput[TestForm]("barry"),
 									),
 							),
-						layout.NewGridResolvable[TestForm]("grid4").
+						layout.NewGrid[TestForm]("grid4").
 							Schema(
-								components.NewInputResolvable[TestForm, string]("jerry"),
-								layout.NewGridResolvable[TestForm]("grid5").
+								fields.NewInput[TestForm]("jerry"),
+								layout.NewGrid[TestForm]("grid5").
 									Schema(
-										components.NewInputResolvable[TestForm, string]("garry"),
+										fields.NewInput[TestForm]("garry"),
 									),
 							),
 					),
@@ -143,13 +143,13 @@ func TestGetNode(t *testing.T) {
 		searchPath("harry", "../grid4/grid5/garry", "garry")
 	})
 	t.Run("test invalid path", func(t *testing.T) {
-		f := form.NewForm[TestForm](nodeDriver).
+		f := form.New[TestForm](nodeDriver).
 			Schema(
-				components.NewInputResolvable[TestForm, string]("joe"),
-				components.NewInputResolvable[TestForm, string]("barry"),
-				layout.NewGridResolvable[TestForm]("grid").
+				fields.NewInput[TestForm]("joe"),
+				fields.NewInput[TestForm]("barry"),
+				layout.NewGrid[TestForm]("grid").
 					Schema(
-						components.NewInputResolvable[TestForm, string]("harry"),
+						fields.NewInput[TestForm]("harry"),
 					),
 			)
 		ctx := basicEmptyCtx()
@@ -169,9 +169,9 @@ func TestGetNode(t *testing.T) {
 		search("=dwpa=rti34=0tkgks[")
 	})
 	t.Run("can search for itself", func(t *testing.T) {
-		f := form.NewForm[TestForm](nodeDriver).
+		f := form.New[TestForm](nodeDriver).
 			Schema(
-				components.NewInputResolvable[TestForm, string]("joe"),
+				fields.NewInput[TestForm]("joe"),
 			)
 		ctx := basicEmptyCtx()
 		root := form.NewFormTree[TestForm](f.Resolve(ctx).FieldsArr, ctx)

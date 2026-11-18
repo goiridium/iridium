@@ -8,13 +8,12 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	irconfig "github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
 	actions2 "github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/driver"
@@ -22,10 +21,11 @@ import (
 	"github.com/goiridium/iridium/core/iridium/id"
 	"github.com/goiridium/iridium/core/logger"
 	coreRoutes "github.com/goiridium/iridium/core/routes"
-	"github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/table/config"
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filters"
+	"github.com/goiridium/iridium/core/table/tableactions"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/request"
 )
 
@@ -36,7 +36,7 @@ func RegisterTableResolvers[T core.Model]() {
 }
 
 func registerTableResolvers[T core.Model]() {
-	bootstrap.RegisterContextResolver[*TableResolvable[T], *TableConcrete[T], *ctxDriver.Column](
+	registry.RegisterContextResolver[*TableResolvable[T], *TableConcrete[T], *ctxDriver.Column](
 		resolvers.TableResolver, func(ctx *ctxDriver.Column, rt *TableResolvable[T]) (*TableConcrete[T], error) {
 			return &TableConcrete[T]{
 				Slug:                           rt.RootSlug,
@@ -46,31 +46,31 @@ func registerTableResolvers[T core.Model]() {
 				ActionsArr:                     rt.TableDefinition.ActionsArr,
 				GroupedActions:                 rt.TableDefinition.GroupedAction,
 				SortArr:                        rt.TableDefinition.Sort,
-				MultiSortBool:                  rt.TableDefinition.MultiSortBool.Get(ctx),
+				MultiSortBool:                  rt.TableDefinition.MultiSortBool.Get(&ctx.Table),
 				FiltersMap:                     rt.TableDefinition.ResolveFilters(ctx),
-				PaginationPerPageArr:           rt.TableDefinition.PaginationPerPageArr.Get(ctx),
-				PaginationStyleStr:             rt.TableDefinition.PaginationStyleStr.Get(ctx),
-				InfiniteScrollBool:             rt.TableDefinition.InfiniteScrollBool.Get(ctx),
-				InfiniteScrollingBottomBarBool: rt.TableDefinition.InfiniteScrollingBottomBarBool.Get(ctx),
+				PaginationPerPageArr:           rt.TableDefinition.PaginationPerPageArr.Get(&ctx.Table),
+				PaginationStyleStr:             rt.TableDefinition.PaginationStyleStr.Get(&ctx.Table),
+				InfiniteScrollBool:             rt.TableDefinition.InfiniteScrollBool.Get(&ctx.Table),
+				InfiniteScrollingBottomBarBool: rt.TableDefinition.InfiniteScrollingBottomBarBool.Get(&ctx.Table),
 				ClickURLStr:                    rt.TableDefinition.ClickURLStr,
 				ClickRecordPageTarget:          rt.TableDefinition.ClickRecordPageTarget,
-				ClickToSelectBool:              rt.TableDefinition.ClickToSelectBool.Get(ctx),
+				ClickToSelectBool:              rt.TableDefinition.ClickToSelectBool.Get(&ctx.Table),
 				RowClickActionResolvable:       rt.TableDefinition.RowClickActionResolvable,
 				DoubleClickActionResolvable:    rt.TableDefinition.DoubleClickActionResolvable,
-				BulkActionPositionStr:          rt.TableDefinition.BulkActionPositionStr.Get(ctx),
-				ActiveFilterPositionStr:        rt.TableDefinition.ActiveFilterPositionStr.Get(ctx),
-				GroupedActionPositionStr:       rt.TableDefinition.GroupedActionPositionStr.Get(ctx),
-				DensityStr:                     rt.TableDefinition.DensityStr.Get(ctx),
-				RightClickContextMenuBool:      rt.TableDefinition.RightClickContextMenuBool.Get(ctx),
-				DragSelectRowsBool:             rt.TableDefinition.DragSelectRowsBool.Get(ctx),
-				LiveBool:                       rt.TableDefinition.LiveBool.Get(ctx),
-				PollMsInt:                      rt.TableDefinition.PollMsInt.Get(ctx),
+				BulkActionPositionStr:          rt.TableDefinition.BulkActionPositionStr.Get(&ctx.Table),
+				ActiveFilterPositionStr:        rt.TableDefinition.ActiveFilterPositionStr.Get(&ctx.Table),
+				GroupedActionPositionStr:       rt.TableDefinition.GroupedActionPositionStr.Get(&ctx.Table),
+				DensityStr:                     rt.TableDefinition.DensityStr.Get(&ctx.Table),
+				RightClickContextMenuBool:      rt.TableDefinition.RightClickContextMenuBool.Get(&ctx.Table),
+				DragSelectRowsBool:             rt.TableDefinition.DragSelectRowsBool.Get(&ctx.Table),
+				LiveBool:                       rt.TableDefinition.LiveBool.Get(&ctx.Table),
+				PollMsInt:                      rt.TableDefinition.PollMsInt.Get(&ctx.Table),
 				SearchDebounceMsInt:            searchDebounceMs(rt.TableDefinition, ctx),
 			}, nil
 		},
 	)
 
-	bootstrap.RegisterContextFactory[*TableResolvable[T], *ctxDriver.Column](
+	registry.RegisterContextFactory[*TableResolvable[T], *ctxDriver.Column](
 		resolvers.TableResolverList,
 		func(w http.ResponseWriter, r *http.Request, _ *TableResolvable[T]) (*ctxDriver.Column, error) {
 			tableRequest := request.NewTableRequest(r)
@@ -79,10 +79,10 @@ func registerTableResolvers[T core.Model]() {
 	)
 
 	// Resolve TableResolvable[T] -> TableInstance using the column context
-	bootstrap.RegisterContextResolver[*TableResolvable[T], *TableInstance, *ctxDriver.Column](
+	registry.RegisterContextResolver[*TableResolvable[T], *TableInstance, *ctxDriver.Column](
 		resolvers.TableResolverList,
 		func(ctx *ctxDriver.Column, v *TableResolvable[T]) (*TableInstance, error) {
-			panelPath := ctx.GetPanelPath()
+			panelPath := ctx.PanelPath()
 
 			// Re-parse the request scoped to THIS table's FE id. On the initial
 			// page load the browser URL carries each table's filters/search/sort
@@ -140,7 +140,7 @@ func registerTableResolvers[T core.Model]() {
 				return &TableInstance{}, err
 			}
 			if d == nil {
-				return &TableInstance{}, errors.New("table requires a driver: pass one to NewTable/Table, call .Driver(...), or configure .DriverFn(...) to return a driver")
+				return &TableInstance{}, errors.New("table requires a driver: pass one to table.New/Table, call .Driver(...), or configure .DriverFn(...) to return a driver")
 			}
 
 			// SECOND PASS — resolve the full concrete table against the
@@ -216,8 +216,8 @@ func registerTableResolvers[T core.Model]() {
 				data.Page = int64(loadedThroughPage)
 				data.Limit = ctx.TableRequest.PerPage
 			}
-			tableAttributes := v.TableDefinition.AttributesMap.Get(ctx)
-			infiniteRowAttributes := v.TableDefinition.InfiniteRowAttributesMap.Get(ctx)
+			tableAttributes := v.TableDefinition.AttributesMap.Get(&ctx.Table)
+			infiniteRowAttributes := v.TableDefinition.InfiniteRowAttributesMap.Get(&ctx.Table)
 
 			hasNextPage := data.Page*int64(ctx.TableRequest.PerPage) < data.Count
 
@@ -246,7 +246,7 @@ func registerTableResolvers[T core.Model]() {
 				}
 
 				tableRowActionContext := &ctxTable.TableRowAction[T]{
-					Context:      context.NewContext(ctx.Request, ctx.Writer),
+					Context:      ctxBase.NewContext(ctx.Request, ctx.Writer),
 					Model:        &rowResult.Model,
 					RowIndex:     index,
 					TableRequest: ctx.TableRequest,
@@ -263,7 +263,7 @@ func registerTableResolvers[T core.Model]() {
 					Model:  &rowResult.Model,
 				}
 
-				var concreteGroupedActions *action.RowGroupedActionsConcrete
+				var concreteGroupedActions *tableactions.RowGroupedActionsConcrete
 				// TODO implement copy for actions
 				if concreteTable.GroupedActions != nil {
 					concreteGroupedActions = concreteTable.GroupedActions.Resolve(tableRowActionContext)
@@ -360,9 +360,9 @@ func registerTableResolvers[T core.Model]() {
 			tableFooter.ViewHooks = viewHooks
 
 			return &TableInstance{
-				Title:             v.TableDefinition.TitleStr.Get(ctx),
-				TitleIcon:         v.TableDefinition.TitleIconObj.Get(ctx),
-				TitleDescription:  v.TableDefinition.TitleDescriptionStr.Get(ctx),
+				Title:             v.TableDefinition.TitleStr.Get(&ctx.Table),
+				TitleIcon:         v.TableDefinition.TitleIconObj.Get(&ctx.Table),
+				TitleDescription:  v.TableDefinition.TitleDescriptionStr.Get(&ctx.Table),
 				FEIDable:          id.StaticFEIDable(feID),
 				BaseSlug:          resolvedTableSlug,
 				PaginationPerPage: concreteTable.PaginationPerPageArr,
@@ -389,15 +389,15 @@ func registerTableResolvers[T core.Model]() {
 				Density:                       concreteTable.DensityStr,
 				ClickToSelect:                 concreteTable.ClickToSelectBool,
 				DragSelectRows:                concreteTable.DragSelectRowsBool,
-				ShowSortLabels:                v.TableDefinition.ShowSortLabelsBool.Get(ctx),
+				ShowSortLabels:                v.TableDefinition.ShowSortLabelsBool.Get(&ctx.Table),
 				MultiSort:                     concreteTable.MultiSortBool,
 				IsLive:                        concreteTable.LiveBool,
 				PollMs:                        concreteTable.PollMsInt,
 				TableContentURL:               panelPath + resolvedTableSlug + "/table/data",
 				SearchDebounceMs:              concreteTable.SearchDebounceMsInt,
-				EmptyMessage:                  v.TableDefinition.EmptyMessageStr.Get(ctx),
+				EmptyMessage:                  v.TableDefinition.EmptyMessageStr.Get(&ctx.Table),
 				Attributes:                    tableAttributes,
-				Reorderable:                   v.TableDefinition.ReorderableBool.Get(ctx),
+				Reorderable:                   v.TableDefinition.ReorderableBool.Get(&ctx.Table),
 				HiddenColumnKeys:              hiddenKeysSlice(hiddenKeys),
 				TableRequest:                  ctx.TableRequest,
 				PersistClientState:            usesClientTablePersistence(v.TableDefinition, ctx),
@@ -445,7 +445,7 @@ func buildDriverQuery[T core.Model](ctx *ctxDriver.Column, table *TableConcrete[
 		}
 	}
 
-	filters := make([]driver.Filter, 0, len(ctx.TableRequest.Filters))
+	applied := make([]driver.Filter, 0, len(ctx.TableRequest.Filters))
 	for _, requested := range ctx.TableRequest.Filters {
 		resolved, exists := table.FiltersMap.Get(requested.Name)
 		if !exists {
@@ -454,13 +454,13 @@ func buildDriverQuery[T core.Model](ctx *ctxDriver.Column, table *TableConcrete[
 		values := requested.GetAll()
 		// A select or tab filter passes on only the options it offers this
 		// request. A disabled filter's values are the server's own.
-		if offered, ok := any(resolved).(filter.IOfferedValues); ok && !isDisabledFilter(resolved) {
+		if offered, ok := any(resolved).(filters.IOfferedValues); ok && !isDisabledFilter(resolved) {
 			values = slices.DeleteFunc(values, func(value string) bool { return !offered.Offers(value) })
 			if len(values) == 0 {
 				continue
 			}
 		}
-		filters = append(filters, driver.Filter{
+		applied = append(applied, driver.Filter{
 			Name:   requested.Name,
 			Values: values,
 		})
@@ -487,7 +487,7 @@ func buildDriverQuery[T core.Model](ctx *ctxDriver.Column, table *TableConcrete[
 	offset, limit := ctx.PaginationBounds()
 	return driver.Query{
 		Fields:  fields,
-		Filters: filters,
+		Filters: applied,
 		Search: driver.Search{
 			Value:  ctx.TableRequest.Search,
 			Fields: searchFields,
@@ -657,8 +657,8 @@ type singleDefaulter interface{ GetSingleDefaultValue() string }
 // initial render, or "" when the filter has no default. Required filters take
 // precedence (their default must always be applied), then tab defaults, then a
 // plain single default value.
-func filterDefaultValue(f filter.ITableFilterView) string {
-	if rd, ok := any(f).(filter.IRequiredFilter); ok && rd.IsFilterRequired() {
+func filterDefaultValue(f filters.ITableFilterView) string {
+	if rd, ok := any(f).(filters.IRequiredFilter); ok && rd.IsFilterRequired() {
 		if v := rd.GetRequiredDefault(); v != "" {
 			return v
 		}
@@ -679,7 +679,7 @@ func filterDefaultValue(f filter.ITableFilterView) string {
 // filterDefaultValues returns every value a filter applies by default: a
 // multiple filter's DefaultValueArr whole, otherwise its single default
 // (required, tab or first default value), or none.
-func filterDefaultValues(f filter.ITableFilterView) []string {
+func filterDefaultValues(f filters.ITableFilterView) []string {
 	if d, ok := any(f).(interface{ GetDefaultValue() []string }); ok {
 		values := make([]string, 0, len(d.GetDefaultValue()))
 		for _, v := range d.GetDefaultValue() {
@@ -699,7 +699,7 @@ func filterDefaultValues(f filter.ITableFilterView) []string {
 
 // isMultipleFilter reports whether a filter takes several values, which the
 // client holds as a list.
-func isMultipleFilter(f filter.ITableFilterView) bool {
+func isMultipleFilter(f filters.ITableFilterView) bool {
 	multiple, ok := any(f).(interface{ IsMultiple() bool })
 	return ok && multiple.IsMultiple()
 }
@@ -709,7 +709,7 @@ func isMultipleFilter(f filter.ITableFilterView) bool {
 // value: the request parser drops filter[X]= (and an empty list), and the
 // client leaves empty filters out of the URL, so a filter the user cleared
 // gets its default back on a reload or from a shared link.
-func applyFilterDefaults[T core.Model](ctx *ctxDriver.Column, filters []filter.ITableFilter[T]) {
+func applyFilterDefaults[T core.Model](ctx *ctxDriver.Column, filters []filters.ITableFilter[T]) {
 	present := make(map[string]bool, len(ctx.TableRequest.Filters))
 	for _, f := range ctx.TableRequest.Filters {
 		present[f.Name] = true
@@ -873,7 +873,7 @@ func reorderColumns[T core.Model](columns []column.IColumnConcrete[T], order []s
 // built before the app sets its configuration.
 func searchDebounceMs[T core.Model](definition *TableDefinition[T], ctx *ctxDriver.Column) int {
 	if definition.SearchDebounceMsInt.IsSet() {
-		return definition.SearchDebounceMsInt.Get(ctx)
+		return definition.SearchDebounceMsInt.Get(&ctx.Table)
 	}
 	return int(irconfig.Config.GetInputDebounceMs())
 }
@@ -888,9 +888,9 @@ func columnHeaders[T core.Model](columns []column.IColumnConcrete[T]) []column.I
 }
 
 // filterViews returns filters as the table's views read them.
-func filterViews[T core.Model](filters []filter.ITableFilter[T]) []filter.ITableFilterView {
-	views := make([]filter.ITableFilterView, len(filters))
-	for i, f := range filters {
+func filterViews[T core.Model](list []filters.ITableFilter[T]) []filters.ITableFilterView {
+	views := make([]filters.ITableFilterView, len(list))
+	for i, f := range list {
 		views[i] = f
 	}
 	return views

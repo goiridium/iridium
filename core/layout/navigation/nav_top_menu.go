@@ -2,9 +2,9 @@ package navigation
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/iridiumgo/iridium-icons/icon"
 )
 
@@ -44,5 +44,5 @@ func (n NavTopMenu) WithAppDefaults() NavTopMenu {
 }
 
 func (n *NavTopMenu) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.NavTopMenu, n)
+	return registry.MustResolveTypedView(views.NavTopMenu, n)
 }

@@ -3,11 +3,11 @@ package tabs
 import (
 	"github.com/a-h/templ"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fieldUtil"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type TabContainerConcrete struct {
@@ -28,7 +28,7 @@ func (tcc *TabContainerConcrete) Component() templ.Component {
 	if tcc.HiddenBool {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveTypedView(views.TabContainer, tcc)
+	return registry.MustResolveTypedView(views.TabContainer, tcc)
 }
 
 // VisibleTabs returns the tabs to render, in order. A tab hidden with

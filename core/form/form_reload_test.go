@@ -7,12 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func submitForm(t *testing.T, definition *form.FormDefinitionResolvable[TestForm]) *httptest.ResponseRecorder {
@@ -26,7 +26,7 @@ func submitForm(t *testing.T, definition *form.FormDefinitionResolvable[TestForm
 	request.Header.Set("HX-Request", "true")
 	request.Header.Set("HX-Current-Url", "http://localhost:3333/original")
 
-	_, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	_, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
 		recorder,
 		request,
 		resolvers.FormResolverAction,
@@ -50,7 +50,7 @@ func submitModalForm(t *testing.T, definition *form.FormDefinitionResolvable[Tes
 	request.Header.Set("HX-Request", "true")
 	request.Header.Set("HX-Current-Url", "http://localhost:3333/original")
 
-	_, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	_, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
 		recorder,
 		request,
 		resolvers.FormResolverAction,
@@ -66,7 +66,7 @@ func TestSuccessfulFormActionReloadsAfterCustomAfterAction(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	afterActionRan := false
-	recorder := submitForm(t, form.NewForm[TestForm](driver).
+	recorder := submitForm(t, form.New[TestForm](driver).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			return nil
 		}).
@@ -86,7 +86,7 @@ func TestSuccessfulFormActionReloadsAfterCustomAfterAction(t *testing.T) {
 func TestFormActionCanDisableDefaultReload(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	recorder := submitForm(t, form.NewForm[TestForm](driver).
+	recorder := submitForm(t, form.New[TestForm](driver).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			return nil
 		}).
@@ -100,8 +100,8 @@ func TestFormActionCanDisableDefaultReload(t *testing.T) {
 func TestSuccessfulFormActionRendersAcceptedFieldsWhenReloadDisabled(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	definition := form.NewForm[TestForm](driver).
-		Schema(components.NewInputResolvable[TestForm, string]("Name")).
+	definition := form.New[TestForm](driver).
+		Schema(fields.NewInput[TestForm]("Name")).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil }).
 		DisableReloadAfterSubmit()
 	resolvable := form.NewFormResolvable[TestForm]("accepted-action", definition)
@@ -111,7 +111,7 @@ func TestSuccessfulFormActionRendersAcceptedFieldsWhenReloadDisabled(t *testing.
 	request.Header.Set("HX-Request", "true")
 	request.Header.Set("HX-Current-Url", "http://localhost:3333/accepted-action")
 
-	concrete, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	concrete, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
 		recorder,
 		request,
 		resolvers.FormResolverAction,
@@ -131,7 +131,7 @@ func TestSuccessfulFormActionRendersAcceptedFieldsWhenReloadDisabled(t *testing.
 func TestSuccessfulModalFormRefreshesTablesWithoutReloadingPageContent(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	recorder := submitModalForm(t, form.NewForm[TestForm](driver).
+	recorder := submitModalForm(t, form.New[TestForm](driver).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			return nil
 		}))
@@ -162,7 +162,7 @@ func TestSuccessfulModalFormRefreshesTablesWithoutReloadingPageContent(t *testin
 func TestSuccessfulModalFormRerenderKeepsModalOpen(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	recorder := submitModalForm(t, form.NewForm[TestForm](driver).
+	recorder := submitModalForm(t, form.New[TestForm](driver).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			return nil
 		}).
@@ -182,7 +182,7 @@ func TestSuccessfulModalFormRerenderKeepsModalOpen(t *testing.T) {
 func TestSuccessfulModalFormCanReloadItsParentPage(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	recorder := submitModalForm(t, form.NewForm[TestForm](driver).
+	recorder := submitModalForm(t, form.New[TestForm](driver).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			return nil
 		}).
@@ -202,8 +202,8 @@ func TestSuccessfulModalFormCanReloadItsParentPage(t *testing.T) {
 func TestSuccessfulFormCanRerenderSubmittedState(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	definition := form.NewForm[TestForm](driver).
-		Schema(components.NewInputResolvable[TestForm, string]("Name")).
+	definition := form.New[TestForm](driver).
+		Schema(fields.NewInput[TestForm]("Name")).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
 			return nil
 		}).
@@ -214,7 +214,7 @@ func TestSuccessfulFormCanRerenderSubmittedState(t *testing.T) {
 	request := statefulFormRequest[TestForm](t, "POST", "/rerender-action/action", initial, cookies, "rerender-action", url.Values{"Name": {"Updated"}}, []string{"Name"}, nil)
 	request.Header.Set("HX-Request", "true")
 
-	concrete, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	concrete, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
 		recorder,
 		request,
 		resolvers.FormResolverAction,
@@ -237,7 +237,7 @@ func TestSuccessfulFormCanRerenderSubmittedState(t *testing.T) {
 	}
 	continued := statefulFormRequest[TestForm](t, "POST", "/rerender-action/action", concrete, cookies, "rerender-action", url.Values{"Name": {"Continued"}}, []string{"Name"}, nil)
 	continued.Header.Set("HX-Request", "true")
-	next, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	next, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
 		httptest.NewRecorder(), continued, resolvers.FormResolverAction, resolvable,
 	)
 	if err != nil {
@@ -251,9 +251,9 @@ func TestSuccessfulFormCanRerenderSubmittedState(t *testing.T) {
 func TestFormActionRedirectTakesPrecedenceOverDefaultReload(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	recorder := submitForm(t, form.NewForm[TestForm](driver).
+	recorder := submitForm(t, form.New[TestForm](driver).
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
-			ctx.HXRedirectRaw("/next")
+			ctx.RedirectRaw("/next")
 			return nil
 		}))
 

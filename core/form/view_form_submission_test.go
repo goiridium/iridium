@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -40,13 +40,13 @@ func newViewHarness(t *testing.T) *viewHarness {
 		h.hooks.Add(1)
 		return nil
 	}
-	definition := form.NewForm[viewableModel](slicedriver.NewSliceDriver(&h.rows, nil)).
-		FEID("viewable").
+	definition := form.New[viewableModel](slicedriver.New(&h.rows, nil)).
+		ID("viewable").
 		Operation(enum.FormOperationView.String()).
 		BeforeAction(count).
 		Action(count).
 		AfterAction(count).
-		Schema(components.NewInputResolvable[viewableModel, string]("Name").Live())
+		Schema(fields.NewInput[viewableModel]("Name").Live())
 	h.resolvable = form.NewFormResolvable("viewable/{id}", definition)
 	form.RegisterRoutes(h.resolvable, wrapper.NewGeneralMux(h.mux))
 	return h

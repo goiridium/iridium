@@ -5,7 +5,7 @@ import (
 	"sync"
 
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 )
 
@@ -100,7 +100,7 @@ type stateCodecWith[C any] interface {
 
 // newFieldOps returns the operations on fields whose context type is C, a
 // pointer, so Go compiles them once for every model.
-func newFieldOps[C context.CustomContext]() *fieldOps {
+func newFieldOps[C ctxBase.CustomContext]() *fieldOps {
 	ops := &fieldOps{codec: newCodecOps[C]()}
 	ops.resolve = func(a *AnyFormField, ctx any) IField {
 		return a.field.(resolvesWith[C]).Resolve(ctx.(C))
@@ -203,7 +203,7 @@ func (a *AnyFormField) FormatStateUsing() func(state []string, ctx any) ([]strin
 	return a.ops.stateHook(a, formatStateHook)
 }
 
-func (a *AnyFormField) MutateStateBeforeValidate() func(state []string, ctx any) ([]string, error) {
+func (a *AnyFormField) MutateStateBeforeValidation() func(state []string, ctx any) ([]string, error) {
 	return a.ops.stateHook(a, mutateBeforeValidateHook)
 }
 
@@ -259,7 +259,7 @@ type codecOps struct {
 	stateForModel     func(codec any, state []string, ctx any) ([]string, error)
 }
 
-func newCodecOps[C context.CustomContext]() *codecOps {
+func newCodecOps[C ctxBase.CustomContext]() *codecOps {
 	return &codecOps{
 		supportsStateType: func(codec any, target reflect.Type) bool {
 			return codec.(stateCodecWith[C]).SupportsStateType(target)

@@ -10,7 +10,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -29,12 +29,12 @@ func newCustomActionRemovalHarness(t *testing.T, store func(rows []lockedAttachm
 		mux:     http.NewServeMux(),
 	}
 	h.uploads.storage["stored-1"] = &files.FileReadData{}
-	definition := form.NewForm[lockedAttachmentModel](slicedriver.NewSliceDriver(&h.rows, nil)).
-		FEID("attachment").
+	definition := form.New[lockedAttachmentModel](slicedriver.New(&h.rows, nil)).
+		ID("attachment").
 		Operation("edit").
 		Schema(
-			components.NewInputResolvable[lockedAttachmentModel, string]("Name"),
-			components.NewFileUploadResolvable[lockedAttachmentModel]("Document", h.uploads).Path("documents"),
+			fields.NewInput[lockedAttachmentModel]("Name"),
+			fields.NewFileUpload[lockedAttachmentModel]("Document", h.uploads).Path("documents"),
 		)
 	h.resolvable = form.NewFormResolvable("attachments/{id}", definition).
 		Action(func(ctx *ctxForm.FormSubmit[lockedAttachmentModel]) error {

@@ -9,7 +9,7 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/form/options"
 )
@@ -40,9 +40,9 @@ func TestDisabledSelectOptionIsRejectedBeforeAction(t *testing.T) {
 		enum.FormOperationCreate,
 		nil,
 	)
-	definition := form.NewForm[disabledOptionSelectForm](nil).
+	definition := form.New[disabledOptionSelectForm](nil).
 		Schema(
-			components.NewSelectResolvable[disabledOptionSelectForm, string]("Status").
+			fields.NewSelect[disabledOptionSelectForm]("Status").
 				Options([]collections.Pair[string, string]{
 					{Key: "active", Value: "Active"},
 					{Key: "archived", Value: "Archived"},
@@ -87,16 +87,16 @@ func TestNullableMultipleIntSelectEmptySubmissionHydratesEmptySlice(t *testing.T
 		enum.FormOperationCreate,
 		nil,
 	)
-	definition := form.NewForm[nullableMultipleIntSelectForm](nil).
+	definition := form.New[nullableMultipleIntSelectForm](nil).
 		Schema(
-			components.NewSelectResolvable[nullableMultipleIntSelectForm, int]("Categories").
+			fields.NewSelect[nullableMultipleIntSelectForm]("Categories").
 				Nullable().
 				Multiple().
 				Options([]collections.Pair[string, string]{
 					{Key: "1", Value: "One"},
 					{Key: "2", Value: "Two"},
 				}),
-			components.NewSelectResolvable[nullableMultipleIntSelectForm, int]("NullableCategories").
+			fields.NewSelect[nullableMultipleIntSelectForm]("NullableCategories").
 				Nullable().
 				Multiple().
 				Options([]collections.Pair[string, string]{

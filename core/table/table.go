@@ -5,13 +5,12 @@ import (
 	"net/url"
 	"strconv"
 
-	context2 "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/network/request"
 	"github.com/goiridium/iridium/network/wrapper"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/config"
@@ -20,6 +19,7 @@ import (
 	"github.com/goiridium/iridium/core/logger"
 	coreNet "github.com/goiridium/iridium/core/net"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func RegisterRoutes[T core.Model](t *TableResolvable[T], mux wrapper.IMux) {
@@ -89,7 +89,7 @@ func HandleInlineTableUpdate[T core.Model](t *TableResolvable[T]) http.HandlerFu
 			return
 		}
 		d, err := t.TableDefinition.ModelDriver.Resolve(&ctxDriver.TableResolve{
-			Context:      context2.NewContext(r, w),
+			Context:      ctxBase.NewContext(r, w),
 			TableRequest: tableRequest,
 		})
 		if err != nil || d == nil {
@@ -127,7 +127,7 @@ func HandleTableRows[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		echoTableRequestGeneration(w, r)
 
-		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*TableResolvable[T], *TableInstance, *ctxDriver.Column](
+		comp, err := registry.ResolveComponentFromResolvableWithRequest[*TableResolvable[T], *TableInstance, *ctxDriver.Column](
 			w, r, resolvers.TableResolverList, views.TableViewRow, t,
 		)
 		if err != nil {
@@ -150,7 +150,7 @@ func HandleTableData[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		echoTableRequestGeneration(w, r)
-		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*TableResolvable[T], *TableInstance, *ctxDriver.Column](
+		comp, err := registry.ResolveComponentFromResolvableWithRequest[*TableResolvable[T], *TableInstance, *ctxDriver.Column](
 			w, r, resolvers.TableResolverList, views.TableViewData, t,
 		)
 		if err != nil {
@@ -183,7 +183,7 @@ func HandleTable[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
-		comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*TableResolvable[T], *TableInstance, *ctxDriver.Column](
+		comp, err := registry.ResolveComponentFromResolvableWithRequest[*TableResolvable[T], *TableInstance, *ctxDriver.Column](
 			w, r, resolvers.TableResolverList, views.TableViewBase, t,
 		)
 		if err != nil {

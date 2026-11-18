@@ -13,7 +13,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
-	corecontext "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/i18n"
@@ -54,7 +54,7 @@ func gzipBody(t *testing.T, rec *httptest.ResponseRecorder) string {
 }
 
 // ---------------------------------------------------------------------------
-// RecoveryMiddleware
+// Recovery
 // ---------------------------------------------------------------------------
 
 func TestRecoveryMiddleware_PanicReturns500(t *testing.T) {
@@ -62,7 +62,7 @@ func TestRecoveryMiddleware_PanicReturns500(t *testing.T) {
 		panic("something went wrong")
 	})
 
-	handler := RecoveryMiddleware(panicHandler)
+	handler := Recovery(panicHandler)
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	rec := httptest.NewRecorder()
 
@@ -79,7 +79,7 @@ func TestRecoveryMiddleware_PanicReturns500(t *testing.T) {
 }
 
 func TestRecoveryMiddleware_NoPanicPassesThrough(t *testing.T) {
-	handler := RecoveryMiddleware(okHandler)
+	handler := Recovery(okHandler)
 	req := httptest.NewRequest(http.MethodGet, "/foo", nil)
 	rec := httptest.NewRecorder()
 
@@ -147,14 +147,14 @@ func TestErrorPages_PreservesCSRFWhenAFormEstablishesItsSession(t *testing.T) {
 		auth.Store = previousStore
 	})
 
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	auth.Store = sessions.NewCookieStore([]byte("error-pages-csrf-session-key-0123456789"))
 
 	// This is the real ordering used by a panel: CSRF writes its protected
 	// cookie outside the error-page capture, while rendering the form creates
 	// the independent session that binds encrypted form state.
-	handler := CSRFMiddleware(ErrorPages(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ctx := corecontext.NewContext(r, w)
+	handler := CSRF(ErrorPages(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := ctxBase.NewContext(r, w)
 		if bindingID := ctx.GetFormBindingID(); bindingID == "" {
 			t.Error("stateful form did not establish a form-binding session")
 		}
@@ -466,7 +466,7 @@ func TestMaxRequestBodySize(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// CORSMiddleware
+// CORS
 // ---------------------------------------------------------------------------
 
 func TestCORSMiddleware(t *testing.T) {
@@ -476,7 +476,7 @@ func TestCORSMiddleware(t *testing.T) {
 	config.Config.AllowedOrigins = []string{"https://allowed.example.com"}
 
 	t.Run("allowed origin sets Access-Control-Allow-Origin", func(t *testing.T) {
-		handler := CORSMiddleware(okHandler)
+		handler := CORS(okHandler)
 		req := httptest.NewRequest(http.MethodGet, "/", nil)
 		req.Header.Set("Origin", "https://allowed.example.com")
 		rec := httptest.NewRecorder()
@@ -493,7 +493,7 @@ func TestCORSMiddleware(t *testing.T) {
 	})
 
 	t.Run("disallowed origin does not set Access-Control-Allow-Origin", func(t *testing.T) {
-		handler := CORSMiddleware(okHandler)
+		handler := CORS(okHandler)
 		req := httptest.NewRequest(http.MethodGet, "/", nil)
 		req.Header.Set("Origin", "https://evil.example.com")
 		rec := httptest.NewRecorder()
@@ -513,7 +513,7 @@ func TestCORSMiddleware(t *testing.T) {
 			w.WriteHeader(http.StatusOK)
 		})
 
-		handler := CORSMiddleware(next)
+		handler := CORS(next)
 		req := httptest.NewRequest(http.MethodOptions, "/", nil)
 		req.Header.Set("Origin", "https://allowed.example.com")
 		rec := httptest.NewRecorder()
@@ -529,7 +529,7 @@ func TestCORSMiddleware(t *testing.T) {
 	})
 
 	t.Run("Vary: Origin is always set", func(t *testing.T) {
-		handler := CORSMiddleware(okHandler)
+		handler := CORS(okHandler)
 
 		for _, origin := range []string{"https://allowed.example.com", "https://other.com", ""} {
 			req := httptest.NewRequest(http.MethodGet, "/", nil)
@@ -548,7 +548,7 @@ func TestCORSMiddleware(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// SecurityHeadersMiddleware
+// SecurityHeadersCSP
 // ---------------------------------------------------------------------------
 
 func TestSecurityHeadersMiddleware(t *testing.T) {
@@ -556,7 +556,7 @@ func TestSecurityHeadersMiddleware(t *testing.T) {
 	config.Config.CSPMode = true
 	t.Cleanup(func() { config.Config.CSPMode = cspMode })
 
-	handler := SecurityHeadersMiddleware(okHandler)
+	handler := SecurityHeadersCSP(okHandler)
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	rec := httptest.NewRecorder()
 
@@ -623,7 +623,7 @@ func TestSecurityHeadersMiddleware_NonceInContext(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	})
 
-	handler := SecurityHeadersMiddleware(captureHandler)
+	handler := SecurityHeadersCSP(captureHandler)
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	rec := httptest.NewRecorder()
 
@@ -643,10 +643,10 @@ func TestSecurityHeadersMiddleware_NonceInContext(t *testing.T) {
 
 func TestSecurityHeadersMiddleware_NoHSTSOutsideProduction(t *testing.T) {
 	origEnv := config.Config.AppEnv
-	config.Config.AppEnv = "development"
+	config.Config.AppEnv = config.EnvDevelopment
 	t.Cleanup(func() { config.Config.AppEnv = origEnv })
 
-	handler := SecurityHeadersMiddleware(okHandler)
+	handler := SecurityHeadersCSP(okHandler)
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	rec := httptest.NewRecorder()
 

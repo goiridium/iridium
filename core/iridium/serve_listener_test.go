@@ -24,7 +24,7 @@ func useServeListenerConfig(t *testing.T) *config.IridiumConfig {
 	t.Cleanup(func() { config.Config, auth.Store, sse.GlobalBroker = previousConfig, previousStore, previousBroker })
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.ShowStartupBanner = false
 	cfg.EnableInternalLogging = false
 	config.Config = cfg
@@ -144,7 +144,7 @@ func TestServeListenerServesAHandlerWrappingTheInitializedMux(t *testing.T) {
 	cfg := useServeListenerConfig(t)
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
-	cfg.AppEnv = "test"
+	cfg.AppEnv = config.EnvTest
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /ping", func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "pong") })

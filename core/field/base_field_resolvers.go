@@ -7,14 +7,14 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fieldUtil"
 	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // RegisterBaseFieldResolver wires default resolvers for base fields and validation.
@@ -26,7 +26,7 @@ func RegisterBaseFieldResolver[T core.Model]() {
 
 func registerBaseFieldResolver[T core.Model]() {
 	// Base field -> concrete (context-aware, typed)
-	bootstrap.RegisterContextResolver[*BaseFieldResolvable[T], *BaseFieldConcrete, *ctxForm.Field[T]](
+	registry.RegisterContextResolver[*BaseFieldResolvable[T], *BaseFieldConcrete, *ctxForm.Field[T]](
 		resolvers.BaseFieldResolver,
 		func(ctx *ctxForm.Field[T], bf *BaseFieldResolvable[T]) (*BaseFieldConcrete, error) {
 			return resolveBaseField(ctx, ctx.Operation, bf.FieldNode(), &bf.fieldOptions, bf.ImplicitRulesBool)
@@ -37,7 +37,7 @@ func registerBaseFieldResolver[T core.Model]() {
 // fieldContext is a field's context, *ctxForm.Field[T], as the code every
 // model shares uses it.
 type fieldContext interface {
-	context.CustomContext
+	ctxBase.CustomContext
 	FormValues() url.Values
 	InitializeStateValue(path string, value formstate.Value) (bool, error)
 }

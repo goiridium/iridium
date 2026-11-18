@@ -4,9 +4,9 @@ import (
 	"github.com/a-h/templ"
 	"github.com/iridiumgo/iridium-icons/icon"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // WizardConcrete is the resolved wizard ready for the view.  Its
@@ -24,7 +24,7 @@ func (w *WizardConcrete) Component() templ.Component {
 	if w.HiddenBool {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveTypedView(views.Wizard, w)
+	return registry.MustResolveTypedView(views.Wizard, w)
 }
 
 // GetSteps returns the wizard's visible children typed as steps.  Non-step
@@ -54,7 +54,7 @@ func (s *WizardStepConcrete) Component() templ.Component {
 	if s.HiddenBool {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveTypedView(views.WizardStep, s)
+	return registry.MustResolveTypedView(views.WizardStep, s)
 }
 
 // GetLabel falls back to the step's name when no explicit label was

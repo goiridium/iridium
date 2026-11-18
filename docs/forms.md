@@ -11,7 +11,7 @@ an unreachable service) should log that failure and return a message written
 for the user:
 
 ```go
-components.NewInputResolvable[User, string]("Email").
+fields.NewInput[User]("Email").
 	ValidateFn(func(ctx *ctxForm.Field[User]) error {
 		email, _ := ctx.Get("Email")
 		taken, err := users.EmailTaken(ctx.Request.Context(), email)
@@ -124,7 +124,7 @@ a live update, a fill or an upload runs no action, so its toast is titled with
 
 ## Key-value fields
 
-A key-value field (`repeater.NewKeyValueResolvable`, `FormKeyValue` in the
+A key-value field (`repeater.NewKeyValue`, `FormKeyValue` in the
 generated aliases) edits rows of a key input and a value input, and saves them
 into a `[]collections.Pair[string, string]` (`Pair` in the aliases) in the
 order they are shown. GORM stores the slice in one column with a serializer:
@@ -157,7 +157,7 @@ saved from the draft, and a key-value field can't sit inside a repeater.
 
 ## Time fields: what a value holds
 
-A time field (`components.NewTimeResolvable`) holds one of three kinds of
+A time field (`fields.NewTime`) holds one of three kinds of
 value, depending on what it shows:
 
 - **A date** (the default: no `ShowTime`, no `HideCalendar`). The value is a

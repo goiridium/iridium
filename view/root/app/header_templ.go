@@ -8,7 +8,7 @@ package app
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/goiridium/iridium/bootstrap"
+import "github.com/goiridium/iridium/internal/registry"
 import "github.com/goiridium/iridium/bootstrap/views"
 import "github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 
@@ -37,17 +37,17 @@ func SideBarHeader(hideCollapser bool) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = bootstrap.MustResolveStaticView(hooks.LeftHeaderActionsBefore).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = registry.MustResolveStaticView(hooks.LeftHeaderActionsBefore).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if !hideCollapser {
-			templ_7745c5c3_Err = bootstrap.MustResolveStaticView(views.SidebarCollapser).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = registry.MustResolveStaticView(views.SidebarCollapser).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = bootstrap.MustResolveStaticView(hooks.LeftHeaderActionsAfter).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = registry.MustResolveStaticView(hooks.LeftHeaderActionsAfter).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -55,7 +55,7 @@ func SideBarHeader(hideCollapser bool) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = bootstrap.MustResolveStaticView(hooks.CentreHeaderActions).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = registry.MustResolveStaticView(hooks.CentreHeaderActions).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -63,7 +63,7 @@ func SideBarHeader(hideCollapser bool) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = bootstrap.MustResolveStaticView(hooks.RightHeaderActionsBefore).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = registry.MustResolveStaticView(hooks.RightHeaderActionsBefore).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -71,7 +71,7 @@ func SideBarHeader(hideCollapser bool) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = bootstrap.MustResolveStaticView(hooks.RightHeaderActionsAfter).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = registry.MustResolveStaticView(hooks.RightHeaderActionsAfter).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

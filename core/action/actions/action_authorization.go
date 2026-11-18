@@ -3,12 +3,12 @@ package actions
 import (
 	"net/http"
 
-	"github.com/goiridium/iridium/bootstrap"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // refuses reports whether the action refuses a request: Can says no, or the
@@ -75,7 +75,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) needsRequestCheck
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) refuseRequests(actionRoute string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if !mar.needsRequestCheck() {
+			if !mar.needsRequestCheck() && !mar.hasModalTextFns() {
 				if mar.ButtonObj.HiddenBool.StaticValue || mar.ButtonObj.DisabledBool.StaticValue {
 					i18n.Error(r.Context(), w, "errors.forbidden", http.StatusForbidden)
 					return
@@ -83,14 +83,17 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) refuseRequests(ac
 				next.ServeHTTP(w, r)
 				return
 			}
-			ctx, err := bootstrap.ResolveActionContext[*ActionResolvable[RoutingContext, ButtonContext, T], RoutingContext](w, r, mar, actionRoute)
+			ctx, err := registry.ResolveActionContext[*ActionResolvable[RoutingContext, ButtonContext, T], RoutingContext](w, r, mar, actionRoute)
 			if err != nil {
-				bootstrap.WriteActionContextError(w, r, err)
+				registry.WriteActionContextError(w, r, err)
 				return
 			}
 			if mar.refuses(ctx) {
 				i18n.Error(r.Context(), w, "errors.forbidden", http.StatusForbidden)
 				return
+			}
+			if mar.hasModalTextFns() {
+				r = mar.withModalChrome(r, ctx)
 			}
 			next.ServeHTTP(w, r)
 		})
@@ -100,7 +103,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) refuseRequests(ac
 // buttonContextFor turns an action's routing context into the context its
 // button resolves with. They are the same for every action except bulk
 // actions, which run with the selected records and render with the table's.
-func buttonContextFor[RoutingContext context.CustomContext, ButtonContext context.CustomContext, T any](ctx RoutingContext) (ButtonContext, bool) {
+func buttonContextFor[RoutingContext ctxBase.CustomContext, ButtonContext ctxBase.CustomContext, T any](ctx RoutingContext) (ButtonContext, bool) {
 	if buttonCtx, ok := any(ctx).(ButtonContext); ok {
 		return buttonCtx, true
 	}
@@ -112,6 +115,6 @@ func buttonContextFor[RoutingContext context.CustomContext, ButtonContext contex
 	return zero, false
 }
 
-func resolvesPerRequest[Context context.CustomContext, V any](value *tools.Resolvable[Context, V]) bool {
+func resolvesPerRequest[Context ctxBase.CustomContext, V any](value *tools.Resolvable[Context, V]) bool {
 	return !value.IsStatic && value.Resolver != nil
 }

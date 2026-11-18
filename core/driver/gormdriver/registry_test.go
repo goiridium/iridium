@@ -10,13 +10,13 @@ import (
 	"gorm.io/gorm"
 )
 
-// NewGormDriver used to set the registry's database behind a sync.Once, so
+// NewWithDB used to set the registry's database behind a sync.Once, so
 // the first driver ever built (an audit log's own database, another test's)
 // fixed the database of every Get, and SetGlobalDB was then ignored: Get read
 // and wrote the wrong database without an error.
 func TestGetUsesTheDatabaseSetGlobalDBWasGiven(t *testing.T) {
 	other := newSQLiteDB(t, &drivertest.TestModel{})
-	gormdriver.NewGormDriver[drivertest.TestModel](other)
+	gormdriver.NewWithDB[drivertest.TestModel](other)
 
 	for _, name := range []string{"first", "second"} {
 		db := newSQLiteDB(t, &drivertest.TestModel{})
@@ -25,7 +25,7 @@ func TestGetUsesTheDatabaseSetGlobalDBWasGiven(t *testing.T) {
 		}
 		gormdriver.SetGlobalDB(db)
 
-		page, err := gormdriver.Get[drivertest.TestModel]().Query(context.Background(), driver.Query{Limit: 10})
+		page, err := gormdriver.New[drivertest.TestModel]().Query(context.Background(), driver.Query{Limit: 10})
 		if err != nil {
 			t.Fatalf("Query: %v", err)
 		}
@@ -48,10 +48,10 @@ func TestGetGivesEachCallerItsOwnDriver(t *testing.T) {
 	}
 	gormdriver.SetGlobalDB(db)
 
-	scoped := gormdriver.Get[drivertest.TestModel]().WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
+	scoped := gormdriver.New[drivertest.TestModel]().WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
 		return q.Where("status = ?", "open")
 	})
-	all := gormdriver.Get[drivertest.TestModel]()
+	all := gormdriver.New[drivertest.TestModel]()
 
 	page, err := all.Query(context.Background(), driver.Query{Limit: 10})
 	if err != nil {

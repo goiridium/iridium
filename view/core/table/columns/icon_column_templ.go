@@ -10,15 +10,15 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/goiridium/iridium/core/security/csp"
 
-import "github.com/goiridium/iridium/core/table/column/components"
+import "github.com/goiridium/iridium/core/table/column/columns"
 import "github.com/goiridium/iridium/view/blocks"
 import "github.com/iridiumgo/iridium-icons/icon"
 
 type IconColumn struct {
-	*components.IconCell
+	*columns.IconCell
 }
 
-func NewIconColumn(u *components.IconCell) *IconColumn {
+func NewIconColumn(u *columns.IconCell) *IconColumn {
 	return &IconColumn{
 		IconCell: u,
 	}

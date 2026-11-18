@@ -11,7 +11,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
@@ -40,12 +40,12 @@ func TestRepeaterStructuralCommandsRejectForgedIntent(t *testing.T) {
 	batch.RegisterUserType[repCmdModel]()
 	viewdefaults.RegisterDefaultViews()
 	rows := []repCmdModel{{ID: 1, Comments: []repCmdItem{{"a"}, {"b"}, {"c"}}, Folders: [2]repCmdFolder{{true, "/x"}, {false, "/y"}}}}
-	d := slicedriver.NewSliceDriver(&rows, nil)
-	definition := form.NewForm[repCmdModel](d).FEID("rp").Operation("edit").Schema(
-		repeater.NewRepeaterResolvable[repCmdModel]("Comments").Deletable().Reorderable().
-			Schema(components.NewInputResolvable[repCmdModel, string]("Comment")),
-		repeater.NewRepeaterResolvable[repCmdModel]("Folders").FixedCount(2).
-			Schema(components.NewSwitchResolvable[repCmdModel, bool]("Enabled"), components.NewInputResolvable[repCmdModel, string]("Path")),
+	d := slicedriver.New(&rows, nil)
+	definition := form.New[repCmdModel](d).ID("rp").Operation("edit").Schema(
+		repeater.NewRepeater[repCmdModel]("Comments").Deletable().Reorderable().
+			Schema(fields.NewInput[repCmdModel]("Comment")),
+		repeater.NewRepeater[repCmdModel]("Folders").FixedCount(2).
+			Schema(fields.NewSwitch[repCmdModel]("Enabled"), fields.NewInput[repCmdModel]("Path")),
 	)
 	resolvable := form.NewFormResolvable("rp/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[repCmdModel]) error {
 		_, err := ctx.Save()

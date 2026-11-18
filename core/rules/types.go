@@ -41,6 +41,21 @@ type Rule struct {
 	// the field's RequiredBool (the asterisk) after validation, so the UI
 	// follows the dynamic state too.
 	RequiredFn func(ctx ctxRules.ICtxRule) bool
+
+	// required marks the rule Required made, so a field's Required(false) can
+	// drop it again (see WithoutRequired).
+	required bool
+}
+
+// WithoutRequired returns rs without the rules Required made.
+func WithoutRequired(rs []*Rule) []*Rule {
+	kept := rs[:0:0]
+	for _, r := range rs {
+		if r == nil || !r.required {
+			kept = append(kept, r)
+		}
+	}
+	return kept
 }
 
 func (r *Rule) Validate(ctx ctxRules.ICtxRule, value []string) error {

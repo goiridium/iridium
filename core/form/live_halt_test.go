@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/sse"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -34,11 +34,11 @@ func TestHaltFromALiveCallbackRerendersTheForm(t *testing.T) {
 	batch.RegisterUserType[liveHaltModel]()
 	viewdefaults.RegisterDefaultViews()
 
-	definition := form.NewForm[liveHaltModel](nil).
+	definition := form.New[liveHaltModel](nil).
 		Operation(enum.FormOperationCreate.String()).
-		FEID("live-halt").
+		ID("live-halt").
 		Schema(
-			components.NewInputResolvable[liveHaltModel, string]("Name").Live().
+			fields.NewInput[liveHaltModel]("Name").Live().
 				AfterStateUpdated(func(state string, ctx *ctxForm.Field[liveHaltModel]) (string, error) {
 					return state, ctx.Halt("Lookup failed")
 				}),
@@ -103,11 +103,11 @@ func TestHaltToastSaysAnActionFailedOnlyForASubmit(t *testing.T) {
 		configureStatefulForms(t)
 		batch.RegisterUserType[liveHaltModel]()
 		viewdefaults.RegisterDefaultViews()
-		definition := form.NewForm[liveHaltModel](nil).
+		definition := form.New[liveHaltModel](nil).
 			Operation(enum.FormOperationCreate.String()).
-			FEID("live-halt-toast").
+			ID("live-halt-toast").
 			Schema(
-				components.NewInputResolvable[liveHaltModel, string]("Name").Live().
+				fields.NewInput[liveHaltModel]("Name").Live().
 					AfterStateUpdated(func(state string, ctx *ctxForm.Field[liveHaltModel]) (string, error) {
 						return state, ctx.Halt("Lookup failed")
 					}),
@@ -137,9 +137,9 @@ func TestHaltToastSaysAnActionFailedOnlyForASubmit(t *testing.T) {
 		batch.RegisterUserType[haltEditModel]()
 		viewdefaults.RegisterDefaultViews()
 		rows := []haltEditModel{{ID: 1, Name: "stored name"}}
-		definition := form.NewForm[haltEditModel](slicedriver.NewSliceDriver(&rows, nil)).
-			FEID("halt-toast").Operation("edit").
-			Schema(components.NewInputResolvable[haltEditModel, string]("Name")).
+		definition := form.New[haltEditModel](slicedriver.New(&rows, nil)).
+			ID("halt-toast").Operation("edit").
+			Schema(fields.NewInput[haltEditModel]("Name")).
 			Action(func(ctx *ctxForm.FormSubmit[haltEditModel]) error {
 				return ctx.Halt("Reopen this record before editing")
 			})

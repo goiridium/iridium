@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/rules"
 )
 
@@ -23,7 +23,7 @@ func TestAcceptedRuleRefusesAnEmptyAnswer(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			schema := []field.IFormFieldResolvable[lengthLimitedModel]{
-				components.NewInputResolvable[lengthLimitedModel, string]("Code").Rules(rules.Accepted()),
+				fields.NewInput[lengthLimitedModel]("Code").Rules(rules.Accepted()),
 			}
 			response, rows := saveLengthLimited(t, schema, lengthLimitedModel{}, url.Values{"Code": {tc.value}}, []string{"Code"})
 			if response.Code != tc.want {
@@ -36,8 +36,8 @@ func TestAcceptedRuleRefusesAnEmptyAnswer(t *testing.T) {
 	// holds nothing back.
 	t.Run("hidden and empty", func(t *testing.T) {
 		schema := []field.IFormFieldResolvable[lengthLimitedModel]{
-			components.NewInputResolvable[lengthLimitedModel, string]("Code"),
-			components.NewInputResolvable[lengthLimitedModel, string]("Note").Hidden().Rules(rules.Accepted()),
+			fields.NewInput[lengthLimitedModel]("Code"),
+			fields.NewInput[lengthLimitedModel]("Note").Hidden().Rules(rules.Accepted()),
 		}
 		response, rows := saveLengthLimited(t, schema, lengthLimitedModel{Code: "A1"}, url.Values{"Code": {"B2"}}, []string{"Code"})
 		if response.Code != http.StatusOK || rows[0].Code != "B2" {

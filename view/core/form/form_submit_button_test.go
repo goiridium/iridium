@@ -66,7 +66,7 @@ func TestSubmitButtonConfiguration(t *testing.T) {
 func TestSubmitButtonResolvableConfiguration(t *testing.T) {
 	form := (&coreform.FormDefinitionResolvable[struct{}]{}).
 		SubmitLabelFn(func(ctx *ctxForm.FormSubmit[struct{}]) string { return "Dynamic" }).
-		SubmitButton(func(ctx *ctxForm.FormSubmit[struct{}]) templ.Component {
+		SubmitButtonFn(func(ctx *ctxForm.FormSubmit[struct{}]) templ.Component {
 			return templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
 				_, err := io.WriteString(w, `<button type="submit">Go</button>`)
 				return err

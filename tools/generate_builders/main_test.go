@@ -38,7 +38,7 @@ func TestGenerateRuleMethodsSupportsComposedInlineFieldColumns(t *testing.T) {
 // without it and -check compared against that partial output.
 func TestRuleTemplateErrorsFailTheRun(t *testing.T) {
 	rules.RuleRegistry["broken"] = map[string]string{
-		"Broken": "\nfunc (r *{{.Name}}Resolvable[T,Val]) Broken() {{.NoSuchField}}\n",
+		"Broken": "\nfunc (r *{{.Name}}Resolvable[T]) Broken() {{.NoSuchField}}\n",
 	}
 	t.Cleanup(func() { delete(rules.RuleRegistry, "broken") })
 

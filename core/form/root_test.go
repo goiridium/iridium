@@ -6,7 +6,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/form"
 )
@@ -17,22 +17,22 @@ func TestPopulate(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	t.Run("test form tree population", func(t *testing.T) {
-		f := form.NewForm[TestForm](nodeDriver).
+		f := form.New[TestForm](nodeDriver).
 			Schema(
-				components.NewInputResolvable[TestForm, string]("joe"),
-				components.NewInputResolvable[TestForm, string]("mary"),
-				layout.NewGridResolvable[TestForm]("grid").
+				fields.NewInput[TestForm]("joe"),
+				fields.NewInput[TestForm]("mary"),
+				layout.NewGrid[TestForm]("grid").
 					Schema(
-						components.NewInputResolvable[TestForm, string]("barry"),
-						components.NewSelectResolvable[TestForm, string]("jerry"),
-						layout.NewGridResolvable[TestForm]("nested-grid").
+						fields.NewInput[TestForm]("barry"),
+						fields.NewSelect[TestForm]("jerry"),
+						layout.NewGrid[TestForm]("nested-grid").
 							Schema(
-								components.NewInputResolvable[TestForm, string]("gerry"),
+								fields.NewInput[TestForm]("gerry"),
 							),
 					),
-				layout.NewCardResolvable[TestForm]("card").
+				layout.NewCard[TestForm]("card").
 					Schema(
-						components.NewInputResolvable[TestForm, string]("larry"),
+						fields.NewInput[TestForm]("larry"),
 					),
 			)
 
@@ -76,23 +76,23 @@ func TestPopulate(t *testing.T) {
 	})
 
 	t.Run("ensure empty form doesn't throw error", func(t *testing.T) {
-		f := form.NewForm[TestForm](nodeDriver)
+		f := form.New[TestForm](nodeDriver)
 		ctx := basicEmptyCtx()
 		_ = form.NewFormTree[TestForm](f.Resolve(ctx).FieldsArr, ctx)
 	})
 
 	t.Run("duplicate data paths panic", func(t *testing.T) {
-		f := form.NewForm[TestForm](nodeDriver).
+		f := form.New[TestForm](nodeDriver).
 			Schema(
-				layout.NewGridResolvable[TestForm]("left").
+				layout.NewGrid[TestForm]("left").
 					Schema(
-						components.NewInputResolvable[TestForm, string]("name"),
-						components.NewInputResolvable[TestForm, string]("age"),
+						fields.NewInput[TestForm]("name"),
+						fields.NewInput[TestForm]("age"),
 					),
-				layout.NewGridResolvable[TestForm]("right").
+				layout.NewGrid[TestForm]("right").
 					Schema(
-						components.NewSelectResolvable[TestForm, string]("name"),
-						components.NewSelectResolvable[TestForm, string]("age"),
+						fields.NewSelect[TestForm]("name"),
+						fields.NewSelect[TestForm]("age"),
 					),
 			)
 
@@ -129,10 +129,10 @@ func TestPopulate(t *testing.T) {
 	// the tree before the duplicate check could see it, so the first field
 	// silently vanished.
 	t.Run("duplicate names at one level panic", func(t *testing.T) {
-		f := form.NewForm[TestForm](nodeDriver).
+		f := form.New[TestForm](nodeDriver).
 			Schema(
-				components.NewInputResolvable[TestForm, string]("name"),
-				components.NewSelectResolvable[TestForm, string]("name"),
+				fields.NewInput[TestForm]("name"),
+				fields.NewSelect[TestForm]("name"),
 			)
 		ctx := basicEmptyCtx()
 

@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 )
 
 // The form state wrote instants in RFC 3339, whose offsets have whole
@@ -24,7 +24,7 @@ func TestDateTimeBeforeStandardTimeKeepsItsSeconds(t *testing.T) {
 			pinAppZone(t, zone)
 			store := scheduleStores(t, scheduleModel{})["slice driver"]
 			opens := []field.IFormFieldResolvable[scheduleModel]{
-				components.NewTimeResolvable[scheduleModel, time.Time]("Opens").ShowTime().ShowSeconds().Timezone("America/Toronto"),
+				fields.NewTime[scheduleModel]("Opens").ShowTime().ShowSeconds().Timezone("America/Toronto"),
 			}
 			editSchedule(t, store.driver, opens, url.Values{"Opens": {"1890-01-01T12:00:00.000"}})
 			want := time.Date(1890, 1, 1, 12, 0, 0, 0, toronto)

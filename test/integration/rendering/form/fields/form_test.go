@@ -40,7 +40,7 @@ type FormTestCase struct {
 // Every rendered form issues a sealed form-state checkpoint, which needs an
 // encryption key and a session store to bind the checkpoint to.
 func TestMain(m *testing.M) {
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 	config.Config = cfg
@@ -54,7 +54,7 @@ func setup() {
 }
 
 func getDriver() *slicedriver.SliceDriver[BasicModel] {
-	return slicedriver.NewSliceDriver[BasicModel](&[]BasicModel{
+	return slicedriver.New[BasicModel](&[]BasicModel{
 		{Id: 1, Name: "Apple"},
 	}, nil)
 }

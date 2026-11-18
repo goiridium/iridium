@@ -56,10 +56,10 @@ func userStream(t *testing.T, serverURL string, userID uint) <-chan string {
 // PersistAll changes the inboxes of its recipients only. It used to broadcast
 // the change, so every connected client of every panel refetched its unread
 // count.
-func TestPersistAllPingsOnlyItsRecipients(t *testing.T) {
+func TestPersistPingsOnlyItsRecipients(t *testing.T) {
 	previousConfig, previousBroker := config.Config, sse.GlobalBroker
 	t.Cleanup(func() { config.Config, sse.GlobalBroker = previousConfig, previousBroker })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	broker := sse.NewBroker().Start()
 	streams := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id, _ := strconv.Atoi(r.URL.Query().Get("user"))
@@ -74,7 +74,7 @@ func TestPersistAllPingsOnlyItsRecipients(t *testing.T) {
 		return &notification.Record{}
 	}))
 	t.Cleanup(func() { notification.SetPersistedCentre(nil) })
-	if err := notification.New("Shift swapped").PersistAll(persistedTestUser{id: 1}, persistedTestUser{id: 2}); err != nil {
+	if err := notification.New("Shift swapped").Persist(persistedTestUser{id: 1}, persistedTestUser{id: 2}); err != nil {
 		t.Fatal(err)
 	}
 

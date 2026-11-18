@@ -26,7 +26,7 @@ func TestScopedWritesTouchOnlyTheVisibleRowWithAnID(t *testing.T) {
 			{ID: "1", Tenant: "A", Title: "A's row 1"},
 			{ID: "2", Tenant: "A", Title: "A's row 2"},
 		}
-		scoped := slicedriver.NewSliceDriver(&rows, nil).WithGlobalQuery(func(get func(i int) *tenantRow, n int) []int {
+		scoped := slicedriver.New(&rows, nil).WithGlobalQuery(func(get func(i int) *tenantRow, n int) []int {
 			var visible []int
 			for i := 0; i < n; i++ {
 				if get(i).Tenant == "A" {

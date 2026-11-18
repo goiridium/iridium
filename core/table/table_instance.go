@@ -7,10 +7,10 @@ import (
 	"github.com/goiridium/iridium/core/table/config"
 	"github.com/iridiumgo/iridium-icons/icon"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/table/column"
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filters"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/request"
 )
 
@@ -26,7 +26,7 @@ type TableInstance struct {
 	Columns                       []column.IColumnHeader
 	HeaderActions                 []actions.IActionConcrete
 	BulkActions                   []actions.IActionConcrete
-	Filters                       []filter.ITableFilterView
+	Filters                       []filters.ITableFilterView
 	IsInfinitelyScrolling         bool
 	HasInfiniteScrollingBottomBar bool
 	HasLeftGroupedActionsColumn   bool
@@ -237,7 +237,7 @@ func (tc *TableInstance) ColumnLabels() map[string]string {
 func (tc *TableInstance) FilterValueLabels() map[string]map[string]string {
 	out := make(map[string]map[string]string)
 	for _, f := range tc.Filters {
-		if labeller, ok := f.(filter.IFilterLabels); ok {
+		if labeller, ok := f.(filters.IFilterLabels); ok {
 			labels := labeller.GetValueLabels()
 			if len(labels) > 0 {
 				out[f.GetKey()] = labels
@@ -255,7 +255,7 @@ func (tc *TableInstance) FilterValueLabels() map[string]map[string]string {
 func (tc *TableInstance) RequiredFilterDefaults() map[string]string {
 	out := make(map[string]string)
 	for _, f := range tc.Filters {
-		if req, ok := f.(filter.IRequiredFilter); ok && req.IsFilterRequired() {
+		if req, ok := f.(filters.IRequiredFilter); ok && req.IsFilterRequired() {
 			out[f.GetKey()] = req.GetRequiredDefault()
 		} else if isDisabledFilter(f) {
 			if v := filterDefaultValue(f); v != "" {
@@ -351,5 +351,5 @@ func (tc *TableInstance) HasRowActions() bool {
 }
 
 func (it *TableInstance) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.TableViewBase, it)
+	return registry.MustResolveTypedView(views.TableViewBase, it)
 }

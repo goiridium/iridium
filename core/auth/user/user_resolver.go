@@ -21,19 +21,8 @@ func RegisterType[T IUser]() {
 
 // Provider is anything that can yield the current request's user — notably the
 // framework's context types (ctxAction.Action, ctxPanel.PanelMenu, ctxForm.Field,
-// ...), all of which embed the base context that implements User().
+// ...), all of which embed the base context that implements User(), and with it
+// UserAs, which reads the user as the app's own type.
 type Provider interface {
 	User() (IUser, bool)
-}
-
-// As resolves the current user and type-asserts it to the concrete model.
-// It returns (zero, false) if there is no user or if the stored user is not a T.
-func As[T IUser](ctx Provider) (T, bool) {
-	u, ok := ctx.User()
-	if !ok {
-		var zero T
-		return zero, false
-	}
-	t, ok := u.(T)
-	return t, ok
 }

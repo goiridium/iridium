@@ -9,7 +9,9 @@ import (
 	"github.com/goiridium/iridium/i18n"
 )
 
-func RecoveryMiddleware(next http.Handler) http.Handler {
+// Recovery turns a panic in a later handler into a logged 500, or an aborted
+// connection once part of the response has gone out. List it first.
+func Recovery(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		tracked := &startedResponseWriter{ResponseWriter: w}
 		defer func() {

@@ -33,6 +33,7 @@ func SingleFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn
 // Required fails if no value is provided, or all values are blank after trimming.
 func Required() *Rule {
 	return &Rule{
+		required:          true,
 		CurrentlyRequired: true,
 		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
 			if len(value) == 0 {

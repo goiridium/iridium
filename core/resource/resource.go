@@ -4,7 +4,7 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/traits"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
-	"github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -14,28 +14,29 @@ import (
 // BaseResource groups the pages of one model under a slug and a sidebar
 // entry. Each page's table or form has its own driver.
 type BaseResource[T core.Model] struct {
-	*IPanel.PanelNavElement
+	*pages.PanelNavElement
 	*traits.Actionable
 	name     string
 	slug     string
 	icon     *icon.Icon
-	subPages []IPanel.IPanelPage
+	subPages []pages.IPanelPage
 	// accessChecks guard every page of the resource (CanAccess).
 	accessChecks []func(ctx *ctxPanel.PanelPage) bool
 }
 
-func NewResource[T core.Model](name string) *BaseResource[T] {
+// New starts a resource named name for the model T: a group of its pages.
+func New[T core.Model](name string) *BaseResource[T] {
 	slug := routes.Slugify(name)
 
 	return &BaseResource[T]{
 		name:            name,
 		slug:            slug,
-		PanelNavElement: IPanel.NewPanelNavElement(name, slug),
+		PanelNavElement: pages.NewPanelNavElement(name, slug),
 		Actionable:      traits.NewActionable(),
 	}
 }
 
-func (r *BaseResource[T]) GetSubPages() []IPanel.IPanelPage {
+func (r *BaseResource[T]) GetSubPages() []pages.IPanelPage {
 	return r.subPages
 }
 
@@ -57,10 +58,10 @@ func (r *BaseResource[T]) GetIcon() *icon.Icon { return r.icon }
 // off the User resource). The resource's slug is prefixed onto each sub-page's
 // slug automatically, and actions defined on the sub-page are wired into the
 // resource's action tree with the same prefix.
-func (r *BaseResource[T]) Pages(pages ...IPanel.IPanelPage) *BaseResource[T] {
-	r.subPages = pages
-	r.NavigationChildren = make([]IPanel.IPanelNavElement, 0, len(pages))
-	for _, page := range pages {
+func (r *BaseResource[T]) Pages(subPages ...pages.IPanelPage) *BaseResource[T] {
+	r.subPages = subPages
+	r.NavigationChildren = make([]pages.IPanelNavElement, 0, len(subPages))
+	for _, page := range subPages {
 		r.NavigationChildren = append(r.NavigationChildren, page)
 	}
 	return r
@@ -70,25 +71,25 @@ func (r *BaseResource[T]) Pages(pages ...IPanel.IPanelPage) *BaseResource[T] {
 // allows; the rest get the 403 access-denied error. Checks stack like
 // middleware: each call adds one, and a request must also pass the page's
 // own CanAccess. The resource leaves the sidebar when denied, or shows
-// greyed out with ShowDeniedNavigation.
+// greyed out with NavShowDenied.
 func (r *BaseResource[T]) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *BaseResource[T] {
 	r.AddAccessCheck(fn)
 	r.accessChecks = append(r.accessChecks, fn)
 	return r
 }
 
-// ShowDeniedNavigation shows the resource greyed out and not clickable in
+// NavShowDenied shows the resource greyed out and not clickable in
 // the sidebar when its CanAccess refuses the request, where it would be left
 // out.
-func (r *BaseResource[T]) ShowDeniedNavigation() *BaseResource[T] {
-	r.ShowDeniedNavigationBool = true
+func (r *BaseResource[T]) NavShowDenied(on ...bool) *BaseResource[T] {
+	r.ShowDeniedNavigationBool = len(on) == 0 || on[0]
 	return r
 }
 
 // RegisterRoutes registers every page of the resource on mux.
 func (r *BaseResource[T]) RegisterRoutes(mux wrapper.IMux) {
 	if len(r.accessChecks) > 0 {
-		mux = mux.WithMiddleware(IPanel.AccessMiddleware(r.accessChecks...))
+		mux = mux.WithMiddleware(pages.AccessMiddleware(r.accessChecks...))
 	}
 	for _, p := range r.GetSubPages() {
 		p.CompileRoute(r.slug)
@@ -100,7 +101,7 @@ func (r *BaseResource[T]) RegisterRoutes(mux wrapper.IMux) {
 // the panel's stack its SkipAuth and SkipPanel ask for. The panel uses it.
 func (r *BaseResource[T]) RegisterTieredRoutes(stack *wrapper.PanelMuxStack) {
 	if len(r.accessChecks) > 0 {
-		stack = stack.WithMiddleware(IPanel.AccessMiddleware(r.accessChecks...))
+		stack = stack.WithMiddleware(pages.AccessMiddleware(r.accessChecks...))
 	}
 	for _, p := range r.GetSubPages() {
 		p.CompileRoute(r.slug)
@@ -119,104 +120,104 @@ func (r *BaseResource[T]) Slug(slug string) *BaseResource[T] {
 	return r
 }
 
-// NavigationHidden suppresses this resource from the sidebar entirely.
+// NavHidden suppresses this resource from the sidebar entirely.
 // Useful for resources that exist only as click-through targets (e.g. a
 // detail page reached from another resource's row action) where having
 // them in the navbar would be noise.
-func (r *BaseResource[T]) NavigationHidden() *BaseResource[T] {
-	tools.SetFieldValue(&r.PanelNavElement.NavigationVisibleBool, false)
+func (r *BaseResource[T]) NavHidden(on ...bool) *BaseResource[T] {
+	tools.SetFieldValue(&r.PanelNavElement.NavigationVisibleBool, len(on) > 0 && !on[0])
 	return r
 }
 
-// NavigationHiddenFn is a callback alias for NavigationHidden. It is evaluated
+// NavHiddenFn is a callback alias for NavHidden. It is evaluated
 // each time the navigation bar is (re)built for a request, e.g. on a full page
 // load or an explicit navigation refresh swap.
-func (r *BaseResource[T]) NavigationHiddenFn(fn func(ctx *ctxPanel.PanelPage) bool) *BaseResource[T] {
+func (r *BaseResource[T]) NavHiddenFn(fn func(ctx *ctxPanel.PanelPage) bool) *BaseResource[T] {
 	tools.SetFieldValue(&r.PanelNavElement.NavigationVisibleBool, func(ctx *ctxPanel.PanelPage) bool { return !fn(ctx) })
 	return r
 }
 
-// NavigationVisible explicitly shows this resource in the sidebar. Visible is
+// NavVisible explicitly shows this resource in the sidebar. Visible is
 // the default; use this to override a shared base resource that hid it.
-func (r *BaseResource[T]) NavigationVisible() *BaseResource[T] {
-	tools.SetFieldValue(&r.PanelNavElement.NavigationVisibleBool, true)
+func (r *BaseResource[T]) NavVisible(on ...bool) *BaseResource[T] {
+	tools.SetFieldValue(&r.PanelNavElement.NavigationVisibleBool, len(on) == 0 || on[0])
 	return r
 }
 
-// NavigationVisibleFn is a callback alias for NavigationVisible, evaluated per request.
-func (r *BaseResource[T]) NavigationVisibleFn(fn func(ctx *ctxPanel.PanelPage) bool) *BaseResource[T] {
+// NavVisibleFn is a callback alias for NavVisible, evaluated per request.
+func (r *BaseResource[T]) NavVisibleFn(fn func(ctx *ctxPanel.PanelPage) bool) *BaseResource[T] {
 	tools.SetFieldValue(&r.PanelNavElement.NavigationVisibleBool, fn)
 	return r
 }
 
-// NavigationOrder sets the sort order among siblings in the sidebar.
-// Lower numbers appear first. Entries without an order (IPanel.DefaultOrder,
+// NavOrder sets the sort order among siblings in the sidebar.
+// Lower numbers appear first. Entries without an order (pages.DefaultOrder,
 // 1000) keep the order they were registered in, so set this when you want an
 // arrangement that survives reordering of registration code.
-func (r *BaseResource[T]) NavigationOrder(o int) *BaseResource[T] {
+func (r *BaseResource[T]) NavOrder(o int) *BaseResource[T] {
 	tools.SetFieldValue(&r.PanelNavElement.NavigationOrderInt, o)
 	return r
 }
 
-// NavigationOrderFn is a callback alias for NavigationOrder.
-func (r *BaseResource[T]) NavigationOrderFn(fn func(ctx *ctxPanel.PanelPage) int) *BaseResource[T] {
+// NavOrderFn is a callback alias for NavOrder.
+func (r *BaseResource[T]) NavOrderFn(fn func(ctx *ctxPanel.PanelPage) int) *BaseResource[T] {
 	tools.SetFieldValue(&r.PanelNavElement.NavigationOrderInt, fn)
 	return r
 }
 
-// NavigationGroup buckets this resource under a labelled section in the
+// NavGroup buckets this resource under a labelled section in the
 // sidebar (e.g. "Resources", "Settings", "Reports").  Resources sharing
 // the same group string appear together under one heading.  Empty group
 // = top-level (no heading).
-func (r *BaseResource[T]) NavigationGroup(group string) *BaseResource[T] {
+func (r *BaseResource[T]) NavGroup(group string) *BaseResource[T] {
 	tools.SetFieldValue(&r.PanelNavElement.NavigationGroupStr, group)
 	return r
 }
 
-// NavigationGroupFn is a callback alias for NavigationGroup.
-func (r *BaseResource[T]) NavigationGroupFn(fn func(ctx *ctxPanel.PanelPage) string) *BaseResource[T] {
+// NavGroupFn is a callback alias for NavGroup.
+func (r *BaseResource[T]) NavGroupFn(fn func(ctx *ctxPanel.PanelPage) string) *BaseResource[T] {
 	tools.SetFieldValue(&r.PanelNavElement.NavigationGroupStr, fn)
 	return r
 }
 
-// NavigationIcon sets the leading icon shown next to this resource's
+// NavIcon sets the leading icon shown next to this resource's
 // label in the sidebar.  Use a value from the iridium-icons package
 // (e.g. icons.Briefcase).
-func (r *BaseResource[T]) NavigationIcon(icon *icon.Icon) *BaseResource[T] {
+func (r *BaseResource[T]) NavIcon(icon *icon.Icon) *BaseResource[T] {
 	r.icon = icon
 	tools.SetFieldValue(&r.PanelNavElement.NavigationIconObj, icon)
 	return r
 }
 
-// NavigationIconFn is a callback alias for NavigationIcon.
-func (r *BaseResource[T]) NavigationIconFn(fn func(ctx *ctxPanel.PanelPage) *icon.Icon) *BaseResource[T] {
+// NavIconFn is a callback alias for NavIcon.
+func (r *BaseResource[T]) NavIconFn(fn func(ctx *ctxPanel.PanelPage) *icon.Icon) *BaseResource[T] {
 	tools.SetFieldValue(&r.PanelNavElement.NavigationIconObj, fn)
 	return r
 }
 
-// NavigationLabel overrides the text shown for this resource in the
+// NavLabel overrides the text shown for this resource in the
 // sidebar.  By default the label tracks the resource name; set this
 // when you want the URL/code name to differ from what the user sees
 // (e.g. internal name "User" → label "Team Members").
-func (r *BaseResource[T]) NavigationLabel(label string) *BaseResource[T] {
+func (r *BaseResource[T]) NavLabel(label string) *BaseResource[T] {
 	tools.SetFieldValue(&r.PanelNavElement.NavigationLabelStr, label)
 	return r
 }
 
-// NavigationLabelFn is a callback alias for NavigationLabel.
-func (r *BaseResource[T]) NavigationLabelFn(fn func(ctx *ctxPanel.PanelPage) string) *BaseResource[T] {
+// NavLabelFn is a callback alias for NavLabel.
+func (r *BaseResource[T]) NavLabelFn(fn func(ctx *ctxPanel.PanelPage) string) *BaseResource[T] {
 	tools.SetFieldValue(&r.PanelNavElement.NavigationLabelStr, fn)
 	return r
 }
 
-// NavigationTooltip shows supporting text when the navigation item is hovered.
-func (r *BaseResource[T]) NavigationTooltip(tooltip string) *BaseResource[T] {
+// NavTooltip shows supporting text when the navigation item is hovered.
+func (r *BaseResource[T]) NavTooltip(tooltip string) *BaseResource[T] {
 	r.PanelNavElement.SetNavigationTooltip(tooltip)
 	return r
 }
 
-// NavigationTooltipFn is a callback alias for NavigationTooltip.
-func (r *BaseResource[T]) NavigationTooltipFn(fn func(ctx *ctxPanel.PanelPage) string) *BaseResource[T] {
+// NavTooltipFn is a callback alias for NavTooltip.
+func (r *BaseResource[T]) NavTooltipFn(fn func(ctx *ctxPanel.PanelPage) string) *BaseResource[T] {
 	tools.SetFieldValue(&r.PanelNavElement.NavigationTooltipStr, fn)
 	return r
 }

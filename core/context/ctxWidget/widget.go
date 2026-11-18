@@ -3,15 +3,15 @@ package ctxWidget
 import (
 	"net/http"
 
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 )
 
 type Widget struct {
-	context.Context
+	ctxBase.Context
 }
 
 func NewWidgetContext(request *http.Request, writer http.ResponseWriter) *Widget {
 	return &Widget{
-		Context: context.NewContext(request, writer),
+		Context: ctxBase.NewContext(request, writer),
 	}
 }

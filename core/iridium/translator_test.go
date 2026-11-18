@@ -29,11 +29,11 @@ func TestInitializeKeepsTheAppTranslations(t *testing.T) {
 		"en": translations.En,
 		"it": {"ui.actions.cancel": "Annulla"},
 	}))
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 64))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
-	cfg.AppEnv = "test"
-	NewIridiumApp(cfg).Initialize(http.NewServeMux())
+	cfg.AppEnv = config.EnvTest
+	NewApp(cfg).Initialize(http.NewServeMux())
 
 	var got string
 	handler := middleware.Lang(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
@@ -64,12 +64,12 @@ func TestInitializeKeepsTheTranslatorsFallbackLocale(t *testing.T) {
 		"en": translations.En,
 		"it": {"ui.actions.cancel": "Annulla"},
 	}))
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 64))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
-	cfg.AppEnv = "test"
+	cfg.AppEnv = config.EnvTest
 	cfg.AppLocale = "it"
-	NewIridiumApp(cfg).Initialize(http.NewServeMux())
+	NewApp(cfg).Initialize(http.NewServeMux())
 
 	if got := i18n.DefaultLocale(); got != "it" {
 		t.Errorf("the default locale is %q, want AppLocale it", got)

@@ -8,17 +8,17 @@ import (
 
 	"github.com/a-h/templ"
 	corepage "github.com/goiridium/iridium/core/page"
-	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 )
 
 // A page tab put its URL into hx-get unchecked, while its href went through
 // templ.URL, and htmx runs a js: or javascript: request URL as script. Both
 // now use the checked URL.
 func TestPageTabNeverSendsAScriptURLToHTMX(t *testing.T) {
-	instance := &panel.PanelPageInstance{
-		PanelPageConcrete: &panel.PanelPageConcrete{
+	instance := &pages.PanelPageInstance{
+		PanelPageConcrete: &pages.PanelPageConcrete{
 			TitleStr: "Dashboard",
-			PageTabsArr: []panel.PageTabConcrete{
+			PageTabsArr: []pages.PageTabConcrete{
 				{Name: "Overview", URL: "/admin/overview", IsActive: true, Visible: true},
 				{Name: "Other", URL: "javascript:alert(1)", Visible: true},
 			},

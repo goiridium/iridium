@@ -36,8 +36,8 @@ func busyPort(t *testing.T) int {
 }
 
 func serveConfig(appEnv string, port int) *config.IridiumConfig {
-	cfg := config.NewIridiumConfig()
-	cfg.AppEnv = appEnv
+	cfg := config.New()
+	cfg.AppEnv, _ = config.ParseEnv(appEnv)
 	cfg.AppHost = "127.0.0.1"
 	cfg.AppPort = strconv.Itoa(port)
 	cfg.ShowStartupBanner = false

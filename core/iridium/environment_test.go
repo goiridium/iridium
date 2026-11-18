@@ -40,11 +40,11 @@ func TestStartupWarnsAboutDevelopmentSettings(t *testing.T) {
 		t.Run(appEnv, func(t *testing.T) {
 			recorder := &recordingLogger{}
 			logger.SetLogger(recorder)
-			cfg := config.NewIridiumConfig()
+			cfg := config.New()
 			cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 64))
 			cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
-			cfg.AppEnv = appEnv
-			NewIridiumApp(cfg)
+			cfg.AppEnv, _ = config.ParseEnv(appEnv)
+			NewApp(cfg)
 
 			warned := false
 			for _, warning := range recorder.warnings {

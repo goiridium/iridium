@@ -2,8 +2,8 @@ package bfield
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type ISwitchBlock interface {
@@ -26,5 +26,5 @@ func (sb *SwitchBlock) IsCheckbox() bool {
 }
 
 func (sb *SwitchBlock) BlockComponent(block ISwitchBlock) templ.Component {
-	return bootstrap.MustResolveTypedView(views.SwitchBlock, block)
+	return registry.MustResolveTypedView(views.SwitchBlock, block)
 }

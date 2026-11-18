@@ -8,15 +8,15 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/core/field/components"
-	fields "github.com/goiridium/iridium/view/blocks/fields"
+	"github.com/goiridium/iridium/core/field/fields"
+	blockfields "github.com/goiridium/iridium/view/blocks/fields"
 )
 
 func TestTextInputOnlyRendersExplicitInputMode(t *testing.T) {
-	input := components.NewInputConcrete("Name")
+	input := fields.NewInputConcrete("Name")
 
 	var html bytes.Buffer
-	if err := fields.NewInput(input).Component().Render(context.Background(), &html); err != nil {
+	if err := blockfields.NewInput(input).Component().Render(context.Background(), &html); err != nil {
 		t.Fatalf("render default input: %v", err)
 	}
 	if strings.Contains(html.String(), "inputmode=") {
@@ -25,7 +25,7 @@ func TestTextInputOnlyRendersExplicitInputMode(t *testing.T) {
 
 	input.ModeStr = "none"
 	html.Reset()
-	if err := fields.NewInput(input).Component().Render(context.Background(), &html); err != nil {
+	if err := blockfields.NewInput(input).Component().Render(context.Background(), &html); err != nil {
 		t.Fatalf("render explicit input mode: %v", err)
 	}
 	if !strings.Contains(html.String(), `inputmode="none"`) {
@@ -34,11 +34,11 @@ func TestTextInputOnlyRendersExplicitInputMode(t *testing.T) {
 }
 
 func TestTextInputRendersInitialValueAsHTMLValue(t *testing.T) {
-	input := components.NewInputConcrete("VirtualChannel").Integer()
+	input := fields.NewInputConcrete("VirtualChannel").Integer()
 	input.SetValue([]string{"213"})
 
 	var html bytes.Buffer
-	if err := fields.NewInput(input).Component().Render(context.Background(), &html); err != nil {
+	if err := blockfields.NewInput(input).Component().Render(context.Background(), &html); err != nil {
 		t.Fatalf("render numeric input: %v", err)
 	}
 
@@ -55,13 +55,13 @@ func TestTextInputRendersInitialValueAsHTMLValue(t *testing.T) {
 }
 
 func TestTextInputRendersExplicitNumericBounds(t *testing.T) {
-	input := components.NewInputConcrete("VirtualChannel").
+	input := fields.NewInputConcrete("VirtualChannel").
 		Integer().
 		MinValue(-1).
 		MaxValue(512)
 
 	var html bytes.Buffer
-	if err := fields.NewInput(input).Component().Render(context.Background(), &html); err != nil {
+	if err := blockfields.NewInput(input).Component().Render(context.Background(), &html); err != nil {
 		t.Fatalf("render bounded numeric input: %v", err)
 	}
 
@@ -75,16 +75,16 @@ func TestTextInputRendersExplicitNumericBounds(t *testing.T) {
 // value to the browser; the input says so, and only a password does.
 func TestOnlyAPasswordInputLeavesItsValueToTheBrowser(t *testing.T) {
 	for name, tc := range map[string]struct {
-		input *components.InputConcrete
+		input *fields.InputConcrete
 		want  bool
 	}{
-		"password":        {components.NewInputConcrete("Secret").Password(), true},
-		"visual password": {components.NewInputConcrete("Code").VisualPassword(), false},
-		"text":            {components.NewInputConcrete("Name"), false},
+		"password":        {fields.NewInputConcrete("Secret").Password(), true},
+		"visual password": {fields.NewInputConcrete("Code").VisualPassword(), false},
+		"text":            {fields.NewInputConcrete("Name"), false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var html bytes.Buffer
-			if err := fields.NewInput(tc.input).Component().Render(context.Background(), &html); err != nil {
+			if err := blockfields.NewInput(tc.input).Component().Render(context.Background(), &html); err != nil {
 				t.Fatalf("render: %v", err)
 			}
 			if got := strings.Contains(html.String(), "data-iridium-unretained"); got != tc.want {
@@ -98,11 +98,11 @@ func TestOnlyAPasswordInputLeavesItsValueToTheBrowser(t *testing.T) {
 // so Attributes({"class": ...}) rendered a second class attribute that the
 // browser ignored. The app's class joins the input's.
 func TestAnAppsClassJoinsTheInputsOwn(t *testing.T) {
-	input := components.NewInputConcrete("Name")
+	input := fields.NewInputConcrete("Name")
 	input.AttributesMap = templ.Attributes{"class": "app-field", "data-app": "kept"}
 
 	var out bytes.Buffer
-	if err := fields.NewInput(input).Component().Render(context.Background(), &out); err != nil {
+	if err := blockfields.NewInput(input).Component().Render(context.Background(), &out); err != nil {
 		t.Fatalf("render: %v", err)
 	}
 	tag := regexp.MustCompile(`<input[^>]*name="Name"[^>]*>`).FindString(out.String())

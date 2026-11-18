@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 )
 
@@ -34,13 +34,13 @@ func TestPanelsAndPagesKeepTheirOwnMiddleware(t *testing.T) {
 
 	base := http.NewServeMux()
 	for _, name := range []string{"first", "second"} {
-		panel.NewPanel(base).ID("shared-" + name).Path("shared-" + name).
-			Middleware(shared...).AppendMiddleware(record(name + "-root")).
-			PanelMiddleware(shared...).AppendPanelMiddleware(record(name + "-panel")).
-			AuthMiddleware(shared...).AppendAuthMiddleware(record(name + "-auth")).
+		panel.New(base).ID("shared-" + name).Path("shared-" + name).
+			Middleware(shared...).Middleware(record(name + "-root")).
+			PanelMiddleware(shared...).PanelMiddleware(record(name + "-panel")).
+			AuthMiddleware(shared...).AuthMiddleware(record(name + "-auth")).
 			PanelItems(
-				pagepanel.NewCustomPanelPage("Reports", "/reports").
-					Middleware(shared...).AppendMiddleware(record(name + "-page")),
+				pages.NewCustomPanelPage("Reports", "/reports").
+					Middleware(shared...).Middleware(record(name + "-page")),
 			).
 			RegisterRoutes()
 	}

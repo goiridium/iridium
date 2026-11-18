@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/table/column"
-	"github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
@@ -23,12 +23,12 @@ func TestColumnComponentHTMXAttributesCarryCSPNonce(t *testing.T) {
 	cell := column.Cell{ComponentAttributeMap: componentAttributes}
 	ctx := context.WithValue(context.Background(), ctxkeys.NonceKey, "request-nonce")
 	tests := map[string]templ.Component{
-		"text": NewTextColumn(&components.TextCell{
+		"text": NewTextColumn(&columns.TextCell{
 			Cell: column.Cell{ComponentAttributeMap: cell.ComponentAttributeMap, ValueStr: "value"},
 		}).Component(),
-		"icon": NewIconColumn(&components.IconCell{
+		"icon": NewIconColumn(&columns.IconCell{
 			Cell:                   column.Cell{ComponentAttributeMap: cell.ComponentAttributeMap},
-			IconColumnCellConcrete: components.IconColumnCellConcrete{IconObj: icons.Circle},
+			IconColumnCellConcrete: columns.IconColumnCellConcrete{IconObj: icons.Circle},
 		}).Component(),
 	}
 
@@ -50,9 +50,9 @@ func TestColumnComponentHTMXAttributesCarryCSPNonce(t *testing.T) {
 // so a class set on the icon (its size, colour) was lost. They are merged
 // over the icon's, and a class is added to the icon's own.
 func TestIconColumnAttributesKeepTheIconsClass(t *testing.T) {
-	instance := &components.IconCell{
+	instance := &columns.IconCell{
 		Cell:                   column.Cell{ComponentAttributeMap: templ.Attributes{"class": "tone-probe", "data-probe": "1"}},
-		IconColumnCellConcrete: components.IconColumnCellConcrete{IconObj: icons.Circle.Class("icon-probe")},
+		IconColumnCellConcrete: columns.IconColumnCellConcrete{IconObj: icons.Circle.Class("icon-probe")},
 	}
 	var rendered bytes.Buffer
 	if err := NewIconColumn(instance).Component().Render(context.Background(), &rendered); err != nil {
@@ -79,8 +79,8 @@ func TestColumnComponentClassesAreMerged(t *testing.T) {
 		component templ.Component
 		want      string
 	}{
-		"image":  {NewImageColumn(&components.ImageCell{Cell: cell}).Component(), `class="ir-image-column thumb-large"`},
-		"custom": {NewCustomColumn(&components.CustomCell{Cell: cell}).Component(), `class="ir-table-cell-content thumb-large"`},
+		"image":  {NewImageColumn(&columns.ImageCell{Cell: cell}).Component(), `class="ir-image-column thumb-large"`},
+		"custom": {NewCustomColumn(&columns.CustomCell{Cell: cell}).Component(), `class="ir-table-cell-content thumb-large"`},
 	} {
 		var rendered bytes.Buffer
 		if err := tc.component.Render(context.Background(), &rendered); err != nil {

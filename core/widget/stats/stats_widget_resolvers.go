@@ -4,10 +4,10 @@ import (
 	"net/http"
 	"sync"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/context/ctxWidget"
 	"github.com/goiridium/iridium/core/widget"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 var statsWidgetResolversOnce sync.Once
@@ -15,14 +15,14 @@ var statsWidgetResolversOnce sync.Once
 func RegisterStatsWidgetResolvable() {
 	statsWidgetResolversOnce.Do(func() {
 		widget.RegisterWidgetResolversWithContext[*ctxWidget.Widget]()
-		bootstrap.RegisterContextFactory[*StatsWidgetResolvable, *ctxWidget.Widget](
+		registry.RegisterContextFactory[*StatsWidgetResolvable, *ctxWidget.Widget](
 			resolvers.StatsWidgetResolver,
 			func(w http.ResponseWriter, r *http.Request, v *StatsWidgetResolvable) (*ctxWidget.Widget, error) {
 				return ctxWidget.NewWidgetContext(r, w), nil
 			},
 		)
 
-		bootstrap.RegisterContextResolver[*StatsWidgetResolvable, *StatsWidgetConcrete, *ctxWidget.Widget](
+		registry.RegisterContextResolver[*StatsWidgetResolvable, *StatsWidgetConcrete, *ctxWidget.Widget](
 			resolvers.StatsWidgetResolver,
 			func(ctx *ctxWidget.Widget, v *StatsWidgetResolvable) (*StatsWidgetConcrete, error) {
 				var stats = make([]StatConcrete, 0)

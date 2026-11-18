@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/driver"
 
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 )
 
 type IActionResolvable[T core.Model] interface {
@@ -18,7 +18,7 @@ type IActionResolvable[T core.Model] interface {
 	SetDriver(d driver.Resolvable[*ctxDriver.Resolve, T])
 	GetActionable() *traits.Actionable
 	ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) IActionConcrete
-	Resolve(ctx context.CustomContext) IActionConcrete
+	Resolve(ctx ctxBase.CustomContext) IActionConcrete
 	Copy() IActionResolvable[T]
 }
 
@@ -27,7 +27,7 @@ type IActionResolvable[T core.Model] interface {
 // header actions without its model type.
 type IHeaderAction interface {
 	GetActionable() *traits.Actionable
-	Resolve(ctx context.CustomContext) IActionConcrete
+	Resolve(ctx ctxBase.CustomContext) IActionConcrete
 }
 
 type IActionConcrete interface {

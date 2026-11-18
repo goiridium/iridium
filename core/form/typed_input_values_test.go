@@ -11,7 +11,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -47,17 +47,17 @@ func TestValuesThatDoNotFitTheFieldTypeAreValidationErrors(t *testing.T) {
 			batch.RegisterUserType[typedValuesModel]()
 			viewdefaults.RegisterDefaultViews()
 			rows := []typedValuesModel{{ID: 1, Level: 5, Count: 7}}
-			level := components.NewInputResolvable[typedValuesModel, int8]("Level")
-			count := components.NewInputResolvable[typedValuesModel, int]("Count")
+			level := fields.NewInput[typedValuesModel]("Level")
+			count := fields.NewInput[typedValuesModel]("Count")
 			if tc.hook {
-				level.MutateStateBeforeValidate(func(s int8, _ *ctxForm.Field[typedValuesModel]) (int8, error) { return s, nil })
-				count.MutateStateBeforeValidate(func(s int, _ *ctxForm.Field[typedValuesModel]) (int, error) { return s, nil })
+				level.MutateStateBeforeValidationAs(func(s int8, _ *ctxForm.Field[typedValuesModel]) (int8, error) { return s, nil })
+				count.MutateStateBeforeValidationAs(func(s int, _ *ctxForm.Field[typedValuesModel]) (int, error) { return s, nil })
 			}
 			if tc.live {
-				count.Live().AfterStateUpdated(func(s int, _ *ctxForm.Field[typedValuesModel]) (int, error) { return s, nil })
+				count.Live().AfterStateUpdatedAs(func(s int, _ *ctxForm.Field[typedValuesModel]) (int, error) { return s, nil })
 			}
-			definition := form.NewForm[typedValuesModel](slicedriver.NewSliceDriver(&rows, nil)).
-				FEID("typed-values").
+			definition := form.New[typedValuesModel](slicedriver.New(&rows, nil)).
+				ID("typed-values").
 				Operation("edit").
 				Schema(level, count)
 			resolvable := form.NewFormResolvable("typed-values/{id}", definition)

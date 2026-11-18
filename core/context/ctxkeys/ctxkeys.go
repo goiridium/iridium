@@ -45,7 +45,7 @@ const (
 	StandalonePage Key = "ir-standalone-page"
 
 	// ContentNavigation marks a request that replaces the page's #content
-	// (ctx.Reload, HXRedirect, a sidebar link): a standalone page answers it
+	// (ctx.Reload, Redirect, a sidebar link): a standalone page answers it
 	// with its content alone.
 	ContentNavigation Key = "ir-content-navigation"
 

@@ -1,8 +1,8 @@
 package ctxForm
 
-import "github.com/goiridium/iridium/core/context"
+import "github.com/goiridium/iridium/core/context/ctxBase"
 
 type SelectSearch struct {
-	context.Context
+	ctxBase.Context
 	Search string
 }

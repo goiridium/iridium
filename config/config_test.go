@@ -7,15 +7,15 @@ import (
 	"github.com/goiridium/iridium/core/enum"
 )
 
-func TestNewIridiumConfigEnablesInternalLogging(t *testing.T) {
-	cfg := NewIridiumConfig()
+func TestNewEnablesInternalLogging(t *testing.T) {
+	cfg := New()
 	if !cfg.EnableInternalLogging {
 		t.Fatal("expected internal logging to be enabled by default")
 	}
 }
 
 func TestAnimationModeDefaultsToFull(t *testing.T) {
-	cfg := NewIridiumConfig()
+	cfg := New()
 
 	if got := cfg.GetAnimationMode(); got != enum.AnimationModeFull {
 		t.Fatalf("GetAnimationMode() = %q, want %q", got, enum.AnimationModeFull)
@@ -23,7 +23,7 @@ func TestAnimationModeDefaultsToFull(t *testing.T) {
 }
 
 func TestAnimationModeFallsBackForInvalidValues(t *testing.T) {
-	cfg := NewIridiumConfig()
+	cfg := New()
 	cfg.AnimationMode = "invalid"
 
 	if got := cfg.GetAnimationMode(); got != enum.AnimationModeFull {
@@ -32,21 +32,21 @@ func TestAnimationModeFallsBackForInvalidValues(t *testing.T) {
 }
 
 func TestUnsavedChangesWarningDefaultsToDisabled(t *testing.T) {
-	cfg := NewIridiumConfig()
+	cfg := New()
 	if cfg.WarnOnUnsavedChanges {
 		t.Fatal("expected unsaved-change protection to be disabled by default")
 	}
 }
 
 func TestInputDebounceDefaultsTo500ms(t *testing.T) {
-	cfg := NewIridiumConfig()
+	cfg := New()
 	if got := cfg.GetInputDebounceMs(); got != 500 {
 		t.Fatalf("GetInputDebounceMs() = %d, want 500", got)
 	}
 }
 
 func TestInputDebounceUsesConfiguredValue(t *testing.T) {
-	cfg := NewIridiumConfig()
+	cfg := New()
 	cfg.InputDebounceMs = 750
 	if got := cfg.GetInputDebounceMs(); got != 750 {
 		t.Fatalf("GetInputDebounceMs() = %d, want 750", got)
@@ -54,7 +54,7 @@ func TestInputDebounceUsesConfiguredValue(t *testing.T) {
 }
 
 func TestInputDebounceZeroDisablesDebounce(t *testing.T) {
-	cfg := NewIridiumConfig()
+	cfg := New()
 	cfg.InputDebounceMs = 0
 	if got := cfg.GetInputDebounceMs(); got != 0 {
 		t.Fatalf("GetInputDebounceMs() = %d, want 0 (no debounce)", got)
@@ -88,8 +88,8 @@ func TestCookieSecureForRequest(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			cfg := NewIridiumConfig()
-			cfg.AppEnv = tt.appEnv
+			cfg := New()
+			cfg.AppEnv, _ = ParseEnv(tt.appEnv)
 			cfg.CookieSecure = tt.explicit
 			request := httptest.NewRequest("GET", tt.target, nil)
 
@@ -101,7 +101,7 @@ func TestCookieSecureForRequest(t *testing.T) {
 }
 
 func TestCookieNamesDefaultToTheIridiumPrefix(t *testing.T) {
-	for _, cfg := range []*IridiumConfig{nil, NewIridiumConfig()} {
+	for _, cfg := range []*IridiumConfig{nil, New()} {
 		if got := []string{cfg.SessionCookieName(), cfg.CSRFCookieName(), cfg.AnonCookieName()}; got[0] != "ir-session" || got[1] != "ir-csrf" || got[2] != "ir-anon-id" {
 			t.Fatalf("cookie names = %v, want ir-session, ir-csrf and ir-anon-id", got)
 		}
@@ -109,7 +109,7 @@ func TestCookieNamesDefaultToTheIridiumPrefix(t *testing.T) {
 }
 
 func TestCookieNamesUseTheConfiguredPrefix(t *testing.T) {
-	cfg := NewIridiumConfig()
+	cfg := New()
 	cfg.CookiePrefix = "nn-"
 	if got := []string{cfg.SessionCookieName(), cfg.CSRFCookieName(), cfg.AnonCookieName()}; got[0] != "nn-session" || got[1] != "nn-csrf" || got[2] != "nn-anon-id" {
 		t.Fatalf("cookie names = %v, want nn-session, nn-csrf and nn-anon-id", got)

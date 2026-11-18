@@ -13,7 +13,7 @@ func TestInfiniteRowAttributesAreConfiguredSeparatelyFromTableAttributes(t *test
 		Attributes(templ.Attributes{"data-table-only": "true"}).
 		InfiniteRowAttributes(templ.Attributes{"hx-include": "#csv-import-form"})
 
-	ctx := &ctxDriver.Column{}
+	ctx := &ctxDriver.Table{}
 	if _, exists := definition.AttributesMap.Get(ctx)["hx-include"]; exists {
 		t.Fatal("table root attributes should not inherit infinite row attributes")
 	}

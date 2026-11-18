@@ -34,7 +34,7 @@ func DatabaseNotificationTrigger() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = blocks.NewButton("notifications").SetLabel("").SetIcon(icons.Bell).IconButton().SetStyle(config.ButtonStylePrimary).SetAttributes(map[string]any{"aria-label": i18n.T(ctx, "ui.notifications.open")}).Component().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = blocks.NewButton("notifications").SetLabel("").SetIcon(icons.Bell).IconButton().SetStyle(config.ButtonStylePrimary).Attributes(map[string]any{"aria-label": i18n.T(ctx, "ui.notifications.open")}).Component().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

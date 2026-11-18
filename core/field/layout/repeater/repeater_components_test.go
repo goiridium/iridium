@@ -15,7 +15,7 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form"
@@ -56,31 +56,31 @@ func newAllComponentContext(data url.Values) *ctxForm.FormSubmit[allComponentRep
 }
 
 func allComponentRepeaterSchema(uploadDriver files.FilePondDriver) *repeater.RepeaterResolvable[allComponentRepeaterModel] {
-	return repeater.NewRepeaterResolvable[allComponentRepeaterModel]("Items").
+	return repeater.NewRepeater[allComponentRepeaterModel]("Items").
 		FixedCount(2).
 		Schema(
-			components.NewInputResolvable[allComponentRepeaterModel, string]("Input"),
-			components.NewRadioResolvable[allComponentRepeaterModel, string]("Radio").
+			fields.NewInput[allComponentRepeaterModel]("Input"),
+			fields.NewRadio[allComponentRepeaterModel]("Radio").
 				Options([]collections.Pair[string, string]{{Key: "radio", Value: "Radio"}}),
-			components.NewSelectResolvable[allComponentRepeaterModel, string]("Select").
+			fields.NewSelect[allComponentRepeaterModel]("Select").
 				Options([]collections.Pair[string, string]{{Key: "select", Value: "Select"}}),
-			components.NewSwitchResolvable[allComponentRepeaterModel, bool]("Switch").Checkbox(),
-			components.NewTextAreaResolvable[allComponentRepeaterModel, string]("TextArea"),
-			components.NewColorResolvable[allComponentRepeaterModel, string]("Colour"),
-			components.NewTimeResolvable[allComponentRepeaterModel, time.Time]("Time"),
-			components.NewRangeResolvable[allComponentRepeaterModel, float64]("Range"),
-			components.NewFileUploadResolvable[allComponentRepeaterModel]("FileUpload", uploadDriver),
-			components.NewCustomResolvable[allComponentRepeaterModel]("Custom").Component(templ.NopComponent),
+			fields.NewSwitch[allComponentRepeaterModel]("Switch").Checkbox(),
+			fields.NewTextArea[allComponentRepeaterModel]("TextArea"),
+			fields.NewColor[allComponentRepeaterModel]("Colour"),
+			fields.NewTime[allComponentRepeaterModel]("Time"),
+			fields.NewRange[allComponentRepeaterModel]("Range"),
+			fields.NewFileUpload[allComponentRepeaterModel]("FileUpload", uploadDriver),
+			fields.NewCustom[allComponentRepeaterModel]("Custom").Component(templ.NopComponent),
 		)
 }
 
 func TestFixedCountSetsBothRepeaterBounds(t *testing.T) {
-	static := repeater.NewRepeaterResolvable[allComponentRepeaterModel]("Static").FixedCount(2)
+	static := repeater.NewRepeater[allComponentRepeaterModel]("Static").FixedCount(2)
 	if static.MinCardCount.Get(nil) != 2 || static.MaxCardCount.Get(nil) != 2 {
 		t.Fatal("FixedCount did not set both bounds to 2")
 	}
 
-	dynamic := repeater.NewRepeaterResolvable[allComponentRepeaterModel]("Dynamic").
+	dynamic := repeater.NewRepeater[allComponentRepeaterModel]("Dynamic").
 		FixedCountFn(func(*ctxForm.FormSubmit[allComponentRepeaterModel]) int { return 3 })
 	ctx := newAllComponentContext(url.Values{})
 	if dynamic.MinCardCount.Get(ctx) != 3 || dynamic.MaxCardCount.Get(ctx) != 3 {
@@ -102,7 +102,7 @@ func TestRepeaterResolvesEverySupportedComponentForFixedArray(t *testing.T) {
 		"Items[0].Custom":     {""},
 	}
 	ctx := newAllComponentContext(data)
-	definition := form.NewForm[allComponentRepeaterModel](nil).
+	definition := form.New[allComponentRepeaterModel](nil).
 		Schema(allComponentRepeaterSchema(emptyFilePondDriver{}))
 	manager := newRepeaterLifecycleManager(
 		definition.Resolve(ctx),
@@ -129,7 +129,7 @@ func TestRepeaterResolvesEverySupportedComponentForFixedArray(t *testing.T) {
 		}
 	}
 
-	switchField, ok := result.FieldsMap["Items[0].Switch"].(*components.SwitchConcrete)
+	switchField, ok := result.FieldsMap["Items[0].Switch"].(*fields.SwitchConcrete)
 	if !ok {
 		t.Fatalf("Items[0].Switch resolved as %T", result.FieldsMap["Items[0].Switch"])
 	}
@@ -143,7 +143,7 @@ func TestRepeaterResolvesEverySupportedComponentForFixedArray(t *testing.T) {
 func TestRepeaterRowFieldsHaveTheirOwnIDs(t *testing.T) {
 	data := url.Values{"Items[0].Input": {"first"}, "Items[1].Input": {"second"}}
 	ctx := newAllComponentContext(data)
-	definition := form.NewForm[allComponentRepeaterModel](nil).
+	definition := form.New[allComponentRepeaterModel](nil).
 		Schema(allComponentRepeaterSchema(emptyFilePondDriver{}))
 	manager := newRepeaterLifecycleManager(definition.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
 	result, err := manager.RunLoadLifecycle()
@@ -179,13 +179,13 @@ func TestFixedArrayRepeaterRoundTripsEmbeddedStructs(t *testing.T) {
 	}
 	ctx := newAllComponentContext(data)
 	var submitted *allComponentRepeaterModel
-	definition := form.NewForm[allComponentRepeaterModel](nil).
+	definition := form.New[allComponentRepeaterModel](nil).
 		Schema(
-			repeater.NewRepeaterResolvable[allComponentRepeaterModel]("Items").
+			repeater.NewRepeater[allComponentRepeaterModel]("Items").
 				FixedCount(2).
 				Schema(
-					components.NewInputResolvable[allComponentRepeaterModel, string]("Input"),
-					components.NewSwitchResolvable[allComponentRepeaterModel, bool]("Switch"),
+					fields.NewInput[allComponentRepeaterModel]("Input"),
+					fields.NewSwitch[allComponentRepeaterModel]("Switch"),
 				),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[allComponentRepeaterModel]) error {

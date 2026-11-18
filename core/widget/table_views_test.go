@@ -9,8 +9,8 @@ import (
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
-	tableWidget "github.com/goiridium/iridium/core/widget/table"
+	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 )
 
 type unregisteredWidgetRecord struct {
@@ -20,14 +20,14 @@ type unregisteredWidgetRecord struct {
 
 // The table views are the same for every model and register with the default
 // views. They were registered per model, so a table widget built from
-// table.NewTable for a model without a table page rendered the missing-view
+// table.New for a model without a table page rendered the missing-view
 // error until the app registered the model's table views.
 func TestTableWidgetOfAModelNothingRegisteredRenders(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	rows := []unregisteredWidgetRecord{{ID: 1, Shipment: "shipment-on-its-way"}}
-	shipments := tableWidget.NewTableWidgetResolvable("shipments", table.NewTable[unregisteredWidgetRecord](nil).
-		Driver(slicedriver.NewSliceDriver(&rows, nil)).
-		Columns(tableComponents.NewTextColumnResolvable[unregisteredWidgetRecord]("Shipment")))
+	shipments := tablewidget.New("shipments", table.New[unregisteredWidgetRecord](nil).
+		Driver(slicedriver.New(&rows, nil)).
+		Columns(columns.NewText[unregisteredWidgetRecord]("Shipment")))
 
 	request := httptest.NewRequest("GET", "/shipments", nil)
 	response := httptest.NewRecorder()

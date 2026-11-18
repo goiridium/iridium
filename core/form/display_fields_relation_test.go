@@ -19,8 +19,8 @@ import (
 	irdriver "github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
 	"github.com/goiridium/iridium/core/field/display"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
@@ -77,7 +77,7 @@ type peopleStore struct {
 func peopleStores(t *testing.T) map[string]peopleStore {
 	t.Helper()
 	rows := displayPeople()
-	slice := slicedriver.NewSliceDriver(&rows, nil)
+	slice := slicedriver.New(&rows, nil)
 
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	if err != nil {
@@ -95,7 +95,7 @@ func peopleStores(t *testing.T) map[string]peopleStore {
 	}
 	return map[string]peopleStore{
 		"slice driver": {driver: slice, stored: func() string { return storedJSON(t, rows, nil, nil) }},
-		"GORM driver with SQLite": {driver: gormdriver.NewGormDriver[displayPerson](db), stored: func() string {
+		"GORM driver with SQLite": {driver: gormdriver.NewWithDB[displayPerson](db), stored: func() string {
 			var (
 				people    []displayPerson
 				companies []displayCompany
@@ -131,18 +131,18 @@ func personForm(t *testing.T, d irdriver.IDriver[displayPerson]) *http.ServeMux 
 	configureStatefulForms(t)
 	batch.RegisterUserType[displayPerson]()
 	viewdefaults.RegisterDefaultViews()
-	definition := form.NewForm[displayPerson](d).
-		FEID("person").
+	definition := form.New[displayPerson](d).
+		ID("person").
 		Operation("edit").
 		RerenderAfterSubmit().
 		Schema(
-			layout.NewCardResolvable[displayPerson]("Person").Schema(
-				components.NewInputResolvable[displayPerson, string]("Name").Required(),
-				display.NewTextResolvable[displayPerson]("Company.Name").Label("Company").Placeholder("No company"),
-				display.NewBadgeResolvable[displayPerson]("Company.Country").Label("Country").Placeholder("No country"),
-				display.NewRepeaterResolvable[displayPerson]("Cars").Placeholder("No cars").Schema(
-					display.NewTextResolvable[displayPerson]("Make"),
-					display.NewTextResolvable[displayPerson]("Year"),
+			layout.NewCard[displayPerson]("Person").Schema(
+				fields.NewInput[displayPerson]("Name").Required(),
+				display.NewText[displayPerson]("Company.Name").Label("Company").Placeholder("No company"),
+				display.NewBadge[displayPerson]("Company.Country").Label("Country").Placeholder("No country"),
+				display.NewRepeater[displayPerson]("Cars").Placeholder("No cars").Schema(
+					display.NewText[displayPerson]("Make"),
+					display.NewText[displayPerson]("Year"),
 				),
 			),
 		).

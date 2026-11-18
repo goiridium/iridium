@@ -3,10 +3,10 @@ package repeater
 import (
 	"errors"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/routes"
 )
 
@@ -17,7 +17,7 @@ func RegisterRepeaterResolvers[T core.Model]() {
 }
 
 func registerRepeaterResolvers[T core.Model]() {
-	bootstrap.RegisterContextResolver[*RepeaterResolvable[T], *RepeaterConcrete, *ctxForm.Field[T]](
+	registry.RegisterContextResolver[*RepeaterResolvable[T], *RepeaterConcrete, *ctxForm.Field[T]](
 		resolvers.RepeaterResolver, func(ctx *ctxForm.Field[T], v *RepeaterResolvable[T]) (*RepeaterConcrete, error) {
 			rc := &RepeaterConcrete{
 				BaseFormFieldLayoutConcrete: v.BaseFormFieldLayoutResolvable.Resolve(ctx),
@@ -40,7 +40,7 @@ func registerRepeaterResolvers[T core.Model]() {
 			if err != nil {
 				return nil, err
 			}
-			rc.LiveRoute = ctx.GetPanelPath() + route + routes.FormLiveRoute
+			rc.LiveRoute = ctx.PanelPath() + route + routes.FormLiveRoute
 
 			return rc, nil
 		},

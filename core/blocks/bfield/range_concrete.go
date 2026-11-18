@@ -2,9 +2,9 @@ package bfield
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/blocks/bfield/constants"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type IRangeBlock interface {
@@ -42,5 +42,5 @@ func (rb *RangeBlock) GetStep() float64 {
 }
 
 func (rb *RangeBlock) BlockComponent(block IRangeBlock) templ.Component {
-	return bootstrap.MustResolveTypedView(views.RangeBlock, block)
+	return registry.MustResolveTypedView(views.RangeBlock, block)
 }

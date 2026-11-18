@@ -51,13 +51,13 @@ func registerAssets() {
 func main() {
     registerAssets()
 
-    cfg := config.NewIridiumConfig()
+    cfg := config.New()
     cfg.AppKey = os.Getenv("APP_KEY")
     cfg.AppEncryptionKey = os.Getenv("APP_ENCRYPTION_KEY")
-    cfg.AppEnv = os.Getenv("APP_ENV") // "development" for local work; unset in production
+    cfg.AppEnv, _ = config.ParseEnv(os.Getenv("APP_ENV")) // "development" for local work; unset in production
 
     mux := http.NewServeMux()
-    app := iridium.NewIridiumApp(cfg).RegisterPanels(/* ... */)
+    app := iridium.NewApp(cfg).RegisterPanels(/* ... */)
     if err := app.Serve(mux); err != nil {
         log.Fatal(err)
     }
@@ -161,7 +161,7 @@ Return to Iridium's built-in theme with `$store.theme.clear()` or
 the same. An HTMX response can use either value:
 
 ```go
-ctx.AppendHXTrigger("iridium:theme", map[string]string{
+ctx.Trigger("iridium:theme", map[string]string{
     "theme": "default",
 })
 ```
@@ -177,7 +177,7 @@ script at the top of the page's head applies it before the page paints.
 An HTMX response can change the theme using the same allowlisted client path:
 
 ```go
-ctx.AppendHXTrigger("iridium:theme", map[string]string{
+ctx.Trigger("iridium:theme", map[string]string{
     "theme": "ocean",
 })
 ```
@@ -287,18 +287,18 @@ text. For a custom field view or any component in such markup:
 
 Iridium sends no Content-Security-Policy by itself. The policy, and the
 per-request nonce every page needs in `CSPMode`, come from
-`middleware.SecurityHeadersMiddleware`, which you mount on the panel:
+`middleware.SecurityHeadersCSP`, which you mount on the panel:
 
 ```go
-panel.NewPanel(mux).
+panel.New(mux).
     Middleware(
-        middleware.RecoveryMiddleware,
-        middleware.SecurityHeadersMiddleware, // instead of SecurityHeaders
-        middleware.CSRFMiddleware,
+        middleware.Recovery,
+        middleware.SecurityHeadersCSP, // instead of SecurityHeaders
+        middleware.CSRF,
     )
 ```
 
-**`CSPMode` needs `SecurityHeadersMiddleware`.** Without it there is no nonce:
+**`CSPMode` needs `SecurityHeadersCSP`.** Without it there is no nonce:
 the page's scripts render `nonce=""`, no element gets `hx-nonce`, and htmx's
 CSP extension refuses to run anything, so every htmx interaction in the panel
 does nothing. With `CSPMode` off the middleware sends only the other security

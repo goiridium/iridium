@@ -1,17 +1,17 @@
 package actions
 
 import (
+	"github.com/a-h/templ"
 	"net/http"
 	"strings"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/traits"
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
 	"github.com/goiridium/iridium/core/blocks"
 	"github.com/goiridium/iridium/core/blocks/config"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/logger"
@@ -19,6 +19,7 @@ import (
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 	"github.com/iridiumgo/iridium-icons/icon"
 )
@@ -28,7 +29,7 @@ import (
 // or a page header. Instead, we've made this general struct that passes its specificity through different generic
 // contexts. RoutingContext handles how we resolve specific resolvable elements that concerns everything about the action
 // except how the button is rendered, which is handled via the ButtonContext.
-type ActionResolvable[RoutingContext context.CustomContext, ButtonContext context.CustomContext, T core.Model] struct {
+type ActionResolvable[RoutingContext ctxBase.CustomContext, ButtonContext ctxBase.CustomContext, T core.Model] struct {
 	*traits.Actionable
 	ActionRouting[RoutingContext]
 	ButtonObj        blocks.ButtonResolvable[ButtonContext]
@@ -42,6 +43,11 @@ type ActionResolvable[RoutingContext context.CustomContext, ButtonContext contex
 	modalDescription string
 	modalSubmitLabel string
 	modalSize        config.ModalSize
+	// modalTitleFn, modalDescriptionFn and modalSubmitLabelFn work out the
+	// modal's text per request (ModalTitleFn and friends).
+	modalTitleFn       func(ctx ButtonContext) string
+	modalDescriptionFn func(ctx ButtonContext) string
+	modalSubmitLabelFn func(ctx ButtonContext) string
 	// registeredRoute is the route the action was last registered at.
 	registeredRoute string
 	// callbackRegistered marks an action whose callback route is registered:
@@ -53,15 +59,15 @@ type ActionResolvable[RoutingContext context.CustomContext, ButtonContext contex
 	NewTabBool tools.Resolvable[ButtonContext, bool]
 }
 
-func NewActionResolvable[Context context.CustomContext, T core.Model](name string, resolver string, routeprefix string) *ActionResolvable[Context, Context, T] {
+func NewAction[Context ctxBase.CustomContext, T core.Model](name string, resolver string, routeprefix string) *ActionResolvable[Context, Context, T] {
 	return NewActionResolvableDisparate[Context, Context, T](name, resolver, routeprefix)
 }
 
-func NewRecordActionResolvable[Context context.CustomContext, T core.Model](name string, resolver string, routeprefix string, d ...driver.IDriver[T]) *ActionResolvable[Context, Context, T] {
+func NewRecordAction[Context ctxBase.CustomContext, T core.Model](name string, resolver string, routeprefix string, d ...driver.IDriver[T]) *ActionResolvable[Context, Context, T] {
 	return NewRecordActionResolvableDisparate[Context, Context, T](name, resolver, routeprefix, d...)
 }
 
-func NewActionResolvableDisparate[RoutingContext context.CustomContext, ButtonContext context.CustomContext, T core.Model](
+func NewActionResolvableDisparate[RoutingContext ctxBase.CustomContext, ButtonContext ctxBase.CustomContext, T core.Model](
 	name string,
 	resolver string,
 	routeprefix string,
@@ -78,7 +84,7 @@ func NewActionResolvableDisparate[RoutingContext context.CustomContext, ButtonCo
 	}
 }
 
-func NewRecordActionResolvableDisparate[RoutingContext context.CustomContext, ButtonContext context.CustomContext, T core.Model](
+func NewRecordActionResolvableDisparate[RoutingContext ctxBase.CustomContext, ButtonContext ctxBase.CustomContext, T core.Model](
 	name string,
 	resolver string,
 	routeprefix string,
@@ -108,7 +114,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Callback(fn func(
 		mar.registrationRoute(),
 		func(route string, mux wrapper.IMux) {
 			mar.useRoute(route)
-			bootstrap.RegisterAction[*ActionResolvable[RoutingContext, ButtonContext, T], RoutingContext](
+			registry.RegisterAction[*ActionResolvable[RoutingContext, ButtonContext, T], RoutingContext](
 				route,
 				func(ctx RoutingContext) error {
 					if mar.refuses(ctx) {
@@ -169,14 +175,15 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Can(fn func(ctx R
 	return mar
 }
 
-// SetDriver is a method that allows the driver to be set at runtime. Not for end user use.
+// SetDriver gives the action the driver of the table or page that holds it,
+// through IActionResolvable. An app sets Driver or DriverFn instead.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetDriver(drFn driver.Resolvable[*ctxDriver.Resolve, T]) {
 	mar.ModelDriver = drFn
 }
 
 // Resolve returns the action's button for ctx, or nil when it can't be
 // resolved (its route didn't resolve, say; the failure is logged).
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Resolve(ctx context.CustomContext) IActionConcrete {
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Resolve(ctx ctxBase.CustomContext) IActionConcrete {
 	// A page's HeaderActions take any action of the model, so an action built
 	// for another place (a table's header or row action) can end up rendered
 	// with a context it can't use.
@@ -186,7 +193,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Resolve(ctx conte
 			mar.ButtonObj.NameStr, ctx, *new(ButtonContext))
 		return nil
 	}
-	return orNil(bootstrap.MustResolveConcreteWithContext[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
+	return orNil(registry.MustResolveConcreteWithContext[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
 		buttonCtx, mar.Resolver, mar,
 	))
 }
@@ -200,11 +207,6 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetSlugResolver(r
 	return mar
 }
 
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetRoutePrefix(prefix string) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	mar.routeprefix = prefix
-	return mar
-}
-
 // SetRecordParam configures the named route value used by a record action.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetRecordParam(name string) {
 	mar.RecordParamStr = name
@@ -212,7 +214,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetRecordParam(na
 
 // ResolveRaw is Resolve for a request; nil when the action can't be resolved.
 func (ar *ActionResolvable[RoutingContext, ButtonContext, T]) ResolveRaw(httpWriter http.ResponseWriter, httpRequest *http.Request) IActionConcrete {
-	return orNil(bootstrap.MustResolveConcreteWithRequest[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
+	return orNil(registry.MustResolveConcreteWithRequest[*ActionResolvable[RoutingContext, ButtonContext, T], *ActionConcrete, ButtonContext](
 		httpWriter, httpRequest, ar.Resolver, ar,
 	))
 }
@@ -294,8 +296,8 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ShortcutFn(shortc
 // Disabled renders the action's button disabled and refuses the action's
 // routes (its callback and modal form) with 403.
 // Use DisabledFn for a per-request decision.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Disabled() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	tools.SetFieldValue(&mar.ButtonObj.DisabledBool, true)
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Disabled(on ...bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.DisabledBool, len(on) == 0 || on[0])
 	return mar
 }
 
@@ -309,8 +311,8 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) DisabledFn(disabl
 // Hidden leaves the action's button out and refuses the action's routes (its
 // callback and modal form) with 403.
 // Use HiddenFn for a per-request decision.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Hidden() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	tools.SetFieldValue(&mar.ButtonObj.HiddenBool, true)
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Hidden(on ...bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.HiddenBool, len(on) == 0 || on[0])
 	return mar
 }
 
@@ -322,8 +324,8 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) HiddenFn(fn func(
 }
 
 // HideShortcut does not display the shortcut inside the button
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) HideShortcut() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	tools.SetFieldValue(&mar.ButtonObj.HideShortcutBool, true)
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) HideShortcut(on ...bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.HideShortcutBool, len(on) == 0 || on[0])
 	return mar
 }
 
@@ -373,7 +375,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Link() *ActionRes
 // URL makes the action a link to url: it renders as an <a href> (in a menu
 // too) and goes there when clicked, instead of running a callback or opening
 // a modal form. The URL is used as given, so build a link into the panel with
-// page.URL or ctx.GetPanelPath() in URLFn; a javascript: URL is refused.
+// page.URL or ctx.PanelPath() in URLFn; a javascript: URL is refused.
 // Hidden, HiddenFn and Can still hide the link, and a disabled link has no
 // address. A bulk action's link doesn't carry the selection.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) URL(url string) *ActionResolvable[RoutingContext, ButtonContext, T] {
@@ -389,8 +391,8 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) URLFn(fn func(ctx
 }
 
 // OpenInNewTab opens a link action's URL (URL, URLFn) in a new tab.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) OpenInNewTab() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	tools.SetFieldValue(&mar.NewTabBool, true)
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) OpenInNewTab(on ...bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.NewTabBool, len(on) == 0 || on[0])
 	return mar
 }
 
@@ -441,20 +443,20 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SizeFn(size func(
 // hx-swap, a link's target and the like), so you can change where it posts or
 // where its response goes; yours replaces Iridium's also when either is bound
 // through Alpine (:hx-post). A class joins the button's own classes.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Attributes(attributes map[string]any) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Attributes(attributes templ.Attributes) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, map[string]any(attributes))
 	return mar
 }
 
 // AttributesFn is a callback alias for Attributes
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) AttributesFn(attributes func(ctx ButtonContext) map[string]any) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, attributes)
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) AttributesFn(attributes func(ctx ButtonContext) templ.Attributes) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, func(ctx ButtonContext) map[string]any { return attributes(ctx) })
 	return mar
 }
 
 // RequiresConfirmation will display a window asking the user to confirm before sending the action's network request to the server.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) RequiresConfirmation() *ActionResolvable[RoutingContext, ButtonContext, T] {
-	tools.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, true)
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) RequiresConfirmation(on ...bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, len(on) == 0 || on[0])
 	return mar
 }
 
@@ -512,6 +514,54 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalSubmitLabel(
 	mar.modalSubmitLabel = label
 	mar.applyModalChromeIfRegistered()
 	return mar
+}
+
+// ModalTitleFn is the per-request variant of ModalTitle: fn gets the context
+// the action's other callbacks get, each time its modal form is served.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalTitleFn(fn func(ctx ButtonContext) string) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	mar.modalTitleFn = fn
+	return mar
+}
+
+// ModalDescriptionFn is the per-request variant of ModalDescription.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalDescriptionFn(fn func(ctx ButtonContext) string) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	mar.modalDescriptionFn = fn
+	return mar
+}
+
+// ModalSubmitLabelFn is the per-request variant of ModalSubmitLabel.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalSubmitLabelFn(fn func(ctx ButtonContext) string) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	mar.modalSubmitLabelFn = fn
+	return mar
+}
+
+// hasModalTextFns reports whether the modal's text is worked out per request.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) hasModalTextFns() bool {
+	return mar.modalTitleFn != nil || mar.modalDescriptionFn != nil || mar.modalSubmitLabelFn != nil
+}
+
+// withModalChrome returns r carrying the modal text worked out for ctx, which
+// the modal form reads when it renders.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) withModalChrome(r *http.Request, ctx RoutingContext) *http.Request {
+	buttonCtx, ok := buttonContextFor[RoutingContext, ButtonContext, T](ctx)
+	if !ok {
+		logger.Error("action %q: cannot build its button context to work out its modal's text", mar.GetName())
+		return r
+	}
+	var chrome net.ModalChrome
+	if mar.modalTitleFn != nil {
+		title := mar.modalTitleFn(buttonCtx)
+		chrome.Title = &title
+	}
+	if mar.modalDescriptionFn != nil {
+		description := mar.modalDescriptionFn(buttonCtx)
+		chrome.Description = &description
+	}
+	if mar.modalSubmitLabelFn != nil {
+		label := mar.modalSubmitLabelFn(buttonCtx)
+		chrome.SubmitLabel = &label
+	}
+	return net.WithModalChrome(r, chrome)
 }
 
 // ModalSize sets the rendered width of the modal when using a ModalForm.
@@ -626,6 +676,9 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Copy() IActionRes
 		modalTitle:         mar.modalTitle,
 		modalDescription:   mar.modalDescription,
 		modalSubmitLabel:   mar.modalSubmitLabel,
+		modalTitleFn:       mar.modalTitleFn,
+		modalDescriptionFn: mar.modalDescriptionFn,
+		modalSubmitLabelFn: mar.modalSubmitLabelFn,
 		modalSize:          mar.modalSize,
 		callbackRegistered: mar.callbackRegistered,
 		URLStr:             mar.URLStr,

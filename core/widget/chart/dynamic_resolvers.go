@@ -4,10 +4,10 @@ import (
 	"reflect"
 	"sync"
 
-	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
-var chartResolverTypes bootstrap.Registrations
+var chartResolverTypes registry.Registrations
 var chartWidgetFactoryOnce sync.Once
 
 func registerChartResolverOnce[T any](register func()) {

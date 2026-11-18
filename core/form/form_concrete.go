@@ -4,9 +4,9 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/iridium/id"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type FormConcrete struct {
@@ -46,5 +46,5 @@ type FormConcrete struct {
 }
 
 func (fi *FormConcrete) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.FormViewBase, fi)
+	return registry.MustResolveTypedView(views.FormViewBase, fi)
 }

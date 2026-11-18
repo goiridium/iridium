@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/form/options"
@@ -45,7 +45,7 @@ func loadForm(t *testing.T, fields ...field.IFormFieldResolvable[renderIsolation
 	)
 	state := formstate.NewWithIdentity(formstate.Identity{Operation: ctx.Operation, RecordID: ctx.TargetID})
 	ctx.SetState(state)
-	definition := form.NewForm[renderIsolationModel](nil).Schema(fields...)
+	definition := form.New[renderIsolationModel](nil).Schema(fields...)
 	manager := form.NewFormLifecycleManager(definition.Resolve(ctx), ctx, options.NewIgnoreAllFieldValidation(), state)
 	result, err := manager.RunLoadLifecycle()
 	if err != nil {
@@ -57,15 +57,15 @@ func loadForm(t *testing.T, fields ...field.IFormFieldResolvable[renderIsolation
 // Broadcast() wrote "data-broadcast" into the field's configured attribute
 // map, and every field starts with one shared empty map, so every render of a
 // broadcasting field wrote into state shared by all requests. Two concurrent
-// renders are Go's fatal "concurrent map writes", which RecoveryMiddleware
+// renders are Go's fatal "concurrent map writes", which Recovery
 // cannot catch: the process exits. Run with -race to also catch the
 // concurrent writes directly.
 func TestBroadcastFieldsDoNotWriteIntoSharedAttributes(t *testing.T) {
 	configured := templ.Attributes{"data-test": "configured"}
-	withAttributes := components.NewInputResolvable[renderIsolationModel, string]("Name").
+	withAttributes := fields.NewInput[renderIsolationModel]("Name").
 		Attributes(configured).
 		Broadcast()
-	withDefaults := components.NewInputResolvable[renderIsolationModel, string]("Owner").Broadcast()
+	withDefaults := fields.NewInput[renderIsolationModel]("Owner").Broadcast()
 
 	var wg sync.WaitGroup
 	for range 8 {
@@ -118,10 +118,10 @@ func TestRepeaterCardControlsRespectCountLimits(t *testing.T) {
 		)
 		state := formstate.NewWithIdentity(formstate.Identity{Operation: ctx.Operation, RecordID: ctx.TargetID})
 		ctx.SetState(state)
-		definition := form.NewForm[repeaterLimitsModel](nil).Schema(
-			repeater.NewRepeaterResolvable[repeaterLimitsModel]("Items").
+		definition := form.New[repeaterLimitsModel](nil).Schema(
+			repeater.NewRepeater[repeaterLimitsModel]("Items").
 				Deletable().Duplicable().MinCount(1).MaxCount(3).
-				Schema(components.NewInputResolvable[repeaterLimitsModel, string]("Text")),
+				Schema(fields.NewInput[repeaterLimitsModel]("Text")),
 		)
 		manager := form.NewFormLifecycleManager(definition.Resolve(ctx), ctx, options.NewIgnoreAllFieldValidation(), state)
 		result, err := manager.RunLoadLifecycle()

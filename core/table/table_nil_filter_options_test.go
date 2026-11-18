@@ -6,20 +6,20 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/core/tools"
 )
 
 // A select filter whose options resolve to a nil *OrderedMap passed the
 // filter's nil check inside the interface and panicked rendering the table.
 func TestSelectFilterWithNilOptionsRenders(t *testing.T) {
-	status := filter.NewSelectFilterResolvable[renderedTableModel]("Status")
+	status := filters.NewSelect[renderedTableModel]("Status")
 	tools.SetFieldValue(&status.OptionsMap, collections.IOrderedMap[string, string]((*collections.OrderedMap[string, string])(nil)))
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}}
-	definition := table.NewTable[renderedTableModel](slicedriver.NewSliceDriver(&rows, nil)).
-		FEID("events").
-		Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status")).
+	definition := table.New[renderedTableModel](slicedriver.New(&rows, nil)).
+		ID("events").
+		Columns(columns.NewText[renderedTableModel]("Status")).
 		Filters(status)
 
 	defer func() {

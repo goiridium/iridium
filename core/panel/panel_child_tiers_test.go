@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 )
 
@@ -37,20 +37,20 @@ func TestPagesBeneathAPageGetTheTierTheirOwnFlagsAskFor(t *testing.T) {
 		})
 	}
 
-	public := pagepanel.NewCustomPanelPage("Public", "/public").SkipAuth().
+	public := pages.NewCustomPanelPage("Public", "/public").SkipAuth().
 		Middleware(record("public")).
 		SubPages(
-			pagepanel.NewCustomPanelPage("Account", "/account"),
-			pagepanel.NewCustomPanelPage("About", "/about").SkipAuth().SubPages(
-				pagepanel.NewCustomPanelPage("Billing", "/billing"),
+			pages.NewCustomPanelPage("Account", "/account"),
+			pages.NewCustomPanelPage("About", "/about").SkipAuth().SubPages(
+				pages.NewCustomPanelPage("Billing", "/billing"),
 			),
 		).
-		NestedPages("docs", pagepanel.NewCustomPanelPage("Draft", "/draft"))
-	private := pagepanel.NewCustomPanelPage("Private", "/private").SubPages(
-		pagepanel.NewCustomPanelPage("Status", "/status").SkipAuth(),
+		NestedPages("docs", pages.NewCustomPanelPage("Draft", "/draft"))
+	private := pages.NewCustomPanelPage("Private", "/private").SubPages(
+		pages.NewCustomPanelPage("Status", "/status").SkipAuth(),
 	)
 	base := http.NewServeMux()
-	panel.NewPanel(base).Path("admin").
+	panel.New(base).Path("admin").
 		Middleware(record("root")).
 		PanelMiddleware(record("panel")).
 		AuthMiddleware(auth).

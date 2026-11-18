@@ -8,7 +8,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/field/layout/tabs"
@@ -21,37 +21,37 @@ import (
 func TestLayoutAttributesAreKept(t *testing.T) {
 	previous := config.Config
 	t.Cleanup(func() { config.Config = previous })
-	config.Config = config.NewIridiumConfig()
-	config.Config.AppEnv = "development"
+	config.Config = config.New()
+	config.Config.AppEnv = config.EnvDevelopment
 
 	attrs := templ.Attributes{"data-layout": "kept"}
-	name := func() *components.InputResolvable[renderIsolationModel, string] {
-		return components.NewInputResolvable[renderIsolationModel, string]("Name")
+	name := func() *fields.InputResolvable[renderIsolationModel] {
+		return fields.NewInput[renderIsolationModel]("Name")
 	}
 	for kind, build := range map[string]func() field.IFormFieldResolvable[renderIsolationModel]{
 		"card": func() field.IFormFieldResolvable[renderIsolationModel] {
-			return layout.NewCardResolvable[renderIsolationModel]("Box").Attributes(attrs)
+			return layout.NewCard[renderIsolationModel]("Box").Attributes(attrs)
 		},
 		"fieldset": func() field.IFormFieldResolvable[renderIsolationModel] {
-			return layout.NewFieldSetResolvable[renderIsolationModel]("Set").Attributes(attrs)
+			return layout.NewFieldSet[renderIsolationModel]("Set").Attributes(attrs)
 		},
 		"grid": func() field.IFormFieldResolvable[renderIsolationModel] {
-			return layout.NewGridResolvable[renderIsolationModel]("Grid").Attributes(attrs)
+			return layout.NewGrid[renderIsolationModel]("Grid").Attributes(attrs)
 		},
 		"repeater": func() field.IFormFieldResolvable[renderIsolationModel] {
-			return repeater.NewRepeaterResolvable[renderIsolationModel]("Rows").Attributes(attrs).Schema(name())
+			return repeater.NewRepeater[renderIsolationModel]("Rows").Attributes(attrs).Schema(name())
 		},
 		"tab container": func() field.IFormFieldResolvable[renderIsolationModel] {
-			return tabs.NewTabContainerResolvable[renderIsolationModel]("Tabs").Attributes(attrs)
+			return tabs.NewTabContainer[renderIsolationModel]("Tabs").Attributes(attrs)
 		},
 		"tab": func() field.IFormFieldResolvable[renderIsolationModel] {
-			return tabs.NewTabResolvable[renderIsolationModel]("Tab").Attributes(attrs)
+			return tabs.NewTab[renderIsolationModel]("Tab").Attributes(attrs)
 		},
 		"wizard": func() field.IFormFieldResolvable[renderIsolationModel] {
-			return wizard.NewWizardResolvable[renderIsolationModel]("Wizard").Attributes(attrs)
+			return wizard.NewWizard[renderIsolationModel]("Wizard").Attributes(attrs)
 		},
 		"wizard step": func() field.IFormFieldResolvable[renderIsolationModel] {
-			return wizard.NewWizardStepResolvable[renderIsolationModel]("Step").Attributes(attrs)
+			return wizard.NewWizardStep[renderIsolationModel]("Step").Attributes(attrs)
 		},
 	} {
 		t.Run(kind, func(t *testing.T) {

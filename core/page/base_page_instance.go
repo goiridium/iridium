@@ -2,8 +2,8 @@ package page
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type BasePageInstance struct {
@@ -13,5 +13,5 @@ type BasePageInstance struct {
 }
 
 func (bpi *BasePageInstance) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.BasePage, bpi)
+	return registry.MustResolveTypedView(views.BasePage, bpi)
 }

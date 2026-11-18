@@ -8,17 +8,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // newShownKeyForm is an edit form whose repeater shows each row's ID next to
@@ -29,16 +29,16 @@ func newShownKeyForm(t *testing.T) (*[]keptRowsModel, *form.FormResolvable[keptR
 	batch.RegisterUserType[keptRowsModel]()
 	viewdefaults.RegisterDefaultViews()
 	rows := []keptRowsModel{{ID: 1, Name: "old", Items: []keptRow{storedRow(11, "a", "s1"), storedRow(12, "b", "s2")}}}
-	definition := form.NewForm[keptRowsModel](slicedriver.NewSliceDriver(&rows, nil)).
-		FEID("shown-key").
+	definition := form.New[keptRowsModel](slicedriver.New(&rows, nil)).
+		ID("shown-key").
 		Operation("edit").
 		RerenderAfterSubmit().
 		Schema(
-			components.NewInputResolvable[keptRowsModel, string]("Name"),
-			repeater.NewRepeaterResolvable[keptRowsModel]("Items").
+			fields.NewInput[keptRowsModel]("Name"),
+			repeater.NewRepeater[keptRowsModel]("Items").
 				Schema(
-					components.NewInputResolvable[keptRowsModel, uint]("ID"),
-					components.NewInputResolvable[keptRowsModel, string]("Note"),
+					fields.NewInput[keptRowsModel]("ID"),
+					fields.NewInput[keptRowsModel]("Note"),
 				),
 		)
 	return &rows, form.NewFormResolvable("shown-key/{id}", definition)
@@ -94,7 +94,7 @@ func TestRepeaterKeepsTheKeysOfItsStoredRows(t *testing.T) {
 			url.Values{form.MetaFieldName: {string(meta)}})
 		live.SetPathValue("id", "1")
 		live.Header.Set("X-Iridium-Field", "Items")
-		added, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[keptRowsModel], *form.FormConcrete, *ctxForm.FormSubmit[keptRowsModel]](
+		added, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[keptRowsModel], *form.FormConcrete, *ctxForm.FormSubmit[keptRowsModel]](
 			httptest.NewRecorder(), live, resolvers.FormResolverLive, resolvable,
 		)
 		if err != nil {
@@ -120,7 +120,7 @@ func TestRepeaterKeepsTheKeysOfItsStoredRows(t *testing.T) {
 		forged.SetPathValue("id", "1")
 		forged.Header.Set("HX-Request", "true")
 		forged.Header.Set("HX-Current-URL", "/shown-key/1/edit")
-		_, _ = bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[keptRowsModel], *form.FormConcrete, *ctxForm.FormSubmit[keptRowsModel]](
+		_, _ = registry.ResolveConcreteWithRequest[*form.FormResolvable[keptRowsModel], *form.FormConcrete, *ctxForm.FormSubmit[keptRowsModel]](
 			httptest.NewRecorder(), forged, resolvers.FormResolverAction, resolvable,
 		)
 

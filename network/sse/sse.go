@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	iridiumid "github.com/goiridium/iridium/core/iridium/id"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/i18n"
@@ -276,12 +276,12 @@ func (c clientConnection) deliver(key, content string) {
 func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Identify the current user. Authorization to receive broadcasts is
 	// decided by the panel's middleware and carried in via WithAuthorized.
-	ctx := context.NewContext(r, w)
+	ctx := ctxBase.NewContext(r, w)
 	var userID uint
-	if user := ctx.UserPtr(); user != nil {
+	if user, ok := ctx.User(); ok {
 		userID = user.GetID()
 	}
-	sessionID := ctx.GetAnonSession()
+	sessionID := ctx.AnonSession()
 
 	flusher, ok := w.(http.Flusher)
 	if !ok {
@@ -322,7 +322,7 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		UserID:     userID,
 		SessionID:  sessionID,
 		Authorized: isAuthorized(r),
-		PanelPath:  ctx.GetPanelPath(),
+		PanelPath:  ctx.PanelPath(),
 		queue:      queue,
 	}:
 	case <-time.After(time.Second):
@@ -450,7 +450,7 @@ type RecordEventPayload struct {
 
 // UpdateByFEIDPrefix refreshes every front-end component whose FEID starts with
 // the given prefix, in a single broadcast — no need to enumerate each full
-// FEID. Assign structured IDs with .FEID("event-list"), .FEID("event-table"),
+// FEID. Assign structured IDs with .ID("event-list"), .ID("event-table"),
 // etc., then call UpdateByFEIDPrefix("event-") to refresh them all at once.
 func (b *Broker) UpdateByFEIDPrefix(prefix string) {
 	if prefix == "" {

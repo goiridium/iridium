@@ -20,7 +20,7 @@ import (
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/logger"
-	tableAction "github.com/goiridium/iridium/core/table/action"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -56,7 +56,7 @@ type actionRecordsHarness struct {
 // order that used to leave the actions with a nil driver.
 func newActionRecordsHarness(t *testing.T, rows []tableDriverContextModel) *actionRecordsHarness {
 	t.Helper()
-	return newActionRecordsHarnessWithDriver(t, slicedriver.NewSliceDriver(&rows, nil))
+	return newActionRecordsHarnessWithDriver(t, slicedriver.New(&rows, nil))
 }
 
 func newActionRecordsHarnessWithDriver(t *testing.T, modelDriver driver.IDriver[tableDriverContextModel]) *actionRecordsHarness {
@@ -69,18 +69,18 @@ func newActionRecordsHarnessWithDriver(t *testing.T, modelDriver driver.IDriver[
 		}
 	}
 
-	definition := NewTable[tableDriverContextModel](nil).
-		FEID("events").
-		RowActions(tableAction.NewRowActionResolvable[tableDriverContextModel]("archive", nil).Callback(record("row"))).
-		BulkActions(tableAction.NewBulkActionResolvable[tableDriverContextModel]("archive-all", nil).
+	definition := New[tableDriverContextModel](nil).
+		ID("events").
+		RowActions(tableactions.NewRowAction[tableDriverContextModel]("archive").Callback(record("row"))).
+		BulkActions(tableactions.NewBulkAction[tableDriverContextModel]("archive-all").
 			Callback(func(ctx *ctxTable.TableBulkAction[tableDriverContextModel]) error {
 				for _, m := range ctx.Models {
 					h.calls["bulk"] = append(h.calls["bulk"], m.ID)
 				}
 				return nil
 			})).
-		GroupedActions(tableAction.NewRowGroupedActionsResolvable[tableDriverContextModel]().MenuActions(
-			actions.NewMenuActionResolvable[*ctxTable.TableRowAction[tableDriverContextModel], tableDriverContextModel]("pin").
+		GroupedActions(tableactions.NewRowGroupedActions[tableDriverContextModel]().MenuActions(
+			actions.NewMenuAction[*ctxTable.TableRowAction[tableDriverContextModel], tableDriverContextModel]("pin").
 				Callback(record("menu")),
 		)).
 		Click(record("click")).
@@ -110,7 +110,7 @@ func (h *actionRecordsHarness) post(t *testing.T, path string, form url.Values) 
 func withID(route, id string) string { return strings.Replace(route, "{id}", id, 1) }
 
 // Table actions used to copy the table's driver when they were attached, so
-// NewTable(nil).RowActions(...).DriverFn(...) left every action without a
+// New(nil).RowActions(...).DriverFn(...) left every action without a
 // driver ("row action requires a driver", or an assert panic in development).
 func TestTableActionsUseDriverConfiguredAfterThem(t *testing.T) {
 	rows := []tableDriverContextModel{{ID: 1, Name: "one"}, {ID: 2, Name: "two"}}
@@ -176,7 +176,7 @@ type bulkSkipNotice struct {
 // warns that the others were skipped.
 func TestBulkActionSkipsSelectedRowsThatNoLongerExist(t *testing.T) {
 	rows := []tableDriverContextModel{{ID: 1, Name: "kept"}, {ID: 2, Name: "kept"}, {ID: 3, Name: "left scope"}}
-	scoped := slicedriver.NewSliceDriver(&rows, nil).
+	scoped := slicedriver.New(&rows, nil).
 		WithGlobalQuery(func(get func(i int) *tableDriverContextModel, n int) []int {
 			indices := make([]int, 0, n)
 			for i := 0; i < n; i++ {
@@ -262,7 +262,7 @@ func newBulkSelectionHarness(t *testing.T, n int) ([]string, *countingLookupDriv
 		rows = append(rows, tableDriverContextModel{ID: uint(id), Name: "row"})
 		ids = append(ids, strconv.Itoa(id))
 	}
-	counting := &countingLookupDriver{IDriver: slicedriver.NewSliceDriver(&rows, nil)}
+	counting := &countingLookupDriver{IDriver: slicedriver.New(&rows, nil)}
 	return ids, counting, newActionRecordsHarnessWithDriver(t, counting)
 }
 
@@ -303,7 +303,7 @@ func (d failingLookupDriver) FindByID(ctx context.Context, id string, relationsh
 func TestBulkActionFailsWholeSelectionOnDriverError(t *testing.T) {
 	rows := []tableDriverContextModel{{ID: 1, Name: "kept"}, {ID: 2, Name: "kept"}}
 	h := newActionRecordsHarnessWithDriver(t, failingLookupDriver{
-		IDriver: slicedriver.NewSliceDriver(&rows, nil),
+		IDriver: slicedriver.New(&rows, nil),
 		failID:  "2",
 	})
 
@@ -340,12 +340,12 @@ func TestActionRecordLookupLogsDriverFailuresAsErrors(t *testing.T) {
 	logger.SetLogger(capture)
 	t.Cleanup(func() { logger.SetLogger(previous) })
 	previousLevel := logger.GetLevel()
-	logger.SetLevel(logger.LevelDebug)
+	logger.SetLevel(config.LogLevelDebug)
 	t.Cleanup(func() { logger.SetLevel(previousLevel) })
 
 	rows := []tableDriverContextModel{{ID: 1, Name: "kept"}, {ID: 2, Name: "kept"}}
 	h := newActionRecordsHarnessWithDriver(t, failingLookupDriver{
-		IDriver: slicedriver.NewSliceDriver(&rows, nil),
+		IDriver: slicedriver.New(&rows, nil),
 		failID:  "2",
 	})
 
@@ -380,5 +380,26 @@ func TestActionRecordLookupLogsDriverFailuresAsErrors(t *testing.T) {
 	}
 	if len(h.calls) != 0 {
 		t.Fatalf("no callback may run when the lookup failed, got %v", h.calls)
+	}
+}
+
+// A row action's context said its Model "can be null", so callbacks checked
+// it. A request for a record that isn't there never reaches the callback: it
+// is answered with 404.
+func TestRowActionsNeverRunWithoutTheirRecord(t *testing.T) {
+	rows := []tableDriverContextModel{{ID: 1, Name: "one"}}
+	h := newActionRecordsHarness(t, rows)
+
+	for name, path := range map[string]string{
+		"row":   withID(h.mux.route(t, "/archive"), "99"),
+		"menu":  withID(h.mux.route(t, "/pin"), "99"),
+		"click": withID(h.mux.route(t, "/row-click"), "99"),
+	} {
+		if rec := h.post(t, path, nil); rec.Code != http.StatusNotFound {
+			t.Errorf("%s action on a missing record: status %d, want 404", name, rec.Code)
+		}
+	}
+	if len(h.calls) != 0 {
+		t.Errorf("an action ran without its record: %v", h.calls)
 	}
 }

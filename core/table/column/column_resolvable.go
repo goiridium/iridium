@@ -2,11 +2,11 @@ package column
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // ColumnResolvable is the backend-neutral base column type.
@@ -84,13 +84,18 @@ func (tcr *ColumnResolvable[T]) TooltipFn(fn func(ctx *ctxDriver.Column) string)
 }
 
 // Toggleable makes this column user-togglable in the column visibility UI.
-func (tcr *ColumnResolvable[T]) Toggleable() *ColumnResolvable[T] {
-	tcr.ToggleableBool = true
+func (tcr *ColumnResolvable[T]) Toggleable(on ...bool) *ColumnResolvable[T] {
+	tcr.ToggleableBool = len(on) == 0 || on[0]
 	return tcr
 }
 
 // HiddenByDefault makes this column hidden by default in the column visibility UI (implies Toggleable).
-func (tcr *ColumnResolvable[T]) HiddenByDefault() *ColumnResolvable[T] {
+// HiddenByDefault(false) shows it by default and leaves Toggleable as it is.
+func (tcr *ColumnResolvable[T]) HiddenByDefault(on ...bool) *ColumnResolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tcr.HiddenByDefaultBool = false
+		return tcr
+	}
 	tcr.ToggleableBool = true
 	tcr.HiddenByDefaultBool = true
 	return tcr
@@ -99,14 +104,14 @@ func (tcr *ColumnResolvable[T]) HiddenByDefault() *ColumnResolvable[T] {
 // Resizable lets the user drag this column's right edge to change its width.
 // Widths are applied client-side and persisted in the URL so they survive a
 // reload.
-func (tcr *ColumnResolvable[T]) Resizable() *ColumnResolvable[T] {
-	tcr.ResizableBool = true
+func (tcr *ColumnResolvable[T]) Resizable(on ...bool) *ColumnResolvable[T] {
+	tcr.ResizableBool = len(on) == 0 || on[0]
 	return tcr
 }
 
 // Exclude permanently hides this column server-side. It will never be sent to the frontend.
-func (tcr *ColumnResolvable[T]) Exclude() *ColumnResolvable[T] {
-	tools.SetFieldValue(&tcr.HiddenBool, true)
+func (tcr *ColumnResolvable[T]) Exclude(on ...bool) *ColumnResolvable[T] {
+	tools.SetFieldValue(&tcr.HiddenBool, len(on) == 0 || on[0])
 	return tcr
 }
 
@@ -117,8 +122,8 @@ func (tcr *ColumnResolvable[T]) ExcludeFn(fn func(ctx *ctxDriver.Column) bool) *
 }
 
 // Include makes the column visible after shared configuration has excluded it.
-func (tcr *ColumnResolvable[T]) Include() *ColumnResolvable[T] {
-	tools.SetFieldValue(&tcr.HiddenBool, false)
+func (tcr *ColumnResolvable[T]) Include(on ...bool) *ColumnResolvable[T] {
+	tools.SetFieldValue(&tcr.HiddenBool, len(on) > 0 && !on[0])
 	return tcr
 }
 
@@ -131,7 +136,7 @@ func (tcr *ColumnResolvable[T]) IncludeFn(fn func(ctx *ctxDriver.Column) bool) *
 }
 
 func (rc *ColumnResolvable[T]) Resolve(ctx *ctxDriver.Column) *ColumnConcrete[T] {
-	return bootstrap.MustResolveConcreteWithContext[*ColumnResolvable[T], *ColumnConcrete[T], *ctxDriver.Column](
+	return registry.MustResolveConcreteWithContext[*ColumnResolvable[T], *ColumnConcrete[T], *ctxDriver.Column](
 		ctx, resolvers.BaseColumnResolver, rc,
 	)
 }

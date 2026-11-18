@@ -12,7 +12,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/network/routes"
@@ -26,13 +26,13 @@ import (
 func TestScaffoldPanelMiddlewareStreamsSSE(t *testing.T) {
 	previousConfig, previousStore, previousBroker := config.Config, auth.Store, sse.GlobalBroker
 	t.Cleanup(func() { config.Config, auth.Store, sse.GlobalBroker = previousConfig, previousStore, previousBroker })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 	sse.GlobalBroker = nil
 	viewdefaults.RegisterDefaultViews()
 
 	mux := http.NewServeMux()
-	panel.NewPanel(mux).
+	panel.New(mux).
 		ID("admin").
 		Path("admin").
 		Middleware(Compression, Spa, ErrorPages).
@@ -125,7 +125,7 @@ func TestErrorPagesKeepsTheErrorsHeaders(t *testing.T) {
 func TestErrorPagesAnswersHTMXErrorsInTheResponse(t *testing.T) {
 	previousConfig, previousStore, previousBroker := config.Config, auth.Store, sse.GlobalBroker
 	t.Cleanup(func() { config.Config, auth.Store, sse.GlobalBroker = previousConfig, previousStore, previousBroker })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 	viewdefaults.RegisterDefaultViews()
 	broker := sse.NewBroker()
@@ -167,15 +167,15 @@ func TestErrorPagesAnswersHTMXErrorsInTheResponse(t *testing.T) {
 func TestPanelMiddlewareHandlesUnmatchedRoutes(t *testing.T) {
 	previousConfig, previousStore, previousBroker := config.Config, auth.Store, sse.GlobalBroker
 	t.Cleanup(func() { config.Config, auth.Store, sse.GlobalBroker = previousConfig, previousStore, previousBroker })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32))
 	sse.GlobalBroker = nil
 	viewdefaults.RegisterDefaultViews()
 	mux := http.NewServeMux()
-	panel.NewPanel(mux).ID("admin").Path("admin").
+	panel.New(mux).ID("admin").Path("admin").
 		PanelMiddleware(Compression, Spa, ErrorPages).
 		AuthMiddleware(RequireUserAccount).
-		StandalonePages(pagepanel.NewCustomPanelPage("existing", "existing").SkipAuth().CustomRoutes(func(mux wrapper.IMux) {
+		StandalonePages(pages.NewCustomPanelPage("existing", "existing").SkipAuth().CustomRoutes(func(mux wrapper.IMux) {
 			mux.HandleFunc("GET /probe", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("existing route")) })
 		})).RegisterRoutes()
 	defer sse.GlobalBroker.Close()
@@ -210,7 +210,7 @@ func TestPanelMiddlewareHandlesUnmatchedRoutes(t *testing.T) {
 func TestErrorPagesLinkHome(t *testing.T) {
 	previousConfig, previousStore, previousBroker := config.Config, auth.Store, sse.GlobalBroker
 	t.Cleanup(func() { config.Config, auth.Store, sse.GlobalBroker = previousConfig, previousStore, previousBroker })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32))
 	viewdefaults.RegisterDefaultViews()
 
@@ -236,7 +236,7 @@ func TestErrorPagesLinkHome(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			sse.GlobalBroker = nil
 			mux := http.NewServeMux()
-			panel.NewPanel(mux).ID("admin").Path(tc.panelPath).
+			panel.New(mux).ID("admin").Path(tc.panelPath).
 				PanelMiddleware(Compression, Spa, tc.errorPages).
 				RegisterRoutes()
 			defer sse.GlobalBroker.Close()

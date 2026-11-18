@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 )
 
 // A toast sent from work that outlives its request (an action that starts a
@@ -16,7 +16,7 @@ import (
 func TestANotificationRendersAfterItsRequestEnded(t *testing.T) {
 	requestCtx, cancel := stdctx.WithCancel(stdctx.Background())
 	request := httptest.NewRequest("POST", "/", nil).WithContext(requestCtx)
-	ctx := context.NewContext(request, httptest.NewRecorder())
+	ctx := ctxBase.NewContext(request, httptest.NewRecorder())
 	cancel()
 
 	cmd := generateNotifyCmd(&ctx, nil, New("Export ready"), "")

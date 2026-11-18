@@ -8,7 +8,7 @@ package table
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/goiridium/iridium/core/field/components"
+import "github.com/goiridium/iridium/core/field/fields"
 import "github.com/goiridium/iridium/core/table"
 import "github.com/goiridium/iridium/core/security/csp"
 import "fmt"
@@ -395,7 +395,7 @@ func (row *TableRow) TableRowContent() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = components.NewSwitchConcrete(row.selectBoxID()).
+			templ_7745c5c3_Err = fields.NewSwitchConcrete(row.selectBoxID()).
 				Label("").
 				Checkbox().
 				Attributes(map[string]any{

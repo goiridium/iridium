@@ -8,20 +8,20 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/table"
-	tableAction "github.com/goiridium/iridium/core/table/action"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
 // failingSlug is a route that can't be built for the request, as a slug
 // naming a route value the page doesn't have.
 func failingSlug(string) routes.SlugResolver {
-	return func(context.CustomContext) (string, error) { return "", errors.New("no such route value") }
+	return func(ctxBase.CustomContext) (string, error) { return "", errors.New("no such route value") }
 }
 
 // An action whose route can't be resolved came back as a nil *ActionConcrete
@@ -31,24 +31,24 @@ func failingSlug(string) routes.SlugResolver {
 // logged) and the table renders.
 func TestTableLeavesOutActionsThatCannotResolve(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}}
-	d := slicedriver.NewSliceDriver(&rows, nil)
-	header := tableAction.NewHeaderActionResolvable[renderedTableModel]("export").
+	d := slicedriver.New(&rows, nil)
+	header := tableactions.NewHeaderAction[renderedTableModel]("export").
 		Callback(func(*ctxTable.Table[renderedTableModel]) error { return nil })
 	header.SetSlugResolver(failingSlug)
-	bulk := tableAction.NewBulkActionResolvable[renderedTableModel]("archive", d).
+	bulk := tableactions.NewBulkAction[renderedTableModel]("archive").Driver(d).
 		Callback(func(*ctxTable.TableBulkAction[renderedTableModel]) error { return nil })
 	bulk.SetSlugResolver(failingSlug)
-	row := tableAction.NewRowActionResolvable[renderedTableModel]("open", d).
+	row := tableactions.NewRowAction[renderedTableModel]("open").Driver(d).
 		Callback(func(*ctxTable.TableRowAction[renderedTableModel]) error { return nil })
 	row.SetSlugResolver(failingSlug)
 
 	for name, definition := range map[string]*table.TableDefinition[renderedTableModel]{
-		"header action": table.NewTable[renderedTableModel](d).FEID("events").HeaderActions(header),
-		"bulk action":   table.NewTable[renderedTableModel](d).FEID("events").BulkActions(bulk),
-		"row action":    table.NewTable[renderedTableModel](d).FEID("events").RowActions(row),
+		"header action": table.New[renderedTableModel](d).ID("events").HeaderActions(header),
+		"bulk action":   table.New[renderedTableModel](d).ID("events").BulkActions(bulk),
+		"row action":    table.New[renderedTableModel](d).ID("events").RowActions(row),
 	} {
 		t.Run(name, func(t *testing.T) {
-			definition.Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status"))
+			definition.Columns(columns.NewText[renderedTableModel]("Status"))
 			defaults.RegisterDefaultViews()
 			mux := http.NewServeMux()
 			table.NewTableResolvable("/events", definition).RegisterRoutes(wrapper.NewGeneralMux(mux))

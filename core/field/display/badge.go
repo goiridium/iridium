@@ -5,14 +5,14 @@ import (
 
 	"github.com/iridiumgo/iridium-icons/icon"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/internal/format"
-	"github.com/goiridium/iridium/core/table/column/components/config"
+	"github.com/goiridium/iridium/core/table/column/columns/config"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // BadgeVariant is a badge's built-in style, the same as a badge column's.
@@ -40,9 +40,9 @@ type BadgeResolvable[T core.Model] struct {
 	icon      func(value string, ctx *ctxForm.Field[T]) *icon.Icon
 }
 
-// NewBadgeResolvable returns a display field showing the model's field name
+// NewBadge returns a display field showing the model's field name
 // as badges.
-func NewBadgeResolvable[T core.Model](name string) *BadgeResolvable[T] {
+func NewBadge[T core.Model](name string) *BadgeResolvable[T] {
 	return &BadgeResolvable[T]{base: newBase[T](name)}
 }
 
@@ -132,7 +132,7 @@ func (b *BadgeConcrete) Component() templ.Component {
 	if b.HiddenBool {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveTypedView(views.DisplayBadge, b)
+	return registry.MustResolveTypedView(views.DisplayBadge, b)
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY
@@ -188,8 +188,8 @@ func (d *BadgeResolvable[T]) DescriptionFn(description func(ctx *ctxForm.Field[T
 }
 
 // Inline puts the label beside the value instead of above it.
-func (d *BadgeResolvable[T]) Inline() *BadgeResolvable[T] {
-	d.custom.Inline()
+func (d *BadgeResolvable[T]) Inline(on ...bool) *BadgeResolvable[T] {
+	d.custom.Inline(on...)
 	return d
 }
 
@@ -200,8 +200,8 @@ func (d *BadgeResolvable[T]) InlineFn(inline func(ctx *ctxForm.Field[T]) bool) *
 }
 
 // Hidden hides the field. See Visible for the inverse.
-func (d *BadgeResolvable[T]) Hidden() *BadgeResolvable[T] {
-	d.custom.Hidden()
+func (d *BadgeResolvable[T]) Hidden(on ...bool) *BadgeResolvable[T] {
+	d.custom.Hidden(on...)
 	return d
 }
 
@@ -212,8 +212,8 @@ func (d *BadgeResolvable[T]) HiddenFn(hidden func(ctx *ctxForm.Field[T]) bool) *
 }
 
 // Visible shows the field; fields are visible by default. See Hidden.
-func (d *BadgeResolvable[T]) Visible(con ...bool) *BadgeResolvable[T] {
-	d.custom.Visible(con...)
+func (d *BadgeResolvable[T]) Visible(on ...bool) *BadgeResolvable[T] {
+	d.custom.Visible(on...)
 	return d
 }
 
@@ -243,8 +243,8 @@ func (d *BadgeResolvable[T]) ColumnSpanFixed(spans int) *BadgeResolvable[T] {
 }
 
 // ColumnSpanFull spans the whole grid the field is in.
-func (d *BadgeResolvable[T]) ColumnSpanFull() *BadgeResolvable[T] {
-	d.custom.ColumnSpanFull()
+func (d *BadgeResolvable[T]) ColumnSpanFull(on ...bool) *BadgeResolvable[T] {
+	d.custom.ColumnSpanFull(on...)
 	return d
 }
 
@@ -260,23 +260,23 @@ func (d *BadgeResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T])
 	return d
 }
 
-// State sets the value the field shows in place of the record's: a computed
+// StateFn sets the value the field shows in place of the record's: a computed
 // or related value. It runs when the field renders, not while a form saves.
-func (d *BadgeResolvable[T]) State(state func(ctx *ctxForm.Field[T]) string) *BadgeResolvable[T] {
+func (d *BadgeResolvable[T]) StateFn(state func(ctx *ctxForm.Field[T]) string) *BadgeResolvable[T] {
 	d.state = func(ctx *ctxForm.Field[T]) []string { return []string{state(ctx)} }
 	return d
 }
 
-// StateArr is State for several values, each shown on its own.
-func (d *BadgeResolvable[T]) StateArr(state func(ctx *ctxForm.Field[T]) []string) *BadgeResolvable[T] {
+// StateArrFn is StateFn for several values, each shown on its own.
+func (d *BadgeResolvable[T]) StateArrFn(state func(ctx *ctxForm.Field[T]) []string) *BadgeResolvable[T] {
 	d.state = state
 	return d
 }
 
-// Format turns each value into the text shown for it, such as a status
+// FormatFn turns each value into the text shown for it, such as a status
 // code into its name. Styles chosen from the value (a badge's variant, an
 // icon) still see the value itself.
-func (d *BadgeResolvable[T]) Format(format func(value string, ctx *ctxForm.Field[T]) string) *BadgeResolvable[T] {
+func (d *BadgeResolvable[T]) FormatFn(format func(value string, ctx *ctxForm.Field[T]) string) *BadgeResolvable[T] {
 	d.format = format
 	return d
 }
@@ -295,8 +295,8 @@ func (d *BadgeResolvable[T]) PlaceholderFn(text func(ctx *ctxForm.Field[T]) stri
 }
 
 // Copyable lets the reader click a value to copy it to the clipboard.
-func (d *BadgeResolvable[T]) Copyable(copyable ...bool) *BadgeResolvable[T] {
-	tools.SetFieldValue(&d.copyable, len(copyable) == 0 || copyable[0])
+func (d *BadgeResolvable[T]) Copyable(on ...bool) *BadgeResolvable[T] {
+	tools.SetFieldValue(&d.copyable, len(on) == 0 || on[0])
 	return d
 }
 

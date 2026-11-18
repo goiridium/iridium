@@ -2,12 +2,11 @@ package resources
 
 import (
 	"github.com/goiridium/iridium/core/driver/gormdriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
-	"github.com/goiridium/iridium/core/page/panel"
-	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 )
 
 // longFieldTooltip is help text taller than the room above or below its field
@@ -27,21 +26,21 @@ const longFieldTooltip = "Describe the city for the public listing. Mention its 
 // getCityTooltipModalTable opens a short form in a modal; its middle field has
 // the long help text.
 func getCityTooltipModalTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
-	return table.NewTable[City](driver).
+	return table.New[City](driver).
 		Columns(
-			tableComponents.NewTextColumnResolvable[City]("Name"),
+			columns.NewText[City]("Name"),
 		).
-		ClickModalForm(form.NewForm[City](driver).
+		ClickModalForm(form.New[City](driver).
 			Schema(
-				components.NewInputResolvable[City, string]("Name"),
-				components.NewInputResolvable[City, string]("Description").
+				fields.NewInput[City]("Name"),
+				fields.NewInput[City]("Description").
 					Tooltip(longFieldTooltip),
-				components.NewInputResolvable[City, string]("Notes"),
+				fields.NewInput[City]("Notes"),
 			)).
 		ClickModalTitle("Describe city")
 }
 
-func newModalTooltipPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelTablePage[City]("modal-tooltip", "modal-tooltip", getCityTooltipModalTable(driver)).
+func newModalTooltipPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelTablePage[City]("modal-tooltip", "modal-tooltip", getCityTooltipModalTable(driver)).
 		Title("Modal Tooltip Test")
 }

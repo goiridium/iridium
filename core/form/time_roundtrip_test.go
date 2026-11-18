@@ -15,7 +15,7 @@ import (
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 	"gorm.io/driver/sqlite"
@@ -47,7 +47,7 @@ func scheduleStores(t *testing.T, stored scheduleModel) map[string]scheduleStore
 	t.Helper()
 	stored.ID = 1
 	rows := []scheduleModel{stored}
-	slice := slicedriver.NewSliceDriver(&rows, nil)
+	slice := slicedriver.New(&rows, nil)
 
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	if err != nil {
@@ -61,7 +61,7 @@ func scheduleStores(t *testing.T, stored scheduleModel) map[string]scheduleStore
 	}
 	return map[string]scheduleStore{
 		"slice driver": {driver: slice, read: func() scheduleModel { return rows[0] }},
-		"GORM driver with SQLite": {driver: gormdriver.NewGormDriver[scheduleModel](db), read: func() scheduleModel {
+		"GORM driver with SQLite": {driver: gormdriver.NewWithDB[scheduleModel](db), read: func() scheduleModel {
 			var row scheduleModel
 			if err := db.First(&row, 1).Error; err != nil {
 				t.Fatal(err)
@@ -94,7 +94,7 @@ func saveSchedule(t *testing.T, d irdriver.IDriver[scheduleModel], schema []fiel
 	config.Config.TimeZone = zone
 	batch.RegisterUserType[scheduleModel]()
 	viewdefaults.RegisterDefaultViews()
-	definition := form.NewForm[scheduleModel](d).FEID("schedule").Operation("edit").Schema(schema...)
+	definition := form.New[scheduleModel](d).ID("schedule").Operation("edit").Schema(schema...)
 	resolvable := form.NewFormResolvable("schedule/{id}", definition)
 	mux := http.NewServeMux()
 	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
@@ -146,7 +146,7 @@ func TestTimeOnlyMidnightSurvivesSaveAndReload(t *testing.T) {
 				for name, store := range scheduleStores(t, scheduleModel{}) {
 					t.Run(clock+" "+name, func(t *testing.T) {
 						opens := []field.IFormFieldResolvable[scheduleModel]{
-							components.NewTimeResolvable[scheduleModel, time.Time]("Opens").ShowTime().HideCalendar(),
+							fields.NewTime[scheduleModel]("Opens").ShowTime().HideCalendar(),
 						}
 						written := "0001-01-01T" + clock + ".000"
 						editSchedule(t, store.driver, opens, url.Values{"Opens": {written}})
@@ -176,7 +176,7 @@ func TestDateOnlyFieldsKeepTheirCalendarDate(t *testing.T) {
 			for name, store := range scheduleStores(t, scheduleModel{Day: march1}) {
 				t.Run(name, func(t *testing.T) {
 					for _, fieldZone := range []string{"", "America/Toronto", "Asia/Tokyo"} {
-						day := components.NewTimeResolvable[scheduleModel, time.Time]("Day")
+						day := fields.NewTime[scheduleModel]("Day")
 						if fieldZone != "" {
 							day.Timezone(fieldZone)
 						}
@@ -214,7 +214,7 @@ func TestDateRulesOnADateOnlyFieldCompareCalendarDates(t *testing.T) {
 	} {
 		store := scheduleStores(t, scheduleModel{Day: time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)})["slice driver"]
 		schema := []field.IFormFieldResolvable[scheduleModel]{
-			components.NewTimeResolvable[scheduleModel, time.Time]("Day").DateAfterOrEqual(newYear),
+			fields.NewTime[scheduleModel]("Day").DateAfterOrEqual(newYear),
 		}
 		if _, status, body := saveSchedule(t, store.driver, schema, url.Values{"Day": {value}}); status != want {
 			t.Errorf("Day %s: status %d, want %d (%q)", value, status, want, body)
@@ -232,7 +232,7 @@ func TestTimeOnlyValuesAreStoredInUTC(t *testing.T) {
 	for name, store := range scheduleStores(t, scheduleModel{}) {
 		t.Run(name, func(t *testing.T) {
 			opens := []field.IFormFieldResolvable[scheduleModel]{
-				components.NewTimeResolvable[scheduleModel, time.Time]("Opens").ShowTime().HideCalendar(),
+				fields.NewTime[scheduleModel]("Opens").ShowTime().HideCalendar(),
 			}
 			editSchedule(t, store.driver, opens, url.Values{"Opens": {"0001-01-01T14:45:00.000"}})
 			saved := store.read().Opens

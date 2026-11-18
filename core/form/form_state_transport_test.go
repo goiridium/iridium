@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/formstate"
 )
@@ -189,9 +189,9 @@ func TestNonRetainedPasswordIsNotRenderedOrCheckpointed(t *testing.T) {
 		httptest.NewRequest("GET", "/secret", nil),
 		httptest.NewRecorder(), nil, "create", nil,
 	)
-	definition := NewForm[nonRetainedFormModel](nil).
+	definition := New[nonRetainedFormModel](nil).
 		Operation("create").
-		Schema(components.NewInputResolvable[nonRetainedFormModel, string]("Secret").Password()).
+		Schema(fields.NewInput[nonRetainedFormModel]("Secret").Password()).
 		Resolve(ctx)
 	state := formstate.New()
 	if err := state.SetPresent("Secret", []string{"server-secret"}); err != nil {

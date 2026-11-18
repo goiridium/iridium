@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
-	ircontext "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	coreroutes "github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/network/routes"
@@ -111,8 +111,8 @@ func navRouteUserID(r *http.Request) uint {
 	if auth.Store == nil {
 		return 0
 	}
-	ctx := ircontext.NewContext(r, nil)
-	if account := ctx.UserPtr(); account != nil {
+	ctx := ctxBase.NewContext(r, nil)
+	if account, ok := ctx.User(); ok {
 		return account.GetID()
 	}
 	return 0

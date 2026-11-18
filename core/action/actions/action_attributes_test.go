@@ -9,17 +9,17 @@ import (
 	"testing"
 
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
-	tableAction "github.com/goiridium/iridium/core/table/action"
+	"github.com/goiridium/iridium/core/table/tableactions"
 )
 
 func tableActionContext() *ctxTable.Table[urlActionCity] {
 	request := httptest.NewRequest(http.MethodGet, "/cities", nil)
 	request = request.WithContext(stdcontext.WithValue(request.Context(), ctxkeys.PanelPath, "/admin"))
-	return &ctxTable.Table[urlActionCity]{Context: context.NewContext(request, httptest.NewRecorder())}
+	return &ctxTable.Table[urlActionCity]{Context: ctxBase.NewContext(request, httptest.NewRecorder())}
 }
 
 // An action's Attributes lost to the attributes Iridium sets to run it, while
@@ -49,7 +49,7 @@ func TestAnActionsAttributesWinOverTheOnesThatRunIt(t *testing.T) {
 		t.Errorf("the link should open in the app's window, still without access to this page: %s", link)
 	}
 
-	export := element.FindString(renderAction(t, tableAction.NewHeaderActionResolvable[urlActionCity]("Export").
+	export := element.FindString(renderAction(t, tableactions.NewHeaderAction[urlActionCity]("Export").
 		Callback(func(*ctxTable.Table[urlActionCity]) error { return nil }).
 		Attributes(map[string]any{"hx-post": "/admin/exports"}).
 		Resolve(tableActionContext())))

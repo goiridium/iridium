@@ -4,22 +4,22 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/context/ctxTable"
-	tableAction "github.com/goiridium/iridium/core/table/action"
+	"github.com/goiridium/iridium/core/table/tableactions"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func TestHiddenBulkActionsDoNotEnableRowSelection(t *testing.T) {
 	modelDriver := tableDriverContextTestDriver{}
-	hiddenAction := tableAction.NewBulkActionResolvable[tableDriverContextModel]("archive", modelDriver).
+	hiddenAction := tableactions.NewBulkAction[tableDriverContextModel]("archive").Driver(modelDriver).
 		HiddenFn(func(*ctxTable.Table[tableDriverContextModel]) bool { return true })
-	definition := NewTable[tableDriverContextModel](modelDriver).
-		FEID("events").
+	definition := New[tableDriverContextModel](modelDriver).
+		ID("events").
 		BulkActions(hiddenAction)
 
-	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
+	instance, err := registry.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
 		httptest.NewRecorder(),
 		httptest.NewRequest("GET", "/events", nil),
 		resolvers.TableResolverList,
@@ -42,13 +42,13 @@ func TestHiddenBulkActionsDoNotEnableRowSelection(t *testing.T) {
 
 func TestVisibleBulkActionStillEnablesRowSelection(t *testing.T) {
 	modelDriver := tableDriverContextTestDriver{}
-	hiddenAction := tableAction.NewBulkActionResolvable[tableDriverContextModel]("archive", modelDriver).Hidden()
-	visibleAction := tableAction.NewBulkActionResolvable[tableDriverContextModel]("delete", modelDriver)
-	definition := NewTable[tableDriverContextModel](modelDriver).
-		FEID("events").
+	hiddenAction := tableactions.NewBulkAction[tableDriverContextModel]("archive").Driver(modelDriver).Hidden()
+	visibleAction := tableactions.NewBulkAction[tableDriverContextModel]("delete").Driver(modelDriver)
+	definition := New[tableDriverContextModel](modelDriver).
+		ID("events").
 		BulkActions(hiddenAction, visibleAction)
 
-	instance, err := bootstrap.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
+	instance, err := registry.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
 		httptest.NewRecorder(),
 		httptest.NewRequest("GET", "/events", nil),
 		resolvers.TableResolverList,

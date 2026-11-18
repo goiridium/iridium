@@ -3,34 +3,33 @@ package resources
 import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
-	"github.com/goiridium/iridium/core/page/panel"
-	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 )
 
 // newClearablePage is a form whose clearable input is enabled by a live
 // switch, for the spec that checks a live update can turn a field's controls
 // on. It is left out of the sidebar.
-func newClearablePage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormPage[City]("clearable", "clearable", getClearableForm(driver)).
+func newClearablePage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("clearable", "clearable", getClearableForm(driver)).
 		Title("Clearable").
 		Description("A clearable input enabled by a live switch").
-		NavigationHidden()
+		NavHidden()
 }
 
 func getClearableForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
-	return form.NewForm[City](driver).
+	return form.New[City](driver).
 		Schema(
-			components.NewSwitchResolvable[City, bool]("Featured").Live(),
-			components.NewInputResolvable[City, string]("Notes").
+			fields.NewSwitch[City]("Featured").Live(),
+			fields.NewInput[City]("Notes").
 				Clearable().
 				DisabledFn(func(ctx *ctxForm.Field[City]) bool {
 					value, _ := ctx.Get("Featured")
 					return value != "true"
 				}),
 			// Holds a value while disabled.
-			components.NewInputResolvable[City, string]("Description").
+			fields.NewInput[City]("Description").
 				Clearable().
 				DefaultValue("Harbour view").
 				DisabledFn(func(ctx *ctxForm.Field[City]) bool {

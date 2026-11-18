@@ -4,13 +4,13 @@ import (
 	"time"
 
 	"github.com/goiridium/iridium/core/blocks/bfield/constants"
-	"github.com/goiridium/iridium/core/context"
-	"github.com/goiridium/iridium/core/field/components/config"
+	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/field/fields/config"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/iridiumgo/iridium-icons/icon"
 )
 
-type TimeBlockResolvable[Ctx context.CustomContext] struct {
+type TimeBlockResolvable[Ctx ctxBase.CustomContext] struct {
 	ModeConst          tools.Resolvable[Ctx, config.FlatpickrMode]
 	CustomConfigMap    tools.Resolvable[Ctx, map[string]any]
 	PrefixIconObj      tools.Resolvable[Ctx, *icon.Icon]
@@ -34,7 +34,7 @@ type TimeBlockResolvable[Ctx context.CustomContext] struct {
 	SetMode            bool
 }
 
-func NewTimeBlockResolvable[Ctx context.CustomContext]() *TimeBlockResolvable[Ctx] {
+func NewTimeBlockResolvable[Ctx ctxBase.CustomContext]() *TimeBlockResolvable[Ctx] {
 	return &TimeBlockResolvable[Ctx]{
 		ModeConst:       tools.Resolvable[Ctx, config.FlatpickrMode]{IsStatic: true, StaticValue: constants.TimeMode},
 		CustomConfigMap: tools.Resolvable[Ctx, map[string]any]{IsStatic: true, StaticValue: make(map[string]any)},

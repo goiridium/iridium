@@ -5,12 +5,12 @@ import (
 
 	"github.com/a-h/templ"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // ColorResolvable shows each of a record's values as a colour swatch beside
@@ -20,9 +20,9 @@ type ColorResolvable[T core.Model] struct {
 	hideText bool
 }
 
-// NewColorResolvable returns a display field showing the model's field name
+// NewColor returns a display field showing the model's field name
 // as colour swatches.
-func NewColorResolvable[T core.Model](name string) *ColorResolvable[T] {
+func NewColor[T core.Model](name string) *ColorResolvable[T] {
 	return &ColorResolvable[T]{base: newBase[T](name)}
 }
 
@@ -40,8 +40,8 @@ func (d *ColorResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 
 // HideText shows only the swatches; each still names its colour for screen
 // readers and in its tooltip.
-func (d *ColorResolvable[T]) HideText() *ColorResolvable[T] {
-	d.hideText = true
+func (d *ColorResolvable[T]) HideText(on ...bool) *ColorResolvable[T] {
+	d.hideText = len(on) == 0 || on[0]
 	return d
 }
 
@@ -82,7 +82,7 @@ func (c *ColorConcrete) Component() templ.Component {
 	if c.HiddenBool {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveTypedView(views.DisplayColor, c)
+	return registry.MustResolveTypedView(views.DisplayColor, c)
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY
@@ -138,8 +138,8 @@ func (d *ColorResolvable[T]) DescriptionFn(description func(ctx *ctxForm.Field[T
 }
 
 // Inline puts the label beside the value instead of above it.
-func (d *ColorResolvable[T]) Inline() *ColorResolvable[T] {
-	d.custom.Inline()
+func (d *ColorResolvable[T]) Inline(on ...bool) *ColorResolvable[T] {
+	d.custom.Inline(on...)
 	return d
 }
 
@@ -150,8 +150,8 @@ func (d *ColorResolvable[T]) InlineFn(inline func(ctx *ctxForm.Field[T]) bool) *
 }
 
 // Hidden hides the field. See Visible for the inverse.
-func (d *ColorResolvable[T]) Hidden() *ColorResolvable[T] {
-	d.custom.Hidden()
+func (d *ColorResolvable[T]) Hidden(on ...bool) *ColorResolvable[T] {
+	d.custom.Hidden(on...)
 	return d
 }
 
@@ -162,8 +162,8 @@ func (d *ColorResolvable[T]) HiddenFn(hidden func(ctx *ctxForm.Field[T]) bool) *
 }
 
 // Visible shows the field; fields are visible by default. See Hidden.
-func (d *ColorResolvable[T]) Visible(con ...bool) *ColorResolvable[T] {
-	d.custom.Visible(con...)
+func (d *ColorResolvable[T]) Visible(on ...bool) *ColorResolvable[T] {
+	d.custom.Visible(on...)
 	return d
 }
 
@@ -193,8 +193,8 @@ func (d *ColorResolvable[T]) ColumnSpanFixed(spans int) *ColorResolvable[T] {
 }
 
 // ColumnSpanFull spans the whole grid the field is in.
-func (d *ColorResolvable[T]) ColumnSpanFull() *ColorResolvable[T] {
-	d.custom.ColumnSpanFull()
+func (d *ColorResolvable[T]) ColumnSpanFull(on ...bool) *ColorResolvable[T] {
+	d.custom.ColumnSpanFull(on...)
 	return d
 }
 
@@ -210,23 +210,23 @@ func (d *ColorResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T])
 	return d
 }
 
-// State sets the value the field shows in place of the record's: a computed
+// StateFn sets the value the field shows in place of the record's: a computed
 // or related value. It runs when the field renders, not while a form saves.
-func (d *ColorResolvable[T]) State(state func(ctx *ctxForm.Field[T]) string) *ColorResolvable[T] {
+func (d *ColorResolvable[T]) StateFn(state func(ctx *ctxForm.Field[T]) string) *ColorResolvable[T] {
 	d.state = func(ctx *ctxForm.Field[T]) []string { return []string{state(ctx)} }
 	return d
 }
 
-// StateArr is State for several values, each shown on its own.
-func (d *ColorResolvable[T]) StateArr(state func(ctx *ctxForm.Field[T]) []string) *ColorResolvable[T] {
+// StateArrFn is StateFn for several values, each shown on its own.
+func (d *ColorResolvable[T]) StateArrFn(state func(ctx *ctxForm.Field[T]) []string) *ColorResolvable[T] {
 	d.state = state
 	return d
 }
 
-// Format turns each value into the text shown for it, such as a status
+// FormatFn turns each value into the text shown for it, such as a status
 // code into its name. Styles chosen from the value (a badge's variant, an
 // icon) still see the value itself.
-func (d *ColorResolvable[T]) Format(format func(value string, ctx *ctxForm.Field[T]) string) *ColorResolvable[T] {
+func (d *ColorResolvable[T]) FormatFn(format func(value string, ctx *ctxForm.Field[T]) string) *ColorResolvable[T] {
 	d.format = format
 	return d
 }
@@ -245,8 +245,8 @@ func (d *ColorResolvable[T]) PlaceholderFn(text func(ctx *ctxForm.Field[T]) stri
 }
 
 // Copyable lets the reader click a value to copy it to the clipboard.
-func (d *ColorResolvable[T]) Copyable(copyable ...bool) *ColorResolvable[T] {
-	tools.SetFieldValue(&d.copyable, len(copyable) == 0 || copyable[0])
+func (d *ColorResolvable[T]) Copyable(on ...bool) *ColorResolvable[T] {
+	tools.SetFieldValue(&d.copyable, len(on) == 0 || on[0])
 	return d
 }
 

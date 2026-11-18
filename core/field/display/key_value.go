@@ -3,13 +3,13 @@ package display
 import (
 	"github.com/a-h/templ"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // KeyValueResolvable shows a record's string pairs, the value a key-value
@@ -21,10 +21,10 @@ type KeyValueResolvable[T core.Model] struct {
 	placeholder tools.Resolvable[*ctxForm.Field[T], string]
 }
 
-// NewKeyValueResolvable returns a display field showing the model's field
+// NewKeyValue returns a display field showing the model's field
 // name as key-value pairs.
-func NewKeyValueResolvable[T core.Model](name string) *KeyValueResolvable[T] {
-	return &KeyValueResolvable[T]{kv: repeater.NewKeyValueResolvable[T](name).Disabled().Deletable(false)}
+func NewKeyValue[T core.Model](name string) *KeyValueResolvable[T] {
+	return &KeyValueResolvable[T]{kv: repeater.NewKeyValue[T](name).Disabled().Deletable(false)}
 }
 
 // Form field //
@@ -95,8 +95,8 @@ func (d *KeyValueResolvable[T]) Placeholder(text string) *KeyValueResolvable[T] 
 }
 
 // Hidden hides the field. See Visible for the inverse.
-func (d *KeyValueResolvable[T]) Hidden() *KeyValueResolvable[T] {
-	d.kv.Hidden()
+func (d *KeyValueResolvable[T]) Hidden(on ...bool) *KeyValueResolvable[T] {
+	d.kv.Hidden(on...)
 	return d
 }
 
@@ -107,8 +107,8 @@ func (d *KeyValueResolvable[T]) HiddenFn(hidden func(ctx *ctxForm.Field[T]) bool
 }
 
 // Visible shows the field; fields are visible by default. See Hidden.
-func (d *KeyValueResolvable[T]) Visible(con ...bool) *KeyValueResolvable[T] {
-	d.kv.Visible(con...)
+func (d *KeyValueResolvable[T]) Visible(on ...bool) *KeyValueResolvable[T] {
+	d.kv.Visible(on...)
 	return d
 }
 
@@ -131,8 +131,8 @@ func (d *KeyValueResolvable[T]) ColumnSpanFixed(spans int) *KeyValueResolvable[T
 }
 
 // ColumnSpanFull spans the whole grid the field is in.
-func (d *KeyValueResolvable[T]) ColumnSpanFull() *KeyValueResolvable[T] {
-	d.kv.ColumnSpanFull()
+func (d *KeyValueResolvable[T]) ColumnSpanFull(on ...bool) *KeyValueResolvable[T] {
+	d.kv.ColumnSpanFull(on...)
 	return d
 }
 
@@ -188,5 +188,5 @@ func (kv *KeyValueConcrete) Component() templ.Component {
 	if kv.HiddenBool {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveTypedView(views.DisplayKeyValue, kv)
+	return registry.MustResolveTypedView(views.DisplayKeyValue, kv)
 }

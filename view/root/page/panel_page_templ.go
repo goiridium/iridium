@@ -8,21 +8,21 @@ package page
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/goiridium/iridium/core/page/panel"
+import "github.com/goiridium/iridium/core/page/pages"
 import "github.com/goiridium/iridium/core/field/fieldUtil"
 import "github.com/goiridium/iridium/view/blocks"
 import "fmt"
 import "github.com/goiridium/iridium/core/security/csp"
 import "github.com/goiridium/iridium/config"
 import "github.com/goiridium/iridium/view/root"
-import "github.com/goiridium/iridium/bootstrap"
+import "github.com/goiridium/iridium/internal/registry"
 import "github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 
 type PanelPage struct {
-	panel.PanelPageInstance
+	pages.PanelPageInstance
 }
 
-func NewPanelPage(u *panel.PanelPageInstance) *PanelPage {
+func NewPanelPage(u *pages.PanelPageInstance) *PanelPage {
 	return &PanelPage{
 		PanelPageInstance: *u,
 	}
@@ -528,7 +528,7 @@ func (p *PanelPage) Component() templ.Component {
 // contentHook renders a content hook an app registered (the defaults register
 // empty ones), and nothing when none is registered.
 func contentHook(name string) templ.Component {
-	if hook, err := bootstrap.ResolveStaticView(name); err == nil && hook != nil {
+	if hook, err := registry.ResolveStaticView(name); err == nil && hook != nil {
 		return hook
 	}
 	return templ.NopComponent

@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 )
 
 // A label's for must name a labelable control. The custom select's for named
@@ -12,7 +12,7 @@ import (
 // announced by its placeholder ("Make a selection"), never by the label.
 func TestLabelsNameTheirControls(t *testing.T) {
 	t.Run("text input", func(t *testing.T) {
-		doc := renderDocument(t, NewInput(components.NewInputConcrete("Name").Label("Name")).Component())
+		doc := renderDocument(t, NewInput(fields.NewInputConcrete("Name").Label("Name")).Component())
 		label := doc.Find("label.ir-field-label")
 		if got, _ := label.Attr("for"); got != "Name" {
 			t.Errorf("label for = %q, want the input's id", got)
@@ -23,8 +23,8 @@ func TestLabelsNameTheirControls(t *testing.T) {
 	})
 
 	t.Run("custom select", func(t *testing.T) {
-		sel := components.NewSelectConcrete("Region").Label("Region").
-			Options(collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{{Key: "a", Value: "A"}}))
+		sel := fields.NewSelectConcrete("Region").Label("Region").
+			Options([]collections.Pair[string, string]{{Key: "a", Value: "A"}})
 		doc := renderDocument(t, NewSelect(sel).Component())
 		label := doc.Find("label.ir-field-label")
 		if _, ok := label.Attr("for"); ok {

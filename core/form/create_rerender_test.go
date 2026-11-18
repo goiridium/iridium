@@ -15,7 +15,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/notification"
@@ -108,11 +108,11 @@ func TestCreateFormThatStaysOnThePageStartsAFreshDraftAfterSaving(t *testing.T) 
 			viewdefaults.RegisterDefaultViews()
 
 			tickets := []ticketModel{}
-			definition := form.NewForm[ticketModel](slicedriver.NewSliceDriver(&tickets, nil)).
-				FEID("ticket").
+			definition := form.New[ticketModel](slicedriver.New(&tickets, nil)).
+				ID("ticket").
 				SuccessNotification(notification.New("Ticket saved")).
 				Operation("create").
-				Schema(components.NewInputResolvable[ticketModel, string]("Title")).
+				Schema(fields.NewInput[ticketModel]("Title")).
 				Action(func(ctx *ctxForm.FormSubmit[ticketModel]) error {
 					_, err := ctx.Save()
 					return err

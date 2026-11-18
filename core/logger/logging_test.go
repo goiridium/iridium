@@ -1,6 +1,10 @@
 package logger
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/goiridium/iridium/config"
+)
 
 type countingLogger struct {
 	infoCalls int
@@ -23,7 +27,7 @@ func TestInternalLoggingCanBeDisabled(t *testing.T) {
 
 	// An installed logger gets the levels SetLevel allows (the package starts
 	// at error only, until the app sets InternalLogLevel).
-	SetLevel(LevelInfo)
+	SetLevel(config.LogLevelInfo)
 	recorded := &countingLogger{}
 	SetLogger(recorded)
 	SetEnabled(false)

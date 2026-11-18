@@ -108,7 +108,7 @@ func TestFormSubmitCloneForStateIsolatedFromOriginal(t *testing.T) {
 	}
 }
 
-func TestGetTypedSupportsNativeIntegerWidths(t *testing.T) {
+func TestGetAsSupportsNativeIntegerWidths(t *testing.T) {
 	ctx := &Field[struct{}]{
 		GetArrFn: func(path string, _ bool) ([]string, error) {
 			if path == "Empty" {
@@ -118,7 +118,7 @@ func TestGetTypedSupportsNativeIntegerWidths(t *testing.T) {
 		},
 	}
 
-	unsigned, err := GetTyped[uint8](ctx, "Amount")
+	unsigned, err := ctx.GetAs[uint8]("Amount")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,7 +126,7 @@ func TestGetTypedSupportsNativeIntegerWidths(t *testing.T) {
 		t.Fatalf("expected uint8(255), got %d", unsigned)
 	}
 
-	nullable, err := GetTyped[*uint8](ctx, "Empty")
+	nullable, err := ctx.GetAs[*uint8]("Empty")
 	if err != nil {
 		t.Fatal(err)
 	}

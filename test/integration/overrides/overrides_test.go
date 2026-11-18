@@ -16,7 +16,7 @@ import (
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/blocks"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
@@ -25,23 +25,23 @@ import (
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
-	"github.com/goiridium/iridium/core/field/components/nested"
+	"github.com/goiridium/iridium/core/field/fields"
+	"github.com/goiridium/iridium/core/field/fields/nested"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/field/layout/tabs"
 	"github.com/goiridium/iridium/core/field/layout/wizard"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/iridium"
-	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	corePanel "github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/table"
-	tableAction "github.com/goiridium/iridium/core/table/action"
 	"github.com/goiridium/iridium/core/table/column"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
-	"github.com/goiridium/iridium/core/table/filter"
-	widgetTable "github.com/goiridium/iridium/core/widget/table"
+	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/core/table/filters"
+	"github.com/goiridium/iridium/core/table/tableactions"
+	"github.com/goiridium/iridium/core/widget/tablewidget"
 	"github.com/goiridium/iridium/network/middleware"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
@@ -73,7 +73,7 @@ var guardedOptions = []collections.Pair[string, string]{{Key: "a", Value: "A"}, 
 
 // countResolver overrides the resolver name for one model's types with one
 // that counts its calls and returns what Iridium's own returns.
-func countResolver[T any, M any, C context.CustomContext](name string) func() int64 {
+func countResolver[T any, M any, C ctxBase.CustomContext](name string) func() int64 {
 	var calls atomic.Int64
 	bootstrap.OverrideResolver(name, func(ctx C, v T) (M, error) {
 		calls.Add(1)
@@ -103,64 +103,64 @@ func countView[U any](name string) func() int64 {
 }
 
 func guardedTable(d *slicedriver.SliceDriver[guarded]) *table.TableDefinition[guarded] {
-	return table.NewTable[guarded](d).
+	return table.New[guarded](d).
 		Columns(
-			tableComponents.NewTextColumnResolvable[guarded]("Name"),
-			tableComponents.NewBadgeColumnResolvable[guarded]("Status"),
-			tableComponents.NewIconColumnResolvable[guarded]("Kind").Icon(icons.Building),
-			tableComponents.NewImageColumnResolvable[guarded]("Logo"),
-			tableComponents.NewSelectColumnResolvable[guarded]("Mode").Options(guardedOptions),
-			tableComponents.NewCustomColumnResolvable[guarded]("Extra").Component(templ.Raw(`<span>extra</span>`)),
+			columns.NewText[guarded]("Name"),
+			columns.NewBadge[guarded]("Status"),
+			columns.NewIcon[guarded]("Kind").Icon(icons.Building),
+			columns.NewImage[guarded]("Logo"),
+			columns.NewSelect[guarded]("Mode").Options(guardedOptions),
+			columns.NewCustom[guarded]("Extra").Component(templ.Raw(`<span>extra</span>`)),
 		).
-		Filters(filter.NewTabFilterResolvable[guarded]("Status").Tabs(guardedOptions)).
-		HeaderActions(tableAction.NewHeaderActionResolvable[guarded]("add").
+		Filters(filters.NewTab[guarded]("Status").Tabs(guardedOptions)).
+		HeaderActions(tableactions.NewHeaderAction[guarded]("add").
 			Callback(func(*ctxTable.Table[guarded]) error { return nil })).
-		BulkActions(tableAction.NewBulkActionResolvable[guarded]("verify", nil).
+		BulkActions(tableactions.NewBulkAction[guarded]("verify").
 			Callback(func(*ctxTable.TableBulkAction[guarded]) error { return nil })).
-		RowActions(tableAction.NewRowActionResolvable[guarded]("open", nil).
+		RowActions(tableactions.NewRowAction[guarded]("open").
 			Callback(func(*ctxTable.TableRowAction[guarded]) error { return nil })).
-		GroupedActions(tableAction.NewRowGroupedActionsResolvable[guarded]().
-			MenuActions(actions.NewMenuActionResolvable[*ctxTable.TableRowAction[guarded], guarded]("archive").
+		GroupedActions(tableactions.NewRowGroupedActions[guarded]().
+			MenuActions(actions.NewMenuAction[*ctxTable.TableRowAction[guarded], guarded]("archive").
 				Callback(func(*ctxTable.TableRowAction[guarded]) error { return nil })))
 }
 
 func guardedForm(d *slicedriver.SliceDriver[guarded]) *form.FormDefinitionResolvable[guarded] {
-	return form.NewForm[guarded](d).
+	return form.New[guarded](d).
 		Schema(
-			layout.NewGridResolvable[guarded]("Main").Schema(
-				components.NewInputResolvable[guarded, string]("Name"),
-				components.NewSelectResolvable[guarded, string]("Kind").Options(guardedOptions),
-				components.NewSelectResolvable[guarded, string]("Mode").Options(guardedOptions).Native(),
-				components.NewRadioResolvable[guarded, string]("Choice").Options(guardedOptions),
+			layout.NewGrid[guarded]("Main").Schema(
+				fields.NewInput[guarded]("Name"),
+				fields.NewSelect[guarded]("Kind").Options(guardedOptions),
+				fields.NewSelect[guarded]("Mode").Options(guardedOptions).Native(),
+				fields.NewRadio[guarded]("Choice").Options(guardedOptions),
 			),
-			layout.NewCardResolvable[guarded]("Details").Schema(
-				components.NewTextAreaResolvable[guarded, string]("Notes"),
-				components.NewSwitchResolvable[guarded, bool]("Active"),
+			layout.NewCard[guarded]("Details").Schema(
+				fields.NewTextArea[guarded]("Notes"),
+				fields.NewSwitch[guarded]("Active"),
 			),
-			layout.NewFieldSetResolvable[guarded]("Look").Schema(
-				components.NewColorResolvable[guarded, string]("Colour"),
-				components.NewRangeResolvable[guarded, float64]("Score"),
+			layout.NewFieldSet[guarded]("Look").Schema(
+				fields.NewColor[guarded]("Colour"),
+				fields.NewRange[guarded]("Score"),
 			),
-			tabs.NewTabContainerResolvable[guarded]("Tabs").Schema(
-				tabs.NewTabResolvable[guarded]("Dates").Schema(
-					components.NewTimeResolvable[guarded, time.Time]("Founded"),
+			tabs.NewTabContainer[guarded]("Tabs").Schema(
+				tabs.NewTab[guarded]("Dates").Schema(
+					fields.NewTime[guarded]("Founded"),
 				),
 			),
-			repeater.NewRepeaterResolvable[guarded]("Items").Schema(
-				components.NewInputResolvable[guarded, string]("Label"),
+			repeater.NewRepeater[guarded]("Items").Schema(
+				fields.NewInput[guarded]("Label"),
 			),
-			repeater.NewKeyValueResolvable[guarded]("Attributes"),
+			repeater.NewKeyValue[guarded]("Attributes"),
 		).
 		Action(func(*ctxForm.FormSubmit[guarded]) error { return nil })
 }
 
 func guardedWizardForm(d *slicedriver.SliceDriver[guarded]) *form.FormDefinitionResolvable[guarded] {
-	return form.NewForm[guarded](d).
+	return form.New[guarded](d).
 		Schema(
-			wizard.NewWizardResolvable[guarded]("Wizard").Schema(
-				wizard.NewWizardStepResolvable[guarded]("Files").Schema(
-					components.NewFileUploadResolvable[guarded]("Logo").Path("logos"),
-					components.NewCustomResolvable[guarded]("Extra").Component(templ.Raw(`<span>extra</span>`)),
+			wizard.NewWizard[guarded]("Wizard").Schema(
+				wizard.NewWizardStep[guarded]("Files").Schema(
+					fields.NewFileUpload[guarded]("Logo").Path("logos"),
+					fields.NewCustom[guarded]("Extra").Component(templ.Raw(`<span>extra</span>`)),
 				),
 			),
 		).
@@ -172,30 +172,30 @@ func guardedWizardForm(d *slicedriver.SliceDriver[guarded]) *form.FormDefinition
 func serveGuarded(t *testing.T) *http.ServeMux {
 	t.Helper()
 	rows := []guarded{{ID: 1, Name: "Ada", Status: "a", Kind: "a", Mode: "a", Choice: "a", Items: []guardedItem{{Label: "first"}}}}
-	d := slicedriver.NewSliceDriver(&rows, nil)
+	d := slicedriver.New(&rows, nil)
 
-	cfg := iridiumconfig.NewIridiumConfig()
+	cfg := iridiumconfig.New()
 	// Test-only keys - never use these values in production
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
-	cfg.AppEnv = "test"
+	cfg.AppEnv = iridiumconfig.EnvTest
 
 	mux := http.NewServeMux()
-	iridium.NewIridiumApp(cfg).
-		RegisterPanels(corePanel.NewPanel(mux).
+	iridium.NewApp(cfg).
+		RegisterPanels(corePanel.New(mux).
 			ID("test").
 			Path("test").
-			PanelItems(resource.NewResource[guarded]("Guarded").Pages(
-				panel.NewPanelTablePage[guarded]("", "", guardedTable(d)),
-				panel.NewPanelFormPage[guarded]("create", "create", guardedForm(d)),
-				panel.NewPanelFormRecordPage[guarded]("edit", "{id}/edit", guardedForm(d)),
-				panel.NewPanelFormRecordPage[guarded]("view", "{id}/view", guardedForm(d).Disabled()).
+			PanelItems(resource.New[guarded]("Guarded").Pages(
+				pages.NewPanelTablePage[guarded]("", "", guardedTable(d)),
+				pages.NewPanelFormPage[guarded]("create", "create", guardedForm(d)),
+				pages.NewPanelFormRecordPage[guarded]("edit", "{id}/edit", guardedForm(d)),
+				pages.NewPanelFormRecordPage[guarded]("view", "{id}/view", guardedForm(d).Disabled()).
 					Operation(enum.FormOperationView.String()),
-				panel.NewPanelFormPage[guarded]("wizard", "wizard", guardedWizardForm(d)),
-				panel.NewCustomPanelPage("Widgets", "widgets").
-					HeaderWidgets(widgetTable.NewTableWidgetResolvable("table", guardedTable(d))),
+				pages.NewPanelFormPage[guarded]("wizard", "wizard", guardedWizardForm(d)),
+				pages.NewCustomPanelPage("Widgets", "widgets").
+					HeaderWidgets(tablewidget.New("table", guardedTable(d))),
 			)).
-			Middleware(middleware.RecoveryMiddleware, middleware.SecurityHeaders)).
+			Middleware(middleware.Recovery, middleware.SecurityHeaders)).
 		Initialize(mux)
 	return mux
 }
@@ -210,18 +210,18 @@ func TestAnOverrideForOneModelsTypesRuns(t *testing.T) {
 	type M = guarded
 	overrides := map[string]func() int64{
 		// Fields and layouts.
-		"input field":       countResolver[*components.InputResolvable[M, string], *components.InputConcrete, *ctxForm.Field[M]](resolvers.InputResolver),
-		"select field":      countResolver[*components.SelectResolvable[M, string], *components.SelectConcrete, *ctxForm.Field[M]](resolvers.SelectResolver),
-		"native select":     countResolver[*components.SelectResolvable[M, string], *components.SelectNativeConcrete, *ctxForm.Field[M]](resolvers.SelectNativeResolver),
-		"radio field":       countResolver[*components.RadioResolvable[M, string], *components.RadioConcrete, *ctxForm.Field[M]](resolvers.RadioResolver),
-		"text area":         countResolver[*components.TextAreaResolvable[M, string], *components.TextAreaConcrete, *ctxForm.Field[M]](resolvers.TextAreaResolver),
-		"switch field":      countResolver[*components.SwitchResolvable[M, bool], *components.SwitchConcrete, *ctxForm.Field[M]](resolvers.SwitchResolver),
-		"colour field":      countResolver[*components.ColorResolvable[M, string], *components.ColorConcrete, *ctxForm.Field[M]](resolvers.ColorResolver),
-		"time field":        countResolver[*components.TimeResolvable[M, time.Time], *components.TimeConcrete, *ctxForm.Field[M]](resolvers.TimeResolver),
-		"range field":       countResolver[*components.RangeResolvable[M, float64], *components.RangeConcrete, *ctxForm.Field[M]](resolvers.RangeResolver),
-		"file upload":       countResolver[*components.FileUploadResolvable[M, string], *components.FileUploadConcrete, *ctxForm.Field[M]](resolvers.FileUploadResolver),
+		"input field":       countResolver[*fields.InputResolvable[M], *fields.InputConcrete, *ctxForm.Field[M]](resolvers.InputResolver),
+		"select field":      countResolver[*fields.SelectResolvable[M], *fields.SelectConcrete, *ctxForm.Field[M]](resolvers.SelectResolver),
+		"native select":     countResolver[*fields.SelectResolvable[M], *fields.SelectNativeConcrete, *ctxForm.Field[M]](resolvers.SelectNativeResolver),
+		"radio field":       countResolver[*fields.RadioResolvable[M], *fields.RadioConcrete, *ctxForm.Field[M]](resolvers.RadioResolver),
+		"text area":         countResolver[*fields.TextAreaResolvable[M], *fields.TextAreaConcrete, *ctxForm.Field[M]](resolvers.TextAreaResolver),
+		"switch field":      countResolver[*fields.SwitchResolvable[M], *fields.SwitchConcrete, *ctxForm.Field[M]](resolvers.SwitchResolver),
+		"colour field":      countResolver[*fields.ColorResolvable[M], *fields.ColorConcrete, *ctxForm.Field[M]](resolvers.ColorResolver),
+		"time field":        countResolver[*fields.TimeResolvable[M], *fields.TimeConcrete, *ctxForm.Field[M]](resolvers.TimeResolver),
+		"range field":       countResolver[*fields.RangeResolvable[M], *fields.RangeConcrete, *ctxForm.Field[M]](resolvers.RangeResolver),
+		"file upload":       countResolver[*fields.FileUploadResolvable[M], *fields.FileUploadConcrete, *ctxForm.Field[M]](resolvers.FileUploadResolver),
 		"file upload setup": countResolver[*nested.FileUploadConfigResolvable[M], *nested.FileUploadConfigConcrete, *ctxForm.Field[M]](resolvers.FileUploadConfigResolver),
-		"custom field":      countResolver[*components.CustomResolvable[M], *components.CustomConcrete, *ctxForm.Field[M]](resolvers.CustomResolver),
+		"custom field":      countResolver[*fields.CustomResolvable[M], *fields.CustomConcrete, *ctxForm.Field[M]](resolvers.CustomResolver),
 		"field base":        countResolver[*field.BaseFieldResolvable[M], *field.BaseFieldConcrete, *ctxForm.Field[M]](resolvers.BaseFieldResolver),
 		"form field base":   countResolver[*field.BaseFormFieldResolvable[M], *field.BaseFormFieldConcrete, *ctxForm.Field[M]](resolvers.BaseFormFieldResolver),
 		"layout base":       countResolver[*field.BaseFormFieldLayoutResolvable[M], *field.BaseFormFieldLayoutConcrete, *ctxForm.Field[M]](resolvers.BaseFormFieldLayoutResolver),
@@ -246,45 +246,45 @@ func TestAnOverrideForOneModelsTypesRuns(t *testing.T) {
 		"column base":        countResolver[*column.ColumnResolvable[M], *column.ColumnConcrete[M], *ctxDriver.Column](resolvers.BaseColumnResolver),
 		"column base cell":   countResolver[*column.ColumnConcrete[M], *column.ColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.BaseColumnResolver),
 		"column cell":        countResolver[*column.ColumnCellResolvable[M], *column.ColumnCellConcrete[M], *ctxDriver.TableCell[M]](resolvers.TableCellResolver),
-		"text column":        countResolver[*tableComponents.TextColumnResolvable[M], *tableComponents.TextColumnConcrete[M], *ctxDriver.Column](resolvers.TextColumnResolver),
-		"text column cell":   countResolver[*tableComponents.TextColumnConcrete[M], *tableComponents.TextColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.TextColumnResolver),
-		"text column view":   countView[*tableComponents.TextColumnInstance[M]](views.TextColumn),
-		"text cell":          countResolver[*tableComponents.TextColumnCellResolvable[M], *tableComponents.TextColumnCellConcrete, *ctxDriver.TableCell[M]](resolvers.TextColumnResolver),
-		"badge column":       countResolver[*tableComponents.BadgeColumnResolvable[M], *tableComponents.BadgeColumnConcrete[M], *ctxDriver.Column](resolvers.BadgeColumnResolver),
-		"badge column cell":  countResolver[*tableComponents.BadgeColumnConcrete[M], *tableComponents.BadgeColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.BadgeColumnResolver),
-		"badge column view":  countView[*tableComponents.BadgeColumnInstance[M]](views.BadgeColumn),
-		"badge cell":         countResolver[*tableComponents.BadgeColumnCellResolvable[M], *tableComponents.BadgeColumnCellConcrete, *ctxDriver.TableCell[M]](resolvers.BadgeColumnResolver),
-		"icon column":        countResolver[*tableComponents.IconColumnResolvable[M], *tableComponents.IconColumnConcrete[M], *ctxDriver.Column](resolvers.IconColumnResolver),
-		"icon column cell":   countResolver[*tableComponents.IconColumnConcrete[M], *tableComponents.IconColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.IconColumnResolver),
-		"icon column view":   countView[*tableComponents.IconColumnInstance[M]](views.IconColumn),
-		"icon cell":          countResolver[*tableComponents.IconColumnCellResolvable[M], *tableComponents.IconColumnCellConcrete, *ctxDriver.TableCell[M]](resolvers.IconColumnResolver),
-		"image column":       countResolver[*tableComponents.ImageColumnResolvable[M], *tableComponents.ImageColumnConcrete[M], *ctxDriver.Column](resolvers.ImageColumnResolver),
-		"image column cell":  countResolver[*tableComponents.ImageColumnConcrete[M], *tableComponents.ImageColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.ImageColumnResolver),
-		"image column view":  countView[*tableComponents.ImageColumnInstance[M]](views.ImageColumn),
-		"image cell":         countResolver[*tableComponents.ImageColumnCellResolvable[M], *tableComponents.ImageColumnCellConcrete, *ctxDriver.TableCell[M]](resolvers.ImageColumnResolver),
-		"select column":      countResolver[*tableComponents.SelectColumnResolvable[M], *tableComponents.SelectColumnConcrete[M], *ctxDriver.Column](resolvers.SelectColumnResolver),
-		"select column cell": countResolver[*tableComponents.SelectColumnConcrete[M], *tableComponents.SelectColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.SelectColumnResolver),
-		"select column view": countView[*tableComponents.SelectColumnInstance[M]](views.SelectColumn),
-		"custom column":      countResolver[*tableComponents.CustomColumnResolvable[M], *tableComponents.CustomColumnConcrete[M], *ctxDriver.Column](resolvers.CustomColumnResolver),
-		"custom column cell": countResolver[*tableComponents.CustomColumnConcrete[M], *tableComponents.CustomColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.CustomColumnResolver),
-		"custom column view": countView[*tableComponents.CustomColumnInstance[M]](views.CustomColumn),
-		"custom cell":        countResolver[*tableComponents.CustomColumnCellResolvable[M], *tableComponents.CustomColumnCellConcrete, *ctxDriver.TableCell[M]](resolvers.CustomColumnResolver),
-		"tab filter view":    countView[*filter.TabFilterConcrete[M]](views.TableTabsFilter),
+		"text column":        countResolver[*columns.TextColumnResolvable[M], *columns.TextColumnConcrete[M], *ctxDriver.Column](resolvers.TextColumnResolver),
+		"text column cell":   countResolver[*columns.TextColumnConcrete[M], *columns.TextColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.TextColumnResolver),
+		"text column view":   countView[*columns.TextColumnInstance[M]](views.TextColumn),
+		"text cell":          countResolver[*columns.TextColumnCellResolvable[M], *columns.TextColumnCellConcrete, *ctxDriver.TableCell[M]](resolvers.TextColumnResolver),
+		"badge column":       countResolver[*columns.BadgeColumnResolvable[M], *columns.BadgeColumnConcrete[M], *ctxDriver.Column](resolvers.BadgeColumnResolver),
+		"badge column cell":  countResolver[*columns.BadgeColumnConcrete[M], *columns.BadgeColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.BadgeColumnResolver),
+		"badge column view":  countView[*columns.BadgeColumnInstance[M]](views.BadgeColumn),
+		"badge cell":         countResolver[*columns.BadgeColumnCellResolvable[M], *columns.BadgeColumnCellConcrete, *ctxDriver.TableCell[M]](resolvers.BadgeColumnResolver),
+		"icon column":        countResolver[*columns.IconColumnResolvable[M], *columns.IconColumnConcrete[M], *ctxDriver.Column](resolvers.IconColumnResolver),
+		"icon column cell":   countResolver[*columns.IconColumnConcrete[M], *columns.IconColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.IconColumnResolver),
+		"icon column view":   countView[*columns.IconColumnInstance[M]](views.IconColumn),
+		"icon cell":          countResolver[*columns.IconColumnCellResolvable[M], *columns.IconColumnCellConcrete, *ctxDriver.TableCell[M]](resolvers.IconColumnResolver),
+		"image column":       countResolver[*columns.ImageColumnResolvable[M], *columns.ImageColumnConcrete[M], *ctxDriver.Column](resolvers.ImageColumnResolver),
+		"image column cell":  countResolver[*columns.ImageColumnConcrete[M], *columns.ImageColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.ImageColumnResolver),
+		"image column view":  countView[*columns.ImageColumnInstance[M]](views.ImageColumn),
+		"image cell":         countResolver[*columns.ImageColumnCellResolvable[M], *columns.ImageColumnCellConcrete, *ctxDriver.TableCell[M]](resolvers.ImageColumnResolver),
+		"select column":      countResolver[*columns.SelectColumnResolvable[M], *columns.SelectColumnConcrete[M], *ctxDriver.Column](resolvers.SelectColumnResolver),
+		"select column cell": countResolver[*columns.SelectColumnConcrete[M], *columns.SelectColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.SelectColumnResolver),
+		"select column view": countView[*columns.SelectColumnInstance[M]](views.SelectColumn),
+		"custom column":      countResolver[*columns.CustomColumnResolvable[M], *columns.CustomColumnConcrete[M], *ctxDriver.Column](resolvers.CustomColumnResolver),
+		"custom column cell": countResolver[*columns.CustomColumnConcrete[M], *columns.CustomColumnInstance[M], *ctxDriver.TableCell[M]](resolvers.CustomColumnResolver),
+		"custom column view": countView[*columns.CustomColumnInstance[M]](views.CustomColumn),
+		"custom cell":        countResolver[*columns.CustomColumnCellResolvable[M], *columns.CustomColumnCellConcrete, *ctxDriver.TableCell[M]](resolvers.CustomColumnResolver),
+		"tab filter view":    countView[*filters.TabFilterConcrete[M]](views.TableTabsFilter),
 
 		// The table's actions and their buttons.
 		"row action":          countResolver[*actions.ActionResolvable[*ctxTable.TableRowAction[M], *ctxTable.TableRowAction[M], M], *actions.ActionConcrete, *ctxTable.TableRowAction[M]](resolvers.BaseActionResolver),
 		"bulk action":         countResolver[*actions.ActionResolvable[*ctxTable.TableBulkAction[M], *ctxTable.Table[M], M], *actions.ActionConcrete, *ctxTable.Table[M]](resolvers.BaseActionResolver),
 		"header action":       countResolver[*actions.ActionResolvable[*ctxTable.Table[M], *ctxTable.Table[M], M], *actions.ActionConcrete, *ctxTable.Table[M]](resolvers.BaseActionResolver),
-		"grouped actions":     countResolver[*tableAction.RowGroupedActionsResolvable[M], *tableAction.RowGroupedActionsConcrete, *ctxTable.TableRowAction[M]](resolvers.GroupedActionResolver),
+		"grouped actions":     countResolver[*tableactions.RowGroupedActionsResolvable[M], *tableactions.RowGroupedActionsConcrete, *ctxTable.TableRowAction[M]](resolvers.GroupedActionResolver),
 		"row action button":   countResolver[*blocks.ButtonResolvable[*ctxTable.TableRowAction[M]], *blocks.ButtonConcrete, *ctxTable.TableRowAction[M]](resolvers.ButtonResolver),
 		"table action button": countResolver[*blocks.ButtonResolvable[*ctxTable.Table[M]], *blocks.ButtonConcrete, *ctxTable.Table[M]](resolvers.ButtonResolver),
 
 		// Pages and widgets.
-		"table page":       countResolver[*panel.PanelTablePage[M], *panel.PanelPageInstance, *ctxPanel.PanelPage](resolvers.TablePanelPageResolver),
-		"form page":        countResolver[*panel.PanelFormPage[M], *panel.PanelPageInstance, *ctxPanel.PanelPage](resolvers.FormPanelPageResolver),
-		"record form page": countResolver[*panel.PanelFormRecordPage[M], *panel.PanelPageInstance, *ctxPanel.PanelPageRecord[M]](resolvers.RecordFormPanelPageResolver),
-		"record page base": countResolver[*panel.PanelPageResolvable[*ctxPanel.PanelPageRecord[M]], *panel.PanelPageConcrete, *ctxPanel.PanelPageRecord[M]](resolvers.BasePanelPageResolver),
-		"table widget":     countResolver[*widgetTable.TableWidgetResolvable[M], *widgetTable.TableWidgetInstance, *ctxWidget.Widget](resolvers.TableWidgetResolver),
+		"table page":       countResolver[*pages.PanelTablePage[M], *pages.PanelPageInstance, *ctxPanel.PanelPage](resolvers.TablePanelPageResolver),
+		"form page":        countResolver[*pages.PanelFormPage[M], *pages.PanelPageInstance, *ctxPanel.PanelPage](resolvers.FormPanelPageResolver),
+		"record form page": countResolver[*pages.PanelFormRecordPage[M], *pages.PanelPageInstance, *ctxPanel.PanelPageRecord[M]](resolvers.RecordFormPanelPageResolver),
+		"record page base": countResolver[*pages.PanelPageResolvable[*ctxPanel.PanelPageRecord[M]], *pages.PanelPageConcrete, *ctxPanel.PanelPageRecord[M]](resolvers.BasePanelPageResolver),
+		"table widget":     countResolver[*tablewidget.TableWidgetResolvable[M], *tablewidget.TableWidgetInstance, *ctxWidget.Widget](resolvers.TableWidgetResolver),
 	}
 
 	mux := serveGuarded(t)

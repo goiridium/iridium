@@ -12,7 +12,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/field/layout/tabs"
 	"github.com/goiridium/iridium/core/form"
@@ -27,10 +27,10 @@ func TestTabRepeaterTriggerAddsAndSavesOnlyItsOwnCollection(t *testing.T) {
 	batch.RegisterUserType[pathModel]()
 	viewdefaults.RegisterDefaultViews()
 	rows := []pathModel{{ID: 1, Archive: pathArchive{Items: []pathLine{{Note: "keep"}}}}}
-	def := form.NewForm[pathModel](slicedriver.NewSliceDriver(&rows, nil)).FEID("tabbed").Operation("edit").Schema(
-		tabs.NewTabContainerResolvable[pathModel]("Options").Schema(
-			tabs.NewTabResolvable[pathModel]("Current").Schema(
-				repeater.NewRepeaterResolvable[pathModel]("Items").Schema(components.NewInputResolvable[pathModel, string]("Note")),
+	def := form.New[pathModel](slicedriver.New(&rows, nil)).ID("tabbed").Operation("edit").Schema(
+		tabs.NewTabContainer[pathModel]("Options").Schema(
+			tabs.NewTab[pathModel]("Current").Schema(
+				repeater.NewRepeater[pathModel]("Items").Schema(fields.NewInput[pathModel]("Note")),
 			),
 		),
 	)

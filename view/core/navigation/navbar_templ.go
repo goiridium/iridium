@@ -12,11 +12,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 	coreNav "github.com/goiridium/iridium/core/layout/navigation"
 	"github.com/goiridium/iridium/core/security/csp"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/routes"
 )
 
@@ -138,7 +138,7 @@ func NavBar(nav *coreNav.NavBar) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = bootstrap.MustResolveStaticView(hooks.NavLeftTop).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = registry.MustResolveStaticView(hooks.NavLeftTop).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -225,7 +225,7 @@ func NavBar(nav *coreNav.NavBar) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = bootstrap.MustResolveStaticView(hooks.NavLeftBottom).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = registry.MustResolveStaticView(hooks.NavLeftBottom).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

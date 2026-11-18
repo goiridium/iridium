@@ -3,10 +3,10 @@ package repeater
 import (
 	"errors"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/routes"
 )
 
@@ -17,7 +17,7 @@ func RegisterKeyValueResolvers[T core.Model]() {
 }
 
 func registerKeyValueResolvers[T core.Model]() {
-	bootstrap.RegisterContextResolver[*KeyValueResolvable[T], *KeyValueConcrete, *ctxForm.Field[T]](
+	registry.RegisterContextResolver[*KeyValueResolvable[T], *KeyValueConcrete, *ctxForm.Field[T]](
 		resolvers.KeyValueResolver, func(ctx *ctxForm.Field[T], v *KeyValueResolvable[T]) (*KeyValueConcrete, error) {
 			if v.SlugResolver == nil {
 				return nil, errors.New("key-value field: SlugResolver was never set; was this field added to a form?")
@@ -33,7 +33,7 @@ func registerKeyValueResolvers[T core.Model]() {
 					ReorderableBool:             v.ReorderableBool.Get(ctx),
 					MinCount:                    v.MinRowCount.Get(&ctx.FormSubmit),
 					MaxCount:                    v.MaxRowCount.Get(&ctx.FormSubmit),
-					LiveRoute:                   ctx.GetPanelPath() + route + routes.FormLiveRoute,
+					LiveRoute:                   ctx.PanelPath() + route + routes.FormLiveRoute,
 				},
 				KeyLabelStr:   v.KeyLabelStr.Get(ctx),
 				ValueLabelStr: v.ValueLabelStr.Get(ctx),

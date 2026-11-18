@@ -5,7 +5,7 @@ Iridium is an `http.Handler` (your `*http.ServeMux`) plus a server it runs for y
 ## `Serve`: Iridium owns the process
 
 ```go
-if err := iridium.NewIridiumApp(cfg).RegisterPanels(admin).Serve(mux); err != nil {
+if err := iridium.NewApp(cfg).RegisterPanels(admin).Serve(mux); err != nil {
 	log.Fatal(err)
 }
 ```

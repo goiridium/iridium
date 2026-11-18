@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -42,11 +42,11 @@ func TestSavingAModelWithoutAnIDSucceeds(t *testing.T) {
 	batch.RegisterUserType[logEntryModel]()
 	viewdefaults.RegisterDefaultViews()
 	var rows []logEntryModel
-	store := appendOnlyDriver{SliceDriver: slicedriver.NewSliceDriver(&[]logEntryModel{}, nil), stored: &rows}
-	definition := form.NewForm[logEntryModel](store).
-		FEID("log").
+	store := appendOnlyDriver{SliceDriver: slicedriver.New(&[]logEntryModel{}, nil), stored: &rows}
+	definition := form.New[logEntryModel](store).
+		ID("log").
 		Operation("create").
-		Schema(components.NewInputResolvable[logEntryModel, string]("Message"))
+		Schema(fields.NewInput[logEntryModel]("Message"))
 	resolvable := form.NewFormResolvable("log", definition)
 	mux := http.NewServeMux()
 	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))

@@ -2,9 +2,9 @@ package menu
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/view/core/field/layout"
 )
 
@@ -96,5 +96,5 @@ func (mc *MenuConcrete) ShouldHideAvatar() bool {
 }
 
 func (mc *MenuConcrete) Component() templ.Component {
-	return bootstrap.MustResolveTypedView(views.Menu, mc)
+	return registry.MustResolveTypedView(views.Menu, mc)
 }

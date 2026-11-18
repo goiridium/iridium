@@ -12,7 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/network/request"
 )
 
@@ -21,10 +21,10 @@ func perPageTable(rows int) *table.TableDefinition[renderedTableModel] {
 	for i := 1; i <= rows; i++ {
 		models = append(models, renderedTableModel{ID: uint(i), Status: "open"})
 	}
-	return table.NewTable[renderedTableModel](slicedriver.NewSliceDriver(&models, nil)).
-		FEID("events").
-		PerPage([]uint{25, 10, 50}).
-		Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status"))
+	return table.New[renderedTableModel](slicedriver.New(&models, nil)).
+		ID("events").
+		PerPage(25, 10, 50).
+		Columns(columns.NewText[renderedTableModel]("Status"))
 }
 
 // PerPage documents its first option as the default page size. Requests
@@ -49,10 +49,10 @@ func TestTableUsesFirstPerPageOptionByDefault(t *testing.T) {
 	t.Run("stored page size", func(t *testing.T) {
 		definition := perPageTable(80).
 			Persist().
-			LoadTableStateUsing(func(*ctxDriver.Column, string) (*request.TableRequest, error) {
+			LoadTableStateUsing(func(*ctxDriver.Table, string) (*request.TableRequest, error) {
 				return &request.TableRequest{Page: 1, PerPage: 50}, nil
 			}).
-			SaveTableStateUsing(func(*ctxDriver.Column, string, request.TableRequest) error { return nil })
+			SaveTableStateUsing(func(*ctxDriver.Table, string, request.TableRequest) error { return nil })
 		body := responseBody(t, serveTable(t, definition, "/events/table/data"))
 		if got := strings.Count(body, "data-row-id="); got != 50 {
 			t.Fatalf("rows = %d, want the stored 50", got)

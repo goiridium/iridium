@@ -1,8 +1,7 @@
 package root
 
 import (
-	"encoding/json"
-	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/asset"
@@ -41,7 +40,7 @@ templ document() {
 				csrf := ctx.Value(ctxkeys.CSRF)
 				csrfStr, _ := csrf.(string)
 				panelPath, _ := ctx.Value(ctxkeys.PanelPath).(string)
-				clientTranslations, _ := json.Marshal(i18n.ClientCatalog(ctx))
+				clientTranslations := i18n.ClientCatalogJSON(ctx)
 			}}
 			<title>{ DocumentTitle(PageTitle(ctx), config.Config.AppName) }</title>
 			<meta charset="UTF-8"/>
@@ -53,7 +52,7 @@ templ document() {
 			<meta id="iridium-theme-color" name="theme-color" content="#ffffff"/>
 			<meta name="csrf-token" content={ csrfStr }/>
 			<meta name="iridium-panel-path" content={ panelPath }/>
-			<meta id="iridium-translations" data-messages={ string(clientTranslations) }/>
+			<meta id="iridium-translations" data-messages={ clientTranslations }/>
 			// Sets the light or dark theme before the page paints.
 			@templ.Raw(ThemeScript(nonce))
 			<script type="module" src={ irScript } nonce={ nonce }></script>
@@ -72,10 +71,10 @@ templ document() {
 				data-htmx-preload="true"
 			}
 		>
-			@bootstrap.MustResolveStaticView(hooks.RootTop)
+			@registry.MustResolveStaticView(hooks.RootTop)
 			{ children... }
 			@notification.NotificationCentre()
-			@bootstrap.MustResolveStaticView(hooks.RootBottom)
+			@registry.MustResolveStaticView(hooks.RootBottom)
 		</body>
 	</html>
 }

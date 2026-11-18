@@ -64,7 +64,11 @@ func (rg *{{.Name}}Resolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T])
 
 // ColumnSpanFull allows you to set a full column span for your layout. This is for the grid/form that contains your layout.
 // For controlling the column span of the fields inside your layout, use the SchemaColumns methods.
-func (rg *{{.Name}}Resolvable[T]) ColumnSpanFull() *{{.Name}}Resolvable[T] {
+func (rg *{{.Name}}Resolvable[T]) ColumnSpanFull(on ...bool) *{{.Name}}Resolvable[T] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&rg.ColumnSpanMap,map[string]int(nil))
+		return rg
+	}
 	tools.SetFieldValue(&rg.ColumnSpanMap, map[string]int{})
 	return rg
 }
@@ -92,8 +96,8 @@ func (rg *{{.Name}}Resolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Fiel
 }
 
 // Hidden hides the field from the form. When enabled, no content will be rendered for this field.
-func (ir *{{.Name}}Resolvable[T]) Hidden() *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, true)
+func (ir *{{.Name}}Resolvable[T]) Hidden(on ...bool) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) == 0 || on[0])
 	return ir
 }
 
@@ -104,12 +108,8 @@ func (ir *{{.Name}}Resolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) boo
 }
 
 // Visible makes the layout visible. By default, all layouts are visible. See Hidden for the inverse.
-func (ir *{{.Name}}Resolvable[T]) Visible(con ...bool) *{{.Name}}Resolvable[T] {
-	if len(con) > 0 {
-		tools.SetFieldValue(&ir.HiddenBool, !con[0])
-		return ir
-	}
-	tools.SetFieldValue(&ir.HiddenBool, false)
+func (ir *{{.Name}}Resolvable[T]) Visible(on ...bool) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, len(on) > 0 && !on[0])
 	return ir
 }
 
@@ -124,8 +124,8 @@ func (ir *{{.Name}}Resolvable[T]) VisibleFn(value func(ctx *ctxForm.Field[T]) bo
 // Disabled disables this layout. When a layout is disabled, every form
 // component nested underneath it is disabled too (they can not be interacted
 // with and are not submitted with the form).
-func (ir *{{.Name}}Resolvable[T]) Disabled() *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&ir.DisabledBool, true)
+func (ir *{{.Name}}Resolvable[T]) Disabled(on ...bool) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&ir.DisabledBool, len(on) == 0 || on[0])
 	return ir
 }
 

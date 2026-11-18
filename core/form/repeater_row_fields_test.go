@@ -12,16 +12,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -61,14 +61,14 @@ func newKeptRowsHarness(t *testing.T) *keptRowsHarness {
 		rows: []keptRowsModel{{ID: 1, Name: "old", Items: []keptRow{storedRow(11, "a", "s1"), storedRow(12, "b", "s2")}}},
 		mux:  http.NewServeMux(),
 	}
-	definition := form.NewForm[keptRowsModel](slicedriver.NewSliceDriver(&h.rows, nil)).
-		FEID("kept-rows").
+	definition := form.New[keptRowsModel](slicedriver.New(&h.rows, nil)).
+		ID("kept-rows").
 		Operation("edit").
 		RerenderAfterSubmit().
 		Schema(
-			components.NewInputResolvable[keptRowsModel, string]("Name"),
-			repeater.NewRepeaterResolvable[keptRowsModel]("Items").Deletable().Reorderable().Duplicable().
-				Schema(components.NewInputResolvable[keptRowsModel, string]("Note")),
+			fields.NewInput[keptRowsModel]("Name"),
+			repeater.NewRepeater[keptRowsModel]("Items").Deletable().Reorderable().Duplicable().
+				Schema(fields.NewInput[keptRowsModel]("Note")),
 		)
 	h.resolvable = form.NewFormResolvable("kept-rows/{id}", definition)
 	form.RegisterRoutes(h.resolvable, wrapper.NewGeneralMux(h.mux))
@@ -112,7 +112,7 @@ func (h *keptRowsHarness) save(t *testing.T, checkpoint *form.FormConcrete, cook
 	request.SetPathValue("id", "1")
 	request.Header.Set("HX-Request", "true")
 	request.Header.Set("HX-Current-URL", "/kept-rows/1/edit")
-	rerendered, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[keptRowsModel], *form.FormConcrete, *ctxForm.FormSubmit[keptRowsModel]](
+	rerendered, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[keptRowsModel], *form.FormConcrete, *ctxForm.FormSubmit[keptRowsModel]](
 		httptest.NewRecorder(), request, resolvers.FormResolverAction, h.resolvable,
 	)
 	if err != nil {
@@ -260,12 +260,12 @@ func TestKeylessRepeaterRowsKeepTheirFieldsAcrossSaves(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	earlier := keptRowCreated.Add(-time.Hour)
 	rows := []keylessRowsModel{{ID: 1, Items: []keylessRow{{"a", earlier}, {"b", keptRowCreated}}}}
-	definition := form.NewForm[keylessRowsModel](slicedriver.NewSliceDriver(&rows, nil)).
-		FEID("keyless").
+	definition := form.New[keylessRowsModel](slicedriver.New(&rows, nil)).
+		ID("keyless").
 		Operation("edit").
 		RerenderAfterSubmit().
-		Schema(repeater.NewRepeaterResolvable[keylessRowsModel]("Items").Deletable().
-			Schema(components.NewInputResolvable[keylessRowsModel, string]("Note")))
+		Schema(repeater.NewRepeater[keylessRowsModel]("Items").Deletable().
+			Schema(fields.NewInput[keylessRowsModel]("Note")))
 	resolvable := form.NewFormResolvable("keyless/{id}", definition)
 
 	save := func(checkpoint *form.FormConcrete, cookies []*http.Cookie, submitted url.Values, commands ...formstate.StructuralCommand) *form.FormConcrete {
@@ -279,7 +279,7 @@ func TestKeylessRepeaterRowsKeepTheirFieldsAcrossSaves(t *testing.T) {
 		request.SetPathValue("id", "1")
 		request.Header.Set("HX-Request", "true")
 		request.Header.Set("HX-Current-URL", "/keyless/1/edit")
-		rerendered, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[keylessRowsModel], *form.FormConcrete, *ctxForm.FormSubmit[keylessRowsModel]](
+		rerendered, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[keylessRowsModel], *form.FormConcrete, *ctxForm.FormSubmit[keylessRowsModel]](
 			httptest.NewRecorder(), request, resolvers.FormResolverAction, resolvable,
 		)
 		if err != nil {

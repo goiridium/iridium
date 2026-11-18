@@ -100,8 +100,8 @@ func (a *Asset) Package(name string) *Asset {
 // LoadedOnRequest opts the asset out of automatic <head> injection. Fetch its
 // URL yourself with StyleHref / ScriptSrc to load it on demand (e.g. only on a
 // page that needs it).
-func (a *Asset) LoadedOnRequest() *Asset {
-	a.lazy = true
+func (a *Asset) LoadedOnRequest(on ...bool) *Asset {
+	a.lazy = len(on) == 0 || on[0]
 	return a
 }
 
@@ -127,7 +127,11 @@ func (a *Asset) Theme(name string) *Asset {
 
 // DefaultTheme makes this theme the initial custom stylesheet when the browser
 // has no saved preference. Iridium's built-in theme is used when none is marked.
-func (a *Asset) DefaultTheme() *Asset {
+func (a *Asset) DefaultTheme(on ...bool) *Asset {
+	if len(on) > 0 && !on[0] {
+		a.defaultTheme = false
+		return a
+	}
 	if a.kind != kindCSS || a.theme == "" {
 		logger.Assert("asset.DefaultTheme: call Theme before DefaultTheme")
 		return a
@@ -137,14 +141,14 @@ func (a *Asset) DefaultTheme() *Asset {
 }
 
 // Module renders a JS asset as <script type="module">. No-op for CSS.
-func (a *Asset) Module() *Asset {
-	a.module = true
+func (a *Asset) Module(on ...bool) *Asset {
+	a.module = len(on) == 0 || on[0]
 	return a
 }
 
 // Defer renders a JS asset with the defer attribute. No-op for CSS.
-func (a *Asset) Defer() *Asset {
-	a.defer_ = true
+func (a *Asset) Defer(on ...bool) *Asset {
+	a.defer_ = len(on) == 0 || on[0]
 	return a
 }
 

@@ -7,7 +7,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 )
 
@@ -29,37 +29,37 @@ func navLocks(t *testing.T, p *panel.Panel) map[string]bool {
 
 // TestPanelResolveLeavesDeniedPagesOut exercises the full wiring: CanAccess
 // predicates are evaluated during Panel.Resolve and a denied page leaves the
-// sidebar, unless it asks to be shown greyed out (ShowDeniedNavigation).
+// sidebar, unless it asks to be shown greyed out (NavShowDenied).
 // Denied pages used to stay in every user's sidebar, greyed out.
 func TestPanelResolveLeavesDeniedPagesOut(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	deny := func(*ctxPanel.PanelPage) bool { return false }
 
-	allowed := pagepanel.NewCustomPanelPage("Allowed", "/allowed").
+	allowed := pages.NewCustomPanelPage("Allowed", "/allowed").
 		CanAccess(func(*ctxPanel.PanelPage) bool { return true })
-	denied := pagepanel.NewCustomPanelPage("Denied", "/denied").CanAccess(deny)
-	shown := pagepanel.NewCustomPanelPage("Shown", "/shown").CanAccess(deny).ShowDeniedNavigation()
-	hidden := pagepanel.NewCustomPanelPage("Hidden", "/hidden").NavigationHidden()
+	denied := pages.NewCustomPanelPage("Denied", "/denied").CanAccess(deny)
+	shown := pages.NewCustomPanelPage("Shown", "/shown").CanAccess(deny).NavShowDenied()
+	hidden := pages.NewCustomPanelPage("Hidden", "/hidden").NavHidden()
 
-	byName := navLocks(t, panel.NewPanel(http.NewServeMux()).PanelItems(allowed, denied, shown, hidden))
+	byName := navLocks(t, panel.New(http.NewServeMux()).PanelItems(allowed, denied, shown, hidden))
 	if len(byName) != 2 || byName["Allowed"] || !byName["Shown"] {
 		t.Fatalf("nav links (name: locked) = %v, want Allowed unlocked and Shown locked only", byName)
 	}
 }
 
-// With the panel's ShowDeniedNavigation every denied page stays in the
-// sidebar, greyed out; NavigationHidden still removes a page.
+// With the panel's NavShowDenied every denied page stays in the
+// sidebar, greyed out; NavHidden still removes a page.
 func TestPanelShowDeniedNavigationGreysOutDeniedPages(t *testing.T) {
 	defaults.RegisterDefaultViews()
 
-	allowed := pagepanel.NewCustomPanelPage("Allowed", "/allowed")
-	denied := pagepanel.NewCustomPanelPage("Denied", "/denied").
+	allowed := pages.NewCustomPanelPage("Allowed", "/allowed")
+	denied := pages.NewCustomPanelPage("Denied", "/denied").
 		CanAccess(func(*ctxPanel.PanelPage) bool { return false })
-	hidden := pagepanel.NewCustomPanelPage("Hidden", "/hidden").
+	hidden := pages.NewCustomPanelPage("Hidden", "/hidden").
 		CanAccess(func(*ctxPanel.PanelPage) bool { return false }).
-		NavigationHidden()
+		NavHidden()
 
-	byName := navLocks(t, panel.NewPanel(http.NewServeMux()).ShowDeniedNavigation().PanelItems(allowed, denied, hidden))
+	byName := navLocks(t, panel.New(http.NewServeMux()).NavShowDenied().PanelItems(allowed, denied, hidden))
 	if len(byName) != 2 || byName["Allowed"] || !byName["Denied"] {
 		t.Fatalf("nav links (name: locked) = %v, want Allowed unlocked and Denied locked only", byName)
 	}
@@ -72,8 +72,8 @@ func TestPanelShowDeniedNavigationGreysOutDeniedPages(t *testing.T) {
 func TestPanelResolveNavBarIsStableAcrossRenders(t *testing.T) {
 	defaults.RegisterDefaultViews()
 
-	page := pagepanel.NewCustomPanelPage("Dashboard", "/dashboard")
-	p := panel.NewPanel(http.NewServeMux()).PanelItems(page)
+	page := pages.NewCustomPanelPage("Dashboard", "/dashboard")
+	p := panel.New(http.NewServeMux()).PanelItems(page)
 
 	first := p.Resolve(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/admin", nil)).GetNavBar()
 	second := p.Resolve(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/admin", nil)).GetNavBar()

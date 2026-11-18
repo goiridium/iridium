@@ -8,22 +8,21 @@ import (
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/page/panel"
-	"github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 var companyDriver driver.IDriver[Company]
 
 func NewCompanyResource() CompanyResource {
-	companyDriver = slicedriver.NewSliceDriver[Company](&[]Company{
+	companyDriver = slicedriver.New[Company](&[]Company{
 		{ID: 1, Name: "Apple"},
 		{ID: 2, Name: "Google"},
 	}, nil)
 
 	return Resource("Company").
-		NavigationIcon(icons.Calendar).
-		NavigationGroup("Resources").
+		NavIcon(icons.Calendar).
+		NavGroup("Resources").
 		Pages(
 			NewListPage(),
 			NewViewPage(),
@@ -47,14 +46,14 @@ func GetCompanyForm() *CompanyForm {
 		)
 }
 
-func NewListPage() IPanel.IPanelPage {
-	return panel.NewPanelTablePage[Company]("", "", GetCompanyTable()).
+func NewListPage() pages.IPanelPage {
+	return pages.NewPanelTablePage[Company]("", "", GetCompanyTable()).
 		Title("Companies").
 		Description("List of companies")
 }
 
-func NewViewPage() IPanel.IPanelPage {
-	return panel.NewPanelFormRecordPage[Company]("view", "{id}/view", GetCompanyForm().Disabled()).
+func NewViewPage() pages.IPanelPage {
+	return pages.NewPanelFormRecordPage[Company]("view", "{id}/view", GetCompanyForm().Disabled()).
 		Operation(enum.FormOperationView.String()).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[Company]) string {
 			return "Viewing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " Company"
@@ -62,14 +61,14 @@ func NewViewPage() IPanel.IPanelPage {
 		Description("View a company")
 }
 
-func NewCreatePage() IPanel.IPanelPage {
-	return panel.NewPanelFormPage[Company]("create", "create", GetCompanyForm()).
+func NewCreatePage() pages.IPanelPage {
+	return pages.NewPanelFormPage[Company]("create", "create", GetCompanyForm()).
 		Title("Create Company").
 		Description("Create a new company")
 }
 
-func NewEditPage() IPanel.IPanelPage {
-	return panel.NewPanelFormRecordPage[Company]("edit", "{id}/edit", GetCompanyForm()).
+func NewEditPage() pages.IPanelPage {
+	return pages.NewPanelFormRecordPage[Company]("edit", "{id}/edit", GetCompanyForm()).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[Company]) string {
 			return "Editing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " Company"
 		}).

@@ -7,43 +7,42 @@ import (
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/context/ctxTable"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
-	"github.com/goiridium/iridium/core/page/panel"
-	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/table"
-	tableAction "github.com/goiridium/iridium/core/table/action"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
-	tableFilter "github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/core/table/filters"
+	"github.com/goiridium/iridium/core/table/tableactions"
 )
 
 // newInfiniteActionsPage is a live infinite-scroll table whose rows can be
 // selected and have their own actions and an actions menu, for the specs
 // that check every row's components. It is left out of the sidebar.
-func newInfiniteActionsPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelTablePage[City]("infinite-actions", "infinite-actions", getCityActionsTable(driver).InfiniteScroll().Live()).
+func newInfiniteActionsPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelTablePage[City]("infinite-actions", "infinite-actions", getCityActionsTable(driver).InfiniteScroll().Live()).
 		Title("Cities with actions (infinite)").
 		Description("Selectable rows with actions, loaded as you scroll").
-		NavigationHidden()
+		NavHidden()
 }
 
 // newPagedActionsPage is the same live table with pages.
-func newPagedActionsPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelTablePage[City]("paged-actions", "paged-actions", getCityActionsTable(driver).Live()).
+func newPagedActionsPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelTablePage[City]("paged-actions", "paged-actions", getCityActionsTable(driver).Live()).
 		Title("Cities with actions (paged)").
 		Description("Selectable rows with actions, a page at a time").
-		NavigationHidden()
+		NavHidden()
 }
 
 func getCityActionsTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
-	return table.NewTable[City](driver).
+	return table.New[City](driver).
 		Columns(
-			tableComponents.NewTextColumnResolvable[City]("Name").Sortable(),
-			tableComponents.NewTextColumnResolvable[City]("Population").Sortable().Numeric(),
+			columns.NewText[City]("Name").Sortable(),
+			columns.NewText[City]("Population").Sortable().Numeric(),
 		).
 		Filters(
-			tableFilter.NewTextFilterResolvable[City]("Region").Label("City region").AboveTable(),
+			filters.NewText[City]("Region").Label("City region").AboveTable(),
 		).
 		BulkActions(
-			tableAction.NewBulkActionResolvable[City]("verify-selected", nil).
+			tableactions.NewBulkAction[City]("verify-selected").
 				Label("Verify selected").
 				Callback(func(ctx *ctxTable.TableBulkAction[City]) error {
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Selected-Count", strconv.Itoa(len(ctx.Models)))
@@ -54,7 +53,7 @@ func getCityActionsTable(driver *gormdriver.GormDriver[City]) *table.TableDefini
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Selected-IDs", strings.Join(ids, ","))
 					return nil
 				}),
-			tableAction.NewBulkActionResolvable[City]("delete-selected", nil).
+			tableactions.NewBulkAction[City]("delete-selected").
 				Label("Delete selected").
 				Callback(func(ctx *ctxTable.TableBulkAction[City]) error {
 					rows := make([]*City, len(ctx.Models))
@@ -65,12 +64,12 @@ func getCityActionsTable(driver *gormdriver.GormDriver[City]) *table.TableDefini
 						return err
 					}
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Deleted-Count", strconv.Itoa(len(rows)))
-					ctx.AppendHXTrigger("refresh-table", nil)
+					ctx.Trigger("refresh-table", nil)
 					return nil
 				}),
 		).
 		RowActions(
-			tableAction.NewRowActionResolvable[City]("inspect", nil).
+			tableactions.NewRowAction[City]("inspect").
 				Label("Inspect").
 				Tooltip("Inspect this city").
 				Callback(func(ctx *ctxTable.TableRowAction[City]) error {
@@ -78,8 +77,8 @@ func getCityActionsTable(driver *gormdriver.GormDriver[City]) *table.TableDefini
 					return nil
 				}),
 		).
-		GroupedActions(tableAction.NewRowGroupedActionsResolvable[City]().MenuActions(
-			actions.NewMenuActionResolvable[*ctxTable.TableRowAction[City], City]("pin").
+		GroupedActions(tableactions.NewRowGroupedActions[City]().MenuActions(
+			actions.NewMenuAction[*ctxTable.TableRowAction[City], City]("pin").
 				Label("Pin").
 				Callback(func(ctx *ctxTable.TableRowAction[City]) error {
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Pinned", strconv.Itoa(int(ctx.Model.ID)))

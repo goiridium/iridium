@@ -7,11 +7,11 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 	corepage "github.com/goiridium/iridium/core/page"
-	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/widget"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 func TestWidgetsContainerClassKeepsSharedSpacingForGridLayouts(t *testing.T) {
@@ -37,8 +37,8 @@ func TestWidgetsContainerClassKeepsSharedSpacingForGridLayouts(t *testing.T) {
 }
 
 func TestPanelPageRendersNativeCustomPageExtensions(t *testing.T) {
-	instance := &panel.PanelPageInstance{
-		PanelPageConcrete: &panel.PanelPageConcrete{
+	instance := &pages.PanelPageInstance{
+		PanelPageConcrete: &pages.PanelPageConcrete{
 			TitleStr:            "Dashboard",
 			AttributesObj:       templ.Attributes{"x-data": "dashboard", "data-page-controller": "true"},
 			HeaderAttributesObj: templ.Attributes{"x-show": "headerVisible"},
@@ -81,8 +81,8 @@ func (headerWidgetStub) Component() templ.Component    { return templ.Raw(`<div 
 // header container holds a widget, so an empty container adds no gap.
 func TestPanelPageMarksHeaderWidgetContainerOnlyWhenItHasWidgets(t *testing.T) {
 	render := func(widgets ...widget.IWidgetConcrete) string {
-		instance := &panel.PanelPageInstance{
-			PanelPageConcrete: &panel.PanelPageConcrete{TitleStr: "Products", HeaderWidgetsArr: widgets},
+		instance := &pages.PanelPageInstance{
+			PanelPageConcrete: &pages.PanelPageConcrete{TitleStr: "Products", HeaderWidgetsArr: widgets},
 			BasePageInstance:  &corepage.BasePageInstance{ContentObj: templ.Raw(`<div data-table></div>`)},
 		}
 		var out bytes.Buffer
@@ -109,14 +109,14 @@ func TestPanelPageMarksHeaderWidgetContainerOnlyWhenItHasWidgets(t *testing.T) {
 // showed on a full load and vanished on the next navigation. They come with
 // the page now.
 func TestPanelPageRendersTheContentHooks(t *testing.T) {
-	bootstrap.RegisterStaticView(hooks.ContentTop, templ.Raw(`<div data-content-top-hook></div>`))
-	bootstrap.RegisterStaticView(hooks.ContentBottom, templ.Raw(`<div data-content-bottom-hook></div>`))
+	registry.RegisterStaticView(hooks.ContentTop, templ.Raw(`<div data-content-top-hook></div>`))
+	registry.RegisterStaticView(hooks.ContentBottom, templ.Raw(`<div data-content-bottom-hook></div>`))
 	t.Cleanup(func() {
-		bootstrap.RegisterStaticView(hooks.ContentTop, templ.NopComponent)
-		bootstrap.RegisterStaticView(hooks.ContentBottom, templ.NopComponent)
+		registry.RegisterStaticView(hooks.ContentTop, templ.NopComponent)
+		registry.RegisterStaticView(hooks.ContentBottom, templ.NopComponent)
 	})
-	instance := &panel.PanelPageInstance{
-		PanelPageConcrete: &panel.PanelPageConcrete{TitleStr: "Orders"},
+	instance := &pages.PanelPageInstance{
+		PanelPageConcrete: &pages.PanelPageConcrete{TitleStr: "Orders"},
 		BasePageInstance:  &corepage.BasePageInstance{ContentObj: templ.Raw(`<div data-page-content></div>`)},
 	}
 

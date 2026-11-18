@@ -13,8 +13,8 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
 	"github.com/goiridium/iridium/core/field/display"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -136,22 +136,22 @@ func TestACreateFormWithDisplayFieldsCreatesTheRecord(t *testing.T) {
 	batch.RegisterUserType[displayModel]()
 	viewdefaults.RegisterDefaultViews()
 	var rows []displayModel
-	definition := form.NewForm[displayModel](slicedriver.NewSliceDriver(&rows, nil)).
-		FEID("new-display").
+	definition := form.New[displayModel](slicedriver.New(&rows, nil)).
+		ID("new-display").
 		Operation("create").
 		Schema(
-			layout.NewCardResolvable[displayModel]("New").Schema(
-				display.NewTextResolvable[displayModel]("Name").Placeholder("Not named yet"),
-				display.NewTextResolvable[displayModel]("Founded").Date().Placeholder("No date"),
-				display.NewBadgeResolvable[displayModel]("Status").Placeholder("No status"),
-				display.NewIconResolvable[displayModel]("Featured"),
-				display.NewImageResolvable[displayModel]("Logo").Placeholder("No logo"),
-				display.NewColorResolvable[displayModel]("Brand"),
-				display.NewKeyValueResolvable[displayModel]("Meta").Placeholder("No facts"),
-				display.NewRepeaterResolvable[displayModel]("Items").Placeholder("No items").Schema(
-					display.NewTextResolvable[displayModel]("Title"),
+			layout.NewCard[displayModel]("New").Schema(
+				display.NewText[displayModel]("Name").Placeholder("Not named yet"),
+				display.NewText[displayModel]("Founded").Date().Placeholder("No date"),
+				display.NewBadge[displayModel]("Status").Placeholder("No status"),
+				display.NewIcon[displayModel]("Featured"),
+				display.NewImage[displayModel]("Logo").Placeholder("No logo"),
+				display.NewColor[displayModel]("Brand"),
+				display.NewKeyValue[displayModel]("Meta").Placeholder("No facts"),
+				display.NewRepeater[displayModel]("Items").Placeholder("No items").Schema(
+					display.NewText[displayModel]("Title"),
 				),
-				components.NewInputResolvable[displayModel, string]("Title").Required(),
+				fields.NewInput[displayModel]("Title").Required(),
 			),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[displayModel]) error {

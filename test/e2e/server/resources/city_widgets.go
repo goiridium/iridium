@@ -6,50 +6,49 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
-	"github.com/goiridium/iridium/core/page/panel"
-	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 )
 
 // getWidgetsForm pairs a live text field with the Alpine-backed widgets whose
 // state must survive a morph: a date picker, a multi-select, and a live radio.
 func getWidgetsForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
-	return form.NewForm[City](driver).
+	return form.New[City](driver).
 		Schema(
-			components.NewInputResolvable[City, int]("Population").
+			fields.NewInput[City]("Population").
 				Numeric().
 				Live().
-				DebounceMs(150).
-				AfterStateUpdated(func(state int, ctx *ctxForm.Field[City]) (int, error) {
+				Debounce(150*time.Millisecond).
+				AfterStateUpdatedAs(func(state int, ctx *ctxForm.Field[City]) (int, error) {
 					if state > 0 {
 						_ = ctx.Set("Description", "population set")
 					}
 					return state, nil
 				}),
-			components.NewTimeResolvable[City, time.Time]("Founded"),
-			components.NewSelectResolvable[City, string]("Tags").
+			fields.NewTime[City]("Founded"),
+			fields.NewSelect[City]("Tags").
 				Multiple().
 				Options([]collections.Pair[string, string]{
-					{Key: "coastal", Value: "Coastal"},
-					{Key: "capital", Value: "Capital"},
-					{Key: "historic", Value: "Historic"},
+					collections.Option("coastal", "Coastal"),
+					collections.Option("capital", "Capital"),
+					collections.Option("historic", "Historic"),
 				}),
-			components.NewRadioResolvable[City, string]("Region").
+			fields.NewRadio[City]("Region").
 				Options([]collections.Pair[string, string]{
-					{Key: "Edmonton", Value: "Edmonton"},
-					{Key: "Kamloops", Value: "Kamloops"},
+					collections.Option("Edmonton", "Edmonton"),
+					collections.Option("Kamloops", "Kamloops"),
 				}).
 				Live(),
-			components.NewInputResolvable[City, string]("Description"),
+			fields.NewInput[City]("Description"),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error {
 			return nil
 		})
 }
 
-func newWidgetsPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormPage[City]("widgets", "widgets", getWidgetsForm(driver)).
+func newWidgetsPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("widgets", "widgets", getWidgetsForm(driver)).
 		Title("Widgets Test").
 		Description("Exercises Alpine-backed fields under latency")
 }

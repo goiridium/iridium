@@ -10,7 +10,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -20,11 +20,11 @@ import (
 // validation every other field runs, so a Required upload could be left
 // empty and Rules/ValidateFn were ignored.
 func TestUploadFieldRunsItsRules(t *testing.T) {
-	type configure func(*components.FileUploadResolvable[attachmentModel, string]) field.IFormFieldResolvable[attachmentModel]
-	required := func(f *components.FileUploadResolvable[attachmentModel, string]) field.IFormFieldResolvable[attachmentModel] {
+	type configure func(*fields.FileUploadResolvable[attachmentModel]) field.IFormFieldResolvable[attachmentModel]
+	required := func(f *fields.FileUploadResolvable[attachmentModel]) field.IFormFieldResolvable[attachmentModel] {
 		return f.Required()
 	}
-	atMostOne := func(f *components.FileUploadResolvable[attachmentModel, string]) field.IFormFieldResolvable[attachmentModel] {
+	atMostOne := func(f *fields.FileUploadResolvable[attachmentModel]) field.IFormFieldResolvable[attachmentModel] {
 		return f.Multiple().Rules(rules.ArrayMaxCount(1))
 	}
 	for name, tc := range map[string]struct {
@@ -43,10 +43,10 @@ func TestUploadFieldRunsItsRules(t *testing.T) {
 			viewdefaults.RegisterDefaultViews()
 			uploads := newPromotionFileDriver("upload-1", "upload-2")
 			ran := false
-			definition := form.NewForm[attachmentModel](nil).
-				FEID("attachment").
+			definition := form.New[attachmentModel](nil).
+				ID("attachment").
 				Operation("create").
-				Schema(tc.configure(components.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents"))).
+				Schema(tc.configure(fields.NewFileUpload[attachmentModel]("Document", uploads).Path("documents"))).
 				Action(func(ctx *ctxForm.FormSubmit[attachmentModel]) error {
 					ran = true
 					return nil

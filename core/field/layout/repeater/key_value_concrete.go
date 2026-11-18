@@ -2,8 +2,8 @@ package repeater
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 // KeyValueConcrete is a resolved key-value field. Its rows are repeater rows
@@ -24,5 +24,5 @@ func (kv *KeyValueConcrete) Component() templ.Component {
 	if kv.HiddenBool {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveViewFromConcrete(views.KeyValue, kv)
+	return registry.MustResolveViewFromConcrete(views.KeyValue, kv)
 }

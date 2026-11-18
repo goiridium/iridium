@@ -6,27 +6,27 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/field/fieldUtil"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/widget"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 	"github.com/goiridium/iridium/view/utils"
 )
 
-type ChartWidgetResolvable[Context context.CustomContext] struct {
+type ChartWidgetResolvable[Context ctxBase.CustomContext] struct {
 	widget.WidgetResolvable[Context]
 	Type tools.Resolvable[Context, string]
 	Data tools.Resolvable[Context, map[string]any]
 }
 
-func NewChartWidgetResolvable[Context context.CustomContext](slug string) *ChartWidgetResolvable[Context] {
+func New[Context ctxBase.CustomContext](slug string) *ChartWidgetResolvable[Context] {
 	RegisterChartResolversWithContext[Context]()
 	return &ChartWidgetResolvable[Context]{
-		WidgetResolvable: *widget.NewWidgetResolvable[Context](slug),
+		WidgetResolvable: *widget.NewWidget[Context](slug),
 		Data:             tools.Resolvable[Context, map[string]any]{StaticValue: map[string]any{}, IsStatic: true},
 	}
 }
@@ -61,13 +61,13 @@ func (rw *ChartWidgetResolvable[Context]) ChartTypeFn(fn func(Context) string) *
 }
 
 func (rw *ChartWidgetResolvable[Context]) ResolveViaRequest(r *http.Request, w http.ResponseWriter) widget.IWidgetConcrete {
-	return bootstrap.MustResolveConcreteWithRequest[*ChartWidgetResolvable[Context], *ChartWidgetConcrete, Context](
+	return registry.MustResolveConcreteWithRequest[*ChartWidgetResolvable[Context], *ChartWidgetConcrete, Context](
 		w, r, resolvers.ChartWidgetResolver, rw,
 	)
 }
 
 func (rw *ChartWidgetResolvable[Context]) Resolve(ctx Context) widget.IWidgetConcrete {
-	return bootstrap.MustResolveConcreteWithContext[*ChartWidgetResolvable[Context], *ChartWidgetConcrete, Context](
+	return registry.MustResolveConcreteWithContext[*ChartWidgetResolvable[Context], *ChartWidgetConcrete, Context](
 		ctx, resolvers.ChartWidgetResolver, rw,
 	)
 }
@@ -83,7 +83,7 @@ func (rw *ChartWidgetResolvable[Context]) Component(w http.ResponseWriter, r *ht
 	if rw.HiddenFor(w, r) {
 		return templ.NopComponent
 	}
-	comp, err := bootstrap.ResolveComponentFromResolvableWithRequest[*ChartWidgetResolvable[Context], *ChartWidgetConcrete, Context](
+	comp, err := registry.ResolveComponentFromResolvableWithRequest[*ChartWidgetResolvable[Context], *ChartWidgetConcrete, Context](
 		w, r, resolvers.ChartWidgetResolver, views.ChartWidget, rw,
 	)
 	if err != nil {
@@ -115,8 +115,8 @@ func (rw *ChartWidgetResolvable[Context]) LabelFn(fn func(ctx Context) string) *
 // Hidden hides the widget: a page leaves it out and refuses its routes (data,
 // rows, forms, actions) with 403, so it can keep a widget's data from users
 // who should not see it.
-func (rw *ChartWidgetResolvable[Context]) Hidden() *ChartWidgetResolvable[Context] {
-	tools.SetFieldValue(&rw.HiddenBool, true)
+func (rw *ChartWidgetResolvable[Context]) Hidden(on ...bool) *ChartWidgetResolvable[Context] {
+	tools.SetFieldValue(&rw.HiddenBool, len(on) == 0 || on[0])
 	return rw
 }
 
@@ -129,12 +129,8 @@ func (rw *ChartWidgetResolvable[Context]) HiddenFn(fn func(ctx Context) bool) *C
 
 // Visible makes the widget visible, or hidden with Visible(false). Widgets are
 // visible by default. See Hidden for the inverse.
-func (rw *ChartWidgetResolvable[Context]) Visible(con ...bool) *ChartWidgetResolvable[Context] {
-	if len(con) > 0 {
-		tools.SetFieldValue(&rw.HiddenBool, !con[0])
-		return rw
-	}
-	tools.SetFieldValue(&rw.HiddenBool, false)
+func (rw *ChartWidgetResolvable[Context]) Visible(on ...bool) *ChartWidgetResolvable[Context] {
+	tools.SetFieldValue(&rw.HiddenBool, len(on) > 0 && !on[0])
 	return rw
 }
 
@@ -162,7 +158,11 @@ func (rw *ChartWidgetResolvable[Context]) SpanFixed(span int) *ChartWidgetResolv
 }
 
 // SpanFull makes the widget span the full width of the page's widget grid.
-func (rw *ChartWidgetResolvable[Context]) SpanFull() *ChartWidgetResolvable[Context] {
+func (rw *ChartWidgetResolvable[Context]) SpanFull(on ...bool) *ChartWidgetResolvable[Context] {
+	if len(on) > 0 && !on[0] {
+		tools.SetFieldValue(&rw.ColumnSpanMap, map[string]int(nil))
+		return rw
+	}
 	tools.SetFieldValue(&rw.ColumnSpanMap, map[string]int{})
 	return rw
 }

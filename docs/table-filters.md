@@ -13,7 +13,7 @@ For a partial or case-insensitive match, a date range, or a field through a
 relation, register the filter's query on the driver:
 
 ```go
-cities := gormdriver.Get[City]().
+cities := gormdriver.New[City]().
 	WithFilter("Name", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
 		return query.Where("LOWER(name) LIKE LOWER(?)", "%"+filter.Get()+"%")
 	})

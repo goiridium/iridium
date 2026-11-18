@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	ircontext "github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/network/routes"
@@ -59,7 +59,7 @@ func (a *Panel) persistedNotificationList(w http.ResponseWriter, r *http.Request
 		i18n.Error(r.Context(), w, "errors.notifications_count", http.StatusInternalServerError)
 		return
 	}
-	ctx := ircontext.NewContext(r, w)
+	ctx := ctxBase.NewContext(r, w)
 	items := make([]notificationview.PersistedListItem, 0, len(records))
 	for _, record := range records {
 		items = append(items, notificationview.PersistedListItem{
@@ -121,8 +121,8 @@ func (a *Panel) persistedNotificationMutation(w http.ResponseWriter, r *http.Req
 }
 
 func persistedNotificationUserID(w http.ResponseWriter, r *http.Request) (uint, bool) {
-	ctx := ircontext.NewContext(r, w)
-	account := ctx.UserPtr()
+	ctx := ctxBase.NewContext(r, w)
+	account, _ := ctx.User()
 	if account == nil || account.GetID() == 0 {
 		i18n.Error(r.Context(), w, "errors.unauthorized", http.StatusUnauthorized)
 		return 0, false

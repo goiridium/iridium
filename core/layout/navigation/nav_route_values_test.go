@@ -6,8 +6,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/context/ctxPanel"
-	"github.com/goiridium/iridium/core/page/panel"
-	"github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/resource"
 )
 
@@ -17,12 +16,12 @@ import (
 // or looked up the record "{id}". The request's own route values are filled
 // in; an entry the request cannot fill is not linked.
 func TestNavLinksFillRouteValuesFromTheRequest(t *testing.T) {
-	IPanel.RegisterNavResolvers()
-	members := panel.NewCustomPanelPage("Members", "/members").Route("/teams/{team}/members")
+	pages.RegisterNavResolvers()
+	members := pages.NewCustomPanelPage("Members", "/members").Route("/teams/{team}/members")
 	members.CompileRoute("")
-	cities := resource.NewResource[struct{}]("Cities").Pages(
-		panel.NewCustomPanelPage("Profile", "/profile").Route("/{id}/profile"),
-		panel.NewCustomPanelPage("List", "/list"),
+	cities := resource.New[struct{}]("Cities").Pages(
+		pages.NewCustomPanelPage("Profile", "/profile").Route("/{id}/profile"),
+		pages.NewCustomPanelPage("List", "/list"),
 	)
 	for _, page := range cities.GetSubPages() {
 		page.CompileRoute(cities.GetSlug())
@@ -34,7 +33,7 @@ func TestNavLinksFillRouteValuesFromTheRequest(t *testing.T) {
 			request.SetPathValue(name, value)
 		}
 		ctx := ctxPanel.NewPanelPageContext(request, httptest.NewRecorder())
-		navBar := NewNavBarWithContext("/admin", []IPanel.IPanelNavElement{members, cities}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
+		navBar := NewNavBarWithContext("/admin", []pages.IPanelNavElement{members, cities}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
 		urls := map[string]string{}
 		var walk func(groups []*NavLinkGroup)
 		walk = func(groups []*NavLinkGroup) {

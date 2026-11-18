@@ -8,10 +8,10 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	pagepanel "github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 )
 
 // Only this test uses the type, so nothing else registers it.
@@ -26,11 +26,11 @@ type unregisteredTableRecord struct {
 func TestTablePageServesRowsWithoutRegisteringTheModel(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	rows := []unregisteredTableRecord{{ID: 1, Reference: "A-1001"}}
-	definition := table.NewTable[unregisteredTableRecord](slicedriver.NewSliceDriver(&rows, nil)).
-		Columns(tableComponents.NewTextColumnResolvable[unregisteredTableRecord]("Reference"))
+	definition := table.New[unregisteredTableRecord](slicedriver.New(&rows, nil)).
+		Columns(columns.NewText[unregisteredTableRecord]("Reference"))
 	mux := http.NewServeMux()
-	panel.NewPanel(mux).Path("admin").
-		PanelItems(pagepanel.NewPanelTablePage[unregisteredTableRecord]("orders", "orders", definition)).
+	panel.New(mux).Path("admin").
+		PanelItems(pages.NewPanelTablePage[unregisteredTableRecord]("orders", "orders", definition)).
 		RegisterRoutes()
 
 	request := httptest.NewRequest(http.MethodGet, "/admin/orders/table/data", nil)

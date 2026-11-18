@@ -6,14 +6,14 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 )
 
 func TestFormSelectNative(t *testing.T) {
 	setup()
 	d := getDriver()
 	selector := "select[name='Name']"
-	formSelect := func() *components.SelectResolvable[BasicModel, string] {
+	formSelect := func() *fields.SelectResolvable[BasicModel] {
 		return FormSelect("Name").Native()
 	}
 	tests := []FormTestCase{

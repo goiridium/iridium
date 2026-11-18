@@ -2,7 +2,7 @@ package app
 
 import (
 	"encoding/json"
-	"github.com/goiridium/iridium/bootstrap"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/core/security/csp"
@@ -33,7 +33,7 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 		>
 			@p.GetNavBar().Component()
 			<main data-main x-data="global_sse" data-sse-route={ string(sseRoute) }>
-				@bootstrap.MustResolveStaticView(hooks.MainTop)
+				@registry.MustResolveStaticView(hooks.MainTop)
 				@SideBarHeader(p.HideCollapser) {
 						for _, c := range p.HeaderActionsArr {
 							@c.Component()
@@ -45,11 +45,11 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 							@p.PersistedNotificationTrigger
 						}
 					}
-				@bootstrap.MustResolveStaticView(hooks.ContentWideTop)
+				@registry.MustResolveStaticView(hooks.ContentWideTop)
 				<div id="content" data-content hx-history-elt { csp.HTMXNonceAttrs(ctx)... } class="ir-content-load">
 					@content
 				</div>
-				@bootstrap.MustResolveStaticView(hooks.ContentWideBottom)
+				@registry.MustResolveStaticView(hooks.ContentWideBottom)
 			</main>
 		</div>
 		if p.PersistedNotificationCentre != nil {

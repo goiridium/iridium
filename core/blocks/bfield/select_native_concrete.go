@@ -2,9 +2,9 @@ package bfield
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type ISelectNativeBlock interface {
@@ -73,5 +73,5 @@ func (snb *SelectNativeBlock) GetPlaceholder() string {
 }
 
 func (snb *SelectNativeBlock) BlockComponent(block ISelectNativeBlock) templ.Component {
-	return bootstrap.MustResolveTypedView(views.SelectNativeBlock, block)
+	return registry.MustResolveTypedView(views.SelectNativeBlock, block)
 }

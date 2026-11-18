@@ -6,14 +6,14 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 )
 
 // A colour field saved any string: the browser's colour input only sends
 // #rrggbb, but a crafted post stored "red" or markup for the app to use in a
 // style. The field now refuses anything else.
 func TestColorFieldRefusesValuesThatAreNotHexColours(t *testing.T) {
-	schema := []field.IFormFieldResolvable[lengthLimitedModel]{components.NewColorResolvable[lengthLimitedModel, string]("Code")}
+	schema := []field.IFormFieldResolvable[lengthLimitedModel]{fields.NewColor[lengthLimitedModel]("Code")}
 	for _, value := range []string{"red", "#fff", "#12345g", "#123456\n", "#1234567", "javascript:x", "url(x)"} {
 		response, rows := saveLengthLimited(t, schema, lengthLimitedModel{Code: "#000000"}, url.Values{"Code": {value}}, []string{"Code"})
 		if response.Code != http.StatusUnprocessableEntity || rows[0].Code != "#000000" {

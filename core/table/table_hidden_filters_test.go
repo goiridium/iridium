@@ -3,15 +3,15 @@ package table
 import (
 	"testing"
 
-	"github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/filters"
 )
 
 func TestHiddenModalFiltersDoNotExposeFilterControls(t *testing.T) {
-	hidden := filter.NewTextFilterResolvable[struct{}]("internal").
+	hidden := filters.NewText[struct{}]("internal").
 		Hidden().
 		Resolve(nil)
 	instance := &TableInstance{
-		Filters: []filter.ITableFilterView{hidden},
+		Filters: []filters.ITableFilterView{hidden},
 	}
 
 	if instance.HasOneModalFilter() {
@@ -23,9 +23,9 @@ func TestHiddenModalFiltersDoNotExposeFilterControls(t *testing.T) {
 }
 
 func TestVisibleModalFilterStillExposesFilterControls(t *testing.T) {
-	visible := filter.NewTextFilterResolvable[struct{}]("status").Resolve(nil)
+	visible := filters.NewText[struct{}]("status").Resolve(nil)
 	instance := &TableInstance{
-		Filters: []filter.ITableFilterView{visible},
+		Filters: []filters.ITableFilterView{visible},
 	}
 
 	if !instance.HasOneModalFilter() {

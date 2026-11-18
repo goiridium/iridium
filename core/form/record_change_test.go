@@ -6,21 +6,21 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/sse"
 )
 
 func TestWarnOnRecordChangeRequiresExplicitFEID(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	definition := form.NewForm[TestForm](nil).WarnOnRecordChange()
-	_, err := bootstrap.ResolveConcreteWithContext[
+	definition := form.New[TestForm](nil).WarnOnRecordChange()
+	_, err := registry.ResolveConcreteWithContext[
 		*form.FormDefinitionResolvable[TestForm],
 		*form.FormDefinitionConcrete[TestForm],
 		*ctxForm.FormSubmit[TestForm],
@@ -33,12 +33,12 @@ func TestWarnOnRecordChangeRequiresExplicitFEID(t *testing.T) {
 func TestWarnOnRecordChangeAcceptsFEIDFn(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	definition := form.NewForm[TestForm](nil).
-		FEIDFn(func(ctx *context.Context) string {
+	definition := form.New[TestForm](nil).
+		IDFn(func(ctx *ctxBase.Context) string {
 			return "customer-form"
 		}).
 		WarnOnRecordChange()
-	concrete, err := bootstrap.ResolveConcreteWithContext[
+	concrete, err := registry.ResolveConcreteWithContext[
 		*form.FormDefinitionResolvable[TestForm],
 		*form.FormDefinitionConcrete[TestForm],
 		*ctxForm.FormSubmit[TestForm],
@@ -47,17 +47,17 @@ func TestWarnOnRecordChangeAcceptsFEIDFn(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !concrete.WarnOnRecordChangeBool {
-		t.Fatal("expected FEIDFn to satisfy the explicit FEID requirement")
+		t.Fatal("expected IDFn to satisfy the explicit ID requirement")
 	}
 }
 
 func TestWarnOnRecordChangeAcceptsFEIDPrefix(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	definition := form.NewForm[TestForm](nil).
-		FEIDPrefix("customer-form").
+	definition := form.New[TestForm](nil).
+		IDPrefix("customer-form").
 		WarnOnRecordChange()
-	concrete, err := bootstrap.ResolveConcreteWithContext[
+	concrete, err := registry.ResolveConcreteWithContext[
 		*form.FormDefinitionResolvable[TestForm],
 		*form.FormDefinitionConcrete[TestForm],
 		*ctxForm.FormSubmit[TestForm],
@@ -66,7 +66,7 @@ func TestWarnOnRecordChangeAcceptsFEIDPrefix(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !concrete.WarnOnRecordChangeBool {
-		t.Fatal("expected FEIDPrefix to satisfy the explicit FEID requirement")
+		t.Fatal("expected IDPrefix to satisfy the explicit ID requirement")
 	}
 }
 
@@ -82,10 +82,10 @@ func TestRecordInvalidFromFormReadsStashedContextMetadata(t *testing.T) {
 	sse.GlobalBroker = broker
 
 	records := []TestForm{{Id: 42, Name: "Original"}}
-	recordDriver := slicedriver.NewSliceDriver(&records, &sync.RWMutex{})
+	recordDriver := slicedriver.New(&records, &sync.RWMutex{})
 	expectedInstanceID := ""
-	definition := form.NewForm[TestForm](recordDriver).
-		FEID("customer-form").
+	definition := form.New[TestForm](recordDriver).
+		ID("customer-form").
 		WarnOnRecordChange().
 		DisableSuccessNotification().
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
@@ -110,7 +110,7 @@ func TestRecordInvalidFromFormReadsStashedContextMetadata(t *testing.T) {
 	request := statefulFormRequest[TestForm](t, "POST", "/customers/42/action?feid=customer-form", initial, cookies, "record-invalid", nil, nil, nil)
 	request.SetPathValue("id", "42")
 
-	_, err := bootstrap.ResolveConcreteWithRequest[
+	_, err := registry.ResolveConcreteWithRequest[
 		*form.FormResolvable[TestForm],
 		*form.FormConcrete,
 		*ctxForm.FormSubmit[TestForm],
@@ -146,9 +146,9 @@ func TestWarnOnRecordChangeAddsMetadataToRecordForm(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	records := []TestForm{{Id: 42, Name: "Original"}}
-	recordDriver := slicedriver.NewSliceDriver(&records, &sync.RWMutex{})
-	definition := form.NewForm[TestForm](recordDriver).
-		FEID("customer-form").
+	recordDriver := slicedriver.New(&records, &sync.RWMutex{})
+	definition := form.New[TestForm](recordDriver).
+		ID("customer-form").
 		WarnOnRecordChange()
 	resolvable := form.NewFormResolvable[TestForm]("customers/{id}", definition)
 
@@ -156,7 +156,7 @@ func TestWarnOnRecordChangeAddsMetadataToRecordForm(t *testing.T) {
 	request := httptest.NewRequest("GET", "/customers/42/form", nil)
 	request.SetPathValue("id", "42")
 
-	concrete, err := bootstrap.ResolveConcreteWithRequest[
+	concrete, err := registry.ResolveConcreteWithRequest[
 		*form.FormResolvable[TestForm],
 		*form.FormConcrete,
 		*ctxForm.FormSubmit[TestForm],
@@ -184,9 +184,9 @@ func TestWarnOnRecordChangeBroadcastsOnlyForExistingRecords(t *testing.T) {
 	sse.GlobalBroker = broker
 
 	records := []TestForm{{Id: 42, Name: "Original"}}
-	recordDriver := slicedriver.NewSliceDriver(&records, &sync.RWMutex{})
-	definition := form.NewForm[TestForm](recordDriver).
-		FEID("customer-form").
+	recordDriver := slicedriver.New(&records, &sync.RWMutex{})
+	definition := form.New[TestForm](recordDriver).
+		ID("customer-form").
 		WarnOnRecordChange().
 		DisableSuccessNotification().
 		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
@@ -201,7 +201,7 @@ func TestWarnOnRecordChangeBroadcastsOnlyForExistingRecords(t *testing.T) {
 	request := statefulFormRequest[TestForm](t, "POST", "/customers/42/action?feid=customer-form", initial, cookies, "record-existing", nil, nil, nil)
 	request.SetPathValue("id", "42")
 
-	_, err := bootstrap.ResolveConcreteWithRequest[
+	_, err := registry.ResolveConcreteWithRequest[
 		*form.FormResolvable[TestForm],
 		*form.FormConcrete,
 		*ctxForm.FormSubmit[TestForm],
@@ -219,7 +219,7 @@ func TestWarnOnRecordChangeBroadcastsOnlyForExistingRecords(t *testing.T) {
 	createRecorder := httptest.NewRecorder()
 	createRequest := statefulFormRequest[TestForm](t, "POST", "/customers/action?feid=customer-form", createInitial, createCookies, "record-create", nil, nil, nil)
 
-	_, err = bootstrap.ResolveConcreteWithRequest[
+	_, err = registry.ResolveConcreteWithRequest[
 		*form.FormResolvable[TestForm],
 		*form.FormConcrete,
 		*ctxForm.FormSubmit[TestForm],

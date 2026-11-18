@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 )
 
 // A date-only field stored the calendar date of whatever it loaded, so a
@@ -33,18 +33,18 @@ func TestUntouchedDateAndTimeOnlyFieldsKeepTheStoredValue(t *testing.T) {
 			shownClock := "0001-01-01T" + stored.In(location).Format("15:04:05") + ".000"
 
 			dateOnly := func(disabled bool) []field.IFormFieldResolvable[scheduleModel] {
-				day := components.NewTimeResolvable[scheduleModel, time.Time]("Day")
+				day := fields.NewTime[scheduleModel]("Day")
 				if disabled {
 					day.Disabled()
 				}
 				return []field.IFormFieldResolvable[scheduleModel]{
-					components.NewTimeResolvable[scheduleModel, time.Time]("Opens").ShowTime(),
+					fields.NewTime[scheduleModel]("Opens").ShowTime(),
 					day,
 				}
 			}
 			timeOnly := []field.IFormFieldResolvable[scheduleModel]{
-				components.NewTimeResolvable[scheduleModel, time.Time]("Opens").ShowTime().HideCalendar(),
-				components.NewTimeResolvable[scheduleModel, time.Time]("Day"),
+				fields.NewTime[scheduleModel]("Opens").ShowTime().HideCalendar(),
+				fields.NewTime[scheduleModel]("Day"),
 			}
 			for _, tc := range []struct {
 				name   string

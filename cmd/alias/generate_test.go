@@ -146,3 +146,62 @@ func TestTheFormAliasesIncludeTheWizard(t *testing.T) {
 		}
 	}
 }
+
+// The generated file imports Iridium's packages by their own names: fields,
+// columns, filters, pages. A model in a package of one of those names, or a
+// package that declares one at package level, made a file that did not
+// compile ("pages redeclared", "columns already declared through import").
+// The model's package and the clashing Iridium import take other names.
+func TestGeneratedImportsAvoidTheAppsNames(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds generated code")
+	}
+	root, err := filepath.Abs(filepath.Join("..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sums, err := os.ReadFile(filepath.Join(root, "go.sum"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	writeTestFile(t, filepath.Join(dir, "go.mod"), "module example.com/app\n\ngo 1.27.2\n\n"+
+		"require github.com/goiridium/iridium v0.0.0\n\nreplace github.com/goiridium/iridium => "+root+"\n")
+	writeTestFile(t, filepath.Join(dir, "go.sum"), string(sums))
+	t.Chdir(dir)
+
+	// a model in a package named pages, generated for in another package
+	writeTestFile(t, filepath.Join("pages", "book.go"), "package pages\n\ntype Book struct {\n\tID    uint\n\tTitle string\n}\n")
+	shelf := filepath.Join("shelf", "book.go")
+	writeTestFile(t, shelf, "package shelf\n")
+	if err := processFile(shelf, "Book", "pages/book.go", "", "resource"); err != nil {
+		t.Fatal(err)
+	}
+	// a package that declares columns at package level
+	writeTestFile(t, filepath.Join("listing", "vars.go"), "package listing\n\nvar columns = 3\n\nfunc Columns() int { return columns }\n")
+	listing := filepath.Join("listing", "thing.go")
+	writeTestFile(t, listing, "package listing\n\ntype Thing struct {\n\tID   uint\n\tName string\n}\n")
+	if err := processFile(listing, "Thing", "", "", "resource"); err != nil {
+		t.Fatal(err)
+	}
+
+	cmd := exec.Command("go", "vet", "./...")
+	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOSUMDB=off")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("the generated aliases don't build: %v\n%s", err, out)
+	}
+	generated, err := os.ReadFile(filepath.Join("shelf", "book_iridium.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(generated), `pagesmodel "example.com/app/pages"`) {
+		t.Errorf("the model's package pages was not renamed beside Iridium's pages:\n%s", generated)
+	}
+	generated, err = os.ReadFile(filepath.Join("listing", "thing_iridium.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(generated), `ircolumns "github.com/goiridium/iridium/core/table/column/columns"`) {
+		t.Errorf("Iridium's columns was not renamed beside the package's own columns:\n%s", generated)
+	}
+}

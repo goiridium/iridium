@@ -2,10 +2,10 @@ package column
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type ColumnConcrete[T core.Model] struct {
@@ -86,7 +86,7 @@ func (bc *ColumnConcrete[T]) IsNumeric() bool {
 // Resolver
 
 func (bc *ColumnConcrete[T]) Resolve(ctx *ctxDriver.TableCell[T]) *ColumnInstance[T] {
-	return bootstrap.MustResolveConcreteWithContext[*ColumnConcrete[T], *ColumnInstance[T], *ctxDriver.TableCell[T]](
+	return registry.MustResolveConcreteWithContext[*ColumnConcrete[T], *ColumnInstance[T], *ctxDriver.TableCell[T]](
 		ctx, resolvers.BaseColumnResolver, bc,
 	)
 }

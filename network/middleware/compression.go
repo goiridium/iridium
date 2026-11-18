@@ -2,19 +2,24 @@ package middleware
 
 import (
 	"compress/gzip"
+	"io"
 	"net/http"
 	"strings"
+	"sync"
 )
 
 const compressionMinSize = 512
 
+// gzipWriters holds writers between responses. A new gzip writer allocates
+// its whole compression state, several hundred kilobytes, so making one for
+// every compressed page cost more memory than the page itself.
+var gzipWriters = sync.Pool{
+	New: func() any { return gzip.NewWriter(io.Discard) },
+}
+
 // Compression gzip-compresses larger panel responses when the client supports
 // it. Place it before Spa so it wraps the final response body.
 func Compression(next http.Handler) http.Handler {
-	return CompressionMiddleware(next)
-}
-
-func CompressionMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !clientAcceptsGzip(r) || shouldSkipCompressionRequest(r) || isSpaCaptureWriter(w) {
 			next.ServeHTTP(w, r)
@@ -47,6 +52,7 @@ type compressionResponseWriter struct {
 	gzipWriter  *gzip.Writer
 	passthrough bool
 	compressing bool
+	closed      bool
 }
 
 func (w *compressionResponseWriter) WriteHeader(statusCode int) {
@@ -60,6 +66,9 @@ func (w *compressionResponseWriter) Write(p []byte) (int, error) {
 	if w.passthrough {
 		w.writeHeaderIfNeeded()
 		return w.ResponseWriter.Write(p)
+	}
+	if w.closed {
+		return 0, io.ErrClosedPipe
 	}
 	if w.compressing {
 		return w.gzipWriter.Write(p)
@@ -120,8 +129,18 @@ func (w *compressionResponseWriter) discardUnsent() bool {
 }
 
 func (w *compressionResponseWriter) Close() {
+	if w.closed {
+		return
+	}
 	if w.compressing {
 		_ = w.gzipWriter.Close()
+		// The writer goes back for the next response, holding nothing of
+		// this one. A write after this point is refused, not compressed
+		// into another response.
+		w.gzipWriter.Reset(io.Discard)
+		gzipWriters.Put(w.gzipWriter)
+		w.gzipWriter = nil
+		w.closed = true
 		return
 	}
 	if len(w.buffer) > 0 {
@@ -147,7 +166,8 @@ func (w *compressionResponseWriter) startCompression() {
 	headers.Set("Content-Encoding", "gzip")
 	headers.Add("Vary", "Accept-Encoding")
 	w.writeHeaderIfNeeded()
-	w.gzipWriter = gzip.NewWriter(w.ResponseWriter)
+	w.gzipWriter = gzipWriters.Get().(*gzip.Writer)
+	w.gzipWriter.Reset(w.ResponseWriter)
 	w.compressing = true
 }
 

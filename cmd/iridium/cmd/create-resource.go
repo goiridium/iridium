@@ -232,7 +232,7 @@ const resourceTemplate = `package {{.Package}}
 import (
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/form"
-	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/table"
 
@@ -241,32 +241,32 @@ import (
 
 // {{.ModelName}}Resource is the admin section for {{.Model}}: a table of the
 // records and pages to view, create and edit one. Pass the driver that stores
-// them, for example gormdriver.Get[{{.Model}}]() once gormdriver.SetGlobalDB
+// them, for example gormdriver.New[{{.Model}}]() once gormdriver.SetGlobalDB
 // has run, and add the resource to a panel with PanelItems.
 func {{.ModelName}}Resource(d driver.IDriver[{{.Model}}]) *resource.BaseResource[{{.Model}}] {
-	return resource.NewResource[{{.Model}}]("{{.TitleName}}").
+	return resource.New[{{.Model}}]("{{.TitleName}}").
 		Pages(List(d), View(d), Create(d), Edit(d))
 }
 
 // List is the resource's first page: the table of records.
-func List(d driver.IDriver[{{.Model}}]) *panel.PanelTablePage[{{.Model}}] {
-	return panel.NewPanelTablePage[{{.Model}}]("List", "", Table(d)).
+func List(d driver.IDriver[{{.Model}}]) *pages.PanelTablePage[{{.Model}}] {
+	return pages.NewPanelTablePage[{{.Model}}]("List", "", Table(d)).
 		Title("{{.TitleName}}")
 }
 
 // Table lists the records. Add a column for each field to show, for example
-// components.NewTextColumnResolvable[{{.Model}}]("Name") from
-// github.com/goiridium/iridium/core/table/column/components.
+// columns.NewText[{{.Model}}]("Name") from
+// github.com/goiridium/iridium/core/table/column/columns.
 func Table(d driver.IDriver[{{.Model}}]) *table.TableDefinition[{{.Model}}] {
-	return table.NewTable[{{.Model}}](d).
+	return table.New[{{.Model}}](d).
 		Columns()
 }
 
 // Form is used by the create and edit pages. Add a field for each model
-// field to edit, for example components.NewInputResolvable[{{.Model}}, string]("Name")
-// from github.com/goiridium/iridium/core/field/components.
+// field to edit, for example fields.NewInput[{{.Model}}]("Name")
+// from github.com/goiridium/iridium/core/field/fields.
 func Form(d driver.IDriver[{{.Model}}]) *form.FormDefinitionResolvable[{{.Model}}] {
-	return form.NewForm[{{.Model}}](d).
+	return form.New[{{.Model}}](d).
 		Schema()
 }
 `
@@ -277,26 +277,26 @@ import (
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/form"
-	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 
 	{{.ModelImport}}
 )
 
 // View shows one record.
-func View(d driver.IDriver[{{.Model}}]) *panel.PanelFormRecordPage[{{.Model}}] {
-	return panel.NewPanelFormRecordPage[{{.Model}}]("View", "{id}/view", Details(d)).
+func View(d driver.IDriver[{{.Model}}]) *pages.PanelFormRecordPage[{{.Model}}] {
+	return pages.NewPanelFormRecordPage[{{.Model}}]("View", "{id}/view", Details(d)).
 		Title("{{.TitleName}}").
 		Operation(enum.FormOperationView.String()).
-		PageTabHidden()
+		TabHidden()
 }
 
 // Details is what the view page shows. Add a display field for each value to
-// show, for example display.NewTextResolvable[{{.Model}}]("Name") or
-// display.NewBadgeResolvable[{{.Model}}]("Status") from
+// show, for example display.NewText[{{.Model}}]("Name") or
+// display.NewBadge[{{.Model}}]("Status") from
 // github.com/goiridium/iridium/core/field/display. Display fields show values
 // and are never saved.
 func Details(d driver.IDriver[{{.Model}}]) *form.FormDefinitionResolvable[{{.Model}}] {
-	return form.NewForm[{{.Model}}](d).
+	return form.New[{{.Model}}](d).
 		Schema()
 }
 `
@@ -307,18 +307,18 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 
 	{{.ModelImport}}
 )
 
 // Create adds a record.
-func Create(d driver.IDriver[{{.Model}}]) *panel.PanelFormPage[{{.Model}}] {
+func Create(d driver.IDriver[{{.Model}}]) *pages.PanelFormPage[{{.Model}}] {
 	f := Form(d).Action(func(ctx *ctxForm.FormSubmit[{{.Model}}]) error {
 		_, err := ctx.Save()
 		return err
 	})
-	return panel.NewPanelFormPage[{{.Model}}]("Create", "create", f).
+	return pages.NewPanelFormPage[{{.Model}}]("Create", "create", f).
 		Title("Create {{.TitleName}}").
 		Operation(enum.FormOperationCreate.String())
 }
@@ -330,20 +330,20 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 
 	{{.ModelImport}}
 )
 
 // Edit changes a record.
-func Edit(d driver.IDriver[{{.Model}}]) *panel.PanelFormRecordPage[{{.Model}}] {
+func Edit(d driver.IDriver[{{.Model}}]) *pages.PanelFormRecordPage[{{.Model}}] {
 	f := Form(d).Action(func(ctx *ctxForm.FormSubmit[{{.Model}}]) error {
 		_, err := ctx.Save()
 		return err
 	})
-	return panel.NewPanelFormRecordPage[{{.Model}}]("Edit", "{id}/edit", f).
+	return pages.NewPanelFormRecordPage[{{.Model}}]("Edit", "{id}/edit", f).
 		Title("Edit {{.TitleName}}").
 		Operation(enum.FormOperationEdit.String()).
-		PageTabHidden()
+		TabHidden()
 }
 `

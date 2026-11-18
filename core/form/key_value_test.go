@@ -9,7 +9,6 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
@@ -20,6 +19,7 @@ import (
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -46,12 +46,12 @@ func newKVHarness(t *testing.T, configure func(*repeater.KeyValueResolvable[kvMo
 		rows: []kvModel{{ID: 1, Meta: []kvPair{{Key: "colour", Value: "red"}, {Key: "size", Value: "L"}}}},
 		mux:  http.NewServeMux(),
 	}
-	meta := repeater.NewKeyValueResolvable[kvModel]("Meta")
+	meta := repeater.NewKeyValue[kvModel]("Meta")
 	if configure != nil {
 		configure(meta)
 	}
-	definition := form.NewForm[kvModel](slicedriver.NewSliceDriver(&h.rows, nil)).
-		FEID("kv").
+	definition := form.New[kvModel](slicedriver.New(&h.rows, nil)).
+		ID("kv").
 		Operation("edit").
 		RerenderAfterSubmit().
 		Schema(meta)
@@ -94,7 +94,7 @@ func (h *kvHarness) request(t *testing.T, checkpoint *form.FormConcrete, cookies
 
 func (h *kvHarness) save(t *testing.T, checkpoint *form.FormConcrete, cookies []*http.Cookie, pairs []kvPair, commands ...formstate.StructuralCommand) *form.FormConcrete {
 	t.Helper()
-	rerendered, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[kvModel], *form.FormConcrete, *ctxForm.FormSubmit[kvModel]](
+	rerendered, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[kvModel], *form.FormConcrete, *ctxForm.FormSubmit[kvModel]](
 		httptest.NewRecorder(), h.request(t, checkpoint, cookies, pairs, commands...), resolvers.FormResolverAction, h.resolvable,
 	)
 	if err != nil {

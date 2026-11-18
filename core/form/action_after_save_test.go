@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/context/ctxRules"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -64,10 +64,10 @@ func TestSuccessfulSaveIsNotReportedAsAValidationFailure(t *testing.T) {
 				}
 				return nil
 			}}
-			definition := form.NewForm[bookingModel](slicedriver.NewSliceDriver(&rows, nil)).
-				FEID("booking").
+			definition := form.New[bookingModel](slicedriver.New(&rows, nil)).
+				ID("booking").
 				Operation("create").
-				Schema(components.NewInputResolvable[bookingModel, string]("Slot").Rules(slotFree))
+				Schema(fields.NewInput[bookingModel]("Slot").Rules(slotFree))
 			configure(definition)
 			resolvable := form.NewFormResolvable("bookings", definition)
 			mux := http.NewServeMux()

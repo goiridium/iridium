@@ -13,7 +13,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -25,21 +25,21 @@ import (
 // counted what the form had already uploaded, so one draft could upload any
 // number of files.
 func TestUploadLimitsCountTheDraftsUploads(t *testing.T) {
-	type configure func(*components.FileUploadResolvable[ruledUploadModel, []string]) *components.FileUploadResolvable[ruledUploadModel, []string]
+	type configure func(*fields.FileUploadResolvable[ruledUploadModel]) *fields.FileUploadResolvable[ruledUploadModel]
 	for name, tc := range map[string]struct {
 		configure configure
 		accepted  int
 	}{
-		"TempMaxFileCount(2)": {func(f *components.FileUploadResolvable[ruledUploadModel, []string]) *components.FileUploadResolvable[ruledUploadModel, []string] {
+		"TempMaxFileCount(2)": {func(f *fields.FileUploadResolvable[ruledUploadModel]) *fields.FileUploadResolvable[ruledUploadModel] {
 			return f.TempMaxFileCount(2)
 		}, 2},
-		"TempMaxDirSize(40), 16-byte files": {func(f *components.FileUploadResolvable[ruledUploadModel, []string]) *components.FileUploadResolvable[ruledUploadModel, []string] {
+		"TempMaxDirSize(40), 16-byte files": {func(f *fields.FileUploadResolvable[ruledUploadModel]) *fields.FileUploadResolvable[ruledUploadModel] {
 			return f.TempMaxDirSize(40)
 		}, 2},
 		// The pending uploads the value does not reference yet are bounded by
 		// the temporary count StorageMaxFileCount implies (three times it);
 		// the saved value is counted on save.
-		"StorageMaxFileCount(1), temporary count 3": {func(f *components.FileUploadResolvable[ruledUploadModel, []string]) *components.FileUploadResolvable[ruledUploadModel, []string] {
+		"StorageMaxFileCount(1), temporary count 3": {func(f *fields.FileUploadResolvable[ruledUploadModel]) *fields.FileUploadResolvable[ruledUploadModel] {
 			return f.StorageMaxFileCount(1)
 		}, 3},
 	} {
@@ -51,9 +51,9 @@ func TestUploadLimitsCountTheDraftsUploads(t *testing.T) {
 			root := t.TempDir()
 			driver := files.NewLocalFileUploader(filepath.Join(root, "tmp"), filepath.Join(root, "storage"), false)
 			rows := []ruledUploadModel{{ID: 1}}
-			field := tc.configure(components.NewFileUploadResolvable[ruledUploadModel]("Document", driver).Path("documents").Multiple())
-			definition := form.NewForm[ruledUploadModel](slicedriver.NewSliceDriver(&rows, nil)).
-				FEID("ruled").
+			field := tc.configure(fields.NewFileUpload[ruledUploadModel]("Document", driver).Path("documents").Multiple())
+			definition := form.New[ruledUploadModel](slicedriver.New(&rows, nil)).
+				ID("ruled").
 				Operation("edit").
 				Schema(field)
 			resolvable := form.NewFormResolvable("ruled/{id}", definition)
@@ -103,10 +103,10 @@ func TestParallelUploadsStayWithinTheDraftsLimit(t *testing.T) {
 	root := t.TempDir()
 	driver := files.NewLocalFileUploader(filepath.Join(root, "tmp"), filepath.Join(root, "storage"), false)
 	rows := []ruledUploadModel{{ID: 1}}
-	definition := form.NewForm[ruledUploadModel](slicedriver.NewSliceDriver(&rows, nil)).
-		FEID("ruled").
+	definition := form.New[ruledUploadModel](slicedriver.New(&rows, nil)).
+		ID("ruled").
 		Operation("edit").
-		Schema(components.NewFileUploadResolvable[ruledUploadModel]("Document", driver).Path("documents").Multiple().TempMaxFileCount(2))
+		Schema(fields.NewFileUpload[ruledUploadModel]("Document", driver).Path("documents").Multiple().TempMaxFileCount(2))
 	resolvable := form.NewFormResolvable("ruled/{id}", definition)
 	mux := http.NewServeMux()
 	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
@@ -157,12 +157,12 @@ func TestUploadFieldsSharingAPathCountTheirOwnFiles(t *testing.T) {
 	root := t.TempDir()
 	driver := files.NewLocalFileUploader(filepath.Join(root, "tmp"), filepath.Join(root, "storage"), false)
 	var rows []identityDocumentsModel
-	definition := form.NewForm[identityDocumentsModel](slicedriver.NewSliceDriver(&rows, nil)).
-		FEID("identity").
+	definition := form.New[identityDocumentsModel](slicedriver.New(&rows, nil)).
+		ID("identity").
 		Operation("create").
 		Schema(
-			components.NewFileUploadResolvable[identityDocumentsModel]("Front", driver).Path("identity").StorageMaxFileCount(1),
-			components.NewFileUploadResolvable[identityDocumentsModel]("Back", driver).Path("identity").StorageMaxFileCount(1),
+			fields.NewFileUpload[identityDocumentsModel]("Front", driver).Path("identity").StorageMaxFileCount(1),
+			fields.NewFileUpload[identityDocumentsModel]("Back", driver).Path("identity").StorageMaxFileCount(1),
 		)
 	resolvable := form.NewFormResolvable("identity", definition)
 	mux := http.NewServeMux()
@@ -192,10 +192,10 @@ func TestUploadStorageCountIsCheckedOnSave(t *testing.T) {
 			viewdefaults.RegisterDefaultViews()
 			uploads := newPromotionFileDriver("upload-1", "upload-2", "upload-3")
 			ran := false
-			definition := form.NewForm[attachmentModel](nil).
-				FEID("attachment").
+			definition := form.New[attachmentModel](nil).
+				ID("attachment").
 				Operation("create").
-				Schema(components.NewFileUploadResolvable[attachmentModel]("Document", uploads).Path("documents").Multiple().StorageMaxFileCount(2)).
+				Schema(fields.NewFileUpload[attachmentModel]("Document", uploads).Path("documents").Multiple().StorageMaxFileCount(2)).
 				Action(func(ctx *ctxForm.FormSubmit[attachmentModel]) error {
 					ran = true
 					return nil

@@ -8,9 +8,9 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/field"
-	fieldcomponents "github.com/goiridium/iridium/core/field/components"
-	componentsconfig "github.com/goiridium/iridium/core/field/components/config"
-	"github.com/goiridium/iridium/core/field/components/nested"
+	"github.com/goiridium/iridium/core/field/fields"
+	componentsconfig "github.com/goiridium/iridium/core/field/fields/config"
+	"github.com/goiridium/iridium/core/field/fields/nested"
 )
 
 func TestFileUploadRendersLiveAttributes(t *testing.T) {
@@ -20,7 +20,7 @@ func TestFileUploadRendersLiveAttributes(t *testing.T) {
 		"hx-post":    "/imports/live",
 		"hx-trigger": "iridium:file-upload-complete",
 	}
-	uploader := &FileUpload{FileUploadConcrete: &fieldcomponents.FileUploadConcrete{
+	uploader := &FileUpload{FileUploadConcrete: &fields.FileUploadConcrete{
 		BaseFormFieldConcrete:    base,
 		FileUploadConfigConcrete: &nested.FileUploadConfigConcrete{},
 	}}
@@ -52,7 +52,7 @@ func TestFileUploadRendersLiveAttributes(t *testing.T) {
 func TestFileUploadKeepsExtensionsOutOfFilePondMIMEValidation(t *testing.T) {
 	base := field.NewBaseFormFieldConcrete("csv_file")
 	base.DataPathStr = "csv_file"
-	uploader := &FileUpload{FileUploadConcrete: &fieldcomponents.FileUploadConcrete{
+	uploader := &FileUpload{FileUploadConcrete: &fields.FileUploadConcrete{
 		BaseFormFieldConcrete: base,
 		FileUploadConfigConcrete: &nested.FileUploadConfigConcrete{
 			AllowedExtensionsArr: []string{".csv"},
@@ -92,7 +92,7 @@ func TestLockedFileUploadIsRenderedLocked(t *testing.T) {
 			base.DataPathStr = "csv_file"
 			base.DisabledBool = tc.disabled
 			base.ReadOnlyBool = tc.readOnly
-			uploader := &FileUpload{FileUploadConcrete: &fieldcomponents.FileUploadConcrete{
+			uploader := &FileUpload{FileUploadConcrete: &fields.FileUploadConcrete{
 				BaseFormFieldConcrete:    base,
 				FileUploadConfigConcrete: &nested.FileUploadConfigConcrete{},
 			}}
@@ -111,7 +111,7 @@ func TestFileUploadRendersCurrentStateForMorphRecovery(t *testing.T) {
 	base := field.NewBaseFormFieldConcrete("csv_file")
 	base.DataPathStr = "csv_file"
 	base.ValueArr = []string{"f726a71b-cff9-43fa-a31a-8944760ed761"}
-	uploader := &FileUpload{FileUploadConcrete: &fieldcomponents.FileUploadConcrete{
+	uploader := &FileUpload{FileUploadConcrete: &fields.FileUploadConcrete{
 		BaseFormFieldConcrete:    base,
 		FileUploadConfigConcrete: &nested.FileUploadConfigConcrete{},
 	}}
@@ -131,7 +131,7 @@ func TestFileUploadRendersWhetherStoredFilesAreDeletable(t *testing.T) {
 	for _, deletable := range []bool{true, false} {
 		base := field.NewBaseFormFieldConcrete("documents")
 		base.DataPathStr = "documents"
-		uploader := &FileUpload{FileUploadConcrete: &fieldcomponents.FileUploadConcrete{
+		uploader := &FileUpload{FileUploadConcrete: &fields.FileUploadConcrete{
 			BaseFormFieldConcrete:    base,
 			FileUploadConfigConcrete: &nested.FileUploadConfigConcrete{},
 			DeletableBool:            deletable,
@@ -157,7 +157,7 @@ func TestFileUploadRendersItsParallelUploadCount(t *testing.T) {
 	for count, want := range map[int]string{0: "", 6: `data-max-parallel-uploads="6"`} {
 		base := field.NewBaseFormFieldConcrete("documents")
 		base.DataPathStr = "documents"
-		uploader := &FileUpload{FileUploadConcrete: &fieldcomponents.FileUploadConcrete{
+		uploader := &FileUpload{FileUploadConcrete: &fields.FileUploadConcrete{
 			BaseFormFieldConcrete:    base,
 			FileUploadConfigConcrete: &nested.FileUploadConfigConcrete{},
 			MaxParallelUploadsInt:    count,
@@ -194,7 +194,7 @@ func TestFileUploadRendersTheCaptureFilePondReads(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			base := field.NewBaseFormFieldConcrete("photo")
 			base.DataPathStr = "photo"
-			uploader := &FileUpload{FileUploadConcrete: &fieldcomponents.FileUploadConcrete{
+			uploader := &FileUpload{FileUploadConcrete: &fields.FileUploadConcrete{
 				BaseFormFieldConcrete:    base,
 				FileUploadConfigConcrete: &nested.FileUploadConfigConcrete{},
 				CaptureBool:              tc.capture,

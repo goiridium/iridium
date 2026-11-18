@@ -17,7 +17,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxForm"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/wizard"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -38,17 +38,17 @@ func init() {
 // wizardSteps is a three-step wizard with the steps at disabled disabled.
 func wizardSteps(disabled ...int) *wizard.WizardResolvable[wizardRenderModel] {
 	steps := []*wizard.WizardStepResolvable[wizardRenderModel]{
-		wizard.NewWizardStepResolvable[wizardRenderModel]("Basics").
-			Schema(components.NewInputResolvable[wizardRenderModel, string]("Name")),
-		wizard.NewWizardStepResolvable[wizardRenderModel]("Location").
-			Schema(components.NewInputResolvable[wizardRenderModel, string]("Region")),
-		wizard.NewWizardStepResolvable[wizardRenderModel]("Details").
-			Schema(components.NewInputResolvable[wizardRenderModel, string]("Description")),
+		wizard.NewWizardStep[wizardRenderModel]("Basics").
+			Schema(fields.NewInput[wizardRenderModel]("Name")),
+		wizard.NewWizardStep[wizardRenderModel]("Location").
+			Schema(fields.NewInput[wizardRenderModel]("Region")),
+		wizard.NewWizardStep[wizardRenderModel]("Details").
+			Schema(fields.NewInput[wizardRenderModel]("Description")),
 	}
 	for _, index := range disabled {
 		steps[index].Disabled()
 	}
-	return wizard.NewWizardResolvable[wizardRenderModel]("Wizard").Schema(steps[0], steps[1], steps[2])
+	return wizard.NewWizard[wizardRenderModel]("Wizard").Schema(steps[0], steps[1], steps[2])
 }
 
 // renderWizardForm renders definition's create form as a request would and
@@ -57,7 +57,7 @@ func renderWizardForm(t *testing.T, definition *form.FormDefinitionResolvable[wi
 	t.Helper()
 	previous, previousStore := config.Config, auth.Store
 	t.Cleanup(func() { config.Config, auth.Store = previous, previousStore })
-	cfg := config.NewIridiumConfig()
+	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 	config.Config = cfg
@@ -111,7 +111,7 @@ func stylesheetSelector(t *testing.T, marker string) string {
 // as well as the wizard's. The rule's selector matches the footer the form
 // renders.
 func TestTheStylesheetHidesTheFormsFooterUnderAWizard(t *testing.T) {
-	doc := renderWizardForm(t, form.NewForm[wizardRenderModel](nil).Schema(wizardSteps()))
+	doc := renderWizardForm(t, form.New[wizardRenderModel](nil).Schema(wizardSteps()))
 	if doc.Find("[data-form-footer]").Length() != 1 {
 		t.Fatal("the form rendered no footer of its own")
 	}
@@ -128,7 +128,7 @@ func TestTheStylesheetHidesTheFormsFooterUnderAWizard(t *testing.T) {
 // enabled wizard is marked so it can't be visited. In a disabled form (a
 // record's view page), every step can still be read.
 func TestWizardMarkersOpenStepsFromTheMouseAndKeyboard(t *testing.T) {
-	doc := renderWizardForm(t, form.NewForm[wizardRenderModel](nil).Schema(wizardSteps(1)))
+	doc := renderWizardForm(t, form.New[wizardRenderModel](nil).Schema(wizardSteps(1)))
 	markers := doc.Find(".ir-wizard-step-marker")
 	if markers.Length() != 3 {
 		t.Fatalf("%d markers, want 3", markers.Length())
@@ -155,7 +155,7 @@ func TestWizardMarkersOpenStepsFromTheMouseAndKeyboard(t *testing.T) {
 		t.Error("the disabled step's content isn't marked disabled")
 	}
 
-	readOnly := renderWizardForm(t, form.NewForm[wizardRenderModel](nil).Disabled().Schema(wizardSteps()))
+	readOnly := renderWizardForm(t, form.New[wizardRenderModel](nil).Disabled().Schema(wizardSteps()))
 	if n := readOnly.Find("[data-step-disabled]").Length(); n != 0 {
 		t.Errorf("a disabled form marks %d steps unvisitable; its steps must stay readable", n)
 	}
@@ -171,16 +171,16 @@ func TestTheWizardsSubmitFollowsTheForm(t *testing.T) {
 		button := renderWizardForm(t, definition).Find(".ir-wizard-btn-submit")
 		return strings.TrimSpace(button.Text()), button.Length() == 1
 	}
-	if text, shown := submit(form.NewForm[wizardRenderModel](nil).SubmitLabel("Create city").Schema(wizardSteps())); !shown || text != "Create city" {
+	if text, shown := submit(form.New[wizardRenderModel](nil).SubmitLabel("Create city").Schema(wizardSteps())); !shown || text != "Create city" {
 		t.Errorf("with the form's label: shown %v, text %q; want Create city", shown, text)
 	}
-	if text, shown := submit(form.NewForm[wizardRenderModel](nil).SubmitLabel("Create city").Schema(wizardSteps().SubmitLabel("Finish"))); !shown || text != "Finish" {
+	if text, shown := submit(form.New[wizardRenderModel](nil).SubmitLabel("Create city").Schema(wizardSteps().SubmitLabel("Finish"))); !shown || text != "Finish" {
 		t.Errorf("with the wizard's own label: shown %v, text %q; want Finish", shown, text)
 	}
-	if _, shown := submit(form.NewForm[wizardRenderModel](nil).Disabled().Schema(wizardSteps())); shown {
+	if _, shown := submit(form.New[wizardRenderModel](nil).Disabled().Schema(wizardSteps())); shown {
 		t.Error("a disabled form's wizard shows a Submit")
 	}
-	if _, shown := submit(form.NewForm[wizardRenderModel](nil).Schema(wizardSteps().Disabled())); shown {
+	if _, shown := submit(form.New[wizardRenderModel](nil).Schema(wizardSteps().Disabled())); shown {
 		t.Error("a disabled wizard shows a Submit")
 	}
 }
@@ -189,13 +189,13 @@ func TestTheWizardsSubmitFollowsTheForm(t *testing.T) {
 // step and ColumnSpan on its fields did nothing. A step lays its fields out in
 // a grid, as a tab does.
 func TestAWizardStepLaysItsFieldsOutInAGrid(t *testing.T) {
-	step := wizard.NewWizardStepResolvable[wizardRenderModel]("Basics").SchemaColumnsFixed(2).Schema(
-		components.NewInputResolvable[wizardRenderModel, string]("Name"),
-		components.NewInputResolvable[wizardRenderModel, string]("Region"),
-		components.NewInputResolvable[wizardRenderModel, string]("Description").ColumnSpanFull(),
+	step := wizard.NewWizardStep[wizardRenderModel]("Basics").SchemaColumnsFixed(2).Schema(
+		fields.NewInput[wizardRenderModel]("Name"),
+		fields.NewInput[wizardRenderModel]("Region"),
+		fields.NewInput[wizardRenderModel]("Description").ColumnSpanFull(),
 	)
-	doc := renderWizardForm(t, form.NewForm[wizardRenderModel](nil).Schema(
-		wizard.NewWizardResolvable[wizardRenderModel]("Wizard").Schema(step)))
+	doc := renderWizardForm(t, form.New[wizardRenderModel](nil).Schema(
+		wizard.NewWizard[wizardRenderModel]("Wizard").Schema(step)))
 	grid := doc.Find("section.ir-wizard-step-content [data-grid]")
 	if grid.Length() != 1 || !grid.HasClass("grid-cols-2") {
 		t.Fatalf("the step has %d grids, class %q; want one with grid-cols-2", grid.Length(), grid.AttrOr("class", ""))

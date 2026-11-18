@@ -2,9 +2,9 @@ package layout
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/internal/registry"
 )
 
 type FieldSetConcrete struct {
@@ -49,5 +49,5 @@ func (g *FieldSetConcrete) Component() templ.Component {
 	if g.HiddenBool {
 		return templ.NopComponent
 	}
-	return bootstrap.MustResolveViewFromConcrete(views.FieldSet, g)
+	return registry.MustResolveViewFromConcrete(views.FieldSet, g)
 }

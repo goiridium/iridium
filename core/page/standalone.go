@@ -25,7 +25,7 @@ func IsStandalone(ctx context.Context) bool {
 }
 
 // navigatesContent reports whether r replaces the page's #content, as the
-// panel's Spa middleware reads it: ctx.Reload, HXRedirect or a sidebar link.
+// panel's Spa middleware reads it: ctx.Reload, Redirect or a sidebar link.
 func navigatesContent(r *http.Request) bool {
 	return r.Method == http.MethodGet && r.Header.Get("HX-Request") == "true" &&
 		strings.HasSuffix(r.Header.Get("HX-Target"), "#content")

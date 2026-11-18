@@ -2,6 +2,8 @@ package i18n
 
 import (
 	"context"
+	"encoding/json"
+	"reflect"
 	"regexp"
 	"strings"
 	"testing"
@@ -155,5 +157,64 @@ func TestAlphaDashMessageAllowsNumbers(t *testing.T) {
 		if !strings.Contains(catalog["validation.alpha_dash"], word) {
 			t.Errorf("locale %q: validation.alpha_dash %q doesn't mention numbers (%q)", locale, catalog["validation.alpha_dash"], word)
 		}
+	}
+}
+
+// Every page built the client catalogue and encoded it again: a scan of the
+// whole catalogue and a 9 kB JSON encoding for each page load.
+func TestClientCatalogJSONIsEncodedOncePerLocale(t *testing.T) {
+	previous := GlobalTranslator
+	GlobalTranslator = NewTranslator("en", "en", defaultCatalog)
+	t.Cleanup(func() { GlobalTranslator = previous })
+
+	french := context.WithValue(context.Background(), ctxkeys.Locale, "fr")
+	for _, tc := range []struct {
+		ctx  context.Context
+		want string
+	}{{context.Background(), "Cancel"}, {french, "Annuler"}} {
+		var decoded map[string]string
+		if err := json.Unmarshal([]byte(ClientCatalogJSON(tc.ctx)), &decoded); err != nil {
+			t.Fatal(err)
+		}
+		if got := decoded["ui.actions.cancel"]; got != tc.want {
+			t.Fatalf("ui.actions.cancel = %q, want %q", got, tc.want)
+		}
+		if !reflect.DeepEqual(decoded, ClientCatalog(tc.ctx)) {
+			t.Fatal("the encoded catalogue differs from ClientCatalog")
+		}
+	}
+
+	if allocs := testing.AllocsPerRun(100, func() { _ = ClientCatalogJSON(french) }); allocs > 2 {
+		t.Fatalf("ClientCatalogJSON allocated %.0f times a call, want at most 2: it is encoding again", allocs)
+	}
+}
+
+// Another translator has another catalogue; its pages must not carry the
+// first one's strings.
+func TestClientCatalogJSONFollowsTheTranslator(t *testing.T) {
+	previous := GlobalTranslator
+	t.Cleanup(func() { GlobalTranslator = previous })
+
+	GlobalTranslator = NewTranslator("en", "en", Catalog{"en": {"ui.actions.cancel": "Cancel"}})
+	if got := ClientCatalogJSON(); got != `{"ui.actions.cancel":"Cancel"}` {
+		t.Fatalf("first translator: %s", got)
+	}
+	GlobalTranslator = NewTranslator("en", "en", Catalog{"en": {"ui.actions.cancel": "Never mind"}})
+	if got := ClientCatalogJSON(); got != `{"ui.actions.cancel":"Never mind"}` {
+		t.Fatalf("second translator: %s", got)
+	}
+}
+
+func BenchmarkClientCatalogJSON(b *testing.B) {
+	b.ReportAllocs()
+	for b.Loop() {
+		_ = ClientCatalogJSON()
+	}
+}
+
+func BenchmarkClientCatalogEncodedEachTime(b *testing.B) {
+	b.ReportAllocs()
+	for b.Loop() {
+		_, _ = json.Marshal(ClientCatalog())
 	}
 }

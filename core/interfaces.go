@@ -40,15 +40,19 @@ func GetIDOf(model any) string {
 		return m.GetID()
 	}
 	val := ptr.Elem()
-	if m, ok := val.Interface().(interface{ GetID() string }); ok {
-		return m.GetID()
+	if val.Kind() != reflect.Struct {
+		// A pointer to a pointer or to an interface: what it points at may
+		// have GetID where the outer pointer does not. A struct needs no
+		// such look, since its pointer has every method the struct has, and
+		// boxing a struct here would copy it to the heap for every row.
+		if m, ok := val.Interface().(interface{ GetID() string }); ok {
+			return m.GetID()
+		}
+		return ""
 	}
 
 	info := modelInfoOf(val.Type())
 	if !info.valid {
-		return ""
-	}
-	if val.Kind() != reflect.Struct {
 		return ""
 	}
 

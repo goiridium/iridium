@@ -9,7 +9,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/config"
 	corepage "github.com/goiridium/iridium/core/page"
-	"github.com/goiridium/iridium/core/page/panel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/view/root"
 )
 
@@ -19,11 +19,11 @@ import (
 func TestAPageNamesItselfInTheDocumentTitle(t *testing.T) {
 	previous := config.Config
 	t.Cleanup(func() { config.Config = previous })
-	config.Config = config.NewIridiumConfig()
+	config.Config = config.New()
 	config.Config.AppName = "Iridium E2E"
 
-	page := NewPanelPage(&panel.PanelPageInstance{
-		PanelPageConcrete: &panel.PanelPageConcrete{TitleStr: "Cities"},
+	page := NewPanelPage(&pages.PanelPageInstance{
+		PanelPageConcrete: &pages.PanelPageConcrete{TitleStr: "Cities"},
 		BasePageInstance:  &corepage.BasePageInstance{ContentObj: templ.NopComponent},
 	})
 	render := func(ctx context.Context) string {

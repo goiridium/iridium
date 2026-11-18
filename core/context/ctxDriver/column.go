@@ -1,16 +1,25 @@
 package ctxDriver
 
 import (
-	"github.com/goiridium/iridium/core/context"
+	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/network/request"
 
 	"net/http"
 )
 
+// Table is the context of a table-level callback, such as a table's PerPageFn
+// or TitleFn: the request and the table's current state (search, filters, sort
+// and page).
+type Table struct {
+	ctxBase.Context
+	TableRequest request.TableRequest
+	TableFEID    string
+}
+
+// Column is the context of a per-column or per-filter callback, such as a
+// column's LabelFn: the table's context and what a column needs to render.
 type Column struct {
-	context.Context
-	TableRequest           request.TableRequest
-	TableFEID              string
+	Table
 	TableInlineUpdateRoute string
 	PaginationWindow       *PaginationWindow
 }
@@ -41,8 +50,8 @@ func (c *Column) PaginationBounds() (int, int) {
 }
 
 func NewColumnContext(request *http.Request, writer http.ResponseWriter, tableRequest request.TableRequest) *Column {
-	return &Column{
-		Context:      context.NewContext(request, writer),
+	return &Column{Table: Table{
+		Context:      ctxBase.NewContext(request, writer),
 		TableRequest: tableRequest,
-	}
+	}}
 }

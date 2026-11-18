@@ -14,18 +14,17 @@ import (
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
-	"github.com/goiridium/iridium/core/page/panel"
-	panelPage "github.com/goiridium/iridium/core/page/panel/IPanel"
+	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/table"
-	tableAction "github.com/goiridium/iridium/core/table/action"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
-	tableFilter "github.com/goiridium/iridium/core/table/filter"
+	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/core/table/filters"
+	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -125,13 +124,13 @@ func SeedCities(db *gorm.DB) error {
 
 // NewCityResource constructs the City resource for the E2E panel.
 func NewCityResource() resource.IResource[City] {
-	source := gormdriver.Get[City]().
+	source := gormdriver.New[City]().
 		WithFilter("Region", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
 			return query.Where("region = ?", filter.Get())
 		})
-	return resource.NewResource[City]("City").
-		NavigationIcon(icons.Building).
-		NavigationGroup("Resources").
+	return resource.New[City]("City").
+		NavIcon(icons.Building).
+		NavGroup("Resources").
 		Pages(
 			newListPage(source),
 			newModalListPage(source),
@@ -165,21 +164,21 @@ func NewCityResource() resource.IResource[City] {
 		)
 }
 
-func newFlyoutFixturePage() panelPage.IPanelPage {
-	deepPages := make([]panelPage.IPanelPage, 0, 20)
+func newFlyoutFixturePage() pages.IPanelPage {
+	deepPages := make([]pages.IPanelPage, 0, 20)
 	for i := 1; i <= 20; i++ {
-		deepPages = append(deepPages, panel.NewCustomPanelPage(
+		deepPages = append(deepPages, pages.NewCustomPanelPage(
 			fmt.Sprintf("Deep item %02d", i),
 			fmt.Sprintf("deep-item-%02d", i),
 		))
 	}
 
-	nested := panel.NewCustomPanelPage("Nested group", "nested").
+	nested := pages.NewCustomPanelPage("Nested group", "nested").
 		SubPages(deepPages...)
 
-	fixturePages := make([]panelPage.IPanelPage, 0, 11)
+	fixturePages := make([]pages.IPanelPage, 0, 11)
 	for i := 1; i <= 10; i++ {
-		fixturePages = append(fixturePages, panel.NewCustomPanelPage(
+		fixturePages = append(fixturePages, pages.NewCustomPanelPage(
 			fmt.Sprintf("Flyout item %02d", i),
 			fmt.Sprintf("flyout-item-%02d", i),
 		))
@@ -188,23 +187,23 @@ func newFlyoutFixturePage() panelPage.IPanelPage {
 
 	// First in the City flyout, whose list scrolls after about a dozen
 	// items, so the flyout tests reach it without scrolling.
-	return panel.NewCustomPanelPage("Flyout fixture", "flyout-fixture").
-		NavigationIcon(icons.Building).
-		NavigationOrder(1).
+	return pages.NewCustomPanelPage("Flyout fixture", "flyout-fixture").
+		NavIcon(icons.Building).
+		NavOrder(1).
 		SubPages(fixturePages...)
 }
 
 func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
-	return table.NewTable[City](driver).
+	return table.New[City](driver).
 		Columns(
-			tableComponents.NewTextColumnResolvable[City]("Name").Sortable().Searchable(),
-			tableComponents.NewTextColumnResolvable[City]("Population").Sortable().Numeric(),
+			columns.NewText[City]("Name").Sortable().Searchable(),
+			columns.NewText[City]("Population").Sortable().Numeric(),
 		).
 		Filters(
-			tableFilter.NewTextFilterResolvable[City]("Region").Label("City region").AboveTable(),
+			filters.NewText[City]("Region").Label("City region").AboveTable(),
 		).
 		BulkActions(
-			tableAction.NewBulkActionResolvable[City]("verify-selected", nil).
+			tableactions.NewBulkAction[City]("verify-selected").
 				Label("Verify selected").
 				Callback(func(ctx *ctxTable.TableBulkAction[City]) error {
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Selected-Count", strconv.Itoa(len(ctx.Models)))
@@ -217,26 +216,26 @@ func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[Ci
 // row action, next to the table search, for the keyboard shortcut specs.
 // Each action names itself in a response header.
 func getCityShortcutTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
-	return table.NewTable[City](driver).
+	return table.New[City](driver).
 		Columns(
-			tableComponents.NewTextColumnResolvable[City]("Name").Sortable().Searchable(),
+			columns.NewText[City]("Name").Sortable().Searchable(),
 		).
 		HeaderActions(
-			tableAction.NewHeaderActionResolvable[City]("shortcut-new").
+			tableactions.NewHeaderAction[City]("shortcut-new").
 				Label("New").
 				Shortcut("N").
 				Callback(func(ctx *ctxTable.Table[City]) error {
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Shortcut", "new")
 					return nil
 				}),
-			tableAction.NewHeaderActionResolvable[City]("shortcut-note").
+			tableactions.NewHeaderAction[City]("shortcut-note").
 				Label("Add note").
-				ModalForm(form.NewForm[City](driver).
-					Schema(components.NewInputResolvable[City, string]("Notes")).
+				ModalForm(form.New[City](driver).
+					Schema(fields.NewInput[City]("Notes")).
 					Action(func(ctx *ctxForm.FormSubmit[City]) error { return nil })),
 		).
 		RowActions(
-			tableAction.NewRowActionResolvable[City]("shortcut-edit", nil).
+			tableactions.NewRowAction[City]("shortcut-edit").
 				Label("Edit").
 				Shortcut("E").
 				Callback(func(ctx *ctxTable.TableRowAction[City]) error {
@@ -247,10 +246,10 @@ func getCityShortcutTable(driver *gormdriver.GormDriver[City]) *table.TableDefin
 }
 
 func getCityModalTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
-	return table.NewTable[City](driver).
+	return table.New[City](driver).
 		Columns(
-			tableComponents.NewTextColumnResolvable[City]("Name").Sortable(),
-			tableComponents.NewTextColumnResolvable[City]("Population").Sortable().Numeric(),
+			columns.NewText[City]("Name").Sortable(),
+			columns.NewText[City]("Population").Sortable().Numeric(),
 		).
 		ClickModalForm(getCityModalForm(driver)).
 		ClickModalTitle("Preview city").
@@ -258,54 +257,54 @@ func getCityModalTable(driver *gormdriver.GormDriver[City]) *table.TableDefiniti
 }
 
 func getCityModalForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
-	return form.NewForm[City](driver).
+	return form.New[City](driver).
 		RerenderAfterSubmit().
 		Schema(
-			components.NewInputResolvable[City, string]("Name").Required(),
+			fields.NewInput[City]("Name").Required(),
 			// A disabled date-only picker: the browser must send it back as
 			// the server rendered it, and a save must keep the stored time
 			// (a spec stores one with a time of day).
-			components.NewTimeResolvable[City, time.Time]("Founded").Disabled(),
-			components.NewInputResolvable[City, int]("Population").
+			fields.NewTime[City]("Founded").Disabled(),
+			fields.NewInput[City]("Population").
 				Numeric().
 				Live().
-				DebounceMs(150).
-				AfterStateUpdated(func(state int, ctx *ctxForm.Field[City]) (int, error) {
+				Debounce(150*time.Millisecond).
+				AfterStateUpdatedAs(func(state int, ctx *ctxForm.Field[City]) (int, error) {
 					if state > 0 {
 						_ = ctx.Set("Description", "population set")
 					}
 					return state, nil
 				}),
-			components.NewInputResolvable[City, string]("Description"),
+			fields.NewInput[City]("Description"),
 		)
 }
 
 func getCityInfiniteTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
-	return table.NewTable[City](driver).
+	return table.New[City](driver).
 		InfiniteScroll().
 		Live().
 		Columns(
-			tableComponents.NewTextColumnResolvable[City]("Name").Sortable(),
-			tableComponents.NewTextColumnResolvable[City]("Population").Sortable().Numeric(),
+			columns.NewText[City]("Name").Sortable(),
+			columns.NewText[City]("Population").Sortable().Numeric(),
 		).
 		Filters(
-			tableFilter.NewSelectFilterResolvable[City]("Region").Hidden(),
+			filters.NewSelect[City]("Region").Hidden(),
 		)
 }
 
 func getCityForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
-	return form.NewForm[City](driver).
+	return form.New[City](driver).
 		WarnOnUnsavedChanges().
 		Schema(
-			components.NewInputResolvable[City, string]("Name").
+			fields.NewInput[City]("Name").
 				Required().
 				MinLength(2).
 				MaxLength(100),
-			components.NewInputResolvable[City, int]("Population").
+			fields.NewInput[City]("Population").
 				Numeric().
 				Live().
-				DebounceMs(300),
-			components.NewFileUploadResolvable[City]("Logo").
+				Debounce(300*time.Millisecond),
+			fields.NewFileUpload[City]("Logo").
 				Path("city_logos").
 				StorageMaxFileCount(1).
 				MaxSizeBytes(5*1024*1024).
@@ -314,7 +313,7 @@ func getCityForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolv
 				MaxFilenameLength(100).
 				Draggable().
 				Deletable(),
-			components.NewFileUploadResolvable[City]("DataFile").
+			fields.NewFileUpload[City]("DataFile").
 				Path("city_data").
 				AllowedExtensions([]string{".csv"}).
 				StorageMaxFileCount(1).
@@ -328,32 +327,32 @@ func getCityForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolv
 		})
 }
 
-func newListPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelTablePage[City]("", "", getCityTable(driver)).
+func newListPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelTablePage[City]("", "", getCityTable(driver)).
 		Title("Cities").
 		Description("List of cities")
 }
 
-func newShortcutsPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelTablePage[City]("shortcuts", "shortcuts", getCityShortcutTable(driver)).
+func newShortcutsPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelTablePage[City]("shortcuts", "shortcuts", getCityShortcutTable(driver)).
 		Title("Keyboard shortcuts").
 		Description("Actions with plain-letter shortcuts")
 }
 
-func newModalListPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelTablePage[City]("modal", "modal", getCityModalTable(driver)).
+func newModalListPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelTablePage[City]("modal", "modal", getCityModalTable(driver)).
 		Title("Modal Form Test").
 		Description("Tests modal forms that rerender after submit")
 }
 
-func newInfiniteListPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelTablePage[City]("Infinite", "infinite", getCityInfiniteTable(driver)).
+func newInfiniteListPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelTablePage[City]("Infinite", "infinite", getCityInfiniteTable(driver)).
 		Title("Cities (Infinite Scroll)").
 		Description("Cities with infinite scroll")
 }
 
-func newViewPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormRecordPage[City]("view", "{id}/view", getCityForm(driver).Disabled()).
+func newViewPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormRecordPage[City]("view", "{id}/view", getCityForm(driver).Disabled()).
 		Operation(enum.FormOperationView.String()).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[City]) string {
 			return "Viewing #" + strconv.Itoa(int(ctx.Model.ID)) + " City"
@@ -361,14 +360,14 @@ func newViewPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 		Description("Viewing a city")
 }
 
-func newCreatePage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormPage[City]("create", "create", getCityForm(driver)).
+func newCreatePage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("create", "create", getCityForm(driver)).
 		Title("Create City").
 		Description("Create a new city")
 }
 
-func newEditPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormRecordPage[City]("edit", "{id}/edit", getCityForm(driver)).
+func newEditPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormRecordPage[City]("edit", "{id}/edit", getCityForm(driver)).
 		TitleFn(func(ctx *ctxPanel.PanelPageRecord[City]) string {
 			return "Editing #" + strconv.Itoa(int(ctx.Model.ID)) + " City"
 		}).
@@ -377,8 +376,8 @@ func newEditPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 
 // newQuietFormPage renders the city form with unsaved-change protection
 // explicitly disabled, so E2E can confirm the opt-out.
-func newQuietFormPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormPage[City]("quiet", "quiet", getCityForm(driver).WarnOnUnsavedChanges(false)).
+func newQuietFormPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("quiet", "quiet", getCityForm(driver).WarnOnUnsavedChanges(false)).
 		Title("Quiet Form").
 		Description("City form without unsaved-change protection")
 }
@@ -386,42 +385,42 @@ func newQuietFormPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage 
 // getLayoutForm builds a form that exercises column spans, grid nesting,
 // card sections, and the textarea component for E2E layout testing.
 func getLayoutForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
-	return form.NewForm[City](driver).
+	return form.New[City](driver).
 		SchemaColumnsFixed(2).
 		Schema(
 			// Full-width name field
-			components.NewInputResolvable[City, string]("Name").
+			fields.NewInput[City]("Name").
 				Required().
 				Label("City Name").
 				ColumnSpanFull(),
 
 			// Two side-by-side fields (each spans 1 column in the 2-col grid)
-			components.NewInputResolvable[City, int]("Population").
+			fields.NewInput[City]("Population").
 				Numeric().
 				Label("Population"),
 
-			components.NewInputResolvable[City, string]("Logo").
+			fields.NewInput[City]("Logo").
 				Label("Logo URL"),
 
 			// Full-width textarea with 4 rows
-			components.NewTextAreaResolvable[City, string]("Description").
+			fields.NewTextArea[City]("Description").
 				Label("Description").
 				Rows(4).
 				Placeholder("Enter a description...").
 				ColumnSpanFull(),
 
 			// Card section containing two nested fields
-			layout.NewCardResolvable[City]("details-card").
+			layout.NewCard[City]("details-card").
 				Label("Additional Details").
 				SchemaColumnsFixed(2).
 				ColumnSpanFull().
 				Schema(
-					components.NewTextAreaResolvable[City, string]("Notes").
+					fields.NewTextArea[City]("Notes").
 						Label("Internal Notes").
 						Rows(3).
 						Placeholder("Notes..."),
 
-					components.NewInputResolvable[City, int]("ArchivedPopulation").
+					fields.NewInput[City]("ArchivedPopulation").
 						Numeric().
 						Label("Population (in card)").
 						Disabled(),
@@ -429,8 +428,8 @@ func getLayoutForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionReso
 		)
 }
 
-func newLayoutPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormPage[City]("layout", "layout", getLayoutForm(driver)).
+func newLayoutPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("layout", "layout", getLayoutForm(driver)).
 		Title("Layout Test").
 		Description("Tests form layout features")
 }
@@ -438,7 +437,7 @@ func newLayoutPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 // getRepeaterForm builds a create form whose repeater is seeded with three
 // items in the draft. Values live in form state only; the test never submits.
 func getRepeaterForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
-	return form.NewForm[City](driver).
+	return form.New[City](driver).
 		FillState(func(ctx *ctxForm.FormSubmit[City]) error {
 			if err := ctx.SetStateCollection("Items", []string{"item-a", "item-b", "item-c"}); err != nil {
 				return err
@@ -464,22 +463,22 @@ func getRepeaterForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionRe
 			return nil
 		}).
 		Schema(
-			repeater.NewRepeaterResolvable[City]("Items").
+			repeater.NewRepeater[City]("Items").
 				Reorderable().
 				Deletable().
 				Duplicable().
 				Schema(
-					components.NewInputResolvable[City, string]("Name"),
+					fields.NewInput[City]("Name"),
 				),
-			repeater.NewRepeaterResolvable[City]("FixedSlots").
+			repeater.NewRepeater[City]("FixedSlots").
 				FixedCount(1).
 				Schema(
-					components.NewInputResolvable[City, string]("Label"),
-					components.NewTimeResolvable[City, time.Time]("StartTime").
+					fields.NewInput[City]("Label"),
+					fields.NewTime[City]("StartTime").
 						HideCalendar().
 						DefaultHour(9).
 						DefaultMinute(0),
-					components.NewTimeResolvable[City, time.Time]("EndTime").
+					fields.NewTime[City]("EndTime").
 						HideCalendar().
 						DefaultHour(12).
 						DefaultMinute(0),
@@ -490,31 +489,31 @@ func getRepeaterForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionRe
 		})
 }
 
-func newRepeaterPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	return panel.NewPanelFormPage[City]("repeater", "repeater", getRepeaterForm(driver)).
+func newRepeaterPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("repeater", "repeater", getRepeaterForm(driver)).
 		Title("Repeater Test").
 		Description("Tests repeater structural commands")
 }
 
-func newRepeaterValidationPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	definition := form.NewForm[City](driver).
+func newRepeaterValidationPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	definition := form.New[City](driver).
 		FillState(func(ctx *ctxForm.FormSubmit[City]) error {
 			return ctx.SetStateCollection("Items", []string{"item-a"})
 		}).
 		Schema(
-			repeater.NewRepeaterResolvable[City]("Items").
+			repeater.NewRepeater[City]("Items").
 				Deletable().
-				Schema(components.NewInputResolvable[City, string]("Name").Required()),
+				Schema(fields.NewInput[City]("Name").Required()),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error { return nil })
-	return panel.NewPanelFormPage[City]("repeater-validation", "repeater-validation", definition).
+	return pages.NewPanelFormPage[City]("repeater-validation", "repeater-validation", definition).
 		Title("Repeater Validation Test")
 }
 
 // newKeyValuePage is a create form whose key-value field is seeded with three
 // pairs in the draft. Its action saves nothing.
-func newKeyValuePage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	definition := form.NewForm[City](driver).
+func newKeyValuePage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	definition := form.New[City](driver).
 		FillState(func(ctx *ctxForm.FormSubmit[City]) error {
 			if err := ctx.SetStateCollection("Attributes", []string{"attr-a", "attr-b", "attr-c"}); err != nil {
 				return err
@@ -530,12 +529,12 @@ func newKeyValuePage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 			return nil
 		}).
 		Schema(
-			repeater.NewKeyValueResolvable[City]("Attributes").
+			repeater.NewKeyValue[City]("Attributes").
 				Label("Attributes").
 				Reorderable(),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error { return nil })
-	return panel.NewPanelFormPage[City]("key-value", "key-value", definition).
+	return pages.NewPanelFormPage[City]("key-value", "key-value", definition).
 		Title("Key-value Test")
 }
 
@@ -543,22 +542,22 @@ func newKeyValuePage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
 // inspection (a date-and-time picker). A spec stores both with a time of day,
 // so the date-only field holds a kept instant, and refreshes the form as a
 // live update would.
-func newDatesPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	definition := form.NewForm[City](driver).
+func newDatesPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	definition := form.New[City](driver).
 		Schema(
-			components.NewInputResolvable[City, string]("Name").Required(),
-			components.NewTimeResolvable[City, time.Time]("Founded"),
-			components.NewTimeResolvable[City, time.Time]("Inspected").ShowTime(),
+			fields.NewInput[City]("Name").Required(),
+			fields.NewTime[City]("Founded"),
+			fields.NewTime[City]("Inspected").ShowTime(),
 		)
-	return panel.NewPanelFormRecordPage[City]("dates", "{id}/dates", definition).
+	return pages.NewPanelFormRecordPage[City]("dates", "{id}/dates", definition).
 		Title("City Dates")
 }
 
 // newReadOnlyPickerPage seeds a read-only multiple date-time picker. Its
 // calendar still opens for browsing, but the server rejects any change to a
 // read-only field, so nothing clicked there may reach the submission.
-func newReadOnlyPickerPage(driver *gormdriver.GormDriver[City]) panelPage.IPanelPage {
-	definition := form.NewForm[City](driver).
+func newReadOnlyPickerPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	definition := form.New[City](driver).
 		RerenderAfterSubmit().
 		FillState(func(ctx *ctxForm.FormSubmit[City]) error {
 			return ctx.SetStateValue("Occurrences", formstate.Present(
@@ -567,13 +566,13 @@ func newReadOnlyPickerPage(driver *gormdriver.GormDriver[City]) panelPage.IPanel
 			))
 		}).
 		Schema(
-			components.NewInputResolvable[City, string]("Name"),
-			components.NewTimeResolvable[City, time.Time]("Occurrences").
+			fields.NewInput[City]("Name"),
+			fields.NewTime[City]("Occurrences").
 				Multiple().
 				ShowTime().
 				ReadOnly(),
 		).
 		Action(func(ctx *ctxForm.FormSubmit[City]) error { return nil })
-	return panel.NewPanelFormPage[City]("read-only-picker", "read-only-picker", definition).
+	return pages.NewPanelFormPage[City]("read-only-picker", "read-only-picker", definition).
 		Title("Read-only Picker Test")
 }

@@ -6,16 +6,16 @@ import (
 
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
-	tableComponents "github.com/goiridium/iridium/core/table/column/components"
+	"github.com/goiridium/iridium/core/table/column/columns"
 )
 
 // The full-table route asked the resolver for a templ.Component while it
 // produces a table instance, so every request to it answered 500.
 func TestFullTableRouteRendersTheTable(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}}
-	definition := table.NewTable[renderedTableModel](slicedriver.NewSliceDriver(&rows, nil)).
-		FEID("events").
-		Columns(tableComponents.NewTextColumnResolvable[renderedTableModel]("Status"))
+	definition := table.New[renderedTableModel](slicedriver.New(&rows, nil)).
+		ID("events").
+		Columns(columns.NewText[renderedTableModel]("Status"))
 
 	body := responseBody(t, serveTable(t, definition, "/events/table"))
 	if !strings.Contains(body, "shipped") {

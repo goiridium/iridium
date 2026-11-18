@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/components"
+	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
@@ -36,15 +36,15 @@ type relationshipCar struct {
 // its rows ("Lines.Product").
 func TestRepeaterRegistersTheRelationshipItsRowsComeFrom(t *testing.T) {
 	type M = relationshipCar
-	definition := form.NewForm[M](nil).Schema(
-		components.NewInputResolvable[M, string]("Name"),
-		components.NewInputResolvable[M, string]("Make.Name"),
-		layout.NewCardResolvable[M]("Lines").Schema(
-			repeater.NewRepeaterResolvable[M]("Lines").Schema(
-				components.NewInputResolvable[M, string]("Note"),
-				components.NewInputResolvable[M, string]("Product.Name"),
+	definition := form.New[M](nil).Schema(
+		fields.NewInput[M]("Name"),
+		fields.NewInput[M]("Make.Name"),
+		layout.NewCard[M]("Lines").Schema(
+			repeater.NewRepeater[M]("Lines").Schema(
+				fields.NewInput[M]("Note"),
+				fields.NewInput[M]("Product.Name"),
 				// The old workaround names the repeater's relationship on a field.
-				components.NewInputResolvable[M, string]("Note").Relationship(field.Relationship{Name: "Lines"}),
+				fields.NewInput[M]("Note").Relationship(field.Relationship{Name: "Lines"}),
 			),
 		),
 	)
@@ -60,10 +60,10 @@ func TestRepeaterRegistersTheRelationshipItsRowsComeFrom(t *testing.T) {
 // isn't the repeater's own name.
 func TestRepeaterRelationshipNamesItsRows(t *testing.T) {
 	type M = relationshipCar
-	definition := form.NewForm[M](nil).Schema(
-		repeater.NewRepeaterResolvable[M]("Stops").
+	definition := form.New[M](nil).Schema(
+		repeater.NewRepeater[M]("Stops").
 			Relationship(field.Relationship{Name: "Route.Stops"}).
-			Schema(components.NewInputResolvable[M, string]("City")),
+			Schema(fields.NewInput[M]("City")),
 	)
 
 	got := slices.Sorted(maps.Keys(definition.FieldRelationships))
