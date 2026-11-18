@@ -69,7 +69,7 @@ npm run test:js
 npx playwright test --project=chromium            # each worker starts its own e2e server
 ```
 
-- **Memory:** building the `core/form` test binary takes about 7 GB (15 GB before FM190). On a smaller machine, run one package at a
+- **Memory:** building the `core/form` test binary takes about 7 GB (15 GB before FM196). On a smaller machine, run one package at a
   time with `GOGC=25`, and don't build it while the e2e suite is running.
 - **Disk:** the Go build cache grows fast during full runs. `go clean -cache` frees it.
 - **E2E workers:** global setup builds the server once, and each Playwright worker starts its own copy on a free
