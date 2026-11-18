@@ -1,6 +1,7 @@
 package request_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http/httptest"
 	"net/url"
@@ -297,6 +298,51 @@ func TestNewTableRequest_Filters(t *testing.T) {
 			if len(f.Name) > request.MaxLength {
 				t.Errorf("filter name exceeds MaxLength: len=%d", len(f.Name))
 			}
+		}
+	})
+
+	// A multiple filter's JSON array was cut to MaxLength before it was
+	// parsed. Thirty IDs add up to more than that: the cut array no longer
+	// parsed, and its text became one value that matched nothing.
+	t.Run("a multiple filter longer than MaxLength keeps every value", func(t *testing.T) {
+		t.Parallel()
+		values := make([]string, 30)
+		for i := range values {
+			values[i] = fmt.Sprintf("supplier-%02d", i)
+		}
+		raw, _ := json.Marshal(values)
+		if len(raw) <= request.MaxLength {
+			t.Fatalf("the array must be longer than MaxLength (%d bytes), is %d", request.MaxLength, len(raw))
+		}
+		query := url.Values{"filter[supplier]": {string(raw)}}.Encode()
+		tr := request.NewTableRequest(httptest.NewRequest("GET", "/table?"+query, nil))
+		if len(tr.Filters) != 1 || !tr.Filters[0].Multiple {
+			t.Fatalf("expected one multiple filter, got %+v", tr.Filters)
+		}
+		if !reflect.DeepEqual(tr.Filters[0].Values, values) {
+			t.Errorf("filter Values: got %d values %.60q..., want the %d sent", len(tr.Filters[0].Values), tr.Filters[0].Values, len(values))
+		}
+	})
+
+	t.Run("each value of a multiple filter is clamped, and a hundred kept", func(t *testing.T) {
+		t.Parallel()
+		values := make([]string, 120)
+		for i := range values {
+			values[i] = fmt.Sprintf("%03d", i)
+		}
+		values[0] = strings.Repeat("x", request.MaxLength+10)
+		raw, _ := json.Marshal(values)
+		query := url.Values{"filter[id]": {string(raw)}}.Encode()
+		tr := request.NewTableRequest(httptest.NewRequest("GET", "/table?"+query, nil))
+		if len(tr.Filters) != 1 {
+			t.Fatalf("expected one filter, got %+v", tr.Filters)
+		}
+		got := tr.Filters[0].Values
+		if len(got) != 100 {
+			t.Fatalf("expected the first 100 values, got %d", len(got))
+		}
+		if len(got[0]) != request.MaxLength || got[99] != "099" {
+			t.Errorf("expected the first value cut to MaxLength and the hundredth kept, got %d bytes and %q", len(got[0]), got[99])
 		}
 	})
 }

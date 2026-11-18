@@ -1,6 +1,7 @@
 // Lightweight Alpine sub-component for individual select options.
 // Nested inside global_select, accesses parent's methods via scope chain.
-// Reads key/value from data-option-key and data-option-value.
+// A server-rendered option reads its key and value from data-option-key and
+// data-option-value; a client-rendered one receives them as arguments.
 export default (initialKey = '', initialValue = '') => ({
     key: String(initialKey ?? ''),
     value: String(initialValue ?? ''),
@@ -8,6 +9,11 @@ export default (initialKey = '', initialValue = '') => ({
     init() {
         if (!this.key) this.key = this.$el.dataset.optionKey || '';
         if (!this.value) this.value = this.$el.dataset.optionValue || '';
+        // The select finds an option's key and label in these attributes (to
+        // focus the chosen option, or the one typed), so every option carries
+        // them, however it was rendered.
+        this.$el.dataset.optionKey = this.key;
+        this.$el.dataset.optionValue = this.value;
     },
 
     get selected() {
