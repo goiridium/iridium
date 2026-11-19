@@ -4,6 +4,7 @@ import "github.com/goiridium/iridium/core/field/fields"
 import "github.com/goiridium/iridium/core/table"
 import "github.com/goiridium/iridium/core/security/csp"
 import "fmt"
+import "github.com/goiridium/iridium/view/core/field/layout"
 import "github.com/goiridium/iridium/i18n"
 
 type TableRow struct {
@@ -203,19 +204,7 @@ templ (row *TableRow) TableRowContent() {
                             <div class="ir-menu-group-title">{ row.GroupedActions.Menu.GetTitle() }</div>
                             <div class="ir-menu-separator"></div>
                         }
-                        for groupIndex, group := range row.GroupedActions.Menu.GetMenuGroups() {
-                            if groupIndex > 0 {
-                                <div class="ir-menu-separator"></div>
-                            }
-                            if row.GroupedActions.Menu.ShouldShowGroupNames() && group.GetName() != "" {
-                                <div class="ir-menu-group-title">{ group.GetName() }</div>
-                            }
-                            for _, item := range group.GetActions() {
-                                <div class="ir-menu-submenu" @click="handleActionClick($event)">
-                                    @item.Component()
-                                </div>
-                            }
-                        }
+                        @layout.MenuItems(row.GroupedActions.Menu.GetMenuGroups(), row.GroupedActions.Menu.ShouldShowGroupNames())
                     </div>
                 </div>
             </template>

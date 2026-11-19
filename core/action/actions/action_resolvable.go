@@ -57,6 +57,13 @@ type ActionResolvable[RoutingContext ctxBase.CustomContext, ButtonContext ctxBas
 	// new tab (OpenInNewTab).
 	URLStr     tools.Resolvable[ButtonContext, string]
 	NewTabBool tools.Resolvable[ButtonContext, bool]
+	// parentRefuses is set on an item of a submenu: the request is refused
+	// when the submenu's trigger refuses it (its Can, Hidden or Disabled), so
+	// a branch's guard covers every route under it.
+	parentRefuses func(ctx RoutingContext) bool
+	// modalFieldActions are the actions of the modal form's fields
+	// (ModalForm), registered under the modal route.
+	modalFieldActions *traits.Actionable
 }
 
 func NewAction[Context ctxBase.CustomContext, T core.Model](name string, resolver string, routeprefix string) *ActionResolvable[Context, Context, T] {
@@ -110,29 +117,37 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Callback(fn func(
 		return mar
 	}
 	mar.callbackRegistered = true
-	mar.Actionable.Register(
-		mar.registrationRoute(),
-		func(route string, mux wrapper.IMux) {
-			mar.useRoute(route)
-			registry.RegisterAction[*ActionResolvable[RoutingContext, ButtonContext, T], RoutingContext](
-				route,
-				func(ctx RoutingContext) error {
-					if mar.refuses(ctx) {
-						i18n.Error(ctx, ctx.GetWriter(), "errors.forbidden", http.StatusForbidden)
-						return nil
-					}
-					if emptyBulkSelection[RoutingContext, T](ctx) {
-						i18n.Error(ctx, ctx.GetWriter(), "errors.bad_request", http.StatusBadRequest)
-						return nil
-					}
-					return mar.CallbackFn(ctx)
-				},
-				mar,
-				mux,
-			)
-		},
-	)
+	mar.Actionable.RegisterFrom(callbackRoute, mar.registrationRoute(), mar.registerCallback)
 	return mar
+}
+
+// Sources of the routes an action registers on its own Actionable. A copy
+// rebinds them (see Copy), so the copy's routes check the copy.
+const (
+	callbackRoute = "action/callback"
+	slugRoute     = "action/slug"
+	modalRoute    = "action/modal"
+)
+
+// registerCallback registers the action's callback route.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) registerCallback(route string, mux wrapper.IMux) {
+	mar.useRoute(route)
+	registry.RegisterAction[*ActionResolvable[RoutingContext, ButtonContext, T], RoutingContext](
+		route,
+		func(ctx RoutingContext) error {
+			if mar.refuses(ctx) {
+				i18n.Error(ctx, ctx.GetWriter(), "errors.forbidden", http.StatusForbidden)
+				return nil
+			}
+			if emptyBulkSelection[RoutingContext, T](ctx) {
+				i18n.Error(ctx, ctx.GetWriter(), "errors.bad_request", http.StatusBadRequest)
+				return nil
+			}
+			return mar.CallbackFn(ctx)
+		},
+		mar,
+		mux,
+	)
 }
 
 // useRoute points the action's buttons at route. An action object has one
@@ -607,25 +622,29 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalForm(definit
 	// modal request URL even if the user didn't also call Callback(). Without
 	// this, ActionRouting.SlugStr stays empty and the request URL ends up
 	// pointing at the panel root + "/modal/form"
-	mar.Actionable.Register(
-		mar.registrationRoute(),
-		func(route string, mux wrapper.IMux) {
-			mar.useRoute(route)
-		},
-	)
+	mar.Actionable.RegisterFrom(slugRoute, mar.registrationRoute(), mar.registerSlug)
 
 	// The form's routes and its fields' actions answer to the action's Can,
 	// Hidden and Disabled on every request, as the callback route does.
-	fieldActions := traits.NewActionable().SubActionable(f.GetActionable())
-	mar.Actionable.Register(mar.registrationRoute("modal"), func(route string, mux wrapper.IMux) {
-		guarded := mux.WithMiddleware(mar.refuseRequests(strings.TrimSuffix(route, "/modal")))
-		traits.NewActionable().PrefixedSubActionable(route, fieldActions).Execute(guarded)
-		f.SetSlug(route)
-		f.RegisterRoutes(guarded)
-	})
+	mar.modalFieldActions = traits.NewActionable().SubActionable(f.GetActionable())
 	mar.Registerable = f
+	mar.Actionable.RegisterFrom(modalRoute, mar.registrationRoute("modal"), mar.registerModal)
 	mar.applyModalChromeIfRegistered()
 	return mar
+}
+
+// registerSlug points the action's buttons at its route.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) registerSlug(route string, _ wrapper.IMux) {
+	mar.useRoute(route)
+}
+
+// registerModal registers the modal form's routes and its fields' actions
+// behind the action's guard.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) registerModal(route string, mux wrapper.IMux) {
+	guarded := mux.WithMiddleware(mar.refuseRequests(strings.TrimSuffix(route, "/modal")))
+	traits.NewActionable().PrefixedSubActionable(route, mar.modalFieldActions).Execute(guarded)
+	mar.Registerable.SetSlug(route)
+	mar.Registerable.RegisterRoutes(guarded)
 }
 
 // applyModalChromeIfRegistered forwards the currently-stashed modal
@@ -654,15 +673,24 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) applyModalChromeI
 
 // Copy is a deep copy of the ActionResolvable. Not for end user use.
 //
-// Registerable is carried by REFERENCE (not deep-copied) on purpose.
-// The registered form has its routes wired through closures captured
-// against the original at startup; rebinding them to a clone would
-// re-register the same routes on the mux. What the resolver needs at
-// render time is just "Registerable != nil" so the button picks up
-// its modal HTMX attributes, and a shared pointer gives us that. Without this
-// field on the copy, RowClickAction's per-row Copy().Resolve(...) would
-// silently strip those attributes and the modal would never open.
+// The copy's routes run against the copy: its callback and modal routes check
+// the copy's Can, Hidden and Disabled, so tightening a copy guards the routes
+// it registers.
+//
+// Registerable (the modal form) is shared with the original: what the
+// resolver needs at render time is just "Registerable != nil" so the button
+// picks up its modal HTMX attributes. Without this field on the copy,
+// RowClickAction's per-row Copy().Resolve(...) would silently strip those
+// attributes and the modal would never open.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Copy() IActionResolvable[T] {
+	c := mar.copyFields()
+	c.rebindRoutes()
+	return c
+}
+
+// copyFields copies the action's fields. Its routes still run against the
+// original until rebindRoutes is called on the copy at its final address.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) copyFields() *ActionResolvable[RoutingContext, ButtonContext, T] {
 	return &ActionResolvable[RoutingContext, ButtonContext, T]{
 		Actionable:         mar.Actionable.DeepCopy(),
 		ActionRouting:      *mar.ActionRouting.DeepCopy(),
@@ -683,5 +711,15 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Copy() IActionRes
 		callbackRegistered: mar.callbackRegistered,
 		URLStr:             mar.URLStr,
 		NewTabBool:         mar.NewTabBool,
+		parentRefuses:      mar.parentRefuses,
+		modalFieldActions:  mar.modalFieldActions,
 	}
+}
+
+// rebindRoutes points the routes the action registered on its Actionable at
+// mar, so a copy's routes check the copy rather than the original.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) rebindRoutes() {
+	mar.Actionable.Rebind(callbackRoute, mar.registerCallback)
+	mar.Actionable.Rebind(slugRoute, mar.registerSlug)
+	mar.Actionable.Rebind(modalRoute, mar.registerModal)
 }

@@ -276,6 +276,11 @@ table.New[Order](d).
 - Actions: header, row, bulk and grouped (a row menu). `ModalForm(...)` opens a form in a modal, whose
   `ModalTitleFn`, `ModalDescriptionFn` and `ModalSubmitLabelFn` work its text out per request; `Shortcut("E")`
   binds a key. `Can`, `Hidden` and `Disabled` refuse the action's routes, not only its button.
+- A menu action (grouped actions, the user menu) can open a submenu instead of running anything:
+  `MenuAction("status").Label("Set status").Submenu(MenuAction("draft").Callback(...), ...)`. Items group by
+  `GroupName` and can have submenus of their own. The trigger's `Can`, `Hidden` and `Disabled` also refuse every
+  item's route, and a trigger with no item shown is left out. A trigger with a `Callback`, `URL` or `ModalForm`
+  panics. See [docs/action-menus.md](docs/action-menus.md).
 - `URL(url)` or `URLFn(ctx)` (per row) makes an action a link, an `<a href>` in a menu too, and
   `OpenInNewTab()` opens it in a new tab. The URL is used as given: build a panel link with `page.URL` or
   `ctx.PanelPath()`. `Link()` only styles a button that still runs its callback.

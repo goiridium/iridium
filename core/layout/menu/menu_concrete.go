@@ -36,16 +36,27 @@ func (mg *MenuGroupConcrete) GetName() string {
 func (mg *MenuGroupConcrete) GetActions() []layout.IViewMenuAction {
 	menuActions := make([]layout.IViewMenuAction, 0, len(mg.Actions))
 	for _, action := range mg.Actions {
+		if action.HasSubmenu() {
+			menuActions = append(menuActions, submenuItem{action})
+			continue
+		}
 		menuActions = append(menuActions, action)
 	}
 	return menuActions
 }
 
 func (mc *MenuConcrete) GetMenuGroups() []layout.IViewMenuGroup {
+	return groupMenuActions(mc.MenuActions)
+}
+
+// groupMenuActions puts the shown actions into groups by group name, in the
+// order each name first appears. A menu and every submenu in it group the
+// same way.
+func groupMenuActions(menuActions []*actions.MenuActionConcrete) []layout.IViewMenuGroup {
 	groups := make([]*MenuGroupConcrete, 0)
 	groupIndexes := make(map[string]int)
 
-	for _, action := range mc.MenuActions {
+	for _, action := range menuActions {
 		if action == nil || action.GetButtonBlock() == nil || action.GetButtonBlock().IsHidden() {
 			continue
 		}
@@ -65,6 +76,24 @@ func (mc *MenuConcrete) GetMenuGroups() []layout.IViewMenuGroup {
 		menuGroups = append(menuGroups, group)
 	}
 	return menuGroups
+}
+
+// submenuItem shows a submenu trigger to the menu view: its button opens
+// the panel of its items' groups.
+type submenuItem struct {
+	*actions.MenuActionConcrete
+}
+
+func (s submenuItem) HasSubmenu() bool {
+	return true
+}
+
+func (s submenuItem) GetSubmenuTrigger() layout.IViewMenuButton {
+	return s.GetButtonBlock()
+}
+
+func (s submenuItem) GetSubmenuGroups() []layout.IViewMenuGroup {
+	return groupMenuActions(s.Children)
 }
 
 func (mc *MenuConcrete) ShouldShowGroupNames() bool {

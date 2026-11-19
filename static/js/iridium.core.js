@@ -21,6 +21,7 @@ import { hasPendingLocalEdit, registerFormStateCoordinator } from "./components/
 import sse from "./components/sse.js"
 import modal from "./components/modal.js"
 import menu from "./components/menu.js"
+import menuSubmenu from "./components/menu_submenu.js"
 
 import table from "./components/table.js"
 import inputComponent from "./components/input.js"
@@ -192,6 +193,7 @@ export function init(Alpine, htmx) {
     Alpine.data('global_input', inputComponent);
     Alpine.data('global_display_copy', displayCopyComponent);
     Alpine.data('global_menu', menu);
+    Alpine.data('global_menu_submenu', menuSubmenu);
     Alpine.data('global_table_sort', tableSort);
     Alpine.data('global_table_row_check', tableRowCheck);
     Alpine.data('tableRowActionMenu', tableRowActionMenu);

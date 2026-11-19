@@ -53,6 +53,9 @@ export function createPopoverPointerDistanceCloser({
             // may be over it, far from the popover it was shown from.
             if (event.target?.closest?.('.ir-tooltip')) return;
             if (isPointerNear(event, anchor) || isPointerNear(event, popover)) return;
+            // An open submenu sits outside its menu's rectangle.
+            const submenus = popover?.querySelectorAll?.('[data-submenu-panel][data-open]') ?? [];
+            if (Array.from(submenus).some(panel => isPointerNear(event, panel))) return;
 
             close();
             stop();

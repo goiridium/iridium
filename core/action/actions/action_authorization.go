@@ -16,6 +16,9 @@ import (
 // routes like a failed Can, since HiddenFn and DisabledFn may depend on the
 // user or the record.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) refuses(ctx RoutingContext) bool {
+	if mar.parentRefuses != nil && mar.parentRefuses(ctx) {
+		return true
+	}
 	if mar.CanFn != nil && !mar.CanFn(ctx) {
 		return true
 	}
@@ -65,7 +68,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) refusesButton(ctx
 // needsRequestCheck reports whether refuses has to look at the request, as
 // opposed to settings that are the same for every request.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) needsRequestCheck() bool {
-	return mar.CanFn != nil || resolvesPerRequest(&mar.ButtonObj.HiddenBool) || resolvesPerRequest(&mar.ButtonObj.DisabledBool)
+	return mar.parentRefuses != nil || mar.CanFn != nil || resolvesPerRequest(&mar.ButtonObj.HiddenBool) || resolvesPerRequest(&mar.ButtonObj.DisabledBool)
 }
 
 // refuseRequests is middleware for routes the action registers besides its
