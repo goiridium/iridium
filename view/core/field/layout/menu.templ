@@ -29,6 +29,13 @@ type IViewMenuGroup interface {
     GetActions() []IViewMenuAction
 }
 
+// IViewSubmenu is a menu item that opens a submenu of more items.
+type IViewSubmenu interface {
+    HasSubmenu() bool
+    GetSubmenuTrigger() IViewMenuButton
+    GetSubmenuGroups() []IViewMenuGroup
+}
+
 type Menu struct {
     IViewMenu
 }
@@ -74,19 +81,7 @@ templ (m *Menu) Menu() {
 						<div class="ir-menu-separator"></div>
 					}
 
-					for groupIndex, group := range m.GetMenuGroups() {
-						if groupIndex > 0 {
-							<div class="ir-menu-separator"></div>
-						}
-						if m.ShouldShowGroupNames() && group.GetName() != "" {
-							<div class="ir-menu-group-title">{ group.GetName() }</div>
-						}
-						for _, item := range group.GetActions() {
-							<div class="ir-menu-submenu" @click="handleActionClick($event)">
-								@item.Component()
-							</div>
-						}
-					}
+					@MenuItems(m.GetMenuGroups(), m.ShouldShowGroupNames())
 					</div>
 				</div>
 			</template>
@@ -166,4 +161,56 @@ func (m *Menu) getXAnchorCommand() string {
         cmd += ".position." + position
     }
     return cmd
+}
+
+// MenuItems renders a menu's groups of items. A submenu is a
+// global_menu_submenu component (static/js/components/menu_submenu.js): its
+// trigger, then its panel, which is position: fixed so the menu's scrolling
+// panel doesn't clip it. Its handlers sit on the wrapper because a trigger
+// with a tooltip is inside the tooltip's x-data.
+templ MenuItems(groups []IViewMenuGroup, showGroupNames bool) {
+	for groupIndex, group := range groups {
+		if groupIndex > 0 {
+			<div class="ir-menu-separator"></div>
+		}
+		if showGroupNames && group.GetName() != "" {
+			<div class="ir-menu-group-title">{ group.GetName() }</div>
+		}
+		for _, item := range group.GetActions() {
+			if submenu, ok := item.(IViewSubmenu); ok && submenu.HasSubmenu() {
+				<div
+					class="ir-menu-submenu"
+					data-submenu
+					x-data="global_menu_submenu"
+					@pointerenter="pointerEnter($event)"
+					@pointerleave="pointerLeave($event)"
+					@click="onClick($event)"
+					@keydown="onKeydown($event)"
+					@ir-submenu-opened.window="closeIfUnrelated($event)"
+					@iridium:popover-opened.window="hide()"
+				>
+					@NewMenuAction(submenu.GetSubmenuTrigger()).SubmenuTrigger()
+					<div class="ir-menu-submenu-panel" data-submenu-panel x-ref="panel" x-show="open" :data-open="open" :data-drill="drill">
+						<button type="button" class="ir-menu-item ir-menu-submenu-back" data-submenu-back>
+							<span>
+								<span class="ir-menu-item-icon">
+									@icons.ChevronLeft.Component()
+								</span>
+								<span class="sr-only">{ i18n.T(ctx, "ui.actions.back") }</span>
+								{ submenu.GetSubmenuTrigger().GetLabel() }
+							</span>
+						</button>
+						<div class="ir-menu-separator ir-menu-submenu-back-separator"></div>
+						<div x-ref="items">
+							@MenuItems(submenu.GetSubmenuGroups(), showGroupNames)
+						</div>
+					</div>
+				</div>
+			} else {
+				<div class="ir-menu-submenu" @click="handleActionClick($event)">
+					@item.Component()
+				</div>
+			}
+		}
+	}
 }
