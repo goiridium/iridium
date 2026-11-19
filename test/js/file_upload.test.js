@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createFilePond, createFileTypeValidation, fileUploadLockOptions, labelFileInput, parallelUploadOptions, parseFileSize, syncServerFileInputs } from '../../static/js/components/file_upload.js';
+import { createFilePond, createFileTypeValidation, loadFilePond, fileUploadLockOptions, labelFileInput, parallelUploadOptions, parseFileSize, syncServerFileInputs } from '../../static/js/components/file_upload.js';
 import { snapshotFormState } from '../../static/js/components/form_state.js';
 import fileUpload from '../../static/js/components/file_upload.js';
 
@@ -740,4 +740,18 @@ test('stored-file metadata cannot restore an ID cleared from canonical form stat
     };
     await component.syncFromServer();
     assert.deepEqual(added, []);
+});
+
+// FilePond was in the bundle every page loads. It is fetched once, by the
+// first upload field, and a failed fetch is tried again by the next one.
+test('FilePond is loaded once, and again after a failed load', async () => {
+    let loads = 0;
+    const failing = () => { loads++; return Promise.reject(new Error('offline')); };
+    const pond = { create() {} };
+    const working = () => { loads++; return Promise.resolve(pond); };
+
+    await assert.rejects(loadFilePond(failing), /offline/);
+    assert.equal(await loadFilePond(working), pond);
+    assert.equal(await loadFilePond(working), pond);
+    assert.equal(loads, 2);
 });

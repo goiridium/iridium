@@ -19,7 +19,6 @@ import { registerSecurity } from "./components/security.js";
 import form from "./components/form"
 import { hasPendingLocalEdit, registerFormStateCoordinator } from "./components/form_state.js";
 import sse from "./components/sse.js"
-import flatpickr from "flatpickr";
 import modal from "./components/modal.js"
 import menu from "./components/menu.js"
 
@@ -67,6 +66,7 @@ import { renderSafeHtml } from './utils/safe_html.js';
 import { errorResponseDescription } from './utils/request_errors.js';
 import { onHtmxEvent } from './utils/htmx_events.js';
 import { registerTabStrips } from './utils/tab_strips.js';
+import { registerLazyCharts } from './utils/lazy_charts.js';
 import { statCount } from './components/stat_count.js';
 import { range } from './components/range.js';
 import { color } from './components/color.js';
@@ -142,7 +142,6 @@ export function init(Alpine, htmx) {
 
     // HTMX
     window.htmx = htmx;
-    window.flatpickr = flatpickr;
 
     // Alpine
     window.Alpine = Alpine;
@@ -185,6 +184,7 @@ export function init(Alpine, htmx) {
     registerServerStateReconciliation();
     registerHtmxAlpineProcessing(Alpine, htmx);
     registerAlpineMorphMatching(htmx);
+    registerLazyCharts();
     ignoreCancelledTransitions(window);
 
     // Alpine Data Loaders

@@ -37,6 +37,10 @@ export default defineConfig({
             ecma: 2020,
         },
         sourcemap: false,
+        // Vite's preload helper requests a lazy chunk's imports from the site
+        // root (/js/...), but the bundle is served from /static/assets. Each
+        // chunk imports what it needs itself.
+        modulePreload: false,
     },
     plugins: [
         viteCompression({ algorithm: 'gzip', ext: '.gz' }),

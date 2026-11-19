@@ -1,15 +1,30 @@
 import { onHtmxEvent } from '../utils/htmx_events.js';
-import * as FilePond from 'filepond';
-import FilePondPluginFileValidateSize from 'filepond-plugin-file-validate-size';
-import FilePondPluginFileValidateType from 'filepond-plugin-file-validate-type';
 import { loadFilePondLocale, t } from '../utils/i18n.js';
 import { beginFormStateUpload } from './form_state.js';
-FilePond.registerPlugin(
-    FilePondPluginFileValidateSize,
-    FilePondPluginFileValidateType,
-);
 
-export function createFilePond(input, options, filePond = FilePond) {
+// FilePond is loaded the first time a page has an upload field, not with
+// every page.
+let filePondLoading = null;
+export function loadFilePond(load = defaultFilePondImport) {
+    filePondLoading ??= load().catch(error => {
+        // A failed fetch is tried again by the next upload field.
+        filePondLoading = null;
+        throw error;
+    });
+    return filePondLoading;
+}
+
+async function defaultFilePondImport() {
+    const [FilePond, validateSize, validateType] = await Promise.all([
+        import('filepond'),
+        import('filepond-plugin-file-validate-size'),
+        import('filepond-plugin-file-validate-type'),
+    ]);
+    FilePond.registerPlugin(validateSize.default, validateType.default);
+    return FilePond;
+}
+
+export function createFilePond(input, options, filePond) {
     const nativeAccept = input.getAttribute('accept');
     let pond;
 
@@ -53,8 +68,11 @@ export function parseFileSize(value) {
 }
 
 const extensionValidationType = 'application/x-iridium-allowed-extension';
-const localFileOrigin = FilePond.FileOrigin?.LOCAL ?? 3;
-const loadErrorStatus = FilePond.FileStatus?.LOAD_ERROR ?? 8;
+// FilePond's FileOrigin.LOCAL, FileStatus.LOAD_ERROR and Status.BUSY, which
+// code reads before FilePond has loaded.
+const localFileOrigin = 3;
+const loadErrorStatus = 8;
+const pondBusyStatus = 3;
 const expectedUploadTimeoutMs = 3000;
 
 // FilePond marks its file input invalid while it lists a file it refused,
@@ -392,7 +410,7 @@ export default () => ({
             root.removeEventListener('drop', expectDropped, true);
         };
 
-        const locale = await loadFilePondLocale();
+        const [locale, FilePond] = await Promise.all([loadFilePondLocale(), loadFilePond()]);
         if (this._destroyed) return;
         const defaults = FilePond.getOptions?.() || {};
         const label = name => locale[name] || defaults[name] || '';
@@ -678,7 +696,7 @@ export default () => ({
         options.onremovefile = (error, file) => this.handleRemoveFile(error, file);
 
         // Create FilePond instance
-        this.pond = createFilePond(input, options);
+        this.pond = createFilePond(input, options, FilePond);
         this._syncServerFileInputs();
     },
 
@@ -777,7 +795,7 @@ export default () => ({
     notifyLiveChangeAfterPaint() {
         const notifyWhenReady = () => {
             if (!this.pond) return;
-            if (this.pond.status === FilePond.Status.BUSY) {
+            if (this.pond.status === pondBusyStatus) {
                 window.requestAnimationFrame(notifyWhenReady);
                 return;
             }

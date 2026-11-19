@@ -288,11 +288,31 @@ func styleText(value string) string {
 	return strings.ReplaceAll(value, "<", `\3c `)
 }
 
+// themeLinkScript picks the theme stylesheet before the browser fetches one:
+// the theme the browser saved (static/js/utils/theme.js stores it under
+// iridium-theme) when it is registered, Iridium's built-in theme for
+// "default", and else the server's default. With the default theme in the
+// link's href, a browser that had saved another fetched both stylesheets and
+// showed the default until the switcher ran.
+const themeLinkScript = `(function(){var l=document.getElementById("iridium-theme");if(!l)return;` +
+	`var saved=null,themes=[],href=l.dataset.defaultHref||"";` +
+	`try{saved=localStorage.getItem("iridium-theme")}catch(e){}` +
+	`try{themes=JSON.parse(l.dataset.themes||"[]")}catch(e){}` +
+	`if(saved==="default"){l.dataset.theme="";return}` +
+	`for(var i=0;i<themes.length;i++){var t=themes[i];` +
+	`if(t&&t.name===saved&&typeof t.href==="string"){l.dataset.theme=saved;document.documentElement.dataset.theme=saved;href=t.href;break}}` +
+	`if(href)l.setAttribute("href",href)})()`
+
+// writeThemeLink writes the theme stylesheet link without an href, and the
+// script that gives it one, so the browser fetches only the theme it shows.
 func writeThemeLink(b *strings.Builder, selected *Asset, themes []themeOption, nonce string) {
 	encodedThemes, _ := json.Marshal(themes)
-	b.WriteString(`<link id="iridium-theme" rel="stylesheet"`)
+	// A stylesheet a script gives its href does not hold the first paint
+	// unless it asks to, and the page would show Iridium's built-in theme
+	// until the chosen one loaded.
+	b.WriteString(`<link id="iridium-theme" rel="stylesheet" blocking="render"`)
 	if selected != nil {
-		b.WriteString(` href="`)
+		b.WriteString(` data-default-href="`)
 		b.WriteString(html.EscapeString(selected.servedURL()))
 		b.WriteString(`"`)
 	}
@@ -307,7 +327,11 @@ func writeThemeLink(b *strings.Builder, selected *Asset, themes []themeOption, n
 	if selected != nil {
 		writeAttrs(b, selected.attrs)
 	}
-	b.WriteString(`/>`)
+	b.WriteString(`/><script`)
+	writeNonce(b, nonce)
+	b.WriteString(`>`)
+	b.WriteString(themeLinkScript)
+	b.WriteString(`</script>`)
 }
 
 func writeNonce(b *strings.Builder, nonce string) {

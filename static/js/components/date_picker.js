@@ -3,6 +3,23 @@ import { createFieldValuePayload } from '../utils/field_values.js';
 import { loadDatePickerLocale } from '../utils/i18n.js';
 import { TABLE_FILTER_CLEAR, isTableFilterClearFor } from '../utils/table_filter_events.js';
 
+// flatpickr is loaded the first time a page has a date picker, not with every
+// page. It stays on window.flatpickr, where an app may already have put its
+// own copy.
+let flatpickrLoading = null;
+export function loadFlatpickr(load = () => import('flatpickr').then(module => module.default)) {
+    if (globalThis.window?.flatpickr) return Promise.resolve(globalThis.window.flatpickr);
+    flatpickrLoading ??= load().then(flatpickr => {
+        if (globalThis.window) globalThis.window.flatpickr = flatpickr;
+        return flatpickr;
+    }, error => {
+        // A failed fetch is tried again by the next date picker.
+        flatpickrLoading = null;
+        throw error;
+    });
+    return flatpickrLoading;
+}
+
 export function shouldTriggerDatePickerFinalization(isRange, selectionChanged, selectedDates) {
     if (!selectionChanged) return false;
     return !isRange || (Array.isArray(selectedDates) && selectedDates.length === 2);
@@ -110,10 +127,10 @@ export const date_picker = () => ({
 
         if (this.fp) this.fp.destroy();
 
-        const locale = config.locale || await loadDatePickerLocale();
+        const [locale, flatpickr] = await Promise.all([config.locale || loadDatePickerLocale(), loadFlatpickr()]);
         if (this._destroyed) return;
 
-        this.fp = window.flatpickr(inputEl, {
+        this.fp = flatpickr(inputEl, {
             ...config,
             locale,
             defaultDate: this.transformDefaultDate(defaultDate),

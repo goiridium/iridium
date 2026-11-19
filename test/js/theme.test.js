@@ -10,8 +10,12 @@ function environment(storedTheme = null) {
     const values = new Map();
     if (storedTheme) values.set('iridium-theme', storedTheme);
 
+    let href = '/static/registered/app/slate.css';
     const link = {
-        href: '/static/registered/app/slate.css',
+        hrefSets: 0,
+        get href() { return href; },
+        set href(value) { this.hrefSets++; href = value; },
+        getAttribute(name) { return name === 'href' ? href : null; },
         dataset: {
             theme: 'slate',
             themes: JSON.stringify([
@@ -20,7 +24,7 @@ function environment(storedTheme = null) {
             ]),
         },
         removeAttribute(name) {
-            if (name === 'href') delete this.href;
+            if (name === 'href') href = undefined;
         },
     };
     const body = {
@@ -92,7 +96,7 @@ test('theme switcher can return to the built-in Iridium theme', () => {
     const manager = registerThemeSwitcher(null, env);
 
     assert.equal(manager.setTheme('default'), true);
-    assert.equal('href' in env.link, false);
+    assert.equal(env.link.getAttribute('href'), undefined);
     assert.equal(env.link.dataset.theme, '');
     assert.equal('theme' in env.documentRef.documentElement.dataset, false);
     assert.equal(env.values.get('iridium-theme'), 'default');
@@ -287,4 +291,18 @@ test('dark mode follows the operating system until the user picks a theme', () =
         globalThis.window = previousWindow;
         globalThis.document = previousDocument;
     }
+});
+
+// The head script gives the theme link the saved theme before the page runs;
+// setting the same href again fetched that stylesheet a second time.
+test('theme switcher leaves the link alone when it already has the saved theme', () => {
+    const env = environment('slate');
+    registerThemeSwitcher({ store() {} }, env);
+
+    assert.equal(env.link.dataset.theme, 'slate');
+    assert.equal(env.link.hrefSets, 0);
+
+    env.windowRef.Iridium.setTheme('ocean');
+    assert.equal(env.link.href, '/static/registered/app/ocean.css');
+    assert.equal(env.link.hrefSets, 1);
 });
