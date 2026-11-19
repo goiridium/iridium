@@ -351,3 +351,164 @@ test.describe('Table - row actions menu', () => {
     expect(errors).toEqual([]);
   });
 });
+
+// -----------------------------------------------------------------------
+// Row actions menu: submenus
+// -----------------------------------------------------------------------
+
+test.describe('Table - row menu submenus', () => {
+  async function openRowMenu(page: Page, rowIndex: number) {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('/test/city/row-menu');
+    await page.waitForSelector('table tbody tr', { state: 'visible' });
+    const row = page.locator('table tbody tr').nth(rowIndex);
+    const rowId = await row.getAttribute('data-row-id');
+    await row.locator('[data-menu-position]').click();
+    const menu = page.locator('.ir-table-context-menu');
+    await expect(menu).toBeVisible();
+    return { errors, rowId, menu };
+  }
+
+  // A submenu's panel, found by its own back row (panels nest).
+  const submenuOf = (page: Page, label: string) =>
+    page.locator('[data-submenu-back]', { hasText: label }).locator('xpath=..');
+
+  test('a submenu opens beside the menu on hover and runs its item', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('/test/city/row-menu');
+    await page.waitForSelector('table tbody tr', { state: 'visible' });
+    const row = page.locator('table tbody tr').nth(1);
+    const rowId = await row.getAttribute('data-row-id');
+    // Right-click near the left, so the submenu has room on the right.
+    await row.locator('td', { hasText: 'Berlin' }).click({ button: 'right', position: { x: 10, y: 5 } });
+    const menu = page.locator('.ir-table-context-menu');
+    await expect(menu).toBeVisible();
+    await menu.getByRole('button', { name: 'Set status' }).hover();
+    const status = submenuOf(page, 'Set status');
+    await expect(status).toBeVisible();
+
+    const menuBox = (await menu.locator('.ir-menu-panel').boundingBox())!;
+    const statusBox = (await status.boundingBox())!;
+    expect(statusBox.x).toBeGreaterThanOrEqual(menuBox.x + menuBox.width - 1);
+    // Its back row only shows on a phone.
+    await expect(status.locator('[data-submenu-back]').first()).toBeHidden();
+
+    const ran = page.waitForResponse(r => r.url().includes('/menu-actions/status/menu-actions/live'));
+    await status.getByRole('button', { name: 'Live' }).click();
+    const headers = await (await ran).allHeaders();
+    expect(headers['x-iridium-e2e-menu-item']).toBe('status/live');
+    expect(headers['x-iridium-e2e-pinned']).toBe(rowId);
+    await expect(menu).toBeHidden();
+    await expect(status).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+
+  test('crossing another item on the way into a submenu keeps it open', async ({ page }) => {
+    const { errors, menu } = await openRowMenu(page, 1);
+    await menu.getByRole('button', { name: 'Set status' }).hover();
+    const status = submenuOf(page, 'Set status');
+    await expect(status).toBeVisible();
+    // Brush the next item, then reach the submenu before the close delay.
+    await menu.getByRole('button', { name: 'Pin', exact: true }).hover();
+    await status.getByRole('button', { name: 'Draft' }).hover();
+    await page.waitForTimeout(400);
+    await expect(status).toBeVisible();
+
+    // Resting on another item closes it.
+    await menu.getByRole('button', { name: 'Pin', exact: true }).hover();
+    await expect(status).toBeHidden();
+    await expect(menu).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('nested submenus work from the keyboard', async ({ page }) => {
+    const { errors, menu } = await openRowMenu(page, 1);
+    const trigger = menu.getByRole('button', { name: 'Set status' });
+    await trigger.focus();
+    await page.keyboard.press('ArrowRight');
+    const status = submenuOf(page, 'Set status');
+    await expect(status).toBeVisible();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await expect(status.getByRole('button', { name: 'Draft' })).toBeFocused();
+
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(status.getByRole('button', { name: 'More' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    const more = submenuOf(page, 'More');
+    await expect(more.getByRole('button', { name: 'Archived' })).toBeFocused();
+
+    // Left goes back a level and leaves the outer submenu open.
+    await page.keyboard.press('ArrowLeft');
+    await expect(more).toBeHidden();
+    await expect(status.getByRole('button', { name: 'More' })).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(more.getByRole('button', { name: 'Archived' })).toBeFocused();
+    const ran = page.waitForResponse(r => r.url().includes('/menu-actions/more/menu-actions/archived'));
+    await page.keyboard.press('Enter');
+    expect((await (await ran).allHeaders())['x-iridium-e2e-menu-item']).toBe('status/more/archived');
+    expect(errors).toEqual([]);
+  });
+
+  test('a submenu opens to the left when the right has no room', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('/test/city/row-menu');
+    await page.waitForSelector('table tbody tr', { state: 'visible' });
+    const viewport = page.viewportSize()!;
+    // A right-click near the right edge: the menu is clamped inside the
+    // window, with no room for a submenu on its right.
+    await page.locator('table tbody tr').nth(1).click({ button: 'right', position: { x: 10, y: 5 } });
+    const menu = page.locator('.ir-table-context-menu');
+    await expect(menu).toBeVisible();
+    await page.evaluate(width => {
+      const root = document.querySelector('.ir-table-context-menu') as HTMLElement;
+      root.style.left = `${width - root.offsetWidth - 8}px`;
+    }, viewport.width);
+
+    await menu.getByRole('button', { name: 'Set status' }).hover();
+    const status = submenuOf(page, 'Set status');
+    await expect(status).toBeVisible();
+    const menuBox = (await menu.locator('.ir-menu-panel').boundingBox())!;
+    const statusBox = (await status.boundingBox())!;
+    expect(statusBox.x + statusBox.width).toBeLessThanOrEqual(menuBox.x + 1);
+    expect(errors).toEqual([]);
+  });
+
+  test('a trigger whose Can refuses the row is not shown', async ({ page }) => {
+    const first = await openRowMenu(page, 0);
+    test.skip(first.rowId !== '1', 'the first row is not city 1');
+    await expect(first.menu.getByRole('button', { name: 'Danger zone' })).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    const second = page.locator('table tbody tr').nth(1);
+    await second.locator('[data-menu-position]').click();
+    const menu = page.locator('.ir-table-context-menu');
+    await expect(menu.getByRole('button', { name: 'Set status' })).toBeVisible();
+    await expect(menu.getByRole('button', { name: 'Danger zone' })).toHaveCount(0);
+  });
+
+  test('on a phone a submenu replaces the menu, with a row back', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 740 });
+    const { errors, menu } = await openRowMenu(page, 1);
+    const panel = menu.locator('.ir-menu-panel');
+    await menu.getByRole('button', { name: 'Set status' }).click();
+    const status = submenuOf(page, 'Set status');
+    await expect(status).toBeVisible();
+    await expect(panel).toHaveCSS('visibility', 'hidden');
+    // Once the menu has finished opening, the submenu sits exactly over it.
+    await expect.poll(async () => {
+      const panelBox = (await panel.boundingBox())!;
+      const statusBox = (await status.boundingBox())!;
+      return Math.abs(statusBox.x - panelBox.x) + Math.abs(statusBox.y - panelBox.y) + Math.abs(statusBox.width - panelBox.width);
+    }).toBeLessThanOrEqual(1);
+
+    await status.locator('[data-submenu-back]').first().click();
+    await expect(status).toBeHidden();
+    await expect(panel).toHaveCSS('visibility', 'visible');
+    await expect(menu).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});

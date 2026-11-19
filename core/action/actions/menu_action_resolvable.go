@@ -1,6 +1,8 @@
 package actions
 
 import (
+	"slices"
+
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
@@ -17,6 +19,10 @@ import (
 type MenuActionResolvable[Context ctxBase.CustomContext, T core.Model] struct {
 	ActionResolvable[Context, Context, T]
 	GroupNameStr tools.Resolvable[Context, string]
+	// Children are the items of this action's submenu (see Submenu). An
+	// action with children is a trigger: it opens the submenu and runs
+	// nothing itself.
+	Children []*MenuActionResolvable[Context, T]
 }
 
 func NewMenuAction[Context ctxBase.CustomContext, T core.Model](name string) *MenuActionResolvable[Context, T] {
@@ -29,18 +35,21 @@ func NewMenuAction[Context ctxBase.CustomContext, T core.Model](name string) *Me
 }
 
 // Copy overrides the promoted ActionResolvable.Copy so a copied menu action
-// keeps its GroupNameStr and concrete *MenuActionResolvable type. The promoted
-// version would otherwise return a plain *ActionResolvable and silently drop
-// the menu grouping.
+// keeps its GroupNameStr, its submenu and concrete *MenuActionResolvable type.
+// The promoted version would otherwise return a plain *ActionResolvable and
+// silently drop the menu grouping. Like the routes a copy carries, a copied
+// submenu shares its items with the original.
 func (mar *MenuActionResolvable[Context, T]) Copy() *MenuActionResolvable[Context, T] {
 	base := mar.ActionResolvable.Copy().(*ActionResolvable[Context, Context, T])
 	return &MenuActionResolvable[Context, T]{
 		ActionResolvable: *base,
 		GroupNameStr:     mar.GroupNameStr,
+		Children:         slices.Clone(mar.Children),
 	}
 }
 
 func (mar *MenuActionResolvable[Context, T]) Callback(fn func(ctx Context) error) *MenuActionResolvable[Context, T] {
+	mar.refuseOnTrigger("Callback")
 	mar.ActionResolvable.Callback(fn)
 	return mar
 }
@@ -231,6 +240,9 @@ func (mar *MenuActionResolvable[Context, T]) SizeFn(size func(ctx Context) confi
 // SetSlugResolver overrides how this menu action's route slug is resolved.
 func (mar *MenuActionResolvable[Context, T]) SetSlugResolver(resolver coreroutes.SlugResolverConfig) *MenuActionResolvable[Context, T] {
 	mar.ActionResolvable.SetSlugResolver(resolver)
+	for _, child := range mar.Children {
+		child.SetSlugResolver(resolver)
+	}
 	return mar
 }
 
@@ -359,6 +371,7 @@ func (mar *MenuActionResolvable[Context, T]) ModalFull() *MenuActionResolvable[C
 // action's slug; HTMX fetches the form HTML into #modal-content via the
 // HTMX attributes set on the action's button (see action_resolvers.go).
 func (mar *MenuActionResolvable[Context, T]) ModalForm(definition net.ModalFormDefinition) *MenuActionResolvable[Context, T] {
+	mar.refuseOnTrigger("ModalForm")
 	mar.ActionResolvable.ModalForm(definition)
 	return mar
 }
@@ -378,12 +391,14 @@ func (mar *MenuActionResolvable[Context, T]) applyModalChromeIfRegistered() {
 
 // URL makes the menu item a link to url; see ActionResolvable.URL.
 func (mar *MenuActionResolvable[Context, T]) URL(url string) *MenuActionResolvable[Context, T] {
+	mar.refuseOnTrigger("URL")
 	mar.ActionResolvable.URL(url)
 	return mar
 }
 
 // URLFn is URL with the address worked out per request.
 func (mar *MenuActionResolvable[Context, T]) URLFn(fn func(ctx Context) string) *MenuActionResolvable[Context, T] {
+	mar.refuseOnTrigger("URLFn")
 	mar.ActionResolvable.URLFn(fn)
 	return mar
 }
@@ -397,14 +412,27 @@ func (mar *MenuActionResolvable[Context, T]) OpenInNewTab(on ...bool) *MenuActio
 // Other
 
 // Resolve returns the menu entry for ctx, or nil when its action can't be
-// resolved.
+// resolved. A submenu trigger resolves its items too, and is left out when
+// none of them is shown.
 func (rma *MenuActionResolvable[Context, T]) Resolve(ctx Context) *MenuActionConcrete {
 	resolved := rma.ActionResolvable.Resolve(ctx)
 	if resolved == nil {
 		return nil
 	}
-	return &MenuActionConcrete{
+	concrete := &MenuActionConcrete{
 		IActionConcrete: resolved,
 		GroupNameStr:    rma.GroupNameStr.Get(ctx),
 	}
+	if len(rma.Children) == 0 || isHiddenMenuAction(concrete) {
+		return concrete
+	}
+	for _, child := range rma.Children {
+		if item := child.Resolve(ctx); item != nil && !isHiddenMenuAction(item) {
+			concrete.Children = append(concrete.Children, item)
+		}
+	}
+	if len(concrete.Children) == 0 {
+		return nil
+	}
+	return concrete
 }

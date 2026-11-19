@@ -3772,25 +3772,51 @@ html[data-iridium-animation-mode="none"] {
     @apply relative flex cursor-default select-none items-center rounded px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
   }
 
-  /* Submenu */
+  /* Submenu: a trigger row with a chevron, and a fixed panel the
+     global_menu_submenu component places beside the menu, or over it on a
+     phone (static/js/components/menu_submenu.js). */
   .ir-menu-submenu {
     @apply relative w-full;
   }
 
-  .ir-menu-submenu-trigger {
-    @apply relative flex cursor-default select-none items-center rounded px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
+  .ir-menu-submenu-trigger[data-open] {
+    @apply bg-accent text-accent-foreground;
   }
 
-  .ir-menu-submenu-popover {
-    @apply absolute top-0 right-0 invisible mr-1 opacity-0 duration-200 ease-out translate-x-full;
-  }
-
-  .ir-menu-submenu:hover .ir-menu-submenu-popover {
-    @apply mr-0 visible opacity-100 translate-x-0;
+  .ir-menu-submenu-chevron {
+    @apply w-4 h-4 shrink-0 ml-2 text-muted-foreground rtl:rotate-180;
   }
 
   .ir-menu-submenu-panel {
-    @apply z-50 min-w-[8rem] overflow-hidden rounded-md border border-border/70 bg-popover p-1 shadow-md w-40 text-popover-foreground;
+    @apply fixed z-99999 p-1 bg-popover rounded-md border border-border shadow-md text-popover-foreground w-56;
+    max-width: calc(100dvw - 16px);
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .ir-menu-submenu-panel:not([data-drill]) > .ir-menu-submenu-back,
+  .ir-menu-submenu-panel:not([data-drill]) > .ir-menu-submenu-back-separator {
+    display: none;
+  }
+
+  .ir-menu-submenu-back {
+    @apply justify-start font-medium;
+  }
+
+  .ir-menu-submenu-back .ir-menu-item-icon {
+    @apply rtl:rotate-180;
+  }
+
+  /* On a phone an open submenu covers the menu it opens from. It sits
+     inside that menu, so it shows itself again. */
+  .ir-menu-panel[data-submenu-covered],
+  .ir-menu-submenu-panel[data-submenu-covered] {
+    visibility: hidden;
+  }
+
+  .ir-menu-submenu-panel[data-open] {
+    visibility: visible;
   }
 }
 

@@ -5,6 +5,7 @@ import "github.com/goiridium/iridium/core/attributes/shortcuts"
 import "github.com/goiridium/iridium/view/blocks"
 import "github.com/goiridium/iridium/core/security/csp"
 import "github.com/goiridium/iridium/core/blocks/config"
+import "github.com/iridiumgo/iridium-icons/icon/icons"
 
 type IViewMenuButton interface{
     GetName() string
@@ -95,4 +96,40 @@ templ (ma *MenuAction) menuItemContent() {
 	if ma.GetShortcut() != nil && !ma.IsShortcutHidden() {
 	    @blocks.ShortcutHint(ma.GetShortcut(), "ir-menu-item-kbd")
 	}
+}
+
+// SubmenuTrigger is a menu item that opens a submenu. It runs nothing: its
+// global_menu_submenu wrapper opens the submenu on hover, click, Enter,
+// Space or the right arrow.
+templ (ma *MenuAction) SubmenuTrigger() {
+	if ma.IsHidden() {
+		{{ return }}
+	}
+	if ma.GetTooltip() != "" {
+		@blocks.TooltipTarget(ma.GetTooltip(), "ir-action-tooltip-wrapper ir-menu-action-tooltip-wrapper") {
+			@ma.submenuTriggerButton()
+		}
+	} else {
+		@ma.submenuTriggerButton()
+	}
+}
+
+templ (ma *MenuAction) submenuTriggerButton() {
+	{{ itemClass, itemAttrs := blocks.MergeClass("ir-menu-item ir-menu-submenu-trigger", ma.GetAttributes()) }}
+	<button type="button" class={ itemClass }
+	    name={ ma.GetName() }
+	    data-submenu-trigger
+	    aria-haspopup="menu"
+	    aria-expanded="false"
+	    if ma.GetStyle() != "" {
+	        data-style={ string(ma.GetStyle()) }
+	    }
+	    disabled?={ma.IsDisabled()}
+	    { csp.WithHTMXNonce(ctx, itemAttrs)... }
+	>
+		@ma.menuItemContent()
+		<span class="ir-menu-submenu-chevron" aria-hidden="true">
+			@icons.ChevronRight.Component()
+		</span>
+	</button>
 }
