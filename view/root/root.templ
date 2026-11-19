@@ -56,7 +56,6 @@ templ document() {
 			// Sets the light or dark theme before the page paints.
 			@templ.Raw(ThemeScript(nonce))
 			<script type="module" src={ irScript } nonce={ nonce }></script>
-			<script type="module" src="/static/assets/js/charts.js" nonce={ nonce }></script>
 			<link rel="stylesheet" href="/static/assets/css/ir-theme.css" nonce={ nonce }/>
 			<link rel="stylesheet" href="/static/assets/css/iridium.css" nonce={ nonce }/>
 			@RootTags(config.Config.RootTags, nonce)
