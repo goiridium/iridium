@@ -85,7 +85,7 @@ func TestHeadTagsRendersOneClientSwitchableTheme(t *testing.T) {
 	if strings.Count(got, `id="iridium-theme"`) != 1 {
 		t.Fatalf("expected one theme link, got %q", got)
 	}
-	if !strings.Contains(got, `href="/static/registered/app/ocean.css?v=`+themeVersion+`" data-theme="ocean"`) {
+	if !strings.Contains(got, `data-default-href="/static/registered/app/ocean.css?v=`+themeVersion+`" data-theme="ocean"`) {
 		t.Fatalf("expected the marked default theme, got %q", got)
 	}
 	if !strings.Contains(got, `data-themes="[{&#34;name&#34;:&#34;slate&#34;,&#34;href&#34;:&#34;/static/registered/app/slate.css?v=`+themeVersion+`&#34;},{&#34;name&#34;:&#34;ocean&#34;,&#34;href&#34;:&#34;/static/registered/app/ocean.css?v=`+themeVersion+`&#34;}]"`) {
@@ -96,6 +96,36 @@ func TestHeadTagsRendersOneClientSwitchableTheme(t *testing.T) {
 	}
 	if !strings.Contains(got, `<link rel="stylesheet" href="/static/registered/app/app.css?v=`+appVersion+`"`) {
 		t.Fatalf("expected ordinary stylesheets to remain registered, got %q", got)
+	}
+}
+
+// The theme link carried the default theme in its href, so a browser that had
+// saved another theme fetched both stylesheets and showed the default until
+// the switcher ran. The link has no href; a script right after it, with the
+// page's nonce, gives it the saved theme or the default.
+func TestHeadTagsLetsTheSavedThemeLoadFirst(t *testing.T) {
+	withCleanRegistry(t)
+	themeFS := fstest.MapFS{
+		"slate.css": &fstest.MapFile{Data: []byte(":root{}")},
+		"ocean.css": &fstest.MapFile{Data: []byte(":root{}")},
+	}
+
+	Register(
+		CSS("slate", themeFS, "slate.css").Theme("slate"),
+		CSS("ocean", themeFS, "ocean.css").Theme("ocean").DefaultTheme(),
+	)
+
+	got := HeadTags("nonce-value")
+	link := got[strings.Index(got, `<link id="iridium-theme"`):]
+	link = link[:strings.Index(link, `/>`)]
+	if strings.Contains(link, ` href=`) {
+		t.Fatalf("expected the theme link to have no href before its script runs, got %q", link)
+	}
+	if !strings.Contains(link, ` blocking="render"`) {
+		t.Fatalf("expected the theme link to hold the first paint until its stylesheet loads, got %q", link)
+	}
+	if !strings.Contains(got, `/><script nonce="nonce-value">`+themeLinkScript+`</script>`) {
+		t.Fatalf("expected the theme script, with the nonce, right after the link, got %q", got)
 	}
 }
 
@@ -112,7 +142,7 @@ func TestHeadTagsLeavesThemesInactiveWhenNoDefaultIsMarked(t *testing.T) {
 	)
 
 	got := HeadTags("")
-	if !strings.Contains(got, `<link id="iridium-theme" rel="stylesheet" data-theme=""`) {
+	if !strings.Contains(got, `<link id="iridium-theme" rel="stylesheet" blocking="render" data-theme=""`) {
 		t.Fatalf("expected an inactive theme link for the built-in theme, got %q", got)
 	}
 	if strings.Contains(got, `rel="stylesheet" href="/static/registered/app/first.css`) ||

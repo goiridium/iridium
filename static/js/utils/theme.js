@@ -75,7 +75,9 @@ export function registerThemeSwitcher(Alpine, {
         if (name === '' || name === BUILT_IN_THEME) return clearTheme();
         if (!hasTheme(name)) return false;
 
-        link.href = themes[name];
+        // The head script already gave the link the saved theme; setting the
+        // same href again can fetch the stylesheet a second time.
+        if (link.getAttribute('href') !== themes[name]) link.href = themes[name];
         link.dataset.theme = name;
         documentRef.documentElement.dataset.theme = name;
         if (themeStore) themeStore.current = name;

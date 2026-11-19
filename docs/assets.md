@@ -170,6 +170,14 @@ The choice is stored in `localStorage` under `iridium-theme`. It remains
 separate from Iridium's light/dark preference, so every theme can continue to
 provide its own `:root` and `.dark` variables.
 
+The browser downloads only the theme it shows. The theme link has no `href` in
+the page's markup; a small script right after it, carrying the page's CSP
+nonce, gives it the saved theme, or the default when nothing is saved. Other
+themes download when the user switches to them. The link asks to hold the first
+paint (`blocking="render"`) until its stylesheet loads, so the page doesn't
+flash Iridium's built-in theme first. A browser that doesn't support that
+attribute may show the built-in theme until the chosen one arrives.
+
 The light/dark preference follows the operating system's colour scheme until
 the user picks one with the theme switcher, which stores it under `theme`. A
 script at the top of the page's head applies it before the page paints.
