@@ -1,4 +1,4 @@
-import { announcePopoverOpen, closeAllPopovers, createPopoverPointerDistanceCloser, isDifferentPopover } from '../utils/popovers.js';
+import { announcePopoverOpen, closeAllPopovers, createPopoverPointerDistanceCloser, isDifferentPopover, swapReplacesAny } from '../utils/popovers.js';
 import { motionIsDisabled } from '../utils/motion.js';
 
 const MENU_LEAVE_DURATION = 100;
@@ -93,6 +93,14 @@ export default () => ({
         if (window.htmx && this.$refs.menuPopover) {
             window.htmx.process(this.$refs.menuPopover);
         }
+    },
+
+    // Close only when a swap replaces this menu, such as a table refresh
+    // around a row's menu or a page change. Swaps elsewhere, like a live
+    // dashboard widget's poll, leave an open menu alone.
+    closeWhenSwapReplacesMenu(event) {
+        if (!this.dropdownOpen) return;
+        if (swapReplacesAny(event, [this.$el, this.$refs?.menuPopover])) this.closeMenu();
     },
 
     closeWhenAnotherPopoverOpens(event) {

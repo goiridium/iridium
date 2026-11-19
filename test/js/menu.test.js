@@ -114,3 +114,46 @@ test('panel menu does not reopen after a close invalidates its pending mount', (
         globalThis.window = previousWindow;
     }
 });
+
+function swapTarget(...inside) {
+    return { contains: element => inside.includes(element) };
+}
+
+function openPanelMenu() {
+    const menu = createMenu();
+    const root = {};
+    const popover = {};
+    menu.$el = root;
+    menu.$refs = { menuPopover: popover };
+    menu.dropdownOpen = true;
+    menu.pointerDistanceCloser = { stop() {} };
+    return { menu, root, popover };
+}
+
+test('a swap elsewhere on the page, like a live widget poll, leaves the panel menu open', () => {
+    const { menu } = openPanelMenu();
+
+    menu.closeWhenSwapReplacesMenu({ detail: { tasks: [{ target: swapTarget() }], ctx: { target: swapTarget() } } });
+
+    assert.equal(menu.dropdownOpen, true);
+});
+
+test('a swap that replaces the panel menu or its popover closes it', () => {
+    for (const replaced of ['root', 'popover']) {
+        const { menu, root, popover } = openPanelMenu();
+
+        menu.closeWhenSwapReplacesMenu({
+            detail: { tasks: [{ target: swapTarget() }, { target: swapTarget(replaced === 'root' ? root : popover) }] },
+        });
+
+        assert.equal(menu.dropdownOpen, false, replaced);
+    }
+});
+
+test('a swap whose targets cannot be read still closes the panel menu', () => {
+    const { menu } = openPanelMenu();
+
+    menu.closeWhenSwapReplacesMenu({ detail: {} });
+
+    assert.equal(menu.dropdownOpen, false);
+});

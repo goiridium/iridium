@@ -1,5 +1,5 @@
 import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
-import { announcePopoverOpen, closeAllPopovers, createPopoverPointerDistanceCloser, isDifferentPopover } from '../utils/popovers.js';
+import { announcePopoverOpen, closeAllPopovers, createPopoverPointerDistanceCloser, isDifferentPopover, swapReplacesAny } from '../utils/popovers.js';
 import { motionIsDisabled } from '../utils/motion.js';
 
 const ROW_MENU_LEAVE_DURATION = 100;
@@ -193,13 +193,7 @@ export default () => ({
     // count, leave an open menu alone. A swap whose targets can't be read
     // still closes it.
     closeWhenSwapReplacesMenu(event) {
-        const detail = event?.detail ?? {};
-        const targets = (detail.tasks ?? []).map(task => task?.target).filter(Boolean);
-        if (targets.length === 0 && detail.ctx?.target) targets.push(detail.ctx.target);
-        const menu = this.$refs?.rowActionMenu;
-        const replacesMenu = target => typeof target.contains !== 'function' ||
-            target.contains(this.$el) || Boolean(menu && target.contains(menu));
-        if (targets.length === 0 || targets.some(replacesMenu)) this.closeRowActionMenu();
+        if (swapReplacesAny(event, [this.$el, this.$refs?.rowActionMenu])) this.closeRowActionMenu();
     },
 
     closeWhenAnotherPopoverOpens(event) {
