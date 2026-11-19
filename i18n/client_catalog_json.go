@@ -3,6 +3,8 @@ package i18n
 import (
 	stdcontext "context"
 	"encoding/json"
+	"sort"
+	"strings"
 	"sync"
 	"sync/atomic"
 )
@@ -14,6 +16,8 @@ type clientCatalogJSON struct {
 	translator *Translator
 	byLocale   sync.Map // locale -> string
 	locales    atomic.Int32
+	// supported is the translator's locales, space-separated (ClientLocales).
+	supported string
 }
 
 // clientCatalogJSONLocales bounds the cache: a locale comes from the request,
@@ -40,11 +44,7 @@ func ClientCatalogJSON(contexts ...stdcontext.Context) string {
 		locale = Locale(ctx)
 	}
 
-	cache := clientCatalogJSONCache.Load()
-	if cache == nil || cache.translator != translator {
-		cache = &clientCatalogJSON{translator: translator}
-		clientCatalogJSONCache.Store(cache)
-	}
+	cache := clientCatalogCache(translator)
 	if encoded, ok := cache.byLocale.Load(locale); ok {
 		return encoded.(string)
 	}
@@ -56,4 +56,50 @@ func ClientCatalogJSON(contexts ...stdcontext.Context) string {
 		cache.byLocale.Store(locale, string(encoded))
 	}
 	return string(encoded)
+}
+
+// clientCatalogCache returns the cache of translator, starting a new one when
+// the application's translator changed.
+func clientCatalogCache(translator *Translator) *clientCatalogJSON {
+	cache := clientCatalogJSONCache.Load()
+	if cache == nil || cache.translator != translator {
+		cache = &clientCatalogJSON{translator: translator, supported: strings.Join(catalogLocales(translator.Catalog), " ")}
+		clientCatalogJSONCache.Store(cache)
+	}
+	return cache
+}
+
+// ClientLocales returns the locales a request can use, space-separated, for
+// the browser: those of the application's catalogue, with pt-br and zh-tw
+// when it has pt and zh. A language switcher in the browser keeps a locale
+// from this list, so a language an app adds with SetTranslator can be chosen
+// there too.
+func ClientLocales() string {
+	translator := currentTranslator()
+	if translator == nil {
+		return ""
+	}
+	return clientCatalogCache(translator).supported
+}
+
+func catalogLocales(catalog Catalog) []string {
+	locales := make([]string, 0, len(catalog)+2)
+	for locale := range catalog {
+		// A request's locale is lower case with hyphens, so a catalogue entry
+		// spelled otherwise can never be chosen.
+		if locale != "" && locale == strings.ToLower(strings.ReplaceAll(strings.TrimSpace(locale), "_", "-")) {
+			locales = append(locales, locale)
+		}
+	}
+	for _, regional := range []string{"pt-br", "zh-tw"} {
+		if _, ok := catalog[regional]; ok {
+			continue
+		}
+		base, _, _ := strings.Cut(regional, "-")
+		if _, ok := catalog[base]; ok {
+			locales = append(locales, regional)
+		}
+	}
+	sort.Strings(locales)
+	return locales
 }

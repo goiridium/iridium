@@ -52,7 +52,7 @@ templ document() {
 			<meta id="iridium-theme-color" name="theme-color" content="#ffffff"/>
 			<meta name="csrf-token" content={ csrfStr }/>
 			<meta name="iridium-panel-path" content={ panelPath }/>
-			<meta id="iridium-translations" data-messages={ clientTranslations }/>
+			<meta id="iridium-translations" data-messages={ clientTranslations } data-locales={ i18n.ClientLocales() }/>
 			// Sets the light or dark theme before the page paints.
 			@templ.Raw(ThemeScript(nonce))
 			<script type="module" src={ irScript } nonce={ nonce }></script>

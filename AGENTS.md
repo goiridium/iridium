@@ -134,6 +134,21 @@ func main() {
 
 `docs/sessions.md` and `docs/authentication.md` cover sessions, sign-in and throttling in full.
 
+**Languages.** Iridium ships en, fr, es, de, pt (and pt-br), ja, ko, zh (and zh-tw) and ar. To add a language or
+drop some, install your own catalogue at startup, before the app initializes. Its locales are the ones requests
+and the browser's language switcher can use; a missing key falls back to the second locale:
+
+```go
+i18n.SetTranslator(i18n.NewTranslator("en", "en", i18n.Catalog{
+    "en": translations.En,
+    "fr": translations.Fr,
+    "it": italian, // map[string]string with every key of translations.En
+}))
+```
+
+The date picker and the upload field use the language's own strings from flatpickr and FilePond when those
+libraries have it. Copy a map from `i18n/translations` before changing it.
+
 **Serving.** `app.Serve(mux)` binds `AppHost:AppPort`, prints the banner and stops gracefully on SIGINT/SIGTERM.
 A program that owns its process (a desktop shell, a test, a socket from systemd) binds the listener itself and
 calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cancelling `ctx` stops it with the same

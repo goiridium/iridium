@@ -370,7 +370,7 @@ func localeCandidates(locale string) []string {
 func Direction(locale string) string {
 	for _, candidate := range localeCandidates(locale) {
 		switch candidate {
-		case "ar", "fa", "he", "ps", "ur", "dv", "ku":
+		case "ar", "ckb", "fa", "he", "ps", "ur", "dv", "ku":
 			return "rtl"
 		}
 	}
