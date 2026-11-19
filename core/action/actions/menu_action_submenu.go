@@ -52,6 +52,13 @@ func (mar *MenuActionResolvable[Context, T]) Submenu(items ...*MenuActionResolva
 		panic(fmt.Sprintf("menu action %q: Submenu needs at least one item", mar.GetName()))
 	}
 
+	mar.setSubmenuItems(children)
+	return mar
+}
+
+// setSubmenuItems makes children the items of the trigger's submenu: their
+// routes nest under its route and answer to its Can, Hidden and Disabled.
+func (mar *MenuActionResolvable[Context, T]) setSubmenuItems(children []*MenuActionResolvable[Context, T]) {
 	mar.Actionable.RemoveSource(submenuRoutes)
 	for _, child := range children {
 		child.parentRefuses = mar.refuses
@@ -64,7 +71,6 @@ func (mar *MenuActionResolvable[Context, T]) Submenu(items ...*MenuActionResolva
 		mar.Actionable.PrefixedSubActionableFrom(submenuRoutes, mar.registrationRoute(), child.Actionable)
 	}
 	mar.Children = children
-	return mar
 }
 
 // HasSubmenu reports whether the action is a submenu trigger.

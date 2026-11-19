@@ -1,8 +1,6 @@
 package actions
 
 import (
-	"slices"
-
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
@@ -37,15 +35,22 @@ func NewMenuAction[Context ctxBase.CustomContext, T core.Model](name string) *Me
 // Copy overrides the promoted ActionResolvable.Copy so a copied menu action
 // keeps its GroupNameStr, its submenu and concrete *MenuActionResolvable type.
 // The promoted version would otherwise return a plain *ActionResolvable and
-// silently drop the menu grouping. Like the routes a copy carries, a copied
-// submenu shares its items with the original.
+// silently drop the menu grouping. A copied trigger gets copies of its items,
+// whose routes answer to the copy (see Submenu).
 func (mar *MenuActionResolvable[Context, T]) Copy() *MenuActionResolvable[Context, T] {
-	base := mar.ActionResolvable.Copy().(*ActionResolvable[Context, Context, T])
-	return &MenuActionResolvable[Context, T]{
-		ActionResolvable: *base,
+	c := &MenuActionResolvable[Context, T]{
+		ActionResolvable: *mar.ActionResolvable.copyFields(),
 		GroupNameStr:     mar.GroupNameStr,
-		Children:         slices.Clone(mar.Children),
 	}
+	c.rebindRoutes()
+	if mar.HasSubmenu() {
+		children := make([]*MenuActionResolvable[Context, T], len(mar.Children))
+		for i, child := range mar.Children {
+			children[i] = child.Copy()
+		}
+		c.setSubmenuItems(children)
+	}
+	return c
 }
 
 func (mar *MenuActionResolvable[Context, T]) Callback(fn func(ctx Context) error) *MenuActionResolvable[Context, T] {
