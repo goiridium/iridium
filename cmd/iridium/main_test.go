@@ -25,7 +25,7 @@ func TestCLIHasNoPlaceholderCommands(t *testing.T) {
 			t.Errorf("iridium --help contains %q:\n%s", placeholder, help)
 		}
 	}
-	for _, command := range []string{"init", "make:resource"} {
+	for _, command := range []string{"init", "make:resource", "make:agents"} {
 		if !strings.Contains(string(help), command) {
 			t.Errorf("iridium --help does not list %s:\n%s", command, help)
 		}

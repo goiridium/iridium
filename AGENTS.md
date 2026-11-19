@@ -1,7 +1,7 @@
 # Building apps with Iridium: a guide for agents
 
-This file is for an agent working in an **application that uses Iridium**. Working on Iridium itself (this
-repository)? Read [MAINTAINING.md](MAINTAINING.md) instead.
+This file is for an agent working in an **application that uses Iridium**. Working on Iridium itself? Read
+[MAINTAINING.md](https://github.com/goiridium/iridium/blob/main/MAINTAINING.md) in its repository instead.
 
 Iridium is an admin panel framework for Go. You describe resources, tables, forms, actions and widgets with typed
 Go builders; Iridium renders them with templ, swaps them with htmx and runs its widgets with Alpine.js. App code is

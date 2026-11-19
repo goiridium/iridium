@@ -1,9 +1,12 @@
 package cmd
 
 import (
+	"bufio"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"text/template"
 
 	"github.com/goiridium/iridium/cmd/iridium/templates"
@@ -14,11 +17,28 @@ import (
 var InitCmd = &cobra.Command{
 	Use:   "init [path]",
 	Short: "Generate a new Iridium project",
-	Long:  `Creates a new Iridium project directory with default folders and boilerplate files.`,
+	Long: `Creates a new Iridium project directory with default folders and boilerplate files,
+and writes AGENTS.md and CLAUDE.md, the guide for coding agents, at the root of
+the repository (see make:agents). In a terminal it asks first; --agents=true or
+--agents=false answers without asking.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		projectPath := "./iridium"
+		// AGENTS.md belongs at the repository root: the module's, or the
+		// current directory for the default path, or the path given.
+		agentsFallback := "."
 		if len(args) > 0 {
 			projectPath = args[0]
+			agentsFallback = projectPath
+		}
+		agents, err := cmd.Flags().GetBool("agents")
+		if err != nil {
+			return err
+		}
+		// Without the flag, ask when someone is at the terminal; the
+		// answer defaults to yes, as the flag does.
+		if !cmd.Flags().Changed("agents") && stdinIsTerminal() {
+			agents = askYesNo(cmd.InOrStdin(), cmd.OutOrStdout(),
+				"Write AGENTS.md and CLAUDE.md so coding agents know how to build with Iridium?", true)
 		}
 
 		// Create directories
@@ -56,7 +76,43 @@ var InitCmd = &cobra.Command{
 			return fmt.Errorf("failed to execute template: %w", err)
 		}
 
+		if agents {
+			if err := writeAgentFiles(cmd.OutOrStdout(), agentsDir(projectPath, agentsFallback), false); err != nil {
+				return err
+			}
+		}
+
 		fmt.Printf("✅ New Iridium project created at %s\n", projectPath)
 		return nil
 	},
+}
+
+func init() {
+	InitCmd.Flags().Bool("agents", true, "write AGENTS.md and CLAUDE.md, the guide for coding agents, without asking (--agents=false to skip them)")
+}
+
+// stdinIsTerminal reports whether someone can answer a question; a variable
+// so tests can pretend.
+var stdinIsTerminal = func() bool {
+	info, err := os.Stdin.Stat()
+	return err == nil && info.Mode()&os.ModeCharDevice != 0
+}
+
+// askYesNo asks question on out and reads the answer from in. An empty answer,
+// or no answer at all, is def.
+func askYesNo(in io.Reader, out io.Writer, question string, def bool) bool {
+	hint := " [y/N] "
+	if def {
+		hint = " [Y/n] "
+	}
+	fmt.Fprint(out, question+hint)
+	line, _ := bufio.NewReader(in).ReadString('\n')
+	switch strings.ToLower(strings.TrimSpace(line)) {
+	case "y", "yes":
+		return true
+	case "n", "no":
+		return false
+	default:
+		return def
+	}
 }

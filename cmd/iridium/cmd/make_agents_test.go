@@ -1,0 +1,231 @@
+package cmd
+
+import (
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/goiridium/iridium"
+)
+
+func executeCmd(t *testing.T, c interface {
+	SetArgs([]string)
+	SetOut(io.Writer)
+	SetErr(io.Writer)
+	Execute() error
+}, args ...string) error {
+	t.Helper()
+	c.SetArgs(args)
+	c.SetOut(io.Discard)
+	c.SetErr(io.Discard)
+	return c.Execute()
+}
+
+func resetFlag(t *testing.T, flags interface{ Set(string, string) error }, name, value string) {
+	t.Helper()
+	t.Cleanup(func() {
+		if err := flags.Set(name, value); err != nil {
+			t.Error(err)
+		}
+	})
+}
+
+func readFile(t *testing.T, path string) string {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// make:agents writes the guide and a CLAUDE.md that imports it at the root of
+// the module, even when pointed at a directory inside it.
+func TestMakeAgentsWritesTheGuideAtTheModuleRoot(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "go.mod"), "module example.com/app\n")
+	sub := filepath.Join(dir, "internal", "admin")
+	if err := os.MkdirAll(sub, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	resetFlag(t, MakeAgentsCmd.Flags(), "force", "false")
+	if err := executeCmd(t, MakeAgentsCmd, sub); err != nil {
+		t.Fatal(err)
+	}
+	agents := readFile(t, filepath.Join(dir, "AGENTS.md"))
+	if !strings.HasSuffix(agents, iridium.AgentsGuide) || !strings.HasPrefix(agents, "<!-- Written by `iridium make:agents`") {
+		t.Errorf("AGENTS.md is not the embedded guide under a provenance header:\n%.300s", agents)
+	}
+	if claude := readFile(t, filepath.Join(dir, "CLAUDE.md")); !strings.Contains(claude, "\n@AGENTS.md\n") {
+		t.Errorf("CLAUDE.md does not import AGENTS.md:\n%s", claude)
+	}
+	if _, err := os.Stat(filepath.Join(sub, "AGENTS.md")); err == nil {
+		t.Error("AGENTS.md was written below the module root")
+	}
+}
+
+// An app's own AGENTS.md and CLAUDE.md are kept: the guide goes beside them
+// with a warning, and --force overwrites them instead.
+func TestMakeAgentsWritesBesideExistingFilesWithoutForce(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "AGENTS.md"), "mine\n")
+	writeFile(t, filepath.Join(dir, "CLAUDE.md"), "also mine\n")
+	resetFlag(t, MakeAgentsCmd.Flags(), "force", "false")
+
+	var out strings.Builder
+	MakeAgentsCmd.SetArgs([]string{dir})
+	MakeAgentsCmd.SetOut(&out)
+	t.Cleanup(func() { MakeAgentsCmd.SetOut(nil) })
+	if err := MakeAgentsCmd.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if got := readFile(t, filepath.Join(dir, "AGENTS.md")); got != "mine\n" {
+		t.Errorf("AGENTS.md was overwritten without --force: %.80s", got)
+	}
+	if got := readFile(t, filepath.Join(dir, "CLAUDE.md")); got != "also mine\n" {
+		t.Errorf("CLAUDE.md was overwritten without --force: %.80s", got)
+	}
+	if got := readFile(t, filepath.Join(dir, "iridium_agents.md")); !strings.HasSuffix(got, iridium.AgentsGuide) {
+		t.Errorf("iridium_agents.md is not the guide: %.80s", got)
+	}
+	if got := readFile(t, filepath.Join(dir, "iridium_claude.md")); !strings.Contains(got, "\n@iridium_agents.md\n") {
+		t.Errorf("iridium_claude.md does not import iridium_agents.md: %q", got)
+	}
+	for _, warning := range []string{"AGENTS.md already exists", "CLAUDE.md already exists", `"@iridium_agents.md"`} {
+		if !strings.Contains(out.String(), warning) {
+			t.Errorf("output lacks %q:\n%s", warning, out.String())
+		}
+	}
+
+	if err := executeCmd(t, MakeAgentsCmd, dir, "--force"); err != nil {
+		t.Fatal(err)
+	}
+	if got := readFile(t, filepath.Join(dir, "AGENTS.md")); !strings.HasSuffix(got, iridium.AgentsGuide) {
+		t.Errorf("--force did not replace AGENTS.md: %.80s", got)
+	}
+	if got := readFile(t, filepath.Join(dir, "CLAUDE.md")); got != claudeGuide("AGENTS.md") {
+		t.Errorf("--force did not replace CLAUDE.md: %q", got)
+	}
+}
+
+// With only the app's AGENTS.md present, the new CLAUDE.md imports it as well
+// as the guide, so Claude Code keeps reading the app's own instructions.
+func TestMakeAgentsNewClaudeImportsTheAppsAgentsFile(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "AGENTS.md"), "mine\n")
+	resetFlag(t, MakeAgentsCmd.Flags(), "force", "false")
+	if err := executeCmd(t, MakeAgentsCmd, dir); err != nil {
+		t.Fatal(err)
+	}
+	if got := readFile(t, filepath.Join(dir, "CLAUDE.md")); got != claudeGuide("AGENTS.md", "iridium_agents.md") {
+		t.Errorf("CLAUDE.md = %q", got)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "iridium_claude.md")); err == nil {
+		t.Error("iridium_claude.md written although CLAUDE.md was free")
+	}
+}
+
+// A CLAUDE.md that already imports the guide needs no iridium_claude.md.
+func TestMakeAgentsLeavesAClaudeFileThatImportsTheGuide(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "CLAUDE.md"), "Ours.\n@AGENTS.md\n")
+	resetFlag(t, MakeAgentsCmd.Flags(), "force", "false")
+	if err := executeCmd(t, MakeAgentsCmd, dir); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "iridium_claude.md")); err == nil {
+		t.Error("iridium_claude.md written although CLAUDE.md imports AGENTS.md")
+	}
+}
+
+// init writes the guide by default and leaves it out with --agents=false.
+func TestInitWritesTheAgentGuideUnlessToldNot(t *testing.T) {
+	resetFlag(t, InitCmd.Flags(), "agents", "true")
+	pretendTerminal(t, false)
+
+	with := filepath.Join(t.TempDir(), "app")
+	if err := executeCmd(t, InitCmd, with); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"AGENTS.md", "CLAUDE.md"} {
+		if _, err := os.Stat(filepath.Join(with, name)); err != nil {
+			t.Errorf("init did not write %s: %v", name, err)
+		}
+	}
+
+	without := filepath.Join(t.TempDir(), "app")
+	if err := executeCmd(t, InitCmd, without, "--agents=false"); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"AGENTS.md", "CLAUDE.md"} {
+		if _, err := os.Stat(filepath.Join(without, name)); err == nil {
+			t.Errorf("init --agents=false wrote %s", name)
+		}
+	}
+}
+
+// The copy written into an app must not link to files only this repository has.
+func TestAgentsGuideHasNoRepositoryRelativeLinks(t *testing.T) {
+	for _, link := range []string{"](MAINTAINING.md)", "](AUDIT", "](docs/", "](./"} {
+		if strings.Contains(iridium.AgentsGuide, link) {
+			t.Errorf("AGENTS.md links %q, which breaks once it is copied into an app", link)
+		}
+	}
+}
+
+func pretendTerminal(t *testing.T, terminal bool) {
+	t.Helper()
+	old := stdinIsTerminal
+	stdinIsTerminal = func() bool { return terminal }
+	t.Cleanup(func() { stdinIsTerminal = old })
+}
+
+// At a terminal init asks; Enter means yes, "n" means no, and the flag answers
+// without asking.
+func TestInitAsksAboutTheAgentGuide(t *testing.T) {
+	pretendTerminal(t, true)
+	t.Cleanup(func() {
+		InitCmd.SetIn(nil)
+		InitCmd.SetOut(nil)
+		InitCmd.Flags().Lookup("agents").Changed = false
+	})
+	resetFlag(t, InitCmd.Flags(), "agents", "true")
+
+	for _, tc := range []struct {
+		name, answer string
+		flag         []string
+		asked, wrote bool
+	}{
+		{"enter", "\n", nil, true, true},
+		{"yes", "y\n", nil, true, true},
+		{"no", "n\n", nil, true, false},
+		{"no input", "", nil, true, true},
+		{"flag", "", []string{"--agents=false"}, false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			InitCmd.Flags().Lookup("agents").Changed = false
+			if err := InitCmd.Flags().Set("agents", "true"); err != nil {
+				t.Fatal(err)
+			}
+			InitCmd.Flags().Lookup("agents").Changed = false
+			project := filepath.Join(t.TempDir(), "app")
+			var out strings.Builder
+			InitCmd.SetIn(strings.NewReader(tc.answer))
+			InitCmd.SetOut(&out)
+			InitCmd.SetErr(io.Discard)
+			InitCmd.SetArgs(append([]string{project}, tc.flag...))
+			if err := InitCmd.Execute(); err != nil {
+				t.Fatal(err)
+			}
+			if asked := strings.Contains(out.String(), "[Y/n]"); asked != tc.asked {
+				t.Errorf("asked = %v, want %v:\n%s", asked, tc.asked, out.String())
+			}
+			_, err := os.Stat(filepath.Join(project, "AGENTS.md"))
+			if wrote := err == nil; wrote != tc.wrote {
+				t.Errorf("wrote AGENTS.md = %v, want %v", wrote, tc.wrote)
+			}
+		})
+	}
+}

@@ -31,7 +31,7 @@ This file is for an agent working **on Iridium itself**. Building an app with Ir
 | `view` | templ views |
 | `static/js` | Alpine components and htmx extensions; `static/assets` is the built bundle, committed |
 | `i18n/translations` | Message catalogues; every user-facing string has a key |
-| `cmd/iridium`, `cmd/alias`, `tools/generate_builders` | The CLI (`init`, `make:resource`, `prune:aliases`), the alias generator, the builder generator |
+| `cmd/iridium`, `cmd/alias`, `tools/generate_builders` | The CLI (`init`, `make:resource`, `make:agents`, `prune:aliases`), the alias generator, the builder generator |
 | `test/integration`, `test/e2e`, `test/js`, `tests/form_workflows` | Integration apps, the Playwright suite and its server, JS unit tests, the owner's form workflow tests |
 
 ## Generated files
@@ -89,7 +89,8 @@ npx playwright test --project=chromium            # each worker starts its own e
 - **Product decisions belong to the owner.** If a fix changes decided behaviour or picks between reasonable
   behaviours, ask, or record it as `INPUT` in AUDIT.md with the options and a recommendation. Don't quietly choose.
 - **Keep AGENTS.md true.** When a public API or a default changes, update its examples; agents building apps copy
-  them.
+  them. The CLI embeds it (`iridium.AgentsGuide`) and `init`/`make:agents` copy it into apps, so link only to
+  anchors or full URLs, never to files in this repository.
 - **Findings go in AUDIT.md** with the area's ID prefix (`FM` forms, `T` tables, `F` filters, `BR` browser, `NT`
   notifications, `AU` auth, `NW` network, and so on), a severity, and `FIXED <commit>`, `FLAG` or `INPUT`.
 - **Merge, don't rebase,** shared branches, and never force-push one. In a merge conflict on generated files,

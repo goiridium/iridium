@@ -18,6 +18,7 @@ func main() {
 	rootCmd.AddCommand(cmd.InitCmd)
 	rootCmd.AddCommand(cmd.CreateResourceCmd)
 	rootCmd.AddCommand(cmd.PruneAliasesCmd)
+	rootCmd.AddCommand(cmd.MakeAgentsCmd)
 	err := rootCmd.Execute()
 	if err != nil {
 		os.Exit(1)
