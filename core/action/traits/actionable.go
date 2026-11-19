@@ -109,6 +109,28 @@ func (c *Actionable) Register(name string, fn func(route string, mux wrapper.IMu
 	)
 }
 
+// RegisterFrom is Register for a builder whose route a copy of its owner
+// must take over: the action is marked with source, so Rebind can point it
+// at the copy.
+func (c *Actionable) RegisterFrom(source, name string, fn func(route string, mux wrapper.IMux)) {
+	c.Register(name, fn)
+	c.actions[len(c.actions)-1].source = source
+}
+
+// Rebind replaces the registration function of the actions marked with
+// source, keeping their routes and order. A copied owner uses it so the
+// routes it carries run against the copy, not the original.
+func (c *Actionable) Rebind(source string, fn func(route string, mux wrapper.IMux)) {
+	if c == nil || source == "" {
+		return
+	}
+	for i := range c.actions {
+		if c.actions[i].source == source {
+			c.actions[i].actionRegisterMethods = fn
+		}
+	}
+}
+
 // ClearActions will remove all registered actions apart of Actionable
 func (c *Actionable) ClearActions() {
 	c.actions = make([]action, 0)
@@ -161,6 +183,7 @@ func (c *Actionable) DeepCopy() *Actionable {
 		copyA.actions[i] = action{
 			routeSegments:         segmentsCopy,
 			actionRegisterMethods: a.actionRegisterMethods, // functions are immutable references
+			source:                a.source,
 		}
 	}
 
