@@ -51,7 +51,7 @@ templ (m *Menu) Menu() {
 		x-data="global_menu"
 		@iridium:popover-opened.window="closeWhenAnotherPopoverOpens($event)"
 		@iridium:popover-close-all.window="closeWhenAnotherPopoverOpens($event)"
-		@htmx:before:swap.window="closeMenu"
+		@htmx:before:swap.window="closeWhenSwapReplacesMenu($event)"
 		class="ir-menu"
 	>
 	    <div @click.stop="toggleMenu" x-ref="button">
