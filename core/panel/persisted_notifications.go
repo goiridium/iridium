@@ -20,6 +20,15 @@ func persistedNotificationTrigger(panelPath string, unreadCount int64) templ.Com
 	})
 }
 
+// persistedNotificationEntry is the bell as an entry of the modern sidebar,
+// kept in sight when it is collapsed.
+func persistedNotificationEntry(panelPath string, unreadCount int64) templ.Component {
+	return notificationview.PersistedEntry(notificationview.PersistedTriggerData{
+		BaseURL:     strings.TrimRight(panelPath, "/") + routes.PersistedNotificationsRoute,
+		UnreadCount: unreadCount,
+	})
+}
+
 func persistedNotificationSlideOver(panelPath string) templ.Component {
 	return notificationview.PersistedSlideOver(notificationview.PersistedTriggerData{
 		BaseURL: strings.TrimRight(panelPath, "/") + routes.PersistedNotificationsRoute,

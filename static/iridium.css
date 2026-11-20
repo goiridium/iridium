@@ -2895,6 +2895,48 @@ html[data-iridium-animation-mode="none"] {
     display: none !important;
   }
 
+  /* What the modern sidebar keeps in sight (Priority, and the notification
+     bell) sits above the user menu as entries like its links: the icon on
+     the icon column, open or collapsed, and the label beside it, out of the
+     layout while collapsed and fading in as the sidebar opens. Phones keep
+     these controls in their top bar, as they do the bottom row's. */
+  [data-sidebar-priority] {
+    @apply max-md:hidden;
+  }
+
+  [data-sidebar-priority] .ir-sidebar-priority {
+    @apply flex h-8 w-full min-w-0 items-center justify-start gap-2 overflow-hidden rounded-md border-0 bg-transparent
+      px-2 text-left text-sm font-normal text-inherit shadow-none transition-colors duration-150
+      hover:bg-sidebar-accent hover:text-sidebar-accent-foreground
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring;
+  }
+
+  [data-sidebar-priority] .ir-sidebar-priority svg {
+    @apply size-4 shrink-0;
+  }
+
+  [data-sidebar-priority] .ir-sidebar-priority::after {
+    content: attr(data-sidebar-priority-label);
+    @apply min-w-0 truncate;
+  }
+
+  [data-sidebar]:is([data-sidebar-state="mini"], [data-sidebar-resizing]) [data-sidebar-priority] .ir-sidebar-priority::after {
+    display: none;
+  }
+
+  [data-sidebar]:not([data-sidebar-resizing]) [data-sidebar-priority] .ir-sidebar-priority::after {
+    animation: ir-sidebar-label-in 120ms ease-out both;
+  }
+
+  /* The bell's unread badge stays on its icon, over its top corner. */
+  .ir-persisted-notifications-entry-icon {
+    @apply relative inline-flex shrink-0;
+  }
+
+  .ir-persisted-notifications-entry-icon .ir-persisted-notifications-badge {
+    @apply -top-1.5 right-auto left-2 h-3.5 min-w-3.5 px-0.5 text-[9px] ring-sidebar;
+  }
+
   /* Where the open sidebar lies over the content, the content keeps its
      rounded corners: the frame curves down into the sidebar's edge at the top
      and bottom, as if the content had been narrowed, and a line in the

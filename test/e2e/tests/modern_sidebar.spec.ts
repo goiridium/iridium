@@ -274,6 +274,33 @@ test.describe('Modern sidebar', () => {
     expect(seen.strays).toBe(0);
   });
 
+  test('controls kept in sight show in the collapsed sidebar, labelled once it opens', async ({ page }) => {
+    await gotoModern(page);
+    const guide = page.locator('[data-sidebar-priority] [aria-label="Guide"]');
+    const bell = page.locator('[data-sidebar-priority] .ir-persisted-notifications-entry');
+    await expect(guide).toBeVisible();
+    await expect(bell).toBeVisible();
+    await expect(page.locator('[data-sidebar-controls] [aria-label="Guide"]')).toHaveCount(0);
+    await expect(page.locator('[data-sidebar-controls] .ir-persisted-notifications-trigger')).toHaveCount(0);
+
+    // On the sidebar links' icon column.
+    const iconLeft = (selector: string) =>
+      page.locator(selector).first().evaluate(el => Math.round(el.getBoundingClientRect().left));
+    const column = await iconLeft('[data-sidebar-section] [data-sidebar-link] svg');
+    expect(await iconLeft('[data-sidebar-priority] [aria-label="Guide"] svg')).toBe(column);
+    expect(await iconLeft('[data-sidebar-priority] .ir-persisted-notifications-entry svg')).toBe(column);
+
+    const label = (entry: typeof guide) => entry.evaluate(el => {
+      const after = getComputedStyle(el, '::after');
+      return after.display === 'none' ? '' : after.content;
+    });
+    expect(await label(guide)).toBe('');
+    await page.mouse.move(20, 300);
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'full');
+    await expect.poll(() => label(guide)).toBe('"Guide"');
+    expect(await label(bell)).toBe('"Notifications"');
+  });
+
   test('phones keep the top bar and drawer, without the frame', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await gotoModern(page);

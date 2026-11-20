@@ -64,6 +64,9 @@ type ActionResolvable[RoutingContext ctxBase.CustomContext, ButtonContext ctxBas
 	// modalFieldActions are the actions of the modal form's fields
 	// (ModalForm), registered under the modal route.
 	modalFieldActions *traits.Actionable
+	// priority keeps a panel header action in sight in the modern sidebar
+	// (Priority).
+	priority bool
 }
 
 func NewAction[Context ctxBase.CustomContext, T core.Model](name string, resolver string, routeprefix string) *ActionResolvable[Context, Context, T] {
@@ -411,6 +414,22 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) OpenInNewTab(on .
 	return mar
 }
 
+// Priority keeps a panel header action (panel.NewHeaderAction) in sight in
+// the modern sidebar: it becomes an entry above the user menu, its icon in
+// the collapsed sidebar and its label (or, without one, its tooltip) beside
+// the icon while the sidebar is open, instead of a control in the sidebar's
+// bottom row. Give it an icon. The top bar, the traditional sidebar and
+// actions anywhere else ignore it.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Priority(on ...bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	mar.priority = len(on) == 0 || on[0]
+	return mar
+}
+
+// IsPriority reports whether Priority keeps the action in sight.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) IsPriority() bool {
+	return mar.priority
+}
+
 // Style allows you to supply a config.ButtonStyle to the button instead of using Ghost, or Link, or Primary, etc.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Style(style config.ButtonStyle) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	tools.SetFieldValue(&mar.ButtonObj.StyleStr, style)
@@ -713,6 +732,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) copyFields() *Act
 		NewTabBool:         mar.NewTabBool,
 		parentRefuses:      mar.parentRefuses,
 		modalFieldActions:  mar.modalFieldActions,
+		priority:           mar.priority,
 	}
 }
 

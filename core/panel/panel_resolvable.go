@@ -117,11 +117,14 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	}
 	topBarVisibility := a.resolveTopBarVisibility(w, r)
 
-	var concreteActions []actions.IActionConcrete
+	var concreteActions, priorityActions []actions.IActionConcrete
 	for _, act := range a.HeaderActionsArr {
 		// An action that can't resolve for this request is left out.
 		if concrete := act.Resolve(&ctxAction.Action{Context: ctxBase.NewContext(r, w)}); concrete != nil {
 			concreteActions = append(concreteActions, concrete)
+			if act.IsPriority() {
+				priorityActions = append(priorityActions, concrete)
+			}
 		}
 	}
 
@@ -133,8 +136,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	}
 
 	headerComponents := GetDefaultHeaderTemplComponents(a.hideThemeSwitcher, a.hideSidebarSwitcher)
-	var persistedTrigger templ.Component
-	var persistedCentre templ.Component
+	var persistedTrigger, persistedEntry, persistedCentre templ.Component
 	if a.persistedNotifications != nil {
 		ctx := ctxBase.NewContext(r, w)
 		if account, ok := ctx.User(); ok {
@@ -143,6 +145,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 				logger.Error("persisted notification count failed: %v", err)
 			} else {
 				persistedTrigger = persistedNotificationTrigger(a.path, count)
+				persistedEntry = persistedNotificationEntry(a.path, count)
 				persistedCentre = persistedNotificationSlideOver(a.path)
 			}
 		}
@@ -187,6 +190,8 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	sidebarStyle := a.resolveSidebarStyle(w, r)
 	navBar.ModernSidebar = sidebarStyle == SidebarModern
 	navBar.HideCollapser = a.hideCollapser
+	navBar.PriorityHeaderActions = priorityActions
+	navBar.PersistedNotificationEntry = persistedEntry
 
 	return &PanelConcrete{
 		id:                           a.id,
