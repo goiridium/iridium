@@ -223,6 +223,57 @@ test.describe('Modern sidebar', () => {
     expect(await page.evaluate(() => (window as any).__headerSeen)).toBe(false);
   });
 
+  // The top bar slid in with its labels held back and the sidebar's footer
+  // still in its row while that faded out, so its links moved three times on
+  // the way in.
+  test('each bar arrives laid out when the navigation changes sides', async ({ page }) => {
+    await gotoModern(page);
+    await page.evaluate(() => {
+      const w = window as any;
+      w.__layouts = { top: [], left: [] };
+      w.__strays = 0;
+      w.__watching = true;
+      const watch = () => {
+        const aside = document.querySelector('[data-sidebar]') as HTMLElement;
+        const side = aside.dataset.side as 'top' | 'left';
+        const bar = aside.querySelector('nav')!.getBoundingClientRect();
+        const link = aside.querySelector(side === 'top' ? '[data-topbar-list] [data-sidebar-link]' : '[data-sidebar-section] [data-sidebar-link]');
+        if (link) {
+          const r = link.getBoundingClientRect();
+          w.__layouts[side].push([r.left - bar.left, r.top - bar.top, r.width]);
+        }
+        for (const other of aside.querySelectorAll(`[data-nav-side]:not([data-nav-side="${side}"])`)) {
+          if (getComputedStyle(other).display !== 'none') w.__strays++;
+        }
+        if (w.__watching) requestAnimationFrame(watch);
+      };
+      requestAnimationFrame(watch);
+    });
+    const swap = () => page.evaluate(() =>
+      (window as any).Alpine.$data(document.querySelector('[x-data="global_sidebar"]')).toggleNavOrientation());
+
+    await swap();
+    await expect(sidebar(page)).toHaveAttribute('data-side', 'top');
+    await expect(sidebar(page)).not.toHaveAttribute('data-nav-orienting');
+    await swap();
+    await expect(sidebar(page)).toHaveAttribute('data-side', 'left');
+    await expect(sidebar(page)).not.toHaveAttribute('data-nav-orienting');
+
+    const seen = await page.evaluate(() => {
+      const w = window as any;
+      w.__watching = false;
+      return { ...w.__layouts, strays: w.__strays };
+    });
+    // Where the first link sits in its bar: a slide moves the bar, not the link in it.
+    for (const side of ['top', 'left'] as const) {
+      for (const [i, what] of ['left', 'top', 'width'].entries()) {
+        const values = seen[side].map((row: number[]) => row[i]);
+        expect(Math.max(...values) - Math.min(...values), `${side} bar, link ${what}`).toBeLessThan(1);
+      }
+    }
+    expect(seen.strays).toBe(0);
+  });
+
   test('phones keep the top bar and drawer, without the frame', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await gotoModern(page);

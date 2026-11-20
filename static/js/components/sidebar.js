@@ -562,7 +562,10 @@ export default () => ({
         if (previousSide !== this.sidebarSide || previousState !== this.sidebarState) {
             this.closeNavigationFlyouts();
         }
-        if (this.loaded && !mobile && previousState !== this.sidebarState) {
+        // The modern style swaps sides by sliding whole bars, so the new one
+        // arrives laid out: holding its labels back would show it half-built
+        // as it slides in.
+        if (this.loaded && !mobile && previousState !== this.sidebarState && !(this.sidebarReveal && this._navOrienting)) {
             this.markSidebarResizing();
         }
         this.syncNavigationLayout();

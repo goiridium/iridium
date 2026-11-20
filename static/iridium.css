@@ -2881,6 +2881,20 @@ html[data-iridium-animation-mode="none"] {
     @apply h-8 w-auto min-w-8 px-2;
   }
 
+  /* The modern style swaps sides by sliding whole bars, so what belongs to
+     one side leaves and arrives with its bar. Faded in place instead, the
+     sidebar's footer stayed in the arriving top bar's row for a moment and
+     pushed its links aside. */
+  [data-app][data-sidebar-style="modern"] [data-nav-side] {
+    transition: none !important;
+    opacity: 1 !important;
+  }
+
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="top"] [data-nav-side="left"],
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"] [data-nav-side="top"] {
+    display: none !important;
+  }
+
   /* Where the open sidebar lies over the content, the content keeps its
      rounded corners: the frame curves down into the sidebar's edge at the top
      and bottom, as if the content had been narrowed, and a line in the
