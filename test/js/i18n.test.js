@@ -1,6 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createTranslator, loadDatePickerLocale, loadFilePondLocale, registerI18n, setLocale } from '../../static/js/utils/i18n.js';
+import { createTranslator, getLocale, loadDatePickerLocale, loadFilePondLocale, registerI18n, setLocale } from '../../static/js/utils/i18n.js';
+
+// The page's translations meta: its catalogue and, when given, its locales.
+function translationsMeta(messages, locales) {
+    return {
+        getElementById() {
+            return {
+                getAttribute: name => {
+                    if (name === 'data-messages') return JSON.stringify(messages);
+                    if (name === 'data-locales') return locales ?? null;
+                    return null;
+                },
+            };
+        },
+    };
+}
 
 test('translator resolves indexed placeholders and falls back to keys', () => {
     const translator = createTranslator({
@@ -14,13 +29,7 @@ test('translator resolves indexed placeholders and falls back to keys', () => {
 test('translator reads the compact catalogue from the page metadata', () => {
     const translator = registerI18n({
         documentElement: { lang: 'fr' },
-        getElementById() {
-            return {
-                getAttribute: () => JSON.stringify({
-                    'ui.actions.cancel': 'Annuler',
-                }),
-            };
-        },
+        ...translationsMeta({ 'ui.actions.cancel': 'Annuler' }),
     });
 
     assert.equal(translator.t('ui.actions.cancel'), 'Annuler');
@@ -66,11 +75,7 @@ test('date picker uses the installed Flatpickr locale', async () => {
 test('Arabic date picker uses the installed Flatpickr locale', async () => {
     registerI18n({
         documentElement: { lang: 'ar-SA' },
-        getElementById() {
-            return {
-                getAttribute: () => JSON.stringify({}),
-            };
-        },
+        ...translationsMeta({}),
     });
 
     const locale = await loadDatePickerLocale();
@@ -86,4 +91,45 @@ test('FilePond loads only the requested locale preset', async () => {
     assert.match(locale.labelIdle, /اسحب/);
     assert.equal(locale.labelFileProcessing, 'يتم الرفع');
     assert.equal(locale.labelFileTypeNotAllowed, 'ملف من نوع غير صالح');
+});
+
+test('a language the page lists can be chosen, and its library strings load', async () => {
+    registerI18n({
+        documentElement: { lang: 'it' },
+        ...translationsMeta({}, 'en it'),
+    });
+    assert.equal(getLocale(), 'it');
+
+    const documentRef = { documentElement: {}, cookie: '' };
+    assert.equal(setLocale('it-CH', { documentRef, reload: false }), 'it');
+    assert.match(documentRef.cookie, /^iridium-locale=it;/);
+    assert.equal(setLocale('fr', { documentRef, reload: false }), 'en', 'fr is not in this page\'s list');
+
+    const datePicker = await loadDatePickerLocale('it');
+    assert.equal(datePicker.rangeSeparator, ' al ');
+    assert.equal(datePicker.months.longhand[0], 'Gennaio');
+
+    const upload = await loadFilePondLocale('it');
+    assert.match(upload.labelIdle, /Trascina/);
+
+    registerI18n({ documentElement: { lang: 'en' }, ...translationsMeta({}) });
+});
+
+test('a page without a locale list keeps the built-in locales', () => {
+    registerI18n({ documentElement: { lang: 'pt-BR' }, ...translationsMeta({}) });
+    assert.equal(getLocale(), 'pt-br');
+});
+
+test('every library locale loader resolves to a locale', async () => {
+    for (const tag of ['ca', 'el', 'kk', 'nb', 'sr-cyrl', 'uz-latn', 'vi', 'zh-hk']) {
+        registerI18n({ documentElement: { lang: tag }, ...translationsMeta({}, tag) });
+        const datePicker = await loadDatePickerLocale();
+        assert.ok(Array.isArray(datePicker.months?.longhand), `${tag} date picker locale`);
+    }
+    for (const tag of ['ca', 'el', 'nb', 'sv', 'uk', 'zh-hk']) {
+        registerI18n({ documentElement: { lang: tag }, ...translationsMeta({}, tag) });
+        const upload = await loadFilePondLocale();
+        assert.equal(typeof upload.labelIdle, 'string', `${tag} upload locale`);
+    }
+    registerI18n({ documentElement: { lang: 'en' }, ...translationsMeta({}) });
 });

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/i18n/translations"
 )
 
 func TestLocaleCatalogsContainEveryEnglishKey(t *testing.T) {
@@ -52,7 +53,7 @@ func TestRegionalLocalesUseBaseCatalogue(t *testing.T) {
 }
 
 func TestDirectionRecognizesRTLLanguageTags(t *testing.T) {
-	for _, locale := range []string{"ar", "ar-SA", "fa_IR", "he"} {
+	for _, locale := range []string{"ar", "ar-SA", "ckb", "fa_IR", "he"} {
 		if got := Direction(locale); got != "rtl" {
 			t.Errorf("Direction(%q) = %q, want rtl", locale, got)
 		}
@@ -202,6 +203,24 @@ func TestClientCatalogJSONFollowsTheTranslator(t *testing.T) {
 	GlobalTranslator = NewTranslator("en", "en", Catalog{"en": {"ui.actions.cancel": "Never mind"}})
 	if got := ClientCatalogJSON(); got != `{"ui.actions.cancel":"Never mind"}` {
 		t.Fatalf("second translator: %s", got)
+	}
+}
+
+// The browser keeps a chosen locale only if the page lists it, so a page
+// must list a language the app's catalogue adds.
+func TestClientLocalesListsTheCatalogue(t *testing.T) {
+	previous := GlobalTranslator
+	t.Cleanup(func() { GlobalTranslator = previous })
+
+	GlobalTranslator = NewTranslator("en", "en", defaultCatalog)
+	if got, want := ClientLocales(), "ar de en es fr ja ko pt pt-br zh zh-tw"; got != want {
+		t.Fatalf("built-in catalogue: ClientLocales() = %q, want %q", got, want)
+	}
+
+	catalog := Catalog{"en": translations.En, "it": {"ui.actions.cancel": "Annulla"}, "pt_BR": {}}
+	GlobalTranslator = NewTranslator("it", "en", catalog)
+	if got, want := ClientLocales(), "en it"; got != want {
+		t.Fatalf("app catalogue: ClientLocales() = %q, want %q", got, want)
 	}
 }
 
