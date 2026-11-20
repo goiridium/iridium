@@ -162,6 +162,8 @@ var De = map[string]string{
 	"ui.navigation.sidebar_navigation":  "Navigation der Seitenleiste",
 	"ui.navigation.toggle_subpages":     "Unterseiten ein- oder ausblenden",
 	"ui.navigation.collapse_sidebar":    "Seitenleiste ein- oder ausklappen",
+	"ui.navigation.pin_sidebar":         "Seitenleiste geöffnet lassen",
+	"ui.navigation.more_controls":       "Alle Steuerelemente anzeigen",
 	"ui.navigation.switcher":            "Navigation zwischen Seitenleiste und oberer Leiste verschieben",
 	"ui.navigation.theme":               "Zwischen hellem und dunklem Modus wechseln",
 	"ui.navigation.user":                "Benutzer",

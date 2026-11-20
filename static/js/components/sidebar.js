@@ -4,7 +4,21 @@ import { onHtmxEvent } from '../utils/htmx_events.js';
 const TOP_BAR_REVEAL_HEIGHT = 12;
 const TOP_BAR_HEIGHT = 56;
 const SIDEBAR_RESIZE_MS = 260;
+// The modern sidebar shows its labels after a short hold, rather than once
+// its widening has settled, so it reads as open sooner.
+const SIDEBAR_REVEAL_RESIZE_MS = 90;
 const NAV_ORIENTATION_PART_MS = 280;
+// The modern sidebar: how far past the collapsed sidebar the pointer opens it and
+// how long it must stay there first, so a pointer passing on its way to the
+// content's left edge doesn't open it; how far past the open sidebar it may
+// wander before it closes, and how long it waits before closing, so a brief
+// overshoot doesn't close it; and how long the open sidebar's edge outlasts
+// it, covering the 220ms the sidebar takes to narrow or the content to slide.
+const SIDEBAR_REVEAL_MARGIN = 8;
+const SIDEBAR_REVEAL_DELAY_MS = 100;
+const SIDEBAR_LEAVE_MARGIN = 24;
+const SIDEBAR_PEEK_CLOSE_MS = 200;
+const SIDEBAR_EDGE_HOLD_MS = 240;
 
 export function parseNavigationSide(raw) {
     let side = raw;
@@ -23,6 +37,21 @@ export default () => ({
     topBarVisibility: 'visible',
     topBarRevealed: false,
     topBarPointerMoveHandler: null,
+    sidebarReveal: false,        // the panel's modern sidebar style
+    sidebarPeek: false,          // the modern sidebar is open over the content
+    sidebarPinned: false,        // the user pinned the modern sidebar open
+    _peekOpenTimer: null,
+    _peekCloseTimer: null,
+    _edgeHeld: false,
+    _edgeHoldTimer: null,
+    _lastPointerX: null,
+    _pointerDownHandler: null,
+    _tapClickHandler: null,
+    _swallowTapClick: false,
+    _closePeekAfterTap: false,
+    _sidebarLengths: {},
+    _focusInHandler: null,
+    _focusOutHandler: null,
     _resizeHandler: null,
     _beforeSwapHandler: null,
     _htmxListeners: [],
@@ -40,17 +69,32 @@ export default () => ({
         this.sideBarInitSide = parseNavigationSide(this.$el.dataset.navStyle);
 
         this.topBarVisibility = this.$el.dataset.topBarVisibility || 'visible';
+        this.sidebarReveal = this.$el.dataset.sidebarStyle === 'modern';
         this.loadPersisted();
         this.recomputeLayout();
         this.loaded = true;
 
         this._resizeHandler = () => {
             this._headerHeight = 0;
+            this._sidebarLengths = {};
             this.recomputeLayout();
         };
         window.addEventListener('resize', this._resizeHandler, { passive: true });
-        this.topBarPointerMoveHandler = event => this.handleTopBarPointerMove(event);
+        this.topBarPointerMoveHandler = event => {
+            this.handleTopBarPointerMove(event);
+            this.handleSidebarRevealPointerMove(event);
+        };
         window.addEventListener('pointermove', this.topBarPointerMoveHandler, { passive: true });
+        if (this.sidebarReveal) {
+            this._focusInHandler = event => this.handleSidebarRevealFocusIn(event);
+            this._focusOutHandler = event => this.handleSidebarRevealFocusOut(event);
+            this.$el.addEventListener('focusin', this._focusInHandler);
+            this.$el.addEventListener('focusout', this._focusOutHandler);
+            this._pointerDownHandler = event => this.handleSidebarRevealPointerDown(event);
+            this._tapClickHandler = event => this.handleSidebarRevealClick(event);
+            window.addEventListener('pointerdown', this._pointerDownHandler, true);
+            window.addEventListener('click', this._tapClickHandler, true);
+        }
 
         // The layout is saved when the user chooses one (switchTo and the
         // size controls), never on a swap: saving here kept a navigation style
@@ -94,6 +138,8 @@ export default () => ({
             (this.sidebarSide === 'top' && mobile);
 
         if (!available || mobile || this.sidebarSide !== 'left') return available;
+        // The modern sidebar carries the top bar's controls instead.
+        if (this.sidebarReveal) return false;
         if (this.topBarVisibility === 'hidden') return false;
         if (this.topBarVisibility === 'revealable') return this.topBarRevealed;
         return true;
@@ -123,9 +169,231 @@ export default () => ({
         }
     },
 
+    // Reveal sidebar //
+
+    // The modern sidebar sits collapsed on the left of a desktop layout until
+    // the user pins it open.
+    get revealsSidebar() {
+        return this.sidebarReveal && !this.sidebarPinned &&
+            this.sidebarSide === 'left' && !Alpine.store('pageDim').isMobile();
+    },
+
+    // Marks the open sidebar as lying over the content, which keeps the
+    // collapsed sidebar's margin. False removes the attribute.
+    get sidebarOverlay() {
+        return this.revealsSidebar && this.sidebarPeek ? 'true' : false;
+    },
+
+    get sidebarPinPressed() {
+        return this.sidebarPinned ? 'true' : 'false';
+    },
+
+    // Marks the sidebar's right edge as lying over the content, which draws the
+    // edge: the frame curving down into it at the top and bottom, so the
+    // content keeps its rounded corners. It lasts while the sidebar narrows
+    // after closing, or the content slides out after pinning, so no square
+    // corner shows on the way. False removes the attribute.
+    get sidebarEdge() {
+        if (!this.sidebarReveal || this.sidebarSide !== 'left' || Alpine.store('pageDim').isMobile()) return false;
+        return (this.revealsSidebar && this.sidebarPeek) || this._edgeHeld ? 'true' : false;
+    },
+
+    holdSidebarEdge() {
+        this._edgeHeld = true;
+        if (this._edgeHoldTimer) clearTimeout(this._edgeHoldTimer);
+        this._edgeHoldTimer = setTimeout(() => {
+            this._edgeHeld = false;
+            this._edgeHoldTimer = null;
+        }, SIDEBAR_EDGE_HOLD_MS);
+    },
+
+    handleSidebarRevealPointerMove(event) {
+        if (!this.sidebarReveal || event.pointerType === 'touch') return;
+        this._lastPointerX = event.clientX;
+        if (!this.revealsSidebar) return;
+
+        if (this.pointerNearCollapsedSidebar(event)) {
+            if (this.sidebarPeek) this.cancelSidebarPeekClose();
+            else this.scheduleSidebarPeekOpen();
+            return;
+        }
+        this.cancelSidebarPeekOpen();
+        if (!this.sidebarPeek) return;
+        if (this.pointerOverOpenSidebar(event.clientX)) {
+            this.cancelSidebarPeekClose();
+            return;
+        }
+        this.scheduleSidebarPeekClose();
+    },
+
+    pointerNearCollapsedSidebar(event) {
+        if (event.clientX > this.sidebarLength('--sidebar-icon-width', 48) + SIDEBAR_REVEAL_MARGIN) return false;
+        // Only beside the sidebar: not over a header or footer the app put
+        // above or below the layout.
+        const rect = this.$el?.querySelector?.('[data-sidebar] nav')?.getBoundingClientRect?.();
+        return !rect || (event.clientY >= rect.top && event.clientY <= rect.bottom);
+    },
+
+    pointerOverOpenSidebar(x) {
+        return x !== null && x <= this.sidebarLength('--sidebar-width', 256) + SIDEBAR_LEAVE_MARGIN;
+    },
+
+    // The pixel width of a sidebar length, which a theme may set in any unit.
+    sidebarLength(name, fallback) {
+        if (this._sidebarLengths[name]) return this._sidebarLengths[name];
+        let width = 0;
+        try {
+            const probe = document.createElement('div');
+            probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;height:0;width:var(${name})`;
+            this.$el.appendChild(probe);
+            width = probe.getBoundingClientRect().width;
+            probe.remove();
+        } catch {}
+        if (!(width > 0)) return fallback;
+        this._sidebarLengths[name] = width;
+        return width;
+    },
+
+    // The keyboard opens the sidebar as it tabs into it, and closes it as it
+    // tabs out. A pointer click focuses without :focus-visible and opens nothing.
+    handleSidebarRevealFocusIn(event) {
+        const sidebar = this.$el?.querySelector?.('[data-sidebar]');
+        if (!sidebar?.contains?.(event.target)) return;
+        let visible = false;
+        try { visible = event.target.matches(':focus-visible'); } catch {}
+        if (visible) this.openSidebarPeek();
+    },
+
+    handleSidebarRevealFocusOut(event) {
+        const sidebar = this.$el?.querySelector?.('[data-sidebar]');
+        if (!this.sidebarPeek || !sidebar?.contains?.(event.target)) return;
+        if (sidebar.contains(event.relatedTarget)) return;
+        this.scheduleSidebarPeekClose();
+    },
+
+    // Touch screens have no pointer to come near the sidebar, so a tap on the
+    // collapsed sidebar opens it (the tap is not passed on to the link or
+    // button under it), a link chosen in the open sidebar closes it, and a tap
+    // outside it closes it.
+    handleSidebarRevealPointerDown(event) {
+        if (!this.revealsSidebar || event.pointerType !== 'touch') return;
+        const sidebar = this.$el?.querySelector?.('[data-sidebar]');
+        if (!sidebar?.contains?.(event.target)) {
+            if (this.sidebarPeek && !this.sidebarMenuOpen(sidebar)) this.closeSidebarPeek();
+            return;
+        }
+        if (!this.sidebarPeek) {
+            this.openSidebarPeek();
+            this._swallowTapClick = true;
+            return;
+        }
+        if (event.target?.closest?.('a[href]')) this._closePeekAfterTap = true;
+    },
+
+    handleSidebarRevealClick(event) {
+        if (this._swallowTapClick) {
+            this._swallowTapClick = false;
+            event.preventDefault?.();
+            event.stopPropagation?.();
+            return;
+        }
+        if (this._closePeekAfterTap) {
+            this._closePeekAfterTap = false;
+            setTimeout(() => this.closeSidebarPeek(), 0);
+        }
+    },
+
+    sidebarMenuOpen(sidebar) {
+        return Array.from(sidebar?.querySelectorAll?.('.ir-menu') || [])
+            .some(menu => Alpine.$data?.(menu)?.dropdownOpen);
+    },
+
+    // A menu opened from the sidebar (the user menu) or keyboard focus in it
+    // keeps it open; so does the pointer coming back over it.
+    sidebarHoldsPeek() {
+        if (this.pointerOverOpenSidebar(this._lastPointerX)) return true;
+        const sidebar = this.$el?.querySelector?.('[data-sidebar]');
+        if (!sidebar) return false;
+        try {
+            if (sidebar.matches(':has(:focus-visible)')) return true;
+        } catch {}
+        return this.sidebarMenuOpen(sidebar);
+    },
+
+    openSidebarPeek() {
+        this.cancelSidebarPeekOpen();
+        this.cancelSidebarPeekClose();
+        if (!this.revealsSidebar || this.sidebarPeek) return;
+        this.sidebarPeek = true;
+        this.recomputeLayout();
+    },
+
+    closeSidebarPeek() {
+        this.cancelSidebarPeekOpen();
+        this.cancelSidebarPeekClose();
+        if (!this.sidebarPeek) return;
+        this.sidebarPeek = false;
+        this.holdSidebarEdge();
+        this.recomputeLayout();
+    },
+
+    scheduleSidebarPeekOpen() {
+        if (this._peekOpenTimer) return;
+        this._peekOpenTimer = setTimeout(() => {
+            this._peekOpenTimer = null;
+            this.openSidebarPeek();
+        }, SIDEBAR_REVEAL_DELAY_MS);
+    },
+
+    cancelSidebarPeekOpen() {
+        if (this._peekOpenTimer) clearTimeout(this._peekOpenTimer);
+        this._peekOpenTimer = null;
+    },
+
+    scheduleSidebarPeekClose() {
+        if (this._peekCloseTimer) return;
+        this._peekCloseTimer = setTimeout(() => {
+            this._peekCloseTimer = null;
+            if (!this.sidebarHoldsPeek()) this.closeSidebarPeek();
+        }, SIDEBAR_PEEK_CLOSE_MS);
+    },
+
+    cancelSidebarPeekClose() {
+        if (this._peekCloseTimer) clearTimeout(this._peekCloseTimer);
+        this._peekCloseTimer = null;
+    },
+
+    // Unpinned under the pointer, the sidebar stays open over the content
+    // until the pointer leaves.
+    setSidebarPinned(pinned) {
+        this.cancelSidebarPeekOpen();
+        this.cancelSidebarPeekClose();
+        if (pinned) this.holdSidebarEdge();
+        this.sidebarPinned = pinned;
+        this.sidebarPeek = !pinned && this.pointerOverOpenSidebar(this._lastPointerX);
+        this.savePersisted();
+        this.recomputeLayout();
+    },
+
     destroy() {
         if (this._resizeTimer) clearTimeout(this._resizeTimer);
         this._resizeTimer = null;
+        this.cancelSidebarPeekOpen();
+        this.cancelSidebarPeekClose();
+        if (this._edgeHoldTimer) clearTimeout(this._edgeHoldTimer);
+        this._edgeHoldTimer = null;
+        if (this._focusInHandler) {
+            this.$el?.removeEventListener?.('focusin', this._focusInHandler);
+            this.$el?.removeEventListener?.('focusout', this._focusOutHandler);
+            this._focusInHandler = null;
+            this._focusOutHandler = null;
+        }
+        if (this._pointerDownHandler) {
+            window.removeEventListener('pointerdown', this._pointerDownHandler, true);
+            window.removeEventListener('click', this._tapClickHandler, true);
+            this._pointerDownHandler = null;
+            this._tapClickHandler = null;
+        }
         if (this._resizeHandler) {
             window.removeEventListener('resize', this._resizeHandler);
             this._resizeHandler = null;
@@ -237,6 +505,7 @@ export default () => ({
             const payload = {
                 sideBarInitSide: this.sideBarInitSide,
                 lastDesktopState: this.lastDesktopState,
+                revealPinned: this.sidebarPinned,
             };
             localStorage.setItem(this.navLayoutKey(), JSON.stringify(payload));
             if (!Alpine.store('navLayout')) Alpine.store('navLayout', payload);
@@ -258,6 +527,7 @@ export default () => ({
                 if (payload.lastDesktopState === 'mini' || payload.lastDesktopState === 'full') {
                     this.lastDesktopState = payload.lastDesktopState;
                 }
+                this.sidebarPinned = payload.revealPinned === true;
             }
         } catch {}
     },
@@ -270,6 +540,7 @@ export default () => ({
         const becameMobile = mobile && this._wasMobile !== true;
         this._wasMobile = mobile;
         this.sidebarSide = (this.sideBarInitSide === 'top' && !mobile) ? 'top' : 'left';
+        if (!this.revealsSidebar) this.sidebarPeek = false;
 
         if (this.sidebarSide === 'top') {
             this.sidebarState = 'full';
@@ -281,6 +552,9 @@ export default () => ({
                 // resize (iOS Safari's toolbar as you scroll), which mustn't
                 // close it. Nav links close it themselves.
                 if (becameMobile || this.sidebarState === 'mini') this.sidebarState = 'hidden';
+            } else if (this.revealsSidebar) {
+                // Collapsed, and full only while it is open over the content.
+                this.sidebarState = this.sidebarPeek ? 'full' : 'mini';
             } else {
                 this.sidebarState = this.lastDesktopState || 'full';
             }
@@ -337,6 +611,10 @@ export default () => ({
 
         if (!animate) {
             this.switchTo(target);
+            return;
+        }
+        if (this.sidebarReveal) {
+            await this.orientModernNav(target, sidebar, main, navEl);
             return;
         }
 
@@ -514,6 +792,82 @@ export default () => ({
         }
     },
 
+    // The modern style keeps its frame through the swap and has no in-page
+    // header to move: the old bar slides out while the content's edge beside it
+    // follows it to the frame; the layout flips with the content held framed on
+    // every side; then the new bar slides in while the content makes room.
+    async orientModernNav(target, sidebar, main, navEl) {
+        this._navOrienting = true;
+        sidebar.setAttribute('data-nav-orienting', target);
+        const timing = { duration: NAV_ORIENTATION_PART_MS, easing: 'ease-in-out', fill: 'forwards' };
+        const activeAnimations = [];
+        const startAnimation = (element, keyframes) => {
+            const animation = element.animate(keyframes, timing);
+            activeAnimations.push(animation);
+            return animation;
+        };
+        const px = value => `${value}px`;
+        const toTop = target === 'top';
+        const holdFramed = height => {
+            main.style.marginTop = px(frame);
+            main.style.marginLeft = px(frame);
+            main.style.height = px(height);
+        };
+        const releaseFramed = () => {
+            main.style.marginTop = '';
+            main.style.marginLeft = '';
+            main.style.height = '';
+        };
+        const start = getComputedStyle(main);
+        const frame = parseFloat(start.marginRight) || 0;
+        const startTop = parseFloat(start.marginTop) || 0;
+        const startLeft = parseFloat(start.marginLeft) || 0;
+        const startHeight = main.getBoundingClientRect().height;
+        // Leaving the top, the content grows up into the bar's space.
+        const midHeight = toTop ? startHeight : startHeight + startTop - frame;
+        const outgoing = toTop ? 'translateX(-101%)' : 'translateY(-101%)';
+        const incoming = toTop ? 'translateY(-101%)' : 'translateX(-101%)';
+        const rest = toTop ? 'translateY(0)' : 'translateX(0)';
+        try {
+            // 1. The old bar slides out; the content's edge beside it follows.
+            const navOut = startAnimation(navEl, [{ transform: toTop ? 'translateX(0)' : 'translateY(0)' }, { transform: outgoing }]);
+            const mainOut = startAnimation(main, toTop
+                ? [{ marginLeft: px(startLeft) }, { marginLeft: px(frame) }]
+                : [{ marginTop: px(startTop), height: px(startHeight) }, { marginTop: px(frame), height: px(midHeight) }]);
+            await Promise.all([navOut.finished, mainOut.finished]);
+
+            // 2. Flip with every hold in place, then read the new layout's
+            //    geometry without yielding a frame.
+            navOut.cancel();
+            navEl.style.transform = incoming;
+            holdFramed(midHeight);
+            this.switchTo(target);
+            if (this.$nextTick) await this.$nextTick();
+            releaseFramed();
+            const end = getComputedStyle(main);
+            const endTop = parseFloat(end.marginTop) || 0;
+            const endLeft = parseFloat(end.marginLeft) || 0;
+            const endHeight = main.getBoundingClientRect().height;
+            holdFramed(midHeight);
+            void main.offsetWidth;
+
+            // 3. The new bar slides in; the content makes room for it.
+            await Promise.all([
+                startAnimation(navEl, [{ transform: incoming }, { transform: rest }]).finished,
+                startAnimation(main, [
+                    { marginTop: px(frame), marginLeft: px(frame), height: px(midHeight) },
+                    { marginTop: px(endTop), marginLeft: px(endLeft), height: px(endHeight) },
+                ]).finished,
+            ]);
+        } finally {
+            activeAnimations.forEach(animation => animation.cancel());
+            navEl.style.transform = '';
+            releaseFramed();
+            sidebar.removeAttribute('data-nav-orienting');
+            this._navOrienting = false;
+        }
+    },
+
     // Natural height of the in-main header even while it is hidden (top mode).
     // Falls back to a cloned measurement, then to whatever was last measured
     // while the header was on screen.
@@ -540,6 +894,10 @@ export default () => ({
 
     // Desktop-left size controls (persist)
     setMini() {
+        if (this.sidebarReveal && this.sidebarSide === 'left' && !Alpine.store('pageDim').isMobile()) {
+            this.setSidebarPinned(false);
+            return;
+        }
         if (this.sidebarSide === 'left' && !Alpine.store('pageDim').isMobile()) {
             this.markSidebarResizing();
             this.closeNavigationFlyouts();
@@ -550,6 +908,10 @@ export default () => ({
         }
     },
     setFull() {
+        if (this.sidebarReveal && this.sidebarSide === 'left' && !Alpine.store('pageDim').isMobile()) {
+            this.setSidebarPinned(true);
+            return;
+        }
         if (this.sidebarSide === 'left' && !Alpine.store('pageDim').isMobile()) {
             this.markSidebarResizing();
             this.closeNavigationFlyouts();
@@ -586,8 +948,20 @@ export default () => ({
             !sidebar?.contains?.(focused);
         if (focusElsewhere) return;
         setTimeout(() => {
-            if (!event?.defaultPrevented) this.toggleDesktopLeftSize(event);
+            if (event?.defaultPrevented) return;
+            if (this.dismissRevealedSidebar(event)) return;
+            this.toggleDesktopLeftSize(event);
         }, 0);
+    },
+
+    // On a desktop, Escape closes the modern sidebar, whether it is open over
+    // the content or pinned; it never pins it. Reports whether it handled it.
+    dismissRevealedSidebar(event) {
+        if (!this.sidebarReveal || this.sidebarSide !== 'left' || Alpine.store('pageDim').isMobile()) return false;
+        if (event?.repeat) return true;
+        if (this.sidebarPinned) this.setSidebarPinned(false);
+        this.closeSidebarPeek();
+        return true;
     },
 
     toggleDesktopLeftSize(event) {
@@ -600,6 +974,11 @@ export default () => ({
 
         // Desktop behavior: only toggles size when on the left
         if (this.sidebarSide !== 'left') return;
+        // The modern sidebar pins open and unpins instead.
+        if (this.sidebarReveal) {
+            this.setSidebarPinned(!this.sidebarPinned);
+            return;
+        }
         this.markSidebarResizing();
         this.closeNavigationFlyouts();
         this.sidebarState = (this.sidebarState === 'mini') ? 'full' : 'mini';
@@ -608,9 +987,10 @@ export default () => ({
         this.savePersisted();
     },
 
-    // The rail width animates over 200ms between mini and full. Hiding the
-    // text from the layout during the change stops labels from reflowing on
-    // top of each other; the CSS fades them back in once the width settles.
+    // The rail width animates over 200ms between mini and full (220ms for the
+    // modern sidebar). Hiding the text from the layout during the change stops
+    // labels from reflowing on top of each other; the CSS fades them back in as
+    // the width settles, or after a shorter hold in the modern sidebar.
     markSidebarResizing() {
         const sidebar = this.$el?.querySelector?.('[data-sidebar]');
         if (!sidebar) return;
@@ -619,6 +999,6 @@ export default () => ({
         this._resizeTimer = setTimeout(() => {
             sidebar.removeAttribute('data-sidebar-resizing');
             this._resizeTimer = null;
-        }, SIDEBAR_RESIZE_MS);
+        }, this.sidebarReveal ? SIDEBAR_REVEAL_RESIZE_MS : SIDEBAR_RESIZE_MS);
     },
 })

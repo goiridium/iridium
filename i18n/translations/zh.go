@@ -162,6 +162,8 @@ var Zh = map[string]string{
 	"ui.navigation.sidebar_navigation":  "侧边栏导航",
 	"ui.navigation.toggle_subpages":     "切换子页面",
 	"ui.navigation.collapse_sidebar":    "折叠或展开侧边栏",
+	"ui.navigation.pin_sidebar":         "保持侧边栏展开",
+	"ui.navigation.more_controls":       "显示全部控件",
 	"ui.navigation.switcher":            "在侧边栏和顶部栏之间移动导航",
 	"ui.navigation.theme":               "切换浅色和深色模式",
 	"ui.navigation.user":                "用户",

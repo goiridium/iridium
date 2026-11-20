@@ -41,6 +41,21 @@ const (
 	TopBarRevealable TopBarVisibility = "revealable"
 )
 
+// SidebarStyle is how the left sidebar looks and behaves on a desktop (see the
+// panel's SidebarStyle). Phones keep a top bar and a drawer in either style.
+type SidebarStyle string
+
+const (
+	// SidebarModern, the default, keeps the sidebar collapsed to its icons
+	// until the pointer rests beside it, then opens it over the content. It
+	// has no top bar on a desktop: the top bar's controls sit in the
+	// sidebar's bottom row.
+	SidebarModern SidebarStyle = "modern"
+	// SidebarTraditional keeps the sidebar beside the content, full or
+	// collapsed to its icons, with the top bar above the content.
+	SidebarTraditional SidebarStyle = "traditional"
+)
+
 type Panel struct {
 	*traits.Actionable
 	id                     string
@@ -67,6 +82,8 @@ type Panel struct {
 	hideCollapser          bool
 	hideThemeSwitcher      bool
 	hideSidebarSwitcher    bool
+	sidebarStyle           SidebarStyle
+	sidebarStyleFn         func(ctx *ctxBase.Context) SidebarStyle
 	persistedNotifications notification.PersistedCentre
 	SSEBroker              *sse.Broker
 	IsAuthenticated        bool
@@ -86,6 +103,7 @@ func New(mux *http.ServeMux) *Panel {
 		baseMux:          mux,
 		Actionable:       traits.NewActionable(),
 		navStyle:         NavLeft,
+		sidebarStyle:     SidebarModern,
 		topBarVisibility: TopBarVisible,
 		NavTopMenu:       *navigation.NewNavTopMenu(),
 	}
@@ -166,6 +184,9 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	if len(navBar.RouteParams) > 0 {
 		navBar.RouteToken = a.NavRouteToken(r)
 	}
+	sidebarStyle := a.resolveSidebarStyle(w, r)
+	navBar.ModernSidebar = sidebarStyle == SidebarModern
+	navBar.HideCollapser = a.hideCollapser
 
 	return &PanelConcrete{
 		id:                           a.id,
@@ -179,6 +200,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 		TopBarVisibility:             topBarVisibility,
 		HideCollapser:                a.hideCollapser,
 		HideSidebarSwitcher:          a.hideSidebarSwitcher,
+		SidebarStyle:                 sidebarStyle,
 		UserMenuObj:                  concreteMenu,
 		NavTopMenu:                   navTopMenu,
 		navBarObj:                    navBar,
@@ -274,8 +296,10 @@ func (a *Panel) NavStyle(style NavigationStyle) *Panel {
 	return a
 }
 
-// HideTopBar removes the page header when the panel uses left-side navigation.
-// HideTopBar(false) shows it again, unless RevealTopBar made it revealable.
+// HideTopBar removes the page header when the panel uses left-side navigation
+// in the traditional sidebar style (the modern style has no top bar on a
+// desktop). HideTopBar(false) shows it again, unless RevealTopBar made it
+// revealable.
 func (a *Panel) HideTopBar(on ...bool) *Panel {
 	if len(on) > 0 && !on[0] {
 		if a.topBarVisibility == TopBarHidden {
@@ -288,8 +312,8 @@ func (a *Panel) HideTopBar(on ...bool) *Panel {
 	return a
 }
 
-// RevealTopBar keeps the page header collapsed until the pointer approaches the top of the page.
-// RevealTopBar(false) shows it again, unless HideTopBar hid it.
+// RevealTopBar keeps the page header collapsed until the pointer approaches the top of the page,
+// in the traditional sidebar style. RevealTopBar(false) shows it again, unless HideTopBar hid it.
 func (a *Panel) RevealTopBar(on ...bool) *Panel {
 	if len(on) > 0 && !on[0] {
 		if a.topBarVisibility == TopBarRevealable {
@@ -309,7 +333,8 @@ func (a *Panel) RevealTopBarFn(fn func(ctx *ctxBase.Context) bool) *Panel {
 	return a
 }
 
-// HideCollapser removes the sidebar collapse button from the page header.
+// HideCollapser removes the sidebar collapse button from the page header, and
+// the modern sidebar's pin button.
 func (a *Panel) HideCollapser(on ...bool) *Panel {
 	a.hideCollapser = len(on) == 0 || on[0]
 	return a
@@ -325,6 +350,54 @@ func (a *Panel) HideThemeSwitcher(on ...bool) *Panel {
 func (a *Panel) HideSidebarSwitcher(on ...bool) *Panel {
 	a.hideSidebarSwitcher = len(on) == 0 || on[0]
 	return a
+}
+
+// SidebarStyle picks how the left sidebar looks and behaves on a desktop.
+//
+// SidebarModern, the default, keeps the sidebar collapsed to its icons until
+// the pointer rests beside it for a moment (passing on the way to the content
+// doesn't open it; a tap opens it on a touch screen). It then opens over the
+// content, without moving it, and collapses again when the pointer leaves. It
+// also opens while the keyboard is in it, and Escape closes it. There is no top
+// bar: the sidebar's bottom row, below the user menu, starts with a button that
+// pins the sidebar open beside the content (HideCollapser removes it), then
+// holds the top bar's controls: header actions, the theme and sidebar position
+// switchers and the notifications bell. The row shows one line and opens
+// upward to show the rest when hovered or focused. The content sits inset in a
+// thin frame of the sidebar's colour, which curves into the open sidebar's
+// edge.
+//
+// SidebarTraditional keeps the sidebar beside the content, full or collapsed
+// to its icons, with the top bar above the content; HideTopBar and RevealTopBar
+// apply to it. Phones keep a top bar and a drawer in either style. Any other
+// value means SidebarModern.
+func (a *Panel) SidebarStyle(style SidebarStyle) *Panel {
+	a.sidebarStyle = normalSidebarStyle(style)
+	return a
+}
+
+// SidebarStyleFn picks the sidebar style for each request, for example from
+// the signed-in user's settings. It takes precedence over SidebarStyle; a value
+// other than SidebarTraditional means SidebarModern. SidebarStyleFn(nil) goes
+// back to SidebarStyle.
+func (a *Panel) SidebarStyleFn(fn func(ctx *ctxBase.Context) SidebarStyle) *Panel {
+	a.sidebarStyleFn = fn
+	return a
+}
+
+func (a *Panel) resolveSidebarStyle(w http.ResponseWriter, r *http.Request) SidebarStyle {
+	if a.sidebarStyleFn == nil {
+		return normalSidebarStyle(a.sidebarStyle)
+	}
+	ctx := ctxBase.NewContext(r, w)
+	return normalSidebarStyle(a.sidebarStyleFn(&ctx))
+}
+
+func normalSidebarStyle(style SidebarStyle) SidebarStyle {
+	if style == SidebarTraditional {
+		return SidebarTraditional
+	}
+	return SidebarModern
 }
 
 // Middleware adds HTTP middleware that wraps *every* route under this panel,

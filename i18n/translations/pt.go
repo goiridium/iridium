@@ -162,6 +162,8 @@ var Pt = map[string]string{
 	"ui.navigation.sidebar_navigation":  "Navegação da barra lateral",
 	"ui.navigation.toggle_subpages":     "Mostrar ou ocultar subpáginas",
 	"ui.navigation.collapse_sidebar":    "Recolher ou expandir a barra lateral",
+	"ui.navigation.pin_sidebar":         "Manter a barra lateral aberta",
+	"ui.navigation.more_controls":       "Mostrar todos os controles",
 	"ui.navigation.switcher":            "Mover a navegação entre a barra lateral e a barra superior",
 	"ui.navigation.theme":               "Alternar entre os modos claro e escuro",
 	"ui.navigation.user":                "Usuário",

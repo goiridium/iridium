@@ -112,7 +112,13 @@ templ (m *Menu) UserMenuComponent() {
                 }
             </span>
             <div class="ir-menu-button-icon">
-                @icons.EllipsisVertical.Component()
+                <span class="ir-menu-button-dots">
+                    @icons.EllipsisVertical.Component()
+                </span>
+                // The modern sidebar shows a chevron pair here instead (iridium.css).
+                <span class="ir-menu-button-chevrons">
+                    @icons.ChevronsUpDown.Component()
+                </span>
             </div>
         </button>
     }

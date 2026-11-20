@@ -162,6 +162,8 @@ var Ko = map[string]string{
 	"ui.navigation.sidebar_navigation":  "사이드바 탐색",
 	"ui.navigation.toggle_subpages":     "하위 페이지 전환",
 	"ui.navigation.collapse_sidebar":    "사이드바 접기 또는 펼치기",
+	"ui.navigation.pin_sidebar":         "사이드바를 열어 두기",
+	"ui.navigation.more_controls":       "모든 컨트롤 표시",
 	"ui.navigation.switcher":            "사이드바와 상단 바 사이에서 탐색 위치 이동",
 	"ui.navigation.theme":               "라이트 모드와 다크 모드 전환",
 	"ui.navigation.user":                "사용자",

@@ -2649,6 +2649,271 @@ html[data-iridium-animation-mode="none"] {
     @apply relative md:mr-[var(--sidebar-icon-width)];
   }
 
+  /* The modern sidebar style: the sidebar opens over the content, which keeps the
+     collapsed sidebar's margin, and eases rather than sliding at a constant
+     speed. Pinning slides the content out on the same curve. */
+  [data-sidebar][data-sidebar-state="full"][data-sidebar-overlay] + [data-main] {
+    @apply md:ml-[var(--sidebar-icon-width)];
+  }
+
+  [data-app][data-sidebar-style="modern"] [data-sidebar] nav {
+    transition-property: width, transform;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    transition-duration: 220ms;
+  }
+
+  [data-app].page-loaded[data-sidebar-style="modern"] > [data-sidebar][data-side="left"] + [data-main] {
+    transition-property: margin;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    transition-duration: 220ms;
+  }
+
+  /* Its labels and controls don't wait for the widening to finish: they show
+     after a short hold (sidebar.js) and fade in quickly. The controls wait
+     too, so the bottom row doesn't wrap while the sidebar is still narrow. */
+  [data-app][data-sidebar-style="modern"] [data-sidebar]:not([data-sidebar-resizing])
+    :is([data-sidebar-label], [data-sidebar-group-label], .ir-nav-top-title, .ir-nav-top-desc, .ir-menu-button-text) {
+    animation-duration: 120ms;
+  }
+
+  [data-sidebar][data-sidebar-resizing] [data-sidebar-actions] {
+    display: none;
+  }
+
+  [data-sidebar]:not([data-sidebar-resizing]) [data-sidebar-actions] > *,
+  [data-sidebar]:not([data-sidebar-resizing]) .ir-sidebar-controls-more {
+    animation: ir-sidebar-label-in 120ms ease-out both;
+  }
+
+  /* On a desktop the content sits inset in the sidebar's colour, which shows
+     as a thin frame along its top, right and bottom edges. */
+  [data-app][data-sidebar-style="modern"]:has(> [data-sidebar][data-side="left"], > [data-sidebar][data-side="top"]) {
+    @apply md:bg-sidebar;
+  }
+
+  /* The frame and the sidebar carry a faint diagonal sheen, the Iridium
+     mark's metal at a whisper: light, darker, a bright band, then darker,
+     mixed from the theme's colours. Both paint it fixed to the window, so it
+     runs on unbroken where the sidebar lies on the frame. */
+  [data-app][data-sidebar-style="modern"] {
+    --ir-sidebar-sheen: linear-gradient(
+      to bottom right,
+      color-mix(in oklab, var(--background) 60%, var(--sidebar)) 0%,
+      color-mix(in oklab, var(--foreground) 2.25%, var(--sidebar)) 38%,
+      color-mix(in oklab, var(--background) 45%, var(--sidebar)) 58%,
+      color-mix(in oklab, var(--foreground) 3.75%, var(--sidebar)) 100%
+    );
+    --ir-frame-inset: calc(var(--spacing) * 2);
+    --ir-frame-corner: var(--radius-xl);
+    --ir-frame-arc: calc(var(--ir-frame-corner) - 1px);
+  }
+
+  .dark [data-app][data-sidebar-style="modern"] {
+    --ir-sidebar-sheen: linear-gradient(
+      to bottom right,
+      color-mix(in oklab, var(--foreground) 4.5%, var(--sidebar)) 0%,
+      color-mix(in oklab, var(--background) 50%, var(--sidebar)) 38%,
+      color-mix(in oklab, var(--foreground) 3%, var(--sidebar)) 58%,
+      color-mix(in oklab, var(--background) 75%, var(--sidebar)) 100%
+    );
+  }
+
+  @media (width >= 48rem) {
+    [data-app][data-sidebar-style="modern"]:has(> [data-sidebar][data-side="left"], > [data-sidebar][data-side="top"]),
+    [data-app][data-sidebar-style="modern"] > [data-sidebar][data-side="left"] nav,
+    [data-app][data-sidebar-style="modern"] > [data-sidebar][data-side="top"] nav {
+      background-image: var(--ir-sidebar-sheen);
+      background-attachment: fixed;
+    }
+  }
+
+  [data-app][data-sidebar-style="modern"] > [data-sidebar][data-side="left"] + [data-main] {
+    @apply md:my-2 md:mr-2 md:h-[calc(100%-1rem)] md:rounded-xl md:border md:bg-background;
+  }
+
+  [data-app][data-sidebar-style="modern"] > [data-sidebar][data-side="left"] nav {
+    @apply md:border-r-transparent;
+  }
+
+  /* With top navigation the frame starts from the top bar: the content sits
+     just below it, inset on the other three sides. */
+  [data-app][data-sidebar-style="modern"] > [data-sidebar][data-side="top"] + [data-main] {
+    @apply md:mx-2 md:mt-[var(--topbar-height)] md:mb-2 md:h-[calc(100%-var(--topbar-height)-0.5rem)] md:pt-0
+      md:rounded-xl md:border md:bg-background;
+  }
+
+  [data-app][data-sidebar-style="modern"] > [data-sidebar][data-side="top"] nav {
+    @apply md:border-b-transparent;
+  }
+
+  /* The modern sidebar's user button: no outline, the sidebar's own hover,
+     and a chevron pair for its menu instead of the dots. */
+  .ir-menu-button-chevrons {
+    display: none;
+  }
+
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"]:not([data-sidebar-state="mini"]) footer .ir-menu-button {
+    height: 2.75rem;
+    padding: 0.375rem 0.5rem;
+    border-color: transparent;
+    border-radius: var(--radius-lg);
+    background: transparent;
+    box-shadow: none;
+  }
+
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"]:not([data-sidebar-state="mini"]) footer .ir-menu-button:hover,
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"]:not([data-sidebar-state="mini"]) footer .ir-menu-button:focus-visible {
+    background: var(--color-sidebar-accent);
+    color: var(--color-sidebar-accent-foreground);
+  }
+
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"] footer .ir-menu-button-dots {
+    display: none;
+  }
+
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"] footer .ir-menu-button-chevrons {
+    @apply inline-flex text-muted-foreground;
+  }
+
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"] footer .ir-menu-button-chevrons svg {
+    @apply size-4;
+  }
+
+  /* Where the open sidebar lies over the content, the content keeps its
+     rounded corners: the frame curves down into the sidebar's edge at the top
+     and bottom, as if the content had been narrowed, and a line in the
+     content's border colour runs between the curves, casting a soft shadow on
+     the content. The edge shows at once and fades out; sidebar.js keeps it
+     while the sidebar narrows after closing or the content slides out after
+     pinning, so no square corner shows on the way. */
+  @media (width >= 48rem) {
+    [data-app][data-sidebar-style="modern"] > [data-sidebar][data-side="left"] nav::before,
+    [data-app][data-sidebar-style="modern"] > [data-sidebar][data-side="left"] nav::after {
+      content: "";
+      position: absolute;
+      left: 100%;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 150ms ease-out;
+    }
+
+    [data-app][data-sidebar-style="modern"] > [data-sidebar][data-side="left"][data-sidebar-edge] nav::before,
+    [data-app][data-sidebar-style="modern"] > [data-sidebar][data-side="left"][data-sidebar-edge] nav::after {
+      opacity: 1;
+      transition: none;
+    }
+
+    /* The two curves: the frame outside each arc, the content's border on it. */
+    [data-app][data-sidebar-style="modern"] > [data-sidebar][data-side="left"] nav::before {
+      z-index: 2;
+      top: var(--ir-frame-inset);
+      bottom: var(--ir-frame-inset);
+      width: var(--ir-frame-corner);
+      background-image:
+        radial-gradient(circle at 100% 100%, transparent calc(var(--ir-frame-arc) - 0.5px), var(--color-border) var(--ir-frame-arc), var(--color-border) calc(var(--ir-frame-corner) - 0.5px), transparent var(--ir-frame-corner)),
+        radial-gradient(circle at 100% 0, transparent calc(var(--ir-frame-arc) - 0.5px), var(--color-border) var(--ir-frame-arc), var(--color-border) calc(var(--ir-frame-corner) - 0.5px), transparent var(--ir-frame-corner)),
+        radial-gradient(circle at 100% 100%, transparent calc(var(--ir-frame-arc) - 0.5px), var(--color-background) var(--ir-frame-arc), var(--color-background) calc(var(--ir-frame-corner) - 0.5px), transparent var(--ir-frame-corner)),
+        radial-gradient(circle at 100% 0, transparent calc(var(--ir-frame-arc) - 0.5px), var(--color-background) var(--ir-frame-arc), var(--color-background) calc(var(--ir-frame-corner) - 0.5px), transparent var(--ir-frame-corner)),
+        var(--ir-sidebar-sheen);
+      background-size:
+        var(--ir-frame-corner) var(--ir-frame-corner), var(--ir-frame-corner) var(--ir-frame-corner),
+        var(--ir-frame-corner) var(--ir-frame-corner), var(--ir-frame-corner) var(--ir-frame-corner), auto;
+      background-position: left top, left bottom, left top, left bottom, 0 0;
+      background-repeat: no-repeat;
+      background-attachment: scroll, scroll, scroll, scroll, fixed;
+      mask-image:
+        radial-gradient(circle at 100% 100%, transparent calc(var(--ir-frame-arc) - 0.5px), #000 var(--ir-frame-arc)),
+        radial-gradient(circle at 100% 0, transparent calc(var(--ir-frame-arc) - 0.5px), #000 var(--ir-frame-arc));
+      mask-size: var(--ir-frame-corner) var(--ir-frame-corner);
+      mask-position: left top, left bottom;
+      mask-repeat: no-repeat;
+    }
+
+    /* The straight edge between the curves. */
+    [data-app][data-sidebar-style="modern"] > [data-sidebar][data-side="left"] nav::after {
+      z-index: 1;
+      top: calc(var(--ir-frame-inset) + var(--ir-frame-corner));
+      bottom: calc(var(--ir-frame-inset) + var(--ir-frame-corner));
+      width: 1px;
+      background: linear-gradient(var(--color-border), var(--color-border)), var(--color-background);
+      box-shadow: 8px 0 18px 1px rgb(0 0 0 / 0.22);
+    }
+  }
+
+  /* The bottom row: the pin button, then the top bar's controls. It shows one
+     line, its lines stacking from the bottom so the first stays put; when the
+     controls don't all fit, its chevron shows, and hovering the row, focusing
+     it or the chevron opens it upward (sidebar_controls.js measures it).
+     Phones keep the controls in their top bar, and the collapsed sidebar
+     shows only the pin button. */
+  [data-sidebar-controls] {
+    @apply flex items-end gap-1 border-t border-sidebar-border pt-2 max-md:hidden;
+  }
+
+  [data-sidebar-controls-items] {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: wrap-reverse;
+    align-content: flex-start;
+    align-items: center;
+    gap: 0.25rem;
+    /* Room inside the clip for the controls' focus rings. */
+    margin: -0.25rem;
+    padding: 0.25rem;
+    height: var(--ir-controls-line, 2.75rem);
+    overflow: hidden;
+    transition: height 180ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  [data-sidebar-controls][data-expanded] [data-sidebar-controls-items] {
+    height: var(--ir-controls-full, var(--ir-controls-line, 2.75rem));
+  }
+
+  [data-sidebar-actions] {
+    display: contents;
+  }
+
+  [data-sidebar][data-sidebar-state="mini"] [data-sidebar-actions],
+  [data-sidebar][data-sidebar-state="mini"] .ir-sidebar-controls-more {
+    display: none !important;
+  }
+
+  .ir-sidebar-pin,
+  .ir-sidebar-controls-more {
+    @apply inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground
+      transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground
+      focus-visible:outline-2 focus-visible:outline-ring;
+  }
+
+  .ir-sidebar-pin svg,
+  .ir-sidebar-controls-more svg {
+    @apply size-4;
+  }
+
+  .ir-sidebar-pin[aria-pressed="true"] {
+    @apply bg-sidebar-accent text-sidebar-accent-foreground;
+  }
+
+  /* The icon's divider slides from the left of its box to the right while the
+     sidebar is pinned open, and back when it is unpinned. */
+  .ir-sidebar-pin svg path {
+    transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .ir-sidebar-pin[aria-pressed="true"] svg path {
+    transform: translateX(6px);
+  }
+
+  .ir-sidebar-controls-more svg {
+    transition: transform 180ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  [data-sidebar-controls][data-expanded] .ir-sidebar-controls-more svg {
+    transform: rotate(180deg);
+  }
+
   /* Mini mode content adjustments */
   [data-sidebar][data-sidebar-state="mini"] nav > [data-sidebar-header],
   [data-sidebar][data-sidebar-state="mini"] nav > [data-sidebar-footer] {

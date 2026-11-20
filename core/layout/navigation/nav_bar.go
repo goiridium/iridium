@@ -34,6 +34,12 @@ type NavBar struct {
 	// RouteToken is the signed copy of the page's route values the sidebar's
 	// refresh sends back, set by the panel when RouteParams isn't empty.
 	RouteToken string
+	// ModernSidebar is set for the panel's modern sidebar style: the sidebar
+	// then carries the top bar's controls and the button that pins it open.
+	ModernSidebar bool
+	// HideCollapser is the panel's HideCollapser, which also removes the
+	// modern sidebar's pin button.
+	HideCollapser bool
 }
 
 // NewNavBar preserves the original static-construction API. Use

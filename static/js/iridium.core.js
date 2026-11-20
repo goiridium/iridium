@@ -33,6 +33,7 @@ import notifications from "./components/notifications.js"
 import toastItem from "./components/toast_item.js"
 import persistedNotifications, { persistedNotificationItem } from "./components/persisted_notifications.js"
 import sidebar from "./components/sidebar.js"
+import sidebarControls from "./components/sidebar_controls.js"
 import confirmDialog from "./components/confirm_dialog.js"
 import { select } from "./components/select.js"
 import selectOption from "./components/select_option.js"
@@ -203,6 +204,7 @@ export function init(Alpine, htmx) {
     Alpine.data('persisted_notification_centre', persistedNotifications);
     Alpine.data('persisted_notification_item', persistedNotificationItem);
     Alpine.data('global_sidebar', sidebar);
+    Alpine.data('global_sidebar_controls', sidebarControls);
     Alpine.data('global_confirm_dialog', confirmDialog);
     Alpine.data('global_sse', sse);
     Alpine.data('global_form', form);

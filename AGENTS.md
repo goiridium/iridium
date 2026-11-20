@@ -143,7 +143,9 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
 
 - `panel.New(mux).ID("admin").Path("admin")` serves under `/admin`. A panel needs a path of its own:
   `Path("")` and `Path("/")` panic. `NavStyle(panel.NavLeft)` and the `NavTop...` options shape the sidebar and top
-  bar.
+  bar. The sidebar is the modern style by default: collapsed until hovered, opening over the content, with the top
+  bar's controls in its bottom row and no top bar on a desktop. `SidebarStyle(panel.SidebarTraditional)` keeps it
+  beside the content with a top bar (where `HideTopBar` and `RevealTopBar` apply).
 - `PanelItems(...)` takes resources and pages. Pages (`core/page/pages`):
   - `pages.NewPanelTablePage[T](name, slug, table)`: a table.
   - `pages.NewPanelFormPage[T](name, slug, form)`: a form without a record (create).

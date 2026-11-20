@@ -79,7 +79,7 @@ func main() {
 
 	iridium.NewApp(cfg).
 		PersistedNotifications(persistedCentre).
-		RegisterPanels(newTestPanel(mux)).
+		RegisterPanels(newTestPanel(mux), newModernPanel(mux)).
 		Initialize(mux)
 
 	// Example: register custom view hooks.
@@ -335,12 +335,35 @@ func newTestPanel(mux *http.ServeMux) *panel.Panel {
 		ID("test").
 		Path("test").
 		NavStyle(panel.NavLeft).
+		// The specs drive the traditional layout's top bar (collapser, theme and
+		// position switchers, bell); the modern style is covered by test/js.
+		SidebarStyle(panel.SidebarTraditional).
 		PanelItems(resources.NewCityResource(), resources.NewVenueResource(), resources.NewRegionPage()).
 		StandalonePages(resources.NewStandaloneContactPage()).
 		Middleware(
 			middleware.SecurityHeadersCSP,
 			// Match production panels so concurrent and queued requests are
 			// exercised against real CSRF enforcement.
+			middleware.CSRF,
+			e2eAuthentication,
+		).
+		PanelMiddleware(
+			middleware.Compression,
+			middleware.Spa,
+			middleware.ErrorPages,
+		)
+}
+
+// newModernPanel serves the cities at /modern with the default, modern
+// sidebar, for modern_sidebar.spec.ts.
+func newModernPanel(mux *http.ServeMux) *panel.Panel {
+	return panel.New(mux).
+		ID("modern").
+		Path("modern").
+		NavStyle(panel.NavLeft).
+		PanelItems(resources.NewCityResource(), resources.NewRegionPage()).
+		Middleware(
+			middleware.SecurityHeadersCSP,
 			middleware.CSRF,
 			e2eAuthentication,
 		).

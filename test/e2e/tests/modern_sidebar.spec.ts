@@ -1,0 +1,126 @@
+import { test, expect, Page } from '../fixtures';
+
+/**
+ * The modern sidebar style, the default (the /modern panel): collapsed until
+ * the pointer rests beside it, opening over the content, pinned with its
+ * button, with the content framed, and a framed swap to and from the top bar.
+ */
+
+async function gotoModern(page: Page, path = '/modern/city') {
+  await page.goto(path);
+  await page.waitForLoadState('load');
+  await page.waitForFunction(() => document.querySelector('[data-app]')?.classList.contains('page-loaded'));
+  // Start with the pointer away from the sidebar.
+  await page.mouse.move(700, 400);
+}
+
+const sidebar = (page: Page) => page.locator('[data-sidebar]');
+const mainLeft = (page: Page) => page.locator('[data-main]').evaluate(el => Math.round(el.getBoundingClientRect().left));
+
+async function frameOf(page: Page) {
+  return page.locator('[data-main]').evaluate(el => {
+    const style = getComputedStyle(el);
+    return {
+      radius: parseFloat(style.borderTopLeftRadius),
+      top: parseFloat(style.marginTop),
+      left: parseFloat(style.marginLeft),
+      right: parseFloat(style.marginRight),
+      rectTop: el.getBoundingClientRect().top,
+    };
+  });
+}
+
+test.describe('Modern sidebar', () => {
+  test('is the default: collapsed beside framed content, without the top bar', async ({ page }) => {
+    await gotoModern(page);
+    await expect(page.locator('[data-app]')).toHaveAttribute('data-sidebar-style', 'modern');
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'mini');
+    await expect(page.locator('.ir-nav-header')).toBeHidden();
+    const frame = await frameOf(page);
+    expect(frame.radius).toBeGreaterThan(0);
+    expect(frame.top).toBe(8);
+    expect(frame.right).toBe(8);
+  });
+
+  test('opens over the content when the pointer rests beside it, and closes when it leaves', async ({ page }) => {
+    await gotoModern(page);
+    const before = await mainLeft(page);
+    await page.mouse.move(20, 300);
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'full');
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-overlay', 'true');
+    expect(await mainLeft(page)).toBe(before);
+
+    await page.mouse.move(700, 300);
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'mini');
+  });
+
+  test('a pointer passing on its way to the content does not open it', async ({ page }) => {
+    await gotoModern(page);
+    await page.mouse.move(20, 300);
+    await page.mouse.move(400, 300);
+    await page.waitForTimeout(400);
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'mini');
+  });
+
+  test('the pin button keeps it open beside the content, and Escape closes it', async ({ page }) => {
+    await gotoModern(page);
+    await page.mouse.move(20, 300);
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'full');
+    await page.locator('[data-sidebar-pin]').click();
+    await expect(page.locator('[data-sidebar-pin]')).toHaveAttribute('aria-pressed', 'true');
+
+    await page.mouse.move(900, 300);
+    await expect.poll(() => mainLeft(page)).toBe(256);
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'full');
+
+    // The pin's tooltip, shown while it has focus, takes an Escape of its own.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Escape');
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'mini');
+    await expect(page.locator('[data-sidebar-pin]')).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(() => mainLeft(page)).toBe(48);
+  });
+
+  // The traditional swap brought in the in-page top bar, so moving back to
+  // the rail flashed it.
+  test('moving to the top bar and back keeps the frame and never shows the old top bar', async ({ page }) => {
+    await gotoModern(page);
+    await page.evaluate(() => {
+      const w = window as any;
+      w.__headerSeen = false;
+      const header = document.querySelector('.ir-nav-header') as HTMLElement;
+      const watch = () => {
+        if (getComputedStyle(header).display !== 'none' && header.getBoundingClientRect().height > 0) w.__headerSeen = true;
+        requestAnimationFrame(watch);
+      };
+      requestAnimationFrame(watch);
+    });
+
+    await page.mouse.move(20, 300);
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'full');
+    await page.locator('[data-sidebar-controls] [data-sidebar-switcher]').click();
+    await expect(sidebar(page)).toHaveAttribute('data-side', 'top');
+    await expect(sidebar(page)).not.toHaveAttribute('data-nav-orienting');
+    const top = await frameOf(page);
+    expect(top.radius).toBeGreaterThan(0);
+    expect(top.left).toBe(8);
+    const barBottom = await page.locator('[data-sidebar] nav').evaluate(el => el.getBoundingClientRect().bottom);
+    expect(top.rectTop).toBeGreaterThanOrEqual(Math.floor(barBottom));
+
+    await page.locator('[data-sidebar-switcher]:visible').first().click();
+    await expect(sidebar(page)).toHaveAttribute('data-side', 'left');
+    await expect(sidebar(page)).not.toHaveAttribute('data-nav-orienting');
+    const left = await frameOf(page);
+    expect(left.radius).toBeGreaterThan(0);
+    expect(left.top).toBe(8);
+
+    expect(await page.evaluate(() => (window as any).__headerSeen)).toBe(false);
+  });
+
+  test('phones keep the top bar and drawer, without the frame', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await gotoModern(page);
+    await expect(page.locator('.ir-nav-header')).toBeVisible();
+    expect((await frameOf(page)).radius).toBe(0);
+  });
+});

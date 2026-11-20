@@ -166,6 +166,8 @@ var En = map[string]string{
 	"ui.navigation.sidebar_navigation":  "Sidebar navigation",
 	"ui.navigation.toggle_subpages":     "Toggle sub-pages",
 	"ui.navigation.collapse_sidebar":    "Collapse or expand the sidebar",
+	"ui.navigation.pin_sidebar":         "Keep the sidebar open",
+	"ui.navigation.more_controls":       "Show all controls",
 	"ui.navigation.switcher":            "Move navigation between the sidebar and top bar",
 	"ui.navigation.theme":               "Switch between light and dark mode",
 	"ui.navigation.user":                "User",

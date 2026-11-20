@@ -28,6 +28,7 @@ templ AppRoot(p *panel.PanelConcrete, content templ.Component) {
 			if p.HideSidebarSwitcher {
 				data-nav-switcher="false"
 			}
+			data-sidebar-style={ string(p.SidebarStyle) }
 			:class="pageClass"
 			x-cloak
 		>

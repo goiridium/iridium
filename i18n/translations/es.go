@@ -162,6 +162,8 @@ var Es = map[string]string{
 	"ui.navigation.sidebar_navigation":  "Navegación de la barra lateral",
 	"ui.navigation.toggle_subpages":     "Mostrar u ocultar subpáginas",
 	"ui.navigation.collapse_sidebar":    "Contraer o expandir la barra lateral",
+	"ui.navigation.pin_sidebar":         "Mantener abierta la barra lateral",
+	"ui.navigation.more_controls":       "Mostrar todos los controles",
 	"ui.navigation.switcher":            "Mover la navegación entre la barra lateral y la barra superior",
 	"ui.navigation.theme":               "Cambiar entre los modos claro y oscuro",
 	"ui.navigation.user":                "Usuario",

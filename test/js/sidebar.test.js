@@ -832,3 +832,493 @@ test('a swap or resize on a phone leaves the open drawer open', () => {
         for (const [name, value] of saved) globalThis[name] = value;
     }
 });
+
+// Modern sidebar //
+
+function revealHarness({ mobile = false, saved = null, menus = [] } = {}) {
+    const previous = { Alpine: globalThis.Alpine, localStorage: globalThis.localStorage, document: globalThis.document };
+    const stored = new Map(saved ? [['navLayout', JSON.stringify(saved)]] : []);
+    const layouts = [];
+    globalThis.Alpine = {
+        store(name) {
+            if (name === 'pageDim') return { isMobile: () => mobile };
+            if (name === 'nav') return { setLayout: (side, state) => layouts.push([side, state]), closeFlyout() {} };
+            return null;
+        },
+        $data: element => element.data,
+    };
+    globalThis.localStorage = {
+        getItem: key => stored.get(key) ?? null,
+        setItem: (key, value) => stored.set(key, value),
+    };
+    globalThis.document = { querySelector: () => null };
+
+    const nav = { getBoundingClientRect: () => ({ top: 0, bottom: 800 }) };
+    const attributes = new Set();
+    const aside = {
+        attributes,
+        contains: element => Boolean(element?.inSidebar),
+        matches: () => false,
+        querySelectorAll: selector => (selector === '.ir-menu' ? menus : []),
+        setAttribute: name => attributes.add(name),
+        removeAttribute: name => attributes.delete(name),
+    };
+    const sidebar = createSidebar();
+    sidebar.$el = {
+        dataset: { navStyle: '"left"', sidebarStyle: 'modern' },
+        querySelector: selector => {
+            if (selector === '[data-sidebar] nav') return nav;
+            if (selector === '[data-sidebar]') return aside;
+            return null;
+        },
+    };
+    sidebar.sidebarReveal = true;
+    sidebar.loadPersisted();
+    sidebar.recomputeLayout();
+    sidebar.loaded = true;
+
+    return {
+        sidebar,
+        aside,
+        stored,
+        move: (x, extra = {}) => sidebar.handleSidebarRevealPointerMove({ clientX: x, clientY: 300, pointerType: 'mouse', ...extra }),
+        tap: (target, pointerType = 'touch') => sidebar.handleSidebarRevealPointerDown({ pointerType, target }),
+        click() {
+            const event = { prevented: false, stopped: false };
+            event.preventDefault = () => { event.prevented = true; };
+            event.stopPropagation = () => { event.stopped = true; };
+            sidebar.handleSidebarRevealClick(event);
+            return event;
+        },
+        restore() {
+            sidebar.cancelSidebarPeekOpen();
+            sidebar.cancelSidebarPeekClose();
+            if (sidebar._edgeHoldTimer) clearTimeout(sidebar._edgeHoldTimer);
+            globalThis.Alpine = previous.Alpine;
+            globalThis.localStorage = previous.localStorage;
+            globalThis.document = previous.document;
+        },
+    };
+}
+
+test('the modern sidebar starts collapsed, even after a full sidebar was saved', () => {
+    const h = revealHarness({ saved: { lastDesktopState: 'full' } });
+    try {
+        assert.equal(h.sidebar.sidebarState, 'mini');
+        assert.equal(h.sidebar.sidebarOverlay, false);
+    } finally {
+        h.restore();
+    }
+});
+
+test('the pointer near the modern sidebar opens it over the content, and leaving closes it', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const h = revealHarness();
+    try {
+        h.move(400);
+        assert.equal(h.sidebar.sidebarState, 'mini', 'far away it stays collapsed');
+
+        h.move(50);
+        assert.equal(h.sidebar.sidebarState, 'mini', 'it waits a moment first');
+        t.mock.timers.tick(100);
+        assert.equal(h.sidebar.sidebarState, 'full');
+        assert.equal(h.sidebar.sidebarOverlay, 'true', 'it lies over the content');
+
+        h.move(200);
+        t.mock.timers.tick(1000);
+        assert.equal(h.sidebar.sidebarState, 'full', 'over the open sidebar it stays open');
+
+        h.move(400);
+        t.mock.timers.tick(100);
+        assert.equal(h.sidebar.sidebarState, 'full', 'a brief overshoot does not close it');
+        h.move(220);
+        t.mock.timers.tick(1000);
+        assert.equal(h.sidebar.sidebarState, 'full', 'coming back cancels the close');
+
+        h.move(400);
+        t.mock.timers.tick(250);
+        assert.equal(h.sidebar.sidebarState, 'mini');
+        assert.equal(h.sidebar.sidebarOverlay, false);
+    } finally {
+        h.restore();
+    }
+});
+
+test('an open user menu keeps the modern sidebar open', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const menu = { data: { dropdownOpen: true } };
+    const h = revealHarness({ menus: [menu] });
+    try {
+        h.move(50);
+        t.mock.timers.tick(100);
+        h.move(500);
+        t.mock.timers.tick(250);
+        assert.equal(h.sidebar.sidebarState, 'full');
+
+        menu.data.dropdownOpen = false;
+        h.move(510);
+        t.mock.timers.tick(250);
+        assert.equal(h.sidebar.sidebarState, 'mini');
+    } finally {
+        h.restore();
+    }
+});
+
+test('the collapse control pins the modern sidebar open and unpins it', () => {
+    const h = revealHarness();
+    try {
+        h.sidebar.toggleDesktopLeftSize();
+        assert.equal(h.sidebar.sidebarState, 'full');
+        assert.equal(h.sidebar.sidebarOverlay, false, 'pinned, it moves the content as usual');
+        assert.equal(JSON.parse(h.stored.get('navLayout')).revealPinned, true);
+
+        h.move(50);
+        h.move(500);
+        assert.equal(h.sidebar.sidebarState, 'full', 'the pointer leaves a pinned sidebar alone');
+
+        h.sidebar.toggleDesktopLeftSize();
+        assert.equal(h.sidebar.sidebarState, 'mini');
+        assert.equal(JSON.parse(h.stored.get('navLayout')).revealPinned, false);
+    } finally {
+        h.restore();
+    }
+});
+
+test('the modern sidebar ignores touch and leaves the phone drawer alone', () => {
+    const touch = revealHarness();
+    try {
+        touch.move(20, { pointerType: 'touch' });
+        assert.equal(touch.sidebar.sidebarState, 'mini');
+    } finally {
+        touch.restore();
+    }
+
+    const phone = revealHarness({ mobile: true });
+    try {
+        assert.equal(phone.sidebar.sidebarState, 'hidden');
+        phone.move(20);
+        assert.equal(phone.sidebar.sidebarState, 'hidden');
+    } finally {
+        phone.restore();
+    }
+});
+
+test('a traditional sidebar keeps its saved size and ignores the pointer', () => {
+    const h = revealHarness({ saved: { lastDesktopState: 'mini' } });
+    try {
+        h.sidebar.sidebarReveal = false;
+        h.sidebar.recomputeLayout();
+        h.move(20);
+        assert.equal(h.sidebar.sidebarState, 'mini');
+        assert.equal(h.sidebar.sidebarOverlay, false);
+    } finally {
+        h.restore();
+    }
+});
+
+test('unpinning under the pointer leaves the sidebar open over the content until the pointer leaves', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const h = revealHarness();
+    try {
+        h.sidebar.toggleDesktopLeftSize();
+        h.move(120);
+        assert.equal(h.sidebar.sidebarPinPressed, 'true');
+
+        h.sidebar.toggleDesktopLeftSize();
+        assert.equal(h.sidebar.sidebarPinPressed, 'false');
+        assert.equal(h.sidebar.sidebarState, 'full');
+        assert.equal(h.sidebar.sidebarOverlay, 'true', 'the content moves back behind it');
+
+        h.move(500);
+        t.mock.timers.tick(250);
+        assert.equal(h.sidebar.sidebarState, 'mini');
+    } finally {
+        h.restore();
+    }
+});
+
+test('the modern sidebar replaces the top bar on a desktop, not on a phone', () => {
+    const desktop = revealHarness();
+    try {
+        assert.equal(desktop.sidebar.showSidebarHeader, false);
+    } finally {
+        desktop.restore();
+    }
+    const phone = revealHarness({ mobile: true });
+    try {
+        assert.equal(phone.sidebar.showSidebarHeader, true, 'the phone keeps its top bar and drawer button');
+    } finally {
+        phone.restore();
+    }
+});
+
+// The labels of the modern sidebar waited out the full 260ms resize hold, so
+// it looked slow to open even after its width had settled.
+test('the modern sidebar shows its labels sooner as it opens', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const h = revealHarness();
+    try {
+        h.move(50);
+        t.mock.timers.tick(100);
+        assert.equal(h.aside.attributes.has('data-sidebar-resizing'), true);
+        t.mock.timers.tick(89);
+        assert.equal(h.aside.attributes.has('data-sidebar-resizing'), true);
+        t.mock.timers.tick(1);
+        assert.equal(h.aside.attributes.has('data-sidebar-resizing'), false);
+    } finally {
+        h.restore();
+    }
+
+    const plain = revealHarness({ saved: { lastDesktopState: 'full' } });
+    try {
+        plain.sidebar.sidebarReveal = false;
+        plain.sidebar.recomputeLayout();
+        plain.sidebar.toggleDesktopLeftSize();
+        t.mock.timers.tick(259);
+        assert.equal(plain.aside.attributes.has('data-sidebar-resizing'), true, 'other sidebars keep their timing');
+        t.mock.timers.tick(1);
+        assert.equal(plain.aside.attributes.has('data-sidebar-resizing'), false);
+    } finally {
+        plain.restore();
+    }
+});
+
+// The sidebar opened as soon as the pointer came within 64px of the edge, so
+// reaching for the content's left edge opened it over what you were aiming at.
+test('a pointer passing the modern sidebar on its way to the content does not open it', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const h = revealHarness();
+    try {
+        h.move(30);
+        t.mock.timers.tick(60);
+        h.move(300);
+        t.mock.timers.tick(500);
+        assert.equal(h.sidebar.sidebarState, 'mini', 'a quick pass does not open it');
+
+        h.move(60);
+        t.mock.timers.tick(500);
+        assert.equal(h.sidebar.sidebarState, 'mini', 'the zone ends just past the collapsed sidebar');
+
+        h.move(55);
+        t.mock.timers.tick(100);
+        assert.equal(h.sidebar.sidebarState, 'full', 'resting beside it opens it');
+    } finally {
+        h.restore();
+    }
+});
+
+// Escape toggled the sidebar's size, so in this mode it pinned the sidebar
+// open and pushed the content aside instead of dismissing it.
+test('Escape closes the modern sidebar and never pins it', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const h = revealHarness();
+    try {
+        h.sidebar.handleEscape({});
+        t.mock.timers.tick(0);
+        assert.equal(h.sidebar.sidebarPinned, false, 'Escape on the collapsed sidebar does not pin it');
+        assert.equal(h.sidebar.sidebarState, 'mini');
+
+        h.move(30);
+        t.mock.timers.tick(100);
+        assert.equal(h.sidebar.sidebarState, 'full');
+        h.sidebar.handleEscape({});
+        t.mock.timers.tick(0);
+        assert.equal(h.sidebar.sidebarState, 'mini', 'Escape closes it when it is open over the content');
+        assert.equal(h.sidebar.sidebarPinned, false);
+
+        h.sidebar.toggleDesktopLeftSize();
+        h.move(120);
+        assert.equal(h.sidebar.sidebarPinned, true);
+        h.sidebar.handleEscape({});
+        t.mock.timers.tick(0);
+        assert.equal(h.sidebar.sidebarPinned, false, 'Escape unpins it');
+        assert.equal(h.sidebar.sidebarState, 'mini', 'and closes it, even under the pointer');
+    } finally {
+        h.restore();
+    }
+});
+
+// The open sidebar's rounded edge vanished the moment it started to close or
+// the content started to slide out, so a square corner showed on the way.
+test('the open sidebar keeps its edge while it narrows and while the content slides out', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const h = revealHarness();
+    try {
+        assert.equal(h.sidebar.sidebarEdge, false);
+        h.move(30);
+        t.mock.timers.tick(100);
+        assert.equal(h.sidebar.sidebarEdge, 'true');
+
+        h.move(400);
+        t.mock.timers.tick(200);
+        assert.equal(h.sidebar.sidebarState, 'mini');
+        assert.equal(h.sidebar.sidebarEdge, 'true', 'the edge stays while the sidebar narrows');
+        t.mock.timers.tick(239);
+        assert.equal(h.sidebar.sidebarEdge, 'true');
+        t.mock.timers.tick(1);
+        assert.equal(h.sidebar.sidebarEdge, false);
+
+        h.move(30);
+        t.mock.timers.tick(100);
+        h.sidebar.toggleDesktopLeftSize();
+        assert.equal(h.sidebar.sidebarOverlay, false, 'pinned, the content slides out');
+        assert.equal(h.sidebar.sidebarEdge, 'true', 'the edge stays while it slides');
+        t.mock.timers.tick(240);
+        assert.equal(h.sidebar.sidebarEdge, false);
+        assert.equal(h.sidebar.sidebarState, 'full');
+    } finally {
+        h.restore();
+    }
+});
+
+// Touch screens at desktop widths have no hover, so the sidebar could only be
+// pinned, never opened over the content.
+test('a tap opens the modern sidebar on a touch screen, and a chosen link or a tap outside closes it', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const h = revealHarness();
+    const rail = { inSidebar: true, closest: () => null };
+    const link = { inSidebar: true, closest: selector => (selector === 'a[href]' ? {} : null) };
+    const content = { inSidebar: false, closest: () => null };
+    try {
+        h.tap(rail, 'mouse');
+        assert.equal(h.sidebar.sidebarState, 'mini', 'a mouse press is left to hovering');
+
+        h.tap(link);
+        assert.equal(h.sidebar.sidebarState, 'full', 'a tap on the collapsed sidebar opens it');
+        const swallowed = h.click();
+        assert.equal(swallowed.prevented && swallowed.stopped, true, 'that tap does not also follow the link');
+
+        h.tap(link);
+        const followed = h.click();
+        assert.equal(followed.prevented, false, 'a link in the open sidebar is followed');
+        t.mock.timers.tick(0);
+        assert.equal(h.sidebar.sidebarState, 'mini', 'and the sidebar closes');
+
+        h.tap(rail);
+        h.click();
+        assert.equal(h.sidebar.sidebarState, 'full');
+        h.tap(content);
+        assert.equal(h.sidebar.sidebarState, 'mini', 'a tap outside closes it');
+    } finally {
+        h.restore();
+    }
+});
+
+// modernOrientationHarness fakes the modern layout's CSS: the content framed
+// 8px from the window, beside a 48px rail or below a 48px top bar.
+function modernOrientationHarness(startSide) {
+    const saved = { Alpine: globalThis.Alpine, document: globalThis.document, getComputedStyle: globalThis.getComputedStyle };
+    const animations = [];
+    const header = {
+        hidden: true,
+        style: {},
+        getBoundingClientRect: () => ({ height: 57 }),
+        animate(keyframes) {
+            animations.push({ el: 'header', keyframes });
+            return { finished: Promise.resolve(), cancel() {} };
+        },
+    };
+    const nav = {
+        style: {},
+        animate(keyframes) {
+            animations.push({ el: 'nav', keyframes });
+            return { finished: Promise.resolve(), cancel() {} };
+        },
+    };
+    let sidebar;
+    const side = () => sidebar.sidebarSide;
+    const main = {
+        offsetWidth: 0,
+        style: {},
+        querySelector: selector => (selector === '.ir-nav-header' ? header : null),
+        getBoundingClientRect: () => ({
+            height: main.style.height ? parseFloat(main.style.height) : (side() === 'top' ? 744 : 784),
+        }),
+        animate(keyframes) {
+            animations.push({ el: 'main', keyframes });
+            return { finished: Promise.resolve(), cancel() {} };
+        },
+    };
+    const aside = { setAttribute() {}, removeAttribute() {}, querySelector: () => nav };
+    const headerHolds = [];
+    globalThis.document = {
+        body: { appendChild() {} },
+        querySelector: selector => {
+            if (selector === '[data-sidebar]') return aside;
+            if (selector === '[data-main]') return main;
+            return null;
+        },
+    };
+    globalThis.getComputedStyle = () => ({
+        marginTop: main.style.marginTop || (side() === 'top' ? '48px' : '8px'),
+        marginLeft: main.style.marginLeft || (side() === 'top' ? '8px' : '48px'),
+        marginRight: '8px',
+    });
+    globalThis.Alpine = {
+        store(name) {
+            if (name === 'pageDim') return { isMobile: () => false };
+            if (name === 'nav') return { closeFlyout() {}, setLayout() { headerHolds.push(sidebar._headerSwapHold); } };
+            if (name === 'navLayout') return null;
+            return null;
+        },
+    };
+    globalThis.localStorage = globalThis.localStorage || { setItem() {}, getItem: () => null };
+    sidebar = createSidebar();
+    sidebar.sidebarReveal = true;
+    sidebar.sideBarInitSide = startSide;
+    sidebar.sidebarSide = startSide;
+    sidebar.sidebarState = startSide === 'top' ? 'full' : 'mini';
+    return {
+        sidebar, animations, header, nav, main, headerHolds,
+        restore() {
+            globalThis.Alpine = saved.Alpine;
+            globalThis.document = saved.document;
+            globalThis.getComputedStyle = saved.getComputedStyle;
+        },
+    };
+}
+
+test('the modern sidebar moves to the top bar keeping its frame, without the old top bar', async () => {
+    const h = modernOrientationHarness('left');
+    try {
+        await h.sidebar.toggleNavOrientation();
+        assert.equal(h.sidebar.sideBarInitSide, 'top');
+        assert.equal(h.animations.some(a => a.el === 'header'), false, 'the in-page top bar never moves');
+        assert.deepEqual(h.animations.map(a => a.el), ['nav', 'main', 'nav', 'main']);
+        assert.deepEqual(h.animations[0].keyframes, [{ transform: 'translateX(0)' }, { transform: 'translateX(-101%)' }]);
+        assert.deepEqual(h.animations[1].keyframes, [{ marginLeft: '48px' }, { marginLeft: '8px' }], 'the content follows the rail out to the frame');
+        assert.deepEqual(h.animations[2].keyframes, [{ transform: 'translateY(-101%)' }, { transform: 'translateY(0)' }]);
+        assert.deepEqual(h.animations[3].keyframes, [
+            { marginTop: '8px', marginLeft: '8px', height: '784px' },
+            { marginTop: '48px', marginLeft: '8px', height: '744px' },
+        ], 'the content makes room below the top bar');
+        assert.equal(h.main.style.marginTop, '');
+        assert.equal(h.main.style.height, '');
+        assert.equal(h.nav.style.transform, '');
+    } finally {
+        h.restore();
+    }
+});
+
+// Moving back to the rail showed the traditional in-page top bar for the
+// length of the swap, as the traditional sequence brings it in.
+test('the modern sidebar moves back to the rail keeping its frame, without flashing the old top bar', async () => {
+    const h = modernOrientationHarness('top');
+    try {
+        await h.sidebar.toggleNavOrientation();
+        assert.equal(h.sidebar.sideBarInitSide, 'left');
+        assert.equal(h.animations.some(a => a.el === 'header'), false, 'the in-page top bar never moves');
+        assert.deepEqual(h.headerHolds.filter(hold => hold === 'shown'), [], 'and is never held on screen');
+        assert.equal(h.header.hidden, true);
+        assert.deepEqual(h.animations[1].keyframes, [
+            { marginTop: '48px', height: '744px' },
+            { marginTop: '8px', height: '784px' },
+        ], 'the content grows up into the top bar\'s space');
+        assert.deepEqual(h.animations[3].keyframes, [
+            { marginTop: '8px', marginLeft: '8px', height: '784px' },
+            { marginTop: '8px', marginLeft: '48px', height: '784px' },
+        ], 'then makes room for the rail');
+    } finally {
+        h.restore();
+    }
+});

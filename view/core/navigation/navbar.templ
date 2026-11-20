@@ -10,6 +10,8 @@ import (
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/core/security/csp"
 	"github.com/goiridium/iridium/network/routes"
+	"github.com/goiridium/iridium/view/blocks"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 templ NavBar(nav *coreNav.NavBar) {
@@ -19,6 +21,8 @@ templ NavBar(nav *coreNav.NavBar) {
         data-sidebar
         :data-side="sidebarSide"
         :data-sidebar-state="sidebarState"
+        :data-sidebar-overlay="sidebarOverlay"
+        :data-sidebar-edge="sidebarEdge"
         aria-hidden="false"
         :aria-hidden="ariaHidden"
         @keydown.window.escape="handleEscape($event)"
@@ -80,6 +84,9 @@ templ NavBar(nav *coreNav.NavBar) {
                         @nav.UserMenuObj.Component()
                     }
                 </footer>
+                if nav.ModernSidebar && hasSidebarControls(nav) {
+                    @sidebarControls(nav)
+                }
             </div>
 
             <template x-if="showTopContent">
@@ -113,6 +120,80 @@ templ NavBar(nav *coreNav.NavBar) {
             </div>
         </nav>
     </aside>
+}
+
+// sidebarControls is the modern sidebar's bottom row: the button that pins it
+// open, then the top bar's controls, since it has no top bar on a desktop. It
+// shows one line; when the controls don't fit, hovering it, focusing it or its
+// chevron opens it upward to show them all (global_sidebar_controls).
+templ sidebarControls(nav *coreNav.NavBar) {
+	<div
+		data-sidebar-controls
+		x-data="global_sidebar_controls"
+		:data-overflowing="overflowAttr"
+		:data-expanded="expandedFlag"
+		@pointerenter="pointerEnter($event)"
+		@pointerleave="pointerLeave($event)"
+		@focusin="focusIn"
+		@focusout="focusOut($event)"
+	>
+		<div data-sidebar-controls-items x-ref="items">
+			if !nav.HideCollapser {
+				@sidebarPinButton()
+			}
+			<div data-sidebar-actions>
+				for _, a := range nav.HeaderActionsArr {
+					@a.Component()
+				}
+				for _, a := range nav.HeaderTemplComponents {
+					@a
+				}
+				if nav.PersistedNotificationTrigger != nil {
+					@nav.PersistedNotificationTrigger
+				}
+			</div>
+		</div>
+		<button
+			type="button"
+			class="ir-sidebar-controls-more"
+			data-sidebar-controls-more
+			aria-label={ i18n.T(ctx, "ui.navigation.more_controls") }
+			aria-expanded="false"
+			:aria-expanded="expandedAttr"
+			x-show="overflowing"
+			x-cloak
+			@pointerdown="notePointer($event)"
+			@click="toggle"
+		>
+			@icons.ChevronUp.Component()
+		</button>
+	</div>
+}
+
+// sidebarPinButton pins the modern sidebar open beside the content, and
+// unpins it so it lies over the content again. Its icon's divider slides
+// right while it is pinned.
+templ sidebarPinButton() {
+	@blocks.TeleportedTooltipTarget(i18n.T(ctx, "ui.navigation.pin_sidebar"), "ir-action-tooltip-wrapper") {
+		<button
+			type="button"
+			class="ir-sidebar-pin"
+			data-sidebar-pin
+			aria-label={ i18n.T(ctx, "ui.navigation.pin_sidebar") }
+			aria-pressed="false"
+			:aria-pressed="sidebarPinPressed"
+			@click="toggleDesktopLeftSize()"
+		>
+			@icons.PanelLeft.Component()
+		</button>
+	}
+}
+
+// hasSidebarControls reports whether the modern sidebar's bottom row has
+// anything to show.
+func hasSidebarControls(nav *coreNav.NavBar) bool {
+	return !nav.HideCollapser || len(nav.HeaderActionsArr) > 0 ||
+		len(nav.HeaderTemplComponents) > 0 || nav.PersistedNotificationTrigger != nil
 }
 
 func sidebarGroupLabelID(index int) string {

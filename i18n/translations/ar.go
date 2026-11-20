@@ -162,6 +162,8 @@ var Ar = map[string]string{
 	"ui.navigation.sidebar_navigation":  "التنقل في الشريط الجانبي",
 	"ui.navigation.toggle_subpages":     "تبديل الصفحات الفرعية",
 	"ui.navigation.collapse_sidebar":    "طي الشريط الجانبي أو توسيعه",
+	"ui.navigation.pin_sidebar":         "إبقاء الشريط الجانبي مفتوحًا",
+	"ui.navigation.more_controls":       "إظهار كل عناصر التحكم",
 	"ui.navigation.switcher":            "نقل التنقل بين الشريط الجانبي والشريط العلوي",
 	"ui.navigation.theme":               "التبديل بين الوضع الفاتح والداكن",
 	"ui.navigation.user":                "المستخدم",
