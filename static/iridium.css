@@ -2464,8 +2464,11 @@ html[data-iridium-animation-mode="none"] {
   /* The built-in mark is a tile of its own: it fills the box in place of
      the primary square. Its metal is mixed from the theme's foreground and
      background, light plate with dark letters or the reverse. */
+  /* Important, so an app theme that colours the box for its icon (outside
+     any layer, which beats Iridium's rules) can't paint it behind a tile,
+     where it shows round the tile's rounded edges. */
   .ir-nav-top-icon-box:has(> .ir-mark) {
-    @apply bg-transparent;
+    background-color: transparent !important;
   }
 
   .ir-nav-top-icon-box > .ir-mark {

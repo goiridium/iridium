@@ -395,6 +395,26 @@ test.describe('Navigation - active link', () => {
 // Navigation - live refresh
 // -----------------------------------------------------------------------
 
+// -----------------------------------------------------------------------
+// Brand
+// -----------------------------------------------------------------------
+
+test.describe('Navigation - brand', () => {
+  // An app theme that coloured the icon box, outside Iridium's layers, painted
+  // it behind a tile mark too, where it showed round the tile's edges.
+  test('a theme that colours the icon box leaves a tile mark unpainted', async ({ page }) => {
+    await gotoApp(page);
+    const box = page.locator('.ir-nav-top-icon-box').first();
+    await expect(box.locator(':scope > .ir-mark')).toHaveCount(1);
+    await page.evaluate(() => {
+      const theme = new CSSStyleSheet();
+      theme.replaceSync('.ir-nav-top-icon-box { background-color: rgb(20, 30, 60); }');
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, theme];
+    });
+    expect(await box.evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+  });
+});
+
 test.describe('Navigation - live refresh', () => {
   test('sidebar content can be re-swapped in place without a page reload', async ({ page }) => {
     await gotoApp(page);
