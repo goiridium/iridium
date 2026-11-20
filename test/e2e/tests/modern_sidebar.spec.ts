@@ -109,6 +109,57 @@ test.describe('Modern sidebar', () => {
     expect(flyouts).toBe(0);
   });
 
+  // The collapsed rail centred its entries in whatever width the sidebar had
+  // and dropped the group headings, and the mark and the user button had
+  // other places in it, so everything slid and jumped as the sidebar opened
+  // and closed. The title also came back beside the mark while it narrowed.
+  test('nothing in the rail moves while the sidebar opens and closes', async ({ page }) => {
+    await gotoModern(page);
+    await page.evaluate(() => {
+      const w = window as any;
+      const tracked: Record<string, string> = {
+        mark: '.ir-nav-top-icon-box',
+        entry: '[data-sidebar-section] [data-sidebar-link] svg',
+        avatar: '[data-sidebar-footer] footer .ir-menu-button-avatar',
+        pin: '[data-sidebar-pin]',
+      };
+      w.__places = {};
+      w.__titleWhileCollapsed = 0;
+      w.__watching = true;
+      const watch = () => {
+        for (const name of Object.keys(tracked)) {
+          const r = document.querySelector(tracked[name])!.getBoundingClientRect();
+          (w.__places[name] ||= new Set()).add(`${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}`);
+        }
+        const aside = document.querySelector('[data-sidebar]') as HTMLElement;
+        const title = document.querySelector('.ir-nav-top-title') as HTMLElement;
+        if (aside.dataset.sidebarState === 'mini' && title.getBoundingClientRect().width > 0 &&
+            parseFloat(getComputedStyle(title).opacity) > 0) {
+          w.__titleWhileCollapsed++;
+        }
+        if (w.__watching) requestAnimationFrame(watch);
+      };
+      requestAnimationFrame(watch);
+    });
+
+    await page.mouse.move(20, 300);
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'full');
+    await page.waitForTimeout(400);
+    await page.mouse.move(700, 300);
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'mini');
+    await page.waitForTimeout(400);
+
+    const seen = await page.evaluate(() => {
+      const w = window as any;
+      w.__watching = false;
+      const places: Record<string, string[]> = {};
+      for (const name of Object.keys(w.__places)) places[name] = [...w.__places[name]];
+      return { places, title: w.__titleWhileCollapsed };
+    });
+    for (const [name, list] of Object.entries(seen.places)) expect(list, name).toHaveLength(1);
+    expect(seen.title).toBe(0);
+  });
+
   test('a pointer passing on its way to the content does not open it', async ({ page }) => {
     await gotoModern(page);
     await page.mouse.move(20, 300);

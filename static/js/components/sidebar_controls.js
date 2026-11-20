@@ -24,6 +24,7 @@ export default () => ({
     overflowing: false,
     expanded: false,
     _lineHeight: 0,
+    _measured: false,
     _pointerType: '',
     _collapseTimer: null,
     _frame: null,
@@ -93,6 +94,14 @@ export default () => ({
         const heights = items.map(item => item.getBoundingClientRect().height);
         this._lineHeight = Math.max(this._lineHeight, ...heights);
         box.style.setProperty('--ir-controls-line', linesHeight(1, this._lineHeight, gap, padding) + 'px');
+        // The row eases between heights only once it has one: its first is
+        // applied before the easing is on, or the user button above it would
+        // slide as the page loads.
+        if (!this._measured) {
+            void box.offsetHeight;
+            this.$el?.setAttribute?.('data-measured', '');
+            this._measured = true;
+        }
 
         const widths = items.map(item => item.getBoundingClientRect().width);
         this.overflowing = !fitsOnOneLine(widths, gap, this.availableWidth());

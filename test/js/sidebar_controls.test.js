@@ -186,3 +186,24 @@ test('a line of controls of different heights counts as one line', () => {
         h.restore();
     }
 });
+
+// The row's first measured height eased in from the stylesheet's default,
+// which slid the user button above it as the page loaded.
+test('the row takes its first measured height at once, and eases after that', () => {
+    const row = controlsHarness({ widths: [32, 32] });
+    const order = [];
+    row.controls.$el.setAttribute = name => order.push(name);
+    const setProperty = row.controls.$refs.items.style.setProperty;
+    row.controls.$refs.items.style.setProperty = (name, value) => {
+        order.push(name);
+        setProperty(name, value);
+    };
+    try {
+        row.controls.measure();
+        assert.deepEqual(order, ['--ir-controls-line', 'data-measured']);
+        row.controls.measure();
+        assert.equal(order.filter(name => name === 'data-measured').length, 1);
+    } finally {
+        row.restore();
+    }
+});
