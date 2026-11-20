@@ -54,6 +54,35 @@ test.describe('Modern sidebar', () => {
     await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'mini');
   });
 
+  // The button fades its colours, and the collapsed sidebar kept its border's
+  // colour, so every opening faded an outline in around it.
+  test('the user button shows no outline while the sidebar opens', async ({ page }) => {
+    await gotoModern(page);
+    await page.evaluate(() => {
+      const w = window as any;
+      w.__outlines = [];
+      w.__watching = true;
+      const button = document.querySelector('[data-sidebar-footer] footer .ir-menu-button') as HTMLElement;
+      const watch = () => {
+        const style = getComputedStyle(button);
+        if (parseFloat(style.borderTopWidth) > 0 && style.borderTopColor !== 'rgba(0, 0, 0, 0)') {
+          w.__outlines.push(style.borderTopColor);
+        }
+        if (w.__watching) requestAnimationFrame(watch);
+      };
+      requestAnimationFrame(watch);
+    });
+    await page.mouse.move(20, 300);
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'full');
+    await page.waitForTimeout(400);
+    const outlines = await page.evaluate(() => {
+      const w = window as any;
+      w.__watching = false;
+      return w.__outlines;
+    });
+    expect(outlines).toEqual([]);
+  });
+
   test('a pointer passing on its way to the content does not open it', async ({ page }) => {
     await gotoModern(page);
     await page.mouse.move(20, 300);

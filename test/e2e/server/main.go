@@ -362,6 +362,7 @@ func newModernPanel(mux *http.ServeMux) *panel.Panel {
 		Path("modern").
 		NavStyle(panel.NavLeft).
 		PanelItems(resources.NewCityResource(), resources.NewRegionPage()).
+		UserMenu(panel.NewUserMenu().Actions(panel.NewMenuAction("profile").Label("Profile"))).
 		Middleware(
 			middleware.SecurityHeadersCSP,
 			middleware.CSRF,

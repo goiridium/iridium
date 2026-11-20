@@ -2752,6 +2752,13 @@ html[data-iridium-animation-mode="none"] {
     display: none;
   }
 
+  /* The button fades its colours, and the collapsed sidebar takes away its
+     border's width but not its colour: coloured there, the border would fade
+     in as an outline every time the sidebar opens. */
+  [data-app][data-sidebar-style="modern"] [data-sidebar] footer .ir-menu-button {
+    border-color: transparent;
+  }
+
   [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"]:not([data-sidebar-state="mini"]) footer .ir-menu-button {
     height: 2.75rem;
     padding: 0.375rem 0.5rem;
