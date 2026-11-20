@@ -83,6 +83,32 @@ test.describe('Modern sidebar', () => {
     expect(outlines).toEqual([]);
   });
 
+  // A rail entry with sub-pages opened its flyout as the pointer arrived,
+  // and it showed over the content until the sidebar opened over it.
+  test('resting on a group in the rail opens the sidebar without its flyout', async ({ page }) => {
+    await gotoModern(page);
+    await page.evaluate(() => {
+      const w = window as any;
+      w.__flyouts = 0;
+      w.__watching = true;
+      const watch = () => {
+        if (document.querySelector('[data-flyout].opacity-100')) w.__flyouts++;
+        if (w.__watching) requestAnimationFrame(watch);
+      };
+      requestAnimationFrame(watch);
+    });
+    const group = await page.locator('[data-sidebar-section] [data-has-submenu]').first().boundingBox();
+    await page.mouse.move(24, group!.y + 16);
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'full');
+    await page.waitForTimeout(300);
+    const flyouts = await page.evaluate(() => {
+      const w = window as any;
+      w.__watching = false;
+      return w.__flyouts;
+    });
+    expect(flyouts).toBe(0);
+  });
+
   test('a pointer passing on its way to the content does not open it', async ({ page }) => {
     await gotoModern(page);
     await page.mouse.move(20, 300);

@@ -573,7 +573,7 @@ export default () => ({
     },
 
     syncNavigationLayout() {
-        Alpine.store('nav').setLayout(this.sidebarSide, this.sidebarState);
+        Alpine.store('nav').setLayout(this.sidebarSide, this.sidebarState, this.revealsSidebar);
     },
 
     // Explicit orientation switch
