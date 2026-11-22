@@ -551,7 +551,11 @@ test.describe('Table - row menu submenus', () => {
     test.skip(first.rowId !== '1', 'the first row is not city 1');
     await expect(first.menu.getByRole('button', { name: 'Danger zone' })).toBeVisible();
 
+    // A closed menu fades out where it was before it goes. Playwright's retry
+    // could scroll the next trigger out from under it and open the next menu
+    // while it was still there, and the locators below would find both.
     await page.keyboard.press('Escape');
+    await expect(first.menu).toHaveCount(0);
     const second = page.locator('table tbody tr').nth(1);
     await second.locator('[data-menu-position]').click();
     const menu = page.locator('.ir-table-context-menu');
