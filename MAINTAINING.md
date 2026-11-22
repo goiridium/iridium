@@ -165,7 +165,8 @@ These were each a real bug at some point.
 - **Still to fix in AUDIT.md:** DEP5, the icons module's path. It is still `github.com/iridiumgo/iridium-icons`, in
   the organization nobody holds, and moving it takes a release of that module. Everything else was closed on
   2026-11-10 (the areas the security audit didn't finish were reviewed, the dependency upgrades applied, and
-  `go.mod` requires Go 1.27.2), and the module path moved on 2026-11-11.
+  `go.mod` requires Go 1.27.2), and the module path moved on 2026-11-11. BR54 (INPUT, 2026-11-22) asks whether a
+  drilled submenu on a narrow screen closes when a mouse leaves it.
 - **The proposed test audit, held by the owner:**
   - a security test matrix across every route type;
   - Postgres runs;

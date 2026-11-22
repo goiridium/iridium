@@ -13,6 +13,12 @@ const OPEN_DELAY = 80;
 const CLOSE_DELAY = 250;
 const DRILL_MEDIA = '(max-width: 639px)';
 
+// Lays the panel over its reference, the menu it opens from.
+const coverReference = {
+    name: 'coverReference',
+    fn: ({ rects }) => ({ x: rects.reference.x, y: rects.reference.y }),
+};
+
 export default () => ({
     open: false,
     drill: false,
@@ -161,44 +167,46 @@ export default () => ({
         if (!this.open) return;
         const panel = this.$refs.panel;
         this.drill = window.matchMedia(DRILL_MEDIA).matches;
-        if (this.drill) {
-            const cover = this.parentPanel();
-            cover?.setAttribute('data-submenu-covered', '');
-            // Follow the menu it covers every frame: it may still be scaling in.
-            this.stopPositioning = autoUpdate(cover, panel, () => {
-                const rect = cover.getBoundingClientRect();
-                panel.style.width = `${rect.width}px`;
-                this.placeAt(rect.left, rect.top);
-            }, { animationFrame: true });
-            return;
-        }
-        panel.style.width = '';
+        const reference = this.drill ? this.parentPanel() : this.trigger();
+        if (!reference) return;
+        if (this.drill) reference.setAttribute('data-submenu-covered', '');
         const rtl = this.isRtl();
-        this.stopPositioning = autoUpdate(this.trigger(), panel, async () => {
-            const { x, y } = await computePosition(this.trigger(), panel, {
+        const options = this.drill
+            ? { middleware: [coverReference] }
+            : {
                 placement: rtl ? 'left-start' : 'right-start',
-                strategy: 'fixed',
                 middleware: [
                     // Line the first item up with the trigger.
                     offset({ mainAxis: 6, crossAxis: -5 }),
                     flip({ fallbackPlacements: [rtl ? 'right-start' : 'left-start'], padding: 8 }),
                     shift({ padding: 8 }),
                 ],
-            });
-            if (this.open) this.placeAt(x, y);
-        });
-    },
+            };
 
-    // While the menu's root is animating in it has a transform, which makes
-    // it the fixed panel's containing block: check where the panel landed
-    // and correct.
-    placeAt(x, y) {
-        const panel = this.$refs.panel;
-        panel.style.left = `${x}px`;
-        panel.style.top = `${y}px`;
-        const rect = panel.getBoundingClientRect();
-        if (Math.abs(rect.left - x) > 0.5) panel.style.left = `${2 * x - rect.left}px`;
-        if (Math.abs(rect.top - y) > 0.5) panel.style.top = `${2 * y - rect.top}px`;
+        // computePosition gives coordinates in the panel's containing block:
+        // the window, or the menu's root while it animates in or out, as the
+        // transition's transform makes it contain fixed elements.
+        const place = async () => {
+            if (!this.open) return;
+            // The layout width, which a transform doesn't scale.
+            panel.style.width = this.drill ? `${reference.offsetWidth}px` : '';
+            const { x, y } = await computePosition(reference, panel, { strategy: 'fixed', ...options });
+            if (!this.open) return;
+            panel.style.left = `${x}px`;
+            panel.style.top = `${y}px`;
+        };
+        // The containing block changes when the transition adds or removes the
+        // root's classes, though the reference doesn't move, so place the
+        // panel again then. A drilled panel also follows the menu it covers
+        // every frame.
+        const root = this.$el.closest('.ir-menu-popover');
+        const rootClasses = root ? new MutationObserver(place) : null;
+        rootClasses?.observe(root, { attributes: true, attributeFilter: ['class'] });
+        const stopAutoUpdate = autoUpdate(reference, panel, place, { animationFrame: this.drill });
+        this.stopPositioning = () => {
+            stopAutoUpdate();
+            rootClasses?.disconnect();
+        };
     },
 
     destroy() {
