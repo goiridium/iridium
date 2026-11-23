@@ -150,6 +150,11 @@ i18n.SetTranslator(i18n.NewTranslator("en", "en", i18n.Catalog{
 The date picker and the upload field use the language's own strings from flatpickr and FilePond when those
 libraries have it. Copy a map from `i18n/translations` before changing it.
 
+To translate your own labels, titles, descriptions, tooltips, tab names and option labels, set
+`config.TranslateText = true` and add entries keyed by the text as you wrote it (`fr["Save changes"] =
+"Enregistrer les modifications"`), or by keys you choose with an entry in each locale. Text without an entry
+shows as written. Callbacks (`LabelFn`, ...) and text you build at run time call `i18n.Text(ctx, s)`.
+
 **Serving.** `app.Serve(mux)` binds `AppHost:AppPort`, prints the banner and stops gracefully on SIGINT/SIGTERM.
 A program that owns its process (a desktop shell, a test, a socket from systemd) binds the listener itself and
 calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cancelling `ctx` stops it with the same

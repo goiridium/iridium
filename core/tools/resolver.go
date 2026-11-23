@@ -3,8 +3,10 @@ package tools
 import (
 	"reflect"
 
+	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxBase"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/i18n"
 )
 
 type Resolvable[Context ctxBase.CustomContext, V any] struct {
@@ -41,7 +43,40 @@ func (r *Resolvable[Context, V]) GetStatic() V {
 
 func (r *Resolvable[Context, V]) Get(ctx Context) V {
 	if r.IsStatic || r.Resolver == nil {
+		// Static text is the application's own interface text: show it in
+		// the request's locale when the app's text catalogue translates it.
+		if s, ok := any(r.StaticValue).(string); ok {
+			if translated, changed := i18n.AutoText(ctx, s); changed {
+				return any(translated).(V)
+			}
+		}
+		// So are the labels of static options (selects, radios).
+		if options, ok := any(r.StaticValue).(collections.IOrderedMap[string, string]); ok && options != nil {
+			if translated := translateOptions(ctx, options); translated != nil {
+				return any(translated).(V)
+			}
+		}
 		return r.StaticValue
 	}
 	return r.Resolver(ctx)
+}
+
+// translateOptions returns options with their labels in ctx's locale, or nil
+// when no label has a translation.
+func translateOptions(ctx any, options collections.IOrderedMap[string, string]) collections.IOrderedMap[string, string] {
+	var translated collections.IOrderedMap[string, string]
+	for index, item := range options.Items() {
+		label, changed := i18n.AutoText(ctx, item.Value)
+		if !changed && translated == nil {
+			continue
+		}
+		if translated == nil {
+			translated = collections.NewOrderedMap[string, string]()
+			for _, earlier := range options.Items()[:index] {
+				translated.Set(earlier.Key, earlier.Value)
+			}
+		}
+		translated.Set(item.Key, label)
+	}
+	return translated
 }
