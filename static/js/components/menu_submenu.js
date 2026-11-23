@@ -103,17 +103,25 @@ export default () => ({
         this.timer = null;
     },
 
+    // A mouse opens a submenu beside its menu by resting on the trigger and
+    // closes it by leaving. One that replaces its menu on a narrow screen
+    // ignores the pointer, as the menu does: a click opens it, and its back
+    // row, a key, an item or the menu closing closes it.
+    followsPointer(event) {
+        return event.pointerType === 'mouse' && !this.drill && !window.matchMedia(DRILL_MEDIA).matches;
+    },
+
     // The wrapper holds the panel, so the pointer stays "in" while it moves
     // from the trigger to the panel; crossing another item on the way only
     // starts the close delay.
     pointerEnter(event) {
-        if (event.pointerType !== 'mouse' || window.matchMedia(DRILL_MEDIA).matches) return;
+        if (!this.followsPointer(event)) return;
         if (this.open) this.clearTimer();
         else this.later(OPEN_DELAY, () => this.show());
     },
 
     pointerLeave(event) {
-        if (event.pointerType !== 'mouse') return;
+        if (!this.followsPointer(event)) return;
         if (this.open) this.later(CLOSE_DELAY, () => this.hide());
         else this.clearTimer();
     },

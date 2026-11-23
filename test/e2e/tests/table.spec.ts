@@ -584,4 +584,30 @@ test.describe('Table - row menu submenus', () => {
     await expect(menu).toBeVisible();
     expect(errors).toEqual([]);
   });
+
+  // It replaces the menu rather than opening beside it, so like the menu it
+  // stays open when a mouse leaves it. It used to close a moment later, even
+  // when the mouse came straight back.
+  test('on a phone a submenu stays open when the mouse leaves it', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 740 });
+    const { errors, menu } = await openRowMenu(page, 1);
+    await menu.getByRole('button', { name: 'Set status' }).click();
+    const status = submenuOf(page, 'Set status');
+    await expect(status).toBeVisible();
+
+    // Out of it and straight back, then wait past the delay that closes a
+    // submenu beside its menu.
+    const box = (await status.boundingBox())!;
+    const outside = box.y + box.height + 20 < page.viewportSize()!.height ? box.y + box.height + 10 : box.y - 10;
+    await page.mouse.move(box.x + box.width / 2, outside);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(600);
+    await expect(status).toBeVisible();
+
+    // Its back row still closes it.
+    await status.locator('[data-submenu-back]').first().click();
+    await expect(status).toBeHidden();
+    await expect(menu).toBeVisible();
+    expect(errors).toEqual([]);
+  });
 });
