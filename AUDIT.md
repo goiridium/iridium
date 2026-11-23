@@ -220,11 +220,16 @@ detector is clean.
   change. (T67–T76 are taken on the unmerged `claude/iridium-improvement-ideas-f5439e`.)
 - [x] 2026-11-17: L13, submenus in action menus (`MenuAction.Submenu`), asked for by the owner
 - [x] 2026-11-19: AC24, a copied action's routes checked the original's `Can`, `Hidden` and `Disabled`, found in the security review of L13
+- [x] 2026-11-20: BR47 to BR52, the modern sidebar's polish asked for by the owner: the user button's outline, the
+  logo box under app themes, a rail without flyouts that keeps everything in place as it opens and closes, each bar
+  laid out when the navigation changes sides, and `Priority()` header actions kept in sight with the notification bell
 - [x] 2026-11-22: the row menu submenu specs that failed now and then under load: BR53 (a submenu opened while its
   menu animated was placed against the wrong box) and T80 (a spec opened a second row menu while the first was
   still fading out; no product change). BR54 (INPUT) found with BR53
 - [x] 2026-11-23: BR54 (a submenu that replaces its menu on a narrow screen closed when a mouse left it), with the
   owner's option (a): it ignores the pointer, as the menu does
+- [x] 2026-11-23: NW28, NW29 and CL37, found in the v0.2.0-alpha.3 checks: the SSE log test's race with the broker's
+  last log line, the gzip reuse test under the race detector, and the guide's path-only link to the action menus guide
 
 Not reviewed: see [AUDIT_COVERAGE.md](AUDIT_COVERAGE.md) for the file-level list. Largest unread areas: `core/field/components` (field resolvers; generated builders excluded), `core/form` lifecycle internals, `core/formstate/state.go`, `core/blocks`, `core/page/panel`, `core/table/column/components`, `bootstrap/views`, `i18n`, templ views
 (grepped for unguarded indexing only; layout views read), JavaScript other than the table pagination handler, the layout components and the form-state command queue.
