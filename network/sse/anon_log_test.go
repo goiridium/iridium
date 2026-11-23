@@ -40,6 +40,19 @@ func TestStreamDoesNotLogItsAnonymousID(t *testing.T) {
 	logger.SetEnabled(true)
 	logger.SetLevel(config.LogLevelDebug)
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"))
+	// The broker's goroutine logs the stream's closing after server.Close has
+	// returned. Cleanups run last first, so this one waits for that line,
+	// written under out's lock, before the first cleanup puts the logger back.
+	t.Cleanup(func() {
+		deadline := time.Now().Add(5 * time.Second)
+		for !strings.Contains(out.String(), "Closing client connection") {
+			if time.Now().After(deadline) {
+				t.Error("the broker did not log the stream's closing")
+				return
+			}
+			time.Sleep(5 * time.Millisecond)
+		}
+	})
 
 	const anonymousID = "5f0b3c9e-anonymous-id-for-the-log-test"
 	broker := NewBroker().Start()

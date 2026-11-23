@@ -42,6 +42,9 @@ func pageHandler(body string) http.Handler {
 // gzip writer allocates its whole compression state: over 800 kB for a 4 kB
 // page. The writers are kept between responses.
 func TestCompressionReusesItsGzipWriters(t *testing.T) {
+	if raceDetector {
+		t.Skip("the race detector makes sync.Pool drop a share of what is put back, so reuse can't be measured")
+	}
 	handler := pageHandler(strings.Repeat("<p>row</p>", 400))
 	result := testing.Benchmark(func(b *testing.B) {
 		for b.Loop() {
