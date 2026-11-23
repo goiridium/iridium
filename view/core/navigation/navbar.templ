@@ -6,6 +6,7 @@ import (
 
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
+	"github.com/goiridium/iridium/core/action/actions"
 	coreNav "github.com/goiridium/iridium/core/layout/navigation"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/core/security/csp"
@@ -50,7 +51,7 @@ templ NavBar(nav *coreNav.NavBar) {
                 @nav.NavTopMenu.Component()
             }
 
-            <div x-show="showLeftContent" x-transition.opacity x-cloak>
+            <div data-nav-side="left" x-show="showLeftContent" x-transition.opacity x-cloak>
                 @registry.MustResolveStaticView(hooks.NavLeftTop)
             </div>
 
@@ -77,8 +78,11 @@ templ NavBar(nav *coreNav.NavBar) {
                 </section>
             </template>
 
-            <div data-sidebar-footer x-show="showLeftContent" x-transition.opacity x-cloak>
+            <div data-sidebar-footer data-nav-side="left" x-show="showLeftContent" x-transition.opacity x-cloak>
                 @registry.MustResolveStaticView(hooks.NavLeftBottom)
+                if nav.ModernSidebar && hasPriorityEntries(nav) {
+                    @sidebarPriority(nav)
+                }
                 <footer>
                     if nav.UserMenuObj != nil {
                         @nav.UserMenuObj.Component()
@@ -102,7 +106,7 @@ templ NavBar(nav *coreNav.NavBar) {
                 </section>
             </template>
 
-            <div data-sidebar-footer x-show="showTopContent" x-transition.opacity x-cloak>
+            <div data-sidebar-footer data-nav-side="top" x-show="showTopContent" x-transition.opacity x-cloak>
                 <footer>
                     for _, a := range nav.HeaderActionsArr {
                         @a.Component()
@@ -122,10 +126,77 @@ templ NavBar(nav *coreNav.NavBar) {
     </aside>
 }
 
+// sidebarPriority holds what the modern sidebar keeps in sight above the user
+// menu: the header actions marked Priority, then the notification bell. Each
+// is an entry like the sidebar's links, its icon in the collapsed sidebar and
+// its label beside it while the sidebar is open.
+templ sidebarPriority(nav *coreNav.NavBar) {
+	<ul data-sidebar-list data-sidebar-priority>
+		for _, a := range nav.PriorityHeaderActions {
+			if !a.GetButtonBlock().IsHidden() {
+				<li data-sidebar-item>
+					@priorityEntry(a)
+				</li>
+			}
+		}
+		if nav.PersistedNotificationEntry != nil {
+			<li data-sidebar-item>
+				@nav.PersistedNotificationEntry
+			</li>
+		}
+	</ul>
+}
+
+// priorityEntry is a header action kept in sight as an entry: a copy of its
+// own button, so it does what the action does, whose label (or, without one,
+// its tooltip) shows beside its icon as the entry's text instead of in a
+// tooltip.
+func priorityEntry(action actions.IActionConcrete) templ.Component {
+	button := action.GetButtonBlock().Copy()
+	text := button.LabelStr
+	if text == "" {
+		text = button.TooltipStr
+	}
+	class := "ir-sidebar-priority"
+	if existing, ok := button.AttributesMap["class"].(string); ok && existing != "" {
+		class = existing + " " + class
+	}
+	button.AttributesMap["class"] = class
+	button.AttributesMap["data-sidebar-priority-label"] = text
+	named := false
+	for _, name := range []string{"aria-label", ":aria-label", "x-bind:aria-label", "aria-labelledby"} {
+		if _, ok := button.AttributesMap[name]; ok {
+			named = true
+		}
+	}
+	if !named && text != "" {
+		button.AttributesMap["aria-label"] = text
+	}
+	button.LabelStr = ""
+	button.TooltipStr = ""
+	button.HideShortcutBool = true
+	return button.Component()
+}
+
+// hasPriorityEntries reports whether the modern sidebar has anything to keep
+// in sight above the user menu.
+func hasPriorityEntries(nav *coreNav.NavBar) bool {
+	if nav.PersistedNotificationEntry != nil {
+		return true
+	}
+	for _, a := range nav.PriorityHeaderActions {
+		if !a.GetButtonBlock().IsHidden() {
+			return true
+		}
+	}
+	return false
+}
+
 // sidebarControls is the modern sidebar's bottom row: the button that pins it
-// open, then the top bar's controls, since it has no top bar on a desktop. It
-// shows one line; when the controls don't fit, hovering it, focusing it or its
-// chevron opens it upward to show them all (global_sidebar_controls).
+// open, then the top bar's controls, since it has no top bar on a desktop;
+// what is kept in sight (sidebarPriority) is not repeated here. It shows one
+// line; when the controls don't fit, hovering it, focusing it or its chevron
+// opens it upward to show them all (global_sidebar_controls).
 templ sidebarControls(nav *coreNav.NavBar) {
 	<div
 		data-sidebar-controls
@@ -142,13 +213,13 @@ templ sidebarControls(nav *coreNav.NavBar) {
 				@sidebarPinButton()
 			}
 			<div data-sidebar-actions>
-				for _, a := range nav.HeaderActionsArr {
+				for _, a := range nav.SidebarRowActions() {
 					@a.Component()
 				}
 				for _, a := range nav.HeaderTemplComponents {
 					@a
 				}
-				if nav.PersistedNotificationTrigger != nil {
+				if nav.PersistedNotificationTrigger != nil && nav.PersistedNotificationEntry == nil {
 					@nav.PersistedNotificationTrigger
 				}
 			</div>
@@ -192,8 +263,8 @@ templ sidebarPinButton() {
 // hasSidebarControls reports whether the modern sidebar's bottom row has
 // anything to show.
 func hasSidebarControls(nav *coreNav.NavBar) bool {
-	return !nav.HideCollapser || len(nav.HeaderActionsArr) > 0 ||
-		len(nav.HeaderTemplComponents) > 0 || nav.PersistedNotificationTrigger != nil
+	return !nav.HideCollapser || len(nav.SidebarRowActions()) > 0 || len(nav.HeaderTemplComponents) > 0 ||
+		(nav.PersistedNotificationTrigger != nil && nav.PersistedNotificationEntry == nil)
 }
 
 func sidebarGroupLabelID(index int) string {

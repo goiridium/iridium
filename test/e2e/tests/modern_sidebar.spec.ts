@@ -54,6 +54,112 @@ test.describe('Modern sidebar', () => {
     await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'mini');
   });
 
+  // The button fades its colours, and the collapsed sidebar kept its border's
+  // colour, so every opening faded an outline in around it.
+  test('the user button shows no outline while the sidebar opens', async ({ page }) => {
+    await gotoModern(page);
+    await page.evaluate(() => {
+      const w = window as any;
+      w.__outlines = [];
+      w.__watching = true;
+      const button = document.querySelector('[data-sidebar-footer] footer .ir-menu-button') as HTMLElement;
+      const watch = () => {
+        const style = getComputedStyle(button);
+        if (parseFloat(style.borderTopWidth) > 0 && style.borderTopColor !== 'rgba(0, 0, 0, 0)') {
+          w.__outlines.push(style.borderTopColor);
+        }
+        if (w.__watching) requestAnimationFrame(watch);
+      };
+      requestAnimationFrame(watch);
+    });
+    await page.mouse.move(20, 300);
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'full');
+    await page.waitForTimeout(400);
+    const outlines = await page.evaluate(() => {
+      const w = window as any;
+      w.__watching = false;
+      return w.__outlines;
+    });
+    expect(outlines).toEqual([]);
+  });
+
+  // A rail entry with sub-pages opened its flyout as the pointer arrived,
+  // and it showed over the content until the sidebar opened over it.
+  test('resting on a group in the rail opens the sidebar without its flyout', async ({ page }) => {
+    await gotoModern(page);
+    await page.evaluate(() => {
+      const w = window as any;
+      w.__flyouts = 0;
+      w.__watching = true;
+      const watch = () => {
+        if (document.querySelector('[data-flyout].opacity-100')) w.__flyouts++;
+        if (w.__watching) requestAnimationFrame(watch);
+      };
+      requestAnimationFrame(watch);
+    });
+    const group = await page.locator('[data-sidebar-section] [data-has-submenu]').first().boundingBox();
+    await page.mouse.move(24, group!.y + 16);
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'full');
+    await page.waitForTimeout(300);
+    const flyouts = await page.evaluate(() => {
+      const w = window as any;
+      w.__watching = false;
+      return w.__flyouts;
+    });
+    expect(flyouts).toBe(0);
+  });
+
+  // The collapsed rail centred its entries in whatever width the sidebar had
+  // and dropped the group headings, and the mark and the user button had
+  // other places in it, so everything slid and jumped as the sidebar opened
+  // and closed. The title also came back beside the mark while it narrowed.
+  test('nothing in the rail moves while the sidebar opens and closes', async ({ page }) => {
+    await gotoModern(page);
+    await page.evaluate(() => {
+      const w = window as any;
+      const tracked: Record<string, string> = {
+        mark: '.ir-nav-top-icon-box',
+        entry: '[data-sidebar-section] [data-sidebar-link] svg',
+        avatar: '[data-sidebar-footer] footer .ir-menu-button-avatar',
+        pin: '[data-sidebar-pin]',
+      };
+      w.__places = {};
+      w.__titleWhileCollapsed = 0;
+      w.__watching = true;
+      const watch = () => {
+        for (const name of Object.keys(tracked)) {
+          const r = document.querySelector(tracked[name])!.getBoundingClientRect();
+          (w.__places[name] ||= new Set()).add(`${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}`);
+        }
+        const aside = document.querySelector('[data-sidebar]') as HTMLElement;
+        const title = document.querySelector('.ir-nav-top-title') as HTMLElement;
+        if (aside.dataset.sidebarState === 'mini' && title.getBoundingClientRect().width > 0 &&
+            parseFloat(getComputedStyle(title).opacity) > 0) {
+          w.__titleWhileCollapsed++;
+        }
+        if (w.__watching) requestAnimationFrame(watch);
+      };
+      requestAnimationFrame(watch);
+    });
+
+    await page.mouse.move(20, 300);
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'full');
+    await page.waitForTimeout(400);
+    await page.mouse.move(700, 300);
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'mini');
+    await page.waitForTimeout(400);
+
+    const seen = await page.evaluate(() => {
+      const w = window as any;
+      w.__watching = false;
+      const places: Record<string, string[]> = {};
+      for (const name of Object.keys(w.__places)) places[name] = [...w.__places[name]];
+      return { places, title: w.__titleWhileCollapsed };
+    });
+    for (const [name, list] of Object.entries(seen.places)) expect(list, name).toHaveLength(1);
+    expect(seen.title).toBe(0);
+  });
+
   test('a pointer passing on its way to the content does not open it', async ({ page }) => {
     await gotoModern(page);
     await page.mouse.move(20, 300);
@@ -115,6 +221,84 @@ test.describe('Modern sidebar', () => {
     expect(left.top).toBe(8);
 
     expect(await page.evaluate(() => (window as any).__headerSeen)).toBe(false);
+  });
+
+  // The top bar slid in with its labels held back and the sidebar's footer
+  // still in its row while that faded out, so its links moved three times on
+  // the way in.
+  test('each bar arrives laid out when the navigation changes sides', async ({ page }) => {
+    await gotoModern(page);
+    await page.evaluate(() => {
+      const w = window as any;
+      w.__layouts = { top: [], left: [] };
+      w.__strays = 0;
+      w.__watching = true;
+      const watch = () => {
+        const aside = document.querySelector('[data-sidebar]') as HTMLElement;
+        const side = aside.dataset.side as 'top' | 'left';
+        const bar = aside.querySelector('nav')!.getBoundingClientRect();
+        const link = aside.querySelector(side === 'top' ? '[data-topbar-list] [data-sidebar-link]' : '[data-sidebar-section] [data-sidebar-link]');
+        if (link) {
+          const r = link.getBoundingClientRect();
+          w.__layouts[side].push([r.left - bar.left, r.top - bar.top, r.width]);
+        }
+        for (const other of aside.querySelectorAll(`[data-nav-side]:not([data-nav-side="${side}"])`)) {
+          if (getComputedStyle(other).display !== 'none') w.__strays++;
+        }
+        if (w.__watching) requestAnimationFrame(watch);
+      };
+      requestAnimationFrame(watch);
+    });
+    const swap = () => page.evaluate(() =>
+      (window as any).Alpine.$data(document.querySelector('[x-data="global_sidebar"]')).toggleNavOrientation());
+
+    await swap();
+    await expect(sidebar(page)).toHaveAttribute('data-side', 'top');
+    await expect(sidebar(page)).not.toHaveAttribute('data-nav-orienting');
+    await swap();
+    await expect(sidebar(page)).toHaveAttribute('data-side', 'left');
+    await expect(sidebar(page)).not.toHaveAttribute('data-nav-orienting');
+
+    const seen = await page.evaluate(() => {
+      const w = window as any;
+      w.__watching = false;
+      return { ...w.__layouts, strays: w.__strays };
+    });
+    // Where the first link sits in its bar: a slide moves the bar, not the link in it.
+    for (const side of ['top', 'left'] as const) {
+      for (const [i, what] of ['left', 'top', 'width'].entries()) {
+        const values = seen[side].map((row: number[]) => row[i]);
+        expect(Math.max(...values) - Math.min(...values), `${side} bar, link ${what}`).toBeLessThan(1);
+      }
+    }
+    expect(seen.strays).toBe(0);
+  });
+
+  test('controls kept in sight show in the collapsed sidebar, labelled once it opens', async ({ page }) => {
+    await gotoModern(page);
+    const guide = page.locator('[data-sidebar-priority] [aria-label="Guide"]');
+    const bell = page.locator('[data-sidebar-priority] .ir-persisted-notifications-entry');
+    await expect(guide).toBeVisible();
+    await expect(bell).toBeVisible();
+    await expect(page.locator('[data-sidebar-controls] [aria-label="Guide"]')).toHaveCount(0);
+    await expect(page.locator('[data-sidebar-controls] .ir-persisted-notifications-trigger')).toHaveCount(0);
+
+    // On the sidebar links' icon column.
+    const iconLeft = (selector: string) =>
+      page.locator(selector).first().evaluate(el => Math.round(el.getBoundingClientRect().left));
+    const column = await iconLeft('[data-sidebar-section] [data-sidebar-link] svg');
+    expect(await iconLeft('[data-sidebar-priority] [aria-label="Guide"] svg')).toBe(column);
+    expect(await iconLeft('[data-sidebar-priority] .ir-persisted-notifications-entry svg')).toBe(column);
+
+    const label = (entry: typeof guide) => entry.evaluate(el => {
+      const after = getComputedStyle(el, '::after');
+      return after.display === 'none' ? '' : after.content;
+    });
+    expect(await label(guide)).toBe('');
+    await page.mouse.move(20, 300);
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'full');
+    await expect.poll(() => label(guide)).toBe('"Guide"');
+    expect(await label(bell)).toBe('"Notifications"');
   });
 
   test('phones keep the top bar and drawer, without the frame', async ({ page }) => {

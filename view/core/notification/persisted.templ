@@ -47,6 +47,34 @@ templ PersistedTrigger(data PersistedTriggerData) {
 	}
 }
 
+// PersistedEntry is the bell as an entry of the modern sidebar, kept in sight
+// when the sidebar is collapsed: its icon carries the unread badge, and its
+// label shows beside it while the sidebar is open.
+templ PersistedEntry(data PersistedTriggerData) {
+	<button
+		type="button"
+		class="ir-sidebar-priority ir-persisted-notifications-entry"
+		data-sidebar-priority-label={ i18n.T(ctx, "ui.notifications.title") }
+		@click="$dispatch('iridium:persisted-notifications-open')"
+		aria-label={ i18n.T(ctx, "ui.notifications.open") }
+		aria-haspopup="dialog"
+		aria-controls="ir-persisted-notifications-panel"
+	>
+		<span class="ir-persisted-notifications-entry-icon">
+			@icons.Bell.Component()
+			<span
+				class="ir-persisted-notifications-count"
+				hx-get={ data.BaseURL + "/count" }
+				hx-trigger="persisted-notifications-changed from:body"
+				hx-swap="innerHTML"
+				{ csp.HTMXNonceAttrs(ctx)... }
+			>
+				@PersistedCount(data.UnreadCount)
+			</span>
+		</span>
+	</button>
+}
+
 templ PersistedSlideOver(data PersistedTriggerData) {
 	<div
 		x-data="persisted_notification_centre"

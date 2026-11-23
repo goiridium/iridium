@@ -36,6 +36,7 @@ import (
 	"github.com/goiridium/iridium/network/middleware"
 	"github.com/goiridium/iridium/network/sse"
 	"github.com/goiridium/iridium/test/e2e/server/resources"
+	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 const defaultPort = "18787"
@@ -362,6 +363,13 @@ func newModernPanel(mux *http.ServeMux) *panel.Panel {
 		Path("modern").
 		NavStyle(panel.NavLeft).
 		PanelItems(resources.NewCityResource(), resources.NewRegionPage()).
+		UserMenu(panel.NewUserMenu().Actions(panel.NewMenuAction("profile").Label("Profile"))).
+		// One header action in the bottom row, one kept in sight above the
+		// user menu.
+		HeaderActions(
+			panel.NewHeaderAction("modern-about").Ghost().Label("").Icon(icons.Info).Tooltip("About"),
+			panel.NewHeaderAction("modern-guide").Ghost().Label("").Icon(icons.BookOpenText).Tooltip("Guide").Priority(),
+		).
 		Middleware(
 			middleware.SecurityHeadersCSP,
 			middleware.CSRF,

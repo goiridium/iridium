@@ -348,3 +348,15 @@ test('a token that cannot be read has no route values', async () => {
     assert.deepEqual(routeValuesOf(''), {});
     assert.deepEqual(routeValuesOf(routeToken({ region: 'north' })), { region: 'north' });
 });
+
+// The modern sidebar's rail opens when the pointer rests on it, so a flyout
+// opened on the way in flashed over the content until the sidebar opened.
+test('a rail that opens on hover has no flyouts', async () => {
+    const store = await createNavStore();
+    store.setLayout('left', 'mini', true);
+    assert.equal(store.usesFlyouts(), false);
+    store.setLayout('left', 'mini');
+    assert.equal(store.usesFlyouts(), true);
+    store.setLayout('top', 'full', true);
+    assert.equal(store.usesFlyouts(), true);
+});

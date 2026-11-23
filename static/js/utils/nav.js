@@ -26,6 +26,7 @@ export function registerNavStore(Alpine) {
         activeFlyoutIds: [],
         sidebarSide: 'left',
         sidebarState: 'full',
+        sidebarReveals: false,
         _closeTimer: null,
 
         init() {
@@ -119,13 +120,18 @@ export function registerNavStore(Alpine) {
             });
         },
 
-        setLayout(side, state) {
+        // reveals marks the modern sidebar's collapsed rail, which opens when
+        // the pointer rests on it.
+        setLayout(side, state, reveals = false) {
             this.sidebarSide = side || 'left';
             this.sidebarState = state || 'full';
+            this.sidebarReveals = reveals === true;
         },
 
+        // A rail that opens on hover has no flyouts: one would open on the way
+        // in and close again as the sidebar opened over it.
         usesFlyouts() {
-            return this.sidebarSide === 'top' || this.sidebarState === 'mini';
+            return this.sidebarSide === 'top' || (this.sidebarState === 'mini' && !this.sidebarReveals);
         },
 
         openFlyoutFor(flyoutPath, flyoutId = '', ancestorIds = []) {

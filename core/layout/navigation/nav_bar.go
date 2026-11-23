@@ -40,6 +40,29 @@ type NavBar struct {
 	// HideCollapser is the panel's HideCollapser, which also removes the
 	// modern sidebar's pin button.
 	HideCollapser bool
+	// PriorityHeaderActions are the header actions kept in sight (Priority):
+	// the modern sidebar shows them as entries above the user menu instead
+	// of in its bottom row. HeaderActionsArr still holds them, for the top
+	// bar.
+	PriorityHeaderActions []actions.IActionConcrete
+	// PersistedNotificationEntry is the notification bell as one of those
+	// entries, which the modern sidebar shows in place of the trigger.
+	PersistedNotificationEntry templ.Component
+}
+
+// SidebarRowActions returns the header actions for the modern sidebar's
+// bottom row: those not kept in sight as entries.
+func (nb *NavBar) SidebarRowActions() []actions.IActionConcrete {
+	if len(nb.PriorityHeaderActions) == 0 {
+		return nb.HeaderActionsArr
+	}
+	row := make([]actions.IActionConcrete, 0, len(nb.HeaderActionsArr))
+	for _, action := range nb.HeaderActionsArr {
+		if !slices.Contains(nb.PriorityHeaderActions, action) {
+			row = append(row, action)
+		}
+	}
+	return row
 }
 
 // NewNavBar preserves the original static-construction API. Use

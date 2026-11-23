@@ -2464,8 +2464,11 @@ html[data-iridium-animation-mode="none"] {
   /* The built-in mark is a tile of its own: it fills the box in place of
      the primary square. Its metal is mixed from the theme's foreground and
      background, light plate with dark letters or the reverse. */
+  /* Important, so an app theme that colours the box for its icon (outside
+     any layer, which beats Iridium's rules) can't paint it behind a tile,
+     where it shows round the tile's rounded edges. */
   .ir-nav-top-icon-box:has(> .ir-mark) {
-    @apply bg-transparent;
+    background-color: transparent !important;
   }
 
   .ir-nav-top-icon-box > .ir-mark {
@@ -2752,19 +2755,34 @@ html[data-iridium-animation-mode="none"] {
     display: none;
   }
 
-  [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"]:not([data-sidebar-state="mini"]) footer .ir-menu-button {
-    height: 2.75rem;
-    padding: 0.375rem 0.5rem;
+  /* The button fades its colours, and the collapsed sidebar takes away its
+     border's width but not its colour: coloured there, the border would fade
+     in as an outline every time the sidebar opens. */
+  [data-app][data-sidebar-style="modern"] [data-sidebar] footer .ir-menu-button {
     border-color: transparent;
+  }
+
+  /* One box, open or collapsed: the avatar sits on the icon column, and the
+     hover reaches a little past the entries' on either side. */
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"] footer .ir-menu-button {
+    width: calc(100% + 0.5rem);
+    height: 2.75rem;
+    margin-inline: -0.25rem;
+    padding: 0.375rem 0.25rem;
+    border-width: 0;
     border-radius: var(--radius-lg);
     background: transparent;
     box-shadow: none;
   }
 
-  [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"]:not([data-sidebar-state="mini"]) footer .ir-menu-button:hover,
-  [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"]:not([data-sidebar-state="mini"]) footer .ir-menu-button:focus-visible {
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"] footer .ir-menu-button:hover,
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"] footer .ir-menu-button:focus-visible {
     background: var(--color-sidebar-accent);
     color: var(--color-sidebar-accent-foreground);
+  }
+
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"] footer .ir-menu-button-avatar {
+    flex-shrink: 0;
   }
 
   [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"] footer .ir-menu-button-dots {
@@ -2777,6 +2795,146 @@ html[data-iridium-animation-mode="none"] {
 
   [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"] footer .ir-menu-button-chevrons svg {
     @apply size-4;
+  }
+
+  /* The modern sidebar's collapsed rail is the open sidebar with its text
+     hidden. The mark, every entry, the user button and the pin keep the place
+     and size they have open, so nothing moves while the sidebar opens over the
+     content or closes, and the pointer that opened it still rests on the
+     entry it was on. Only text comes and goes. */
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"] nav > .ir-nav-top-header {
+    @apply p-2;
+  }
+
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"] .ir-nav-top-link {
+    @apply px-0;
+  }
+
+  /* Hidden for the whole collapse: the label hold ends before the sidebar
+     has narrowed, and the title would come back beside the mark. */
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-sidebar-state="mini"] .ir-nav-top-content {
+    display: none;
+  }
+
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-sidebar-state="mini"] [data-sidebar-link] {
+    @apply mx-0 h-8 w-full justify-start px-2;
+  }
+
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-sidebar-state="mini"] [data-has-chevron] > a {
+    @apply justify-start gap-2;
+  }
+
+  [data-app][data-sidebar-style="modern"] [data-sidebar] [data-sidebar-link] svg {
+    flex-shrink: 0;
+  }
+
+  /* An entry without an icon keeps its row, with a dot on the icon column. */
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-sidebar-state="mini"] [data-sidebar-item]:not(:has(svg)) {
+    display: block;
+  }
+
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-sidebar-state="mini"] [data-sidebar-link]:not(:has(svg))::before {
+    content: "";
+    @apply size-4 shrink-0 opacity-60;
+    background: radial-gradient(circle, currentColor 0 1.5px, transparent 2px);
+  }
+
+  /* A group's heading keeps its row: its text fades in and out, and the rail
+     shows a short rule in its place. */
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"] [data-sidebar-group-label] {
+    @apply relative flex overflow-hidden whitespace-nowrap;
+    transition: color 120ms ease-out;
+  }
+
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"]:is([data-sidebar-state="mini"], [data-sidebar-resizing]) [data-sidebar-group-label] {
+    color: transparent;
+  }
+
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-sidebar-state="mini"] [data-sidebar-group-label]::before {
+    content: "";
+    @apply absolute top-1/2 left-2 h-px w-4 bg-sidebar-border;
+  }
+
+  /* An expanded group keeps its sub-entries' rows in the rail, where only its
+     guide line shows, running down from its icon; the entries fade in as the
+     sidebar opens. */
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-sidebar-state="mini"] [data-sidebar-sublist] {
+    display: flex;
+  }
+
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-sidebar-state="mini"] [data-sidebar-sublist] > * {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"]:not([data-sidebar-state="mini"]) [data-sidebar-sublist] > * {
+    transition: opacity 150ms ease-out;
+  }
+
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-sidebar-state="mini"] nav > [data-sidebar-footer] {
+    @apply items-stretch;
+  }
+
+  /* The bottom row's controls share one size, so the row's line is as tall
+     with the pin alone as with every control in it. */
+  [data-sidebar-controls-items] :is(button, a):not(.ir-sidebar-controls-more) {
+    @apply h-8 w-auto min-w-8 px-2;
+  }
+
+  /* The modern style swaps sides by sliding whole bars, so what belongs to
+     one side leaves and arrives with its bar. Faded in place instead, the
+     sidebar's footer stayed in the arriving top bar's row for a moment and
+     pushed its links aside. */
+  [data-app][data-sidebar-style="modern"] [data-nav-side] {
+    transition: none !important;
+    opacity: 1 !important;
+  }
+
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="top"] [data-nav-side="left"],
+  [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"] [data-nav-side="top"] {
+    display: none !important;
+  }
+
+  /* What the modern sidebar keeps in sight (Priority, and the notification
+     bell) sits above the user menu as entries like its links: the icon on
+     the icon column, open or collapsed, and the label beside it, out of the
+     layout while collapsed and fading in as the sidebar opens. Phones keep
+     these controls in their top bar, as they do the bottom row's. */
+  [data-sidebar-priority] {
+    @apply max-md:hidden;
+  }
+
+  [data-sidebar-priority] .ir-sidebar-priority {
+    @apply flex h-8 w-full min-w-0 items-center justify-start gap-2 overflow-hidden rounded-md border-0 bg-transparent
+      px-2 text-left text-sm font-normal text-inherit shadow-none transition-colors duration-150
+      hover:bg-sidebar-accent hover:text-sidebar-accent-foreground
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring;
+  }
+
+  [data-sidebar-priority] .ir-sidebar-priority svg {
+    @apply size-4 shrink-0;
+  }
+
+  [data-sidebar-priority] .ir-sidebar-priority::after {
+    content: attr(data-sidebar-priority-label);
+    @apply min-w-0 truncate;
+  }
+
+  [data-sidebar]:is([data-sidebar-state="mini"], [data-sidebar-resizing]) [data-sidebar-priority] .ir-sidebar-priority::after {
+    display: none;
+  }
+
+  [data-sidebar]:not([data-sidebar-resizing]) [data-sidebar-priority] .ir-sidebar-priority::after {
+    animation: ir-sidebar-label-in 120ms ease-out both;
+  }
+
+  /* The bell's unread badge stays on its icon, over its top corner. */
+  .ir-persisted-notifications-entry-icon {
+    @apply relative inline-flex shrink-0;
+  }
+
+  .ir-persisted-notifications-entry-icon .ir-persisted-notifications-badge {
+    @apply -top-1.5 right-auto left-2 h-3.5 min-w-3.5 px-0.5 text-[9px] ring-sidebar;
   }
 
   /* Where the open sidebar lies over the content, the content keeps its
@@ -2862,13 +3020,17 @@ html[data-iridium-animation-mode="none"] {
     /* Room inside the clip for the controls' focus rings. */
     margin: -0.25rem;
     padding: 0.25rem;
-    height: var(--ir-controls-line, 2.75rem);
+    /* One line of controls (2rem each) and the padding, until it is measured. */
+    height: var(--ir-controls-line, 2.5rem);
     overflow: hidden;
+  }
+
+  [data-sidebar-controls][data-measured] [data-sidebar-controls-items] {
     transition: height 180ms cubic-bezier(0.2, 0, 0, 1);
   }
 
   [data-sidebar-controls][data-expanded] [data-sidebar-controls-items] {
-    height: var(--ir-controls-full, var(--ir-controls-line, 2.75rem));
+    height: var(--ir-controls-full, var(--ir-controls-line, 2.5rem));
   }
 
   [data-sidebar-actions] {
