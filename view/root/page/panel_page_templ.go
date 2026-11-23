@@ -118,7 +118,7 @@ func (p *PanelPage) Component() templ.Component {
 		}
 		hasHeading := p.TitleStr != "" || p.DescriptionStr != ""
 		if len(p.PageTabsArr) > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<div class=\"ir-tabs ir-panel-page-tabs\"><nav role=\"tablist\" aria-orientation=\"horizontal\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<div class=\"ir-tabs ir-panel-page-tabs\"><nav role=\"tablist\" aria-orientation=\"horizontal\" x-wheel-scroll>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -39,7 +39,7 @@ templ (p *PanelPage) Component() {
 		{{ hasHeading := p.TitleStr != "" || p.DescriptionStr != "" }}
 		if len(p.PageTabsArr) > 0 {
 			<div class="ir-tabs ir-panel-page-tabs">
-				<nav role="tablist" aria-orientation="horizontal">
+				<nav role="tablist" aria-orientation="horizontal" x-wheel-scroll>
 					for _, tab := range p.PageTabsArr {
 						if tab.Locked {
 							<button type="button" role="tab" disabled aria-disabled="true" aria-selected="false">
