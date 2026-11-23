@@ -42,7 +42,7 @@ GroupedActions().MenuActions(
   (sides swap on a right-to-left page). Pointing at the trigger opens it after a short delay. Moving across another
   item on the way into the submenu doesn't close it; resting on another item does.
 - On a screen narrower than 640px a submenu replaces the menu it opened from, with the trigger's label as a row to
-  go back.
+  go back. The pointer doesn't open or close it there: a click opens it, and the row back closes it.
 - Keyboard: Enter, Space or the right arrow on a trigger opens its submenu and focuses the first item; the up and down
   arrows, Home and End move between items; the left arrow or Escape goes back to the trigger.
 - Running an item closes the whole menu, as running an entry of the menu does.

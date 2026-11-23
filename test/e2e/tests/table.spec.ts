@@ -374,6 +374,32 @@ test.describe('Table - row menu submenus', () => {
   const submenuOf = (page: Page, label: string) =>
     page.locator('[data-submenu-back]', { hasText: label }).locator('xpath=..');
 
+  // Holds the row menu at the end of its entrance for a second with the
+  // transition's classes still on, as on a busy machine where the timer that
+  // takes them off runs late: the transition lasts longer, but its transform
+  // jumps to the end. The page's CSP wants its nonce.
+  async function holdRowMenuEntrance(page: Page) {
+    await page.evaluate(() => {
+      const style = document.createElement('style');
+      style.nonce = Array.from(document.scripts).find(script => script.nonce)?.nonce ?? '';
+      style.textContent = '.ir-table-context-menu.transition { transition-property: opacity !important; transition-duration: 1s !important; }';
+      document.head.append(style);
+    });
+  }
+
+  // Opens Set status from the keyboard, which doesn't wait for the menu to
+  // settle as a pointer would, and checks the menu was still animating in.
+  async function openStatusWhileMenuAnimates(page: Page, menu: Locator) {
+    await menu.getByRole('button', { name: 'Set status' }).focus();
+    await page.keyboard.press('ArrowRight');
+    const status = submenuOf(page, 'Set status');
+    await expect(status).toBeVisible();
+    expect(await menu.evaluate(root => getComputedStyle(root).scale)).not.toBe('none');
+    // Then let it finish: the root keeps no transform.
+    await expect(menu).toHaveCSS('scale', 'none');
+    return status;
+  }
+
   test('a submenu opens beside the menu on hover and runs its item', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -402,6 +428,49 @@ test.describe('Table - row menu submenus', () => {
     expect(headers['x-iridium-e2e-pinned']).toBe(rowId);
     await expect(menu).toBeHidden();
     await expect(status).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+
+  // While the menu animates in, its transform makes it the containing block of
+  // the submenu's fixed panel. A submenu opened then was placed against the
+  // wrong box: beside the menu it could land off the screen, and over it on a
+  // phone it jumped to the screen's corner when the animation ended.
+  test('a submenu opened while the menu animates in opens beside it', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('/test/city/row-menu');
+    await page.waitForSelector('table tbody tr', { state: 'visible' });
+    await holdRowMenuEntrance(page);
+    // Right-click near the left, so the submenu has room on the right.
+    await page.locator('table tbody tr').nth(1).locator('td', { hasText: 'Berlin' }).click({ button: 'right', position: { x: 10, y: 5 } });
+    const menu = page.locator('.ir-table-context-menu');
+    await expect(menu).toBeVisible();
+    const status = await openStatusWhileMenuAnimates(page, menu);
+
+    const menuBox = (await menu.locator('.ir-menu-panel').boundingBox())!;
+    const triggerBox = (await menu.getByRole('button', { name: 'Set status' }).boundingBox())!;
+    const statusBox = (await status.boundingBox())!;
+    expect(statusBox.x).toBeGreaterThanOrEqual(menuBox.x + menuBox.width - 1);
+    expect(statusBox.x).toBeLessThanOrEqual(menuBox.x + menuBox.width + 16);
+    expect(Math.abs(statusBox.y - triggerBox.y)).toBeLessThanOrEqual(16);
+    expect(errors).toEqual([]);
+  });
+
+  test('on a phone a submenu opened while the menu animates in covers it', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 740 });
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('/test/city/row-menu');
+    await page.waitForSelector('table tbody tr', { state: 'visible' });
+    await holdRowMenuEntrance(page);
+    await page.locator('table tbody tr').nth(1).locator('[data-menu-position]').click();
+    const menu = page.locator('.ir-table-context-menu');
+    await expect(menu).toBeVisible();
+    const status = await openStatusWhileMenuAnimates(page, menu);
+
+    const panelBox = (await menu.locator('.ir-menu-panel').boundingBox())!;
+    const statusBox = (await status.boundingBox())!;
+    expect(Math.abs(statusBox.x - panelBox.x) + Math.abs(statusBox.y - panelBox.y) + Math.abs(statusBox.width - panelBox.width)).toBeLessThanOrEqual(1);
     expect(errors).toEqual([]);
   });
 
@@ -482,7 +551,11 @@ test.describe('Table - row menu submenus', () => {
     test.skip(first.rowId !== '1', 'the first row is not city 1');
     await expect(first.menu.getByRole('button', { name: 'Danger zone' })).toBeVisible();
 
+    // A closed menu fades out where it was before it goes. Playwright's retry
+    // could scroll the next trigger out from under it and open the next menu
+    // while it was still there, and the locators below would find both.
     await page.keyboard.press('Escape');
+    await expect(first.menu).toHaveCount(0);
     const second = page.locator('table tbody tr').nth(1);
     await second.locator('[data-menu-position]').click();
     const menu = page.locator('.ir-table-context-menu');
@@ -508,6 +581,32 @@ test.describe('Table - row menu submenus', () => {
     await status.locator('[data-submenu-back]').first().click();
     await expect(status).toBeHidden();
     await expect(panel).toHaveCSS('visibility', 'visible');
+    await expect(menu).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  // It replaces the menu rather than opening beside it, so like the menu it
+  // stays open when a mouse leaves it. It used to close a moment later, even
+  // when the mouse came straight back.
+  test('on a phone a submenu stays open when the mouse leaves it', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 740 });
+    const { errors, menu } = await openRowMenu(page, 1);
+    await menu.getByRole('button', { name: 'Set status' }).click();
+    const status = submenuOf(page, 'Set status');
+    await expect(status).toBeVisible();
+
+    // Out of it and straight back, then wait past the delay that closes a
+    // submenu beside its menu.
+    const box = (await status.boundingBox())!;
+    const outside = box.y + box.height + 20 < page.viewportSize()!.height ? box.y + box.height + 10 : box.y - 10;
+    await page.mouse.move(box.x + box.width / 2, outside);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(600);
+    await expect(status).toBeVisible();
+
+    // Its back row still closes it.
+    await status.locator('[data-submenu-back]').first().click();
+    await expect(status).toBeHidden();
     await expect(menu).toBeVisible();
     expect(errors).toEqual([]);
   });
