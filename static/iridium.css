@@ -3211,18 +3211,12 @@ html[data-iridium-animation-mode="none"] {
     @apply flex min-h-0 flex-1 flex-col gap-1;
   }
 
-  /* While more of a side bar's links lie below, they fade out above the
-     footer under a small rounded shadow, as a pill tab strip shows at an end
-     with more tabs. The links' scroll drives both, so they go as the links
-     reach their end, and links that fit have no scroll timeline and show
-     neither. */
+  /* While more of a side bar's links lie below, a line along the top of the
+     footer marks where the list ends and the fixed bar begins, so a link cut
+     off there doesn't read as one of the footer's entries. The links' scroll
+     drives it: it goes once they reach their end, and links that fit have no
+     scroll timeline and show none. */
   @supports (animation-timeline: scroll()) {
-    [data-sidebar]:not([data-side="top"]) nav > [data-sidebar-section] {
-      mask-image: linear-gradient(to bottom, #000 calc(100% - var(--ir-sidebar-fade)), transparent);
-      animation: ir-sidebar-fade-out linear both;
-      animation-timeline: scroll(self block);
-    }
-
     [data-sidebar]:not([data-side="top"]) nav {
       timeline-scope: --ir-sidebar-links;
     }
@@ -3238,30 +3232,19 @@ html[data-iridium-animation-mode="none"] {
     [data-sidebar]:not([data-side="top"]) nav > [data-sidebar-footer]::before {
       content: "";
       position: absolute;
-      inset-inline: calc(var(--spacing) * 2);
-      bottom: 100%;
-      height: 0.75rem;
+      inset-inline: calc(var(--spacing) * 3);
+      top: 0;
+      height: 1px;
       pointer-events: none;
-      background: radial-gradient(farthest-side at 50% 100%, color-mix(in oklab, var(--color-foreground) 22%, transparent), transparent);
+      background: var(--color-sidebar-border);
       opacity: 0;
       animation: ir-sidebar-more-below linear both;
       animation-timeline: --ir-sidebar-links;
     }
   }
 
-  @property --ir-sidebar-fade {
-    syntax: "<length>";
-    inherits: false;
-    initial-value: 0px;
-  }
-
-  @keyframes ir-sidebar-fade-out {
-    0%, 85% { --ir-sidebar-fade: 2.5rem; }
-    100% { --ir-sidebar-fade: 0px; }
-  }
-
   @keyframes ir-sidebar-more-below {
-    0%, 85% { opacity: 1; }
+    0%, 98% { opacity: 1; }
     100% { opacity: 0; }
   }
 
