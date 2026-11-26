@@ -3211,11 +3211,18 @@ html[data-iridium-animation-mode="none"] {
     @apply flex min-h-0 flex-1 flex-col gap-1;
   }
 
-  /* A small rounded shadow over the bottom of a side bar's links while more
-     of them lie below, as a pill tab strip shows at an end with more tabs.
-     The links' scroll drives it, so it fades as they reach their end, and
-     links that fit have no scroll timeline and show none. */
+  /* While more of a side bar's links lie below, they fade out above the
+     footer under a small rounded shadow, as a pill tab strip shows at an end
+     with more tabs. The links' scroll drives both, so they go as the links
+     reach their end, and links that fit have no scroll timeline and show
+     neither. */
   @supports (animation-timeline: scroll()) {
+    [data-sidebar]:not([data-side="top"]) nav > [data-sidebar-section] {
+      mask-image: linear-gradient(to bottom, #000 calc(100% - var(--ir-sidebar-fade)), transparent);
+      animation: ir-sidebar-fade-out linear both;
+      animation-timeline: scroll(self block);
+    }
+
     [data-sidebar]:not([data-side="top"]) nav {
       timeline-scope: --ir-sidebar-links;
     }
@@ -3240,6 +3247,17 @@ html[data-iridium-animation-mode="none"] {
       animation: ir-sidebar-more-below linear both;
       animation-timeline: --ir-sidebar-links;
     }
+  }
+
+  @property --ir-sidebar-fade {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  @keyframes ir-sidebar-fade-out {
+    0%, 85% { --ir-sidebar-fade: 2.5rem; }
+    100% { --ir-sidebar-fade: 0px; }
   }
 
   @keyframes ir-sidebar-more-below {
