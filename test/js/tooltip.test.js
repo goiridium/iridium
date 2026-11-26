@@ -3,14 +3,17 @@ import assert from 'node:assert/strict';
 
 import createTooltip from '../../static/js/components/tooltip.js';
 
-function navigationTooltip(side, sidebarState) {
+function navigationTooltip(side, sidebarState, sidebarStyle = 'classic') {
     const tooltip = createTooltip();
     tooltip.$el = {
         dataset: {
             tooltipDelay: '0',
             tooltipMiniOnly: 'true',
         },
-        closest: () => ({ dataset: { side, sidebarState } }),
+        closest: () => ({
+            dataset: { side, sidebarState },
+            closest: selector => selector === `[data-sidebar-style="${sidebarStyle}"]` ? {} : null,
+        }),
     };
     return tooltip;
 }
@@ -21,6 +24,14 @@ test('navigation tooltip opens in a mini side navigation', () => {
     tooltip.show();
 
     assert.equal(tooltip.open, true);
+});
+
+test('navigation tooltip stays closed on the modern rail, which opens to show its labels', () => {
+    const tooltip = navigationTooltip('left', 'mini', 'modern');
+
+    tooltip.show();
+
+    assert.equal(tooltip.open, false);
 });
 
 test('navigation tooltip stays closed when labels are already visible', () => {

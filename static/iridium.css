@@ -3211,6 +3211,42 @@ html[data-iridium-animation-mode="none"] {
     @apply flex min-h-0 flex-1 flex-col gap-1;
   }
 
+  /* A small rounded shadow over the bottom of a side bar's links while more
+     of them lie below, as a pill tab strip shows at an end with more tabs.
+     The links' scroll drives it, so it fades as they reach their end, and
+     links that fit have no scroll timeline and show none. */
+  @supports (animation-timeline: scroll()) {
+    [data-sidebar]:not([data-side="top"]) nav {
+      timeline-scope: --ir-sidebar-links;
+    }
+
+    [data-sidebar]:not([data-side="top"]) nav > [data-sidebar-section] {
+      scroll-timeline: --ir-sidebar-links block;
+    }
+
+    [data-sidebar]:not([data-side="top"]) nav > [data-sidebar-footer] {
+      position: relative;
+    }
+
+    [data-sidebar]:not([data-side="top"]) nav > [data-sidebar-footer]::before {
+      content: "";
+      position: absolute;
+      inset-inline: calc(var(--spacing) * 2);
+      bottom: 100%;
+      height: 0.75rem;
+      pointer-events: none;
+      background: radial-gradient(farthest-side at 50% 100%, color-mix(in oklab, var(--color-foreground) 22%, transparent), transparent);
+      opacity: 0;
+      animation: ir-sidebar-more-below linear both;
+      animation-timeline: --ir-sidebar-links;
+    }
+  }
+
+  @keyframes ir-sidebar-more-below {
+    0%, 85% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
   /* ====================
        NAVIGATION LISTS & LINKS
        ==================== */

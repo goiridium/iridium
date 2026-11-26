@@ -98,6 +98,9 @@ export default () => ({
         if (this.$el.dataset.tooltipMiniOnly === 'true') {
             const sidebar = this.$el.closest('[data-sidebar]');
             if (!sidebar || sidebar.dataset.sidebarState !== 'mini') return;
+            // The modern sidebar opens over the content to show its labels,
+            // so its rail needs no tooltip naming the link.
+            if (sidebar.closest?.('[data-sidebar-style="modern"]')) return;
         }
         if (this.delay === 0) {
             this.openTooltip();
