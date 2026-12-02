@@ -1,5 +1,5 @@
 <p align="center">
-  <img width="1200" alt="Iridium: admin panels, forged in Go" src=".github/assets/iridium-preview.png" />
+  <img width="1200" alt="Iridium: admin panels in plain Go" src=".github/assets/iridium-preview.png" />
 </p>
 
 <p align="center">
