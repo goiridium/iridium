@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
@@ -16,7 +17,6 @@ import (
 	"github.com/goiridium/iridium/core/notification/slicestore"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/view/root/app"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 type priorityUser struct{ id uint }

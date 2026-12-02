@@ -7,10 +7,10 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/tools"
-	"github.com/iridiumgo/iridium-icons/icon"
 )
 
 // Tabs of the same order keep the order they were registered in (gamma

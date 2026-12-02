@@ -4,10 +4,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/tools"
-	"github.com/iridiumgo/iridium-icons/icon"
 )
 
 func testNavCtx() *ctxPanel.PanelPage {

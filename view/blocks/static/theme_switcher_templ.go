@@ -8,7 +8,7 @@ package static
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium-icons/icon/icons"
+import "github.com/goiridium/iridium-icons/icon/icons"
 import "github.com/goiridium/iridium/view/blocks"
 import "github.com/goiridium/iridium/i18n"
 

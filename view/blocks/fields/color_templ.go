@@ -8,7 +8,7 @@ package fields
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium-icons/icon/icons"
+import "github.com/goiridium/iridium-icons/icon/icons"
 import "github.com/goiridium/iridium/core/blocks/bfield"
 import "github.com/goiridium/iridium/core/security/csp"
 import "github.com/goiridium/iridium/view/blocks"

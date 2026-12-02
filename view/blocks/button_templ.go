@@ -8,7 +8,7 @@ package blocks
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium-icons/icon"
+import "github.com/goiridium/iridium-icons/icon"
 import "strings"
 import "strconv"
 import "github.com/goiridium/iridium/core/blocks/config"

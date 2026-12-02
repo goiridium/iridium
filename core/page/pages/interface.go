@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"sync"
 
+	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/action/traits"
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
@@ -17,7 +18,6 @@ import (
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
-	"github.com/iridiumgo/iridium-icons/icon"
 )
 
 type IPanelPage interface {

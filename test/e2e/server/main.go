@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 	iridiumconfig "github.com/goiridium/iridium/config"
@@ -36,7 +37,6 @@ import (
 	"github.com/goiridium/iridium/network/middleware"
 	"github.com/goiridium/iridium/network/sse"
 	"github.com/goiridium/iridium/test/e2e/server/resources"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 const defaultPort = "18787"

@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxForm"
@@ -25,7 +26,6 @@ import (
 	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/core/table/tableactions"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )

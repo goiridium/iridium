@@ -13,7 +13,7 @@ import "fmt"
 import "github.com/goiridium/iridium/i18n"
 import "github.com/goiridium/iridium/core/security/csp"
 import "github.com/goiridium/iridium/view/blocks"
-import "github.com/iridiumgo/iridium-icons/icon/icons"
+import "github.com/goiridium/iridium-icons/icon/icons"
 
 // Wizard renders the multi-step wizard layout.  All steps live in the
 // DOM at once; only the active step is x-show'd.  Back / Next / Submit

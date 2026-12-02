@@ -6,10 +6,10 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/field/fields/config"
 	"github.com/goiridium/iridium/core/rules"
-	"github.com/iridiumgo/iridium-icons/icon"
 
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/field"

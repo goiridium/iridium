@@ -11,7 +11,7 @@ import templruntime "github.com/a-h/templ/runtime"
 import "strconv"
 import "github.com/goiridium/iridium/core/table"
 import "github.com/goiridium/iridium/core/table/config"
-import "github.com/iridiumgo/iridium-icons/icon/icons"
+import "github.com/goiridium/iridium-icons/icon/icons"
 import "github.com/goiridium/iridium/i18n"
 
 type Paginator struct {

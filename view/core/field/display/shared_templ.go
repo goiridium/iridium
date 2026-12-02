@@ -8,7 +8,7 @@ package display
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/iridiumgo/iridium-icons/icon/icons"
+import "github.com/goiridium/iridium-icons/icon/icons"
 import fd "github.com/goiridium/iridium/core/field/display"
 import "github.com/goiridium/iridium/core/security/csp"
 

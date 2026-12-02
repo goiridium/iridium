@@ -2,10 +2,10 @@ package bfield
 
 import (
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/blocks/bfield/constants"
 	"github.com/goiridium/iridium/internal/registry"
-	"github.com/iridiumgo/iridium-icons/icon"
 )
 
 type ITextInputBlock interface {

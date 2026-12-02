@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	appconfig "github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
@@ -20,7 +21,6 @@ import (
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/types"
 	"github.com/goiridium/iridium/internal/registry"
-	"github.com/iridiumgo/iridium-icons/icon"
 )
 
 var (

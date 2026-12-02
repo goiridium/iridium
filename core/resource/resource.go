@@ -1,6 +1,7 @@
 package resource
 
 import (
+	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/traits"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
@@ -8,7 +9,6 @@ import (
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/network/wrapper"
-	"github.com/iridiumgo/iridium-icons/icon"
 )
 
 // BaseResource groups the pages of one model under a slug and a sidebar

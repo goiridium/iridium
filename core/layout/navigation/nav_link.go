@@ -6,10 +6,10 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/routes"
-	"github.com/iridiumgo/iridium-icons/icon"
 
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/internal/registry"

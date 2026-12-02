@@ -4,11 +4,11 @@ package city
 import (
 	"strconv"
 
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/page/pages"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 func NewCityResource() CityResource {

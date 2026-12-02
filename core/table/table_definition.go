@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/actions"
 	action2 "github.com/goiridium/iridium/core/action/traits"
@@ -24,7 +25,6 @@ import (
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/network/request"
 	routes2 "github.com/goiridium/iridium/network/routes"
-	"github.com/iridiumgo/iridium-icons/icon"
 )
 
 // TableDefinition is a structure that contains the required options to render out a data table in Iridium.

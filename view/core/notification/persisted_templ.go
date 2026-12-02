@@ -11,6 +11,7 @@ import templruntime "github.com/a-h/templ/runtime"
 import (
 	"context"
 	"fmt"
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 	"github.com/goiridium/iridium/core/action/actions"
 	corenotification "github.com/goiridium/iridium/core/notification"
@@ -18,7 +19,6 @@ import (
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/view/blocks"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 type PersistedTriggerData struct {

@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/action/actions"
@@ -18,7 +19,6 @@ import (
 	"github.com/goiridium/iridium/core/widget"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
-	"github.com/iridiumgo/iridium-icons/icon"
 )
 
 type customPanelPageContext = *ctxPanel.PanelPage

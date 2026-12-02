@@ -1,6 +1,6 @@
 package config
 
-import "github.com/iridiumgo/iridium-icons/icon"
+import "github.com/goiridium/iridium-icons/icon"
 
 // IridiumMark is the default AppIcon: an "Ir" tile in grey metal.
 //

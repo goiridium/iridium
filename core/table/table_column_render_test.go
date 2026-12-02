@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
@@ -14,7 +15,6 @@ import (
 	"github.com/goiridium/iridium/core/table/column/columns"
 	badgeconfig "github.com/goiridium/iridium/core/table/column/columns/config"
 	"github.com/goiridium/iridium/network/wrapper"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 type renderedTableModel struct {

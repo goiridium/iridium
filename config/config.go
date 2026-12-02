@@ -9,11 +9,11 @@ import (
 	"reflect"
 	"time"
 
+	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/gorilla/sessions"
-	"github.com/iridiumgo/iridium-icons/icon"
 )
 
 var Config *IridiumConfig

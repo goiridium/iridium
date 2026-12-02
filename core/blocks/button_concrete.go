@@ -4,8 +4,8 @@ import (
 	"maps"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
-	"github.com/iridiumgo/iridium-icons/icon"
 
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/blocks/config"

@@ -2,6 +2,7 @@ package columns
 
 import (
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
@@ -9,7 +10,6 @@ import (
 	"github.com/goiridium/iridium/core/table/column/columns/config"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
-	"github.com/iridiumgo/iridium-icons/icon"
 )
 
 type BadgeColumnResolvable[T core.Model] struct {

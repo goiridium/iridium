@@ -7,11 +7,11 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/table/column/columns"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 func TestColumnComponentHTMXAttributesCarryCSPNonce(t *testing.T) {

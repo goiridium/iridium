@@ -1,8 +1,8 @@
 package columns
 
 import (
+	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/iridiumgo/iridium-icons/icon"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"

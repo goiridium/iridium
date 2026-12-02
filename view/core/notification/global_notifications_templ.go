@@ -10,7 +10,7 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "context"
 
-import "github.com/iridiumgo/iridium-icons/icon/icons"
+import "github.com/goiridium/iridium-icons/icon/icons"
 import "github.com/goiridium/iridium/i18n"
 import "github.com/goiridium/iridium/config"
 import "github.com/goiridium/iridium/core/auth/user"

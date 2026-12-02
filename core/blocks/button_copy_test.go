@@ -5,9 +5,9 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
 	"github.com/goiridium/iridium/core/blocks/config"
-	"github.com/iridiumgo/iridium-icons/icon"
 )
 
 // ButtonConcrete.Copy listed its fields by hand and left out IsHTMLLinkBool,

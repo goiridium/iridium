@@ -10,9 +10,9 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import (
 	"fmt"
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/view/blocks"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 type ViewFormField interface {

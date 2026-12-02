@@ -1,11 +1,11 @@
 package pages
 
 import (
+	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/network/wrapper"
-	"github.com/iridiumgo/iridium-icons/icon"
 )
 
 // PanelNavGroup organizes panel pages beneath a navigation-only parent. The

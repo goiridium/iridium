@@ -147,10 +147,10 @@ These were each a real bug at some point.
   shared, keep looking up the model's own types (a column instance, a field, a page), or remove the old type so an
   override of it fails to compile. `test/integration/overrides` overrides every per-model view and resolver its
   pages render; add new ones there.
-- **The module path is `github.com/goiridium/iridium`.** The organization it moved from, `iridiumgo`, is a name
-  nobody holds, so whoever registers it would serve what the old path fetches. A branch from before the move needs
-  the same rewrite when it's merged (the command is in AUDIT_MIGRATION.md); `module_path_test.go` fails on any file
-  that still names the old path.
+- **The module paths are `github.com/goiridium/iridium` and `github.com/goiridium/iridium-icons`.** The
+  organization they moved from, `iridiumgo`, is a name nobody holds, so whoever registers it would serve what the
+  old paths fetch. A branch from before the move needs the same rewrite when it's merged (the commands are in
+  AUDIT_MIGRATION.md); `module_path_test.go` fails on any file that names a path in `iridiumgo`.
 
 ## Style
 
@@ -162,10 +162,8 @@ These were each a real bug at some point.
 
 ## Known open items
 
-- **Still to fix in AUDIT.md:** DEP5, the icons module's path. It is still `github.com/iridiumgo/iridium-icons`, in
-  the organization nobody holds, and moving it takes a release of that module. Everything else was closed on
-  2026-11-10 (the areas the security audit didn't finish were reviewed, the dependency upgrades applied, and
-  `go.mod` requires Go 1.27.2), and the module path moved on 2026-11-11.
+- **Still to fix in AUDIT.md:** nothing. The last item, DEP5, closed on 2026-12-02 when the icons module moved to
+  `github.com/goiridium/iridium-icons`.
 - **The proposed test audit, held by the owner:**
   - a security test matrix across every route type;
   - Postgres runs;

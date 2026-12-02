@@ -4,12 +4,12 @@ package company
 import (
 	"strconv"
 
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/page/pages"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 var companyDriver driver.IDriver[Company]

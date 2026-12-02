@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 	"github.com/goiridium/iridium/core/action/actions"
 	coreNav "github.com/goiridium/iridium/core/layout/navigation"
@@ -20,7 +21,6 @@ import (
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/routes"
 	"github.com/goiridium/iridium/view/blocks"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 func NavBar(nav *coreNav.NavBar) templ.Component {

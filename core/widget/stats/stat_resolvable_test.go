@@ -3,8 +3,8 @@ package stats
 import (
 	"testing"
 
+	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core/context/ctxWidget"
-	"github.com/iridiumgo/iridium-icons/icon"
 )
 
 // nilCtx is a zero-value widget context sufficient for testing static values.

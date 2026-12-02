@@ -2,7 +2,7 @@ package wizard
 
 import (
 	"github.com/a-h/templ"
-	"github.com/iridiumgo/iridium-icons/icon"
+	"github.com/goiridium/iridium-icons/icon"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"

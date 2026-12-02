@@ -2,6 +2,7 @@ package actions
 
 import (
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
@@ -11,7 +12,6 @@ import (
 	coreroutes "github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/network/routes"
-	"github.com/iridiumgo/iridium-icons/icon"
 )
 
 type MenuActionResolvable[Context ctxBase.CustomContext, T core.Model] struct {

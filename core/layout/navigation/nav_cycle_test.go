@@ -4,8 +4,8 @@ import (
 	"runtime/debug"
 	"testing"
 
+	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core/page/pages"
-	"github.com/iridiumgo/iridium-icons/icon"
 )
 
 // customNavElement is an application's own navigation element, with its

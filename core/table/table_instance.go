@@ -2,10 +2,10 @@ package table
 
 import (
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/iridium/id"
 	"github.com/goiridium/iridium/core/table/config"
-	"github.com/iridiumgo/iridium-icons/icon"
 
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/table/column"

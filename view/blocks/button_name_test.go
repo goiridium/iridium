@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
+	"github.com/goiridium/iridium-icons/icon/icons"
 	coreblocks "github.com/goiridium/iridium/core/blocks"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 func renderButton(t *testing.T, button *coreblocks.ButtonConcrete) *goquery.Selection {

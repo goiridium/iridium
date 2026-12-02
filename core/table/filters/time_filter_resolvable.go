@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/context/ctxDriver"
@@ -12,7 +13,6 @@ import (
 	config2 "github.com/goiridium/iridium/core/field/fields/config"
 	"github.com/goiridium/iridium/core/table/filters/config"
 	"github.com/goiridium/iridium/core/tools"
-	"github.com/iridiumgo/iridium-icons/icon"
 )
 
 // TimeFilterResolvable is the resolvable form of a date/time filter. The

@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/iridiumgo/iridium-icons/icon"
 )
 
 type inputResolvableModel struct{}

@@ -9,11 +9,12 @@ import (
 	"testing"
 )
 
-// The module moved from the github.com/iridiumgo organization, whose name
-// nobody holds any more: whoever registers it serves the code that an import,
-// a go:generate line or a copied example of the old path fetches. The old
-// path is put together here so that this file doesn't name it.
-var oldModulePath = "github.com/iridiumgo" + "/iridium"
+// Iridium and its icons module moved from the github.com/iridiumgo
+// organization, whose name nobody holds any more: whoever registers it serves
+// the code that an import, a go:generate line or a copied example of a path
+// there fetches. The old prefix is put together here so that this file
+// doesn't name it.
+var oldModulePath = "github.com/iridiumgo" + "/"
 
 // Files that name the old path on purpose: records of earlier work, and the
 // migration guide, which says how an app moves off it.
@@ -74,7 +75,7 @@ func TestNothingNamesTheOldModulePath(t *testing.T) {
 			more = fmt.Sprintf(" and %d more lines", len(found)-10)
 			found = found[:10]
 		}
-		t.Fatalf("the old module path %s is still named at %s%s; use github.com/goiridium/iridium",
+		t.Fatalf("a path in the old organization %s is still named at %s%s; use github.com/goiridium",
 			oldModulePath, strings.Join(found, ", "), more)
 	}
 }
@@ -89,18 +90,8 @@ func declaredModulePath(goMod string) string {
 	return ""
 }
 
-// namesOldModulePath reports whether line names the old module path. The
-// icons module, which still has its own path in the old organization, isn't
-// it.
+// namesOldModulePath reports whether line names a module path in the old
+// organization.
 func namesOldModulePath(line string) bool {
-	for {
-		i := strings.Index(line, oldModulePath)
-		if i < 0 {
-			return false
-		}
-		line = line[i+len(oldModulePath):]
-		if !strings.HasPrefix(line, "-") {
-			return true
-		}
-	}
+	return strings.Contains(line, oldModulePath)
 }

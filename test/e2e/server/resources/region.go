@@ -1,9 +1,9 @@
 package resources
 
 import (
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/page/pages"
-	"github.com/iridiumgo/iridium-icons/icon/icons"
 )
 
 // NewRegionPage is a sidebar page whose route has a value ({region}), for the
