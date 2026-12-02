@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Releases with published advisories that the lockfile once held (AUDIT.md
+// Releases with published advisories that the lockfile once held (maintainers/AUDIT.md
 // DEP1 and DEP2). A lockfile that brings one back, from a merge that takes
 // the other side say, fails here instead of shipping or running it again.
 
@@ -35,7 +35,7 @@ test('the lockfile holds no release older than its advisories allow', () => {
 });
 
 // Go modules with advisories in packages Iridium itself doesn't import (its
-// tests and the templ CLI do; AUDIT.md DEP3).
+// tests and the templ CLI do; maintainers/AUDIT.md DEP3).
 const goFloors = {
     'golang.org/x/net': '0.62.0',
     'github.com/andybalholm/brotli': '1.2.7',

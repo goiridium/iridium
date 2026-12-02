@@ -124,7 +124,7 @@ below keep their original text for history; treat this section as current.
   - policies register `map[string]func(ctx, args...) auth.Response` per ability, or implement `Can(ctx, ability string, args ...any) auth.Response`;
   - or a type switch on small per-ability interfaces (`interface{ Update(ctx, model) auth.Response }`) for the standard abilities (`viewAny`, `view`, `create`, `update`, `delete`, ...).
 
-  This is a breaking change for apps' policy types: add a line to AUDIT_MIGRATION.md. Add a size regression check, e.g. a test that builds a tiny app and asserts `reflect.Value.MethodByName` isn't in `go tool nm`.
+  This is a breaking change for apps' policy types: add a line to MIGRATING.md. Add a size regression check, e.g. a test that builds a tiny app and asserts `reflect.Value.MethodByName` isn't in `go tool nm`.
 
 ### D2. A field callback that reads its own value without validating overflows the stack (docs #3)
 - **Severity:** high (kills the process)
@@ -203,7 +203,7 @@ below keep their original text for history; treat this section as current.
 - **Expected:** the same behaviour as `Multiple()` when the callback returns true.
 - **Fix:** the type can't change at runtime, so do one of these:
   - Make `MultipleFn` return `*SelectResolvable[T, []string]` (clone as `Multiple()` does). This is a breaking
-    signature change: add a line to AUDIT_MIGRATION.md.
+    signature change: add a line to MIGRATING.md.
   - Refuse (assert) a typed scalar hook on a `MultipleFn` field.
 
   The first is the clean option; **INPUT** if the owner prefers to keep the signature.
@@ -973,7 +973,7 @@ you triage. **INPUT** = needs an owner decision.
   that converts to UTC shifts the time by an odd amount.
 - **Expected:** a zone-less clock that converts cleanly.
 - **Fix:** store time-only values in `time.UTC`, as date-only values are (`calendarDate`), and update
-  `docs/forms.md:76-81`. Breaking for apps that read `.Location()`: add a line to AUDIT_MIGRATION.md.
+  `docs/forms.md:76-81`. Breaking for apps that read `.Location()`: add a line to MIGRATING.md.
 
 ### D33. A date-time field's picker allows earlier times on the `MinDate` day (docs #5, residue)
 - **Severity:** low

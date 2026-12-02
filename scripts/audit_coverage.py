@@ -1,4 +1,4 @@
-# Regenerates AUDIT_COVERAGE.md from the file tree. Run from the repo root:
+# Regenerates maintainers/AUDIT_COVERAGE.md from the file tree. Run from the repo root:
 #   python3 scripts/audit_coverage.py
 # Update the `read` / `other` maps below as review coverage grows.
 import os, re, collections
@@ -685,6 +685,6 @@ for p in nongo:
     st,note=other.get(p,(F,''))
     o.append(f'| {p} | {nlines[p]} | {st} | {note} |')
 o.append('')
-open('AUDIT_COVERAGE.md','w').write('\n'.join(o)+'\n')
+open('maintainers/AUDIT_COVERAGE.md','w').write('\n'.join(o)+'\n')
 print('missing mappings:', missing)
 print(tot, allsum)

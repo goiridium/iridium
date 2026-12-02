@@ -4,13 +4,13 @@ This file is for an agent working **on Iridium itself**. Building an app with Ir
 
 ## Read first
 
-- [AUDIT.md](AUDIT.md): the state of the code after the hardening audit. Read these parts before changing related
+- [AUDIT.md](maintainers/AUDIT.md): the state of the code after the hardening audit. Read these parts before changing related
   code:
   - every finding (by area) and the owner's decisions (Q1–Q35);
   - what is still open ("Still to fix");
   - the breaking changes;
   - the proposed test audit.
-- [AUDIT_MIGRATION.md](AUDIT_MIGRATION.md): what apps had to change; add to it when you break something.
+- [MIGRATING.md](MIGRATING.md): what apps had to change; add to it when you break something.
 - `docs/`: behaviour that apps rely on. Change the doc in the same commit as the behaviour.
 - A builder's doc comment is its contract. Keep it true.
 
@@ -85,7 +85,7 @@ npx playwright test --project=chromium            # each worker starts its own e
 - **One fix per commit, with a regression test that fails on the old code.** Prove it: revert only the fix, run the
   test and see it fail, then restore.
 - **Breaking changes are allowed** when they fix something, with one line under "Breaking changes" in AUDIT.md and
-  in AUDIT_MIGRATION.md saying how an app migrates.
+  in MIGRATING.md saying how an app migrates.
 - **Product decisions belong to the owner.** If a fix changes decided behaviour or picks between reasonable
   behaviours, ask, or record it as `INPUT` in AUDIT.md with the options and a recommendation. Don't quietly choose.
 - **Keep AGENTS.md true.** When a public API or a default changes, update its examples; agents building apps copy
@@ -150,7 +150,7 @@ These were each a real bug at some point.
 - **The module paths are `github.com/goiridium/iridium` and `github.com/goiridium/iridium-icons`.** The
   organization they moved from, `iridiumgo`, is a name nobody holds, so whoever registers it would serve what the
   old paths fetch. A branch from before the move needs the same rewrite when it's merged (the commands are in
-  AUDIT_MIGRATION.md); `module_path_test.go` fails on any file that names a path in `iridiumgo`.
+  MIGRATING.md); `module_path_test.go` fails on any file that names a path in `iridiumgo`.
 
 ## Style
 
@@ -169,4 +169,3 @@ These were each a real bug at some point.
   - Postgres runs;
   - the CI matrix, now written but off;
   - more fuzzing.
-- **Repository hygiene, left for the owner:** `REBASE_REVIEW.md`, `playwright.tmp.config.ts` and `todo.txt`.

@@ -13,7 +13,7 @@ Go only: no JavaScript to write and no Node at runtime.
 IRIDIUM=$(go list -m -f '{{.Dir}}' github.com/goiridium/iridium)
 ls "$IRIDIUM/docs"                          # behaviour notes: forms, auth, sessions, filters, assets
 ls "$IRIDIUM/test/e2e/server/resources"     # a working app that uses nearly every feature
-cat "$IRIDIUM/AUDIT_MIGRATION.md"           # breaking changes, when upgrading an app
+cat "$IRIDIUM/MIGRATING.md"           # breaking changes, when upgrading an app
 ```
 
 Read a builder's doc comment before guessing what it does; most of them say exactly when they run and what they
@@ -40,7 +40,7 @@ refuse.
    `ctx.Get(...)`, never from `ctx.Request.FormValue`.
 8. **Test with `httptest`**: build the panel, `Initialize(mux)`, and check each page answers 200 (see
    [Testing your app](#testing-your-app)).
-9. **Upgrading Iridium**: work through `AUDIT_MIGRATION.md`, starting with "Do these first".
+9. **Upgrading Iridium**: work through `MIGRATING.md`, starting with "Do these first".
 
 Minimal app:
 
