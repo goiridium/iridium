@@ -132,7 +132,8 @@ func main() {
 | `BulkActionMaxSelection` | Most rows a bulk action takes (1000) |
 | `HideConnectionNotifications` | Turns off the "Connection lost / restored / failed" toasts; live updates still reconnect. For apps in a phone's web view |
 
-`docs/sessions.md` and `docs/authentication.md` cover sessions, sign-in and throttling in full.
+[Signing users in](https://docs.goiridium.dev/v1/docs/authentication/logins/user_auth) and [the login page](https://docs.goiridium.dev/v1/docs/authentication/logins/login_page) cover
+sessions, sign-in and throttling in full.
 
 **Languages.** Iridium ships en, fr, es, de, pt (and pt-br), ja, ko, zh (and zh-tw) and ar. To add a language or
 drop some, install your own catalogue at startup, before the app initializes. Its locales are the ones requests
@@ -152,7 +153,7 @@ libraries have it. Copy a map from `i18n/translations` before changing it.
 **Serving.** `app.Serve(mux)` binds `AppHost:AppPort`, prints the banner and stops gracefully on SIGINT/SIGTERM.
 A program that owns its process (a desktop shell, a test, a socket from systemd) binds the listener itself and
 calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cancelling `ctx` stops it with the same
-30-second drain. `docs/serving.md` has both.
+30-second drain. [Deployment](https://docs.goiridium.dev/v1/docs/deployment/) has both.
 
 ### Panels, pages and navigation
 
@@ -177,7 +178,7 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
 - The sidebar and page tabs follow the order items are registered in (`PanelItems`, `Pages`, `SubPages`).
   `NavOrder(n)` / `TabOrder(n)` move one: lower first, and an item without one is at 1000.
 - Related records (`/buildings/{building}/rooms/{room}`): `NestedPages`, `RecordParam` and `ClickRecordPage`, in
-  `docs/nested-pages.md`. Build links with `page.URL(r, routes.Set(...))`, not by hand.
+  [Nested pages](https://docs.goiridium.dev/v1/docs/pages/#nested-pages). Build links with `page.URL(r, routes.Set(...))`, not by hand.
 - `CanAccess` called twice requires both checks to pass.
 - `Middleware`, `PanelMiddleware` and `AuthMiddleware` add to their tier's list, as a page's `Middleware` does: a second
   call runs after the first, never instead of it, so it can't drop the security middleware an earlier one listed.
@@ -227,7 +228,7 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
 7. Sessions last `SessionMaxAge` from sign-in. To keep active users signed in, add
    `middleware.RefreshSession(middleware.RefreshOptions{})` after `RequireUserAccount`; it renews the session while
    the user keeps making requests, up to `AbsoluteMax` (24h by default, `middleware.NoAbsoluteMax` for none). See
-   `docs/sessions.md`.
+   [Sessions](https://docs.goiridium.dev/v1/docs/authentication/logins/user_auth).
 
 ### Drivers and data access
 
@@ -264,7 +265,7 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
   scope covers them.
 - **Filters match exactly** by default (in the field's type). For partial or case-insensitive matching, a date
   range or a relation, register a query: `driver.WithFilter("Name", func(q *gorm.DB, f driver.Filter) *gorm.DB
-  {...})`. See `docs/table-filters.md`.
+  {...})`. See [Filters](https://docs.goiridium.dev/v1/docs/tables/filters/).
 - A model implementing `core.IDAware` (`GetID() string`, `SetID(string)`) skips reflection for IDs.
 
 ### Tables
@@ -300,7 +301,8 @@ table.New[Order](d).
   `MenuAction("status").Label("Set status").Submenu(MenuAction("draft").Callback(...), ...)`. Items group by
   `GroupName` and can have submenus of their own. The trigger's `Can`, `Hidden` and `Disabled` also refuse every
   item's route, and a trigger with no item shown is left out. A trigger with a `Callback`, `URL` or `ModalForm`
-  panics. See [docs/action-menus.md](https://github.com/goiridium/iridium/blob/main/docs/action-menus.md).
+  panics. See
+  [Submenus](https://docs.goiridium.dev/v1/docs/tables/actions/grouped_row_actions).
 - `URL(url)` or `URLFn(ctx)` (per row) makes an action a link, an `<a href>` in a menu too, and
   `OpenInNewTab()` opens it in a new tab. The URL is used as given: build a panel link with `page.URL` or
   `ctx.PanelPath()`. `Link()` only styles a button that still runs its callback.
@@ -344,7 +346,7 @@ form.New[Order](d).
   search with `SearchResultsUsing` plus `OptionLabelFromValue`), radio, switch, time, file upload, colour, range,
   custom, and key-value (`FormKeyValue`, `repeater.NewKeyValue`: rows of a key and a value saved into a
   `[]Pair` in row order, stored with `gorm:"serializer:json"`; rows are deletable unless `Deletable(false)`, and
-  `Reorderable()` lets the user drag them; every row needs a key and keys must be distinct; see `docs/forms.md`).
+  `Reorderable()` lets the user drag them; every row needs a key and keys must be distinct; see [Key-value](https://docs.goiridium.dev/v1/docs/forms/components/fields/key_value)).
 - **Layout**: `layout.NewGrid`, `NewCard`, `NewFieldSet`, tabs, wizard (`FormWizard` and
   `WizardStep` in the generated aliases) and `repeater.NewRepeater` (rows with `Reorderable`, `Deletable`,
   `Duplicable`, `FixedCount`; `MaxCount` is 100 by default, 0 allows no rows, and `repeater.NoMaxCount` lifts the cap).
@@ -390,7 +392,7 @@ form.New[Order](d).
   one.
 - **Time fields** hold a date (stored at midnight UTC), a date and time (`ShowTime`, an instant in the field's
   zone) or a time of day (`ShowTime().HideCalendar()`, stored on 0000-01-01 in UTC). A stored value nobody
-  touched is saved unchanged. See `docs/forms.md`.
+  touched is saved unchanged. See [Time](https://docs.goiridium.dev/v1/docs/forms/components/fields/time).
 - Options: `WarnOnUnsavedChanges`, `RerenderAfterSubmit`, `RequiresConfirmation`, `SubmitLabel`,
   `SuccessNotification` / `DisableSuccessNotification`.
 - After a save: `ctx.Redirect(url)` (htmx navigation), `ctx.HardRedirect(url)` (full load) or `ctx.Reload()`.
@@ -445,8 +447,8 @@ hides the button.
   the inputs are saved. A submission forging a display field's value, or adding or removing rows of
   `DisplayKeyValue` and `DisplayRepeater`, is refused and changes nothing, related records included. They are not
   access control: hide what a user may not see with `HiddenFn`.
-- **Images** load under the panel's CSP (the app's own origin and `data:` only); serve other images through the app.
-- See `docs/display-fields.md` for the formatting rules and view overrides.
+- **Images** in CSP mode load from the app's own origin and `data:` only; serve other images through the app.
+- See [Display fields](https://docs.goiridium.dev/v1/docs/forms/components/display/) for the formatting rules and view overrides.
 
 ### File uploads
 
@@ -509,7 +511,8 @@ All toasts on screen share one position: a toast with an explicit `.Position(...
 
 ### Views, assets and CSP
 
-- `docs/assets.md` covers registering CSS and JS, themes, favicons, Tailwind for your own views and the CSP.
+- [Assets](https://docs.goiridium.dev/v1/docs/customization/assets) covers registering CSS and JS, themes, favicons and Tailwind for your own views;
+  [Security](https://docs.goiridium.dev/v1/docs/security) covers CSP mode.
 - Custom templ components run under Alpine's CSP build when `CSPMode` is on: no template literals or globals such as
   `Object` in Alpine expressions; put the logic in a registered component's methods.
 - Keep the same `x-data` on an element in every render. htmx morphs live updates, and an element that gains or

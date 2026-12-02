@@ -1,6 +1,6 @@
 // Package throttle counts failed sign-ins per key (a client address, an
 // account, or the two together) and refuses further sign-ins for a key that
-// has had too many. LoginUser uses it; see docs/authentication.md.
+// has had too many. LoginUser uses it.
 package throttle
 
 import (

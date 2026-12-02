@@ -45,7 +45,7 @@ type RefreshOptions struct {
 //
 // Without it, sessions keep the fixed lifetime they were issued with
 // (config SessionMaxAge). Requests that don't pass through it, such as an
-// open SSE stream, don't refresh the session. See docs/sessions.md.
+// open SSE stream, don't refresh the session.
 func RefreshSession(opts RefreshOptions) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -60,7 +60,6 @@ var loginTimebox = func() time.Duration {
 // address (config LoginThrottle): past a limit LoginUser answers
 // ErrTooManyAttempts, whether or not the account exists. It answers
 // ErrInvalidCredentials for an unknown identifier and a wrong password alike.
-// See docs/authentication.md.
 func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 	start := time.Now()
 	box := loginTimebox()
@@ -192,7 +191,6 @@ func rehashPassword(u user.IUser, password string) {
 // this browser. Sessions are not stored on the server, so this does not revoke
 // a copy of the cookie taken earlier: it keeps working until it expires. A
 // shorter SessionMaxAge limits that; rotating AppKey signs every user out.
-// See docs/sessions.md.
 func (a *Context) LogoutUser() error {
 	session, err := auth.Store.Get(a.Request, config.Config.SessionCookieName())
 	if err != nil {

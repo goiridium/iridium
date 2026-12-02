@@ -22,7 +22,7 @@ type User struct {
 // UserLoginPage is a login page at <panel>/login. LoginUser limits failed
 // sign-ins outside development (config LoginThrottle); behind a reverse proxy
 // or load balancer, list it in config TrustedProxies, or every client shares
-// the proxy's address. See docs/authentication.md.
+// the proxy's address.
 func UserLoginPage() page.IPage {
 	return StandaloneFormPage("login", GetLoginForm()).
 		SkipAuth().

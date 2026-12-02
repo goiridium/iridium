@@ -11,7 +11,8 @@ This file is for an agent working **on Iridium itself**. Building an app with Ir
   - the breaking changes;
   - the proposed test audit.
 - [MIGRATING.md](MIGRATING.md): what apps had to change; add to it when you break something.
-- `docs/`: behaviour that apps rely on. Change the doc in the same commit as the behaviour.
+- The docs site (`iridium-specs`, served at docs.goiridium.dev): behaviour that apps rely on. When a change alters
+  what an app developer sees, update the matching page there alongside it.
 - A builder's doc comment is its contract. Keep it true.
 
 ## Layout

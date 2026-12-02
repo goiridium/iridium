@@ -177,11 +177,11 @@ type IridiumConfig struct {
 	// SessionMaxAge sets the lifetime of the authenticated session.
 	// Defaults to 8 hours. Sessions are cookies with nothing stored on the
 	// server, so signing out does not revoke a copy of the cookie: it works
-	// until this lifetime ends. See docs/sessions.md.
+	// until this lifetime ends.
 	SessionMaxAge time.Duration
 	// LoginThrottle limits failed sign-ins and concurrent password checks in
 	// LoginUser outside development; the zero value takes the defaults. See
-	// LoginThrottle and docs/authentication.md.
+	// LoginThrottle.
 	LoginThrottle LoginThrottle
 	// TrustedProxies are the reverse proxies and load balancers in front of
 	// the app; write a single address as a /32 or /128 prefix. A request from
@@ -223,8 +223,7 @@ type IridiumConfig struct {
 	// (window, document, Object, JSON, ...), new, arrow functions, ?. and ??,
 	// assigning to a property (x-model="filters.name") and string escapes
 	// other than \n \t \r \\ and the quote; move such logic into an
-	// Alpine.data component in a registered script. See docs/assets.md,
-	// "Content Security Policy".
+	// Alpine.data component in a registered script.
 	// See: https://four.htmx.org/docs and https://alpinejs.dev/advanced/csp
 	CSPMode bool
 

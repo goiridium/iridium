@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// LoginThrottle limits sign-ins through LoginUser; see docs/authentication.md.
+// LoginThrottle limits sign-ins through LoginUser.
 // A setting left at zero takes its default, and a negative limit turns that
 // limit off. None of these limits apply when AppEnv is EnvDevelopment or EnvTest.
 type LoginThrottle struct {
