@@ -1,8 +1,8 @@
 # Issues found while rewriting the docs
 
-These issues came up while the docs (`iridium-specs`) were rewritten against Iridium `a227f6a3185e`. Each one has been
-checked again at iridium-core `main` @ `93912ed6c`, which is 143 commits newer. All file:line references are at
-`93912ed6c`.
+These issues came up while the docs (`iridium-specs`) were rewritten against Iridium `6b58082c9353`. Each one has been
+checked again at iridium-core `main` @ `a8345b538`, which is 143 commits newer. All file:line references are at
+`a8345b538`.
 
 **Status:**
 - **Confirmed:** reproduced at HEAD with code (an HTTP-level Go test against a panel, a direct call, or a real
@@ -368,7 +368,7 @@ below keep their original text for history; treat this section as current.
     never spread `AttributesMap`.
   - Setters: `grid_resolvable.go:111,117`, `card_resolvable.go:245,251`, `fieldset_resolvable.go:135,141` and
     `wizard/wizard_step_resolvable.go:169,175`.
-  - FM102 (`c8740c427`) only fixed the setter's type, and its test checks the resolved map, not the HTML.
+  - FM102 (`7b39e257d`) only fixed the setter's type, and its test checks the resolved map, not the HTML.
 - **What happens:** `.Attributes(templ.Attributes{"data-x": "1"})` is missing from the rendered page for grid, card,
   fieldset and wizard step. It is present for the tab container, repeater, wizard and tab (on the tab's button, not
   its panel).
@@ -479,7 +479,7 @@ below keep their original text for history; treat this section as current.
 
 ### D20. The time filter's picker never shows the applied value from the URL or a default (filters F2)
 - **Severity:** medium
-- **Status:** **Fixed** by `1ae47d81e` "Show a time filter's current value in its picker" (checked 2026-10-11:
+- **Status:** **Fixed** by `8021df1b4` "Show a time filter's current value in its picker" (checked 2026-10-11:
   `data-picker-default="2026-01-15"`; a range splits into two dates, but only on the English " to ", see D21).
 - **Where:**
   - `core/table/filter/filter_field_resolvable.go:54` builds the field with an empty `ValueArr`.
@@ -563,9 +563,9 @@ below keep their original text for history; treat this section as current.
 
 ### D38. Explicit date rules on a date-only field compare against midnight UTC (found after the alpha.6 upgrade)
 - **Severity:** medium
-- **Status:** Confirmed at `1ae47d81e` (docs agent, httptest harness)
+- **Status:** Confirmed at `8021df1b4` (docs agent, httptest harness)
 - **Where:** the date rules in `core/rules/dates.go` (`DateAfter`, `DateAfterOrEqual`, `DateBefore`,
-  `DateBeforeOrEqual`, `DateEquals`) vs the calendar-date bound logic `MinDate`/`MaxDate` use since `bb3e0416f`
+  `DateBeforeOrEqual`, `DateEquals`) vs the calendar-date bound logic `MinDate`/`MaxDate` use since `720e4fc37`
   (`core/field/components/time_concrete.go`, `dateBound`).
 - **What happens:** a date-only `FormTime` posts midnight UTC of the picked day. `MinDate(time.Now())` accepts today,
   but `.DateAfterOrEqual(time.Now())` on the same field refuses it. Bounds written in local time misfire outside UTC
@@ -575,7 +575,7 @@ below keep their original text for history; treat this section as current.
   as `dateBound` when the field has no time. The docs currently tell readers to give date-picker rules midnight-UTC
   bounds or to use `MinDate`/`MaxDate`.
 
-## Found in the panels, pages, drivers and actions pass (alpha.6 = `1ae47d81e`, not yet re-verified separately)
+## Found in the panels, pages, drivers and actions pass (alpha.6 = `8021df1b4`, not yet re-verified separately)
 
 Line references are at `v0.1.0-alpha.6`. Each was reproduced or read by the docs agent named; fold them into the
 severity sections when you triage.
@@ -671,7 +671,7 @@ severity sections when you triage.
 
 ### P18. `RegisterExternalPages` never serves its pages (high)
 - **Where:** `core/iridium/app.go:113` stores them, but `InitRoutes` (`core/iridium/iridium.go:62`) never registers
-  them. Upstream commit `2d1373663` removed the registration loop.
+  them. Upstream commit `991820011` removed the registration loop.
 - **Repro:** `app.RegisterExternalPages(FormPage("/feedback", f))` then `Initialize(mux)`: GET `/feedback` → 404.
   Calling `p.RegisterRoutes(wrapper.NewGeneralMux(mux))` yourself works (the docs show this workaround).
 - **Fix:** restore the loop in `InitRoutes`, with a regression test.
@@ -706,7 +706,7 @@ severity sections when you triage.
 - A disabled `FormSelect` on the view page isn't styled as disabled (it does have `aria-disabled="true"`).
 - On record pages (view/edit), the resource's sidebar group renders collapsed.
 
-## Found in the final docs pass (2026-10-12, alpha.6 = `1ae47d81e`, not yet re-verified separately)
+## Found in the final docs pass (2026-10-12, alpha.6 = `8021df1b4`, not yet re-verified separately)
 
 Found by the docs agents named in brackets, with a repro or by reading the code. Fold them into the severity sections when
 you triage. **INPUT** = needs an owner decision.
@@ -966,7 +966,7 @@ you triage. **INPUT** = needs an owner decision.
 - **Severity:** low
 - **Status:** Confirmed
 - **Where:** `core/field/components/time_resolvable.go:148` (`timeOnlyClock`) builds `time.Date(0, 1, 1, h, m, s, ns,
-  location)`. `4a157bb1f` moved the year from 1 to 0, but LMT applies to year 0 too. `clockBound` and
+  location)`. `5b799e353` moved the year from 1 to 0, but LMT applies to year 0 too. `clockBound` and
   `parseClockState` (`:131`) do the same.
 - **What happens:** with the app `TimeZone` set to America/Toronto, submitting 14:45 stores
   `0000-01-01 14:45:00 -0517 LMT`. `.Clock()` is right, but `.UTC()` gives `20:02:32`, so a driver or JSON encoder
@@ -1011,7 +1011,7 @@ you triage. **INPUT** = needs an owner decision.
   - A form with any repeater, submitted with that input included, gets a 400. That happens when the JS isn't in the
     request path: a native submit before Alpine/htmx start, or a non-JS client.
   - The same form submitted the way `form_state.js` posts it reaches `Action`, with 0 or 1 rows. A real browser
-    against a native server also works at both `a227f6a` and HEAD (row added, typed, submitted, toast shown).
+    against a native server also works at both `6b58082c9` and HEAD (row added, typed, submitted, toast shown).
 - **Fix:** have `applyCompleteSubmission` ignore controls named by a repeater contract's path or `trigger_path` (they
   carry no value), or don't give the bookkeeping input a `name` (the JS finds it by its data attribute).
 
@@ -1104,31 +1104,31 @@ None of these exist at HEAD. Each is a feature request, so **INPUT**.
 
 ## Already fixed
 
-Three of these fixes carry commit dates older than `a227f6a` but are not its ancestors. They reached `main` through
-the merges `75bcb481a` and `7efaf7843`.
+Three of these fixes carry commit dates older than `6b58082c9` but are not its ancestors. They reached `main` through
+the merges `b3d8e2147` and `23ce8e289`.
 
 - **docs #2, action-hook half:** `ctx.Halt` returned from `BeforeAction`, `Action` or `AfterAction` gave a 500.
-  - Fixed by `9b703a16a` "Render returned action halts as form rejections" (AUDIT FM120), merged in `ba1b2eaaf`.
+  - Fixed by `0db637060` "Render returned action halts as form rejections" (AUDIT FM120), merged in `dc46e655b`.
   - Now: 422, the form is re-rendered with its draft, and the halt toast is shown (`core/form/halt.go:11`,
     `form_resolvers.go:835-842`).
   - The live-hook half is still open: D8.
 - **docs #5:** `MinDate(time.Now())` on a date-only field refused today.
-  - Fixed by `bb3e0416f` "Fields: a date-only field keeps its calendar date in every zone" (merge `7efaf7843`). Bounds
+  - Fixed by `720e4fc37` "Fields: a date-only field keeps its calendar date in every zone" (merge `23ce8e289`). Bounds
     and posted values are both calendar dates (`core/field/components/time_concrete.go:199-216`, `dateBound` `:250`).
   - Residue for date-time fields: D33.
-- **docs #24:** `MinLength(3)` alone said "between 3 and 100". Fixed by `f985880e4` "Fields: text inputs have no
-  default maximum length" (merge `75bcb481a`).
-- **docs #26, partly:** time-only values are now on year 0 (`4a157bb1f`), but the LMT offset remains: D32.
-- **T5:** `Can`/`CanFn` now hides the button (`0651f0fc1` "Actions: a button whose action refuses the request is
+- **docs #24:** `MinLength(3)` alone said "between 3 and 100". Fixed by `904567772` "Fields: text inputs have no
+  default maximum length" (merge `b3d8e2147`).
+- **docs #26, partly:** time-only values are now on year 0 (`5b799e353`), but the LMT offset remains: D32.
+- **T5:** `Can`/`CanFn` now hides the button (`0b747ef1f` "Actions: a button whose action refuses the request is
   hidden").
   - A bulk action's button still shows, because its `Can` needs the selection; the route answers 403. This is
     documented at `core/action/actions/action_resolvable.go:145-151`.
   - `Can` hides, it doesn't disable.
-- **F5:** chips show the filter's label (`eeab2306c` "Table: name filter chips by the filter's label").
+- **F5:** chips show the filter's label (`997ceac84` "Table: name filter chips by the filter's label").
 
 ### Not reproduced / not Iridium bugs
 
-- **docs #1:** "a form with a repeater never reaches Action". Not reproduced at `a227f6a` or HEAD.
+- **docs #1:** "a form with a repeater never reaches Action". Not reproduced at `6b58082c9` or HEAD.
   - The same form run natively in a real browser saved as expected: empty, and with a row added.
   - The "200 with an empty form whose `hx-post` is the panel root" is the normal success response. The body is
     re-rendered against the post route and the `Hx-Location` header navigates; it does so for every form.
