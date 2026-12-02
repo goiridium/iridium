@@ -1,6 +1,8 @@
 package network
 
 import (
+	"bytes"
+	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
 	"io"
@@ -8,6 +10,7 @@ import (
 	"mime"
 	"net/http"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -53,15 +56,17 @@ func GeneralRoutes(mux wrapper.Registrar) {
 	)))
 }
 
-// serveAsset answers one of Iridium's own assets. In production it sends the
-// brotli or gzip copy when the client accepts it. The URLs carry no version,
-// so the browser must check the asset again on every page load
-// (Cache-Control: no-cache): an ETag from the content sent, or its
-// modification time, lets it do that without downloading an unchanged file.
+// serveAsset answers one of Iridium's own assets. In production it sends an
+// embedded JS, CSS or SVG file gzip-compressed when the client accepts gzip;
+// the compressed copy is made on the first request and kept, since embedded
+// files can't change. The URLs carry no version, so the browser must check
+// the asset again on every page load (Cache-Control: no-cache): an ETag from
+// the content sent, or its modification time, lets it do that without
+// downloading an unchanged file.
 func serveAsset(w http.ResponseWriter, r *http.Request, fileSystem http.FileSystem, immutable bool) {
 	name := r.URL.Path
-	file, encoding := openAsset(w, r, fileSystem, name)
-	if file == nil {
+	file, err := fileSystem.Open(name)
+	if err != nil {
 		http.NotFound(w, r)
 		return
 	}
@@ -71,55 +76,98 @@ func serveAsset(w http.ResponseWriter, r *http.Request, fileSystem http.FileSyst
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
-
-	if encoding != "" {
-		w.Header().Set("Content-Encoding", encoding)
-		// The compressed bytes would be sniffed as a binary file.
-		w.Header().Set("Content-Type", mime.TypeByExtension(filepath.Ext(name)))
-	}
 	w.Header().Set("Cache-Control", "no-cache")
+
+	if config.Config.IsProduction() {
+		// The same URL is answered gzip or plain depending on
+		// Accept-Encoding, so a shared cache must key on it.
+		w.Header().Add("Vary", "Accept-Encoding")
+		if immutable && compressible(name) && acceptsGzip(r) {
+			if gz := gzippedAsset(name, file); gz != nil {
+				w.Header().Set("Content-Encoding", "gzip")
+				// The compressed bytes would be sniffed as a binary file.
+				w.Header().Set("Content-Type", mime.TypeByExtension(filepath.Ext(name)))
+				w.Header().Set("ETag", gz.tag)
+				http.ServeContent(w, r, name, info.ModTime(), bytes.NewReader(gz.data))
+				return
+			}
+		}
+	}
+
 	if info.ModTime().IsZero() {
-		if tag := assetTag(file, name+encodingSuffix(encoding), immutable); tag != "" {
+		if tag := assetTag(file, name, immutable); tag != "" {
 			w.Header().Set("ETag", tag)
 		}
 	}
 	http.ServeContent(w, r, name, info.ModTime(), file)
 }
 
-// openAsset opens the copy of the asset name to send: in production the
-// brotli or gzip one when the client accepts that encoding and the copy
-// exists, otherwise the file itself. It returns the encoding of the copy (""
-// for the file itself), and a nil file when there is none.
-func openAsset(w http.ResponseWriter, r *http.Request, fileSystem http.FileSystem, name string) (http.File, string) {
-	if config.Config.IsProduction() {
-		// The same URL is answered brotli, gzip or plain depending on
-		// Accept-Encoding, so a shared cache must key on it.
-		w.Header().Add("Vary", "Accept-Encoding")
-		accepted := r.Header.Get("Accept-Encoding")
-		for _, encoding := range []string{"br", "gzip"} {
-			if !strings.Contains(accepted, encoding) {
-				continue
-			}
-			if file, err := fileSystem.Open(name + encodingSuffix(encoding)); err == nil {
-				return file, encoding
-			}
-		}
+// compressible reports whether an asset is text that gzip shrinks. Images and
+// fonts are compressed already.
+func compressible(name string) bool {
+	switch strings.ToLower(filepath.Ext(name)) {
+	case ".js", ".mjs", ".css", ".svg", ".json", ".map", ".txt", ".html", ".xml", ".wasm":
+		return true
 	}
-	file, err := fileSystem.Open(name)
-	if err != nil {
-		return nil, ""
-	}
-	return file, ""
+	return false
 }
 
-func encodingSuffix(encoding string) string {
-	switch encoding {
-	case "br":
-		return ".br"
-	case "gzip":
-		return ".gz"
+// acceptsGzip reports whether the request's Accept-Encoding allows gzip: listed
+// by name or as "*", without q=0.
+func acceptsGzip(r *http.Request) bool {
+	for _, part := range strings.Split(r.Header.Get("Accept-Encoding"), ",") {
+		coding, params, _ := strings.Cut(strings.TrimSpace(part), ";")
+		coding = strings.ToLower(strings.TrimSpace(coding))
+		if coding != "gzip" && coding != "*" {
+			continue
+		}
+		if q, ok := strings.CutPrefix(strings.ReplaceAll(params, " ", ""), "q="); ok {
+			if value, err := strconv.ParseFloat(q, 64); err == nil && value == 0 {
+				continue
+			}
+		}
+		return true
 	}
-	return ""
+	return false
+}
+
+// gzipAsset is the gzip-compressed copy of an embedded asset and its ETag.
+type gzipAsset struct {
+	once sync.Once
+	data []byte
+	tag  string
+}
+
+// gzippedAssets holds the compressed copy of each embedded asset sent so far.
+var gzippedAssets sync.Map
+
+// gzippedAsset returns the gzip copy of the embedded asset name, compressing
+// it from file the first time; nil when it can't be read or compressing it
+// doesn't make it smaller. It rewinds file to its start.
+func gzippedAsset(name string, file io.ReadSeeker) *gzipAsset {
+	entry, _ := gzippedAssets.LoadOrStore(name, &gzipAsset{})
+	gz := entry.(*gzipAsset)
+	gz.once.Do(func() {
+		raw, err := io.ReadAll(file)
+		if err != nil {
+			return
+		}
+		var out bytes.Buffer
+		writer, err := gzip.NewWriterLevel(&out, gzip.BestCompression)
+		if err != nil {
+			return
+		}
+		if _, err := writer.Write(raw); err != nil || writer.Close() != nil || out.Len() >= len(raw) {
+			return
+		}
+		sum := sha256.Sum256(out.Bytes())
+		gz.data = out.Bytes()
+		gz.tag = `"` + hex.EncodeToString(sum[:16]) + `"`
+	})
+	if _, err := file.Seek(0, io.SeekStart); err != nil || gz.data == nil {
+		return nil
+	}
+	return gz
 }
 
 // assetTags remembers the ETag of each embedded file assetTag has hashed.

@@ -5,7 +5,7 @@
   "description": "Browser assets for Iridium, the Go admin panel framework: the JS bundle and stylesheet Go embeds.",
   "type": "module",
   "scripts": {
-    "build:css": "npx --no -- @tailwindcss/cli -i ./static/iridium.css -o ./static/assets/css/iridium.css --minify && npx --no -- @tailwindcss/cli -i ./static/ir-theme.css -o ./static/assets/css/ir-theme.css --minify && node -e \"const fs=require('fs'),zlib=require('zlib');for(const name of ['iridium.css','ir-theme.css']){const path='./static/assets/css/'+name,input=fs.readFileSync(path);fs.writeFileSync(path+'.gz',zlib.gzipSync(input));fs.writeFileSync(path+'.br',zlib.brotliCompressSync(input));}\"",
+    "build:css": "npx --no -- @tailwindcss/cli -i ./static/iridium.css -o ./static/assets/css/iridium.css --minify && npx --no -- @tailwindcss/cli -i ./static/ir-theme.css -o ./static/assets/css/ir-theme.css --minify",
     "prebuild:js": "node scripts/check-frontend-dependencies.mjs",
     "build:js": "vite build",
     "build": "npm run build:js && npm run build:css",
@@ -22,8 +22,7 @@
     "@tailwindcss/cli": "4.3.4",
     "tailwindcss": "4.3.4",
     "terser": "^5.44.1",
-    "vite": "^6.4.6",
-    "vite-plugin-compression": "^0.5.1"
+    "vite": "^6.4.6"
   },
   "dependencies": {
     "@alpinejs/anchor": "^3.15.0",

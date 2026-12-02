@@ -1,9 +1,13 @@
 package network
 
 import (
+	"bytes"
+	"compress/gzip"
+	"io"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -58,8 +62,8 @@ func TestEveryBuiltAssetIsServedFromTheEmbeddedFiles(t *testing.T) {
 	}
 }
 
-// In production one URL is answered brotli, gzip or plain depending on
-// Accept-Encoding; without Vary a shared cache hands brotli to a client that
+// In production one URL is answered gzip or plain depending on
+// Accept-Encoding; without Vary a shared cache hands gzip to a client that
 // cannot read it. And the asset directories are not browsable.
 func TestStaticAssetsVaryOnEncodingAndListNoDirectories(t *testing.T) {
 	previous := config.Config
@@ -83,7 +87,7 @@ func TestStaticAssetsVaryOnEncodingAndListNoDirectories(t *testing.T) {
 // Iridium's own bundle (iridium.js, iridium.css, the chart and date picker
 // scripts) is embedded, so it has no modification time, and it was sent with
 // no validator: every full page load downloaded all of it again. Each copy
-// sent (plain, brotli, gzip) now has an ETag from its content, a request
+// sent (plain, gzip) now has an ETag from its content, a request
 // carrying it gets 304, and no-cache makes the browser check on every load
 // since the URLs carry no version.
 func TestStaticAssetsCanBeRevalidated(t *testing.T) {
@@ -94,7 +98,7 @@ func TestStaticAssetsCanBeRevalidated(t *testing.T) {
 		config.Config = config.New()
 		config.Config.AppEnv, _ = config.ParseEnv(appEnv)
 		tags := map[string]string{}
-		for _, encoding := range []string{"", "br", "gzip"} {
+		for _, encoding := range []string{"", "br", "gzip", "gzip, deflate, br"} {
 			first := serveStatic(t, "/static/assets/js/iridium.js", encoding)
 			tag := first.Header().Get("ETag")
 			if first.Code != http.StatusOK || tag == "" || first.Header().Get("Cache-Control") != "no-cache" {
@@ -114,8 +118,61 @@ func TestStaticAssetsCanBeRevalidated(t *testing.T) {
 				t.Fatalf("%s, Accept-Encoding %q: revalidating got %d with %d bytes, want 304 and no body", appEnv, encoding, again.Code, again.Body.Len())
 			}
 		}
-		if appEnv == "production" && (tags["br"] == tags[""] || tags["gzip"] == tags[""]) {
-			t.Fatalf("the compressed copies share the plain copy's ETag: %v", tags)
+		if appEnv == "production" && tags["gzip"] == tags[""] {
+			t.Fatalf("the gzip copy shares the plain copy's ETag: %v", tags)
+		}
+	}
+}
+
+// The bundle no longer carries .gz and .br copies of each file, so in
+// production Iridium gzips its embedded JS and CSS itself: a client that
+// accepts gzip gets the file compressed, and one that doesn't, or refuses it
+// with q=0, or a development server, gets it as it is. On the old code, with
+// no .gz files built, every response was plain.
+func TestProductionGzipsEmbeddedAssets(t *testing.T) {
+	previous := config.Config
+	t.Cleanup(func() { config.Config = previous })
+
+	for _, asset := range []struct{ url, file, contentType string }{
+		{"/static/assets/js/iridium.js", "js/iridium.js", "text/javascript"},
+		{"/static/assets/css/iridium.css", "css/iridium.css", "text/css"},
+	} {
+		want, err := os.ReadFile(filepath.Join("..", "static", "assets", filepath.FromSlash(asset.file)))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		config.Config = config.New()
+		config.Config.AppEnv = config.EnvProduction
+		response := serveStatic(t, asset.url, "gzip, deflate, br")
+		if response.Code != http.StatusOK || response.Header().Get("Content-Encoding") != "gzip" {
+			t.Fatalf("%s: status %d, Content-Encoding %q; want 200 gzip", asset.url, response.Code, response.Header().Get("Content-Encoding"))
+		}
+		if got := response.Header().Get("Content-Type"); !strings.HasPrefix(got, asset.contentType) {
+			t.Errorf("%s: Content-Type %q, want %s", asset.url, got, asset.contentType)
+		}
+		if response.Body.Len() >= len(want) {
+			t.Errorf("%s: sent %d bytes for a %d-byte file", asset.url, response.Body.Len(), len(want))
+		}
+		reader, err := gzip.NewReader(bytes.NewReader(response.Body.Bytes()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := io.ReadAll(reader)
+		if err != nil || !bytes.Equal(got, want) {
+			t.Fatalf("%s: the gzip body doesn't decompress to the file (%d bytes, error %v)", asset.url, len(got), err)
+		}
+
+		for _, accept := range []string{"", "br", "gzip;q=0, br", "identity"} {
+			if plain := serveStatic(t, asset.url, accept); plain.Header().Get("Content-Encoding") != "" || !bytes.Equal(plain.Body.Bytes(), want) {
+				t.Errorf("%s, Accept-Encoding %q: Content-Encoding %q, want the file as it is", asset.url, accept, plain.Header().Get("Content-Encoding"))
+			}
+		}
+
+		config.Config = config.New()
+		config.Config.AppEnv = config.EnvDevelopment
+		if dev := serveStatic(t, asset.url, "gzip"); dev.Header().Get("Content-Encoding") != "" {
+			t.Errorf("%s in development: Content-Encoding %q, want the file as it is", asset.url, dev.Header().Get("Content-Encoding"))
 		}
 	}
 }

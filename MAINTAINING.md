@@ -47,8 +47,8 @@ Never hand-edit these; change their source and regenerate:
 | `static/assets` | `npm run build` |
 
 **Bundle rebuilds:**
-- The compressed `.gz` and `.br` copies differ on every build. Restore the ones whose source file didn't change
-  before committing.
+- Only the files themselves are committed. In production Iridium gzips its embedded JS and CSS on the first
+  request for each (`network/http.go`), so there are no `.gz` or `.br` copies to build or commit.
 - Rebuild once per merge, not once per commit, so merges don't conflict on hashed file names.
 - If two branches both rebuilt it, take one side's `static/assets` and rebuild after the merge.
 
