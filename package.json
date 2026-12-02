@@ -1,14 +1,14 @@
 {
   "name": "iridium",
-  "version": "1.0.0",
-  "description": "Iridium is an Admin Panel builder stylized like [ShadCN](https://ui.shadcn.com/), built with [HTMX](https://htmx.org/) & [Alpine.js](https://alpinejs.dev/), and ready for use in developing lean full-stack applications all in GoLang.",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Browser assets for Iridium, the Go admin panel framework: the JS bundle and stylesheet Go embeds.",
   "type": "module",
   "scripts": {
     "build:css": "npx --no -- @tailwindcss/cli -i ./static/iridium.css -o ./static/assets/css/iridium.css --minify && npx --no -- @tailwindcss/cli -i ./static/ir-theme.css -o ./static/assets/css/ir-theme.css --minify && node -e \"const fs=require('fs'),zlib=require('zlib');for(const name of ['iridium.css','ir-theme.css']){const path='./static/assets/css/'+name,input=fs.readFileSync(path);fs.writeFileSync(path+'.gz',zlib.gzipSync(input));fs.writeFileSync(path+'.br',zlib.brotliCompressSync(input));}\"",
     "prebuild:js": "node scripts/check-frontend-dependencies.mjs",
     "build:js": "vite build",
     "build": "npm run build:js && npm run build:css",
-    "dev": "vite",
     "test": "npm run test:js && bash scripts/test-all.sh",
     "test:js": "node --test test/js/*.test.js",
     "test:verbose": "bash scripts/test-all.sh --verbose",

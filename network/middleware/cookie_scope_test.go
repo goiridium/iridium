@@ -116,7 +116,7 @@ func TestCookiesUseTheConfiguredPrefix(t *testing.T) {
 	previousConfig, previousStore, previousFactory := config.Config, auth.Store, user.UserFactory
 	t.Cleanup(func() { config.Config, auth.Store, user.UserFactory = previousConfig, previousStore, previousFactory })
 	config.Config = config.New()
-	config.Config.CookiePrefix = "cps-"
+	config.Config.CookiePrefix = "app-"
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
 	hash, err := ctxBase.HashPassword("correct horse")
 	if err != nil {
@@ -128,7 +128,7 @@ func TestCookiesUseTheConfiguredPrefix(t *testing.T) {
 
 	csrf := httptest.NewRecorder()
 	CSRF(okHandler).ServeHTTP(csrf, httptest.NewRequest(http.MethodGet, "/admin", nil))
-	setCookie(t, csrf, "cps-csrf")
+	setCookie(t, csrf, "app-csrf")
 
 	loginRequest := httptest.NewRequest(http.MethodPost, "/admin/login", nil)
 	loginRequest.AddCookie(otherApp)
@@ -137,8 +137,8 @@ func TestCookiesUseTheConfiguredPrefix(t *testing.T) {
 	if _, err := loginCtx.LoginUser("admin@example.test", "correct horse"); err != nil {
 		t.Fatalf("LoginUser: %v", err)
 	}
-	session := setCookie(t, login, "cps-session")
-	setCookie(t, login, "cps-anon-id")
+	session := setCookie(t, login, "app-session")
+	setCookie(t, login, "app-anon-id")
 
 	signedIn := httptest.NewRequest(http.MethodGet, "/admin/users", nil)
 	signedIn.AddCookie(otherApp)

@@ -19,12 +19,12 @@ import (
 	"github.com/goiridium/iridium/core/form"
 )
 
-type fillMutatorChannel struct {
+type fillMutatorDevice struct {
 	ID  uint
-	DEV int
+	Code int
 }
 
-// A stored DEV of 80 means splicer unit 0, and the select's options are the
+// A stored code of 80 means unit 0, and the select's options are the
 // unit numbers, so MutateStateBeforeFill translates the stored value into an
 // option. The form resolves once before the fill mutators run, and that pass
 // dropped 80 from the select because it is not an option: the mutator
@@ -32,15 +32,15 @@ type fillMutatorChannel struct {
 // loaded value.
 func TestFillMutatorReceivesTheLoadedValue(t *testing.T) {
 	configureStatefulForms(t)
-	batch.RegisterUserType[fillMutatorChannel]()
+	batch.RegisterUserType[fillMutatorDevice]()
 	viewdefaults.RegisterDefaultViews()
-	rows := []fillMutatorChannel{{ID: 1, DEV: 80}}
+	rows := []fillMutatorDevice{{ID: 1, Code: 80}}
 	var received []string
-	dev := fields.NewSelect[fillMutatorChannel]("DEV").
-		OptionsFn(func(*ctxForm.Field[fillMutatorChannel]) []collections.Pair[string, string] {
+	dev := fields.NewSelect[fillMutatorDevice]("Code").
+		OptionsFn(func(*ctxForm.Field[fillMutatorDevice]) []collections.Pair[string, string] {
 			return []collections.Pair[string, string]{{Key: "0", Value: "Unit 1"}, {Key: "1", Value: "Unit 2"}}
 		}).
-		MutateStateBeforeFill(func(state string, _ *ctxForm.Field[fillMutatorChannel]) (string, error) {
+		MutateStateBeforeFill(func(state string, _ *ctxForm.Field[fillMutatorDevice]) (string, error) {
 			received = append(received, state)
 			unit, err := strconv.Atoi(state)
 			if err != nil || unit < 80 {
@@ -48,10 +48,10 @@ func TestFillMutatorReceivesTheLoadedValue(t *testing.T) {
 			}
 			return strconv.Itoa(unit - 80), nil
 		})
-	definition := form.New[fillMutatorChannel](slicedriver.New(&rows, nil)).
+	definition := form.New[fillMutatorDevice](slicedriver.New(&rows, nil)).
 		Operation("edit").
-		Schema(layout.NewGrid[fillMutatorChannel]("container").Schema(
-			layout.NewFieldSet[fillMutatorChannel]("SplicerSettings").Schema(dev),
+		Schema(layout.NewGrid[fillMutatorDevice]("container").Schema(
+			layout.NewFieldSet[fillMutatorDevice]("UnitSettings").Schema(dev),
 		))
 	resolvable := form.NewFormResolvable("channels/{id}", definition)
 	request := httptest.NewRequest(http.MethodGet, "/channels/1/form", nil)
@@ -65,8 +65,8 @@ func TestFillMutatorReceivesTheLoadedValue(t *testing.T) {
 	if err := checkpoint.Component().Render(context.Background(), &markup); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(markup.String(), `name="DEV" value="0"`) {
-		t.Fatalf("DEV does not render unit 0:\n%s", markup.String())
+	if !strings.Contains(markup.String(), `name="Code" value="0"`) {
+		t.Fatalf("Code does not render unit 0:\n%s", markup.String())
 	}
 }
 
@@ -74,17 +74,17 @@ func TestFillMutatorReceivesTheLoadedValue(t *testing.T) {
 // mutator, as before.
 func TestFillMutatorReceivesTheDefaultForAnEmptyValue(t *testing.T) {
 	configureStatefulForms(t)
-	batch.RegisterUserType[fillMutatorChannel]()
+	batch.RegisterUserType[fillMutatorDevice]()
 	viewdefaults.RegisterDefaultViews()
 	var received []string
-	dev := fields.NewInput[fillMutatorChannel]("DEV").
+	dev := fields.NewInput[fillMutatorDevice]("Code").
 		DefaultValue("81").
-		MutateStateBeforeFill(func(state string, _ *ctxForm.Field[fillMutatorChannel]) (string, error) {
+		MutateStateBeforeFill(func(state string, _ *ctxForm.Field[fillMutatorDevice]) (string, error) {
 			received = append(received, state)
 			return state, nil
 		})
-	var rows []fillMutatorChannel
-	definition := form.New[fillMutatorChannel](slicedriver.New(&rows, nil)).Schema(dev)
+	var rows []fillMutatorDevice
+	definition := form.New[fillMutatorDevice](slicedriver.New(&rows, nil)).Schema(dev)
 	resolvable := form.NewFormResolvable("channels", definition)
 	renderStatefulFormRequest(t, resolvable, httptest.NewRequest(http.MethodGet, "/channels/form", nil))
 

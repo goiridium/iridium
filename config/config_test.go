@@ -117,7 +117,7 @@ func TestCookieNamesUseTheConfiguredPrefix(t *testing.T) {
 }
 
 func TestCookiePrefixRefusesCharactersCookieNamesCannotHold(t *testing.T) {
-	for _, prefix := range []string{"", "cps-", "App_1.v2-"} {
+	for _, prefix := range []string{"", "app-", "App_1.v2-"} {
 		if err := validateCookiePrefix(prefix); err != nil {
 			t.Errorf("validateCookiePrefix(%q) = %v, want nil", prefix, err)
 		}
