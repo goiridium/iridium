@@ -32,8 +32,8 @@ This file is for an agent working **on Iridium itself**. Building an app with Ir
 | `view` | templ views |
 | `static/js` | Alpine components and htmx extensions; `static/assets` is the built bundle, committed |
 | `i18n/translations` | Message catalogues; every user-facing string has a key |
-| `cmd/iridium`, `cmd/alias`, `tools/generate_builders` | The CLI (`init`, `make:resource`, `make:agents`, `prune:aliases`), the alias generator, the builder generator |
-| `test/integration`, `test/e2e`, `test/js`, `tests/form_workflows` | Integration apps, the Playwright suite and its server, JS unit tests, the owner's form workflow tests |
+| `cmd/iridium`, `cmd/alias`, `internal/cmd/genbuilders` | The CLI (`init`, `make:resource`, `make:agents`, `prune:aliases`), the alias generator, the builder generator |
+| `test/integration`, `test/e2e`, `test/js`, `test/form_workflows` | Integration apps, the Playwright suite and its server, JS unit tests, the owner's form workflow tests |
 
 ## Generated files
 
@@ -41,7 +41,7 @@ Never hand-edit these; change their source and regenerate:
 
 | Files | Regenerate with |
 |---|---|
-| `// GENERATED METHODS` blocks in builders | `go run tools/generate_builders/main.go` (templates in `tools/generate_builders/templates`) |
+| `// GENERATED METHODS` blocks in builders | `go run internal/cmd/genbuilders/main.go` (templates in `internal/cmd/genbuilders/templates`) |
 | `*_templ.go` | `go tool templ generate` |
 | `*_iridium.go` | `go generate ./...` (the alias generator in `cmd/alias`) |
 | `static/assets` | `npm run build` |

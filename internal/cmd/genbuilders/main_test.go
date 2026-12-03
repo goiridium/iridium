@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/tools/generate_builders/templates/rules"
+	"github.com/goiridium/iridium/internal/cmd/genbuilders/templates/rules"
 )
 
 func TestGenerateRuleMethodsSupportsComposedInlineFieldColumns(t *testing.T) {
@@ -49,8 +49,8 @@ func TestRuleTemplateErrorsFailTheRun(t *testing.T) {
 }
 
 // Loading the generator must not touch the file system: an init function
-// created tools/generate_builders under the working directory, so running
-// these tests left tools/generate_builders/tools/generate_builders behind.
+// created internal/cmd/genbuilders under the working directory, so running
+// these tests left internal/cmd/genbuilders/internal/cmd/genbuilders behind.
 func TestLoadingTheGeneratorCreatesNoDirectories(t *testing.T) {
 	if os.Getenv("GENERATE_BUILDERS_CHILD") == "1" {
 		return
@@ -75,7 +75,7 @@ func TestLoadingTheGeneratorCreatesNoDirectories(t *testing.T) {
 // the generator's output: either a hand edit inside the block (which the next
 // `go generate` would erase) or a template change that was never regenerated.
 func TestGeneratedBuildersAreUpToDate(t *testing.T) {
-	t.Chdir("../..")
+	t.Chdir("../../..") // the repository root, where the builders' paths start
 	stale, err := staleFiles(builderConfigs())
 	if err != nil {
 		t.Fatal(err)
