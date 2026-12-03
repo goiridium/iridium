@@ -19,6 +19,21 @@ cat "$IRIDIUM/MIGRATING.md"           # breaking changes, when upgrading an app
 Read a builder's doc comment before guessing what it does; most of them say exactly when they run and what they
 refuse.
 
+**Commands.** Install the CLI at the version the app uses, so its output matches the library:
+
+```sh
+go install github.com/goiridium/iridium/cmd/iridium@$(go list -m -f '{{.Version}}' github.com/goiridium/iridium)
+```
+
+| Command | What it does |
+|---|---|
+| `iridium init [path]` | A new project (default `./iridium`). Writes AGENTS.md and CLAUDE.md too; `--agents=false` skips them |
+| `iridium make:resource Model [ModelPath] [Package]` | Scaffolds list, view, create and edit pages in `./iridium/resources/<package>_resource` (model read from `./models/<model>.go` by default). `--force` overwrites |
+| `iridium make:agents [path]` | Rewrites this guide for the installed version, as `iridium_agents.md` beside an existing AGENTS.md; `--force` overwrites it |
+| `go generate ./...` | Writes each package's alias file (`*_iridium.go`) from its `go:generate` line; see [Generated aliases](#generated-aliases) |
+| `iridium prune:aliases ./...` | Strips the alias helpers nothing uses, so packages compile several times faster. `--dry-run` lists them first |
+| `templ generate` | Only if the app has `.templ` views of its own |
+
 ---
 
 ## Short guide
@@ -28,7 +43,8 @@ refuse.
    settings (secure cookies, HSTS, login throttling); set `AppEnv = config.EnvDevelopment` for local work only.
 2. **Build a panel**, give it the standard middleware, and list its resources and pages in `PanelItems`.
 3. **One resource per model**: `iridium make:resource Model` scaffolds the list, view, create and edit pages; then
-   add columns to `Table`, fields to `Form` (create and edit) and display fields to `Details` (view).
+   run `go generate ./...` for its [aliases](#generated-aliases), then add columns to `ListTable`, fields to
+   `RecordForm` (create and edit) and display fields to `Details` (view). Prune the aliases once it compiles.
 4. **Drivers**: call `gormdriver.SetGlobalDB(db)` once, then build each model's driver with `gormdriver.New[T]()`;
    configure it once and share it. Use `slicedriver.New(&rows, nil)` in tests.
 5. **Access control lives in three places**: `CanAccess` on pages, navigation groups and resources,
@@ -79,7 +95,7 @@ func main() {
 	admin := panel.New(mux).
 		ID("admin").
 		Path("admin").
-		PanelItems(order_resource.OrderResource(gormdriver.New[models.Order]())).
+		PanelItems(order_resource.New(gormdriver.New[models.Order]())).
 		Middleware(middleware.Recovery, middleware.SecurityHeaders, middleware.CSRF).
 		PanelMiddleware(middleware.Compression, middleware.Spa, middleware.ErrorPages)
 
@@ -113,6 +129,57 @@ func main() {
   per request with a typed context.
 - Every on/off builder takes an optional bool: `Sortable()` turns it on, `Sortable(false)` off, so a condition passes
   straight through (`Required(isNew)`).
+
+### Generated aliases
+
+Every builder is generic over the model, so `fields.NewInput[Order]("Reference")` repeats the type on every line.
+The alias generator writes short, typed helpers for one model into its package: `FormInput("Reference")`,
+`TextColumn("Total")`, `SelectFilter("Status")`. This is the usual way to write tables and forms:
+
+1. **One package per model.** The helpers have plain names (`Form`, `Table`, `FormInput`, `RowAction`, ...) and
+   types named after the model (`OrderTable`, `OrderForm`, `OrderResource`), so two models in one package
+   collide. Don't declare those names yourself: `make:resource` uses `New`, `ListTable` and `RecordForm`.
+2. **Add the line** at the top of a file in that package (`make:resource` writes it), then run `go generate ./...`:
+
+   ```go
+   //go:generate go run github.com/goiridium/iridium/cmd/alias -type=Order -source=models/order.go
+   package order_resource
+   ```
+
+   - `-type`: the struct. It is `any` for pages with no model.
+   - `-source`: the file declaring it, relative to the module root. Leave it out when the struct is in the same file.
+   - `-templates=form,table`: only those helpers. The default is all of them (`form`, `table`, `filter`, `action`,
+     `resource`, `page`, `widget`, `general`).
+
+   It writes `<file>_iridium.go` beside the file. Never edit that file; run `go generate` again instead.
+3. **Write the code with the helpers:**
+
+   ```go
+   func ListTable(d driver.IDriver[models.Order]) *OrderTable {
+   	return Table(d).Columns(
+   		TextColumn("Reference").Sortable().Searchable(),
+   		BadgeColumn("Status"),
+   	).Filters(SelectFilter("Status").Options(statusOptions))
+   }
+
+   func RecordForm(d driver.IDriver[models.Order]) *OrderForm {
+   	return Form(d).Schema(
+   		FormInput("Reference").Required(),
+   		FormSelect("Status").Options(statusOptions),
+   	)
+   }
+   ```
+
+   `OrderTable`, `OrderForm` and `OrderResource` are the generated types, and `FieldContext` and
+   `TableCellContext` the callbacks' contexts. The pages are `ListPage(table)`, `ViewPage(form)`, `CreatePage(form)` and
+   `EditPage(form)`, or `PanelTablePage`, `PanelFormPage` and `PanelFormRecordPage` with a name of your own. The
+   rest of this guide writes the generic form, and every builder there has a helper: `Form<Field>` for fields and
+   layouts, `Display<Field>`, `<Kind>Column`, `<Kind>Filter`, `RowAction`, `BulkAction`, `HeaderAction`,
+   `GroupedActions`, `MenuAction`, `TableWidget`, `StatWidget`.
+4. **Prune once it compiles:** `iridium prune:aliases ./...`. Go compiles every helper in every package whether
+   it is used or not, and a pruned file compiles several times faster. A pruned file starts with
+   `// Pruned by iridium prune:aliases`. If an `undefined:` error then names a helper (`FormSelect`), run
+   `go generate` to restore them all, write the code, and prune again. Never write a missing helper by hand.
 
 ### Configuration
 
@@ -564,7 +631,7 @@ func TestPanelServesItsPages(t *testing.T) {
 	orders := []models.Order{{ID: 1, Reference: "A-1"}}
 	mux := http.NewServeMux()
 	admin := panel.New(mux).ID("admin").Path("admin").
-		PanelItems(order_resource.OrderResource(slicedriver.New(&orders, nil)))
+		PanelItems(order_resource.New(slicedriver.New(&orders, nil)))
 	iridium.NewApp(cfg).RegisterPanels(admin).Initialize(mux)
 
 	// table/data serves the table's rows.
@@ -591,7 +658,5 @@ tests, Iridium's own Playwright setup (`playwright.config.ts`, `test/e2e`) is a 
 - Forms that read `ctx.Request.FormValue` (CRLF line breaks, unvalidated values).
 - Removing middleware from the scaffold's list without knowing what it guards (recovery, security headers, CSRF).
 - Editing files marked `GENERATED` or `*_iridium.go`; regenerate them instead (`go generate ./...`).
-- Running `iridium prune:aliases` unless the developer asks. It removes the generated helpers nothing uses, which
-  speeds up compiles, but a pruned file starts with `// Pruned by iridium prune:aliases`. Then an `undefined:` error
-  for a helper such as `FormSelect` means the helper was pruned: run `go generate` for that file to restore every
-  helper, rather than writing the helper yourself.
+- Putting two models' aliases in one package, or writing a helper a prune removed (see
+  [Generated aliases](#generated-aliases)).

@@ -144,8 +144,8 @@ func TestGeneratedResources(t *testing.T) {
 	orders := []form.Order{{ID: 1, Total: 12}}
 	mux := http.NewServeMux()
 	admin := panel.New(mux).ID("admin").Path("admin").PanelItems(
-		user_resource.UserResource(slicedriver.New(&users, nil)),
-		order_resource.OrderResource(slicedriver.New(&orders, nil)),
+		user_resource.New(slicedriver.New(&users, nil)),
+		order_resource.New(slicedriver.New(&orders, nil)),
 	)
 	iridium.NewApp(cfg).RegisterPanels(admin).Initialize(mux)
 
@@ -204,6 +204,14 @@ func TestMakeResourceBuildsAndServesTheResource(t *testing.T) {
 	writeFile(t, viewFile, filled)
 
 	writeFile(t, filepath.Join(dir, "harness", "harness_test.go"), resourceHarness)
+	// The resource writes its alias helpers on go generate; none of its own
+	// names may clash with them (Form, Table, OrderResource, ...).
+	runGo(t, dir, "generate", "./...")
+	for _, resource := range []string{"user_resource", "order_resource"} {
+		if _, err := os.Stat(filepath.Join(dir, "iridium", "resources", resource, "resource_iridium.go")); err != nil {
+			t.Errorf("go generate wrote no aliases for %s: %v", resource, err)
+		}
+	}
 	runGo(t, dir, "vet", "./...")
 	runGo(t, dir, "test", "-count=1", "./...")
 }

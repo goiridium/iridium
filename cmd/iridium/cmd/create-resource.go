@@ -62,7 +62,7 @@ model name in lower case). The files are written to
 			return fmt.Errorf("resource name %q names a package: use lower-case letters, digits and underscores, starting with a letter", resourceName)
 		}
 
-		importPath, packageName, err := modelPackage(modelPath, modelName)
+		importPath, packageName, source, err := modelPackage(modelPath, modelName)
 		if err != nil {
 			return err
 		}
@@ -110,6 +110,7 @@ model name in lower case). The files are written to
 		data := map[string]string{
 			"Package":     resourceName + "_resource",
 			"ModelName":   modelName,
+			"Source":      source,
 			"ModelImport": importSpec,
 			"Model":       qualifier + "." + modelName,
 			"TitleName":   cases.Title(language.English).String(strings.ReplaceAll(resourceName, "_", " ")),
@@ -132,37 +133,42 @@ func init() {
 
 // modelPackage reads the file that declares the model and returns the import
 // path and name of its package, the import path coming from the go.mod above
-// the file.
-func modelPackage(modelPath, modelName string) (importPath, packageName string, err error) {
+// the file, and the file's path from the module root (the alias generator's
+// -source).
+func modelPackage(modelPath, modelName string) (importPath, packageName, source string, err error) {
 	abs, err := filepath.Abs(modelPath)
 	if err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
 	file, err := parser.ParseFile(token.NewFileSet(), abs, nil, parser.SkipObjectResolution)
 	if err != nil {
-		return "", "", fmt.Errorf("reading the model %s (pass the file that declares it as ModelPath): %w", modelName, err)
+		return "", "", "", fmt.Errorf("reading the model %s (pass the file that declares it as ModelPath): %w", modelName, err)
 	}
 	if file.Name.Name == "main" {
-		return "", "", fmt.Errorf("%s is in package main, which the resource can't import; move the model to its own package", modelPath)
+		return "", "", "", fmt.Errorf("%s is in package main, which the resource can't import; move the model to its own package", modelPath)
 	}
 	if !declaresStruct(file, modelName) {
-		return "", "", fmt.Errorf("%s declares no struct type %s", modelPath, modelName)
+		return "", "", "", fmt.Errorf("%s declares no struct type %s", modelPath, modelName)
 	}
 
 	dir := filepath.Dir(abs)
 	moduleDir, modulePath, err := findModule(dir)
 	if err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
 	rel, err := filepath.Rel(moduleDir, dir)
 	if err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
 	importPath = modulePath
 	if rel != "." {
 		importPath += "/" + filepath.ToSlash(rel)
 	}
-	return importPath, file.Name.Name, nil
+	source, err = filepath.Rel(moduleDir, abs)
+	if err != nil {
+		return "", "", "", err
+	}
+	return importPath, file.Name.Name, filepath.ToSlash(source), nil
 }
 
 func declaresStruct(file *ast.File, name string) bool {
@@ -227,7 +233,8 @@ func writeTemplate(path, tpl string, data any) error {
 }
 
 // Templates
-const resourceTemplate = `package {{.Package}}
+const resourceTemplate = `//go:generate go run github.com/goiridium/iridium/cmd/alias -type={{.ModelName}} -source={{.Source}}
+package {{.Package}}
 
 import (
 	"github.com/goiridium/iridium/core/driver"
@@ -239,33 +246,36 @@ import (
 	{{.ModelImport}}
 )
 
-// {{.ModelName}}Resource is the admin section for {{.Model}}: a table of the
-// records and pages to view, create and edit one. Pass the driver that stores
-// them, for example gormdriver.New[{{.Model}}]() once gormdriver.SetGlobalDB
-// has run, and add the resource to a panel with PanelItems.
-func {{.ModelName}}Resource(d driver.IDriver[{{.Model}}]) *resource.BaseResource[{{.Model}}] {
+// New is the admin section for {{.Model}}: a table of the records and pages
+// to view, create and edit one. Pass the driver that stores them, for example
+// gormdriver.New[{{.Model}}]() once gormdriver.SetGlobalDB has run, and add
+// the resource to a panel with PanelItems.
+//
+// go generate writes typed helpers for {{.Model}} into this package
+// (TextColumn("Name"), FormInput("Name"), ...); run iridium prune:aliases once
+// the code compiles. The helpers take names such as Form, Table and
+// {{.ModelName}}Resource, so don't declare those here.
+func New(d driver.IDriver[{{.Model}}]) *resource.BaseResource[{{.Model}}] {
 	return resource.New[{{.Model}}]("{{.TitleName}}").
 		Pages(List(d), View(d), Create(d), Edit(d))
 }
 
 // List is the resource's first page: the table of records.
 func List(d driver.IDriver[{{.Model}}]) *pages.PanelTablePage[{{.Model}}] {
-	return pages.NewPanelTablePage[{{.Model}}]("List", "", Table(d)).
+	return pages.NewPanelTablePage[{{.Model}}]("List", "", ListTable(d)).
 		Title("{{.TitleName}}")
 }
 
-// Table lists the records. Add a column for each field to show, for example
-// columns.NewText[{{.Model}}]("Name") from
-// github.com/goiridium/iridium/core/table/column/columns.
-func Table(d driver.IDriver[{{.Model}}]) *table.TableDefinition[{{.Model}}] {
+// ListTable lists the records. Add a column for each field to show, for
+// example TextColumn("Name").
+func ListTable(d driver.IDriver[{{.Model}}]) *table.TableDefinition[{{.Model}}] {
 	return table.New[{{.Model}}](d).
 		Columns()
 }
 
-// Form is used by the create and edit pages. Add a field for each model
-// field to edit, for example fields.NewInput[{{.Model}}]("Name")
-// from github.com/goiridium/iridium/core/field/fields.
-func Form(d driver.IDriver[{{.Model}}]) *form.FormDefinitionResolvable[{{.Model}}] {
+// RecordForm is used by the create and edit pages. Add a field for each
+// model field to edit, for example FormInput("Name").
+func RecordForm(d driver.IDriver[{{.Model}}]) *form.FormDefinitionResolvable[{{.Model}}] {
 	return form.New[{{.Model}}](d).
 		Schema()
 }
@@ -291,10 +301,8 @@ func View(d driver.IDriver[{{.Model}}]) *pages.PanelFormRecordPage[{{.Model}}] {
 }
 
 // Details is what the view page shows. Add a display field for each value to
-// show, for example display.NewText[{{.Model}}]("Name") or
-// display.NewBadge[{{.Model}}]("Status") from
-// github.com/goiridium/iridium/core/field/display. Display fields show values
-// and are never saved.
+// show, for example DisplayText("Name") or DisplayBadge("Status"). Display
+// fields show values and are never saved.
 func Details(d driver.IDriver[{{.Model}}]) *form.FormDefinitionResolvable[{{.Model}}] {
 	return form.New[{{.Model}}](d).
 		Schema()
@@ -314,7 +322,7 @@ import (
 
 // Create adds a record.
 func Create(d driver.IDriver[{{.Model}}]) *pages.PanelFormPage[{{.Model}}] {
-	f := Form(d).Action(func(ctx *ctxform.FormSubmit[{{.Model}}]) error {
+	f := RecordForm(d).Action(func(ctx *ctxform.FormSubmit[{{.Model}}]) error {
 		_, err := ctx.Save()
 		return err
 	})
@@ -337,7 +345,7 @@ import (
 
 // Edit changes a record.
 func Edit(d driver.IDriver[{{.Model}}]) *pages.PanelFormRecordPage[{{.Model}}] {
-	f := Form(d).Action(func(ctx *ctxform.FormSubmit[{{.Model}}]) error {
+	f := RecordForm(d).Action(func(ctx *ctxform.FormSubmit[{{.Model}}]) error {
 		_, err := ctx.Save()
 		return err
 	})
