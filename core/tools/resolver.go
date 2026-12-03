@@ -64,6 +64,7 @@ func (r *Resolvable[Context, V]) Get(ctx Context) V {
 // translateOptions returns options with their labels in ctx's locale, or nil
 // when no label has a translation.
 func translateOptions(ctx any, options collections.IOrderedMap[string, string]) collections.IOrderedMap[string, string] {
+	options = collections.OrEmpty(options)
 	var translated collections.IOrderedMap[string, string]
 	for index, item := range options.Items() {
 		label, changed := i18n.AutoText(ctx, item.Value)
