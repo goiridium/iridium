@@ -11,7 +11,7 @@ This file is for an agent working **on Iridium itself**. Building an app with Ir
   finds the fix, and `git log -1 -- maintainers/AUDIT.md` names the removal commit, whose parent still holds the file
   (`git show <commit>^:maintainers/AUDIT.md`).
 - [MIGRATING.md](MIGRATING.md): what apps had to change; add to it when you break something.
-- The docs site (`iridium-specs`, served at docs.goiridium.dev): behaviour that apps rely on. When a change alters
+- The docs site (`iridium-docs`, served at docs.goiridium.dev): behaviour that apps rely on. When a change alters
   what an app developer sees, update the matching page there alongside it.
 - A builder's doc comment is its contract. Keep it true.
 
