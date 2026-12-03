@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
@@ -122,7 +122,7 @@ func TestHiddenRepeaterRowFieldKeepsItsRules(t *testing.T) {
 			repeater.NewRepeater[hiddenRowsModel]("Items").Schema(
 				fields.NewInput[hiddenRowsModel]("Code").
 					MaxLength(3).
-					HiddenFn(func(*ctxForm.Field[hiddenRowsModel]) bool { return hide.Load() }),
+					HiddenFn(func(*ctxform.Field[hiddenRowsModel]) bool { return hide.Load() }),
 			),
 		)
 	resolvable := form.NewFormResolvable("hidden-row/{id}", definition)
@@ -139,7 +139,7 @@ func TestHiddenRepeaterRowFieldKeepsItsRules(t *testing.T) {
 			request.Header.Set(name, value)
 		}
 		recorder := httptest.NewRecorder()
-		concrete, _ := registry.ResolveConcreteWithRequest[*form.FormResolvable[hiddenRowsModel], *form.FormConcrete, *ctxForm.FormSubmit[hiddenRowsModel]](
+		concrete, _ := registry.ResolveConcreteWithRequest[*form.FormResolvable[hiddenRowsModel], *form.FormConcrete, *ctxform.FormSubmit[hiddenRowsModel]](
 			recorder, request, resolver, resolvable,
 		)
 		cookies = keepCookies(cookies, recorder)

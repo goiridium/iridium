@@ -2,8 +2,8 @@ package field
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/core/context/ctxRules"
-	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/context/ctxrules"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/rules"
 )
 
@@ -45,7 +45,7 @@ type BaseFieldConcrete struct {
 // sets the full paths) posts under it.
 func NewBaseFieldConcrete(name string) *BaseFieldConcrete {
 	return &BaseFieldConcrete{
-		IDStr:                fieldUtil.SanitizeNameToID(name),
+		IDStr:                fieldutil.SanitizeNameToID(name),
 		NameStr:              name,
 		DataPathStr:          name,
 		TreePathStr:          name,
@@ -245,7 +245,7 @@ func (bf *BaseFieldConcrete) GenerateImplicitRules() []rules.IRule {
 
 // Validate will execute the field level validationf or this field. It runs all rules, and applies the required mutations if rules affect any.
 // Implicit rules can't be grabbed from the base field since they are dependent on the actual field, not this embedded struct.
-func (bf *BaseFieldConcrete) Validate(ctx ctxRules.ICtxRule, value []string, baseFieldRules []rules.IRule, implicit []rules.IRule) {
+func (bf *BaseFieldConcrete) Validate(ctx ctxrules.ICtxRule, value []string, baseFieldRules []rules.IRule, implicit []rules.IRule) {
 	validateLocked := false
 	if validator, ok := ctx.(interface{ ShouldValidateLockedFields() bool }); ok {
 		validateLocked = validator.ShouldValidateLockedFields()

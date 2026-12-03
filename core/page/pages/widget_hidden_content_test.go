@@ -8,9 +8,9 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxwidget"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
@@ -31,7 +31,7 @@ import (
 func TestHiddenPageWidgetsAreNotLoadedForTheUsersTheyAreHiddenFrom(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	configureFormState(t)
-	hiddenFromGuests := func(ctx *ctxWidget.Widget) bool {
+	hiddenFromGuests := func(ctx *ctxwidget.Widget) bool {
 		return ctx.GetRequest().Header.Get("X-Role") != "admin"
 	}
 	rows := []hiddenWidgetRecord{{ID: 1, Status: "awaiting-pickup"}}
@@ -39,13 +39,13 @@ func TestHiddenPageWidgetsAreNotLoadedForTheUsersTheyAreHiddenFrom(t *testing.T)
 
 	orders := tablewidget.New("orders", table.New[hiddenWidgetRecord](nil).
 		Columns(columns.NewText[hiddenWidgetRecord]("Status")).
-		DriverFn(func(*ctxDriver.TableResolve) (driver.IDriver[hiddenWidgetRecord], error) {
+		DriverFn(func(*ctxdriver.TableResolve) (driver.IDriver[hiddenWidgetRecord], error) {
 			loaded["orders"]++
 			return slicedriver.New(&rows, nil), nil
 		})).
 		HiddenFn(hiddenFromGuests)
 	settings := formwidget.New("settings", form.New[hiddenWidgetRecord](nil).
-		FillModel(func(*ctxForm.FormSubmit[hiddenWidgetRecord]) (*hiddenWidgetRecord, error) {
+		FillModel(func(*ctxform.FormSubmit[hiddenWidgetRecord]) (*hiddenWidgetRecord, error) {
 			loaded["settings"]++
 			return nil, errors.New("settings store offline")
 		}).

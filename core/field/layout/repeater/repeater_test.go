@@ -9,7 +9,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field"
@@ -45,8 +45,8 @@ func init() {
 
 // ---------- helpers ----------
 
-func newCtx() *ctxForm.FormSubmit[RepeaterTestModel] {
-	return ctxForm.NewFormSubmitContext[RepeaterTestModel](
+func newCtx() *ctxform.FormSubmit[RepeaterTestModel] {
+	return ctxform.NewFormSubmitContext[RepeaterTestModel](
 		httptest.NewRequest("GET", "/", nil),
 		httptest.NewRecorder(),
 		&RepeaterTestModel{},
@@ -57,11 +57,11 @@ func newCtx() *ctxForm.FormSubmit[RepeaterTestModel] {
 
 func basicForm() *form.FormDefinitionResolvable[RepeaterTestModel] {
 	return form.New[RepeaterTestModel](repeaterTestDriver).
-		AfterAction(func(ctx *ctxForm.FormSubmit[RepeaterTestModel]) error { return nil }).
-		Action(func(ctx *ctxForm.FormSubmit[RepeaterTestModel]) error { return nil })
+		AfterAction(func(ctx *ctxform.FormSubmit[RepeaterTestModel]) error { return nil }).
+		Action(func(ctx *ctxform.FormSubmit[RepeaterTestModel]) error { return nil })
 }
 
-func setStateFromValues[T core.Model](ctx *ctxForm.FormSubmit[T], data url.Values) *formstate.State {
+func setStateFromValues[T core.Model](ctx *ctxform.FormSubmit[T], data url.Values) *formstate.State {
 	state := formstate.NewWithIdentity(formstate.Identity{Operation: ctx.Operation, RecordID: ctx.TargetID})
 	values := make(map[string]formstate.Value, len(data))
 	for path, items := range data {
@@ -74,7 +74,7 @@ func setStateFromValues[T core.Model](ctx *ctxForm.FormSubmit[T], data url.Value
 	return state
 }
 
-func newRepeaterLifecycleManager[T core.Model](definition *form.FormDefinitionConcrete[T], data any, ctx *ctxForm.FormSubmit[T], validation *options.FieldValidation, restored ...*formstate.State) *form.FormLifecycleManager[T] {
+func newRepeaterLifecycleManager[T core.Model](definition *form.FormDefinitionConcrete[T], data any, ctx *ctxform.FormSubmit[T], validation *options.FieldValidation, restored ...*formstate.State) *form.FormLifecycleManager[T] {
 	state := formstate.NewWithIdentity(formstate.Identity{Operation: ctx.Operation, RecordID: ctx.TargetID})
 	if len(restored) > 0 && restored[0] != nil {
 		ctx.SetState(restored[0])
@@ -112,7 +112,7 @@ func runActionAndDecode(
 ) (*RepeaterTestModel, bool) {
 	t.Helper()
 	var captured *RepeaterTestModel
-	f = f.Action(func(ctx *ctxForm.FormSubmit[RepeaterTestModel]) error {
+	f = f.Action(func(ctx *ctxform.FormSubmit[RepeaterTestModel]) error {
 		model, modelErr := ctx.FormModel()
 		if modelErr != nil {
 			return modelErr
@@ -241,7 +241,7 @@ func TestRepeaterPersistence(t *testing.T) {
 		// produces gorilla keys, repeater renders cards, action decodes
 		// values back into the slice.
 		f := basicForm().
-			FillModel(func(ctx *ctxForm.FormSubmit[RepeaterTestModel]) (*RepeaterTestModel, error) {
+			FillModel(func(ctx *ctxform.FormSubmit[RepeaterTestModel]) (*RepeaterTestModel, error) {
 				return &RepeaterTestModel{
 					Name: "outer",
 					Nested: []NestedItem{
@@ -303,7 +303,7 @@ func TestRepeaterPersistence(t *testing.T) {
 			"Nested[1].Count":    {"2"},
 		}
 		captured, allPassed := runActionAndDecode(t, basicForm().
-			FillModel(func(ctx *ctxForm.FormSubmit[RepeaterTestModel]) (*RepeaterTestModel, error) {
+			FillModel(func(ctx *ctxform.FormSubmit[RepeaterTestModel]) (*RepeaterTestModel, error) {
 				return &RepeaterTestModel{}, nil
 			}).
 			Schema(
@@ -332,7 +332,7 @@ func TestRepeaterPersistence(t *testing.T) {
 	t.Run("delete + persist drops removed item", func(t *testing.T) {
 		var captured *RepeaterTestModel
 		f := basicForm().
-			Action(func(ctx *ctxForm.FormSubmit[RepeaterTestModel]) error {
+			Action(func(ctx *ctxform.FormSubmit[RepeaterTestModel]) error {
 				model, err := ctx.FormModel()
 				if err != nil {
 					return err
@@ -450,7 +450,7 @@ func TestRepeaterLiveLifecycle(t *testing.T) {
 				Schema(
 					fields.NewInput[RepeaterTestModel]("Whatever").
 						Live().
-						AfterStateUpdated(func(state string, ctx *ctxForm.Field[RepeaterTestModel]) (string, error) {
+						AfterStateUpdated(func(state string, ctx *ctxform.Field[RepeaterTestModel]) (string, error) {
 							fired++
 							return state + "-touched", nil
 						}),
@@ -483,7 +483,7 @@ func TestRepeaterLiveLifecycle(t *testing.T) {
 				Schema(
 					fields.NewInput[RepeaterTestModel]("Whatever").
 						Live().
-						AfterStateUpdated(func(state string, ctx *ctxForm.Field[RepeaterTestModel]) (string, error) {
+						AfterStateUpdated(func(state string, ctx *ctxform.Field[RepeaterTestModel]) (string, error) {
 							_ = ctx.Set("./Count", "42")
 							return state, nil
 						}),

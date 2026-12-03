@@ -4,7 +4,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/attributes"
 	"github.com/goiridium/iridium/core/rules"
@@ -18,9 +18,9 @@ func registerTextArea[T core.Model]() {
 }
 
 func registerTextAreaResolver[T core.Model]() {
-	registry.RegisterContextResolver[*TextAreaResolvable[T], *TextAreaConcrete, *ctxForm.Field[T]](
+	registry.RegisterContextResolver[*TextAreaResolvable[T], *TextAreaConcrete, *ctxform.Field[T]](
 		resolvers.TextAreaResolver,
-		func(ctx *ctxForm.Field[T], i *TextAreaResolvable[T]) (*TextAreaConcrete, error) {
+		func(ctx *ctxform.Field[T], i *TextAreaResolvable[T]) (*TextAreaConcrete, error) {
 			return resolveTextArea(ctx, i.BaseFormFieldResolvable.Resolve(ctx), i.TextAreaBlockResolvable, i.UserDefinedRules.GetRules())
 		},
 	)

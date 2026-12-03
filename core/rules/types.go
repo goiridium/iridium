@@ -4,8 +4,8 @@ import (
 	"reflect"
 
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/i18n"
 )
@@ -24,8 +24,8 @@ func NewValidationError(message string) error {
 }
 
 // ValidationCallback represents the function signature for field validation
-type ValidationCallback func(ctx ctxRules.ICtxRule, value []string) error
-type CustomValidationCallback[M core.Model] func(ctx *ctxForm.Field[M]) error
+type ValidationCallback func(ctx ctxrules.ICtxRule, value []string) error
+type CustomValidationCallback[M core.Model] func(ctx *ctxform.Field[M]) error
 
 type Rule struct {
 	ValidationCallback ValidationCallback
@@ -40,7 +40,7 @@ type Rule struct {
 	// correct required state. The field resolution feeds the result back into
 	// the field's RequiredBool (the asterisk) after validation, so the UI
 	// follows the dynamic state too.
-	RequiredFn func(ctx ctxRules.ICtxRule) bool
+	RequiredFn func(ctx ctxrules.ICtxRule) bool
 
 	// required marks the rule Required made, so a field's Required(false) can
 	// drop it again (see WithoutRequired).
@@ -58,11 +58,11 @@ func WithoutRequired(rs []*Rule) []*Rule {
 	return kept
 }
 
-func (r *Rule) Validate(ctx ctxRules.ICtxRule, value []string) error {
+func (r *Rule) Validate(ctx ctxrules.ICtxRule, value []string) error {
 	return r.ValidationCallback(ctx, value)
 }
 
-func (r *Rule) Required(ctx ctxRules.ICtxRule) bool {
+func (r *Rule) Required(ctx ctxrules.ICtxRule) bool {
 	if r.RequiredFn != nil {
 		return r.RequiredFn(ctx)
 	}
@@ -71,18 +71,18 @@ func (r *Rule) Required(ctx ctxRules.ICtxRule) bool {
 
 type CustomRule[M core.Model] struct {
 	ValidationCallback      CustomValidationCallback[M]
-	ValueValidationCallback func(ctx *ctxForm.Field[M], value []string) error
+	ValueValidationCallback func(ctx *ctxform.Field[M], value []string) error
 	// CurrentlyRequired is a flag set by the validation rule itself. Certain rules and determine whether the field is required or not when run
 	// This is used in the fields resolution layer to force set the field as required as determined by the current rule.
 	CurrentlyRequired bool
 }
 
-func (cr *CustomRule[M]) Validate(ctx ctxRules.ICtxRule, value []string) error {
+func (cr *CustomRule[M]) Validate(ctx ctxrules.ICtxRule, value []string) error {
 	// A custom rule reads its form's model, so it runs only on a field of a
 	// form over M. Anything else is a mistake in the form's definition: it
 	// stops the request where internal asserts are on, and otherwise fails
 	// the field without telling the user more.
-	fieldCtx, ok := ctx.(*ctxForm.Field[M])
+	fieldCtx, ok := ctx.(*ctxform.Field[M])
 	if !ok {
 		logger.Assert("custom rule for %s ran with a %T context; attach it to a field of a form over %[1]s", reflect.TypeFor[M](), ctx)
 		return NewValidationError(i18n.T(ctx, "validation.general"))
@@ -103,11 +103,11 @@ func (cr *CustomRule[M]) Validate(ctx ctxRules.ICtxRule, value []string) error {
 	return nil
 }
 
-func (cr *CustomRule[M]) Required(ctx ctxRules.ICtxRule) bool {
+func (cr *CustomRule[M]) Required(ctx ctxrules.ICtxRule) bool {
 	return cr.CurrentlyRequired
 }
 
 type IRule interface {
-	Validate(ctx ctxRules.ICtxRule, value []string) error
-	Required(ctx ctxRules.ICtxRule) bool
+	Validate(ctx ctxrules.ICtxRule, value []string) error
+	Required(ctx ctxrules.ICtxRule) bool
 }

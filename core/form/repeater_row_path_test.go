@@ -9,7 +9,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
@@ -42,14 +42,14 @@ func TestGetAndSetOnAMissingRepeaterRowReturnAnError(t *testing.T) {
 	definition := form.New[rowPathModel](nil).
 		ID("row-path").
 		Operation("edit").
-		FillModel(func(*ctxForm.FormSubmit[rowPathModel]) (*rowPathModel, error) {
+		FillModel(func(*ctxform.FormSubmit[rowPathModel]) (*rowPathModel, error) {
 			copied := rows[0]
 			return &copied, nil
 		}).
 		Schema(
 			fields.NewInput[rowPathModel]("Title").
 				Live().
-				AfterStateUpdated(func(state string, ctx *ctxForm.Field[rowPathModel]) (string, error) {
+				AfterStateUpdated(func(state string, ctx *ctxform.Field[rowPathModel]) (string, error) {
 					firstRow, _ = ctx.Get("Lines/[0]/Text")
 					_, getErr = ctx.Get("Lines/[2]/Text")
 					setErr = ctx.Set("Lines/[2]/Text", "x")

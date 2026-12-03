@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/goiridium/iridium/core/action/actions"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/table"
@@ -44,7 +44,7 @@ func getCityActionsTable(driver *gormdriver.GormDriver[City]) *table.TableDefini
 		BulkActions(
 			tableactions.NewBulkAction[City]("verify-selected").
 				Label("Verify selected").
-				Callback(func(ctx *ctxTable.TableBulkAction[City]) error {
+				Callback(func(ctx *ctxtable.TableBulkAction[City]) error {
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Selected-Count", strconv.Itoa(len(ctx.Models)))
 					ids := make([]string, len(ctx.Models))
 					for i, city := range ctx.Models {
@@ -55,7 +55,7 @@ func getCityActionsTable(driver *gormdriver.GormDriver[City]) *table.TableDefini
 				}),
 			tableactions.NewBulkAction[City]("delete-selected").
 				Label("Delete selected").
-				Callback(func(ctx *ctxTable.TableBulkAction[City]) error {
+				Callback(func(ctx *ctxtable.TableBulkAction[City]) error {
 					rows := make([]*City, len(ctx.Models))
 					for i := range ctx.Models {
 						rows[i] = &ctx.Models[i]
@@ -72,15 +72,15 @@ func getCityActionsTable(driver *gormdriver.GormDriver[City]) *table.TableDefini
 			tableactions.NewRowAction[City]("inspect").
 				Label("Inspect").
 				Tooltip("Inspect this city").
-				Callback(func(ctx *ctxTable.TableRowAction[City]) error {
+				Callback(func(ctx *ctxtable.TableRowAction[City]) error {
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Inspected", strconv.Itoa(int(ctx.Model.ID)))
 					return nil
 				}),
 		).
 		GroupedActions(tableactions.NewRowGroupedActions[City]().MenuActions(
-			actions.NewMenuAction[*ctxTable.TableRowAction[City], City]("pin").
+			actions.NewMenuAction[*ctxtable.TableRowAction[City], City]("pin").
 				Label("Pin").
-				Callback(func(ctx *ctxTable.TableRowAction[City]) error {
+				Callback(func(ctx *ctxtable.TableRowAction[City]) error {
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Pinned", strconv.Itoa(int(ctx.Model.ID)))
 					return nil
 				}),

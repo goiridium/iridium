@@ -8,8 +8,8 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	coredriver "github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
@@ -37,13 +37,13 @@ func TestCheckpointUnderOneParentRecordDoesNotOpenUnderAnother(t *testing.T) {
 		"2": {{ID: 5, Name: "Lab"}},
 	}
 	definition := form.New[campusRoom](nil).
-		DriverFn(func(ctx *ctxDriver.Resolve) (coredriver.IDriver[campusRoom], error) {
+		DriverFn(func(ctx *ctxdriver.Resolve) (coredriver.IDriver[campusRoom], error) {
 			return slicedriver.New(rooms[ctx.GetRequest().PathValue("campus")], nil), nil
 		}).
 		ID("room").
 		Operation("edit").
 		Schema(fields.NewInput[campusRoom]("Name"))
-	resolvable := form.NewFormResolvable("campuses/{campus}/rooms/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[campusRoom]) error {
+	resolvable := form.NewFormResolvable("campuses/{campus}/rooms/{id}", definition).Action(func(ctx *ctxform.FormSubmit[campusRoom]) error {
 		_, err := ctx.Save()
 		return err
 	})

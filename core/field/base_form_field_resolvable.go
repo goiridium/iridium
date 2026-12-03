@@ -5,7 +5,7 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/action/traits"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
@@ -16,8 +16,8 @@ type BaseFormFieldResolvable[T core.Model] struct {
 	*traits.Actionable
 	// ActionRouting is the field's own route, for the fields that answer one
 	// (a select's search, a file upload).
-	ActionRouting actions.ActionRouting[*ctxForm.Field[T]]
-	formFieldOptions[*ctxForm.Field[T]]
+	ActionRouting actions.ActionRouting[*ctxform.Field[T]]
+	formFieldOptions[*ctxform.Field[T]]
 }
 
 func NewBaseFormFieldResolvable[T core.Model](name string) *BaseFormFieldResolvable[T] {
@@ -25,7 +25,7 @@ func NewBaseFormFieldResolvable[T core.Model](name string) *BaseFormFieldResolva
 	bf := &BaseFormFieldResolvable[T]{
 		BaseFieldResolvable: NewBaseFieldResolvable[T](name),
 		Actionable:          traits.NewActionable(),
-		ActionRouting:       *actions.NewActionRouting[*ctxForm.Field[T]](name),
+		ActionRouting:       *actions.NewActionRouting[*ctxform.Field[T]](name),
 	}
 	bf.SlugResolver = routes.DefaultSlugResolver(name)
 	bf.adopt()
@@ -39,8 +39,8 @@ func (bf *BaseFormFieldResolvable[T]) adopt() {
 	bf.formOpts = &bf.formFieldOptions
 }
 
-func (bf *BaseFormFieldResolvable[T]) Resolve(ctx *ctxForm.Field[T]) *BaseFormFieldConcrete {
-	return registry.MustResolveConcreteWithContext[*BaseFormFieldResolvable[T], *BaseFormFieldConcrete, *ctxForm.Field[T]](
+func (bf *BaseFormFieldResolvable[T]) Resolve(ctx *ctxform.Field[T]) *BaseFormFieldConcrete {
+	return registry.MustResolveConcreteWithContext[*BaseFormFieldResolvable[T], *BaseFormFieldConcrete, *ctxform.Field[T]](
 		ctx, resolvers.BaseFormFieldResolver, bf,
 	)
 }

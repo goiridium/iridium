@@ -12,7 +12,7 @@ import (
 	"github.com/go-playground/form"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/globals"
 )
 
@@ -201,7 +201,7 @@ func foldScalarLists(model reflect.Type, values url.Values) {
 		if match == nil {
 			continue
 		}
-		t, ok := fieldUtil.ModelFieldType(model, match[1])
+		t, ok := fieldutil.ModelFieldType(model, match[1])
 		if !ok || !isScalarList(t) {
 			continue
 		}

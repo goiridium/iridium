@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
@@ -88,7 +88,7 @@ func TestDuplicatedRowDoesNotCopyFieldsTheUserCannotChange(t *testing.T) {
 	save.SetPathValue("id", "1")
 	save.Header.Set("HX-Request", "true")
 	save.Header.Set("HX-Current-URL", "/locked-copy/1/edit")
-	if _, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[lockedCopyModel], *form.FormConcrete, *ctxForm.FormSubmit[lockedCopyModel]](
+	if _, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[lockedCopyModel], *form.FormConcrete, *ctxform.FormSubmit[lockedCopyModel]](
 		httptest.NewRecorder(), save, resolvers.FormResolverAction, resolvable,
 	); err != nil {
 		t.Fatalf("save: %v", err)

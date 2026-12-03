@@ -10,8 +10,8 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxNotification"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxnotification"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -23,16 +23,16 @@ func TestAnonymousNotificationActionTokenIsNotEnoughOnItsOwn(t *testing.T) {
 	resetNotificationActionRegistry(t)
 	const session = "2d7c4f8e-5b1a-4c3e-9f60-8a2b7d1e4c95"
 	called := false
-	registered := Register(NewAction("anonymous-token", func(*ctxNotification.Action[notificationActionPayload]) error {
+	registered := Register(NewAction("anonymous-token", func(*ctxnotification.Action[notificationActionPayload]) error {
 		called = true
 		return nil
 	}))
 	mux := http.NewServeMux()
 	RegisterActionRoutes(wrapper.NewGeneralMux(mux))
 
-	base := ctxBase.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder())
+	base := ctxbase.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder())
 	token, err := encodeTemporaryAction(
-		&ctxNotification.Action[notificationActionPayload]{Context: base, ToastID: "anonymous-toast", RecipientSessionID: session},
+		&ctxnotification.Action[notificationActionPayload]{Context: base, ToastID: "anonymous-toast", RecipientSessionID: session},
 		Invoke(registered, notificationActionPayload{ExportID: 7}),
 	)
 	if err != nil {

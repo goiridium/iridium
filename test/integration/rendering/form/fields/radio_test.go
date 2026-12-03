@@ -5,7 +5,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 )
 
 func TestFormRadio(t *testing.T) {
@@ -56,7 +56,7 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "LiveFn True",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").LiveFn(func(ctx *ctxForm.Field[BasicModel]) bool {
+				FormRadio("Name").LiveFn(func(ctx *ctxform.Field[BasicModel]) bool {
 					return true
 				}),
 			),
@@ -78,7 +78,7 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "LiveFn False",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").LiveFn(func(ctx *ctxForm.Field[BasicModel]) bool {
+				FormRadio("Name").LiveFn(func(ctx *ctxform.Field[BasicModel]) bool {
 					return false
 				}),
 			),
@@ -134,7 +134,7 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "AttributeFn",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").AttributesFn(func(ctx *ctxForm.Field[BasicModel]) templ.Attributes {
+				FormRadio("Name").AttributesFn(func(ctx *ctxform.Field[BasicModel]) templ.Attributes {
 					return templ.Attributes{"hx-post": "random-url"}
 				}),
 			),
@@ -199,7 +199,7 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "LabelFn",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").LabelFn(func(ctx *ctxForm.Field[BasicModel]) string {
+				FormRadio("Name").LabelFn(func(ctx *ctxform.Field[BasicModel]) string {
 					return "What is good!"
 				}),
 			),
@@ -282,7 +282,7 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "DefaultValueFn",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").DefaultValueFn(func(ctx *ctxForm.Field[BasicModel]) string {
+				FormRadio("Name").DefaultValueFn(func(ctx *ctxform.Field[BasicModel]) string {
 					return "Apple"
 				}).OptionsUnordered(map[string]string{
 					"Apple":  "Apple",
@@ -335,7 +335,7 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "DefaultValueArrFn",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").DefaultValueFn(func(ctx *ctxForm.Field[BasicModel]) string {
+				FormRadio("Name").DefaultValueFn(func(ctx *ctxform.Field[BasicModel]) string {
 					return "Apple"
 				}).OptionsUnordered(map[string]string{
 					"Apple":  "Apple",
@@ -379,7 +379,7 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "DisabledFn True",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").DisabledFn(func(ctx *ctxForm.Field[BasicModel]) bool {
+				FormRadio("Name").DisabledFn(func(ctx *ctxform.Field[BasicModel]) bool {
 					return true
 				}),
 			),
@@ -396,7 +396,7 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "DisabledFn False",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").DisabledFn(func(ctx *ctxForm.Field[BasicModel]) bool {
+				FormRadio("Name").DisabledFn(func(ctx *ctxform.Field[BasicModel]) bool {
 					return false
 				}),
 			),
@@ -436,7 +436,7 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "ReadonlyFn True",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").ReadOnlyFn(func(ctx *ctxForm.Field[BasicModel]) bool {
+				FormRadio("Name").ReadOnlyFn(func(ctx *ctxform.Field[BasicModel]) bool {
 					return true
 				}).OptionsUnordered(map[string]string{
 					"Apple": "Apple",
@@ -456,7 +456,7 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "ReadonlyFn False",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").ReadOnlyFn(func(ctx *ctxForm.Field[BasicModel]) bool {
+				FormRadio("Name").ReadOnlyFn(func(ctx *ctxform.Field[BasicModel]) bool {
 					return false
 				}).OptionsUnordered(map[string]string{
 					"Apple": "Apple",
@@ -490,7 +490,7 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "ColumnSpanFixedFn",
 			Form: Form("name", d).SchemaColumnsFixed(2).Schema(
-				FormRadio("Name").ColumnSpanFixedFn(func(ctx *ctxForm.Field[BasicModel]) int {
+				FormRadio("Name").ColumnSpanFixedFn(func(ctx *ctxform.Field[BasicModel]) int {
 					return 2
 				}),
 			),
@@ -550,7 +550,7 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "ColumnSpanFn",
 			Form: Form("name", d).SchemaColumnsFixed(10).Schema(
-				FormRadio("Name").ColumnSpanFn(func(ctx *ctxForm.Field[BasicModel]) map[string]int {
+				FormRadio("Name").ColumnSpanFn(func(ctx *ctxform.Field[BasicModel]) map[string]int {
 					return map[string]int{
 						"xs": 2,
 						"md": 5,
@@ -573,7 +573,7 @@ func TestFormRadio(t *testing.T) {
 				"md": 6,
 				"lg": 7,
 			}).Schema(
-				FormRadio("Name").ColumnSpanFn(func(ctx *ctxForm.Field[BasicModel]) map[string]int {
+				FormRadio("Name").ColumnSpanFn(func(ctx *ctxform.Field[BasicModel]) map[string]int {
 					return map[string]int{
 						"xs": 2,
 						"md": 5,
@@ -626,7 +626,7 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "Mutate State Before Fill",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").MutateStateBeforeFill(func(state string, ctx *ctxForm.Field[BasicModel]) (string, error) {
+				FormRadio("Name").MutateStateBeforeFill(func(state string, ctx *ctxform.Field[BasicModel]) (string, error) {
 					return "Apple", nil
 				}).OptionsUnordered(map[string]string{
 					"Apple":  "Apple",

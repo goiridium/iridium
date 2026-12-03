@@ -8,22 +8,22 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/action/actions"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/tableactions"
 )
 
-type panelMenuAction = actions.MenuActionResolvable[*ctxPanel.PanelMenu, any]
+type panelMenuAction = actions.MenuActionResolvable[*ctxpanel.PanelMenu, any]
 
 func panelMenuItem(name string) *panelMenuAction {
-	return actions.NewMenuAction[*ctxPanel.PanelMenu, any](name)
+	return actions.NewMenuAction[*ctxpanel.PanelMenu, any](name)
 }
 
-func panelMenuContext() *ctxPanel.PanelMenu {
-	return &ctxPanel.PanelMenu{Context: ctxBase.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder())}
+func panelMenuContext() *ctxpanel.PanelMenu {
+	return &ctxpanel.PanelMenu{Context: ctxbase.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder())}
 }
 
 func expectPanic(t *testing.T, want string, fn func()) {
@@ -40,7 +40,7 @@ func expectPanic(t *testing.T, want string, fn func()) {
 	fn()
 }
 
-func noop(*ctxPanel.PanelMenu) error { return nil }
+func noop(*ctxpanel.PanelMenu) error { return nil }
 
 // A submenu trigger only opens its submenu: giving it something to run as
 // well, before or after Submenu, is a mistake caught at startup.
@@ -92,7 +92,7 @@ func TestSubmenuResolvesOnlyShownItems(t *testing.T) {
 	}
 
 	empty := panelMenuItem("empty").Submenu(
-		panelMenuItem("gone").Callback(noop).Can(func(*ctxPanel.PanelMenu) bool { return false }),
+		panelMenuItem("gone").Callback(noop).Can(func(*ctxpanel.PanelMenu) bool { return false }),
 	)
 	if resolved := empty.Resolve(ctx); resolved != nil {
 		t.Fatalf("a trigger with no item shown resolved to %+v, want it left out", resolved)
@@ -104,14 +104,14 @@ func TestSubmenuResolvesOnlyShownItems(t *testing.T) {
 func TestSubmenuItemRoutesNestAndAnswerToTheTrigger(t *testing.T) {
 	allowed := false
 	ran := ""
-	run := func(name string) func(*ctxPanel.PanelMenu) error {
-		return func(*ctxPanel.PanelMenu) error {
+	run := func(name string) func(*ctxpanel.PanelMenu) error {
+		return func(*ctxpanel.PanelMenu) error {
 			ran = name
 			return nil
 		}
 	}
 	menu := panelMenuItem("danger").
-		Can(func(*ctxPanel.PanelMenu) bool { return allowed }).
+		Can(func(*ctxpanel.PanelMenu) bool { return allowed }).
 		Submenu(
 			panelMenuItem("delete").Callback(run("danger/delete")),
 			panelMenuItem("deeper").Submenu(panelMenuItem("delete").Callback(run("danger/deeper/delete"))),
@@ -156,14 +156,14 @@ func TestTableSubmenuItemGetsTheRow(t *testing.T) {
 	orders := []refundOrder{{ID: 1, Note: "open"}, {ID: 2, Note: "locked"}}
 	orderDriver := slicedriver.New(&orders, nil)
 	var got *refundOrder
-	item := func(name string) *actions.MenuActionResolvable[*ctxTable.TableRowAction[refundOrder], refundOrder] {
-		return actions.NewMenuAction[*ctxTable.TableRowAction[refundOrder], refundOrder](name)
+	item := func(name string) *actions.MenuActionResolvable[*ctxtable.TableRowAction[refundOrder], refundOrder] {
+		return actions.NewMenuAction[*ctxtable.TableRowAction[refundOrder], refundOrder](name)
 	}
 	definition := table.New[refundOrder](orderDriver).GroupedActions(
 		tableactions.NewRowGroupedActions[refundOrder]().MenuActions(
 			item("status").
-				Can(func(ctx *ctxTable.TableRowAction[refundOrder]) bool { return ctx.Model.Note != "locked" }).
-				Submenu(item("close").Callback(func(ctx *ctxTable.TableRowAction[refundOrder]) error {
+				Can(func(ctx *ctxtable.TableRowAction[refundOrder]) bool { return ctx.Model.Note != "locked" }).
+				Submenu(item("close").Callback(func(ctx *ctxtable.TableRowAction[refundOrder]) error {
 					got = ctx.Model
 					return nil
 				})),

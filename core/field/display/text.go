@@ -8,7 +8,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/internal/format"
 	"github.com/goiridium/iridium/core/tools"
@@ -26,15 +26,15 @@ const (
 // field, or StateArr) are shown one per line, or as a bulleted list.
 type TextResolvable[T core.Model] struct {
 	base[T]
-	numeric  tools.Resolvable[*ctxForm.Field[T], bool]
-	money    tools.Resolvable[*ctxForm.Field[T], string]
-	date     tools.Resolvable[*ctxForm.Field[T], string]
+	numeric  tools.Resolvable[*ctxform.Field[T], bool]
+	money    tools.Resolvable[*ctxform.Field[T], string]
+	date     tools.Resolvable[*ctxform.Field[T], string]
 	dateOnly bool
-	limit    tools.Resolvable[*ctxForm.Field[T], int]
-	prefix   tools.Resolvable[*ctxForm.Field[T], string]
-	suffix   tools.Resolvable[*ctxForm.Field[T], string]
-	bulleted tools.Resolvable[*ctxForm.Field[T], bool]
-	url      func(value string, ctx *ctxForm.Field[T]) string
+	limit    tools.Resolvable[*ctxform.Field[T], int]
+	prefix   tools.Resolvable[*ctxform.Field[T], string]
+	suffix   tools.Resolvable[*ctxform.Field[T], string]
+	bulleted tools.Resolvable[*ctxform.Field[T], bool]
+	url      func(value string, ctx *ctxform.Field[T]) string
 	newTab   bool
 }
 
@@ -46,8 +46,8 @@ func NewText[T core.Model](name string) *TextResolvable[T] {
 
 // Resolve resolves the field; its text is rendered through the DisplayText
 // view.
-func (d *TextResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return d.resolve(ctx, func(f Field, ctx *ctxForm.Field[T]) templ.Component {
+func (d *TextResolvable[T]) Resolve(ctx *ctxform.Field[T]) field.IField {
+	return d.resolve(ctx, func(f Field, ctx *ctxform.Field[T]) templ.Component {
 		concrete := &TextConcrete{
 			Field:        f,
 			NumericBool:  d.numeric.Get(ctx),
@@ -78,7 +78,7 @@ func (d *TextResolvable[T]) Numeric(on ...bool) *TextResolvable[T] {
 }
 
 // NumericFn is the callback variant of Numeric.
-func (d *TextResolvable[T]) NumericFn(numeric func(ctx *ctxForm.Field[T]) bool) *TextResolvable[T] {
+func (d *TextResolvable[T]) NumericFn(numeric func(ctx *ctxform.Field[T]) bool) *TextResolvable[T] {
 	tools.SetFieldValue(&d.numeric, numeric)
 	return d
 }
@@ -92,7 +92,7 @@ func (d *TextResolvable[T]) Money(currency string) *TextResolvable[T] {
 }
 
 // MoneyFn is the callback variant of Money.
-func (d *TextResolvable[T]) MoneyFn(currency func(ctx *ctxForm.Field[T]) string) *TextResolvable[T] {
+func (d *TextResolvable[T]) MoneyFn(currency func(ctx *ctxform.Field[T]) string) *TextResolvable[T] {
 	tools.SetFieldValue(&d.money, currency)
 	return d
 }
@@ -144,7 +144,7 @@ func (d *TextResolvable[T]) Bulleted(on ...bool) *TextResolvable[T] {
 
 // URLFn links each value to the address fn returns for it; an empty address
 // leaves that value unlinked. Unsafe schemes such as javascript: are refused.
-func (d *TextResolvable[T]) URLFn(fn func(value string, ctx *ctxForm.Field[T]) string) *TextResolvable[T] {
+func (d *TextResolvable[T]) URLFn(fn func(value string, ctx *ctxform.Field[T]) string) *TextResolvable[T] {
 	d.url = fn
 	return d
 }
@@ -251,7 +251,7 @@ func (d *TextResolvable[T]) Label(label string) *TextResolvable[T] {
 }
 
 // LabelFn is the callback variant of Label.
-func (d *TextResolvable[T]) LabelFn(label func(ctx *ctxForm.Field[T]) string) *TextResolvable[T] {
+func (d *TextResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) string) *TextResolvable[T] {
 	d.custom.LabelFn(label)
 	return d
 }
@@ -263,7 +263,7 @@ func (d *TextResolvable[T]) Tooltip(tip string) *TextResolvable[T] {
 }
 
 // TooltipFn is the callback variant of Tooltip.
-func (d *TextResolvable[T]) TooltipFn(tip func(ctx *ctxForm.Field[T]) string) *TextResolvable[T] {
+func (d *TextResolvable[T]) TooltipFn(tip func(ctx *ctxform.Field[T]) string) *TextResolvable[T] {
 	d.custom.TooltipFn(tip)
 	return d
 }
@@ -275,7 +275,7 @@ func (d *TextResolvable[T]) Description(description string) *TextResolvable[T] {
 }
 
 // DescriptionFn is the callback variant of Description.
-func (d *TextResolvable[T]) DescriptionFn(description func(ctx *ctxForm.Field[T]) string) *TextResolvable[T] {
+func (d *TextResolvable[T]) DescriptionFn(description func(ctx *ctxform.Field[T]) string) *TextResolvable[T] {
 	d.custom.DescriptionFn(description)
 	return d
 }
@@ -287,7 +287,7 @@ func (d *TextResolvable[T]) Inline(on ...bool) *TextResolvable[T] {
 }
 
 // InlineFn is the callback variant of Inline.
-func (d *TextResolvable[T]) InlineFn(inline func(ctx *ctxForm.Field[T]) bool) *TextResolvable[T] {
+func (d *TextResolvable[T]) InlineFn(inline func(ctx *ctxform.Field[T]) bool) *TextResolvable[T] {
 	d.custom.InlineFn(inline)
 	return d
 }
@@ -299,7 +299,7 @@ func (d *TextResolvable[T]) Hidden(on ...bool) *TextResolvable[T] {
 }
 
 // HiddenFn is the callback variant of Hidden.
-func (d *TextResolvable[T]) HiddenFn(hidden func(ctx *ctxForm.Field[T]) bool) *TextResolvable[T] {
+func (d *TextResolvable[T]) HiddenFn(hidden func(ctx *ctxform.Field[T]) bool) *TextResolvable[T] {
 	d.custom.HiddenFn(hidden)
 	return d
 }
@@ -311,7 +311,7 @@ func (d *TextResolvable[T]) Visible(on ...bool) *TextResolvable[T] {
 }
 
 // VisibleFn is the callback variant of Visible.
-func (d *TextResolvable[T]) VisibleFn(visible func(ctx *ctxForm.Field[T]) bool) *TextResolvable[T] {
+func (d *TextResolvable[T]) VisibleFn(visible func(ctx *ctxform.Field[T]) bool) *TextResolvable[T] {
 	d.custom.VisibleFn(visible)
 	return d
 }
@@ -324,7 +324,7 @@ func (d *TextResolvable[T]) ColumnSpan(spans map[string]int) *TextResolvable[T] 
 }
 
 // ColumnSpanFn is the callback variant of ColumnSpan.
-func (d *TextResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *TextResolvable[T] {
+func (d *TextResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) map[string]int) *TextResolvable[T] {
 	d.custom.ColumnSpanFn(spans)
 	return d
 }
@@ -348,20 +348,20 @@ func (d *TextResolvable[T]) Attributes(attributes templ.Attributes) *TextResolva
 }
 
 // AttributesFn is the callback variant of Attributes.
-func (d *TextResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *TextResolvable[T] {
+func (d *TextResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) templ.Attributes) *TextResolvable[T] {
 	d.custom.AttributesFn(attributes)
 	return d
 }
 
 // StateFn sets the value the field shows in place of the record's: a computed
 // or related value. It runs when the field renders, not while a form saves.
-func (d *TextResolvable[T]) StateFn(state func(ctx *ctxForm.Field[T]) string) *TextResolvable[T] {
-	d.state = func(ctx *ctxForm.Field[T]) []string { return []string{state(ctx)} }
+func (d *TextResolvable[T]) StateFn(state func(ctx *ctxform.Field[T]) string) *TextResolvable[T] {
+	d.state = func(ctx *ctxform.Field[T]) []string { return []string{state(ctx)} }
 	return d
 }
 
 // StateArrFn is StateFn for several values, each shown on its own.
-func (d *TextResolvable[T]) StateArrFn(state func(ctx *ctxForm.Field[T]) []string) *TextResolvable[T] {
+func (d *TextResolvable[T]) StateArrFn(state func(ctx *ctxform.Field[T]) []string) *TextResolvable[T] {
 	d.state = state
 	return d
 }
@@ -369,7 +369,7 @@ func (d *TextResolvable[T]) StateArrFn(state func(ctx *ctxForm.Field[T]) []strin
 // FormatFn turns each value into the text shown for it, such as a status
 // code into its name. Styles chosen from the value (a badge's variant, an
 // icon) still see the value itself.
-func (d *TextResolvable[T]) FormatFn(format func(value string, ctx *ctxForm.Field[T]) string) *TextResolvable[T] {
+func (d *TextResolvable[T]) FormatFn(format func(value string, ctx *ctxform.Field[T]) string) *TextResolvable[T] {
 	d.format = format
 	return d
 }
@@ -382,7 +382,7 @@ func (d *TextResolvable[T]) Placeholder(text string) *TextResolvable[T] {
 }
 
 // PlaceholderFn is the callback variant of Placeholder.
-func (d *TextResolvable[T]) PlaceholderFn(text func(ctx *ctxForm.Field[T]) string) *TextResolvable[T] {
+func (d *TextResolvable[T]) PlaceholderFn(text func(ctx *ctxform.Field[T]) string) *TextResolvable[T] {
 	tools.SetFieldValue(&d.placeholder, text)
 	return d
 }
@@ -394,7 +394,7 @@ func (d *TextResolvable[T]) Copyable(on ...bool) *TextResolvable[T] {
 }
 
 // CopyableFn is the callback variant of Copyable.
-func (d *TextResolvable[T]) CopyableFn(copyable func(ctx *ctxForm.Field[T]) bool) *TextResolvable[T] {
+func (d *TextResolvable[T]) CopyableFn(copyable func(ctx *ctxform.Field[T]) bool) *TextResolvable[T] {
 	tools.SetFieldValue(&d.copyable, copyable)
 	return d
 }

@@ -7,14 +7,14 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
 	"github.com/goiridium/iridium/core/blocks/config"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/net"
 	coreroutes "github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/network/routes"
 )
 
-type MenuActionResolvable[Context ctxBase.CustomContext, T core.Model] struct {
+type MenuActionResolvable[Context ctxbase.CustomContext, T core.Model] struct {
 	ActionResolvable[Context, Context, T]
 	GroupNameStr tools.Resolvable[Context, string]
 	// Children are the items of this action's submenu (see Submenu). An
@@ -23,7 +23,7 @@ type MenuActionResolvable[Context ctxBase.CustomContext, T core.Model] struct {
 	Children []*MenuActionResolvable[Context, T]
 }
 
-func NewMenuAction[Context ctxBase.CustomContext, T core.Model](name string) *MenuActionResolvable[Context, T] {
+func NewMenuAction[Context ctxbase.CustomContext, T core.Model](name string) *MenuActionResolvable[Context, T] {
 	RegisterMenuResolvers[T]()
 	RegisterPanelMenuAction[T]()
 	RegisterTableMenuAction[T]()

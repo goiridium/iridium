@@ -214,7 +214,7 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
 3. In a form action, `ctx.LoginUser(identifier, password)` signs in (answers `ErrInvalidCredentials` or
    `ErrTooManyAttempts`), and `ctx.LogoutUser()` signs out. Sign out with an htmx request so the browser also clears
    saved table state.
-4. Hash passwords with `HashPassword` from `core/context/ctxBase` (bcrypt cost 12). Implement
+4. Hash passwords with `HashPassword` from `core/context/ctxbase` (bcrypt cost 12). Implement
    `user.PasswordHashUpdater` to upgrade old hashes on sign-in.
 5. `ctx.User()` gives the signed-in user in every callback context.
 6. **Policies** group one model's checks; ask them with `gate.Can(ctx, "update", order)` (a table's select column
@@ -222,7 +222,7 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
 
    ```go
    policy.RegisterTypedPolicy[Order](policy.For[Order]().
-   	Ability("view", func(ctx ctxBase.CustomContext, o *Order) bool { _, ok := ctx.User(); return ok }).
+   	Ability("view", func(ctx ctxbase.CustomContext, o *Order) bool { _, ok := ctx.User(); return ok }).
    	Ability("refund", canRefund))
    ```
 7. Sessions last `SessionMaxAge` from sign-in. To keep active users signed in, add
@@ -239,7 +239,7 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
 
   ```go
   // teamOrders is the driver for the signed-in user's team.
-  func teamOrders(ctx ctxBase.CustomContext) (driver.IDriver[Order], error) {
+  func teamOrders(ctx ctxbase.CustomContext) (driver.IDriver[Order], error) {
   	u, ok := ctx.User()
   	if !ok {
   		return nil, errors.New("not signed in")
@@ -250,10 +250,10 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
   	}), nil
   }
 
-  list := table.New[Order](nil).DriverFn(func(ctx *ctxDriver.TableResolve) (driver.IDriver[Order], error) {
+  list := table.New[Order](nil).DriverFn(func(ctx *ctxdriver.TableResolve) (driver.IDriver[Order], error) {
   	return teamOrders(ctx)
   })
-  edit := form.New[Order](nil).DriverFn(func(ctx *ctxDriver.Resolve) (driver.IDriver[Order], error) {
+  edit := form.New[Order](nil).DriverFn(func(ctx *ctxdriver.Resolve) (driver.IDriver[Order], error) {
   	return teamOrders(ctx)
   })
   ```
@@ -306,8 +306,8 @@ table.New[Order](d).
 - `URL(url)` or `URLFn(ctx)` (per row) makes an action a link, an `<a href>` in a menu too, and
   `OpenInNewTab()` opens it in a new tab. The URL is used as given: build a panel link with `page.URL` or
   `ctx.PanelPath()`. `Link()` only styles a button that still runs its callback.
-- A table's own callbacks (`PerPageFn`, `TitleFn`, `EmptyMessageFn`, ...) get a `*ctxDriver.Table`: the request and
-  the table's search, filters, sort and page. A column's and a filter's callbacks get a `*ctxDriver.Column`.
+- A table's own callbacks (`PerPageFn`, `TitleFn`, `EmptyMessageFn`, ...) get a `*ctxdriver.Table`: the request and
+  the table's search, filters, sort and page. A column's and a filter's callbacks get a `*ctxdriver.Column`.
 - Behaviour: `InfiniteScroll()`, `Live()` (refreshes over SSE), `Poll`, `MultiSort`, `Persist`, `ClickRecordPage`,
   `ClickModalForm`, `RightClickContextMenu`.
 - A row action's `ctx.Model` is never nil in its callback or its per-row callbacks (`Can`, `HiddenFn`, ...): a
@@ -329,13 +329,13 @@ form.New[Order](d).
 		fields.NewInput[Order]("Reference").Required().MaxLength(32),
 		fields.NewSelect[Order]("Status").Options(statusOptions).Live(),
 		fields.NewInput[Order]("RefundReason").
-			HiddenFn(func(ctx *ctxForm.Field[Order]) bool {
+			HiddenFn(func(ctx *ctxform.Field[Order]) bool {
 				status, _ := ctx.Get("Status")
 				return status != "refunded"
 			}),
 		fields.NewTime[Order]("ShipsOn"),
 	).
-	Action(func(ctx *ctxForm.FormSubmit[Order]) error {
+	Action(func(ctx *ctxform.FormSubmit[Order]) error {
 		_, err := ctx.Save()
 		return err
 	})
@@ -408,7 +408,7 @@ details := form.New[Order](d).Schema(
 	layout.NewCard[Order]("Summary").SchemaColumnsFixed(3).Schema(
 		display.NewText[Order]("Reference").Copyable(),
 		display.NewBadge[Order]("Status").
-			VariantFn(func(status string, _ *ctxForm.Field[Order]) display.BadgeVariant {
+			VariantFn(func(status string, _ *ctxform.Field[Order]) display.BadgeVariant {
 				if status == "cancelled" {
 					return display.BadgeDestructive
 				}

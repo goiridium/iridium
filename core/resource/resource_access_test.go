@@ -6,15 +6,15 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/layout/navigation"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
-func allowIf(allowed bool) func(*ctxPanel.PanelPage) bool {
-	return func(*ctxPanel.PanelPage) bool { return allowed }
+func allowIf(allowed bool) func(*ctxpanel.PanelPage) bool {
+	return func(*ctxpanel.PanelPage) bool { return allowed }
 }
 
 // A resource had no CanAccess, so restricting one meant a check on each of
@@ -54,7 +54,7 @@ func TestResourceCanAccessGuardsEveryPage(t *testing.T) {
 func TestDeniedResourceNavigation(t *testing.T) {
 	build := func(people *resource.BaseResource[struct{}]) []*navigation.NavLinkGroup {
 		pages.RegisterNavResolvers()
-		ctx := ctxPanel.NewPanelPageContext(httptest.NewRequest("GET", "/admin", nil), httptest.NewRecorder())
+		ctx := ctxpanel.NewPanelPageContext(httptest.NewRequest("GET", "/admin", nil), httptest.NewRecorder())
 		return navigation.NewNavBarWithContext("/admin", []pages.IPanelNavElement{people}, ctx, nil, nil, nil, nil, navigation.NavTopMenu{}, nil).Links
 	}
 	denied := resource.New[struct{}]("People").CanAccess(allowIf(false)).

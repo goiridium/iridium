@@ -5,7 +5,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/tools"
@@ -19,7 +19,7 @@ import (
 // them.
 type RepeaterResolvable[T core.Model] struct {
 	r           *repeater.RepeaterResolvable[T]
-	placeholder tools.Resolvable[*ctxForm.Field[T], string]
+	placeholder tools.Resolvable[*ctxform.Field[T], string]
 }
 
 // NewRepeater returns a display field showing the items of the
@@ -36,12 +36,12 @@ func (d *RepeaterResolvable[T]) FieldNode() *field.FieldNode {
 }
 
 // GetFields returns the field's items, as the form fills them.
-func (d *RepeaterResolvable[T]) GetFields(ctx *ctxForm.FormSubmit[T]) []field.IFormFieldResolvable[T] {
+func (d *RepeaterResolvable[T]) GetFields(ctx *ctxform.FormSubmit[T]) []field.IFormFieldResolvable[T] {
 	return d.r.GetFields(ctx)
 }
 
 // GetFieldMap returns the field's items by name.
-func (d *RepeaterResolvable[T]) GetFieldMap(ctx *ctxForm.FormSubmit[T]) map[string]field.IFormFieldResolvable[T] {
+func (d *RepeaterResolvable[T]) GetFieldMap(ctx *ctxform.FormSubmit[T]) map[string]field.IFormFieldResolvable[T] {
 	return d.r.GetFieldMap(ctx)
 }
 
@@ -54,7 +54,7 @@ func (d *RepeaterResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 
 // Resolve resolves the field's items; they are rendered through the
 // DisplayRepeater view.
-func (d *RepeaterResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
+func (d *RepeaterResolvable[T]) Resolve(ctx *ctxform.Field[T]) field.IField {
 	resolved := d.r.Resolve(ctx)
 	r, ok := resolved.(*repeater.RepeaterConcrete)
 	if !ok {
@@ -100,7 +100,7 @@ func (d *RepeaterResolvable[T]) Label(label string) *RepeaterResolvable[T] {
 }
 
 // LabelFn is the callback variant of Label.
-func (d *RepeaterResolvable[T]) LabelFn(label func(ctx *ctxForm.Field[T]) string) *RepeaterResolvable[T] {
+func (d *RepeaterResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) string) *RepeaterResolvable[T] {
 	d.r.LabelFn(label)
 	return d
 }
@@ -118,7 +118,7 @@ func (d *RepeaterResolvable[T]) Hidden(on ...bool) *RepeaterResolvable[T] {
 }
 
 // HiddenFn is the callback variant of Hidden.
-func (d *RepeaterResolvable[T]) HiddenFn(hidden func(ctx *ctxForm.Field[T]) bool) *RepeaterResolvable[T] {
+func (d *RepeaterResolvable[T]) HiddenFn(hidden func(ctx *ctxform.Field[T]) bool) *RepeaterResolvable[T] {
 	d.r.HiddenFn(hidden)
 	return d
 }
@@ -130,7 +130,7 @@ func (d *RepeaterResolvable[T]) Visible(on ...bool) *RepeaterResolvable[T] {
 }
 
 // VisibleFn is the callback variant of Visible.
-func (d *RepeaterResolvable[T]) VisibleFn(visible func(ctx *ctxForm.Field[T]) bool) *RepeaterResolvable[T] {
+func (d *RepeaterResolvable[T]) VisibleFn(visible func(ctx *ctxform.Field[T]) bool) *RepeaterResolvable[T] {
 	d.r.VisibleFn(visible)
 	return d
 }

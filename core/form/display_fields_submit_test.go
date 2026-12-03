@@ -11,7 +11,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/display"
 	"github.com/goiridium/iridium/core/field/fields"
@@ -154,7 +154,7 @@ func TestACreateFormWithDisplayFieldsCreatesTheRecord(t *testing.T) {
 				fields.NewInput[displayModel]("Title").Required(),
 			),
 		).
-		Action(func(ctx *ctxForm.FormSubmit[displayModel]) error {
+		Action(func(ctx *ctxform.FormSubmit[displayModel]) error {
 			_, err := ctx.Save()
 			return err
 		})

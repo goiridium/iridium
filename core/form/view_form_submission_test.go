@@ -10,7 +10,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fields"
@@ -36,7 +36,7 @@ func newViewHarness(t *testing.T) *viewHarness {
 	batch.RegisterUserType[viewableModel]()
 	viewdefaults.RegisterDefaultViews()
 	h := &viewHarness{rows: []viewableModel{{ID: 1, Name: "shown"}}, mux: http.NewServeMux()}
-	count := func(*ctxForm.FormSubmit[viewableModel]) error {
+	count := func(*ctxform.FormSubmit[viewableModel]) error {
 		h.hooks.Add(1)
 		return nil
 	}

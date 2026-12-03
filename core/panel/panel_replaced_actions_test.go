@@ -9,8 +9,8 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/action/actions"
-	"github.com/goiridium/iridium/core/context/ctxAction"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxaction"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	corePage "github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
@@ -24,13 +24,13 @@ func TestReplacedPanelAndPageActionsHaveNoRoute(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	ran := map[string]bool{}
 
-	panelAction := func(name string) *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any] {
-		return panel.NewHeaderAction(name).Callback(func(*ctxAction.Action) error { ran[name] = true; return nil })
+	panelAction := func(name string) *actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any] {
+		return panel.NewHeaderAction(name).Callback(func(*ctxaction.Action) error { ran[name] = true; return nil })
 	}
-	menuAction := func(name string) *actions.MenuActionResolvable[*ctxPanel.PanelMenu, any] {
-		return panel.NewMenuAction(name).Callback(func(*ctxPanel.PanelMenu) error { ran[name] = true; return nil })
+	menuAction := func(name string) *actions.MenuActionResolvable[*ctxpanel.PanelMenu, any] {
+		return panel.NewMenuAction(name).Callback(func(*ctxpanel.PanelMenu) error { ran[name] = true; return nil })
 	}
-	pageAction := corePage.NewHeaderAction[any]("page-purge").Callback(func(*ctxPanel.PanelPage) error {
+	pageAction := corePage.NewHeaderAction[any]("page-purge").Callback(func(*ctxpanel.PanelPage) error {
 		ran["page-purge"] = true
 		return nil
 	})

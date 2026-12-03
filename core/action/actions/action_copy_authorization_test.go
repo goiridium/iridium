@@ -8,23 +8,23 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/action/actions"
-	"github.com/goiridium/iridium/core/context/ctxAction"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxaction"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 )
 
-type baseAction = actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]
+type baseAction = actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]
 
-func refuseAll(*ctxAction.Action) bool { return false }
+func refuseAll(*ctxaction.Action) bool { return false }
 
 // A copy's routes answer to the copy: a Can, Hidden or Disabled added to the
 // copy refuses its callback, and the original keeps its own.
 func TestCopiedActionRoutesAnswerToTheCopy(t *testing.T) {
 	called := 0
-	original := actions.NewAction[*ctxAction.Action, any]("refund", resolvers.BaseActionResolver, "").
-		Callback(func(*ctxAction.Action) error {
+	original := actions.NewAction[*ctxaction.Action, any]("refund", resolvers.BaseActionResolver, "").
+		Callback(func(*ctxaction.Action) error {
 			called++
 			return nil
 		})
@@ -51,7 +51,7 @@ func TestCopiedActionRoutesAnswerToTheCopy(t *testing.T) {
 	// A copy replacing its callback leaves the original's alone.
 	copied := original.Copy().(*baseAction)
 	copiedRan := false
-	copied.Callback(func(*ctxAction.Action) error {
+	copied.Callback(func(*ctxaction.Action) error {
 		copiedRan = true
 		return nil
 	})
@@ -69,8 +69,8 @@ func TestCopiedActionModalFormAnswersToTheCopy(t *testing.T) {
 	definition := form.New[ModalFormUser](nil).
 		ID("refund").
 		Schema(fields.NewInput[ModalFormUser]("Name")).
-		Action(func(*ctxForm.FormSubmit[ModalFormUser]) error { return nil })
-	original := actions.NewAction[*ctxAction.Action, any]("refund", resolvers.BaseActionResolver, "").
+		Action(func(*ctxform.FormSubmit[ModalFormUser]) error { return nil })
+	original := actions.NewAction[*ctxaction.Action, any]("refund", resolvers.BaseActionResolver, "").
 		ModalForm(definition)
 
 	copied := original.Copy().(*baseAction)
@@ -88,7 +88,7 @@ func TestCopiedActionModalFormAnswersToTheCopy(t *testing.T) {
 func TestCopiedSubmenuItemsAnswerToTheCopiedTrigger(t *testing.T) {
 	ran := 0
 	original := panelMenuItem("danger").Submenu(
-		panelMenuItem("delete").Callback(func(*ctxPanel.PanelMenu) error {
+		panelMenuItem("delete").Callback(func(*ctxpanel.PanelMenu) error {
 			ran++
 			return nil
 		}),
@@ -96,14 +96,14 @@ func TestCopiedSubmenuItemsAnswerToTheCopiedTrigger(t *testing.T) {
 	const itemRoute = "/menu-actions/danger/menu-actions/delete"
 
 	copied := original.Copy()
-	copied.Can(func(*ctxPanel.PanelMenu) bool { return false })
+	copied.Can(func(*ctxpanel.PanelMenu) bool { return false })
 	ran = 0
 	if response := serve(serveActionRoutes(copied.GetActionable()), http.MethodPost, itemRoute, nil); response.Code != http.StatusForbidden || ran != 0 {
 		t.Errorf("item of a copied trigger whose Can refuses: status %d, ran %d time(s); want 403 and none", response.Code, ran)
 	}
 
 	copied = original.Copy()
-	copied.Children[0].Can(func(*ctxPanel.PanelMenu) bool { return false })
+	copied.Children[0].Can(func(*ctxpanel.PanelMenu) bool { return false })
 	ran = 0
 	if response := serve(serveActionRoutes(copied.GetActionable()), http.MethodPost, itemRoute, nil); response.Code != http.StatusForbidden || ran != 0 {
 		t.Errorf("copied item whose Can refuses: status %d, ran %d time(s); want 403 and none", response.Code, ran)

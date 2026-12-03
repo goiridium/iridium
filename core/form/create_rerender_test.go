@@ -13,7 +13,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -113,7 +113,7 @@ func TestCreateFormThatStaysOnThePageStartsAFreshDraftAfterSaving(t *testing.T) 
 				SuccessNotification(notification.New("Ticket saved")).
 				Operation("create").
 				Schema(fields.NewInput[ticketModel]("Title")).
-				Action(func(ctx *ctxForm.FormSubmit[ticketModel]) error {
+				Action(func(ctx *ctxform.FormSubmit[ticketModel]) error {
 					_, err := ctx.Save()
 					return err
 				})

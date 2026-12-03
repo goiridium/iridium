@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -28,7 +28,7 @@ type remoteOwnerSelect = fields.SelectResolvable[remoteOwnerModel]
 // down, "99" belongs to another tenant.
 var tenantUsers = map[string]string{"1": "Alice", "7": "Grace"}
 
-func tenantLookup(_ *ctxForm.Field[remoteOwnerModel], key string) (string, error) {
+func tenantLookup(_ *ctxform.Field[remoteOwnerModel], key string) (string, error) {
 	if label, ok := tenantUsers[key]; ok {
 		return label, nil
 	}
@@ -64,13 +64,13 @@ func TestRemoteSearchSelectRejectsUnknownKeys(t *testing.T) {
 		},
 		"key ValidateKey accepts": {
 			configure: func(s *remoteOwnerSelect) *remoteOwnerSelect {
-				return s.ValidateKey(func(_ *ctxForm.Field[remoteOwnerModel], key string) bool { return tenantUsers[key] != "" })
+				return s.ValidateKey(func(_ *ctxform.Field[remoteOwnerModel], key string) bool { return tenantUsers[key] != "" })
 			},
 			key: "7", saved: true,
 		},
 		"key ValidateKey rejects": {
 			configure: func(s *remoteOwnerSelect) *remoteOwnerSelect {
-				return s.ValidateKey(func(_ *ctxForm.Field[remoteOwnerModel], key string) bool { return tenantUsers[key] != "" })
+				return s.ValidateKey(func(_ *ctxform.Field[remoteOwnerModel], key string) bool { return tenantUsers[key] != "" })
 			},
 			key: "99", saved: false,
 		},
@@ -81,7 +81,7 @@ func TestRemoteSearchSelectRejectsUnknownKeys(t *testing.T) {
 			viewdefaults.RegisterDefaultViews()
 
 			owner := fields.NewSelect[remoteOwnerModel]("Owner").
-				SearchResultsUsing(func(*ctxForm.SelectSearch) ([]collections.Pair[string, string], error) {
+				SearchResultsUsing(func(*ctxform.SelectSearch) ([]collections.Pair[string, string], error) {
 					return []collections.Pair[string, string]{{Key: "1", Value: "Alice"}}, nil
 				})
 			rows := []remoteOwnerModel{}

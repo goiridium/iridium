@@ -13,7 +13,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
@@ -43,8 +43,8 @@ func init() {
 	batch.RegisterUserType[allComponentRepeaterModel]()
 }
 
-func newAllComponentContext(data url.Values) *ctxForm.FormSubmit[allComponentRepeaterModel] {
-	ctx := ctxForm.NewFormSubmitContext(
+func newAllComponentContext(data url.Values) *ctxform.FormSubmit[allComponentRepeaterModel] {
+	ctx := ctxform.NewFormSubmitContext(
 		httptest.NewRequest(http.MethodGet, "/", nil),
 		httptest.NewRecorder(),
 		&allComponentRepeaterModel{},
@@ -81,7 +81,7 @@ func TestFixedCountSetsBothRepeaterBounds(t *testing.T) {
 	}
 
 	dynamic := repeater.NewRepeater[allComponentRepeaterModel]("Dynamic").
-		FixedCountFn(func(*ctxForm.FormSubmit[allComponentRepeaterModel]) int { return 3 })
+		FixedCountFn(func(*ctxform.FormSubmit[allComponentRepeaterModel]) int { return 3 })
 	ctx := newAllComponentContext(url.Values{})
 	if dynamic.MinCardCount.Get(ctx) != 3 || dynamic.MaxCardCount.Get(ctx) != 3 {
 		t.Fatal("FixedCountFn did not resolve both bounds to 3")
@@ -188,7 +188,7 @@ func TestFixedArrayRepeaterRoundTripsEmbeddedStructs(t *testing.T) {
 					fields.NewSwitch[allComponentRepeaterModel]("Switch"),
 				),
 		).
-		Action(func(ctx *ctxForm.FormSubmit[allComponentRepeaterModel]) error {
+		Action(func(ctx *ctxform.FormSubmit[allComponentRepeaterModel]) error {
 			model, err := ctx.FormModel()
 			if err != nil {
 				return err

@@ -11,7 +11,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files"
@@ -48,7 +48,7 @@ func TestSaveChecksClaimedUploadsAgainstTheFieldsRules(t *testing.T) {
 		"limits that read another field": {
 			strict: func(driver files.FilePondDriver) *fields.FileUploadResolvable[saveRulesModel] {
 				return fields.NewFileUpload[saveRulesModel]("Strict", driver).
-					AllowedExtensionsFn(func(ctx *ctxForm.Field[saveRulesModel]) []string {
+					AllowedExtensionsFn(func(ctx *ctxform.Field[saveRulesModel]) []string {
 						if kind, _ := ctx.GetRaw("Kind"); kind == "strict" {
 							return pdfOnly
 						}
@@ -76,7 +76,7 @@ func TestSaveChecksClaimedUploadsAgainstTheFieldsRules(t *testing.T) {
 					fields.NewFileUpload[saveRulesModel]("Loose", driver).Path("documents"),
 					tc.strict(driver).Path("documents"),
 				).
-				Action(func(*ctxForm.FormSubmit[saveRulesModel]) error {
+				Action(func(*ctxform.FormSubmit[saveRulesModel]) error {
 					ran = true
 					return nil
 				})
@@ -143,7 +143,7 @@ func TestSaveChecksFileRulesOnTheSavedFiles(t *testing.T) {
 				ID("saved-rules").
 				Operation("create").
 				Schema(fields.NewFileUpload[ruledUploadModel]("Document", driver).Path("documents").Multiple().FileRules(rule)).
-				Action(func(*ctxForm.FormSubmit[ruledUploadModel]) error {
+				Action(func(*ctxform.FormSubmit[ruledUploadModel]) error {
 					ran = true
 					return nil
 				})

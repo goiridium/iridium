@@ -6,7 +6,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/network/request"
 )
@@ -42,7 +42,7 @@ func TestFilterRenderDoesNotMutateConfiguredAttributes(t *testing.T) {
 			var wg sync.WaitGroup
 			for range 8 {
 				wg.Go(func() {
-					ctx := ctxDriver.NewColumnContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder(), request.TableRequest{})
+					ctx := ctxdriver.NewColumnContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder(), request.TableRequest{})
 					_ = resolvable.Resolve(ctx).Component()
 				})
 			}

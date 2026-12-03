@@ -122,7 +122,7 @@ func TestHeaderWidgetsAreSpacedFromPageContent(t *testing.T) {
 	}
 }
 
-// Grid layouts and column spans take a 2xl breakpoint (fieldUtil writes
+// Grid layouts and column spans take a 2xl breakpoint (fieldutil writes
 // 2xl:grid-cols-N and 2xl:col-span-N), but the stylesheet had no 2xl rules,
 // so SchemaColumns({"xs": 1, "2xl": 4}) rendered a class that did nothing.
 // Every breakpoint the builders write has its rules.

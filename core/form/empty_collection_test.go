@@ -7,7 +7,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
@@ -50,7 +50,7 @@ func TestASaveKeepsAnEmptyListEmpty(t *testing.T) {
 				definition := form.New[garage](slicedriver.New(&rows, nil)).
 					ID("garage").Operation("edit").
 					Schema(fields.NewInput[garage]("Name"), cars).
-					Action(func(ctx *ctxForm.FormSubmit[garage]) error { _, err := ctx.Save(); return err })
+					Action(func(ctx *ctxform.FormSubmit[garage]) error { _, err := ctx.Save(); return err })
 				mux := http.NewServeMux()
 				form.RegisterRoutes(form.NewFormResolvable("garages/{id}", definition), wrapper.NewGeneralMux(mux))
 

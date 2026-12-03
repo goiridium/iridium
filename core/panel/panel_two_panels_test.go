@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
@@ -43,7 +43,7 @@ func TestResourceRegisteredInTwoPanelsServesItsRenderedURLsInBoth(t *testing.T) 
 			Driver(slicedriver.New(&rows, nil)).
 			Columns(columns.NewText[panelWidgetRecord]("Status")).
 			RowActions(tableactions.NewRowAction[panelWidgetRecord](action).
-				Callback(func(*ctxTable.TableRowAction[panelWidgetRecord]) error {
+				Callback(func(*ctxtable.TableRowAction[panelWidgetRecord]) error {
 					ran[action]++
 					return nil
 				}))

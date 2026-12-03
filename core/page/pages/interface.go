@@ -8,9 +8,9 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/action/traits"
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
@@ -81,7 +81,7 @@ type IPanelNavElement interface {
 // elements can continue to provide static navigation metadata through
 // IPanelNavElement.
 type IResolvableNavElement interface {
-	ResolveNavElement(ctx *ctxPanel.PanelPage) *PanelNavElementConcrete
+	ResolveNavElement(ctx *ctxpanel.PanelPage) *PanelNavElementConcrete
 }
 
 // IPanelPageTab describes how a panel page appears in its shared page-tab strip.
@@ -101,25 +101,25 @@ type IPanelPageTab interface {
 // page tabs implement it through PanelPageTab; legacy custom tabs continue to
 // work with their static metadata methods.
 type IResolvablePageTab interface {
-	ResolvePageTab(ctx *ctxPanel.PanelPage) *PageTabConcrete
+	ResolvePageTab(ctx *ctxpanel.PanelPage) *PageTabConcrete
 }
 
 type PanelNavElement struct {
-	NavigationVisibleBool tools.Resolvable[*ctxPanel.PanelPage, bool]
+	NavigationVisibleBool tools.Resolvable[*ctxpanel.PanelPage, bool]
 	Navigable             bool
-	NavigationGroupStr    tools.Resolvable[*ctxPanel.PanelPage, string]
-	NavigationOrderInt    tools.Resolvable[*ctxPanel.PanelPage, int]
+	NavigationGroupStr    tools.Resolvable[*ctxpanel.PanelPage, string]
+	NavigationOrderInt    tools.Resolvable[*ctxpanel.PanelPage, int]
 	NavigationSlugStr     string
-	NavigationLabelStr    tools.Resolvable[*ctxPanel.PanelPage, string]
-	NavigationIconObj     tools.Resolvable[*ctxPanel.PanelPage, *icon.Icon]
-	NavigationTooltipStr  tools.Resolvable[*ctxPanel.PanelPage, string]
+	NavigationLabelStr    tools.Resolvable[*ctxpanel.PanelPage, string]
+	NavigationIconObj     tools.Resolvable[*ctxpanel.PanelPage, *icon.Icon]
+	NavigationTooltipStr  tools.Resolvable[*ctxpanel.PanelPage, string]
 	NavigationChildren    []IPanelNavElement
 	// NavigationAccessBool resolves whether the current user may access this
 	// element. When it resolves false the element is locked: it leaves the
 	// sidebar and the page tabs, or shows greyed out and not clickable when
 	// ShowDeniedNavigationBool or the panel's NavShowDenied says so.
 	// It is wired automatically by CanAccess; the default is allowed.
-	NavigationAccessBool tools.Resolvable[*ctxPanel.PanelPage, bool]
+	NavigationAccessBool tools.Resolvable[*ctxpanel.PanelPage, bool]
 	// ShowDeniedNavigationBool shows this element greyed out when it is
 	// locked, where the panel would hide it.
 	ShowDeniedNavigationBool bool
@@ -127,12 +127,12 @@ type PanelNavElement struct {
 
 func NewPanelNavElement(name string, slug string) *PanelNavElement {
 	return &PanelNavElement{
-		NavigationLabelStr:    tools.Resolvable[*ctxPanel.PanelPage, string]{StaticValue: name, IsStatic: true},
+		NavigationLabelStr:    tools.Resolvable[*ctxpanel.PanelPage, string]{StaticValue: name, IsStatic: true},
 		NavigationSlugStr:     slug,
-		NavigationOrderInt:    tools.Resolvable[*ctxPanel.PanelPage, int]{StaticValue: DefaultOrder, IsStatic: true},
+		NavigationOrderInt:    tools.Resolvable[*ctxpanel.PanelPage, int]{StaticValue: DefaultOrder, IsStatic: true},
 		NavigationChildren:    make([]IPanelNavElement, 0),
-		NavigationVisibleBool: tools.Resolvable[*ctxPanel.PanelPage, bool]{StaticValue: true, IsStatic: true},
-		NavigationAccessBool:  tools.Resolvable[*ctxPanel.PanelPage, bool]{StaticValue: true, IsStatic: true},
+		NavigationVisibleBool: tools.Resolvable[*ctxpanel.PanelPage, bool]{StaticValue: true, IsStatic: true},
+		NavigationAccessBool:  tools.Resolvable[*ctxpanel.PanelPage, bool]{StaticValue: true, IsStatic: true},
 		Navigable:             true,
 	}
 }
@@ -178,8 +178,8 @@ func (n *PanelNavElement) SetNavigationTooltip(tooltip string) {
 // registered PanelNavElement resolver. Every nav build happens inside a
 // request (full page loads and the nav-refresh fragment), so ctx is always
 // available.
-func (n *PanelNavElement) ResolveNavElement(ctx *ctxPanel.PanelPage) *PanelNavElementConcrete {
-	return registry.MustResolveConcreteWithContext[*PanelNavElement, *PanelNavElementConcrete, *ctxPanel.PanelPage](
+func (n *PanelNavElement) ResolveNavElement(ctx *ctxpanel.PanelPage) *PanelNavElementConcrete {
+	return registry.MustResolveConcreteWithContext[*PanelNavElement, *PanelNavElementConcrete, *ctxpanel.PanelPage](
 		ctx, resolvers.PanelNavElementResolver, n,
 	)
 }
@@ -207,7 +207,7 @@ type PanelNavElementConcrete struct {
 
 // ResolveNavElementConcrete resolves request-aware metadata when available and
 // falls back to the legacy static navigation contract for custom elements.
-func ResolveNavElementConcrete(element IPanelNavElement, ctx *ctxPanel.PanelPage) *PanelNavElementConcrete {
+func ResolveNavElementConcrete(element IPanelNavElement, ctx *ctxpanel.PanelPage) *PanelNavElementConcrete {
 	if ctx != nil {
 		if resolver, ok := element.(IResolvableNavElement); ok {
 			return resolver.ResolveNavElement(ctx)
@@ -233,10 +233,10 @@ func (n *PanelNavElement) GetNavigationChildren() []IPanelNavElement {
 }
 
 type PanelPageTab struct {
-	PageTabVisibleBool      tools.Resolvable[*ctxPanel.PanelPage, bool]
-	PageTabOrderInt         tools.Resolvable[*ctxPanel.PanelPage, int]
-	PageTabLabelStr         tools.Resolvable[*ctxPanel.PanelPage, string]
-	PageTabIconObj          tools.Resolvable[*ctxPanel.PanelPage, *icon.Icon]
+	PageTabVisibleBool      tools.Resolvable[*ctxpanel.PanelPage, bool]
+	PageTabOrderInt         tools.Resolvable[*ctxpanel.PanelPage, int]
+	PageTabLabelStr         tools.Resolvable[*ctxpanel.PanelPage, string]
+	PageTabIconObj          tools.Resolvable[*ctxpanel.PanelPage, *icon.Icon]
 	PageTabShortcutObj      *shortcuts.Shortcut
 	HidePageTabShortcutBool bool
 	PageTabs                []IPanelPageTab
@@ -244,9 +244,9 @@ type PanelPageTab struct {
 
 func NewPanelPageTab(name string) *PanelPageTab {
 	return &PanelPageTab{
-		PageTabVisibleBool: tools.Resolvable[*ctxPanel.PanelPage, bool]{StaticValue: true, IsStatic: true},
-		PageTabOrderInt:    tools.Resolvable[*ctxPanel.PanelPage, int]{StaticValue: DefaultOrder, IsStatic: true},
-		PageTabLabelStr:    tools.Resolvable[*ctxPanel.PanelPage, string]{StaticValue: name, IsStatic: true},
+		PageTabVisibleBool: tools.Resolvable[*ctxpanel.PanelPage, bool]{StaticValue: true, IsStatic: true},
+		PageTabOrderInt:    tools.Resolvable[*ctxpanel.PanelPage, int]{StaticValue: DefaultOrder, IsStatic: true},
+		PageTabLabelStr:    tools.Resolvable[*ctxpanel.PanelPage, string]{StaticValue: name, IsStatic: true},
 	}
 }
 
@@ -276,15 +276,15 @@ func (t *PanelPageTab) IsPageTabShortcutHidden() bool {
 
 // ResolvePageTab resolves this tab's per-request metadata (label, icon,
 // order, visibility, shortcut) through the registered PageTab resolver.
-func (t *PanelPageTab) ResolvePageTab(ctx *ctxPanel.PanelPage) *PageTabConcrete {
-	return registry.MustResolveConcreteWithContext[*PanelPageTab, *PageTabConcrete, *ctxPanel.PanelPage](
+func (t *PanelPageTab) ResolvePageTab(ctx *ctxpanel.PanelPage) *PageTabConcrete {
+	return registry.MustResolveConcreteWithContext[*PanelPageTab, *PageTabConcrete, *ctxpanel.PanelPage](
 		ctx, resolvers.PageTabResolver, t,
 	)
 }
 
 // ResolvePageTabConcrete resolves request-aware metadata when available and
 // falls back to the legacy static page-tab contract for custom tabs.
-func ResolvePageTabConcrete(tab IPanelPageTab, ctx *ctxPanel.PanelPage) *PageTabConcrete {
+func ResolvePageTabConcrete(tab IPanelPageTab, ctx *ctxpanel.PanelPage) *PageTabConcrete {
 	if ctx != nil {
 		if resolver, ok := tab.(IResolvablePageTab); ok {
 			return resolver.ResolvePageTab(ctx)
@@ -332,9 +332,9 @@ func (t *PanelPageTab) SetPageTabs(tabs []IPanelPageTab) {
 
 // AddAccessCheck adds a CanAccess predicate to the element's lock: every
 // check added must pass, as on the routes they guard.
-func (n *PanelNavElement) AddAccessCheck(fn func(ctx *ctxPanel.PanelPage) bool) {
+func (n *PanelNavElement) AddAccessCheck(fn func(ctx *ctxpanel.PanelPage) bool) {
 	previous := n.NavigationAccessBool
-	tools.SetFieldValue(&n.NavigationAccessBool, func(ctx *ctxPanel.PanelPage) bool {
+	tools.SetFieldValue(&n.NavigationAccessBool, func(ctx *ctxpanel.PanelPage) bool {
 		return previous.Get(ctx) && fn(ctx)
 	})
 }
@@ -342,10 +342,10 @@ func (n *PanelNavElement) AddAccessCheck(fn func(ctx *ctxPanel.PanelPage) bool) 
 // AccessMiddleware answers each request one of checks refuses with the
 // access-denied error (403), as a page's CanAccess does. Navigation groups
 // and resources put it in front of every page beneath them.
-func AccessMiddleware(checks ...func(ctx *ctxPanel.PanelPage) bool) func(http.Handler) http.Handler {
+func AccessMiddleware(checks ...func(ctx *ctxpanel.PanelPage) bool) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			ctx := &ctxPanel.PanelPage{Context: ctxBase.NewContext(r, w)}
+			ctx := &ctxpanel.PanelPage{Context: ctxbase.NewContext(r, w)}
 			for _, check := range checks {
 				if !check(ctx) {
 					i18n.Error(r.Context(), w, "errors.forbidden", http.StatusForbidden)
@@ -360,7 +360,7 @@ func AccessMiddleware(checks ...func(ctx *ctxPanel.PanelPage) bool) func(http.Ha
 // PanelShowsDeniedNavigation reports whether the panel serving ctx's request
 // shows locked entries greyed out (Panel.NavShowDenied) instead of
 // hiding them. Outside a panel's request it is false.
-func PanelShowsDeniedNavigation(ctx *ctxPanel.PanelPage) bool {
+func PanelShowsDeniedNavigation(ctx *ctxpanel.PanelPage) bool {
 	if ctx == nil || ctx.Request == nil {
 		return false
 	}
@@ -383,9 +383,9 @@ var registerNavResolversOnce sync.Once
 
 func RegisterNavResolvers() {
 	registerNavResolversOnce.Do(func() {
-		registry.RegisterContextResolver[*PanelNavElement, *PanelNavElementConcrete, *ctxPanel.PanelPage](
+		registry.RegisterContextResolver[*PanelNavElement, *PanelNavElementConcrete, *ctxpanel.PanelPage](
 			resolvers.PanelNavElementResolver,
-			func(ctx *ctxPanel.PanelPage, v *PanelNavElement) (*PanelNavElementConcrete, error) {
+			func(ctx *ctxpanel.PanelPage, v *PanelNavElement) (*PanelNavElementConcrete, error) {
 				locked := !v.NavigationAccessBool.Get(ctx)
 				showDenied := v.ShowDeniedNavigationBool || PanelShowsDeniedNavigation(ctx)
 				return &PanelNavElementConcrete{
@@ -401,9 +401,9 @@ func RegisterNavResolvers() {
 				}, nil
 			},
 		)
-		registry.RegisterContextResolver[*PanelPageTab, *PageTabConcrete, *ctxPanel.PanelPage](
+		registry.RegisterContextResolver[*PanelPageTab, *PageTabConcrete, *ctxpanel.PanelPage](
 			resolvers.PageTabResolver,
-			func(ctx *ctxPanel.PanelPage, v *PanelPageTab) (*PageTabConcrete, error) {
+			func(ctx *ctxpanel.PanelPage, v *PanelPageTab) (*PageTabConcrete, error) {
 				return &PageTabConcrete{
 					Name:         v.PageTabLabelStr.Get(ctx),
 					IconObj:      v.PageTabIconObj.Get(ctx),

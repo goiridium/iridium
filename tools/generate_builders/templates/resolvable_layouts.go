@@ -7,14 +7,14 @@ var ResolvableFormLayoutsTemplate = `
 
 {{if not (.ExcludedBuilder "SchemaColumns")}}// SchemaColumnsFixed allows you to set a fixed column span for your layout's grid (which contains your fields).
 func (rg *{{.Name}}Resolvable[T]) SchemaColumnsFixed(columns int) *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, fieldUtil.ColumnSpanFixed(columns))
+	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, fieldutil.ColumnSpanFixed(columns))
 	return rg
 }
 
 // SchemaColumnsFixedFn is a callback wrapper for SchemaColumnsFixed
-func (rg *{{.Name}}Resolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxForm.Field[T]) map[string]int {
-		return fieldUtil.ColumnSpanFixed(spans(ctx))
+func (rg *{{.Name}}Resolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxform.Field[T]) int) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxform.Field[T]) map[string]int {
+		return fieldutil.ColumnSpanFixed(spans(ctx))
 	})
 	return rg
 }
@@ -27,7 +27,7 @@ func (rg *{{.Name}}Resolvable[T]) SchemaColumns(spans map[string]int) *{{.Name}}
 }
 
 // SchemaColumnsFn is a callback wrapper for SchemaColumns
-func (rg *{{.Name}}Resolvable[T]) SchemaColumnsFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *{{.Name}}Resolvable[T] {
+func (rg *{{.Name}}Resolvable[T]) SchemaColumnsFn(spans func(ctx *ctxform.Field[T]) map[string]int) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, spans)
 	return rg
 }
@@ -36,14 +36,14 @@ func (rg *{{.Name}}Resolvable[T]) SchemaColumnsFn(spans func(ctx *ctxForm.Field[
 // the grid/form that contains your layout. For controlling the column span of the fields inside your layout, use the
 // SchemaColumns methods.
 func (rg *{{.Name}}Resolvable[T]) ColumnSpanFixed(columns int) *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&rg.ColumnSpanMap, fieldUtil.ColumnSpanFixed(columns))
+	tools.SetFieldValue(&rg.ColumnSpanMap, fieldutil.ColumnSpanFixed(columns))
 	return rg
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (rg *{{.Name}}Resolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T]) int) *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
-		return fieldUtil.ColumnSpanFixed(spans(ctx))
+func (rg *{{.Name}}Resolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) int) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxform.Field[T]) map[string]int {
+		return fieldutil.ColumnSpanFixed(spans(ctx))
 	})
 	return rg
 }
@@ -57,7 +57,7 @@ func (rg *{{.Name}}Resolvable[T]) ColumnSpan(spans map[string]int) *{{.Name}}Res
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (rg *{{.Name}}Resolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *{{.Name}}Resolvable[T] {
+func (rg *{{.Name}}Resolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) map[string]int) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, spans)
 	return rg
 }
@@ -75,8 +75,8 @@ func (rg *{{.Name}}Resolvable[T]) ColumnSpanFull(on ...bool) *{{.Name}}Resolvabl
 
 // ColumnSpanFullFn is a callback wrapper for ColumnSpanFull: the layout spans the whole grid when it returns true, and
 // one column otherwise.
-func (rg *{{.Name}}Resolvable[T]) ColumnSpanFullFn(full func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&rg.ColumnSpanMap, fieldUtil.ColumnSpanFullWhen(full))
+func (rg *{{.Name}}Resolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&rg.ColumnSpanMap, fieldutil.ColumnSpanFullWhen(full))
 	return rg
 }
 
@@ -90,7 +90,7 @@ func (rg *{{.Name}}Resolvable[T]) Attributes(attributes templ.Attributes) *{{.Na
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *{{.Name}}Resolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *{{.Name}}Resolvable[T] {
+func (rg *{{.Name}}Resolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) templ.Attributes) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }
@@ -102,7 +102,7 @@ func (ir *{{.Name}}Resolvable[T]) Hidden(on ...bool) *{{.Name}}Resolvable[T] {
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *{{.Name}}Resolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
@@ -114,8 +114,8 @@ func (ir *{{.Name}}Resolvable[T]) Visible(on ...bool) *{{.Name}}Resolvable[T] {
 }
 
 // VisibleFn is a callback wrapper for Visible
-func (ir *{{.Name}}Resolvable[T]) VisibleFn(value func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, func (ctx *ctxForm.Field[T]) bool {
+func (ir *{{.Name}}Resolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, func (ctx *ctxform.Field[T]) bool {
 		return !value(ctx)
 	})
 	return ir
@@ -131,7 +131,7 @@ func (ir *{{.Name}}Resolvable[T]) Disabled(on ...bool) *{{.Name}}Resolvable[T] {
 
 // DisabledFn is a callback wrapper for Disabled, resolving the disabled state
 // per request. When it resolves true, all descendant components are disabled.
-func (ir *{{.Name}}Resolvable[T]) DisabledFn(value func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&ir.DisabledBool, value)
 	return ir
 }

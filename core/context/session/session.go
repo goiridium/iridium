@@ -7,17 +7,17 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/network/sse"
 )
 
 type SessionVars struct {
-	ctx ctxBase.CustomContext
+	ctx ctxbase.CustomContext
 }
 
-func FromCtx(ctx ctxBase.CustomContext) *SessionVars {
+func FromCtx(ctx ctxbase.CustomContext) *SessionVars {
 	return &SessionVars{
 		ctx: ctx,
 	}

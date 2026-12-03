@@ -6,8 +6,8 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/page"
@@ -45,14 +45,14 @@ func GetLoginForm() *form.FormDefinitionResolvable[User] {
 				Password(),
 		).
 		DisableSuccessNotification().
-		Action(func(ctx *ctxForm.FormSubmit[User]) error {
+		Action(func(ctx *ctxform.FormSubmit[User]) error {
 			model, modelErr := ctx.FormModel()
 			if modelErr != nil {
 				return modelErr
 			}
 
 			_, err := ctx.LoginUser(model.Email, model.Password)
-			if errors.Is(err, ctxBase.ErrTooManyAttempts) {
+			if errors.Is(err, ctxbase.ErrTooManyAttempts) {
 				notification.New(i18n.T(ctx, "errors.too_many_attempts")).
 					Danger().
 					Send(ctx)

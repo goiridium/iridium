@@ -4,13 +4,13 @@ import (
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core/blocks/bfield/constants"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
 )
 
-type SelectBlockResolvable[Ctx ctxBase.CustomContext] struct {
+type SelectBlockResolvable[Ctx ctxbase.CustomContext] struct {
 	SearchableBool               tools.Resolvable[Ctx, bool]
 	ScrollableBool               tools.Resolvable[Ctx, bool]
 	SingleLineBool               tools.Resolvable[Ctx, bool]
@@ -23,8 +23,8 @@ type SelectBlockResolvable[Ctx ctxBase.CustomContext] struct {
 	PlaceholderStr               tools.Resolvable[Ctx, string]
 	NoResultsStr                 tools.Resolvable[Ctx, string]
 	NullableSingleBool           tools.Resolvable[Ctx, bool]
-	SearchResultsCallback        func(ctx *ctxForm.SelectSearch) (collections.IOrderedMap[string, string], error)
-	GroupedSearchResultsCallback func(ctx *ctxForm.SelectSearch) (collections.IOrderedMap[string, map[string]string], error)
+	SearchResultsCallback        func(ctx *ctxform.SelectSearch) (collections.IOrderedMap[string, string], error)
+	GroupedSearchResultsCallback func(ctx *ctxform.SelectSearch) (collections.IOrderedMap[string, map[string]string], error)
 	// OptionLabelFromValueCallback looks up the label of a key outside the
 	// loaded options. Nil means no lookup; an error means the key is unknown.
 	OptionLabelFromValueCallback func(ctx Ctx, value string) (string, error)
@@ -38,7 +38,7 @@ type SelectBlockResolvable[Ctx ctxBase.CustomContext] struct {
 	PostfixIconObj         tools.Resolvable[Ctx, *icon.Icon]
 }
 
-func NewSelectBlockResolvable[Ctx ctxBase.CustomContext]() *SelectBlockResolvable[Ctx] {
+func NewSelectBlockResolvable[Ctx ctxbase.CustomContext]() *SelectBlockResolvable[Ctx] {
 	return &SelectBlockResolvable[Ctx]{
 
 		ScrollableBool:        tools.Resolvable[Ctx, bool]{StaticValue: true, IsStatic: true},

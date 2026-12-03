@@ -12,7 +12,7 @@ import "github.com/goiridium/iridium/core/field/layout/tabs"
 import "encoding/json"
 import "github.com/goiridium/iridium/view/blocks"
 import "strings"
-import "github.com/goiridium/iridium/core/field/fieldUtil"
+import "github.com/goiridium/iridium/core/field/fieldutil"
 import "github.com/goiridium/iridium/core/security/csp"
 
 type TabContainer struct {
@@ -412,9 +412,9 @@ func (tc *TabContainer) domID(parts ...string) string {
 	if base == "" {
 		base = tc.GetID()
 	}
-	ids := []string{fieldUtil.SanitizeNameToID(base)}
+	ids := []string{fieldutil.SanitizeNameToID(base)}
 	for _, part := range parts {
-		ids = append(ids, fieldUtil.SanitizeNameToID(part))
+		ids = append(ids, fieldutil.SanitizeNameToID(part))
 	}
 	return strings.Join(ids, "-")
 }

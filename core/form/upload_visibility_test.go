@@ -7,7 +7,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files"
@@ -40,7 +40,7 @@ func TestUploadVisibilityRefusesDownloadsItTurnsDown(t *testing.T) {
 				ID("attachment").
 				Operation("edit").
 				Schema(fields.NewFileUpload[lockedAttachmentModel]("Document", uploads).Path("documents").
-					Visibility(func(_ *ctxForm.Field[lockedAttachmentModel], fileUID string) bool {
+					Visibility(func(_ *ctxform.Field[lockedAttachmentModel], fileUID string) bool {
 						asked = fileUID
 						return visible
 					}))

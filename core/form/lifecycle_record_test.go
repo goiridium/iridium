@@ -9,8 +9,8 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	driver2 "github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -62,7 +62,7 @@ func TestDefaultSaveMergesFormFieldsAndRefreshesAfterActionModel(t *testing.T) {
 	var afterActionModel *TestForm
 	var afterActionRecord *TestForm
 
-	ctx := ctxForm.NewFormSubmitContextWithTargetID[TestForm](
+	ctx := ctxform.NewFormSubmitContextWithTargetID[TestForm](
 		httptest.NewRequest("POST", "/records/7/edit", nil),
 		httptest.NewRecorder(),
 		backing,
@@ -72,7 +72,7 @@ func TestDefaultSaveMergesFormFieldsAndRefreshesAfterActionModel(t *testing.T) {
 	)
 	definition := form.New[TestForm](dr).
 		Schema(fields.NewInput[TestForm]("Name")).
-		AfterAction(func(ctx *ctxForm.FormSubmit[TestForm]) error {
+		AfterAction(func(ctx *ctxform.FormSubmit[TestForm]) error {
 			model, recordErr := ctx.Record()
 			if recordErr != nil {
 				return recordErr
@@ -122,20 +122,20 @@ func TestDriverConfigurationPreservesLifecycleHooks(t *testing.T) {
 			definition.Driver(&lifecycleRecordDriver{})
 		},
 		"DriverFn": func(definition *form.FormDefinitionResolvable[TestForm]) {
-			definition.DriverFn(func(*ctxDriver.Resolve) (driver2.IDriver[TestForm], error) {
+			definition.DriverFn(func(*ctxdriver.Resolve) (driver2.IDriver[TestForm], error) {
 				return &lifecycleRecordDriver{}, nil
 			})
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			called := false
-			definition := form.New[TestForm](nil).Action(func(*ctxForm.FormSubmit[TestForm]) error {
+			definition := form.New[TestForm](nil).Action(func(*ctxform.FormSubmit[TestForm]) error {
 				called = true
 				return nil
 			})
 			configure(definition)
 
-			ctx := ctxForm.NewFormSubmitContext[TestForm](
+			ctx := ctxform.NewFormSubmitContext[TestForm](
 				httptest.NewRequest("POST", "/records", nil),
 				httptest.NewRecorder(),
 				nil,
@@ -157,7 +157,7 @@ func TestActionUsesFillModelAsDriverlessRecordResolver(t *testing.T) {
 
 	backing := &TestForm{Id: 7, Name: "old", Age: 42}
 	var submitted *TestForm
-	ctx := ctxForm.NewFormSubmitContextWithTargetID(
+	ctx := ctxform.NewFormSubmitContextWithTargetID(
 		httptest.NewRequest("POST", "/records/7/edit", nil),
 		httptest.NewRecorder(),
 		(*TestForm)(nil),
@@ -166,12 +166,12 @@ func TestActionUsesFillModelAsDriverlessRecordResolver(t *testing.T) {
 		nil,
 	)
 	definition := form.New[TestForm](nil).
-		FillModel(func(ctx *ctxForm.FormSubmit[TestForm]) (*TestForm, error) {
+		FillModel(func(ctx *ctxform.FormSubmit[TestForm]) (*TestForm, error) {
 			copy := *backing
 			return &copy, nil
 		}).
 		Schema(fields.NewInput[TestForm]("Name")).
-		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
+		Action(func(ctx *ctxform.FormSubmit[TestForm]) error {
 			model, err := ctx.FormModel()
 			if err != nil {
 				return err
@@ -203,7 +203,7 @@ func TestFillResolverUsesFillModelWithoutDriver(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	definition := form.New[TestForm](nil).
-		FillModel(func(ctx *ctxForm.FormSubmit[TestForm]) (*TestForm, error) {
+		FillModel(func(ctx *ctxform.FormSubmit[TestForm]) (*TestForm, error) {
 			return &TestForm{Id: 7, Name: "from-fill-model"}, nil
 		}).
 		Schema(fields.NewInput[TestForm]("Name"))
@@ -214,7 +214,7 @@ func TestFillResolverUsesFillModelWithoutDriver(t *testing.T) {
 	concrete, err := registry.ResolveConcreteWithRequest[
 		*form.FormResolvable[TestForm],
 		*form.FormConcrete,
-		*ctxForm.FormSubmit[TestForm],
+		*ctxform.FormSubmit[TestForm],
 	](httptest.NewRecorder(), request, resolvers.FormResolverFill, resolvable)
 	if err != nil {
 		t.Fatal(err)

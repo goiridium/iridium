@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/action/actions"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/tableactions"
@@ -23,8 +23,8 @@ func TestRowAndMenuActionsReceiveTheirRowIndex(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}, {ID: 2, Status: "pending"}}
 	d := slicedriver.New(&rows, nil)
 	seen := map[string]int{}
-	record := func(name string) func(*ctxTable.TableRowAction[renderedTableModel]) error {
-		return func(ctx *ctxTable.TableRowAction[renderedTableModel]) error {
+	record := func(name string) func(*ctxtable.TableRowAction[renderedTableModel]) error {
+		return func(ctx *ctxtable.TableRowAction[renderedTableModel]) error {
 			seen[name] = ctx.RowIndex
 			return nil
 		}
@@ -33,7 +33,7 @@ func TestRowAndMenuActionsReceiveTheirRowIndex(t *testing.T) {
 		RowActions(tableactions.NewRowAction[renderedTableModel]("archive").Driver(d).Callback(record("archive"))).
 		RightClickContextMenu().
 		GroupedActions(tableactions.NewRowGroupedActions[renderedTableModel]().MenuActions(
-			actions.NewMenuAction[*ctxTable.TableRowAction[renderedTableModel], renderedTableModel]("pin").Callback(record("pin"))))
+			actions.NewMenuAction[*ctxtable.TableRowAction[renderedTableModel], renderedTableModel]("pin").Callback(record("pin"))))
 	_, byID := renderRows(t, definition)
 
 	// The markup is unescaped, so look inside each button's tag.

@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	coreform "github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/iridium/id"
 	formview "github.com/goiridium/iridium/view/core/form"
@@ -65,8 +65,8 @@ func TestSubmitButtonConfiguration(t *testing.T) {
 
 func TestSubmitButtonResolvableConfiguration(t *testing.T) {
 	form := (&coreform.FormDefinitionResolvable[struct{}]{}).
-		SubmitLabelFn(func(ctx *ctxForm.FormSubmit[struct{}]) string { return "Dynamic" }).
-		SubmitButtonFn(func(ctx *ctxForm.FormSubmit[struct{}]) templ.Component {
+		SubmitLabelFn(func(ctx *ctxform.FormSubmit[struct{}]) string { return "Dynamic" }).
+		SubmitButtonFn(func(ctx *ctxform.FormSubmit[struct{}]) templ.Component {
 			return templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
 				_, err := io.WriteString(w, `<button type="submit">Go</button>`)
 				return err

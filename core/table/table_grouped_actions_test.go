@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/action/actions"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/table/config"
 	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -45,8 +45,8 @@ func (m *groupedActionTestMux) WithMiddleware(middleware ...func(http.Handler) h
 func TestGroupedRowActionsIncludeRowIDInRoute(t *testing.T) {
 	actions.RegisterActionResolvers[groupedActionTestModel]()
 
-	menuAction := actions.NewMenuAction[*ctxTable.TableRowAction[groupedActionTestModel], groupedActionTestModel]("archive").
-		Callback(func(ctx *ctxTable.TableRowAction[groupedActionTestModel]) error { return nil })
+	menuAction := actions.NewMenuAction[*ctxtable.TableRowAction[groupedActionTestModel], groupedActionTestModel]("archive").
+		Callback(func(ctx *ctxtable.TableRowAction[groupedActionTestModel]) error { return nil })
 
 	table := New[groupedActionTestModel](nil).
 		GroupedActions(tableactions.NewRowGroupedActions[groupedActionTestModel]().
@@ -64,8 +64,8 @@ func TestGroupedRowActionsIncludeRowIDInRoute(t *testing.T) {
 	}
 
 	model := groupedActionTestModel{ID: "row-123"}
-	concrete := menuAction.Resolve(&ctxTable.TableRowAction[groupedActionTestModel]{
-		Context: ctxBase.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder()),
+	concrete := menuAction.Resolve(&ctxtable.TableRowAction[groupedActionTestModel]{
+		Context: ctxbase.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder()),
 		Model:   &model,
 	})
 

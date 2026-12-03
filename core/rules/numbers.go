@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/i18n"
 )
 
@@ -17,7 +17,7 @@ const EPSILON = 1e-9
 func Numeric() *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -32,13 +32,13 @@ func Numeric() *Rule {
 }
 
 // NumericFn runs Numeric only when the callback returns true.
-func NumericFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Numeric()) }
+func NumericFn(fn func(ctx ctxrules.ICtxRule) bool) *Rule { return Conditional(fn, Numeric()) }
 
 // Integer fails if any non-empty value cannot be parsed as a whole number.
 func Integer() *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -53,12 +53,12 @@ func Integer() *Rule {
 }
 
 // IntegerFn runs Integer only when the callback returns true.
-func IntegerFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Integer()) }
+func IntegerFn(fn func(ctx ctxrules.ICtxRule) bool) *Rule { return Conditional(fn, Integer()) }
 
 // Decimals fails if any non-empty value is not a valid number or has more than maxDecimalPlaces decimal digits.
 func Decimals(maxDecimalPlaces int) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, v := range value {
 				if v == "" {
 					continue
@@ -99,9 +99,9 @@ func decimalPlaces(v string) int {
 }
 
 // DecimalsFn is the dynamic variant of Decimals; resolves the max decimal places per request.
-func DecimalsFn(fn func(ctx ctxRules.ICtxRule) (maxPlaces int, run bool)) *Rule {
+func DecimalsFn(fn func(ctx ctxrules.ICtxRule) (maxPlaces int, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			maxPlaces, run := fn(ctx)
 			if !run {
 				return nil
@@ -115,7 +115,7 @@ func DecimalsFn(fn func(ctx ctxRules.ICtxRule) (maxPlaces int, run bool)) *Rule 
 func NumberBetween(min, max float64) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -134,9 +134,9 @@ func NumberBetween(min, max float64) *Rule {
 }
 
 // NumberBetweenFn is the dynamic variant of NumberBetween; resolves min and max per request.
-func NumberBetweenFn(fn func(ctx ctxRules.ICtxRule) (min, max float64, run bool)) *Rule {
+func NumberBetweenFn(fn func(ctx ctxrules.ICtxRule) (min, max float64, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			min, max, run := fn(ctx)
 			if !run {
 				return nil
@@ -150,7 +150,7 @@ func NumberBetweenFn(fn func(ctx ctxRules.ICtxRule) (min, max float64, run bool)
 // Digits of other scripts (full-width, Arabic-Indic) fail, as in Integer.
 func Digits(n int) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, v := range value {
 				if v == "" {
 					continue
@@ -170,9 +170,9 @@ func Digits(n int) *Rule {
 }
 
 // DigitsFn is the dynamic variant of Digits; resolves the required digit count per request.
-func DigitsFn(fn func(ctx ctxRules.ICtxRule) (n int, run bool)) *Rule {
+func DigitsFn(fn func(ctx ctxrules.ICtxRule) (n int, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			n, run := fn(ctx)
 			if !run {
 				return nil
@@ -186,7 +186,7 @@ func DigitsFn(fn func(ctx ctxRules.ICtxRule) (n int, run bool)) *Rule {
 func EqualsInteger(target int64) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -205,9 +205,9 @@ func EqualsInteger(target int64) *Rule {
 }
 
 // EqualsIntegerFn is the dynamic variant of EqualsInteger; resolves the target per request.
-func EqualsIntegerFn(fn func(ctx ctxRules.ICtxRule) (target int64, run bool)) *Rule {
+func EqualsIntegerFn(fn func(ctx ctxrules.ICtxRule) (target int64, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			target, run := fn(ctx)
 			if !run {
 				return nil
@@ -227,16 +227,16 @@ func Equals(target float64, epsilon ...float64) *Rule {
 		func(n float64) bool {
 			return math.Abs(n-target) <= e
 		},
-		func(ctx ctxRules.ICtxRule) string {
+		func(ctx ctxrules.ICtxRule) string {
 			return i18n.T(ctx, "validation.equals_float", fmtFloat(target))
 		},
 	)
 }
 
 // EqualsFn is the dynamic variant of Equals (uses default epsilon); resolves the target per request.
-func EqualsFn(fn func(ctx ctxRules.ICtxRule) (target float64, run bool)) *Rule {
+func EqualsFn(fn func(ctx ctxrules.ICtxRule) (target float64, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			target, run := fn(ctx)
 			if !run {
 				return nil
@@ -250,16 +250,16 @@ func EqualsFn(fn func(ctx ctxRules.ICtxRule) (target float64, run bool)) *Rule {
 func GreaterThan(threshold float64) *Rule {
 	return cmpFloatAll(
 		func(n float64) bool { return n > threshold },
-		func(ctx ctxRules.ICtxRule) string {
+		func(ctx ctxrules.ICtxRule) string {
 			return i18n.T(ctx, "validation.greater_than", fmtFloat(threshold))
 		},
 	)
 }
 
 // GreaterThanFn is the dynamic variant of GreaterThan; resolves the threshold per request.
-func GreaterThanFn(fn func(ctx ctxRules.ICtxRule) (threshold float64, run bool)) *Rule {
+func GreaterThanFn(fn func(ctx ctxrules.ICtxRule) (threshold float64, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			threshold, run := fn(ctx)
 			if !run {
 				return nil
@@ -279,16 +279,16 @@ func GreaterThanOrEqual(threshold float64, epsilon ...float64) *Rule {
 		func(n float64) bool {
 			return n > threshold || math.Abs(n-threshold) <= e
 		},
-		func(ctx ctxRules.ICtxRule) string {
+		func(ctx ctxrules.ICtxRule) string {
 			return i18n.T(ctx, "validation.greater_than_or_equal", fmtFloat(threshold))
 		},
 	)
 }
 
 // GreaterThanOrEqualFn is the dynamic variant of GreaterThanOrEqual (uses default epsilon).
-func GreaterThanOrEqualFn(fn func(ctx ctxRules.ICtxRule) (threshold float64, run bool)) *Rule {
+func GreaterThanOrEqualFn(fn func(ctx ctxrules.ICtxRule) (threshold float64, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			threshold, run := fn(ctx)
 			if !run {
 				return nil
@@ -302,16 +302,16 @@ func GreaterThanOrEqualFn(fn func(ctx ctxRules.ICtxRule) (threshold float64, run
 func LessThan(threshold float64) *Rule {
 	return cmpFloatAll(
 		func(n float64) bool { return n < threshold },
-		func(ctx ctxRules.ICtxRule) string {
+		func(ctx ctxrules.ICtxRule) string {
 			return i18n.T(ctx, "validation.less_than", fmtFloat(threshold))
 		},
 	)
 }
 
 // LessThanFn is the dynamic variant of LessThan; resolves the threshold per request.
-func LessThanFn(fn func(ctx ctxRules.ICtxRule) (threshold float64, run bool)) *Rule {
+func LessThanFn(fn func(ctx ctxrules.ICtxRule) (threshold float64, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			threshold, run := fn(ctx)
 			if !run {
 				return nil
@@ -331,16 +331,16 @@ func LessThanOrEqual(threshold float64, epsilon ...float64) *Rule {
 		func(n float64) bool {
 			return n < threshold || math.Abs(n-threshold) <= e
 		},
-		func(ctx ctxRules.ICtxRule) string {
+		func(ctx ctxrules.ICtxRule) string {
 			return i18n.T(ctx, "validation.less_than_or_equal", fmtFloat(threshold))
 		},
 	)
 }
 
 // LessThanOrEqualFn is the dynamic variant of LessThanOrEqual (uses default epsilon).
-func LessThanOrEqualFn(fn func(ctx ctxRules.ICtxRule) (threshold float64, run bool)) *Rule {
+func LessThanOrEqualFn(fn func(ctx ctxrules.ICtxRule) (threshold float64, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			threshold, run := fn(ctx)
 			if !run {
 				return nil
@@ -368,7 +368,7 @@ func StepFrom(base, step float64, epsilon ...float64) *Rule {
 
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			if step <= 0 {
 				return NewValidationError(i18n.T(ctx, "validation.step_invalid"))
 			}
@@ -414,9 +414,9 @@ func decimalRat(f float64) *big.Rat {
 }
 
 // StepFn is the dynamic variant of Step; resolves the step size per request.
-func StepFn(fn func(ctx ctxRules.ICtxRule) (step float64, run bool)) *Rule {
+func StepFn(fn func(ctx ctxrules.ICtxRule) (step float64, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			step, run := fn(ctx)
 			if !run {
 				return nil

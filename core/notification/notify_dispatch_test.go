@@ -11,7 +11,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/network/sse"
 	"github.com/gorilla/sessions"
@@ -70,7 +70,7 @@ func TestNotifyDispatch_AnonSessionReceivesNotification(t *testing.T) {
 	// no authenticated user, so Notify routes via SendToSession.
 	sendReq, _ := http.NewRequest("POST", "/", nil)
 	sendReq.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: sessionID})
-	ctx := ctxBase.NewContext(sendReq, httptest.NewRecorder())
+	ctx := ctxbase.NewContext(sendReq, httptest.NewRecorder())
 
 	notification.New("Hello").Description("World").Send(&ctx)
 
@@ -95,7 +95,7 @@ func TestNotifyDispatch_NilBrokerIsNoop(t *testing.T) {
 	sse.GlobalBroker = nil
 
 	sendReq, _ := http.NewRequest("POST", "/", nil)
-	ctx := ctxBase.NewContext(sendReq, httptest.NewRecorder())
+	ctx := ctxbase.NewContext(sendReq, httptest.NewRecorder())
 
 	// Must return cleanly rather than panic on a nil broker.
 	notification.New("x").Send(&ctx)

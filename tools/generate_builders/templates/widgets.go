@@ -64,7 +64,7 @@ func (rw *{{.Name}}Resolvable{{.Option1}}) Span(span map[string]int) *{{.Name}}R
 
 // SpanFixed is shorthand for the same span at every breakpoint.
 func (rw *{{.Name}}Resolvable{{.Option1}}) SpanFixed(span int) *{{.Name}}Resolvable{{.Option1}} {
-	tools.SetFieldValue(&rw.ColumnSpanMap, fieldUtil.ColumnSpanFixed(span))
+	tools.SetFieldValue(&rw.ColumnSpanMap, fieldutil.ColumnSpanFixed(span))
 	return rw
 }
 

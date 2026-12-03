@@ -4,7 +4,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
@@ -22,8 +22,8 @@ func NewText[T core.Model](name string) *TextColumnResolvable[T] {
 	}
 }
 
-func (tcr *TextColumnResolvable[T]) Resolve(ctx *ctxDriver.Column) column.IColumnConcrete[T] {
-	return registry.MustResolveConcreteWithContext[*TextColumnResolvable[T], *TextColumnConcrete[T], *ctxDriver.Column](
+func (tcr *TextColumnResolvable[T]) Resolve(ctx *ctxdriver.Column) column.IColumnConcrete[T] {
+	return registry.MustResolveConcreteWithContext[*TextColumnResolvable[T], *TextColumnConcrete[T], *ctxdriver.Column](
 		ctx, resolvers.TextColumnResolver, tcr,
 	)
 }
@@ -97,7 +97,7 @@ func firstLayout(layouts []string, fallback string) string {
 
 // State will apply the following string value to all cells in this column. For dynamic values, use StateFn.
 func (tcr *TextColumnResolvable[T]) State(value string) *TextColumnResolvable[T] {
-	tcr.StateCallbackFn = func(val string, ctx *ctxDriver.TableCell[T]) string {
+	tcr.StateCallbackFn = func(val string, ctx *ctxdriver.TableCell[T]) string {
 		return value
 	}
 	return tcr
@@ -105,14 +105,14 @@ func (tcr *TextColumnResolvable[T]) State(value string) *TextColumnResolvable[T]
 
 // StateFn allows you to modify the original state of this column's cell's value.
 // For example, you can use this to apply a dynamic value based on the current request, or the current model instance for this row.
-func (tcr *TextColumnResolvable[T]) StateFn(fn func(value string, ctx *ctxDriver.TableCell[T]) string) *TextColumnResolvable[T] {
+func (tcr *TextColumnResolvable[T]) StateFn(fn func(value string, ctx *ctxdriver.TableCell[T]) string) *TextColumnResolvable[T] {
 	tcr.StateCallbackFn = fn
 	return tcr
 }
 
 // StateFnAs is StateFn for a value read as the type S its callback names: a time.Time for a time, an int for a
 // count. A value that doesn't read as an S is shown as it is.
-func (tcr *TextColumnResolvable[T]) StateFnAs[S column.StateValue](fn func(value S, ctx *ctxDriver.TableCell[T]) string) *TextColumnResolvable[T] {
+func (tcr *TextColumnResolvable[T]) StateFnAs[S column.StateValue](fn func(value S, ctx *ctxdriver.TableCell[T]) string) *TextColumnResolvable[T] {
 	tcr.StateCallbackFn = column.TypedState(fn)
 	return tcr
 }
@@ -133,7 +133,7 @@ func (tcr *TextColumnResolvable[T]) ComponentAttributes(attrs templ.Attributes) 
 }
 
 // ComponentAttributesFn is a callback alias for ComponentAttributes
-func (tcr *TextColumnResolvable[T]) ComponentAttributesFn(fn func(ctx *ctxDriver.TableCell[T]) templ.Attributes) *TextColumnResolvable[T] {
+func (tcr *TextColumnResolvable[T]) ComponentAttributesFn(fn func(ctx *ctxdriver.TableCell[T]) templ.Attributes) *TextColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.ComponentAttributeMap, fn)
 	return tcr
 }
@@ -146,7 +146,7 @@ func (tcr *TextColumnResolvable[T]) CellAttributes(attrs templ.Attributes) *Text
 
 // CellAttributesFn allows you to modify the original attributes of this column's cell. This can be done on a cell-by-cell basis for this column.
 // For example, you can use this to apply a dynamic class based on the current request, or the current model instance for this row.
-func (tcr *TextColumnResolvable[T]) CellAttributesFn(fn func(ctx *ctxDriver.TableCell[T]) templ.Attributes) *TextColumnResolvable[T] {
+func (tcr *TextColumnResolvable[T]) CellAttributesFn(fn func(ctx *ctxdriver.TableCell[T]) templ.Attributes) *TextColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.CellAttributesMap, fn)
 	return tcr
 }
@@ -158,7 +158,7 @@ func (tcr *TextColumnResolvable[T]) CellTooltip(tooltip string) *TextColumnResol
 }
 
 // CellTooltipFn resolves explanatory text for each cell in this column.
-func (tcr *TextColumnResolvable[T]) CellTooltipFn(fn func(ctx *ctxDriver.TableCell[T]) string) *TextColumnResolvable[T] {
+func (tcr *TextColumnResolvable[T]) CellTooltipFn(fn func(ctx *ctxdriver.TableCell[T]) string) *TextColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.CellTooltipStr, fn)
 	return tcr
 }
@@ -176,7 +176,7 @@ func (tcr *TextColumnResolvable[T]) Label(label string) *TextColumnResolvable[T]
 }
 
 // LabelFn is a callback wrapper for Label
-func (tcr *TextColumnResolvable[T]) LabelFn(fn func(ctx *ctxDriver.Column) string) *TextColumnResolvable[T] {
+func (tcr *TextColumnResolvable[T]) LabelFn(fn func(ctx *ctxdriver.Column) string) *TextColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.LabelStr, fn)
 	return tcr
 }
@@ -188,7 +188,7 @@ func (tcr *TextColumnResolvable[T]) Tooltip(tooltip string) *TextColumnResolvabl
 }
 
 // TooltipFn resolves the column header tooltip per request.
-func (tcr *TextColumnResolvable[T]) TooltipFn(fn func(ctx *ctxDriver.Column) string) *TextColumnResolvable[T] {
+func (tcr *TextColumnResolvable[T]) TooltipFn(fn func(ctx *ctxdriver.Column) string) *TextColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.TooltipStr, fn)
 	return tcr
 }
@@ -241,7 +241,7 @@ func (tcr *TextColumnResolvable[T]) Exclude(on ...bool) *TextColumnResolvable[T]
 }
 
 // ExcludeFn hides this column server-side when the provided callback returns true.
-func (tcr *TextColumnResolvable[T]) ExcludeFn(fn func(ctx *ctxDriver.Column) bool) *TextColumnResolvable[T] {
+func (tcr *TextColumnResolvable[T]) ExcludeFn(fn func(ctx *ctxdriver.Column) bool) *TextColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.HiddenBool, fn)
 	return tcr
 }
@@ -253,8 +253,8 @@ func (tcr *TextColumnResolvable[T]) Include(on ...bool) *TextColumnResolvable[T]
 }
 
 // IncludeFn makes the column visible when the provided callback returns true.
-func (tcr *TextColumnResolvable[T]) IncludeFn(fn func(ctx *ctxDriver.Column) bool) *TextColumnResolvable[T] {
-	tools.SetFieldValue(&tcr.HiddenBool, func(ctx *ctxDriver.Column) bool {
+func (tcr *TextColumnResolvable[T]) IncludeFn(fn func(ctx *ctxdriver.Column) bool) *TextColumnResolvable[T] {
+	tools.SetFieldValue(&tcr.HiddenBool, func(ctx *ctxdriver.Column) bool {
 		return !fn(ctx)
 	})
 	return tcr
@@ -268,7 +268,7 @@ func (tcr *TextColumnResolvable[T]) Sortable(on ...bool) *TextColumnResolvable[T
 }
 
 // SortableFn is a callback wrapper for Sortable. You can dynamically make this column sortable based on the current request, or the current model instance for this row for example.
-func (tcr *TextColumnResolvable[T]) SortableFn(fn func(ctx *ctxDriver.Column) bool) *TextColumnResolvable[T] {
+func (tcr *TextColumnResolvable[T]) SortableFn(fn func(ctx *ctxdriver.Column) bool) *TextColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.SortableBool, fn)
 	return tcr
 }
@@ -281,7 +281,7 @@ func (tcr *TextColumnResolvable[T]) Searchable(on ...bool) *TextColumnResolvable
 }
 
 // SearchableFn is a callback wrapper for Searchable. You can dynamically make this column searchable based on the current request, or the current model instance for this row for example.
-func (tcr *TextColumnResolvable[T]) SearchableFn(fn func(ctx *ctxDriver.Column) bool) *TextColumnResolvable[T] {
+func (tcr *TextColumnResolvable[T]) SearchableFn(fn func(ctx *ctxdriver.Column) bool) *TextColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.SearchableBool, fn)
 	return tcr
 }

@@ -26,7 +26,7 @@ This file is for an agent working **on Iridium itself**. Building an app with Ir
 | `core/action`, `core/widget`, `core/notification` | Actions and their routes, widgets (the table and form widgets in `core/widget/tablewidget` and `core/widget/formwidget`), toasts and the notification centre |
 | `core/rules` | Validation rules |
 | `core/driver` | The driver interface, `gormdriver`, `slicedriver` |
-| `core/context` | Typed callback contexts: the base context, sign-in and throttling in `core/context/ctxBase`, sessions in `core/context/session`, one package per kind of callback (`ctxForm`, `ctxDriver`, ...) |
+| `core/context` | Typed callback contexts: the base context, sign-in and throttling in `core/context/ctxbase`, sessions in `core/context/session`, one package per kind of callback (`ctxform`, `ctxdriver`, ...) |
 | `core/iridium`, `config`, `bootstrap`, `internal/registry` | The app, `Serve`, configuration, type registration; `bootstrap` holds what apps call to override views and resolvers, `bootstrap/extend` what a package outside Iridium calls to add a component of its own, `internal/registry` the registry behind both that Iridium's packages use |
 | `network` | Middleware (security headers, CSRF, CSP, recovery), SSE, the route wrapper |
 | `view` | templ views |
@@ -132,7 +132,7 @@ These were each a real bug at some point.
   - tests pin the app zone (`pinAppZone`), and the suite runs under two `TZ` values.
 - **Per-model code stays small:** Go compiles and links a copy of a generic function for every model type it is
   reached for, so work that is the same for every model is not generic:
-  - the form lifecycle works on `ctxForm.Erased` and `field.AnyFormField`; typed code only adapts a model's
+  - the form lifecycle works on `ctxform.Erased` and `field.AnyFormField`; typed code only adapts a model's
     context, fields and callbacks to them;
   - an interface method name that a model's types share (`GetID() string`) keeps that method linked for every
     one of them, so give interfaces few, distinct methods: `IFormFieldResolvable` has three, and a field's name

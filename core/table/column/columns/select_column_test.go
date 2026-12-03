@@ -13,8 +13,8 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/table/column/columns"
@@ -40,8 +40,8 @@ func newInlineSelectColumn(t *testing.T, data *[]inlineSelectModel) (*columns.Se
 			{Key: "published", Value: "Published"},
 		}).
 		Required().
-		AuthorizeUsing(func(_ *ctxTable.InlineEdit[inlineSelectModel]) bool { return true }).
-		UpdateUsing(func(state string, ctx *ctxTable.InlineEdit[inlineSelectModel]) error {
+		AuthorizeUsing(func(_ *ctxtable.InlineEdit[inlineSelectModel]) bool { return true }).
+		UpdateUsing(func(state string, ctx *ctxtable.InlineEdit[inlineSelectModel]) error {
 			ctx.Model.Status = state
 			_, err := ctx.Driver.Update(ctx.Request.Context(), ctx.Model)
 			return err
@@ -82,8 +82,8 @@ func TestNullableSelectColumnInlineUpdatePersistsEmptyValue(t *testing.T) {
 	column := columns.NewSelect[inlineSelectModel]("Status").
 		Options([]collections.Pair[string, string]{{Key: "draft", Value: "Draft"}}).
 		Nullable().
-		AuthorizeUsing(func(_ *ctxTable.InlineEdit[inlineSelectModel]) bool { return true }).
-		UpdateUsing(func(state string, ctx *ctxTable.InlineEdit[inlineSelectModel]) error {
+		AuthorizeUsing(func(_ *ctxtable.InlineEdit[inlineSelectModel]) bool { return true }).
+		UpdateUsing(func(state string, ctx *ctxtable.InlineEdit[inlineSelectModel]) error {
 			ctx.Model.Status = state
 			_, err := ctx.Driver.Update(ctx.Request.Context(), ctx.Model)
 			return err
@@ -121,7 +121,7 @@ func TestSelectColumnInlineUpdateRejectsInvalidOption(t *testing.T) {
 func TestSelectColumnInlineUpdateRechecksAuthorization(t *testing.T) {
 	data := []inlineSelectModel{{ID: 1, Status: "draft"}}
 	column, driver := newInlineSelectColumn(t, &data)
-	column.AuthorizeUsing(func(_ *ctxTable.InlineEdit[inlineSelectModel]) bool { return false })
+	column.AuthorizeUsing(func(_ *ctxtable.InlineEdit[inlineSelectModel]) bool { return false })
 	recorder := httptest.NewRecorder()
 
 	column.HandleInlineUpdate(recorder, inlineSelectRequest("published"), driver)
@@ -138,7 +138,7 @@ func TestSelectColumnInlineUpdateReceivesTableRequestAndCanRefreshTable(t *testi
 	data := []inlineSelectModel{{ID: 1, Status: "draft"}}
 	column, driver := newInlineSelectColumn(t, &data)
 	var tableRequest request.TableRequest
-	column.UpdateUsing(func(_ string, ctx *ctxTable.InlineEdit[inlineSelectModel]) error {
+	column.UpdateUsing(func(_ string, ctx *ctxtable.InlineEdit[inlineSelectModel]) error {
 		tableRequest = ctx.TableRequest
 		ctx.RefreshTable()
 		return nil
@@ -162,11 +162,11 @@ func TestSelectColumnCellRendersTargetedUpdateAttributes(t *testing.T) {
 	selectColumn, modelDriver := newInlineSelectColumn(t, &data)
 	req := httptest.NewRequest(http.MethodGet, "/events", nil)
 	recorder := httptest.NewRecorder()
-	columnCtx := ctxDriver.NewColumnContext(req, recorder, request.TableRequest{})
+	columnCtx := ctxdriver.NewColumnContext(req, recorder, request.TableRequest{})
 	columnCtx.TableFEID = "events"
 	columnCtx.TableInlineUpdateRoute = "/events/table/inline/{column}/{id}"
 	concrete := selectColumn.Resolve(columnCtx)
-	instance := concrete.Resolve(&ctxDriver.TableCell[inlineSelectModel]{
+	instance := concrete.Resolve(&ctxdriver.TableCell[inlineSelectModel]{
 		Column: columnCtx,
 		Model:  &data[0],
 		Value:  data[0].Status,
@@ -192,13 +192,13 @@ func TestSelectColumnCellRendersTargetedUpdateAttributes(t *testing.T) {
 func TestSelectColumnCellDisablesUnauthorizedUpdates(t *testing.T) {
 	data := []inlineSelectModel{{ID: 1, Status: "draft"}}
 	selectColumn, modelDriver := newInlineSelectColumn(t, &data)
-	selectColumn.AuthorizeUsing(func(_ *ctxTable.InlineEdit[inlineSelectModel]) bool { return false })
+	selectColumn.AuthorizeUsing(func(_ *ctxtable.InlineEdit[inlineSelectModel]) bool { return false })
 	req := httptest.NewRequest(http.MethodGet, "/events", nil)
 	recorder := httptest.NewRecorder()
-	columnCtx := ctxDriver.NewColumnContext(req, recorder, request.TableRequest{})
+	columnCtx := ctxdriver.NewColumnContext(req, recorder, request.TableRequest{})
 	columnCtx.TableFEID = "events"
 	columnCtx.TableInlineUpdateRoute = "/events/table/inline/{column}/{id}"
-	instance := selectColumn.Resolve(columnCtx).Resolve(&ctxDriver.TableCell[inlineSelectModel]{
+	instance := selectColumn.Resolve(columnCtx).Resolve(&ctxdriver.TableCell[inlineSelectModel]{
 		Column: columnCtx,
 		Model:  &data[0],
 		Value:  data[0].Status,
@@ -227,17 +227,17 @@ func TestSelectColumnAuthorizationReceivesResolvedListTableRequest(t *testing.T)
 	data := []inlineSelectModel{{ID: 1, Status: "draft"}}
 	selectColumn, modelDriver := newInlineSelectColumn(t, &data)
 	var authorizedWith request.TableRequest
-	selectColumn.AuthorizeUsing(func(ctx *ctxTable.InlineEdit[inlineSelectModel]) bool {
+	selectColumn.AuthorizeUsing(func(ctx *ctxtable.InlineEdit[inlineSelectModel]) bool {
 		authorizedWith = ctx.TableRequest
 		return true
 	})
 	req := httptest.NewRequest(http.MethodGet, "/events?events_filter%5BRegion%5D=west", nil)
 	recorder := httptest.NewRecorder()
 	tableRequest := request.NewTableRequestForTable(req, "events")
-	columnCtx := ctxDriver.NewColumnContext(req, recorder, tableRequest)
+	columnCtx := ctxdriver.NewColumnContext(req, recorder, tableRequest)
 	columnCtx.TableFEID = "events"
 	columnCtx.TableInlineUpdateRoute = "/events/table/inline/{column}/{id}"
-	selectColumn.Resolve(columnCtx).Resolve(&ctxDriver.TableCell[inlineSelectModel]{
+	selectColumn.Resolve(columnCtx).Resolve(&ctxdriver.TableCell[inlineSelectModel]{
 		Column: columnCtx,
 		Model:  &data[0],
 		Value:  data[0].Status,

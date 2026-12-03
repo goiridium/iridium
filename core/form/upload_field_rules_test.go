@@ -8,7 +8,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -47,7 +47,7 @@ func TestUploadFieldRunsItsRules(t *testing.T) {
 				ID("attachment").
 				Operation("create").
 				Schema(tc.configure(fields.NewFileUpload[attachmentModel]("Document", uploads).Path("documents"))).
-				Action(func(ctx *ctxForm.FormSubmit[attachmentModel]) error {
+				Action(func(ctx *ctxform.FormSubmit[attachmentModel]) error {
 					ran = true
 					return nil
 				})

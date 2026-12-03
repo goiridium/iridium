@@ -7,7 +7,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/internal/format"
 	"github.com/goiridium/iridium/core/table/column/columns/config"
@@ -34,10 +34,10 @@ const (
 // status reads at a glance.
 type BadgeResolvable[T core.Model] struct {
 	base[T]
-	variant   tools.Resolvable[*ctxForm.Field[T], BadgeVariant]
-	variantFn func(value string, ctx *ctxForm.Field[T]) BadgeVariant
-	color     func(value string, ctx *ctxForm.Field[T]) string
-	icon      func(value string, ctx *ctxForm.Field[T]) *icon.Icon
+	variant   tools.Resolvable[*ctxform.Field[T], BadgeVariant]
+	variantFn func(value string, ctx *ctxform.Field[T]) BadgeVariant
+	color     func(value string, ctx *ctxform.Field[T]) string
+	icon      func(value string, ctx *ctxform.Field[T]) *icon.Icon
 }
 
 // NewBadge returns a display field showing the model's field name
@@ -48,8 +48,8 @@ func NewBadge[T core.Model](name string) *BadgeResolvable[T] {
 
 // Resolve resolves the field; its badges are rendered through the
 // DisplayBadge view.
-func (d *BadgeResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return d.resolve(ctx, func(f Field, ctx *ctxForm.Field[T]) templ.Component {
+func (d *BadgeResolvable[T]) Resolve(ctx *ctxform.Field[T]) field.IField {
+	return d.resolve(ctx, func(f Field, ctx *ctxform.Field[T]) templ.Component {
 		concrete := &BadgeConcrete{Field: f, Badges: make([]Badge, 0, len(f.Values))}
 		for _, value := range f.Values {
 			variant := d.variant.Get(ctx)
@@ -81,7 +81,7 @@ func (d *BadgeResolvable[T]) Variant(variant BadgeVariant) *BadgeResolvable[T] {
 
 // VariantFn picks each badge's built-in style from its value, such as
 // BadgeDestructive for "overdue".
-func (d *BadgeResolvable[T]) VariantFn(variant func(value string, ctx *ctxForm.Field[T]) BadgeVariant) *BadgeResolvable[T] {
+func (d *BadgeResolvable[T]) VariantFn(variant func(value string, ctx *ctxform.Field[T]) BadgeVariant) *BadgeResolvable[T] {
 	d.variantFn = variant
 	return d
 }
@@ -90,25 +90,25 @@ func (d *BadgeResolvable[T]) VariantFn(variant func(value string, ctx *ctxForm.F
 // declarations ("background: #16a34a; color: white"). A hex background
 // without a text colour gets black or white text, whichever reads better.
 func (d *BadgeResolvable[T]) Color(color string) *BadgeResolvable[T] {
-	d.color = func(string, *ctxForm.Field[T]) string { return color }
+	d.color = func(string, *ctxform.Field[T]) string { return color }
 	return d
 }
 
 // ColorFn picks each badge's colour from its value; an empty colour keeps
 // the badge's variant.
-func (d *BadgeResolvable[T]) ColorFn(color func(value string, ctx *ctxForm.Field[T]) string) *BadgeResolvable[T] {
+func (d *BadgeResolvable[T]) ColorFn(color func(value string, ctx *ctxform.Field[T]) string) *BadgeResolvable[T] {
 	d.color = color
 	return d
 }
 
 // Icon shows an icon before every badge's text.
 func (d *BadgeResolvable[T]) Icon(i *icon.Icon) *BadgeResolvable[T] {
-	d.icon = func(string, *ctxForm.Field[T]) *icon.Icon { return i }
+	d.icon = func(string, *ctxform.Field[T]) *icon.Icon { return i }
 	return d
 }
 
 // IconFn picks each badge's icon from its value; nil shows none.
-func (d *BadgeResolvable[T]) IconFn(i func(value string, ctx *ctxForm.Field[T]) *icon.Icon) *BadgeResolvable[T] {
+func (d *BadgeResolvable[T]) IconFn(i func(value string, ctx *ctxform.Field[T]) *icon.Icon) *BadgeResolvable[T] {
 	d.icon = i
 	return d
 }
@@ -158,7 +158,7 @@ func (d *BadgeResolvable[T]) Label(label string) *BadgeResolvable[T] {
 }
 
 // LabelFn is the callback variant of Label.
-func (d *BadgeResolvable[T]) LabelFn(label func(ctx *ctxForm.Field[T]) string) *BadgeResolvable[T] {
+func (d *BadgeResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) string) *BadgeResolvable[T] {
 	d.custom.LabelFn(label)
 	return d
 }
@@ -170,7 +170,7 @@ func (d *BadgeResolvable[T]) Tooltip(tip string) *BadgeResolvable[T] {
 }
 
 // TooltipFn is the callback variant of Tooltip.
-func (d *BadgeResolvable[T]) TooltipFn(tip func(ctx *ctxForm.Field[T]) string) *BadgeResolvable[T] {
+func (d *BadgeResolvable[T]) TooltipFn(tip func(ctx *ctxform.Field[T]) string) *BadgeResolvable[T] {
 	d.custom.TooltipFn(tip)
 	return d
 }
@@ -182,7 +182,7 @@ func (d *BadgeResolvable[T]) Description(description string) *BadgeResolvable[T]
 }
 
 // DescriptionFn is the callback variant of Description.
-func (d *BadgeResolvable[T]) DescriptionFn(description func(ctx *ctxForm.Field[T]) string) *BadgeResolvable[T] {
+func (d *BadgeResolvable[T]) DescriptionFn(description func(ctx *ctxform.Field[T]) string) *BadgeResolvable[T] {
 	d.custom.DescriptionFn(description)
 	return d
 }
@@ -194,7 +194,7 @@ func (d *BadgeResolvable[T]) Inline(on ...bool) *BadgeResolvable[T] {
 }
 
 // InlineFn is the callback variant of Inline.
-func (d *BadgeResolvable[T]) InlineFn(inline func(ctx *ctxForm.Field[T]) bool) *BadgeResolvable[T] {
+func (d *BadgeResolvable[T]) InlineFn(inline func(ctx *ctxform.Field[T]) bool) *BadgeResolvable[T] {
 	d.custom.InlineFn(inline)
 	return d
 }
@@ -206,7 +206,7 @@ func (d *BadgeResolvable[T]) Hidden(on ...bool) *BadgeResolvable[T] {
 }
 
 // HiddenFn is the callback variant of Hidden.
-func (d *BadgeResolvable[T]) HiddenFn(hidden func(ctx *ctxForm.Field[T]) bool) *BadgeResolvable[T] {
+func (d *BadgeResolvable[T]) HiddenFn(hidden func(ctx *ctxform.Field[T]) bool) *BadgeResolvable[T] {
 	d.custom.HiddenFn(hidden)
 	return d
 }
@@ -218,7 +218,7 @@ func (d *BadgeResolvable[T]) Visible(on ...bool) *BadgeResolvable[T] {
 }
 
 // VisibleFn is the callback variant of Visible.
-func (d *BadgeResolvable[T]) VisibleFn(visible func(ctx *ctxForm.Field[T]) bool) *BadgeResolvable[T] {
+func (d *BadgeResolvable[T]) VisibleFn(visible func(ctx *ctxform.Field[T]) bool) *BadgeResolvable[T] {
 	d.custom.VisibleFn(visible)
 	return d
 }
@@ -231,7 +231,7 @@ func (d *BadgeResolvable[T]) ColumnSpan(spans map[string]int) *BadgeResolvable[T
 }
 
 // ColumnSpanFn is the callback variant of ColumnSpan.
-func (d *BadgeResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *BadgeResolvable[T] {
+func (d *BadgeResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) map[string]int) *BadgeResolvable[T] {
 	d.custom.ColumnSpanFn(spans)
 	return d
 }
@@ -255,20 +255,20 @@ func (d *BadgeResolvable[T]) Attributes(attributes templ.Attributes) *BadgeResol
 }
 
 // AttributesFn is the callback variant of Attributes.
-func (d *BadgeResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *BadgeResolvable[T] {
+func (d *BadgeResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) templ.Attributes) *BadgeResolvable[T] {
 	d.custom.AttributesFn(attributes)
 	return d
 }
 
 // StateFn sets the value the field shows in place of the record's: a computed
 // or related value. It runs when the field renders, not while a form saves.
-func (d *BadgeResolvable[T]) StateFn(state func(ctx *ctxForm.Field[T]) string) *BadgeResolvable[T] {
-	d.state = func(ctx *ctxForm.Field[T]) []string { return []string{state(ctx)} }
+func (d *BadgeResolvable[T]) StateFn(state func(ctx *ctxform.Field[T]) string) *BadgeResolvable[T] {
+	d.state = func(ctx *ctxform.Field[T]) []string { return []string{state(ctx)} }
 	return d
 }
 
 // StateArrFn is StateFn for several values, each shown on its own.
-func (d *BadgeResolvable[T]) StateArrFn(state func(ctx *ctxForm.Field[T]) []string) *BadgeResolvable[T] {
+func (d *BadgeResolvable[T]) StateArrFn(state func(ctx *ctxform.Field[T]) []string) *BadgeResolvable[T] {
 	d.state = state
 	return d
 }
@@ -276,7 +276,7 @@ func (d *BadgeResolvable[T]) StateArrFn(state func(ctx *ctxForm.Field[T]) []stri
 // FormatFn turns each value into the text shown for it, such as a status
 // code into its name. Styles chosen from the value (a badge's variant, an
 // icon) still see the value itself.
-func (d *BadgeResolvable[T]) FormatFn(format func(value string, ctx *ctxForm.Field[T]) string) *BadgeResolvable[T] {
+func (d *BadgeResolvable[T]) FormatFn(format func(value string, ctx *ctxform.Field[T]) string) *BadgeResolvable[T] {
 	d.format = format
 	return d
 }
@@ -289,7 +289,7 @@ func (d *BadgeResolvable[T]) Placeholder(text string) *BadgeResolvable[T] {
 }
 
 // PlaceholderFn is the callback variant of Placeholder.
-func (d *BadgeResolvable[T]) PlaceholderFn(text func(ctx *ctxForm.Field[T]) string) *BadgeResolvable[T] {
+func (d *BadgeResolvable[T]) PlaceholderFn(text func(ctx *ctxform.Field[T]) string) *BadgeResolvable[T] {
 	tools.SetFieldValue(&d.placeholder, text)
 	return d
 }
@@ -301,7 +301,7 @@ func (d *BadgeResolvable[T]) Copyable(on ...bool) *BadgeResolvable[T] {
 }
 
 // CopyableFn is the callback variant of Copyable.
-func (d *BadgeResolvable[T]) CopyableFn(copyable func(ctx *ctxForm.Field[T]) bool) *BadgeResolvable[T] {
+func (d *BadgeResolvable[T]) CopyableFn(copyable func(ctx *ctxform.Field[T]) bool) *BadgeResolvable[T] {
 	tools.SetFieldValue(&d.copyable, copyable)
 	return d
 }

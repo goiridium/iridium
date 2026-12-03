@@ -13,7 +13,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/i18n"
@@ -154,7 +154,7 @@ func TestErrorPages_PreservesCSRFWhenAFormEstablishesItsSession(t *testing.T) {
 	// cookie outside the error-page capture, while rendering the form creates
 	// the independent session that binds encrypted form state.
 	handler := CSRF(ErrorPages(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ctx := ctxBase.NewContext(r, w)
+		ctx := ctxbase.NewContext(r, w)
 		if bindingID := ctx.GetFormBindingID(); bindingID == "" {
 			t.Error("stateful form did not establish a form-binding session")
 		}

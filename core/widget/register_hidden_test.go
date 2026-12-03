@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxTable"
-	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/context/ctxtable"
+	"github.com/goiridium/iridium/core/context/ctxwidget"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
@@ -34,11 +34,11 @@ func TestRegisteredWidgetRefusesHiddenUsersAndServesItsActions(t *testing.T) {
 		Driver(slicedriver.New(&rows, nil)).
 		Columns(columns.NewText[registeredWidgetRecord]("Status")).
 		RowActions(tableactions.NewRowAction[registeredWidgetRecord]("archive").
-			Callback(func(*ctxTable.TableRowAction[registeredWidgetRecord]) error {
+			Callback(func(*ctxtable.TableRowAction[registeredWidgetRecord]) error {
 				archived++
 				return nil
 			}))).
-		HiddenFn(func(ctx *ctxWidget.Widget) bool { return ctx.GetRequest().Header.Get("X-Role") != "admin" })
+		HiddenFn(func(ctx *ctxwidget.Widget) bool { return ctx.GetRequest().Header.Get("X-Role") != "admin" })
 
 	base := http.NewServeMux()
 	widget.Register(wrapper.NewGeneralMux(base), orders)

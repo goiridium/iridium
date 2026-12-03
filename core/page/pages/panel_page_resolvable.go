@@ -11,8 +11,8 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/action/traits"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
@@ -28,7 +28,7 @@ const headerActionsRoutes = "page/header-actions"
 
 // PanelPageResolvable is what every panel page has in common. It is keyed by
 // the page's context type, not its model, so every page shares its code.
-type PanelPageResolvable[PageContext ctxBase.CustomContext] struct {
+type PanelPageResolvable[PageContext ctxbase.CustomContext] struct {
 	*PanelNavElement
 	*PanelPageTab
 	Carrier             *traits.Actionable
@@ -68,7 +68,7 @@ func (ppr *PanelPageResolvable[PageContext]) IsPanelGroupChild() {}
 
 // addNavigationAccessCheck adds a CanAccess predicate to the sidebar lock.
 // Every check must pass, as on the page's routes.
-func addNavigationAccessCheck(nav *PanelNavElement, fn func(ctx *ctxPanel.PanelPage) bool) {
+func addNavigationAccessCheck(nav *PanelNavElement, fn func(ctx *ctxpanel.PanelPage) bool) {
 	nav.AddAccessCheck(fn)
 }
 
@@ -78,7 +78,7 @@ func denyPageAccess(w http.ResponseWriter, r *http.Request) {
 	i18n.Error(r.Context(), w, "errors.forbidden", http.StatusForbidden)
 }
 
-func NewPanelPage[PageContext ctxBase.CustomContext](name string, slug string, actionable *traits.Actionable) *PanelPageResolvable[PageContext] {
+func NewPanelPage[PageContext ctxbase.CustomContext](name string, slug string, actionable *traits.Actionable) *PanelPageResolvable[PageContext] {
 	registerPanelPageResolvers[PageContext]()
 	slug = routes.Slugify(slug)
 	a := traits.NewActionable()

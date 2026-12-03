@@ -3,7 +3,7 @@ package fields
 import (
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/rules"
 )
 
@@ -22,7 +22,7 @@ func TestSwitchCopyPreservesSwitchConfiguration(t *testing.T) {
 }
 
 func TestFileUploadCopyPreservesConfiguration(t *testing.T) {
-	visibility := func(_ *ctxForm.Field[copyTestModel], fileUID string) bool {
+	visibility := func(_ *ctxform.Field[copyTestModel], fileUID string) bool {
 		return fileUID == "visible"
 	}
 	original := NewFileUpload[copyTestModel]("Files").

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/drivertest"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
@@ -57,7 +57,7 @@ func newTestDriverRaw(t *testing.T) (*gormdriver.GormDriver[drivertest.TestModel
 
 // colCtx is a convenience wrapper around drivertest.NewCtx kept local for
 // readability when constructing test contexts inline.
-func colCtx(req request.TableRequest) *ctxDriver.Column {
+func colCtx(req request.TableRequest) *ctxdriver.Column {
 	return drivertest.NewCtx(req)
 }
 

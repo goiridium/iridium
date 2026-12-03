@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/network/request"
@@ -484,7 +484,7 @@ func runListQuery(t *testing.T, factory DriverFactory) {
 		d := factory(t)
 		seedData(t, d)
 		ctx := NewCtx(request.TableRequest{Page: 1, PerPage: 2})
-		ctx.PaginationWindow = &ctxDriver.PaginationWindow{Offset: 1, Limit: 3}
+		ctx.PaginationWindow = &ctxdriver.PaginationWindow{Offset: 1, Limit: 3}
 		res, err := ListQuery(d,
 			Cols[TestModel](Col[TestModel]("Name")),
 			nil,
@@ -1030,7 +1030,7 @@ func runStateCallback(t *testing.T, factory DriverFactory) {
 			t.Fatalf("Create: %v", err)
 		}
 
-		col := ColWithState[TestModel]("Name", func(val string, _ *ctxDriver.TableCell[TestModel]) string {
+		col := ColWithState[TestModel]("Name", func(val string, _ *ctxdriver.TableCell[TestModel]) string {
 			return strings.ToUpper(val)
 		})
 
@@ -1063,7 +1063,7 @@ func runStateCallback(t *testing.T, factory DriverFactory) {
 		var capturedModel *TestModel
 		var capturedRaw string
 
-		col := ColWithState[TestModel]("Name", func(val string, ctx *ctxDriver.TableCell[TestModel]) string {
+		col := ColWithState[TestModel]("Name", func(val string, ctx *ctxdriver.TableCell[TestModel]) string {
 			capturedModel = ctx.Model
 			capturedRaw = val
 			return val + "-seen"
@@ -1104,7 +1104,7 @@ func runStateCallback(t *testing.T, factory DriverFactory) {
 			t.Fatalf("Create: %v", err)
 		}
 
-		col := ColWithState[TestModel]("NonExistentField", func(val string, ctx *ctxDriver.TableCell[TestModel]) string {
+		col := ColWithState[TestModel]("NonExistentField", func(val string, ctx *ctxdriver.TableCell[TestModel]) string {
 			// val must be "" since the key has no matching struct field.
 			return "computed:" + ctx.Model.Name
 		})
@@ -1191,7 +1191,7 @@ func runStateCallback(t *testing.T, factory DriverFactory) {
 			t.Fatalf("Create: %v", err)
 		}
 
-		col := ColWithState[TestModel]("Name", func(val string, _ *ctxDriver.TableCell[TestModel]) string {
+		col := ColWithState[TestModel]("Name", func(val string, _ *ctxdriver.TableCell[TestModel]) string {
 			return "[" + val + "]"
 		})
 
@@ -1223,7 +1223,7 @@ func runStateCallback(t *testing.T, factory DriverFactory) {
 			t.Fatalf("Create: %v", err)
 		}
 
-		nameCol := ColWithState[TestModel]("Name", func(val string, _ *ctxDriver.TableCell[TestModel]) string {
+		nameCol := ColWithState[TestModel]("Name", func(val string, _ *ctxdriver.TableCell[TestModel]) string {
 			return "MODIFIED"
 		})
 		statusCol := Col[TestModel]("Status") // no callback

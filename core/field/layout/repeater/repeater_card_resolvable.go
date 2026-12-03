@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
@@ -18,10 +18,10 @@ import (
 // gorilla/form needs to round-trip a slice element on the model.
 type RepeaterCardResolvable[T any] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
-	ReorderableBool tools.Resolvable[*ctxForm.Field[T], bool]
-	DeletableBool   tools.Resolvable[*ctxForm.Field[T], bool]
-	DuplicableBool  tools.Resolvable[*ctxForm.Field[T], bool]
-	CollapsibleBool tools.Resolvable[*ctxForm.Field[T], bool]
+	ReorderableBool tools.Resolvable[*ctxform.Field[T], bool]
+	DeletableBool   tools.Resolvable[*ctxform.Field[T], bool]
+	DuplicableBool  tools.Resolvable[*ctxform.Field[T], bool]
+	CollapsibleBool tools.Resolvable[*ctxform.Field[T], bool]
 	Index           int
 	// RepeaterNameStr is the name of the parent repeater (e.g. "Nested").
 	// The front-end uses it to scope structural commands without walking the
@@ -62,8 +62,8 @@ func (rcr *RepeaterCardResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	}
 }
 
-func (rcr *RepeaterCardResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return registry.MustResolveConcreteWithContext[*RepeaterCardResolvable[T], *RepeaterCardConcrete, *ctxForm.Field[T]](
+func (rcr *RepeaterCardResolvable[T]) Resolve(ctx *ctxform.Field[T]) field.IField {
+	return registry.MustResolveConcreteWithContext[*RepeaterCardResolvable[T], *RepeaterCardConcrete, *ctxform.Field[T]](
 		ctx, resolvers.RepeaterCardResolver, rcr,
 	)
 }

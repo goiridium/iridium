@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/network/request"
 )
@@ -13,7 +13,7 @@ import (
 // A tab filter had no Disabled or Attributes, and its Label only named its
 // chip. They reach its concrete, which shows a label only when one was set.
 func TestTabFilterTakesLabelDisabledAndAttributes(t *testing.T) {
-	ctx := ctxDriver.NewColumnContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder(), request.TableRequest{})
+	ctx := ctxdriver.NewColumnContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder(), request.TableRequest{})
 	tabs := []collections.Pair[string, string]{{Key: "active", Value: "Active"}}
 	resolve := func(f *filters.TabFilterResolvable[FilterModel]) *filters.TabFilterConcrete[FilterModel] {
 		return f.Resolve(ctx).(*filters.TabFilterConcrete[FilterModel])

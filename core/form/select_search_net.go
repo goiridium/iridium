@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/logger"
@@ -31,11 +31,11 @@ func RunSelectSearchCallback[T core.Model](v *FormResolvable[T]) http.HandlerFun
 			writeFormError(r, w, err)
 			return
 		}
-		runSelectSearch(w, r, ctxForm.Erase(ctx), handleOf(v))
+		runSelectSearch(w, r, ctxform.Erase(ctx), handleOf(v))
 	}
 }
 
-func runSelectSearch(w http.ResponseWriter, r *http.Request, ctx *ctxForm.Erased, v *formHandle) {
+func runSelectSearch(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased, v *formHandle) {
 	control := r.URL.Query().Get("field")
 	data, err := helpers.GetFormData(ctx.Base.Request)
 	if err != nil {

@@ -12,8 +12,8 @@ import (
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
 	"github.com/goiridium/iridium/core/blocks"
 	"github.com/goiridium/iridium/core/blocks/config"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/net"
@@ -29,13 +29,13 @@ import (
 // or a page header. Instead, we've made this general struct that passes its specificity through different generic
 // contexts. RoutingContext handles how we resolve specific resolvable elements that concerns everything about the action
 // except how the button is rendered, which is handled via the ButtonContext.
-type ActionResolvable[RoutingContext ctxBase.CustomContext, ButtonContext ctxBase.CustomContext, T core.Model] struct {
+type ActionResolvable[RoutingContext ctxbase.CustomContext, ButtonContext ctxbase.CustomContext, T core.Model] struct {
 	*traits.Actionable
 	ActionRouting[RoutingContext]
 	ButtonObj        blocks.ButtonResolvable[ButtonContext]
 	routeprefix      string
 	SlugResolver     routes.SlugResolverConfig
-	ModelDriver      driver.Resolvable[*ctxDriver.Resolve, T]
+	ModelDriver      driver.Resolvable[*ctxdriver.Resolve, T]
 	RecordParamStr   string
 	Resolver         string
 	Registerable     net.NetRegisterable
@@ -69,15 +69,15 @@ type ActionResolvable[RoutingContext ctxBase.CustomContext, ButtonContext ctxBas
 	priority bool
 }
 
-func NewAction[Context ctxBase.CustomContext, T core.Model](name string, resolver string, routeprefix string) *ActionResolvable[Context, Context, T] {
+func NewAction[Context ctxbase.CustomContext, T core.Model](name string, resolver string, routeprefix string) *ActionResolvable[Context, Context, T] {
 	return NewActionResolvableDisparate[Context, Context, T](name, resolver, routeprefix)
 }
 
-func NewRecordAction[Context ctxBase.CustomContext, T core.Model](name string, resolver string, routeprefix string, d ...driver.IDriver[T]) *ActionResolvable[Context, Context, T] {
+func NewRecordAction[Context ctxbase.CustomContext, T core.Model](name string, resolver string, routeprefix string, d ...driver.IDriver[T]) *ActionResolvable[Context, Context, T] {
 	return NewRecordActionResolvableDisparate[Context, Context, T](name, resolver, routeprefix, d...)
 }
 
-func NewActionResolvableDisparate[RoutingContext ctxBase.CustomContext, ButtonContext ctxBase.CustomContext, T core.Model](
+func NewActionResolvableDisparate[RoutingContext ctxbase.CustomContext, ButtonContext ctxbase.CustomContext, T core.Model](
 	name string,
 	resolver string,
 	routeprefix string,
@@ -94,7 +94,7 @@ func NewActionResolvableDisparate[RoutingContext ctxBase.CustomContext, ButtonCo
 	}
 }
 
-func NewRecordActionResolvableDisparate[RoutingContext ctxBase.CustomContext, ButtonContext ctxBase.CustomContext, T core.Model](
+func NewRecordActionResolvableDisparate[RoutingContext ctxbase.CustomContext, ButtonContext ctxbase.CustomContext, T core.Model](
 	name string,
 	resolver string,
 	routeprefix string,
@@ -106,7 +106,7 @@ func NewRecordActionResolvableDisparate[RoutingContext ctxBase.CustomContext, Bu
 
 	x := NewActionResolvableDisparate[RoutingContext, ButtonContext, T](name, resolver, routeprefix)
 	if len(drivers) == 1 {
-		x.ModelDriver = driver.Static[*ctxDriver.Resolve, T](drivers[0])
+		x.ModelDriver = driver.Static[*ctxdriver.Resolve, T](drivers[0])
 	}
 	return x
 }
@@ -195,13 +195,13 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Can(fn func(ctx R
 
 // SetDriver gives the action the driver of the table or page that holds it,
 // through IActionResolvable. An app sets Driver or DriverFn instead.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetDriver(drFn driver.Resolvable[*ctxDriver.Resolve, T]) {
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) SetDriver(drFn driver.Resolvable[*ctxdriver.Resolve, T]) {
 	mar.ModelDriver = drFn
 }
 
 // Resolve returns the action's button for ctx, or nil when it can't be
 // resolved (its route didn't resolve, say; the failure is logged).
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Resolve(ctx ctxBase.CustomContext) IActionConcrete {
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Resolve(ctx ctxbase.CustomContext) IActionConcrete {
 	// A page's HeaderActions take any action of the model, so an action built
 	// for another place (a table's header or row action) can end up rendered
 	// with a context it can't use.
@@ -250,13 +250,13 @@ func orNil(concrete *ActionConcrete) IActionConcrete {
 // Driver sets the driver for this particular action. Drivers are required if the action is model aware, and needs to for example, fetch a model before supplying
 // it in the Callback method. General actions like header actions that aren't on record pages don't require a driver.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Driver(d driver.IDriver[T]) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	mar.ModelDriver = driver.Static[*ctxDriver.Resolve, T](d)
+	mar.ModelDriver = driver.Static[*ctxdriver.Resolve, T](d)
 	return mar
 }
 
 // DriverFn is a callback alias for Driver
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) DriverFn(fn func(ctx *ctxDriver.Resolve) (driver.IDriver[T], error)) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	mar.ModelDriver = driver.Dynamic[*ctxDriver.Resolve, T](fn)
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) DriverFn(fn func(ctx *ctxdriver.Resolve) (driver.IDriver[T], error)) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	mar.ModelDriver = driver.Dynamic[*ctxdriver.Resolve, T](fn)
 	return mar
 }
 

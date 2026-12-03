@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/internal/routeparam"
 )
 
@@ -18,7 +18,7 @@ import (
 type SlugResolverConfig = func(pattern string) SlugResolver
 
 // SlugResolver resolves a registered route pattern for the active request.
-type SlugResolver = func(ctx ctxBase.CustomContext) (string, error)
+type SlugResolver = func(ctx ctxbase.CustomContext) (string, error)
 
 // Value overrides one named route parameter while generating a URL. Values
 // inherited from the active request fill every parameter without an override.
@@ -101,7 +101,7 @@ func ParameterNames(pattern string) []string {
 }
 
 // ResolveContext expands route values from a framework request context.
-func ResolveContext(pattern string, ctx ctxBase.CustomContext, values ...Value) (string, error) {
+func ResolveContext(pattern string, ctx ctxbase.CustomContext, values ...Value) (string, error) {
 	return resolve(pattern, ctx.Param, false, values...)
 }
 
@@ -200,7 +200,7 @@ func validParameterName(name string) bool {
 
 // RequestSlugResolver expands every named parameter from the active request.
 func RequestSlugResolver(pattern string) SlugResolver {
-	return func(ctx ctxBase.CustomContext) (string, error) {
+	return func(ctx ctxbase.CustomContext) (string, error) {
 		return ResolveContext(pattern, ctx)
 	}
 }

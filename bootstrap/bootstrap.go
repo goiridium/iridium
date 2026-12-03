@@ -7,7 +7,7 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
@@ -29,7 +29,7 @@ func OverrideView[U any](name string, fn func(u U) (templ.Component, error)) {
 // bootstrap/resolvers) for these types whether Iridium registers its own
 // before or after, as it does for a field type when the first field of that
 // type is built. To build on Iridium's resolver, call ResolverFor inside fn.
-func OverrideResolver[T any, M any, C ctxBase.CustomContext](name string, fn func(ctx C, v T) (M, error)) {
+func OverrideResolver[T any, M any, C ctxbase.CustomContext](name string, fn func(ctx C, v T) (M, error)) {
 	registry.OverrideResolver(name, fn)
 }
 
@@ -47,7 +47,7 @@ func ViewFor[U any](name string) (func(u U) (templ.Component, error), bool) {
 
 // ResolverFor returns the context resolver registered for these types,
 // overrides aside: the one an override replaces, which it can build on.
-func ResolverFor[T any, M any, C ctxBase.CustomContext](name string) (func(ctx C, v T) (M, error), bool) {
+func ResolverFor[T any, M any, C ctxbase.CustomContext](name string) (func(ctx C, v T) (M, error), bool) {
 	return registry.ResolverFor[T, M, C](name)
 }
 
@@ -68,6 +68,6 @@ func RegisterNamedView[U any](name string, fn func(u U) (templ.Component, error)
 // ResolveConcreteWithRequest resolves v with the resolver resolverName for a
 // request: the concrete value a view renders, as a page would get it. An
 // app's tests use it to check a form or table outside a running server.
-func ResolveConcreteWithRequest[T any, M any, C ctxBase.CustomContext](w http.ResponseWriter, r *http.Request, resolverName string, v T) (M, error) {
+func ResolveConcreteWithRequest[T any, M any, C ctxbase.CustomContext](w http.ResponseWriter, r *http.Request, resolverName string, v T) (M, error) {
 	return registry.ResolveConcreteWithRequest[T, M, C](w, r, resolverName, v)
 }

@@ -8,7 +8,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -36,7 +36,7 @@ func pinServerZone(t *testing.T, name string) {
 
 func runTimeLifecycle(t *testing.T, definition *form.FormDefinitionResolvable[timeStateModel], values url.Values) *form.FormLifecycleManager[timeStateModel] {
 	t.Helper()
-	ctx := ctxForm.NewFormSubmitContext[timeStateModel](
+	ctx := ctxform.NewFormSubmitContext[timeStateModel](
 		httptest.NewRequest("GET", "/", nil),
 		httptest.NewRecorder(),
 		&timeStateModel{},
@@ -63,7 +63,7 @@ func saveAndReload(t *testing.T, field *fields.TimeResolvable[timeStateModel], b
 	var saved time.Time
 	definition := form.New[timeStateModel](nil).
 		Schema(field).
-		Action(func(ctx *ctxForm.FormSubmit[timeStateModel]) error {
+		Action(func(ctx *ctxform.FormSubmit[timeStateModel]) error {
 			model, err := ctx.FormModel()
 			if err != nil {
 				return err

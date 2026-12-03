@@ -11,7 +11,7 @@ import (
 
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/formstate"
 )
 
@@ -179,11 +179,11 @@ func overlayField(dst, src reflect.Value, owned *ownedPaths) {
 // added or duplicated in the draft, and rows whose record row is gone, keep
 // only their draft values.
 func restoreRecordRows(record, model any, collection formstate.Collection, originOf func(string) (formstate.RecordOrigin, bool), ownedFor func(int) *ownedPaths) {
-	stored, ok := fieldUtil.ModelCollection(record, collection.Path)
+	stored, ok := fieldutil.ModelCollection(record, collection.Path)
 	if !ok {
 		return
 	}
-	rows, ok := fieldUtil.ModelCollection(model, collection.Path)
+	rows, ok := fieldutil.ModelCollection(model, collection.Path)
 	if !ok {
 		return
 	}
@@ -388,7 +388,7 @@ func (flm *formLifecycle) lockStoredRowKeys(result *field.FormResolutionResult) 
 				}
 				record = loaded
 			}
-			stored, ok := fieldUtil.ModelCollection(record, collection.Path)
+			stored, ok := fieldutil.ModelCollection(record, collection.Path)
 			if !ok {
 				break
 			}

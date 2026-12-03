@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/globals"
 )
 
@@ -242,7 +242,7 @@ func TestRuleMessagesSpellTheirArguments(t *testing.T) {
 
 	for name, tc := range map[string]struct {
 		rule  *Rule
-		ctx   ctxRules.ICtxRule
+		ctx   ctxrules.ICtxRule
 		value string
 		want  string
 	}{

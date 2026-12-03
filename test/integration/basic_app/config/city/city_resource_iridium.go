@@ -4,8 +4,8 @@ package city
 import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/display"
@@ -34,7 +34,7 @@ import (
 /*########*/
 
 type CityForm = form.FormDefinitionResolvable[City]
-type FieldContext = *ctxForm.Field[City]
+type FieldContext = *ctxform.Field[City]
 
 func Form(d ...driver.IDriver[City]) *form.FormDefinitionResolvable[City] {
 	if len(d) == 0 {
@@ -201,7 +201,7 @@ func WizardStep(name string) *wizard.WizardStepResolvable[City] {
 /*# Table #*/
 /*#########*/
 type CityTable = table.TableDefinition[City]
-type TableCellContext = *ctxDriver.TableCell[City]
+type TableCellContext = *ctxdriver.TableCell[City]
 type TableGroupedActions = tableactions.RowGroupedActionsResolvable[City]
 type TableMenuAction = tableactions.MenuAction[City]
 

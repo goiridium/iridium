@@ -4,18 +4,18 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxAction"
+	"github.com/goiridium/iridium/core/context/ctxaction"
 )
 
 func TestMenuActionGroupNameResolvesFromStaticAndCallbackValues(t *testing.T) {
-	ctx := ctxAction.NewActionContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
-	action := NewMenuAction[*ctxAction.Action, struct{}]("edit").GroupName("Manage")
+	ctx := ctxaction.NewActionContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
+	action := NewMenuAction[*ctxaction.Action, struct{}]("edit").GroupName("Manage")
 
 	if got := action.GroupNameStr.Get(ctx); got != "Manage" {
 		t.Fatalf("expected static group name, got %q", got)
 	}
 
-	action.GroupNameFn(func(_ *ctxAction.Action) string { return "Danger" })
+	action.GroupNameFn(func(_ *ctxaction.Action) string { return "Danger" })
 	if got := action.GroupNameStr.Get(ctx); got != "Danger" {
 		t.Fatalf("expected callback group name, got %q", got)
 	}

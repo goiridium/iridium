@@ -25,9 +25,9 @@ import (
 	iridiumconfig "github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/asset"
 	"github.com/goiridium/iridium/core/auth/user"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxNotification"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/context/ctxnotification"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/iridium"
 	"github.com/goiridium/iridium/core/logger"
@@ -317,7 +317,7 @@ func handleTestNotify(w http.ResponseWriter, r *http.Request) {
 		// in as, so its token is valid when the toast's button is clicked.
 		n.Actions(notification.Invoke(e2eMarkAction))
 		signedIn := r.WithContext(context.WithValue(r.Context(), ctxkeys.User, user.IUser(e2eUser{id: 1})))
-		ctx := ctxBase.NewContext(signedIn, w)
+		ctx := ctxbase.NewContext(signedIn, w)
 		cmd = notification.GenerateNotifyCmdWithContext(&ctx, n)
 	}
 	sse.GlobalBroker.SendToSession(sessionID, "notify", cmd)
@@ -326,7 +326,7 @@ func handleTestNotify(w http.ResponseWriter, r *http.Request) {
 
 // e2eMarkAction is the button /e2e/notify?action=mark puts on its toast. It
 // names itself in a response header.
-var e2eMarkAction = notification.Register(notification.NewAction[struct{}]("e2e-mark", func(ctx *ctxNotification.Action[struct{}]) error {
+var e2eMarkAction = notification.Register(notification.NewAction[struct{}]("e2e-mark", func(ctx *ctxnotification.Action[struct{}]) error {
 	ctx.GetWriter().Header().Set("X-Iridium-E2E-Action", "mark")
 	return nil
 }).Label("Mark"))

@@ -13,11 +13,11 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/action/traits"
-	"github.com/goiridium/iridium/core/context/ctxAction"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxaction"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -89,12 +89,12 @@ func TestActionCanGuardsEveryModalFormRoute(t *testing.T) {
 	definition := form.New[ModalFormUser](nil).
 		ID("refund").
 		Schema(fields.NewInput[ModalFormUser]("Name")).
-		Action(func(*ctxForm.FormSubmit[ModalFormUser]) error {
+		Action(func(*ctxform.FormSubmit[ModalFormUser]) error {
 			submitted++
 			return nil
 		})
-	action := actions.NewAction[*ctxAction.Action, any]("refund", resolvers.BaseActionResolver, "").
-		Can(func(*ctxAction.Action) bool { return allowed }).
+	action := actions.NewAction[*ctxaction.Action, any]("refund", resolvers.BaseActionResolver, "").
+		Can(func(*ctxaction.Action) bool { return allowed }).
 		ModalForm(definition)
 	mux := serveActionRoutes(action.GetActionable())
 
@@ -141,33 +141,33 @@ func TestActionCanGuardsEveryModalFormRoute(t *testing.T) {
 
 func TestHiddenOrDisabledActionRefusesItsRoutes(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
-	type configure func(*actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any])
+	type configure func(*actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any])
 	visible := false
 	cases := []struct {
 		name   string
 		set    configure
 		status int
 	}{
-		{"Hidden", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) { a.Hidden() }, http.StatusForbidden},
-		{"HiddenFn", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) {
-			a.HiddenFn(func(*ctxAction.Action) bool { return !visible })
+		{"Hidden", func(a *actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]) { a.Hidden() }, http.StatusForbidden},
+		{"HiddenFn", func(a *actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]) {
+			a.HiddenFn(func(*ctxaction.Action) bool { return !visible })
 		}, http.StatusForbidden},
-		{"Disabled", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) { a.Disabled() }, http.StatusForbidden},
-		{"DisabledFn", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) {
-			a.DisabledFn(func(*ctxAction.Action) bool { return !visible })
+		{"Disabled", func(a *actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]) { a.Disabled() }, http.StatusForbidden},
+		{"DisabledFn", func(a *actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]) {
+			a.DisabledFn(func(*ctxaction.Action) bool { return !visible })
 		}, http.StatusForbidden},
-		{"HiddenFn false", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) {
-			a.HiddenFn(func(*ctxAction.Action) bool { return false })
+		{"HiddenFn false", func(a *actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]) {
+			a.HiddenFn(func(*ctxaction.Action) bool { return false })
 		}, http.StatusOK},
-		{"DisabledFn false", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) {
-			a.DisabledFn(func(*ctxAction.Action) bool { return false })
+		{"DisabledFn false", func(a *actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]) {
+			a.DisabledFn(func(*ctxaction.Action) bool { return false })
 		}, http.StatusOK},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			called := false
-			callback := actions.NewAction[*ctxAction.Action, any]("archive", resolvers.BaseActionResolver, "").
-				Callback(func(*ctxAction.Action) error {
+			callback := actions.NewAction[*ctxaction.Action, any]("archive", resolvers.BaseActionResolver, "").
+				Callback(func(*ctxaction.Action) error {
 					called = true
 					return nil
 				})
@@ -177,7 +177,7 @@ func TestHiddenOrDisabledActionRefusesItsRoutes(t *testing.T) {
 				t.Errorf("POST callback route: status %d, callback ran %v; want %d", response.Code, called, c.status)
 			}
 
-			modal := actions.NewAction[*ctxAction.Action, any]("refund", resolvers.BaseActionResolver, "").
+			modal := actions.NewAction[*ctxaction.Action, any]("refund", resolvers.BaseActionResolver, "").
 				ModalForm(form.New[ModalFormUser](nil).Schema(fields.NewInput[ModalFormUser]("Name")))
 			c.set(modal)
 			modalMux := serveActionRoutes(modal.GetActionable())
@@ -204,8 +204,8 @@ func TestModalFormFieldActionsAnswerToTheActionsCan(t *testing.T) {
 			w.WriteHeader(http.StatusNoContent)
 		})
 	})
-	action := actions.NewAction[*ctxAction.Action, any]("refund", resolvers.BaseActionResolver, "").
-		Can(func(*ctxAction.Action) bool { return allowed }).
+	action := actions.NewAction[*ctxaction.Action, any]("refund", resolvers.BaseActionResolver, "").
+		Can(func(*ctxaction.Action) bool { return allowed }).
 		ModalForm(fakeModalFormDefinition{registerable: &routedRegisterable{actions: fieldActions}})
 	mux := serveActionRoutes(action.GetActionable())
 
@@ -229,7 +229,7 @@ func TestRowActionModalFormChecksCanAgainstTheRecord(t *testing.T) {
 	orders := []refundOrder{{ID: 1, Note: "open"}, {ID: 2, Note: "locked"}}
 	orderDriver := slicedriver.New(&orders, nil)
 	action := tableactions.NewRowAction[refundOrder]("refund").Driver(orderDriver).
-		Can(func(ctx *ctxTable.TableRowAction[refundOrder]) bool {
+		Can(func(ctx *ctxtable.TableRowAction[refundOrder]) bool {
 			return ctx.Model != nil && ctx.Model.Note != "locked"
 		}).
 		ModalForm(form.New[refundOrder](orderDriver).Schema(fields.NewInput[refundOrder]("Note")))
@@ -270,8 +270,8 @@ func TestBulkActionHiddenFnRefusesItsCallback(t *testing.T) {
 	for _, hidden := range []bool{true, false} {
 		called := false
 		action := tableactions.NewBulkAction[refundOrder]("archive").Driver(orderDriver).
-			HiddenFn(func(ctx *ctxTable.Table[refundOrder]) bool { return ctx != nil && hidden }).
-			Callback(func(*ctxTable.TableBulkAction[refundOrder]) error {
+			HiddenFn(func(ctx *ctxtable.Table[refundOrder]) bool { return ctx != nil && hidden }).
+			Callback(func(*ctxtable.TableBulkAction[refundOrder]) error {
 				called = true
 				return nil
 			})
@@ -294,7 +294,7 @@ func TestBulkActionRefusesAnEmptySelection(t *testing.T) {
 	orderDriver := slicedriver.New(&orders, nil)
 	called := false
 	action := tableactions.NewBulkAction[refundOrder]("delete-selected").Driver(orderDriver).
-		Callback(func(*ctxTable.TableBulkAction[refundOrder]) error {
+		Callback(func(*ctxtable.TableBulkAction[refundOrder]) error {
 			called = true
 			return nil
 		})
@@ -312,9 +312,9 @@ func TestBulkActionRefusesAnEmptySelection(t *testing.T) {
 
 func TestHiddenMenuActionRefusesItsCallback(t *testing.T) {
 	called := false
-	action := actions.NewMenuAction[*ctxPanel.PanelMenu, any]("Sign out everywhere").
-		HiddenFn(func(*ctxPanel.PanelMenu) bool { return true }).
-		Callback(func(*ctxPanel.PanelMenu) error {
+	action := actions.NewMenuAction[*ctxpanel.PanelMenu, any]("Sign out everywhere").
+		HiddenFn(func(*ctxpanel.PanelMenu) bool { return true }).
+		Callback(func(*ctxpanel.PanelMenu) error {
 			called = true
 			return nil
 		})
@@ -333,8 +333,8 @@ type menuActionAccount struct {
 // model could not render (a panic) and its route answered 500 on every click.
 func TestPanelMenuActionOverAModelRendersAndRunsItsCallback(t *testing.T) {
 	called := false
-	action := actions.NewMenuAction[*ctxPanel.PanelMenu, menuActionAccount]("Switch account").
-		Callback(func(*ctxPanel.PanelMenu) error {
+	action := actions.NewMenuAction[*ctxpanel.PanelMenu, menuActionAccount]("Switch account").
+		Callback(func(*ctxpanel.PanelMenu) error {
 			called = true
 			return nil
 		})
@@ -350,7 +350,7 @@ func TestPanelMenuActionOverAModelRendersAndRunsItsCallback(t *testing.T) {
 			}
 		}()
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
-		concrete := action.Resolve(&ctxPanel.PanelMenu{Context: ctxBase.NewContext(request, httptest.NewRecorder())})
+		concrete := action.Resolve(&ctxpanel.PanelMenu{Context: ctxbase.NewContext(request, httptest.NewRecorder())})
 		if concrete == nil || concrete.GetButtonBlock().GetLabel() != "Switch account" {
 			t.Fatalf("rendered %+v, want the menu action's button", concrete)
 		}

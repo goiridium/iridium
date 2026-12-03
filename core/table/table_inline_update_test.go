@@ -10,9 +10,9 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/table"
@@ -36,9 +36,9 @@ func TestInlineUpdateOfAnExcludedColumnIsNotFound(t *testing.T) {
 				ID("events").
 				Columns(columns.NewSelect[renderedTableModel]("Status").
 					Options([]collections.Pair[string, string]{{Key: "open", Value: "Open"}, {Key: "closed", Value: "Closed"}}).
-					ExcludeFn(func(*ctxDriver.Column) bool { return excluded }).
-					AuthorizeUsing(func(*ctxTable.InlineEdit[renderedTableModel]) bool { return true }).
-					UpdateUsing(func(state string, ctx *ctxTable.InlineEdit[renderedTableModel]) error {
+					ExcludeFn(func(*ctxdriver.Column) bool { return excluded }).
+					AuthorizeUsing(func(*ctxtable.InlineEdit[renderedTableModel]) bool { return true }).
+					UpdateUsing(func(state string, ctx *ctxtable.InlineEdit[renderedTableModel]) error {
 						updates++
 						ctx.Model.Status = state
 						_, err := ctx.Driver.Update(ctx.Request.Context(), ctx.Model)
@@ -91,12 +91,12 @@ func TestInlineSelectStoresOnlyItsOptions(t *testing.T) {
 				ID("events").
 				Columns(columns.NewSelect[renderedTableModel]("Status").
 					Field(fields.NewSelect[renderedTableModel]("Status").DisabledOptions([]string{"archived"})).
-					OptionsFn(func(*ctxForm.Field[renderedTableModel]) []collections.Pair[string, string] {
+					OptionsFn(func(*ctxform.Field[renderedTableModel]) []collections.Pair[string, string] {
 						return []collections.Pair[string, string]{{Key: "open", Value: "Open"}, {Key: "closed", Value: "Closed"}, {Key: "archived", Value: "Archived"}}
 					}).
 					Nullable().
-					AuthorizeUsing(func(*ctxTable.InlineEdit[renderedTableModel]) bool { return true }).
-					UpdateUsing(func(state string, ctx *ctxTable.InlineEdit[renderedTableModel]) error {
+					AuthorizeUsing(func(*ctxtable.InlineEdit[renderedTableModel]) bool { return true }).
+					UpdateUsing(func(state string, ctx *ctxtable.InlineEdit[renderedTableModel]) error {
 						saved = append(saved, state)
 						ctx.Model.Status = state
 						_, err := ctx.Driver.Update(ctx.Request.Context(), ctx.Model)

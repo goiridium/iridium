@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/form"
 	coreTable "github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/tableactions"
@@ -30,7 +30,7 @@ func (m *widgetBulkActionModel) SetID(id string) {
 
 func TestFooterTableWidgetBulkActionUsesComposedPageRoute(t *testing.T) {
 	bulkAction := tableactions.NewBulkAction[widgetBulkActionModel]("clear").
-		Callback(func(*ctxTable.TableBulkAction[widgetBulkActionModel]) error { return nil })
+		Callback(func(*ctxtable.TableBulkAction[widgetBulkActionModel]) error { return nil })
 	definition := coreTable.New[widgetBulkActionModel](nil).
 		BulkActions(bulkAction)
 	page := NewPanelFormPage(
@@ -56,8 +56,8 @@ func TestFooterTableWidgetBulkActionUsesComposedPageRoute(t *testing.T) {
 	request := httptest.NewRequest(http.MethodGet, "/channeltables/0", nil)
 	request.SetPathValue("headend", "0")
 	request = request.WithContext(context.WithValue(request.Context(), ctxkeys.PanelPath, "/admin"))
-	concrete := bulkAction.Resolve(&ctxTable.Table[widgetBulkActionModel]{
-		Context: ctxBase.NewContext(request, httptest.NewRecorder()),
+	concrete := bulkAction.Resolve(&ctxtable.Table[widgetBulkActionModel]{
+		Context: ctxbase.NewContext(request, httptest.NewRecorder()),
 	})
 	gotPost, _ := concrete.GetButtonBlock().AttributesMap[":hx-post"].(string)
 	wantPost := `wrapServerQueryString("/admin/channeltables/0/channels/table/bulk-actions/clear")`

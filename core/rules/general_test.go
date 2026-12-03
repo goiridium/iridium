@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 )
 
 func TestSingle(t *testing.T) {
@@ -169,7 +169,7 @@ func TestMaxLength(t *testing.T) {
 
 func TestInFn(t *testing.T) {
 	ctx := NewFieldContext()
-	rule := InFn(func(ctxRules.ICtxRule) ([]string, bool) { return []string{"red", "blue"}, true })
+	rule := InFn(func(ctxrules.ICtxRule) ([]string, bool) { return []string{"red", "blue"}, true })
 
 	if err := rule.ValidationCallback(ctx, []string{"red"}); err != nil {
 		t.Error("expected allowed value to pass")
@@ -185,7 +185,7 @@ func TestInFn(t *testing.T) {
 func TestInFn_RunFalseSkips(t *testing.T) {
 	ctx := NewFieldContext()
 	// run=false must skip the rule entirely, even for a value that would fail.
-	rule := InFn(func(ctxRules.ICtxRule) ([]string, bool) { return []string{"red"}, false })
+	rule := InFn(func(ctxrules.ICtxRule) ([]string, bool) { return []string{"red"}, false })
 	if err := rule.ValidationCallback(ctx, []string{"green"}); err != nil {
 		t.Error("run=false should skip the rule (value passes)")
 	}
@@ -193,7 +193,7 @@ func TestInFn_RunFalseSkips(t *testing.T) {
 
 func TestNotInFn(t *testing.T) {
 	ctx := NewFieldContext()
-	rule := NotInFn(func(ctxRules.ICtxRule) ([]string, bool) { return []string{"admin", "root"}, true })
+	rule := NotInFn(func(ctxrules.ICtxRule) ([]string, bool) { return []string{"admin", "root"}, true })
 
 	if err := rule.ValidationCallback(ctx, []string{"alice"}); err != nil {
 		t.Error("expected non-disallowed value to pass")
@@ -208,7 +208,7 @@ func TestNotInFn(t *testing.T) {
 func TestInFn_DynamicallyResolvesEachCall(t *testing.T) {
 	ctx := NewFieldContext()
 	allowed := []string{"a"}
-	rule := InFn(func(ctxRules.ICtxRule) ([]string, bool) { return allowed, true })
+	rule := InFn(func(ctxrules.ICtxRule) ([]string, bool) { return allowed, true })
 
 	if err := rule.ValidationCallback(ctx, []string{"b"}); err == nil {
 		t.Error("'b' should fail while only 'a' is allowed")
@@ -362,19 +362,19 @@ func TestLengthBetween(t *testing.T) {
 func TestBail(t *testing.T) {
 	var out string
 	ruleOne := &CustomRule[string]{
-		ValueValidationCallback: func(ctx *ctxForm.Field[string], value []string) error {
+		ValueValidationCallback: func(ctx *ctxform.Field[string], value []string) error {
 			out += value[0]
 			return nil
 		},
 	}
 	ruleTwo := &CustomRule[string]{
-		ValueValidationCallback: func(ctx *ctxForm.Field[string], value []string) error {
+		ValueValidationCallback: func(ctx *ctxform.Field[string], value []string) error {
 			out += value[0]
 			return nil
 		},
 	}
 	ruleThree := &CustomRule[string]{
-		ValueValidationCallback: func(ctx *ctxForm.Field[string], value []string) error {
+		ValueValidationCallback: func(ctx *ctxform.Field[string], value []string) error {
 			return NewValidationError("aa")
 		},
 	}
@@ -382,7 +382,7 @@ func TestBail(t *testing.T) {
 		out = ""
 		expectedOut := "aa"
 
-		if err := Bail(ruleOne, ruleTwo).Validate(&ctxForm.Field[string]{}, []string{"a"}); err != nil {
+		if err := Bail(ruleOne, ruleTwo).Validate(&ctxform.Field[string]{}, []string{"a"}); err != nil {
 			t.Fatal("expected pass in bail command")
 		}
 		if out != expectedOut {
@@ -393,7 +393,7 @@ func TestBail(t *testing.T) {
 		out = ""
 		expectedOut := "a"
 
-		if err := Bail(ruleOne, ruleThree, ruleTwo).Validate(&ctxForm.Field[string]{}, []string{"a"}); err == nil {
+		if err := Bail(ruleOne, ruleThree, ruleTwo).Validate(&ctxform.Field[string]{}, []string{"a"}); err == nil {
 			t.Fatal("expected failure in bail command")
 		}
 		if out != expectedOut {
@@ -401,7 +401,7 @@ func TestBail(t *testing.T) {
 		}
 	})
 	t.Run("Empty bail command", func(t *testing.T) {
-		if err := Bail().Validate(&ctxForm.Field[string]{}, []string{"a"}); err != nil {
+		if err := Bail().Validate(&ctxform.Field[string]{}, []string{"a"}); err != nil {
 			t.Fatal("expected pass")
 		}
 	})

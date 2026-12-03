@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 )
 
 // A date rule compared a date-only field's value (the date at midnight UTC)
@@ -64,7 +64,7 @@ func TestTimeAcceptsAClock(t *testing.T) {
 	plain := NewFieldContext()
 
 	for _, tc := range []struct {
-		ctx   *ctxForm.Field[TestStruct]
+		ctx   *ctxform.Field[TestStruct]
 		value string
 		valid bool
 	}{

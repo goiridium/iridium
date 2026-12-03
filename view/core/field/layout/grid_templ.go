@@ -9,7 +9,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/goiridium/iridium/core/field/layout"
-import "github.com/goiridium/iridium/core/field/fieldUtil"
+import "github.com/goiridium/iridium/core/field/fieldutil"
 import "github.com/goiridium/iridium/core/security/csp"
 import "github.com/goiridium/iridium/view/blocks"
 
@@ -44,7 +44,7 @@ func (g *Grid) Component() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		gridClass, gridAttrs := blocks.MergeClass(fieldUtil.BuildGridColsClass(g.GridColumnMap), g.AttributesMap)
+		gridClass, gridAttrs := blocks.MergeClass(fieldutil.BuildGridColsClass(g.GridColumnMap), g.AttributesMap)
 		var templ_7745c5c3_Var2 = []any{gridClass}
 		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var2...)
 		if templ_7745c5c3_Err != nil {
@@ -77,7 +77,7 @@ func (g *Grid) Component() templ.Component {
 		}
 		for _, field := range g.GetSchema() {
 			if !field.IsHidden() {
-				var templ_7745c5c3_Var4 = []any{fieldUtil.BuildColumnSpanAttrs(field.GetColumnSpan())}
+				var templ_7745c5c3_Var4 = []any{fieldutil.BuildColumnSpanAttrs(field.GetColumnSpan())}
 				templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var4...)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err

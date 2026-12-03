@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
@@ -23,13 +23,13 @@ func TestTableCallbacksTakeTheContextTheyAreResolvedWith(t *testing.T) {
 		models = append(models, renderedTableModel{ID: uint(i), Status: "open"})
 	}
 	status := columns.NewText[renderedTableModel]("Status")
-	status.ColumnResolvable.CellAttributesFn(func(ctx *ctxDriver.TableCell[renderedTableModel]) templ.Attributes {
+	status.ColumnResolvable.CellAttributesFn(func(ctx *ctxdriver.TableCell[renderedTableModel]) templ.Attributes {
 		return templ.Attributes{"data-cell-row": ctx.Model.ID}
 	})
 	definition := table.New[renderedTableModel](slicedriver.New(&models, nil)).
 		ID("events").
-		PerPageFn(func(*ctxDriver.Table) []uint { return []uint{5, 50} }).
-		PaginationStyleFn(func(*ctxDriver.Table) config.PaginationStyle { return config.PaginationStyleNone }).
+		PerPageFn(func(*ctxdriver.Table) []uint { return []uint{5, 50} }).
+		PaginationStyleFn(func(*ctxdriver.Table) config.PaginationStyle { return config.PaginationStyleNone }).
 		Columns(status)
 
 	body := responseBody(t, serveTable(t, definition, "/events/table/data"))

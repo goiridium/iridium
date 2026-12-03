@@ -10,7 +10,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
@@ -36,7 +36,7 @@ func init() {
 // the resolved fields keyed by path.
 func loadForm(t *testing.T, fields ...field.IFormFieldResolvable[renderIsolationModel]) map[string]field.IField {
 	t.Helper()
-	ctx := ctxForm.NewFormSubmitContext(
+	ctx := ctxform.NewFormSubmitContext(
 		httptest.NewRequest(http.MethodGet, "/", nil),
 		httptest.NewRecorder(),
 		&renderIsolationModel{},
@@ -109,7 +109,7 @@ func init() {
 // every later request, leaving the form stuck until it is reloaded.
 func TestRepeaterCardControlsRespectCountLimits(t *testing.T) {
 	cardControls := func(items int) (removable, duplicable []bool) {
-		ctx := ctxForm.NewFormSubmitContext(
+		ctx := ctxform.NewFormSubmitContext(
 			httptest.NewRequest(http.MethodGet, "/", nil),
 			httptest.NewRecorder(),
 			&repeaterLimitsModel{Items: make([]struct{ Text string }, items)},

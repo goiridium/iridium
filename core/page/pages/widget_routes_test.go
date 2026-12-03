@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/context/ctxwidget"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -27,7 +27,7 @@ import (
 func TestPageWidgetRoutesAreCleanPathsBeneathThePage(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	page := pages.NewCustomPanelPage("Reports", "/reports").HeaderWidgets(
-		chart.New[*ctxWidget.Widget]("sales"),
+		chart.New[*ctxwidget.Widget]("sales"),
 		stats.New("visits"),
 		tablewidget.New("orders", table.New[hiddenWidgetRecord](nil)),
 		formwidget.New("settings", form.New[hiddenWidgetRecord](nil).
@@ -73,7 +73,7 @@ func TestWidgetListedTwiceOnAPageRegistersItsRoutesOnce(t *testing.T) {
 // "chart-/reportssales". Every widget's slug starts with "/", as table and
 // form widgets' did, and the chart's id is one a selector can name.
 func TestChartAndStatsWidgetsSitBeneathThePage(t *testing.T) {
-	sales := chart.New[*ctxWidget.Widget]("sales")
+	sales := chart.New[*ctxwidget.Widget]("sales")
 	visits := stats.New("visits")
 	page := pages.NewCustomPanelPage("Reports", "/reports").HeaderWidgets(sales, visits)
 

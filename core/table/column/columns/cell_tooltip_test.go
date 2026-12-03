@@ -7,20 +7,20 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/table/column/columns"
 )
 
 func TestCellTooltipFnResolvesForEachCell(t *testing.T) {
 	model := inlineSelectModel{ID: 7, Status: "delayed"}
 	column := columns.NewText[inlineSelectModel]("Status").
-		CellTooltipFn(func(ctx *ctxDriver.TableCell[inlineSelectModel]) string {
+		CellTooltipFn(func(ctx *ctxdriver.TableCell[inlineSelectModel]) string {
 			return ctx.Model.Status + ": " + ctx.Value
 		}).
 		Sortable()
-	concrete := column.Resolve(&ctxDriver.Column{})
+	concrete := column.Resolve(&ctxdriver.Column{})
 
-	instance := concrete.Resolve(&ctxDriver.TableCell[inlineSelectModel]{
+	instance := concrete.Resolve(&ctxdriver.TableCell[inlineSelectModel]{
 		Model: &model,
 		Value: "Delayed until 14:00",
 	})
@@ -34,8 +34,8 @@ func TestCellTooltipRendersTeleportedAndEscaped(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	column := columns.NewText[inlineSelectModel]("Status").
 		CellTooltip(`<script>alert("unsafe")</script>`)
-	concrete := column.Resolve(&ctxDriver.Column{})
-	instance := concrete.Resolve(&ctxDriver.TableCell[inlineSelectModel]{Value: "Delayed"})
+	concrete := column.Resolve(&ctxdriver.Column{})
+	instance := concrete.Resolve(&ctxdriver.TableCell[inlineSelectModel]{Value: "Delayed"})
 	var rendered bytes.Buffer
 
 	if err := instance.Component().Render(context.Background(), &rendered); err != nil {
@@ -53,8 +53,8 @@ func TestCellTooltipRendersTeleportedAndEscaped(t *testing.T) {
 
 func TestEmptyCellTooltipDoesNotRenderTooltipMarkup(t *testing.T) {
 	column := columns.NewText[inlineSelectModel]("Status").
-		CellTooltipFn(func(_ *ctxDriver.TableCell[inlineSelectModel]) string { return "" })
-	instance := column.Resolve(&ctxDriver.Column{}).Resolve(&ctxDriver.TableCell[inlineSelectModel]{Value: "Ready"})
+		CellTooltipFn(func(_ *ctxdriver.TableCell[inlineSelectModel]) string { return "" })
+	instance := column.Resolve(&ctxdriver.Column{}).Resolve(&ctxdriver.TableCell[inlineSelectModel]{Value: "Ready"})
 	var rendered bytes.Buffer
 
 	if err := instance.Component().Render(context.Background(), &rendered); err != nil {

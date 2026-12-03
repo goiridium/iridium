@@ -13,8 +13,8 @@ import (
 
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
-	"github.com/goiridium/iridium/core/context/ctxNotification"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/context/ctxnotification"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/network/sse"
@@ -40,8 +40,8 @@ func TestNotificationSentToAUserUsesTheirLanguage(t *testing.T) {
 	t.Cleanup(streams.Close)
 	stream := userStream(t, streams.URL, 5)
 
-	label := notification.NewAction("locale-label", func(*ctxNotification.Action[struct{}]) error { return nil }).
-		LabelFn(func(ctx *ctxNotification.Action[struct{}]) string {
+	label := notification.NewAction("locale-label", func(*ctxnotification.Action[struct{}]) error { return nil }).
+		LabelFn(func(ctx *ctxnotification.Action[struct{}]) string {
 			return i18n.T(ctx, "ui.notifications.dismiss")
 		})
 	action := notification.Register(label)

@@ -2,7 +2,7 @@ package pages
 
 import (
 	"github.com/goiridium/iridium-icons/icon"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -15,7 +15,7 @@ type PanelNavGroup struct {
 	RoutePatternStr          string
 	ChildrenArr              []IPanelGroupChild
 	NavigateToFirstChildBool bool
-	accessChecks             []func(ctx *ctxPanel.PanelPage) bool
+	accessChecks             []func(ctx *ctxpanel.PanelPage) bool
 }
 
 func NewPanelNavGroup(name string) *PanelNavGroup {
@@ -84,7 +84,7 @@ func nestGroupChildUnder(parentSlug string, child IPanelGroupChild) {
 // middleware: each call adds one, and a request must also pass those of a
 // parent group and the page's own CanAccess. The group leaves the sidebar
 // when denied, or shows greyed out with NavShowDenied.
-func (g *PanelNavGroup) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *PanelNavGroup {
+func (g *PanelNavGroup) CanAccess(fn func(ctx *ctxpanel.PanelPage) bool) *PanelNavGroup {
 	g.AddAccessCheck(fn)
 	g.accessChecks = append(g.accessChecks, fn)
 	return g
@@ -164,38 +164,38 @@ func (g *PanelNavGroup) NavHidden(on ...bool) *PanelNavGroup {
 // NavLabelFn is a callback alias for NavLabel. It is evaluated
 // each time the navigation bar is (re)built for a request, e.g. on a full page
 // load or an explicit navigation refresh swap.
-func (g *PanelNavGroup) NavLabelFn(fn func(ctx *ctxPanel.PanelPage) string) *PanelNavGroup {
+func (g *PanelNavGroup) NavLabelFn(fn func(ctx *ctxpanel.PanelPage) string) *PanelNavGroup {
 	tools.SetFieldValue(&g.NavigationLabelStr, fn)
 	return g
 }
 
 // NavTooltipFn is a callback alias for NavTooltip.
-func (g *PanelNavGroup) NavTooltipFn(fn func(ctx *ctxPanel.PanelPage) string) *PanelNavGroup {
+func (g *PanelNavGroup) NavTooltipFn(fn func(ctx *ctxpanel.PanelPage) string) *PanelNavGroup {
 	tools.SetFieldValue(&g.NavigationTooltipStr, fn)
 	return g
 }
 
 // NavGroupFn is a callback alias for NavGroup.
-func (g *PanelNavGroup) NavGroupFn(fn func(ctx *ctxPanel.PanelPage) string) *PanelNavGroup {
+func (g *PanelNavGroup) NavGroupFn(fn func(ctx *ctxpanel.PanelPage) string) *PanelNavGroup {
 	tools.SetFieldValue(&g.NavigationGroupStr, fn)
 	return g
 }
 
 // NavIconFn is a callback alias for NavIcon.
-func (g *PanelNavGroup) NavIconFn(fn func(ctx *ctxPanel.PanelPage) *icon.Icon) *PanelNavGroup {
+func (g *PanelNavGroup) NavIconFn(fn func(ctx *ctxpanel.PanelPage) *icon.Icon) *PanelNavGroup {
 	tools.SetFieldValue(&g.NavigationIconObj, fn)
 	return g
 }
 
 // NavOrderFn is a callback alias for NavOrder.
-func (g *PanelNavGroup) NavOrderFn(fn func(ctx *ctxPanel.PanelPage) int) *PanelNavGroup {
+func (g *PanelNavGroup) NavOrderFn(fn func(ctx *ctxpanel.PanelPage) int) *PanelNavGroup {
 	tools.SetFieldValue(&g.NavigationOrderInt, fn)
 	return g
 }
 
 // NavHiddenFn is a callback alias for NavHidden.
-func (g *PanelNavGroup) NavHiddenFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelNavGroup {
-	tools.SetFieldValue(&g.NavigationVisibleBool, func(ctx *ctxPanel.PanelPage) bool { return !fn(ctx) })
+func (g *PanelNavGroup) NavHiddenFn(fn func(ctx *ctxpanel.PanelPage) bool) *PanelNavGroup {
+	tools.SetFieldValue(&g.NavigationVisibleBool, func(ctx *ctxpanel.PanelPage) bool { return !fn(ctx) })
 	return g
 }
 
@@ -206,7 +206,7 @@ func (g *PanelNavGroup) NavVisible(on ...bool) *PanelNavGroup {
 }
 
 // NavVisibleFn is a callback alias for NavVisible, evaluated per request.
-func (g *PanelNavGroup) NavVisibleFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelNavGroup {
+func (g *PanelNavGroup) NavVisibleFn(fn func(ctx *ctxpanel.PanelPage) bool) *PanelNavGroup {
 	tools.SetFieldValue(&g.NavigationVisibleBool, fn)
 	return g
 }

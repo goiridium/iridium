@@ -1,7 +1,7 @@
 package resources
 
 import (
-	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/context/ctxwidget"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/widget/chart"
@@ -11,7 +11,7 @@ import (
 // the page's Content-Security-Policy. It is left out of the sidebar.
 func newChartPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 	chart.RegisterChartResolvers[City]()
-	populations := chart.New[*ctxWidget.Widget]("populations").
+	populations := chart.New[*ctxwidget.Widget]("populations").
 		ChartType("bar").
 		ChartData(map[string]any{
 			"categories": []string{"Edmonton", "Red Deer", "Kamloops"},

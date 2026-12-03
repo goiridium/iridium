@@ -5,7 +5,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/routes"
 )
@@ -17,8 +17,8 @@ func RegisterRepeaterResolvers[T core.Model]() {
 }
 
 func registerRepeaterResolvers[T core.Model]() {
-	registry.RegisterContextResolver[*RepeaterResolvable[T], *RepeaterConcrete, *ctxForm.Field[T]](
-		resolvers.RepeaterResolver, func(ctx *ctxForm.Field[T], v *RepeaterResolvable[T]) (*RepeaterConcrete, error) {
+	registry.RegisterContextResolver[*RepeaterResolvable[T], *RepeaterConcrete, *ctxform.Field[T]](
+		resolvers.RepeaterResolver, func(ctx *ctxform.Field[T], v *RepeaterResolvable[T]) (*RepeaterConcrete, error) {
 			rc := &RepeaterConcrete{
 				BaseFormFieldLayoutConcrete: v.BaseFormFieldLayoutResolvable.Resolve(ctx),
 				DuplicableBool:              v.DuplicableBool.Get(ctx),

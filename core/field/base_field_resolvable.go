@@ -2,8 +2,8 @@ package field
 
 import (
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/tools"
 )
 
@@ -12,19 +12,19 @@ import (
 type BaseFieldResolvable[T core.Model] struct {
 	fieldNode
 	*UserDefinedRules[T]
-	fieldOptions[*ctxForm.Field[T]]
+	fieldOptions[*ctxform.Field[T]]
 }
 
 func NewBaseFieldResolvable[T core.Model](name string) *BaseFieldResolvable[T] {
 	RegisterBaseFieldResolver[T]()
 	bf := &BaseFieldResolvable[T]{
 		fieldNode: fieldNode{
-			IDStr:          fieldUtil.SanitizeNameToID(name),
+			IDStr:          fieldutil.SanitizeNameToID(name),
 			Name:           name,
 			DataSegmentStr: name,
 		},
 		UserDefinedRules: NewUserDefinedRules[T](),
-		fieldOptions:     newFieldOptions[*ctxForm.Field[T]](name),
+		fieldOptions:     newFieldOptions[*ctxform.Field[T]](name),
 	}
 	bf.opts = &bf.fieldOptions
 	return bf
@@ -54,8 +54,8 @@ func (r *BaseFieldResolvable[T]) DoNotRetainState() {
 
 // DoNotRetainStateFn makes state retention an authenticated, request-scoped
 // field policy. The resolved policy is carried into the submission contract.
-func (r *BaseFieldResolvable[T]) DoNotRetainStateFn(fn func(ctx *ctxForm.Field[T]) bool) {
-	tools.SetFieldValue(&r.StateRetainedBool, func(ctx *ctxForm.Field[T]) bool {
+func (r *BaseFieldResolvable[T]) DoNotRetainStateFn(fn func(ctx *ctxform.Field[T]) bool) {
+	tools.SetFieldValue(&r.StateRetainedBool, func(ctx *ctxform.Field[T]) bool {
 		return !fn(ctx)
 	})
 }

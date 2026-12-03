@@ -4,7 +4,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/layout/navigation"
 	"github.com/goiridium/iridium/core/page/pages"
 )
@@ -14,9 +14,9 @@ import (
 
 // navContext builds a request-scoped panel page context and registers the nav
 // element resolvers.
-func navContext() *ctxPanel.PanelPage {
+func navContext() *ctxpanel.PanelPage {
 	pages.RegisterNavResolvers()
-	return ctxPanel.NewPanelPageContext(
+	return ctxpanel.NewPanelPageContext(
 		httptest.NewRequest("GET", "/admin", nil),
 		httptest.NewRecorder(),
 	)
@@ -87,7 +87,7 @@ func TestPanelNavGroupCanNavigateToFirstVisibleChildByNavigationOrder(t *testing
 func TestPanelNavGroupSkipsLockedFirstChild(t *testing.T) {
 	locked := pages.NewCustomPanelPage("Locked", "/locked").
 		NavOrder(10).
-		CanAccess(func(*ctxPanel.PanelPage) bool { return false })
+		CanAccess(func(*ctxpanel.PanelPage) bool { return false })
 	allowed := pages.NewCustomPanelPage("Allowed", "/allowed").NavOrder(20)
 	group := pages.NewPanelNavGroup("Events").
 		NavigateToFirstChild().

@@ -10,9 +10,9 @@ import (
 	action2 "github.com/goiridium/iridium/core/action/traits"
 	blocksconfig "github.com/goiridium/iridium/core/blocks/config"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/iridium/id"
 	"github.com/goiridium/iridium/core/logger"
@@ -32,9 +32,9 @@ import (
 type TableDefinition[T core.Model] struct {
 	*action2.Actionable
 	*id.FEIDable
-	TitleStr                       tools.Resolvable[*ctxDriver.Table, string]
-	TitleIconObj                   tools.Resolvable[*ctxDriver.Table, *icon.Icon]
-	TitleDescriptionStr            tools.Resolvable[*ctxDriver.Table, string]
+	TitleStr                       tools.Resolvable[*ctxdriver.Table, string]
+	TitleIconObj                   tools.Resolvable[*ctxdriver.Table, *icon.Icon]
+	TitleDescriptionStr            tools.Resolvable[*ctxdriver.Table, string]
 	ColumnsMap                     *collections.OrderedMap[string, IColumnResolvable[T]]
 	HeaderActionsArr               []actions.IActionResolvable[T]
 	BulkActionsArr                 []actions.IActionResolvable[T]
@@ -42,13 +42,13 @@ type TableDefinition[T core.Model] struct {
 	GroupedAction                  *tableactions.RowGroupedActionsResolvable[T]
 	Sort                           []Sort
 	FiltersMap                     *collections.OrderedMap[string, filters.ITableFilterResolvable[T]]
-	PaginationPerPageArr           tools.Resolvable[*ctxDriver.Table, []uint]
-	PaginationStyleStr             tools.Resolvable[*ctxDriver.Table, config.PaginationStyle]
-	InfiniteScrollBool             tools.Resolvable[*ctxDriver.Table, bool]
-	InfiniteScrollingBottomBarBool tools.Resolvable[*ctxDriver.Table, bool]
-	ClickURLStr                    tools.Resolvable[*ctxDriver.TableRow[T], string]
+	PaginationPerPageArr           tools.Resolvable[*ctxdriver.Table, []uint]
+	PaginationStyleStr             tools.Resolvable[*ctxdriver.Table, config.PaginationStyle]
+	InfiniteScrollBool             tools.Resolvable[*ctxdriver.Table, bool]
+	InfiniteScrollingBottomBarBool tools.Resolvable[*ctxdriver.Table, bool]
+	ClickURLStr                    tools.Resolvable[*ctxdriver.TableRow[T], string]
 	ClickRecordPageTarget          coreRoutes.RecordURLTarget
-	ClickToSelectBool              tools.Resolvable[*ctxDriver.Table, bool]
+	ClickToSelectBool              tools.Resolvable[*ctxdriver.Table, bool]
 	// RowClickActionResolvable is the action that fires when the user
 	// clicks anywhere on a row (outside of the bulk-select checkbox or
 	// the row-actions cell, which both stop propagation).
@@ -59,43 +59,43 @@ type TableDefinition[T core.Model] struct {
 	// rowClickAction is the internal, table-owned action backing the Click* /
 	// ClickModal* convenience methods. It's the same machinery as RowClickAction,
 	// but the caller never has to construct an action themselves.
-	rowClickAction           *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]
-	doubleClickAction        *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]
-	ModelDriver              driver.Resolvable[*ctxDriver.TableResolve, T]
-	BulkActionPositionStr    tools.Resolvable[*ctxDriver.Table, config.BulkActionsPosition]
-	ActiveFilterPositionStr  tools.Resolvable[*ctxDriver.Table, config.ActiveFilterPosition]
-	GroupedActionPositionStr tools.Resolvable[*ctxDriver.Table, config.GroupedActionsPosition]
-	DensityStr               tools.Resolvable[*ctxDriver.Table, config.TableDensity]
+	rowClickAction           *actions.ActionResolvable[*ctxtable.TableRowAction[T], *ctxtable.TableRowAction[T], T]
+	doubleClickAction        *actions.ActionResolvable[*ctxtable.TableRowAction[T], *ctxtable.TableRowAction[T], T]
+	ModelDriver              driver.Resolvable[*ctxdriver.TableResolve, T]
+	BulkActionPositionStr    tools.Resolvable[*ctxdriver.Table, config.BulkActionsPosition]
+	ActiveFilterPositionStr  tools.Resolvable[*ctxdriver.Table, config.ActiveFilterPosition]
+	GroupedActionPositionStr tools.Resolvable[*ctxdriver.Table, config.GroupedActionsPosition]
+	DensityStr               tools.Resolvable[*ctxdriver.Table, config.TableDensity]
 	// ShowSortLabelsBool surfaces the active column sort(s) as chips in the
 	// active-filters bar, so operators can plainly see a table is sorted. It is
 	// enabled by default and can be disabled with ActiveSortingLabels(false).
-	ShowSortLabelsBool tools.Resolvable[*ctxDriver.Table, bool]
+	ShowSortLabelsBool tools.Resolvable[*ctxdriver.Table, bool]
 	// MultiSortBool controls whether more than one column can be sorted at once.
-	MultiSortBool             tools.Resolvable[*ctxDriver.Table, bool]
-	LiveBool                  tools.Resolvable[*ctxDriver.Table, bool]
-	PollMsInt                 tools.Resolvable[*ctxDriver.Table, int]
-	SearchDebounceMsInt       tools.Resolvable[*ctxDriver.Table, int]
-	PersistBool               tools.Resolvable[*ctxDriver.Table, bool]
-	LoadTableStateFn          func(ctx *ctxDriver.Table, feID string) (*request.TableRequest, error)
-	SaveTableStateFn          func(ctx *ctxDriver.Table, feID string, state request.TableRequest) error
-	OnTableRequestFn          func(ctx *ctxDriver.Table, state request.TableRequest) request.TableRequest
-	RightClickContextMenuBool tools.Resolvable[*ctxDriver.Table, bool]
-	DragSelectRowsBool        tools.Resolvable[*ctxDriver.Table, bool]
-	EmptyMessageStr           tools.Resolvable[*ctxDriver.Table, string]
-	ReorderableBool           tools.Resolvable[*ctxDriver.Table, bool]
-	AttributesMap             tools.Resolvable[*ctxDriver.Table, templ.Attributes]
-	InfiniteRowAttributesMap  tools.Resolvable[*ctxDriver.Table, templ.Attributes]
+	MultiSortBool             tools.Resolvable[*ctxdriver.Table, bool]
+	LiveBool                  tools.Resolvable[*ctxdriver.Table, bool]
+	PollMsInt                 tools.Resolvable[*ctxdriver.Table, int]
+	SearchDebounceMsInt       tools.Resolvable[*ctxdriver.Table, int]
+	PersistBool               tools.Resolvable[*ctxdriver.Table, bool]
+	LoadTableStateFn          func(ctx *ctxdriver.Table, feID string) (*request.TableRequest, error)
+	SaveTableStateFn          func(ctx *ctxdriver.Table, feID string, state request.TableRequest) error
+	OnTableRequestFn          func(ctx *ctxdriver.Table, state request.TableRequest) request.TableRequest
+	RightClickContextMenuBool tools.Resolvable[*ctxdriver.Table, bool]
+	DragSelectRowsBool        tools.Resolvable[*ctxdriver.Table, bool]
+	EmptyMessageStr           tools.Resolvable[*ctxdriver.Table, string]
+	ReorderableBool           tools.Resolvable[*ctxdriver.Table, bool]
+	AttributesMap             tools.Resolvable[*ctxdriver.Table, templ.Attributes]
+	InfiniteRowAttributesMap  tools.Resolvable[*ctxdriver.Table, templ.Attributes]
 	// RowAttributesObj produces extra attributes for each row's <tr>, resolved
 	// per row with the row's model in context. A "class" key fully overrides the
 	// default row class (include "ir-table-row" yourself to keep it); everything
 	// else (style, data-*, ...) is merged over the row-click attributes. Use it
 	// to style a whole row from its model (e.g. highlight a row).
-	RowAttributesObj tools.Resolvable[*ctxTable.TableRowAction[T], templ.Attributes]
+	RowAttributesObj tools.Resolvable[*ctxtable.TableRowAction[T], templ.Attributes]
 	// RowBackgroundColorObj is a CSS colour string for the row's background,
 	// resolved per row. The framework automatically applies a contrasting text
 	// colour (black or white) for readability. Use instead of manually adding
 	// background-color via RowAttributes when you want automatic contrast.
-	RowBackgroundColorObj tools.Resolvable[*ctxTable.TableRowAction[T], string]
+	RowBackgroundColorObj tools.Resolvable[*ctxtable.TableRowAction[T], string]
 	ViewHooksMap          map[TableViewHook][]tableViewHookResolvable
 	hasClickAction        bool
 	setClick              bool
@@ -118,7 +118,7 @@ func (rt *TableDefinition[T]) ClickToSelect(on ...bool) *TableDefinition[T] {
 }
 
 // ClickToSelectFn resolves the click-to-select behaviour per request.
-func (rt *TableDefinition[T]) ClickToSelectFn(fn func(ctx *ctxDriver.Table) bool) *TableDefinition[T] {
+func (rt *TableDefinition[T]) ClickToSelectFn(fn func(ctx *ctxdriver.Table) bool) *TableDefinition[T] {
 	if rt.setClick || rt.hasClickAction {
 		panic("ClickToSelectFn can not be combined with Click, ClickURL, or ClickModal functions. Choose one single-click behaviour.")
 	}
@@ -134,10 +134,10 @@ func (rt *TableDefinition[T]) ClickToSelectFn(fn func(ctx *ctxDriver.Table) bool
 // a function that returns it.
 func New[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
 	RegisterTableResolvers[T]()
-	drFn := driver.Static[*ctxDriver.TableResolve, T](d)
+	drFn := driver.Static[*ctxdriver.TableResolve, T](d)
 	return &TableDefinition[T]{
 		FEIDable:                 id.NewFEIDable(),
-		PaginationPerPageArr:     tools.Resolvable[*ctxDriver.Table, []uint]{IsStatic: true, StaticValue: []uint{10, 25, 50}},
+		PaginationPerPageArr:     tools.Resolvable[*ctxdriver.Table, []uint]{IsStatic: true, StaticValue: []uint{10, 25, 50}},
 		Actionable:               action2.NewActionable(),
 		ColumnsMap:               collections.NewOrderedMap[string, IColumnResolvable[T]](),
 		HeaderActionsArr:         make([]actions.IActionResolvable[T], 0),
@@ -145,16 +145,16 @@ func New[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
 		ActionsArr:               make([]actions.IActionResolvable[T], 0),
 		FiltersMap:               collections.NewOrderedMap[string, filters.ITableFilterResolvable[T]](),
 		Sort:                     make([]Sort, 0),
-		ShowSortLabelsBool:       tools.Resolvable[*ctxDriver.Table, bool]{IsStatic: true, StaticValue: true},
-		MultiSortBool:            tools.Resolvable[*ctxDriver.Table, bool]{IsStatic: true, StaticValue: true},
-		BulkActionPositionStr:    tools.Resolvable[*ctxDriver.Table, config.BulkActionsPosition]{IsStatic: true, StaticValue: config.BulkActionsHeader},
-		ActiveFilterPositionStr:  tools.Resolvable[*ctxDriver.Table, config.ActiveFilterPosition]{IsStatic: true, StaticValue: config.ActiveFilterHeader},
-		GroupedActionPositionStr: tools.Resolvable[*ctxDriver.Table, config.GroupedActionsPosition]{IsStatic: true, StaticValue: config.GroupedActionsRight},
-		DensityStr:               tools.Resolvable[*ctxDriver.Table, config.TableDensity]{IsStatic: true, StaticValue: config.TableDensityDefault},
+		ShowSortLabelsBool:       tools.Resolvable[*ctxdriver.Table, bool]{IsStatic: true, StaticValue: true},
+		MultiSortBool:            tools.Resolvable[*ctxdriver.Table, bool]{IsStatic: true, StaticValue: true},
+		BulkActionPositionStr:    tools.Resolvable[*ctxdriver.Table, config.BulkActionsPosition]{IsStatic: true, StaticValue: config.BulkActionsHeader},
+		ActiveFilterPositionStr:  tools.Resolvable[*ctxdriver.Table, config.ActiveFilterPosition]{IsStatic: true, StaticValue: config.ActiveFilterHeader},
+		GroupedActionPositionStr: tools.Resolvable[*ctxdriver.Table, config.GroupedActionsPosition]{IsStatic: true, StaticValue: config.GroupedActionsRight},
+		DensityStr:               tools.Resolvable[*ctxdriver.Table, config.TableDensity]{IsStatic: true, StaticValue: config.TableDensityDefault},
 		ModelDriver:              drFn,
-		PaginationStyleStr:       tools.Resolvable[*ctxDriver.Table, config.PaginationStyle]{IsStatic: true, StaticValue: config.PaginationStyleFull},
-		EmptyMessageStr: tools.Resolvable[*ctxDriver.Table, string]{
-			Resolver: func(ctx *ctxDriver.Table) string { return i18n.T(ctx, "ui.table.empty") },
+		PaginationStyleStr:       tools.Resolvable[*ctxdriver.Table, config.PaginationStyle]{IsStatic: true, StaticValue: config.PaginationStyleFull},
+		EmptyMessageStr: tools.Resolvable[*ctxdriver.Table, string]{
+			Resolver: func(ctx *ctxdriver.Table) string { return i18n.T(ctx, "ui.table.empty") },
 		},
 		ViewHooksMap: make(map[TableViewHook][]tableViewHookResolvable),
 	}
@@ -168,7 +168,7 @@ func (rt *TableDefinition[T]) GroupedActionPosition(position config.GroupedActio
 }
 
 // GroupedActionPositionFn is a callback alias for GroupedActionPosition.
-func (rt *TableDefinition[T]) GroupedActionPositionFn(fn func(ctx *ctxDriver.Table) config.GroupedActionsPosition) *TableDefinition[T] {
+func (rt *TableDefinition[T]) GroupedActionPositionFn(fn func(ctx *ctxdriver.Table) config.GroupedActionsPosition) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.GroupedActionPositionStr, fn)
 	return rt
 }
@@ -181,7 +181,7 @@ func (rt *TableDefinition[T]) RightClickContextMenu(on ...bool) *TableDefinition
 }
 
 // RightClickContextMenuFn is a callback alias for RightClickContextMenu.
-func (rt *TableDefinition[T]) RightClickContextMenuFn(fn func(ctx *ctxDriver.Table) bool) *TableDefinition[T] {
+func (rt *TableDefinition[T]) RightClickContextMenuFn(fn func(ctx *ctxdriver.Table) bool) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.RightClickContextMenuBool, fn)
 	return rt
 }
@@ -194,7 +194,7 @@ func (rt *TableDefinition[T]) DragSelectRows(on ...bool) *TableDefinition[T] {
 }
 
 // DragSelectRowsFn is a callback alias for DragSelectRows.
-func (rt *TableDefinition[T]) DragSelectRowsFn(fn func(ctx *ctxDriver.Table) bool) *TableDefinition[T] {
+func (rt *TableDefinition[T]) DragSelectRowsFn(fn func(ctx *ctxdriver.Table) bool) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.DragSelectRowsBool, fn)
 	return rt
 }
@@ -211,7 +211,7 @@ func (rt *TableDefinition[T]) Density(density config.TableDensity) *TableDefinit
 }
 
 // DensityFn is a callback alias for Density, resolving the table density per request.
-func (rt *TableDefinition[T]) DensityFn(fn func(ctx *ctxDriver.Table) config.TableDensity) *TableDefinition[T] {
+func (rt *TableDefinition[T]) DensityFn(fn func(ctx *ctxdriver.Table) config.TableDensity) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.DensityStr, fn)
 	return rt
 }
@@ -236,7 +236,7 @@ func (rt *TableDefinition[T]) EmptyMessage(message string) *TableDefinition[T] {
 
 // EmptyMessageFn is a callback alias for EmptyMessage, resolving the empty-state
 // message per request.
-func (rt *TableDefinition[T]) EmptyMessageFn(fn func(ctx *ctxDriver.Table) string) *TableDefinition[T] {
+func (rt *TableDefinition[T]) EmptyMessageFn(fn func(ctx *ctxdriver.Table) string) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.EmptyMessageStr, fn)
 	return rt
 }
@@ -252,7 +252,7 @@ func (rt *TableDefinition[T]) Reorderable(on ...bool) *TableDefinition[T] {
 
 // ReorderableFn is a callback alias for Reorderable, resolving whether column
 // reordering is allowed per request.
-func (rt *TableDefinition[T]) ReorderableFn(fn func(ctx *ctxDriver.Table) bool) *TableDefinition[T] {
+func (rt *TableDefinition[T]) ReorderableFn(fn func(ctx *ctxdriver.Table) bool) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.ReorderableBool, fn)
 	return rt
 }
@@ -268,7 +268,7 @@ func (rt *TableDefinition[T]) ActiveSortingLabels(on ...bool) *TableDefinition[T
 
 // ActiveSortingLabelsFn is a callback alias for ActiveSortingLabels, resolving
 // whether sort chips are shown per request.
-func (rt *TableDefinition[T]) ActiveSortingLabelsFn(fn func(ctx *ctxDriver.Table) bool) *TableDefinition[T] {
+func (rt *TableDefinition[T]) ActiveSortingLabelsFn(fn func(ctx *ctxdriver.Table) bool) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.ShowSortLabelsBool, fn)
 	return rt
 }
@@ -282,7 +282,7 @@ func (rt *TableDefinition[T]) MultiSort(on ...bool) *TableDefinition[T] {
 }
 
 // MultiSortFn resolves whether multiple column sorting is allowed per request.
-func (rt *TableDefinition[T]) MultiSortFn(fn func(ctx *ctxDriver.Table) bool) *TableDefinition[T] {
+func (rt *TableDefinition[T]) MultiSortFn(fn func(ctx *ctxdriver.Table) bool) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.MultiSortBool, fn)
 	return rt
 }
@@ -294,7 +294,7 @@ func (rt *TableDefinition[T]) Live(on ...bool) *TableDefinition[T] {
 }
 
 // LiveFn resolves whether event-driven background refreshes are enabled per request.
-func (rt *TableDefinition[T]) LiveFn(fn func(ctx *ctxDriver.Table) bool) *TableDefinition[T] {
+func (rt *TableDefinition[T]) LiveFn(fn func(ctx *ctxdriver.Table) bool) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.LiveBool, fn)
 	return rt
 }
@@ -307,7 +307,7 @@ func (rt *TableDefinition[T]) Title(title string) *TableDefinition[T] {
 }
 
 // TitleFn is a callback alias for Title
-func (rt *TableDefinition[T]) TitleFn(fn func(ctx *ctxDriver.Table) string) *TableDefinition[T] {
+func (rt *TableDefinition[T]) TitleFn(fn func(ctx *ctxdriver.Table) string) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.TitleStr, fn)
 	return rt
 }
@@ -321,7 +321,7 @@ func (rt *TableDefinition[T]) TitleDescription(description string) *TableDefinit
 }
 
 // TitleDescriptionFn is a callback alias for TitleDescription
-func (rt *TableDefinition[T]) TitleDescriptionFn(fn func(ctx *ctxDriver.Table) string) *TableDefinition[T] {
+func (rt *TableDefinition[T]) TitleDescriptionFn(fn func(ctx *ctxdriver.Table) string) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.TitleDescriptionStr, fn)
 	return rt
 }
@@ -334,7 +334,7 @@ func (rt *TableDefinition[T]) TitleIcon(icon *icon.Icon) *TableDefinition[T] {
 }
 
 // TitleIconFn is a callback alias for TitleIcon
-func (rt *TableDefinition[T]) TitleIconFn(fn func(ctx *ctxDriver.Table) *icon.Icon) *TableDefinition[T] {
+func (rt *TableDefinition[T]) TitleIconFn(fn func(ctx *ctxdriver.Table) *icon.Icon) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.TitleIconObj, fn)
 	return rt
 }
@@ -350,7 +350,7 @@ func (rt *TableDefinition[T]) PerPage(perPage ...uint) *TableDefinition[T] {
 
 // PerPageFn is the per-request variant of PerPage — useful when the
 // available page sizes depend on user role / device class.
-func (rt *TableDefinition[T]) PerPageFn(fn func(ctx *ctxDriver.Table) []uint) *TableDefinition[T] {
+func (rt *TableDefinition[T]) PerPageFn(fn func(ctx *ctxdriver.Table) []uint) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.PaginationPerPageArr, fn)
 	return rt
 }
@@ -363,14 +363,14 @@ func (rt *TableDefinition[T]) PaginationStyle(style config.PaginationStyle) *Tab
 }
 
 // PaginationStyleFn is the per-request variant of PaginationStyle.
-func (rt *TableDefinition[T]) PaginationStyleFn(fn func(ctx *ctxDriver.Table) config.PaginationStyle) *TableDefinition[T] {
+func (rt *TableDefinition[T]) PaginationStyleFn(fn func(ctx *ctxdriver.Table) config.PaginationStyle) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.PaginationStyleStr, fn)
 	return rt
 }
 
 // Driver accepts an Iridium driver to define where to source the table's data from
 func (rt *TableDefinition[T]) Driver(d driver.IDriver[T]) *TableDefinition[T] {
-	dFn := driver.Static[*ctxDriver.TableResolve, T](d)
+	dFn := driver.Static[*ctxdriver.TableResolve, T](d)
 	rt.ModelDriver = dFn
 	return rt
 }
@@ -378,8 +378,8 @@ func (rt *TableDefinition[T]) Driver(d driver.IDriver[T]) *TableDefinition[T] {
 // DriverFn is the per-request variant of Driver. The table resolver passes a
 // TableResolve context with the current TableRequest; table action routes adapt
 // this back to the base Resolve context that action driver wiring expects.
-func (rt *TableDefinition[T]) DriverFn(fn func(ctx *ctxDriver.TableResolve) (driver.IDriver[T], error)) *TableDefinition[T] {
-	rt.ModelDriver = driver.Dynamic[*ctxDriver.TableResolve, T](fn)
+func (rt *TableDefinition[T]) DriverFn(fn func(ctx *ctxdriver.TableResolve) (driver.IDriver[T], error)) *TableDefinition[T] {
+	rt.ModelDriver = driver.Dynamic[*ctxdriver.TableResolve, T](fn)
 	return rt
 }
 
@@ -388,10 +388,10 @@ func (rt *TableDefinition[T]) DriverFn(fn func(ctx *ctxDriver.TableResolve) (dri
 // table-specific resolver cannot be passed directly. The table driver is read
 // when the action runs, not when the action is attached, so Driver/DriverFn
 // may be called before or after RowActions/BulkActions/Click etc.
-func (rt *TableDefinition[T]) actionModelDriver() driver.Resolvable[*ctxDriver.Resolve, T] {
-	return driver.Dynamic[*ctxDriver.Resolve, T](
-		func(ctx *ctxDriver.Resolve) (driver.IDriver[T], error) {
-			return rt.ModelDriver.Resolve(&ctxDriver.TableResolve{
+func (rt *TableDefinition[T]) actionModelDriver() driver.Resolvable[*ctxdriver.Resolve, T] {
+	return driver.Dynamic[*ctxdriver.Resolve, T](
+		func(ctx *ctxdriver.Resolve) (driver.IDriver[T], error) {
+			return rt.ModelDriver.Resolve(&ctxdriver.TableResolve{
 				Context:      ctx.Context,
 				TableRequest: request.NewTableRequestForTable(ctx.GetRequest(), ""),
 			})
@@ -408,7 +408,7 @@ func (rt *TableDefinition[T]) Attributes(attributes templ.Attributes) *TableDefi
 }
 
 // AttributesFn resolves custom root attributes for the current table request.
-func (rt *TableDefinition[T]) AttributesFn(fn func(ctx *ctxDriver.Table) templ.Attributes) *TableDefinition[T] {
+func (rt *TableDefinition[T]) AttributesFn(fn func(ctx *ctxdriver.Table) templ.Attributes) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.AttributesMap, fn)
 	return rt
 }
@@ -420,7 +420,7 @@ func (rt *TableDefinition[T]) InfiniteRowAttributes(attributes templ.Attributes)
 }
 
 // InfiniteRowAttributesFn resolves custom infinite-scroll row attributes for the current table request.
-func (rt *TableDefinition[T]) InfiniteRowAttributesFn(fn func(ctx *ctxDriver.Table) templ.Attributes) *TableDefinition[T] {
+func (rt *TableDefinition[T]) InfiniteRowAttributesFn(fn func(ctx *ctxdriver.Table) templ.Attributes) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.InfiniteRowAttributesMap, fn)
 	return rt
 }
@@ -482,7 +482,7 @@ func (rt *TableDefinition[T]) BulkActions(actions ...actions.IActionResolvable[T
 //
 //	Table(...).GroupedActions(
 //	    GroupedActions().ShowGroupNames().MenuActions(
-//	        MenuAction("edit").GroupName("Manage").Callback(func(ctx *ctxTable.TableRowAction[T]) error { ... }),
+//	        MenuAction("edit").GroupName("Manage").Callback(func(ctx *ctxtable.TableRowAction[T]) error { ... }),
 //	        MenuAction("delete").GroupName("Danger").Callback(...),
 //	    ),
 //	)
@@ -524,13 +524,13 @@ func (rt *TableDefinition[T]) RowAttributes(attrs templ.Attributes) *TableDefini
 // row, with the row's model available on the context (ctx.Model). Use it to
 // style an entire row from its data — e.g. highlight the background:
 //
-//	RowAttributesFn(func(ctx *ctxTable.TableRowAction[Event]) templ.Attributes {
+//	RowAttributesFn(func(ctx *ctxtable.TableRowAction[Event]) templ.Attributes {
 //	    if ctx.Model != nil && ctx.Model.ByteStatus == events.Problem {
 //	        return templ.Attributes{"class": "bg-destructive/10"}
 //	    }
 //	    return nil
 //	})
-func (rt *TableDefinition[T]) RowAttributesFn(fn func(ctx *ctxTable.TableRowAction[T]) templ.Attributes) *TableDefinition[T] {
+func (rt *TableDefinition[T]) RowAttributesFn(fn func(ctx *ctxtable.TableRowAction[T]) templ.Attributes) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.RowAttributesObj, fn)
 	return rt
 }
@@ -550,7 +550,7 @@ func (rt *TableDefinition[T]) RowBackgroundColor(color string) *TableDefinition[
 // RowBackgroundColorFn sets a callback that returns a CSS colour string for the
 // row's background, resolved per row with the row's model in context. The text
 // colour follows the same rule as RowBackgroundColor.
-func (rt *TableDefinition[T]) RowBackgroundColorFn(fn func(ctx *ctxTable.TableRowAction[T]) string) *TableDefinition[T] {
+func (rt *TableDefinition[T]) RowBackgroundColorFn(fn func(ctx *ctxtable.TableRowAction[T]) string) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.RowBackgroundColorObj, fn)
 	return rt
 }
@@ -570,7 +570,7 @@ func (rt *TableDefinition[T]) InfiniteScroll(on ...bool) *TableDefinition[T] {
 
 // InfiniteScrollFn conditionally enables InfiniteScroll and has the same
 // consistency guarantees described by InfiniteScroll.
-func (rt *TableDefinition[T]) InfiniteScrollFn(fn func(ctx *ctxDriver.Table) bool) *TableDefinition[T] {
+func (rt *TableDefinition[T]) InfiniteScrollFn(fn func(ctx *ctxdriver.Table) bool) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.InfiniteScrollBool, fn)
 	return rt
 }
@@ -582,7 +582,7 @@ func (rt *TableDefinition[T]) InfiniteScrollingBottomBar(on ...bool) *TableDefin
 }
 
 // InfiniteScrollingBottomBarFn resolves the infinite-scroll footer per request.
-func (rt *TableDefinition[T]) InfiniteScrollingBottomBarFn(fn func(ctx *ctxDriver.Table) bool) *TableDefinition[T] {
+func (rt *TableDefinition[T]) InfiniteScrollingBottomBarFn(fn func(ctx *ctxdriver.Table) bool) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.InfiniteScrollingBottomBarBool, fn)
 	return rt
 }
@@ -607,7 +607,7 @@ func (rt *TableDefinition[T]) Filters(filters ...filters.ITableFilterResolvable[
 
 // ResolveFilters resolves every registered filter resolvable into its concrete
 // form for the given request context, preserving registration order.
-func (rt *TableDefinition[T]) ResolveFilters(ctx *ctxDriver.Column) *collections.OrderedMap[string, filters.ITableFilter[T]] {
+func (rt *TableDefinition[T]) ResolveFilters(ctx *ctxdriver.Column) *collections.OrderedMap[string, filters.ITableFilter[T]] {
 	out := collections.NewOrderedMap[string, filters.ITableFilter[T]]()
 	for _, pair := range rt.FiltersMap.Items() {
 		out.Set(pair.Key, pair.Value.Resolve(ctx))
@@ -628,7 +628,7 @@ func (rt *TableDefinition[T]) ClickURL(url string) *TableDefinition[T] {
 }
 
 // ClickURLFn is the per-row variant of ClickURL.
-func (rt *TableDefinition[T]) ClickURLFn(fn func(ctx *ctxDriver.TableRow[T]) string) *TableDefinition[T] {
+func (rt *TableDefinition[T]) ClickURLFn(fn func(ctx *ctxdriver.TableRow[T]) string) *TableDefinition[T] {
 	if rt.setClick {
 		panic("Any ClickToSelect, Click, ClickURL, or ClickModal function can not exist on the same table definition at the same time. Choose one single-click behaviour.")
 	}
@@ -656,7 +656,7 @@ func (rt *TableDefinition[T]) ClickRecordPage(target coreRoutes.RecordURLTarget)
 // up exactly like RowClickAction (driver + route registration) so the Click* /
 // ClickModal* helpers can configure it without the caller ever touching an
 // action directly.
-func (rt *TableDefinition[T]) ensureClickAction() *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T] {
+func (rt *TableDefinition[T]) ensureClickAction() *actions.ActionResolvable[*ctxtable.TableRowAction[T], *ctxtable.TableRowAction[T], T] {
 	if rt.rowClickAction == nil {
 		a := tableactions.NewRowAction[T](routes2.TableRowClick)
 		a.SetDriver(rt.actionModelDriver())
@@ -668,7 +668,7 @@ func (rt *TableDefinition[T]) ensureClickAction() *actions.ActionResolvable[*ctx
 }
 
 // ensureDoubleClickAction lazily creates the table-owned double-click action.
-func (rt *TableDefinition[T]) ensureDoubleClickAction() *actions.ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T] {
+func (rt *TableDefinition[T]) ensureDoubleClickAction() *actions.ActionResolvable[*ctxtable.TableRowAction[T], *ctxtable.TableRowAction[T], T] {
 	if rt.doubleClickAction == nil {
 		a := tableactions.NewRowAction[T](routes2.TableRowDoubleClick)
 		a.SetDriver(rt.actionModelDriver())
@@ -682,7 +682,7 @@ func (rt *TableDefinition[T]) ensureDoubleClickAction() *actions.ActionResolvabl
 // callback receives the row's context (Model, RowIndex, and helpers like
 // Redirect / RefreshTable) — the same context a row action gets — so you can
 // do whatever you want without wrapping it in an Action yourself.
-func (rt *TableDefinition[T]) Click(fn func(ctx *ctxTable.TableRowAction[T]) error) *TableDefinition[T] {
+func (rt *TableDefinition[T]) Click(fn func(ctx *ctxtable.TableRowAction[T]) error) *TableDefinition[T] {
 	if rt.setClick {
 		panic("Any ClickToSelect, Click, ClickURL, or ClickModal function can not exist on the same table definition at the same time. Choose one single-click behaviour.")
 	}
@@ -695,7 +695,7 @@ func (rt *TableDefinition[T]) Click(fn func(ctx *ctxTable.TableRowAction[T]) err
 // DoubleClick registers an independent server-side callback that runs when a
 // row is double-clicked. It can be combined with any single-click behaviour,
 // including ClickToSelect, Click, ClickURL, or ClickRecordPage.
-func (rt *TableDefinition[T]) DoubleClick(fn func(ctx *ctxTable.TableRowAction[T]) error) *TableDefinition[T] {
+func (rt *TableDefinition[T]) DoubleClick(fn func(ctx *ctxtable.TableRowAction[T]) error) *TableDefinition[T] {
 	if rt.setDoubleClick {
 		panic("Any DoubleClick or DoubleClickModalForm function can not exist on the same table definition at the same time. Choose one double-click behaviour.")
 	}
@@ -747,19 +747,19 @@ func (rt *TableDefinition[T]) ClickModalSubmitLabel(label string) *TableDefiniti
 }
 
 // ClickModalTitleFn is the per-request variant of ClickModalTitle; fn gets the row.
-func (rt *TableDefinition[T]) ClickModalTitleFn(fn func(ctx *ctxTable.TableRowAction[T]) string) *TableDefinition[T] {
+func (rt *TableDefinition[T]) ClickModalTitleFn(fn func(ctx *ctxtable.TableRowAction[T]) string) *TableDefinition[T] {
 	rt.ensureClickAction().ModalTitleFn(fn)
 	return rt
 }
 
 // ClickModalDescriptionFn is the per-request variant of ClickModalDescription.
-func (rt *TableDefinition[T]) ClickModalDescriptionFn(fn func(ctx *ctxTable.TableRowAction[T]) string) *TableDefinition[T] {
+func (rt *TableDefinition[T]) ClickModalDescriptionFn(fn func(ctx *ctxtable.TableRowAction[T]) string) *TableDefinition[T] {
 	rt.ensureClickAction().ModalDescriptionFn(fn)
 	return rt
 }
 
 // ClickModalSubmitLabelFn is the per-request variant of ClickModalSubmitLabel.
-func (rt *TableDefinition[T]) ClickModalSubmitLabelFn(fn func(ctx *ctxTable.TableRowAction[T]) string) *TableDefinition[T] {
+func (rt *TableDefinition[T]) ClickModalSubmitLabelFn(fn func(ctx *ctxtable.TableRowAction[T]) string) *TableDefinition[T] {
 	rt.ensureClickAction().ModalSubmitLabelFn(fn)
 	return rt
 }
@@ -799,7 +799,7 @@ func (rt *TableDefinition[T]) ClickModalFull() *TableDefinition[T] {
 // returns true. Those rows get no click attributes and the action's route
 // refuses them. ClickToSelect, ClickURL and ClickRecordPage are not actions;
 // use ClickToSelectFn to switch click-to-select per request.
-func (rt *TableDefinition[T]) ClickHiddenFn(fn func(ctx *ctxTable.TableRowAction[T]) bool) *TableDefinition[T] {
+func (rt *TableDefinition[T]) ClickHiddenFn(fn func(ctx *ctxtable.TableRowAction[T]) bool) *TableDefinition[T] {
 	rt.ensureClickAction().HiddenFn(fn)
 	return rt
 }
@@ -807,7 +807,7 @@ func (rt *TableDefinition[T]) ClickHiddenFn(fn func(ctx *ctxTable.TableRowAction
 // DoubleClickHiddenFn turns the double-click off on rows where fn returns
 // true, such as for users who opened rows from a View action instead. Those
 // rows get no double-click attributes and the action's route refuses them.
-func (rt *TableDefinition[T]) DoubleClickHiddenFn(fn func(ctx *ctxTable.TableRowAction[T]) bool) *TableDefinition[T] {
+func (rt *TableDefinition[T]) DoubleClickHiddenFn(fn func(ctx *ctxtable.TableRowAction[T]) bool) *TableDefinition[T] {
 	rt.ensureDoubleClickAction().HiddenFn(fn)
 	return rt
 }
@@ -831,19 +831,19 @@ func (rt *TableDefinition[T]) DoubleClickModalSubmitLabel(label string) *TableDe
 }
 
 // DoubleClickModalTitleFn is the per-request variant of DoubleClickModalTitle; fn gets the row.
-func (rt *TableDefinition[T]) DoubleClickModalTitleFn(fn func(ctx *ctxTable.TableRowAction[T]) string) *TableDefinition[T] {
+func (rt *TableDefinition[T]) DoubleClickModalTitleFn(fn func(ctx *ctxtable.TableRowAction[T]) string) *TableDefinition[T] {
 	rt.ensureDoubleClickAction().ModalTitleFn(fn)
 	return rt
 }
 
 // DoubleClickModalDescriptionFn is the per-request variant of DoubleClickModalDescription.
-func (rt *TableDefinition[T]) DoubleClickModalDescriptionFn(fn func(ctx *ctxTable.TableRowAction[T]) string) *TableDefinition[T] {
+func (rt *TableDefinition[T]) DoubleClickModalDescriptionFn(fn func(ctx *ctxtable.TableRowAction[T]) string) *TableDefinition[T] {
 	rt.ensureDoubleClickAction().ModalDescriptionFn(fn)
 	return rt
 }
 
 // DoubleClickModalSubmitLabelFn is the per-request variant of DoubleClickModalSubmitLabel.
-func (rt *TableDefinition[T]) DoubleClickModalSubmitLabelFn(fn func(ctx *ctxTable.TableRowAction[T]) string) *TableDefinition[T] {
+func (rt *TableDefinition[T]) DoubleClickModalSubmitLabelFn(fn func(ctx *ctxtable.TableRowAction[T]) string) *TableDefinition[T] {
 	rt.ensureDoubleClickAction().ModalSubmitLabelFn(fn)
 	return rt
 }
@@ -887,8 +887,8 @@ func (tr *TableDefinition[T]) SearchDebounce(d time.Duration) *TableDefinition[T
 }
 
 // SearchDebounceFn is a callback alias for SearchDebounce
-func (tr *TableDefinition[T]) SearchDebounceFn(fn func(ctx *ctxDriver.Table) time.Duration) *TableDefinition[T] {
-	tools.SetFieldValue(&tr.SearchDebounceMsInt, func(ctx *ctxDriver.Table) int { return int(tools.Milliseconds(fn(ctx))) })
+func (tr *TableDefinition[T]) SearchDebounceFn(fn func(ctx *ctxdriver.Table) time.Duration) *TableDefinition[T] {
+	tools.SetFieldValue(&tr.SearchDebounceMsInt, func(ctx *ctxdriver.Table) int { return int(tools.Milliseconds(fn(ctx))) })
 	return tr
 }
 
@@ -899,7 +899,7 @@ func (tr *TableDefinition[T]) BulkActionPosition(position config.BulkActionsPosi
 }
 
 // BulkActionPositionFn is a callback alias for BulkActionPosition
-func (tr *TableDefinition[T]) BulkActionPositionFn(fn func(ctx *ctxDriver.Table) config.BulkActionsPosition) *TableDefinition[T] {
+func (tr *TableDefinition[T]) BulkActionPositionFn(fn func(ctx *ctxdriver.Table) config.BulkActionsPosition) *TableDefinition[T] {
 	tools.SetFieldValue(&tr.BulkActionPositionStr, fn)
 	return tr
 }
@@ -911,7 +911,7 @@ func (tr *TableDefinition[T]) ActiveFilterPosition(position config.ActiveFilterP
 }
 
 // ActiveFilterPositionFn is a callback alias for ActiveFilterPosition
-func (tr *TableDefinition[T]) ActiveFilterPositionFn(fn func(ctx *ctxDriver.Table) config.ActiveFilterPosition) *TableDefinition[T] {
+func (tr *TableDefinition[T]) ActiveFilterPositionFn(fn func(ctx *ctxdriver.Table) config.ActiveFilterPosition) *TableDefinition[T] {
 	tools.SetFieldValue(&tr.ActiveFilterPositionStr, fn)
 	return tr
 }
@@ -928,8 +928,8 @@ func (tr *TableDefinition[T]) Poll(on ...bool) *TableDefinition[T] {
 }
 
 // PollFn is a callback alias used to toggle polling on and off
-func (tr *TableDefinition[T]) PollFn(fn func(ctx *ctxDriver.Table) bool) *TableDefinition[T] {
-	tools.SetFieldValue(&tr.PollMsInt, func(ctx *ctxDriver.Table) int {
+func (tr *TableDefinition[T]) PollFn(fn func(ctx *ctxdriver.Table) bool) *TableDefinition[T] {
+	tools.SetFieldValue(&tr.PollMsInt, func(ctx *ctxdriver.Table) int {
 		val := fn(ctx)
 		if val {
 			return DefaultPollRateMs
@@ -947,8 +947,8 @@ func (tr *TableDefinition[T]) PollInterval(d time.Duration) *TableDefinition[T] 
 }
 
 // PollIntervalFn is a callback alias for PollInterval; zero turns polling off.
-func (tr *TableDefinition[T]) PollIntervalFn(fn func(ctx *ctxDriver.Table) time.Duration) *TableDefinition[T] {
-	tools.SetFieldValue(&tr.PollMsInt, func(ctx *ctxDriver.Table) int { return int(tools.Milliseconds(fn(ctx))) })
+func (tr *TableDefinition[T]) PollIntervalFn(fn func(ctx *ctxdriver.Table) time.Duration) *TableDefinition[T] {
+	tools.SetFieldValue(&tr.PollMsInt, func(ctx *ctxdriver.Table) int { return int(tools.Milliseconds(fn(ctx))) })
 	return tr
 }
 
@@ -960,7 +960,7 @@ func (rt *TableDefinition[T]) GetFilterList() []filters.ITableFilterResolvable[T
 	return rt.FiltersMap.Values()
 }
 
-func (rt *TableDefinition[T]) GetDriver() driver.Resolvable[*ctxDriver.TableResolve, T] {
+func (rt *TableDefinition[T]) GetDriver() driver.Resolvable[*ctxdriver.TableResolve, T] {
 	return rt.ModelDriver
 }
 
@@ -987,7 +987,7 @@ func (rt *TableDefinition[T]) IDPrefix(prefix string) *TableDefinition[T] {
 // instances (e.g. derive the id from a request value). Returning "" falls back
 // to the echoed "feid" param, a host context override, then the static ID.
 // See id.FEIDable.ResolveFEID for the full precedence.
-func (rt *TableDefinition[T]) IDFn(fn func(ctx *ctxBase.Context) string) *TableDefinition[T] {
+func (rt *TableDefinition[T]) IDFn(fn func(ctx *ctxbase.Context) string) *TableDefinition[T] {
 	rt.FEIDable.SetFEIDFn(fn)
 	return rt
 }
@@ -1000,7 +1000,7 @@ func (rt *TableDefinition[T]) Persist(on ...bool) *TableDefinition[T] {
 }
 
 // PersistFn determines per request whether table state should be persisted.
-func (rt *TableDefinition[T]) PersistFn(fn func(ctx *ctxDriver.Table) bool) *TableDefinition[T] {
+func (rt *TableDefinition[T]) PersistFn(fn func(ctx *ctxdriver.Table) bool) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.PersistBool, fn)
 	return rt
 }
@@ -1008,7 +1008,7 @@ func (rt *TableDefinition[T]) PersistFn(fn func(ctx *ctxDriver.Table) bool) *Tab
 // LoadTableStateUsing loads a table's persisted state from your own store (a
 // user's saved view, say) when the table persists: it runs only with Persist
 // or a PersistFn that returns true, which it does not turn on itself.
-func (rt *TableDefinition[T]) LoadTableStateUsing(fn func(ctx *ctxDriver.Table, feID string) (*request.TableRequest, error)) *TableDefinition[T] {
+func (rt *TableDefinition[T]) LoadTableStateUsing(fn func(ctx *ctxdriver.Table, feID string) (*request.TableRequest, error)) *TableDefinition[T] {
 	rt.LoadTableStateFn = fn
 	return rt
 }
@@ -1016,7 +1016,7 @@ func (rt *TableDefinition[T]) LoadTableStateUsing(fn func(ctx *ctxDriver.Table, 
 // SaveTableStateUsing saves a table's state to your own store when the user
 // changes it, if the table persists (Persist or PersistFn, which it does not
 // turn on itself).
-func (rt *TableDefinition[T]) SaveTableStateUsing(fn func(ctx *ctxDriver.Table, feID string, state request.TableRequest) error) *TableDefinition[T] {
+func (rt *TableDefinition[T]) SaveTableStateUsing(fn func(ctx *ctxdriver.Table, feID string, state request.TableRequest) error) *TableDefinition[T] {
 	rt.SaveTableStateFn = fn
 	return rt
 }
@@ -1024,7 +1024,7 @@ func (rt *TableDefinition[T]) SaveTableStateUsing(fn func(ctx *ctxDriver.Table, 
 // OnTableRequest mutates the effective request before filters, columns, actions,
 // and the model driver resolve against it. It runs after disabled filters are
 // set to their defaults, so a value it gives one of them is kept.
-func (rt *TableDefinition[T]) OnTableRequest(fn func(ctx *ctxDriver.Table, state request.TableRequest) request.TableRequest) *TableDefinition[T] {
+func (rt *TableDefinition[T]) OnTableRequest(fn func(ctx *ctxdriver.Table, state request.TableRequest) request.TableRequest) *TableDefinition[T] {
 	rt.OnTableRequestFn = fn
 	return rt
 }

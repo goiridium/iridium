@@ -5,11 +5,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 )
 
 func TestTimeResolvableSupportsCanonicalNullableState(t *testing.T) {
-	ctx := &ctxForm.Field[inputResolvableModel]{}
+	ctx := &ctxform.Field[inputResolvableModel]{}
 	field := NewTime[inputResolvableModel]("StartsAt").ShowTime().Location(time.UTC)
 
 	if !field.SupportsStateType(reflect.TypeFor[*time.Time]()) || !field.SupportsStateType(reflect.TypeFor[[]*time.Time]()) {

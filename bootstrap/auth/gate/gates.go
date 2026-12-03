@@ -8,15 +8,15 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/auth/policy"
 	"github.com/goiridium/iridium/core/auth/user"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/logger"
 )
 
-type GateFunc func(ctx ctxBase.CustomContext, args ...any) bool
-type SimpleGateFunc func(ctx ctxBase.CustomContext) bool
+type GateFunc func(ctx ctxbase.CustomContext, args ...any) bool
+type SimpleGateFunc func(ctx ctxbase.CustomContext) bool
 
-type TypedGateFunc[Ctx ctxBase.CustomContext, User user.IUser, Arg any] func(ctx Ctx, user User, arg Arg) bool
-type TypedSimpleGateFunc[Ctx ctxBase.CustomContext, User user.IUser] func(ctx Ctx, user User) bool
+type TypedGateFunc[Ctx ctxbase.CustomContext, User user.IUser, Arg any] func(ctx Ctx, user User, arg Arg) bool
+type TypedSimpleGateFunc[Ctx ctxbase.CustomContext, User user.IUser] func(ctx Ctx, user User) bool
 
 var (
 	gates   = map[string]GateFunc{}
@@ -35,13 +35,13 @@ func DefineGate(name string, fn GateFunc) {
 
 // DefineSimpleGate defines a gate that doesn't need a target
 func DefineSimpleGate(name string, fn SimpleGateFunc) {
-	DefineGate(name, func(ctx ctxBase.CustomContext, args ...any) bool {
+	DefineGate(name, func(ctx ctxbase.CustomContext, args ...any) bool {
 		return fn(ctx)
 	})
 }
 
-func DefineTypedGate[Ctx ctxBase.CustomContext, User user.IUser, Arg any](name string, gateFunc TypedGateFunc[Ctx, User, Arg]) {
-	DefineGate(name, func(ctx ctxBase.CustomContext, args ...any) bool {
+func DefineTypedGate[Ctx ctxbase.CustomContext, User user.IUser, Arg any](name string, gateFunc TypedGateFunc[Ctx, User, Arg]) {
+	DefineGate(name, func(ctx ctxbase.CustomContext, args ...any) bool {
 		if len(args) == 0 {
 			logger.Assert("Target not provided... Please check your gate definition.")
 			return false
@@ -62,8 +62,8 @@ func DefineTypedGate[Ctx ctxBase.CustomContext, User user.IUser, Arg any](name s
 
 // DefineSimpleTypedGate defines a typed gate that takes no target, so it is
 // checked with Can(ctx, name).
-func DefineSimpleTypedGate[Ctx ctxBase.CustomContext, User user.IUser](name string, fn TypedSimpleGateFunc[Ctx, User]) {
-	DefineGate(name, func(ctx ctxBase.CustomContext, _ ...any) bool {
+func DefineSimpleTypedGate[Ctx ctxbase.CustomContext, User user.IUser](name string, fn TypedSimpleGateFunc[Ctx, User]) {
+	DefineGate(name, func(ctx ctxbase.CustomContext, _ ...any) bool {
 		typedUser, typedCtx, ok := typedGateSubjects[Ctx, User](ctx)
 		if !ok {
 			return false
@@ -75,7 +75,7 @@ func DefineSimpleTypedGate[Ctx ctxBase.CustomContext, User user.IUser](name stri
 // typedGateSubjects resolves the typed user and context for a typed gate. A
 // request without an authenticated user is simply denied; type mismatches are
 // gate configuration errors and assert.
-func typedGateSubjects[Ctx ctxBase.CustomContext, User user.IUser](ctx ctxBase.CustomContext) (User, Ctx, bool) {
+func typedGateSubjects[Ctx ctxbase.CustomContext, User user.IUser](ctx ctxbase.CustomContext) (User, Ctx, bool) {
 	var zeroUser User
 	var zeroCtx Ctx
 
@@ -109,17 +109,17 @@ func typedGateSubjects[Ctx ctxBase.CustomContext, User user.IUser](ctx ctxBase.C
 }
 
 // Can checks if user is authorized for an ability on a target model
-func Can(ctx ctxBase.CustomContext, ability string, args ...any) bool {
+func Can(ctx ctxbase.CustomContext, ability string, args ...any) bool {
 	return check(ctx, ability, args...).Allowed
 }
 
 // Cannot is the inverse of Can
-func Cannot(ctx ctxBase.CustomContext, ability string, args ...any) bool {
+func Cannot(ctx ctxbase.CustomContext, ability string, args ...any) bool {
 	return !Can(ctx, ability, args...)
 }
 
 // Any checks if user has any of the given abilities
-func Any(ctx ctxBase.CustomContext, abilities []string, args ...any) bool {
+func Any(ctx ctxbase.CustomContext, abilities []string, args ...any) bool {
 	for _, ability := range abilities {
 		if Can(ctx, ability, args...) {
 			return true
@@ -129,12 +129,12 @@ func Any(ctx ctxBase.CustomContext, abilities []string, args ...any) bool {
 }
 
 // Inspect returns a Response object with detailed authorization info
-func Inspect(ctx ctxBase.CustomContext, ability string, args ...any) auth.Response {
+func Inspect(ctx ctxbase.CustomContext, ability string, args ...any) auth.Response {
 	return check(ctx, ability, args...)
 }
 
 // HasAbilities checks if user has all the given abilities
-func HasAbilities(ctx ctxBase.CustomContext, abilities []string, args ...any) bool {
+func HasAbilities(ctx ctxbase.CustomContext, abilities []string, args ...any) bool {
 	for _, ability := range abilities {
 		if Cannot(ctx, ability, args...) {
 			return false
@@ -143,7 +143,7 @@ func HasAbilities(ctx ctxBase.CustomContext, abilities []string, args ...any) bo
 	return true
 }
 
-func check(ctx ctxBase.CustomContext, ability string, args ...any) auth.Response {
+func check(ctx ctxbase.CustomContext, ability string, args ...any) auth.Response {
 	// 1. Try model Policy first (if target provided)
 	if len(args) > 0 && args[0] != nil {
 		target := args[0]
@@ -192,7 +192,7 @@ func check(ctx ctxBase.CustomContext, ability string, args ...any) auth.Response
 // runGate runs a gate's callback. A callback that panics denies the ability,
 // as a policy check that panics does, instead of failing the request; the
 // panic is logged, since a typed gate's type check panics in development.
-func runGate(gateFn GateFunc, ctx ctxBase.CustomContext, ability string, args ...any) (response auth.Response) {
+func runGate(gateFn GateFunc, ctx ctxbase.CustomContext, ability string, args ...any) (response auth.Response) {
 	defer func() {
 		if r := recover(); r != nil {
 			logger.Error("gate %q panicked, so it denied access: %v", ability, r)

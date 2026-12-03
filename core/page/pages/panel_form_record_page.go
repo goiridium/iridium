@@ -12,11 +12,11 @@ import (
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/actions"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/logger"
 	coreNet "github.com/goiridium/iridium/core/net"
@@ -29,12 +29,12 @@ import (
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
-type panelFormRecordPageContext[T core.Model] = *ctxPanel.PanelPageRecord[T]
+type panelFormRecordPageContext[T core.Model] = *ctxpanel.PanelPageRecord[T]
 
 type PanelFormRecordPage[T core.Model] struct {
 	*FormPage[T]
 	*PanelPageResolvable[panelFormRecordPageContext[T]]
-	Driver         driver.Resolvable[*ctxDriver.Resolve, T]
+	Driver         driver.Resolvable[*ctxdriver.Resolve, T]
 	RecordParamStr string
 }
 
@@ -50,7 +50,7 @@ func NewPanelFormRecordPage[T core.Model](name string, slug string, f *form.Form
 	}
 	pfrp := &PanelFormRecordPage[T]{
 		FormPage:            NewStandaloneFormPage[T](name, slug, f),
-		PanelPageResolvable: NewPanelPage[*ctxPanel.PanelPageRecord[T]](name, slug, f.Actionable),
+		PanelPageResolvable: NewPanelPage[*ctxpanel.PanelPageRecord[T]](name, slug, f.Actionable),
 		Driver:              dd,
 		RecordParamStr:      "id",
 	}
@@ -70,7 +70,7 @@ func (ptp *PanelFormRecordPage[T]) RegisterRoutes(mux wrapper.IMux) {
 }
 
 func (pfp *PanelFormRecordPage[T]) GetComponent(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	return registry.ResolveComponentFromResolvableWithRequest[*PanelFormRecordPage[T], *PanelPageInstance, *ctxPanel.PanelPageRecord[T]](
+	return registry.ResolveComponentFromResolvableWithRequest[*PanelFormRecordPage[T], *PanelPageInstance, *ctxpanel.PanelPageRecord[T]](
 		w, r, resolvers.RecordFormPanelPageResolver, views.PanelPage, pfp,
 	)
 }
@@ -78,14 +78,14 @@ func (pfp *PanelFormRecordPage[T]) GetComponent(w http.ResponseWriter, r *http.R
 // CanAccess installs a record-aware auth gate on this page and everything
 // registered beneath it. fn receives the page's record; false answers with the
 // 403 access-denied error. Each call adds a check: a request must pass every one.
-func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPageRecord[T]) bool) *PanelFormRecordPage[T] {
+func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *ctxpanel.PanelPageRecord[T]) bool) *PanelFormRecordPage[T] {
 	// A sidebar request has no record to authorize. Keep record-aware access
 	// checks on the route middleware instead of invoking fn with a nil model
 	// while resolving navigation metadata.
 	fp.AuthMiddleware(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
-				dCtx := ctxDriver.NewResolveContext(w, r)
+				dCtx := ctxdriver.NewResolveContext(w, r)
 				dr, err := fp.Driver.Resolve(dCtx)
 				if err != nil {
 					logger.Warn("record page access: driver unavailable: %v", err)
@@ -104,7 +104,7 @@ func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPageRecor
 					return
 				}
 
-				if fn(ctxPanel.NewPanelPageRecordContext[T](r, w, model)) {
+				if fn(ctxpanel.NewPanelPageRecordContext[T](r, w, model)) {
 					next.ServeHTTP(w, r)
 					return
 				}
@@ -189,7 +189,7 @@ func (cpp *PanelFormRecordPage[T]) Title(value string) *PanelFormRecordPage[T] {
 }
 
 // TitleFn is a callback alias for Title.
-func (cpp *PanelFormRecordPage[T]) TitleFn(fn func(ctx *ctxPanel.PanelPageRecord[T]) string) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) TitleFn(fn func(ctx *ctxpanel.PanelPageRecord[T]) string) *PanelFormRecordPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.TitleStr, fn)
 	return cpp
 }
@@ -201,7 +201,7 @@ func (cpp *PanelFormRecordPage[T]) Description(value string) *PanelFormRecordPag
 }
 
 // DescriptionFn is a callback alias for Description.
-func (cpp *PanelFormRecordPage[T]) DescriptionFn(fn func(ctx *ctxPanel.PanelPageRecord[T]) string) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) DescriptionFn(fn func(ctx *ctxpanel.PanelPageRecord[T]) string) *PanelFormRecordPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, fn)
 	return cpp
 }
@@ -240,12 +240,12 @@ func (cpp *PanelFormRecordPage[T]) FooterWidgets(widgets ...widget.IWidgetResolv
 
 // HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
 // An action without a driver of its own loads its record with the page form's.
-func (cpp *PanelFormRecordPage[T]) HeaderActions(recordActions ...*actions.ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T]) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) HeaderActions(recordActions ...*actions.ActionResolvable[*ctxpanel.PanelPageRecord[T], *ctxpanel.PanelPageRecord[T], T]) *PanelFormRecordPage[T] {
 	headerActions := make([]actions.IHeaderAction, 0, len(recordActions))
 	cpp.PanelPageResolvable.Carrier.RemoveSource(headerActionsRoutes)
 	for _, a := range recordActions {
 		if !a.ModelDriver.IsSet() {
-			a.SetDriver(driver.Dynamic[*ctxDriver.Resolve, T](func(ctx *ctxDriver.Resolve) (driver.IDriver[T], error) {
+			a.SetDriver(driver.Dynamic[*ctxdriver.Resolve, T](func(ctx *ctxdriver.Resolve) (driver.IDriver[T], error) {
 				return cpp.FormPage.Form.FormDefinition.ModelDriver.Resolve(ctx)
 			}))
 		}
@@ -267,7 +267,7 @@ func (cpp *PanelFormRecordPage[T]) HeaderColumns(columns map[string]int) *PanelF
 
 // HeaderColumnsFixed is shorthand for the same header column count at every breakpoint.
 func (cpp *PanelFormRecordPage[T]) HeaderColumnsFixed(columns int) *PanelFormRecordPage[T] {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.HeaderColumnsMap, fieldUtil.ColumnSpanFixed(columns))
+	tools.SetFieldValue(&cpp.PanelPageResolvable.HeaderColumnsMap, fieldutil.ColumnSpanFixed(columns))
 	return cpp
 }
 
@@ -279,7 +279,7 @@ func (cpp *PanelFormRecordPage[T]) FooterColumns(columns map[string]int) *PanelF
 
 // FooterColumnsFixed is shorthand for the same footer column count at every breakpoint.
 func (cpp *PanelFormRecordPage[T]) FooterColumnsFixed(columns int) *PanelFormRecordPage[T] {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.FooterColumnsMap, fieldUtil.ColumnSpanFixed(columns))
+	tools.SetFieldValue(&cpp.PanelPageResolvable.FooterColumnsMap, fieldutil.ColumnSpanFixed(columns))
 	return cpp
 }
 
@@ -292,7 +292,7 @@ func (cpp *PanelFormRecordPage[T]) NavLabel(value string) *PanelFormRecordPage[T
 // NavLabelFn is a callback alias for NavLabel. It is evaluated
 // each time the navigation bar is (re)built for a request, e.g. on a full page
 // load or an explicit navigation refresh swap.
-func (cpp *PanelFormRecordPage[T]) NavLabelFn(fn func(ctx *ctxPanel.PanelPage) string) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) NavLabelFn(fn func(ctx *ctxpanel.PanelPage) string) *PanelFormRecordPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationLabelStr, fn)
 	return cpp
 }
@@ -304,7 +304,7 @@ func (cpp *PanelFormRecordPage[T]) NavTooltip(value string) *PanelFormRecordPage
 }
 
 // NavTooltipFn is a callback alias for NavTooltip.
-func (cpp *PanelFormRecordPage[T]) NavTooltipFn(fn func(ctx *ctxPanel.PanelPage) string) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) NavTooltipFn(fn func(ctx *ctxpanel.PanelPage) string) *PanelFormRecordPage[T] {
 	tools.SetFieldValue(&cpp.PanelNavElement.NavigationTooltipStr, fn)
 	return cpp
 }
@@ -316,7 +316,7 @@ func (cpp *PanelFormRecordPage[T]) NavGroup(value string) *PanelFormRecordPage[T
 }
 
 // NavGroupFn is a callback alias for NavGroup.
-func (cpp *PanelFormRecordPage[T]) NavGroupFn(fn func(ctx *ctxPanel.PanelPage) string) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) NavGroupFn(fn func(ctx *ctxpanel.PanelPage) string) *PanelFormRecordPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationGroupStr, fn)
 	return cpp
 }
@@ -328,7 +328,7 @@ func (cpp *PanelFormRecordPage[T]) NavIcon(value *icon.Icon) *PanelFormRecordPag
 }
 
 // NavIconFn is a callback alias for NavIcon.
-func (cpp *PanelFormRecordPage[T]) NavIconFn(fn func(ctx *ctxPanel.PanelPage) *icon.Icon) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) NavIconFn(fn func(ctx *ctxpanel.PanelPage) *icon.Icon) *PanelFormRecordPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationIconObj, fn)
 	return cpp
 }
@@ -341,7 +341,7 @@ func (cpp *PanelFormRecordPage[T]) NavOrder(value int) *PanelFormRecordPage[T] {
 }
 
 // NavOrderFn is a callback alias for NavOrder.
-func (cpp *PanelFormRecordPage[T]) NavOrderFn(fn func(ctx *ctxPanel.PanelPage) int) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) NavOrderFn(fn func(ctx *ctxpanel.PanelPage) int) *PanelFormRecordPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationOrderInt, fn)
 	return cpp
 }
@@ -358,8 +358,8 @@ func (cpp *PanelFormRecordPage[T]) NavHidden(on ...bool) *PanelFormRecordPage[T]
 // each time the navigation bar is (re)built for a request, so a page can hide
 // itself per user. A page whose CanAccess refuses the request is already left
 // out (see NavShowDenied).
-func (cpp *PanelFormRecordPage[T]) NavHiddenFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelFormRecordPage[T] {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, func(ctx *ctxPanel.PanelPage) bool { return !fn(ctx) })
+func (cpp *PanelFormRecordPage[T]) NavHiddenFn(fn func(ctx *ctxpanel.PanelPage) bool) *PanelFormRecordPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, func(ctx *ctxpanel.PanelPage) bool { return !fn(ctx) })
 	return cpp
 }
 
@@ -371,7 +371,7 @@ func (cpp *PanelFormRecordPage[T]) NavVisible(on ...bool) *PanelFormRecordPage[T
 }
 
 // NavVisibleFn is a callback alias for NavVisible, evaluated per request.
-func (cpp *PanelFormRecordPage[T]) NavVisibleFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) NavVisibleFn(fn func(ctx *ctxpanel.PanelPage) bool) *PanelFormRecordPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, fn)
 	return cpp
 }
@@ -391,7 +391,7 @@ func (cpp *PanelFormRecordPage[T]) TabLabel(value string) *PanelFormRecordPage[T
 }
 
 // TabLabelFn is a callback alias for TabLabel.
-func (cpp *PanelFormRecordPage[T]) TabLabelFn(fn func(ctx *ctxPanel.PanelPage) string) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) TabLabelFn(fn func(ctx *ctxpanel.PanelPage) string) *PanelFormRecordPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabLabelStr, fn)
 	return cpp
 }
@@ -403,7 +403,7 @@ func (cpp *PanelFormRecordPage[T]) TabIcon(value *icon.Icon) *PanelFormRecordPag
 }
 
 // TabIconFn is a callback alias for TabIcon.
-func (cpp *PanelFormRecordPage[T]) TabIconFn(fn func(ctx *ctxPanel.PanelPage) *icon.Icon) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) TabIconFn(fn func(ctx *ctxpanel.PanelPage) *icon.Icon) *PanelFormRecordPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabIconObj, fn)
 	return cpp
 }
@@ -416,7 +416,7 @@ func (cpp *PanelFormRecordPage[T]) TabOrder(value int) *PanelFormRecordPage[T] {
 }
 
 // TabOrderFn is a callback alias for TabOrder.
-func (cpp *PanelFormRecordPage[T]) TabOrderFn(fn func(ctx *ctxPanel.PanelPage) int) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) TabOrderFn(fn func(ctx *ctxpanel.PanelPage) int) *PanelFormRecordPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabOrderInt, fn)
 	return cpp
 }
@@ -430,8 +430,8 @@ func (cpp *PanelFormRecordPage[T]) TabHidden(on ...bool) *PanelFormRecordPage[T]
 }
 
 // TabHiddenFn is a callback alias for TabHidden.
-func (cpp *PanelFormRecordPage[T]) TabHiddenFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelFormRecordPage[T] {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, func(ctx *ctxPanel.PanelPage) bool { return !fn(ctx) })
+func (cpp *PanelFormRecordPage[T]) TabHiddenFn(fn func(ctx *ctxpanel.PanelPage) bool) *PanelFormRecordPage[T] {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, func(ctx *ctxpanel.PanelPage) bool { return !fn(ctx) })
 	return cpp
 }
 
@@ -443,7 +443,7 @@ func (cpp *PanelFormRecordPage[T]) TabVisible(on ...bool) *PanelFormRecordPage[T
 }
 
 // TabVisibleFn is a callback alias for TabVisible, evaluated per request.
-func (cpp *PanelFormRecordPage[T]) TabVisibleFn(fn func(ctx *ctxPanel.PanelPage) bool) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) TabVisibleFn(fn func(ctx *ctxpanel.PanelPage) bool) *PanelFormRecordPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, fn)
 	return cpp
 }
@@ -498,7 +498,7 @@ func (cpp *PanelFormRecordPage[T]) ContentSize(value enum.PageSize) *PanelFormRe
 }
 
 // ContentSizeFn is a callback alias for ContentSize
-func (cpp *PanelFormRecordPage[T]) ContentSizeFn(fn func(ctx *ctxPanel.PanelPageRecord[T]) enum.PageSize) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) ContentSizeFn(fn func(ctx *ctxpanel.PanelPageRecord[T]) enum.PageSize) *PanelFormRecordPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
 	return cpp
 }
@@ -510,7 +510,7 @@ func (cpp *PanelFormRecordPage[T]) VerticalPadding(value enum.PageVerticalPaddin
 }
 
 // VerticalPaddingFn resolves the page's vertical spacing per request.
-func (cpp *PanelFormRecordPage[T]) VerticalPaddingFn(fn func(ctx *ctxPanel.PanelPageRecord[T]) enum.PageVerticalPadding) *PanelFormRecordPage[T] {
+func (cpp *PanelFormRecordPage[T]) VerticalPaddingFn(fn func(ctx *ctxpanel.PanelPageRecord[T]) enum.PageVerticalPadding) *PanelFormRecordPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.VerticalPaddingStr, fn)
 	return cpp
 }

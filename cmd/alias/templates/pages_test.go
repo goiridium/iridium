@@ -54,7 +54,7 @@ func TestCreateAndEditPagesUseTheFormsAction(t *testing.T) {
 	if err := tmpl.Execute(&generated, struct{ TypeName, QualifiedTypeName string }{"Car", "models.Car"}); err != nil {
 		t.Fatalf("execute page alias template: %v", err)
 	}
-	for _, dead := range []string{"FormHooksArr.Action == nil", "ctxForm."} {
+	for _, dead := range []string{"FormHooksArr.Action == nil", "ctxform."} {
 		if strings.Contains(generated.String(), dead) {
 			t.Errorf("the page aliases still contain %q", dead)
 		}

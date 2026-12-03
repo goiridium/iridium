@@ -6,7 +6,7 @@ import (
 	"time"
 
 	irconfig "github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/network/request"
 )
@@ -21,7 +21,7 @@ func TestTextFilterReadsTheConfiguredDebounceWhenItRenders(t *testing.T) {
 	irconfig.Config.InputDebounceMs = 100
 	t.Cleanup(func() { irconfig.Config.InputDebounceMs = previous })
 
-	ctx := ctxDriver.NewColumnContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder(), request.TableRequest{})
+	ctx := ctxdriver.NewColumnContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder(), request.TableRequest{})
 	if got := plain.Resolve(ctx).(*filters.TextFilterConcrete[FilterModel]).DebounceMsInt; got != 100 {
 		t.Errorf("a text filter built before the config renders with %dms, want the configured 100ms", got)
 	}

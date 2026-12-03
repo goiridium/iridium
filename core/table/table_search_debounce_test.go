@@ -7,7 +7,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	irconfig "github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
@@ -26,7 +26,7 @@ func TestTableSearchReadsTheConfiguredDebounceWhenItResolves(t *testing.T) {
 		definition *TableDefinition[tableDriverContextModel]
 		want       int
 	}{"built before the config": {plain, 100}, "with its own SearchDebounceMs": {own, 250}} {
-		instance, err := registry.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
+		instance, err := registry.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxdriver.Column](
 			httptest.NewRecorder(), httptest.NewRequest("GET", "/events", nil), resolvers.TableResolverList, NewTableResolvable("/events", tc.definition),
 		)
 		if err != nil {

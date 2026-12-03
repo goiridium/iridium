@@ -8,7 +8,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/layout/menu"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/internal/registry"
@@ -85,7 +85,7 @@ func NewNavBar(prefix string,
 // happens inside a request (full page loads and the nav-refresh fragment).
 func NewNavBarWithContext(prefix string,
 	navElements []pages.IPanelNavElement,
-	ctx *ctxPanel.PanelPage,
+	ctx *ctxpanel.PanelPage,
 	userMenu *menu.MenuConcrete,
 	actions []actions.IActionConcrete,
 	templComponents []templ.Component,
@@ -101,7 +101,7 @@ func NewNavBarWithContext(prefix string,
 // once.
 func newNavBar(prefix string,
 	navElements []pages.IPanelNavElement,
-	ctx *ctxPanel.PanelPage,
+	ctx *ctxpanel.PanelPage,
 	userMenu *menu.MenuConcrete,
 	actions []actions.IActionConcrete,
 	templComponents []templ.Component,

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/iridium/id"
 )
@@ -106,17 +106,17 @@ func TestResolveFEID_Precedence(t *testing.T) {
 
 	// newCtx builds a bare context.Context for a request, optionally carrying a
 	// host-supplied FEIDOverride value.
-	newCtx := func(r *http.Request, override string) *ctxBase.Context {
+	newCtx := func(r *http.Request, override string) *ctxbase.Context {
 		if override != "" {
 			r = r.WithContext(stdctx.WithValue(r.Context(), ctxkeys.FEIDOverride, override))
 		}
-		c := ctxBase.NewContext(r, nil)
+		c := ctxbase.NewContext(r, nil)
 		return &c
 	}
 
 	fnFEIDable := func(static, ret string) *id.FEIDable {
 		f := id.StaticFEIDable(static)
-		f.SetFEIDFn(func(*ctxBase.Context) string { return ret })
+		f.SetFEIDFn(func(*ctxbase.Context) string { return ret })
 		return f
 	}
 

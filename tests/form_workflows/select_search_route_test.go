@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/action/traits"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -39,10 +39,10 @@ func searchTicketMux(t *testing.T) *http.ServeMux {
 	rows := []searchTicket{{ID: 1, Title: "printer jam"}}
 	owner := fields.NewSelect[searchTicket]("Owner").
 		Searchable().
-		SearchResultsUsing(func(ctx *ctxForm.SelectSearch) ([]collections.Pair[string, string], error) {
+		SearchResultsUsing(func(ctx *ctxform.SelectSearch) ([]collections.Pair[string, string], error) {
 			return []collections.Pair[string, string]{{Key: "u-7", Value: "dummy manager-only person"}}, nil
 		}).
-		HiddenFn(func(ctx *ctxForm.Field[searchTicket]) bool {
+		HiddenFn(func(ctx *ctxform.Field[searchTicket]) bool {
 			return ctx.Request.Header.Get("X-Role") != "manager"
 		})
 	definition := form.New[searchTicket](slicedriver.New(&rows, nil)).ID("tickets").Operation("edit").Schema(

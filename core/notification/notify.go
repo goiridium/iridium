@@ -4,7 +4,7 @@ import (
 	stdctx "context"
 
 	"github.com/goiridium/iridium/core/auth/user"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/view/utils"
@@ -34,7 +34,7 @@ func GenerateNotifyCmd(notification *Notification) NotifySSE {
 
 // GenerateNotifyCmdWithContext resolves notification action buttons against
 // the request that will receive their callbacks.
-func GenerateNotifyCmdWithContext(ctx ctxBase.CustomContext, notification *Notification) NotifySSE {
+func GenerateNotifyCmdWithContext(ctx ctxbase.CustomContext, notification *Notification) NotifySSE {
 	sessionID := ""
 	account, _ := ctx.User()
 	if account == nil {
@@ -46,7 +46,7 @@ func GenerateNotifyCmdWithContext(ctx ctxBase.CustomContext, notification *Notif
 // generateNotifyCmd renders notification for recipient, the signed-in user it
 // goes to (nil for an anonymous session): a toast without a position of its
 // own takes the recipient's.
-func generateNotifyCmd(ctx ctxBase.CustomContext, recipient user.IUser, notification *Notification, recipientSessionID string) NotifySSE {
+func generateNotifyCmd(ctx ctxbase.CustomContext, recipient user.IUser, notification *Notification, recipientSessionID string) NotifySSE {
 	toastID := "toast-" + uuid.NewString()
 	resolved := *notification
 	if ctx != nil {

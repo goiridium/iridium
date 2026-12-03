@@ -2,7 +2,7 @@ package stats
 
 import (
 	"github.com/goiridium/iridium-icons/icon"
-	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/context/ctxwidget"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/tools"
@@ -11,9 +11,9 @@ import (
 
 type StatResolvable struct {
 	Name           string
-	TitleStr       tools.Resolvable[*ctxWidget.Widget, string]
-	DescriptionStr tools.Resolvable[*ctxWidget.Widget, string]
-	IconObj        tools.Resolvable[*ctxWidget.Widget, *icon.Icon]
+	TitleStr       tools.Resolvable[*ctxwidget.Widget, string]
+	DescriptionStr tools.Resolvable[*ctxwidget.Widget, string]
+	IconObj        tools.Resolvable[*ctxwidget.Widget, *icon.Icon]
 }
 
 func NewStat(name string) *StatResolvable {
@@ -30,7 +30,7 @@ func (rs *StatResolvable) Title(title string) *StatResolvable {
 }
 
 // TitleFn sets the title via a context-resolved callback.
-func (rs *StatResolvable) TitleFn(fn func(ctx *ctxWidget.Widget) string) *StatResolvable {
+func (rs *StatResolvable) TitleFn(fn func(ctx *ctxwidget.Widget) string) *StatResolvable {
 	tools.SetFieldValue(&rs.TitleStr, fn)
 	return rs
 }
@@ -42,7 +42,7 @@ func (rs *StatResolvable) Description(description string) *StatResolvable {
 }
 
 // DescriptionFn sets the description via a context-resolved callback.
-func (rs *StatResolvable) DescriptionFn(fn func(ctx *ctxWidget.Widget) string) *StatResolvable {
+func (rs *StatResolvable) DescriptionFn(fn func(ctx *ctxwidget.Widget) string) *StatResolvable {
 	tools.SetFieldValue(&rs.DescriptionStr, fn)
 	return rs
 }
@@ -54,13 +54,13 @@ func (rs *StatResolvable) Icon(i *icon.Icon) *StatResolvable {
 }
 
 // IconFn sets the icon via a context-resolved callback.
-func (rs *StatResolvable) IconFn(fn func(ctx *ctxWidget.Widget) *icon.Icon) *StatResolvable {
+func (rs *StatResolvable) IconFn(fn func(ctx *ctxwidget.Widget) *icon.Icon) *StatResolvable {
 	tools.SetFieldValue(&rs.IconObj, fn)
 	return rs
 }
 
-func (rs *StatResolvable) Resolve(ctx *ctxWidget.Widget) *StatConcrete {
-	return registry.MustResolveConcreteWithContext[*StatResolvable, *StatConcrete, *ctxWidget.Widget](
+func (rs *StatResolvable) Resolve(ctx *ctxwidget.Widget) *StatConcrete {
+	return registry.MustResolveConcreteWithContext[*StatResolvable, *StatConcrete, *ctxwidget.Widget](
 		ctx, resolvers.StatResolver, rs,
 	)
 }

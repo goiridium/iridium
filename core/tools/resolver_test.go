@@ -6,7 +6,7 @@ import (
 
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/tools"
 )
 
@@ -22,7 +22,7 @@ func (dummyCtx) GetRequest() *http.Request      { return nil }
 func (dummyCtx) PanelPath() string              { return "" }
 func (dummyCtx) Param(string) string            { return "" }
 func (dummyCtx) IntParam(name string, minValue, maxValue int) (int, error) {
-	ctx := ctxBase.NewContext(nil, nil)
+	ctx := ctxbase.NewContext(nil, nil)
 	return ctx.IntParam(name, minValue, maxValue)
 }
 func (dummyCtx) User() (user.IUser, bool) { return nil, false }

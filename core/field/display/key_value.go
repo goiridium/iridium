@@ -5,7 +5,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/tools"
@@ -18,7 +18,7 @@ import (
 // the record, and the server refuses adding, removing or reordering them.
 type KeyValueResolvable[T core.Model] struct {
 	kv          *repeater.KeyValueResolvable[T]
-	placeholder tools.Resolvable[*ctxForm.Field[T], string]
+	placeholder tools.Resolvable[*ctxform.Field[T], string]
 }
 
 // NewKeyValue returns a display field showing the model's field
@@ -35,12 +35,12 @@ func (d *KeyValueResolvable[T]) FieldNode() *field.FieldNode {
 }
 
 // GetFields returns the field's rows, as the form fills them.
-func (d *KeyValueResolvable[T]) GetFields(ctx *ctxForm.FormSubmit[T]) []field.IFormFieldResolvable[T] {
+func (d *KeyValueResolvable[T]) GetFields(ctx *ctxform.FormSubmit[T]) []field.IFormFieldResolvable[T] {
 	return d.kv.GetFields(ctx)
 }
 
 // GetFieldMap returns the field's rows by name.
-func (d *KeyValueResolvable[T]) GetFieldMap(ctx *ctxForm.FormSubmit[T]) map[string]field.IFormFieldResolvable[T] {
+func (d *KeyValueResolvable[T]) GetFieldMap(ctx *ctxform.FormSubmit[T]) map[string]field.IFormFieldResolvable[T] {
 	return d.kv.GetFieldMap(ctx)
 }
 
@@ -53,7 +53,7 @@ func (d *KeyValueResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 
 // Resolve resolves the field's rows; they are rendered through the
 // DisplayKeyValue view.
-func (d *KeyValueResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
+func (d *KeyValueResolvable[T]) Resolve(ctx *ctxform.Field[T]) field.IField {
 	resolved := d.kv.Resolve(ctx)
 	kv, ok := resolved.(*repeater.KeyValueConcrete)
 	if !ok {
@@ -71,7 +71,7 @@ func (d *KeyValueResolvable[T]) Label(label string) *KeyValueResolvable[T] {
 }
 
 // LabelFn is the callback variant of Label.
-func (d *KeyValueResolvable[T]) LabelFn(label func(ctx *ctxForm.Field[T]) string) *KeyValueResolvable[T] {
+func (d *KeyValueResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) string) *KeyValueResolvable[T] {
 	d.kv.LabelFn(label)
 	return d
 }
@@ -101,7 +101,7 @@ func (d *KeyValueResolvable[T]) Hidden(on ...bool) *KeyValueResolvable[T] {
 }
 
 // HiddenFn is the callback variant of Hidden.
-func (d *KeyValueResolvable[T]) HiddenFn(hidden func(ctx *ctxForm.Field[T]) bool) *KeyValueResolvable[T] {
+func (d *KeyValueResolvable[T]) HiddenFn(hidden func(ctx *ctxform.Field[T]) bool) *KeyValueResolvable[T] {
 	d.kv.HiddenFn(hidden)
 	return d
 }
@@ -113,7 +113,7 @@ func (d *KeyValueResolvable[T]) Visible(on ...bool) *KeyValueResolvable[T] {
 }
 
 // VisibleFn is the callback variant of Visible.
-func (d *KeyValueResolvable[T]) VisibleFn(visible func(ctx *ctxForm.Field[T]) bool) *KeyValueResolvable[T] {
+func (d *KeyValueResolvable[T]) VisibleFn(visible func(ctx *ctxform.Field[T]) bool) *KeyValueResolvable[T] {
 	d.kv.VisibleFn(visible)
 	return d
 }

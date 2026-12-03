@@ -11,10 +11,10 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
@@ -26,14 +26,14 @@ import (
 
 type SelectResolvable[T core.Model] struct {
 	*field.BaseFormFieldResolvable[T]
-	*bfield.SelectBlockResolvable[*ctxForm.Field[T]]
+	*bfield.SelectBlockResolvable[*ctxform.Field[T]]
 }
 
 func NewSelect[T core.Model](name string) *SelectResolvable[T] {
 	registerSelectResolvers[T]()
 	sr := &SelectResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
-		SelectBlockResolvable:   bfield.NewSelectBlockResolvable[*ctxForm.Field[T]](),
+		SelectBlockResolvable:   bfield.NewSelectBlockResolvable[*ctxform.Field[T]](),
 	}
 	return sr
 }
@@ -47,7 +47,7 @@ func (s *SelectResolvable[T]) Placeholder(placeholder string) *SelectResolvable[
 }
 
 // PlaceholderFn is a callback alias of Placeholder.
-func (s *SelectResolvable[T]) PlaceholderFn(fn func(ctx *ctxForm.Field[T]) string) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) PlaceholderFn(fn func(ctx *ctxform.Field[T]) string) *SelectResolvable[T] {
 	tools.SetFieldValue(&s.PlaceholderStr, fn)
 	return s
 }
@@ -61,7 +61,7 @@ func (s *SelectResolvable[T]) NoResults(noResults string) *SelectResolvable[T] {
 }
 
 // NoResultsFn is the per-request variant of NoResults.
-func (s *SelectResolvable[T]) NoResultsFn(fn func(ctx *ctxForm.Field[T]) string) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) NoResultsFn(fn func(ctx *ctxform.Field[T]) string) *SelectResolvable[T] {
 	tools.SetFieldValue(&s.NoResultsStr, fn)
 	return s
 }
@@ -74,7 +74,7 @@ func (s *SelectResolvable[T]) Nullable(on ...bool) *SelectResolvable[T] {
 }
 
 // NullableFn is the per-request variant of Nullable.
-func (s *SelectResolvable[T]) NullableFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) NullableFn(fn func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	tools.SetFieldValue(&s.NullableSingleBool, fn)
 	return s
 }
@@ -88,7 +88,7 @@ func (s *SelectResolvable[T]) Searchable(on ...bool) *SelectResolvable[T] {
 }
 
 // SearchableFn is the per-request variant of Searchable.
-func (s *SelectResolvable[T]) SearchableFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) SearchableFn(fn func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	tools.SetFieldValue(&s.SearchableBool, fn)
 	return s
 }
@@ -108,7 +108,7 @@ func (s *SelectResolvable[T]) NoScroll(on ...bool) *SelectResolvable[T] {
 }
 
 // ScrollableFn is the per-request variant of Scrollable.
-func (s *SelectResolvable[T]) ScrollableFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) ScrollableFn(fn func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	tools.SetFieldValue(&s.ScrollableBool, fn)
 	return s
 }
@@ -122,7 +122,7 @@ func (s *SelectResolvable[T]) SingleLine(on ...bool) *SelectResolvable[T] {
 }
 
 // SingleLineFn is the per-request variant of SingleLine.
-func (s *SelectResolvable[T]) SingleLineFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) SingleLineFn(fn func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	tools.SetFieldValue(&s.SingleLineBool, fn)
 	return s
 }
@@ -139,14 +139,14 @@ func (s *SelectResolvable[T]) Multiple() *SelectResolvable[T] {
 // MultipleFn is the per-request variant of Multiple: the select takes several
 // values while fn returns true. An As callback that takes a []string sees
 // every selection either way.
-func (s *SelectResolvable[T]) MultipleFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) MultipleFn(fn func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	tools.SetFieldValue(&s.MultipleBool, fn)
 	s.FieldNode().HoldsMany()
 	return s
 }
 
 // NormalizeStateForModel removes the hidden input's empty no-selection marker.
-func (s *SelectResolvable[T]) NormalizeStateForModel(state []string, ctx *ctxForm.Field[T]) ([]string, error) {
+func (s *SelectResolvable[T]) NormalizeStateForModel(state []string, ctx *ctxform.Field[T]) ([]string, error) {
 	if s.MultipleBool.Get(ctx) && len(state) == 1 && state[0] == "" {
 		return nil, nil
 	}
@@ -161,8 +161,8 @@ func (s *SelectResolvable[T]) RemoteSearchDebounce(d time.Duration) *SelectResol
 }
 
 // RemoteSearchDebounceFn is a callback wrapper for RemoteSearchDebounce.
-func (s *SelectResolvable[T]) RemoteSearchDebounceFn(fn func(ctx *ctxForm.Field[T]) time.Duration) *SelectResolvable[T] {
-	tools.SetFieldValue(&s.RemoteSearchDebounceMsInt, func(ctx *ctxForm.Field[T]) uint {
+func (s *SelectResolvable[T]) RemoteSearchDebounceFn(fn func(ctx *ctxform.Field[T]) time.Duration) *SelectResolvable[T] {
+	tools.SetFieldValue(&s.RemoteSearchDebounceMsInt, func(ctx *ctxform.Field[T]) uint {
 		return uint(max(tools.Milliseconds(fn(ctx)), 0))
 	})
 	return s
@@ -177,8 +177,8 @@ func (s *SelectResolvable[T]) Options(options []collections.Pair[string, string]
 }
 
 // OptionsFn is a callback alias for Options
-func (s *SelectResolvable[T]) OptionsFn(fn func(ctx *ctxForm.Field[T]) []collections.Pair[string, string]) *SelectResolvable[T] {
-	tools.SetFieldValue(&s.OptionsArr, func(ctx *ctxForm.Field[T]) collections.IOrderedMap[string, string] {
+func (s *SelectResolvable[T]) OptionsFn(fn func(ctx *ctxform.Field[T]) []collections.Pair[string, string]) *SelectResolvable[T] {
+	tools.SetFieldValue(&s.OptionsArr, func(ctx *ctxform.Field[T]) collections.IOrderedMap[string, string] {
 		return collections.NewOrderedMapFromPairs(fn(ctx))
 	})
 	return s
@@ -191,9 +191,9 @@ func (s *SelectResolvable[T]) OptionsUnordered(options map[string]string) *Selec
 }
 
 // OptionsUnorderedFn is the per-request variant of OptionsUnordered.
-func (s *SelectResolvable[T]) OptionsUnorderedFn(fn func(ctx *ctxForm.Field[T]) map[string]string) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) OptionsUnorderedFn(fn func(ctx *ctxform.Field[T]) map[string]string) *SelectResolvable[T] {
 	tools.SetFieldValue(
-		&s.OptionsArr, func(ctx *ctxForm.Field[T]) collections.IOrderedMap[string, string] {
+		&s.OptionsArr, func(ctx *ctxform.Field[T]) collections.IOrderedMap[string, string] {
 			return collections.NewUnorderedMap(fn(ctx))
 		},
 	)
@@ -208,13 +208,13 @@ func (s *SelectResolvable[T]) DisabledOptions(keys []string) *SelectResolvable[T
 }
 
 // DisabledOptionsFn resolves disabled option keys for the current request.
-func (s *SelectResolvable[T]) DisabledOptionsFn(fn func(ctx *ctxForm.Field[T]) []string) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) DisabledOptionsFn(fn func(ctx *ctxform.Field[T]) []string) *SelectResolvable[T] {
 	tools.SetFieldValue(&s.DisabledOptionKeysArr, fn)
 	return s
 }
 
 func (s *SelectResolvable[T]) SearchResultsUsingUnordered(options map[string]string) *SelectResolvable[T] {
-	s.SearchResultsUsing(func(ctx *ctxForm.SelectSearch) ([]collections.Pair[string, string], error) {
+	s.SearchResultsUsing(func(ctx *ctxform.SelectSearch) ([]collections.Pair[string, string], error) {
 		return collections.PairsFromMapUnordered(options), nil
 	})
 	return s
@@ -224,9 +224,9 @@ func (s *SelectResolvable[T]) SearchResultsUsingUnordered(options map[string]str
 // The results for an empty search are the options every request starts from.
 // A submitted key outside them is accepted only when OptionLabelFromValue
 // knows it or ValidateKey accepts it; otherwise the field fails validation.
-func (s *SelectResolvable[T]) SearchResultsUsing(fn func(ctx *ctxForm.SelectSearch) ([]collections.Pair[string, string], error)) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) SearchResultsUsing(fn func(ctx *ctxform.SelectSearch) ([]collections.Pair[string, string], error)) *SelectResolvable[T] {
 	s.SearchesRemoteBool = true
-	s.SearchResultsCallback = func(ctx *ctxForm.SelectSearch) (collections.IOrderedMap[string, string], error) {
+	s.SearchResultsCallback = func(ctx *ctxform.SelectSearch) (collections.IOrderedMap[string, string], error) {
 		pairs, err := fn(ctx)
 		if err != nil {
 			return nil, err
@@ -246,9 +246,9 @@ func (s *SelectResolvable[T]) registerSearchRoute() {
 		func(route string, mux wrapper.IMux) {
 			logger.Debug("Registering search callback route as %s", route)
 			s.ActionRouting.SlugStr = route
-			registry.RegisterAction[*SelectResolvable[T], *ctxForm.SelectSearch](
+			registry.RegisterAction[*SelectResolvable[T], *ctxform.SelectSearch](
 				route,
-				func(ctx *ctxForm.SelectSearch) error {
+				func(ctx *ctxform.SelectSearch) error {
 					// A select in a form searches through the form's search
 					// route, which checks the field against the form's
 					// checkpoint first. This route answers only a select
@@ -257,7 +257,7 @@ func (s *SelectResolvable[T]) registerSearchRoute() {
 						http.NotFound(ctx.Writer, ctx.Request)
 						return nil
 					}
-					comp, err := registry.ResolveComponentFromResolvableWithContext[*SelectResolvable[T], collections.IOrderedMap[string, string], *ctxForm.SelectSearch](
+					comp, err := registry.ResolveComponentFromResolvableWithContext[*SelectResolvable[T], collections.IOrderedMap[string, string], *ctxform.SelectSearch](
 						ctx, resolvers.SelectSearchResolver, views.SelectSearch, s,
 					)
 					if err != nil {
@@ -280,8 +280,8 @@ func (s *SelectResolvable[T]) ServeRemoteSearch(w http.ResponseWriter, r *http.R
 	if err != nil {
 		return err
 	}
-	ctx := &ctxForm.SelectSearch{Context: ctxBase.NewContext(r, w), Search: search}
-	comp, err := registry.ResolveComponentFromResolvableWithContext[*SelectResolvable[T], collections.IOrderedMap[string, string], *ctxForm.SelectSearch](
+	ctx := &ctxform.SelectSearch{Context: ctxbase.NewContext(r, w), Search: search}
+	comp, err := registry.ResolveComponentFromResolvableWithContext[*SelectResolvable[T], collections.IOrderedMap[string, string], *ctxform.SelectSearch](
 		ctx, resolvers.SelectSearchResolver, views.SelectSearch, s,
 	)
 	if err != nil {
@@ -293,10 +293,10 @@ func (s *SelectResolvable[T]) ServeRemoteSearch(w http.ResponseWriter, r *http.R
 // ValidateKey decides which keys a remote-search select accepts, for apps
 // that cannot look a key up with OptionLabelFromValue. Without either, only
 // keys among the first search results are accepted.
-func (s *SelectResolvable[T]) ValidateKey(fn func(ctx *ctxForm.Field[T], value string) bool) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) ValidateKey(fn func(ctx *ctxform.Field[T], value string) bool) *SelectResolvable[T] {
 	s.HasCustomKeyValidation = true
 	s.CustomValidationRulesArr = append(s.CustomValidationRulesArr, &rules.CustomRule[T]{
-		ValueValidationCallback: func(ctx *ctxForm.Field[T], value []string) error {
+		ValueValidationCallback: func(ctx *ctxform.Field[T], value []string) error {
 			for _, x := range value {
 				if x == "" {
 					continue
@@ -329,7 +329,7 @@ func (s *SelectResolvable[T]) Native(on ...bool) *SelectResolvable[T] {
 // loaded options, such as a stored value beyond a remote search's first
 // results. Return an error for a key the current user may not pick: a
 // remote-search select only accepts keys its results or this lookup know.
-func (s *SelectResolvable[T]) OptionLabelFromValue(fn func(ctx *ctxForm.Field[T], value string) (string, error)) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) OptionLabelFromValue(fn func(ctx *ctxform.Field[T], value string) (string, error)) *SelectResolvable[T] {
 	s.OptionLabelFromValueCallback = fn
 	return s
 }
@@ -339,7 +339,7 @@ func (s *SelectResolvable[T]) Max(max int) *SelectResolvable[T] {
 	return s
 }
 
-func (s *SelectResolvable[T]) MaxFn(fn func(ctx *ctxForm.Field[T]) int) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) MaxFn(fn func(ctx *ctxform.Field[T]) int) *SelectResolvable[T] {
 	tools.SetFieldValue(&s.MaxCountInt, fn)
 	return s
 }
@@ -349,7 +349,7 @@ func (s *SelectResolvable[T]) Min(min int) *SelectResolvable[T] {
 	return s
 }
 
-func (s *SelectResolvable[T]) MinFn(fn func(ctx *ctxForm.Field[T]) int) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) MinFn(fn func(ctx *ctxform.Field[T]) int) *SelectResolvable[T] {
 	tools.SetFieldValue(&s.MinCountInt, fn)
 	return s
 }
@@ -366,14 +366,14 @@ func (s *SelectResolvable[T]) ArrayCountBetween(min, max int) *SelectResolvable[
 
 // ArrayCountBetweenFn is the dynamic variant of ArrayCountBetween; resolves min
 // and max per request. When fn reports run=false the selection is unbounded.
-func (s *SelectResolvable[T]) ArrayCountBetweenFn(fn func(ctx *ctxForm.Field[T]) (min, max int, run bool)) *SelectResolvable[T] {
-	tools.SetFieldValue(&s.MinCountInt, func(ctx *ctxForm.Field[T]) int {
+func (s *SelectResolvable[T]) ArrayCountBetweenFn(fn func(ctx *ctxform.Field[T]) (min, max int, run bool)) *SelectResolvable[T] {
+	tools.SetFieldValue(&s.MinCountInt, func(ctx *ctxform.Field[T]) int {
 		if min, _, run := fn(ctx); run {
 			return min
 		}
 		return 0
 	})
-	tools.SetFieldValue(&s.MaxCountInt, func(ctx *ctxForm.Field[T]) int {
+	tools.SetFieldValue(&s.MaxCountInt, func(ctx *ctxform.Field[T]) int {
 		if _, max, run := fn(ctx); run {
 			return max
 		}
@@ -388,7 +388,7 @@ func (s *SelectResolvable[T]) PrefixIcon(i *icon.Icon) *SelectResolvable[T] {
 	return s
 }
 
-func (s *SelectResolvable[T]) PrefixIconFn(fn func(ctx *ctxForm.Field[T]) *icon.Icon) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) PrefixIconFn(fn func(ctx *ctxform.Field[T]) *icon.Icon) *SelectResolvable[T] {
 	tools.SetFieldValue(&s.PrefixIconObj, fn)
 	return s
 }
@@ -398,7 +398,7 @@ func (s *SelectResolvable[T]) PostfixIcon(i *icon.Icon) *SelectResolvable[T] {
 	return s
 }
 
-func (s *SelectResolvable[T]) PostfixIconFn(fn func(ctx *ctxForm.Field[T]) *icon.Icon) *SelectResolvable[T] {
+func (s *SelectResolvable[T]) PostfixIconFn(fn func(ctx *ctxform.Field[T]) *icon.Icon) *SelectResolvable[T] {
 	tools.SetFieldValue(&s.PostfixIconObj, fn)
 	return s
 }
@@ -418,13 +418,13 @@ func cloneSelectResolvable[T core.Model](s *SelectResolvable[T]) *SelectResolvab
 	return clone
 }
 
-func (s *SelectResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
+func (s *SelectResolvable[T]) Resolve(ctx *ctxform.Field[T]) field.IField {
 	if s.NativeBool {
-		return registry.MustResolveConcreteWithContext[*SelectResolvable[T], *SelectNativeConcrete, *ctxForm.Field[T]](
+		return registry.MustResolveConcreteWithContext[*SelectResolvable[T], *SelectNativeConcrete, *ctxform.Field[T]](
 			ctx, resolvers.SelectNativeResolver, s,
 		)
 	} else {
-		return registry.MustResolveConcreteWithContext[*SelectResolvable[T], *SelectConcrete, *ctxForm.Field[T]](
+		return registry.MustResolveConcreteWithContext[*SelectResolvable[T], *SelectConcrete, *ctxform.Field[T]](
 			ctx, resolvers.SelectResolver, s,
 		)
 	}
@@ -454,7 +454,7 @@ func (r *SelectResolvable[T]) Live(on ...bool) *SelectResolvable[T] {
 }
 
 // LiveFn is a callback wrapper for Live
-func (r *SelectResolvable[T]) LiveFn(value func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) LiveFn(value func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
@@ -470,7 +470,7 @@ func (r *SelectResolvable[T]) LiveOnBlur(on ...bool) *SelectResolvable[T] {
 
 // LiveOnBlurFn is a callback wrapper for LiveOnBlur: the field is live on blur when it returns true, and not live
 // otherwise.
-func (r *SelectResolvable[T]) LiveOnBlurFn(value func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) LiveOnBlurFn(value func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveOnBlurBool, value)
 	return r
@@ -483,7 +483,7 @@ func (r *SelectResolvable[T]) Broadcast(on ...bool) *SelectResolvable[T] {
 }
 
 // BroadcastFn is a callback wrapper for Broadcast.
-func (r *SelectResolvable[T]) BroadcastFn(value func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) BroadcastFn(value func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	tools.SetFieldValue(&r.BroadcastBool, value)
 	return r
 }
@@ -496,8 +496,8 @@ func (r *SelectResolvable[T]) Debounce(d time.Duration) *SelectResolvable[T] {
 }
 
 // DebounceFn is a callback wrapper for Debounce
-func (r *SelectResolvable[T]) DebounceFn(fn func(ctx *ctxForm.Field[T]) time.Duration) *SelectResolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, func(ctx *ctxForm.Field[T]) uint {
+func (r *SelectResolvable[T]) DebounceFn(fn func(ctx *ctxform.Field[T]) time.Duration) *SelectResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, func(ctx *ctxform.Field[T]) uint {
 		return uint(max(tools.Milliseconds(fn(ctx)), 0))
 	})
 	return r
@@ -510,7 +510,7 @@ func (r *SelectResolvable[T]) Label(label string) *SelectResolvable[T] {
 }
 
 // LabelFn is a callback wrapper for Label
-func (r *SelectResolvable[T]) LabelFn(label func(ctx *ctxForm.Field[T]) string) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) string) *SelectResolvable[T] {
 	tools.SetFieldValue(&r.LabelStr, label)
 	return r
 }
@@ -522,7 +522,7 @@ func (r *SelectResolvable[T]) Tooltip(tip string) *SelectResolvable[T] {
 }
 
 // TooltipFn is a callback alias for Tooltip
-func (r *SelectResolvable[T]) TooltipFn(fn func(ctx *ctxForm.Field[T]) string) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) TooltipFn(fn func(ctx *ctxform.Field[T]) string) *SelectResolvable[T] {
 	tools.SetFieldValue(&r.TooltipStr, fn)
 	return r
 }
@@ -534,7 +534,7 @@ func (r *SelectResolvable[T]) Description(description string) *SelectResolvable[
 }
 
 // DescriptionFn is a callback alias for Description
-func (r *SelectResolvable[T]) DescriptionFn(fn func(ctx *ctxForm.Field[T]) string) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) DescriptionFn(fn func(ctx *ctxform.Field[T]) string) *SelectResolvable[T] {
 	tools.SetFieldValue(&r.DescriptionStr, fn)
 	return r
 }
@@ -546,7 +546,7 @@ func (r *SelectResolvable[T]) HideRequired(on ...bool) *SelectResolvable[T] {
 }
 
 // HideRequiredFn is a callback wrapper for HideRequired.
-func (r *SelectResolvable[T]) HideRequiredFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) HideRequiredFn(fn func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	tools.SetFieldValue(&r.HideRequiredBool, fn)
 	return r
 }
@@ -554,7 +554,7 @@ func (r *SelectResolvable[T]) HideRequiredFn(fn func(ctx *ctxForm.Field[T]) bool
 // DefaultValue allows you to set a default value for your field.
 func (r *SelectResolvable[T]) DefaultValue(value string) *SelectResolvable[T] {
 	field.NoteStateType[T, string](r.FieldNode(), "DefaultValue")
-	tools.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(func(ctx *ctxForm.Field[T]) string {
+	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) string {
 		return value
 	}))
 	return r
@@ -565,25 +565,25 @@ func (r *SelectResolvable[T]) DefaultValue(value string) *SelectResolvable[T] {
 // Schema refuses a type the field can't hold.
 func (r *SelectResolvable[T]) DefaultValueAs[S types.Value](value S) *SelectResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "DefaultValueAs")
-	tools.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(func(ctx *ctxForm.Field[T]) S {
+	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) S {
 		return value
 	}))
 	return r
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *SelectResolvable[T]) DefaultValueFn(fn func(ctx *ctxForm.Field[T]) string) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) DefaultValueFn(fn func(ctx *ctxform.Field[T]) string) *SelectResolvable[T] {
 	field.NoteStateType[T, string](r.FieldNode(), "DefaultValueFn")
-	tools.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
+	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(fn))
 	return r
 }
 
 // DefaultValueFnAs is DefaultValueFn for a state read as another type S, which the argument names: a
 // number on an Integer() input, a []string on a Multiple() field. A form's
 // Schema refuses a type the field can't hold.
-func (r *SelectResolvable[T]) DefaultValueFnAs[S types.Value](fn func(ctx *ctxForm.Field[T]) S) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) DefaultValueFnAs[S types.Value](fn func(ctx *ctxform.Field[T]) S) *SelectResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "DefaultValueFnAs")
-	tools.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
+	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(fn))
 	return r
 }
 
@@ -596,7 +596,7 @@ func (r *SelectResolvable[T]) Disabled(on ...bool) *SelectResolvable[T] {
 }
 
 // DisabledFn is a callback wrapper for Disabled
-func (r *SelectResolvable[T]) DisabledFn(value func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	tools.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
@@ -610,7 +610,7 @@ func (r *SelectResolvable[T]) ReadOnly(on ...bool) *SelectResolvable[T] {
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
-func (r *SelectResolvable[T]) ReadOnlyFn(value func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) ReadOnlyFn(value func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	tools.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
@@ -624,21 +624,21 @@ func (r *SelectResolvable[T]) Dehydrated(on ...bool) *SelectResolvable[T] {
 }
 
 // DehydratedFn is a callback wrapper for Dehydrated.
-func (r *SelectResolvable[T]) DehydratedFn(value func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) DehydratedFn(value func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	tools.SetFieldValue(&r.DehydratedBool, value)
 	return r
 }
 
 // ColumnSpanFixed allows you to set a fixed column span for your field independent of the screen size.
 func (r *SelectResolvable[T]) ColumnSpanFixed(spans int) *SelectResolvable[T] {
-	tools.SetFieldValue(&r.ColumnSpanMap, fieldUtil.ColumnSpanFixed(spans))
+	tools.SetFieldValue(&r.ColumnSpanMap, fieldutil.ColumnSpanFixed(spans))
 	return r
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (i *SelectResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T]) int) *SelectResolvable[T] {
-	tools.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
-		return fieldUtil.ColumnSpanFixed(spans(ctx))
+func (i *SelectResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) int) *SelectResolvable[T] {
+	tools.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxform.Field[T]) map[string]int {
+		return fieldutil.ColumnSpanFixed(spans(ctx))
 	})
 	return i
 }
@@ -651,7 +651,7 @@ func (r *SelectResolvable[T]) ColumnSpan(spans map[string]int) *SelectResolvable
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (r *SelectResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) map[string]int) *SelectResolvable[T] {
 	tools.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
@@ -668,8 +668,8 @@ func (r *SelectResolvable[T]) ColumnSpanFull(on ...bool) *SelectResolvable[T] {
 
 // ColumnSpanFullFn is a callback wrapper for ColumnSpanFull: the field spans the whole grid when it returns true, and
 // one column otherwise.
-func (r *SelectResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
-	tools.SetFieldValue(&r.ColumnSpanMap, fieldUtil.ColumnSpanFullWhen(full))
+func (r *SelectResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
+	tools.SetFieldValue(&r.ColumnSpanMap, fieldutil.ColumnSpanFullWhen(full))
 	return r
 }
 
@@ -682,57 +682,57 @@ func (r *SelectResolvable[T]) Attributes(attributes templ.Attributes) *SelectRes
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *SelectResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) templ.Attributes) *SelectResolvable[T] {
 	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // FormatStateUsing formats this field's rendered state each time it resolves.
 // It is presentation-only and does not mutate the form's submitted data.
-func (r *SelectResolvable[T]) FormatStateUsing(fn func(state string, ctx *ctxForm.Field[T]) (string, error)) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) FormatStateUsing(fn func(state string, ctx *ctxform.Field[T]) (string, error)) *SelectResolvable[T] {
 	field.NoteStateType[T, string](r.FieldNode(), "FormatStateUsing")
-	r.FormatStateUsingFn = fieldUtil.FieldStateTypeConverter(fn)
+	r.FormatStateUsingFn = fieldutil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // FormatStateUsingAs is FormatStateUsing for a state read as another type S, which the argument names: a
 // number on an Integer() input, a []string on a Multiple() field. A form's
 // Schema refuses a type the field can't hold.
-func (r *SelectResolvable[T]) FormatStateUsingAs[S types.Value](fn func(state S, ctx *ctxForm.Field[T]) (S, error)) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) FormatStateUsingAs[S types.Value](fn func(state S, ctx *ctxform.Field[T]) (S, error)) *SelectResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "FormatStateUsingAs")
-	r.FormatStateUsingFn = fieldUtil.FieldStateTypeConverter(fn)
+	r.FormatStateUsingFn = fieldutil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // MutateStateBeforeFill allows you to modify the field's state on initial form load.
-func (r *SelectResolvable[T]) MutateStateBeforeFill(fn func(state string, ctx *ctxForm.Field[T]) (string, error)) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) MutateStateBeforeFill(fn func(state string, ctx *ctxform.Field[T]) (string, error)) *SelectResolvable[T] {
 	field.NoteStateType[T, string](r.FieldNode(), "MutateStateBeforeFill")
-	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn)
+	r.MutateStateBeforeFillFn = fieldutil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // MutateStateBeforeFillAs is MutateStateBeforeFill for a state read as another type S, which the argument names: a
 // number on an Integer() input, a []string on a Multiple() field. A form's
 // Schema refuses a type the field can't hold.
-func (r *SelectResolvable[T]) MutateStateBeforeFillAs[S types.Value](fn func(state S, ctx *ctxForm.Field[T]) (S, error)) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) MutateStateBeforeFillAs[S types.Value](fn func(state S, ctx *ctxform.Field[T]) (S, error)) *SelectResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "MutateStateBeforeFillAs")
-	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn)
+	r.MutateStateBeforeFillFn = fieldutil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // MutateStateBeforeValidation allows you to modify the field's state prior to running validation Rules.
-func (r *SelectResolvable[T]) MutateStateBeforeValidation(fn func(state string, ctx *ctxForm.Field[T]) (string, error)) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) MutateStateBeforeValidation(fn func(state string, ctx *ctxform.Field[T]) (string, error)) *SelectResolvable[T] {
 	field.NoteStateType[T, string](r.FieldNode(), "MutateStateBeforeValidation")
-	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn)
+	r.MutateStateBeforeValidateFn = fieldutil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // MutateStateBeforeValidationAs is MutateStateBeforeValidation for a state read as another type S, which the argument names: a
 // number on an Integer() input, a []string on a Multiple() field. A form's
 // Schema refuses a type the field can't hold.
-func (r *SelectResolvable[T]) MutateStateBeforeValidationAs[S types.Value](fn func(state S, ctx *ctxForm.Field[T]) (S, error)) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) MutateStateBeforeValidationAs[S types.Value](fn func(state S, ctx *ctxform.Field[T]) (S, error)) *SelectResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "MutateStateBeforeValidationAs")
-	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn)
+	r.MutateStateBeforeValidateFn = fieldutil.FieldStateTypeConverter(fn)
 	return r
 }
 
@@ -740,18 +740,18 @@ func (r *SelectResolvable[T]) MutateStateBeforeValidationAs[S types.Value](fn fu
 // changes the field value if you applied the Live callback. Updating another field's value using the field 'Set'
 // method will run the updated fields AfterStateUpdated callback, but not its rules: they run when the form is
 // validated.
-func (r *SelectResolvable[T]) AfterStateUpdated(fn func(state string, ctx *ctxForm.Field[T]) (string, error)) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) AfterStateUpdated(fn func(state string, ctx *ctxform.Field[T]) (string, error)) *SelectResolvable[T] {
 	field.NoteStateType[T, string](r.FieldNode(), "AfterStateUpdated")
-	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
+	r.AfterStateUpdatedFn = fieldutil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // AfterStateUpdatedAs is AfterStateUpdated for a state read as another type S, which the argument names: a
 // number on an Integer() input, a []string on a Multiple() field. A form's
 // Schema refuses a type the field can't hold.
-func (r *SelectResolvable[T]) AfterStateUpdatedAs[S types.Value](fn func(state S, ctx *ctxForm.Field[T]) (S, error)) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) AfterStateUpdatedAs[S types.Value](fn func(state S, ctx *ctxform.Field[T]) (S, error)) *SelectResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "AfterStateUpdatedAs")
-	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
+	r.AfterStateUpdatedFn = fieldutil.FieldStateTypeConverter(fn)
 	return r
 }
 
@@ -762,7 +762,7 @@ func (ir *SelectResolvable[T]) Inline(on ...bool) *SelectResolvable[T] {
 }
 
 // InlineFn is a callback wrapper for Inline
-func (ir *SelectResolvable[T]) InlineFn(value func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) InlineFn(value func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	tools.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }
@@ -774,7 +774,7 @@ func (ir *SelectResolvable[T]) Hidden(on ...bool) *SelectResolvable[T] {
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *SelectResolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	tools.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
@@ -786,8 +786,8 @@ func (ir *SelectResolvable[T]) Visible(on ...bool) *SelectResolvable[T] {
 }
 
 // VisibleFn is a callback wrapper for Visible
-func (ir *SelectResolvable[T]) VisibleFn(value func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxForm.Field[T]) bool {
+func (ir *SelectResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxform.Field[T]) bool {
 		return !value(ctx)
 	})
 	return ir
@@ -800,7 +800,7 @@ func (ir *SelectResolvable[T]) ExactLength(length int) *SelectResolvable[T] {
 }
 
 // ExactLengthFn is the dynamic variant of ExactLength; resolves the required length per request.
-func (ir *SelectResolvable[T]) ExactLengthFn(fn func(ctx *ctxForm.Field[T]) (length int, run bool)) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) ExactLengthFn(fn func(ctx *ctxform.Field[T]) (length int, run bool)) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
 	return ir
 }
@@ -812,7 +812,7 @@ func (ir *SelectResolvable[T]) In(allowed ...string) *SelectResolvable[T] {
 }
 
 // InFn is the dynamic variant of In; resolves the allowed set and run flag per request.
-func (ir *SelectResolvable[T]) InFn(fn func(ctx *ctxForm.Field[T]) (allowed []string, run bool)) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) InFn(fn func(ctx *ctxform.Field[T]) (allowed []string, run bool)) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.InFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
 }
@@ -824,7 +824,7 @@ func (ir *SelectResolvable[T]) Is(expected []string) *SelectResolvable[T] {
 }
 
 // IsFn is the dynamic variant of Is; resolves the expected values per request.
-func (ir *SelectResolvable[T]) IsFn(fn func(ctx *ctxForm.Field[T]) (expected []string, run bool)) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) IsFn(fn func(ctx *ctxform.Field[T]) (expected []string, run bool)) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IsFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
 }
@@ -836,7 +836,7 @@ func (ir *SelectResolvable[T]) LengthBetween(min, max int) *SelectResolvable[T] 
 }
 
 // LengthBetweenFn is the dynamic variant of LengthBetween; resolves min and max per request.
-func (ir *SelectResolvable[T]) LengthBetweenFn(fn func(ctx *ctxForm.Field[T]) (min, max int, run bool)) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) LengthBetweenFn(fn func(ctx *ctxform.Field[T]) (min, max int, run bool)) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetweenFn(field.AdaptRuleArgs3[T, int, int, bool](fn)))
 	return ir
 }
@@ -848,7 +848,7 @@ func (ir *SelectResolvable[T]) MaxLength(length int) *SelectResolvable[T] {
 }
 
 // MaxLengthFn is the dynamic variant of MaxLength; resolves the limit per request.
-func (ir *SelectResolvable[T]) MaxLengthFn(fn func(ctx *ctxForm.Field[T]) (length int, run bool)) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) MaxLengthFn(fn func(ctx *ctxform.Field[T]) (length int, run bool)) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
 	return ir
 }
@@ -860,7 +860,7 @@ func (ir *SelectResolvable[T]) MinLength(length int) *SelectResolvable[T] {
 }
 
 // MinLengthFn is the dynamic variant of MinLength; resolves the minimum per request.
-func (ir *SelectResolvable[T]) MinLengthFn(fn func(ctx *ctxForm.Field[T]) (length int, run bool)) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) MinLengthFn(fn func(ctx *ctxform.Field[T]) (length int, run bool)) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
 	return ir
 }
@@ -880,7 +880,7 @@ func (ir *SelectResolvable[T]) NotIn(disallowed ...string) *SelectResolvable[T] 
 }
 
 // NotInFn is the dynamic variant of NotIn; resolves the disallowed set and run flag per request.
-func (ir *SelectResolvable[T]) NotInFn(fn func(ctx *ctxForm.Field[T]) (disallowed []string, run bool)) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) NotInFn(fn func(ctx *ctxform.Field[T]) (disallowed []string, run bool)) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotInFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
 }
@@ -892,7 +892,7 @@ func (r *SelectResolvable[T]) Prohibited() *SelectResolvable[T] {
 }
 
 // ProhibitedFn runs Prohibited only when the callback returns true.
-func (r *SelectResolvable[T]) ProhibitedFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) ProhibitedFn(fn func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Prohibited()))
 	return r
 }
@@ -904,7 +904,7 @@ func (r *SelectResolvable[T]) Prohibits(other string) *SelectResolvable[T] {
 }
 
 // ProhibitsFn is the dynamic variant of Prohibits; resolves the other field name per request.
-func (r *SelectResolvable[T]) ProhibitsFn(fn func(ctx *ctxForm.Field[T]) (other string, run bool)) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) ProhibitsFn(fn func(ctx *ctxform.Field[T]) (other string, run bool)) *SelectResolvable[T] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.ProhibitsFn(field.AdaptRuleArgs2[T, string, bool](fn)))
 	return r
 }
@@ -925,7 +925,7 @@ func (r *SelectResolvable[T]) Required(on ...bool) *SelectResolvable[T] {
 
 // RequiredFn conditionally marks the field required based on the callback's return value.
 // Drives both the asterisk indicator and the validation rule per request.
-func (r *SelectResolvable[T]) RequiredFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) RequiredFn(fn func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	tools.SetFieldValue(&r.RequiredBool, fn)
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Required()))
 	return r
@@ -939,7 +939,7 @@ func (r *SelectResolvable[T]) Rules(fns ...*rules.Rule) *SelectResolvable[T] {
 }
 
 // RulesFn computes this field's full rule set per request — the dynamic counterpart of Rules(...).
-func (r *SelectResolvable[T]) RulesFn(fn func(ctx *ctxForm.Field[T]) []*rules.Rule) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) RulesFn(fn func(ctx *ctxform.Field[T]) []*rules.Rule) *SelectResolvable[T] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule](fn)))
 	return r
 }
@@ -951,7 +951,7 @@ func (ir *SelectResolvable[T]) Same(other string) *SelectResolvable[T] {
 }
 
 // SameFn is the dynamic variant of Same; resolves the other field name per request.
-func (ir *SelectResolvable[T]) SameFn(fn func(ctx *ctxForm.Field[T]) (other string, run bool)) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) SameFn(fn func(ctx *ctxform.Field[T]) (other string, run bool)) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.SameFn(field.AdaptRuleArgs2[T, string, bool](fn)))
 	return ir
 }
@@ -963,7 +963,7 @@ func (ir *SelectResolvable[T]) Single() *SelectResolvable[T] {
 }
 
 // SingleFn runs Single only when the callback returns true.
-func (ir *SelectResolvable[T]) SingleFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) SingleFn(fn func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Single()))
 	return ir
 }
@@ -984,7 +984,7 @@ func (ir *SelectResolvable[T]) ArrayContains(needle string) *SelectResolvable[T]
 }
 
 // ArrayContainsFn is the dynamic variant of ArrayContains; resolves the needle per request.
-func (ir *SelectResolvable[T]) ArrayContainsFn(fn func(ctx *ctxForm.Field[T]) (needle string, run bool)) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) ArrayContainsFn(fn func(ctx *ctxform.Field[T]) (needle string, run bool)) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayContainsFn(field.AdaptRuleArgs2[T, string, bool](fn)))
 	return ir
 }
@@ -996,7 +996,7 @@ func (ir *SelectResolvable[T]) ArrayCount(count int) *SelectResolvable[T] {
 }
 
 // ArrayCountFn is the dynamic variant of ArrayCount; resolves the required count per request.
-func (ir *SelectResolvable[T]) ArrayCountFn(fn func(ctx *ctxForm.Field[T]) (count int, run bool)) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) ArrayCountFn(fn func(ctx *ctxform.Field[T]) (count int, run bool)) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountFn(field.AdaptRuleArgs2[T, int, bool](fn)))
 	return ir
 }
@@ -1008,7 +1008,7 @@ func (ir *SelectResolvable[T]) ArrayDistinct() *SelectResolvable[T] {
 }
 
 // ArrayDistinctFn runs ArrayDistinct only when the callback returns true.
-func (ir *SelectResolvable[T]) ArrayDistinctFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) ArrayDistinctFn(fn func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.ArrayDistinct()))
 	return ir
 }
@@ -1020,7 +1020,7 @@ func (ir *SelectResolvable[T]) ArrayDoesntContain(needle string) *SelectResolvab
 }
 
 // ArrayDoesntContainFn is the dynamic variant of ArrayDoesntContain; resolves the needle per request.
-func (ir *SelectResolvable[T]) ArrayDoesntContainFn(fn func(ctx *ctxForm.Field[T]) (needle string, run bool)) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) ArrayDoesntContainFn(fn func(ctx *ctxform.Field[T]) (needle string, run bool)) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDoesntContainFn(field.AdaptRuleArgs2[T, string, bool](fn)))
 	return ir
 }
@@ -1032,7 +1032,7 @@ func (ir *SelectResolvable[T]) ArrayMaxCount(max int) *SelectResolvable[T] {
 }
 
 // ArrayMaxCountFn is the dynamic variant of ArrayMaxCount; resolves the maximum per request.
-func (ir *SelectResolvable[T]) ArrayMaxCountFn(fn func(ctx *ctxForm.Field[T]) (max int, run bool)) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) ArrayMaxCountFn(fn func(ctx *ctxform.Field[T]) (max int, run bool)) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCountFn(field.AdaptRuleArgs2[T, int, bool](fn)))
 	return ir
 }
@@ -1044,7 +1044,7 @@ func (ir *SelectResolvable[T]) ArrayMinCount(min int) *SelectResolvable[T] {
 }
 
 // ArrayMinCountFn is the dynamic variant of ArrayMinCount; resolves the minimum per request.
-func (ir *SelectResolvable[T]) ArrayMinCountFn(fn func(ctx *ctxForm.Field[T]) (min int, run bool)) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) ArrayMinCountFn(fn func(ctx *ctxform.Field[T]) (min int, run bool)) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMinCountFn(field.AdaptRuleArgs2[T, int, bool](fn)))
 	return ir
 }
@@ -1056,7 +1056,7 @@ func (ir *SelectResolvable[T]) Alpha() *SelectResolvable[T] {
 }
 
 // AlphaFn runs Alpha only when the callback returns true.
-func (ir *SelectResolvable[T]) AlphaFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) AlphaFn(fn func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Alpha()))
 	return ir
 }
@@ -1068,7 +1068,7 @@ func (ir *SelectResolvable[T]) AlphaDash() *SelectResolvable[T] {
 }
 
 // AlphaDashFn runs AlphaDash only when the callback returns true.
-func (ir *SelectResolvable[T]) AlphaDashFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) AlphaDashFn(fn func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.AlphaDash()))
 	return ir
 }
@@ -1080,7 +1080,7 @@ func (ir *SelectResolvable[T]) AlphaNumeric() *SelectResolvable[T] {
 }
 
 // AlphaNumericFn runs AlphaNumeric only when the callback returns true.
-func (ir *SelectResolvable[T]) AlphaNumericFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) AlphaNumericFn(fn func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.AlphaNumeric()))
 	return ir
 }
@@ -1092,7 +1092,7 @@ func (ir *SelectResolvable[T]) Ascii() *SelectResolvable[T] {
 }
 
 // AsciiFn runs Ascii only when the callback returns true.
-func (ir *SelectResolvable[T]) AsciiFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) AsciiFn(fn func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Ascii()))
 	return ir
 }
@@ -1104,7 +1104,7 @@ func (ir *SelectResolvable[T]) DoesntEndWith(suffixes ...string) *SelectResolvab
 }
 
 // DoesntEndWithFn is the dynamic variant of DoesntEndWith; resolves the suffix set per request.
-func (ir *SelectResolvable[T]) DoesntEndWithFn(fn func(ctx *ctxForm.Field[T]) (suffixes []string, run bool)) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) DoesntEndWithFn(fn func(ctx *ctxform.Field[T]) (suffixes []string, run bool)) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWithFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
 }
@@ -1116,7 +1116,7 @@ func (ir *SelectResolvable[T]) DoesntStartWith(prefixes ...string) *SelectResolv
 }
 
 // DoesntStartWithFn is the dynamic variant of DoesntStartWith; resolves the prefix set per request.
-func (ir *SelectResolvable[T]) DoesntStartWithFn(fn func(ctx *ctxForm.Field[T]) (prefixes []string, run bool)) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) DoesntStartWithFn(fn func(ctx *ctxform.Field[T]) (prefixes []string, run bool)) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntStartWithFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
 }
@@ -1128,7 +1128,7 @@ func (ir *SelectResolvable[T]) Email() *SelectResolvable[T] {
 }
 
 // EmailFn runs Email only when the callback returns true.
-func (ir *SelectResolvable[T]) EmailFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) EmailFn(fn func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Email()))
 	return ir
 }
@@ -1140,7 +1140,7 @@ func (ir *SelectResolvable[T]) EndsWith(suffixes ...string) *SelectResolvable[T]
 }
 
 // EndsWithFn is the dynamic variant of EndsWith; resolves the suffix set per request.
-func (ir *SelectResolvable[T]) EndsWithFn(fn func(ctx *ctxForm.Field[T]) (suffixes []string, run bool)) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) EndsWithFn(fn func(ctx *ctxform.Field[T]) (suffixes []string, run bool)) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EndsWithFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
 }
@@ -1152,7 +1152,7 @@ func (ir *SelectResolvable[T]) IPAddress() *SelectResolvable[T] {
 }
 
 // IPAddressFn runs IPAddress only when the callback returns true.
-func (ir *SelectResolvable[T]) IPAddressFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) IPAddressFn(fn func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.IPAddress()))
 	return ir
 }
@@ -1164,7 +1164,7 @@ func (ir *SelectResolvable[T]) IPAddressWithPort() *SelectResolvable[T] {
 }
 
 // IPAddressWithPortFn runs IPAddressWithPort only when the callback returns true.
-func (ir *SelectResolvable[T]) IPAddressWithPortFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) IPAddressWithPortFn(fn func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.IPAddressWithPort()))
 	return ir
 }
@@ -1176,7 +1176,7 @@ func (ir *SelectResolvable[T]) JSON() *SelectResolvable[T] {
 }
 
 // JSONFn runs JSON only when the callback returns true.
-func (ir *SelectResolvable[T]) JSONFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) JSONFn(fn func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.JSON()))
 	return ir
 }
@@ -1188,7 +1188,7 @@ func (ir *SelectResolvable[T]) Lowercase() *SelectResolvable[T] {
 }
 
 // LowercaseFn runs Lowercase only when the callback returns true.
-func (ir *SelectResolvable[T]) LowercaseFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) LowercaseFn(fn func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Lowercase()))
 	return ir
 }
@@ -1200,7 +1200,7 @@ func (ir *SelectResolvable[T]) NotRegex(pattern string) *SelectResolvable[T] {
 }
 
 // NotRegexFn is the dynamic variant of NotRegex; resolves the pattern per request.
-func (ir *SelectResolvable[T]) NotRegexFn(fn func(ctx *ctxForm.Field[T]) (pattern string, run bool)) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) NotRegexFn(fn func(ctx *ctxform.Field[T]) (pattern string, run bool)) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotRegexFn(field.AdaptRuleArgs2[T, string, bool](fn)))
 	return ir
 }
@@ -1213,7 +1213,7 @@ func (ir *SelectResolvable[T]) Regex(pattern string) *SelectResolvable[T] {
 }
 
 // RegexFn is the dynamic variant of Regex; resolves the pattern per request.
-func (ir *SelectResolvable[T]) RegexFn(fn func(ctx *ctxForm.Field[T]) (pattern string, run bool)) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) RegexFn(fn func(ctx *ctxform.Field[T]) (pattern string, run bool)) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.RegexFn(field.AdaptRuleArgs2[T, string, bool](fn)))
 	return ir
 }
@@ -1225,7 +1225,7 @@ func (ir *SelectResolvable[T]) StartsWith(prefixes ...string) *SelectResolvable[
 }
 
 // StartsWithFn is the dynamic variant of StartsWith; resolves the prefix set per request.
-func (ir *SelectResolvable[T]) StartsWithFn(fn func(ctx *ctxForm.Field[T]) (prefixes []string, run bool)) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) StartsWithFn(fn func(ctx *ctxform.Field[T]) (prefixes []string, run bool)) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWithFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
 }
@@ -1237,7 +1237,7 @@ func (ir *SelectResolvable[T]) Uppercase() *SelectResolvable[T] {
 }
 
 // UppercaseFn runs Uppercase only when the callback returns true.
-func (ir *SelectResolvable[T]) UppercaseFn(fn func(ctx *ctxForm.Field[T]) bool) *SelectResolvable[T] {
+func (ir *SelectResolvable[T]) UppercaseFn(fn func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Uppercase()))
 	return ir
 }

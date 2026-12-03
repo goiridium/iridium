@@ -7,9 +7,9 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/table/tableactions"
 )
 
@@ -21,8 +21,8 @@ func TestAnActionRenderedWithTheWrongContextIsLeftOut(t *testing.T) {
 	previous := config.Config.EnableInternalAsserts
 	t.Cleanup(func() { config.Config.EnableInternalAsserts = previous })
 	export := tableactions.NewHeaderAction[renderedTableModel]("export").
-		Callback(func(*ctxTable.Table[renderedTableModel]) error { return nil })
-	page := &ctxPanel.PanelPage{Context: ctxBase.NewContext(httptest.NewRequest("GET", "/orders", nil), httptest.NewRecorder())}
+		Callback(func(*ctxtable.Table[renderedTableModel]) error { return nil })
+	page := &ctxpanel.PanelPage{Context: ctxbase.NewContext(httptest.NewRequest("GET", "/orders", nil), httptest.NewRecorder())}
 	resolve := func() (recovered any, resolvedNil bool) {
 		defer func() { recovered = recover() }()
 		return nil, export.Resolve(page) == nil
@@ -33,7 +33,7 @@ func TestAnActionRenderedWithTheWrongContextIsLeftOut(t *testing.T) {
 		t.Fatalf("in production: panic %v, left out %v; want the action left out", recovered, resolvedNil)
 	}
 	config.Config.EnableInternalAsserts = true
-	if recovered, _ := resolve(); recovered == nil || !strings.Contains(fmt.Sprint(recovered), "built for a *ctxTable.Table") {
+	if recovered, _ := resolve(); recovered == nil || !strings.Contains(fmt.Sprint(recovered), "built for a *ctxtable.Table") {
 		t.Fatalf("in development: %v; want the assert naming both contexts", recovered)
 	}
 }

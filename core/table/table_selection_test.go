@@ -3,7 +3,7 @@ package table
 import (
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 )
 
 func TestDragSelectRowsDefaultsToEnabledWhenCalled(t *testing.T) {
@@ -51,12 +51,12 @@ func TestClickToSelectCannotBeCombinedWithSingleClickAction(t *testing.T) {
 
 	assertPanics(t, func() {
 		New[groupedActionTestModel](nil).
-			Click(func(*ctxTable.TableRowAction[groupedActionTestModel]) error { return nil }).
+			Click(func(*ctxtable.TableRowAction[groupedActionTestModel]) error { return nil }).
 			ClickToSelect()
 	})
 	assertPanics(t, func() {
 		New[groupedActionTestModel](nil).
 			ClickToSelect().
-			Click(func(*ctxTable.TableRowAction[groupedActionTestModel]) error { return nil })
+			Click(func(*ctxtable.TableRowAction[groupedActionTestModel]) error { return nil })
 	})
 }

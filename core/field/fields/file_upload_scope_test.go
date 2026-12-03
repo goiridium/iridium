@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields/nested"
 	"github.com/goiridium/iridium/core/files"
@@ -128,8 +128,8 @@ type uploadPathsModel struct{ Document string }
 func TestMaxParallelUploadsSurvivesACopy(t *testing.T) {
 	static := NewFileUpload[uploadPathsModel]("Document").MaxParallelUploads(6)
 	dynamic := NewFileUpload[uploadPathsModel]("Document").
-		MaxParallelUploadsFn(func(*ctxForm.Field[uploadPathsModel]) int { return 4 })
-	ctx := &ctxForm.Field[uploadPathsModel]{}
+		MaxParallelUploadsFn(func(*ctxform.Field[uploadPathsModel]) int { return 4 })
+	ctx := &ctxform.Field[uploadPathsModel]{}
 	for want, upload := range map[int]*FileUploadResolvable[uploadPathsModel]{6: static, 4: dynamic} {
 		copied := upload.Copy().(*FileUploadResolvable[uploadPathsModel])
 		if got := copied.MaxParallelUploadsInt.Get(ctx); got != want {

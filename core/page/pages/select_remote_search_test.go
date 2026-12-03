@@ -12,7 +12,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
@@ -46,7 +46,7 @@ func TestMultipleRemoteSearchSelectKeepsItsSearchRoute(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	configureFormState(t)
 	batch.RegisterUserType[remoteTagsRecord]()
-	search := func(*ctxForm.SelectSearch) ([]collections.Pair[string, string], error) {
+	search := func(*ctxform.SelectSearch) ([]collections.Pair[string, string], error) {
 		return []collections.Pair[string, string]{{Key: "go", Value: "Golang"}}, nil
 	}
 	for name, schema := range map[string]func() field.IFormFieldResolvable[remoteTagsRecord]{

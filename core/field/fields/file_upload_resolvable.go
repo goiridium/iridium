@@ -8,11 +8,11 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/fieldUtil"
 	fieldConfig "github.com/goiridium/iridium/core/field/fields/config"
 	"github.com/goiridium/iridium/core/field/fields/nested"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
@@ -28,16 +28,16 @@ type FileUploadResolvable[T core.Model] struct {
 	// For example, if you are using the LocalFileUploader and set the base storage path to "./storage",
 	// and set the Path to "uploads", the files will be stored in "./storage/uploads".
 	// The location of temporary files is not affected by this field.
-	PathStr        tools.Resolvable[*ctxForm.Field[T], string]
-	CaptureBool    tools.Resolvable[*ctxForm.Field[T], bool]
-	CaptureModeStr tools.Resolvable[*ctxForm.Field[T], fieldConfig.FileUploadCapture]
-	DraggableBool  tools.Resolvable[*ctxForm.Field[T], bool]
-	DeletableBool  tools.Resolvable[*ctxForm.Field[T], bool]
+	PathStr        tools.Resolvable[*ctxform.Field[T], string]
+	CaptureBool    tools.Resolvable[*ctxform.Field[T], bool]
+	CaptureModeStr tools.Resolvable[*ctxform.Field[T], fieldConfig.FileUploadCapture]
+	DraggableBool  tools.Resolvable[*ctxform.Field[T], bool]
+	DeletableBool  tools.Resolvable[*ctxform.Field[T], bool]
 	// MaxParallelUploadsInt is how many files the browser uploads at once.
 	// Zero leaves FilePond's default (2).
-	MaxParallelUploadsInt tools.Resolvable[*ctxForm.Field[T], int]
+	MaxParallelUploadsInt tools.Resolvable[*ctxform.Field[T], int]
 	FilePondDriver        files.FilePondDriver
-	VisibilityFn          func(ctx *ctxForm.Field[T], fileUID string) bool
+	VisibilityFn          func(ctx *ctxform.Field[T], fileUID string) bool
 	RulesArr              []*rules.FileRule
 	setTempMaxFileCount   bool
 	setTempMaxDirSize     bool
@@ -57,7 +57,7 @@ func NewFileUpload[T core.Model](name string, drivers ...files.FilePondDriver) *
 	u := &FileUploadResolvable[T]{
 		BaseFormFieldResolvable:    field.NewBaseFormFieldResolvable[T](name),
 		FileUploadConfigResolvable: nested.NewFileUploadConfigResolvable[T](),
-		DeletableBool:              tools.Resolvable[*ctxForm.Field[T], bool]{StaticValue: true, IsStatic: true},
+		DeletableBool:              tools.Resolvable[*ctxform.Field[T], bool]{StaticValue: true, IsStatic: true},
 		FilePondDriver:             driver,
 		RulesArr:                   []*rules.FileRule{},
 		setTempMaxFileCount:        false,
@@ -71,7 +71,7 @@ func (i *FileUploadResolvable[T]) Path(path string) *FileUploadResolvable[T] {
 	return i
 }
 
-func (i *FileUploadResolvable[T]) PathFn(fn func(ctx *ctxForm.Field[T]) string) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) PathFn(fn func(ctx *ctxform.Field[T]) string) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&i.PathStr, fn)
 	return i
 }
@@ -81,7 +81,7 @@ func (i *FileUploadResolvable[T]) Draggable(on ...bool) *FileUploadResolvable[T]
 	return i
 }
 
-func (i *FileUploadResolvable[T]) DraggableFn(fn func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) DraggableFn(fn func(ctx *ctxform.Field[T]) bool) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&i.DraggableBool, fn)
 	return i
 }
@@ -95,7 +95,7 @@ func (i *FileUploadResolvable[T]) MaxParallelUploads(count int) *FileUploadResol
 }
 
 // MaxParallelUploadsFn is a callback to determine MaxParallelUploads.
-func (i *FileUploadResolvable[T]) MaxParallelUploadsFn(fn func(ctx *ctxForm.Field[T]) int) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) MaxParallelUploadsFn(fn func(ctx *ctxform.Field[T]) int) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&i.MaxParallelUploadsInt, fn)
 	return i
 }
@@ -112,7 +112,7 @@ func (i *FileUploadResolvable[T]) Multiple() *FileUploadResolvable[T] {
 // MultipleFn is the per-request variant of Multiple: the field takes several
 // files while fn returns true. An As callback that takes a []string sees
 // every file either way.
-func (i *FileUploadResolvable[T]) MultipleFn(fn func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) MultipleFn(fn func(ctx *ctxform.Field[T]) bool) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&i.MultipleBool, fn)
 	i.FieldNode().HoldsMany()
 	return i
@@ -128,7 +128,7 @@ func (i *FileUploadResolvable[T]) Accept(accept []string) *FileUploadResolvable[
 }
 
 // AcceptFn is a callback to determine the state of Accept
-func (i *FileUploadResolvable[T]) AcceptFn(accept func(ctx *ctxForm.Field[T]) []string) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) AcceptFn(accept func(ctx *ctxform.Field[T]) []string) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&i.AllowedMIMETypesArr, accept)
 	return i
 }
@@ -142,7 +142,7 @@ func (i *FileUploadResolvable[T]) Capture(on ...bool) *FileUploadResolvable[T] {
 }
 
 // CaptureFn is the per-request variant of Capture.
-func (i *FileUploadResolvable[T]) CaptureFn(capture func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) CaptureFn(capture func(ctx *ctxform.Field[T]) bool) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&i.CaptureBool, capture)
 	return i
 }
@@ -157,7 +157,7 @@ func (i *FileUploadResolvable[T]) CaptureMode(mode fieldConfig.FileUploadCapture
 
 // CaptureModeFn is the per-request variant of CaptureMode; an empty mode
 // leaves the camera to the browser.
-func (i *FileUploadResolvable[T]) CaptureModeFn(fn func(ctx *ctxForm.Field[T]) fieldConfig.FileUploadCapture) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) CaptureModeFn(fn func(ctx *ctxform.Field[T]) fieldConfig.FileUploadCapture) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&i.CaptureBool, true)
 	tools.SetFieldValue(&i.CaptureModeStr, fn)
 	return i
@@ -170,8 +170,8 @@ func (i *FileUploadResolvable[T]) NoCapture(on ...bool) *FileUploadResolvable[T]
 }
 
 // NoCaptureFn is the per-request variant of NoCapture.
-func (i *FileUploadResolvable[T]) NoCaptureFn(capture func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T] {
-	tools.SetFieldValue(&i.CaptureBool, func(ctx *ctxForm.Field[T]) bool { return !capture(ctx) })
+func (i *FileUploadResolvable[T]) NoCaptureFn(capture func(ctx *ctxform.Field[T]) bool) *FileUploadResolvable[T] {
+	tools.SetFieldValue(&i.CaptureBool, func(ctx *ctxform.Field[T]) bool { return !capture(ctx) })
 	return i
 }
 
@@ -185,7 +185,7 @@ func (i *FileUploadResolvable[T]) Deletable(on ...bool) *FileUploadResolvable[T]
 }
 
 // DeletableFn is the per-request variant of Deletable.
-func (i *FileUploadResolvable[T]) DeletableFn(fn func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) DeletableFn(fn func(ctx *ctxform.Field[T]) bool) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&i.DeletableBool, fn)
 	return i
 }
@@ -212,7 +212,7 @@ func (i *FileUploadResolvable[T]) MaxSizeBytes(size int64) *FileUploadResolvable
 }
 
 // MaxSizeBytesFn is a callback to determine the state of MaxSizeBytes
-func (i *FileUploadResolvable[T]) MaxSizeBytesFn(size func(ctx *ctxForm.Field[T]) int64) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) MaxSizeBytesFn(size func(ctx *ctxform.Field[T]) int64) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&i.MaxFileSizeBytesInt, size)
 	return i
 }
@@ -230,10 +230,10 @@ func (i *FileUploadResolvable[T]) StorageMaxFileCount(count int) *FileUploadReso
 }
 
 // MaxFilesFn is a callback to determine the state of MaxFileCountStorage
-func (i *FileUploadResolvable[T]) StorageMaxFileCountFn(files func(ctx *ctxForm.Field[T]) int) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) StorageMaxFileCountFn(files func(ctx *ctxform.Field[T]) int) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&i.MaxStorageFileCountInt, files)
 	if !i.setTempMaxFileCount {
-		tools.SetFieldValue(&i.MaxTempFileCountInt, func(ctx *ctxForm.Field[T]) int {
+		tools.SetFieldValue(&i.MaxTempFileCountInt, func(ctx *ctxform.Field[T]) int {
 			return files(ctx) * 3
 		})
 	}
@@ -248,7 +248,7 @@ func (i *FileUploadResolvable[T]) TempMaxFileCount(count int) *FileUploadResolva
 	return i
 }
 
-func (i *FileUploadResolvable[T]) TempMaxFileCountFn(count func(ctx *ctxForm.Field[T]) int) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) TempMaxFileCountFn(count func(ctx *ctxform.Field[T]) int) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&i.MaxTempFileCountInt, count)
 	i.setTempMaxFileCount = true
 	return i
@@ -267,10 +267,10 @@ func (i *FileUploadResolvable[T]) StorageMaxDirSize(max int64) *FileUploadResolv
 	return i
 }
 
-func (i *FileUploadResolvable[T]) StorageMaxDirSizeFn(fn func(ctx *ctxForm.Field[T]) int64) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) StorageMaxDirSizeFn(fn func(ctx *ctxform.Field[T]) int64) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&i.MaxStorageDirSizeBytesInt, fn)
 	if !i.setTempMaxDirSize {
-		tools.SetFieldValue(&i.MaxTempDirBytesInt, func(ctx *ctxForm.Field[T]) int64 {
+		tools.SetFieldValue(&i.MaxTempDirBytesInt, func(ctx *ctxform.Field[T]) int64 {
 			return fn(ctx) * 2
 		})
 	}
@@ -285,7 +285,7 @@ func (i *FileUploadResolvable[T]) TempMaxDirSize(max int64) *FileUploadResolvabl
 	return i
 }
 
-func (i *FileUploadResolvable[T]) TempMaxDirSizeFn(fn func(ctx *ctxForm.Field[T]) int64) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) TempMaxDirSizeFn(fn func(ctx *ctxform.Field[T]) int64) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&i.MaxTempDirBytesInt, fn)
 	i.setTempMaxDirSize = true
 	return i
@@ -296,7 +296,7 @@ func (i *FileUploadResolvable[T]) MaxFilenameLength(length int) *FileUploadResol
 	return i
 }
 
-func (i *FileUploadResolvable[T]) MaxFilenameLengthFn(length func(ctx *ctxForm.Field[T]) int) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) MaxFilenameLengthFn(length func(ctx *ctxform.Field[T]) int) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&i.MaxFilenameLengthInt, length)
 	return i
 }
@@ -306,7 +306,7 @@ func (i *FileUploadResolvable[T]) BlockedExtensions(extensions []string) *FileUp
 	return i
 }
 
-func (i *FileUploadResolvable[T]) BlockedExtensionsFn(extensions func(ctx *ctxForm.Field[T]) []string) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) BlockedExtensionsFn(extensions func(ctx *ctxform.Field[T]) []string) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&i.BlockedExtensionsArr, extensions)
 	return i
 }
@@ -315,7 +315,7 @@ func (i *FileUploadResolvable[T]) AllowedExtensions(extensions []string) *FileUp
 	tools.SetFieldValue(&i.AllowedExtensionsArr, extensions)
 	return i
 }
-func (i *FileUploadResolvable[T]) AllowedExtensionsFn(extensions func(ctx *ctxForm.Field[T]) []string) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) AllowedExtensionsFn(extensions func(ctx *ctxform.Field[T]) []string) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&i.AllowedExtensionsArr, extensions)
 	return i
 }
@@ -325,7 +325,7 @@ func (i *FileUploadResolvable[T]) AllowedMIMETypes(mimeTypes []string) *FileUplo
 	return i
 }
 
-func (i *FileUploadResolvable[T]) AllowedMIMETypesFn(mimeTypes func(ctx *ctxForm.Field[T]) []string) *FileUploadResolvable[T] {
+func (i *FileUploadResolvable[T]) AllowedMIMETypesFn(mimeTypes func(ctx *ctxform.Field[T]) []string) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&i.AllowedMIMETypesArr, mimeTypes)
 	return i
 }
@@ -355,7 +355,7 @@ func (i *FileUploadResolvable[T]) GetFilePondDriver() files.FilePondDriver {
 // Visibility decides whether the user may open or download each stored file:
 // the upload route refuses the ones fn turns down (403). Such a file is still
 // listed by name, and a save keeps it.
-func (r *FileUploadResolvable[T]) Visibility(fn func(ctx *ctxForm.Field[T], fileUID string) bool) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) Visibility(fn func(ctx *ctxform.Field[T], fileUID string) bool) *FileUploadResolvable[T] {
 	r.VisibilityFn = fn
 	return r
 }
@@ -363,8 +363,8 @@ func (r *FileUploadResolvable[T]) Visibility(fn func(ctx *ctxForm.Field[T], file
 //func (i FileUploadResolvable[T])
 
 // Other
-func (fup *FileUploadResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return registry.MustResolveConcreteWithContext[*FileUploadResolvable[T], *FileUploadConcrete, *ctxForm.Field[T]](
+func (fup *FileUploadResolvable[T]) Resolve(ctx *ctxform.Field[T]) field.IField {
+	return registry.MustResolveConcreteWithContext[*FileUploadResolvable[T], *FileUploadConcrete, *ctxform.Field[T]](
 		ctx, resolvers.FileUploadResolver, fup,
 	)
 }
@@ -408,7 +408,7 @@ func (r *FileUploadResolvable[T]) Live(on ...bool) *FileUploadResolvable[T] {
 }
 
 // LiveFn is a callback wrapper for Live
-func (r *FileUploadResolvable[T]) LiveFn(value func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) LiveFn(value func(ctx *ctxform.Field[T]) bool) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
@@ -424,7 +424,7 @@ func (r *FileUploadResolvable[T]) LiveOnBlur(on ...bool) *FileUploadResolvable[T
 
 // LiveOnBlurFn is a callback wrapper for LiveOnBlur: the field is live on blur when it returns true, and not live
 // otherwise.
-func (r *FileUploadResolvable[T]) LiveOnBlurFn(value func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) LiveOnBlurFn(value func(ctx *ctxform.Field[T]) bool) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveOnBlurBool, value)
 	return r
@@ -437,7 +437,7 @@ func (r *FileUploadResolvable[T]) Broadcast(on ...bool) *FileUploadResolvable[T]
 }
 
 // BroadcastFn is a callback wrapper for Broadcast.
-func (r *FileUploadResolvable[T]) BroadcastFn(value func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) BroadcastFn(value func(ctx *ctxform.Field[T]) bool) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&r.BroadcastBool, value)
 	return r
 }
@@ -450,8 +450,8 @@ func (r *FileUploadResolvable[T]) Debounce(d time.Duration) *FileUploadResolvabl
 }
 
 // DebounceFn is a callback wrapper for Debounce
-func (r *FileUploadResolvable[T]) DebounceFn(fn func(ctx *ctxForm.Field[T]) time.Duration) *FileUploadResolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, func(ctx *ctxForm.Field[T]) uint {
+func (r *FileUploadResolvable[T]) DebounceFn(fn func(ctx *ctxform.Field[T]) time.Duration) *FileUploadResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, func(ctx *ctxform.Field[T]) uint {
 		return uint(max(tools.Milliseconds(fn(ctx)), 0))
 	})
 	return r
@@ -464,7 +464,7 @@ func (r *FileUploadResolvable[T]) Label(label string) *FileUploadResolvable[T] {
 }
 
 // LabelFn is a callback wrapper for Label
-func (r *FileUploadResolvable[T]) LabelFn(label func(ctx *ctxForm.Field[T]) string) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) string) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&r.LabelStr, label)
 	return r
 }
@@ -476,7 +476,7 @@ func (r *FileUploadResolvable[T]) Tooltip(tip string) *FileUploadResolvable[T] {
 }
 
 // TooltipFn is a callback alias for Tooltip
-func (r *FileUploadResolvable[T]) TooltipFn(fn func(ctx *ctxForm.Field[T]) string) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) TooltipFn(fn func(ctx *ctxform.Field[T]) string) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&r.TooltipStr, fn)
 	return r
 }
@@ -488,7 +488,7 @@ func (r *FileUploadResolvable[T]) Description(description string) *FileUploadRes
 }
 
 // DescriptionFn is a callback alias for Description
-func (r *FileUploadResolvable[T]) DescriptionFn(fn func(ctx *ctxForm.Field[T]) string) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) DescriptionFn(fn func(ctx *ctxform.Field[T]) string) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&r.DescriptionStr, fn)
 	return r
 }
@@ -500,7 +500,7 @@ func (r *FileUploadResolvable[T]) HideRequired(on ...bool) *FileUploadResolvable
 }
 
 // HideRequiredFn is a callback wrapper for HideRequired.
-func (r *FileUploadResolvable[T]) HideRequiredFn(fn func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) HideRequiredFn(fn func(ctx *ctxform.Field[T]) bool) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&r.HideRequiredBool, fn)
 	return r
 }
@@ -508,7 +508,7 @@ func (r *FileUploadResolvable[T]) HideRequiredFn(fn func(ctx *ctxForm.Field[T]) 
 // DefaultValue allows you to set a default value for your field.
 func (r *FileUploadResolvable[T]) DefaultValue(value string) *FileUploadResolvable[T] {
 	field.NoteStateType[T, string](r.FieldNode(), "DefaultValue")
-	tools.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(func(ctx *ctxForm.Field[T]) string {
+	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) string {
 		return value
 	}))
 	return r
@@ -519,25 +519,25 @@ func (r *FileUploadResolvable[T]) DefaultValue(value string) *FileUploadResolvab
 // Schema refuses a type the field can't hold.
 func (r *FileUploadResolvable[T]) DefaultValueAs[S types.Value](value S) *FileUploadResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "DefaultValueAs")
-	tools.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(func(ctx *ctxForm.Field[T]) S {
+	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) S {
 		return value
 	}))
 	return r
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *FileUploadResolvable[T]) DefaultValueFn(fn func(ctx *ctxForm.Field[T]) string) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) DefaultValueFn(fn func(ctx *ctxform.Field[T]) string) *FileUploadResolvable[T] {
 	field.NoteStateType[T, string](r.FieldNode(), "DefaultValueFn")
-	tools.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
+	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(fn))
 	return r
 }
 
 // DefaultValueFnAs is DefaultValueFn for a state read as another type S, which the argument names: a
 // number on an Integer() input, a []string on a Multiple() field. A form's
 // Schema refuses a type the field can't hold.
-func (r *FileUploadResolvable[T]) DefaultValueFnAs[S types.Value](fn func(ctx *ctxForm.Field[T]) S) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) DefaultValueFnAs[S types.Value](fn func(ctx *ctxform.Field[T]) S) *FileUploadResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "DefaultValueFnAs")
-	tools.SetFieldValue(&r.DefaultValueArr, fieldUtil.DefaultValueFnTypeConverter(fn))
+	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(fn))
 	return r
 }
 
@@ -550,7 +550,7 @@ func (r *FileUploadResolvable[T]) Disabled(on ...bool) *FileUploadResolvable[T] 
 }
 
 // DisabledFn is a callback wrapper for Disabled
-func (r *FileUploadResolvable[T]) DisabledFn(value func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) bool) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
@@ -564,7 +564,7 @@ func (r *FileUploadResolvable[T]) ReadOnly(on ...bool) *FileUploadResolvable[T] 
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
-func (r *FileUploadResolvable[T]) ReadOnlyFn(value func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) ReadOnlyFn(value func(ctx *ctxform.Field[T]) bool) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
@@ -578,21 +578,21 @@ func (r *FileUploadResolvable[T]) Dehydrated(on ...bool) *FileUploadResolvable[T
 }
 
 // DehydratedFn is a callback wrapper for Dehydrated.
-func (r *FileUploadResolvable[T]) DehydratedFn(value func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) DehydratedFn(value func(ctx *ctxform.Field[T]) bool) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&r.DehydratedBool, value)
 	return r
 }
 
 // ColumnSpanFixed allows you to set a fixed column span for your field independent of the screen size.
 func (r *FileUploadResolvable[T]) ColumnSpanFixed(spans int) *FileUploadResolvable[T] {
-	tools.SetFieldValue(&r.ColumnSpanMap, fieldUtil.ColumnSpanFixed(spans))
+	tools.SetFieldValue(&r.ColumnSpanMap, fieldutil.ColumnSpanFixed(spans))
 	return r
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (i *FileUploadResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T]) int) *FileUploadResolvable[T] {
-	tools.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
-		return fieldUtil.ColumnSpanFixed(spans(ctx))
+func (i *FileUploadResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) int) *FileUploadResolvable[T] {
+	tools.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxform.Field[T]) map[string]int {
+		return fieldutil.ColumnSpanFixed(spans(ctx))
 	})
 	return i
 }
@@ -605,7 +605,7 @@ func (r *FileUploadResolvable[T]) ColumnSpan(spans map[string]int) *FileUploadRe
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (r *FileUploadResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) map[string]int) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
@@ -622,8 +622,8 @@ func (r *FileUploadResolvable[T]) ColumnSpanFull(on ...bool) *FileUploadResolvab
 
 // ColumnSpanFullFn is a callback wrapper for ColumnSpanFull: the field spans the whole grid when it returns true, and
 // one column otherwise.
-func (r *FileUploadResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T] {
-	tools.SetFieldValue(&r.ColumnSpanMap, fieldUtil.ColumnSpanFullWhen(full))
+func (r *FileUploadResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) bool) *FileUploadResolvable[T] {
+	tools.SetFieldValue(&r.ColumnSpanMap, fieldutil.ColumnSpanFullWhen(full))
 	return r
 }
 
@@ -636,57 +636,57 @@ func (r *FileUploadResolvable[T]) Attributes(attributes templ.Attributes) *FileU
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *FileUploadResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) templ.Attributes) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
 // FormatStateUsing formats this field's rendered state each time it resolves.
 // It is presentation-only and does not mutate the form's submitted data.
-func (r *FileUploadResolvable[T]) FormatStateUsing(fn func(state string, ctx *ctxForm.Field[T]) (string, error)) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) FormatStateUsing(fn func(state string, ctx *ctxform.Field[T]) (string, error)) *FileUploadResolvable[T] {
 	field.NoteStateType[T, string](r.FieldNode(), "FormatStateUsing")
-	r.FormatStateUsingFn = fieldUtil.FieldStateTypeConverter(fn)
+	r.FormatStateUsingFn = fieldutil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // FormatStateUsingAs is FormatStateUsing for a state read as another type S, which the argument names: a
 // number on an Integer() input, a []string on a Multiple() field. A form's
 // Schema refuses a type the field can't hold.
-func (r *FileUploadResolvable[T]) FormatStateUsingAs[S types.Value](fn func(state S, ctx *ctxForm.Field[T]) (S, error)) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) FormatStateUsingAs[S types.Value](fn func(state S, ctx *ctxform.Field[T]) (S, error)) *FileUploadResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "FormatStateUsingAs")
-	r.FormatStateUsingFn = fieldUtil.FieldStateTypeConverter(fn)
+	r.FormatStateUsingFn = fieldutil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // MutateStateBeforeFill allows you to modify the field's state on initial form load.
-func (r *FileUploadResolvable[T]) MutateStateBeforeFill(fn func(state string, ctx *ctxForm.Field[T]) (string, error)) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) MutateStateBeforeFill(fn func(state string, ctx *ctxform.Field[T]) (string, error)) *FileUploadResolvable[T] {
 	field.NoteStateType[T, string](r.FieldNode(), "MutateStateBeforeFill")
-	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn)
+	r.MutateStateBeforeFillFn = fieldutil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // MutateStateBeforeFillAs is MutateStateBeforeFill for a state read as another type S, which the argument names: a
 // number on an Integer() input, a []string on a Multiple() field. A form's
 // Schema refuses a type the field can't hold.
-func (r *FileUploadResolvable[T]) MutateStateBeforeFillAs[S types.Value](fn func(state S, ctx *ctxForm.Field[T]) (S, error)) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) MutateStateBeforeFillAs[S types.Value](fn func(state S, ctx *ctxform.Field[T]) (S, error)) *FileUploadResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "MutateStateBeforeFillAs")
-	r.MutateStateBeforeFillFn = fieldUtil.FieldStateTypeConverter(fn)
+	r.MutateStateBeforeFillFn = fieldutil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // MutateStateBeforeValidation allows you to modify the field's state prior to running validation Rules.
-func (r *FileUploadResolvable[T]) MutateStateBeforeValidation(fn func(state string, ctx *ctxForm.Field[T]) (string, error)) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) MutateStateBeforeValidation(fn func(state string, ctx *ctxform.Field[T]) (string, error)) *FileUploadResolvable[T] {
 	field.NoteStateType[T, string](r.FieldNode(), "MutateStateBeforeValidation")
-	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn)
+	r.MutateStateBeforeValidateFn = fieldutil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // MutateStateBeforeValidationAs is MutateStateBeforeValidation for a state read as another type S, which the argument names: a
 // number on an Integer() input, a []string on a Multiple() field. A form's
 // Schema refuses a type the field can't hold.
-func (r *FileUploadResolvable[T]) MutateStateBeforeValidationAs[S types.Value](fn func(state S, ctx *ctxForm.Field[T]) (S, error)) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) MutateStateBeforeValidationAs[S types.Value](fn func(state S, ctx *ctxform.Field[T]) (S, error)) *FileUploadResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "MutateStateBeforeValidationAs")
-	r.MutateStateBeforeValidateFn = fieldUtil.FieldStateTypeConverter(fn)
+	r.MutateStateBeforeValidateFn = fieldutil.FieldStateTypeConverter(fn)
 	return r
 }
 
@@ -694,18 +694,18 @@ func (r *FileUploadResolvable[T]) MutateStateBeforeValidationAs[S types.Value](f
 // changes the field value if you applied the Live callback. Updating another field's value using the field 'Set'
 // method will run the updated fields AfterStateUpdated callback, but not its rules: they run when the form is
 // validated.
-func (r *FileUploadResolvable[T]) AfterStateUpdated(fn func(state string, ctx *ctxForm.Field[T]) (string, error)) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) AfterStateUpdated(fn func(state string, ctx *ctxform.Field[T]) (string, error)) *FileUploadResolvable[T] {
 	field.NoteStateType[T, string](r.FieldNode(), "AfterStateUpdated")
-	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
+	r.AfterStateUpdatedFn = fieldutil.FieldStateTypeConverter(fn)
 	return r
 }
 
 // AfterStateUpdatedAs is AfterStateUpdated for a state read as another type S, which the argument names: a
 // number on an Integer() input, a []string on a Multiple() field. A form's
 // Schema refuses a type the field can't hold.
-func (r *FileUploadResolvable[T]) AfterStateUpdatedAs[S types.Value](fn func(state S, ctx *ctxForm.Field[T]) (S, error)) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) AfterStateUpdatedAs[S types.Value](fn func(state S, ctx *ctxform.Field[T]) (S, error)) *FileUploadResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "AfterStateUpdatedAs")
-	r.AfterStateUpdatedFn = fieldUtil.FieldStateTypeConverter(fn)
+	r.AfterStateUpdatedFn = fieldutil.FieldStateTypeConverter(fn)
 	return r
 }
 
@@ -716,7 +716,7 @@ func (ir *FileUploadResolvable[T]) Inline(on ...bool) *FileUploadResolvable[T] {
 }
 
 // InlineFn is a callback wrapper for Inline
-func (ir *FileUploadResolvable[T]) InlineFn(value func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T] {
+func (ir *FileUploadResolvable[T]) InlineFn(value func(ctx *ctxform.Field[T]) bool) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }
@@ -728,7 +728,7 @@ func (ir *FileUploadResolvable[T]) Hidden(on ...bool) *FileUploadResolvable[T] {
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *FileUploadResolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T] {
+func (ir *FileUploadResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) bool) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
@@ -740,8 +740,8 @@ func (ir *FileUploadResolvable[T]) Visible(on ...bool) *FileUploadResolvable[T] 
 }
 
 // VisibleFn is a callback wrapper for Visible
-func (ir *FileUploadResolvable[T]) VisibleFn(value func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxForm.Field[T]) bool {
+func (ir *FileUploadResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) bool) *FileUploadResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxform.Field[T]) bool {
 		return !value(ctx)
 	})
 	return ir
@@ -754,7 +754,7 @@ func (ir *FileUploadResolvable[T]) In(allowed ...string) *FileUploadResolvable[T
 }
 
 // InFn is the dynamic variant of In; resolves the allowed set and run flag per request.
-func (ir *FileUploadResolvable[T]) InFn(fn func(ctx *ctxForm.Field[T]) (allowed []string, run bool)) *FileUploadResolvable[T] {
+func (ir *FileUploadResolvable[T]) InFn(fn func(ctx *ctxform.Field[T]) (allowed []string, run bool)) *FileUploadResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.InFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
 }
@@ -774,7 +774,7 @@ func (ir *FileUploadResolvable[T]) NotIn(disallowed ...string) *FileUploadResolv
 }
 
 // NotInFn is the dynamic variant of NotIn; resolves the disallowed set and run flag per request.
-func (ir *FileUploadResolvable[T]) NotInFn(fn func(ctx *ctxForm.Field[T]) (disallowed []string, run bool)) *FileUploadResolvable[T] {
+func (ir *FileUploadResolvable[T]) NotInFn(fn func(ctx *ctxform.Field[T]) (disallowed []string, run bool)) *FileUploadResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotInFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
 }
@@ -786,7 +786,7 @@ func (r *FileUploadResolvable[T]) Prohibited() *FileUploadResolvable[T] {
 }
 
 // ProhibitedFn runs Prohibited only when the callback returns true.
-func (r *FileUploadResolvable[T]) ProhibitedFn(fn func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) ProhibitedFn(fn func(ctx *ctxform.Field[T]) bool) *FileUploadResolvable[T] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Prohibited()))
 	return r
 }
@@ -798,7 +798,7 @@ func (r *FileUploadResolvable[T]) Prohibits(other string) *FileUploadResolvable[
 }
 
 // ProhibitsFn is the dynamic variant of Prohibits; resolves the other field name per request.
-func (r *FileUploadResolvable[T]) ProhibitsFn(fn func(ctx *ctxForm.Field[T]) (other string, run bool)) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) ProhibitsFn(fn func(ctx *ctxform.Field[T]) (other string, run bool)) *FileUploadResolvable[T] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.ProhibitsFn(field.AdaptRuleArgs2[T, string, bool](fn)))
 	return r
 }
@@ -819,7 +819,7 @@ func (r *FileUploadResolvable[T]) Required(on ...bool) *FileUploadResolvable[T] 
 
 // RequiredFn conditionally marks the field required based on the callback's return value.
 // Drives both the asterisk indicator and the validation rule per request.
-func (r *FileUploadResolvable[T]) RequiredFn(fn func(ctx *ctxForm.Field[T]) bool) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) RequiredFn(fn func(ctx *ctxform.Field[T]) bool) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&r.RequiredBool, fn)
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Required()))
 	return r
@@ -833,7 +833,7 @@ func (r *FileUploadResolvable[T]) Rules(fns ...*rules.Rule) *FileUploadResolvabl
 }
 
 // RulesFn computes this field's full rule set per request — the dynamic counterpart of Rules(...).
-func (r *FileUploadResolvable[T]) RulesFn(fn func(ctx *ctxForm.Field[T]) []*rules.Rule) *FileUploadResolvable[T] {
+func (r *FileUploadResolvable[T]) RulesFn(fn func(ctx *ctxform.Field[T]) []*rules.Rule) *FileUploadResolvable[T] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule](fn)))
 	return r
 }
@@ -845,7 +845,7 @@ func (ir *FileUploadResolvable[T]) Same(other string) *FileUploadResolvable[T] {
 }
 
 // SameFn is the dynamic variant of Same; resolves the other field name per request.
-func (ir *FileUploadResolvable[T]) SameFn(fn func(ctx *ctxForm.Field[T]) (other string, run bool)) *FileUploadResolvable[T] {
+func (ir *FileUploadResolvable[T]) SameFn(fn func(ctx *ctxform.Field[T]) (other string, run bool)) *FileUploadResolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.SameFn(field.AdaptRuleArgs2[T, string, bool](fn)))
 	return ir
 }

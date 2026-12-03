@@ -3,7 +3,7 @@ package fields_test
 import (
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field/fields"
 )
 
@@ -15,7 +15,7 @@ type toggleModel struct {
 // Every on/off builder takes an optional bool: no argument turns it on, false
 // turns it off again.
 func TestTogglesTakeAnOptionalBool(t *testing.T) {
-	ctx := &ctxForm.Field[toggleModel]{}
+	ctx := &ctxform.Field[toggleModel]{}
 
 	field := fields.NewInput[toggleModel]("Name").Disabled().Disabled(false).Hidden(false).ReadOnly(true)
 	if field.DisabledBool.Get(ctx) || field.HiddenBool.Get(ctx) || !field.ReadOnlyBool.Get(ctx) {
@@ -35,7 +35,7 @@ func TestTogglesTakeAnOptionalBool(t *testing.T) {
 }
 
 func TestRequiredFalseLeavesAFieldOptional(t *testing.T) {
-	ctx := &ctxForm.Field[toggleModel]{}
+	ctx := &ctxform.Field[toggleModel]{}
 	field := fields.NewInput[toggleModel]("Name").Required().Required(false)
 	if field.RequiredBool.Get(ctx) {
 		t.Error("Required(false) still marks the field required")

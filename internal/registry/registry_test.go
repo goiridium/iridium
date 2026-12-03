@@ -16,7 +16,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -50,7 +50,7 @@ func (m *MockCtx) Param(name string) string {
 }
 
 func (m *MockCtx) IntParam(name string, minValue, maxValue int) (int, error) {
-	ctx := ctxBase.NewContext(m.GetRequest(), m.GetWriter())
+	ctx := ctxbase.NewContext(m.GetRequest(), m.GetWriter())
 	return ctx.IntParam(name, minValue, maxValue)
 }
 

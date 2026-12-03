@@ -11,7 +11,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
@@ -94,7 +94,7 @@ func TestRepeaterKeepsTheKeysOfItsStoredRows(t *testing.T) {
 			url.Values{form.MetaFieldName: {string(meta)}})
 		live.SetPathValue("id", "1")
 		live.Header.Set("X-Iridium-Field", "Items")
-		added, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[keptRowsModel], *form.FormConcrete, *ctxForm.FormSubmit[keptRowsModel]](
+		added, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[keptRowsModel], *form.FormConcrete, *ctxform.FormSubmit[keptRowsModel]](
 			httptest.NewRecorder(), live, resolvers.FormResolverLive, resolvable,
 		)
 		if err != nil {
@@ -120,7 +120,7 @@ func TestRepeaterKeepsTheKeysOfItsStoredRows(t *testing.T) {
 		forged.SetPathValue("id", "1")
 		forged.Header.Set("HX-Request", "true")
 		forged.Header.Set("HX-Current-URL", "/shown-key/1/edit")
-		_, _ = registry.ResolveConcreteWithRequest[*form.FormResolvable[keptRowsModel], *form.FormConcrete, *ctxForm.FormSubmit[keptRowsModel]](
+		_, _ = registry.ResolveConcreteWithRequest[*form.FormResolvable[keptRowsModel], *form.FormConcrete, *ctxform.FormSubmit[keptRowsModel]](
 			httptest.NewRecorder(), forged, resolvers.FormResolverAction, resolvable,
 		)
 

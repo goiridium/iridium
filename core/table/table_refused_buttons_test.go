@@ -9,7 +9,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/action/actions"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
@@ -60,8 +60,8 @@ func renderRows(t *testing.T, definition *table.TableDefinition[renderedTableMod
 func TestRefusedActionsShowNoButton(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}, {ID: 2, Status: "pending"}}
 	d := slicedriver.New(&rows, nil)
-	run := func(*ctxTable.TableRowAction[renderedTableModel]) error { return nil }
-	rowOneOnly := func(ctx *ctxTable.TableRowAction[renderedTableModel]) bool {
+	run := func(*ctxtable.TableRowAction[renderedTableModel]) error { return nil }
+	rowOneOnly := func(ctx *ctxtable.TableRowAction[renderedTableModel]) bool {
 		return ctx.Model != nil && ctx.Model.ID == 1
 	}
 
@@ -79,7 +79,7 @@ func TestRefusedActionsShowNoButton(t *testing.T) {
 	t.Run("grouped action", func(t *testing.T) {
 		_, byID := renderRows(t, table.New[renderedTableModel](d).ID("events").RightClickContextMenu().GroupedActions(
 			tableactions.NewRowGroupedActions[renderedTableModel]().MenuActions(
-				actions.NewMenuAction[*ctxTable.TableRowAction[renderedTableModel], renderedTableModel]("pin").
+				actions.NewMenuAction[*ctxtable.TableRowAction[renderedTableModel], renderedTableModel]("pin").
 					Callback(run).Can(rowOneOnly))))
 		if !strings.Contains(byID["1"], "toggleAnchoredRowMenu") || !strings.Contains(byID["1"], "/pin") {
 			t.Error("row 1, which Can allows, shows no actions menu with pin")
@@ -104,8 +104,8 @@ func TestRefusedActionsShowNoButton(t *testing.T) {
 	t.Run("header action", func(t *testing.T) {
 		body, _ := renderRows(t, table.New[renderedTableModel](d).ID("events").HeaderActions(
 			tableactions.NewHeaderAction[renderedTableModel]("export").
-				Callback(func(*ctxTable.Table[renderedTableModel]) error { return nil }).
-				Can(func(*ctxTable.Table[renderedTableModel]) bool { return false })))
+				Callback(func(*ctxtable.Table[renderedTableModel]) error { return nil }).
+				Can(func(*ctxtable.Table[renderedTableModel]) bool { return false })))
 		if strings.Contains(body, "header-actions/export") {
 			t.Error("a header action Can refuses shows its button")
 		}
@@ -114,7 +114,7 @@ func TestRefusedActionsShowNoButton(t *testing.T) {
 	t.Run("a Can that panics at render", func(t *testing.T) {
 		_, byID := renderRows(t, table.New[renderedTableModel](d).ID("events").RowActions(
 			tableactions.NewRowAction[renderedTableModel]("archive").Driver(d).Callback(run).
-				Can(func(ctx *ctxTable.TableRowAction[renderedTableModel]) bool {
+				Can(func(ctx *ctxtable.TableRowAction[renderedTableModel]) bool {
 					if ctx.Model.ID == 2 {
 						panic("needs the posted form")
 					}
@@ -128,8 +128,8 @@ func TestRefusedActionsShowNoButton(t *testing.T) {
 	t.Run("bulk action keeps its button", func(t *testing.T) {
 		body, _ := renderRows(t, table.New[renderedTableModel](d).ID("events").BulkActions(
 			tableactions.NewBulkAction[renderedTableModel]("archive-all").Driver(d).
-				Callback(func(*ctxTable.TableBulkAction[renderedTableModel]) error { return nil }).
-				Can(func(*ctxTable.TableBulkAction[renderedTableModel]) bool { return false })))
+				Callback(func(*ctxtable.TableBulkAction[renderedTableModel]) error { return nil }).
+				Can(func(*ctxtable.TableBulkAction[renderedTableModel]) bool { return false })))
 		if !strings.Contains(body, "bulk-actions/archive-all") {
 			t.Error("the bulk action's button is gone; its Can needs the selection, so it stays")
 		}

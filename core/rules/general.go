@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/i18n"
 )
 
@@ -18,7 +18,7 @@ import (
 func Single() *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			if len(value) > 1 {
 				return NewValidationError(i18n.T(ctx, "validation.single"))
 			}
@@ -28,14 +28,14 @@ func Single() *Rule {
 }
 
 // SingleFn runs Single only when the callback returns true.
-func SingleFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Single()) }
+func SingleFn(fn func(ctx ctxrules.ICtxRule) bool) *Rule { return Conditional(fn, Single()) }
 
 // Required fails if no value is provided, or all values are blank after trimming.
 func Required() *Rule {
 	return &Rule{
 		required:          true,
 		CurrentlyRequired: true,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			if len(value) == 0 {
 				return NewValidationError(i18n.T(ctx, "validation.required"))
 			}
@@ -53,7 +53,7 @@ func Required() *Rule {
 func Prohibited() *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			if len(value) > 0 {
 				for _, s := range value {
 					if strings.TrimSpace(s) != "" {
@@ -67,13 +67,13 @@ func Prohibited() *Rule {
 }
 
 // ProhibitedFn runs Prohibited only when the callback returns true.
-func ProhibitedFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Prohibited()) }
+func ProhibitedFn(fn func(ctx ctxrules.ICtxRule) bool) *Rule { return Conditional(fn, Prohibited()) }
 
 // Prohibits fails if this field has a value and the named other field also has a value.
 func Prohibits(other string) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			thisPresent := false
 			for _, s := range value {
 				if strings.TrimSpace(s) != "" {
@@ -98,9 +98,9 @@ func Prohibits(other string) *Rule {
 }
 
 // ProhibitsFn is the dynamic variant of Prohibits; resolves the other field name per request.
-func ProhibitsFn(fn func(ctx ctxRules.ICtxRule) (other string, run bool)) *Rule {
+func ProhibitsFn(fn func(ctx ctxrules.ICtxRule) (other string, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			other, run := fn(ctx)
 			if !run {
 				return nil
@@ -113,7 +113,7 @@ func ProhibitsFn(fn func(ctx ctxRules.ICtxRule) (other string, run bool)) *Rule 
 // MaxLength fails if any non-empty value exceeds length runes.
 func MaxLength(length int) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			if slices.ContainsFunc(value, func(s string) bool {
 				if s == "" {
 					return false
@@ -128,9 +128,9 @@ func MaxLength(length int) *Rule {
 }
 
 // MaxLengthFn is the dynamic variant of MaxLength; resolves the limit per request.
-func MaxLengthFn(fn func(ctx ctxRules.ICtxRule) (length int, run bool)) *Rule {
+func MaxLengthFn(fn func(ctx ctxrules.ICtxRule) (length int, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			length, run := fn(ctx)
 			if !run {
 				return nil
@@ -143,7 +143,7 @@ func MaxLengthFn(fn func(ctx ctxRules.ICtxRule) (length int, run bool)) *Rule {
 // MinLength fails if any non-empty value is shorter than length runes.
 func MinLength(length int) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			if slices.ContainsFunc(value, func(s string) bool {
 				if s == "" {
 					return false
@@ -158,9 +158,9 @@ func MinLength(length int) *Rule {
 }
 
 // MinLengthFn is the dynamic variant of MinLength; resolves the minimum per request.
-func MinLengthFn(fn func(ctx ctxRules.ICtxRule) (length int, run bool)) *Rule {
+func MinLengthFn(fn func(ctx ctxrules.ICtxRule) (length int, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			length, run := fn(ctx)
 			if !run {
 				return nil
@@ -173,7 +173,7 @@ func MinLengthFn(fn func(ctx ctxRules.ICtxRule) (length int, run bool)) *Rule {
 // ExactLength fails if any non-empty value is not exactly length runes.
 func ExactLength(length int) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -188,9 +188,9 @@ func ExactLength(length int) *Rule {
 }
 
 // ExactLengthFn is the dynamic variant of ExactLength; resolves the required length per request.
-func ExactLengthFn(fn func(ctx ctxRules.ICtxRule) (length int, run bool)) *Rule {
+func ExactLengthFn(fn func(ctx ctxrules.ICtxRule) (length int, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			length, run := fn(ctx)
 			if !run {
 				return nil
@@ -203,7 +203,7 @@ func ExactLengthFn(fn func(ctx ctxRules.ICtxRule) (length int, run bool)) *Rule 
 // LengthBetween fails if any non-empty value's rune count is outside [min, max].
 func LengthBetween(min, max int) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -218,9 +218,9 @@ func LengthBetween(min, max int) *Rule {
 }
 
 // LengthBetweenFn is the dynamic variant of LengthBetween; resolves min and max per request.
-func LengthBetweenFn(fn func(ctx ctxRules.ICtxRule) (min, max int, run bool)) *Rule {
+func LengthBetweenFn(fn func(ctx ctxrules.ICtxRule) (min, max int, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			min, max, run := fn(ctx)
 			if !run {
 				return nil
@@ -233,7 +233,7 @@ func LengthBetweenFn(fn func(ctx ctxRules.ICtxRule) (min, max int, run bool)) *R
 // Bail runs the given rules in order and stops on the first failure.
 func Bail(rulesList ...IRule) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, r := range rulesList {
 				if err := r.Validate(ctx, value); err != nil {
 					return err
@@ -248,7 +248,7 @@ func Bail(rulesList ...IRule) *Rule {
 // Useful for asserting a readonly field was not tampered with.
 func Is(expected []string) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			if len(value) != len(expected) {
 				return NewValidationError(i18n.T(ctx, "validation.readonly_modified"))
 			}
@@ -263,9 +263,9 @@ func Is(expected []string) *Rule {
 }
 
 // IsFn is the dynamic variant of Is; resolves the expected values per request.
-func IsFn(fn func(ctx ctxRules.ICtxRule) (expected []string, run bool)) *Rule {
+func IsFn(fn func(ctx ctxrules.ICtxRule) (expected []string, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			expected, run := fn(ctx)
 			if !run {
 				return nil

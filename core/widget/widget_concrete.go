@@ -29,7 +29,7 @@ func (cw *WidgetConcrete) IsHidden() bool {
 }
 
 // GetColumnSpan returns how many columns of the page's widget grid this widget
-// occupies, per breakpoint. Satisfies fieldUtil.HasColumnSpan.
+// occupies, per breakpoint. Satisfies fieldutil.HasColumnSpan.
 func (cw *WidgetConcrete) GetColumnSpan() map[string]int {
 	return cw.ColumnSpanMap
 }

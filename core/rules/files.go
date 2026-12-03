@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/i18n"
 )
 
@@ -19,7 +19,7 @@ type FileRuleData interface {
 }
 
 type RuleValidationCallback func(
-	ctx ctxRules.ICtxRule,
+	ctx ctxrules.ICtxRule,
 	files []FileRuleData,
 ) error
 
@@ -38,7 +38,7 @@ type FileRule struct {
 func MaxFileSize(sizeBytes int64) *FileRule {
 	return &FileRule{
 		PerFile: true,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
 				if f.GetSize() > sizeBytes {
 					return NewValidationError(i18n.T(ctx, "validation.file_size_max", readableSize(ctx, sizeBytes)))
@@ -52,7 +52,7 @@ func MaxFileSize(sizeBytes int64) *FileRule {
 
 func MaxFileCount(count int) *FileRule {
 	return &FileRule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, files []FileRuleData) error {
 			if len(files) > count {
 				return NewValidationError(i18n.T(ctx, "validation.file_count_max", count))
 			}
@@ -63,7 +63,7 @@ func MaxFileCount(count int) *FileRule {
 
 func MaxDirSizeBytes(bytes int64) *FileRule {
 	return &FileRule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, files []FileRuleData) error {
 			var size int64
 			for _, f := range files {
 				size += f.GetSize()
@@ -80,7 +80,7 @@ func AllowedExtensions(extensions []string) *FileRule {
 	extensions = normalizeExtensions(extensions)
 	return &FileRule{
 		PerFile: true,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
 				ext := normalizeExtension(f.GetExtension())
 				if !slices.Contains(extensions, ext) {
@@ -96,7 +96,7 @@ func BlockedExtensions(extensions []string) *FileRule {
 	extensions = normalizeExtensions(extensions)
 	return &FileRule{
 		PerFile: true,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
 				ext := normalizeExtension(f.GetExtension())
 				if slices.Contains(extensions, ext) {
@@ -125,7 +125,7 @@ func BlockedExtensions(extensions []string) *FileRule {
 func AllowedMIMETypes(mimeTypes []string) *FileRule {
 	return &FileRule{
 		PerFile: true,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
 				if !mimeTypeAllowed(f.GetMIMEType(), f.GetExtension(), mimeTypes) {
 					return NewValidationError(i18n.T(ctx, "validation.file_mime_not_allowed", f.GetMIMEType()))
@@ -261,7 +261,7 @@ func mediaType(value string) string {
 func MaxFilenameLength(length int) *FileRule {
 	return &FileRule{
 		PerFile: true,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, files []FileRuleData) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, files []FileRuleData) error {
 			for _, f := range files {
 				// Characters, as the uploader counts them, not bytes.
 				if utf8.RuneCountInString(f.GetName()) > length {
@@ -307,7 +307,7 @@ var sizeUnits = []string{"ui.size.bytes", "ui.size.kilobytes", "ui.size.megabyte
 // readableSize writes a size as the user reads it: in the largest unit it is
 // at least one of, with at most one decimal, in the locale's words and
 // decimal separator ("5 MB", "1,5 Mo").
-func readableSize(ctx ctxRules.ICtxRule, bytes int64) string {
+func readableSize(ctx ctxrules.ICtxRule, bytes int64) string {
 	value := float64(bytes)
 	unit := 0
 	for value >= 1024 && unit < len(sizeUnits)-1 {

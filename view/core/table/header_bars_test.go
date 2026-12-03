@@ -8,7 +8,7 @@ import (
 
 	"github.com/PuerkitoBio/goquery"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/iridium/id"
 	coretable "github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column"
@@ -24,7 +24,7 @@ import (
 // header say where they are.
 func TestTheContainerSaysWhenNoHeaderBarSitsAboveItsRows(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
-	name := columns.NewText[struct{}]("Name").Sortable().Resolve(&ctxDriver.Column{})
+	name := columns.NewText[struct{}]("Name").Sortable().Resolve(&ctxdriver.Column{})
 	instance := func(change func(*coretable.TableInstance)) *coretable.TableInstance {
 		table := &coretable.TableInstance{
 			FEIDable:                id.StaticFEIDable("cities"),

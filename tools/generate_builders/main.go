@@ -36,7 +36,7 @@ type FieldConfig struct {
 	RuleFieldPrefix string
 	// NavContext is the user-facing context type of the generated Navigation*/
 	// PageTab* Fn variants. Navigation metadata is resolved per user (not per
-	// record), so this is always *ctxPanel.PanelPage even for record pages,
+	// record), so this is always *ctxpanel.PanelPage even for record pages,
 	// whose other Fn variants (TitleFn etc.) use their natural Option1 context.
 	NavContext string
 	// StateCheck is the type a form field's state must read as for ctx.Set to
@@ -203,10 +203,10 @@ func builderConfigs() []FieldConfig {
 		{Name: "SelectColumn", FilePath: "core/table/column/columns/select_column_resolvable.go", TemplateType: TemplateResolvableTableColumns, RuleGroups: []string{"general", "array", "string"}, RuleTypeParams: "T", RuleFieldPrefix: "SelectField."},
 
 		// Pages
-		{Name: "CustomPanelPage", FilePath: "core/page/pages/custom_panel_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxPanel.PanelPage", Option2: "any", NavContext: "*ctxPanel.PanelPage"},
-		{Name: "PanelTablePage[T]", FilePath: "core/page/pages/panel_table_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxPanel.PanelPage", Option2: "T", NavContext: "*ctxPanel.PanelPage"},
-		{Name: "PanelFormPage[T]", FilePath: "core/page/pages/panel_form_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxPanel.PanelPage", Option2: "T", NavContext: "*ctxPanel.PanelPage"},
-		{Name: "PanelFormRecordPage[T]", FilePath: "core/page/pages/panel_form_record_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxPanel.PanelPageRecord[T]", Option2: "T", Option3: "*actions.ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T]", NavContext: "*ctxPanel.PanelPage"},
+		{Name: "CustomPanelPage", FilePath: "core/page/pages/custom_panel_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxpanel.PanelPage", Option2: "any", NavContext: "*ctxpanel.PanelPage"},
+		{Name: "PanelTablePage[T]", FilePath: "core/page/pages/panel_table_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxpanel.PanelPage", Option2: "T", NavContext: "*ctxpanel.PanelPage"},
+		{Name: "PanelFormPage[T]", FilePath: "core/page/pages/panel_form_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxpanel.PanelPage", Option2: "T", NavContext: "*ctxpanel.PanelPage"},
+		{Name: "PanelFormRecordPage[T]", FilePath: "core/page/pages/panel_form_record_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxpanel.PanelPageRecord[T]", Option2: "T", Option3: "*actions.ActionResolvable[*ctxpanel.PanelPageRecord[T], *ctxpanel.PanelPageRecord[T], T]", NavContext: "*ctxpanel.PanelPage"},
 
 		// Filters: shared resolvable methods generated onto the *Resolvable types.
 		// (Tab is hand-written because it has no bfield block.)
@@ -220,9 +220,9 @@ func builderConfigs() []FieldConfig {
 		// variants receive: the chart's own Context, the widget context for
 		// the others.
 		{Name: "ChartWidget", FilePath: "core/widget/chart/chart_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[Context]", Option2: "Context"},
-		{Name: "TableWidget", FilePath: "core/widget/tablewidget/table_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[M]", Option2: "*ctxWidget.Widget"},
-		{Name: "FormWidget", FilePath: "core/widget/formwidget/form_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[M]", Option2: "*ctxWidget.Widget"},
-		{Name: "StatsWidget", FilePath: "core/widget/stats/stats_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "", Option2: "*ctxWidget.Widget"},
+		{Name: "TableWidget", FilePath: "core/widget/tablewidget/table_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[M]", Option2: "*ctxwidget.Widget"},
+		{Name: "FormWidget", FilePath: "core/widget/formwidget/form_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "[M]", Option2: "*ctxwidget.Widget"},
+		{Name: "StatsWidget", FilePath: "core/widget/stats/stats_widget_resolvable.go", TemplateType: TemplateWidgets, Option1: "", Option2: "*ctxwidget.Widget"},
 	}
 }
 

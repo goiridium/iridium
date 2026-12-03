@@ -3,7 +3,7 @@ package resources
 import (
 	"time"
 
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -17,7 +17,7 @@ func getColourForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionReso
 	return form.New[City](driver).
 		Schema(
 			fields.NewInput[City]("Name").Live().Debounce(50*time.Millisecond).
-				AfterStateUpdated(func(state string, ctx *ctxForm.Field[City]) (string, error) {
+				AfterStateUpdated(func(state string, ctx *ctxform.Field[City]) (string, error) {
 					if state == "ocean" {
 						_ = ctx.Set("Notes", "#0077be")
 					}
@@ -28,7 +28,7 @@ func getColourForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionReso
 				DefaultValue("#FF8800").
 				ReadOnly(),
 		).
-		Action(func(ctx *ctxForm.FormSubmit[City]) error {
+		Action(func(ctx *ctxform.FormSubmit[City]) error {
 			return nil
 		})
 }

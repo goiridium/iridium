@@ -10,7 +10,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/view/root/app"
@@ -81,7 +81,7 @@ func TestSidebarStyleFnPicksTheStylePerRequest(t *testing.T) {
 	}
 	p := panel.New(http.NewServeMux()).
 		SidebarStyle(panel.SidebarTraditional).
-		SidebarStyleFn(func(ctx *ctxBase.Context) panel.SidebarStyle {
+		SidebarStyleFn(func(ctx *ctxbase.Context) panel.SidebarStyle {
 			if ctx.GetRequest().URL.Query().Get("style") == "classic" {
 				return panel.SidebarTraditional
 			}

@@ -12,7 +12,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files"
@@ -118,7 +118,7 @@ func TestCustomActionKeepsPromotedUploads(t *testing.T) {
 		ID("attachment").
 		Operation("create").
 		Schema(fields.NewFileUpload[attachmentModel]("Document", uploads).Path("documents")).
-		Action(func(ctx *ctxForm.FormSubmit[attachmentModel]) error {
+		Action(func(ctx *ctxform.FormSubmit[attachmentModel]) error {
 			model, err := ctx.FormModel()
 			if err != nil {
 				return err
@@ -151,9 +151,9 @@ func TestCustomActionKeepsPromotedUploads(t *testing.T) {
 // An action that fails or halts removes the uploads its submission promoted:
 // nothing references them.
 func TestFailedActionRemovesItsPromotedUploads(t *testing.T) {
-	for name, fail := range map[string]func(*ctxForm.FormSubmit[attachmentModel]) error{
-		"error": func(*ctxForm.FormSubmit[attachmentModel]) error { return errors.New("payment failed") },
-		"halt":  func(ctx *ctxForm.FormSubmit[attachmentModel]) error { return ctx.Halt("Payment failed") },
+	for name, fail := range map[string]func(*ctxform.FormSubmit[attachmentModel]) error{
+		"error": func(*ctxform.FormSubmit[attachmentModel]) error { return errors.New("payment failed") },
+		"halt":  func(ctx *ctxform.FormSubmit[attachmentModel]) error { return ctx.Halt("Payment failed") },
 	} {
 		t.Run(name, func(t *testing.T) {
 			configureStatefulForms(t)
@@ -326,7 +326,7 @@ func TestFailedParallelSaveKeepsTheOtherSavesUpload(t *testing.T) {
 		ID("attachment").
 		Operation("create").
 		Schema(fields.NewFileUpload[attachmentModel]("Document", racedMoveDriver{driver}).Path("documents")).
-		Action(func(ctx *ctxForm.FormSubmit[attachmentModel]) error {
+		Action(func(ctx *ctxform.FormSubmit[attachmentModel]) error {
 			return ctx.Halt("This attachment is already saved")
 		})
 	resolvable := form.NewFormResolvable("attachments", definition)

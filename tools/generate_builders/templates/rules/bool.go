@@ -14,7 +14,7 @@ func (ir *{{.Name}}Resolvable[T]) Accepted() *{{.Name}}Resolvable[T] {
 }
 
 // AcceptedFn runs Accepted only when the callback returns true.
-func (ir *{{.Name}}Resolvable[T]) AcceptedFn(fn func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) AcceptedFn(fn func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Accepted()))
 	return ir
 }
@@ -28,7 +28,7 @@ func (ir *{{.Name}}Resolvable[T]) Boolean() *{{.Name}}Resolvable[T] {
 }
 
 // BooleanFn runs Boolean only when the callback returns true.
-func (ir *{{.Name}}Resolvable[T]) BooleanFn(fn func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) BooleanFn(fn func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Boolean()))
 	return ir
 }
@@ -42,7 +42,7 @@ func (ir *{{.Name}}Resolvable[T]) Declined() *{{.Name}}Resolvable[T] {
 }
 
 // DeclinedFn runs Declined only when the callback returns true.
-func (ir *{{.Name}}Resolvable[T]) DeclinedFn(fn func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) DeclinedFn(fn func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Declined()))
 	return ir
 }

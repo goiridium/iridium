@@ -10,7 +10,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -43,7 +43,7 @@ func TestSingleUploadFieldRefusesSeveralFilesOnSave(t *testing.T) {
 				ID("attachment").
 				Operation("create").
 				Schema(document).
-				Action(func(ctx *ctxForm.FormSubmit[attachmentModel]) error {
+				Action(func(ctx *ctxform.FormSubmit[attachmentModel]) error {
 					ran = true
 					return nil
 				})
@@ -130,11 +130,11 @@ func TestMultipleUploadTypedCallbacksSeeEveryFile(t *testing.T) {
 		ID("attachments-typed").
 		Operation("create").
 		Schema(fields.NewFileUpload[attachmentModel]("Document", uploads).Path("documents").Multiple().
-			MutateStateBeforeValidationAs(func(state []string, ctx *ctxForm.Field[attachmentModel]) ([]string, error) {
+			MutateStateBeforeValidationAs(func(state []string, ctx *ctxform.Field[attachmentModel]) ([]string, error) {
 				seen = state
 				return state, nil
 			})).
-		Action(func(ctx *ctxForm.FormSubmit[attachmentModel]) error { return nil })
+		Action(func(ctx *ctxform.FormSubmit[attachmentModel]) error { return nil })
 	resolvable := form.NewFormResolvable("attachments-typed", definition)
 	mux := http.NewServeMux()
 	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))

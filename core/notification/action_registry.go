@@ -5,8 +5,8 @@ import (
 	"sync"
 
 	"github.com/goiridium/iridium/core/action/actions"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxNotification"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxnotification"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -14,12 +14,12 @@ import (
 
 type registeredAction interface {
 	IAction
-	resolve(ctxBase.CustomContext, ActionInvocation, string, bool, string, string) (actions.IActionConcrete, error)
+	resolve(ctxbase.CustomContext, ActionInvocation, string, bool, string, string) (actions.IActionConcrete, error)
 	execute(http.ResponseWriter, *http.Request)
 }
 
 type registeredNotificationAction[T any] struct {
-	definition *actions.ActionResolvable[*ctxNotification.Action[T], *ctxNotification.Action[T], any]
+	definition *actions.ActionResolvable[*ctxnotification.Action[T], *ctxnotification.Action[T], any]
 }
 
 var notificationActions = struct {
@@ -29,7 +29,7 @@ var notificationActions = struct {
 
 // Register stores a fully configured definition and returns its type-erased
 // handle for use with Invoke.
-func Register[T any](definition *actions.ActionResolvable[*ctxNotification.Action[T], *ctxNotification.Action[T], any]) IAction {
+func Register[T any](definition *actions.ActionResolvable[*ctxnotification.Action[T], *ctxnotification.Action[T], any]) IAction {
 	if definition == nil {
 		panic("notification action cannot be nil")
 	}

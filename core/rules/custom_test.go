@@ -6,15 +6,15 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/i18n"
 )
 
 type otherTestModel struct{}
 
 // validateRecovering runs a rule and reports a panic as an error.
-func validateRecovering(rule IRule, ctx ctxRules.ICtxRule, value []string) (err error, panicked any) {
+func validateRecovering(rule IRule, ctx ctxrules.ICtxRule, value []string) (err error, panicked any) {
 	defer func() { panicked = recover() }()
 	return rule.Validate(ctx, value), nil
 }
@@ -30,10 +30,10 @@ func TestCustomRuleOnAnotherModelFailsTheFieldWithoutPanicking(t *testing.T) {
 	t.Cleanup(func() { config.Config.EnableInternalAsserts = previous })
 
 	ran := false
-	other := Custom[otherTestModel](func(*ctxForm.Field[otherTestModel]) error { ran = true; return nil })
+	other := Custom[otherTestModel](func(*ctxform.Field[otherTestModel]) error { ran = true; return nil })
 	for name, tc := range map[string]struct {
 		rule IRule
-		ctx  ctxRules.ICtxRule
+		ctx  ctxrules.ICtxRule
 	}{
 		"a rule for another model":             {other, NewFieldContext()},
 		"inside Bail":                          {Bail(other), NewFieldContext()},

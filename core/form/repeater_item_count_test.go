@@ -10,7 +10,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
@@ -61,7 +61,7 @@ func newRepCountHarness(t *testing.T, row repCountModel) *repCountHarness {
 		repeater.NewRepeater[repCountModel]("tagged_lines").
 			Schema(fields.NewInput[repCountModel]("Text")),
 	)
-	h.resolvable = form.NewFormResolvable("rc/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[repCountModel]) error {
+	h.resolvable = form.NewFormResolvable("rc/{id}", definition).Action(func(ctx *ctxform.FormSubmit[repCountModel]) error {
 		_, err := ctx.Save()
 		return err
 	})
@@ -220,7 +220,7 @@ func TestSavingKeepsRepeatersTheUserCannotChange(t *testing.T) {
 		repeater.NewRepeater[repLockedModel]("Editable").Deletable().
 			Schema(fields.NewInput[repLockedModel]("Text")),
 	)
-	resolvable := form.NewFormResolvable("rl/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[repLockedModel]) error {
+	resolvable := form.NewFormResolvable("rl/{id}", definition).Action(func(ctx *ctxform.FormSubmit[repLockedModel]) error {
 		_, err := ctx.Save()
 		return err
 	})
@@ -292,13 +292,13 @@ func TestFillModelRepeaterKeepsBlankItemsThroughFormModel(t *testing.T) {
 	stored := repCommentsModel{Comments: []repCountComment{{"a"}, {""}, {"c"}}}
 	var saved *repCommentsModel
 	definition := form.New[repCommentsModel](nil).ID("oc").
-		FillModel(func(*ctxForm.FormSubmit[repCommentsModel]) (*repCommentsModel, error) {
+		FillModel(func(*ctxform.FormSubmit[repCommentsModel]) (*repCommentsModel, error) {
 			copied := stored
 			return &copied, nil
 		}).
 		Schema(repeater.NewRepeater[repCommentsModel]("Comments").Deletable().Reorderable().
 			Schema(fields.NewInput[repCommentsModel]("Comment")))
-	resolvable := form.NewFormResolvable("oc", definition).Action(func(ctx *ctxForm.FormSubmit[repCommentsModel]) error {
+	resolvable := form.NewFormResolvable("oc", definition).Action(func(ctx *ctxform.FormSubmit[repCommentsModel]) error {
 		model, err := ctx.FormModel()
 		saved = model
 		return err

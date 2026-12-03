@@ -3,14 +3,14 @@ package rules
 import (
 	"errors"
 
-	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 )
 
 // This file holds the "dynamic" rule constructors: variants whose arguments
 // (and whether they run at all) are resolved at validation time from a callback
 // rather than fixed when the form is defined. They deliberately take the
-// non-generic ctxRules.ICtxRule so the rules package never needs to be generic -
-// the field builders wrap a typed func(*ctxForm.Field[T]) ... via
+// non-generic ctxrules.ICtxRule so the rules package never needs to be generic -
+// the field builders wrap a typed func(*ctxform.Field[T]) ... via
 // field.AdaptRuleCtx / AdaptRuleArgsN before handing it here.
 //
 // Convention: every dynamic arg callback returns its argument(s) followed by a
@@ -26,12 +26,12 @@ import (
 // rule contributes no requiredness, and when true it defers to the wrapped
 // rule's own (possibly dynamic) Required. This is what lets toggling a Required
 // rule off also clear the field's required state.
-func Conditional(predicate func(ctx ctxRules.ICtxRule) bool, rule *Rule) *Rule {
+func Conditional(predicate func(ctx ctxrules.ICtxRule) bool, rule *Rule) *Rule {
 	return &Rule{
-		RequiredFn: func(ctx ctxRules.ICtxRule) bool {
+		RequiredFn: func(ctx ctxrules.ICtxRule) bool {
 			return predicate(ctx) && rule.Required(ctx)
 		},
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			if !predicate(ctx) {
 				return nil
 			}
@@ -45,9 +45,9 @@ func Conditional(predicate func(ctx ctxRules.ICtxRule) bool, rule *Rule) *Rule {
 // and their results aggregated; requiredness is the OR of the resolved rules'
 // (possibly dynamic) Required, so a Required rule surfaced dynamically still
 // marks the field required after validation.
-func Dynamic(fn func(ctx ctxRules.ICtxRule) []*Rule) *Rule {
+func Dynamic(fn func(ctx ctxrules.ICtxRule) []*Rule) *Rule {
 	return &Rule{
-		RequiredFn: func(ctx ctxRules.ICtxRule) bool {
+		RequiredFn: func(ctx ctxrules.ICtxRule) bool {
 			for _, r := range fn(ctx) {
 				if r != nil && r.Required(ctx) {
 					return true
@@ -55,7 +55,7 @@ func Dynamic(fn func(ctx ctxRules.ICtxRule) []*Rule) *Rule {
 			}
 			return false
 		},
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			var errs []error
 			for _, r := range fn(ctx) {
 				if r == nil {

@@ -10,12 +10,12 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/blocks/config"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
-type ButtonResolvable[Context ctxBase.CustomContext] struct {
+type ButtonResolvable[Context ctxbase.CustomContext] struct {
 	NameStr                  string
 	LabelStr                 tools.Resolvable[Context, string]
 	TooltipStr               tools.Resolvable[Context, string]
@@ -33,7 +33,7 @@ type ButtonResolvable[Context ctxBase.CustomContext] struct {
 	AttributesMap            tools.Resolvable[Context, map[string]any]
 }
 
-func NewButtonResolvable[Context ctxBase.CustomContext](name string) *ButtonResolvable[Context] {
+func NewButtonResolvable[Context ctxbase.CustomContext](name string) *ButtonResolvable[Context] {
 	RegisterButtonResolversWithContext[Context]()
 	return &ButtonResolvable[Context]{
 		NameStr:       name,

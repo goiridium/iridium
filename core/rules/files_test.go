@@ -3,7 +3,7 @@ package rules
 import (
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/i18n"
 )
 
@@ -26,7 +26,7 @@ func runRule(t *testing.T, rule *FileRule, files []FileRuleData) error {
 		t.Fatalf("rule or ValidationCallback is nil")
 	}
 
-	var ctx ctxRules.ICtxRule
+	var ctx ctxrules.ICtxRule
 	return rule.ValidationCallback(ctx, files)
 }
 

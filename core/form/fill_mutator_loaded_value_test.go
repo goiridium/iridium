@@ -12,7 +12,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
@@ -20,7 +20,7 @@ import (
 )
 
 type fillMutatorDevice struct {
-	ID  uint
+	ID   uint
 	Code int
 }
 
@@ -37,10 +37,10 @@ func TestFillMutatorReceivesTheLoadedValue(t *testing.T) {
 	rows := []fillMutatorDevice{{ID: 1, Code: 80}}
 	var received []string
 	dev := fields.NewSelect[fillMutatorDevice]("Code").
-		OptionsFn(func(*ctxForm.Field[fillMutatorDevice]) []collections.Pair[string, string] {
+		OptionsFn(func(*ctxform.Field[fillMutatorDevice]) []collections.Pair[string, string] {
 			return []collections.Pair[string, string]{{Key: "0", Value: "Unit 1"}, {Key: "1", Value: "Unit 2"}}
 		}).
-		MutateStateBeforeFill(func(state string, _ *ctxForm.Field[fillMutatorDevice]) (string, error) {
+		MutateStateBeforeFill(func(state string, _ *ctxform.Field[fillMutatorDevice]) (string, error) {
 			received = append(received, state)
 			unit, err := strconv.Atoi(state)
 			if err != nil || unit < 80 {
@@ -79,7 +79,7 @@ func TestFillMutatorReceivesTheDefaultForAnEmptyValue(t *testing.T) {
 	var received []string
 	dev := fields.NewInput[fillMutatorDevice]("Code").
 		DefaultValue("81").
-		MutateStateBeforeFill(func(state string, _ *ctxForm.Field[fillMutatorDevice]) (string, error) {
+		MutateStateBeforeFill(func(state string, _ *ctxform.Field[fillMutatorDevice]) (string, error) {
 			received = append(received, state)
 			return state, nil
 		})

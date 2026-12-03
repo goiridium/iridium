@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/network/request"
 )
@@ -32,7 +32,7 @@ func TestPaddingFiltersCannotDropADisabledFilterLock(t *testing.T) {
 			definition := disabledFilterTable(filters.NewSelect[renderedTableModel]("Status").
 				Disabled().
 				DefaultValue("shipped")).
-				OnTableRequest(func(_ *ctxDriver.Table, state request.TableRequest) request.TableRequest { return state })
+				OnTableRequest(func(_ *ctxdriver.Table, state request.TableRequest) request.TableRequest { return state })
 			if got := renderedRowIDs(responseBody(t, serveTable(t, definition, url))); got != "1" {
 				t.Fatalf("rows %q, want 1: padding filters dropped the disabled filter's lock", got)
 			}
@@ -49,7 +49,7 @@ func TestPaddingFiltersCannotDropAFilterSetInOnTableRequest(t *testing.T) {
 	} {
 		t.Run(url[:strings.Index(url, "?")], func(t *testing.T) {
 			definition := disabledFilterTable(filters.NewSelect[renderedTableModel]("Status")).
-				OnTableRequest(func(_ *ctxDriver.Table, state request.TableRequest) request.TableRequest {
+				OnTableRequest(func(_ *ctxdriver.Table, state request.TableRequest) request.TableRequest {
 					kept := state.Filters[:0]
 					for _, f := range state.Filters {
 						if f.Name != "Status" {

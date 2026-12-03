@@ -10,9 +10,9 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
-	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
+	"github.com/goiridium/iridium/core/context/ctxwidget"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/widget/formwidget"
@@ -33,7 +33,7 @@ func TestFailingWidgetRendersInlineErrorInsteadOfBreakingThePage(t *testing.T) {
 	batch.RegisterUserType[widgetFailureModel]()
 
 	failing := formwidget.New("settings", form.New[widgetFailureModel](nil).
-		FillModel(func(*ctxForm.FormSubmit[widgetFailureModel]) (*widgetFailureModel, error) {
+		FillModel(func(*ctxform.FormSubmit[widgetFailureModel]) (*widgetFailureModel, error) {
 			return nil, errors.New("settings store offline")
 		}).
 		Schema(fields.NewInput[widgetFailureModel]("Name")))
@@ -43,7 +43,7 @@ func TestFailingWidgetRendersInlineErrorInsteadOfBreakingThePage(t *testing.T) {
 			HeaderWidgets(failing).
 			FooterWidgets(failing).
 			FooterColumns(columns)
-		ctx := ctxPanel.NewPanelPageContext(httptest.NewRequest("GET", "/reports", nil), httptest.NewRecorder())
+		ctx := ctxpanel.NewPanelPageContext(httptest.NewRequest("GET", "/reports", nil), httptest.NewRecorder())
 
 		var out bytes.Buffer
 		func() {
@@ -78,13 +78,13 @@ func TestHiddenWidgetsAreLeftOffThePage(t *testing.T) {
 	visible := stats.New("visible")
 	hidden := stats.New("hidden").Hidden()
 	hiddenForThisRequest := stats.New("conditional").
-		HiddenFn(func(*ctxWidget.Widget) bool { return true })
+		HiddenFn(func(*ctxwidget.Widget) bool { return true })
 
 	page := NewCustomPanelPage("Reports", "/reports").
 		HeaderWidgets(hidden, visible).
 		FooterWidgets(hiddenForThisRequest).
 		FooterColumns(map[string]int{"md": 2})
-	ctx := ctxPanel.NewPanelPageContext(httptest.NewRequest("GET", "/reports", nil), httptest.NewRecorder())
+	ctx := ctxpanel.NewPanelPageContext(httptest.NewRequest("GET", "/reports", nil), httptest.NewRecorder())
 	resolved, err := resolveBasePanelPage(ctx, page.PanelPageResolvable)
 	if err != nil {
 		t.Fatalf("resolve page: %v", err)
@@ -107,7 +107,7 @@ func TestWidgetComponentRendersInlineErrorWhenItCannotResolve(t *testing.T) {
 	batch.RegisterUserType[widgetFailureModel]()
 
 	failing := formwidget.New("settings", form.New[widgetFailureModel](nil).
-		FillModel(func(*ctxForm.FormSubmit[widgetFailureModel]) (*widgetFailureModel, error) {
+		FillModel(func(*ctxform.FormSubmit[widgetFailureModel]) (*widgetFailureModel, error) {
 			return nil, errors.New("settings store offline")
 		}).
 		Schema(fields.NewInput[widgetFailureModel]("Name")))

@@ -14,7 +14,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/gorilla/sessions"
@@ -50,21 +50,21 @@ func TestTypedGatesDenyAnonymousUsersAndSimpleGatesNeedNoTarget(t *testing.T) {
 		gatesMu.Unlock()
 	})
 
-	DefineTypedGate("gate-test-edit", func(_ ctxBase.CustomContext, u *gateTestUser, target string) bool {
+	DefineTypedGate("gate-test-edit", func(_ ctxbase.CustomContext, u *gateTestUser, target string) bool {
 		return u.ID == 7 && target == "record"
 	})
-	DefineSimpleTypedGate("gate-test-admin", func(_ ctxBase.CustomContext, u *gateTestUser) bool {
+	DefineSimpleTypedGate("gate-test-admin", func(_ ctxbase.CustomContext, u *gateTestUser) bool {
 		return u.ID == 7
 	})
 
-	anonymous := ctxBase.NewContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
+	anonymous := ctxbase.NewContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
 	if Can(&anonymous, "gate-test-edit", "record") || Can(&anonymous, "gate-test-admin") {
 		t.Fatal("an anonymous request must be denied")
 	}
 
 	request := httptest.NewRequest("GET", "/", nil)
 	request = request.WithContext(stdcontext.WithValue(request.Context(), ctxkeys.User, &gateTestUser{ID: 7}))
-	signedIn := ctxBase.NewContext(request, httptest.NewRecorder())
+	signedIn := ctxbase.NewContext(request, httptest.NewRecorder())
 	if !Can(&signedIn, "gate-test-edit", "record") {
 		t.Fatal("typed gate should allow the matching user")
 	}
@@ -108,13 +108,13 @@ func TestGateChecksKeepMethodDeadCodeElimination(t *testing.T) {
 // A policy check that panics denies the ability, but a gate callback that
 // panicked failed the whole request. A panicking gate denies too.
 func TestAGateThatPanicsDenies(t *testing.T) {
-	DefineGate("export-panics", func(ctxBase.CustomContext, ...any) bool { panic("nil map") })
+	DefineGate("export-panics", func(ctxbase.CustomContext, ...any) bool { panic("nil map") })
 	t.Cleanup(func() {
 		gatesMu.Lock()
 		delete(gates, "export-panics")
 		gatesMu.Unlock()
 	})
-	ctx := ctxBase.NewContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
+	ctx := ctxbase.NewContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
 
 	var allowed bool
 	func() {
@@ -155,7 +155,7 @@ func TestAGateThatPanicsIsLogged(t *testing.T) {
 	logger.SetLogger(recorder)
 	logger.SetEnabled(true)
 	logger.SetLevel(config.LogLevelError)
-	DefineGate("gate-test-panic-log", func(ctxBase.CustomContext, ...any) bool { panic("context type mismatch") })
+	DefineGate("gate-test-panic-log", func(ctxbase.CustomContext, ...any) bool { panic("context type mismatch") })
 	t.Cleanup(func() {
 		logger.SetLogger(previousLogger)
 		logger.SetEnabled(previousEnabled)
@@ -164,7 +164,7 @@ func TestAGateThatPanicsIsLogged(t *testing.T) {
 		delete(gates, "gate-test-panic-log")
 		gatesMu.Unlock()
 	})
-	ctx := ctxBase.NewContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
+	ctx := ctxbase.NewContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
 
 	if Can(&ctx, "gate-test-panic-log") {
 		t.Fatal("a panicking gate allowed the ability")
@@ -196,7 +196,7 @@ func TestATypedGateTreatsEveryTypedNilUserAsNoUser(t *testing.T) {
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"))
 	user.RegisterType[mapGateUser]()
 	called := false
-	DefineSimpleTypedGate("gate-test-nil-map-user", func(_ ctxBase.CustomContext, u mapGateUser) bool {
+	DefineSimpleTypedGate("gate-test-nil-map-user", func(_ ctxbase.CustomContext, u mapGateUser) bool {
 		called = true
 		return true
 	})
@@ -209,7 +209,7 @@ func TestATypedGateTreatsEveryTypedNilUserAsNoUser(t *testing.T) {
 
 	request := httptest.NewRequest("GET", "/", nil)
 	request = request.WithContext(stdcontext.WithValue(request.Context(), ctxkeys.User, mapGateUser(nil)))
-	ctx := ctxBase.NewContext(request, httptest.NewRecorder())
+	ctx := ctxbase.NewContext(request, httptest.NewRecorder())
 	if Can(&ctx, "gate-test-nil-map-user") || called {
 		t.Fatalf("a typed nil user reached the gate as a user (callback ran: %v)", called)
 	}

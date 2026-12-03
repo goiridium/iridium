@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/action/actions"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -20,22 +20,22 @@ import (
 func TestReplacedTableActionsHaveNoRoute(t *testing.T) {
 	rows := []tableDriverContextModel{{ID: 1}, {ID: 2}}
 	ran := map[string]bool{}
-	row := func(name string) *actions.ActionResolvable[*ctxTable.TableRowAction[tableDriverContextModel], *ctxTable.TableRowAction[tableDriverContextModel], tableDriverContextModel] {
+	row := func(name string) *actions.ActionResolvable[*ctxtable.TableRowAction[tableDriverContextModel], *ctxtable.TableRowAction[tableDriverContextModel], tableDriverContextModel] {
 		return tableactions.NewRowAction[tableDriverContextModel](name).
-			Callback(func(*ctxTable.TableRowAction[tableDriverContextModel]) error { ran[name] = true; return nil })
+			Callback(func(*ctxtable.TableRowAction[tableDriverContextModel]) error { ran[name] = true; return nil })
 	}
-	bulk := func(name string) *actions.ActionResolvable[*ctxTable.TableBulkAction[tableDriverContextModel], *ctxTable.Table[tableDriverContextModel], tableDriverContextModel] {
+	bulk := func(name string) *actions.ActionResolvable[*ctxtable.TableBulkAction[tableDriverContextModel], *ctxtable.Table[tableDriverContextModel], tableDriverContextModel] {
 		return tableactions.NewBulkAction[tableDriverContextModel](name).
-			Callback(func(*ctxTable.TableBulkAction[tableDriverContextModel]) error { ran[name] = true; return nil })
+			Callback(func(*ctxtable.TableBulkAction[tableDriverContextModel]) error { ran[name] = true; return nil })
 	}
-	header := func(name string) *actions.ActionResolvable[*ctxTable.Table[tableDriverContextModel], *ctxTable.Table[tableDriverContextModel], tableDriverContextModel] {
+	header := func(name string) *actions.ActionResolvable[*ctxtable.Table[tableDriverContextModel], *ctxtable.Table[tableDriverContextModel], tableDriverContextModel] {
 		return tableactions.NewHeaderAction[tableDriverContextModel](name).
-			Callback(func(*ctxTable.Table[tableDriverContextModel]) error { ran[name] = true; return nil })
+			Callback(func(*ctxtable.Table[tableDriverContextModel]) error { ran[name] = true; return nil })
 	}
 	menu := func(name string) *tableactions.RowGroupedActionsResolvable[tableDriverContextModel] {
 		return tableactions.NewRowGroupedActions[tableDriverContextModel]().MenuActions(
-			actions.NewMenuAction[*ctxTable.TableRowAction[tableDriverContextModel], tableDriverContextModel](name).
-				Callback(func(*ctxTable.TableRowAction[tableDriverContextModel]) error { ran[name] = true; return nil }),
+			actions.NewMenuAction[*ctxtable.TableRowAction[tableDriverContextModel], tableDriverContextModel](name).
+				Callback(func(*ctxtable.TableRowAction[tableDriverContextModel]) error { ran[name] = true; return nil }),
 		)
 	}
 

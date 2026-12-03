@@ -7,7 +7,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -25,8 +25,8 @@ func TestFieldsReadTheConfiguredDebounceWhenTheyResolve(t *testing.T) {
 	config.Config.InputDebounceMs = 100
 	t.Cleanup(func() { config.Config.InputDebounceMs = previous })
 
-	ctx := &ctxForm.Field[inputResolvableModel]{
-		FormSubmit: *ctxForm.NewFormSubmitContext[inputResolvableModel](
+	ctx := &ctxform.Field[inputResolvableModel]{
+		FormSubmit: *ctxform.NewFormSubmitContext[inputResolvableModel](
 			httptest.NewRequest("GET", "/", nil), httptest.NewRecorder(), &inputResolvableModel{}, enum.FormOperationCreate, nil,
 		),
 	}

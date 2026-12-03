@@ -9,7 +9,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
@@ -44,7 +44,7 @@ func TestSameNamesTheOtherFieldByItsLabel(t *testing.T) {
 			fields.NewInput[confirmModel]("Secret").Label("Code secret"),
 			fields.NewInput[confirmModel]("Confirm").Rules(rules.Same("Secret")),
 		),
-	).Action(func(*ctxForm.FormSubmit[confirmModel]) error {
+	).Action(func(*ctxform.FormSubmit[confirmModel]) error {
 		ran = true
 		return nil
 	})

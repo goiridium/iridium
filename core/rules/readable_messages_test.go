@@ -6,12 +6,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 )
 
 // localeFieldContext is a field context whose request asks for locale.
-func localeFieldContext(locale string) *ctxForm.Field[TestStruct] {
+func localeFieldContext(locale string) *ctxform.Field[TestStruct] {
 	ctx := NewFieldContext()
 	request := httptest.NewRequest("POST", "/", nil)
 	ctx.Request = request.WithContext(context.WithValue(request.Context(), ctxkeys.Locale, locale))

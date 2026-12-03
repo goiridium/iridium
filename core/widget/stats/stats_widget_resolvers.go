@@ -5,7 +5,7 @@ import (
 	"sync"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/context/ctxwidget"
 	"github.com/goiridium/iridium/core/widget"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -14,17 +14,17 @@ var statsWidgetResolversOnce sync.Once
 
 func RegisterStatsWidgetResolvable() {
 	statsWidgetResolversOnce.Do(func() {
-		widget.RegisterWidgetResolversWithContext[*ctxWidget.Widget]()
-		registry.RegisterContextFactory[*StatsWidgetResolvable, *ctxWidget.Widget](
+		widget.RegisterWidgetResolversWithContext[*ctxwidget.Widget]()
+		registry.RegisterContextFactory[*StatsWidgetResolvable, *ctxwidget.Widget](
 			resolvers.StatsWidgetResolver,
-			func(w http.ResponseWriter, r *http.Request, v *StatsWidgetResolvable) (*ctxWidget.Widget, error) {
-				return ctxWidget.NewWidgetContext(r, w), nil
+			func(w http.ResponseWriter, r *http.Request, v *StatsWidgetResolvable) (*ctxwidget.Widget, error) {
+				return ctxwidget.NewWidgetContext(r, w), nil
 			},
 		)
 
-		registry.RegisterContextResolver[*StatsWidgetResolvable, *StatsWidgetConcrete, *ctxWidget.Widget](
+		registry.RegisterContextResolver[*StatsWidgetResolvable, *StatsWidgetConcrete, *ctxwidget.Widget](
 			resolvers.StatsWidgetResolver,
-			func(ctx *ctxWidget.Widget, v *StatsWidgetResolvable) (*StatsWidgetConcrete, error) {
+			func(ctx *ctxwidget.Widget, v *StatsWidgetResolvable) (*StatsWidgetConcrete, error) {
 				var stats = make([]StatConcrete, 0)
 				for _, stat := range v.StatsArr {
 					stats = append(stats, *stat.Resolve(ctx))

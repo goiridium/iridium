@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/widget/stats"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -67,7 +67,7 @@ func TestPageRoutesKeepParameterNames(t *testing.T) {
 		param := test.param
 		page := pages.NewCustomPanelPage("Team", "/team").
 			Route(test.route).
-			TitleFn(func(ctx *ctxPanel.PanelPage) string { return "Team " + ctx.Param(param) })
+			TitleFn(func(ctx *ctxpanel.PanelPage) string { return "Team " + ctx.Param(param) })
 
 		response, panicked := servePage(t, page, http.MethodGet, test.target)
 		if panicked != nil {
@@ -123,7 +123,7 @@ func TestPageTabWithUnavailableRouteValueFailsCleanly(t *testing.T) {
 // A denied sub-page shown with NavShowDenied renders as a disabled tab
 // without a link; one not shown is not in the tab strip at all.
 func TestDeniedSubPageTabsRender(t *testing.T) {
-	deny := func(*ctxPanel.PanelPage) bool { return false }
+	deny := func(*ctxpanel.PanelPage) bool { return false }
 	reports := pages.NewCustomPanelPage("Reports", "/reports")
 	reports.SubPages(
 		pages.NewCustomPanelPage("Totals", "/totals"),

@@ -20,7 +20,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/display"
 	"github.com/goiridium/iridium/core/field/fields"
@@ -105,30 +105,30 @@ func newDisplayHarness(t *testing.T) *displayHarness {
 				display.NewText[displayModel]("Price").Money("USD"),
 				display.NewText[displayModel]("Founded").Date(),
 				display.NewText[displayModel]("Bio").Limit(10),
-				display.NewText[displayModel]("Website").URLFn(func(value string, _ *ctxForm.Field[displayModel]) string { return value }).OpenURLInNewTab(),
+				display.NewText[displayModel]("Website").URLFn(func(value string, _ *ctxform.Field[displayModel]) string { return value }).OpenURLInNewTab(),
 				display.NewText[displayModel]("Tags").Bulleted(),
 				display.NewText[displayModel]("Note").Placeholder("No note"),
-				display.NewText[displayModel]("Code").Label("Code").StateFn(func(ctx *ctxForm.Field[displayModel]) string {
+				display.NewText[displayModel]("Code").Label("Code").StateFn(func(ctx *ctxform.Field[displayModel]) string {
 					count()
 					name, _ := ctx.Get("Name")
 					return strings.ToUpper(name[:3])
 				}),
 				display.NewBadge[displayModel]("Status").
-					FormatFn(func(value string, _ *ctxForm.Field[displayModel]) string {
+					FormatFn(func(value string, _ *ctxform.Field[displayModel]) string {
 						count()
 						return strings.ToUpper(value[:1]) + value[1:]
 					}).
-					VariantFn(func(value string, _ *ctxForm.Field[displayModel]) display.BadgeVariant {
+					VariantFn(func(value string, _ *ctxform.Field[displayModel]) display.BadgeVariant {
 						if value == "active" {
 							return display.BadgeSecondary
 						}
 						return display.BadgeDestructive
 					}).
-					ColorFn(func(value string, _ *ctxForm.Field[displayModel]) string { return "#16a34a" }).
+					ColorFn(func(value string, _ *ctxform.Field[displayModel]) string { return "#16a34a" }).
 					Icon(icons.Check),
 				display.NewIcon[displayModel]("Featured"),
 				display.NewIcon[displayModel]("Archived"),
-				display.NewImage[displayModel]("Logo").URLFn(func(value string, _ *ctxForm.Field[displayModel]) string { return "/storage/" + value }).Circular().Size("lg").Alt("City logo"),
+				display.NewImage[displayModel]("Logo").URLFn(func(value string, _ *ctxform.Field[displayModel]) string { return "/storage/" + value }).Circular().Size("lg").Alt("City logo"),
 				display.NewColor[displayModel]("Brand"),
 				display.NewKeyValue[displayModel]("Meta").KeyLabel("Fact").ValueLabel("Answer"),
 				display.NewRepeater[displayModel]("Items").Schema(
@@ -176,7 +176,7 @@ func (h *displayHarness) submit(t *testing.T, checkpoint *form.FormConcrete, coo
 	request.SetPathValue("id", "1")
 	request.Header.Set("HX-Request", "true")
 	request.Header.Set("HX-Current-URL", "/display/1/edit")
-	return registry.ResolveConcreteWithRequest[*form.FormResolvable[displayModel], *form.FormConcrete, *ctxForm.FormSubmit[displayModel]](
+	return registry.ResolveConcreteWithRequest[*form.FormResolvable[displayModel], *form.FormConcrete, *ctxform.FormSubmit[displayModel]](
 		httptest.NewRecorder(), request, resolvers.FormResolverAction, h.resolvable,
 	)
 }

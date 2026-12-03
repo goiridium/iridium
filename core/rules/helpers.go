@@ -5,14 +5,14 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/i18n"
 )
 
-func cmpFloatAll(cmp func(float64) bool, msg func(ctx ctxRules.ICtxRule) string) *Rule {
+func cmpFloatAll(cmp func(float64) bool, msg func(ctx ctxrules.ICtxRule) string) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -54,8 +54,8 @@ func fmtFloat(f float64) string {
 
 // fieldLabel names the field at path in a message: by its label when the
 // rule's context can tell it, by the path otherwise.
-func fieldLabel(ctx ctxRules.ICtxRule, path string) string {
-	if labeler, ok := ctx.(ctxRules.IFieldLabeler); ok {
+func fieldLabel(ctx ctxrules.ICtxRule, path string) string {
+	if labeler, ok := ctx.(ctxrules.IFieldLabeler); ok {
 		if label, found := labeler.FieldLabel(path); found {
 			return label
 		}

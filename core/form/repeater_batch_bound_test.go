@@ -10,7 +10,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
@@ -42,7 +42,7 @@ func TestRepeaterAddsInOneRequestStayWithinTheCurrentMaximum(t *testing.T) {
 			definition := form.New[repCountModel](slicedriver.New(&rows, nil)).ID("rc").Operation("edit").Schema(
 				fields.NewInput[repCountModel]("Title"),
 				repeater.NewRepeater[repCountModel]("Lines").
-					MaxCountFn(func(*ctxForm.FormSubmit[repCountModel]) int { return limit }).
+					MaxCountFn(func(*ctxform.FormSubmit[repCountModel]) int { return limit }).
 					Schema(fields.NewInput[repCountModel]("Text")),
 			)
 			h := &repCountHarness{mux: http.NewServeMux()}

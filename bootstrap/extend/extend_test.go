@@ -12,7 +12,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/extend"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 )
 
 // A component written outside Iridium: a builder, the concrete it resolves
@@ -27,11 +27,11 @@ const (
 )
 
 func registerBadge() {
-	extend.RegisterContextResolver(badgeResolver, func(_ *ctxBase.Context, b *badge) (*badgeConcrete, error) {
+	extend.RegisterContextResolver(badgeResolver, func(_ *ctxbase.Context, b *badge) (*badgeConcrete, error) {
 		return &badgeConcrete{Label: strings.ToUpper(b.label)}, nil
 	})
-	extend.RegisterContextFactory(badgeResolver, func(w http.ResponseWriter, r *http.Request, _ *badge) (*ctxBase.Context, error) {
-		ctx := ctxBase.NewContext(r, w)
+	extend.RegisterContextFactory(badgeResolver, func(w http.ResponseWriter, r *http.Request, _ *badge) (*ctxbase.Context, error) {
+		ctx := ctxbase.NewContext(r, w)
 		return &ctx, nil
 	})
 	bootstrap.RegisterNamedView(badgeView, func(c *badgeConcrete) (templ.Component, error) {
@@ -55,8 +55,8 @@ func TestAPackageOutsideIridiumCanAddAComponent(t *testing.T) {
 	registerBadge()
 	w, r := httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil)
 
-	ctx := ctxBase.NewContext(r, w)
-	concrete := extend.MustResolveConcreteWithContext[*badge, *badgeConcrete, *ctxBase.Context](
+	ctx := ctxbase.NewContext(r, w)
+	concrete := extend.MustResolveConcreteWithContext[*badge, *badgeConcrete, *ctxbase.Context](
 		&ctx, badgeResolver, &badge{label: "new"})
 	if concrete == nil || concrete.Label != "NEW" {
 		t.Fatalf("resolved with a context: got %+v, want Label NEW", concrete)
@@ -65,13 +65,13 @@ func TestAPackageOutsideIridiumCanAddAComponent(t *testing.T) {
 		t.Fatalf("its view rendered %q, want <b>NEW</b>", got)
 	}
 
-	fromRequest := extend.MustResolveConcreteWithRequest[*badge, *badgeConcrete, *ctxBase.Context](
+	fromRequest := extend.MustResolveConcreteWithRequest[*badge, *badgeConcrete, *ctxbase.Context](
 		w, r, badgeResolver, &badge{label: "req"})
 	if fromRequest == nil || fromRequest.Label != "REQ" {
 		t.Fatalf("resolved with a request: got %+v, want Label REQ", fromRequest)
 	}
 
-	component := extend.MustResolveComponentFromResolvableWithRequest[*badge, *badgeConcrete, *ctxBase.Context](
+	component := extend.MustResolveComponentFromResolvableWithRequest[*badge, *badgeConcrete, *ctxbase.Context](
 		w, r, badgeResolver, badgeView, &badge{label: "one step"})
 	if got := render(t, component); got != "<b>ONE STEP</b>" {
 		t.Fatalf("resolved and rendered in one step: got %q, want <b>ONE STEP</b>", got)

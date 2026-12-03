@@ -12,11 +12,11 @@ import (
 	goform "github.com/go-playground/form"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/fieldUtil"
 	"github.com/goiridium/iridium/core/field/fields"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/formstate"
@@ -40,37 +40,37 @@ const MAX_GET_CHAIN_DEPTH = 64
 // Not all hooks run on each request. A `save` or `action` request will run them all, but a `Live` request skips all action hooks
 // instead just running the Fill & Validation hooks.
 type FormLifecycleHooks[T core.Model] struct {
-	FillModel func(ctx *ctxForm.FormSubmit[T]) (*T, error)
+	FillModel func(ctx *ctxform.FormSubmit[T]) (*T, error)
 	// FillState is the explicit draft-initialization hook. It runs once on the
 	// initial render after the record/default source is attached and mutates
 	// state through FormSubmit's state API.
-	FillState func(ctx *ctxForm.FormSubmit[T]) error
+	FillState func(ctx *ctxform.FormSubmit[T]) error
 
 	// Validation Hooks //
 	// MutateStateBeforeValidation runs
 	// before submit validation and receives no mutable request map.
-	MutateStateBeforeValidation func(ctx *ctxForm.FormSubmit[T]) error
+	MutateStateBeforeValidation func(ctx *ctxform.FormSubmit[T]) error
 
 	// Fill Hooks //
 	// MutateStateBeforeFill runs after the
 	// initial draft source has been attached and before field resolution.
-	MutateStateBeforeFill func(ctx *ctxForm.FormSubmit[T]) error
+	MutateStateBeforeFill func(ctx *ctxform.FormSubmit[T]) error
 	// AfterFill is a hook that allows users to take an action after all form fields have had their values inserted
-	AfterFill func(ctx *ctxForm.FormSubmit[T]) error
+	AfterFill func(ctx *ctxform.FormSubmit[T]) error
 
 	// Action Hooks //
 	// BeforeAction is a hook that runs before running the form's Action callback.
-	BeforeAction func(ctx *ctxForm.FormSubmit[T]) error
+	BeforeAction func(ctx *ctxform.FormSubmit[T]) error
 	// Action is the core action of the form after fields have been filled and validation has passed.
 	// FormModel returns the effective form state, while Save persists it through the configured driver.
-	Action func(ctx *ctxForm.FormSubmit[T]) error
+	Action func(ctx *ctxform.FormSubmit[T]) error
 	// AfterAction is a simple hook that runs after the form's Action has completed successfully.
-	AfterAction func(ctx *ctxForm.FormSubmit[T]) error
+	AfterAction func(ctx *ctxform.FormSubmit[T]) error
 }
 
 func NewFormLifecycleHooks[T core.Model]() *FormLifecycleHooks[T] {
 	xs := &FormLifecycleHooks[T]{
-		Action: func(ctx *ctxForm.FormSubmit[T]) error {
+		Action: func(ctx *ctxform.FormSubmit[T]) error {
 			_, err := ctx.Save()
 			return err
 		},
@@ -80,14 +80,14 @@ func NewFormLifecycleHooks[T core.Model]() *FormLifecycleHooks[T] {
 
 // formLifecycle orchestrates the entire form lifecycle. It handles every
 // model type the same way, so Go compiles and links it once: fields reach it
-// as *field.AnyFormField, and the request's FormSubmit as a ctxForm.Erased.
+// as *field.AnyFormField, and the request's FormSubmit as a ctxform.Erased.
 type formLifecycle struct {
 	Form                        *FormRoot
 	FlatForm                    map[string]*FormNode
 	FormHooks                   *formHooks
 	State                       *formstate.State
 	ValidationOptions           *options.FieldValidation
-	FormCtx                     *ctxForm.Erased
+	FormCtx                     *ctxform.Erased
 	SuccessNotification         *notification.Notification
 	SuccessNotificationDisabled bool
 	// activeSets tracks the stack of fields currently being "Set" in a single AfterStateUpdated chain.
@@ -255,22 +255,22 @@ func (flm *formLifecycle) prepareBrowserState() error {
 type FormLifecycleManager[T core.Model] struct {
 	*formLifecycle
 	// FormCtx is the request's context, the one the form's callbacks receive.
-	FormCtx *ctxForm.FormSubmit[T]
+	FormCtx *ctxform.FormSubmit[T]
 }
 
 func NewFormLifecycleManager[T core.Model](
 	definition *FormDefinitionConcrete[T],
-	formSubmitContext *ctxForm.FormSubmit[T],
+	formSubmitContext *ctxform.FormSubmit[T],
 	validationOptions *options.FieldValidation,
 	restoredState ...*formstate.State,
 ) *FormLifecycleManager[T] {
-	lifecycle := newFormLifecycle(eraseDefinition(definition), ctxForm.Erase(formSubmitContext), validationOptions, restoredState...)
-	return &FormLifecycleManager[T]{formLifecycle: lifecycle, FormCtx: lifecycle.FormCtx.Typed.(*ctxForm.FormSubmit[T])}
+	lifecycle := newFormLifecycle(eraseDefinition(definition), ctxform.Erase(formSubmitContext), validationOptions, restoredState...)
+	return &FormLifecycleManager[T]{formLifecycle: lifecycle, FormCtx: lifecycle.FormCtx.Typed.(*ctxform.FormSubmit[T])}
 }
 
 func newFormLifecycle(
 	definition *anyFormDefinition,
-	formSubmitContext *ctxForm.Erased,
+	formSubmitContext *ctxform.Erased,
 	validationOptions *options.FieldValidation,
 	restoredState ...*formstate.State,
 ) *formLifecycle {
@@ -354,7 +354,7 @@ func newFormLifecycle(
 
 func newReadOnlyLifecycleManager(
 	definition *anyFormDefinition,
-	formSubmitContext *ctxForm.Erased,
+	formSubmitContext *ctxform.Erased,
 	validationOptions *options.FieldValidation,
 	state *formstate.State,
 ) *formLifecycle {
@@ -787,11 +787,11 @@ func (flm *formLifecycle) currentFormModel() (any, error) {
 	// decoder sizes a slice by its highest key, so trailing empty rows were
 	// dropped. Give each repeater's slice one element per row.
 	for _, collection := range collections {
-		fieldUtil.PadModelCollection(model, collection.Path, collection.Len())
+		fieldutil.PadModelCollection(model, collection.Path, collection.Len())
 		// Decoded from form values, a list with no rows is nil, which a JSON
 		// column stores as null: keep the record's empty list.
 		if record != nil && collection.Len() == 0 {
-			fieldUtil.KeepEmptyCollection(model, record, collection.Path)
+			fieldutil.KeepEmptyCollection(model, record, collection.Path)
 		}
 	}
 	// The repeater writes only the row fields the user may change. Each row
@@ -826,7 +826,7 @@ func (flm *formLifecycle) currentFormModel() (any, error) {
 // read as its Go type, as a validation message on that field, and reports
 // whether err was such a failure.
 func (flm *formLifecycle) failUnreadableValue(path string, err error) bool {
-	var parseErr *fieldUtil.StateParseError
+	var parseErr *fieldutil.StateParseError
 	if !errors.As(err, &parseErr) {
 		return false
 	}
@@ -983,7 +983,7 @@ func (flm *formLifecycle) reconcileSavedModel(model any) error {
 // queued during the save still names them.
 func (flm *formLifecycle) rebaseRecordItemIDs(saved any) error {
 	for _, collection := range flm.State.Collections() {
-		rows, ok := fieldUtil.ModelCollection(saved, collection.Path)
+		rows, ok := fieldutil.ModelCollection(saved, collection.Path)
 		if !ok || rows.Len() != collection.Len() {
 			continue
 		}
@@ -1633,7 +1633,7 @@ func (flm *formLifecycle) RunFileUploadLifecycle(fileUploader *fields.FileUpload
 	// this draft may store a file between the check and this one's store.
 	defer lockDraftUploads(owner)()
 	fctx := flm.createFieldLevelContext(targetedFieldNode)
-	passed, err := fileUploader.Validate(fctx.(ctxRules.ICtxRule), metaFiles, owner)
+	passed, err := fileUploader.Validate(fctx.(ctxrules.ICtxRule), metaFiles, owner)
 	if err != nil {
 		return "", err
 	}
@@ -1725,7 +1725,7 @@ func (flm *formLifecycle) ResolveTargetNoValidation(name string) (field.IField, 
 }
 
 // createFieldLevelContext builds the context a callback of the field at node
-// receives: the field's typed *ctxForm.Field[M].
+// receives: the field's typed *ctxform.Field[M].
 func (flm *formLifecycle) createFieldLevelContext(node *FormNode) any {
 	fieldCtx, _ := flm.newFieldContext(node, false)
 	return fieldCtx
@@ -1734,7 +1734,7 @@ func (flm *formLifecycle) createFieldLevelContext(node *FormNode) any {
 // newFieldContext builds the context a callback of the field at node
 // receives, formatting state when formatState is set, and returns the hooks
 // it was given.
-func (flm *formLifecycle) newFieldContext(node *FormNode, formatState bool) (any, ctxForm.FieldHooks) {
+func (flm *formLifecycle) newFieldContext(node *FormNode, formatState bool) (any, ctxform.FieldHooks) {
 	requiresValidation := flm.ValidationOptions.RequiresValidation(node.FullPath)
 
 	getArrFn := func(path string, validate bool) ([]string, error) {
@@ -1844,7 +1844,7 @@ func (flm *formLifecycle) newFieldContext(node *FormNode, formatState bool) (any
 	// The typed context is built last, from these hooks; the hooks that hand
 	// it to the field's codec read it through fieldCtx.
 	var fieldCtx any
-	hooks := ctxForm.FieldHooks{
+	hooks := ctxform.FieldHooks{
 		SetFn: func(path string, value string) error {
 			return setArrFn(path, []string{value})
 		},
@@ -2106,12 +2106,12 @@ func (flm *formLifecycle) savedFromDraft(path string) bool {
 
 // constrainLayoutChildren clamps every direct child of a layout to the
 // layout's own grid column count and resolves ColumnSpanFull (empty span map)
-// to that full count. Children of type IField satisfy fieldUtil.HasColumnSpan
+// to that full count. Children of type IField satisfy fieldutil.HasColumnSpan
 // via GetColumnSpan/SetColumnSpan.
 func constrainLayoutChildren(layout field.IFormLayout) {
 	gridCols := layout.GetGridColumns()
 	for _, child := range layout.GetFields() {
-		fieldUtil.ConstrainColumnSpans(gridCols, child)
+		fieldutil.ConstrainColumnSpans(gridCols, child)
 	}
 }
 

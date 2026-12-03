@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/formstate"
@@ -185,7 +185,7 @@ func TestUnswappedResponseAcknowledgesTheSubmittedBrowserProjection(t *testing.T
 }
 
 func TestNonRetainedPasswordIsNotRenderedOrCheckpointed(t *testing.T) {
-	ctx := ctxForm.NewFormSubmitContext[nonRetainedFormModel](
+	ctx := ctxform.NewFormSubmitContext[nonRetainedFormModel](
 		httptest.NewRequest("GET", "/secret", nil),
 		httptest.NewRecorder(), nil, "create", nil,
 	)

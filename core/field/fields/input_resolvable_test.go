@@ -9,20 +9,20 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 )
 
 type inputResolvableModel struct{}
 
 func TestInputResolvableDynamicValuesMatchStaticTypes(t *testing.T) {
-	ctx := &ctxForm.Field[inputResolvableModel]{}
+	ctx := &ctxform.Field[inputResolvableModel]{}
 	prefix := &icon.Icon{}
 	postfix := &icon.Icon{}
 
 	input := NewInput[inputResolvableModel]("Amount").
-		PrefixIconFn(func(*ctxForm.Field[inputResolvableModel]) *icon.Icon { return prefix }).
-		PostfixIconFn(func(*ctxForm.Field[inputResolvableModel]) *icon.Icon { return postfix }).
-		NumericStepFn(func(*ctxForm.Field[inputResolvableModel]) float64 { return 0.25 })
+		PrefixIconFn(func(*ctxform.Field[inputResolvableModel]) *icon.Icon { return prefix }).
+		PostfixIconFn(func(*ctxform.Field[inputResolvableModel]) *icon.Icon { return postfix }).
+		NumericStepFn(func(*ctxform.Field[inputResolvableModel]) float64 { return 0.25 })
 
 	if got := input.PrefixIconObj.Get(ctx); got != prefix {
 		t.Fatal("expected PrefixIconFn to resolve an icon")
@@ -36,7 +36,7 @@ func TestInputResolvableDynamicValuesMatchStaticTypes(t *testing.T) {
 }
 
 func TestInputResolvableLeavesInputModeToTheBrowserByDefault(t *testing.T) {
-	ctx := &ctxForm.Field[inputResolvableModel]{}
+	ctx := &ctxform.Field[inputResolvableModel]{}
 	input := NewInput[inputResolvableModel]("Name")
 
 	if got := input.ModeStr.Get(ctx); got != "" {
@@ -50,7 +50,7 @@ func TestInputResolvableLeavesInputModeToTheBrowserByDefault(t *testing.T) {
 }
 
 func TestInputPatternConfiguresBrowserAndServerValidation(t *testing.T) {
-	ctx := &ctxForm.Field[inputResolvableModel]{}
+	ctx := &ctxform.Field[inputResolvableModel]{}
 	pattern := `^[A-Za-z-]+$`
 	input := NewInput[inputResolvableModel]("Name").
 		Attributes(templ.Attributes{"aria-label": "Name"}).
@@ -78,9 +78,9 @@ func TestInputPatternConfiguresBrowserAndServerValidation(t *testing.T) {
 }
 
 func TestInputPatternFnResolvesBrowserAndServerValidation(t *testing.T) {
-	ctx := &ctxForm.Field[inputResolvableModel]{}
+	ctx := &ctxform.Field[inputResolvableModel]{}
 	input := NewInput[inputResolvableModel]("Name").PatternFn(
-		func(*ctxForm.Field[inputResolvableModel]) string { return `^[a-z]+$` },
+		func(*ctxform.Field[inputResolvableModel]) string { return `^[a-z]+$` },
 	)
 
 	if got := input.PatternStr.Get(ctx); got != `^[a-z]+$` {
@@ -104,7 +104,7 @@ func TestInputPatternFnResolvesBrowserAndServerValidation(t *testing.T) {
 // the first rule on the server.
 func TestInputPatternMatchesTheWholeValueLikeTheBrowser(t *testing.T) {
 	validate := validateServerRules
-	digits := func(*ctxForm.Field[inputResolvableModel]) string { return `[0-9]+` }
+	digits := func(*ctxform.Field[inputResolvableModel]) string { return `[0-9]+` }
 
 	for name, input := range map[string]*InputResolvable[inputResolvableModel]{
 		"Pattern":   NewInput[inputResolvableModel]("Code").Pattern(`[0-9]+`),
@@ -139,9 +139,9 @@ func TestInputPatternMatchesTheWholeValueLikeTheBrowser(t *testing.T) {
 }
 
 func TestVisualPasswordFnControlsPresentationWithoutChangingInputType(t *testing.T) {
-	ctx := &ctxForm.Field[inputResolvableModel]{}
+	ctx := &ctxform.Field[inputResolvableModel]{}
 	input := NewInput[inputResolvableModel]("Secret").
-		VisualPasswordFn(func(*ctxForm.Field[inputResolvableModel]) bool { return true })
+		VisualPasswordFn(func(*ctxform.Field[inputResolvableModel]) bool { return true })
 
 	if !input.VisualPasswordBool.Get(ctx) {
 		t.Fatal("expected VisualPasswordFn to enable visual masking")
@@ -152,9 +152,9 @@ func TestVisualPasswordFnControlsPresentationWithoutChangingInputType(t *testing
 }
 
 func TestSelectSearchDebounceUsesMilliseconds(t *testing.T) {
-	ctx := &ctxForm.Field[inputResolvableModel]{}
+	ctx := &ctxform.Field[inputResolvableModel]{}
 	selectField := NewSelect[inputResolvableModel]("Status").
-		DebounceFn(func(*ctxForm.Field[inputResolvableModel]) time.Duration { return 275 * time.Millisecond })
+		DebounceFn(func(*ctxform.Field[inputResolvableModel]) time.Duration { return 275 * time.Millisecond })
 
 	if got := selectField.DebounceMsInt.Get(ctx); got != 275 {
 		t.Fatalf("expected DebounceMsFn to resolve milliseconds, got %d", got)
@@ -193,7 +193,7 @@ func TestSelectSearchValueReadsQueryAndFormValues(t *testing.T) {
 }
 
 func TestSelectArrayCountBetweenConfiguresClientSelectionBounds(t *testing.T) {
-	ctx := &ctxForm.Field[inputResolvableModel]{}
+	ctx := &ctxform.Field[inputResolvableModel]{}
 	selectField := NewSelect[inputResolvableModel]("Tags").
 		ArrayCountBetween(2, 4)
 
@@ -209,10 +209,10 @@ func TestSelectArrayCountBetweenConfiguresClientSelectionBounds(t *testing.T) {
 }
 
 func TestSelectArrayCountBetweenFnConfiguresClientSelectionBounds(t *testing.T) {
-	ctx := &ctxForm.Field[inputResolvableModel]{}
+	ctx := &ctxform.Field[inputResolvableModel]{}
 	run := true
 	selectField := NewSelect[inputResolvableModel]("Tags").
-		ArrayCountBetweenFn(func(*ctxForm.Field[inputResolvableModel]) (int, int, bool) {
+		ArrayCountBetweenFn(func(*ctxform.Field[inputResolvableModel]) (int, int, bool) {
 			return 1, 3, run
 		})
 
@@ -230,13 +230,13 @@ func TestSelectArrayCountBetweenFnConfiguresClientSelectionBounds(t *testing.T) 
 }
 
 func TestInputIntegerCallbacksReceiveEmptyStateAsTheirTypedZero(t *testing.T) {
-	ctx := &ctxForm.Field[inputResolvableModel]{}
+	ctx := &ctxform.Field[inputResolvableModel]{}
 
 	t.Run("integer", func(t *testing.T) {
 		var received int
 		input := NewInput[inputResolvableModel]("Amount").
 			Integer().
-			AfterStateUpdatedAs(func(state int, _ *ctxForm.Field[inputResolvableModel]) (int, error) {
+			AfterStateUpdatedAs(func(state int, _ *ctxform.Field[inputResolvableModel]) (int, error) {
 				received = state
 				return state, nil
 			})
@@ -254,7 +254,7 @@ func TestInputIntegerCallbacksReceiveEmptyStateAsTheirTypedZero(t *testing.T) {
 		var called bool
 		input := NewInput[inputResolvableModel]("Amount").
 			NullableInteger().
-			AfterStateUpdatedAs(func(state *int, _ *ctxForm.Field[inputResolvableModel]) (*int, error) {
+			AfterStateUpdatedAs(func(state *int, _ *ctxform.Field[inputResolvableModel]) (*int, error) {
 				called = true
 				if state != nil {
 					t.Fatalf("expected nil pointer, got %d", *state)
@@ -273,12 +273,12 @@ func TestInputIntegerCallbacksReceiveEmptyStateAsTheirTypedZero(t *testing.T) {
 }
 
 func TestInputFloatCallbacksUseCanonicalTypes(t *testing.T) {
-	ctx := &ctxForm.Field[inputResolvableModel]{}
+	ctx := &ctxform.Field[inputResolvableModel]{}
 
 	t.Run("float", func(t *testing.T) {
 		input := NewInput[inputResolvableModel]("Amount").
 			Float().
-			AfterStateUpdatedAs(func(state float32, _ *ctxForm.Field[inputResolvableModel]) (float32, error) {
+			AfterStateUpdatedAs(func(state float32, _ *ctxform.Field[inputResolvableModel]) (float32, error) {
 				if state != 2.5 {
 					t.Fatalf("expected float64 state, got %v", state)
 				}
@@ -293,7 +293,7 @@ func TestInputFloatCallbacksUseCanonicalTypes(t *testing.T) {
 	t.Run("nullable float", func(t *testing.T) {
 		input := NewInput[inputResolvableModel]("Amount").
 			NullableFloat().
-			AfterStateUpdatedAs(func(state *float32, _ *ctxForm.Field[inputResolvableModel]) (*float32, error) {
+			AfterStateUpdatedAs(func(state *float32, _ *ctxform.Field[inputResolvableModel]) (*float32, error) {
 				if state != nil {
 					t.Fatalf("expected nil float pointer, got %v", *state)
 				}
@@ -309,7 +309,7 @@ func TestInputFloatCallbacksUseCanonicalTypes(t *testing.T) {
 // validateServerRules runs the rules a resolved input checks on the server:
 // its explicit rules and the implicit ones its type, limits and pattern add.
 func validateServerRules(input *InputResolvable[inputResolvableModel], value string) error {
-	ctx := &ctxForm.Field[inputResolvableModel]{}
+	ctx := &ctxform.Field[inputResolvableModel]{}
 	concrete := NewInputConcrete("Value")
 	concrete.ImplicitRulesBool = input.ImplicitRulesBool
 	concrete.TypeStr = input.TypeStr.Get(ctx)
@@ -374,7 +374,7 @@ func TestNoImplicitRulesWorksWhereverItIsCalled(t *testing.T) {
 // type alone.
 func TestNumberInputChecksASetValueAgainstItsNumber(t *testing.T) {
 	type M = inputResolvableModel
-	ctx := &ctxForm.Field[M]{}
+	ctx := &ctxform.Field[M]{}
 	for name, tc := range map[string]struct {
 		check   func(state []string) error
 		state   string
@@ -400,7 +400,7 @@ func TestNumberInputChecksASetValueAgainstItsNumber(t *testing.T) {
 }
 
 // checkWith binds an input's CheckValueState to a context.
-func checkWith(ir *InputResolvable[inputResolvableModel], ctx *ctxForm.Field[inputResolvableModel]) func(state []string) error {
+func checkWith(ir *InputResolvable[inputResolvableModel], ctx *ctxform.Field[inputResolvableModel]) func(state []string) error {
 	return func(state []string) error { return ir.CheckValueState(state, ctx) }
 }
 
@@ -408,7 +408,7 @@ func checkWith(ir *InputResolvable[inputResolvableModel], ctx *ctxForm.Field[inp
 // one time checks a set value as a list once it holds several.
 func TestTimeFieldChecksEverySetValueOnceItHoldsSeveral(t *testing.T) {
 	type M = inputResolvableModel
-	ctx := &ctxForm.Field[M]{}
+	ctx := &ctxform.Field[M]{}
 	state := []string{"2026-01-15T10:30:00.000", "soon"}
 	if err := NewTime[M]("At").CheckValueState(state, ctx); err != nil {
 		t.Errorf("a single time field reads its first value, got %v", err)
@@ -428,10 +428,10 @@ func TestTimeFieldChecksEverySetValueOnceItHoldsSeveral(t *testing.T) {
 // was built with: a multi-select's callback takes every selection.
 func TestTypedCallbacksReadTheStateAsTheTypeTheyName(t *testing.T) {
 	type M = inputResolvableModel
-	ctx := &ctxForm.Field[M]{}
+	ctx := &ctxform.Field[M]{}
 	var got []string
 	sel := NewSelect[M]("Tags").Multiple().
-		AfterStateUpdatedAs(func(state []string, _ *ctxForm.Field[M]) ([]string, error) {
+		AfterStateUpdatedAs(func(state []string, _ *ctxform.Field[M]) ([]string, error) {
 			got = state
 			return state, nil
 		})

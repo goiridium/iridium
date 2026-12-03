@@ -2,7 +2,7 @@ package table
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/tools"
 )
 
@@ -25,13 +25,13 @@ const (
 	HookFooterEnd           TableViewHook = "footer-end"
 )
 
-type tableViewHookResolvable tools.Resolvable[*ctxDriver.Column, templ.Component]
+type tableViewHookResolvable tools.Resolvable[*ctxdriver.Column, templ.Component]
 
 func (rt *TableDefinition[T]) ViewHook(position TableViewHook, component templ.Component) *TableDefinition[T] {
 	return rt.addViewHook(position, tableViewHookResolvable{StaticValue: component, IsStatic: true})
 }
 
-func (rt *TableDefinition[T]) ViewHookFn(position TableViewHook, fn func(ctx *ctxDriver.Column) templ.Component) *TableDefinition[T] {
+func (rt *TableDefinition[T]) ViewHookFn(position TableViewHook, fn func(ctx *ctxdriver.Column) templ.Component) *TableDefinition[T] {
 	return rt.addViewHook(position, tableViewHookResolvable{Resolver: fn})
 }
 
@@ -43,11 +43,11 @@ func (rt *TableDefinition[T]) addViewHook(position TableViewHook, hook tableView
 	return rt
 }
 
-func (rt *TableDefinition[T]) resolveViewHooks(ctx *ctxDriver.Column) map[TableViewHook][]templ.Component {
+func (rt *TableDefinition[T]) resolveViewHooks(ctx *ctxdriver.Column) map[TableViewHook][]templ.Component {
 	resolved := make(map[TableViewHook][]templ.Component, len(rt.ViewHooksMap))
 	for position, hooks := range rt.ViewHooksMap {
 		for _, hook := range hooks {
-			component := (*tools.Resolvable[*ctxDriver.Column, templ.Component])(&hook).Get(ctx)
+			component := (*tools.Resolvable[*ctxdriver.Column, templ.Component])(&hook).Get(ctx)
 			if component != nil {
 				resolved[position] = append(resolved[position], component)
 			}

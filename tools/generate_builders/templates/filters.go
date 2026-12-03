@@ -12,7 +12,7 @@ func (swc *{{.Name}}Resolvable[T]) Label(label string) *{{.Name}}Resolvable[T] {
 }
 
 // LabelFn is a callback alias for Label
-func (swc *{{.Name}}Resolvable[T]) LabelFn(fn func(ctx *ctxDriver.Column) string) *{{.Name}}Resolvable[T] {
+func (swc *{{.Name}}Resolvable[T]) LabelFn(fn func(ctx *ctxdriver.Column) string) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&swc.LabelStr, fn)
 	return swc
 }
@@ -30,7 +30,7 @@ func (swc *{{.Name}}Resolvable[T]) Description(des string) *{{.Name}}Resolvable[
 }
 
 // DescriptionFn is a callback alias for Description
-func (swc *{{.Name}}Resolvable[T]) DescriptionFn(fn func(ctx *ctxDriver.Column) string) *{{.Name}}Resolvable[T] {
+func (swc *{{.Name}}Resolvable[T]) DescriptionFn(fn func(ctx *ctxdriver.Column) string) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&swc.DescriptionStr, fn)
 	return swc
 }
@@ -42,7 +42,7 @@ func (swc *{{.Name}}Resolvable[T]) Tooltip(tip string) *{{.Name}}Resolvable[T] {
 }
 
 // TooltipFn is a callback alias for Tooltip
-func (swc *{{.Name}}Resolvable[T]) TooltipFn(fn func(ctx *ctxDriver.Column) string) *{{.Name}}Resolvable[T] {
+func (swc *{{.Name}}Resolvable[T]) TooltipFn(fn func(ctx *ctxdriver.Column) string) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&swc.TooltipStr, fn)
 	return swc
 }
@@ -56,7 +56,7 @@ func (swc *{{.Name}}Resolvable[T]) Disabled(on ...bool) *{{.Name}}Resolvable[T] 
 }
 
 // DisabledFn is a callback alias for Disabled
-func (swc *{{.Name}}Resolvable[T]) DisabledFn(fn func(ctx *ctxDriver.Column) bool) *{{.Name}}Resolvable[T] {
+func (swc *{{.Name}}Resolvable[T]) DisabledFn(fn func(ctx *ctxdriver.Column) bool) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&swc.DisabledBool, fn)
 	return swc
 }
@@ -71,7 +71,7 @@ func (swc *{{.Name}}Resolvable[T]) Hidden(on ...bool) *{{.Name}}Resolvable[T] {
 }
 
 // HiddenFn is a callback alias for Hidden
-func (swc *{{.Name}}Resolvable[T]) HiddenFn(fn func(ctx *ctxDriver.Column) bool) *{{.Name}}Resolvable[T] {
+func (swc *{{.Name}}Resolvable[T]) HiddenFn(fn func(ctx *ctxdriver.Column) bool) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&swc.HiddenBool, fn)
 	return swc
 }
@@ -90,8 +90,8 @@ func (swc *{{.Name}}Resolvable[T]) DefaultValue(value string) *{{.Name}}Resolvab
 }
 
 // DefaultValueFn is a callback alias for DefaultValue, resolved for each request
-func (swc *{{.Name}}Resolvable[T]) DefaultValueFn(fn func(ctx *ctxDriver.Column) string) *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, func(ctx *ctxDriver.Column) []string {
+func (swc *{{.Name}}Resolvable[T]) DefaultValueFn(fn func(ctx *ctxdriver.Column) string) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, func(ctx *ctxdriver.Column) []string {
 		return []string{fn(ctx)}
 	})
 	return swc
@@ -104,7 +104,7 @@ func (swc *{{.Name}}Resolvable[T]) DefaultValueArr(value []string) *{{.Name}}Res
 }
 
 // DefaultValueArrFn is a callback alias for DefaultValueArr, resolved for each request
-func (swc *{{.Name}}Resolvable[T]) DefaultValueArrFn(fn func(ctx *ctxDriver.Column) []string) *{{.Name}}Resolvable[T] {
+func (swc *{{.Name}}Resolvable[T]) DefaultValueArrFn(fn func(ctx *ctxdriver.Column) []string) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, fn)
 	return swc
 }

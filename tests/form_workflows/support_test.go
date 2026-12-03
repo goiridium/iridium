@@ -16,7 +16,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
@@ -46,7 +46,7 @@ func configureStatefulForms(t *testing.T) {
 func renderStatefulFormRequest[T core.Model](t *testing.T, v *form.FormResolvable[T], request *http.Request) (*form.FormConcrete, []*http.Cookie) {
 	t.Helper()
 	w := httptest.NewRecorder()
-	concrete, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[T], *form.FormConcrete, *ctxForm.FormSubmit[T]](w, request, resolvers.FormResolverFill, v)
+	concrete, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[T], *form.FormConcrete, *ctxform.FormSubmit[T]](w, request, resolvers.FormResolverFill, v)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -13,9 +13,9 @@ import (
 	"github.com/goiridium/iridium/core"
 	actions2 "github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/iridium/id"
@@ -36,8 +36,8 @@ func RegisterTableResolvers[T core.Model]() {
 }
 
 func registerTableResolvers[T core.Model]() {
-	registry.RegisterContextResolver[*TableResolvable[T], *TableConcrete[T], *ctxDriver.Column](
-		resolvers.TableResolver, func(ctx *ctxDriver.Column, rt *TableResolvable[T]) (*TableConcrete[T], error) {
+	registry.RegisterContextResolver[*TableResolvable[T], *TableConcrete[T], *ctxdriver.Column](
+		resolvers.TableResolver, func(ctx *ctxdriver.Column, rt *TableResolvable[T]) (*TableConcrete[T], error) {
 			return &TableConcrete[T]{
 				Slug:                           rt.RootSlug,
 				ColumnsMap:                     rt.ResolveColumns(ctx),
@@ -70,18 +70,18 @@ func registerTableResolvers[T core.Model]() {
 		},
 	)
 
-	registry.RegisterContextFactory[*TableResolvable[T], *ctxDriver.Column](
+	registry.RegisterContextFactory[*TableResolvable[T], *ctxdriver.Column](
 		resolvers.TableResolverList,
-		func(w http.ResponseWriter, r *http.Request, _ *TableResolvable[T]) (*ctxDriver.Column, error) {
+		func(w http.ResponseWriter, r *http.Request, _ *TableResolvable[T]) (*ctxdriver.Column, error) {
 			tableRequest := request.NewTableRequest(r)
-			return ctxDriver.NewColumnContext(r, w, tableRequest), nil
+			return ctxdriver.NewColumnContext(r, w, tableRequest), nil
 		},
 	)
 
 	// Resolve TableResolvable[T] -> TableInstance using the column context
-	registry.RegisterContextResolver[*TableResolvable[T], *TableInstance, *ctxDriver.Column](
+	registry.RegisterContextResolver[*TableResolvable[T], *TableInstance, *ctxdriver.Column](
 		resolvers.TableResolverList,
-		func(ctx *ctxDriver.Column, v *TableResolvable[T]) (*TableInstance, error) {
+		func(ctx *ctxdriver.Column, v *TableResolvable[T]) (*TableInstance, error) {
 			panelPath := ctx.PanelPath()
 
 			// Re-parse the request scoped to THIS table's FE id. On the initial
@@ -132,7 +132,7 @@ func registerTableResolvers[T core.Model]() {
 			// Resolve the driver only after the request lifecycle and the filter
 			// defaults, so a DriverFn reading a filter (a date picking which day
 			// to load) sees the same effective state as the rest of the table.
-			d, err := v.TableDefinition.ModelDriver.Resolve(&ctxDriver.TableResolve{
+			d, err := v.TableDefinition.ModelDriver.Resolve(&ctxdriver.TableResolve{
 				Context:      ctx.Context,
 				TableRequest: ctx.TableRequest,
 			})
@@ -174,7 +174,7 @@ func registerTableResolvers[T core.Model]() {
 			queryCtx := ctx
 			if refreshWindow.Active {
 				queryCtxCopy := *ctx
-				queryCtxCopy.PaginationWindow = &ctxDriver.PaginationWindow{
+				queryCtxCopy.PaginationWindow = &ctxdriver.PaginationWindow{
 					Offset: refreshWindow.Offset,
 					Limit:  refreshWindow.Limit,
 				}
@@ -233,7 +233,7 @@ func registerTableResolvers[T core.Model]() {
 					if i >= len(visibleColumns) {
 						break
 					}
-					tableCellContext := &ctxDriver.TableCell[T]{
+					tableCellContext := &ctxdriver.TableCell[T]{
 						Column: ctx,
 						Value:  cellData,
 						Model:  &rowResult.Model,
@@ -245,8 +245,8 @@ func registerTableResolvers[T core.Model]() {
 					)
 				}
 
-				tableRowActionContext := &ctxTable.TableRowAction[T]{
-					Context:      ctxBase.NewContext(ctx.Request, ctx.Writer),
+				tableRowActionContext := &ctxtable.TableRowAction[T]{
+					Context:      ctxbase.NewContext(ctx.Request, ctx.Writer),
 					Model:        &rowResult.Model,
 					RowIndex:     index,
 					TableRequest: ctx.TableRequest,
@@ -258,7 +258,7 @@ func registerTableResolvers[T core.Model]() {
 				}
 
 				// get Row Specific Values
-				rowContext := &ctxDriver.TableRow[T]{
+				rowContext := &ctxdriver.TableRow[T]{
 					Column: *ctx,
 					Model:  &rowResult.Model,
 				}
@@ -428,7 +428,7 @@ type tableQueryRow[T core.Model] struct {
 	Model T
 }
 
-func buildDriverQuery[T core.Model](ctx *ctxDriver.Column, table *TableConcrete[T], columns []column.IColumnConcrete[T]) driver.Query {
+func buildDriverQuery[T core.Model](ctx *ctxdriver.Column, table *TableConcrete[T], columns []column.IColumnConcrete[T]) driver.Query {
 	fields := make([]driver.Field, 0, len(columns))
 	searchFields := make([]string, 0, len(columns))
 	sortable := make(map[string]struct{}, len(columns))
@@ -501,7 +501,7 @@ func buildDriverQuery[T core.Model](ctx *ctxDriver.Column, table *TableConcrete[
 func projectTableData[T core.Model](
 	page *driver.Page[T],
 	columns []column.IColumnConcrete[T],
-	ctx *ctxDriver.Column,
+	ctx *ctxdriver.Column,
 	modelDriver driver.IDriver[T],
 ) (*tableQueryData[T], error) {
 	rows := make([]tableQueryRow[T], 0, len(page.Models))
@@ -519,7 +519,7 @@ func projectTableData[T core.Model](
 				cellValue = valuesForColumn[0]
 			}
 			if state := col.GetStateCallback(); state != nil {
-				cellContext := &ctxDriver.TableCell[T]{
+				cellContext := &ctxdriver.TableCell[T]{
 					Column: ctx,
 					Model:  &model,
 					Value:  cellValue,
@@ -709,7 +709,7 @@ func isMultipleFilter(f filters.ITableFilterView) bool {
 // value: the request parser drops filter[X]= (and an empty list), and the
 // client leaves empty filters out of the URL, so a filter the user cleared
 // gets its default back on a reload or from a shared link.
-func applyFilterDefaults[T core.Model](ctx *ctxDriver.Column, filters []filters.ITableFilter[T]) {
+func applyFilterDefaults[T core.Model](ctx *ctxdriver.Column, filters []filters.ITableFilter[T]) {
 	present := make(map[string]bool, len(ctx.TableRequest.Filters))
 	for _, f := range ctx.TableRequest.Filters {
 		present[f.Name] = true
@@ -742,7 +742,7 @@ func applyFilterDefaults[T core.Model](ctx *ctxDriver.Column, filters []filters.
 // 	return actions
 // }
 
-func (rt *TableResolvable[M]) resolveActions(c *ctxDriver.Column) *collections.OrderedMap[string, actions2.IActionConcrete] {
+func (rt *TableResolvable[M]) resolveActions(c *ctxdriver.Column) *collections.OrderedMap[string, actions2.IActionConcrete] {
 	var actions = collections.NewOrderedMap[string, actions2.IActionConcrete]()
 	for _, a := range rt.TableDefinition.ActionsArr {
 		actions.Set(a.GetName(), a.ResolveRaw(c.Writer, c.Request))
@@ -750,7 +750,7 @@ func (rt *TableResolvable[M]) resolveActions(c *ctxDriver.Column) *collections.O
 	return actions
 }
 
-func (rt *TableResolvable[T]) ResolveColumns(ctx *ctxDriver.Column) *collections.OrderedMap[string, column.IColumnConcrete[T]] {
+func (rt *TableResolvable[T]) ResolveColumns(ctx *ctxdriver.Column) *collections.OrderedMap[string, column.IColumnConcrete[T]] {
 	var columns = collections.NewOrderedMap[string, column.IColumnConcrete[T]]()
 	for _, pair := range rt.TableDefinition.ColumnsMap.Items() {
 		if pair.Value.ShouldHide(ctx) {
@@ -761,9 +761,9 @@ func (rt *TableResolvable[T]) ResolveColumns(ctx *ctxDriver.Column) *collections
 	return columns
 }
 
-func (rt *TableResolvable[T]) ResolveBulkActions(ctx *ctxDriver.Column) []actions2.IActionConcrete {
+func (rt *TableResolvable[T]) ResolveBulkActions(ctx *ctxdriver.Column) []actions2.IActionConcrete {
 	visibleActions := make([]actions2.IActionConcrete, 0, len(rt.TableDefinition.BulkActionsArr))
-	bulkActionCtx := &ctxTable.Table[T]{
+	bulkActionCtx := &ctxtable.Table[T]{
 		Context:      ctx.Context,
 		TableRequest: ctx.TableRequest,
 	}
@@ -777,9 +777,9 @@ func (rt *TableResolvable[T]) ResolveBulkActions(ctx *ctxDriver.Column) []action
 	return visibleActions
 }
 
-func (rt *TableResolvable[T]) ResolveHeaderActions(ctx *ctxDriver.Column) []actions2.IActionConcrete {
+func (rt *TableResolvable[T]) ResolveHeaderActions(ctx *ctxdriver.Column) []actions2.IActionConcrete {
 	var actions = make([]actions2.IActionConcrete, 0)
-	headerActionCtx := &ctxTable.Table[T]{
+	headerActionCtx := &ctxtable.Table[T]{
 		Context:      ctx.Context,
 		TableRequest: ctx.TableRequest,
 	}
@@ -871,7 +871,7 @@ func reorderColumns[T core.Model](columns []column.IColumnConcrete[T], order []s
 // searchDebounceMs is the table's own search debounce, or else the app's
 // InputDebounceMs as configured when the table resolves: a table is often
 // built before the app sets its configuration.
-func searchDebounceMs[T core.Model](definition *TableDefinition[T], ctx *ctxDriver.Column) int {
+func searchDebounceMs[T core.Model](definition *TableDefinition[T], ctx *ctxdriver.Column) int {
 	if definition.SearchDebounceMsInt.IsSet() {
 		return definition.SearchDebounceMsInt.Get(&ctx.Table)
 	}

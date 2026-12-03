@@ -62,7 +62,7 @@ func (r *{{.Name}}Resolvable[T]) Required(on ...bool) *{{.Name}}Resolvable[T] {
 var RequiredFn = `
 // RequiredFn conditionally marks the field required based on the callback's return value.
 // Drives both the asterisk indicator and the validation rule per request.
-func (r *{{.Name}}Resolvable[T]) RequiredFn(fn func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) RequiredFn(fn func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&r.RequiredBool, fn)
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Required()))
 	return r
@@ -77,7 +77,7 @@ func (r *{{.Name}}Resolvable[T]) Prohibited() *{{.Name}}Resolvable[T] {
 }
 
 // ProhibitedFn runs Prohibited only when the callback returns true.
-func (r *{{.Name}}Resolvable[T]) ProhibitedFn(fn func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) ProhibitedFn(fn func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Prohibited()))
 	return r
 }
@@ -91,7 +91,7 @@ func (r *{{.Name}}Resolvable[T]) Prohibits(other string) *{{.Name}}Resolvable[T]
 }
 
 // ProhibitsFn is the dynamic variant of Prohibits; resolves the other field name per request.
-func (r *{{.Name}}Resolvable[T]) ProhibitsFn(fn func(ctx *ctxForm.Field[T]) (other string, run bool)) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) ProhibitsFn(fn func(ctx *ctxform.Field[T]) (other string, run bool)) *{{.Name}}Resolvable[T] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.ProhibitsFn(field.AdaptRuleArgs2[T, string, bool](fn)))
 	return r
 }
@@ -105,7 +105,7 @@ func (ir *{{.Name}}Resolvable[T]) Same(other string) *{{.Name}}Resolvable[T] {
 }
 
 // SameFn is the dynamic variant of Same; resolves the other field name per request.
-func (ir *{{.Name}}Resolvable[T]) SameFn(fn func(ctx *ctxForm.Field[T]) (other string, run bool)) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) SameFn(fn func(ctx *ctxform.Field[T]) (other string, run bool)) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.SameFn(field.AdaptRuleArgs2[T, string, bool](fn)))
 	return ir
 }
@@ -119,7 +119,7 @@ func (ir *{{.Name}}Resolvable[T]) In(allowed ...string) *{{.Name}}Resolvable[T] 
 }
 
 // InFn is the dynamic variant of In; resolves the allowed set and run flag per request.
-func (ir *{{.Name}}Resolvable[T]) InFn(fn func(ctx *ctxForm.Field[T]) (allowed []string, run bool)) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) InFn(fn func(ctx *ctxform.Field[T]) (allowed []string, run bool)) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.InFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
 }
@@ -133,7 +133,7 @@ func (ir *{{.Name}}Resolvable[T]) NotIn(disallowed ...string) *{{.Name}}Resolvab
 }
 
 // NotInFn is the dynamic variant of NotIn; resolves the disallowed set and run flag per request.
-func (ir *{{.Name}}Resolvable[T]) NotInFn(fn func(ctx *ctxForm.Field[T]) (disallowed []string, run bool)) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) NotInFn(fn func(ctx *ctxform.Field[T]) (disallowed []string, run bool)) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotInFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
 }
@@ -144,7 +144,7 @@ func (ir *{{.Name}}Resolvable[T]) NotInFn(fn func(ctx *ctxForm.Field[T]) (disall
 // and aggregated; a Required rule surfaced here still marks the field required.
 var RulesFn = `
 // RulesFn computes this field's full rule set per request — the dynamic counterpart of Rules(...).
-func (r *{{.Name}}Resolvable[T]) RulesFn(fn func(ctx *ctxForm.Field[T]) []*rules.Rule) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) RulesFn(fn func(ctx *ctxform.Field[T]) []*rules.Rule) *{{.Name}}Resolvable[T] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule](fn)))
 	return r
 }
@@ -168,7 +168,7 @@ func (ir *{{.Name}}Resolvable[T]) MaxLength(length int) *{{.Name}}Resolvable[T] 
 }
 
 // MaxLengthFn is the dynamic variant of MaxLength; resolves the limit per request.
-func (ir *{{.Name}}Resolvable[T]) MaxLengthFn(fn func(ctx *ctxForm.Field[T]) (length int, run bool)) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) MaxLengthFn(fn func(ctx *ctxform.Field[T]) (length int, run bool)) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
 	return ir
 }
@@ -182,7 +182,7 @@ func (ir *{{.Name}}Resolvable[T]) MinLength(length int) *{{.Name}}Resolvable[T] 
 }
 
 // MinLengthFn is the dynamic variant of MinLength; resolves the minimum per request.
-func (ir *{{.Name}}Resolvable[T]) MinLengthFn(fn func(ctx *ctxForm.Field[T]) (length int, run bool)) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) MinLengthFn(fn func(ctx *ctxform.Field[T]) (length int, run bool)) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
 	return ir
 }
@@ -196,7 +196,7 @@ func (ir *{{.Name}}Resolvable[T]) ExactLength(length int) *{{.Name}}Resolvable[T
 }
 
 // ExactLengthFn is the dynamic variant of ExactLength; resolves the required length per request.
-func (ir *{{.Name}}Resolvable[T]) ExactLengthFn(fn func(ctx *ctxForm.Field[T]) (length int, run bool)) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) ExactLengthFn(fn func(ctx *ctxform.Field[T]) (length int, run bool)) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
 	return ir
 }
@@ -210,7 +210,7 @@ func (ir *{{.Name}}Resolvable[T]) LengthBetween(min, max int) *{{.Name}}Resolvab
 }
 
 // LengthBetweenFn is the dynamic variant of LengthBetween; resolves min and max per request.
-func (ir *{{.Name}}Resolvable[T]) LengthBetweenFn(fn func(ctx *ctxForm.Field[T]) (min, max int, run bool)) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) LengthBetweenFn(fn func(ctx *ctxform.Field[T]) (min, max int, run bool)) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetweenFn(field.AdaptRuleArgs3[T, int, int, bool](fn)))
 	return ir
 }
@@ -224,7 +224,7 @@ func (ir *{{.Name}}Resolvable[T]) Single() *{{.Name}}Resolvable[T] {
 }
 
 // SingleFn runs Single only when the callback returns true.
-func (ir *{{.Name}}Resolvable[T]) SingleFn(fn func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) SingleFn(fn func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Single()))
 	return ir
 }
@@ -238,7 +238,7 @@ func (ir *{{.Name}}Resolvable[T]) Is(expected []string) *{{.Name}}Resolvable[T] 
 }
 
 // IsFn is the dynamic variant of Is; resolves the expected values per request.
-func (ir *{{.Name}}Resolvable[T]) IsFn(fn func(ctx *ctxForm.Field[T]) (expected []string, run bool)) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) IsFn(fn func(ctx *ctxform.Field[T]) (expected []string, run bool)) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IsFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
 }

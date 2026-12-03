@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/form"
 	corePage "github.com/goiridium/iridium/core/page"
@@ -19,7 +19,7 @@ func TestRecordPageHeaderActionsUseTheFormsDriver(t *testing.T) {
 	rows := []campusRoom{{ID: "1", Name: "Lab"}}
 	var archived *campusRoom
 	action := corePage.NewHeaderRecordAction[campusRoom]("archive").
-		Callback(func(ctx *ctxPanel.PanelPageRecord[campusRoom]) error {
+		Callback(func(ctx *ctxpanel.PanelPageRecord[campusRoom]) error {
 			archived = ctx.Model
 			return nil
 		})

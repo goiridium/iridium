@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 	fieldConfig "github.com/goiridium/iridium/core/field/fields/config"
 	"github.com/goiridium/iridium/core/field/fields/nested"
 	"github.com/goiridium/iridium/core/files"
@@ -204,7 +204,7 @@ func uploadRefused(err error) error {
 // Validate checks the files a draft is uploading against the field's limits
 // before the driver stores them. owner is the draft whose temporary files
 // the upload joins.
-func (i *FileUploadConcrete) Validate(ctx ctxRules.ICtxRule, fs []*files.FileMetadata, owner string) (bool, error) {
+func (i *FileUploadConcrete) Validate(ctx ctxrules.ICtxRule, fs []*files.FileMetadata, owner string) (bool, error) {
 	if !i.MultipleBool && len(fs) > 1 {
 		return false, uploadRefused(rules.NewValidationError(i18n.T(ctx, "validation.single")))
 	}
@@ -333,7 +333,7 @@ func (i *FileUploadConcrete) perFileRules() []*rules.FileRule {
 // uploads sent together, or through another field with the same Path, all
 // passed. A *rules.ValidationError carries the message for the user; any
 // other error is the server's.
-func (i *FileUploadConcrete) ValidateSave(ctx ctxRules.ICtxRule, claimed, referenced []rules.FileRuleData) error {
+func (i *FileUploadConcrete) ValidateSave(ctx ctxrules.ICtxRule, claimed, referenced []rules.FileRuleData) error {
 	if len(claimed) > 0 {
 		for _, rule := range i.perFileRules() {
 			if err := rule.ValidationCallback(ctx, claimed); err != nil {

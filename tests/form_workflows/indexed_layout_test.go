@@ -10,7 +10,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
@@ -69,10 +69,10 @@ func TestIndexedSwitchesKeepFalseValuesAndTheirPositions(t *testing.T) {
 	for i := range 16 {
 		switches = append(switches, fields.NewSwitch[mirrorSettings](fmt.Sprintf("Mirror[%d]", i)).Checkbox())
 	}
-	def := form.New[mirrorSettings](nil).ID("mirrors").FillModel(func(*ctxForm.FormSubmit[mirrorSettings]) (*mirrorSettings, error) { return &initial, nil }).Schema(
+	def := form.New[mirrorSettings](nil).ID("mirrors").FillModel(func(*ctxform.FormSubmit[mirrorSettings]) (*mirrorSettings, error) { return &initial, nil }).Schema(
 		layout.NewFieldSet[mirrorSettings]("Names").Schema(fields.NewInput[mirrorSettings]("Names[0]"), fields.NewInput[mirrorSettings]("Names[1]")),
 		layout.NewFieldSet[mirrorSettings]("Mirrors").Schema(switches...),
-	).Action(func(ctx *ctxForm.FormSubmit[mirrorSettings]) error {
+	).Action(func(ctx *ctxform.FormSubmit[mirrorSettings]) error {
 		var err error
 		saved, err = ctx.FormModel()
 		return err

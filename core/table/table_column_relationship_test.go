@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/internal/registry"
@@ -33,7 +33,7 @@ func TestAColumnCanNameTheRelationItReads(t *testing.T) {
 		columns.NewText[tableDriverContextModel]("Name"),
 		columns.NewCustom[tableDriverContextModel]("Owner").Relationship("Owner"),
 	)
-	if _, err := registry.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
+	if _, err := registry.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxdriver.Column](
 		httptest.NewRecorder(), httptest.NewRequest("GET", "/events", nil), resolvers.TableResolverList, NewTableResolvable("/events", definition),
 	); err != nil {
 		t.Fatal(err)

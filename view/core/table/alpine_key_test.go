@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/iridium/id"
 	coretable "github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column"
@@ -15,7 +15,7 @@ import (
 // Column keys were hand-quoted into Alpine expressions, so a key with a quote
 // ended the string early and the column's toggle broke.
 func TestColumnKeysStayWholeInExpressions(t *testing.T) {
-	col := columns.NewText[struct{}]("O'Brien").Toggleable().Resolve(&ctxDriver.Column{})
+	col := columns.NewText[struct{}]("O'Brien").Toggleable().Resolve(&ctxdriver.Column{})
 	instance := &coretable.TableInstance{
 		FEIDable: id.StaticFEIDable("events"),
 		Columns:  []column.IColumnHeader{col},

@@ -9,7 +9,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
@@ -25,7 +25,7 @@ type formattedRow struct {
 	Quantity int
 }
 
-type formattedCell = ctxDriver.TableCell[formattedRow]
+type formattedCell = ctxdriver.TableCell[formattedRow]
 
 func formattedTable(t *testing.T, cols ...table.IColumnResolvable[formattedRow]) string {
 	t.Helper()

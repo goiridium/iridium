@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
@@ -52,7 +52,7 @@ func TestDisabledFilterIgnoresRequestValues(t *testing.T) {
 // and one without a default applies no filter at all when locked.
 func TestDisabledFnFilterWithoutDefaultAppliesNoFilter(t *testing.T) {
 	definition := disabledFilterTable(filters.NewSelect[renderedTableModel]("Status").
-		DisabledFn(func(ctx *ctxDriver.Column) bool {
+		DisabledFn(func(ctx *ctxdriver.Column) bool {
 			return ctx.Request.URL.Query().Get("locked") == "1"
 		}))
 
@@ -72,7 +72,7 @@ func TestDisabledFilterIgnoresStoredState(t *testing.T) {
 		Disabled().
 		DefaultValue("shipped")).
 		Persist().
-		LoadTableStateUsing(func(*ctxDriver.Table, string) (*request.TableRequest, error) {
+		LoadTableStateUsing(func(*ctxdriver.Table, string) (*request.TableRequest, error) {
 			return &request.TableRequest{Filters: []request.TableFilter{{Name: "Status", Values: []string{"pending"}}}}, nil
 		})
 

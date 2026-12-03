@@ -22,9 +22,9 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -43,16 +43,16 @@ type WizardResolvable[T core.Model] struct {
 	// Default false — the user must walk through Back / Next.  Keeping
 	// this off enforces the "guided" experience that's usually the
 	// reason for using a wizard in the first place.
-	SkippableBool tools.Resolvable[*ctxForm.Field[T], bool]
+	SkippableBool tools.Resolvable[*ctxform.Field[T], bool]
 	// SubmitLabelStr customizes the text on the wizard's submit button
 	// (which only appears on the final step).  Empty falls back to the
 	// form's own submit label.
-	SubmitLabelStr tools.Resolvable[*ctxForm.Field[T], string]
+	SubmitLabelStr tools.Resolvable[*ctxform.Field[T], string]
 	// NextLabelStr / BackLabelStr customize the navigation button text.
 	// Defaults are "Next" and "Back" — override for translation or
 	// domain-specific phrasing ("Continue" / "Previous").
-	NextLabelStr tools.Resolvable[*ctxForm.Field[T], string]
-	BackLabelStr tools.Resolvable[*ctxForm.Field[T], string]
+	NextLabelStr tools.Resolvable[*ctxform.Field[T], string]
+	BackLabelStr tools.Resolvable[*ctxform.Field[T], string]
 }
 
 func NewWizard[T core.Model](name string) *WizardResolvable[T] {
@@ -91,7 +91,7 @@ func (w *WizardResolvable[T]) Skippable(on ...bool) *WizardResolvable[T] {
 }
 
 // SkippableFn is the per-request variant of Skippable.
-func (w *WizardResolvable[T]) SkippableFn(fn func(ctx *ctxForm.Field[T]) bool) *WizardResolvable[T] {
+func (w *WizardResolvable[T]) SkippableFn(fn func(ctx *ctxform.Field[T]) bool) *WizardResolvable[T] {
 	tools.SetFieldValue(&w.SkippableBool, fn)
 	return w
 }
@@ -104,7 +104,7 @@ func (w *WizardResolvable[T]) SubmitLabel(label string) *WizardResolvable[T] {
 }
 
 // SubmitLabelFn is the per-request variant of SubmitLabel.
-func (w *WizardResolvable[T]) SubmitLabelFn(fn func(ctx *ctxForm.Field[T]) string) *WizardResolvable[T] {
+func (w *WizardResolvable[T]) SubmitLabelFn(fn func(ctx *ctxform.Field[T]) string) *WizardResolvable[T] {
 	tools.SetFieldValue(&w.SubmitLabelStr, fn)
 	return w
 }
@@ -116,7 +116,7 @@ func (w *WizardResolvable[T]) NextLabel(label string) *WizardResolvable[T] {
 }
 
 // NextLabelFn is the per-request variant of NextLabel.
-func (w *WizardResolvable[T]) NextLabelFn(fn func(ctx *ctxForm.Field[T]) string) *WizardResolvable[T] {
+func (w *WizardResolvable[T]) NextLabelFn(fn func(ctx *ctxform.Field[T]) string) *WizardResolvable[T] {
 	tools.SetFieldValue(&w.NextLabelStr, fn)
 	return w
 }
@@ -128,13 +128,13 @@ func (w *WizardResolvable[T]) BackLabel(label string) *WizardResolvable[T] {
 }
 
 // BackLabelFn is the per-request variant of BackLabel.
-func (w *WizardResolvable[T]) BackLabelFn(fn func(ctx *ctxForm.Field[T]) string) *WizardResolvable[T] {
+func (w *WizardResolvable[T]) BackLabelFn(fn func(ctx *ctxform.Field[T]) string) *WizardResolvable[T] {
 	tools.SetFieldValue(&w.BackLabelStr, fn)
 	return w
 }
 
-func (w *WizardResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return registry.MustResolveConcreteWithContext[*WizardResolvable[T], *WizardConcrete, *ctxForm.Field[T]](
+func (w *WizardResolvable[T]) Resolve(ctx *ctxform.Field[T]) field.IField {
+	return registry.MustResolveConcreteWithContext[*WizardResolvable[T], *WizardConcrete, *ctxform.Field[T]](
 		ctx, resolvers.WizardResolver, w,
 	)
 }
@@ -155,14 +155,14 @@ func (w *WizardResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 
 // SchemaColumnsFixed allows you to set a fixed column span for your layout's grid (which contains your fields).
 func (rg *WizardResolvable[T]) SchemaColumnsFixed(columns int) *WizardResolvable[T] {
-	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, fieldUtil.ColumnSpanFixed(columns))
+	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, fieldutil.ColumnSpanFixed(columns))
 	return rg
 }
 
 // SchemaColumnsFixedFn is a callback wrapper for SchemaColumnsFixed
-func (rg *WizardResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) *WizardResolvable[T] {
-	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxForm.Field[T]) map[string]int {
-		return fieldUtil.ColumnSpanFixed(spans(ctx))
+func (rg *WizardResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxform.Field[T]) int) *WizardResolvable[T] {
+	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxform.Field[T]) map[string]int {
+		return fieldutil.ColumnSpanFixed(spans(ctx))
 	})
 	return rg
 }
@@ -175,7 +175,7 @@ func (rg *WizardResolvable[T]) SchemaColumns(spans map[string]int) *WizardResolv
 }
 
 // SchemaColumnsFn is a callback wrapper for SchemaColumns
-func (rg *WizardResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *WizardResolvable[T] {
+func (rg *WizardResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxform.Field[T]) map[string]int) *WizardResolvable[T] {
 	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, spans)
 	return rg
 }
@@ -184,14 +184,14 @@ func (rg *WizardResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxForm.Field[T])
 // the grid/form that contains your layout. For controlling the column span of the fields inside your layout, use the
 // SchemaColumns methods.
 func (rg *WizardResolvable[T]) ColumnSpanFixed(columns int) *WizardResolvable[T] {
-	tools.SetFieldValue(&rg.ColumnSpanMap, fieldUtil.ColumnSpanFixed(columns))
+	tools.SetFieldValue(&rg.ColumnSpanMap, fieldutil.ColumnSpanFixed(columns))
 	return rg
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (rg *WizardResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T]) int) *WizardResolvable[T] {
-	tools.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
-		return fieldUtil.ColumnSpanFixed(spans(ctx))
+func (rg *WizardResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) int) *WizardResolvable[T] {
+	tools.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxform.Field[T]) map[string]int {
+		return fieldutil.ColumnSpanFixed(spans(ctx))
 	})
 	return rg
 }
@@ -205,7 +205,7 @@ func (rg *WizardResolvable[T]) ColumnSpan(spans map[string]int) *WizardResolvabl
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (rg *WizardResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *WizardResolvable[T] {
+func (rg *WizardResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) map[string]int) *WizardResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, spans)
 	return rg
 }
@@ -223,8 +223,8 @@ func (rg *WizardResolvable[T]) ColumnSpanFull(on ...bool) *WizardResolvable[T] {
 
 // ColumnSpanFullFn is a callback wrapper for ColumnSpanFull: the layout spans the whole grid when it returns true, and
 // one column otherwise.
-func (rg *WizardResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxForm.Field[T]) bool) *WizardResolvable[T] {
-	tools.SetFieldValue(&rg.ColumnSpanMap, fieldUtil.ColumnSpanFullWhen(full))
+func (rg *WizardResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) bool) *WizardResolvable[T] {
+	tools.SetFieldValue(&rg.ColumnSpanMap, fieldutil.ColumnSpanFullWhen(full))
 	return rg
 }
 
@@ -238,7 +238,7 @@ func (rg *WizardResolvable[T]) Attributes(attributes templ.Attributes) *WizardRe
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *WizardResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *WizardResolvable[T] {
+func (rg *WizardResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) templ.Attributes) *WizardResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }
@@ -250,7 +250,7 @@ func (ir *WizardResolvable[T]) Hidden(on ...bool) *WizardResolvable[T] {
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *WizardResolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) *WizardResolvable[T] {
+func (ir *WizardResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) bool) *WizardResolvable[T] {
 	tools.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
@@ -262,8 +262,8 @@ func (ir *WizardResolvable[T]) Visible(on ...bool) *WizardResolvable[T] {
 }
 
 // VisibleFn is a callback wrapper for Visible
-func (ir *WizardResolvable[T]) VisibleFn(value func(ctx *ctxForm.Field[T]) bool) *WizardResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxForm.Field[T]) bool {
+func (ir *WizardResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) bool) *WizardResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxform.Field[T]) bool {
 		return !value(ctx)
 	})
 	return ir
@@ -279,7 +279,7 @@ func (ir *WizardResolvable[T]) Disabled(on ...bool) *WizardResolvable[T] {
 
 // DisabledFn is a callback wrapper for Disabled, resolving the disabled state
 // per request. When it resolves true, all descendant components are disabled.
-func (ir *WizardResolvable[T]) DisabledFn(value func(ctx *ctxForm.Field[T]) bool) *WizardResolvable[T] {
+func (ir *WizardResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) bool) *WizardResolvable[T] {
 	tools.SetFieldValue(&ir.DisabledBool, value)
 	return ir
 }

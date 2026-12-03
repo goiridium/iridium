@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -20,7 +20,7 @@ func getWidgetsForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionRes
 				Numeric().
 				Live().
 				Debounce(150*time.Millisecond).
-				AfterStateUpdatedAs(func(state int, ctx *ctxForm.Field[City]) (int, error) {
+				AfterStateUpdatedAs(func(state int, ctx *ctxform.Field[City]) (int, error) {
 					if state > 0 {
 						_ = ctx.Set("Description", "population set")
 					}
@@ -42,7 +42,7 @@ func getWidgetsForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionRes
 				Live(),
 			fields.NewInput[City]("Description"),
 		).
-		Action(func(ctx *ctxForm.FormSubmit[City]) error {
+		Action(func(ctx *ctxform.FormSubmit[City]) error {
 			return nil
 		})
 }

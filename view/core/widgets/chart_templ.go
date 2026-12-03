@@ -16,7 +16,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 
 	"github.com/goiridium/iridium/core/widget/chart"
 	"github.com/goiridium/iridium/i18n"
@@ -38,7 +38,7 @@ func NewChart(u *chart.ChartWidgetConcrete) *Chart {
 		ChartWidgetConcrete: u,
 		Title:               title,
 		Description:         description,
-		ID:                  "chart-" + strings.Trim(fieldUtil.SanitizeNameToID(u.Slug), "_"),
+		ID:                  "chart-" + strings.Trim(fieldutil.SanitizeNameToID(u.Slug), "_"),
 	}
 }
 

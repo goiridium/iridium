@@ -3,14 +3,14 @@ package rules
 import (
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 )
 
 type TestStruct struct{}
 
-func NewFieldContext() *ctxForm.Field[TestStruct] {
-	return &ctxForm.Field[TestStruct]{
+func NewFieldContext() *ctxform.Field[TestStruct] {
+	return &ctxform.Field[TestStruct]{
 		GetFn: func(path string, validate bool) (string, error) {
 			return "", nil
 		},
@@ -20,8 +20,8 @@ func NewFieldContext() *ctxForm.Field[TestStruct] {
 	}
 }
 
-func NewFieldContextWithData(data map[string][]string) *ctxForm.Field[TestStruct] {
-	return &ctxForm.Field[TestStruct]{
+func NewFieldContextWithData(data map[string][]string) *ctxform.Field[TestStruct] {
+	return &ctxform.Field[TestStruct]{
 		GetFn: func(path string, validate bool) (string, error) {
 			if val, exists := data[path]; exists && len(val) > 0 {
 				return val[0], nil
@@ -99,7 +99,7 @@ func TestAcceptedAndDeclinedRefuseAnEmptyValue(t *testing.T) {
 		}
 	}
 	// A condition that is off still skips the rule.
-	if err := AcceptedFn(func(ctxRules.ICtxRule) bool { return false }).Validate(NewFieldContext(), nil); err != nil {
+	if err := AcceptedFn(func(ctxrules.ICtxRule) bool { return false }).Validate(NewFieldContext(), nil); err != nil {
 		t.Errorf("AcceptedFn with its condition off refused an empty value: %v", err)
 	}
 }

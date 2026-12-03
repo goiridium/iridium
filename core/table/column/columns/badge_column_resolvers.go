@@ -4,7 +4,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
@@ -16,9 +16,9 @@ func RegisterBadgeColumnResolvers[T core.Model]() {
 
 func registerBadgeColumnResolvers[T core.Model]() {
 	// Resolvable -> Concrete
-	registry.RegisterContextResolver[*BadgeColumnResolvable[T], *BadgeColumnConcrete[T], *ctxDriver.Column](
+	registry.RegisterContextResolver[*BadgeColumnResolvable[T], *BadgeColumnConcrete[T], *ctxdriver.Column](
 		resolvers.BadgeColumnResolver,
-		func(ctx *ctxDriver.Column, v *BadgeColumnResolvable[T]) (*BadgeColumnConcrete[T], error) {
+		func(ctx *ctxdriver.Column, v *BadgeColumnResolvable[T]) (*BadgeColumnConcrete[T], error) {
 			return &BadgeColumnConcrete[T]{
 				ColumnConcrete:            *v.ColumnResolvable.Resolve(ctx),
 				BadgeColumnCellResolvable: v.BadgeColumnCellResolvable,
@@ -27,9 +27,9 @@ func registerBadgeColumnResolvers[T core.Model]() {
 	)
 
 	// Concrete -> Instance - for cell level resolution
-	registry.RegisterContextResolver[*BadgeColumnConcrete[T], *BadgeColumnInstance[T], *ctxDriver.TableCell[T]](
+	registry.RegisterContextResolver[*BadgeColumnConcrete[T], *BadgeColumnInstance[T], *ctxdriver.TableCell[T]](
 		resolvers.BadgeColumnResolver,
-		func(ctx *ctxDriver.TableCell[T], v *BadgeColumnConcrete[T]) (*BadgeColumnInstance[T], error) {
+		func(ctx *ctxdriver.TableCell[T], v *BadgeColumnConcrete[T]) (*BadgeColumnInstance[T], error) {
 			return &BadgeColumnInstance[T]{
 				ColumnInstance:          *v.ColumnConcrete.Resolve(ctx),
 				BadgeColumnCellConcrete: *v.BadgeColumnCellResolvable.Resolve(ctx),
@@ -38,9 +38,9 @@ func registerBadgeColumnResolvers[T core.Model]() {
 	)
 
 	// Cell Resolvers
-	registry.RegisterContextResolver[*BadgeColumnCellResolvable[T], *BadgeColumnCellConcrete, *ctxDriver.TableCell[T]](
+	registry.RegisterContextResolver[*BadgeColumnCellResolvable[T], *BadgeColumnCellConcrete, *ctxdriver.TableCell[T]](
 		resolvers.BadgeColumnResolver,
-		func(ctx *ctxDriver.TableCell[T], v *BadgeColumnCellResolvable[T]) (*BadgeColumnCellConcrete, error) {
+		func(ctx *ctxdriver.TableCell[T], v *BadgeColumnCellResolvable[T]) (*BadgeColumnCellConcrete, error) {
 			return &BadgeColumnCellConcrete{
 				PrefixIconObj:  v.PrefixIconObj.Get(ctx),
 				PostfixIconObj: v.PostfixIconObj.Get(ctx),

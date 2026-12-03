@@ -9,7 +9,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/goiridium/iridium/core/field/layout"
-import "github.com/goiridium/iridium/core/field/fieldUtil"
+import "github.com/goiridium/iridium/core/field/fieldutil"
 import "fmt"
 import "github.com/goiridium/iridium-icons/icon/icons"
 import "encoding/json"
@@ -264,7 +264,7 @@ func (s *Card) Component() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var10 = []any{fmt.Sprintf("%s", fieldUtil.BuildGridColsClass(s.GridColumnMap))}
+		var templ_7745c5c3_Var10 = []any{fmt.Sprintf("%s", fieldutil.BuildGridColsClass(s.GridColumnMap))}
 		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var10...)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -288,7 +288,7 @@ func (s *Card) Component() templ.Component {
 		}
 		for _, field := range s.GetSchema() {
 			if !field.IsHidden() {
-				var templ_7745c5c3_Var12 = []any{fieldUtil.BuildColumnSpanAttrs(field.GetColumnSpan())}
+				var templ_7745c5c3_Var12 = []any{fieldutil.BuildColumnSpanAttrs(field.GetColumnSpan())}
 				templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var12...)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err

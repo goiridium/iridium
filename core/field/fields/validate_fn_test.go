@@ -4,17 +4,17 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 )
 
 type validateFnModel struct{}
 
 func TestValidateFnStacksAndReturnsErrors(t *testing.T) {
 	field := NewInput[validateFnModel]("Name").
-		ValidateFn(func(ctx *ctxForm.Field[validateFnModel]) error {
+		ValidateFn(func(ctx *ctxform.Field[validateFnModel]) error {
 			return nil
 		}).
-		ValidateFn(func(ctx *ctxForm.Field[validateFnModel]) error {
+		ValidateFn(func(ctx *ctxform.Field[validateFnModel]) error {
 			return errors.New("name is not valid")
 		})
 
@@ -22,7 +22,7 @@ func TestValidateFnStacksAndReturnsErrors(t *testing.T) {
 		t.Fatalf("expected 2 custom validation rules, got %d", len(field.CustomValidationRulesArr))
 	}
 
-	err := field.CustomValidationRulesArr[1].Validate(&ctxForm.Field[validateFnModel]{WillValidateBool: true}, []string{"bad"})
+	err := field.CustomValidationRulesArr[1].Validate(&ctxform.Field[validateFnModel]{WillValidateBool: true}, []string{"bad"})
 	if err == nil {
 		t.Fatal("expected custom validation error to fail")
 	}

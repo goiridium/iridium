@@ -7,8 +7,8 @@ import (
 	stdcontext "context"
 
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/request"
@@ -24,14 +24,14 @@ type TestColumn[T core.Model] struct {
 	RelationshipName string
 	Searchable       bool
 	Sortable         bool
-	StateCallbackFn  func(val string, ctx *ctxDriver.TableCell[T]) string
+	StateCallbackFn  func(val string, ctx *ctxdriver.TableCell[T]) string
 }
 
 func (c *TestColumn[T]) GetKey() string              { return c.Key }
 func (c *TestColumn[T]) GetRelationshipName() string { return c.RelationshipName }
 func (c *TestColumn[T]) IsSearchable() bool          { return c.Searchable }
 func (c *TestColumn[T]) IsSortable() bool            { return c.Sortable }
-func (c *TestColumn[T]) GetStateCallback() func(val string, ctx *ctxDriver.TableCell[T]) string {
+func (c *TestColumn[T]) GetStateCallback() func(val string, ctx *ctxdriver.TableCell[T]) string {
 	return c.StateCallbackFn
 }
 
@@ -54,7 +54,7 @@ func SortableCol[T core.Model](key string) *TestColumn[T] {
 // The callback receives the raw string value for the cell and may return any
 // replacement string. Use this to test that drivers invoke the callback and
 // propagate its return value into row.Data.
-func ColWithState[T core.Model](key string, fn func(val string, ctx *ctxDriver.TableCell[T]) string) *TestColumn[T] {
+func ColWithState[T core.Model](key string, fn func(val string, ctx *ctxdriver.TableCell[T]) string) *TestColumn[T] {
 	return &TestColumn[T]{Key: key, StateCallbackFn: fn}
 }
 
@@ -86,16 +86,16 @@ func Filters[T core.Model](fs ...*TestFilter[T]) []*TestFilter[T] {
 // Context helpers
 // -----------------------------------------------------------------------
 
-// NewCtx builds a *ctxDriver.Column from a TableRequest.
-func NewCtx(req request.TableRequest) *ctxDriver.Column {
-	return &ctxDriver.Column{Table: ctxDriver.Table{
-		Context:      ctxBase.NewContext(nil, nil),
+// NewCtx builds a *ctxdriver.Column from a TableRequest.
+func NewCtx(req request.TableRequest) *ctxdriver.Column {
+	return &ctxdriver.Column{Table: ctxdriver.Table{
+		Context:      ctxbase.NewContext(nil, nil),
 		TableRequest: req,
 	}}
 }
 
 // DefaultCtx returns a context for page 1 with 10 items per page and no filters.
-func DefaultCtx() *ctxDriver.Column {
+func DefaultCtx() *ctxdriver.Column {
 	return NewCtx(request.TableRequest{
 		Page:    1,
 		PerPage: 10,
@@ -124,7 +124,7 @@ func ListQuery[T core.Model](
 	d driver.IDriver[T],
 	columns []*TestColumn[T],
 	availableFilters []*TestFilter[T],
-	ctx *ctxDriver.Column,
+	ctx *ctxdriver.Column,
 ) (*ListQueryResult[T], error) {
 	fields := make([]driver.Field, 0, len(columns))
 	searchFields := make([]string, 0, len(columns))
@@ -179,7 +179,7 @@ func ListQuery[T core.Model](
 				value = candidates[0]
 			}
 			if column.StateCallbackFn != nil {
-				value = column.StateCallbackFn(value, &ctxDriver.TableCell[T]{
+				value = column.StateCallbackFn(value, &ctxdriver.TableCell[T]{
 					Column: ctx,
 					Model:  &model,
 					Value:  value,

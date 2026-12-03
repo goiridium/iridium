@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/context/ctxwidget"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -33,17 +33,17 @@ func TestWidgetLabelsAreShownAsHeadings(t *testing.T) {
 		"stats": func(label string) widget.IWidgetResolvable {
 			return stats.New("sales").
 				Stats(stats.NewStat("orders").Title("Orders").Description("3")).
-				LabelFn(func(*ctxWidget.Widget) string { return label })
+				LabelFn(func(*ctxwidget.Widget) string { return label })
 		},
 		"table": func(label string) widget.IWidgetResolvable {
 			return tablewidget.New("orders", table.New[hiddenWidgetRecord](slicedriver.New(&rows, nil)).
 				Columns(columns.NewText[hiddenWidgetRecord]("Status"))).
-				LabelFn(func(*ctxWidget.Widget) string { return label })
+				LabelFn(func(*ctxwidget.Widget) string { return label })
 		},
 		"form": func(label string) widget.IWidgetResolvable {
 			return formwidget.New("settings", form.New[hiddenWidgetRecord](nil).
 				Schema(fields.NewInput[hiddenWidgetRecord]("Status"))).
-				LabelFn(func(*ctxWidget.Widget) string { return label })
+				LabelFn(func(*ctxwidget.Widget) string { return label })
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

@@ -3,7 +3,7 @@ package rules
 import (
 	"strings"
 
-	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/i18n"
 )
 
@@ -25,20 +25,20 @@ var bools = map[string]any{
 func Accepted() *Rule {
 	return &Rule{
 		CurrentlyRequired: true,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			return requireAnswer(ctx, value, trueBools, "validation.accepted")
 		},
 	}
 }
 
 // AcceptedFn runs Accepted only when the callback returns true.
-func AcceptedFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Accepted()) }
+func AcceptedFn(fn func(ctx ctxrules.ICtxRule) bool) *Rule { return Conditional(fn, Accepted()) }
 
 // Boolean fails if any non-empty value is not a recognised boolean string (true/false, 1/0, on/off, yes/no).
 func Boolean() *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, values []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, values []string) error {
 			for _, s := range values {
 				s = strings.ToLower(strings.TrimSpace(s))
 				if s == "" {
@@ -54,14 +54,14 @@ func Boolean() *Rule {
 }
 
 // BooleanFn runs Boolean only when the callback returns true.
-func BooleanFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Boolean()) }
+func BooleanFn(fn func(ctx ctxrules.ICtxRule) bool) *Rule { return Conditional(fn, Boolean()) }
 
 // Declined fails unless every value is a falsy boolean (false, 0, off, no);
 // an empty or missing value fails too. Marks the field as required.
 func Declined() *Rule {
 	return &Rule{
 		CurrentlyRequired: true,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			return requireAnswer(ctx, value, falseBools, "validation.declined")
 		},
 	}
@@ -70,7 +70,7 @@ func Declined() *Rule {
 // requireAnswer fails unless there is a value and every one is among
 // answers. A rule's requiredness only marks the field, so Accepted and
 // Declined refuse a missing answer themselves.
-func requireAnswer(ctx ctxRules.ICtxRule, value []string, answers map[string]any, key string) error {
+func requireAnswer(ctx ctxrules.ICtxRule, value []string, answers map[string]any, key string) error {
 	if len(value) == 0 {
 		return NewValidationError(i18n.T(ctx, key))
 	}
@@ -83,4 +83,4 @@ func requireAnswer(ctx ctxRules.ICtxRule, value []string, answers map[string]any
 }
 
 // DeclinedFn runs Declined only when the callback returns true.
-func DeclinedFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Declined()) }
+func DeclinedFn(fn func(ctx ctxrules.ICtxRule) bool) *Rule { return Conditional(fn, Declined()) }

@@ -68,7 +68,7 @@ func (cpp *{{.Name}}) HeaderActions(recordActions ...{{.Option3}}) *{{.Name}} {
 	cpp.PanelPageResolvable.Carrier.RemoveSource(headerActionsRoutes)
 	for _, a := range recordActions {
 		if !a.ModelDriver.IsSet() {
-			a.SetDriver(driver.Dynamic[*ctxDriver.Resolve, {{.Option2}}](func(ctx *ctxDriver.Resolve) (driver.IDriver[{{.Option2}}], error) {
+			a.SetDriver(driver.Dynamic[*ctxdriver.Resolve, {{.Option2}}](func(ctx *ctxdriver.Resolve) (driver.IDriver[{{.Option2}}], error) {
 				return cpp.FormPage.Form.FormDefinition.ModelDriver.Resolve(ctx)
 			}))
 		}
@@ -100,7 +100,7 @@ func (cpp *{{.Name}}) HeaderColumns(columns map[string]int) *{{.Name}} {
 
 // HeaderColumnsFixed is shorthand for the same header column count at every breakpoint.
 func (cpp *{{.Name}}) HeaderColumnsFixed(columns int) *{{.Name}} {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.HeaderColumnsMap, fieldUtil.ColumnSpanFixed(columns))
+	tools.SetFieldValue(&cpp.PanelPageResolvable.HeaderColumnsMap, fieldutil.ColumnSpanFixed(columns))
 	return cpp
 }
 
@@ -112,7 +112,7 @@ func (cpp *{{.Name}}) FooterColumns(columns map[string]int) *{{.Name}} {
 
 // FooterColumnsFixed is shorthand for the same footer column count at every breakpoint.
 func (cpp *{{.Name}}) FooterColumnsFixed(columns int) *{{.Name}} {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.FooterColumnsMap, fieldUtil.ColumnSpanFixed(columns))
+	tools.SetFieldValue(&cpp.PanelPageResolvable.FooterColumnsMap, fieldutil.ColumnSpanFixed(columns))
 	return cpp
 }
 

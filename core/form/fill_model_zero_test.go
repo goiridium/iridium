@@ -12,7 +12,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
@@ -62,7 +62,7 @@ func renderSettingsForm[T core.Model](t *testing.T, definition *form.FormDefinit
 // "0" is one of the select's options. A supplied model now shows as it is.
 func TestFillModelKeepsZeroValues(t *testing.T) {
 	definition := form.New[fillModelSettings](nil).
-		FillModel(func(*ctxForm.FormSubmit[fillModelSettings]) (*fillModelSettings, error) {
+		FillModel(func(*ctxform.FormSubmit[fillModelSettings]) (*fillModelSettings, error) {
 			return &fillModelSettings{Mode: 0, Port: 0}, nil
 		})
 	mode, port := renderSettingsForm(t, definition,
@@ -89,7 +89,7 @@ func TestFillModelKeepsZeroValues(t *testing.T) {
 // select shows no option and the input shows its DefaultValue.
 func TestFillModelNilPointerStartsEmpty(t *testing.T) {
 	definition := form.New[fillModelOptionalSettings](nil).
-		FillModel(func(*ctxForm.FormSubmit[fillModelOptionalSettings]) (*fillModelOptionalSettings, error) {
+		FillModel(func(*ctxform.FormSubmit[fillModelOptionalSettings]) (*fillModelOptionalSettings, error) {
 			return &fillModelOptionalSettings{}, nil
 		})
 	mode, port := renderSettingsForm(t, definition,

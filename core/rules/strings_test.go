@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/i18n"
 )
@@ -70,11 +70,11 @@ func TestNotRegex(t *testing.T) {
 	if err := NotRegex(`[`).ValidationCallback(ctx, []string{"value"}); err == nil {
 		t.Fatal("an invalid pattern accepted a value")
 	}
-	dynamic := NotRegexFn(func(ctxRules.ICtxRule) (string, bool) { return `^[0-9]+$`, true })
+	dynamic := NotRegexFn(func(ctxrules.ICtxRule) (string, bool) { return `^[0-9]+$`, true })
 	if err := dynamic.ValidationCallback(ctx, []string{"123"}); err == nil {
 		t.Fatal("the dynamic rule accepted a value matching its pattern")
 	}
-	off := NotRegexFn(func(ctxRules.ICtxRule) (string, bool) { return `^[0-9]+$`, false })
+	off := NotRegexFn(func(ctxrules.ICtxRule) (string, bool) { return `^[0-9]+$`, false })
 	if err := off.ValidationCallback(ctx, []string{"123"}); err != nil {
 		t.Fatal("a dynamic rule that doesn't run failed a value")
 	}
@@ -102,7 +102,7 @@ func TestRegexLogsAnInvalidPattern(t *testing.T) {
 	ctx := NewFieldContext()
 
 	static := Regex(`[0-9`)
-	dynamic := RegexFn(func(ctxRules.ICtxRule) (string, bool) { return `(a`, true })
+	dynamic := RegexFn(func(ctxrules.ICtxRule) (string, bool) { return `(a`, true })
 	for range 2 {
 		if err := static.ValidationCallback(ctx, []string{"1"}); err == nil {
 			t.Fatal("an invalid static pattern accepted a value")

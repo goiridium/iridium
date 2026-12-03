@@ -6,7 +6,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
@@ -76,7 +76,7 @@ func TestLayoutAttributesAreKept(t *testing.T) {
 // attributes.
 func layoutAttributes(t *testing.T, resolvable field.IFormFieldResolvable[renderIsolationModel]) templ.Attributes {
 	t.Helper()
-	ctx := &ctxForm.Field[renderIsolationModel]{}
+	ctx := &ctxform.Field[renderIsolationModel]{}
 	ctx.Request = httptest.NewRequest("GET", "/", nil)
 	withAttributes, ok := resolvable.Resolve(ctx).(interface{ GetAttributes() templ.Attributes })
 	if !ok {

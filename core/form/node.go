@@ -31,7 +31,7 @@ func NewRootNode() *FormNode {
 }
 
 // Resolve resolves the node's field with fieldCtx, the field's typed
-// *ctxForm.Field[M].
+// *ctxform.Field[M].
 func (fn *FormNode) Resolve(fieldCtx any) (field.IField, bool) {
 	field := fn.ResolvableField.Resolve(fieldCtx)
 	failedValidation := field.HasFailedValidation()

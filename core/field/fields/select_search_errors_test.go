@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 )
 
 type searchErrorModel struct {
@@ -18,10 +18,10 @@ type searchErrorModel struct {
 // results" without ever being logged.
 func TestSearchResultsUsingReportsCallbackErrors(t *testing.T) {
 	field := NewSelect[searchErrorModel]("Owner").
-		SearchResultsUsing(func(*ctxForm.SelectSearch) ([]collections.Pair[string, string], error) {
+		SearchResultsUsing(func(*ctxform.SelectSearch) ([]collections.Pair[string, string], error) {
 			return nil, errors.New("directory unavailable")
 		})
-	if options, err := field.SearchResultsCallback(&ctxForm.SelectSearch{}); err == nil {
+	if options, err := field.SearchResultsCallback(&ctxform.SelectSearch{}); err == nil {
 		t.Fatalf("callback error was swallowed; options %v", options)
 	}
 }

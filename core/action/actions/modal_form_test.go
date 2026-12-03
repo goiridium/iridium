@@ -13,10 +13,10 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/action/traits"
-	"github.com/goiridium/iridium/core/context/ctxAction"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxaction"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fields"
@@ -156,8 +156,8 @@ func TestActionModalSetters(t *testing.T) {
 }
 
 func TestPanelMenuActionRegistersConcreteResolver(t *testing.T) {
-	action := actions.NewMenuAction[*ctxPanel.PanelMenu, any]("Profile")
-	concrete := action.Resolve(&ctxPanel.PanelMenu{Context: actionCtx()})
+	action := actions.NewMenuAction[*ctxpanel.PanelMenu, any]("Profile")
+	concrete := action.Resolve(&ctxpanel.PanelMenu{Context: actionCtx()})
 
 	if concrete == nil || concrete.GetButtonBlock() == nil {
 		t.Fatal("expected panel menu action to resolve its button")
@@ -209,14 +209,14 @@ func TestModalFormRendersChrome(t *testing.T) {
 	t.Run("ModalSize convenience methods all reach the returned form", func(t *testing.T) {
 		cases := []struct {
 			name string
-			set  func(*actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any])
+			set  func(*actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any])
 			want string
 		}{
-			{"Sm", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) { a.ModalSM() }, "sm"},
-			{"Md", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) { a.ModalMD() }, "md"},
-			{"Lg", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) { a.ModalLG() }, "lg"},
-			{"Xl", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) { a.ModalXL() }, "xl"},
-			{"Full", func(a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) { a.ModalFull() }, "full"},
+			{"Sm", func(a *actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]) { a.ModalSM() }, "sm"},
+			{"Md", func(a *actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]) { a.ModalMD() }, "md"},
+			{"Lg", func(a *actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]) { a.ModalLG() }, "lg"},
+			{"Xl", func(a *actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]) { a.ModalXL() }, "xl"},
+			{"Full", func(a *actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]) { a.ModalFull() }, "full"},
 		}
 		for _, c := range cases {
 			t.Run(c.name, func(t *testing.T) {
@@ -300,14 +300,14 @@ func TestActionModalURL(t *testing.T) {
 			Attributes(map[string]any{"hx-include": "#notification-context"}).
 			ModalForm(newModalTestFormDefinition())
 		plainAction := newAction("ping").
-			Callback(func(ctx *ctxAction.Action) error { return nil })
+			Callback(func(ctx *ctxaction.Action) error { return nil })
 
 		// Resolve via the action's own resolver path so we exercise the
 		// real attribute-generation branch (Registerable != nil).
 		// Use a real request so PanelPath() inside the resolver
 		// doesn't panic on a nil Request - this matches what production
 		// hands the resolver.
-		ctx := &ctxAction.Action{
+		ctx := &ctxaction.Action{
 			Context: actionCtx(),
 		}
 
@@ -337,7 +337,7 @@ func TestActionModalURL(t *testing.T) {
 	})
 
 	t.Run("modal size is not duplicated onto the request trigger", func(t *testing.T) {
-		ctx := &ctxAction.Action{Context: actionCtx()}
+		ctx := &ctxaction.Action{Context: actionCtx()}
 		sizedAction := newAction("notify-sized").ModalLG().ModalForm(newModalTestFormDefinition())
 		sizedConcrete := sizedAction.Resolve(ctx)
 		if _, has := sizedConcrete.GetButtonBlock().AttributesMap["data-modal-size"]; has {
@@ -360,7 +360,7 @@ func TestActionModalURL(t *testing.T) {
 		mux := wrapper.NewGeneralMux(http.NewServeMux())
 		a.GetActionable().Execute(mux)
 
-		ctx := &ctxAction.Action{Context: actionCtx()}
+		ctx := &ctxaction.Action{Context: actionCtx()}
 		concrete := a.Resolve(ctx)
 
 		url, ok := concrete.GetButtonBlock().AttributesMap["hx-get"].(string)
@@ -400,15 +400,15 @@ func endsWith(s, suffix string) bool {
 // can - a panel-page-level action over the `any` model. All the modal
 // wiring under test lives on ActionResolvable itself and is independent of
 // which specific routing/button context we pick.
-func newAction(name string) *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any] {
-	return actions.NewAction[*ctxAction.Action, any](name, "", "")
+func newAction(name string) *actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any] {
+	return actions.NewAction[*ctxaction.Action, any](name, "", "")
 }
 
 // actionCtx builds a context.Context with a real Request/Writer pair so
 // that resolver code that calls ctx.PanelPath() / ctx.GetRequest()
 // inside the action attribute generation doesn't panic on a nil Request.
-func actionCtx() ctxBase.Context {
-	return ctxBase.NewContext(
+func actionCtx() ctxbase.Context {
+	return ctxbase.NewContext(
 		httptest.NewRequest("GET", "/", nil),
 		httptest.NewRecorder(),
 	)
@@ -441,7 +441,7 @@ func newModalTestFormDefinition() *form.FormDefinitionResolvable[ModalFormUser] 
 
 func registeredModalTestForm(
 	t *testing.T,
-	a *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any],
+	a *actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any],
 ) *form.FormResolvable[ModalFormUser] {
 	t.Helper()
 	f, ok := a.Registerable.(*form.FormResolvable[ModalFormUser])
@@ -451,8 +451,8 @@ func registeredModalTestForm(
 	return f
 }
 
-func newFormCtx() *ctxForm.FormSubmit[ModalFormUser] {
-	return ctxForm.NewFormSubmitContext[ModalFormUser](
+func newFormCtx() *ctxform.FormSubmit[ModalFormUser] {
+	return ctxform.NewFormSubmitContext[ModalFormUser](
 		httptest.NewRequest("GET", "/", nil),
 		httptest.NewRecorder(),
 		&ModalFormUser{},

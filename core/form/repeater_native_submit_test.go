@@ -10,7 +10,7 @@ import (
 	"github.com/PuerkitoBio/goquery"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
@@ -33,7 +33,7 @@ func TestARepeaterFormSubmittedAsRenderedIsAccepted(t *testing.T) {
 		repeater.NewRepeater[repCmdModel]("Comments").Deletable().
 			Schema(fields.NewInput[repCmdModel]("Comment")),
 	)
-	resolvable := form.NewFormResolvable("rp/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[repCmdModel]) error {
+	resolvable := form.NewFormResolvable("rp/{id}", definition).Action(func(ctx *ctxform.FormSubmit[repCmdModel]) error {
 		_, err := ctx.Save()
 		return err
 	})

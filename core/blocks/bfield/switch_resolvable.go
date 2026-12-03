@@ -1,15 +1,15 @@
 package bfield
 
 import (
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/tools"
 )
 
-type SwitchBlockResolvable[Ctx ctxBase.CustomContext] struct {
+type SwitchBlockResolvable[Ctx ctxbase.CustomContext] struct {
 	CheckboxBool tools.Resolvable[Ctx, bool]
 }
 
-func NewSwitchBlockResolvable[Ctx ctxBase.CustomContext]() *SwitchBlockResolvable[Ctx] {
+func NewSwitchBlockResolvable[Ctx ctxbase.CustomContext]() *SwitchBlockResolvable[Ctx] {
 	return &SwitchBlockResolvable[Ctx]{}
 }
 

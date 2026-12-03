@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/resource"
 )
@@ -32,7 +32,7 @@ func TestNavLinksFillRouteValuesFromTheRequest(t *testing.T) {
 		for name, value := range values {
 			request.SetPathValue(name, value)
 		}
-		ctx := ctxPanel.NewPanelPageContext(request, httptest.NewRecorder())
+		ctx := ctxpanel.NewPanelPageContext(request, httptest.NewRecorder())
 		navBar := NewNavBarWithContext("/admin", []pages.IPanelNavElement{members, cities}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
 		urls := map[string]string{}
 		var walk func(groups []*NavLinkGroup)

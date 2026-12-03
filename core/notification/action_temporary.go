@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxNotification"
+	"github.com/goiridium/iridium/core/context/ctxnotification"
 )
 
 type temporaryActionClaims struct {
@@ -26,7 +26,7 @@ type temporaryActionClaims struct {
 	ExpiresAt int64  `json:"expiresAt"`
 }
 
-func encodeTemporaryAction[T any](ctx *ctxNotification.Action[T], invocation ActionInvocation) (string, error) {
+func encodeTemporaryAction[T any](ctx *ctxnotification.Action[T], invocation ActionInvocation) (string, error) {
 	lifetime := invocation.Lifetime
 	if lifetime == 0 {
 		lifetime = defaultTemporaryActionLifetime

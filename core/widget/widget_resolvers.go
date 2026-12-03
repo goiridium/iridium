@@ -5,29 +5,29 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxwidget"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
 func RegisterWidgetResolvers[T core.Model]() {
-	RegisterWidgetResolversWithContext[*ctxWidget.Widget]()
-	RegisterWidgetResolversWithContext[*ctxForm.Field[T]]()
+	RegisterWidgetResolversWithContext[*ctxwidget.Widget]()
+	RegisterWidgetResolversWithContext[*ctxform.Field[T]]()
 }
 
-func RegisterWidgetResolversWithContext[Context ctxBase.CustomContext]() {
+func RegisterWidgetResolversWithContext[Context ctxbase.CustomContext]() {
 	registerWidgetResolverOnce[*WidgetResolvable[Context]](func() {
 		registerWidgetResolver[Context]()
 	})
 }
 
-func registerWidgetResolver[Context ctxBase.CustomContext]() {
+func registerWidgetResolver[Context ctxbase.CustomContext]() {
 	widgetContextFactoryOnce.Do(func() {
-		registry.RegisterContextFactory[*WidgetResolvable[*ctxWidget.Widget], *ctxWidget.Widget](
+		registry.RegisterContextFactory[*WidgetResolvable[*ctxwidget.Widget], *ctxwidget.Widget](
 			resolvers.WidgetResolver,
-			func(w http.ResponseWriter, r *http.Request, v *WidgetResolvable[*ctxWidget.Widget]) (*ctxWidget.Widget, error) {
-				return ctxWidget.NewWidgetContext(r, w), nil
+			func(w http.ResponseWriter, r *http.Request, v *WidgetResolvable[*ctxwidget.Widget]) (*ctxwidget.Widget, error) {
+				return ctxwidget.NewWidgetContext(r, w), nil
 			},
 		)
 	})

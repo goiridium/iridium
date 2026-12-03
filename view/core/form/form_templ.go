@@ -9,7 +9,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/goiridium/iridium/core/context/ctxkeys"
-import "github.com/goiridium/iridium/core/field/fieldUtil"
+import "github.com/goiridium/iridium/core/field/fieldutil"
 import "github.com/goiridium/iridium/core/form"
 import "github.com/goiridium/iridium/core/security/csp"
 import "github.com/goiridium/iridium/view/blocks"
@@ -85,7 +85,7 @@ func (cf *Form) Component() templ.Component {
 			feidQuery = "?feid=" + url.QueryEscape(feID)
 		}
 
-		formClass := fmt.Sprintf("ir-form %s", fieldUtil.BuildGridColsClass(cf.GridColumnsMap))
+		formClass := fmt.Sprintf("ir-form %s", fieldutil.BuildGridColsClass(cf.GridColumnsMap))
 		if cf.CardBool {
 			formClass += " ir-form-card"
 		}
@@ -287,7 +287,7 @@ func (cf *Form) Component() templ.Component {
 			ctx = templ.InitializeContext(ctx)
 			for _, component := range cf.FieldsArr {
 				if !component.IsHidden() {
-					var templ_7745c5c3_Var15 = []any{fieldUtil.BuildColumnSpanAttrs(component.GetColumnSpan())}
+					var templ_7745c5c3_Var15 = []any{fieldutil.BuildColumnSpanAttrs(component.GetColumnSpan())}
 					templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var15...)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -326,7 +326,7 @@ func (cf *Form) Component() templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if cf.SubmitVisibleBool && !cf.HideFooterBool {
-			var templ_7745c5c3_Var17 = []any{fieldUtil.BuildColumnSpanAttrs(cf.GridColumnsMap)}
+			var templ_7745c5c3_Var17 = []any{fieldutil.BuildColumnSpanAttrs(cf.GridColumnsMap)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var17...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

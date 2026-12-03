@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -36,8 +36,8 @@ func TestFieldCallbacksReadingTheirOwnRawValueGetTheCurrentValue(t *testing.T) {
 
 	type M = selfReadModel
 	rows := []M{{ID: 1, Name: "Ann", Color: "red", First: "Bo", Last: "Lee"}}
-	rawLabel := func(path, prefix string) func(*ctxForm.Field[M]) string {
-		return func(ctx *ctxForm.Field[M]) string {
+	rawLabel := func(path, prefix string) func(*ctxform.Field[M]) string {
+		return func(ctx *ctxform.Field[M]) string {
 			value, err := ctx.GetRaw(path)
 			if err != nil {
 				return prefix + " error: " + err.Error()
@@ -48,7 +48,7 @@ func TestFieldCallbacksReadingTheirOwnRawValueGetTheCurrentValue(t *testing.T) {
 	definition := form.New[M](slicedriver.New(&rows, nil)).ID("self-read").Operation("edit").
 		Schema(
 			fields.NewInput[M]("Name").LabelFn(rawLabel("Name", "Name:")),
-			fields.NewCustom[M]("Color").ComponentFn(func(ctx *ctxForm.Field[M]) templ.Component {
+			fields.NewCustom[M]("Color").ComponentFn(func(ctx *ctxform.Field[M]) templ.Component {
 				value, _ := ctx.GetRaw("Color")
 				return templ.Raw("<p>colour " + value + "</p>")
 			}),

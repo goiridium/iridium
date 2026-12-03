@@ -8,7 +8,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -38,13 +38,13 @@ func TestRecordModalLiveRequestUsesTheInitialRecordDefinition(t *testing.T) {
 		Schema(
 			fields.NewInput[modalLiveModel]("Name").
 				Live().
-				AfterStateUpdated(func(state string, ctx *ctxForm.Field[modalLiveModel]) (string, error) {
+				AfterStateUpdated(func(state string, ctx *ctxform.Field[modalLiveModel]) (string, error) {
 					if ctx.Model != nil {
 						liveModelID = ctx.Model.ID
 					}
 					return state, nil
 				}),
-			fields.NewInput[modalLiveModel]("Conditional").HiddenFn(func(ctx *ctxForm.Field[modalLiveModel]) bool {
+			fields.NewInput[modalLiveModel]("Conditional").HiddenFn(func(ctx *ctxform.Field[modalLiveModel]) bool {
 				return ctx.Model == nil || ctx.Model.Conditional == ""
 			}),
 		)
@@ -73,7 +73,7 @@ func TestRecordModalLiveRequestUsesTheInitialRecordDefinition(t *testing.T) {
 	live, err := registry.ResolveConcreteWithRequest[
 		*form.FormResolvable[modalLiveModel],
 		*form.FormConcrete,
-		*ctxForm.FormSubmit[modalLiveModel],
+		*ctxform.FormSubmit[modalLiveModel],
 	](response, liveRequest, resolvers.FormResolverLive, resolvable)
 	if err != nil {
 		t.Fatalf("record-backed modal live request failed: %v", err)

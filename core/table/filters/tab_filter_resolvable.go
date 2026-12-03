@@ -5,7 +5,7 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/table/filters/config"
 	"github.com/goiridium/iridium/core/tools"
 )
@@ -17,13 +17,13 @@ type TabFilterResolvable[T core.Model] struct {
 	*UniversalFilterResolvable[T]
 	*FilterFieldResolvable
 
-	TabsMap tools.Resolvable[*ctxDriver.Column, collections.IOrderedMap[string, string]]
+	TabsMap tools.Resolvable[*ctxdriver.Column, collections.IOrderedMap[string, string]]
 	// TabsAttributeMap allows users to apply attributes directly on an individual tab button
-	TabsAttributeMap tools.Resolvable[*ctxDriver.Column, map[string]templ.Attributes]
-	TabsShortcutMap  tools.Resolvable[*ctxDriver.Column, map[string]*shortcuts.Shortcut]
+	TabsAttributeMap tools.Resolvable[*ctxdriver.Column, map[string]templ.Attributes]
+	TabsShortcutMap  tools.Resolvable[*ctxdriver.Column, map[string]*shortcuts.Shortcut]
 	DefaultTabKey    string
 	RequiredBool     bool
-	MultipleBool     tools.Resolvable[*ctxDriver.Column, bool]
+	MultipleBool     tools.Resolvable[*ctxdriver.Column, bool]
 	// labelShown marks a label set with Label or LabelFn: shown above the
 	// tabs. The default label, the filter's name, only labels its chip.
 	labelShown bool
@@ -46,8 +46,8 @@ func (tfc *TabFilterResolvable[T]) Tabs(tabs []collections.Pair[string, string])
 }
 
 // TabsFn is a per-request callback alias for Tabs.
-func (tfc *TabFilterResolvable[T]) TabsFn(fn func(ctx *ctxDriver.Column) []collections.Pair[string, string]) *TabFilterResolvable[T] {
-	tools.SetFieldValue(&tfc.TabsMap, func(ctx *ctxDriver.Column) collections.IOrderedMap[string, string] {
+func (tfc *TabFilterResolvable[T]) TabsFn(fn func(ctx *ctxdriver.Column) []collections.Pair[string, string]) *TabFilterResolvable[T] {
+	tools.SetFieldValue(&tfc.TabsMap, func(ctx *ctxdriver.Column) collections.IOrderedMap[string, string] {
 		return collections.NewOrderedMapFromPairs(fn(ctx))
 	})
 	return tfc
@@ -60,7 +60,7 @@ func (tfc *TabFilterResolvable[T]) TabsAttributes(attr map[string]templ.Attribut
 }
 
 // TabsAttributesFn is a callback alias for TabsAttributes
-func (tfc *TabFilterResolvable[T]) TabsAttributesFn(fn func(ctx *ctxDriver.Column) map[string]templ.Attributes) *TabFilterResolvable[T] {
+func (tfc *TabFilterResolvable[T]) TabsAttributesFn(fn func(ctx *ctxdriver.Column) map[string]templ.Attributes) *TabFilterResolvable[T] {
 	tools.SetFieldValue(&tfc.TabsAttributeMap, fn)
 	return tfc
 }
@@ -70,8 +70,8 @@ func (tfc *TabFilterResolvable[T]) TabsShortcuts(shortcutsByTab map[string]strin
 	return tfc
 }
 
-func (tfc *TabFilterResolvable[T]) TabsShortcutsFn(fn func(ctx *ctxDriver.Column) map[string]string) *TabFilterResolvable[T] {
-	tools.SetFieldValue(&tfc.TabsShortcutMap, func(ctx *ctxDriver.Column) map[string]*shortcuts.Shortcut {
+func (tfc *TabFilterResolvable[T]) TabsShortcutsFn(fn func(ctx *ctxdriver.Column) map[string]string) *TabFilterResolvable[T] {
+	tools.SetFieldValue(&tfc.TabsShortcutMap, func(ctx *ctxdriver.Column) map[string]*shortcuts.Shortcut {
 		return buildTabShortcuts(fn(ctx))
 	})
 	return tfc
@@ -112,7 +112,7 @@ func (tfc *TabFilterResolvable[T]) Multiple() *TabFilterResolvable[T] {
 }
 
 // MultipleFn controls multiple selection for the current request.
-func (tfc *TabFilterResolvable[T]) MultipleFn(fn func(ctx *ctxDriver.Column) bool) *TabFilterResolvable[T] {
+func (tfc *TabFilterResolvable[T]) MultipleFn(fn func(ctx *ctxdriver.Column) bool) *TabFilterResolvable[T] {
 	tools.SetFieldValue(&tfc.MultipleBool, fn)
 	return tfc
 }
@@ -135,7 +135,7 @@ func (tfc *TabFilterResolvable[T]) Sticky(on ...bool) *TabFilterResolvable[T] {
 }
 
 // Resolve assembles the concrete tab filter for this request.
-func (tfc *TabFilterResolvable[T]) Resolve(ctx *ctxDriver.Column) ITableFilter[T] {
+func (tfc *TabFilterResolvable[T]) Resolve(ctx *ctxdriver.Column) ITableFilter[T] {
 	concrete := NewTabFilterConcrete[T](tfc.GetKey())
 	concrete.UniversalFilter = tfc.UniversalFilterResolvable.Resolve()
 	concrete.FilterField = tfc.FilterFieldResolvable.Resolve(ctx)
@@ -163,7 +163,7 @@ func (tfc *TabFilterResolvable[T]) Label(label string) *TabFilterResolvable[T] {
 }
 
 // LabelFn is a callback alias for Label.
-func (tfc *TabFilterResolvable[T]) LabelFn(fn func(ctx *ctxDriver.Column) string) *TabFilterResolvable[T] {
+func (tfc *TabFilterResolvable[T]) LabelFn(fn func(ctx *ctxdriver.Column) string) *TabFilterResolvable[T] {
 	tools.SetFieldValue(&tfc.LabelStr, fn)
 	tfc.labelShown = true
 	return tfc
@@ -177,7 +177,7 @@ func (tfc *TabFilterResolvable[T]) Disabled(on ...bool) *TabFilterResolvable[T] 
 }
 
 // DisabledFn is a callback alias for Disabled.
-func (tfc *TabFilterResolvable[T]) DisabledFn(fn func(ctx *ctxDriver.Column) bool) *TabFilterResolvable[T] {
+func (tfc *TabFilterResolvable[T]) DisabledFn(fn func(ctx *ctxdriver.Column) bool) *TabFilterResolvable[T] {
 	tools.SetFieldValue(&tfc.DisabledBool, fn)
 	return tfc
 }
@@ -190,8 +190,8 @@ func (tfc *TabFilterResolvable[T]) Attributes(attrs templ.Attributes) *TabFilter
 }
 
 // AttributesFn is a callback alias for Attributes.
-func (tfc *TabFilterResolvable[T]) AttributesFn(fn func(ctx *ctxDriver.Column) templ.Attributes) *TabFilterResolvable[T] {
-	tools.SetFieldValue(&tfc.AttributesMap, func(ctx *ctxDriver.Column) map[string]any { return fn(ctx) })
+func (tfc *TabFilterResolvable[T]) AttributesFn(fn func(ctx *ctxdriver.Column) templ.Attributes) *TabFilterResolvable[T] {
+	tools.SetFieldValue(&tfc.AttributesMap, func(ctx *ctxdriver.Column) map[string]any { return fn(ctx) })
 	return tfc
 }
 
@@ -220,7 +220,7 @@ func (tfc *TabFilterResolvable[T]) Hidden(on ...bool) *TabFilterResolvable[T] {
 }
 
 // HiddenFn is a callback alias for Hidden
-func (tfc *TabFilterResolvable[T]) HiddenFn(fn func(ctx *ctxDriver.Column) bool) *TabFilterResolvable[T] {
+func (tfc *TabFilterResolvable[T]) HiddenFn(fn func(ctx *ctxdriver.Column) bool) *TabFilterResolvable[T] {
 	tools.SetFieldValue(&tfc.HiddenBool, fn)
 	return tfc
 }

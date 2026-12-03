@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 )
 
 func TestFormSelectDefaultValueFnSeedsSelectedOption(t *testing.T) {
@@ -17,14 +17,14 @@ func TestFormSelectDefaultValueFnSeedsSelectedOption(t *testing.T) {
 
 	definition := Form("name", getDriver()).Schema(
 		FormSelect("Name").
-			DefaultValueFn(func(ctx *ctxForm.Field[BasicModel]) string {
+			DefaultValueFn(func(ctx *ctxform.Field[BasicModel]) string {
 				return "1"
 			}).
 			OptionsUnordered(map[string]string{
 				"1": "One",
 				"2": "Two",
 			}).
-			DisabledOptionsFn(func(ctx *ctxForm.Field[BasicModel]) []string {
+			DisabledOptionsFn(func(ctx *ctxform.Field[BasicModel]) []string {
 				return []string{"2"}
 			}),
 	)

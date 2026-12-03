@@ -4,14 +4,14 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxAction"
+	"github.com/goiridium/iridium/core/context/ctxaction"
 )
 
 func TestButtonTooltipResolves(t *testing.T) {
 	req := httptest.NewRequest("GET", "/", nil)
-	ctx := ctxAction.NewActionContext(req, httptest.NewRecorder())
+	ctx := ctxaction.NewActionContext(req, httptest.NewRecorder())
 
-	button := NewButtonResolvable[*ctxAction.Action]("export").
+	button := NewButtonResolvable[*ctxaction.Action]("export").
 		Tooltip("Export selected records")
 
 	concrete := resolveButton(ctx, button)
@@ -22,10 +22,10 @@ func TestButtonTooltipResolves(t *testing.T) {
 
 func TestButtonTooltipFnResolves(t *testing.T) {
 	req := httptest.NewRequest("GET", "/", nil)
-	ctx := ctxAction.NewActionContext(req, httptest.NewRecorder())
+	ctx := ctxaction.NewActionContext(req, httptest.NewRecorder())
 
-	button := NewButtonResolvable[*ctxAction.Action]("export").
-		TooltipFn(func(ctx *ctxAction.Action) string {
+	button := NewButtonResolvable[*ctxaction.Action]("export").
+		TooltipFn(func(ctx *ctxaction.Action) string {
 			return "Generated help"
 		})
 
@@ -36,7 +36,7 @@ func TestButtonTooltipFnResolves(t *testing.T) {
 }
 
 func TestButtonCopyPreservesTooltip(t *testing.T) {
-	button := NewButtonResolvable[*ctxAction.Action]("export").
+	button := NewButtonResolvable[*ctxaction.Action]("export").
 		Tooltip("Export selected records")
 
 	copied := button.Copy()

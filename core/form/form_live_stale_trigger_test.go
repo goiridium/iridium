@@ -9,7 +9,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -41,16 +41,16 @@ func TestLiveRequestFromFieldThatIsNoLongerLiveRerenders(t *testing.T) {
 		Schema(
 			fields.NewInput[staleLiveModel]("Mode"),
 			fields.NewInput[staleLiveModel]("Detail").
-				LiveFn(func(ctx *ctxForm.Field[staleLiveModel]) bool {
+				LiveFn(func(ctx *ctxform.Field[staleLiveModel]) bool {
 					mode, _ := ctx.GetRaw("Mode")
 					return mode == "advanced"
 				}).
-				AfterStateUpdated(func(state string, _ *ctxForm.Field[staleLiveModel]) (string, error) {
+				AfterStateUpdated(func(state string, _ *ctxform.Field[staleLiveModel]) (string, error) {
 					callbacks++
 					return "server:" + state, nil
 				}),
 		).
-		FillState(func(ctx *ctxForm.FormSubmit[staleLiveModel]) error {
+		FillState(func(ctx *ctxform.FormSubmit[staleLiveModel]) error {
 			return ctx.SetStateValue("Mode", formstate.Present("advanced"))
 		})
 	resolvable := form.NewFormResolvable("stale-live", definition)

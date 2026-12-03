@@ -15,7 +15,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/wizard"
@@ -65,7 +65,7 @@ func renderWizardForm(t *testing.T, definition *form.FormDefinitionResolvable[wi
 	viewdefaults.RegisterDefaultViews()
 
 	definition.Operation(enum.FormOperationCreate.String()).
-		Action(func(*ctxForm.FormSubmit[wizardRenderModel]) error { return nil })
+		Action(func(*ctxform.FormSubmit[wizardRenderModel]) error { return nil })
 	mux := http.NewServeMux()
 	form.RegisterRoutes(form.NewFormResolvable("wizard", definition), wrapper.NewGeneralMux(mux))
 	response := httptest.NewRecorder()

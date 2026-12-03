@@ -4,11 +4,11 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/action/traits"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/tools"
 )
 
-type MenuResolvable[Context ctxBase.CustomContext, T core.Model] struct {
+type MenuResolvable[Context ctxbase.CustomContext, T core.Model] struct {
 	*traits.Actionable
 	TitleStr           tools.Resolvable[Context, string]
 	MenuActions        []*actions.MenuActionResolvable[Context, T]
@@ -27,7 +27,7 @@ type MenuResolvable[Context ctxBase.CustomContext, T core.Model] struct {
 	NoAvatarBool bool
 }
 
-func New[Context ctxBase.CustomContext, T core.Model]() *MenuResolvable[Context, T] {
+func New[Context ctxbase.CustomContext, T core.Model]() *MenuResolvable[Context, T] {
 	return &MenuResolvable[Context, T]{
 		Actionable:  traits.NewActionable(),
 		MenuActions: make([]*actions.MenuActionResolvable[Context, T], 0),

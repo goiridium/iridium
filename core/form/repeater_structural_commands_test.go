@@ -9,7 +9,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
@@ -47,7 +47,7 @@ func TestRepeaterStructuralCommandsRejectForgedIntent(t *testing.T) {
 		repeater.NewRepeater[repCmdModel]("Folders").FixedCount(2).
 			Schema(fields.NewSwitch[repCmdModel]("Enabled"), fields.NewInput[repCmdModel]("Path")),
 	)
-	resolvable := form.NewFormResolvable("rp/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[repCmdModel]) error {
+	resolvable := form.NewFormResolvable("rp/{id}", definition).Action(func(ctx *ctxform.FormSubmit[repCmdModel]) error {
 		_, err := ctx.Save()
 		return err
 	})

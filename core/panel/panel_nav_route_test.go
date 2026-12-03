@@ -13,8 +13,8 @@ import (
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/network/middleware"
@@ -54,7 +54,7 @@ func teamPanel(t *testing.T) *http.ServeMux {
 			pages.NewCustomPanelPage("Dashboard", "/dashboard"),
 			pages.NewCustomPanelPage("Members", "/members").Route("/teams/{team}/members"),
 			pages.NewCustomPanelPage("Archive", "/archive").Route("/projects/{project}/archive").NavHidden().
-				CanAccess(func(*ctxPanel.PanelPage) bool { return false }),
+				CanAccess(func(*ctxpanel.PanelPage) bool { return false }),
 		).
 		RegisterRoutes()
 	return base

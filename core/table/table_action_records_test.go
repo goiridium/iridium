@@ -15,8 +15,8 @@ import (
 
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/action/actions"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/logger"
@@ -62,8 +62,8 @@ func newActionRecordsHarness(t *testing.T, rows []tableDriverContextModel) *acti
 func newActionRecordsHarnessWithDriver(t *testing.T, modelDriver driver.IDriver[tableDriverContextModel]) *actionRecordsHarness {
 	t.Helper()
 	h := &actionRecordsHarness{server: http.NewServeMux(), calls: map[string][]uint{}}
-	record := func(name string) func(*ctxTable.TableRowAction[tableDriverContextModel]) error {
-		return func(ctx *ctxTable.TableRowAction[tableDriverContextModel]) error {
+	record := func(name string) func(*ctxtable.TableRowAction[tableDriverContextModel]) error {
+		return func(ctx *ctxtable.TableRowAction[tableDriverContextModel]) error {
 			h.calls[name] = append(h.calls[name], ctx.Model.ID)
 			return nil
 		}
@@ -73,18 +73,18 @@ func newActionRecordsHarnessWithDriver(t *testing.T, modelDriver driver.IDriver[
 		ID("events").
 		RowActions(tableactions.NewRowAction[tableDriverContextModel]("archive").Callback(record("row"))).
 		BulkActions(tableactions.NewBulkAction[tableDriverContextModel]("archive-all").
-			Callback(func(ctx *ctxTable.TableBulkAction[tableDriverContextModel]) error {
+			Callback(func(ctx *ctxtable.TableBulkAction[tableDriverContextModel]) error {
 				for _, m := range ctx.Models {
 					h.calls["bulk"] = append(h.calls["bulk"], m.ID)
 				}
 				return nil
 			})).
 		GroupedActions(tableactions.NewRowGroupedActions[tableDriverContextModel]().MenuActions(
-			actions.NewMenuAction[*ctxTable.TableRowAction[tableDriverContextModel], tableDriverContextModel]("pin").
+			actions.NewMenuAction[*ctxtable.TableRowAction[tableDriverContextModel], tableDriverContextModel]("pin").
 				Callback(record("menu")),
 		)).
 		Click(record("click")).
-		DriverFn(func(*ctxDriver.TableResolve) (driver.IDriver[tableDriverContextModel], error) {
+		DriverFn(func(*ctxdriver.TableResolve) (driver.IDriver[tableDriverContextModel], error) {
 			return modelDriver, nil
 		})
 

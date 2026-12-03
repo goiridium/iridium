@@ -10,7 +10,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -39,7 +39,7 @@ func saveWithoutColour(t *testing.T, slug, stored string) (*httptest.ResponseRec
 		fields.NewInput[paletteModel]("Title"),
 		fields.NewColor[paletteModel]("Colour"),
 	)
-	resolvable := form.NewFormResolvable(slug+"/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[paletteModel]) error {
+	resolvable := form.NewFormResolvable(slug+"/{id}", definition).Action(func(ctx *ctxform.FormSubmit[paletteModel]) error {
 		_, err := ctx.Save()
 		return err
 	})

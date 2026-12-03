@@ -15,7 +15,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	irdriver "github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
@@ -146,7 +146,7 @@ func personForm(t *testing.T, d irdriver.IDriver[displayPerson]) *http.ServeMux 
 				),
 			),
 		).
-		Action(func(ctx *ctxForm.FormSubmit[displayPerson]) error {
+		Action(func(ctx *ctxform.FormSubmit[displayPerson]) error {
 			_, err := ctx.Save()
 			return err
 		})

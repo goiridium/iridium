@@ -12,9 +12,9 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/field"
 	attributes2 "github.com/goiridium/iridium/core/field/attributes"
 	"github.com/goiridium/iridium/core/logger"
@@ -34,16 +34,16 @@ func registerSelectResolvers[T core.Model]() {
 
 func registerSelectResolver[T core.Model]() {
 	// iridium select
-	registry.RegisterContextResolver[*SelectResolvable[T], *SelectConcrete, *ctxForm.Field[T]](
+	registry.RegisterContextResolver[*SelectResolvable[T], *SelectConcrete, *ctxform.Field[T]](
 		resolvers.SelectResolver,
-		func(ctx *ctxForm.Field[T], i *SelectResolvable[T]) (*SelectConcrete, error) {
+		func(ctx *ctxform.Field[T], i *SelectResolvable[T]) (*SelectConcrete, error) {
 			return resolveSelect(ctx, ctx.Context, i.BaseFormFieldResolvable.Resolve(ctx), i.parts())
 		},
 	)
 
 	// native select
-	registry.RegisterContextResolver[*SelectResolvable[T], *SelectNativeConcrete, *ctxForm.Field[T]](
-		resolvers.SelectNativeResolver, func(ctx *ctxForm.Field[T], v *SelectResolvable[T]) (*SelectNativeConcrete, error) {
+	registry.RegisterContextResolver[*SelectResolvable[T], *SelectNativeConcrete, *ctxform.Field[T]](
+		resolvers.SelectNativeResolver, func(ctx *ctxform.Field[T], v *SelectResolvable[T]) (*SelectNativeConcrete, error) {
 			snc := &SelectNativeConcrete{
 				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
 				SelectNativeBlock: &bfield.SelectNativeBlock{
@@ -66,12 +66,12 @@ func registerSelectResolver[T core.Model]() {
 	)
 
 	// Search Resolver Context Factory
-	registry.RegisterActionContextFactoryAllRoutes[*SelectResolvable[T], *ctxForm.Field[T]](
-		func(w http.ResponseWriter, r *http.Request, v *SelectResolvable[T]) (*ctxForm.Field[T], error) {
+	registry.RegisterActionContextFactoryAllRoutes[*SelectResolvable[T], *ctxform.Field[T]](
+		func(w http.ResponseWriter, r *http.Request, v *SelectResolvable[T]) (*ctxform.Field[T], error) {
 			// TODO - update to take the forms context
-			return &ctxForm.Field[T]{
-				FormSubmit: ctxForm.FormSubmit[T]{
-					Context: ctxBase.NewContext(r, w),
+			return &ctxform.Field[T]{
+				FormSubmit: ctxform.FormSubmit[T]{
+					Context: ctxbase.NewContext(r, w),
 				},
 			}, nil
 		},
@@ -79,20 +79,20 @@ func registerSelectResolver[T core.Model]() {
 
 	// Register the remote search resolver. Search inputs may arrive in either
 	// the query string or the multipart form body used by HTMX.
-	registry.RegisterActionContextFactoryAllRoutes[*SelectResolvable[T], *ctxForm.SelectSearch](
-		func(w http.ResponseWriter, r *http.Request, v *SelectResolvable[T]) (*ctxForm.SelectSearch, error) {
+	registry.RegisterActionContextFactoryAllRoutes[*SelectResolvable[T], *ctxform.SelectSearch](
+		func(w http.ResponseWriter, r *http.Request, v *SelectResolvable[T]) (*ctxform.SelectSearch, error) {
 			search, err := selectSearchValue(r)
 			if err != nil {
 				return nil, err
 			}
-			return &ctxForm.SelectSearch{
-				Context: ctxBase.NewContext(r, w),
+			return &ctxform.SelectSearch{
+				Context: ctxbase.NewContext(r, w),
 				Search:  search,
 			}, nil
 		},
 	)
-	registry.RegisterContextResolver[*SelectResolvable[T], collections.IOrderedMap[string, string], *ctxForm.SelectSearch](
-		resolvers.SelectSearchResolver, func(ctx *ctxForm.SelectSearch, v *SelectResolvable[T]) (collections.IOrderedMap[string, string], error) {
+	registry.RegisterContextResolver[*SelectResolvable[T], collections.IOrderedMap[string, string], *ctxform.SelectSearch](
+		resolvers.SelectSearchResolver, func(ctx *ctxform.SelectSearch, v *SelectResolvable[T]) (collections.IOrderedMap[string, string], error) {
 			if v.SearchResultsCallback != nil {
 				options, err := v.SearchResultsCallback(ctx)
 				if err != nil {
@@ -111,11 +111,11 @@ func registerSelectResolver[T core.Model]() {
 	)
 }
 
-// selectContext is a select's field context, *ctxForm.Field[T], as the code
+// selectContext is a select's field context, *ctxform.Field[T], as the code
 // every model shares uses it.
 type selectContext interface {
-	ctxRules.ICtxRule
-	ctxBase.CustomContext
+	ctxrules.ICtxRule
+	ctxbase.CustomContext
 	CanMutateState() bool
 	SetArr(path string, value []string) error
 }
@@ -129,8 +129,8 @@ type selectParts[C selectContext] struct {
 	routeSlug string
 }
 
-func (s *SelectResolvable[T]) parts() selectParts[*ctxForm.Field[T]] {
-	return selectParts[*ctxForm.Field[T]]{
+func (s *SelectResolvable[T]) parts() selectParts[*ctxform.Field[T]] {
+	return selectParts[*ctxform.Field[T]]{
 		node:      s.FieldNode(),
 		block:     s.SelectBlockResolvable,
 		defaults:  s.DefaultValueArr,
@@ -139,13 +139,13 @@ func (s *SelectResolvable[T]) parts() selectParts[*ctxForm.Field[T]] {
 	}
 }
 
-func resolveSelect[C selectContext](ctx C, requestContext ctxBase.Context, baseField *field.BaseFormFieldConcrete, s selectParts[C]) (*SelectConcrete, error) {
+func resolveSelect[C selectContext](ctx C, requestContext ctxbase.Context, baseField *field.BaseFormFieldConcrete, s selectParts[C]) (*SelectConcrete, error) {
 	var options collections.IOrderedMap[string, string]
 	var err error
 
 	// TODO - we may no longer need this search results callback here. Should come from elsewhere...
 	if s.block.SearchResultsCallback != nil {
-		options, err = s.block.SearchResultsCallback(&ctxForm.SelectSearch{
+		options, err = s.block.SearchResultsCallback(&ctxform.SelectSearch{
 			Context: requestContext,
 			Search:  "",
 		})

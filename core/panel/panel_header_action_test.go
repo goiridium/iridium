@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxAction"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxaction"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/core/routes"
@@ -22,11 +22,11 @@ import (
 // and the panel's other header actions still show.
 func TestPanelLeavesOutHeaderActionsThatCannotResolve(t *testing.T) {
 	defaults.RegisterDefaultViews()
-	broken := panel.NewHeaderAction("export").Callback(func(*ctxAction.Action) error { return nil })
+	broken := panel.NewHeaderAction("export").Callback(func(*ctxaction.Action) error { return nil })
 	broken.SetSlugResolver(func(string) routes.SlugResolver {
-		return func(ctxBase.CustomContext) (string, error) { return "", errors.New("no such route value") }
+		return func(ctxbase.CustomContext) (string, error) { return "", errors.New("no such route value") }
 	})
-	working := panel.NewHeaderAction("refresh-cache").Callback(func(*ctxAction.Action) error { return nil })
+	working := panel.NewHeaderAction("refresh-cache").Callback(func(*ctxaction.Action) error { return nil })
 	mux := http.NewServeMux()
 	panel.New(mux).Path("admin").
 		HeaderActions(broken, working).
@@ -53,7 +53,7 @@ func TestPanelLeavesOutHeaderActionsThatCannotResolve(t *testing.T) {
 func TestPanelHeaderActionsRunTheirCallback(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	ran := false
-	refresh := panel.NewHeaderAction("refresh-cache").Callback(func(*ctxAction.Action) error {
+	refresh := panel.NewHeaderAction("refresh-cache").Callback(func(*ctxaction.Action) error {
 		ran = true
 		return nil
 	})

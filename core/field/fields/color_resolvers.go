@@ -4,7 +4,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/attributes"
 	"github.com/goiridium/iridium/core/rules"
@@ -22,9 +22,9 @@ func registerColorResolvers[T core.Model]() {
 }
 
 func registerColorResolver[T core.Model]() {
-	registry.RegisterContextResolver[*ColorResolvable[T], *ColorConcrete, *ctxForm.Field[T]](
+	registry.RegisterContextResolver[*ColorResolvable[T], *ColorConcrete, *ctxform.Field[T]](
 		resolvers.ColorResolver,
-		func(ctx *ctxForm.Field[T], i *ColorResolvable[T]) (*ColorConcrete, error) {
+		func(ctx *ctxform.Field[T], i *ColorResolvable[T]) (*ColorConcrete, error) {
 			return resolveColor(ctx, i.BaseFormFieldResolvable.Resolve(ctx), i.ColorBlockResolvable, i.UserDefinedRules.GetRules())
 		},
 	)

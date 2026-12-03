@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
@@ -41,7 +41,7 @@ func TestLockedRepeaterRowFieldDoesNotSaveARefusedDraftValue(t *testing.T) {
 			batch.RegisterUserType[lockedRowsModel]()
 			viewdefaults.RegisterDefaultViews()
 			var locked atomic.Bool
-			isLocked := func(*ctxForm.Field[lockedRowsModel]) bool { return locked.Load() }
+			isLocked := func(*ctxform.Field[lockedRowsModel]) bool { return locked.Load() }
 			code := fields.NewInput[lockedRowsModel]("Code").MaxLength(3)
 			if lockWith == "DisabledFn" {
 				code.DisabledFn(isLocked)
@@ -71,7 +71,7 @@ func TestLockedRepeaterRowFieldDoesNotSaveARefusedDraftValue(t *testing.T) {
 					request.Header.Set(name, value)
 				}
 				recorder := httptest.NewRecorder()
-				concrete, _ := registry.ResolveConcreteWithRequest[*form.FormResolvable[lockedRowsModel], *form.FormConcrete, *ctxForm.FormSubmit[lockedRowsModel]](
+				concrete, _ := registry.ResolveConcreteWithRequest[*form.FormResolvable[lockedRowsModel], *form.FormConcrete, *ctxform.FormSubmit[lockedRowsModel]](
 					recorder, request, resolver, resolvable,
 				)
 				cookies = keepCookies(cookies, recorder)

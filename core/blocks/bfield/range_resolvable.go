@@ -2,17 +2,17 @@ package bfield
 
 import (
 	"github.com/goiridium/iridium/core/blocks/bfield/constants"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/tools"
 )
 
-type RangeBlockResolvable[Ctx ctxBase.CustomContext] struct {
+type RangeBlockResolvable[Ctx ctxbase.CustomContext] struct {
 	MaxVal  tools.Resolvable[Ctx, float64]
 	MinVal  tools.Resolvable[Ctx, float64]
 	StepVal tools.Resolvable[Ctx, float64]
 }
 
-func NewRangeBlockResolvable[Ctx ctxBase.CustomContext]() *RangeBlockResolvable[Ctx] {
+func NewRangeBlockResolvable[Ctx ctxbase.CustomContext]() *RangeBlockResolvable[Ctx] {
 	return &RangeBlockResolvable[Ctx]{
 		MaxVal:  tools.Resolvable[Ctx, float64]{IsStatic: true, StaticValue: constants.RangeMax},
 		MinVal:  tools.Resolvable[Ctx, float64]{IsStatic: true, StaticValue: constants.RangeMin},

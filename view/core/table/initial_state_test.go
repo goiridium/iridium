@@ -11,7 +11,7 @@ import (
 	"github.com/PuerkitoBio/goquery"
 	"github.com/a-h/templ"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/iridium/id"
 	coretable "github.com/goiridium/iridium/core/table"
@@ -37,8 +37,8 @@ func (regionFilter) Component() templ.Component      { return templ.NopComponent
 // and showed as chips, though the server ignored them.
 func TestInitialStateHoldsOnlyKnownFiltersAndSortableColumns(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
-	name := columns.NewText[struct{}]("Name").Sortable().Resolve(&ctxDriver.Column{})
-	notes := columns.NewText[struct{}]("Notes").Resolve(&ctxDriver.Column{})
+	name := columns.NewText[struct{}]("Name").Sortable().Resolve(&ctxdriver.Column{})
+	notes := columns.NewText[struct{}]("Notes").Resolve(&ctxdriver.Column{})
 	instance := &coretable.TableInstance{
 		FEIDable: id.StaticFEIDable("events"),
 		Columns:  []column.IColumnHeader{name, notes},

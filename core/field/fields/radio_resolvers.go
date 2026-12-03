@@ -5,7 +5,7 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/attributes"
 	"github.com/goiridium/iridium/core/rules"
@@ -23,9 +23,9 @@ func registerRadio[T core.Model]() {
 }
 
 func registerRadioResolver[T core.Model]() {
-	registry.RegisterContextResolver[*RadioResolvable[T], *RadioConcrete, *ctxForm.Field[T]](
+	registry.RegisterContextResolver[*RadioResolvable[T], *RadioConcrete, *ctxform.Field[T]](
 		resolvers.RadioResolver,
-		func(ctx *ctxForm.Field[T], i *RadioResolvable[T]) (*RadioConcrete, error) {
+		func(ctx *ctxform.Field[T], i *RadioResolvable[T]) (*RadioConcrete, error) {
 			return resolveRadio(ctx, i.BaseFormFieldResolvable.Resolve(ctx), i.RadioBlockResolvable, i.UserDefinedRules.GetRules())
 		},
 	)

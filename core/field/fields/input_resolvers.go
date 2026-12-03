@@ -8,13 +8,13 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/blocks/bfield/constants"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/attributes"
-	"github.com/goiridium/iridium/core/field/fieldUtil"
 	"github.com/goiridium/iridium/core/field/fields/config"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/types"
 	"github.com/goiridium/iridium/internal/registry"
@@ -29,18 +29,18 @@ func registerInput[T core.Model]() {
 func registerInputResolver[T core.Model]() {
 	registry.RegisterContextResolver(
 		resolvers.InputResolver,
-		func(ctx *ctxForm.Field[T], i *InputResolvable[T]) (*InputConcrete, error) {
+		func(ctx *ctxform.Field[T], i *InputResolvable[T]) (*InputConcrete, error) {
 			return resolveInput(ctx, i.BaseFormFieldResolvable.Resolve(ctx), i.InputBlockResolvable,
 				i.UserDefinedRules.GetRules(), i.patternRule, i.integerBool, reflect.TypeFor[T]())
 		},
 	)
 }
 
-// fieldContext is a field's context, *ctxForm.Field[T], as the code every
+// fieldContext is a field's context, *ctxform.Field[T], as the code every
 // model shares uses it.
 type fieldContext interface {
-	ctxRules.ICtxRule
-	ctxBase.CustomContext
+	ctxrules.ICtxRule
+	ctxbase.CustomContext
 }
 
 func resolveInput[C fieldContext](ctx C, base *field.BaseFormFieldConcrete, block *bfield.InputBlockResolvable[C],
@@ -103,7 +103,7 @@ func integerModelField(modelType reflect.Type, path string) bool {
 		return cached.(bool)
 	}
 	integer := false
-	if t, ok := fieldUtil.ModelFieldType(modelType, path); ok {
+	if t, ok := fieldutil.ModelFieldType(modelType, path); ok {
 		for t.Kind() == reflect.Pointer {
 			t = t.Elem()
 		}
@@ -119,7 +119,7 @@ func integerModelField(modelType reflect.Type, path string) bool {
 
 // checkNumberState returns an error when state can't be read as the number
 // the field was made to hold. parse is the field context's ParseStateFn,
-// asked first as ctxForm.ParseState asks it.
+// asked first as ctxform.ParseState asks it.
 func checkNumberState(parse func(state []string, target reflect.Type) (any, bool, error), number numberState, state []string) error {
 	var target reflect.Type
 	var fallback func() error

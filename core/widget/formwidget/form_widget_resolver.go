@@ -5,7 +5,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
-	iridiumContext "github.com/goiridium/iridium/core/context/ctxWidget"
+	iridiumContext "github.com/goiridium/iridium/core/context/ctxwidget"
 	"github.com/goiridium/iridium/core/widget"
 	"github.com/goiridium/iridium/internal/registry"
 )

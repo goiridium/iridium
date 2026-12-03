@@ -4,7 +4,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/resource"
 )
@@ -42,7 +42,7 @@ func TestTheSidebarFollowsRegistrationOrderByDefault(t *testing.T) {
 		elements = append(elements, page)
 	}
 	elements[3].(*pages.CustomPanelPage).NavOrder(5)
-	ctx := ctxPanel.NewPanelPageContext(httptest.NewRequest("GET", "/admin", nil), httptest.NewRecorder())
+	ctx := ctxpanel.NewPanelPageContext(httptest.NewRequest("GET", "/admin", nil), httptest.NewRecorder())
 	navBar := NewNavBarWithContext("/admin", elements, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
 
 	var got []string
@@ -68,7 +68,7 @@ func TestAResourceGroupKnowsItsBranch(t *testing.T) {
 	for _, page := range cities.GetSubPages() {
 		page.CompileRoute(cities.GetSlug())
 	}
-	ctx := ctxPanel.NewPanelPageContext(httptest.NewRequest("GET", "/admin/cities/1/view", nil), httptest.NewRecorder())
+	ctx := ctxpanel.NewPanelPageContext(httptest.NewRequest("GET", "/admin/cities/1/view", nil), httptest.NewRecorder())
 	navBar := NewNavBarWithContext("/admin", []pages.IPanelNavElement{cities}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
 	if len(navBar.Links) != 1 || navBar.Links[0].BranchPrefix != "/admin/cities" {
 		t.Fatalf("the resource group's branch is %q, want /admin/cities", navBar.Links[0].BranchPrefix)

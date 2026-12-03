@@ -4,7 +4,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -14,11 +14,11 @@ type ColumnResolvable[T core.Model] struct {
 	ColumnCellResolvable[T]
 	Key                 string
 	RelationshipNameStr string
-	LabelStr            tools.Resolvable[*ctxDriver.Column, string]
-	TooltipStr          tools.Resolvable[*ctxDriver.Column, string]
-	HiddenBool          tools.Resolvable[*ctxDriver.Column, bool]
-	SortableBool        tools.Resolvable[*ctxDriver.Column, bool]
-	SearchableBool      tools.Resolvable[*ctxDriver.Column, bool]
+	LabelStr            tools.Resolvable[*ctxdriver.Column, string]
+	TooltipStr          tools.Resolvable[*ctxdriver.Column, string]
+	HiddenBool          tools.Resolvable[*ctxdriver.Column, bool]
+	SortableBool        tools.Resolvable[*ctxdriver.Column, bool]
+	SearchableBool      tools.Resolvable[*ctxdriver.Column, bool]
 	ToggleableBool      bool
 	HiddenByDefaultBool bool
 	ResizableBool       bool
@@ -31,7 +31,7 @@ func NewColumnResolvable[T core.Model](key string) *ColumnResolvable[T] {
 	RegisterColumnCellResolvers[T]()
 	col := &ColumnResolvable[T]{
 		Key:      key,
-		LabelStr: tools.Resolvable[*ctxDriver.Column, string]{StaticValue: key, IsStatic: true},
+		LabelStr: tools.Resolvable[*ctxdriver.Column, string]{StaticValue: key, IsStatic: true},
 	}
 
 	return col
@@ -42,7 +42,7 @@ func (c *ColumnResolvable[T]) CellAttributes(attributes templ.Attributes) *Colum
 	return c
 }
 
-func (c *ColumnResolvable[T]) CellAttributesFn(fn func(ctx *ctxDriver.TableCell[T]) templ.Attributes) *ColumnResolvable[T] {
+func (c *ColumnResolvable[T]) CellAttributesFn(fn func(ctx *ctxdriver.TableCell[T]) templ.Attributes) *ColumnResolvable[T] {
 	tools.SetFieldValue(&c.CellAttributesMap, fn)
 	return c
 }
@@ -54,7 +54,7 @@ func (c *ColumnResolvable[T]) CellTooltip(tooltip string) *ColumnResolvable[T] {
 }
 
 // CellTooltipFn resolves explanatory text for each cell in this column.
-func (c *ColumnResolvable[T]) CellTooltipFn(fn func(ctx *ctxDriver.TableCell[T]) string) *ColumnResolvable[T] {
+func (c *ColumnResolvable[T]) CellTooltipFn(fn func(ctx *ctxdriver.TableCell[T]) string) *ColumnResolvable[T] {
 	tools.SetFieldValue(&c.CellTooltipStr, fn)
 	return c
 }
@@ -69,7 +69,7 @@ func (tcr *ColumnResolvable[T]) IsHidden() bool {
 	return false
 }
 
-func (tcr *ColumnResolvable[T]) ShouldHide(ctx *ctxDriver.Column) bool {
+func (tcr *ColumnResolvable[T]) ShouldHide(ctx *ctxdriver.Column) bool {
 	return tcr.HiddenBool.Get(ctx)
 }
 
@@ -78,7 +78,7 @@ func (tcr *ColumnResolvable[T]) Tooltip(tooltip string) *ColumnResolvable[T] {
 	return tcr
 }
 
-func (tcr *ColumnResolvable[T]) TooltipFn(fn func(ctx *ctxDriver.Column) string) *ColumnResolvable[T] {
+func (tcr *ColumnResolvable[T]) TooltipFn(fn func(ctx *ctxdriver.Column) string) *ColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.TooltipStr, fn)
 	return tcr
 }
@@ -116,7 +116,7 @@ func (tcr *ColumnResolvable[T]) Exclude(on ...bool) *ColumnResolvable[T] {
 }
 
 // ExcludeFn hides this column server-side when the provided callback returns true.
-func (tcr *ColumnResolvable[T]) ExcludeFn(fn func(ctx *ctxDriver.Column) bool) *ColumnResolvable[T] {
+func (tcr *ColumnResolvable[T]) ExcludeFn(fn func(ctx *ctxdriver.Column) bool) *ColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.HiddenBool, fn)
 	return tcr
 }
@@ -128,15 +128,15 @@ func (tcr *ColumnResolvable[T]) Include(on ...bool) *ColumnResolvable[T] {
 }
 
 // IncludeFn hides this column server-side when the provided callback returns false.
-func (tcr *ColumnResolvable[T]) IncludeFn(fn func(ctx *ctxDriver.Column) bool) *ColumnResolvable[T] {
-	tools.SetFieldValue(&tcr.HiddenBool, func(ctx *ctxDriver.Column) bool {
+func (tcr *ColumnResolvable[T]) IncludeFn(fn func(ctx *ctxdriver.Column) bool) *ColumnResolvable[T] {
+	tools.SetFieldValue(&tcr.HiddenBool, func(ctx *ctxdriver.Column) bool {
 		return !fn(ctx)
 	})
 	return tcr
 }
 
-func (rc *ColumnResolvable[T]) Resolve(ctx *ctxDriver.Column) *ColumnConcrete[T] {
-	return registry.MustResolveConcreteWithContext[*ColumnResolvable[T], *ColumnConcrete[T], *ctxDriver.Column](
+func (rc *ColumnResolvable[T]) Resolve(ctx *ctxdriver.Column) *ColumnConcrete[T] {
+	return registry.MustResolveConcreteWithContext[*ColumnResolvable[T], *ColumnConcrete[T], *ctxdriver.Column](
 		ctx, resolvers.BaseColumnResolver, rc,
 	)
 }

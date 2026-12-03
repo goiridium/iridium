@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/internal/registry"
@@ -27,7 +27,7 @@ func TestStateCallbackNotReapplied(t *testing.T) {
 
 	calls := 0
 	col := column.NewColumn[searchModel]("service")
-	col.StateCallbackFn = func(val string, _ *ctxDriver.TableCell[searchModel]) string {
+	col.StateCallbackFn = func(val string, _ *ctxdriver.TableCell[searchModel]) string {
 		calls++
 		// A callback that would corrupt its own output if run twice.
 		switch val {
@@ -40,7 +40,7 @@ func TestStateCallbackNotReapplied(t *testing.T) {
 
 	// Simulate table core having already applied the callback: ctx.Value is the
 	// resolved value ("ASI"), exactly as table_resolvers.go feeds it per cell.
-	ctx := &ctxDriver.TableCell[searchModel]{Value: "ASI", Model: &searchModel{Id: 1}}
+	ctx := &ctxdriver.TableCell[searchModel]{Value: "ASI", Model: &searchModel{Id: 1}}
 	instance := col.Resolve(ctx)
 
 	if calls != 0 {
@@ -107,7 +107,7 @@ func TestClickToCopyAttributes(t *testing.T) {
 func TestNewColumnHasAResolvedColumnsDefaults(t *testing.T) {
 	column.RegisterColumnResolvers[searchModel]()
 	resolved, err := registry.ResolveConcreteWithContext[*column.ColumnResolvable[searchModel], *column.ColumnConcrete[searchModel]](
-		&ctxDriver.Column{}, resolvers.BaseColumnResolver, column.NewColumnResolvable[searchModel]("name"),
+		&ctxdriver.Column{}, resolvers.BaseColumnResolver, column.NewColumnResolvable[searchModel]("name"),
 	)
 	if err != nil {
 		t.Fatal(err)

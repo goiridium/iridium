@@ -3,7 +3,7 @@ package columns
 import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
@@ -12,8 +12,8 @@ type TextColumnCellResolvable[T core.Model] struct {
 	format TextFormat
 }
 
-func (tccr *TextColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCell[T]) *TextColumnCellConcrete {
-	return registry.MustResolveConcreteWithContext[*TextColumnCellResolvable[T], *TextColumnCellConcrete, *ctxDriver.TableCell[T]](
+func (tccr *TextColumnCellResolvable[T]) Resolve(ctx *ctxdriver.TableCell[T]) *TextColumnCellConcrete {
+	return registry.MustResolveConcreteWithContext[*TextColumnCellResolvable[T], *TextColumnCellConcrete, *ctxdriver.TableCell[T]](
 		ctx, resolvers.TextColumnResolver, tccr,
 	)
 }

@@ -9,12 +9,12 @@ import (
 
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/action/actions"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxNotification"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxnotification"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
-type refusalDefinition = actions.ActionResolvable[*ctxNotification.Action[notificationActionPayload], *ctxNotification.Action[notificationActionPayload], any]
+type refusalDefinition = actions.ActionResolvable[*ctxnotification.Action[notificationActionPayload], *ctxnotification.Action[notificationActionPayload], any]
 
 // A notification action whose button is hidden or disabled refuses its route
 // with 403, as Hidden, HiddenFn, Disabled and DisabledFn promise for every
@@ -27,14 +27,14 @@ var refusalCases = []struct {
 }{
 	{"disabled", func(d *refusalDefinition) *refusalDefinition { return d.Disabled() }, true},
 	{"disabled for this payload", func(d *refusalDefinition) *refusalDefinition {
-		return d.DisabledFn(func(ctx *ctxNotification.Action[notificationActionPayload]) bool { return ctx.Payload.ExportID == 7 })
+		return d.DisabledFn(func(ctx *ctxnotification.Action[notificationActionPayload]) bool { return ctx.Payload.ExportID == 7 })
 	}, true},
 	{"hidden", func(d *refusalDefinition) *refusalDefinition { return d.Hidden() }, true},
 	{"hidden for this payload", func(d *refusalDefinition) *refusalDefinition {
-		return d.HiddenFn(func(ctx *ctxNotification.Action[notificationActionPayload]) bool { return ctx.Payload.ExportID == 7 })
+		return d.HiddenFn(func(ctx *ctxnotification.Action[notificationActionPayload]) bool { return ctx.Payload.ExportID == 7 })
 	}, true},
 	{"enabled for this payload", func(d *refusalDefinition) *refusalDefinition {
-		return d.DisabledFn(func(ctx *ctxNotification.Action[notificationActionPayload]) bool { return ctx.Payload.ExportID != 7 })
+		return d.DisabledFn(func(ctx *ctxnotification.Action[notificationActionPayload]) bool { return ctx.Payload.ExportID != 7 })
 	}, false},
 }
 
@@ -48,13 +48,13 @@ func TestTemporaryNotificationActionRefusesHiddenAndDisabledActions(t *testing.T
 		t.Run(tc.name, func(t *testing.T) {
 			called := false
 			key := fmt.Sprintf("temporary-refusal-%d", index)
-			registered := Register(tc.build(NewAction(key, func(*ctxNotification.Action[notificationActionPayload]) error {
+			registered := Register(tc.build(NewAction(key, func(*ctxnotification.Action[notificationActionPayload]) error {
 				called = true
 				return nil
 			})))
-			base := ctxBase.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder())
+			base := ctxbase.NewContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder())
 			token, err := encodeTemporaryAction(
-				&ctxNotification.Action[notificationActionPayload]{
+				&ctxnotification.Action[notificationActionPayload]{
 					Context:            base,
 					ToastID:            "refusal-toast",
 					RecipientSessionID: "refusal-session",
@@ -83,7 +83,7 @@ func TestPersistedNotificationActionRefusesHiddenAndDisabledActions(t *testing.T
 		t.Run(tc.name, func(t *testing.T) {
 			called := false
 			key := fmt.Sprintf("persisted-refusal-%d", index)
-			registered := Register(tc.build(NewAction(key, func(*ctxNotification.Action[notificationActionPayload]) error {
+			registered := Register(tc.build(NewAction(key, func(*ctxnotification.Action[notificationActionPayload]) error {
 				called = true
 				return nil
 			})))

@@ -4,17 +4,17 @@ import (
 	"reflect"
 
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/network/request"
 )
 
-func usesClientTablePersistence[T core.Model](definition *TableDefinition[T], ctx *ctxDriver.Column) bool {
+func usesClientTablePersistence[T core.Model](definition *TableDefinition[T], ctx *ctxdriver.Column) bool {
 	return definition.PersistBool.Get(&ctx.Table) && definition.LoadTableStateFn == nil && definition.SaveTableStateFn == nil
 }
 
-func applyTableRequestLifecycle[T core.Model](ctx *ctxDriver.Column, definition *TableDefinition[T], feID string) {
+func applyTableRequestLifecycle[T core.Model](ctx *ctxdriver.Column, definition *TableDefinition[T], feID string) {
 	incomingIsExplicit := request.HasTableStateForTable(ctx.Request, feID)
 	state := request.NewTableRequestForTable(ctx.Request, feID)
 	persist := definition.PersistBool.Get(&ctx.Table)
@@ -66,7 +66,7 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxDriver.Column, definition 
 // value when it has none. The user can't change a disabled filter, so a value
 // for it can only come from an edited URL or a crafted request, and a disabled
 // filter is how a table keeps a user to one scope.
-func lockDisabledFilters[T core.Model](ctx *ctxDriver.Column, definition *TableDefinition[T], state request.TableRequest) request.TableRequest {
+func lockDisabledFilters[T core.Model](ctx *ctxdriver.Column, definition *TableDefinition[T], state request.TableRequest) request.TableRequest {
 	var locked []request.TableFilter
 	for _, f := range definition.ResolveFilters(ctx).Values() {
 		if isDisabledFilter(f) {

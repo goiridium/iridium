@@ -3,7 +3,7 @@ package filters
 import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 )
 
 type ITableFilter[T core.Model] interface {
@@ -58,5 +58,5 @@ type IRequiredFilter interface {
 // options, visibility, defaults — can be driven by per-request callbacks.
 type ITableFilterResolvable[T core.Model] interface {
 	GetKey() string
-	Resolve(ctx *ctxDriver.Column) ITableFilter[T]
+	Resolve(ctx *ctxdriver.Column) ITableFilter[T]
 }

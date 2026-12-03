@@ -5,8 +5,8 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	iridiumContext "github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	iridiumContext "github.com/goiridium/iridium/core/context/ctxwidget"
 	coreTable "github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/widget"
 	"github.com/goiridium/iridium/internal/registry"
@@ -35,7 +35,7 @@ func registerTableWidgetResolver[T core.Model]() {
 		resolvers.TableWidgetResolver,
 		func(ctx *iridiumContext.Widget, v *TableWidgetResolvable[T]) (*TableWidgetInstance, error) {
 			// Resolve table instance via registry (uses Column from table resolver factory)
-			comp := registry.MustResolveConcreteWithRequest[*coreTable.TableResolvable[T], *coreTable.TableInstance, *ctxDriver.Column](
+			comp := registry.MustResolveConcreteWithRequest[*coreTable.TableResolvable[T], *coreTable.TableInstance, *ctxdriver.Column](
 				ctx.Writer, ctx.Request,
 				resolvers.TableResolverList, v.Table,
 			)

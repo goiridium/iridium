@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/fields/config"
@@ -22,7 +22,7 @@ func TestURLInputRefusesScriptURLs(t *testing.T) {
 	for name, schema := range map[string]field.IFormFieldResolvable[lengthLimitedModel]{
 		"URL()":        input().URL(),
 		"Type(url)":    input().Type(config.URLInputType),
-		"TypeFn (url)": input().TypeFn(func(*ctxForm.Field[lengthLimitedModel]) config.InputType { return config.URLInputType }),
+		"TypeFn (url)": input().TypeFn(func(*ctxform.Field[lengthLimitedModel]) config.InputType { return config.URLInputType }),
 	} {
 		t.Run(name, func(t *testing.T) {
 			response, rows := saveLengthLimited(t, []field.IFormFieldResolvable[lengthLimitedModel]{schema},

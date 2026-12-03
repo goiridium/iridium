@@ -10,8 +10,8 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -35,13 +35,13 @@ func TestSuccessfulSaveIsNotReportedAsAValidationFailure(t *testing.T) {
 	for name, configure := range map[string]func(*bookingForm){
 		"default save": func(*bookingForm) {},
 		"after action reads the form model": func(definition *bookingForm) {
-			definition.AfterAction(func(ctx *ctxForm.FormSubmit[bookingModel]) error {
+			definition.AfterAction(func(ctx *ctxform.FormSubmit[bookingModel]) error {
 				_, err := ctx.FormModel()
 				return err
 			})
 		},
 		"action reads the form model after saving": func(definition *bookingForm) {
-			definition.Action(func(ctx *ctxForm.FormSubmit[bookingModel]) error {
+			definition.Action(func(ctx *ctxform.FormSubmit[bookingModel]) error {
 				if _, err := ctx.Save(); err != nil {
 					return err
 				}
@@ -56,7 +56,7 @@ func TestSuccessfulSaveIsNotReportedAsAValidationFailure(t *testing.T) {
 			viewdefaults.RegisterDefaultViews()
 
 			rows := []bookingModel{}
-			slotFree := &rules.Rule{ValidationCallback: func(_ ctxRules.ICtxRule, value []string) error {
+			slotFree := &rules.Rule{ValidationCallback: func(_ ctxrules.ICtxRule, value []string) error {
 				for _, row := range rows {
 					if len(value) > 0 && row.Slot == value[0] {
 						return errors.New("That slot is already booked.")

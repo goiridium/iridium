@@ -9,7 +9,7 @@ import (
 
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
@@ -68,13 +68,13 @@ func TestBadgeColumnRendersConfiguredVariantColourAndIcons(t *testing.T) {
 	definition := table.New[renderedTableModel](slicedriver.New(&rows, nil)).
 		ID("events").
 		Columns(columns.NewBadge[renderedTableModel]("Status").
-			VariantFn(func(ctx *ctxDriver.TableCell[renderedTableModel]) badgeconfig.BadgeVariant {
+			VariantFn(func(ctx *ctxdriver.TableCell[renderedTableModel]) badgeconfig.BadgeVariant {
 				if ctx.Model.Status == "failed" {
 					return badgeconfig.BadgeDestructive
 				}
 				return badgeconfig.BadgeSecondary
 			}).
-			CustomColorFn(func(ctx *ctxDriver.TableCell[renderedTableModel]) string {
+			CustomColorFn(func(ctx *ctxdriver.TableCell[renderedTableModel]) string {
 				if ctx.Model.Status == "failed" {
 					return "#1e3a8a"
 				}

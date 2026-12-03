@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
@@ -49,10 +49,10 @@ func TestTableUsesFirstPerPageOptionByDefault(t *testing.T) {
 	t.Run("stored page size", func(t *testing.T) {
 		definition := perPageTable(80).
 			Persist().
-			LoadTableStateUsing(func(*ctxDriver.Table, string) (*request.TableRequest, error) {
+			LoadTableStateUsing(func(*ctxdriver.Table, string) (*request.TableRequest, error) {
 				return &request.TableRequest{Page: 1, PerPage: 50}, nil
 			}).
-			SaveTableStateUsing(func(*ctxDriver.Table, string, request.TableRequest) error { return nil })
+			SaveTableStateUsing(func(*ctxdriver.Table, string, request.TableRequest) error { return nil })
 		body := responseBody(t, serveTable(t, definition, "/events/table/data"))
 		if got := strings.Count(body, "data-row-id="); got != 50 {
 			t.Fatalf("rows = %d, want the stored 50", got)

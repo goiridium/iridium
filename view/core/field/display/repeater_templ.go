@@ -9,7 +9,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import fd "github.com/goiridium/iridium/core/field/display"
-import "github.com/goiridium/iridium/core/field/fieldUtil"
+import "github.com/goiridium/iridium/core/field/fieldutil"
 import "github.com/goiridium/iridium/view/blocks/fields"
 
 type Repeater struct {
@@ -145,7 +145,7 @@ func (r *Repeater) Component() templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					var templ_7745c5c3_Var7 = []any{"ir-display-repeater-grid", fieldUtil.BuildGridColsClass(item.GridColumnMap)}
+					var templ_7745c5c3_Var7 = []any{"ir-display-repeater-grid", fieldutil.BuildGridColsClass(item.GridColumnMap)}
 					templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var7...)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -169,7 +169,7 @@ func (r *Repeater) Component() templ.Component {
 					}
 					for _, f := range item.GetFields() {
 						if !f.IsHidden() {
-							var templ_7745c5c3_Var9 = []any{fieldUtil.BuildColumnSpanAttrs(f.GetColumnSpan())}
+							var templ_7745c5c3_Var9 = []any{fieldutil.BuildColumnSpanAttrs(f.GetColumnSpan())}
 							templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var9...)
 							if templ_7745c5c3_Err != nil {
 								return templ_7745c5c3_Err

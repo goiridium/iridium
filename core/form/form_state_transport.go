@@ -16,11 +16,11 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/fieldUtil"
 	"github.com/goiridium/iridium/core/field/fields"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/formstate"
@@ -83,7 +83,7 @@ func isInitialModelZero(value string) bool {
 // finalizeFormState records the current authenticated render contract and
 // issues the next sealed checkpoint. It runs after all render-time mutations,
 // so an accepted response can never advertise an earlier draft revision.
-func finalizeFormState(ctx *ctxForm.Erased, lifecycle *formLifecycle, fields *field.FormResolutionResult, formID, routeFamily, feid string, preserveContract bool, acknowledgedValues url.Values) (string, error) {
+func finalizeFormState(ctx *ctxform.Erased, lifecycle *formLifecycle, fields *field.FormResolutionResult, formID, routeFamily, feid string, preserveContract bool, acknowledgedValues url.Values) (string, error) {
 	if lifecycle == nil || lifecycle.State == nil || fields == nil {
 		return "", errors.New("form state lifecycle is unavailable")
 	}
@@ -206,7 +206,7 @@ type formStateDiagnostic struct {
 	commands    string
 }
 
-func formStateDiagnosticFor(ctx *ctxForm.Erased, v *formHandle, state *formstate.State, commands []formstate.StructuralCommand) formStateDiagnostic {
+func formStateDiagnosticFor(ctx *ctxform.Erased, v *formHandle, state *formstate.State, commands []formstate.StructuralCommand) formStateDiagnostic {
 	formID, routeFamily := stateFormIdentity(v)
 	diagnostic := formStateDiagnostic{
 		requestID:   "-",
@@ -294,7 +294,7 @@ func (d formStateDiagnostic) accepted(stage string, revision uint64, triggerPath
 // restoreFormState authenticates the last accepted draft. Complete browser
 // controls are decoded only after a read-only definition preflight; this keeps
 // untrusted values out of dynamic-definition callbacks.
-func restoreFormState(ctx *ctxForm.Erased, v *formHandle, data *helpers.FormData, feid string) (*formstate.State, error) {
+func restoreFormState(ctx *ctxform.Erased, v *formHandle, data *helpers.FormData, feid string) (*formstate.State, error) {
 	if data == nil || !data.HasState {
 		return nil, nil
 	}
@@ -309,7 +309,7 @@ func restoreFormState(ctx *ctxForm.Erased, v *formHandle, data *helpers.FormData
 // It opens the authenticated checkpoint, decodes the complete control set,
 // re-checks the current definition, and applies explicitly ordered structural
 // commands before any lifecycle hooks run.
-func prepareStatefulSubmission(ctx *ctxForm.Erased, v *formHandle, data *helpers.FormData, feid string) (*formstate.State, *anyFormDefinition, []string, error) {
+func prepareStatefulSubmission(ctx *ctxform.Erased, v *formHandle, data *helpers.FormData, feid string) (*formstate.State, *anyFormDefinition, []string, error) {
 	restoredState, err := restoreFormState(ctx, v, data, feid)
 	if err != nil {
 		formStateDiagnosticFor(ctx, v, nil, data.Meta.Commands).rejection("restore checkpoint", "checkpoint_restore", err)
@@ -374,7 +374,7 @@ func prepareStatefulSubmission(ctx *ctxForm.Erased, v *formHandle, data *helpers
 	return candidateState, definition, changedPaths, nil
 }
 
-func restoreFormRecord(ctx *ctxForm.Erased, v *formHandle) error {
+func restoreFormRecord(ctx *ctxform.Erased, v *formHandle) error {
 	if ctx == nil || v == nil || *ctx.TargetID == "" {
 		return nil
 	}
@@ -400,7 +400,7 @@ func restoreFormRecord(ctx *ctxForm.Erased, v *formHandle) error {
 // Binary upload requests use this path because their file body is not an
 // ordinary form submission; they still need the same form, session, user and
 // record binding checks.
-func openFormState(ctx *ctxForm.Erased, v *formHandle, token, feid string) (*formstate.State, error) {
+func openFormState(ctx *ctxform.Erased, v *formHandle, token, feid string) (*formstate.State, error) {
 	if ctx == nil || v == nil || strings.TrimSpace(token) == "" {
 		return nil, formstate.NewFailure(formstate.FailureInvalid)
 	}
@@ -646,7 +646,7 @@ func copiedRowPaths(preflight *formLifecycle, result *field.FormResolutionResult
 	return copied
 }
 
-func validateCurrentStructuralPolicy(definition *anyFormDefinition, ctx *ctxForm.Erased, state *formstate.State, commands []formstate.StructuralCommand) (duplicateCopies, error) {
+func validateCurrentStructuralPolicy(definition *anyFormDefinition, ctx *ctxform.Erased, state *formstate.State, commands []formstate.StructuralCommand) (duplicateCopies, error) {
 	if definition == nil || ctx == nil || state == nil || len(commands) == 0 {
 		return nil, nil
 	}
@@ -921,7 +921,7 @@ func contractContainsPath(state *formstate.State, path string) bool {
 	return false
 }
 
-func validateCurrentStateSchema(definition *anyFormDefinition, ctx *ctxForm.Erased, state *formstate.State) error {
+func validateCurrentStateSchema(definition *anyFormDefinition, ctx *ctxform.Erased, state *formstate.State) error {
 	if definition == nil || ctx == nil || state == nil {
 		return formstate.NewFailure(formstate.FailureInvalid)
 	}
@@ -1044,7 +1044,7 @@ func fileReferenceInStorage(uploader *fields.FileUploadConcrete, fileID, path st
 // recordReferencesFile reports whether any field of the request's record
 // holds fileID. When the record cannot be read it answers true, so the
 // file is kept.
-func recordReferencesFile(ctx *ctxForm.Erased, fileID string) bool {
+func recordReferencesFile(ctx *ctxform.Erased, fileID string) bool {
 	if ctx == nil {
 		return true
 	}
@@ -1066,7 +1066,7 @@ func recordReferencesFile(ctx *ctxForm.Erased, fileID string) bool {
 	return false
 }
 
-func fileReferenceOwnedByRecord(ctx *ctxForm.Erased, path, fileID string) bool {
+func fileReferenceOwnedByRecord(ctx *ctxform.Erased, path, fileID string) bool {
 	if ctx == nil || path == "" || fileID == "" {
 		return false
 	}
@@ -1132,7 +1132,7 @@ func validateCurrentSubmissionPolicy(lifecycle *formLifecycle, state *formstate.
 // compares every submitted control with the authenticated previous-render
 // fingerprint, preserves canonical state for unchanged controls, and only
 // sends changed controls through their browser codec.
-func prepareCompleteSubmission(definition *anyFormDefinition, ctx *ctxForm.Erased, state *formstate.State, values url.Values, meta formstate.SubmissionMeta, diagnostics ...formStateDiagnostic) ([]string, error) {
+func prepareCompleteSubmission(definition *anyFormDefinition, ctx *ctxform.Erased, state *formstate.State, values url.Values, meta formstate.SubmissionMeta, diagnostics ...formStateDiagnostic) ([]string, error) {
 	if definition == nil || ctx == nil || state == nil {
 		return nil, formstate.NewFailure(formstate.FailureInvalid)
 	}
@@ -1593,7 +1593,7 @@ func (flm *formLifecycle) setRepeaterStateMetadata(result *field.FormResolutionR
 		var stored reflect.Value
 		hasStored := false
 		if record, err := flm.FormCtx.Record(); err == nil && record != nil {
-			stored, hasStored = fieldUtil.ModelCollection(record, path)
+			stored, hasStored = fieldutil.ModelCollection(record, path)
 		}
 		ids := make([]string, 0, len(repeater.GetFields()))
 		for range repeater.GetFields() {
@@ -1635,7 +1635,7 @@ func addStateToken(concrete *FormConcrete, token string, state *formstate.State)
 	return concrete
 }
 
-func attachFormState(ctx *ctxForm.Erased, v *formHandle, lifecycle *formLifecycle, result *field.FormResolutionResult, feid string, concrete *FormConcrete, preserveContract bool, acknowledgedValues url.Values) (*FormConcrete, error) {
+func attachFormState(ctx *ctxform.Erased, v *formHandle, lifecycle *formLifecycle, result *field.FormResolutionResult, feid string, concrete *FormConcrete, preserveContract bool, acknowledgedValues url.Values) (*FormConcrete, error) {
 	if lifecycle == nil || result == nil {
 		return nil, errors.New("form state lifecycle is unavailable")
 	}

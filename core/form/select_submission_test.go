@@ -7,7 +7,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -33,7 +33,7 @@ func TestDisabledSelectOptionIsRejectedBeforeAction(t *testing.T) {
 	batch.RegisterUserType[disabledOptionSelectForm]()
 
 	actionCalled := false
-	formCtx := ctxForm.NewFormSubmitContext[disabledOptionSelectForm](
+	formCtx := ctxform.NewFormSubmitContext[disabledOptionSelectForm](
 		httptest.NewRequest("POST", "/", nil),
 		httptest.NewRecorder(),
 		&disabledOptionSelectForm{},
@@ -49,7 +49,7 @@ func TestDisabledSelectOptionIsRejectedBeforeAction(t *testing.T) {
 				}).
 				DisabledOptions([]string{"archived"}),
 		).
-		Action(func(ctx *ctxForm.FormSubmit[disabledOptionSelectForm]) error {
+		Action(func(ctx *ctxform.FormSubmit[disabledOptionSelectForm]) error {
 			actionCalled = true
 			return nil
 		}).
@@ -80,7 +80,7 @@ func TestNullableMultipleIntSelectEmptySubmissionHydratesEmptySlice(t *testing.T
 	batch.RegisterUserType[nullableMultipleIntSelectForm]()
 
 	var submitted *nullableMultipleIntSelectForm
-	formCtx := ctxForm.NewFormSubmitContext[nullableMultipleIntSelectForm](
+	formCtx := ctxform.NewFormSubmitContext[nullableMultipleIntSelectForm](
 		httptest.NewRequest("POST", "/", nil),
 		httptest.NewRecorder(),
 		&nullableMultipleIntSelectForm{},
@@ -104,7 +104,7 @@ func TestNullableMultipleIntSelectEmptySubmissionHydratesEmptySlice(t *testing.T
 					{Key: "2", Value: "Two"},
 				}),
 		).
-		Action(func(ctx *ctxForm.FormSubmit[nullableMultipleIntSelectForm]) error {
+		Action(func(ctx *ctxform.FormSubmit[nullableMultipleIntSelectForm]) error {
 			model, modelErr := ctx.FormModel()
 			if modelErr != nil {
 				return modelErr

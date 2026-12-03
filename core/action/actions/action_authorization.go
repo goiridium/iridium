@@ -3,8 +3,8 @@ package actions
 import (
 	"net/http"
 
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
@@ -106,18 +106,18 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) refuseRequests(ac
 // buttonContextFor turns an action's routing context into the context its
 // button resolves with. They are the same for every action except bulk
 // actions, which run with the selected records and render with the table's.
-func buttonContextFor[RoutingContext ctxBase.CustomContext, ButtonContext ctxBase.CustomContext, T any](ctx RoutingContext) (ButtonContext, bool) {
+func buttonContextFor[RoutingContext ctxbase.CustomContext, ButtonContext ctxbase.CustomContext, T any](ctx RoutingContext) (ButtonContext, bool) {
 	if buttonCtx, ok := any(ctx).(ButtonContext); ok {
 		return buttonCtx, true
 	}
-	if bulk, ok := any(ctx).(*ctxTable.TableBulkAction[T]); ok {
-		buttonCtx, ok := any(&ctxTable.Table[T]{Context: bulk.Context, TableRequest: bulk.TableRequest}).(ButtonContext)
+	if bulk, ok := any(ctx).(*ctxtable.TableBulkAction[T]); ok {
+		buttonCtx, ok := any(&ctxtable.Table[T]{Context: bulk.Context, TableRequest: bulk.TableRequest}).(ButtonContext)
 		return buttonCtx, ok
 	}
 	var zero ButtonContext
 	return zero, false
 }
 
-func resolvesPerRequest[Context ctxBase.CustomContext, V any](value *tools.Resolvable[Context, V]) bool {
+func resolvesPerRequest[Context ctxbase.CustomContext, V any](value *tools.Resolvable[Context, V]) bool {
 	return !value.IsStatic && value.Resolver != nil
 }

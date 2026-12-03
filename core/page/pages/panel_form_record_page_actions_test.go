@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/action/actions"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 )
 
 type panelFormRecordActionModel struct{}
@@ -13,8 +13,8 @@ func TestPanelFormRecordPageHeaderActionsRequireRecordActions(t *testing.T) {
 	var headerActions func(
 		*PanelFormRecordPage[panelFormRecordActionModel],
 		...*actions.ActionResolvable[
-			*ctxPanel.PanelPageRecord[panelFormRecordActionModel],
-			*ctxPanel.PanelPageRecord[panelFormRecordActionModel],
+			*ctxpanel.PanelPageRecord[panelFormRecordActionModel],
+			*ctxpanel.PanelPageRecord[panelFormRecordActionModel],
 			panelFormRecordActionModel,
 		],
 	) *PanelFormRecordPage[panelFormRecordActionModel]

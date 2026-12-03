@@ -20,7 +20,7 @@ func RegisterType[T IUser]() {
 }
 
 // Provider is anything that can yield the current request's user — notably the
-// framework's context types (ctxAction.Action, ctxPanel.PanelMenu, ctxForm.Field,
+// framework's context types (ctxaction.Action, ctxpanel.PanelMenu, ctxform.Field,
 // ...), all of which embed the base context that implements User(), and with it
 // UserAs, which reads the user as the app's own type.
 type Provider interface {

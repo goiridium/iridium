@@ -9,7 +9,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/action/actions"
-	"github.com/goiridium/iridium/core/context/ctxAction"
+	"github.com/goiridium/iridium/core/context/ctxaction"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 )
@@ -19,15 +19,15 @@ import (
 // from the context the action's other callbacks get.
 func TestModalTextFnsWorkOutTheTextPerRequest(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
-	order := func(ctx *ctxAction.Action) string { return ctx.Request.URL.Query().Get("order") }
+	order := func(ctx *ctxaction.Action) string { return ctx.Request.URL.Query().Get("order") }
 	definition := form.New[ModalFormUser](nil).
 		ID("refund").
 		Schema(fields.NewInput[ModalFormUser]("Name"))
-	action := actions.NewAction[*ctxAction.Action, any]("refund", resolvers.BaseActionResolver, "").
+	action := actions.NewAction[*ctxaction.Action, any]("refund", resolvers.BaseActionResolver, "").
 		ModalTitle("Refund").
-		ModalTitleFn(func(ctx *ctxAction.Action) string { return "Refund order " + order(ctx) }).
-		ModalDescriptionFn(func(ctx *ctxAction.Action) string { return "Order " + order(ctx) + " is paid." }).
-		ModalSubmitLabelFn(func(ctx *ctxAction.Action) string { return "Refund " + order(ctx) + " now" }).
+		ModalTitleFn(func(ctx *ctxaction.Action) string { return "Refund order " + order(ctx) }).
+		ModalDescriptionFn(func(ctx *ctxaction.Action) string { return "Order " + order(ctx) + " is paid." }).
+		ModalSubmitLabelFn(func(ctx *ctxaction.Action) string { return "Refund " + order(ctx) + " now" }).
 		ModalForm(definition)
 	mux := serveActionRoutes(action.GetActionable())
 

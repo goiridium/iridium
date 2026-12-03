@@ -9,7 +9,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
@@ -33,10 +33,10 @@ func TestLockedRepeaterRowFieldKeepsItsStoredValueOnSave(t *testing.T) {
 		fields.NewInput[repCountModel]("Title"),
 		repeater.NewRepeater[repCountModel]("Lines").Schema(
 			fields.NewInput[repCountModel]("Text").
-				ReadOnlyFn(func(*ctxForm.Field[repCountModel]) bool { return locked }),
+				ReadOnlyFn(func(*ctxform.Field[repCountModel]) bool { return locked }),
 		),
 	)
-	resolvable := form.NewFormResolvable("rc/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[repCountModel]) error {
+	resolvable := form.NewFormResolvable("rc/{id}", definition).Action(func(ctx *ctxform.FormSubmit[repCountModel]) error {
 		_, err := ctx.Save()
 		return err
 	})

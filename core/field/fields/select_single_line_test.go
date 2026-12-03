@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/batch"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -33,7 +33,7 @@ func TestSelectSingleLineReachesTheRenderedSelect(t *testing.T) {
 		},
 		"per request": {
 			field: fields.NewSelect[singleLineModel]("Tags").Multiple().
-				SingleLineFn(func(*ctxForm.Field[singleLineModel]) bool { return true }),
+				SingleLineFn(func(*ctxform.Field[singleLineModel]) bool { return true }),
 			want: true,
 		},
 	}
@@ -41,7 +41,7 @@ func TestSelectSingleLineReachesTheRenderedSelect(t *testing.T) {
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
 			definition := form.New[singleLineModel](nil).Schema(test.field)
-			ctx := ctxForm.NewFormSubmitContext[singleLineModel](
+			ctx := ctxform.NewFormSubmitContext[singleLineModel](
 				httptest.NewRequest("GET", "/", nil),
 				httptest.NewRecorder(),
 				&singleLineModel{},

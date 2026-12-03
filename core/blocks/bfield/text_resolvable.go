@@ -3,11 +3,11 @@ package bfield
 import (
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core/blocks/bfield/constants"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/tools"
 )
 
-type InputBlockResolvable[Ctx ctxBase.CustomContext] struct {
+type InputBlockResolvable[Ctx ctxbase.CustomContext] struct {
 	TypeStr            tools.Resolvable[Ctx, string]
 	ModeStr            tools.Resolvable[Ctx, string]
 	NumericStepFlt     tools.Resolvable[Ctx, float64]
@@ -27,7 +27,7 @@ type InputBlockResolvable[Ctx ctxBase.CustomContext] struct {
 	PatternStr         tools.Resolvable[Ctx, string]
 }
 
-func NewInputBlockResolvable[Ctx ctxBase.CustomContext]() *InputBlockResolvable[Ctx] {
+func NewInputBlockResolvable[Ctx ctxbase.CustomContext]() *InputBlockResolvable[Ctx] {
 	return &InputBlockResolvable[Ctx]{
 		NumericStepFlt: tools.Resolvable[Ctx, float64]{StaticValue: constants.TextNumericStep, IsStatic: true},
 		TypeStr:        tools.Resolvable[Ctx, string]{StaticValue: constants.TextType, IsStatic: true},

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/tabs"
 )
@@ -15,7 +15,7 @@ import (
 // clicking it showed an empty panel; a hidden default tab opened that way.
 func TestHiddenTabsRenderNoTabButton(t *testing.T) {
 	secret := tabs.NewTab[renderIsolationModel]("SecretTab").
-		HiddenFn(func(*ctxForm.Field[renderIsolationModel]) bool { return true }).
+		HiddenFn(func(*ctxform.Field[renderIsolationModel]) bool { return true }).
 		Schema(fields.NewInput[renderIsolationModel]("Secret"))
 	container := tabs.NewTabContainer[renderIsolationModel]("Tabs").
 		DefaultTab(secret.IDStr).

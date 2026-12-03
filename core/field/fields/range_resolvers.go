@@ -4,7 +4,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/attributes"
 	"github.com/goiridium/iridium/core/rules"
@@ -18,9 +18,9 @@ func registerRangeResolvers[T core.Model]() {
 }
 
 func registerRangeResolver[T core.Model]() {
-	registry.RegisterContextResolver[*RangeResolvable[T], *RangeConcrete, *ctxForm.Field[T]](
+	registry.RegisterContextResolver[*RangeResolvable[T], *RangeConcrete, *ctxform.Field[T]](
 		resolvers.RangeResolver,
-		func(ctx *ctxForm.Field[T], i *RangeResolvable[T]) (*RangeConcrete, error) {
+		func(ctx *ctxform.Field[T], i *RangeResolvable[T]) (*RangeConcrete, error) {
 			return resolveRange(ctx, i.BaseFormFieldResolvable.Resolve(ctx), i.RangeBlockResolvable, i.UserDefinedRules.GetRules())
 		},
 	)

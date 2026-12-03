@@ -8,7 +8,7 @@ import (
 	irconfig "github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	config2 "github.com/goiridium/iridium/core/field/fields/config"
 	"github.com/goiridium/iridium/core/table/filters/config"
 	"github.com/goiridium/iridium/core/tools"
@@ -195,7 +195,7 @@ func (tfc *TextFilterResolvable[T]) Placeholder(placeholder string) *TextFilterR
 }
 
 // Resolve assembles the concrete text filter for this request.
-func (tfc *TextFilterResolvable[T]) Resolve(ctx *ctxDriver.Column) ITableFilter[T] {
+func (tfc *TextFilterResolvable[T]) Resolve(ctx *ctxdriver.Column) ITableFilter[T] {
 	concrete := NewTextFilterConcrete[T](tfc.GetKey())
 	concrete.UniversalFilter = tfc.UniversalFilterResolvable.Resolve()
 	concrete.FilterField = tfc.FilterFieldResolvable.Resolve(ctx)
@@ -218,7 +218,7 @@ func (swc *TextFilterResolvable[T]) Label(label string) *TextFilterResolvable[T]
 }
 
 // LabelFn is a callback alias for Label
-func (swc *TextFilterResolvable[T]) LabelFn(fn func(ctx *ctxDriver.Column) string) *TextFilterResolvable[T] {
+func (swc *TextFilterResolvable[T]) LabelFn(fn func(ctx *ctxdriver.Column) string) *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.LabelStr, fn)
 	return swc
 }
@@ -236,7 +236,7 @@ func (swc *TextFilterResolvable[T]) Description(des string) *TextFilterResolvabl
 }
 
 // DescriptionFn is a callback alias for Description
-func (swc *TextFilterResolvable[T]) DescriptionFn(fn func(ctx *ctxDriver.Column) string) *TextFilterResolvable[T] {
+func (swc *TextFilterResolvable[T]) DescriptionFn(fn func(ctx *ctxdriver.Column) string) *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DescriptionStr, fn)
 	return swc
 }
@@ -248,7 +248,7 @@ func (swc *TextFilterResolvable[T]) Tooltip(tip string) *TextFilterResolvable[T]
 }
 
 // TooltipFn is a callback alias for Tooltip
-func (swc *TextFilterResolvable[T]) TooltipFn(fn func(ctx *ctxDriver.Column) string) *TextFilterResolvable[T] {
+func (swc *TextFilterResolvable[T]) TooltipFn(fn func(ctx *ctxdriver.Column) string) *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.TooltipStr, fn)
 	return swc
 }
@@ -262,7 +262,7 @@ func (swc *TextFilterResolvable[T]) Disabled(on ...bool) *TextFilterResolvable[T
 }
 
 // DisabledFn is a callback alias for Disabled
-func (swc *TextFilterResolvable[T]) DisabledFn(fn func(ctx *ctxDriver.Column) bool) *TextFilterResolvable[T] {
+func (swc *TextFilterResolvable[T]) DisabledFn(fn func(ctx *ctxdriver.Column) bool) *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DisabledBool, fn)
 	return swc
 }
@@ -277,7 +277,7 @@ func (swc *TextFilterResolvable[T]) Hidden(on ...bool) *TextFilterResolvable[T] 
 }
 
 // HiddenFn is a callback alias for Hidden
-func (swc *TextFilterResolvable[T]) HiddenFn(fn func(ctx *ctxDriver.Column) bool) *TextFilterResolvable[T] {
+func (swc *TextFilterResolvable[T]) HiddenFn(fn func(ctx *ctxdriver.Column) bool) *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.HiddenBool, fn)
 	return swc
 }
@@ -296,8 +296,8 @@ func (swc *TextFilterResolvable[T]) DefaultValue(value string) *TextFilterResolv
 }
 
 // DefaultValueFn is a callback alias for DefaultValue, resolved for each request
-func (swc *TextFilterResolvable[T]) DefaultValueFn(fn func(ctx *ctxDriver.Column) string) *TextFilterResolvable[T] {
-	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, func(ctx *ctxDriver.Column) []string {
+func (swc *TextFilterResolvable[T]) DefaultValueFn(fn func(ctx *ctxdriver.Column) string) *TextFilterResolvable[T] {
+	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, func(ctx *ctxdriver.Column) []string {
 		return []string{fn(ctx)}
 	})
 	return swc
@@ -310,7 +310,7 @@ func (swc *TextFilterResolvable[T]) DefaultValueArr(value []string) *TextFilterR
 }
 
 // DefaultValueArrFn is a callback alias for DefaultValueArr, resolved for each request
-func (swc *TextFilterResolvable[T]) DefaultValueArrFn(fn func(ctx *ctxDriver.Column) []string) *TextFilterResolvable[T] {
+func (swc *TextFilterResolvable[T]) DefaultValueArrFn(fn func(ctx *ctxdriver.Column) []string) *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, fn)
 	return swc
 }

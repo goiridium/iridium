@@ -3,7 +3,7 @@ package fields
 import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field/attributes"
 	"github.com/goiridium/iridium/core/field/fields/nested"
 	"github.com/goiridium/iridium/internal/registry"
@@ -28,9 +28,9 @@ func registerFileUploadResolversFor[T core.Model]() {
 }
 
 func registerFileUploadResolver[T core.Model]() {
-	registry.RegisterContextResolver[*FileUploadResolvable[T], *FileUploadConcrete, *ctxForm.Field[T]](
+	registry.RegisterContextResolver[*FileUploadResolvable[T], *FileUploadConcrete, *ctxform.Field[T]](
 		resolvers.FileUploadResolver,
-		func(ctx *ctxForm.Field[T], v *FileUploadResolvable[T]) (*FileUploadConcrete, error) {
+		func(ctx *ctxform.Field[T], v *FileUploadResolvable[T]) (*FileUploadConcrete, error) {
 			slug, _ := v.SlugResolver(ctx)
 			slug = ctx.PanelPath() + slug + routes2.FormFileUploadRoute
 

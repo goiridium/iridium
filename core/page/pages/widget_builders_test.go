@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/context/ctxwidget"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/widget/chart"
 	"github.com/goiridium/iridium/core/widget/stats"
@@ -21,15 +21,15 @@ import (
 // own type, and the page applies them per request.
 func TestWidgetLabelAndVisibilityBuilders(t *testing.T) {
 	defaults.RegisterDefaultViews()
-	isAdmin := func(ctx *ctxWidget.Widget) bool { return ctx.GetRequest().Header.Get("X-Role") == "admin" }
+	isAdmin := func(ctx *ctxwidget.Widget) bool { return ctx.GetRequest().Header.Get("X-Role") == "admin" }
 	stat := func(title string) *stats.StatResolvable {
 		return stats.NewStat(title).Title(title).Description("1")
 	}
 
 	page := pages.NewCustomPanelPage("Dashboard", "/dashboard").HeaderWidgets(
-		chart.New[*ctxWidget.Widget]("sales").Label("Monthly sales").ChartType("bar"),
-		chart.New[*ctxWidget.Widget]("visits").
-			LabelFn(func(ctx *ctxWidget.Widget) string { return "Visits for " + ctx.GetRequest().Header.Get("X-Role") }).
+		chart.New[*ctxwidget.Widget]("sales").Label("Monthly sales").ChartType("bar"),
+		chart.New[*ctxwidget.Widget]("visits").
+			LabelFn(func(ctx *ctxwidget.Widget) string { return "Visits for " + ctx.GetRequest().Header.Get("X-Role") }).
 			ChartType("line"),
 		stats.New("always-hidden").Hidden().Stats(stat("Hidden stat")),
 		stats.New("switched-off").Visible(false).Stats(stat("Switched off stat")),

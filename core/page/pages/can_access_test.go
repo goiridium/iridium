@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/form"
 )
@@ -16,7 +16,7 @@ type recordAccessModel struct {
 
 func TestCanAccessStopsAfterAllowedHandler(t *testing.T) {
 	page := NewCustomPanelPage("Allowed", "/allowed").
-		CanAccess(func(*ctxPanel.PanelPage) bool {
+		CanAccess(func(*ctxpanel.PanelPage) bool {
 			return true
 		})
 	if len(page.AuthMiddlewareArr) != 1 {
@@ -35,14 +35,14 @@ func TestCanAccessStopsAfterAllowedHandler(t *testing.T) {
 }
 
 func TestCanAccessStoresNavigationLockPredicate(t *testing.T) {
-	ctx := ctxPanel.NewPanelPageContext(
+	ctx := ctxpanel.NewPanelPageContext(
 		httptest.NewRequest(http.MethodGet, "/allowed", nil),
 		httptest.NewRecorder(),
 	)
 
 	t.Run("allowed resolves unlocked", func(t *testing.T) {
 		page := NewCustomPanelPage("Allowed", "/allowed").
-			CanAccess(func(*ctxPanel.PanelPage) bool { return true })
+			CanAccess(func(*ctxpanel.PanelPage) bool { return true })
 		if page.PanelPageResolvable.ResolveNavElement(ctx).Locked {
 			t.Fatal("allowed page must not be locked")
 		}
@@ -50,7 +50,7 @@ func TestCanAccessStoresNavigationLockPredicate(t *testing.T) {
 
 	t.Run("denied resolves locked", func(t *testing.T) {
 		page := NewCustomPanelPage("Denied", "/denied").
-			CanAccess(func(*ctxPanel.PanelPage) bool { return false })
+			CanAccess(func(*ctxpanel.PanelPage) bool { return false })
 		if !page.PanelPageResolvable.ResolveNavElement(ctx).Locked {
 			t.Fatal("denied page must be locked")
 		}
@@ -70,7 +70,7 @@ func TestRecordCanAccessIsNotEvaluatedWithoutARecord(t *testing.T) {
 		"Edit",
 		"/{id}/edit",
 		form.New[recordAccessModel](nil),
-	).CanAccess(func(ctx *ctxPanel.PanelPageRecord[recordAccessModel]) bool {
+	).CanAccess(func(ctx *ctxpanel.PanelPageRecord[recordAccessModel]) bool {
 		called = true
 		return ctx.Model.ID != 0
 	})
@@ -89,7 +89,7 @@ func TestRecordCanAccessOnMissingRecordIsNotFound(t *testing.T) {
 	rows := []recordAccessModel{{ID: 1}}
 	page := NewPanelFormRecordPage("Edit", "/{id}/edit",
 		form.New[recordAccessModel](slicedriver.New(&rows, nil)),
-	).CanAccess(func(*ctxPanel.PanelPageRecord[recordAccessModel]) bool { return true })
+	).CanAccess(func(*ctxpanel.PanelPageRecord[recordAccessModel]) bool { return true })
 
 	serve := func(id string) (*httptest.ResponseRecorder, bool) {
 		reached := false

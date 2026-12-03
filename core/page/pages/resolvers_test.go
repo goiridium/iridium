@@ -8,8 +8,8 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/tools"
 )
 
@@ -22,7 +22,7 @@ func TestSortPageTabsKeepsParentFirstThenUsesTabOrderAndRegistration(t *testing.
 	beta := NewCustomPanelPage("Beta", "/beta").TabOrder(10)
 	gamma := NewCustomPanelPage("Gamma", "/gamma").TabOrder(10)
 
-	ctx := ctxPanel.NewPanelPageContext(
+	ctx := ctxpanel.NewPanelPageContext(
 		httptest.NewRequest("GET", "/parent", nil),
 		httptest.NewRecorder(),
 	)
@@ -74,7 +74,7 @@ func TestPanelPageNavigationAndTabPresentationAreIndependent(t *testing.T) {
 		TabLabel("Overview").
 		TabIcon(tabIcon).
 		TabOrder(5)
-	ctx := ctxPanel.NewPanelPageContext(
+	ctx := ctxpanel.NewPanelPageContext(
 		httptest.NewRequest("GET", "/reports", nil),
 		httptest.NewRecorder(),
 	)
@@ -98,7 +98,7 @@ func TestPanelPageNavigationAndTabPresentationAreIndependent(t *testing.T) {
 
 func TestBuildPageTabsResolvesDynamicTabMetadata(t *testing.T) {
 	RegisterNavResolvers()
-	ctx := ctxPanel.NewPanelPageContext(
+	ctx := ctxpanel.NewPanelPageContext(
 		httptest.NewRequest("GET", "/parent", nil),
 		httptest.NewRecorder(),
 	)
@@ -109,13 +109,13 @@ func TestBuildPageTabsResolvesDynamicTabMetadata(t *testing.T) {
 
 	parent.SetPageTabs([]IPanelPageTab{parent, alpha, hidden})
 
-	tools.SetFieldValue(&alpha.PageTabLabelStr, func(ctx *ctxPanel.PanelPage) string {
+	tools.SetFieldValue(&alpha.PageTabLabelStr, func(ctx *ctxpanel.PanelPage) string {
 		return "Renamed"
 	})
-	tools.SetFieldValue(&alpha.PageTabOrderInt, func(ctx *ctxPanel.PanelPage) int {
+	tools.SetFieldValue(&alpha.PageTabOrderInt, func(ctx *ctxpanel.PanelPage) int {
 		return 5
 	})
-	tools.SetFieldValue(&hidden.PageTabVisibleBool, func(ctx *ctxPanel.PanelPage) bool {
+	tools.SetFieldValue(&hidden.PageTabVisibleBool, func(ctx *ctxpanel.PanelPage) bool {
 		return false
 	})
 
@@ -145,7 +145,7 @@ func (showingPanel) DeniedNavShown() bool { return true }
 // used to stay a link to the access-denied error.
 func TestBuildPageTabsLeavesOutOrLocksDeniedTabs(t *testing.T) {
 	RegisterNavResolvers()
-	deny := func(*ctxPanel.PanelPage) bool { return false }
+	deny := func(*ctxpanel.PanelPage) bool { return false }
 	parent := NewCustomPanelPage("Parent", "/parent")
 	allowed := NewCustomPanelPage("Allowed", "/parent/allowed")
 	denied := NewCustomPanelPage("Denied", "/parent/denied").CanAccess(deny)
@@ -154,7 +154,7 @@ func TestBuildPageTabsLeavesOutOrLocksDeniedTabs(t *testing.T) {
 
 	build := func(r *http.Request) map[string]PageTabConcrete {
 		t.Helper()
-		tabs, err := buildPageTabs(ctxPanel.NewPanelPageContext(r, httptest.NewRecorder()), parent.GetPageTabs())
+		tabs, err := buildPageTabs(ctxpanel.NewPanelPageContext(r, httptest.NewRecorder()), parent.GetPageTabs())
 		if err != nil {
 			t.Fatalf("build page tabs: %v", err)
 		}
@@ -185,16 +185,16 @@ func TestBuildPageTabsLeavesOutOrLocksDeniedTabs(t *testing.T) {
 
 func TestNavigationFnVariantsResolveThroughBuilders(t *testing.T) {
 	RegisterNavResolvers()
-	ctx := ctxPanel.NewPanelPageContext(
+	ctx := ctxpanel.NewPanelPageContext(
 		httptest.NewRequest("GET", "/events", nil),
 		httptest.NewRecorder(),
 	)
 
 	page := NewCustomPanelPage("Events", "/events").
-		NavLabelFn(func(*ctxPanel.PanelPage) string { return "Upcoming events" }).
-		NavOrderFn(func(*ctxPanel.PanelPage) int { return 3 }).
-		TabLabelFn(func(*ctxPanel.PanelPage) string { return "Live" }).
-		NavHiddenFn(func(*ctxPanel.PanelPage) bool { return false })
+		NavLabelFn(func(*ctxpanel.PanelPage) string { return "Upcoming events" }).
+		NavOrderFn(func(*ctxpanel.PanelPage) int { return 3 }).
+		TabLabelFn(func(*ctxpanel.PanelPage) string { return "Live" }).
+		NavHiddenFn(func(*ctxpanel.PanelPage) bool { return false })
 
 	nav := page.ResolveNavElement(ctx)
 	if nav.Label != "Upcoming events" {
@@ -211,7 +211,7 @@ func TestNavigationFnVariantsResolveThroughBuilders(t *testing.T) {
 	}
 
 	hidden := NewCustomPanelPage("Hidden", "/hidden").
-		NavHiddenFn(func(*ctxPanel.PanelPage) bool { return true })
+		NavHiddenFn(func(*ctxpanel.PanelPage) bool { return true })
 	if hidden.ResolveNavElement(ctx).Visible {
 		t.Error("NavHiddenFn returning true must hide the page")
 	}
@@ -223,7 +223,7 @@ func TestResolveBasePanelPageCarriesNativeExtensions(t *testing.T) {
 		Attributes(templ.Attributes{"data-page": "reports"}).
 		HeaderAttributes(templ.Attributes{"data-header": "reports"}).
 		HeaderComponents(header)
-	ctx := ctxPanel.NewPanelPageContext(
+	ctx := ctxpanel.NewPanelPageContext(
 		httptest.NewRequest("GET", "/reports", nil),
 		httptest.NewRecorder(),
 	)

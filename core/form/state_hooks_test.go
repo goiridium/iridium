@@ -4,7 +4,7 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/formstate"
@@ -13,10 +13,10 @@ import (
 func TestStateNativeFillHooksUseTheSingleDraft(t *testing.T) {
 	definition := GetNewTestForm(driver).
 		Schema(fields.NewInput[TestForm]("Name")).
-		FillState(func(ctx *ctxForm.FormSubmit[TestForm]) error {
+		FillState(func(ctx *ctxform.FormSubmit[TestForm]) error {
 			return ctx.SetStateValue("Name", formstate.Present("from fill state"))
 		}).
-		MutateStateBeforeFill(func(ctx *ctxForm.FormSubmit[TestForm]) error {
+		MutateStateBeforeFill(func(ctx *ctxform.FormSubmit[TestForm]) error {
 			return ctx.SetStateValue("Name", formstate.Present("from mutation"))
 		})
 

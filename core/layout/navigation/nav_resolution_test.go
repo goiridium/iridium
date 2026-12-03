@@ -5,34 +5,34 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium-icons/icon"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/tools"
 )
 
-func testNavCtx() *ctxPanel.PanelPage {
+func testNavCtx() *ctxpanel.PanelPage {
 	pages.RegisterNavResolvers()
-	return ctxPanel.NewPanelPageContext(httptest.NewRequest("GET", "/admin", nil), httptest.NewRecorder())
+	return ctxpanel.NewPanelPageContext(httptest.NewRequest("GET", "/admin", nil), httptest.NewRecorder())
 }
 
 func TestNewNavBarResolvesDynamicMetadata(t *testing.T) {
 	ctx := testNavCtx()
 
 	navEle := pages.NewPanelNavElement("static", "events")
-	tools.SetFieldValue(&navEle.NavigationLabelStr, func(ctx *ctxPanel.PanelPage) string {
+	tools.SetFieldValue(&navEle.NavigationLabelStr, func(ctx *ctxpanel.PanelPage) string {
 		return "dynamic-label"
 	})
-	tools.SetFieldValue(&navEle.NavigationOrderInt, func(ctx *ctxPanel.PanelPage) int {
+	tools.SetFieldValue(&navEle.NavigationOrderInt, func(ctx *ctxpanel.PanelPage) int {
 		return 42
 	})
 	dynamicIcon := &icon.Icon{}
-	tools.SetFieldValue(&navEle.NavigationIconObj, func(ctx *ctxPanel.PanelPage) *icon.Icon {
+	tools.SetFieldValue(&navEle.NavigationIconObj, func(ctx *ctxpanel.PanelPage) *icon.Icon {
 		return dynamicIcon
 	})
-	tools.SetFieldValue(&navEle.NavigationGroupStr, func(ctx *ctxPanel.PanelPage) string {
+	tools.SetFieldValue(&navEle.NavigationGroupStr, func(ctx *ctxpanel.PanelPage) string {
 		return "dynamic-group"
 	})
-	tools.SetFieldValue(&navEle.NavigationVisibleBool, func(ctx *ctxPanel.PanelPage) bool {
+	tools.SetFieldValue(&navEle.NavigationVisibleBool, func(ctx *ctxpanel.PanelPage) bool {
 		return true
 	})
 
@@ -59,7 +59,7 @@ func TestNewNavBarResolvesEachElementOnce(t *testing.T) {
 	ctx := testNavCtx()
 	calls := 0
 	navEle := pages.NewPanelNavElement("static", "events")
-	tools.SetFieldValue(&navEle.NavigationLabelStr, func(*ctxPanel.PanelPage) string {
+	tools.SetFieldValue(&navEle.NavigationLabelStr, func(*ctxpanel.PanelPage) string {
 		calls++
 		return "dynamic-label"
 	})
@@ -114,7 +114,7 @@ func TestNavigationHiddenFnPrunesFromNavBar(t *testing.T) {
 	ctx := testNavCtx()
 
 	hidden := pages.NewPanelNavElement("hidden", "secret")
-	tools.SetFieldValue(&hidden.NavigationVisibleBool, func(ctx *ctxPanel.PanelPage) bool {
+	tools.SetFieldValue(&hidden.NavigationVisibleBool, func(ctx *ctxpanel.PanelPage) bool {
 		return false
 	})
 	visible := pages.NewPanelNavElement("visible", "home")
@@ -132,7 +132,7 @@ func TestNavigationHiddenFnPrunesFromNavBar(t *testing.T) {
 // to stay in every user's sidebar.
 func TestLockedElementIsLeftOutUnlessShown(t *testing.T) {
 	ctx := testNavCtx()
-	deny := func(ctx *ctxPanel.PanelPage) bool { return false }
+	deny := func(ctx *ctxpanel.PanelPage) bool { return false }
 
 	denied := pages.NewPanelNavElement("denied", "admin-only")
 	tools.SetFieldValue(&denied.NavigationAccessBool, deny)
@@ -156,7 +156,7 @@ func TestLockedParentLocksItsChildren(t *testing.T) {
 	ctx := testNavCtx()
 
 	parent := pages.NewPanelNavElement("parent", "parent")
-	tools.SetFieldValue(&parent.NavigationAccessBool, func(ctx *ctxPanel.PanelPage) bool {
+	tools.SetFieldValue(&parent.NavigationAccessBool, func(ctx *ctxpanel.PanelPage) bool {
 		return false
 	})
 	parent.ShowDeniedNavigationBool = true
@@ -183,7 +183,7 @@ func TestHiddenFnOnChildPrunesChildNotParent(t *testing.T) {
 
 	parent := pages.NewPanelNavElement("parent", "parent")
 	child := pages.NewPanelNavElement("child", "child")
-	tools.SetFieldValue(&child.NavigationVisibleBool, func(ctx *ctxPanel.PanelPage) bool {
+	tools.SetFieldValue(&child.NavigationVisibleBool, func(ctx *ctxpanel.PanelPage) bool {
 		return false
 	})
 	other := pages.NewPanelNavElement("other", "other")

@@ -5,7 +5,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -82,7 +82,7 @@ func (tcc *TabContainerConcrete) GetDefaultTabKey() string {
 // with spaces and dots turned into underscores, so "My Tab" and its id
 // "My_Tab" both name it.
 func defaultTabKey(name string) string {
-	return fieldUtil.SanitizeNameToID(name)
+	return fieldutil.SanitizeNameToID(name)
 }
 
 func (tcc *TabContainerConcrete) hasTab(key string) bool {

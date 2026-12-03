@@ -12,7 +12,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/form"
@@ -80,7 +80,7 @@ func TestRecordChangeReachesOnlyTheFormsPanel(t *testing.T) {
 		ID("customer-form").
 		WarnOnRecordChange().
 		DisableSuccessNotification().
-		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+		Action(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil })
 	resolvable := form.NewFormResolvable[TestForm]("customers/{id}", definition)
 
 	initialRequest := httptest.NewRequest(http.MethodGet, "/customers/42/form", nil)
@@ -90,7 +90,7 @@ func TestRecordChangeReachesOnlyTheFormsPanel(t *testing.T) {
 	request := statefulFormRequest[TestForm](t, http.MethodPost, "/customers/42/action?feid=customer-form", initial, cookies, "record-in-admin", nil, nil, nil)
 	request.SetPathValue("id", "42")
 	request = request.WithContext(stdcontext.WithValue(request.Context(), ctxkeys.PanelPath, "/admin"))
-	if _, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	if _, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxform.FormSubmit[TestForm]](
 		httptest.NewRecorder(), request, resolvers.FormResolverAction, resolvable,
 	); err != nil {
 		t.Fatal(err)

@@ -4,7 +4,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
@@ -16,9 +16,9 @@ func RegisterTextColumnResolvers[T core.Model]() {
 
 func registerTextColumnResolvers[T core.Model]() {
 	// Resolvable -> Concrete
-	registry.RegisterContextResolver[*TextColumnResolvable[T], *TextColumnConcrete[T], *ctxDriver.Column](
+	registry.RegisterContextResolver[*TextColumnResolvable[T], *TextColumnConcrete[T], *ctxdriver.Column](
 		resolvers.TextColumnResolver,
-		func(ctx *ctxDriver.Column, v *TextColumnResolvable[T]) (*TextColumnConcrete[T], error) {
+		func(ctx *ctxdriver.Column, v *TextColumnResolvable[T]) (*TextColumnConcrete[T], error) {
 			return &TextColumnConcrete[T]{
 				ColumnConcrete:           *v.ColumnResolvable.Resolve(ctx),
 				TextColumnCellResolvable: v.TextColumnCellResolvable,
@@ -27,9 +27,9 @@ func registerTextColumnResolvers[T core.Model]() {
 	)
 
 	// Concrete -> Instance - Used when resolving individual cells. See embedded cell struct
-	registry.RegisterContextResolver[*TextColumnConcrete[T], *TextColumnInstance[T], *ctxDriver.TableCell[T]](
+	registry.RegisterContextResolver[*TextColumnConcrete[T], *TextColumnInstance[T], *ctxdriver.TableCell[T]](
 		resolvers.TextColumnResolver,
-		func(ctx *ctxDriver.TableCell[T], v *TextColumnConcrete[T]) (*TextColumnInstance[T], error) {
+		func(ctx *ctxdriver.TableCell[T], v *TextColumnConcrete[T]) (*TextColumnInstance[T], error) {
 			return &TextColumnInstance[T]{
 				ColumnInstance:         *v.ColumnConcrete.Resolve(ctx),
 				TextColumnCellConcrete: *v.TextColumnCellResolvable.Resolve(ctx),
@@ -38,9 +38,9 @@ func registerTextColumnResolvers[T core.Model]() {
 	)
 
 	// Cell Resolvers
-	registry.RegisterContextResolver[*TextColumnCellResolvable[T], *TextColumnCellConcrete, *ctxDriver.TableCell[T]](
+	registry.RegisterContextResolver[*TextColumnCellResolvable[T], *TextColumnCellConcrete, *ctxdriver.TableCell[T]](
 		resolvers.TextColumnResolver,
-		func(ctx *ctxDriver.TableCell[T], v *TextColumnCellResolvable[T]) (*TextColumnCellConcrete, error) {
+		func(ctx *ctxdriver.TableCell[T], v *TextColumnCellResolvable[T]) (*TextColumnCellConcrete, error) {
 			return &TextColumnCellConcrete{Format: v.format}, nil
 		},
 	)

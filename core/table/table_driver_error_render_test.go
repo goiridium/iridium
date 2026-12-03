@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
@@ -31,7 +31,7 @@ func TestTableRenderWithFailingDriverShowsRenderingError(t *testing.T) {
 	definition := table.New[driverErrorModel](nil).
 		ID("channels").
 		Columns(columns.NewText[driverErrorModel]("Name")).
-		DriverFn(func(*ctxDriver.TableResolve) (driver.IDriver[driverErrorModel], error) {
+		DriverFn(func(*ctxdriver.TableResolve) (driver.IDriver[driverErrorModel], error) {
 			return nil, errors.New("scope 99 does not exist")
 		})
 	resolvable := table.NewTableResolvable("/channels", definition)

@@ -13,7 +13,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files"
@@ -295,7 +295,7 @@ func TestUploadRefusalShowsOnlyValidationMessages(t *testing.T) {
 				Operation("create").
 				Schema(fields.NewFileUpload[ruledUploadModel]("Document", uploads).
 					Path("documents").
-					FileRules(&rules.FileRule{ValidationCallback: func(ctxRules.ICtxRule, []rules.FileRuleData) error {
+					FileRules(&rules.FileRule{ValidationCallback: func(ctxrules.ICtxRule, []rules.FileRuleData) error {
 						return tc.refusal
 					}}))
 			resolvable := form.NewFormResolvable("invoice-uploads", definition)

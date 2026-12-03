@@ -5,7 +5,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/form"
 )
 
@@ -34,7 +34,7 @@ func TestCardIsOptInAndSurvivesCopy(t *testing.T) {
 		t.Fatal("expected copied form to retain the card surface")
 	}
 
-	dynamic := form.New[TestForm](driver).CardFn(func(*ctxForm.FormSubmit[TestForm]) bool {
+	dynamic := form.New[TestForm](driver).CardFn(func(*ctxform.FormSubmit[TestForm]) bool {
 		return true
 	})
 	if !dynamic.Resolve(basicEmptyCtx()).CardBool {

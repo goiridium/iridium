@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/context/ctxwidget"
 
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -13,7 +13,7 @@ type IWidgetConcrete interface {
 	GetSlug() string
 	// GetColumnSpan / SetColumnSpan let a page constrain and render how many
 	// columns of its widget grid this widget occupies (mirrors form fields'
-	// ColumnSpan). Satisfies fieldUtil.HasColumnSpan.
+	// ColumnSpan). Satisfies fieldutil.HasColumnSpan.
 	GetColumnSpan() map[string]int
 	SetColumnSpan(span map[string]int)
 	Component() templ.Component
@@ -27,7 +27,7 @@ type IWidgetResolvable interface {
 	// the registered route and the rendered client URL stay in sync.
 	SetSlug(slug string)
 	RegisterRoutes(wrapper.IMux)
-	Resolve(ctx *ctxWidget.Widget) IWidgetConcrete
+	Resolve(ctx *ctxwidget.Widget) IWidgetConcrete
 	ResolveViaRequest(r *http.Request, w http.ResponseWriter) IWidgetConcrete
 	Component(w http.ResponseWriter, r *http.Request) templ.Component
 }

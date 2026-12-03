@@ -8,8 +8,8 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/internal/registry"
@@ -23,7 +23,7 @@ func TestWarnOnRecordChangeRequiresExplicitFEID(t *testing.T) {
 	_, err := registry.ResolveConcreteWithContext[
 		*form.FormDefinitionResolvable[TestForm],
 		*form.FormDefinitionConcrete[TestForm],
-		*ctxForm.FormSubmit[TestForm],
+		*ctxform.FormSubmit[TestForm],
 	](basicEmptyCtx(), resolvers.FormDefinitionResolver, definition)
 	if err == nil || !strings.Contains(err.Error(), "requires an explicit FEID") {
 		t.Fatalf("expected an explicit FEID error, got %v", err)
@@ -34,14 +34,14 @@ func TestWarnOnRecordChangeAcceptsFEIDFn(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	definition := form.New[TestForm](nil).
-		IDFn(func(ctx *ctxBase.Context) string {
+		IDFn(func(ctx *ctxbase.Context) string {
 			return "customer-form"
 		}).
 		WarnOnRecordChange()
 	concrete, err := registry.ResolveConcreteWithContext[
 		*form.FormDefinitionResolvable[TestForm],
 		*form.FormDefinitionConcrete[TestForm],
-		*ctxForm.FormSubmit[TestForm],
+		*ctxform.FormSubmit[TestForm],
 	](basicEmptyCtx(), resolvers.FormDefinitionResolver, definition)
 	if err != nil {
 		t.Fatal(err)
@@ -60,7 +60,7 @@ func TestWarnOnRecordChangeAcceptsFEIDPrefix(t *testing.T) {
 	concrete, err := registry.ResolveConcreteWithContext[
 		*form.FormDefinitionResolvable[TestForm],
 		*form.FormDefinitionConcrete[TestForm],
-		*ctxForm.FormSubmit[TestForm],
+		*ctxform.FormSubmit[TestForm],
 	](basicEmptyCtx(), resolvers.FormDefinitionResolver, definition)
 	if err != nil {
 		t.Fatal(err)
@@ -88,7 +88,7 @@ func TestRecordInvalidFromFormReadsStashedContextMetadata(t *testing.T) {
 		ID("customer-form").
 		WarnOnRecordChange().
 		DisableSuccessNotification().
-		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
+		Action(func(ctx *ctxform.FormSubmit[TestForm]) error {
 			var _ sse.FormAdvisorySource = ctx
 			if ctx.RecordInstanceIDStr != expectedInstanceID {
 				t.Fatalf("expected authenticated instance id on the context, got %q, want %q", ctx.RecordInstanceIDStr, expectedInstanceID)
@@ -113,7 +113,7 @@ func TestRecordInvalidFromFormReadsStashedContextMetadata(t *testing.T) {
 	_, err := registry.ResolveConcreteWithRequest[
 		*form.FormResolvable[TestForm],
 		*form.FormConcrete,
-		*ctxForm.FormSubmit[TestForm],
+		*ctxform.FormSubmit[TestForm],
 	](recorder, request, resolvers.FormResolverAction, resolvable)
 	if err != nil {
 		t.Fatal(err)
@@ -159,7 +159,7 @@ func TestWarnOnRecordChangeAddsMetadataToRecordForm(t *testing.T) {
 	concrete, err := registry.ResolveConcreteWithRequest[
 		*form.FormResolvable[TestForm],
 		*form.FormConcrete,
-		*ctxForm.FormSubmit[TestForm],
+		*ctxform.FormSubmit[TestForm],
 	](recorder, request, resolvers.FormResolverFill, resolvable)
 	if err != nil {
 		t.Fatal(err)
@@ -189,7 +189,7 @@ func TestWarnOnRecordChangeBroadcastsOnlyForExistingRecords(t *testing.T) {
 		ID("customer-form").
 		WarnOnRecordChange().
 		DisableSuccessNotification().
-		Action(func(ctx *ctxForm.FormSubmit[TestForm]) error {
+		Action(func(ctx *ctxform.FormSubmit[TestForm]) error {
 			return nil
 		})
 	resolvable := form.NewFormResolvable[TestForm]("customers/{id}", definition)
@@ -204,7 +204,7 @@ func TestWarnOnRecordChangeBroadcastsOnlyForExistingRecords(t *testing.T) {
 	_, err := registry.ResolveConcreteWithRequest[
 		*form.FormResolvable[TestForm],
 		*form.FormConcrete,
-		*ctxForm.FormSubmit[TestForm],
+		*ctxform.FormSubmit[TestForm],
 	](recorder, request, resolvers.FormResolverAction, resolvable)
 	if err != nil {
 		t.Fatal(err)
@@ -222,7 +222,7 @@ func TestWarnOnRecordChangeBroadcastsOnlyForExistingRecords(t *testing.T) {
 	_, err = registry.ResolveConcreteWithRequest[
 		*form.FormResolvable[TestForm],
 		*form.FormConcrete,
-		*ctxForm.FormSubmit[TestForm],
+		*ctxform.FormSubmit[TestForm],
 	](createRecorder, createRequest, resolvers.FormResolverAction, createResolvable)
 	if err != nil {
 		t.Fatal(err)

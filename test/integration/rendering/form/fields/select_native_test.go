@@ -5,7 +5,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field/fields"
 )
 
@@ -60,7 +60,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "LiveFn True",
 			Form: Form("name", d).Schema(
-				formSelect().LiveFn(func(ctx *ctxForm.Field[BasicModel]) bool {
+				formSelect().LiveFn(func(ctx *ctxform.Field[BasicModel]) bool {
 					return true
 				}),
 			),
@@ -82,7 +82,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "LiveFn False",
 			Form: Form("name", d).Schema(
-				formSelect().LiveFn(func(ctx *ctxForm.Field[BasicModel]) bool {
+				formSelect().LiveFn(func(ctx *ctxform.Field[BasicModel]) bool {
 					return false
 				}),
 			),
@@ -138,7 +138,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "AttributeFn",
 			Form: Form("name", d).Schema(
-				formSelect().AttributesFn(func(ctx *ctxForm.Field[BasicModel]) templ.Attributes {
+				formSelect().AttributesFn(func(ctx *ctxform.Field[BasicModel]) templ.Attributes {
 					return templ.Attributes{"hx-post": "random-url"}
 				}),
 			),
@@ -172,7 +172,7 @@ func TestFormSelectNative(t *testing.T) {
 		// {
 		//	Name: "DebounceFn",
 		//	Form: Form("name", d).Schema(
-		//		formSelect().DebounceFn(func(ctx *ctxForm.Field[BasicModel]) uint {
+		//		formSelect().DebounceFn(func(ctx *ctxform.Field[BasicModel]) uint {
 		//			return 234
 		//		}).Live(),
 		//	),
@@ -220,7 +220,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "LabelFn",
 			Form: Form("name", d).Schema(
-				formSelect().LabelFn(func(ctx *ctxForm.Field[BasicModel]) string {
+				formSelect().LabelFn(func(ctx *ctxform.Field[BasicModel]) string {
 					return "What is good!"
 				}),
 			),
@@ -257,7 +257,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "DefaultValueFn",
 			Form: Form("name", d).Schema(
-				formSelect().DefaultValueFn(func(ctx *ctxForm.Field[BasicModel]) string {
+				formSelect().DefaultValueFn(func(ctx *ctxform.Field[BasicModel]) string {
 					return "on"
 				}).OptionsUnordered(map[string]string{
 					"on":  "On Label",
@@ -302,7 +302,7 @@ func TestFormSelectNative(t *testing.T) {
 				formSelect().OptionsUnordered(map[string]string{
 					"on":  "On Label",
 					"off": "Off Label",
-				}).DisabledOptionsFn(func(ctx *ctxForm.Field[BasicModel]) []string {
+				}).DisabledOptionsFn(func(ctx *ctxform.Field[BasicModel]) []string {
 					return []string{"off"}
 				}),
 			),
@@ -334,7 +334,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "DisabledFn True",
 			Form: Form("name", d).Schema(
-				formSelect().DisabledFn(func(ctx *ctxForm.Field[BasicModel]) bool {
+				formSelect().DisabledFn(func(ctx *ctxform.Field[BasicModel]) bool {
 					return true
 				}),
 			),
@@ -351,7 +351,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "DisabledFn False",
 			Form: Form("name", d).Schema(
-				formSelect().DisabledFn(func(ctx *ctxForm.Field[BasicModel]) bool {
+				formSelect().DisabledFn(func(ctx *ctxform.Field[BasicModel]) bool {
 					return false
 				}),
 			),
@@ -382,7 +382,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "ReadonlyFn True",
 			Form: Form("name", d).Schema(
-				formSelect().ReadOnlyFn(func(ctx *ctxForm.Field[BasicModel]) bool {
+				formSelect().ReadOnlyFn(func(ctx *ctxform.Field[BasicModel]) bool {
 					return true
 				}),
 			),
@@ -396,7 +396,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "ReadonlyFn False",
 			Form: Form("name", d).Schema(
-				formSelect().ReadOnlyFn(func(ctx *ctxForm.Field[BasicModel]) bool {
+				formSelect().ReadOnlyFn(func(ctx *ctxform.Field[BasicModel]) bool {
 					return false
 				}),
 			),
@@ -444,7 +444,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "ColumnSpanFixedFn",
 			Form: Form("name", d).SchemaColumnsFixed(2).Schema(
-				formSelect().ColumnSpanFixedFn(func(ctx *ctxForm.Field[BasicModel]) int {
+				formSelect().ColumnSpanFixedFn(func(ctx *ctxform.Field[BasicModel]) int {
 					return 2
 				}),
 			),
@@ -504,7 +504,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "ColumnSpanFn",
 			Form: Form("name", d).SchemaColumnsFixed(10).Schema(
-				formSelect().ColumnSpanFn(func(ctx *ctxForm.Field[BasicModel]) map[string]int {
+				formSelect().ColumnSpanFn(func(ctx *ctxform.Field[BasicModel]) map[string]int {
 					return map[string]int{
 						"xs": 2,
 						"md": 5,
@@ -527,7 +527,7 @@ func TestFormSelectNative(t *testing.T) {
 				"md": 6,
 				"lg": 7,
 			}).Schema(
-				formSelect().ColumnSpanFn(func(ctx *ctxForm.Field[BasicModel]) map[string]int {
+				formSelect().ColumnSpanFn(func(ctx *ctxform.Field[BasicModel]) map[string]int {
 					return map[string]int{
 						"xs": 2,
 						"md": 5,
@@ -580,7 +580,7 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "Mutate State Before Fill",
 			Form: Form("name", d).Schema(
-				formSelect().MutateStateBeforeFill(func(state string, ctx *ctxForm.Field[BasicModel]) (string, error) {
+				formSelect().MutateStateBeforeFill(func(state string, ctx *ctxform.Field[BasicModel]) (string, error) {
 					return "on", nil
 				}).OptionsUnordered(map[string]string{
 					"on":  "On Label",

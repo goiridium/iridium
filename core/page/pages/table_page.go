@@ -7,7 +7,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/table"
@@ -78,11 +78,11 @@ func (fp *TablePage[T]) RegisterRoutes(mux wrapper.IMux) {
 // CanAccess guards the page and its routes: a request fn refuses is denied.
 // fn takes the page context every other page's CanAccess takes, so one check
 // can guard a table page and a form page alike.
-func (fp *TablePage[T]) CanAccess(fn func(ctx *ctxPanel.PanelPage) bool) *TablePage[T] {
+func (fp *TablePage[T]) CanAccess(fn func(ctx *ctxpanel.PanelPage) bool) *TablePage[T] {
 	fp.AuthMiddleware(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
-				if fn(ctxPanel.NewPanelPageContext(r, w)) {
+				if fn(ctxpanel.NewPanelPageContext(r, w)) {
 					next.ServeHTTP(w, r)
 					return
 				}

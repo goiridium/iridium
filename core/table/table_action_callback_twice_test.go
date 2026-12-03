@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/tableactions"
@@ -23,8 +23,8 @@ func TestActionCallbackCanBeReplaced(t *testing.T) {
 	ran := ""
 	definition := table.New[renderedTableModel](d).ID("events").
 		RowActions(tableactions.NewRowAction[renderedTableModel]("archive").Driver(d).
-			Callback(func(*ctxTable.TableRowAction[renderedTableModel]) error { ran = "first"; return nil }).
-			Callback(func(*ctxTable.TableRowAction[renderedTableModel]) error { ran = "second"; return nil }))
+			Callback(func(*ctxtable.TableRowAction[renderedTableModel]) error { ran = "first"; return nil }).
+			Callback(func(*ctxtable.TableRowAction[renderedTableModel]) error { ran = "second"; return nil }))
 
 	mux := http.NewServeMux()
 	func() {

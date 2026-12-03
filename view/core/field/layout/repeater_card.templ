@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
-	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/i18n"
 )
@@ -108,10 +108,10 @@ templ (r *RepeaterCard) Component() {
 }
 
 templ (r *RepeaterCard) content() {
-    <div data-repeater-content class={ fieldUtil.BuildGridColsClass(r.GridColumnMap) }>
+    <div data-repeater-content class={ fieldutil.BuildGridColsClass(r.GridColumnMap) }>
        for _, f := range r.GetFields() {
           if !f.IsHidden() {
-             <div class={ fieldUtil.BuildColumnSpanAttrs(f.GetColumnSpan()) }>
+             <div class={ fieldutil.BuildColumnSpanAttrs(f.GetColumnSpan()) }>
                 <div data-field-key={ strings.Split(f.GetName(), ".")[len(strings.Split(f.GetName(), "."))-1] }>
                     @f.Component()
                 </div>

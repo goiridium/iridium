@@ -7,7 +7,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/routes"
 
@@ -38,19 +38,19 @@ type NavLink struct {
 
 // NewNavLink builds a sidebar leaf. Pass a panel page context to resolve
 // request-aware metadata; omitting it preserves the legacy static behavior.
-func NewNavLink(prefix string, navEle pages.IPanelNavElement, contexts ...*ctxPanel.PanelPage) *NavLink {
-	var ctx *ctxPanel.PanelPage
+func NewNavLink(prefix string, navEle pages.IPanelNavElement, contexts ...*ctxpanel.PanelPage) *NavLink {
+	var ctx *ctxpanel.PanelPage
 	if len(contexts) > 0 {
 		ctx = contexts[0]
 	}
 	return newNavLink(prefix, navEle, 0, ctx)
 }
 
-func newNavLink(prefix string, navEle pages.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage) *NavLink {
+func newNavLink(prefix string, navEle pages.IPanelNavElement, depth int, ctx *ctxpanel.PanelPage) *NavLink {
 	return newNavLinkWithConcrete(prefix, navEle, depth, ctx, pages.ResolveNavElementConcrete(navEle, ctx))
 }
 
-func newNavLinkWithConcrete(prefix string, navEle pages.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage, concrete *pages.PanelNavElementConcrete) *NavLink {
+func newNavLinkWithConcrete(prefix string, navEle pages.IPanelNavElement, depth int, ctx *ctxpanel.PanelPage, concrete *pages.PanelNavElementConcrete) *NavLink {
 	navigable := true
 	if element, ok := navEle.(interface{ IsNavigable() bool }); ok {
 		navigable = element.IsNavigable()
@@ -104,7 +104,7 @@ func newNavLinkWithConcrete(prefix string, navEle pages.IPanelNavElement, depth 
 // resolveNavRoute fills a destination's route parameters ({team}) from the
 // request the navigation is built for. A destination the request cannot fill
 // has no URL: linking the pattern itself would lead nowhere.
-func resolveNavRoute(destination string, ctx *ctxPanel.PanelPage) (string, bool) {
+func resolveNavRoute(destination string, ctx *ctxpanel.PanelPage) (string, bool) {
 	if !strings.Contains(destination, "{") {
 		return destination, true
 	}

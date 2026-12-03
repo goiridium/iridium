@@ -9,8 +9,8 @@ import (
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/traits"
-	"github.com/goiridium/iridium/core/context/ctxWidget"
-	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/context/ctxwidget"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/widget"
@@ -19,7 +19,7 @@ import (
 )
 
 type FormWidgetResolvable[M core.Model] struct {
-	widget.WidgetResolvable[*ctxWidget.Widget]
+	widget.WidgetResolvable[*ctxwidget.Widget]
 	Form *form.FormResolvable[M]
 }
 
@@ -29,19 +29,19 @@ func New[M core.Model](slug string, definition *form.FormDefinitionResolvable[M]
 		slug = "/" + slug
 	}
 	return &FormWidgetResolvable[M]{
-		WidgetResolvable: *widget.NewWidget[*ctxWidget.Widget](slug),
+		WidgetResolvable: *widget.NewWidget[*ctxwidget.Widget](slug),
 		Form:             form.NewFormResolvable(slug, definition),
 	}
 }
 
-func (rw *FormWidgetResolvable[M]) Resolve(ctx *ctxWidget.Widget) widget.IWidgetConcrete {
-	return registry.MustResolveConcreteWithContext[*FormWidgetResolvable[M], *FormWidgetInstance, *ctxWidget.Widget](
+func (rw *FormWidgetResolvable[M]) Resolve(ctx *ctxwidget.Widget) widget.IWidgetConcrete {
+	return registry.MustResolveConcreteWithContext[*FormWidgetResolvable[M], *FormWidgetInstance, *ctxwidget.Widget](
 		ctx, resolvers.FormWidgetResolver, rw,
 	)
 }
 
 func (rw *FormWidgetResolvable[M]) ResolveViaRequest(r *http.Request, w http.ResponseWriter) widget.IWidgetConcrete {
-	return registry.MustResolveConcreteWithRequest[*FormWidgetResolvable[M], *FormWidgetInstance, *ctxWidget.Widget](
+	return registry.MustResolveConcreteWithRequest[*FormWidgetResolvable[M], *FormWidgetInstance, *ctxwidget.Widget](
 		w, r, resolvers.FormWidgetResolver, rw,
 	)
 }
@@ -53,7 +53,7 @@ func (rw *FormWidgetResolvable[M]) Component(w http.ResponseWriter, r *http.Requ
 	if rw.HiddenFor(w, r) {
 		return templ.NopComponent
 	}
-	return registry.MustResolveComponentFromResolvableWithRequest[*FormWidgetResolvable[M], *FormWidgetInstance, *ctxWidget.Widget](
+	return registry.MustResolveComponentFromResolvableWithRequest[*FormWidgetResolvable[M], *FormWidgetInstance, *ctxwidget.Widget](
 		w, r, resolvers.FormWidgetResolver, views.FormWidget, rw,
 	)
 }
@@ -90,7 +90,7 @@ func (rw *FormWidgetResolvable[M]) Label(label string) *FormWidgetResolvable[M] 
 }
 
 // LabelFn is a callback wrapper for Label.
-func (rw *FormWidgetResolvable[M]) LabelFn(fn func(ctx *ctxWidget.Widget) string) *FormWidgetResolvable[M] {
+func (rw *FormWidgetResolvable[M]) LabelFn(fn func(ctx *ctxwidget.Widget) string) *FormWidgetResolvable[M] {
 	tools.SetFieldValue(&rw.LabelStr, fn)
 	return rw
 }
@@ -105,7 +105,7 @@ func (rw *FormWidgetResolvable[M]) Hidden(on ...bool) *FormWidgetResolvable[M] {
 
 // HiddenFn is a callback wrapper for Hidden, for example to hide the widget
 // from some users. It is checked again on every request to the widget's routes.
-func (rw *FormWidgetResolvable[M]) HiddenFn(fn func(ctx *ctxWidget.Widget) bool) *FormWidgetResolvable[M] {
+func (rw *FormWidgetResolvable[M]) HiddenFn(fn func(ctx *ctxwidget.Widget) bool) *FormWidgetResolvable[M] {
 	tools.SetFieldValue(&rw.HiddenBool, fn)
 	return rw
 }
@@ -119,8 +119,8 @@ func (rw *FormWidgetResolvable[M]) Visible(on ...bool) *FormWidgetResolvable[M] 
 
 // VisibleFn is a callback wrapper for Visible. It is checked again on every
 // request to the widget's routes.
-func (rw *FormWidgetResolvable[M]) VisibleFn(fn func(ctx *ctxWidget.Widget) bool) *FormWidgetResolvable[M] {
-	tools.SetFieldValue(&rw.HiddenBool, func(ctx *ctxWidget.Widget) bool {
+func (rw *FormWidgetResolvable[M]) VisibleFn(fn func(ctx *ctxwidget.Widget) bool) *FormWidgetResolvable[M] {
+	tools.SetFieldValue(&rw.HiddenBool, func(ctx *ctxwidget.Widget) bool {
 		return !fn(ctx)
 	})
 	return rw
@@ -136,7 +136,7 @@ func (rw *FormWidgetResolvable[M]) Span(span map[string]int) *FormWidgetResolvab
 
 // SpanFixed is shorthand for the same span at every breakpoint.
 func (rw *FormWidgetResolvable[M]) SpanFixed(span int) *FormWidgetResolvable[M] {
-	tools.SetFieldValue(&rw.ColumnSpanMap, fieldUtil.ColumnSpanFixed(span))
+	tools.SetFieldValue(&rw.ColumnSpanMap, fieldutil.ColumnSpanFixed(span))
 	return rw
 }
 

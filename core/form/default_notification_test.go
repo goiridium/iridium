@@ -9,7 +9,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/notification"
@@ -30,7 +30,7 @@ func TestDefaultFormSuccessNotification(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	form.SetDefaultFormSuccessNotification(notification.New("Saved").Success())
 
-	newContext := func() *ctxForm.FormSubmit[TestForm] {
+	newContext := func() *ctxform.FormSubmit[TestForm] {
 		ctx := basicEmptyCtx()
 		ctx.Request.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "form-action-session"})
 		return ctx
@@ -39,7 +39,7 @@ func TestDefaultFormSuccessNotification(t *testing.T) {
 	t.Run("sends after an action without an AfterAction hook", func(t *testing.T) {
 		broker := sse.NewBroker()
 		definition := form.New[TestForm](driver).
-			Action(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+			Action(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil })
 		ctx := newContext()
 		manager := newLifecycleManager(definition.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
 
@@ -55,8 +55,8 @@ func TestDefaultFormSuccessNotification(t *testing.T) {
 	t.Run("sends the default after an explicit AfterAction", func(t *testing.T) {
 		broker := sse.NewBroker()
 		definition := form.New[TestForm](driver).
-			Action(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil }).
-			AfterAction(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+			Action(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil }).
+			AfterAction(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil })
 		ctx := newContext()
 		manager := newLifecycleManager(definition.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
 
@@ -72,8 +72,8 @@ func TestDefaultFormSuccessNotification(t *testing.T) {
 	t.Run("does not send when AfterAction fails", func(t *testing.T) {
 		broker := sse.NewBroker()
 		definition := form.New[TestForm](driver).
-			Action(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil }).
-			AfterAction(func(ctx *ctxForm.FormSubmit[TestForm]) error {
+			Action(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil }).
+			AfterAction(func(ctx *ctxform.FormSubmit[TestForm]) error {
 				return errors.New("after action failed")
 			})
 		ctx := newContext()
@@ -91,7 +91,7 @@ func TestDefaultFormSuccessNotification(t *testing.T) {
 	t.Run("form notification overrides the default", func(t *testing.T) {
 		broker := sse.NewBroker()
 		definition := form.New[TestForm](driver).
-			Action(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil }).
+			Action(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil }).
 			SuccessNotification(notification.New("Form saved").Success())
 		ctx := newContext()
 		manager := newLifecycleManager(definition.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
@@ -112,7 +112,7 @@ func TestDefaultFormSuccessNotification(t *testing.T) {
 	t.Run("disable suppresses the automatic notification", func(t *testing.T) {
 		broker := sse.NewBroker()
 		definition := form.New[TestForm](driver).
-			Action(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil }).
+			Action(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil }).
 			DisableSuccessNotification()
 		ctx := newContext()
 		manager := newLifecycleManager(definition.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
@@ -129,8 +129,8 @@ func TestDefaultFormSuccessNotification(t *testing.T) {
 	t.Run("disable leaves manually sent notifications alone", func(t *testing.T) {
 		broker := sse.NewBroker()
 		definition := form.New[TestForm](driver).
-			Action(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil }).
-			AfterAction(func(ctx *ctxForm.FormSubmit[TestForm]) error {
+			Action(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil }).
+			AfterAction(func(ctx *ctxform.FormSubmit[TestForm]) error {
 				notification.New("Sent manually").Success().Send(ctx)
 				return nil
 			}).

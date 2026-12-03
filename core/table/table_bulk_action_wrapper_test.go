@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
@@ -43,7 +43,7 @@ func TestBulkActionRunsAWrappingDriversFindByID(t *testing.T) {
 	var got []uint
 	definition := table.New[renderedTableModel](d).ID("events").BulkActions(
 		tableactions.NewBulkAction[renderedTableModel]("archive-all").Driver(d).
-			Callback(func(ctx *ctxTable.TableBulkAction[renderedTableModel]) error {
+			Callback(func(ctx *ctxtable.TableBulkAction[renderedTableModel]) error {
 				for _, model := range ctx.Models {
 					got = append(got, model.ID)
 				}

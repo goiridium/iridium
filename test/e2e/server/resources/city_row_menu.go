@@ -4,7 +4,7 @@ import (
 	"strconv"
 
 	"github.com/goiridium/iridium/core/action/actions"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/table"
@@ -22,16 +22,16 @@ func newRowMenuPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 		NavHidden()
 }
 
-type cityMenuAction = actions.MenuActionResolvable[*ctxTable.TableRowAction[City], City]
+type cityMenuAction = actions.MenuActionResolvable[*ctxtable.TableRowAction[City], City]
 
 func cityMenuItem(name string) *cityMenuAction {
-	return actions.NewMenuAction[*ctxTable.TableRowAction[City], City](name)
+	return actions.NewMenuAction[*ctxtable.TableRowAction[City], City](name)
 }
 
 // markRow answers a menu action with the row it ran for and its name, so a
 // spec can tell which item of which submenu ran.
-func markRow(name string) func(ctx *ctxTable.TableRowAction[City]) error {
-	return func(ctx *ctxTable.TableRowAction[City]) error {
+func markRow(name string) func(ctx *ctxtable.TableRowAction[City]) error {
+	return func(ctx *ctxtable.TableRowAction[City]) error {
 		ctx.GetWriter().Header().Set("X-Iridium-E2E-Pinned", strconv.Itoa(int(ctx.Model.ID)))
 		ctx.GetWriter().Header().Set("X-Iridium-E2E-Menu-Item", name)
 		return nil
@@ -60,7 +60,7 @@ func getCityRowMenuTable(driver *gormdriver.GormDriver[City]) *table.TableDefini
 			// routes answer: the trigger's Can covers its items.
 			cityMenuItem("danger").
 				Label("Danger zone").
-				Can(func(ctx *ctxTable.TableRowAction[City]) bool { return ctx.Model.ID == 1 }).
+				Can(func(ctx *ctxtable.TableRowAction[City]) bool { return ctx.Model.ID == 1 }).
 				Submenu(
 					cityMenuItem("pin").Label("Pin anyway").Destructive().Callback(markRow("danger/pin")),
 				),

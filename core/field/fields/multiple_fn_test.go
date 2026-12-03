@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 )
 
 type multipleFnModel struct{ Tags []string }
@@ -15,23 +15,23 @@ type multipleFnModel struct{ Tags []string }
 // field rendered again. MultipleFn gives the field a []string value, as
 // Multiple does.
 func TestMultipleFnHooksSeeEverySelection(t *testing.T) {
-	multiple := func(*ctxForm.Field[multipleFnModel]) bool { return true }
-	keep := func(seen *[]string) func([]string, *ctxForm.Field[multipleFnModel]) ([]string, error) {
-		return func(tags []string, _ *ctxForm.Field[multipleFnModel]) ([]string, error) {
+	multiple := func(*ctxform.Field[multipleFnModel]) bool { return true }
+	keep := func(seen *[]string) func([]string, *ctxform.Field[multipleFnModel]) ([]string, error) {
+		return func(tags []string, _ *ctxform.Field[multipleFnModel]) ([]string, error) {
 			*seen = tags
 			return tags, nil
 		}
 	}
 
 	var seenSelect, seenRadio []string
-	hooks := map[string]func([]string, *ctxForm.Field[multipleFnModel]) ([]string, error){
+	hooks := map[string]func([]string, *ctxform.Field[multipleFnModel]) ([]string, error){
 		"select": NewSelect[multipleFnModel]("Tags").
 			MultipleFn(multiple).AfterStateUpdatedAs(keep(&seenSelect)).AfterStateUpdatedFn,
 		"radio": NewRadio[multipleFnModel]("Tags").
 			MultipleFn(multiple).AfterStateUpdatedAs(keep(&seenRadio)).AfterStateUpdatedFn,
 	}
 	for name, hook := range hooks {
-		got, err := hook([]string{"a", "b"}, &ctxForm.Field[multipleFnModel]{})
+		got, err := hook([]string{"a", "b"}, &ctxform.Field[multipleFnModel]{})
 		if err != nil || !slices.Equal(got, []string{"a", "b"}) {
 			t.Errorf("%s: the hook kept %v (error %v), want both selections", name, got, err)
 		}

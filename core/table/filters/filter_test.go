@@ -11,7 +11,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/core/table/filters/config"
 	"github.com/goiridium/iridium/network/request"
@@ -184,7 +184,7 @@ func TestTabFilter(t *testing.T) {
 	})
 
 	t.Run("tab attributes and shortcuts resolve per tab key", func(t *testing.T) {
-		ctx := ctxDriver.NewColumnContext(
+		ctx := ctxdriver.NewColumnContext(
 			httptest.NewRequest("GET", "/", nil),
 			httptest.NewRecorder(),
 			request.TableRequest{},
@@ -221,7 +221,7 @@ func TestTabFilter(t *testing.T) {
 	})
 
 	t.Run("Multiple resolves to the concrete filter", func(t *testing.T) {
-		ctx := ctxDriver.NewColumnContext(
+		ctx := ctxdriver.NewColumnContext(
 			httptest.NewRequest("GET", "/", nil),
 			httptest.NewRecorder(),
 			request.TableRequest{},
@@ -237,7 +237,7 @@ func TestTabFilter(t *testing.T) {
 }
 
 func TestSharedResolvableFilterHideFromActiveFilters(t *testing.T) {
-	ctx := ctxDriver.NewColumnContext(
+	ctx := ctxdriver.NewColumnContext(
 		httptest.NewRequest("GET", "/", nil),
 		httptest.NewRecorder(),
 		request.TableRequest{},
@@ -427,7 +427,7 @@ func TestTextFilter(t *testing.T) {
 	})
 
 	t.Run("input config propagates through the resolvable", func(t *testing.T) {
-		ctx := ctxDriver.NewColumnContext(
+		ctx := ctxdriver.NewColumnContext(
 			httptest.NewRequest("GET", "/", nil),
 			httptest.NewRecorder(),
 			request.TableRequest{},
@@ -453,7 +453,7 @@ func TestTextFilter(t *testing.T) {
 	})
 
 	t.Run("DebounceMs propagates through the resolvable", func(t *testing.T) {
-		ctx := ctxDriver.NewColumnContext(
+		ctx := ctxdriver.NewColumnContext(
 			httptest.NewRequest("GET", "/", nil),
 			httptest.NewRecorder(),
 			request.TableRequest{},
@@ -647,7 +647,7 @@ func TestSelectFilter(t *testing.T) {
 	})
 
 	t.Run("DisabledOptions resolves through the resolvable", func(t *testing.T) {
-		ctx := ctxDriver.NewColumnContext(
+		ctx := ctxdriver.NewColumnContext(
 			httptest.NewRequest("GET", "/", nil),
 			httptest.NewRecorder(),
 			request.TableRequest{},
@@ -827,7 +827,7 @@ func TestTimeFilter(t *testing.T) {
 	t.Run("date bounds and the default resolve for each request", func(t *testing.T) {
 		// Each request names its own day, standing in for "today" or the
 		// days a log has entries for.
-		day := func(ctx *ctxDriver.Column) time.Time {
+		day := func(ctx *ctxdriver.Column) time.Time {
 			parsed, err := time.Parse("2006-01-02", ctx.Request.URL.Query().Get("day"))
 			if err != nil {
 				t.Fatalf("parse day: %v", err)
@@ -835,12 +835,12 @@ func TestTimeFilter(t *testing.T) {
 			return parsed
 		}
 		resolvable := filters.NewTime[FilterModel]("date").
-			MinDateFn(func(ctx *ctxDriver.Column) *time.Time { d := day(ctx).AddDate(0, 0, -7); return &d }).
-			MaxDateFn(func(ctx *ctxDriver.Column) *time.Time { d := day(ctx); return &d }).
-			WhitelistDatesFn(func(ctx *ctxDriver.Column) []time.Time { return []time.Time{day(ctx).AddDate(0, 0, -1), day(ctx)} }).
-			DefaultValueFn(func(ctx *ctxDriver.Column) string { return day(ctx).Format("2006-01-02") })
+			MinDateFn(func(ctx *ctxdriver.Column) *time.Time { d := day(ctx).AddDate(0, 0, -7); return &d }).
+			MaxDateFn(func(ctx *ctxdriver.Column) *time.Time { d := day(ctx); return &d }).
+			WhitelistDatesFn(func(ctx *ctxdriver.Column) []time.Time { return []time.Time{day(ctx).AddDate(0, 0, -1), day(ctx)} }).
+			DefaultValueFn(func(ctx *ctxdriver.Column) string { return day(ctx).Format("2006-01-02") })
 		resolve := func(d string) *filters.TimeFilterConcrete[FilterModel] {
-			ctx := ctxDriver.NewColumnContext(httptest.NewRequest("GET", "/?day="+d, nil), httptest.NewRecorder(), request.TableRequest{})
+			ctx := ctxdriver.NewColumnContext(httptest.NewRequest("GET", "/?day="+d, nil), httptest.NewRecorder(), request.TableRequest{})
 			return resolvable.Resolve(ctx).(*filters.TimeFilterConcrete[FilterModel])
 		}
 
@@ -869,7 +869,7 @@ func TestTimeFilter(t *testing.T) {
 			if values != nil {
 				state.Filters = []request.TableFilter{{Name: "date", Values: values}}
 			}
-			ctx := ctxDriver.NewColumnContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder(), state)
+			ctx := ctxdriver.NewColumnContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder(), state)
 			return resolvable.Resolve(ctx).(*filters.TimeFilterConcrete[FilterModel])
 		}
 
@@ -896,9 +896,9 @@ func TestTimeFilter(t *testing.T) {
 	t.Run("a static bound replaces an earlier callback", func(t *testing.T) {
 		bound := time.Date(2026, 7, 9, 0, 0, 0, 0, time.UTC)
 		resolvable := filters.NewTime[FilterModel]("date").
-			MaxDateFn(func(*ctxDriver.Column) *time.Time { return nil }).
+			MaxDateFn(func(*ctxdriver.Column) *time.Time { return nil }).
 			MaxDate(bound)
-		ctx := ctxDriver.NewColumnContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder(), request.TableRequest{})
+		ctx := ctxdriver.NewColumnContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder(), request.TableRequest{})
 		concrete := resolvable.Resolve(ctx).(*filters.TimeFilterConcrete[FilterModel])
 		if got := concrete.GetCustomConfig()["maxDate"]; got != "2026-07-09" {
 			t.Fatalf("maxDate: got %v", got)

@@ -2,8 +2,8 @@ package stats
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/core/context/ctxWidget"
-	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/context/ctxwidget"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/tools"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
@@ -18,14 +18,14 @@ import (
 type StatsWidgetResolvable struct {
 	// TODO - for now restricting just to widget context. Though this should be adapted to allow for other contexts in when
 	// widgets are revisited in the future. (Do this by adding a Context generic var obviously)
-	widget.WidgetResolvable[*ctxWidget.Widget]
+	widget.WidgetResolvable[*ctxwidget.Widget]
 	StatsArr []*StatResolvable
 }
 
 func New(slug string) *StatsWidgetResolvable {
 	RegisterStatsWidgetResolvable()
 	return &StatsWidgetResolvable{
-		WidgetResolvable: *widget.NewWidget[*ctxWidget.Widget](slug),
+		WidgetResolvable: *widget.NewWidget[*ctxwidget.Widget](slug),
 	}
 }
 
@@ -36,13 +36,13 @@ func (rsw *StatsWidgetResolvable) Stats(stats ...*StatResolvable) *StatsWidgetRe
 }
 
 func (rsw *StatsWidgetResolvable) ResolveViaRequest(r *http.Request, w http.ResponseWriter) widget.IWidgetConcrete {
-	return registry.MustResolveConcreteWithRequest[*StatsWidgetResolvable, *StatsWidgetConcrete, *ctxWidget.Widget](
+	return registry.MustResolveConcreteWithRequest[*StatsWidgetResolvable, *StatsWidgetConcrete, *ctxwidget.Widget](
 		w, r, resolvers.StatsWidgetResolver, rsw,
 	)
 }
 
-func (rsw *StatsWidgetResolvable) Resolve(ctx *ctxWidget.Widget) widget.IWidgetConcrete {
-	return registry.MustResolveConcreteWithContext[*StatsWidgetResolvable, *StatsWidgetConcrete, *ctxWidget.Widget](
+func (rsw *StatsWidgetResolvable) Resolve(ctx *ctxwidget.Widget) widget.IWidgetConcrete {
+	return registry.MustResolveConcreteWithContext[*StatsWidgetResolvable, *StatsWidgetConcrete, *ctxwidget.Widget](
 		ctx, resolvers.StatsWidgetResolver, rsw,
 	)
 }
@@ -58,7 +58,7 @@ func (rsw *StatsWidgetResolvable) Component(w http.ResponseWriter, r *http.Reque
 	if rsw.HiddenFor(w, r) {
 		return templ.NopComponent
 	}
-	return registry.MustResolveComponentFromResolvableWithRequest[*StatsWidgetResolvable, *StatsWidgetConcrete, *ctxWidget.Widget](
+	return registry.MustResolveComponentFromResolvableWithRequest[*StatsWidgetResolvable, *StatsWidgetConcrete, *ctxwidget.Widget](
 		w, r, resolvers.StatsWidgetResolver, views.StatWidget, rsw,
 	)
 }
@@ -77,7 +77,7 @@ func (rw *StatsWidgetResolvable) Label(label string) *StatsWidgetResolvable {
 }
 
 // LabelFn is a callback wrapper for Label.
-func (rw *StatsWidgetResolvable) LabelFn(fn func(ctx *ctxWidget.Widget) string) *StatsWidgetResolvable {
+func (rw *StatsWidgetResolvable) LabelFn(fn func(ctx *ctxwidget.Widget) string) *StatsWidgetResolvable {
 	tools.SetFieldValue(&rw.LabelStr, fn)
 	return rw
 }
@@ -92,7 +92,7 @@ func (rw *StatsWidgetResolvable) Hidden(on ...bool) *StatsWidgetResolvable {
 
 // HiddenFn is a callback wrapper for Hidden, for example to hide the widget
 // from some users. It is checked again on every request to the widget's routes.
-func (rw *StatsWidgetResolvable) HiddenFn(fn func(ctx *ctxWidget.Widget) bool) *StatsWidgetResolvable {
+func (rw *StatsWidgetResolvable) HiddenFn(fn func(ctx *ctxwidget.Widget) bool) *StatsWidgetResolvable {
 	tools.SetFieldValue(&rw.HiddenBool, fn)
 	return rw
 }
@@ -106,8 +106,8 @@ func (rw *StatsWidgetResolvable) Visible(on ...bool) *StatsWidgetResolvable {
 
 // VisibleFn is a callback wrapper for Visible. It is checked again on every
 // request to the widget's routes.
-func (rw *StatsWidgetResolvable) VisibleFn(fn func(ctx *ctxWidget.Widget) bool) *StatsWidgetResolvable {
-	tools.SetFieldValue(&rw.HiddenBool, func(ctx *ctxWidget.Widget) bool {
+func (rw *StatsWidgetResolvable) VisibleFn(fn func(ctx *ctxwidget.Widget) bool) *StatsWidgetResolvable {
+	tools.SetFieldValue(&rw.HiddenBool, func(ctx *ctxwidget.Widget) bool {
 		return !fn(ctx)
 	})
 	return rw
@@ -123,7 +123,7 @@ func (rw *StatsWidgetResolvable) Span(span map[string]int) *StatsWidgetResolvabl
 
 // SpanFixed is shorthand for the same span at every breakpoint.
 func (rw *StatsWidgetResolvable) SpanFixed(span int) *StatsWidgetResolvable {
-	tools.SetFieldValue(&rw.ColumnSpanMap, fieldUtil.ColumnSpanFixed(span))
+	tools.SetFieldValue(&rw.ColumnSpanMap, fieldutil.ColumnSpanFixed(span))
 	return rw
 }
 

@@ -4,7 +4,7 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/enum"
 	coreRoutes "github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/table/column"
@@ -45,7 +45,7 @@ type TableConcrete[T core.Model] struct {
 	PaginationStyleStr             config.PaginationStyle
 	InfiniteScrollBool             bool
 	InfiniteScrollingBottomBarBool bool
-	ClickURLStr                    tools.Resolvable[*ctxDriver.TableRow[T], string]
+	ClickURLStr                    tools.Resolvable[*ctxdriver.TableRow[T], string]
 	ClickRecordPageTarget          coreRoutes.RecordURLTarget
 	ClickToSelectBool              bool
 	// RowClickActionResolvable, when non-nil, is resolved per-row to produce

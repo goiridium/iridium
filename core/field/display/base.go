@@ -22,7 +22,7 @@ import (
 	"github.com/a-h/templ"
 
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/tools"
@@ -34,10 +34,10 @@ import (
 // options that pick and format what is shown.
 type base[T core.Model] struct {
 	custom      *fields.CustomResolvable[T]
-	state       func(ctx *ctxForm.Field[T]) []string
-	format      func(value string, ctx *ctxForm.Field[T]) string
-	placeholder tools.Resolvable[*ctxForm.Field[T], string]
-	copyable    tools.Resolvable[*ctxForm.Field[T], bool]
+	state       func(ctx *ctxform.Field[T]) []string
+	format      func(value string, ctx *ctxform.Field[T]) string
+	placeholder tools.Resolvable[*ctxform.Field[T], string]
+	copyable    tools.Resolvable[*ctxform.Field[T], bool]
 }
 
 func newBase[T core.Model](name string) base[T] {
@@ -52,7 +52,7 @@ func (b base[T]) copy() base[T] {
 // resolve resolves the field's custom field and renders it with view. The
 // values and view are worked out when the form renders, so State and
 // Format callbacks don't run while a form validates or saves.
-func (b *base[T]) resolve(ctx *ctxForm.Field[T], view func(f Field, ctx *ctxForm.Field[T]) templ.Component) field.IField {
+func (b *base[T]) resolve(ctx *ctxform.Field[T], view func(f Field, ctx *ctxform.Field[T]) templ.Component) field.IField {
 	resolved := b.custom.Resolve(ctx)
 	cc, ok := resolved.(*fields.CustomConcrete)
 	if !ok {
@@ -67,7 +67,7 @@ func (b *base[T]) resolve(ctx *ctxForm.Field[T], view func(f Field, ctx *ctxForm
 
 // field is the shared part of what the field's view renders: its label and
 // place, and its non-blank values with the text shown for each.
-func (b *base[T]) field(ctx *ctxForm.Field[T], cc *fields.CustomConcrete) Field {
+func (b *base[T]) field(ctx *ctxform.Field[T], cc *fields.CustomConcrete) Field {
 	raw := cc.GetValue()
 	if b.state != nil {
 		raw = b.state(ctx)

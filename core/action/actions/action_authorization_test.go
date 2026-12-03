@@ -7,18 +7,18 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/action/actions"
-	"github.com/goiridium/iridium/core/context/ctxAction"
+	"github.com/goiridium/iridium/core/context/ctxaction"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
 func TestActionCanAuthorizesEveryRequestBeforeTheCallback(t *testing.T) {
 	allowed := false
 	called := false
-	action := actions.NewAction[*ctxAction.Action, any]("secured-action", resolvers.BaseActionResolver, "").
-		Can(func(*ctxAction.Action) bool {
+	action := actions.NewAction[*ctxaction.Action, any]("secured-action", resolvers.BaseActionResolver, "").
+		Can(func(*ctxaction.Action) bool {
 			return allowed
 		}).
-		Callback(func(*ctxAction.Action) error {
+		Callback(func(*ctxaction.Action) error {
 			called = true
 			return nil
 		})
@@ -47,7 +47,7 @@ func TestActionCanAuthorizesEveryRequestBeforeTheCallback(t *testing.T) {
 }
 
 func TestActionCanRejectsANilCallback(t *testing.T) {
-	action := actions.NewAction[*ctxAction.Action, any]("secured-action", resolvers.BaseActionResolver, "")
+	action := actions.NewAction[*ctxaction.Action, any]("secured-action", resolvers.BaseActionResolver, "")
 	defer func() {
 		if recover() == nil {
 			t.Fatal("expected nil action authorization callback to panic")
@@ -58,11 +58,11 @@ func TestActionCanRejectsANilCallback(t *testing.T) {
 
 func TestActionCallbackRegistersSlugifiedDisplayName(t *testing.T) {
 	called := false
-	action := actions.NewAction[*ctxAction.Action, any](
+	action := actions.NewAction[*ctxaction.Action, any](
 		"Reset To Defaults",
 		resolvers.BaseActionResolver,
 		"/file-settings/header-actions/",
-	).Callback(func(*ctxAction.Action) error {
+	).Callback(func(*ctxaction.Action) error {
 		called = true
 		return nil
 	})

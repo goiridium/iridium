@@ -4,7 +4,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/network/request"
 )
@@ -12,7 +12,7 @@ import (
 // A text filter's clear button is on by default, and Clearable() could only
 // turn it on. Clearable(false) removes it.
 func TestATextFiltersClearButtonCanBeTurnedOff(t *testing.T) {
-	ctx := ctxDriver.NewColumnContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder(), request.TableRequest{})
+	ctx := ctxdriver.NewColumnContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder(), request.TableRequest{})
 	resolve := func(f *filters.TextFilterResolvable[FilterModel]) bool {
 		return f.Resolve(ctx).(*filters.TextFilterConcrete[FilterModel]).IsClearable()
 	}

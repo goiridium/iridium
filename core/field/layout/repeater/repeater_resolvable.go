@@ -9,10 +9,10 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/fieldUtil"
-	"github.com/goiridium/iridium/core/form/formConfig"
+	"github.com/goiridium/iridium/core/field/fieldutil"
+	"github.com/goiridium/iridium/core/form/formconfig"
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/tools"
@@ -32,12 +32,12 @@ import (
 // FormWizard, …) are data-transparent and ARE allowed inside a repeater.
 type RepeaterResolvable[T core.Model] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
-	ReorderableBool   tools.Resolvable[*ctxForm.Field[T], bool]
-	DeletableBool     tools.Resolvable[*ctxForm.Field[T], bool]
-	DuplicableBool    tools.Resolvable[*ctxForm.Field[T], bool]
-	CollapsibleBool   tools.Resolvable[*ctxForm.Field[T], bool]
-	MaxCardCount      tools.Resolvable[*ctxForm.FormSubmit[T], int]
-	MinCardCount      tools.Resolvable[*ctxForm.FormSubmit[T], int]
+	ReorderableBool   tools.Resolvable[*ctxform.Field[T], bool]
+	DeletableBool     tools.Resolvable[*ctxform.Field[T], bool]
+	DuplicableBool    tools.Resolvable[*ctxform.Field[T], bool]
+	CollapsibleBool   tools.Resolvable[*ctxform.Field[T], bool]
+	MaxCardCount      tools.Resolvable[*ctxform.FormSubmit[T], int]
+	MinCardCount      tools.Resolvable[*ctxform.FormSubmit[T], int]
 	originalFieldsArr []field.IFormFieldResolvable[T]
 }
 
@@ -45,8 +45,8 @@ func NewRepeater[T core.Model](name string) *RepeaterResolvable[T] {
 	RegisterRepeaterResolvers[T]()
 	rr := &RepeaterResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
-		MaxCardCount:                  tools.Resolvable[*ctxForm.FormSubmit[T], int]{StaticValue: 100, IsStatic: true},
-		MinCardCount:                  tools.Resolvable[*ctxForm.FormSubmit[T], int]{StaticValue: 0, IsStatic: true},
+		MaxCardCount:                  tools.Resolvable[*ctxform.FormSubmit[T], int]{StaticValue: 100, IsStatic: true},
+		MinCardCount:                  tools.Resolvable[*ctxform.FormSubmit[T], int]{StaticValue: 0, IsStatic: true},
 	}
 
 	// Repeaters are always live - the front-end fires repeater-update events
@@ -112,7 +112,7 @@ func (rg *RepeaterResolvable[T]) Label(value string) *RepeaterResolvable[T] {
 }
 
 // LabelFn is the per-request variant of Label.
-func (rg *RepeaterResolvable[T]) LabelFn(value func(ctx *ctxForm.Field[T]) string) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) LabelFn(value func(ctx *ctxform.Field[T]) string) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.LabelStr, value)
 	return rg
 }
@@ -127,7 +127,7 @@ func (rg *RepeaterResolvable[T]) Reorderable(on ...bool) *RepeaterResolvable[T] 
 
 // ReorderableFn is the per-request variant - useful when reorder should
 // only be available to certain users or in certain modes.
-func (rg *RepeaterResolvable[T]) ReorderableFn(reorderable func(ctx *ctxForm.Field[T]) bool) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) ReorderableFn(reorderable func(ctx *ctxform.Field[T]) bool) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.ReorderableBool, reorderable)
 	return rg
 }
@@ -142,7 +142,7 @@ func (rg *RepeaterResolvable[T]) Deletable(on ...bool) *RepeaterResolvable[T] {
 }
 
 // DeletableFn is the per-request variant of Deletable.
-func (rg *RepeaterResolvable[T]) DeletableFn(deleteable func(ctx *ctxForm.Field[T]) bool) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) DeletableFn(deleteable func(ctx *ctxform.Field[T]) bool) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.DeletableBool, deleteable)
 	return rg
 }
@@ -158,7 +158,7 @@ func (rg *RepeaterResolvable[T]) Duplicable(on ...bool) *RepeaterResolvable[T] {
 }
 
 // DuplicableFn is the per-request variant of Duplicable.
-func (rg *RepeaterResolvable[T]) DuplicableFn(duplicable func(ctx *ctxForm.Field[T]) bool) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) DuplicableFn(duplicable func(ctx *ctxform.Field[T]) bool) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.DuplicableBool, duplicable)
 	return rg
 }
@@ -176,7 +176,7 @@ func (rg *RepeaterResolvable[T]) MaxCount(count int) *RepeaterResolvable[T] {
 }
 
 // MaxCountFn is the per-request variant of MaxCount.
-func (rg *RepeaterResolvable[T]) MaxCountFn(count func(ctx *ctxForm.FormSubmit[T]) int) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) MaxCountFn(count func(ctx *ctxform.FormSubmit[T]) int) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.MaxCardCount, count)
 	return rg
 }
@@ -191,7 +191,7 @@ func (rg *RepeaterResolvable[T]) MinCount(count int) *RepeaterResolvable[T] {
 }
 
 // MinCountFn is the per-request variant of MinCount.
-func (rg *RepeaterResolvable[T]) MinCountFn(count func(ctx *ctxForm.FormSubmit[T]) int) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) MinCountFn(count func(ctx *ctxform.FormSubmit[T]) int) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.MinCardCount, count)
 	return rg
 }
@@ -204,7 +204,7 @@ func (rg *RepeaterResolvable[T]) FixedCount(count int) *RepeaterResolvable[T] {
 }
 
 // FixedCountFn resolves the exact card count for each request.
-func (rg *RepeaterResolvable[T]) FixedCountFn(count func(ctx *ctxForm.FormSubmit[T]) int) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) FixedCountFn(count func(ctx *ctxform.FormSubmit[T]) int) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.MinCardCount, count)
 	tools.SetFieldValue(&rg.MaxCardCount, count)
 	return rg
@@ -220,7 +220,7 @@ func (rg *RepeaterResolvable[T]) Collapsible(on ...bool) *RepeaterResolvable[T] 
 }
 
 // CollapsibleFn is the per-request variant of Collapsible.
-func (rg *RepeaterResolvable[T]) CollapsibleFn(collapsible func(ctx *ctxForm.Field[T]) bool) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) CollapsibleFn(collapsible func(ctx *ctxform.Field[T]) bool) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.CollapsibleBool, collapsible)
 	return rg
 }
@@ -244,8 +244,8 @@ func (rr *RepeaterResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	return copied
 }
 
-func (rg *RepeaterResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return registry.MustResolveConcreteWithContext[*RepeaterResolvable[T], *RepeaterConcrete, *ctxForm.Field[T]](
+func (rg *RepeaterResolvable[T]) Resolve(ctx *ctxform.Field[T]) field.IField {
+	return registry.MustResolveConcreteWithContext[*RepeaterResolvable[T], *RepeaterConcrete, *ctxform.Field[T]](
 		ctx, resolvers.RepeaterResolver, rg,
 	)
 }
@@ -292,7 +292,7 @@ func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T])
 	// buildCardForIndex makes inherits the route with Copy.
 	rg.FieldNode().SetChildren(nodes)
 
-	tools.SetFieldValue(&rg.SchemaArr, func(ctx *ctxForm.FormSubmit[T]) []field.IFormFieldResolvable[T] {
+	tools.SetFieldValue(&rg.SchemaArr, func(ctx *ctxform.FormSubmit[T]) []field.IFormFieldResolvable[T] {
 		// The protected collection controls card identity and order. On the
 		// first render there is no collection yet, so derive only the number of
 		// model-shaped entries from the draft without rewriting its values.
@@ -316,7 +316,7 @@ func (rg *RepeaterResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T])
 // exist are never cut to MaxCount: the cap limits what the user can add (add
 // and duplicate are rejected at the cap), and cutting would delete the extra
 // items from the record on the next save.
-func repeaterStateCount[T core.Model](ctx *ctxForm.FormSubmit[T], name string, minCount, maxCount int) int {
+func repeaterStateCount[T core.Model](ctx *ctxform.FormSubmit[T], name string, minCount, maxCount int) int {
 	var count int
 	if collection, exists := ctx.State().Collection(name); exists {
 		count = collection.Len()
@@ -331,7 +331,7 @@ func repeaterStateCount[T core.Model](ctx *ctxForm.FormSubmit[T], name string, m
 			upper = math.MaxInt
 		}
 		count = clamp(highestStateIndex(ctx, name)+1, minCount, upper)
-		if n, ok := fieldUtil.ModelCollectionLen(ctx.Model, name); ok && n > count {
+		if n, ok := fieldutil.ModelCollectionLen(ctx.Model, name); ok && n > count {
 			count = n
 		}
 	}
@@ -344,7 +344,7 @@ func repeaterStateCount[T core.Model](ctx *ctxForm.FormSubmit[T], name string, m
 	return count
 }
 
-func highestStateIndex[T core.Model](ctx *ctxForm.FormSubmit[T], name string) int {
+func highestStateIndex[T core.Model](ctx *ctxform.FormSubmit[T], name string) int {
 	highest := -1
 	for path := range ctx.State().Values() {
 		if index, ok := extractRepeaterIndex(path, name); ok && index > highest {
@@ -400,7 +400,7 @@ func (rg *RepeaterResolvable[T]) buildCardForIndex(i int, itemID string) *Repeat
 	return rcr
 }
 
-func repeaterItemIDs[T core.Model](ctx *ctxForm.FormSubmit[T], path string, count int) []string {
+func repeaterItemIDs[T core.Model](ctx *ctxform.FormSubmit[T], path string, count int) []string {
 	if count == 0 {
 		return nil
 	}
@@ -455,7 +455,7 @@ func extractRepeaterIndex(key, name string) (int, bool) {
 	}
 	// Followed by "." (a row field) or the end of the key (the row itself).
 	tail := rest[end+1:]
-	if tail == "" || strings.HasPrefix(tail, formConfig.DataPathDelimiter) {
+	if tail == "" || strings.HasPrefix(tail, formconfig.DataPathDelimiter) {
 		return n, true
 	}
 	return 0, false
@@ -507,14 +507,14 @@ func clamp(v, min, max int) int {
 
 // SchemaColumnsFixed allows you to set a fixed column span for your layout's grid (which contains your fields).
 func (rg *RepeaterResolvable[T]) SchemaColumnsFixed(columns int) *RepeaterResolvable[T] {
-	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, fieldUtil.ColumnSpanFixed(columns))
+	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, fieldutil.ColumnSpanFixed(columns))
 	return rg
 }
 
 // SchemaColumnsFixedFn is a callback wrapper for SchemaColumnsFixed
-func (rg *RepeaterResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) *RepeaterResolvable[T] {
-	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxForm.Field[T]) map[string]int {
-		return fieldUtil.ColumnSpanFixed(spans(ctx))
+func (rg *RepeaterResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxform.Field[T]) int) *RepeaterResolvable[T] {
+	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxform.Field[T]) map[string]int {
+		return fieldutil.ColumnSpanFixed(spans(ctx))
 	})
 	return rg
 }
@@ -527,7 +527,7 @@ func (rg *RepeaterResolvable[T]) SchemaColumns(spans map[string]int) *RepeaterRe
 }
 
 // SchemaColumnsFn is a callback wrapper for SchemaColumns
-func (rg *RepeaterResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxform.Field[T]) map[string]int) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, spans)
 	return rg
 }
@@ -536,14 +536,14 @@ func (rg *RepeaterResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxForm.Field[T
 // the grid/form that contains your layout. For controlling the column span of the fields inside your layout, use the
 // SchemaColumns methods.
 func (rg *RepeaterResolvable[T]) ColumnSpanFixed(columns int) *RepeaterResolvable[T] {
-	tools.SetFieldValue(&rg.ColumnSpanMap, fieldUtil.ColumnSpanFixed(columns))
+	tools.SetFieldValue(&rg.ColumnSpanMap, fieldutil.ColumnSpanFixed(columns))
 	return rg
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (rg *RepeaterResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T]) int) *RepeaterResolvable[T] {
-	tools.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
-		return fieldUtil.ColumnSpanFixed(spans(ctx))
+func (rg *RepeaterResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) int) *RepeaterResolvable[T] {
+	tools.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxform.Field[T]) map[string]int {
+		return fieldutil.ColumnSpanFixed(spans(ctx))
 	})
 	return rg
 }
@@ -557,7 +557,7 @@ func (rg *RepeaterResolvable[T]) ColumnSpan(spans map[string]int) *RepeaterResol
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (rg *RepeaterResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) map[string]int) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, spans)
 	return rg
 }
@@ -575,8 +575,8 @@ func (rg *RepeaterResolvable[T]) ColumnSpanFull(on ...bool) *RepeaterResolvable[
 
 // ColumnSpanFullFn is a callback wrapper for ColumnSpanFull: the layout spans the whole grid when it returns true, and
 // one column otherwise.
-func (rg *RepeaterResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxForm.Field[T]) bool) *RepeaterResolvable[T] {
-	tools.SetFieldValue(&rg.ColumnSpanMap, fieldUtil.ColumnSpanFullWhen(full))
+func (rg *RepeaterResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) bool) *RepeaterResolvable[T] {
+	tools.SetFieldValue(&rg.ColumnSpanMap, fieldutil.ColumnSpanFullWhen(full))
 	return rg
 }
 
@@ -590,7 +590,7 @@ func (rg *RepeaterResolvable[T]) Attributes(attributes templ.Attributes) *Repeat
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *RepeaterResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) templ.Attributes) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }
@@ -602,7 +602,7 @@ func (ir *RepeaterResolvable[T]) Hidden(on ...bool) *RepeaterResolvable[T] {
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *RepeaterResolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) *RepeaterResolvable[T] {
+func (ir *RepeaterResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) bool) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
@@ -614,8 +614,8 @@ func (ir *RepeaterResolvable[T]) Visible(on ...bool) *RepeaterResolvable[T] {
 }
 
 // VisibleFn is a callback wrapper for Visible
-func (ir *RepeaterResolvable[T]) VisibleFn(value func(ctx *ctxForm.Field[T]) bool) *RepeaterResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxForm.Field[T]) bool {
+func (ir *RepeaterResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) bool) *RepeaterResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxform.Field[T]) bool {
 		return !value(ctx)
 	})
 	return ir
@@ -631,7 +631,7 @@ func (ir *RepeaterResolvable[T]) Disabled(on ...bool) *RepeaterResolvable[T] {
 
 // DisabledFn is a callback wrapper for Disabled, resolving the disabled state
 // per request. When it resolves true, all descendant components are disabled.
-func (ir *RepeaterResolvable[T]) DisabledFn(value func(ctx *ctxForm.Field[T]) bool) *RepeaterResolvable[T] {
+func (ir *RepeaterResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) bool) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&ir.DisabledBool, value)
 	return ir
 }

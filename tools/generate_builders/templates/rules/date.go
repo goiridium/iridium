@@ -18,7 +18,7 @@ func (ir *{{.Name}}Resolvable[T]) DateAfter(min time.Time) *{{.Name}}Resolvable[
 }
 
 // DateAfterFn is the dynamic variant of DateAfter; resolves the minimum time per request.
-func (ir *{{.Name}}Resolvable[T]) DateAfterFn(fn func(ctx *ctxForm.Field[T]) (min time.Time, run bool)) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) DateAfterFn(fn func(ctx *ctxform.Field[T]) (min time.Time, run bool)) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeAfterFn(field.AdaptRuleArgs2[T, time.Time, bool](fn)))
 	return ir
 }
@@ -32,7 +32,7 @@ func (ir *{{.Name}}Resolvable[T]) DateAfterOrEqual(min time.Time) *{{.Name}}Reso
 }
 
 // DateAfterOrEqualFn is the dynamic variant of DateAfterOrEqual; resolves the minimum time per request.
-func (ir *{{.Name}}Resolvable[T]) DateAfterOrEqualFn(fn func(ctx *ctxForm.Field[T]) (min time.Time, run bool)) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) DateAfterOrEqualFn(fn func(ctx *ctxform.Field[T]) (min time.Time, run bool)) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeAfterOrEqualFn(field.AdaptRuleArgs2[T, time.Time, bool](fn)))
 	return ir
 }
@@ -46,7 +46,7 @@ func (ir *{{.Name}}Resolvable[T]) DateBefore(max time.Time) *{{.Name}}Resolvable
 }
 
 // DateBeforeFn is the dynamic variant of DateBefore; resolves the maximum time per request.
-func (ir *{{.Name}}Resolvable[T]) DateBeforeFn(fn func(ctx *ctxForm.Field[T]) (max time.Time, run bool)) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) DateBeforeFn(fn func(ctx *ctxform.Field[T]) (max time.Time, run bool)) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeBeforeFn(field.AdaptRuleArgs2[T, time.Time, bool](fn)))
 	return ir
 }
@@ -60,7 +60,7 @@ func (ir *{{.Name}}Resolvable[T]) DateBeforeOrEqual(max time.Time) *{{.Name}}Res
 }
 
 // DateBeforeOrEqualFn is the dynamic variant of DateBeforeOrEqual; resolves the maximum time per request.
-func (ir *{{.Name}}Resolvable[T]) DateBeforeOrEqualFn(fn func(ctx *ctxForm.Field[T]) (max time.Time, run bool)) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) DateBeforeOrEqualFn(fn func(ctx *ctxform.Field[T]) (max time.Time, run bool)) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeBeforeOrEqualFn(field.AdaptRuleArgs2[T, time.Time, bool](fn)))
 	return ir
 }
@@ -74,7 +74,7 @@ func (ir *{{.Name}}Resolvable[T]) DateEquals(exact time.Time) *{{.Name}}Resolvab
 }
 
 // DateEqualsFn is the dynamic variant of DateEquals; resolves the exact time per request.
-func (ir *{{.Name}}Resolvable[T]) DateEqualsFn(fn func(ctx *ctxForm.Field[T]) (exact time.Time, run bool)) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) DateEqualsFn(fn func(ctx *ctxform.Field[T]) (exact time.Time, run bool)) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeEqualsFn(field.AdaptRuleArgs2[T, time.Time, bool](fn)))
 	return ir
 }
@@ -88,7 +88,7 @@ func (ir *{{.Name}}Resolvable[T]) HourIncrement(increment uint) *{{.Name}}Resolv
 }
 
 // HourIncrementFn is the dynamic variant of HourIncrement; resolves the increment per request.
-func (ir *{{.Name}}Resolvable[T]) HourIncrementFn(fn func(ctx *ctxForm.Field[T]) (increment uint, run bool)) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) HourIncrementFn(fn func(ctx *ctxform.Field[T]) (increment uint, run bool)) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.HourIncrementFn(field.AdaptRuleArgs2[T, uint, bool](fn)))
 	return ir
 }
@@ -102,7 +102,7 @@ func (ir *{{.Name}}Resolvable[T]) MinuteIncrement(increment uint) *{{.Name}}Reso
 }
 
 // MinuteIncrementFn is the dynamic variant of MinuteIncrement; resolves the increment per request.
-func (ir *{{.Name}}Resolvable[T]) MinuteIncrementFn(fn func(ctx *ctxForm.Field[T]) (increment uint, run bool)) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) MinuteIncrementFn(fn func(ctx *ctxform.Field[T]) (increment uint, run bool)) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinuteIncrementFn(field.AdaptRuleArgs2[T, uint, bool](fn)))
 	return ir
 }

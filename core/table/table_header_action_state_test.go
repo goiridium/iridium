@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/filters"
@@ -22,11 +22,11 @@ import (
 func TestHeaderActionsReceiveTheTablesState(t *testing.T) {
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}, {ID: 2, Status: "pending"}}
 	d := slicedriver.New(&rows, nil)
-	var seen *ctxTable.Table[renderedTableModel]
+	var seen *ctxtable.Table[renderedTableModel]
 	definition := table.New[renderedTableModel](d).ID("events").
 		Filters(filters.NewText[renderedTableModel]("Status")).
 		HeaderActions(tableactions.NewHeaderAction[renderedTableModel]("export").
-			Callback(func(ctx *ctxTable.Table[renderedTableModel]) error {
+			Callback(func(ctx *ctxtable.Table[renderedTableModel]) error {
 				seen = ctx
 				return nil
 			}))

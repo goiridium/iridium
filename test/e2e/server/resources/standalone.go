@@ -1,7 +1,7 @@
 package resources
 
 import (
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/notification"
@@ -15,7 +15,7 @@ import (
 func NewStandaloneContactPage() page.IPage {
 	contact := form.New[City](nil).
 		Schema(fields.NewInput[City]("Name").Label("Your name")).
-		Action(func(ctx *ctxForm.FormSubmit[City]) error {
+		Action(func(ctx *ctxform.FormSubmit[City]) error {
 			notification.New("Message received").Success().Send(ctx)
 			return nil
 		})

@@ -27,7 +27,7 @@ func (ir *{{.Name}}Resolvable[T]) Alpha() *{{.Name}}Resolvable[T] {
 }
 
 // AlphaFn runs Alpha only when the callback returns true.
-func (ir *{{.Name}}Resolvable[T]) AlphaFn(fn func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) AlphaFn(fn func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Alpha()))
 	return ir
 }
@@ -41,7 +41,7 @@ func (ir *{{.Name}}Resolvable[T]) AlphaNumeric() *{{.Name}}Resolvable[T] {
 }
 
 // AlphaNumericFn runs AlphaNumeric only when the callback returns true.
-func (ir *{{.Name}}Resolvable[T]) AlphaNumericFn(fn func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) AlphaNumericFn(fn func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.AlphaNumeric()))
 	return ir
 }
@@ -55,7 +55,7 @@ func (ir *{{.Name}}Resolvable[T]) AlphaDash() *{{.Name}}Resolvable[T] {
 }
 
 // AlphaDashFn runs AlphaDash only when the callback returns true.
-func (ir *{{.Name}}Resolvable[T]) AlphaDashFn(fn func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) AlphaDashFn(fn func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.AlphaDash()))
 	return ir
 }
@@ -69,7 +69,7 @@ func (ir *{{.Name}}Resolvable[T]) Ascii() *{{.Name}}Resolvable[T] {
 }
 
 // AsciiFn runs Ascii only when the callback returns true.
-func (ir *{{.Name}}Resolvable[T]) AsciiFn(fn func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) AsciiFn(fn func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Ascii()))
 	return ir
 }
@@ -84,7 +84,7 @@ func (ir *{{.Name}}Resolvable[T]) Regex(pattern string) *{{.Name}}Resolvable[T] 
 }
 
 // RegexFn is the dynamic variant of Regex; resolves the pattern per request.
-func (ir *{{.Name}}Resolvable[T]) RegexFn(fn func(ctx *ctxForm.Field[T]) (pattern string, run bool)) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) RegexFn(fn func(ctx *ctxform.Field[T]) (pattern string, run bool)) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.RegexFn(field.AdaptRuleArgs2[T, string, bool](fn)))
 	return ir
 }
@@ -98,7 +98,7 @@ func (ir *{{.Name}}Resolvable[T]) NotRegex(pattern string) *{{.Name}}Resolvable[
 }
 
 // NotRegexFn is the dynamic variant of NotRegex; resolves the pattern per request.
-func (ir *{{.Name}}Resolvable[T]) NotRegexFn(fn func(ctx *ctxForm.Field[T]) (pattern string, run bool)) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) NotRegexFn(fn func(ctx *ctxform.Field[T]) (pattern string, run bool)) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotRegexFn(field.AdaptRuleArgs2[T, string, bool](fn)))
 	return ir
 }
@@ -112,7 +112,7 @@ func (ir *{{.Name}}Resolvable[T]) Lowercase() *{{.Name}}Resolvable[T] {
 }
 
 // LowercaseFn runs Lowercase only when the callback returns true.
-func (ir *{{.Name}}Resolvable[T]) LowercaseFn(fn func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) LowercaseFn(fn func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Lowercase()))
 	return ir
 }
@@ -126,7 +126,7 @@ func (ir *{{.Name}}Resolvable[T]) Uppercase() *{{.Name}}Resolvable[T] {
 }
 
 // UppercaseFn runs Uppercase only when the callback returns true.
-func (ir *{{.Name}}Resolvable[T]) UppercaseFn(fn func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) UppercaseFn(fn func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Uppercase()))
 	return ir
 }
@@ -140,7 +140,7 @@ func (ir *{{.Name}}Resolvable[T]) StartsWith(prefixes ...string) *{{.Name}}Resol
 }
 
 // StartsWithFn is the dynamic variant of StartsWith; resolves the prefix set per request.
-func (ir *{{.Name}}Resolvable[T]) StartsWithFn(fn func(ctx *ctxForm.Field[T]) (prefixes []string, run bool)) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) StartsWithFn(fn func(ctx *ctxform.Field[T]) (prefixes []string, run bool)) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWithFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
 }
@@ -154,7 +154,7 @@ func (ir *{{.Name}}Resolvable[T]) DoesntStartWith(prefixes ...string) *{{.Name}}
 }
 
 // DoesntStartWithFn is the dynamic variant of DoesntStartWith; resolves the prefix set per request.
-func (ir *{{.Name}}Resolvable[T]) DoesntStartWithFn(fn func(ctx *ctxForm.Field[T]) (prefixes []string, run bool)) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) DoesntStartWithFn(fn func(ctx *ctxform.Field[T]) (prefixes []string, run bool)) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntStartWithFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
 }
@@ -168,7 +168,7 @@ func (ir *{{.Name}}Resolvable[T]) EndsWith(suffixes ...string) *{{.Name}}Resolva
 }
 
 // EndsWithFn is the dynamic variant of EndsWith; resolves the suffix set per request.
-func (ir *{{.Name}}Resolvable[T]) EndsWithFn(fn func(ctx *ctxForm.Field[T]) (suffixes []string, run bool)) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) EndsWithFn(fn func(ctx *ctxform.Field[T]) (suffixes []string, run bool)) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EndsWithFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
 }
@@ -182,7 +182,7 @@ func (ir *{{.Name}}Resolvable[T]) DoesntEndWith(suffixes ...string) *{{.Name}}Re
 }
 
 // DoesntEndWithFn is the dynamic variant of DoesntEndWith; resolves the suffix set per request.
-func (ir *{{.Name}}Resolvable[T]) DoesntEndWithFn(fn func(ctx *ctxForm.Field[T]) (suffixes []string, run bool)) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) DoesntEndWithFn(fn func(ctx *ctxform.Field[T]) (suffixes []string, run bool)) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWithFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
 	return ir
 }
@@ -196,7 +196,7 @@ func (ir *{{.Name}}Resolvable[T]) Email() *{{.Name}}Resolvable[T] {
 }
 
 // EmailFn runs Email only when the callback returns true.
-func (ir *{{.Name}}Resolvable[T]) EmailFn(fn func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) EmailFn(fn func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Email()))
 	return ir
 }
@@ -210,7 +210,7 @@ func (ir *{{.Name}}Resolvable[T]) IPAddress() *{{.Name}}Resolvable[T] {
 }
 
 // IPAddressFn runs IPAddress only when the callback returns true.
-func (ir *{{.Name}}Resolvable[T]) IPAddressFn(fn func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) IPAddressFn(fn func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.IPAddress()))
 	return ir
 }
@@ -224,7 +224,7 @@ func (ir *{{.Name}}Resolvable[T]) IPAddressWithPort() *{{.Name}}Resolvable[T] {
 }
 
 // IPAddressWithPortFn runs IPAddressWithPort only when the callback returns true.
-func (ir *{{.Name}}Resolvable[T]) IPAddressWithPortFn(fn func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) IPAddressWithPortFn(fn func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.IPAddressWithPort()))
 	return ir
 }
@@ -238,7 +238,7 @@ func (ir *{{.Name}}Resolvable[T]) JSON() *{{.Name}}Resolvable[T] {
 }
 
 // JSONFn runs JSON only when the callback returns true.
-func (ir *{{.Name}}Resolvable[T]) JSONFn(fn func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) JSONFn(fn func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
 	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.JSON()))
 	return ir
 }

@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/batch"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -37,7 +37,7 @@ func TestNullableIntegerInputHydratesUint8PointerModel(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var submitted *nullableUint8InputForm
-			formCtx := ctxForm.NewFormSubmitContext[nullableUint8InputForm](
+			formCtx := ctxform.NewFormSubmitContext[nullableUint8InputForm](
 				httptest.NewRequest("POST", "/", nil),
 				httptest.NewRecorder(),
 				&nullableUint8InputForm{},
@@ -46,7 +46,7 @@ func TestNullableIntegerInputHydratesUint8PointerModel(t *testing.T) {
 			)
 			definition := form.New[nullableUint8InputForm](nil).
 				Schema(fields.NewInput[nullableUint8InputForm]("Amount").NullableInteger()).
-				Action(func(ctx *ctxForm.FormSubmit[nullableUint8InputForm]) error {
+				Action(func(ctx *ctxform.FormSubmit[nullableUint8InputForm]) error {
 					model, modelErr := ctx.FormModel()
 					if modelErr != nil {
 						return modelErr

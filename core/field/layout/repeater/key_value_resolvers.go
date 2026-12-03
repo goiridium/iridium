@@ -5,7 +5,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/routes"
 )
@@ -17,8 +17,8 @@ func RegisterKeyValueResolvers[T core.Model]() {
 }
 
 func registerKeyValueResolvers[T core.Model]() {
-	registry.RegisterContextResolver[*KeyValueResolvable[T], *KeyValueConcrete, *ctxForm.Field[T]](
-		resolvers.KeyValueResolver, func(ctx *ctxForm.Field[T], v *KeyValueResolvable[T]) (*KeyValueConcrete, error) {
+	registry.RegisterContextResolver[*KeyValueResolvable[T], *KeyValueConcrete, *ctxform.Field[T]](
+		resolvers.KeyValueResolver, func(ctx *ctxform.Field[T], v *KeyValueResolvable[T]) (*KeyValueConcrete, error) {
 			if v.SlugResolver == nil {
 				return nil, errors.New("key-value field: SlugResolver was never set; was this field added to a form?")
 			}

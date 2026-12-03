@@ -27,7 +27,7 @@ func (d *{{.Name}}Resolvable[T]) Label(label string) *{{.Name}}Resolvable[T] {
 }
 
 // LabelFn is the callback variant of Label.
-func (d *{{.Name}}Resolvable[T]) LabelFn(label func(ctx *ctxForm.Field[T]) string) *{{.Name}}Resolvable[T] {
+func (d *{{.Name}}Resolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) string) *{{.Name}}Resolvable[T] {
 	d.custom.LabelFn(label)
 	return d
 }
@@ -39,7 +39,7 @@ func (d *{{.Name}}Resolvable[T]) Tooltip(tip string) *{{.Name}}Resolvable[T] {
 }
 
 // TooltipFn is the callback variant of Tooltip.
-func (d *{{.Name}}Resolvable[T]) TooltipFn(tip func(ctx *ctxForm.Field[T]) string) *{{.Name}}Resolvable[T] {
+func (d *{{.Name}}Resolvable[T]) TooltipFn(tip func(ctx *ctxform.Field[T]) string) *{{.Name}}Resolvable[T] {
 	d.custom.TooltipFn(tip)
 	return d
 }
@@ -51,7 +51,7 @@ func (d *{{.Name}}Resolvable[T]) Description(description string) *{{.Name}}Resol
 }
 
 // DescriptionFn is the callback variant of Description.
-func (d *{{.Name}}Resolvable[T]) DescriptionFn(description func(ctx *ctxForm.Field[T]) string) *{{.Name}}Resolvable[T] {
+func (d *{{.Name}}Resolvable[T]) DescriptionFn(description func(ctx *ctxform.Field[T]) string) *{{.Name}}Resolvable[T] {
 	d.custom.DescriptionFn(description)
 	return d
 }
@@ -63,7 +63,7 @@ func (d *{{.Name}}Resolvable[T]) Inline(on ...bool) *{{.Name}}Resolvable[T] {
 }
 
 // InlineFn is the callback variant of Inline.
-func (d *{{.Name}}Resolvable[T]) InlineFn(inline func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (d *{{.Name}}Resolvable[T]) InlineFn(inline func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
 	d.custom.InlineFn(inline)
 	return d
 }
@@ -75,7 +75,7 @@ func (d *{{.Name}}Resolvable[T]) Hidden(on ...bool) *{{.Name}}Resolvable[T] {
 }
 
 // HiddenFn is the callback variant of Hidden.
-func (d *{{.Name}}Resolvable[T]) HiddenFn(hidden func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (d *{{.Name}}Resolvable[T]) HiddenFn(hidden func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
 	d.custom.HiddenFn(hidden)
 	return d
 }
@@ -87,7 +87,7 @@ func (d *{{.Name}}Resolvable[T]) Visible(on ...bool) *{{.Name}}Resolvable[T] {
 }
 
 // VisibleFn is the callback variant of Visible.
-func (d *{{.Name}}Resolvable[T]) VisibleFn(visible func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (d *{{.Name}}Resolvable[T]) VisibleFn(visible func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
 	d.custom.VisibleFn(visible)
 	return d
 }
@@ -100,7 +100,7 @@ func (d *{{.Name}}Resolvable[T]) ColumnSpan(spans map[string]int) *{{.Name}}Reso
 }
 
 // ColumnSpanFn is the callback variant of ColumnSpan.
-func (d *{{.Name}}Resolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *{{.Name}}Resolvable[T] {
+func (d *{{.Name}}Resolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) map[string]int) *{{.Name}}Resolvable[T] {
 	d.custom.ColumnSpanFn(spans)
 	return d
 }
@@ -124,20 +124,20 @@ func (d *{{.Name}}Resolvable[T]) Attributes(attributes templ.Attributes) *{{.Nam
 }
 
 // AttributesFn is the callback variant of Attributes.
-func (d *{{.Name}}Resolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *{{.Name}}Resolvable[T] {
+func (d *{{.Name}}Resolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) templ.Attributes) *{{.Name}}Resolvable[T] {
 	d.custom.AttributesFn(attributes)
 	return d
 }
 
 // StateFn sets the value the field shows in place of the record's: a computed
 // or related value. It runs when the field renders, not while a form saves.
-func (d *{{.Name}}Resolvable[T]) StateFn(state func(ctx *ctxForm.Field[T]) string) *{{.Name}}Resolvable[T] {
-	d.state = func(ctx *ctxForm.Field[T]) []string { return []string{state(ctx)} }
+func (d *{{.Name}}Resolvable[T]) StateFn(state func(ctx *ctxform.Field[T]) string) *{{.Name}}Resolvable[T] {
+	d.state = func(ctx *ctxform.Field[T]) []string { return []string{state(ctx)} }
 	return d
 }
 
 // StateArrFn is StateFn for several values, each shown on its own.
-func (d *{{.Name}}Resolvable[T]) StateArrFn(state func(ctx *ctxForm.Field[T]) []string) *{{.Name}}Resolvable[T] {
+func (d *{{.Name}}Resolvable[T]) StateArrFn(state func(ctx *ctxform.Field[T]) []string) *{{.Name}}Resolvable[T] {
 	d.state = state
 	return d
 }
@@ -145,7 +145,7 @@ func (d *{{.Name}}Resolvable[T]) StateArrFn(state func(ctx *ctxForm.Field[T]) []
 // FormatFn turns each value into the text shown for it, such as a status
 // code into its name. Styles chosen from the value (a badge's variant, an
 // icon) still see the value itself.
-func (d *{{.Name}}Resolvable[T]) FormatFn(format func(value string, ctx *ctxForm.Field[T]) string) *{{.Name}}Resolvable[T] {
+func (d *{{.Name}}Resolvable[T]) FormatFn(format func(value string, ctx *ctxform.Field[T]) string) *{{.Name}}Resolvable[T] {
 	d.format = format
 	return d
 }
@@ -158,7 +158,7 @@ func (d *{{.Name}}Resolvable[T]) Placeholder(text string) *{{.Name}}Resolvable[T
 }
 
 // PlaceholderFn is the callback variant of Placeholder.
-func (d *{{.Name}}Resolvable[T]) PlaceholderFn(text func(ctx *ctxForm.Field[T]) string) *{{.Name}}Resolvable[T] {
+func (d *{{.Name}}Resolvable[T]) PlaceholderFn(text func(ctx *ctxform.Field[T]) string) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&d.placeholder, text)
 	return d
 }
@@ -170,7 +170,7 @@ func (d *{{.Name}}Resolvable[T]) Copyable(on ...bool) *{{.Name}}Resolvable[T] {
 }
 
 // CopyableFn is the callback variant of Copyable.
-func (d *{{.Name}}Resolvable[T]) CopyableFn(copyable func(ctx *ctxForm.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (d *{{.Name}}Resolvable[T]) CopyableFn(copyable func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&d.copyable, copyable)
 	return d
 }

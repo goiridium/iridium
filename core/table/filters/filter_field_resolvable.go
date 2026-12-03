@@ -3,7 +3,7 @@ package filters
 import (
 	"maps"
 
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/tools"
 )
 
@@ -15,29 +15,29 @@ import (
 type FilterFieldResolvable struct {
 	ID              string
 	NameStr         string
-	LabelStr        tools.Resolvable[*ctxDriver.Column, string]
-	TooltipStr      tools.Resolvable[*ctxDriver.Column, string]
-	DescriptionStr  tools.Resolvable[*ctxDriver.Column, string]
-	DefaultValueArr tools.Resolvable[*ctxDriver.Column, []string]
-	RequiredBool    tools.Resolvable[*ctxDriver.Column, bool]
-	ReadOnlyBool    tools.Resolvable[*ctxDriver.Column, bool]
-	DisabledBool    tools.Resolvable[*ctxDriver.Column, bool]
-	InlineBool      tools.Resolvable[*ctxDriver.Column, bool]
-	HiddenBool      tools.Resolvable[*ctxDriver.Column, bool]
-	AttributesMap   tools.Resolvable[*ctxDriver.Column, map[string]any]
+	LabelStr        tools.Resolvable[*ctxdriver.Column, string]
+	TooltipStr      tools.Resolvable[*ctxdriver.Column, string]
+	DescriptionStr  tools.Resolvable[*ctxdriver.Column, string]
+	DefaultValueArr tools.Resolvable[*ctxdriver.Column, []string]
+	RequiredBool    tools.Resolvable[*ctxdriver.Column, bool]
+	ReadOnlyBool    tools.Resolvable[*ctxdriver.Column, bool]
+	DisabledBool    tools.Resolvable[*ctxdriver.Column, bool]
+	InlineBool      tools.Resolvable[*ctxdriver.Column, bool]
+	HiddenBool      tools.Resolvable[*ctxdriver.Column, bool]
+	AttributesMap   tools.Resolvable[*ctxdriver.Column, map[string]any]
 }
 
 func NewFilterFieldResolvable(name string) *FilterFieldResolvable {
 	return &FilterFieldResolvable{
 		ID:       "filter-" + name,
 		NameStr:  name,
-		LabelStr: tools.Resolvable[*ctxDriver.Column, string]{IsStatic: true, StaticValue: name},
+		LabelStr: tools.Resolvable[*ctxdriver.Column, string]{IsStatic: true, StaticValue: name},
 	}
 }
 
 // Resolve converts the resolvable field config into its concrete form using the
 // supplied column context.
-func (ff *FilterFieldResolvable) Resolve(ctx *ctxDriver.Column) *FilterField {
+func (ff *FilterFieldResolvable) Resolve(ctx *ctxdriver.Column) *FilterField {
 	// Copy: concrete filters add their Alpine bindings to this map while
 	// rendering, and a static map is shared by every request.
 	attrs := maps.Clone(ff.AttributesMap.Get(ctx))

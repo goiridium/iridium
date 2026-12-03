@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files/util"
 	"github.com/goiridium/iridium/core/form/options"
@@ -31,13 +31,13 @@ func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc 
 			writeFormError(r, w, err)
 			return
 		}
-		runFileUpload(w, r, ctxForm.Erase(ctx), handleOf(v))
+		runFileUpload(w, r, ctxform.Erase(ctx), handleOf(v))
 	}
 }
 
 // runFileUpload answers a file upload, load or removal of the upload field
 // the request names, for the request context ctx of the form v.
-func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxForm.Erased, v *formHandle) {
+func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased, v *formHandle) {
 
 	// TODO - this should be renamed to Upload-FIELD-Name
 	uploadFieldName := ctx.Base.Request.Header.Get("Upload-File-Name")

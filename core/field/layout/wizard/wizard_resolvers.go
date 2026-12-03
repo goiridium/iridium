@@ -3,7 +3,7 @@ package wizard
 import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -17,11 +17,11 @@ func RegisterWizardResolvers[T core.Model]() {
 }
 
 func registerWizardResolvers[T core.Model]() {
-	registry.RegisterContextResolver[*WizardResolvable[T], *WizardConcrete, *ctxForm.Field[T]](
+	registry.RegisterContextResolver[*WizardResolvable[T], *WizardConcrete, *ctxform.Field[T]](
 		resolvers.WizardResolver,
-		func(ctx *ctxForm.Field[T], v *WizardResolvable[T]) (*WizardConcrete, error) {
+		func(ctx *ctxform.Field[T], v *WizardResolvable[T]) (*WizardConcrete, error) {
 			return &WizardConcrete{
-				BaseFormFieldLayoutConcrete: registry.MustResolveConcreteWithContext[*field.BaseFormFieldLayoutResolvable[T], *field.BaseFormFieldLayoutConcrete, *ctxForm.Field[T]](
+				BaseFormFieldLayoutConcrete: registry.MustResolveConcreteWithContext[*field.BaseFormFieldLayoutResolvable[T], *field.BaseFormFieldLayoutConcrete, *ctxform.Field[T]](
 					ctx, resolvers.BaseFormFieldLayoutResolver, v.BaseFormFieldLayoutResolvable,
 				),
 				SkippableBool:  v.SkippableBool.Get(ctx),
@@ -41,11 +41,11 @@ func RegisterWizardStepResolvers[T core.Model]() {
 }
 
 func registerWizardStepResolvers[T core.Model]() {
-	registry.RegisterContextResolver[*WizardStepResolvable[T], *WizardStepConcrete, *ctxForm.Field[T]](
+	registry.RegisterContextResolver[*WizardStepResolvable[T], *WizardStepConcrete, *ctxform.Field[T]](
 		resolvers.WizardStepResolver,
-		func(ctx *ctxForm.Field[T], v *WizardStepResolvable[T]) (*WizardStepConcrete, error) {
+		func(ctx *ctxform.Field[T], v *WizardStepResolvable[T]) (*WizardStepConcrete, error) {
 			return &WizardStepConcrete{
-				BaseFormFieldLayoutConcrete: registry.MustResolveConcreteWithContext[*field.BaseFormFieldLayoutResolvable[T], *field.BaseFormFieldLayoutConcrete, *ctxForm.Field[T]](
+				BaseFormFieldLayoutConcrete: registry.MustResolveConcreteWithContext[*field.BaseFormFieldLayoutResolvable[T], *field.BaseFormFieldLayoutConcrete, *ctxform.Field[T]](
 					ctx, resolvers.BaseFormFieldLayoutResolver, v.BaseFormFieldLayoutResolvable,
 				),
 				LabelStr:       v.LabelStr.Get(ctx),

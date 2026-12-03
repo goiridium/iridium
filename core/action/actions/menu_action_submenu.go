@@ -3,8 +3,8 @@ package actions
 import (
 	"fmt"
 
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/tools"
 )
@@ -80,7 +80,7 @@ func (mar *MenuActionResolvable[Context, T]) HasSubmenu() bool {
 
 // SetDriver sets the driver the action, and every item of its submenu,
 // loads its record with. Not for end user use.
-func (mar *MenuActionResolvable[Context, T]) SetDriver(drFn driver.Resolvable[*ctxDriver.Resolve, T]) {
+func (mar *MenuActionResolvable[Context, T]) SetDriver(drFn driver.Resolvable[*ctxdriver.Resolve, T]) {
 	mar.ActionResolvable.SetDriver(drFn)
 	for _, child := range mar.Children {
 		child.SetDriver(drFn)
@@ -96,7 +96,7 @@ func (mar *MenuActionResolvable[Context, T]) refuseOnTrigger(method string) {
 }
 
 // hasURL reports whether URL or URLFn was set.
-func hasURL[Context ctxBase.CustomContext](url *tools.Resolvable[Context, string]) bool {
+func hasURL[Context ctxbase.CustomContext](url *tools.Resolvable[Context, string]) bool {
 	return url.Resolver != nil || (url.IsStatic && url.StaticValue != "")
 }
 

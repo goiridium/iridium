@@ -6,14 +6,14 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/layout/navigation"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
-func allowIf(allowed bool) func(*ctxPanel.PanelPage) bool {
-	return func(*ctxPanel.PanelPage) bool { return allowed }
+func allowIf(allowed bool) func(*ctxpanel.PanelPage) bool {
+	return func(*ctxpanel.PanelPage) bool { return allowed }
 }
 
 // serveGroup registers group the way the panel does (on every tier of its
@@ -89,7 +89,7 @@ func TestNavGroupCanAccessGuardsUntieredRoutes(t *testing.T) {
 // locked when it asks to (NavShowDenied).
 func TestDeniedNavGroupNavigation(t *testing.T) {
 	pages.RegisterNavResolvers()
-	ctx := ctxPanel.NewPanelPageContext(httptest.NewRequest("GET", "/admin", nil), httptest.NewRecorder())
+	ctx := ctxpanel.NewPanelPageContext(httptest.NewRequest("GET", "/admin", nil), httptest.NewRecorder())
 	build := func(group *pages.PanelNavGroup) *navigation.NavBar {
 		group.NestUnder("")
 		return navigation.NewNavBarWithContext("/admin", []pages.IPanelNavElement{group}, ctx, nil, nil, nil, nil, navigation.NavTopMenu{}, nil)

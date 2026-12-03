@@ -29,7 +29,7 @@ var resourceNamePattern = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 // templateIdentifiers are the package names the resource templates use; a
 // model package with one of these names is imported under another name.
 var templateIdentifiers = map[string]bool{
-	"ctxForm": true, "driver": true, "enum": true, "form": true,
+	"ctxform": true, "driver": true, "enum": true, "form": true,
 	"panel": true, "resource": true, "table": true,
 }
 
@@ -304,7 +304,7 @@ func Details(d driver.IDriver[{{.Model}}]) *form.FormDefinitionResolvable[{{.Mod
 const createTemplate = `package {{.Package}}
 
 import (
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/page/pages"
@@ -314,7 +314,7 @@ import (
 
 // Create adds a record.
 func Create(d driver.IDriver[{{.Model}}]) *pages.PanelFormPage[{{.Model}}] {
-	f := Form(d).Action(func(ctx *ctxForm.FormSubmit[{{.Model}}]) error {
+	f := Form(d).Action(func(ctx *ctxform.FormSubmit[{{.Model}}]) error {
 		_, err := ctx.Save()
 		return err
 	})
@@ -327,7 +327,7 @@ func Create(d driver.IDriver[{{.Model}}]) *pages.PanelFormPage[{{.Model}}] {
 const editTemplate = `package {{.Package}}
 
 import (
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/page/pages"
@@ -337,7 +337,7 @@ import (
 
 // Edit changes a record.
 func Edit(d driver.IDriver[{{.Model}}]) *pages.PanelFormRecordPage[{{.Model}}] {
-	f := Form(d).Action(func(ctx *ctxForm.FormSubmit[{{.Model}}]) error {
+	f := Form(d).Action(func(ctx *ctxform.FormSubmit[{{.Model}}]) error {
 		_, err := ctx.Save()
 		return err
 	})

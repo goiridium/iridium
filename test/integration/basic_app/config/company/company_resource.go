@@ -5,7 +5,7 @@ import (
 	"strconv"
 
 	"github.com/goiridium/iridium-icons/icon/icons"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/enum"
@@ -55,7 +55,7 @@ func NewListPage() pages.IPanelPage {
 func NewViewPage() pages.IPanelPage {
 	return pages.NewPanelFormRecordPage[Company]("view", "{id}/view", GetCompanyForm().Disabled()).
 		Operation(enum.FormOperationView.String()).
-		TitleFn(func(ctx *ctxPanel.PanelPageRecord[Company]) string {
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[Company]) string {
 			return "Viewing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " Company"
 		}).
 		Description("View a company")
@@ -69,7 +69,7 @@ func NewCreatePage() pages.IPanelPage {
 
 func NewEditPage() pages.IPanelPage {
 	return pages.NewPanelFormRecordPage[Company]("edit", "{id}/edit", GetCompanyForm()).
-		TitleFn(func(ctx *ctxPanel.PanelPageRecord[Company]) string {
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[Company]) string {
 			return "Editing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " Company"
 		}).
 		Description("Edit a company")

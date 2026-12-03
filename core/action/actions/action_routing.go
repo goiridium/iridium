@@ -3,7 +3,7 @@ package actions
 import (
 	"strings"
 
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/routes"
 )
 
@@ -38,13 +38,13 @@ func (a *ActionRoute) DeepCopy() *ActionRoute {
 // This is carried through the resolvable and concrete forms of an action, meaning you
 // can register your action after its been resolved or before. Generally, you register
 // your action prior to resolving it since it's info is static.
-type ActionRouting[Context ctxBase.CustomContext] struct {
+type ActionRouting[Context ctxbase.CustomContext] struct {
 	ActionRoute
 	CallbackFn func(ctx Context) error
 	CanFn      func(ctx Context) bool
 }
 
-func NewActionRouting[Context ctxBase.CustomContext](name string) *ActionRouting[Context] {
+func NewActionRouting[Context ctxbase.CustomContext](name string) *ActionRouting[Context] {
 	return &ActionRouting[Context]{
 		ActionRoute: ActionRoute{
 			NameStr: name,

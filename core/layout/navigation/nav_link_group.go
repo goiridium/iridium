@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/routes"
@@ -37,8 +37,8 @@ type NavLinkGroup struct {
 
 // NewNavLinkGroup builds a nav subtree. Pass a panel page context to resolve
 // request-aware metadata; omitting it preserves the legacy static behavior.
-func NewNavLinkGroup(prefix string, navEle pages.IPanelNavElement, contexts ...*ctxPanel.PanelPage) *NavLinkGroup {
-	var ctx *ctxPanel.PanelPage
+func NewNavLinkGroup(prefix string, navEle pages.IPanelNavElement, contexts ...*ctxpanel.PanelPage) *NavLinkGroup {
+	var ctx *ctxpanel.PanelPage
 	if len(contexts) > 0 {
 		ctx = contexts[0]
 	}
@@ -46,12 +46,12 @@ func NewNavLinkGroup(prefix string, navEle pages.IPanelNavElement, contexts ...*
 }
 
 // newNavLinkGroup is the recursive tree builder used by NewNavLinkGroup.
-func newNavLinkGroup(prefix string, navEle pages.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage) *NavLinkGroup {
+func newNavLinkGroup(prefix string, navEle pages.IPanelNavElement, depth int, ctx *ctxpanel.PanelPage) *NavLinkGroup {
 	concrete := pages.ResolveNavElementConcrete(navEle, ctx)
 	return newNavLinkGroupWithConcrete(prefix, navEle, depth, ctx, concrete)
 }
 
-func newNavLinkGroupWithConcrete(prefix string, navEle pages.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage, concrete *pages.PanelNavElementConcrete) *NavLinkGroup {
+func newNavLinkGroupWithConcrete(prefix string, navEle pages.IPanelNavElement, depth int, ctx *ctxpanel.PanelPage, concrete *pages.PanelNavElementConcrete) *NavLinkGroup {
 	return buildNavLinkGroup(prefix, navEle, depth, ctx, concrete, nil)
 }
 
@@ -79,7 +79,7 @@ func keyOfNavElement(element pages.IPanelNavElement) (navElementKey, bool) {
 // buildNavLinkGroup builds navEle's subtree. ancestors holds the elements
 // above it: a child that is one of them (or navEle itself) would repeat the
 // tree forever, so it is left out and logged.
-func buildNavLinkGroup(prefix string, navEle pages.IPanelNavElement, depth int, ctx *ctxPanel.PanelPage, concrete *pages.PanelNavElementConcrete, ancestors []navElementKey) *NavLinkGroup {
+func buildNavLinkGroup(prefix string, navEle pages.IPanelNavElement, depth int, ctx *ctxpanel.PanelPage, concrete *pages.PanelNavElementConcrete, ancestors []navElementKey) *NavLinkGroup {
 	if key, ok := keyOfNavElement(navEle); ok {
 		ancestors = append(slices.Clip(ancestors), key)
 	}

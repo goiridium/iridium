@@ -11,18 +11,18 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gorilla/sessions"
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/gorilla/sessions"
 )
 
 type initialArrayForm struct {
@@ -49,14 +49,14 @@ func TestInitialFormRenderIssuesAnEncryptedStateCheckpoint(t *testing.T) {
 	definition := form.New[TestForm](driver).
 		Operation(enum.FormOperationCreate.String()).
 		Schema(fields.NewInput[TestForm]("Name")).
-		FillState(func(ctx *ctxForm.FormSubmit[TestForm]) error {
+		FillState(func(ctx *ctxform.FormSubmit[TestForm]) error {
 			return ctx.SetStateValue("Name", formstate.Present("Alice"))
 		})
 	resolvable := form.NewFormResolvable("state-checkpoint", definition)
 	request := httptest.NewRequest(http.MethodGet, "/state-checkpoint/form", nil)
 	recorder := httptest.NewRecorder()
 
-	concrete, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	concrete, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxform.FormSubmit[TestForm]](
 		recorder, request, resolvers.FormResolverFill, resolvable,
 	)
 	if err != nil {
@@ -91,12 +91,12 @@ func TestInitialFormRenderRetainsModelArrayValues(t *testing.T) {
 			fields.NewInput[initialArrayForm]("Tags[0]"),
 			fields.NewInput[initialArrayForm]("Tags[1]"),
 		).
-		FillModel(func(*ctxForm.FormSubmit[initialArrayForm]) (*initialArrayForm, error) {
+		FillModel(func(*ctxform.FormSubmit[initialArrayForm]) (*initialArrayForm, error) {
 			return &initialArrayForm{Tags: []string{"first", "second"}}, nil
 		})
 	resolvable := form.NewFormResolvable("array-initial", definition)
 
-	concrete, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[initialArrayForm], *form.FormConcrete, *ctxForm.FormSubmit[initialArrayForm]](
+	concrete, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[initialArrayForm], *form.FormConcrete, *ctxform.FormSubmit[initialArrayForm]](
 		httptest.NewRecorder(),
 		httptest.NewRequest(http.MethodGet, "/array-initial/form", nil),
 		resolvers.FormResolverFill,
@@ -135,12 +135,12 @@ func TestInitialFormRenderAllowsFieldDefaultsForEmptyModelValues(t *testing.T) {
 		Schema(
 			fields.NewInput[TestForm]("Name").DefaultValue("definition default"),
 		).
-		FillModel(func(*ctxForm.FormSubmit[TestForm]) (*TestForm, error) {
+		FillModel(func(*ctxform.FormSubmit[TestForm]) (*TestForm, error) {
 			return &TestForm{}, nil
 		})
 	resolvable := form.NewFormResolvable("empty-model-default", definition)
 
-	concrete, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	concrete, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxform.FormSubmit[TestForm]](
 		httptest.NewRecorder(),
 		httptest.NewRequest(http.MethodGet, "/empty-model-default/form", nil),
 		resolvers.FormResolverFill,
@@ -167,12 +167,12 @@ func TestInitialCreateRenderKeepsFillModelZeroValues(t *testing.T) {
 		Schema(
 			fields.NewInput[TestForm]("Age").DefaultValueAs(42),
 		).
-		FillModel(func(*ctxForm.FormSubmit[TestForm]) (*TestForm, error) {
+		FillModel(func(*ctxform.FormSubmit[TestForm]) (*TestForm, error) {
 			return &TestForm{Age: 0}, nil
 		})
 	resolvable := form.NewFormResolvable("zero-model-default", definition)
 
-	concrete, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	concrete, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxform.FormSubmit[TestForm]](
 		httptest.NewRecorder(),
 		httptest.NewRequest(http.MethodGet, "/zero-model-default/form", nil),
 		resolvers.FormResolverFill,
@@ -195,12 +195,12 @@ func TestInitialEditRenderPreservesZeroModelValues(t *testing.T) {
 		Schema(
 			fields.NewInput[TestForm]("Age").DefaultValueAs(42),
 		).
-		FillModel(func(*ctxForm.FormSubmit[TestForm]) (*TestForm, error) {
+		FillModel(func(*ctxform.FormSubmit[TestForm]) (*TestForm, error) {
 			return &TestForm{Age: 0}, nil
 		})
 	resolvable := form.NewFormResolvable("zero-edit-model", definition)
 
-	concrete, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	concrete, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxform.FormSubmit[TestForm]](
 		httptest.NewRecorder(),
 		httptest.NewRequest(http.MethodGet, "/zero-edit-model/form", nil),
 		resolvers.FormResolverFill,
@@ -234,18 +234,18 @@ func TestLiveRequestRestoresCheckpointAppliesCompleteSubmissionAndRenewsRevision
 		Operation(enum.FormOperationCreate.String()).
 		Schema(fields.NewInput[TestForm]("Name").
 			Live().
-			AfterStateUpdatedAs(func(value []string, _ *ctxForm.Field[TestForm]) ([]string, error) {
+			AfterStateUpdatedAs(func(value []string, _ *ctxform.Field[TestForm]) ([]string, error) {
 				callbackValue = value[0]
 				return []string{"server:" + value[0]}, nil
 			})).
-		FillState(func(ctx *ctxForm.FormSubmit[TestForm]) error {
+		FillState(func(ctx *ctxform.FormSubmit[TestForm]) error {
 			return ctx.SetStateValue("Name", formstate.Present("Alice"))
 		})
 	resolvable := form.NewFormResolvable("state-live", definition)
 
 	initialRecorder := httptest.NewRecorder()
 	initialRequest := httptest.NewRequest(http.MethodGet, "/state-live/form", nil)
-	initial, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	initial, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxform.FormSubmit[TestForm]](
 		initialRecorder, initialRequest, resolvers.FormResolverFill, resolvable,
 	)
 	if err != nil {
@@ -278,7 +278,7 @@ func TestLiveRequestRestoresCheckpointAppliesCompleteSubmissionAndRenewsRevision
 		liveRequest.AddCookie(cookie)
 	}
 	liveRecorder := httptest.NewRecorder()
-	live, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	live, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxform.FormSubmit[TestForm]](
 		liveRecorder, liveRequest, resolvers.FormResolverLive, resolvable,
 	)
 	if err != nil {
@@ -318,7 +318,7 @@ func TestLiveStructuralCommandAddsFirstEmptyRepeaterItem(t *testing.T) {
 	resolvable := form.NewFormResolvable("state-add-empty", definition)
 
 	initialRecorder := httptest.NewRecorder()
-	initial, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	initial, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxform.FormSubmit[TestForm]](
 		initialRecorder,
 		httptest.NewRequest(http.MethodGet, "/state-add-empty/form", nil),
 		resolvers.FormResolverFill,
@@ -356,7 +356,7 @@ func TestLiveStructuralCommandAddsFirstEmptyRepeaterItem(t *testing.T) {
 		liveRequest.AddCookie(cookie)
 	}
 
-	live, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	live, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxform.FormSubmit[TestForm]](
 		httptest.NewRecorder(), liveRequest, resolvers.FormResolverLive, resolvable,
 	)
 	if err != nil {
@@ -403,7 +403,7 @@ func TestLiveStructuralCommandRemovesRepeaterItem(t *testing.T) {
 			Reorderable().
 			Deletable().
 			Schema(fields.NewInput[TestForm]("Name"))).
-		FillState(func(ctx *ctxForm.FormSubmit[TestForm]) error {
+		FillState(func(ctx *ctxform.FormSubmit[TestForm]) error {
 			if err := ctx.SetStateCollection("Items", []string{"item-a", "item-b"}); err != nil {
 				return err
 			}
@@ -416,7 +416,7 @@ func TestLiveStructuralCommandRemovesRepeaterItem(t *testing.T) {
 
 	initialRecorder := httptest.NewRecorder()
 	initialRequest := httptest.NewRequest(http.MethodGet, "/state-remove/form", nil)
-	initial, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	initial, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxform.FormSubmit[TestForm]](
 		initialRecorder, initialRequest, resolvers.FormResolverFill, resolvable,
 	)
 	if err != nil {
@@ -449,7 +449,7 @@ func TestLiveStructuralCommandRemovesRepeaterItem(t *testing.T) {
 		liveRequest.AddCookie(cookie)
 	}
 	liveRecorder := httptest.NewRecorder()
-	live, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	live, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxform.FormSubmit[TestForm]](
 		liveRecorder, liveRequest, resolvers.FormResolverLive, resolvable,
 	)
 	if err != nil {
@@ -492,7 +492,7 @@ func TestLiveStructuralCommandRemovesRepeaterItem(t *testing.T) {
 	for _, cookie := range cookies {
 		liveRequest.AddCookie(cookie)
 	}
-	live, err = registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	live, err = registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxform.FormSubmit[TestForm]](
 		httptest.NewRecorder(), liveRequest, resolvers.FormResolverLive, resolvable,
 	)
 	if err != nil {
@@ -536,7 +536,7 @@ func TestLiveStructuralCommandReordersRepeaterItems(t *testing.T) {
 		Schema(repeater.NewRepeater[TestForm]("Items").
 			Reorderable().
 			Schema(fields.NewInput[TestForm]("Name"))).
-		FillState(func(ctx *ctxForm.FormSubmit[TestForm]) error {
+		FillState(func(ctx *ctxform.FormSubmit[TestForm]) error {
 			if err := ctx.SetStateCollection("Items", []string{"item-a", "item-b"}); err != nil {
 				return err
 			}
@@ -549,7 +549,7 @@ func TestLiveStructuralCommandReordersRepeaterItems(t *testing.T) {
 
 	initialRecorder := httptest.NewRecorder()
 	initialRequest := httptest.NewRequest(http.MethodGet, "/state-reorder/form", nil)
-	initial, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	initial, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxform.FormSubmit[TestForm]](
 		initialRecorder, initialRequest, resolvers.FormResolverFill, resolvable,
 	)
 	if err != nil {
@@ -573,9 +573,9 @@ func TestLiveStructuralCommandReordersRepeaterItems(t *testing.T) {
 		form.StateFieldName: {initial.StateTokenStr},
 		// Reordering the cards keeps each card's value with its stable item ID,
 		// so the positional controls arrive in the opposite order.
-		"Items[0].Name":     {"second"},
-		"Items[1].Name":     {"first"},
-		form.MetaFieldName:  {string(meta)},
+		"Items[0].Name":    {"second"},
+		"Items[1].Name":    {"first"},
+		form.MetaFieldName: {string(meta)},
 	}
 	liveRequest := httptest.NewRequest(http.MethodPost, "/state-reorder/form/live", strings.NewReader(values.Encode()))
 	liveRequest.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -584,7 +584,7 @@ func TestLiveStructuralCommandReordersRepeaterItems(t *testing.T) {
 		liveRequest.AddCookie(cookie)
 	}
 	liveRecorder := httptest.NewRecorder()
-	live, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxForm.FormSubmit[TestForm]](
+	live, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxform.FormSubmit[TestForm]](
 		liveRecorder, liveRequest, resolvers.FormResolverLive, resolvable,
 	)
 	if err != nil {

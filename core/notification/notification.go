@@ -15,7 +15,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/auth/user"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/registry"
@@ -54,7 +54,7 @@ func New(title string) *Notification {
 
 // Send sends this notification to the current request's account, or to its
 // browser when nobody is signed in.
-func (n *Notification) Send(ctx ctxBase.CustomContext) {
+func (n *Notification) Send(ctx ctxbase.CustomContext) {
 	notify(ctx, n)
 }
 
@@ -139,7 +139,7 @@ func isNilRecipient(recipient user.IUser) bool {
 	return false
 }
 
-func notify(ctx ctxBase.CustomContext, notification *Notification) {
+func notify(ctx ctxbase.CustomContext, notification *Notification) {
 	if sse.GlobalBroker == nil {
 		return
 	}
@@ -177,7 +177,7 @@ func (w *notificationResponseWriter) Write(body []byte) (int, error) {
 
 func (w *notificationResponseWriter) WriteHeader(int) {}
 
-func newRecipientNotificationContext(recipient user.IUser) ctxBase.Context {
+func newRecipientNotificationContext(recipient user.IUser) ctxbase.Context {
 	requestContext := stdcontext.WithValue(stdcontext.Background(), ctxkeys.User, recipient)
 	// Render in the recipient's language, as the Lang middleware would for
 	// their own requests, not in the sender's or the app's default.
@@ -192,7 +192,7 @@ func newRecipientNotificationContext(recipient user.IUser) ctxBase.Context {
 		Header: make(http.Header),
 	}).WithContext(requestContext)
 	writer := &notificationResponseWriter{header: make(http.Header)}
-	return ctxBase.NewContext(request, writer)
+	return ctxbase.NewContext(request, writer)
 }
 
 func (n *Notification) Component() templ.Component {

@@ -9,9 +9,9 @@ import (
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/enum"
@@ -205,7 +205,7 @@ func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[Ci
 		BulkActions(
 			tableactions.NewBulkAction[City]("verify-selected").
 				Label("Verify selected").
-				Callback(func(ctx *ctxTable.TableBulkAction[City]) error {
+				Callback(func(ctx *ctxtable.TableBulkAction[City]) error {
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Selected-Count", strconv.Itoa(len(ctx.Models)))
 					return nil
 				}),
@@ -224,7 +224,7 @@ func getCityShortcutTable(driver *gormdriver.GormDriver[City]) *table.TableDefin
 			tableactions.NewHeaderAction[City]("shortcut-new").
 				Label("New").
 				Shortcut("N").
-				Callback(func(ctx *ctxTable.Table[City]) error {
+				Callback(func(ctx *ctxtable.Table[City]) error {
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Shortcut", "new")
 					return nil
 				}),
@@ -232,13 +232,13 @@ func getCityShortcutTable(driver *gormdriver.GormDriver[City]) *table.TableDefin
 				Label("Add note").
 				ModalForm(form.New[City](driver).
 					Schema(fields.NewInput[City]("Notes")).
-					Action(func(ctx *ctxForm.FormSubmit[City]) error { return nil })),
+					Action(func(ctx *ctxform.FormSubmit[City]) error { return nil })),
 		).
 		RowActions(
 			tableactions.NewRowAction[City]("shortcut-edit").
 				Label("Edit").
 				Shortcut("E").
-				Callback(func(ctx *ctxTable.TableRowAction[City]) error {
+				Callback(func(ctx *ctxtable.TableRowAction[City]) error {
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Shortcut", "edit-"+strconv.Itoa(int(ctx.Model.ID)))
 					return nil
 				}),
@@ -269,7 +269,7 @@ func getCityModalForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionR
 				Numeric().
 				Live().
 				Debounce(150*time.Millisecond).
-				AfterStateUpdatedAs(func(state int, ctx *ctxForm.Field[City]) (int, error) {
+				AfterStateUpdatedAs(func(state int, ctx *ctxform.Field[City]) (int, error) {
 					if state > 0 {
 						_ = ctx.Set("Description", "population set")
 					}
@@ -321,7 +321,7 @@ func getCityForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolv
 				Draggable().
 				Deletable(),
 		).
-		Action(func(ctx *ctxForm.FormSubmit[City]) error {
+		Action(func(ctx *ctxform.FormSubmit[City]) error {
 			_, err := ctx.Save()
 			return err
 		})
@@ -354,7 +354,7 @@ func newInfiniteListPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 func newViewPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 	return pages.NewPanelFormRecordPage[City]("view", "{id}/view", getCityForm(driver).Disabled()).
 		Operation(enum.FormOperationView.String()).
-		TitleFn(func(ctx *ctxPanel.PanelPageRecord[City]) string {
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[City]) string {
 			return "Viewing #" + strconv.Itoa(int(ctx.Model.ID)) + " City"
 		}).
 		Description("Viewing a city")
@@ -368,7 +368,7 @@ func newCreatePage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 
 func newEditPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 	return pages.NewPanelFormRecordPage[City]("edit", "{id}/edit", getCityForm(driver)).
-		TitleFn(func(ctx *ctxPanel.PanelPageRecord[City]) string {
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[City]) string {
 			return "Editing #" + strconv.Itoa(int(ctx.Model.ID)) + " City"
 		}).
 		Description("Edit a city")
@@ -438,7 +438,7 @@ func newLayoutPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 // items in the draft. Values live in form state only; the test never submits.
 func getRepeaterForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
 	return form.New[City](driver).
-		FillState(func(ctx *ctxForm.FormSubmit[City]) error {
+		FillState(func(ctx *ctxform.FormSubmit[City]) error {
 			if err := ctx.SetStateCollection("Items", []string{"item-a", "item-b", "item-c"}); err != nil {
 				return err
 			}
@@ -484,7 +484,7 @@ func getRepeaterForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionRe
 						DefaultMinute(0),
 				),
 		).
-		Action(func(ctx *ctxForm.FormSubmit[City]) error {
+		Action(func(ctx *ctxform.FormSubmit[City]) error {
 			return nil
 		})
 }
@@ -497,7 +497,7 @@ func newRepeaterPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 
 func newRepeaterValidationPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 	definition := form.New[City](driver).
-		FillState(func(ctx *ctxForm.FormSubmit[City]) error {
+		FillState(func(ctx *ctxform.FormSubmit[City]) error {
 			return ctx.SetStateCollection("Items", []string{"item-a"})
 		}).
 		Schema(
@@ -505,7 +505,7 @@ func newRepeaterValidationPage(driver *gormdriver.GormDriver[City]) pages.IPanel
 				Deletable().
 				Schema(fields.NewInput[City]("Name").Required()),
 		).
-		Action(func(ctx *ctxForm.FormSubmit[City]) error { return nil })
+		Action(func(ctx *ctxform.FormSubmit[City]) error { return nil })
 	return pages.NewPanelFormPage[City]("repeater-validation", "repeater-validation", definition).
 		Title("Repeater Validation Test")
 }
@@ -514,7 +514,7 @@ func newRepeaterValidationPage(driver *gormdriver.GormDriver[City]) pages.IPanel
 // pairs in the draft. Its action saves nothing.
 func newKeyValuePage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 	definition := form.New[City](driver).
-		FillState(func(ctx *ctxForm.FormSubmit[City]) error {
+		FillState(func(ctx *ctxform.FormSubmit[City]) error {
 			if err := ctx.SetStateCollection("Attributes", []string{"attr-a", "attr-b", "attr-c"}); err != nil {
 				return err
 			}
@@ -533,7 +533,7 @@ func newKeyValuePage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 				Label("Attributes").
 				Reorderable(),
 		).
-		Action(func(ctx *ctxForm.FormSubmit[City]) error { return nil })
+		Action(func(ctx *ctxform.FormSubmit[City]) error { return nil })
 	return pages.NewPanelFormPage[City]("key-value", "key-value", definition).
 		Title("Key-value Test")
 }
@@ -559,7 +559,7 @@ func newDatesPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 func newReadOnlyPickerPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 	definition := form.New[City](driver).
 		RerenderAfterSubmit().
-		FillState(func(ctx *ctxForm.FormSubmit[City]) error {
+		FillState(func(ctx *ctxform.FormSubmit[City]) error {
 			return ctx.SetStateValue("Occurrences", formstate.Present(
 				"2026-09-22T09:30:00.000",
 				"2026-09-24T09:30:00.000",
@@ -572,7 +572,7 @@ func newReadOnlyPickerPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage
 				ShowTime().
 				ReadOnly(),
 		).
-		Action(func(ctx *ctxForm.FormSubmit[City]) error { return nil })
+		Action(func(ctx *ctxform.FormSubmit[City]) error { return nil })
 	return pages.NewPanelFormPage[City]("read-only-picker", "read-only-picker", definition).
 		Title("Read-only Picker Test")
 }

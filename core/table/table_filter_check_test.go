@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
@@ -52,7 +52,7 @@ func TestTableFiltersTheDriverCannotApplyAreReported(t *testing.T) {
 	previousEnv := config.Config.AppEnv
 	t.Cleanup(func() { config.Config.AppEnv = previousEnv })
 	dynamic := table.New[renderedTableModel](nil).ID("events").
-		DriverFn(func(*ctxDriver.TableResolve) (driver.IDriver[renderedTableModel], error) {
+		DriverFn(func(*ctxdriver.TableResolve) (driver.IDriver[renderedTableModel], error) {
 			return slicedriver.New(&rows, nil), nil
 		}).
 		Columns(columns.NewText[renderedTableModel]("Status")).

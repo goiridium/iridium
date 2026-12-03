@@ -9,8 +9,8 @@ import (
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/traits"
-	"github.com/goiridium/iridium/core/context/ctxWidget"
-	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/context/ctxwidget"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/widget"
@@ -20,18 +20,18 @@ import (
 
 type TableWidgetResolvable[M core.Model] struct {
 	// Todo - we may need additional resolution options for the table widget. May or may not... Leaving hardcoded to Widget for now.
-	widget.WidgetResolvable[*ctxWidget.Widget]
+	widget.WidgetResolvable[*ctxwidget.Widget]
 	Table *table.TableResolvable[M]
 }
 
-func (rw *TableWidgetResolvable[M]) Resolve(ctx *ctxWidget.Widget) widget.IWidgetConcrete {
-	return registry.MustResolveConcreteWithContext[*TableWidgetResolvable[M], *TableWidgetInstance, *ctxWidget.Widget](
+func (rw *TableWidgetResolvable[M]) Resolve(ctx *ctxwidget.Widget) widget.IWidgetConcrete {
+	return registry.MustResolveConcreteWithContext[*TableWidgetResolvable[M], *TableWidgetInstance, *ctxwidget.Widget](
 		ctx, resolvers.TableWidgetResolver, rw,
 	)
 }
 
 func (rw *TableWidgetResolvable[M]) ResolveViaRequest(r *http.Request, w http.ResponseWriter) widget.IWidgetConcrete {
-	return registry.MustResolveConcreteWithRequest[*TableWidgetResolvable[M], *TableWidgetInstance, *ctxWidget.Widget](
+	return registry.MustResolveConcreteWithRequest[*TableWidgetResolvable[M], *TableWidgetInstance, *ctxwidget.Widget](
 		w, r, resolvers.TableWidgetResolver, rw,
 	)
 }
@@ -42,7 +42,7 @@ func New[M core.Model](slug string, definition *table.TableDefinition[M]) *Table
 		slug = "/" + slug
 	}
 	return &TableWidgetResolvable[M]{
-		WidgetResolvable: *widget.NewWidget[*ctxWidget.Widget](slug),
+		WidgetResolvable: *widget.NewWidget[*ctxwidget.Widget](slug),
 		Table:            table.NewTableResolvable[M](slug, definition),
 	}
 }
@@ -54,7 +54,7 @@ func (rw *TableWidgetResolvable[M]) Component(w http.ResponseWriter, r *http.Req
 	if rw.HiddenFor(w, r) {
 		return templ.NopComponent
 	}
-	return registry.MustResolveComponentFromResolvableWithRequest[*TableWidgetResolvable[M], *TableWidgetInstance, *ctxWidget.Widget](
+	return registry.MustResolveComponentFromResolvableWithRequest[*TableWidgetResolvable[M], *TableWidgetInstance, *ctxwidget.Widget](
 		w, r, resolvers.TableWidgetResolver, views.TableWidget, rw,
 	)
 }
@@ -92,7 +92,7 @@ func (rw *TableWidgetResolvable[M]) Label(label string) *TableWidgetResolvable[M
 }
 
 // LabelFn is a callback wrapper for Label.
-func (rw *TableWidgetResolvable[M]) LabelFn(fn func(ctx *ctxWidget.Widget) string) *TableWidgetResolvable[M] {
+func (rw *TableWidgetResolvable[M]) LabelFn(fn func(ctx *ctxwidget.Widget) string) *TableWidgetResolvable[M] {
 	tools.SetFieldValue(&rw.LabelStr, fn)
 	return rw
 }
@@ -107,7 +107,7 @@ func (rw *TableWidgetResolvable[M]) Hidden(on ...bool) *TableWidgetResolvable[M]
 
 // HiddenFn is a callback wrapper for Hidden, for example to hide the widget
 // from some users. It is checked again on every request to the widget's routes.
-func (rw *TableWidgetResolvable[M]) HiddenFn(fn func(ctx *ctxWidget.Widget) bool) *TableWidgetResolvable[M] {
+func (rw *TableWidgetResolvable[M]) HiddenFn(fn func(ctx *ctxwidget.Widget) bool) *TableWidgetResolvable[M] {
 	tools.SetFieldValue(&rw.HiddenBool, fn)
 	return rw
 }
@@ -121,8 +121,8 @@ func (rw *TableWidgetResolvable[M]) Visible(on ...bool) *TableWidgetResolvable[M
 
 // VisibleFn is a callback wrapper for Visible. It is checked again on every
 // request to the widget's routes.
-func (rw *TableWidgetResolvable[M]) VisibleFn(fn func(ctx *ctxWidget.Widget) bool) *TableWidgetResolvable[M] {
-	tools.SetFieldValue(&rw.HiddenBool, func(ctx *ctxWidget.Widget) bool {
+func (rw *TableWidgetResolvable[M]) VisibleFn(fn func(ctx *ctxwidget.Widget) bool) *TableWidgetResolvable[M] {
+	tools.SetFieldValue(&rw.HiddenBool, func(ctx *ctxwidget.Widget) bool {
 		return !fn(ctx)
 	})
 	return rw
@@ -138,7 +138,7 @@ func (rw *TableWidgetResolvable[M]) Span(span map[string]int) *TableWidgetResolv
 
 // SpanFixed is shorthand for the same span at every breakpoint.
 func (rw *TableWidgetResolvable[M]) SpanFixed(span int) *TableWidgetResolvable[M] {
-	tools.SetFieldValue(&rw.ColumnSpanMap, fieldUtil.ColumnSpanFixed(span))
+	tools.SetFieldValue(&rw.ColumnSpanMap, fieldutil.ColumnSpanFixed(span))
 	return rw
 }
 

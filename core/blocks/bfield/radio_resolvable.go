@@ -3,11 +3,11 @@ package bfield
 import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/tools"
 )
 
-type RadioBlockResolvable[Ctx ctxBase.CustomContext] struct {
+type RadioBlockResolvable[Ctx ctxbase.CustomContext] struct {
 	OptionsArr       tools.Resolvable[Ctx, collections.IOrderedMap[string, string]]
 	OptionAttributes tools.Resolvable[Ctx, map[string]templ.Attributes]
 	DescriptionsArr  tools.Resolvable[Ctx, map[string]string]
@@ -15,7 +15,7 @@ type RadioBlockResolvable[Ctx ctxBase.CustomContext] struct {
 	MultipleBool     tools.Resolvable[Ctx, bool]
 }
 
-func NewRadioBlockResolvable[Ctx ctxBase.CustomContext]() *RadioBlockResolvable[Ctx] {
+func NewRadioBlockResolvable[Ctx ctxbase.CustomContext]() *RadioBlockResolvable[Ctx] {
 	return &RadioBlockResolvable[Ctx]{
 		OptionsArr:       tools.Resolvable[Ctx, collections.IOrderedMap[string, string]]{StaticValue: collections.NewOrderedMap[string, string]()},
 		OptionAttributes: tools.Resolvable[Ctx, map[string]templ.Attributes]{},

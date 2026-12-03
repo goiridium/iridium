@@ -3,13 +3,13 @@ package rules
 import (
 	"time"
 
-	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/globals"
 	"github.com/goiridium/iridium/i18n"
 )
 
-func parseDateTime(ctx ctxRules.ICtxRule, value string) (time.Time, error) {
-	if parser, ok := ctx.(ctxRules.IDateTimeStateParser); ok {
+func parseDateTime(ctx ctxrules.ICtxRule, value string) (time.Time, error) {
+	if parser, ok := ctx.(ctxrules.IDateTimeStateParser); ok {
 		return parser.ParseDateTimeState(value)
 	}
 	return time.Parse(globals.DateTimeLocalMilli, value)
@@ -18,8 +18,8 @@ func parseDateTime(ctx ctxRules.ICtxRule, value string) (time.Time, error) {
 // displayDateTime writes a date rule's bound for its message: as the field's
 // wall-clock time when the context can say, without a zone name, and without
 // a time of day at midnight or a date for a clock-only bound.
-func displayDateTime(ctx ctxRules.ICtxRule, bound time.Time) string {
-	if formatter, ok := ctx.(ctxRules.IDateTimeStateFormatter); ok {
+func displayDateTime(ctx ctxrules.ICtxRule, bound time.Time) string {
+	if formatter, ok := ctx.(ctxrules.IDateTimeStateFormatter); ok {
 		if state, err := formatter.FormatDateTimeState(bound); err == nil {
 			if local, err := time.Parse(globals.DateTimeLocalMilli, state); err == nil {
 				bound = local
@@ -45,9 +45,9 @@ func displayDateTime(ctx ctxRules.ICtxRule, bound time.Time) string {
 // the date it is written with, at midnight UTC, and a time-only field's its
 // clock on 0000-01-01, as MinDate and MaxDate compare them. Without a codec
 // the bound is kept.
-func fieldBound(ctx ctxRules.ICtxRule, bound time.Time) time.Time {
-	formatter, formats := ctx.(ctxRules.IDateTimeStateFormatter)
-	parser, parses := ctx.(ctxRules.IDateTimeStateParser)
+func fieldBound(ctx ctxrules.ICtxRule, bound time.Time) time.Time {
+	formatter, formats := ctx.(ctxrules.IDateTimeStateFormatter)
+	parser, parses := ctx.(ctxrules.IDateTimeStateParser)
 	if !formats || !parses {
 		return bound
 	}
@@ -62,7 +62,7 @@ func fieldBound(ctx ctxRules.ICtxRule, bound time.Time) time.Time {
 	return held
 }
 
-func dateTimeMatches(ctx ctxRules.ICtxRule, value string, valid func(time.Time) bool) bool {
+func dateTimeMatches(ctx ctxrules.ICtxRule, value string, valid func(time.Time) bool) bool {
 	parsed, err := parseDateTime(ctx, value)
 	if err != nil {
 		return false
@@ -73,7 +73,7 @@ func dateTimeMatches(ctx ctxRules.ICtxRule, value string, valid func(time.Time) 
 // DateTime fails if any non-empty value cannot be parsed as a datetime string (RFC3339 milli, no timezone).
 func DateTime() *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -88,12 +88,12 @@ func DateTime() *Rule {
 }
 
 // DateTimeFn runs DateTime only when the callback returns true.
-func DateTimeFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, DateTime()) }
+func DateTimeFn(fn func(ctx ctxrules.ICtxRule) bool) *Rule { return Conditional(fn, DateTime()) }
 
 // Date fails if any non-empty value cannot be parsed as a date (YYYY-MM-DD).
 func Date() *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -108,14 +108,14 @@ func Date() *Rule {
 }
 
 // DateFn runs Date only when the callback returns true.
-func DateFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Date()) }
+func DateFn(fn func(ctx ctxrules.ICtxRule) bool) *Rule { return Conditional(fn, Date()) }
 
 // Time fails if any non-empty value is not a time of day: HH:MM, HH:MM:SS,
 // or a clock the field reads from its own format (a time-only field posts
 // 0001-01-01THH:MM:SS.000). A value with a date is not a time of day.
 func Time() *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -131,13 +131,13 @@ func Time() *Rule {
 
 // isTimeOfDay reports whether value is a clock: written as one, or read by
 // the field as one (on year 0 or 1, where time-only values live).
-func isTimeOfDay(ctx ctxRules.ICtxRule, value string) bool {
+func isTimeOfDay(ctx ctxrules.ICtxRule, value string) bool {
 	for _, layout := range []string{"15:04", "15:04:05"} {
 		if _, err := time.Parse(layout, value); err == nil {
 			return true
 		}
 	}
-	parser, ok := ctx.(ctxRules.IDateTimeStateParser)
+	parser, ok := ctx.(ctxrules.IDateTimeStateParser)
 	if !ok {
 		return false
 	}
@@ -146,14 +146,14 @@ func isTimeOfDay(ctx ctxRules.ICtxRule, value string) bool {
 }
 
 // TimeFn runs Time only when the callback returns true.
-func TimeFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Time()) }
+func TimeFn(fn func(ctx ctxrules.ICtxRule) bool) *Rule { return Conditional(fn, Time()) }
 
 // TimeAfter fails if any non-empty value is not strictly after min. The date
 // rules compare their bound as the field holds its values (see fieldBound):
 // on a date-only field, as the calendar date the bound is written with.
 func TimeAfter(min time.Time) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -168,9 +168,9 @@ func TimeAfter(min time.Time) *Rule {
 }
 
 // TimeAfterFn is the dynamic variant of TimeAfter; resolves the minimum time per request.
-func TimeAfterFn(fn func(ctx ctxRules.ICtxRule) (min time.Time, run bool)) *Rule {
+func TimeAfterFn(fn func(ctx ctxrules.ICtxRule) (min time.Time, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			min, run := fn(ctx)
 			if !run {
 				return nil
@@ -184,7 +184,7 @@ func TimeAfterFn(fn func(ctx ctxRules.ICtxRule) (min time.Time, run bool)) *Rule
 func TimeAfterOrEqual(min time.Time) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -199,9 +199,9 @@ func TimeAfterOrEqual(min time.Time) *Rule {
 }
 
 // TimeAfterOrEqualFn is the dynamic variant of TimeAfterOrEqual; resolves the minimum time per request.
-func TimeAfterOrEqualFn(fn func(ctx ctxRules.ICtxRule) (min time.Time, run bool)) *Rule {
+func TimeAfterOrEqualFn(fn func(ctx ctxrules.ICtxRule) (min time.Time, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			min, run := fn(ctx)
 			if !run {
 				return nil
@@ -214,7 +214,7 @@ func TimeAfterOrEqualFn(fn func(ctx ctxRules.ICtxRule) (min time.Time, run bool)
 // TimeBefore fails if any non-empty value is not strictly before max.
 func TimeBefore(max time.Time) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -229,9 +229,9 @@ func TimeBefore(max time.Time) *Rule {
 }
 
 // TimeBeforeFn is the dynamic variant of TimeBefore; resolves the maximum time per request.
-func TimeBeforeFn(fn func(ctx ctxRules.ICtxRule) (max time.Time, run bool)) *Rule {
+func TimeBeforeFn(fn func(ctx ctxrules.ICtxRule) (max time.Time, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			max, run := fn(ctx)
 			if !run {
 				return nil
@@ -245,7 +245,7 @@ func TimeBeforeFn(fn func(ctx ctxRules.ICtxRule) (max time.Time, run bool)) *Rul
 func TimeBeforeOrEqual(max time.Time) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -260,9 +260,9 @@ func TimeBeforeOrEqual(max time.Time) *Rule {
 }
 
 // TimeBeforeOrEqualFn is the dynamic variant of TimeBeforeOrEqual; resolves the maximum time per request.
-func TimeBeforeOrEqualFn(fn func(ctx ctxRules.ICtxRule) (max time.Time, run bool)) *Rule {
+func TimeBeforeOrEqualFn(fn func(ctx ctxrules.ICtxRule) (max time.Time, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			max, run := fn(ctx)
 			if !run {
 				return nil
@@ -276,7 +276,7 @@ func TimeBeforeOrEqualFn(fn func(ctx ctxRules.ICtxRule) (max time.Time, run bool
 func TimeEquals(exact time.Time) *Rule {
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -291,9 +291,9 @@ func TimeEquals(exact time.Time) *Rule {
 }
 
 // TimeEqualsFn is the dynamic variant of TimeEquals; resolves the exact time per request.
-func TimeEqualsFn(fn func(ctx ctxRules.ICtxRule) (exact time.Time, run bool)) *Rule {
+func TimeEqualsFn(fn func(ctx ctxrules.ICtxRule) (exact time.Time, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			exact, run := fn(ctx)
 			if !run {
 				return nil
@@ -321,7 +321,7 @@ func TimeInDates(allowed []time.Time) *Rule {
 
 	return &Rule{
 		CurrentlyRequired: false,
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -340,9 +340,9 @@ func TimeInDates(allowed []time.Time) *Rule {
 }
 
 // TimeInDatesFn is the dynamic variant of TimeInDates.
-func TimeInDatesFn(fn func(ctx ctxRules.ICtxRule) (allowed []time.Time, run bool)) *Rule {
+func TimeInDatesFn(fn func(ctx ctxrules.ICtxRule) (allowed []time.Time, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			allowed, run := fn(ctx)
 			if !run {
 				return nil
@@ -355,7 +355,7 @@ func TimeInDatesFn(fn func(ctx ctxRules.ICtxRule) (allowed []time.Time, run bool
 // HourIncrement fails if the hour component of the datetime is not a multiple of increment.
 func HourIncrement(increment uint) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			if increment == 0 || increment == 1 {
 				return nil
 			}
@@ -374,9 +374,9 @@ func HourIncrement(increment uint) *Rule {
 }
 
 // HourIncrementFn is the dynamic variant of HourIncrement; resolves the increment per request.
-func HourIncrementFn(fn func(ctx ctxRules.ICtxRule) (increment uint, run bool)) *Rule {
+func HourIncrementFn(fn func(ctx ctxrules.ICtxRule) (increment uint, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			increment, run := fn(ctx)
 			if !run {
 				return nil
@@ -389,7 +389,7 @@ func HourIncrementFn(fn func(ctx ctxRules.ICtxRule) (increment uint, run bool)) 
 // MinuteIncrement fails if the minute component of the datetime is not a multiple of increment.
 func MinuteIncrement(increment uint) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			if increment == 0 || increment == 1 {
 				return nil
 			}
@@ -408,9 +408,9 @@ func MinuteIncrement(increment uint) *Rule {
 }
 
 // MinuteIncrementFn is the dynamic variant of MinuteIncrement; resolves the increment per request.
-func MinuteIncrementFn(fn func(ctx ctxRules.ICtxRule) (increment uint, run bool)) *Rule {
+func MinuteIncrementFn(fn func(ctx ctxrules.ICtxRule) (increment uint, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			increment, run := fn(ctx)
 			if !run {
 				return nil

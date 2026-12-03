@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -15,8 +15,8 @@ import (
 // spellcheck when it was on. Whether spell checking was set, on or off, now
 // reaches the view; unset, the browser still decides.
 func TestTextAreaSpellCheckFnCanTurnSpellCheckingOff(t *testing.T) {
-	ctx := &ctxForm.Field[inputResolvableModel]{
-		FormSubmit: *ctxForm.NewFormSubmitContext[inputResolvableModel](
+	ctx := &ctxform.Field[inputResolvableModel]{
+		FormSubmit: *ctxform.NewFormSubmitContext[inputResolvableModel](
 			httptest.NewRequest("GET", "/", nil), httptest.NewRecorder(), &inputResolvableModel{}, enum.FormOperationCreate, nil,
 		),
 	}
@@ -26,7 +26,7 @@ func TestTextAreaSpellCheckFnCanTurnSpellCheckingOff(t *testing.T) {
 	}{
 		"unset":     {NewTextArea[inputResolvableModel]("Notes"), false, false},
 		"on":        {NewTextArea[inputResolvableModel]("Notes").SpellCheck(), true, true},
-		"fn, false": {NewTextArea[inputResolvableModel]("Notes").SpellCheckFn(func(*ctxForm.Field[inputResolvableModel]) bool { return false }), true, false},
+		"fn, false": {NewTextArea[inputResolvableModel]("Notes").SpellCheckFn(func(*ctxform.Field[inputResolvableModel]) bool { return false }), true, false},
 	} {
 		concrete, err := registry.ResolveConcreteWithContext[*TextAreaResolvable[inputResolvableModel], *TextAreaConcrete](ctx, resolvers.TextAreaResolver, tc.textArea)
 		if err != nil {

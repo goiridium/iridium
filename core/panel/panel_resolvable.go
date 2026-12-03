@@ -11,10 +11,10 @@ import (
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/action/traits"
-	"github.com/goiridium/iridium/core/context/ctxAction"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxaction"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/layout/menu"
 	"github.com/goiridium/iridium/core/layout/navigation"
@@ -74,21 +74,21 @@ type Panel struct {
 	routeObserver          func(string)
 	muxStack               *wrapper.PanelMuxStack
 	LoginMux               wrapper.IMux
-	UserMenuObj            *menu.MenuResolvable[*ctxPanel.PanelMenu, any]
-	HeaderActionsArr       []*actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]
+	UserMenuObj            *menu.MenuResolvable[*ctxpanel.PanelMenu, any]
+	HeaderActionsArr       []*actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]
 	HeaderTemplComponents  []templ.Component
 	topBarVisibility       TopBarVisibility
-	topBarRevealableFn     func(ctx *ctxBase.Context) bool
+	topBarRevealableFn     func(ctx *ctxbase.Context) bool
 	hideCollapser          bool
 	hideThemeSwitcher      bool
 	hideSidebarSwitcher    bool
 	sidebarStyle           SidebarStyle
-	sidebarStyleFn         func(ctx *ctxBase.Context) SidebarStyle
+	sidebarStyleFn         func(ctx *ctxbase.Context) SidebarStyle
 	persistedNotifications notification.PersistedCentre
 	SSEBroker              *sse.Broker
 	IsAuthenticated        bool
 	NavTopMenu             navigation.NavTopMenu
-	navTopAction           *actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]
+	navTopAction           *actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]
 	navGroupOrder          map[string]int
 	showDeniedNavigation   bool
 }
@@ -120,7 +120,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	var concreteActions, priorityActions []actions.IActionConcrete
 	for _, act := range a.HeaderActionsArr {
 		// An action that can't resolve for this request is left out.
-		if concrete := act.Resolve(&ctxAction.Action{Context: ctxBase.NewContext(r, w)}); concrete != nil {
+		if concrete := act.Resolve(&ctxaction.Action{Context: ctxbase.NewContext(r, w)}); concrete != nil {
 			concreteActions = append(concreteActions, concrete)
 			if act.IsPriority() {
 				priorityActions = append(priorityActions, concrete)
@@ -130,15 +130,15 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 
 	var concreteMenu *menu.MenuConcrete
 	if a.UserMenuObj != nil {
-		concreteMenu = a.UserMenuObj.ResolveToConcrete(&ctxPanel.PanelMenu{
-			Context: ctxBase.NewContext(r, w),
+		concreteMenu = a.UserMenuObj.ResolveToConcrete(&ctxpanel.PanelMenu{
+			Context: ctxbase.NewContext(r, w),
 		})
 	}
 
 	headerComponents := GetDefaultHeaderTemplComponents(a.hideThemeSwitcher, a.hideSidebarSwitcher)
 	var persistedTrigger, persistedEntry, persistedCentre templ.Component
 	if a.persistedNotifications != nil {
-		ctx := ctxBase.NewContext(r, w)
+		ctx := ctxbase.NewContext(r, w)
 		if account, ok := ctx.User(); ok {
 			count, err := a.persistedNotifications.UnreadCount(account.GetID())
 			if err != nil {
@@ -154,8 +154,8 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 
 	navTopMenu := a.NavTopMenu.WithAppDefaults()
 	if a.navTopAction != nil {
-		resolvedAction := a.navTopAction.Resolve(&ctxAction.Action{
-			Context: ctxBase.NewContext(r, w),
+		resolvedAction := a.navTopAction.Resolve(&ctxaction.Action{
+			Context: ctxbase.NewContext(r, w),
 		})
 		if resolvedAction != nil && !resolvedAction.GetButtonBlock().IsHidden() {
 			actionAttributes := resolvedAction.GetButtonBlock().AttributesMap
@@ -176,7 +176,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	navBar := navigation.NewNavBarWithContext(
 		a.path,
 		navElements,
-		ctxPanel.NewPanelPageContext(r, w),
+		ctxpanel.NewPanelPageContext(r, w),
 		concreteMenu,
 		concreteActions,
 		headerComponents,
@@ -216,7 +216,7 @@ func (a *Panel) resolveTopBarVisibility(w http.ResponseWriter, r *http.Request) 
 	if a.topBarRevealableFn == nil {
 		return a.topBarVisibility
 	}
-	ctx := ctxBase.NewContext(r, w)
+	ctx := ctxbase.NewContext(r, w)
 	if a.topBarRevealableFn(&ctx) {
 		return TopBarRevealable
 	}
@@ -333,7 +333,7 @@ func (a *Panel) RevealTopBar(on ...bool) *Panel {
 }
 
 // RevealTopBarFn makes the page header revealable when the callback returns true.
-func (a *Panel) RevealTopBarFn(fn func(ctx *ctxBase.Context) bool) *Panel {
+func (a *Panel) RevealTopBarFn(fn func(ctx *ctxbase.Context) bool) *Panel {
 	a.topBarRevealableFn = fn
 	return a
 }
@@ -385,7 +385,7 @@ func (a *Panel) SidebarStyle(style SidebarStyle) *Panel {
 // the signed-in user's settings. It takes precedence over SidebarStyle; a value
 // other than SidebarTraditional means SidebarModern. SidebarStyleFn(nil) goes
 // back to SidebarStyle.
-func (a *Panel) SidebarStyleFn(fn func(ctx *ctxBase.Context) SidebarStyle) *Panel {
+func (a *Panel) SidebarStyleFn(fn func(ctx *ctxbase.Context) SidebarStyle) *Panel {
 	a.sidebarStyleFn = fn
 	return a
 }
@@ -394,7 +394,7 @@ func (a *Panel) resolveSidebarStyle(w http.ResponseWriter, r *http.Request) Side
 	if a.sidebarStyleFn == nil {
 		return normalSidebarStyle(a.sidebarStyle)
 	}
-	ctx := ctxBase.NewContext(r, w)
+	ctx := ctxbase.NewContext(r, w)
 	return normalSidebarStyle(a.sidebarStyleFn(&ctx))
 }
 
@@ -459,7 +459,7 @@ const (
 	headerActionsRoutes = "panel/header-actions"
 )
 
-func (a *Panel) UserMenu(menu *menu.MenuResolvable[*ctxPanel.PanelMenu, any]) *Panel {
+func (a *Panel) UserMenu(menu *menu.MenuResolvable[*ctxpanel.PanelMenu, any]) *Panel {
 	a.UserMenuObj = menu
 	a.Actionable.RemoveSource(userMenuRoutes)
 	a.Actionable.PrefixedSubActionableFrom(userMenuRoutes, "", menu.Actionable)
@@ -467,7 +467,7 @@ func (a *Panel) UserMenu(menu *menu.MenuResolvable[*ctxPanel.PanelMenu, any]) *P
 }
 
 // HeaderActions replaces the panel's header actions with the provided set.
-func (a *Panel) HeaderActions(actions ...*actions.ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) *Panel {
+func (a *Panel) HeaderActions(actions ...*actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]) *Panel {
 	a.Actionable.RemoveSource(headerActionsRoutes)
 	for _, act := range actions {
 		a.Actionable.PrefixedSubActionableFrom(headerActionsRoutes, "", act.Actionable)
@@ -674,7 +674,7 @@ func (a *Panel) authorizeSSE(stream http.Handler) http.Handler {
 		}
 		// The user the broker registers the stream for (ctx.User reads the
 		// session when no middleware has set one).
-		ctx := ctxBase.NewContext(subject, &discardResponseWriter{header: http.Header{}})
+		ctx := ctxbase.NewContext(subject, &discardResponseWriter{header: http.Header{}})
 		if account, ok := ctx.User(); ok {
 			identity.userID = account.GetID()
 		}
@@ -759,7 +759,7 @@ func (a *Panel) NavTopLink(link string) *Panel {
 }
 
 // NavTopCallback runs a standard panel action when the application icon is clicked.
-func (a *Panel) NavTopCallback(fn func(ctx *ctxAction.Action) error) *Panel {
+func (a *Panel) NavTopCallback(fn func(ctx *ctxaction.Action) error) *Panel {
 	action := NewHeaderAction("nav-top").Callback(fn)
 	a.navTopAction = action
 	a.Actionable.SubActionable(action.Actionable)

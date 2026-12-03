@@ -4,7 +4,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/attributes"
 	"github.com/goiridium/iridium/core/rules"
@@ -22,9 +22,9 @@ func reg[T core.Model]() {
 }
 
 func registerTimeResolver[T core.Model]() {
-	registry.RegisterContextResolver[*TimeResolvable[T], *TimeConcrete, *ctxForm.Field[T]](
+	registry.RegisterContextResolver[*TimeResolvable[T], *TimeConcrete, *ctxform.Field[T]](
 		resolvers.TimeResolver,
-		func(ctx *ctxForm.Field[T], i *TimeResolvable[T]) (*TimeConcrete, error) {
+		func(ctx *ctxform.Field[T], i *TimeResolvable[T]) (*TimeConcrete, error) {
 			return resolveTime(ctx, i.BaseFormFieldResolvable.Resolve(ctx), i.TimeBlockResolvable, i.UserDefinedRules.GetRules())
 		},
 	)

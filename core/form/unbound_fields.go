@@ -7,8 +7,8 @@ import (
 	"sync"
 
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/field/fieldUtil"
-	"github.com/goiridium/iridium/core/form/formConfig"
+	"github.com/goiridium/iridium/core/field/fieldutil"
+	"github.com/goiridium/iridium/core/form/formconfig"
 	"github.com/goiridium/iridium/core/logger"
 )
 
@@ -31,13 +31,13 @@ func warnUnboundFields(model reflect.Type, values url.Values) {
 	}
 	for key := range values {
 		name := key
-		if cut := strings.IndexAny(name, formConfig.DataPathDelimiter+"["); cut >= 0 {
+		if cut := strings.IndexAny(name, formconfig.DataPathDelimiter+"["); cut >= 0 {
 			name = name[:cut]
 		}
 		if name == "" {
 			continue
 		}
-		if _, ok := fieldUtil.ModelFieldType(model, name); ok {
+		if _, ok := fieldutil.ModelFieldType(model, name); ok {
 			continue
 		}
 		if _, seen := warnedUnbound.LoadOrStore(unboundField{model: model, name: name}, struct{}{}); seen {

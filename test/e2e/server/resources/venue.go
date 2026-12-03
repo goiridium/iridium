@@ -11,8 +11,8 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/display"
@@ -149,8 +149,8 @@ func newVenueViewPage(source *slicedriver.SliceDriver[Venue]) *pages.PanelFormRe
 					display.NewText[Venue]("Code").Prefix("#").Copyable().Tooltip("Click to copy"),
 					venueStatusBadge(),
 					display.NewBadge[Venue]("Category").
-						FormatFn(func(value string, _ *ctxForm.Field[Venue]) string { return titleCase(value) }).
-						ColorFn(func(value string, _ *ctxForm.Field[Venue]) string {
+						FormatFn(func(value string, _ *ctxform.Field[Venue]) string { return titleCase(value) }).
+						ColorFn(func(value string, _ *ctxform.Field[Venue]) string {
 							return map[string]string{"concert": "#7c3aed", "theatre": "#db2777", "sport": "#0891b2"}[value]
 						}),
 					display.NewText[Venue]("Capacity").Numeric().Suffix(" seats"),
@@ -165,7 +165,7 @@ func newVenueViewPage(source *slicedriver.SliceDriver[Venue]) *pages.PanelFormRe
 					display.NewIcon[Venue]("Accessible").Label("Step-free access"),
 					display.NewIcon[Venue]("Licensed").Label("Licensed bar"),
 					display.NewIcon[Venue]("Rating").
-						StateArrFn(func(ctx *ctxForm.Field[Venue]) []string {
+						StateArrFn(func(ctx *ctxform.Field[Venue]) []string {
 							record, err := ctx.Record()
 							if err != nil || record == nil {
 								return nil
@@ -176,14 +176,14 @@ func newVenueViewPage(source *slicedriver.SliceDriver[Venue]) *pages.PanelFormRe
 							}
 							return stars
 						}).
-						FormatFn(func(value string, _ *ctxForm.Field[Venue]) string {
+						FormatFn(func(value string, _ *ctxform.Field[Venue]) string {
 							if value == "true" {
 								return "Star"
 							}
 							return "No star"
 						}).
 						Icon(icons.Star).
-						ToneFn(func(value string, _ *ctxForm.Field[Venue]) display.Tone {
+						ToneFn(func(value string, _ *ctxform.Field[Venue]) display.Tone {
 							if value == "true" {
 								return display.ToneWarning
 							}
@@ -192,11 +192,11 @@ func newVenueViewPage(source *slicedriver.SliceDriver[Venue]) *pages.PanelFormRe
 						Size("sm"),
 					display.NewBadge[Venue]("Tags").Variant(display.BadgeOutline).Placeholder("No tags"),
 					display.NewText[Venue]("Website").
-						URLFn(func(value string, _ *ctxForm.Field[Venue]) string { return value }).
+						URLFn(func(value string, _ *ctxform.Field[Venue]) string { return value }).
 						OpenURLInNewTab().
 						Placeholder("No website"),
 					display.NewText[Venue]("Email").
-						URLFn(func(value string, _ *ctxForm.Field[Venue]) string { return "mailto:" + value }).
+						URLFn(func(value string, _ *ctxform.Field[Venue]) string { return "mailto:" + value }).
 						Placeholder("No email"),
 					display.NewText[Venue]("Description").Limit(90).ColumnSpanFull().Placeholder("No description"),
 					display.NewText[Venue]("Notes").Inline().Placeholder("No notes").ColumnSpanFull(),
@@ -224,19 +224,19 @@ func newVenueViewPage(source *slicedriver.SliceDriver[Venue]) *pages.PanelFormRe
 							display.NewText[Venue]("Date").DateTime("Mon 2 Jan, 15:04"),
 							display.NewText[Venue]("Price").Money("CAD"),
 							display.NewIcon[Venue]("SoldOut").Label("Sold out").
-								IconFn(func(value string, _ *ctxForm.Field[Venue]) *icon.Icon {
+								IconFn(func(value string, _ *ctxform.Field[Venue]) *icon.Icon {
 									if value == "true" {
 										return icons.Lock
 									}
 									return icons.Ticket
 								}).
-								FormatFn(func(value string, _ *ctxForm.Field[Venue]) string {
+								FormatFn(func(value string, _ *ctxform.Field[Venue]) string {
 									if value == "true" {
 										return "Sold out"
 									}
 									return "Tickets available"
 								}).
-								ToneFn(func(value string, _ *ctxForm.Field[Venue]) display.Tone {
+								ToneFn(func(value string, _ *ctxform.Field[Venue]) display.Tone {
 									if value == "true" {
 										return display.ToneDanger
 									}
@@ -248,7 +248,7 @@ func newVenueViewPage(source *slicedriver.SliceDriver[Venue]) *pages.PanelFormRe
 		)
 	return pages.NewPanelFormRecordPage[Venue]("view", "{id}/view", details).
 		Operation(enum.FormOperationView.String()).
-		TitleFn(func(ctx *ctxPanel.PanelPageRecord[Venue]) string { return ctx.Model.Name }).
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[Venue]) string { return ctx.Model.Name }).
 		Description("Every display field, on one record")
 }
 
@@ -285,19 +285,19 @@ func newVenueEditPage(source *slicedriver.SliceDriver[Venue]) *pages.PanelFormRe
 						Placeholder("No upcoming events"),
 				),
 		).
-		Action(func(ctx *ctxForm.FormSubmit[Venue]) error {
+		Action(func(ctx *ctxform.FormSubmit[Venue]) error {
 			_, err := ctx.Save()
 			return err
 		})
 	return pages.NewPanelFormRecordPage[Venue]("edit", "{id}/edit", edit).
-		TitleFn(func(ctx *ctxPanel.PanelPageRecord[Venue]) string { return "Edit " + ctx.Model.Name }).
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[Venue]) string { return "Edit " + ctx.Model.Name }).
 		Description("Display fields beside inputs")
 }
 
 func venueStatusBadge() *display.BadgeResolvable[Venue] {
 	return display.NewBadge[Venue]("Status").
-		FormatFn(func(value string, _ *ctxForm.Field[Venue]) string { return titleCase(value) }).
-		VariantFn(func(value string, _ *ctxForm.Field[Venue]) display.BadgeVariant {
+		FormatFn(func(value string, _ *ctxform.Field[Venue]) string { return titleCase(value) }).
+		VariantFn(func(value string, _ *ctxform.Field[Venue]) display.BadgeVariant {
 			switch value {
 			case "open":
 				return display.BadgePrimary
@@ -306,7 +306,7 @@ func venueStatusBadge() *display.BadgeResolvable[Venue] {
 			}
 			return display.BadgeDestructive
 		}).
-		IconFn(func(value string, _ *ctxForm.Field[Venue]) *icon.Icon {
+		IconFn(func(value string, _ *ctxform.Field[Venue]) *icon.Icon {
 			switch value {
 			case "open":
 				return icons.DoorOpen

@@ -4,11 +4,11 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/widget"
@@ -17,13 +17,13 @@ import (
 	"github.com/goiridium/iridium/view/utils"
 )
 
-type ChartWidgetResolvable[Context ctxBase.CustomContext] struct {
+type ChartWidgetResolvable[Context ctxbase.CustomContext] struct {
 	widget.WidgetResolvable[Context]
 	Type tools.Resolvable[Context, string]
 	Data tools.Resolvable[Context, map[string]any]
 }
 
-func New[Context ctxBase.CustomContext](slug string) *ChartWidgetResolvable[Context] {
+func New[Context ctxbase.CustomContext](slug string) *ChartWidgetResolvable[Context] {
 	RegisterChartResolversWithContext[Context]()
 	return &ChartWidgetResolvable[Context]{
 		WidgetResolvable: *widget.NewWidget[Context](slug),
@@ -153,7 +153,7 @@ func (rw *ChartWidgetResolvable[Context]) Span(span map[string]int) *ChartWidget
 
 // SpanFixed is shorthand for the same span at every breakpoint.
 func (rw *ChartWidgetResolvable[Context]) SpanFixed(span int) *ChartWidgetResolvable[Context] {
-	tools.SetFieldValue(&rw.ColumnSpanMap, fieldUtil.ColumnSpanFixed(span))
+	tools.SetFieldValue(&rw.ColumnSpanMap, fieldutil.ColumnSpanFixed(span))
 	return rw
 }
 

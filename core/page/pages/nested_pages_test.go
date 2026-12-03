@@ -5,8 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/form"
@@ -151,7 +151,7 @@ func TestRecordPageDriverResolvesFromAncestorRouteScope(t *testing.T) {
 	northDriver := slicedriver.New(&northRooms, nil)
 	southDriver := slicedriver.New(&southRooms, nil)
 
-	definition := form.New[campusRoom](nil).DriverFn(func(ctx *ctxDriver.Resolve) (driver.IDriver[campusRoom], error) {
+	definition := form.New[campusRoom](nil).DriverFn(func(ctx *ctxdriver.Resolve) (driver.IDriver[campusRoom], error) {
 		campus, err := routes.IntParam(ctx.Request, "campus", 1, 2)
 		if err != nil {
 			return nil, err
@@ -177,7 +177,7 @@ func TestRecordPageDriverResolvesFromAncestorRouteScope(t *testing.T) {
 			request := httptest.NewRequest(http.MethodGet, "/", nil)
 			request.SetPathValue("campus", test.campus)
 			request.SetPathValue("room", "5")
-			resolved, err := page.Driver.Resolve(ctxDriver.NewResolveContext(httptest.NewRecorder(), request))
+			resolved, err := page.Driver.Resolve(ctxdriver.NewResolveContext(httptest.NewRecorder(), request))
 			if err != nil {
 				t.Fatalf("resolve driver: %v", err)
 			}
@@ -193,7 +193,7 @@ func TestRecordPageDriverResolvesFromAncestorRouteScope(t *testing.T) {
 
 	invalid := httptest.NewRequest(http.MethodGet, "/", nil)
 	invalid.SetPathValue("campus", "3")
-	_, err := page.Driver.Resolve(ctxDriver.NewResolveContext(httptest.NewRecorder(), invalid))
+	_, err := page.Driver.Resolve(ctxdriver.NewResolveContext(httptest.NewRecorder(), invalid))
 	if err == nil {
 		t.Fatal("expected an invalid campus scope to reject driver resolution")
 	}
@@ -201,7 +201,7 @@ func TestRecordPageDriverResolvesFromAncestorRouteScope(t *testing.T) {
 
 func TestRecordPageHeaderActionsUseNamedRecordParameterAndCompiledRoute(t *testing.T) {
 	action := corePage.NewHeaderRecordAction[campusRoom]("next").
-		Callback(func(*ctxPanel.PanelPageRecord[campusRoom]) error { return nil })
+		Callback(func(*ctxpanel.PanelPageRecord[campusRoom]) error { return nil })
 	page := NewPanelFormRecordPage("Edit", "/{id}/edit", form.New[campusRoom](nil)).
 		RecordParam("room").
 		Route("/campuses/{campus}/rooms/{room}/edit").

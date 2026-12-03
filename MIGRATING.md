@@ -8,6 +8,19 @@ recorded it in brackets. Most need nothing unless the app relied on the old beha
 
 These stop an app from compiling or starting, or change a default every app hits:
 
+- [ ] **Lowercase package names:** the context packages and two helpers follow Go's convention of lowercase
+  package names (PG51): `ctxAction`, `ctxBase`, `ctxDriver`, `ctxForm`, `ctxNotification`, `ctxPanel`, `ctxRules`,
+  `ctxTable`, `ctxWidget`, `fieldUtil` and `formConfig` are `ctxaction`, `ctxbase`, ..., `fieldutil` and
+  `formconfig`, in their import paths and as identifiers. In the app's module:
+
+  ```sh
+  perl -pi -e 's/\b(ctxAction|ctxBase|ctxDriver|ctxForm|ctxNotification|ctxPanel|ctxRules|ctxTable|ctxWidget|fieldUtil|formConfig)\b/lc($1)/ge' \
+    $(grep -rlE 'ctx(Action|Base|Driver|Form|Notification|Panel|Rules|Table|Widget)|fieldUtil|formConfig' --include='*.go' --include='*.templ' .)
+  go generate ./... && go tool templ generate && gofmt -w . && go build ./...
+  ```
+
+  The pattern also renames a variable of the same name, which is harmless.
+
 - [ ] **Module path:** Iridium is `github.com/goiridium/iridium` from v0.1.0-alpha.25 on. It was
   `github.com/iridiumgo/iridium`, an organization name nobody holds any more (DEP4). Earlier tags declare the old
   path, so the new one needs alpha.25 or later. In the app's module:

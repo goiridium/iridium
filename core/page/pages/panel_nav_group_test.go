@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -16,9 +16,9 @@ type trackingPanelPage struct {
 
 // navTestCtx builds a request-scoped panel page context for nav tests and
 // ensures the nav element resolvers are registered.
-func navTestCtx() *ctxPanel.PanelPage {
+func navTestCtx() *ctxpanel.PanelPage {
 	RegisterNavResolvers()
-	return ctxPanel.NewPanelPageContext(
+	return ctxpanel.NewPanelPageContext(
 		httptest.NewRequest("GET", "/admin", nil),
 		httptest.NewRecorder(),
 	)
@@ -94,7 +94,7 @@ func TestPanelNavGroupPagesShareSiblingPageTabs(t *testing.T) {
 	}
 
 	request := httptest.NewRequest(http.MethodGet, "/events/upcoming", nil)
-	ctx = ctxPanel.NewPanelPageContext(request, httptest.NewRecorder())
+	ctx = ctxpanel.NewPanelPageContext(request, httptest.NewRecorder())
 	group.NestUnder("")
 	tabs, err := buildPageTabs(ctx, upcoming.GetPageTabs())
 	if err != nil {

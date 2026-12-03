@@ -5,31 +5,31 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxwidget"
 	"github.com/goiridium/iridium/core/widget"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
 func RegisterChartResolvers[T core.Model]() {
-	RegisterChartResolversWithContext[*ctxWidget.Widget]()
-	RegisterChartResolversWithContext[*ctxForm.Field[T]]()
+	RegisterChartResolversWithContext[*ctxwidget.Widget]()
+	RegisterChartResolversWithContext[*ctxform.Field[T]]()
 }
 
-func RegisterChartResolversWithContext[Context ctxBase.CustomContext]() {
+func RegisterChartResolversWithContext[Context ctxbase.CustomContext]() {
 	widget.RegisterWidgetResolversWithContext[Context]()
 	registerChartResolverOnce[*ChartWidgetResolvable[Context]](func() {
 		registerChartResolver[Context]()
 	})
 }
 
-func registerChartResolver[Context ctxBase.CustomContext]() {
+func registerChartResolver[Context ctxbase.CustomContext]() {
 	chartWidgetFactoryOnce.Do(func() {
-		registry.RegisterContextFactory[*ChartWidgetResolvable[*ctxWidget.Widget], *ctxWidget.Widget](
+		registry.RegisterContextFactory[*ChartWidgetResolvable[*ctxwidget.Widget], *ctxwidget.Widget](
 			resolvers.ChartWidgetResolver,
-			func(w http.ResponseWriter, r *http.Request, v *ChartWidgetResolvable[*ctxWidget.Widget]) (*ctxWidget.Widget, error) {
-				return ctxWidget.NewWidgetContext(r, w), nil
+			func(w http.ResponseWriter, r *http.Request, v *ChartWidgetResolvable[*ctxwidget.Widget]) (*ctxwidget.Widget, error) {
+				return ctxwidget.NewWidgetContext(r, w), nil
 			},
 		)
 	})

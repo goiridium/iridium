@@ -4,7 +4,7 @@ import (
 	stdcontext "context"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
@@ -14,29 +14,29 @@ import (
 )
 
 type ColumnCellResolvable[T core.Model] struct {
-	StateCallbackFn func(val string, ctx *ctxDriver.TableCell[T]) string
+	StateCallbackFn func(val string, ctx *ctxdriver.TableCell[T]) string
 	ClickToCopyBool bool
-	CellTooltipStr  tools.Resolvable[*ctxDriver.TableCell[T], string]
+	CellTooltipStr  tools.Resolvable[*ctxdriver.TableCell[T], string]
 	// CellAttributesMap is a map of attributes that are applied to the cell's <td> tag
-	CellAttributesMap tools.Resolvable[*ctxDriver.TableCell[T], templ.Attributes]
+	CellAttributesMap tools.Resolvable[*ctxdriver.TableCell[T], templ.Attributes]
 	// ComponentAttributeMap is a map of attributes that are applied to the component itself. This is similar to
 	// how form's have their Attributes. For example, providing a style attribute here will apply it directly
 	// to a badge's span tag (if column is a BadgeColumn). This is a more targeted set of attributes, than CellAttributesMap
-	ComponentAttributeMap tools.Resolvable[*ctxDriver.TableCell[T], templ.Attributes]
+	ComponentAttributeMap tools.Resolvable[*ctxdriver.TableCell[T], templ.Attributes]
 }
 
-func (ccr *ColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCell[T]) *ColumnCellConcrete[T] {
-	return registry.MustResolveConcreteWithContext[*ColumnCellResolvable[T], *ColumnCellConcrete[T], *ctxDriver.TableCell[T]](
+func (ccr *ColumnCellResolvable[T]) Resolve(ctx *ctxdriver.TableCell[T]) *ColumnCellConcrete[T] {
+	return registry.MustResolveConcreteWithContext[*ColumnCellResolvable[T], *ColumnCellConcrete[T], *ctxdriver.TableCell[T]](
 		ctx, resolvers.TableCellResolver, ccr,
 	)
 }
 
-func (ccr *ColumnCellResolvable[T]) GetStateCallback() func(val string, ctx *ctxDriver.TableCell[T]) string {
+func (ccr *ColumnCellResolvable[T]) GetStateCallback() func(val string, ctx *ctxdriver.TableCell[T]) string {
 	return ccr.StateCallbackFn
 }
 
 type ColumnCellConcrete[T core.Model] struct {
-	StateFn               func(val string, ctx *ctxDriver.TableCell[T]) string
+	StateFn               func(val string, ctx *ctxdriver.TableCell[T]) string
 	ClickToCopyBool       bool
 	CellTooltipStr        string
 	CellAttributesMap     templ.Attributes

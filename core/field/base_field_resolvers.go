@@ -9,10 +9,10 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -26,18 +26,18 @@ func RegisterBaseFieldResolver[T core.Model]() {
 
 func registerBaseFieldResolver[T core.Model]() {
 	// Base field -> concrete (context-aware, typed)
-	registry.RegisterContextResolver[*BaseFieldResolvable[T], *BaseFieldConcrete, *ctxForm.Field[T]](
+	registry.RegisterContextResolver[*BaseFieldResolvable[T], *BaseFieldConcrete, *ctxform.Field[T]](
 		resolvers.BaseFieldResolver,
-		func(ctx *ctxForm.Field[T], bf *BaseFieldResolvable[T]) (*BaseFieldConcrete, error) {
+		func(ctx *ctxform.Field[T], bf *BaseFieldResolvable[T]) (*BaseFieldConcrete, error) {
 			return resolveBaseField(ctx, ctx.Operation, bf.FieldNode(), &bf.fieldOptions, bf.ImplicitRulesBool)
 		},
 	)
 }
 
-// fieldContext is a field's context, *ctxForm.Field[T], as the code every
+// fieldContext is a field's context, *ctxform.Field[T], as the code every
 // model shares uses it.
 type fieldContext interface {
-	ctxBase.CustomContext
+	ctxbase.CustomContext
 	FormValues() url.Values
 	InitializeStateValue(path string, value formstate.Value) (bool, error)
 }
@@ -81,8 +81,8 @@ func resolveBaseField[C fieldContext](ctx C, operation string, node *FieldNode, 
 	// the same ids and every row's label pointed at the first row.
 	// The data path (Items[1].Name) is unique within the form.
 	id := node.IDStr
-	if dataPath != "" && id == fieldUtil.SanitizeNameToID(node.Name) {
-		id = fieldUtil.SanitizeNameToID(dataPath)
+	if dataPath != "" && id == fieldutil.SanitizeNameToID(node.Name) {
+		id = fieldutil.SanitizeNameToID(dataPath)
 	}
 
 	// Note: Validation checking is done a level below this in the specific components resolver.

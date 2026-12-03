@@ -248,7 +248,7 @@ func TestRegisteredModelLinksNoTableViews(t *testing.T) {
 // formPackages hold the form lifecycle and the request context it works on.
 var formPackages = []string{
 	"github.com/goiridium/iridium/core/form",
-	"github.com/goiridium/iridium/core/context/ctxForm",
+	"github.com/goiridium/iridium/core/context/ctxform",
 }
 
 // formLifecycleBudget is how many bytes of code of formPackages a model with

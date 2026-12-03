@@ -3,7 +3,7 @@ package fields_test
 import (
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field/fields"
 )
 
@@ -15,9 +15,9 @@ type spanModel struct {
 // ColumnSpanFull had no callback form. On a field, ColumnSpanFullFn spans the
 // whole grid when its callback returns true, and one column otherwise.
 func TestAFieldsColumnSpanFullFnDecidesPerRequest(t *testing.T) {
-	ctx := &ctxForm.Field[spanModel]{}
-	when := func(full bool) func(*ctxForm.Field[spanModel]) bool {
-		return func(*ctxForm.Field[spanModel]) bool { return full }
+	ctx := &ctxform.Field[spanModel]{}
+	when := func(full bool) func(*ctxform.Field[spanModel]) bool {
+		return func(*ctxform.Field[spanModel]) bool { return full }
 	}
 	if spans := fields.NewInput[spanModel]("Name").ColumnSpanFullFn(when(true)).ColumnSpanMap.Get(ctx); spans == nil || len(spans) != 0 {
 		t.Errorf("a full field's span is %v, want the empty map its grid fills", spans)

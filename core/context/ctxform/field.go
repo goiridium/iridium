@@ -1,0 +1,280 @@
+package ctxform
+
+import (
+	"errors"
+	"reflect"
+	"time"
+
+	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/types"
+)
+
+// Field contains the underlying context of your form as it progresses through its lifecycle.
+// You are able to access the current request, writer, model, operation, in addition to the current state of the form's data
+// (changes as it progresses through it's lifecycle). You can also use the setters to set the state of other fields
+// from within a form field's function callbacks (like AfterStateUpdated)
+
+type Field[M core.Model] struct {
+	FormSubmit[M]
+
+	// SetFn sets the value of the field at target (see Set).
+	SetFn func(target string, value string) error
+
+	// SetArrFn sets every value of the field at target (see SetArr).
+	SetArrFn func(target string, value []string) error
+
+	// GetFn retrieves the string value corresponding to the specified field by its relative path
+	GetFn func(path string, validate bool) (string, error)
+
+	// LabelFn returns the label of the field at a path, for a message that
+	// names it.
+	LabelFn func(path string) (string, bool)
+
+	// GetArrFn retrieves an array of strings for multi-value form fields.
+	GetArrFn func(path string, validate bool) ([]string, error)
+
+	// ParseStateFn and SerializeStateFn allow the current field to apply its
+	// own typed state semantics. Time fields use these to retain their location.
+	ParseStateFn     func(state []string, target reflect.Type) (any, bool, error)
+	SerializeStateFn func(value any) ([]string, bool, error)
+	ParseTargetFn    func(path string, state []string, target reflect.Type) (any, bool, error)
+	// SerializeTargetFn writes value for the field at path with that field's
+	// state codec; handled is false when it has none for the value's type.
+	SerializeTargetFn func(path string, value any) ([]string, bool, error)
+
+	// WillValidate indicates whether the field will be validated during form submission.
+	WillValidateBool bool
+
+	// ValidateLockedFields lets disabled and read-only fields run their rules:
+	// for targeted validation, such as Get(), before their state is consumed,
+	// and for repeater row fields, which are saved from the draft.
+	ValidateLockedFieldsBool bool
+
+	// FormatState indicates whether presentation formatters should run while this
+	// field resolves. The form lifecycle enables it for final rendering only.
+	FormatStateBool bool
+
+	// FailFn is injected by the lifecycle manager and records a validation
+	// message against THIS field (keyed by its path on the manager, so it
+	// survives the per-callback context rebuilds). Callbacks reach it via
+	// Fail(msg). Nil for contexts created outside the lifecycle; Fail no-ops.
+	FailFn func(msg string)
+
+	// PendingFailuresFn returns the messages recorded via Fail for this field so
+	// far. The validation runner merges these into the field's result.
+	PendingFailuresFn func() []string
+}
+
+func ParseState[V types.Value, M core.Model](ctx *Field[M], state []string) (V, error) {
+	var zero V
+	if ctx.ParseStateFn != nil {
+		value, handled, err := ctx.ParseStateFn(state, reflect.TypeFor[V]())
+		if err != nil {
+			return zero, err
+		}
+		if handled {
+			return value.(V), nil
+		}
+	}
+	return types.Parse[V](state)
+}
+
+func SerializeState[V types.Value, M core.Model](ctx *Field[M], value V) ([]string, error) {
+	if ctx.SerializeStateFn != nil {
+		state, handled, err := ctx.SerializeStateFn(value)
+		if err != nil {
+			return nil, err
+		}
+		if handled {
+			return state, nil
+		}
+	}
+	return types.ToStringArr(value), nil
+}
+
+// ParseDateTimeState applies the current field's state codec before returning
+// a time. Date rules use this to interpret browser wall clocks correctly.
+func (ctx *Field[M]) ParseDateTimeState(value string) (time.Time, error) {
+	return ParseState[time.Time](ctx, []string{value})
+}
+
+// FormatDateTimeState writes a time with the current field's state codec, as
+// wall-clock time in the field's location. Date rules use it to name their
+// bounds in their messages.
+func (ctx *Field[M]) FormatDateTimeState(value time.Time) (string, error) {
+	state, err := SerializeState[time.Time](ctx, value)
+	if err != nil || len(state) == 0 {
+		return "", err
+	}
+	return state[0], nil
+}
+
+// setTyped writes value, whose text is state, as the field at target writes
+// its values.
+func (ctx *Field[M]) setTyped(target string, value any, state []string) error {
+	if ctx.SerializeTargetFn != nil {
+		serialized, handled, err := ctx.SerializeTargetFn(target, value)
+		if err != nil {
+			return err
+		}
+		if handled {
+			state = serialized
+		}
+	}
+	return ctx.SetArr(target, state)
+}
+
+// Fail marks the current field's validation as failed and attaches msg as a
+// validation message shown on the field. It is the imperative counterpart to a
+// rule returning (false, msg): use it from any field callback (a custom rule, a
+// MutateStateBeforeValidation / AfterStateUpdated hook) when you need to run real
+// logic to decide validity and surface your own message. The form stays alive
+// so the user can correct the input — this is "soft" failure. For an
+// unrecoverable, operational error that should abort the whole submission, use
+// Halt instead.
+//
+// Recorded messages are merged into validation only when the field is in
+// validation scope (WillValidate() is true).
+func (ctx *Field[M]) Fail(msg string) {
+	if ctx.FailFn != nil {
+		ctx.FailFn(msg)
+	}
+}
+
+// PendingFailures returns the messages recorded for this field via Fail. The
+// validation runner consumes this; callers rarely need it directly.
+func (ctx *Field[M]) PendingFailures() []string {
+	if ctx.PendingFailuresFn != nil {
+		return ctx.PendingFailuresFn()
+	}
+	return nil
+}
+
+// errDetachedField is returned by the state accessors of a Field context
+// built outside a form lifecycle (an app unit-testing a callback, say).
+var errDetachedField = errors.New("field context is not attached to a form lifecycle")
+
+// Get returns the value of the field at target after validating it; a value
+// the field refuses is an error. A field already being resolved, such as the
+// one whose callback is asking, answers with its current value.
+func (ctx *Field[M]) Get(target string) (string, error) {
+	if ctx.GetFn == nil {
+		return "", errDetachedField
+	}
+	return ctx.GetFn(target, true)
+}
+
+// FieldLabel returns the label of the field at path (see
+// ctxrules.IFieldLabeler).
+func (ctx *Field[M]) FieldLabel(path string) (string, bool) {
+	if ctx.LabelFn == nil {
+		return "", false
+	}
+	return ctx.LabelFn(path)
+}
+
+// GetArr is Get for every value of the field at target.
+func (ctx *Field[M]) GetArr(target string) ([]string, error) {
+	if ctx.GetArrFn == nil {
+		return nil, errDetachedField
+	}
+	return ctx.GetArrFn(target, true)
+}
+
+// GetRaw returns the value of the field at target without validating it. A
+// field already being resolved, such as the one whose callback is asking,
+// answers with its current value.
+func (ctx *Field[M]) GetRaw(target string) (string, error) {
+	if ctx.GetFn == nil {
+		return "", errDetachedField
+	}
+	return ctx.GetFn(target, false)
+}
+
+// GetRawArr is GetRaw for every value of the field at target.
+func (ctx *Field[M]) GetRawArr(target string) ([]string, error) {
+	if ctx.GetArrFn == nil {
+		return nil, errDetachedField
+	}
+	return ctx.GetArrFn(target, false)
+}
+
+// GetAs is Get read as a V: ctx.GetAs[int]("Age"). The field at target reads
+// its state as it writes it, so a time field gives a time in its own zone.
+// A []string gives every value of the field, as GetArr does.
+func (ctx *Field[M]) GetAs[V types.Value](target string) (V, error) {
+	var zero V
+	state, err := ctx.GetArr(target)
+	if err != nil {
+		return zero, err
+	}
+	if ctx.ParseTargetFn != nil {
+		value, handled, err := ctx.ParseTargetFn(target, state, reflect.TypeFor[V]())
+		if err != nil {
+			return zero, err
+		}
+		if handled {
+			return value.(V), nil
+		}
+	}
+	return types.Parse[V](state)
+}
+
+// GetRawAs is GetRaw read as a V: the value of the field at target, without
+// validating it.
+func (ctx *Field[M]) GetRawAs[V types.Value](target string) (V, error) {
+	var zero V
+	state, err := ctx.GetRawArr(target)
+	if err != nil {
+		return zero, err
+	}
+	return types.Parse[V](state)
+}
+
+// Set sets the value of the field at target: ctx.Set("Age", 30),
+// ctx.Set("StartsAt", time.Now()), ctx.Set("Tags", []string{"a", "b"}). A
+// typed value is written as the target writes its values: a time field
+// writes a time as a wall clock in its own zone (as a date on a date-only
+// field). A string is written as the browser sends it.
+//
+// Set returns an error, and changes nothing, when the field can't hold the
+// value: one that isn't its value type ("abc" for an Integer() input), that
+// its model field would refuse on save, or that a time field can't read. Set
+// runs the target's AfterStateUpdated but not its rules: they run when the
+// form is validated.
+func (ctx *Field[M]) Set[V types.Value](target string, value V) error {
+	if text, ok := any(value).(string); ok {
+		if ctx.SetFn == nil {
+			return errDetachedField
+		}
+		return ctx.SetFn(target, text)
+	}
+	return ctx.setTyped(target, value, types.ToStringArr(value))
+}
+
+// SetArr is Set for every value of the field at target.
+func (ctx *Field[M]) SetArr(target string, value []string) error {
+	if ctx.SetArrFn == nil {
+		return errDetachedField
+	}
+	return ctx.SetArrFn(target, value)
+}
+func (ctx *Field[M]) WillValidate() bool {
+	return ctx.WillValidateBool
+}
+func (ctx *Field[M]) ShouldValidateLockedFields() bool {
+	return ctx.ValidateLockedFieldsBool
+}
+func (ctx *Field[M]) ShouldFormatState() bool {
+	return ctx.FormatStateBool
+}
+func (ctx *Field[M]) HasModel() bool {
+	return ctx.Model != nil
+}
+
+func (ctx *Field[M]) GetModel() (*M, error) {
+	if ctx.Model != nil {
+		return ctx.Model, nil
+	}
+	return nil, errors.New("model is nil")
+}

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/goiridium/iridium/bootstrap/batch"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form/options"
@@ -29,34 +29,34 @@ func TestSetWritesTheTargetsFormatAndRefusesWhatItCantHold(t *testing.T) {
 	}
 	for name, tc := range map[string]struct {
 		age     func() field.IFormFieldResolvable[TestForm]
-		set     func(ctx *ctxForm.Field[TestForm]) error
+		set     func(ctx *ctxform.Field[TestForm]) error
 		wantErr bool
 		path    string
 		want    string
 	}{
 		"text on an Integer input": {
 			age:     integerAge,
-			set:     func(ctx *ctxForm.Field[TestForm]) error { return ctx.Set("Age", "abc") },
+			set:     func(ctx *ctxform.Field[TestForm]) error { return ctx.Set("Age", "abc") },
 			wantErr: true, path: "Age", want: "7",
 		},
 		"text on an int model field": {
 			age:     textAge,
-			set:     func(ctx *ctxForm.Field[TestForm]) error { return ctx.Set("Age", "abc") },
+			set:     func(ctx *ctxform.Field[TestForm]) error { return ctx.Set("Age", "abc") },
 			wantErr: true, path: "Age", want: "7",
 		},
 		"a fraction on an int model field": {
 			age:     textAge,
-			set:     func(ctx *ctxForm.Field[TestForm]) error { return ctx.Set("Age", "1.5") },
+			set:     func(ctx *ctxform.Field[TestForm]) error { return ctx.Set("Age", "1.5") },
 			wantErr: true, path: "Age", want: "7",
 		},
 		"a number on an Integer input": {
 			age:  integerAge,
-			set:  func(ctx *ctxForm.Field[TestForm]) error { return ctx.Set("Age", 42) },
+			set:  func(ctx *ctxform.Field[TestForm]) error { return ctx.Set("Age", 42) },
 			path: "Age", want: "42",
 		},
 		"a number read with GetAs": {
 			age: integerAge,
-			set: func(ctx *ctxForm.Field[TestForm]) error {
+			set: func(ctx *ctxform.Field[TestForm]) error {
 				age, err := ctx.GetAs[int]("Age")
 				if err != nil {
 					return err
@@ -71,17 +71,17 @@ func TestSetWritesTheTargetsFormatAndRefusesWhatItCantHold(t *testing.T) {
 		},
 		"an empty value on an Integer input": {
 			age:  integerAge,
-			set:  func(ctx *ctxForm.Field[TestForm]) error { return ctx.Set("Age", "") },
+			set:  func(ctx *ctxform.Field[TestForm]) error { return ctx.Set("Age", "") },
 			path: "Age", want: "",
 		},
 		"text that isn't a time": {
 			age:     integerAge,
-			set:     func(ctx *ctxForm.Field[TestForm]) error { return ctx.Set("StartTime", "soon") },
+			set:     func(ctx *ctxform.Field[TestForm]) error { return ctx.Set("StartTime", "soon") },
 			wantErr: true, path: "StartTime", want: "2026-01-15T10:30:00.000",
 		},
 		"a time in another zone": {
 			age: integerAge,
-			set: func(ctx *ctxForm.Field[TestForm]) error {
+			set: func(ctx *ctxform.Field[TestForm]) error {
 				return ctx.Set("StartTime", time.Date(2026, 1, 15, 14, 0, 0, 0, time.UTC))
 			},
 			path: "StartTime", want: "2026-01-15T09:00:00.000",
@@ -95,12 +95,12 @@ func TestSetWritesTheTargetsFormatAndRefusesWhatItCantHold(t *testing.T) {
 					fields.NewTime[TestForm]("StartTime").ShowTime().Timezone("America/Toronto"),
 					fields.NewInput[TestForm]("Name").
 						Live().
-						AfterStateUpdated(func(state string, ctx *ctxForm.Field[TestForm]) (string, error) {
+						AfterStateUpdated(func(state string, ctx *ctxform.Field[TestForm]) (string, error) {
 							setErr = tc.set(ctx)
 							return state, nil
 						}),
 				).
-				Action(func(ctx *ctxForm.FormSubmit[TestForm]) error { return nil })
+				Action(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil })
 
 			ctx := basicEmptyCtx()
 			data := url.Values{

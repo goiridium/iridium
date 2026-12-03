@@ -4,11 +4,11 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium-icons/icon"
-	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/context/ctxwidget"
 )
 
 // nilCtx is a zero-value widget context sufficient for testing static values.
-var nilCtx = (*ctxWidget.Widget)(nil)
+var nilCtx = (*ctxwidget.Widget)(nil)
 
 // -----------------------------------------------------------------------
 // StatResolvable - static setters
@@ -23,7 +23,7 @@ func TestStatResolvable_Title_Static(t *testing.T) {
 
 func TestStatResolvable_TitleFn(t *testing.T) {
 	called := false
-	s := NewStat("test").TitleFn(func(_ *ctxWidget.Widget) string {
+	s := NewStat("test").TitleFn(func(_ *ctxwidget.Widget) string {
 		called = true
 		return "Dynamic Title"
 	})
@@ -44,7 +44,7 @@ func TestStatResolvable_Description_Static(t *testing.T) {
 }
 
 func TestStatResolvable_DescriptionFn(t *testing.T) {
-	s := NewStat("test").DescriptionFn(func(_ *ctxWidget.Widget) string {
+	s := NewStat("test").DescriptionFn(func(_ *ctxwidget.Widget) string {
 		return "computed"
 	})
 	if got := s.DescriptionStr.Get(nilCtx); got != "computed" {
@@ -62,7 +62,7 @@ func TestStatResolvable_Icon_Static(t *testing.T) {
 
 func TestStatResolvable_IconFn(t *testing.T) {
 	ico := &icon.Icon{}
-	s := NewStat("test").IconFn(func(_ *ctxWidget.Widget) *icon.Icon {
+	s := NewStat("test").IconFn(func(_ *ctxwidget.Widget) *icon.Icon {
 		return ico
 	})
 	if got := s.IconObj.Get(nilCtx); got != ico {

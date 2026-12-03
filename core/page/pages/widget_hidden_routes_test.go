@@ -9,10 +9,10 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxTable"
-	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxtable"
+	"github.com/goiridium/iridium/core/context/ctxwidget"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
@@ -65,7 +65,7 @@ var routeWildcard = regexp.MustCompile(`\{([^}.$]+)(\.\.\.)?\}`)
 // action Can check), before any of the widget's data is touched.
 func TestHiddenWidgetRoutesRefuseTheUsersTheyAreHiddenFrom(t *testing.T) {
 	defaults.RegisterDefaultViews()
-	hiddenFromGuests := func(ctx *ctxWidget.Widget) bool {
+	hiddenFromGuests := func(ctx *ctxwidget.Widget) bool {
 		return ctx.GetRequest().Header.Get("X-Role") != "admin"
 	}
 
@@ -76,11 +76,11 @@ func TestHiddenWidgetRoutesRefuseTheUsersTheyAreHiddenFrom(t *testing.T) {
 	orders := tablewidget.New("orders", table.New[hiddenWidgetRecord](nil).
 		ID("orders").
 		RowActions(tableactions.NewRowAction[hiddenWidgetRecord]("archive").
-			Callback(func(*ctxTable.TableRowAction[hiddenWidgetRecord]) error {
+			Callback(func(*ctxtable.TableRowAction[hiddenWidgetRecord]) error {
 				reached["row action"]++
 				return nil
 			})).
-		DriverFn(func(*ctxDriver.TableResolve) (driver.IDriver[hiddenWidgetRecord], error) {
+		DriverFn(func(*ctxdriver.TableResolve) (driver.IDriver[hiddenWidgetRecord], error) {
 			reached["table driver"]++
 			return records, nil
 		})).
@@ -88,12 +88,12 @@ func TestHiddenWidgetRoutesRefuseTheUsersTheyAreHiddenFrom(t *testing.T) {
 
 	settings := formwidget.New("settings", form.New[hiddenWidgetRecord](nil).
 		ID("settings").
-		DriverFn(func(*ctxDriver.Resolve) (driver.IDriver[hiddenWidgetRecord], error) {
+		DriverFn(func(*ctxdriver.Resolve) (driver.IDriver[hiddenWidgetRecord], error) {
 			reached["form driver"]++
 			return records, nil
 		}).
 		Schema(fields.NewSelect[hiddenWidgetRecord]("Status").
-			SearchResultsUsing(func(*ctxForm.SelectSearch) ([]collections.Pair[string, string], error) {
+			SearchResultsUsing(func(*ctxform.SelectSearch) ([]collections.Pair[string, string], error) {
 				reached["select search"]++
 				return nil, nil
 			}))).

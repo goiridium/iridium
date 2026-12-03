@@ -8,7 +8,7 @@ package layout
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/goiridium/iridium/core/field/fieldUtil"
+import "github.com/goiridium/iridium/core/field/fieldutil"
 import "github.com/goiridium/iridium/core/field/layout/wizard"
 
 // WizardStep renders a single step's inner fields in a grid, as a tab does:
@@ -46,7 +46,7 @@ func (s *WizardStep) Component() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		var templ_7745c5c3_Var2 = []any{fieldUtil.BuildGridColsClass(s.GridColumnMap)}
+		var templ_7745c5c3_Var2 = []any{fieldutil.BuildGridColsClass(s.GridColumnMap)}
 		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var2...)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -70,7 +70,7 @@ func (s *WizardStep) Component() templ.Component {
 		}
 		for _, f := range s.Fields {
 			if !f.IsHidden() {
-				var templ_7745c5c3_Var4 = []any{fieldUtil.BuildColumnSpanAttrs(f.GetColumnSpan())}
+				var templ_7745c5c3_Var4 = []any{fieldutil.BuildColumnSpanAttrs(f.GetColumnSpan())}
 				templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var4...)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err

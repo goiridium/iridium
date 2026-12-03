@@ -4,7 +4,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
@@ -16,9 +16,9 @@ func RegisterIconColumnResolvers[T core.Model]() {
 
 func registerIconColumnResolvers[T core.Model]() {
 	// Resolvable -> Concrete
-	registry.RegisterContextResolver[*IconColumnResolvable[T], *IconColumnConcrete[T], *ctxDriver.Column](
+	registry.RegisterContextResolver[*IconColumnResolvable[T], *IconColumnConcrete[T], *ctxdriver.Column](
 		resolvers.IconColumnResolver,
-		func(ctx *ctxDriver.Column, v *IconColumnResolvable[T]) (*IconColumnConcrete[T], error) {
+		func(ctx *ctxdriver.Column, v *IconColumnResolvable[T]) (*IconColumnConcrete[T], error) {
 			return &IconColumnConcrete[T]{
 				ColumnConcrete:           *v.ColumnResolvable.Resolve(ctx),
 				IconColumnCellResolvable: v.IconColumnCellResolvable,
@@ -27,9 +27,9 @@ func registerIconColumnResolvers[T core.Model]() {
 	)
 
 	// Concrete -> Instance - for cell level resolution
-	registry.RegisterContextResolver[*IconColumnConcrete[T], *IconColumnInstance[T], *ctxDriver.TableCell[T]](
+	registry.RegisterContextResolver[*IconColumnConcrete[T], *IconColumnInstance[T], *ctxdriver.TableCell[T]](
 		resolvers.IconColumnResolver,
-		func(ctx *ctxDriver.TableCell[T], v *IconColumnConcrete[T]) (*IconColumnInstance[T], error) {
+		func(ctx *ctxdriver.TableCell[T], v *IconColumnConcrete[T]) (*IconColumnInstance[T], error) {
 			return &IconColumnInstance[T]{
 				ColumnInstance:         *v.ColumnConcrete.Resolve(ctx),
 				IconColumnCellConcrete: *v.IconColumnCellResolvable.Resolve(ctx),
@@ -38,9 +38,9 @@ func registerIconColumnResolvers[T core.Model]() {
 	)
 
 	// Cell Resolvers
-	registry.RegisterContextResolver[*IconColumnCellResolvable[T], *IconColumnCellConcrete, *ctxDriver.TableCell[T]](
+	registry.RegisterContextResolver[*IconColumnCellResolvable[T], *IconColumnCellConcrete, *ctxdriver.TableCell[T]](
 		resolvers.IconColumnResolver,
-		func(ctx *ctxDriver.TableCell[T], v *IconColumnCellResolvable[T]) (*IconColumnCellConcrete, error) {
+		func(ctx *ctxdriver.TableCell[T], v *IconColumnCellResolvable[T]) (*IconColumnCellConcrete, error) {
 			return &IconColumnCellConcrete{
 				IconObj: v.IconObj.Get(ctx),
 			}, nil

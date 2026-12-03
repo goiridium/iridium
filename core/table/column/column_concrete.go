@@ -4,7 +4,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
@@ -85,8 +85,8 @@ func (bc *ColumnConcrete[T]) IsNumeric() bool {
 
 // Resolver
 
-func (bc *ColumnConcrete[T]) Resolve(ctx *ctxDriver.TableCell[T]) *ColumnInstance[T] {
-	return registry.MustResolveConcreteWithContext[*ColumnConcrete[T], *ColumnInstance[T], *ctxDriver.TableCell[T]](
+func (bc *ColumnConcrete[T]) Resolve(ctx *ctxdriver.TableCell[T]) *ColumnInstance[T] {
+	return registry.MustResolveConcreteWithContext[*ColumnConcrete[T], *ColumnInstance[T], *ctxdriver.TableCell[T]](
 		ctx, resolvers.BaseColumnResolver, bc,
 	)
 }

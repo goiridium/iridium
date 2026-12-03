@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 )
@@ -22,19 +22,19 @@ func (m recordActionDriverModel) GetID() uint {
 
 func TestRecordActionDriverIsOptionalAtConstruction(t *testing.T) {
 	action := NewRecordActionResolvableDisparate[
-		*ctxPanel.PanelPageRecord[recordActionDriverModel],
-		*ctxPanel.PanelPageRecord[recordActionDriverModel],
+		*ctxpanel.PanelPageRecord[recordActionDriverModel],
+		*ctxpanel.PanelPageRecord[recordActionDriverModel],
 		recordActionDriverModel,
 	]("Next", resolvers.ActionResolverRecordAction, "/record-actions")
 
 	models := []recordActionDriverModel{{ID: 1}}
 	expected := slicedriver.New(&models, nil)
-	action.DriverFn(func(*ctxDriver.Resolve) (driver.IDriver[recordActionDriverModel], error) {
+	action.DriverFn(func(*ctxdriver.Resolve) (driver.IDriver[recordActionDriverModel], error) {
 		return expected, nil
 	})
 
 	req := httptest.NewRequest("GET", "/record-actions/1", nil)
-	ctx := ctxDriver.NewResolveContext(httptest.NewRecorder(), req)
+	ctx := ctxdriver.NewResolveContext(httptest.NewRecorder(), req)
 	actual, err := requiredRecordActionDriver(ctx, action)
 	if err != nil {
 		t.Fatalf("resolve driver: %v", err)
@@ -55,21 +55,21 @@ func TestRecordActionRejectsMultipleConstructorDrivers(t *testing.T) {
 	}()
 
 	NewRecordActionResolvableDisparate[
-		*ctxPanel.PanelPageRecord[recordActionDriverModel],
-		*ctxPanel.PanelPageRecord[recordActionDriverModel],
+		*ctxpanel.PanelPageRecord[recordActionDriverModel],
+		*ctxpanel.PanelPageRecord[recordActionDriverModel],
 		recordActionDriverModel,
 	]("Next", resolvers.ActionResolverRecordAction, "/record-actions", d, d)
 }
 
 func TestRecordActionMissingDriverErrorExplainsConfiguration(t *testing.T) {
 	action := NewRecordActionResolvableDisparate[
-		*ctxPanel.PanelPageRecord[recordActionDriverModel],
-		*ctxPanel.PanelPageRecord[recordActionDriverModel],
+		*ctxpanel.PanelPageRecord[recordActionDriverModel],
+		*ctxpanel.PanelPageRecord[recordActionDriverModel],
 		recordActionDriverModel,
 	]("Next", resolvers.ActionResolverRecordAction, "/record-actions")
 
 	req := httptest.NewRequest("GET", "/record-actions/1", nil)
-	_, err := requiredRecordActionDriver(ctxDriver.NewResolveContext(httptest.NewRecorder(), req), action)
+	_, err := requiredRecordActionDriver(ctxdriver.NewResolveContext(httptest.NewRecorder(), req), action)
 	if err == nil {
 		t.Fatal("expected missing driver error")
 	}

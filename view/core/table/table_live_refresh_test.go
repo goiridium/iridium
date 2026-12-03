@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/iridium/id"
 	coretable "github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column"
@@ -234,7 +234,7 @@ func TestActiveFiltersLabelIsAClearButtonWithTooltip(t *testing.T) {
 func TestColumnHeaderRendersTeleportedTooltip(t *testing.T) {
 	status := columns.NewText[struct{}]("Status").
 		Tooltip("Current scheduling status").
-		Resolve(&ctxDriver.Column{})
+		Resolve(&ctxdriver.Column{})
 	instance := &coretable.TableInstance{
 		FEIDable: id.StaticFEIDable("events"),
 		Columns:  []column.IColumnHeader{status},

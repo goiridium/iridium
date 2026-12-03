@@ -9,7 +9,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/pages"
@@ -53,7 +53,7 @@ func deniedPages() map[string]struct {
 	batch.RegisterUserType[accessRecord]()
 	rows := []accessRecord{{ID: 1, Name: "Ada"}}
 	records := slicedriver.New(&rows, nil)
-	deny := func(*ctxPanel.PanelPage) bool { return false }
+	deny := func(*ctxpanel.PanelPage) bool { return false }
 
 	return map[string]struct {
 		page   routedPage
@@ -65,7 +65,7 @@ func deniedPages() map[string]struct {
 		"panel table": {pages.NewPanelTablePage("People", "/people", table.New[accessRecord](records)).
 			CanAccess(deny), "/people"},
 		"record": {pages.NewPanelFormRecordPage("Edit", "/{id}/edit", form.New[accessRecord](records)).
-			CanAccess(func(*ctxPanel.PanelPageRecord[accessRecord]) bool { return false }), "/1/edit"},
+			CanAccess(func(*ctxpanel.PanelPageRecord[accessRecord]) bool { return false }), "/1/edit"},
 		"form": {pages.NewStandaloneFormPage("Plain form", "/plain-form", form.New[accessRecord](records)).
 			CanAccess(deny), "/plain-form"},
 		// The same check guards a plain table page: its CanAccess took a
@@ -114,7 +114,7 @@ func TestPageSubRoutesRunPageMiddlewareBeforeTheAccessCheck(t *testing.T) {
 	}
 	page := pages.NewCustomPanelPage("Team", "/team").
 		Middleware(loadTeam).
-		CanAccess(func(ctx *ctxPanel.PanelPage) bool {
+		CanAccess(func(ctx *ctxpanel.PanelPage) bool {
 			return ctx.Request.Context().Value(teamKey{}) == "platform"
 		}).
 		CustomRoutes(func(mux wrapper.IMux) {
@@ -177,8 +177,8 @@ func TestPageMiddlewareRunsInListedOrderOnEveryRoute(t *testing.T) {
 	}
 }
 
-func requestHas(header string) func(*ctxPanel.PanelPage) bool {
-	return func(ctx *ctxPanel.PanelPage) bool { return ctx.Request.Header.Get(header) == "yes" }
+func requestHas(header string) func(*ctxpanel.PanelPage) bool {
+	return func(ctx *ctxpanel.PanelPage) bool { return ctx.Request.Header.Get(header) == "yes" }
 }
 
 // Calling CanAccess twice kept only the last check: a page gated to
@@ -210,7 +210,7 @@ func TestCanAccessCalledTwiceRequiresBothChecks(t *testing.T) {
 			t.Errorf("headers %v: status = %d, want %d", test.headers, response.Code, test.want)
 		}
 
-		locked := page.ResolveNavElement(ctxPanel.NewPanelPageContext(request, httptest.NewRecorder())).Locked
+		locked := page.ResolveNavElement(ctxpanel.NewPanelPageContext(request, httptest.NewRecorder())).Locked
 		if wantLocked := test.want != http.StatusOK; locked != wantLocked {
 			t.Errorf("headers %v: sidebar locked = %v, want %v", test.headers, locked, wantLocked)
 		}

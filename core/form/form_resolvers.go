@@ -10,16 +10,16 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/fieldUtil"
 	"github.com/goiridium/iridium/core/field/fields"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/files"
 	util2 "github.com/goiridium/iridium/core/files/util"
 	"github.com/goiridium/iridium/core/form/options"
@@ -41,7 +41,7 @@ import (
 // SAME id the form was rendered with — preserving any grouping prefix instead
 // of collapsing to a bare host override. Returns the concrete FEIDable to embed
 // in the rendered instance.
-func resolveAndStashFEID(ctx *ctxForm.Erased, v *formHandle) *id.FEIDable {
+func resolveAndStashFEID(ctx *ctxform.Erased, v *formHandle) *id.FEIDable {
 	feid := v.FEIDable.ResolveFEID(ctx.Base)
 	if ctx.Base.Request != nil {
 		ctx.Base.Request = ctx.Base.Request.WithContext(stdctx.WithValue(ctx.Base.Request.Context(), ctxkeys.FEIDResolved, feid))
@@ -49,7 +49,7 @@ func resolveAndStashFEID(ctx *ctxForm.Erased, v *formHandle) *id.FEIDable {
 	return id.StaticFEIDable(feid)
 }
 
-func checkpointFEID(ctx *ctxForm.Erased, v *formHandle) string {
+func checkpointFEID(ctx *ctxform.Erased, v *formHandle) string {
 	if ctx != nil && ctx.Base.Request != nil {
 		if feid := id.SanitizeFEID(ctx.Base.Request.URL.Query().Get("feid")); feid != "" {
 			return feid
@@ -71,7 +71,7 @@ func checkpointFEID(ctx *ctxForm.Erased, v *formHandle) string {
 	return id.SanitizeFEID(v.FEIDable.GetFEID())
 }
 
-func resolveRestoredFEID(ctx *ctxForm.Erased, v *formHandle, state *formstate.State) (*id.FEIDable, error) {
+func resolveRestoredFEID(ctx *ctxform.Erased, v *formHandle, state *formstate.State) (*id.FEIDable, error) {
 	if ctx == nil || v == nil || v.FEIDable == nil || state == nil {
 		return nil, formstate.NewFailure(formstate.FailureInvalid)
 	}
@@ -119,7 +119,7 @@ func checkPromotedStorage(flm *formLifecycle, planned []actionFilePromotion, sto
 			directory = append(directory, file)
 		}
 		directory = append(directory, incoming[item.path]...)
-		ruleCtx, ok := flm.createFieldLevelContext(item.node).(ctxRules.ICtxRule)
+		ruleCtx, ok := flm.createFieldLevelContext(item.node).(ctxrules.ICtxRule)
 		if !ok {
 			return errors.New("file upload field has no rule context")
 		}
@@ -140,7 +140,7 @@ func checkPromotedStorage(flm *formLifecycle, planned []actionFilePromotion, sto
 // stored references must already belong to the current record at that field.
 // The returned undo function removes the promoted files again when the action
 // fails without having saved.
-func prepareActionFileReferences(ctx *ctxForm.Erased, lifecycleManager *formLifecycle) (func(), error) {
+func prepareActionFileReferences(ctx *ctxform.Erased, lifecycleManager *formLifecycle) (func(), error) {
 	if ctx == nil || lifecycleManager == nil || lifecycleManager.State == nil || lifecycleManager.currentResults == nil {
 		return nil, formstate.NewFailure(formstate.FailureInvalid)
 	}
@@ -303,7 +303,7 @@ func prepareActionFileReferences(ctx *ctxForm.Erased, lifecycleManager *formLife
 		// it was sent to, and against the files of that moment; this field's
 		// limits for the submitted form and the files it saves decide.
 		if !locked {
-			fieldCtx, ok := lifecycleManager.createFieldLevelContext(node).(ctxRules.ICtxRule)
+			fieldCtx, ok := lifecycleManager.createFieldLevelContext(node).(ctxrules.ICtxRule)
 			if !ok {
 				return nil, formstate.NewFailure(formstate.FailureInvalid)
 			}
@@ -389,7 +389,7 @@ func refusesSubmissions(definition *anyFormDefinition) bool {
 	return definition.DisabledBool || definition.OperationStr == enum.FormOperationView.String()
 }
 
-func resolveFormDefinitionReadOnly(ctx *ctxForm.Erased, v *formHandle) *anyFormDefinition {
+func resolveFormDefinitionReadOnly(ctx *ctxform.Erased, v *formHandle) *anyFormDefinition {
 	var definition *anyFormDefinition
 	ctx.WithStateReadOnly(func() {
 		definition = v.resolveDefinition(ctx)
@@ -400,7 +400,7 @@ func resolveFormDefinitionReadOnly(ctx *ctxForm.Erased, v *formHandle) *anyFormD
 // createdRecordOutsideRoute reports whether this request was a create whose
 // save moved the draft to a new record that the form's route cannot address
 // (the route has no record parameter), so the draft cannot continue there.
-func createdRecordOutsideRoute(ctx *ctxForm.Erased, v *formHandle) bool {
+func createdRecordOutsideRoute(ctx *ctxform.Erased, v *formHandle) bool {
 	return *ctx.Operation == enum.FormOperationCreate.String() &&
 		*ctx.TargetID != "" &&
 		ctx.Base.Request.PathValue(v.RecordParamStr) == ""
@@ -416,14 +416,14 @@ func hasNavigationResponse(header http.Header) bool {
 // ctx.Halt, so a client can tell a halted submit from a validation failure:
 // both answer 422 with X-Iridium-Validation, which the client needs to swap
 // the form back in. Call it before the status is written.
-func markHaltResponse(ctx *ctxForm.Erased) {
+func markHaltResponse(ctx *ctxform.Erased) {
 	if ctx == nil || ctx.Base == nil || ctx.Base.Writer == nil {
 		return
 	}
 	ctx.Base.Writer.Header().Set("X-Iridium-Halt", "true")
 }
 
-func markValidationResponse(ctx *ctxForm.Erased) {
+func markValidationResponse(ctx *ctxform.Erased) {
 	if ctx.Base.Writer == nil {
 		return
 	}
@@ -437,20 +437,20 @@ func newFormSubmitContext[T core.Model](
 	r *http.Request,
 	v *FormResolvable[T],
 	loadRecord bool,
-) (*ctxForm.FormSubmit[T], error) {
+) (*ctxform.FormSubmit[T], error) {
 	var (
 		dr  driver.IDriver[T]
 		err error
 	)
 	if loadRecord {
-		dr, err = v.FormDefinition.ModelDriver.Resolve(ctxDriver.NewResolveContext(w, r))
+		dr, err = v.FormDefinition.ModelDriver.Resolve(ctxdriver.NewResolveContext(w, r))
 		if err != nil {
 			return nil, err
 		}
 	}
 	op := v.FormDefinition.OperationStr.GetStatic()
 	if loadRecord && v.FormDefinition.OperationStr.Resolver != nil {
-		op = v.FormDefinition.OperationStr.Get(new(ctxBase.NewContext(r, w)))
+		op = v.FormDefinition.OperationStr.Get(new(ctxbase.NewContext(r, w)))
 	}
 	if op == "" {
 		if !loadRecord && v.FormDefinition.OperationStr.Resolver != nil {
@@ -473,7 +473,7 @@ func newFormSubmitContext[T core.Model](
 		}
 	}
 
-	ctx := ctxForm.NewFormSubmitContextWithTargetID[T](r, w, model, op, targetID, dr, relationships...)
+	ctx := ctxform.NewFormSubmitContextWithTargetID[T](r, w, model, op, targetID, dr, relationships...)
 	ctx.RecordParamStr = v.RecordParamStr
 	ctx.SetState(formstate.NewWithIdentity(formstate.Identity{Operation: op, RecordID: targetID}))
 	if fillModel != nil {
@@ -491,74 +491,74 @@ func RegisterFormResolver[T core.Model]() {
 }
 
 func registerFormResolver[T core.Model]() {
-	registry.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
+	registry.RegisterContextFactory[*FormResolvable[T], *ctxform.FormSubmit[T]](
 		resolvers.FormResolverFill,
-		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
+		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxform.FormSubmit[T], error) {
 			return newFormSubmitContext(w, r, v, true)
 		},
 	)
-	registry.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
+	registry.RegisterContextFactory[*FormResolvable[T], *ctxform.FormSubmit[T]](
 		resolvers.FormResolverLive,
-		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
+		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxform.FormSubmit[T], error) {
 			return newFormSubmitContext(w, r, v, false)
 		},
 	)
-	registry.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
+	registry.RegisterContextFactory[*FormResolvable[T], *ctxform.FormSubmit[T]](
 		resolvers.FormResolverRefresh,
-		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
+		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxform.FormSubmit[T], error) {
 			return newFormSubmitContext(w, r, v, false)
 		},
 	)
-	registry.RegisterContextFactory[*FormResolvable[T], *ctxForm.FormSubmit[T]](
+	registry.RegisterContextFactory[*FormResolvable[T], *ctxform.FormSubmit[T]](
 		resolvers.FormResolverAction,
-		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxForm.FormSubmit[T], error) {
+		func(w http.ResponseWriter, r *http.Request, v *FormResolvable[T]) (*ctxform.FormSubmit[T], error) {
 			return newFormSubmitContext(w, r, v, false)
 		},
 	)
 
 	// Main form render
-	registry.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+	registry.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxform.FormSubmit[T]](
 		resolvers.FormResolverFill,
-		func(ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
-			return resolveFormFill(ctxForm.Erase(ctx), handleOf(v))
+		func(ctx *ctxform.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
+			return resolveFormFill(ctxform.Erase(ctx), handleOf(v))
 		},
 	)
 
 	// Draft-preserving self-refresh. This is used by advisory record changes
 	// and other form-local refreshes; it never refills from the persisted
 	// record and therefore cannot erase an accepted dirty draft.
-	registry.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+	registry.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxform.FormSubmit[T]](
 		resolvers.FormResolverRefresh,
-		func(ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
-			return resolveFormRefresh(ctxForm.Erase(ctx), handleOf(v))
+		func(ctx *ctxform.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
+			return resolveFormRefresh(ctxform.Erase(ctx), handleOf(v))
 		},
 	)
 
 	// Live handler
-	registry.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+	registry.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxform.FormSubmit[T]](
 		resolvers.FormResolverLive,
-		func(ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
-			return resolveFormLive(ctxForm.Erase(ctx), handleOf(v))
+		func(ctx *ctxform.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
+			return resolveFormLive(ctxform.Erase(ctx), handleOf(v))
 		},
 	)
 
 	// Action submit
-	registry.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+	registry.RegisterContextResolver[*FormResolvable[T], *FormConcrete, *ctxform.FormSubmit[T]](
 		resolvers.FormResolverAction,
-		func(ctx *ctxForm.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
-			return resolveFormAction(ctxForm.Erase(ctx), handleOf(v))
+		func(ctx *ctxform.FormSubmit[T], v *FormResolvable[T]) (*FormConcrete, error) {
+			return resolveFormAction(ctxform.Erase(ctx), handleOf(v))
 		},
 	)
 
-	registry.RegisterContextResolver[*FormDefinitionResolvable[T], *FormDefinitionConcrete[T], *ctxForm.FormSubmit[T]](
-		resolvers.FormDefinitionResolver, func(ctx *ctxForm.FormSubmit[T], v *FormDefinitionResolvable[T]) (*FormDefinitionConcrete[T], error) {
+	registry.RegisterContextResolver[*FormDefinitionResolvable[T], *FormDefinitionConcrete[T], *ctxform.FormSubmit[T]](
+		resolvers.FormDefinitionResolver, func(ctx *ctxform.FormSubmit[T], v *FormDefinitionResolvable[T]) (*FormDefinitionConcrete[T], error) {
 			if v.WarnOnRecordChangeBool && !v.HasExplicitFEIDBool {
 				return nil, errors.New("WarnOnRecordChange requires an explicit FEID")
 			}
 			modelDriver := ctx.Driver
 			var err error
 			if modelDriver == nil {
-				modelDriver, err = v.ModelDriver.Resolve(&ctxDriver.Resolve{Context: ctx.Context})
+				modelDriver, err = v.ModelDriver.Resolve(&ctxdriver.Resolve{Context: ctx.Context})
 				if err != nil {
 					return nil, err
 				}
@@ -592,7 +592,7 @@ func registerFormResolver[T core.Model]() {
 	)
 }
 
-func resolveFormFill(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error) {
+func resolveFormFill(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error) {
 	record, err := ctx.Record()
 	if err != nil {
 		return nil, err
@@ -667,7 +667,7 @@ func resolveFormFill(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error) 
 
 	// Bound the field's columns to the grid's max columns
 	for _, field := range result.Fields {
-		fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
+		fieldutil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
 	}
 	concrete := withResolvedRecordChangeMetadata(&FormConcrete{
 		FEIDable:                 feIDable,
@@ -692,7 +692,7 @@ func resolveFormFill(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error) 
 	return attachFormState(ctx, v, lifecycleManager, result, feIDable.GetFEID(), concrete, false, nil)
 }
 
-func resolveFormRefresh(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error) {
+func resolveFormRefresh(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error) {
 	data, err := helpers.GetFormData(ctx.Base.Request)
 	if err != nil {
 		return nil, err
@@ -732,7 +732,7 @@ func resolveFormRefresh(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, erro
 		return nil, err
 	}
 	for _, resolvedField := range results.Fields {
-		fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, resolvedField)
+		fieldutil.ConstrainColumnSpans(formDefinition.GridColumnsMap, resolvedField)
 	}
 	recordMetadata := resolveRecordChangeMetadata(ctx)
 	concrete := withResolvedRecordChangeMetadata(&FormConcrete{
@@ -759,7 +759,7 @@ func resolveFormRefresh(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, erro
 	return attachFormState(ctx, v, lifecycleManager, results, feIDable.GetFEID(), concrete, false, nil)
 }
 
-func resolveFormLive(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error) {
+func resolveFormLive(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error) {
 	data, err := helpers.GetFormData(ctx.Base.Request)
 	if err != nil {
 		return nil, err
@@ -883,7 +883,7 @@ func resolveFormLive(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error) 
 
 	// Bound the field's columns to the grid's max columns
 	for _, field := range results.Fields {
-		fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
+		fieldutil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
 	}
 
 	// Combine the user's touched fields and any touched fields from the resolution set
@@ -923,7 +923,7 @@ func resolveFormLive(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error) 
 	return resolved, nil
 }
 
-func resolveFormAction(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error) {
+func resolveFormAction(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error) {
 	data, err := helpers.GetFormData(ctx.Base.Request)
 	if err != nil {
 		return nil, err
@@ -981,7 +981,7 @@ func resolveFormAction(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error
 	}
 	// Bound the field's columns to the grid's max columns
 	for _, field := range results.Fields {
-		fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
+		fieldutil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
 	}
 
 	if halted || !results.AllValidationPassed {
@@ -1053,7 +1053,7 @@ func resolveFormAction(ctx *ctxForm.Erased, v *formHandle) (*FormConcrete, error
 	}
 	if halted || !results.AllValidationPassed {
 		for _, resolvedField := range results.Fields {
-			fieldUtil.ConstrainColumnSpans(formDefinition.GridColumnsMap, resolvedField)
+			fieldutil.ConstrainColumnSpans(formDefinition.GridColumnsMap, resolvedField)
 		}
 		actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx.Custom)
 		if err != nil {

@@ -2,7 +2,7 @@ package columns
 
 import (
 	"github.com/goiridium/iridium-icons/icon"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
@@ -11,11 +11,11 @@ import (
 )
 
 type IconColumnCellResolvable[T core.Model] struct {
-	IconObj tools.Resolvable[*ctxDriver.TableCell[T], *icon.Icon]
+	IconObj tools.Resolvable[*ctxdriver.TableCell[T], *icon.Icon]
 }
 
-func (iccr *IconColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCell[T]) *IconColumnCellConcrete {
-	return registry.MustResolveConcreteWithContext[*IconColumnCellResolvable[T], *IconColumnCellConcrete, *ctxDriver.TableCell[T]](
+func (iccr *IconColumnCellResolvable[T]) Resolve(ctx *ctxdriver.TableCell[T]) *IconColumnCellConcrete {
+	return registry.MustResolveConcreteWithContext[*IconColumnCellResolvable[T], *IconColumnCellConcrete, *ctxdriver.TableCell[T]](
 		ctx, resolvers.IconColumnResolver, iccr,
 	)
 }

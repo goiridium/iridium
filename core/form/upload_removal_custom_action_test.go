@@ -8,7 +8,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files"
@@ -37,7 +37,7 @@ func newCustomActionRemovalHarness(t *testing.T, store func(rows []lockedAttachm
 			fields.NewFileUpload[lockedAttachmentModel]("Document", h.uploads).Path("documents"),
 		)
 	h.resolvable = form.NewFormResolvable("attachments/{id}", definition).
-		Action(func(ctx *ctxForm.FormSubmit[lockedAttachmentModel]) error {
+		Action(func(ctx *ctxform.FormSubmit[lockedAttachmentModel]) error {
 			model, err := ctx.FormModel()
 			if err != nil {
 				return err

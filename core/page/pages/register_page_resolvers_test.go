@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -21,19 +21,19 @@ type registeredPagesModel struct {
 func TestRegisterPageResolversRegistersEveryPageKind(t *testing.T) {
 	pages.RegisterPageResolvers[registeredPagesModel]()
 
-	if _, ok := registry.ResolverFor[*pages.PanelTablePage[registeredPagesModel], *pages.PanelPageInstance, *ctxPanel.PanelPage](resolvers.TablePanelPageResolver); !ok {
+	if _, ok := registry.ResolverFor[*pages.PanelTablePage[registeredPagesModel], *pages.PanelPageInstance, *ctxpanel.PanelPage](resolvers.TablePanelPageResolver); !ok {
 		t.Error("the table page resolver isn't registered")
 	}
-	if _, ok := registry.ResolverFor[*pages.PanelFormPage[registeredPagesModel], *pages.PanelPageInstance, *ctxPanel.PanelPage](resolvers.FormPanelPageResolver); !ok {
+	if _, ok := registry.ResolverFor[*pages.PanelFormPage[registeredPagesModel], *pages.PanelPageInstance, *ctxpanel.PanelPage](resolvers.FormPanelPageResolver); !ok {
 		t.Error("the form page resolver isn't registered")
 	}
-	if _, ok := registry.ResolverFor[*pages.PanelFormRecordPage[registeredPagesModel], *pages.PanelPageInstance, *ctxPanel.PanelPageRecord[registeredPagesModel]](resolvers.RecordFormPanelPageResolver); !ok {
+	if _, ok := registry.ResolverFor[*pages.PanelFormRecordPage[registeredPagesModel], *pages.PanelPageInstance, *ctxpanel.PanelPageRecord[registeredPagesModel]](resolvers.RecordFormPanelPageResolver); !ok {
 		t.Error("the record page resolver isn't registered")
 	}
-	if _, ok := registry.ResolverFor[*pages.CustomPanelPage, *pages.PanelPageInstance, *ctxPanel.PanelPage](resolvers.CustomPanelPageResolver); !ok {
+	if _, ok := registry.ResolverFor[*pages.CustomPanelPage, *pages.PanelPageInstance, *ctxpanel.PanelPage](resolvers.CustomPanelPageResolver); !ok {
 		t.Error("the custom page resolver isn't registered")
 	}
-	if _, ok := registry.ResolverFor[*pages.PanelPageResolvable[*ctxPanel.PanelPageRecord[registeredPagesModel]], *pages.PanelPageConcrete, *ctxPanel.PanelPageRecord[registeredPagesModel]](resolvers.BasePanelPageResolver); !ok {
+	if _, ok := registry.ResolverFor[*pages.PanelPageResolvable[*ctxpanel.PanelPageRecord[registeredPagesModel]], *pages.PanelPageConcrete, *ctxpanel.PanelPageRecord[registeredPagesModel]](resolvers.BasePanelPageResolver); !ok {
 		t.Error("the record page's chrome resolver isn't registered")
 	}
 }

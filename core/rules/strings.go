@@ -12,7 +12,7 @@ import (
 	"unicode"
 
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxRules"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/i18n"
 )
@@ -20,7 +20,7 @@ import (
 // Alpha fails if any non-empty value contains a character that is not a letter (a-z, A-Z).
 func Alpha() *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -37,12 +37,12 @@ func Alpha() *Rule {
 }
 
 // AlphaFn runs Alpha only when the callback returns true.
-func AlphaFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Alpha()) }
+func AlphaFn(fn func(ctx ctxrules.ICtxRule) bool) *Rule { return Conditional(fn, Alpha()) }
 
 // AlphaNumeric fails if any non-empty value contains a character that is not a letter or digit.
 func AlphaNumeric() *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -59,14 +59,14 @@ func AlphaNumeric() *Rule {
 }
 
 // AlphaNumericFn runs AlphaNumeric only when the callback returns true.
-func AlphaNumericFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule {
+func AlphaNumericFn(fn func(ctx ctxrules.ICtxRule) bool) *Rule {
 	return Conditional(fn, AlphaNumeric())
 }
 
 // AlphaDash fails if any non-empty value contains a character other than letters, digits, hyphens, or underscores.
 func AlphaDash() *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -83,7 +83,7 @@ func AlphaDash() *Rule {
 }
 
 // AlphaDashFn runs AlphaDash only when the callback returns true.
-func AlphaDashFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, AlphaDash()) }
+func AlphaDashFn(fn func(ctx ctxrules.ICtxRule) bool) *Rule { return Conditional(fn, AlphaDash()) }
 
 // Regex fails if any non-empty value does not match the supplied regular expression.
 // Use anchors when the entire value must match, such as ^[A-Za-z-]+$. An
@@ -94,7 +94,7 @@ func Regex(pattern string) *Rule {
 
 // RegexFn is the dynamic variant of Regex; resolves the pattern per request.
 // Unlikely to cause issues, we only cache one for users. They can implement their own custom rule callback for more control.
-func RegexFn(fn func(ctx ctxRules.ICtxRule) (pattern string, run bool)) *Rule {
+func RegexFn(fn func(ctx ctxrules.ICtxRule) (pattern string, run bool)) *Rule {
 	return dynamicRegexRule("rules.RegexFn", fn, true)
 }
 
@@ -106,7 +106,7 @@ func NotRegex(pattern string) *Rule {
 }
 
 // NotRegexFn is the dynamic variant of NotRegex; resolves the pattern per request.
-func NotRegexFn(fn func(ctx ctxRules.ICtxRule) (pattern string, run bool)) *Rule {
+func NotRegexFn(fn func(ctx ctxrules.ICtxRule) (pattern string, run bool)) *Rule {
 	return dynamicRegexRule("rules.NotRegexFn", fn, false)
 }
 
@@ -117,14 +117,14 @@ func regexRule(name, pattern string, want bool) *Rule {
 		logger.Error("%s: invalid pattern %q, every non-empty value will fail: %v", name, pattern, compileErr)
 	}
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			return regexValidation(ctx, value, re, compileErr, want)
 		},
 	}
 }
 
 // dynamicRegexRule is regexRule with the pattern resolved per request.
-func dynamicRegexRule(name string, fn func(ctx ctxRules.ICtxRule) (pattern string, run bool), want bool) *Rule {
+func dynamicRegexRule(name string, fn func(ctx ctxrules.ICtxRule) (pattern string, run bool), want bool) *Rule {
 	var cache struct {
 		sync.Mutex
 		pattern string
@@ -134,7 +134,7 @@ func dynamicRegexRule(name string, fn func(ctx ctxRules.ICtxRule) (pattern strin
 	}
 
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			pattern, run := fn(ctx)
 			if !run {
 				return nil
@@ -157,7 +157,7 @@ func dynamicRegexRule(name string, fn func(ctx ctxRules.ICtxRule) (pattern strin
 	}
 }
 
-func regexValidation(ctx ctxRules.ICtxRule, value []string, re *regexp.Regexp, compileErr error, want bool) error {
+func regexValidation(ctx ctxrules.ICtxRule, value []string, re *regexp.Regexp, compileErr error, want bool) error {
 	for _, s := range value {
 		if s == "" {
 			continue
@@ -175,7 +175,7 @@ func regexValidation(ctx ctxRules.ICtxRule, value []string, re *regexp.Regexp, c
 // Ascii fails if any byte in any value exceeds the ASCII range (> 127).
 func Ascii() *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				for i := 0; i < len(s); i++ {
 					if s[i] > unicode.MaxASCII {
@@ -189,12 +189,12 @@ func Ascii() *Rule {
 }
 
 // AsciiFn runs Ascii only when the callback returns true.
-func AsciiFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Ascii()) }
+func AsciiFn(fn func(ctx ctxrules.ICtxRule) bool) *Rule { return Conditional(fn, Ascii()) }
 
 // Lowercase fails if any value is not entirely lowercase.
 func Lowercase() *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s != strings.ToLower(s) {
 					return NewValidationError(i18n.T(ctx, "validation.lowercase"))
@@ -206,12 +206,12 @@ func Lowercase() *Rule {
 }
 
 // LowercaseFn runs Lowercase only when the callback returns true.
-func LowercaseFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Lowercase()) }
+func LowercaseFn(fn func(ctx ctxrules.ICtxRule) bool) *Rule { return Conditional(fn, Lowercase()) }
 
 // Uppercase fails if any value is not entirely uppercase.
 func Uppercase() *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s != strings.ToUpper(s) {
 					return NewValidationError(i18n.T(ctx, "validation.uppercase"))
@@ -223,12 +223,12 @@ func Uppercase() *Rule {
 }
 
 // UppercaseFn runs Uppercase only when the callback returns true.
-func UppercaseFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Uppercase()) }
+func UppercaseFn(fn func(ctx ctxrules.ICtxRule) bool) *Rule { return Conditional(fn, Uppercase()) }
 
 // StartsWith fails if any non-empty value does not begin with at least one of the given prefixes.
 func StartsWith(prefixes ...string) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -250,9 +250,9 @@ func StartsWith(prefixes ...string) *Rule {
 }
 
 // StartsWithFn is the dynamic variant of StartsWith; resolves the prefix set per request.
-func StartsWithFn(fn func(ctx ctxRules.ICtxRule) (prefixes []string, run bool)) *Rule {
+func StartsWithFn(fn func(ctx ctxrules.ICtxRule) (prefixes []string, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			prefixes, run := fn(ctx)
 			if !run {
 				return nil
@@ -265,7 +265,7 @@ func StartsWithFn(fn func(ctx ctxRules.ICtxRule) (prefixes []string, run bool)) 
 // DoesntStartWith fails if any non-empty value begins with one of the given prefixes.
 func DoesntStartWith(prefixes ...string) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -282,9 +282,9 @@ func DoesntStartWith(prefixes ...string) *Rule {
 }
 
 // DoesntStartWithFn is the dynamic variant of DoesntStartWith; resolves the prefix set per request.
-func DoesntStartWithFn(fn func(ctx ctxRules.ICtxRule) (prefixes []string, run bool)) *Rule {
+func DoesntStartWithFn(fn func(ctx ctxrules.ICtxRule) (prefixes []string, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			prefixes, run := fn(ctx)
 			if !run {
 				return nil
@@ -297,7 +297,7 @@ func DoesntStartWithFn(fn func(ctx ctxRules.ICtxRule) (prefixes []string, run bo
 // EndsWith fails if any non-empty value does not end with at least one of the given suffixes.
 func EndsWith(suffixes ...string) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -319,9 +319,9 @@ func EndsWith(suffixes ...string) *Rule {
 }
 
 // EndsWithFn is the dynamic variant of EndsWith; resolves the suffix set per request.
-func EndsWithFn(fn func(ctx ctxRules.ICtxRule) (suffixes []string, run bool)) *Rule {
+func EndsWithFn(fn func(ctx ctxrules.ICtxRule) (suffixes []string, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			suffixes, run := fn(ctx)
 			if !run {
 				return nil
@@ -334,7 +334,7 @@ func EndsWithFn(fn func(ctx ctxRules.ICtxRule) (suffixes []string, run bool)) *R
 // DoesntEndWith fails if any non-empty value ends with one of the given suffixes.
 func DoesntEndWith(suffixes ...string) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -351,9 +351,9 @@ func DoesntEndWith(suffixes ...string) *Rule {
 }
 
 // DoesntEndWithFn is the dynamic variant of DoesntEndWith; resolves the suffix set per request.
-func DoesntEndWithFn(fn func(ctx ctxRules.ICtxRule) (suffixes []string, run bool)) *Rule {
+func DoesntEndWithFn(fn func(ctx ctxrules.ICtxRule) (suffixes []string, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			suffixes, run := fn(ctx)
 			if !run {
 				return nil
@@ -369,7 +369,7 @@ func DoesntEndWithFn(fn func(ctx ctxRules.ICtxRule) (suffixes []string, run bool
 // input: the value is stored and used as the address itself.
 func Email() *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -384,7 +384,7 @@ func Email() *Rule {
 }
 
 // EmailFn runs Email only when the callback returns true.
-func EmailFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, Email()) }
+func EmailFn(fn func(ctx ctxrules.ICtxRule) bool) *Rule { return Conditional(fn, Email()) }
 
 // URL fails if any non-empty value is not an absolute URL with a host whose
 // scheme is one of schemes (http and https when none are given), compared
@@ -400,7 +400,7 @@ func URL(schemes ...string) *Rule {
 		allowed[strings.ToLower(scheme)] = true
 	}
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -418,7 +418,7 @@ func URL(schemes ...string) *Rule {
 // hexadecimal digits (#1e90ff), the format a colour input sends.
 func HexColor() *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -433,7 +433,7 @@ func HexColor() *Rule {
 }
 
 // HexColorFn runs HexColor only when the callback returns true.
-func HexColorFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, HexColor()) }
+func HexColorFn(fn func(ctx ctxrules.ICtxRule) bool) *Rule { return Conditional(fn, HexColor()) }
 
 func isHexColor(s string) bool {
 	if len(s) != 7 || s[0] != '#' {
@@ -448,7 +448,7 @@ func isHexColor(s string) bool {
 }
 
 // URLFn runs URL only when the callback returns true.
-func URLFn(fn func(ctx ctxRules.ICtxRule) bool, schemes ...string) *Rule {
+func URLFn(fn func(ctx ctxrules.ICtxRule) bool, schemes ...string) *Rule {
 	return Conditional(fn, URL(schemes...))
 }
 
@@ -467,7 +467,7 @@ func isAbsoluteURL(s string, schemes map[string]bool) bool {
 func In(allowed []string) *Rule {
 	set := collections.SetOf[string](allowed...)
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, v := range value {
 				if v == "" {
 					continue
@@ -484,9 +484,9 @@ func In(allowed []string) *Rule {
 // InFn is the dynamic variant of In. The callback returns the allowed set and
 // whether the rule should run at all, both resolved per request from the live
 // field context (model, request, sibling field values).
-func InFn(fn func(ctx ctxRules.ICtxRule) (allowed []string, run bool)) *Rule {
+func InFn(fn func(ctx ctxrules.ICtxRule) (allowed []string, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			allowed, run := fn(ctx)
 			if !run {
 				return nil
@@ -509,7 +509,7 @@ func InFn(fn func(ctx ctxRules.ICtxRule) (allowed []string, run bool)) *Rule {
 func NotIn(disallowed []string) *Rule {
 	set := collections.SetOf[string](disallowed...)
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, v := range value {
 				if v == "" {
 					continue
@@ -525,9 +525,9 @@ func NotIn(disallowed []string) *Rule {
 
 // NotInFn is the dynamic variant of NotIn. The callback returns the disallowed
 // set and whether the rule should run.
-func NotInFn(fn func(ctx ctxRules.ICtxRule) (disallowed []string, run bool)) *Rule {
+func NotInFn(fn func(ctx ctxrules.ICtxRule) (disallowed []string, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			disallowed, run := fn(ctx)
 			if !run {
 				return nil
@@ -549,7 +549,7 @@ func NotInFn(fn func(ctx ctxRules.ICtxRule) (disallowed []string, run bool)) *Ru
 // Same fails if this field's values do not exactly match the values of the named other field.
 func Same(other string) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			ov, err := ctx.GetArr(other)
 			if err != nil {
 				logger.Error("Same rule: failed to get the value of field %q: %v", other, err)
@@ -569,9 +569,9 @@ func Same(other string) *Rule {
 }
 
 // SameFn is the dynamic variant of Same; resolves the other field name per request.
-func SameFn(fn func(ctx ctxRules.ICtxRule) (other string, run bool)) *Rule {
+func SameFn(fn func(ctx ctxrules.ICtxRule) (other string, run bool)) *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			other, run := fn(ctx)
 			if !run {
 				return nil
@@ -584,7 +584,7 @@ func SameFn(fn func(ctx ctxRules.ICtxRule) (other string, run bool)) *Rule {
 // IPAddress fails if any non-empty value is not a valid IPv4 or IPv6 address.
 func IPAddress() *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -599,12 +599,12 @@ func IPAddress() *Rule {
 }
 
 // IPAddressFn runs IPAddress only when the callback returns true.
-func IPAddressFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, IPAddress()) }
+func IPAddressFn(fn func(ctx ctxrules.ICtxRule) bool) *Rule { return Conditional(fn, IPAddress()) }
 
 // IPAddressWithPort fails if any non-empty value is not a valid IP address with a port.
 func IPAddressWithPort() *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -619,14 +619,14 @@ func IPAddressWithPort() *Rule {
 }
 
 // IPAddressWithPortFn runs IPAddressWithPort only when the callback returns true.
-func IPAddressWithPortFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule {
+func IPAddressWithPortFn(fn func(ctx ctxrules.ICtxRule) bool) *Rule {
 	return Conditional(fn, IPAddressWithPort())
 }
 
 // JSON fails if any non-empty value is not valid JSON.
 func JSON() *Rule {
 	return &Rule{
-		ValidationCallback: func(ctx ctxRules.ICtxRule, value []string) error {
+		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s == "" {
 					continue
@@ -642,4 +642,4 @@ func JSON() *Rule {
 }
 
 // JSONFn runs JSON only when the callback returns true.
-func JSONFn(fn func(ctx ctxRules.ICtxRule) bool) *Rule { return Conditional(fn, JSON()) }
+func JSONFn(fn func(ctx ctxrules.ICtxRule) bool) *Rule { return Conditional(fn, JSON()) }

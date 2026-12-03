@@ -2,7 +2,7 @@ package resources
 
 import (
 	"github.com/goiridium/iridium-icons/icon/icons"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/page/pages"
 )
 
@@ -12,7 +12,7 @@ import (
 func NewRegionPage() *pages.CustomPanelPage {
 	return pages.NewCustomPanelPage("Region", "regions/{region}").
 		NavIcon(icons.Building).
-		TitleFn(func(ctx *ctxPanel.PanelPage) string {
+		TitleFn(func(ctx *ctxpanel.PanelPage) string {
 			return "Region " + ctx.GetRequest().PathValue("region")
 		})
 }

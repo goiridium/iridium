@@ -1,7 +1,7 @@
 package layout
 
 import "github.com/goiridium/iridium/core/field/layout"
-import "github.com/goiridium/iridium/core/field/fieldUtil"
+import "github.com/goiridium/iridium/core/field/fieldutil"
 import "github.com/goiridium/iridium/core/security/csp"
 
 type Fieldset struct {
@@ -21,12 +21,12 @@ templ (f *Fieldset) Component() {
         }
         <div
             data-grid
-            class={ fieldUtil.BuildGridColsClass(f.GridColumnMap) }
+            class={ fieldutil.BuildGridColsClass(f.GridColumnMap) }
         >
             for _, field := range f.GetSchema() {
                 if !field.IsHidden() {
                     <div
-                        class={ fieldUtil.BuildColumnSpanAttrs(field.GetColumnSpan()) }
+                        class={ fieldutil.BuildColumnSpanAttrs(field.GetColumnSpan()) }
                         data-grid-item
                     >
                         @field.Component()

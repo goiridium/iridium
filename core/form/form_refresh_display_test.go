@@ -11,7 +11,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/internal/registry"
@@ -53,7 +53,7 @@ func TestRefreshedFormRendersAndSavesDatesAsTheFirstRender(t *testing.T) {
 						url.Values{"Opens": {first["Opens"]}, "Day": {first["Day"]}}, nil, nil)
 					request.SetPathValue("id", "1")
 					request.Header.Set("HX-Request", "true")
-					refreshed, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[scheduleModel], *form.FormConcrete, *ctxForm.FormSubmit[scheduleModel]](
+					refreshed, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[scheduleModel], *form.FormConcrete, *ctxform.FormSubmit[scheduleModel]](
 						httptest.NewRecorder(), request, resolvers.FormResolverRefresh, resolvable)
 					if err != nil {
 						t.Fatalf("refresh: %v", err)

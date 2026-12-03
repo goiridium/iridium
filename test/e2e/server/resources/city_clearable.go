@@ -1,7 +1,7 @@
 package resources
 
 import (
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -24,7 +24,7 @@ func getClearableForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionR
 			fields.NewSwitch[City]("Featured").Live(),
 			fields.NewInput[City]("Notes").
 				Clearable().
-				DisabledFn(func(ctx *ctxForm.Field[City]) bool {
+				DisabledFn(func(ctx *ctxform.Field[City]) bool {
 					value, _ := ctx.Get("Featured")
 					return value != "true"
 				}),
@@ -32,12 +32,12 @@ func getClearableForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionR
 			fields.NewInput[City]("Description").
 				Clearable().
 				DefaultValue("Harbour view").
-				DisabledFn(func(ctx *ctxForm.Field[City]) bool {
+				DisabledFn(func(ctx *ctxform.Field[City]) bool {
 					value, _ := ctx.Get("Featured")
 					return value != "true"
 				}),
 		).
-		Action(func(ctx *ctxForm.FormSubmit[City]) error {
+		Action(func(ctx *ctxform.FormSubmit[City]) error {
 			return nil
 		})
 }

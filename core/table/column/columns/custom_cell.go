@@ -2,7 +2,7 @@ package columns
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
@@ -11,11 +11,11 @@ import (
 )
 
 type CustomColumnCellResolvable[T core.Model] struct {
-	TemplComponent tools.Resolvable[*ctxDriver.TableCell[T], templ.Component]
+	TemplComponent tools.Resolvable[*ctxdriver.TableCell[T], templ.Component]
 }
 
-func (ccr *CustomColumnCellResolvable[T]) Resolve(ctx *ctxDriver.TableCell[T]) *CustomColumnCellConcrete {
-	return registry.MustResolveConcreteWithContext[*CustomColumnCellResolvable[T], *CustomColumnCellConcrete, *ctxDriver.TableCell[T]](
+func (ccr *CustomColumnCellResolvable[T]) Resolve(ctx *ctxdriver.TableCell[T]) *CustomColumnCellConcrete {
+	return registry.MustResolveConcreteWithContext[*CustomColumnCellResolvable[T], *CustomColumnCellConcrete, *ctxdriver.TableCell[T]](
 		ctx, resolvers.CustomColumnResolver, ccr,
 	)
 }

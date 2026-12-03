@@ -1,7 +1,7 @@
 package layout
 
 import "github.com/goiridium/iridium/core/field/layout"
-import "github.com/goiridium/iridium/core/field/fieldUtil"
+import "github.com/goiridium/iridium/core/field/fieldutil"
 import "fmt"
 import "github.com/goiridium/iridium-icons/icon/icons"
 import "encoding/json"
@@ -97,12 +97,12 @@ templ (s *Card) Component() {
       >
           <section
               data-form-card-content
-              class={ fmt.Sprintf("%s", fieldUtil.BuildGridColsClass(s.GridColumnMap)) }
+              class={ fmt.Sprintf("%s", fieldutil.BuildGridColsClass(s.GridColumnMap)) }
           >
              for _, field := range s.GetSchema() {
                if !field.IsHidden() {
                    <div
-                     class={ fieldUtil.BuildColumnSpanAttrs(field.GetColumnSpan()) }
+                     class={ fieldutil.BuildColumnSpanAttrs(field.GetColumnSpan()) }
                    >
                     @field.Component()
                    </div>

@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 )
@@ -33,10 +33,10 @@ func navLocks(t *testing.T, p *panel.Panel) map[string]bool {
 // Denied pages used to stay in every user's sidebar, greyed out.
 func TestPanelResolveLeavesDeniedPagesOut(t *testing.T) {
 	defaults.RegisterDefaultViews()
-	deny := func(*ctxPanel.PanelPage) bool { return false }
+	deny := func(*ctxpanel.PanelPage) bool { return false }
 
 	allowed := pages.NewCustomPanelPage("Allowed", "/allowed").
-		CanAccess(func(*ctxPanel.PanelPage) bool { return true })
+		CanAccess(func(*ctxpanel.PanelPage) bool { return true })
 	denied := pages.NewCustomPanelPage("Denied", "/denied").CanAccess(deny)
 	shown := pages.NewCustomPanelPage("Shown", "/shown").CanAccess(deny).NavShowDenied()
 	hidden := pages.NewCustomPanelPage("Hidden", "/hidden").NavHidden()
@@ -54,9 +54,9 @@ func TestPanelShowDeniedNavigationGreysOutDeniedPages(t *testing.T) {
 
 	allowed := pages.NewCustomPanelPage("Allowed", "/allowed")
 	denied := pages.NewCustomPanelPage("Denied", "/denied").
-		CanAccess(func(*ctxPanel.PanelPage) bool { return false })
+		CanAccess(func(*ctxpanel.PanelPage) bool { return false })
 	hidden := pages.NewCustomPanelPage("Hidden", "/hidden").
-		CanAccess(func(*ctxPanel.PanelPage) bool { return false }).
+		CanAccess(func(*ctxpanel.PanelPage) bool { return false }).
 		NavHidden()
 
 	byName := navLocks(t, panel.New(http.NewServeMux()).NavShowDenied().PanelItems(allowed, denied, hidden))

@@ -7,7 +7,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files"
@@ -32,7 +32,7 @@ func newUndeletableHarness(t *testing.T, static bool) *removalHarness {
 	if static {
 		upload = upload.Deletable(false)
 	} else {
-		upload = upload.DeletableFn(func(*ctxForm.Field[lockedAttachmentModel]) bool { return false })
+		upload = upload.DeletableFn(func(*ctxform.Field[lockedAttachmentModel]) bool { return false })
 	}
 	definition := form.New[lockedAttachmentModel](slicedriver.New(&h.rows, nil)).
 		ID("attachment").

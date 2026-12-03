@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
@@ -17,7 +17,7 @@ import (
 // request, or offers disabled, is now dropped, as if the filter weren't set.
 func TestFilterValuesOutsideTheOfferedOptionsDoNotReachTheDriver(t *testing.T) {
 	both := []collections.Pair[string, string]{{Key: "shipped", Value: "Shipped"}, {Key: "pending", Value: "Pending"}}
-	shippedOnly := func(*ctxDriver.Column) []collections.Pair[string, string] {
+	shippedOnly := func(*ctxdriver.Column) []collections.Pair[string, string] {
 		return []collections.Pair[string, string]{{Key: "shipped", Value: "Shipped"}}
 	}
 	for name, tc := range map[string]struct {

@@ -11,7 +11,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -40,7 +40,7 @@ func saveSwatch(t *testing.T, slug string, colour *fields.CustomResolvable[swatc
 		fields.NewInput[swatchModel]("Title"),
 		colour,
 	)
-	resolvable := form.NewFormResolvable(slug+"/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[swatchModel]) error {
+	resolvable := form.NewFormResolvable(slug+"/{id}", definition).Action(func(ctx *ctxform.FormSubmit[swatchModel]) error {
 		_, err := ctx.Save()
 		return err
 	})

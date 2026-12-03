@@ -6,7 +6,7 @@ import (
 
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 )
 
@@ -15,12 +15,12 @@ type FormRoot struct {
 }
 
 // NewFormTree builds the field tree of fields for the request ctx.
-func NewFormTree[T core.Model](fields []field.IFormFieldResolvable[T], ctx *ctxForm.FormSubmit[T]) *FormRoot {
+func NewFormTree[T core.Model](fields []field.IFormFieldResolvable[T], ctx *ctxform.FormSubmit[T]) *FormRoot {
 	return newFormTree(field.EraseFormFields(fields), ctx)
 }
 
 // newFormTree builds the field tree of fields; formCtx is the request's typed
-// *ctxForm.FormSubmit[M].
+// *ctxform.FormSubmit[M].
 func newFormTree(fields []*field.AnyFormField, formCtx any) *FormRoot {
 	fr := &FormRoot{
 		Root: NewRootNode(),

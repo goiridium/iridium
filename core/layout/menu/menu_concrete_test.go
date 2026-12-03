@@ -6,7 +6,7 @@ import (
 
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/blocks"
-	"github.com/goiridium/iridium/core/context/ctxAction"
+	"github.com/goiridium/iridium/core/context/ctxaction"
 )
 
 func TestGetMenuGroupsOmitsHiddenAndEmptyGroups(t *testing.T) {
@@ -39,14 +39,14 @@ func TestGetMenuGroupsOmitsHiddenAndEmptyGroups(t *testing.T) {
 }
 
 func TestShowGroupNamesSupportsStaticAndCallbackValues(t *testing.T) {
-	ctx := ctxAction.NewActionContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
-	menu := New[*ctxAction.Action, struct{}]().ShowGroupNames()
+	ctx := ctxaction.NewActionContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
+	menu := New[*ctxaction.Action, struct{}]().ShowGroupNames()
 
 	if !menu.ShowGroupNamesBool.Get(ctx) {
 		t.Fatal("expected group names to be visible")
 	}
 
-	menu.ShowGroupNamesFn(func(_ *ctxAction.Action) bool { return false })
+	menu.ShowGroupNamesFn(func(_ *ctxaction.Action) bool { return false })
 	if menu.ShowGroupNamesBool.Get(ctx) {
 		t.Fatal("expected callback to hide group names")
 	}

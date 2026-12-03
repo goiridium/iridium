@@ -8,7 +8,7 @@ import (
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/driver"
 	config2 "github.com/goiridium/iridium/core/field/fields/config"
 	"github.com/goiridium/iridium/core/table/filters/config"
@@ -22,9 +22,9 @@ type TimeFilterResolvable[T core.Model] struct {
 	*UniversalFilterResolvable[T]
 	*FilterFieldResolvable
 	*bfield.TimeBlock
-	minDateFn        func(ctx *ctxDriver.Column) *time.Time
-	maxDateFn        func(ctx *ctxDriver.Column) *time.Time
-	whitelistDatesFn func(ctx *ctxDriver.Column) []time.Time
+	minDateFn        func(ctx *ctxdriver.Column) *time.Time
+	maxDateFn        func(ctx *ctxdriver.Column) *time.Time
+	whitelistDatesFn func(ctx *ctxdriver.Column) []time.Time
 }
 
 func NewTime[T core.Model](name string) *TimeFilterResolvable[T] {
@@ -113,7 +113,7 @@ func (dtf *TimeFilterResolvable[T]) MaxDate(date time.Time) *TimeFilterResolvabl
 
 // MaxDateFn resolves the latest selectable date for each request, such as
 // today. A nil result leaves the picker unbounded.
-func (dtf *TimeFilterResolvable[T]) MaxDateFn(fn func(ctx *ctxDriver.Column) *time.Time) *TimeFilterResolvable[T] {
+func (dtf *TimeFilterResolvable[T]) MaxDateFn(fn func(ctx *ctxdriver.Column) *time.Time) *TimeFilterResolvable[T] {
 	dtf.maxDateFn = fn
 	return dtf
 }
@@ -126,7 +126,7 @@ func (dtf *TimeFilterResolvable[T]) MinDate(date time.Time) *TimeFilterResolvabl
 
 // MinDateFn resolves the earliest selectable date for each request. A nil
 // result leaves the picker unbounded.
-func (dtf *TimeFilterResolvable[T]) MinDateFn(fn func(ctx *ctxDriver.Column) *time.Time) *TimeFilterResolvable[T] {
+func (dtf *TimeFilterResolvable[T]) MinDateFn(fn func(ctx *ctxdriver.Column) *time.Time) *TimeFilterResolvable[T] {
 	dtf.minDateFn = fn
 	return dtf
 }
@@ -139,7 +139,7 @@ func (dtf *TimeFilterResolvable[T]) WhitelistDates(dates ...time.Time) *TimeFilt
 
 // WhitelistDatesFn resolves the only selectable dates for each request, such
 // as the days that have data. An empty result allows every date.
-func (dtf *TimeFilterResolvable[T]) WhitelistDatesFn(fn func(ctx *ctxDriver.Column) []time.Time) *TimeFilterResolvable[T] {
+func (dtf *TimeFilterResolvable[T]) WhitelistDatesFn(fn func(ctx *ctxdriver.Column) []time.Time) *TimeFilterResolvable[T] {
 	dtf.whitelistDatesFn = fn
 	return dtf
 }
@@ -153,7 +153,7 @@ func (dtf *TimeFilterResolvable[T]) PostfixIcon(ic *icon.Icon) *TimeFilterResolv
 }
 
 // Resolve assembles the concrete time filter for this request.
-func (dtf *TimeFilterResolvable[T]) Resolve(ctx *ctxDriver.Column) ITableFilter[T] {
+func (dtf *TimeFilterResolvable[T]) Resolve(ctx *ctxdriver.Column) ITableFilter[T] {
 	concrete := NewTimeFilterConcrete[T](dtf.GetKey())
 	concrete.UniversalFilter = dtf.UniversalFilterResolvable.Resolve()
 	concrete.FilterField = dtf.FilterFieldResolvable.Resolve(ctx)
@@ -211,7 +211,7 @@ func (swc *TimeFilterResolvable[T]) Label(label string) *TimeFilterResolvable[T]
 }
 
 // LabelFn is a callback alias for Label
-func (swc *TimeFilterResolvable[T]) LabelFn(fn func(ctx *ctxDriver.Column) string) *TimeFilterResolvable[T] {
+func (swc *TimeFilterResolvable[T]) LabelFn(fn func(ctx *ctxdriver.Column) string) *TimeFilterResolvable[T] {
 	tools.SetFieldValue(&swc.LabelStr, fn)
 	return swc
 }
@@ -229,7 +229,7 @@ func (swc *TimeFilterResolvable[T]) Description(des string) *TimeFilterResolvabl
 }
 
 // DescriptionFn is a callback alias for Description
-func (swc *TimeFilterResolvable[T]) DescriptionFn(fn func(ctx *ctxDriver.Column) string) *TimeFilterResolvable[T] {
+func (swc *TimeFilterResolvable[T]) DescriptionFn(fn func(ctx *ctxdriver.Column) string) *TimeFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DescriptionStr, fn)
 	return swc
 }
@@ -241,7 +241,7 @@ func (swc *TimeFilterResolvable[T]) Tooltip(tip string) *TimeFilterResolvable[T]
 }
 
 // TooltipFn is a callback alias for Tooltip
-func (swc *TimeFilterResolvable[T]) TooltipFn(fn func(ctx *ctxDriver.Column) string) *TimeFilterResolvable[T] {
+func (swc *TimeFilterResolvable[T]) TooltipFn(fn func(ctx *ctxdriver.Column) string) *TimeFilterResolvable[T] {
 	tools.SetFieldValue(&swc.TooltipStr, fn)
 	return swc
 }
@@ -255,7 +255,7 @@ func (swc *TimeFilterResolvable[T]) Disabled(on ...bool) *TimeFilterResolvable[T
 }
 
 // DisabledFn is a callback alias for Disabled
-func (swc *TimeFilterResolvable[T]) DisabledFn(fn func(ctx *ctxDriver.Column) bool) *TimeFilterResolvable[T] {
+func (swc *TimeFilterResolvable[T]) DisabledFn(fn func(ctx *ctxdriver.Column) bool) *TimeFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DisabledBool, fn)
 	return swc
 }
@@ -270,7 +270,7 @@ func (swc *TimeFilterResolvable[T]) Hidden(on ...bool) *TimeFilterResolvable[T] 
 }
 
 // HiddenFn is a callback alias for Hidden
-func (swc *TimeFilterResolvable[T]) HiddenFn(fn func(ctx *ctxDriver.Column) bool) *TimeFilterResolvable[T] {
+func (swc *TimeFilterResolvable[T]) HiddenFn(fn func(ctx *ctxdriver.Column) bool) *TimeFilterResolvable[T] {
 	tools.SetFieldValue(&swc.HiddenBool, fn)
 	return swc
 }
@@ -289,8 +289,8 @@ func (swc *TimeFilterResolvable[T]) DefaultValue(value string) *TimeFilterResolv
 }
 
 // DefaultValueFn is a callback alias for DefaultValue, resolved for each request
-func (swc *TimeFilterResolvable[T]) DefaultValueFn(fn func(ctx *ctxDriver.Column) string) *TimeFilterResolvable[T] {
-	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, func(ctx *ctxDriver.Column) []string {
+func (swc *TimeFilterResolvable[T]) DefaultValueFn(fn func(ctx *ctxdriver.Column) string) *TimeFilterResolvable[T] {
+	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, func(ctx *ctxdriver.Column) []string {
 		return []string{fn(ctx)}
 	})
 	return swc
@@ -303,7 +303,7 @@ func (swc *TimeFilterResolvable[T]) DefaultValueArr(value []string) *TimeFilterR
 }
 
 // DefaultValueArrFn is a callback alias for DefaultValueArr, resolved for each request
-func (swc *TimeFilterResolvable[T]) DefaultValueArrFn(fn func(ctx *ctxDriver.Column) []string) *TimeFilterResolvable[T] {
+func (swc *TimeFilterResolvable[T]) DefaultValueArrFn(fn func(ctx *ctxdriver.Column) []string) *TimeFilterResolvable[T] {
 	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, fn)
 	return swc
 }

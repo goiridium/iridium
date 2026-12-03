@@ -12,7 +12,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -78,7 +78,7 @@ func TestUnboundFieldNamesAreWarnedAboutInDevelopment(t *testing.T) {
 				fields.NewInput[unboundFieldModel]("nickname"),
 				fields.NewInput[unboundFieldModel]("Email"),
 			).
-			Action(func(ctx *ctxForm.FormSubmit[unboundFieldModel]) error {
+			Action(func(ctx *ctxform.FormSubmit[unboundFieldModel]) error {
 				_, err := ctx.Save()
 				return err
 			})

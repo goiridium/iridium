@@ -6,32 +6,32 @@ import (
 	"net/url"
 
 	"github.com/goiridium/iridium/core/attributes"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/iridium/id"
 	"github.com/goiridium/iridium/network/routes"
 )
 
-func GenerateLiveFieldAttributes(field *field.BaseFormFieldConcrete, ctx ctxBase.CustomContext) (map[string]any, error) {
+func GenerateLiveFieldAttributes(field *field.BaseFormFieldConcrete, ctx ctxbase.CustomContext) (map[string]any, error) {
 	return generateLiveRouteAttributes(field, ctx, func(route string) map[string]any {
 		return attributes.LiveFieldAttributes(route, field.GetFormIdentifier(), field.DebounceMsInt, field.LiveOnBlurBool)
 	})
 }
 
-func GenerateLiveToggleFieldAttributes(field *field.BaseFormFieldConcrete, ctx ctxBase.CustomContext) (map[string]any, error) {
+func GenerateLiveToggleFieldAttributes(field *field.BaseFormFieldConcrete, ctx ctxbase.CustomContext) (map[string]any, error) {
 	return generateLiveRouteAttributes(field, ctx, func(route string) map[string]any {
 		return attributes.LiveToggleFieldAttributes(route, field.GetFormIdentifier())
 	})
 }
 
-func GenerateLiveButtonFieldAttributes(field *field.BaseFormFieldConcrete, ctx ctxBase.CustomContext) (map[string]any, error) {
+func GenerateLiveButtonFieldAttributes(field *field.BaseFormFieldConcrete, ctx ctxbase.CustomContext) (map[string]any, error) {
 	return generateLiveRouteAttributes(field, ctx, func(route string) map[string]any {
 		return attributes.LiveButtonAttributes(route, field.GetFormIdentifier())
 	})
 }
 
-func generateLiveRouteAttributes(field *field.BaseFormFieldConcrete, ctx ctxBase.CustomContext, attrFn func(route string) map[string]any) (map[string]any, error) {
+func generateLiveRouteAttributes(field *field.BaseFormFieldConcrete, ctx ctxbase.CustomContext, attrFn func(route string) map[string]any) (map[string]any, error) {
 	att := field.AttributesMap
 	if field.LiveBool == true {
 		panelStr := ctx.PanelPath()
@@ -81,7 +81,7 @@ func generateLiveRouteAttributes(field *field.BaseFormFieldConcrete, ctx ctxBase
 //
 // Returns "" when none is present, in which case the live URL is left as-is and
 // the form falls back to its static FEID.
-func liveFEID(ctx ctxBase.CustomContext) string {
+func liveFEID(ctx ctxbase.CustomContext) string {
 	request := ctx.GetRequest()
 	if request == nil {
 		return ""

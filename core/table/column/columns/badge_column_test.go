@@ -10,7 +10,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium-icons/icon/icons"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/column/columns/config"
 )
@@ -25,13 +25,13 @@ type badgeStatusModel struct {
 // effect if the cell resolvable is resolved for every row.
 func statusBadgeColumn(prefix *icon.Icon) *columns.BadgeColumnResolvable[badgeStatusModel] {
 	return columns.NewBadge[badgeStatusModel]("Status").
-		CustomColorFn(func(ctx *ctxDriver.TableCell[badgeStatusModel]) string {
+		CustomColorFn(func(ctx *ctxdriver.TableCell[badgeStatusModel]) string {
 			if ctx.Model.Status == "cancelled" {
 				return "#1e3a8a"
 			}
 			return ""
 		}).
-		VariantFn(func(ctx *ctxDriver.TableCell[badgeStatusModel]) config.BadgeVariant {
+		VariantFn(func(ctx *ctxdriver.TableCell[badgeStatusModel]) config.BadgeVariant {
 			if ctx.Model.Status == "cancelled" {
 				return config.BadgeDestructive
 			}
@@ -42,7 +42,7 @@ func statusBadgeColumn(prefix *icon.Icon) *columns.BadgeColumnResolvable[badgeSt
 
 func resolveBadgeCell(t *testing.T, column *columns.BadgeColumnResolvable[badgeStatusModel], model badgeStatusModel) *columns.BadgeColumnInstance[badgeStatusModel] {
 	t.Helper()
-	resolved := column.Resolve(&ctxDriver.Column{}).Resolve(&ctxDriver.TableCell[badgeStatusModel]{
+	resolved := column.Resolve(&ctxdriver.Column{}).Resolve(&ctxdriver.TableCell[badgeStatusModel]{
 		Model: &model,
 		Value: model.Status,
 	})

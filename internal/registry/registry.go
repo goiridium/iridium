@@ -12,7 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/network/wrapper"
 
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/logger"
 	coreNet "github.com/goiridium/iridium/core/net"
 	"github.com/goiridium/iridium/i18n"
@@ -161,7 +161,7 @@ func RegisterNamedView[U any](name string, fn func(u U) (templ.Component, error)
 // ---------- Registration: Actions ----------
 
 // RegisterAction installs a POST-only action handler. T and Context must be pointers or interfaces.
-func RegisterAction[T any, Context ctxBase.CustomContext](path string, fn func(ctx Context) error, v T, mux wrapper.IMux) {
+func RegisterAction[T any, Context ctxbase.CustomContext](path string, fn func(ctx Context) error, v T, mux wrapper.IMux) {
 	ensureInitialized()
 
 	tType := reflect.TypeFor[T]()
@@ -197,7 +197,7 @@ func RegisterAction[T any, Context ctxBase.CustomContext](path string, fn func(c
 // ResolveActionContext builds the context the action v registered at path
 // receives, with the factory registered for that path or, failing that, for
 // all routes.
-func ResolveActionContext[T any, Context ctxBase.CustomContext](w http.ResponseWriter, r *http.Request, v T, path string) (Context, error) {
+func ResolveActionContext[T any, Context ctxbase.CustomContext](w http.ResponseWriter, r *http.Request, v T, path string) (Context, error) {
 	ensureInitialized()
 	var zero Context
 	tType := reflect.TypeFor[T]()
@@ -231,7 +231,7 @@ func WriteActionContextError(w http.ResponseWriter, r *http.Request, err error) 
 	i18n.Error(r, w, coreNet.ErrorTranslationKey(err), status)
 }
 
-func RegisterActionContextFactory[T any, Context ctxBase.CustomContext](
+func RegisterActionContextFactory[T any, Context ctxbase.CustomContext](
 	path string,
 	factory func(w http.ResponseWriter, r *http.Request, v T) (Context, error),
 ) {
@@ -247,7 +247,7 @@ func RegisterActionContextFactory[T any, Context ctxBase.CustomContext](
 	namedReg.actionCtxFactories.Store(key, factory)
 }
 
-func RegisterActionContextFactoryAllRoutes[T any, Context ctxBase.CustomContext](
+func RegisterActionContextFactoryAllRoutes[T any, Context ctxbase.CustomContext](
 	factory func(w http.ResponseWriter, r *http.Request, v T) (Context, error),
 ) {
 	ensureInitialized()
@@ -265,7 +265,7 @@ func RegisterActionContextFactoryAllRoutes[T any, Context ctxBase.CustomContext]
 // ---------- Registration: Resolvers ----------
 
 // RegisterContextResolver: T, M, C should be Pointers/Interfaces
-func RegisterContextResolver[T any, M any, C ctxBase.CustomContext](name string, fn func(ctx C, v T) (M, error)) {
+func RegisterContextResolver[T any, M any, C ctxbase.CustomContext](name string, fn func(ctx C, v T) (M, error)) {
 	ensureInitialized()
 
 	tType := reflect.TypeFor[T]()
@@ -286,7 +286,7 @@ func RegisterContextResolver[T any, M any, C ctxBase.CustomContext](name string,
 	logger.Debug("registered typed resolver %s (type=%s, ctx=%s)", name, tType, cType)
 }
 
-func RegisterContextFactory[T any, C ctxBase.CustomContext](name string, factory func(w http.ResponseWriter, r *http.Request, v T) (C, error)) {
+func RegisterContextFactory[T any, C ctxbase.CustomContext](name string, factory func(w http.ResponseWriter, r *http.Request, v T) (C, error)) {
 	ensureInitialized()
 
 	tType := reflect.TypeFor[T]()
@@ -300,7 +300,7 @@ func RegisterContextFactory[T any, C ctxBase.CustomContext](name string, factory
 	logger.Debug("registered context factory %s (type=%s, ctx=%s)", name, tType, cType)
 }
 
-func ResolveContextFromRequest[T any, C ctxBase.CustomContext](resolverName string, w http.ResponseWriter, r *http.Request, v T) (C, error) {
+func ResolveContextFromRequest[T any, C ctxbase.CustomContext](resolverName string, w http.ResponseWriter, r *http.Request, v T) (C, error) {
 	var zero C
 	if r == nil {
 		return zero, errors.New("can not resolve context with a nil request")
@@ -341,7 +341,7 @@ func ResolveContextFromRequest[T any, C ctxBase.CustomContext](resolverName stri
 
 // ---------- Resolution: Resolvable ----------
 
-func ResolveConcreteWithContext[T any, M any, C ctxBase.CustomContext](ctx C, resolverName string, v T) (M, error) {
+func ResolveConcreteWithContext[T any, M any, C ctxbase.CustomContext](ctx C, resolverName string, v T) (M, error) {
 	ensureInitialized()
 	var zero M
 
@@ -385,7 +385,7 @@ func ResolveConcreteWithContext[T any, M any, C ctxBase.CustomContext](ctx C, re
 	return concrete, err
 }
 
-func ResolveConcreteWithRequest[T any, M any, C ctxBase.CustomContext](w http.ResponseWriter, r *http.Request, resolverName string, v T) (M, error) {
+func ResolveConcreteWithRequest[T any, M any, C ctxbase.CustomContext](w http.ResponseWriter, r *http.Request, resolverName string, v T) (M, error) {
 	ensureInitialized()
 	// v is T
 	ctx, err := ResolveContextFromRequest[T, C](resolverName, w, r, v)
@@ -437,7 +437,7 @@ func ResolveTypedView[M any](viewName string, payload M) (templ.Component, error
 
 // ---------- Resolution: Pipeline ----------
 
-func ResolveComponentFromResolvableWithContext[T any, M any, C ctxBase.CustomContext](
+func ResolveComponentFromResolvableWithContext[T any, M any, C ctxbase.CustomContext](
 	ctx C,
 	resolverName string,
 	viewName string,
@@ -452,7 +452,7 @@ func ResolveComponentFromResolvableWithContext[T any, M any, C ctxBase.CustomCon
 	return ResolveTypedView[M](viewName, payload)
 }
 
-func ResolveComponentFromResolvableWithRequest[T any, M any, C ctxBase.CustomContext](
+func ResolveComponentFromResolvableWithRequest[T any, M any, C ctxbase.CustomContext](
 	w http.ResponseWriter,
 	r *http.Request,
 	resolverName string,
@@ -475,7 +475,7 @@ func ResolveComponentFromResolvableWithRequest[T any, M any, C ctxBase.CustomCon
 // resolve, so a caller must check it before using it; the component ones
 // return the inline rendering error.
 
-func MustResolveConcreteWithContext[T any, M any, C ctxBase.CustomContext](ctx C, resolverName string, v T) M {
+func MustResolveConcreteWithContext[T any, M any, C ctxbase.CustomContext](ctx C, resolverName string, v T) M {
 	m, err := ResolveConcreteWithContext[T, M, C](ctx, resolverName, v)
 	if err != nil {
 		logger.Error("MustResolveConcreteWithContext failed: %v", err)
@@ -485,7 +485,7 @@ func MustResolveConcreteWithContext[T any, M any, C ctxBase.CustomContext](ctx C
 	return m
 }
 
-func MustResolveConcreteWithRequest[T any, M any, C ctxBase.CustomContext](w http.ResponseWriter, r *http.Request, resolverName string, v T) M {
+func MustResolveConcreteWithRequest[T any, M any, C ctxbase.CustomContext](w http.ResponseWriter, r *http.Request, resolverName string, v T) M {
 	m, err := ResolveConcreteWithRequest[T, M, C](w, r, resolverName, v)
 	if err != nil {
 		logger.Error("MustResolveConcreteWithRequest failed: %v", err)
@@ -513,7 +513,7 @@ func MustResolveTypedView[T any](viewName string, payload T) templ.Component {
 	return comp
 }
 
-func MustResolveComponentFromResolvableWithContext[T any, M any, C ctxBase.CustomContext](
+func MustResolveComponentFromResolvableWithContext[T any, M any, C ctxbase.CustomContext](
 	ctx C,
 	resolverName string,
 	viewName string,
@@ -527,7 +527,7 @@ func MustResolveComponentFromResolvableWithContext[T any, M any, C ctxBase.Custo
 	return comp
 }
 
-func MustResolveComponentFromResolvableWithRequest[T any, M any, C ctxBase.CustomContext](
+func MustResolveComponentFromResolvableWithRequest[T any, M any, C ctxbase.CustomContext](
 	w http.ResponseWriter,
 	r *http.Request,
 	resolverName string,

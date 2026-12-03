@@ -5,8 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxAction"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxaction"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 )
 
 func TestPanelHeaderDefaults(t *testing.T) {
@@ -24,7 +24,7 @@ func TestPanelHeaderDefaults(t *testing.T) {
 }
 
 func TestPanelRevealTopBarFnResolvesPerRequest(t *testing.T) {
-	p := New(http.NewServeMux()).RevealTopBarFn(func(ctx *ctxBase.Context) bool {
+	p := New(http.NewServeMux()).RevealTopBarFn(func(ctx *ctxbase.Context) bool {
 		return ctx.Request.Header.Get("X-Reveal-Top-Bar") == "true"
 	})
 
@@ -64,7 +64,7 @@ func TestPanelHeaderConfiguration(t *testing.T) {
 }
 
 func TestPanelNavTopCallbackUsesStandardAction(t *testing.T) {
-	p := New(http.NewServeMux()).NavTopCallback(func(ctx *ctxAction.Action) error { return nil })
+	p := New(http.NewServeMux()).NavTopCallback(func(ctx *ctxaction.Action) error { return nil })
 	if p.navTopAction == nil {
 		t.Fatal("expected the navigation top callback to register an action")
 	}

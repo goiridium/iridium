@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
@@ -26,7 +26,7 @@ type stateTypeModel struct {
 	Lines  []stateTypeLine
 }
 
-type stateTypeCtx = ctxForm.Field[stateTypeModel]
+type stateTypeCtx = ctxform.Field[stateTypeModel]
 
 // A typed callback names the type its state is read as, so the compiler no
 // longer checks it against the field. A form's Schema refuses a type the

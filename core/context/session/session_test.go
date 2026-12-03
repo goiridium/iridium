@@ -9,7 +9,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/gorilla/sessions"
 )
 
@@ -45,7 +45,7 @@ func TestSessionUserChecksTheSessionExpiry(t *testing.T) {
 			for _, cookie := range recorder.Result().Cookies() {
 				request.AddCookie(cookie)
 			}
-			ctx := ctxBase.NewContext(request, httptest.NewRecorder())
+			ctx := ctxbase.NewContext(request, httptest.NewRecorder())
 			u, ok := FromCtx(&ctx).User()
 			if want := name == "unexpired"; ok != want || (u != nil) != want {
 				t.Fatalf("User() = (%v, %v), want signed in: %v", u, ok, want)

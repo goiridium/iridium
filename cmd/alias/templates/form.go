@@ -5,7 +5,7 @@ var FormAliasImportTemplate = []string{
 	"github.com/goiridium/iridium/core/field/display",
 	"github.com/goiridium/iridium/core/field/layout",
 	"github.com/goiridium/iridium/core/field/layout/tabs",
-	"github.com/goiridium/iridium/core/context/ctxForm",
+	"github.com/goiridium/iridium/core/context/ctxform",
 	"github.com/goiridium/iridium/core/form",
 	"github.com/goiridium/iridium/core/driver",
 	"github.com/goiridium/iridium/core/files",
@@ -19,7 +19,7 @@ var FormAliasTemplate = `
 /*########*/
 
 type {{.TypeName}}Form = form.FormDefinitionResolvable[{{.QualifiedTypeName}}]
-type FieldContext = *ctxForm.Field[{{.QualifiedTypeName}}]
+type FieldContext = *ctxform.Field[{{.QualifiedTypeName}}]
 
 func Form(d ...driver.IDriver[{{.QualifiedTypeName}}]) *form.FormDefinitionResolvable[{{.QualifiedTypeName}}] {
 	if len(d) == 0 {

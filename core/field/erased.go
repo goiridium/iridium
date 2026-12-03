@@ -5,15 +5,15 @@ import (
 	"sync"
 
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxform"
 )
 
 // The form lifecycle handles every model type the same way. It keeps a form
 // field as an AnyFormField, which leaves the model type out, so Go compiles
 // and links the lifecycle once rather than once per model. A field context
-// passed as any is the field's typed *ctxForm.Field[M], and a form context
-// the typed *ctxForm.FormSubmit[M].
+// passed as any is the field's typed *ctxform.Field[M], and a form context
+// the typed *ctxform.FormSubmit[M].
 
 // AnyFormField is a form field with its model type left out.
 type AnyFormField struct {
@@ -54,7 +54,7 @@ func fieldOpsFor[T core.Model]() *fieldOps {
 	if ops, ok := fieldOpsByModel.Load(key); ok {
 		return ops.(*fieldOps)
 	}
-	ops := newFieldOps[*ctxForm.Field[T]]()
+	ops := newFieldOps[*ctxform.Field[T]]()
 	// A layout's fields are typed by the model, so this one is compiled per
 	// model.
 	ops.layoutFields = func(a *AnyFormField, formCtx any) ([]*AnyFormField, bool) {
@@ -62,7 +62,7 @@ func fieldOpsFor[T core.Model]() *fieldOps {
 		if !ok {
 			return nil, false
 		}
-		return eraseFormFields(ops, layout.GetFields(formCtx.(*ctxForm.FormSubmit[T]))), true
+		return eraseFormFields(ops, layout.GetFields(formCtx.(*ctxform.FormSubmit[T]))), true
 	}
 	stored, _ := fieldOpsByModel.LoadOrStore(key, ops)
 	return stored.(*fieldOps)
@@ -70,7 +70,7 @@ func fieldOpsFor[T core.Model]() *fieldOps {
 
 // The interfaces a field implements, keyed by its context type C, as the
 // operations below assert them; IFormFieldResolvable and the optional field
-// interfaces have the same methods for C = *ctxForm.Field[T].
+// interfaces have the same methods for C = *ctxform.Field[T].
 
 type resolvesWith[C any] interface {
 	Resolve(ctx C) IField
@@ -100,7 +100,7 @@ type stateCodecWith[C any] interface {
 
 // newFieldOps returns the operations on fields whose context type is C, a
 // pointer, so Go compiles them once for every model.
-func newFieldOps[C ctxBase.CustomContext]() *fieldOps {
+func newFieldOps[C ctxbase.CustomContext]() *fieldOps {
 	ops := &fieldOps{codec: newCodecOps[C]()}
 	ops.resolve = func(a *AnyFormField, ctx any) IField {
 		return a.field.(resolvesWith[C]).Resolve(ctx.(C))
@@ -259,7 +259,7 @@ type codecOps struct {
 	stateForModel     func(codec any, state []string, ctx any) ([]string, error)
 }
 
-func newCodecOps[C ctxBase.CustomContext]() *codecOps {
+func newCodecOps[C ctxbase.CustomContext]() *codecOps {
 	return &codecOps{
 		supportsStateType: func(codec any, target reflect.Type) bool {
 			return codec.(stateCodecWith[C]).SupportsStateType(target)

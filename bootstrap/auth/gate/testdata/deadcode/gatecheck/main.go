@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 
 	"github.com/goiridium/iridium/bootstrap/auth/gate"
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 )
 
 type probeModel struct{ ID int }
@@ -17,6 +17,6 @@ type probeModel struct{ ID int }
 func (probeModel) UnusedProbeMethod() string { return "unused" }
 
 func main() {
-	ctx := ctxBase.NewContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
+	ctx := ctxbase.NewContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
 	println(gate.Can(&ctx, "update", &probeModel{ID: 1}))
 }

@@ -11,7 +11,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
@@ -38,9 +38,9 @@ const (
 // screen readers, and as its tooltip.
 type IconResolvable[T core.Model] struct {
 	base[T]
-	icon func(value string, ctx *ctxForm.Field[T]) *icon.Icon
-	tone func(value string, ctx *ctxForm.Field[T]) Tone
-	size tools.Resolvable[*ctxForm.Field[T], string]
+	icon func(value string, ctx *ctxform.Field[T]) *icon.Icon
+	tone func(value string, ctx *ctxform.Field[T]) Tone
+	size tools.Resolvable[*ctxform.Field[T], string]
 }
 
 // NewIcon returns a display field showing the model's field name
@@ -51,8 +51,8 @@ func NewIcon[T core.Model](name string) *IconResolvable[T] {
 
 // Resolve resolves the field; its icons are rendered through the
 // DisplayIcon view.
-func (d *IconResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return d.resolve(ctx, func(f Field, ctx *ctxForm.Field[T]) templ.Component {
+func (d *IconResolvable[T]) Resolve(ctx *ctxform.Field[T]) field.IField {
+	return d.resolve(ctx, func(f Field, ctx *ctxform.Field[T]) templ.Component {
 		size := d.size.Get(ctx)
 		if size == "" {
 			size = "md"
@@ -88,24 +88,24 @@ func (d *IconResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
 
 // Icon shows every value as i.
 func (d *IconResolvable[T]) Icon(i *icon.Icon) *IconResolvable[T] {
-	d.icon = func(string, *ctxForm.Field[T]) *icon.Icon { return i }
+	d.icon = func(string, *ctxform.Field[T]) *icon.Icon { return i }
 	return d
 }
 
 // IconFn picks each value's icon; nil shows the value's text instead.
-func (d *IconResolvable[T]) IconFn(i func(value string, ctx *ctxForm.Field[T]) *icon.Icon) *IconResolvable[T] {
+func (d *IconResolvable[T]) IconFn(i func(value string, ctx *ctxform.Field[T]) *icon.Icon) *IconResolvable[T] {
 	d.icon = i
 	return d
 }
 
 // Tone draws every icon in one of the Tone colours.
 func (d *IconResolvable[T]) Tone(tone Tone) *IconResolvable[T] {
-	d.tone = func(string, *ctxForm.Field[T]) Tone { return tone }
+	d.tone = func(string, *ctxform.Field[T]) Tone { return tone }
 	return d
 }
 
 // ToneFn picks each icon's Tone colour from its value.
-func (d *IconResolvable[T]) ToneFn(tone func(value string, ctx *ctxForm.Field[T]) Tone) *IconResolvable[T] {
+func (d *IconResolvable[T]) ToneFn(tone func(value string, ctx *ctxform.Field[T]) Tone) *IconResolvable[T] {
 	d.tone = tone
 	return d
 }
@@ -161,7 +161,7 @@ func (d *IconResolvable[T]) Label(label string) *IconResolvable[T] {
 }
 
 // LabelFn is the callback variant of Label.
-func (d *IconResolvable[T]) LabelFn(label func(ctx *ctxForm.Field[T]) string) *IconResolvable[T] {
+func (d *IconResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) string) *IconResolvable[T] {
 	d.custom.LabelFn(label)
 	return d
 }
@@ -173,7 +173,7 @@ func (d *IconResolvable[T]) Tooltip(tip string) *IconResolvable[T] {
 }
 
 // TooltipFn is the callback variant of Tooltip.
-func (d *IconResolvable[T]) TooltipFn(tip func(ctx *ctxForm.Field[T]) string) *IconResolvable[T] {
+func (d *IconResolvable[T]) TooltipFn(tip func(ctx *ctxform.Field[T]) string) *IconResolvable[T] {
 	d.custom.TooltipFn(tip)
 	return d
 }
@@ -185,7 +185,7 @@ func (d *IconResolvable[T]) Description(description string) *IconResolvable[T] {
 }
 
 // DescriptionFn is the callback variant of Description.
-func (d *IconResolvable[T]) DescriptionFn(description func(ctx *ctxForm.Field[T]) string) *IconResolvable[T] {
+func (d *IconResolvable[T]) DescriptionFn(description func(ctx *ctxform.Field[T]) string) *IconResolvable[T] {
 	d.custom.DescriptionFn(description)
 	return d
 }
@@ -197,7 +197,7 @@ func (d *IconResolvable[T]) Inline(on ...bool) *IconResolvable[T] {
 }
 
 // InlineFn is the callback variant of Inline.
-func (d *IconResolvable[T]) InlineFn(inline func(ctx *ctxForm.Field[T]) bool) *IconResolvable[T] {
+func (d *IconResolvable[T]) InlineFn(inline func(ctx *ctxform.Field[T]) bool) *IconResolvable[T] {
 	d.custom.InlineFn(inline)
 	return d
 }
@@ -209,7 +209,7 @@ func (d *IconResolvable[T]) Hidden(on ...bool) *IconResolvable[T] {
 }
 
 // HiddenFn is the callback variant of Hidden.
-func (d *IconResolvable[T]) HiddenFn(hidden func(ctx *ctxForm.Field[T]) bool) *IconResolvable[T] {
+func (d *IconResolvable[T]) HiddenFn(hidden func(ctx *ctxform.Field[T]) bool) *IconResolvable[T] {
 	d.custom.HiddenFn(hidden)
 	return d
 }
@@ -221,7 +221,7 @@ func (d *IconResolvable[T]) Visible(on ...bool) *IconResolvable[T] {
 }
 
 // VisibleFn is the callback variant of Visible.
-func (d *IconResolvable[T]) VisibleFn(visible func(ctx *ctxForm.Field[T]) bool) *IconResolvable[T] {
+func (d *IconResolvable[T]) VisibleFn(visible func(ctx *ctxform.Field[T]) bool) *IconResolvable[T] {
 	d.custom.VisibleFn(visible)
 	return d
 }
@@ -234,7 +234,7 @@ func (d *IconResolvable[T]) ColumnSpan(spans map[string]int) *IconResolvable[T] 
 }
 
 // ColumnSpanFn is the callback variant of ColumnSpan.
-func (d *IconResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *IconResolvable[T] {
+func (d *IconResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) map[string]int) *IconResolvable[T] {
 	d.custom.ColumnSpanFn(spans)
 	return d
 }
@@ -258,20 +258,20 @@ func (d *IconResolvable[T]) Attributes(attributes templ.Attributes) *IconResolva
 }
 
 // AttributesFn is the callback variant of Attributes.
-func (d *IconResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *IconResolvable[T] {
+func (d *IconResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) templ.Attributes) *IconResolvable[T] {
 	d.custom.AttributesFn(attributes)
 	return d
 }
 
 // StateFn sets the value the field shows in place of the record's: a computed
 // or related value. It runs when the field renders, not while a form saves.
-func (d *IconResolvable[T]) StateFn(state func(ctx *ctxForm.Field[T]) string) *IconResolvable[T] {
-	d.state = func(ctx *ctxForm.Field[T]) []string { return []string{state(ctx)} }
+func (d *IconResolvable[T]) StateFn(state func(ctx *ctxform.Field[T]) string) *IconResolvable[T] {
+	d.state = func(ctx *ctxform.Field[T]) []string { return []string{state(ctx)} }
 	return d
 }
 
 // StateArrFn is StateFn for several values, each shown on its own.
-func (d *IconResolvable[T]) StateArrFn(state func(ctx *ctxForm.Field[T]) []string) *IconResolvable[T] {
+func (d *IconResolvable[T]) StateArrFn(state func(ctx *ctxform.Field[T]) []string) *IconResolvable[T] {
 	d.state = state
 	return d
 }
@@ -279,7 +279,7 @@ func (d *IconResolvable[T]) StateArrFn(state func(ctx *ctxForm.Field[T]) []strin
 // FormatFn turns each value into the text shown for it, such as a status
 // code into its name. Styles chosen from the value (a badge's variant, an
 // icon) still see the value itself.
-func (d *IconResolvable[T]) FormatFn(format func(value string, ctx *ctxForm.Field[T]) string) *IconResolvable[T] {
+func (d *IconResolvable[T]) FormatFn(format func(value string, ctx *ctxform.Field[T]) string) *IconResolvable[T] {
 	d.format = format
 	return d
 }
@@ -292,7 +292,7 @@ func (d *IconResolvable[T]) Placeholder(text string) *IconResolvable[T] {
 }
 
 // PlaceholderFn is the callback variant of Placeholder.
-func (d *IconResolvable[T]) PlaceholderFn(text func(ctx *ctxForm.Field[T]) string) *IconResolvable[T] {
+func (d *IconResolvable[T]) PlaceholderFn(text func(ctx *ctxform.Field[T]) string) *IconResolvable[T] {
 	tools.SetFieldValue(&d.placeholder, text)
 	return d
 }

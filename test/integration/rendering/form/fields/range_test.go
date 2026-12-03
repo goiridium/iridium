@@ -5,7 +5,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 )
 
 func TestFormRange(t *testing.T) {
@@ -58,7 +58,7 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "LiveFn True",
 			Form: Form("name", d).Schema(
-				FormRange("Name").LiveFn(func(ctx *ctxForm.Field[BasicModel]) bool {
+				FormRange("Name").LiveFn(func(ctx *ctxform.Field[BasicModel]) bool {
 					return true
 				}),
 			),
@@ -81,7 +81,7 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "LiveFn False",
 			Form: Form("name", d).Schema(
-				FormRange("Name").LiveFn(func(ctx *ctxForm.Field[BasicModel]) bool {
+				FormRange("Name").LiveFn(func(ctx *ctxform.Field[BasicModel]) bool {
 					return false
 				}),
 			),
@@ -138,7 +138,7 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "AttributeFn",
 			Form: Form("name", d).Schema(
-				FormRange("Name").AttributesFn(func(ctx *ctxForm.Field[BasicModel]) templ.Attributes {
+				FormRange("Name").AttributesFn(func(ctx *ctxform.Field[BasicModel]) templ.Attributes {
 					return templ.Attributes{"hx-post": "random-url"}
 				}),
 			),
@@ -172,7 +172,7 @@ func TestFormRange(t *testing.T) {
 		// {
 		//	Name: "DebounceFn",
 		//	Form: Form("name", d).Schema(
-		//		FormRange("Name").DebounceFn(func(ctx *ctxForm.Field[BasicModel]) uint {
+		//		FormRange("Name").DebounceFn(func(ctx *ctxform.Field[BasicModel]) uint {
 		//			return 234
 		//		}).Live(),
 		//	),
@@ -220,7 +220,7 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "LabelFn",
 			Form: Form("name", d).Schema(
-				FormRange("Name").LabelFn(func(ctx *ctxForm.Field[BasicModel]) string {
+				FormRange("Name").LabelFn(func(ctx *ctxform.Field[BasicModel]) string {
 					return "What is good!"
 				}),
 			),
@@ -252,7 +252,7 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "DefaultValueFn",
 			Form: Form("name", d).Schema(
-				FormRange("Name").DefaultValueFn(func(ctx *ctxForm.Field[BasicModel]) float64 {
+				FormRange("Name").DefaultValueFn(func(ctx *ctxform.Field[BasicModel]) float64 {
 					return 22
 				}),
 			),
@@ -287,7 +287,7 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "DisabledFn True",
 			Form: Form("name", d).Schema(
-				FormRange("Name").DisabledFn(func(ctx *ctxForm.Field[BasicModel]) bool {
+				FormRange("Name").DisabledFn(func(ctx *ctxform.Field[BasicModel]) bool {
 					return true
 				}),
 			),
@@ -304,7 +304,7 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "DisabledFn False",
 			Form: Form("name", d).Schema(
-				FormRange("Name").DisabledFn(func(ctx *ctxForm.Field[BasicModel]) bool {
+				FormRange("Name").DisabledFn(func(ctx *ctxform.Field[BasicModel]) bool {
 					return false
 				}),
 			),
@@ -338,7 +338,7 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "ReadonlyFn True",
 			Form: Form("name", d).Schema(
-				FormRange("Name").ReadOnlyFn(func(ctx *ctxForm.Field[BasicModel]) bool {
+				FormRange("Name").ReadOnlyFn(func(ctx *ctxform.Field[BasicModel]) bool {
 					return true
 				}),
 			),
@@ -355,7 +355,7 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "ReadonlyFn False",
 			Form: Form("name", d).Schema(
-				FormRange("Name").ReadOnlyFn(func(ctx *ctxForm.Field[BasicModel]) bool {
+				FormRange("Name").ReadOnlyFn(func(ctx *ctxform.Field[BasicModel]) bool {
 					return false
 				}),
 			),
@@ -387,7 +387,7 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "ColumnSpanFixedFn",
 			Form: Form("name", d).SchemaColumnsFixed(2).Schema(
-				FormRange("Name").ColumnSpanFixedFn(func(ctx *ctxForm.Field[BasicModel]) int {
+				FormRange("Name").ColumnSpanFixedFn(func(ctx *ctxform.Field[BasicModel]) int {
 					return 2
 				}),
 			),
@@ -447,7 +447,7 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "ColumnSpanFn",
 			Form: Form("name", d).SchemaColumnsFixed(10).Schema(
-				FormRange("Name").ColumnSpanFn(func(ctx *ctxForm.Field[BasicModel]) map[string]int {
+				FormRange("Name").ColumnSpanFn(func(ctx *ctxform.Field[BasicModel]) map[string]int {
 					return map[string]int{
 						"xs": 2,
 						"md": 5,
@@ -470,7 +470,7 @@ func TestFormRange(t *testing.T) {
 				"md": 6,
 				"lg": 7,
 			}).Schema(
-				FormRange("Name").ColumnSpanFn(func(ctx *ctxForm.Field[BasicModel]) map[string]int {
+				FormRange("Name").ColumnSpanFn(func(ctx *ctxform.Field[BasicModel]) map[string]int {
 					return map[string]int{
 						"xs": 2,
 						"md": 5,
@@ -523,7 +523,7 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "Mutate State Before Fill",
 			Form: Form("name", d).Schema(
-				FormRange("Name").MutateStateBeforeFill(func(state float64, ctx *ctxForm.Field[BasicModel]) (float64, error) {
+				FormRange("Name").MutateStateBeforeFill(func(state float64, ctx *ctxform.Field[BasicModel]) (float64, error) {
 					return 22, nil
 				}),
 			),

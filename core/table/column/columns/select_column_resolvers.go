@@ -4,7 +4,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -16,9 +16,9 @@ func RegisterSelectColumnResolvers[T core.Model]() {
 }
 
 func registerSelectColumnResolvers[T core.Model]() {
-	registry.RegisterContextResolver[*SelectColumnResolvable[T], *SelectColumnConcrete[T], *ctxDriver.Column](
+	registry.RegisterContextResolver[*SelectColumnResolvable[T], *SelectColumnConcrete[T], *ctxdriver.Column](
 		resolvers.SelectColumnResolver,
-		func(ctx *ctxDriver.Column, value *SelectColumnResolvable[T]) (*SelectColumnConcrete[T], error) {
+		func(ctx *ctxdriver.Column, value *SelectColumnResolvable[T]) (*SelectColumnConcrete[T], error) {
 			return &SelectColumnConcrete[T]{
 				ColumnConcrete: *value.ColumnResolvable.Resolve(ctx),
 				Resolvable:     value,
@@ -26,9 +26,9 @@ func registerSelectColumnResolvers[T core.Model]() {
 		},
 	)
 
-	registry.RegisterContextResolver[*SelectColumnConcrete[T], *SelectColumnInstance[T], *ctxDriver.TableCell[T]](
+	registry.RegisterContextResolver[*SelectColumnConcrete[T], *SelectColumnInstance[T], *ctxdriver.TableCell[T]](
 		resolvers.SelectColumnResolver,
-		func(ctx *ctxDriver.TableCell[T], value *SelectColumnConcrete[T]) (*SelectColumnInstance[T], error) {
+		func(ctx *ctxdriver.TableCell[T], value *SelectColumnConcrete[T]) (*SelectColumnInstance[T], error) {
 			base := value.ColumnConcrete.Resolve(ctx)
 			modelDriver, _ := ctx.Driver.(driver.IDriver[T])
 			fieldCtx := newInlineSelectFieldContext(ctx.Request, ctx.Writer, ctx.Model, modelDriver, value.GetKey(), []string{ctx.Value}, false)

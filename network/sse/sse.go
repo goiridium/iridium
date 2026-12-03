@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/goiridium/iridium/core/context/ctxBase"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	iridiumid "github.com/goiridium/iridium/core/iridium/id"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/i18n"
@@ -276,7 +276,7 @@ func (c clientConnection) deliver(key, content string) {
 func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Identify the current user. Authorization to receive broadcasts is
 	// decided by the panel's middleware and carried in via WithAuthorized.
-	ctx := ctxBase.NewContext(r, w)
+	ctx := ctxbase.NewContext(r, w)
 	var userID uint
 	if user, ok := ctx.User(); ok {
 		userID = user.GetID()
@@ -528,7 +528,7 @@ func firstAdvisory(opts []RecordAdvisory) RecordAdvisory {
 }
 
 // FormAdvisorySource identifies the record being edited and the form copy that
-// originated a record advisory. Form request contexts (e.g. ctxForm.FormSubmit)
+// originated a record advisory. Form request contexts (e.g. ctxform.FormSubmit)
 // implement it so form-originated advisories can exempt the submitting client
 // without the sse package depending on the form framework.
 type FormAdvisorySource interface {
@@ -560,7 +560,7 @@ func (b *Broker) RecordInvalid(feID string, recordID string, opts ...RecordAdvis
 
 // RecordInvalidFromForm is the form-originated variant of RecordInvalid. The
 // record id and originating form instance id are read from ctx (a
-// FormAdvisorySource such as ctxForm.FormSubmit), so callers only supply the
+// FormAdvisorySource such as ctxform.FormSubmit), so callers only supply the
 // FEID and any optional advisory details:
 //
 //	sse.GlobalBroker.RecordInvalidFromForm(ctx, "event-form",

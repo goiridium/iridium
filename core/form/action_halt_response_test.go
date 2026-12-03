@@ -10,7 +10,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -34,7 +34,7 @@ func TestReturnedActionHaltKeepsDraftAndDoesNotReportSuccess(t *testing.T) {
 			definition := form.New[haltEditModel](slicedriver.New(&rows, nil)).
 				ID("halt-edit").Operation("edit").
 				Schema(fields.NewInput[haltEditModel]("Name"))
-			halt := func(ctx *ctxForm.FormSubmit[haltEditModel]) error {
+			halt := func(ctx *ctxform.FormSubmit[haltEditModel]) error {
 				return ctx.Halt("Reopen this record before editing")
 			}
 			switch stage {
@@ -45,7 +45,7 @@ func TestReturnedActionHaltKeepsDraftAndDoesNotReportSuccess(t *testing.T) {
 			case "after action":
 				definition.AfterAction(halt)
 			case "ordinary error":
-				definition.Action(func(*ctxForm.FormSubmit[haltEditModel]) error { return errors.New("store unavailable") })
+				definition.Action(func(*ctxform.FormSubmit[haltEditModel]) error { return errors.New("store unavailable") })
 			}
 			resolvable := form.NewFormResolvable("halt-edit/{id}", definition)
 			mux := http.NewServeMux()

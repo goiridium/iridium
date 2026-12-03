@@ -4,7 +4,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
@@ -16,9 +16,9 @@ func RegisterCustomColumnResolvers[T core.Model]() {
 
 func registerCustomColumnResolvers[T core.Model]() {
 	// Resolvable -> Concrete
-	registry.RegisterContextResolver[*CustomColumnResolvable[T], *CustomColumnConcrete[T], *ctxDriver.Column](
+	registry.RegisterContextResolver[*CustomColumnResolvable[T], *CustomColumnConcrete[T], *ctxdriver.Column](
 		resolvers.CustomColumnResolver,
-		func(ctx *ctxDriver.Column, v *CustomColumnResolvable[T]) (*CustomColumnConcrete[T], error) {
+		func(ctx *ctxdriver.Column, v *CustomColumnResolvable[T]) (*CustomColumnConcrete[T], error) {
 			return &CustomColumnConcrete[T]{
 				ColumnConcrete:             *v.ColumnResolvable.Resolve(ctx),
 				CustomColumnCellResolvable: v.CustomColumnCellResolvable,
@@ -26,9 +26,9 @@ func registerCustomColumnResolvers[T core.Model]() {
 		},
 	)
 	// Concrete -> Instance - For cell level resolution
-	registry.RegisterContextResolver[*CustomColumnConcrete[T], *CustomColumnInstance[T], *ctxDriver.TableCell[T]](
+	registry.RegisterContextResolver[*CustomColumnConcrete[T], *CustomColumnInstance[T], *ctxdriver.TableCell[T]](
 		resolvers.CustomColumnResolver,
-		func(ctx *ctxDriver.TableCell[T], v *CustomColumnConcrete[T]) (*CustomColumnInstance[T], error) {
+		func(ctx *ctxdriver.TableCell[T], v *CustomColumnConcrete[T]) (*CustomColumnInstance[T], error) {
 			return &CustomColumnInstance[T]{
 				ColumnInstance:           *v.ColumnConcrete.Resolve(ctx),
 				CustomColumnCellConcrete: *v.CustomColumnCellResolvable.Resolve(ctx),
@@ -37,9 +37,9 @@ func registerCustomColumnResolvers[T core.Model]() {
 	)
 
 	// Cell Resolvers
-	registry.RegisterContextResolver[*CustomColumnCellResolvable[T], *CustomColumnCellConcrete, *ctxDriver.TableCell[T]](
+	registry.RegisterContextResolver[*CustomColumnCellResolvable[T], *CustomColumnCellConcrete, *ctxdriver.TableCell[T]](
 		resolvers.CustomColumnResolver,
-		func(ctx *ctxDriver.TableCell[T], v *CustomColumnCellResolvable[T]) (*CustomColumnCellConcrete, error) {
+		func(ctx *ctxdriver.TableCell[T], v *CustomColumnCellResolvable[T]) (*CustomColumnCellConcrete, error) {
 			return &CustomColumnCellConcrete{
 				TemplComponent: v.TemplComponent.Get(ctx),
 			}, nil

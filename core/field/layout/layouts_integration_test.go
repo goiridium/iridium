@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/batch"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
@@ -45,7 +45,7 @@ func TestFormResolvesEverySupportedLayout(t *testing.T) {
 		"WizardValue":             {"wizard"},
 		"RepeaterValues[0].Value": {"repeater"},
 	}
-	ctx := ctxForm.NewFormSubmitContext(
+	ctx := ctxform.NewFormSubmitContext(
 		httptest.NewRequest(http.MethodGet, "/", nil),
 		httptest.NewRecorder(),
 		&allLayoutModel{},

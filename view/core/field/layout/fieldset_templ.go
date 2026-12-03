@@ -9,7 +9,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/goiridium/iridium/core/field/layout"
-import "github.com/goiridium/iridium/core/field/fieldUtil"
+import "github.com/goiridium/iridium/core/field/fieldutil"
 import "github.com/goiridium/iridium/core/security/csp"
 
 type Fieldset struct {
@@ -80,7 +80,7 @@ func (f *Fieldset) Component() templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		var templ_7745c5c3_Var3 = []any{fieldUtil.BuildGridColsClass(f.GridColumnMap)}
+		var templ_7745c5c3_Var3 = []any{fieldutil.BuildGridColsClass(f.GridColumnMap)}
 		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var3...)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -104,7 +104,7 @@ func (f *Fieldset) Component() templ.Component {
 		}
 		for _, field := range f.GetSchema() {
 			if !field.IsHidden() {
-				var templ_7745c5c3_Var5 = []any{fieldUtil.BuildColumnSpanAttrs(field.GetColumnSpan())}
+				var templ_7745c5c3_Var5 = []any{fieldutil.BuildColumnSpanAttrs(field.GetColumnSpan())}
 				templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var5...)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err

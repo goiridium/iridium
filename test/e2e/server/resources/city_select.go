@@ -2,7 +2,7 @@ package resources
 
 import (
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -37,7 +37,7 @@ func getSingleLineSelectForm(driver *gormdriver.GormDriver[City]) *form.FormDefi
 				Options(cityTagOptions).
 				DefaultValueAs([]string{"coastal", "capital", "historic", "industrial", "university", "port", "mountain"}),
 		).
-		Action(func(ctx *ctxForm.FormSubmit[City]) error {
+		Action(func(ctx *ctxform.FormSubmit[City]) error {
 			return nil
 		})
 }
@@ -76,7 +76,7 @@ func getKeyboardSelectForm(driver *gormdriver.GormDriver[City]) *form.FormDefini
 			fields.NewSelect[City]("Logo").
 				Options(cityLogoOptions),
 		).
-		Action(func(ctx *ctxForm.FormSubmit[City]) error {
+		Action(func(ctx *ctxform.FormSubmit[City]) error {
 			return nil
 		})
 }

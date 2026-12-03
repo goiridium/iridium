@@ -14,11 +14,11 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/attributes"
 	"github.com/goiridium/iridium/core/blocks"
-	"github.com/goiridium/iridium/core/context/ctxAction"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxaction"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/internal/recordlookup"
 	"github.com/goiridium/iridium/core/logger"
@@ -27,7 +27,7 @@ import (
 	"github.com/goiridium/iridium/network/request"
 )
 
-type AttributeStrategy[RoutingContext ctxBase.CustomContext, ButtonContext ctxBase.CustomContext, T core.Model] = func(ctx ButtonContext, slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[RoutingContext, ButtonContext, T]) map[string]any
+type AttributeStrategy[RoutingContext ctxbase.CustomContext, ButtonContext ctxbase.CustomContext, T core.Model] = func(ctx ButtonContext, slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[RoutingContext, ButtonContext, T]) map[string]any
 
 func RegisterActionResolvers[T core.Model]() {
 	// General
@@ -48,24 +48,24 @@ func RegisterActionResolvers[T core.Model]() {
 }
 
 func RegisterGeneralAction() {
-	registerActionResolverOnce[*ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]](func() {
+	registerActionResolverOnce[*ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]](func() {
 		registerGeneralAction()
 	})
 }
 
 func registerGeneralAction() {
-	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxAction.Action, *ctxAction.Action, any], *ctxAction.Action](
-		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxAction.Action, *ctxAction.Action, any]) (*ctxAction.Action, error) {
-			return &ctxAction.Action{
-				Context: ctxBase.NewContext(r, w),
+	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxaction.Action, *ctxaction.Action, any], *ctxaction.Action](
+		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]) (*ctxaction.Action, error) {
+			return &ctxaction.Action{
+				Context: ctxbase.NewContext(r, w),
 			}, nil
 		},
 	)
-	registerConcreteResolver[*ctxAction.Action, *ctxAction.Action, any](nil)
+	registerConcreteResolver[*ctxaction.Action, *ctxaction.Action, any](nil)
 }
 
 func RegisterPanelMenuAction[T core.Model]() {
-	registerActionResolverOnce[*ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, T]](func() {
+	registerActionResolverOnce[*ActionResolvable[*ctxpanel.PanelMenu, *ctxpanel.PanelMenu, T]](func() {
 		registerPanelMenuAction[T]()
 	})
 }
@@ -78,43 +78,43 @@ func registerPanelMenuAction[T core.Model]() {
 }
 
 func registerPanelMenuActionOf[T core.Model]() {
-	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, T], *ctxPanel.PanelMenu](
-		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, T]) (*ctxPanel.PanelMenu, error) {
-			return &ctxPanel.PanelMenu{
-				Context: ctxBase.NewContext(r, w),
+	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxpanel.PanelMenu, *ctxpanel.PanelMenu, T], *ctxpanel.PanelMenu](
+		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxpanel.PanelMenu, *ctxpanel.PanelMenu, T]) (*ctxpanel.PanelMenu, error) {
+			return &ctxpanel.PanelMenu{
+				Context: ctxbase.NewContext(r, w),
 			}, nil
 		},
 	)
-	registerConcreteResolver[*ctxPanel.PanelMenu, *ctxPanel.PanelMenu, T](nil)
+	registerConcreteResolver[*ctxpanel.PanelMenu, *ctxpanel.PanelMenu, T](nil)
 }
 
 func RegisterPageHeaderAction[T core.Model]() {
-	registerActionResolverOnce[*ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, T]](func() {
+	registerActionResolverOnce[*ActionResolvable[*ctxpanel.PanelPage, *ctxpanel.PanelPage, T]](func() {
 		registerPageHeaderAction[T]()
 	})
 }
 
 func registerPageHeaderAction[T core.Model]() {
-	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, T], *ctxPanel.PanelPage](
-		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelPage, *ctxPanel.PanelPage, T]) (*ctxPanel.PanelPage, error) {
-			return &ctxPanel.PanelPage{
-				Context: ctxBase.NewContext(r, w),
+	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxpanel.PanelPage, *ctxpanel.PanelPage, T], *ctxpanel.PanelPage](
+		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxpanel.PanelPage, *ctxpanel.PanelPage, T]) (*ctxpanel.PanelPage, error) {
+			return &ctxpanel.PanelPage{
+				Context: ctxbase.NewContext(r, w),
 			}, nil
 		},
 	)
-	registerConcreteResolver[*ctxPanel.PanelPage, *ctxPanel.PanelPage, T](nil)
+	registerConcreteResolver[*ctxpanel.PanelPage, *ctxpanel.PanelPage, T](nil)
 }
 
 func RegisterPageHeaderRecordAction[T core.Model]() {
-	registerActionResolverOnce[*ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T]](func() {
+	registerActionResolverOnce[*ActionResolvable[*ctxpanel.PanelPageRecord[T], *ctxpanel.PanelPageRecord[T], T]](func() {
 		registerPageHeaderRecordAction[T]()
 	})
 }
 
 func registerPageHeaderRecordAction[T core.Model]() {
-	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T], *ctxPanel.PanelPageRecord[T]](
-		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T]) (*ctxPanel.PanelPageRecord[T], error) {
-			dCtx := ctxDriver.NewResolveContext(w, r)
+	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxpanel.PanelPageRecord[T], *ctxpanel.PanelPageRecord[T], T], *ctxpanel.PanelPageRecord[T]](
+		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxpanel.PanelPageRecord[T], *ctxpanel.PanelPageRecord[T], T]) (*ctxpanel.PanelPageRecord[T], error) {
+			dCtx := ctxdriver.NewResolveContext(w, r)
 			d, err := requiredRecordActionDriver(dCtx, v)
 			if err != nil {
 				return nil, err
@@ -127,19 +127,19 @@ func registerPageHeaderRecordAction[T core.Model]() {
 			if model == nil {
 				return nil, &driver.RecordLookupError{Param: v.RecordParamStr, Err: errors.New("route value is missing")}
 			}
-			return &ctxPanel.PanelPageRecord[T]{
-				PanelPage:      &ctxPanel.PanelPage{Context: ctxBase.NewContext(r, w)},
+			return &ctxpanel.PanelPageRecord[T]{
+				PanelPage:      &ctxpanel.PanelPage{Context: ctxbase.NewContext(r, w)},
 				Model:          model,
 				RecordParamStr: v.RecordParamStr,
 			}, nil
 		},
 	)
-	registerConcreteResolver[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T](nil)
+	registerConcreteResolver[*ctxpanel.PanelPageRecord[T], *ctxpanel.PanelPageRecord[T], T](nil)
 }
 
 func requiredRecordActionDriver[T core.Model](
-	ctx *ctxDriver.Resolve,
-	action *ActionResolvable[*ctxPanel.PanelPageRecord[T], *ctxPanel.PanelPageRecord[T], T],
+	ctx *ctxdriver.Resolve,
+	action *ActionResolvable[*ctxpanel.PanelPageRecord[T], *ctxpanel.PanelPageRecord[T], T],
 ) (driver.IDriver[T], error) {
 	d, err := action.ModelDriver.Resolve(ctx)
 	if err != nil {
@@ -152,38 +152,38 @@ func requiredRecordActionDriver[T core.Model](
 }
 
 func RegisterTableHeaderAction[T core.Model]() {
-	registerActionResolverOnce[*ActionResolvable[*ctxTable.Table[T], *ctxTable.Table[T], T]](func() {
+	registerActionResolverOnce[*ActionResolvable[*ctxtable.Table[T], *ctxtable.Table[T], T]](func() {
 		registerTableHeaderAction[T]()
 	})
 }
 
 func registerTableHeaderAction[T core.Model]() {
-	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.Table[T], *ctxTable.Table[T], T], *ctxTable.Table[T]](
-		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxTable.Table[T], *ctxTable.Table[T], T]) (*ctxTable.Table[T], error) {
+	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxtable.Table[T], *ctxtable.Table[T], T], *ctxtable.Table[T]](
+		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxtable.Table[T], *ctxtable.Table[T], T]) (*ctxtable.Table[T], error) {
 			// The button posts the table's current state in its URL (see
 			// TableRowActionAttributes), with the table's front-end id.
-			return &ctxTable.Table[T]{
-				Context:      ctxBase.NewContext(r, w),
+			return &ctxtable.Table[T]{
+				Context:      ctxbase.NewContext(r, w),
 				TableRequest: request.NewTableRequest(r),
 				TableFEID:    r.URL.Query().Get("feid"),
 			}, nil
 		},
 	)
-	registerConcreteResolver[*ctxTable.Table[T], *ctxTable.Table[T], T](func(ctx *ctxTable.Table[T], slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxTable.Table[T], *ctxTable.Table[T], T]) map[string]any {
+	registerConcreteResolver[*ctxtable.Table[T], *ctxtable.Table[T], T](func(ctx *ctxtable.Table[T], slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxtable.Table[T], *ctxtable.Table[T], T]) map[string]any {
 		return attributes.TableRowActionAttributes(slug, actionConcrete.ButtonObj.RequiresConfirmationBool, actionConcrete.ButtonObj.ConfirmationMessageStr, actionConcrete.ButtonObj.ConfirmationTitleStr, panel, ctx.GetRequest().Context())
 	})
 }
 
 func RegisterTableRowAction[T core.Model]() {
-	registerActionResolverOnce[*ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]](func() {
+	registerActionResolverOnce[*ActionResolvable[*ctxtable.TableRowAction[T], *ctxtable.TableRowAction[T], T]](func() {
 		registerTableRowAction[T]()
 	})
 }
 
 func registerTableRowAction[T core.Model]() {
-	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T], *ctxTable.TableRowAction[T]](
-		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]) (*ctxTable.TableRowAction[T], error) {
-			dCtx := ctxDriver.NewResolveContext(w, r)
+	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxtable.TableRowAction[T], *ctxtable.TableRowAction[T], T], *ctxtable.TableRowAction[T]](
+		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxtable.TableRowAction[T], *ctxtable.TableRowAction[T], T]) (*ctxtable.TableRowAction[T], error) {
+			dCtx := ctxdriver.NewResolveContext(w, r)
 			d, err := v.ModelDriver.Resolve(dCtx)
 			if err != nil {
 				return nil, err
@@ -202,29 +202,29 @@ func registerTableRowAction[T core.Model]() {
 				recordlookup.Log("row action", err)
 				return nil, err
 			}
-			return &ctxTable.TableRowAction[T]{
-				Context:      ctxBase.NewContext(r, w),
+			return &ctxtable.TableRowAction[T]{
+				Context:      ctxbase.NewContext(r, w),
 				Model:        model,
 				RowIndex:     request.RowIndex(r),
 				TableRequest: request.NewTableRequestForTable(r, ""),
 			}, nil
 		},
 	)
-	registerConcreteResolver[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T](func(ctx *ctxTable.TableRowAction[T], slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]) map[string]any {
+	registerConcreteResolver[*ctxtable.TableRowAction[T], *ctxtable.TableRowAction[T], T](func(ctx *ctxtable.TableRowAction[T], slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxtable.TableRowAction[T], *ctxtable.TableRowAction[T], T]) map[string]any {
 		return attributes.WithRowIndex(attributes.TableRowActionAttributes(slug, actionConcrete.ButtonObj.RequiresConfirmationBool, actionConcrete.ButtonObj.ConfirmationMessageStr, actionConcrete.ButtonObj.ConfirmationTitleStr, panel, ctx.GetRequest().Context()), ctx.RowIndex)
 	})
 }
 
 func RegisterTableMenuAction[T core.Model]() {
-	registerActionResolverOnce[*MenuActionResolvable[*ctxTable.TableRowAction[T], T]](func() {
+	registerActionResolverOnce[*MenuActionResolvable[*ctxtable.TableRowAction[T], T]](func() {
 		registerTableMenuAction[T]()
 	})
 }
 
 func registerTableMenuAction[T core.Model]() {
-	registry.RegisterActionContextFactoryAllRoutes[*MenuActionResolvable[*ctxTable.TableRowAction[T], T], *ctxTable.TableRowAction[T]](
-		func(w http.ResponseWriter, r *http.Request, v *MenuActionResolvable[*ctxTable.TableRowAction[T], T]) (*ctxTable.TableRowAction[T], error) {
-			dCtx := ctxDriver.NewResolveContext(w, r)
+	registry.RegisterActionContextFactoryAllRoutes[*MenuActionResolvable[*ctxtable.TableRowAction[T], T], *ctxtable.TableRowAction[T]](
+		func(w http.ResponseWriter, r *http.Request, v *MenuActionResolvable[*ctxtable.TableRowAction[T], T]) (*ctxtable.TableRowAction[T], error) {
+			dCtx := ctxdriver.NewResolveContext(w, r)
 			d, err := v.ModelDriver.Resolve(dCtx)
 			if err != nil {
 				return nil, err
@@ -243,29 +243,29 @@ func registerTableMenuAction[T core.Model]() {
 				recordlookup.Log("row action", err)
 				return nil, err
 			}
-			return &ctxTable.TableRowAction[T]{
-				Context:      ctxBase.NewContext(r, w),
+			return &ctxtable.TableRowAction[T]{
+				Context:      ctxbase.NewContext(r, w),
 				Model:        model,
 				RowIndex:     request.RowIndex(r),
 				TableRequest: request.NewTableRequestForTable(r, ""),
 			}, nil
 		},
 	)
-	registerConcreteResolver[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T](func(ctx *ctxTable.TableRowAction[T], slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxTable.TableRowAction[T], *ctxTable.TableRowAction[T], T]) map[string]any {
+	registerConcreteResolver[*ctxtable.TableRowAction[T], *ctxtable.TableRowAction[T], T](func(ctx *ctxtable.TableRowAction[T], slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxtable.TableRowAction[T], *ctxtable.TableRowAction[T], T]) map[string]any {
 		return attributes.WithRowIndex(attributes.TableRowActionAttributes(slug, actionConcrete.ButtonObj.RequiresConfirmationBool, actionConcrete.ButtonObj.ConfirmationMessageStr, actionConcrete.ButtonObj.ConfirmationTitleStr, panel, ctx.GetRequest().Context()), ctx.RowIndex)
 	})
 }
 
 func RegisterTableBulkAction[T core.Model]() {
-	registerActionResolverOnce[*ActionResolvable[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T]](func() {
+	registerActionResolverOnce[*ActionResolvable[*ctxtable.TableBulkAction[T], *ctxtable.Table[T], T]](func() {
 		registerTableBulkAction[T]()
 	})
 }
 
 func registerTableBulkAction[T core.Model]() {
-	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T], *ctxTable.TableBulkAction[T]](
-		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T]) (*ctxTable.TableBulkAction[T], error) {
-			dCtx := ctxDriver.NewResolveContext(w, r)
+	registry.RegisterActionContextFactoryAllRoutes[*ActionResolvable[*ctxtable.TableBulkAction[T], *ctxtable.Table[T], T], *ctxtable.TableBulkAction[T]](
+		func(w http.ResponseWriter, r *http.Request, v *ActionResolvable[*ctxtable.TableBulkAction[T], *ctxtable.Table[T], T]) (*ctxtable.TableBulkAction[T], error) {
+			dCtx := ctxdriver.NewResolveContext(w, r)
 			d, err := v.ModelDriver.Resolve(dCtx)
 			if err != nil {
 				return nil, err
@@ -322,8 +322,8 @@ func registerTableBulkAction[T core.Model]() {
 				return nil, &driver.RecordLookupError{Param: "ids", Err: driver.ErrNotFound}
 			}
 
-			bulkCtx := &ctxTable.TableBulkAction[T]{
-				Context:      ctxBase.NewContext(r, w),
+			bulkCtx := &ctxtable.TableBulkAction[T]{
+				Context:      ctxbase.NewContext(r, w),
 				Models:       models,
 				TableRequest: request.NewTableRequestForTable(r, ""),
 			}
@@ -337,8 +337,8 @@ func registerTableBulkAction[T core.Model]() {
 			return bulkCtx, nil
 		},
 	)
-	registerConcreteResolver[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T](
-		func(ctx *ctxTable.Table[T], slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxTable.TableBulkAction[T], *ctxTable.Table[T], T]) map[string]any {
+	registerConcreteResolver[*ctxtable.TableBulkAction[T], *ctxtable.Table[T], T](
+		func(ctx *ctxtable.Table[T], slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxtable.TableBulkAction[T], *ctxtable.Table[T], T]) map[string]any {
 			return attributes.BulkActionAttributes(
 				slug,
 				actionConcrete.ButtonObj.RequiresConfirmationBool,
@@ -355,8 +355,8 @@ func registerTableBulkAction[T core.Model]() {
 // any selected record. The table only offers bulk actions for a selection, so
 // such a request is forged or raced, and a callback that acts on "the
 // selection" (deleting it, say) must not run with nothing selected.
-func emptyBulkSelection[RoutingContext ctxBase.CustomContext, T core.Model](ctx RoutingContext) bool {
-	bulk, ok := any(ctx).(*ctxTable.TableBulkAction[T])
+func emptyBulkSelection[RoutingContext ctxbase.CustomContext, T core.Model](ctx RoutingContext) bool {
+	bulk, ok := any(ctx).(*ctxtable.TableBulkAction[T])
 	return ok && len(bulk.Models) == 0
 }
 
@@ -418,7 +418,7 @@ func jsonSelectionIDs(raw string) ([]string, bool) {
 	return list, true
 }
 
-func registerConcreteResolver[RoutingContext ctxBase.CustomContext, ButtonContext ctxBase.CustomContext, T core.Model](
+func registerConcreteResolver[RoutingContext ctxbase.CustomContext, ButtonContext ctxbase.CustomContext, T core.Model](
 	attrStrat AttributeStrategy[RoutingContext, ButtonContext, T],
 ) {
 	blocks.RegisterButtonResolversWithContext[ButtonContext]()

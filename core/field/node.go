@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/goiridium/iridium/core/action/traits"
-	"github.com/goiridium/iridium/core/form/formConfig"
+	"github.com/goiridium/iridium/core/form/formconfig"
 	"github.com/goiridium/iridium/core/routes"
 )
 
@@ -93,7 +93,7 @@ func (n *FieldNode) DataPath() string {
 	if prefix == "" {
 		n.DataPathStr = n.DataSegmentStr
 	} else {
-		n.DataPathStr = prefix + formConfig.DataPathDelimiter + n.DataSegmentStr
+		n.DataPathStr = prefix + formconfig.DataPathDelimiter + n.DataSegmentStr
 	}
 	return n.DataPathStr
 }
@@ -115,7 +115,7 @@ func (n *FieldNode) TreePath() string {
 	if prefix == "" {
 		n.TreePathStr = n.Name
 	} else {
-		n.TreePathStr = prefix + formConfig.NestedDelimiter + n.Name
+		n.TreePathStr = prefix + formconfig.NestedDelimiter + n.Name
 	}
 	return n.TreePathStr
 }

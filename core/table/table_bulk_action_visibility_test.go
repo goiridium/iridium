@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -14,12 +14,12 @@ import (
 func TestHiddenBulkActionsDoNotEnableRowSelection(t *testing.T) {
 	modelDriver := tableDriverContextTestDriver{}
 	hiddenAction := tableactions.NewBulkAction[tableDriverContextModel]("archive").Driver(modelDriver).
-		HiddenFn(func(*ctxTable.Table[tableDriverContextModel]) bool { return true })
+		HiddenFn(func(*ctxtable.Table[tableDriverContextModel]) bool { return true })
 	definition := New[tableDriverContextModel](modelDriver).
 		ID("events").
 		BulkActions(hiddenAction)
 
-	instance, err := registry.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
+	instance, err := registry.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxdriver.Column](
 		httptest.NewRecorder(),
 		httptest.NewRequest("GET", "/events", nil),
 		resolvers.TableResolverList,
@@ -48,7 +48,7 @@ func TestVisibleBulkActionStillEnablesRowSelection(t *testing.T) {
 		ID("events").
 		BulkActions(hiddenAction, visibleAction)
 
-	instance, err := registry.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxDriver.Column](
+	instance, err := registry.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxdriver.Column](
 		httptest.NewRecorder(),
 		httptest.NewRequest("GET", "/events", nil),
 		resolvers.TableResolverList,

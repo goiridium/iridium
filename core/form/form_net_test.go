@@ -9,8 +9,8 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	coreDriver "github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/routes"
@@ -24,7 +24,7 @@ type formRouteTestModel struct {
 func TestResolvableFormDataRouteIncludesFormSuffixAndRecordID(t *testing.T) {
 	definition := form.New[formRouteTestModel](nil)
 	resolvable := form.NewFormResolvable("records/{id}", definition)
-	ctx := ctxForm.NewFormSubmitContextWithTargetID[formRouteTestModel](
+	ctx := ctxform.NewFormSubmitContextWithTargetID[formRouteTestModel](
 		httptest.NewRequest(http.MethodGet, "/records/42/form", nil),
 		httptest.NewRecorder(),
 		nil,
@@ -49,7 +49,7 @@ func TestResolvableFormRoutesIncludeAncestorAndNamedRecordParameters(t *testing.
 	request := httptest.NewRequest(http.MethodGet, "/", nil)
 	request.SetPathValue("campus", "2")
 	request.SetPathValue("building", "8")
-	ctx := ctxForm.NewFormSubmitContextWithTargetID[formRouteTestModel](
+	ctx := ctxform.NewFormSubmitContextWithTargetID[formRouteTestModel](
 		request,
 		httptest.NewRecorder(),
 		nil,
@@ -78,7 +78,7 @@ func TestFormRouteReturnsNotFoundForInvalidRelationshipScope(t *testing.T) {
 	batch.RegisterUserType[formRouteTestModel]()
 	viewdefaults.RegisterDefaultViews()
 	definition := form.New[formRouteTestModel](nil).
-		DriverFn(func(*ctxDriver.Resolve) (coreDriver.IDriver[formRouteTestModel], error) {
+		DriverFn(func(*ctxdriver.Resolve) (coreDriver.IDriver[formRouteTestModel], error) {
 			return nil, &routes.ParameterError{Name: "campus", Err: errors.New("value is missing")}
 		})
 	resolvable := form.NewFormResolvable("campuses/{campus}/rooms/{room}/edit", definition)
@@ -101,7 +101,7 @@ func TestModalFormSelfSyncWithoutCheckpointRequiresReload(t *testing.T) {
 
 	definition := form.New[formRouteTestModel](nil).
 		ID("modal-record-form").
-		FillModel(func(ctx *ctxForm.FormSubmit[formRouteTestModel]) (*formRouteTestModel, error) {
+		FillModel(func(ctx *ctxform.FormSubmit[formRouteTestModel]) (*formRouteTestModel, error) {
 			return &formRouteTestModel{ID: "42"}, nil
 		})
 	resolvable := form.NewFormResolvable("modal/{id}", definition)

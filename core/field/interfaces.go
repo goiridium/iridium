@@ -4,7 +4,7 @@ import (
 	"reflect"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/rules"
 
@@ -15,16 +15,16 @@ import (
 // typed values without changing the raw value kept in form data.
 type IFieldStateCodec[T core.Model] interface {
 	SupportsStateType(target reflect.Type) bool
-	ParseState(state []string, ctx *ctxForm.Field[T], target reflect.Type) (any, error)
-	SerializeState(value any, ctx *ctxForm.Field[T]) ([]string, error)
+	ParseState(state []string, ctx *ctxform.Field[T], target reflect.Type) (any, error)
+	SerializeState(value any, ctx *ctxform.Field[T]) ([]string, error)
 	// StateFromBrowser converts the field's rendered browser representation into
 	// canonical state. Errors are retained as invalid state by the lifecycle.
-	StateFromBrowser(state []string, ctx *ctxForm.Field[T]) ([]string, error)
+	StateFromBrowser(state []string, ctx *ctxform.Field[T]) ([]string, error)
 	// StateFromModel converts persisted model representation into canonical
 	// state before it becomes part of a draft.
-	StateFromModel(state []string, ctx *ctxForm.Field[T]) ([]string, error)
-	StateForDisplay(state []string, ctx *ctxForm.Field[T]) ([]string, error)
-	StateForModel(state []string, ctx *ctxForm.Field[T]) ([]string, error)
+	StateFromModel(state []string, ctx *ctxform.Field[T]) ([]string, error)
+	StateForDisplay(state []string, ctx *ctxform.Field[T]) ([]string, error)
+	StateForModel(state []string, ctx *ctxform.Field[T]) ([]string, error)
 }
 
 // IFieldValueState is a field whose value has a Go type, the Val of its
@@ -32,7 +32,7 @@ type IFieldStateCodec[T core.Model] interface {
 // when state, as the field holds it, can't be read as that type; ctx.Set
 // refuses such a value.
 type IFieldValueState[T core.Model] interface {
-	CheckValueState(state []string, ctx *ctxForm.Field[T]) error
+	CheckValueState(state []string, ctx *ctxform.Field[T]) error
 }
 
 // IFieldStateDescriptor gives the checkpoint contract a stable codec identity.
@@ -46,7 +46,7 @@ type IFieldStateDescriptor interface {
 // codec needs to decode a previous browser render. It must not contain field
 // values or secrets.
 type IFieldStateParameters[T core.Model] interface {
-	StateCodecParameters(ctx *ctxForm.Field[T]) map[string]string
+	StateCodecParameters(ctx *ctxform.Field[T]) map[string]string
 }
 
 // IFieldStateRetention exposes the resolved policy for keeping a field value
@@ -58,7 +58,7 @@ type IFieldStateRetention interface {
 
 // IFieldModelStateNormalizer removes browser-only state before model hydration.
 type IFieldModelStateNormalizer[T core.Model] interface {
-	NormalizeStateForModel(state []string, ctx *ctxForm.Field[T]) ([]string, error)
+	NormalizeStateForModel(state []string, ctx *ctxform.Field[T]) ([]string, error)
 }
 
 // IFormFieldResolvable is a form field: a component or a layout. Every
@@ -70,14 +70,14 @@ type IFieldModelStateNormalizer[T core.Model] interface {
 type IFormFieldResolvable[T core.Model] interface {
 	// FieldNode returns the field's name and its place in its form.
 	FieldNode() *FieldNode
-	Resolve(context *ctxForm.Field[T]) IField
+	Resolve(context *ctxform.Field[T]) IField
 	Copy() IFormFieldResolvable[T]
 }
 
 type IFormFieldLayoutResolvable[T core.Model] interface {
 	IFormFieldResolvable[T]
-	GetFields(ctx *ctxForm.FormSubmit[T]) []IFormFieldResolvable[T]
-	GetFieldMap(ctx *ctxForm.FormSubmit[T]) map[string]IFormFieldResolvable[T]
+	GetFields(ctx *ctxform.FormSubmit[T]) []IFormFieldResolvable[T]
+	GetFieldMap(ctx *ctxform.FormSubmit[T]) map[string]IFormFieldResolvable[T]
 }
 
 // FormIdentifierFor returns the canonical flat-form lookup key for a

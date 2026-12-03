@@ -1,6 +1,6 @@
 package layout
 
-import "github.com/goiridium/iridium/core/field/fieldUtil"
+import "github.com/goiridium/iridium/core/field/fieldutil"
 import "github.com/goiridium/iridium/core/field/layout/wizard"
 
 // WizardStep renders a single step's inner fields in a grid, as a tab does:
@@ -20,12 +20,12 @@ func NewWizardStep(u *wizard.WizardStepConcrete) *WizardStep {
 templ (s *WizardStep) Component() {
     <div
         data-grid
-        class={ fieldUtil.BuildGridColsClass(s.GridColumnMap) }
+        class={ fieldutil.BuildGridColsClass(s.GridColumnMap) }
     >
         for _, f := range s.Fields {
             if !f.IsHidden() {
                 <div
-                    class={ fieldUtil.BuildColumnSpanAttrs(f.GetColumnSpan()) }
+                    class={ fieldutil.BuildColumnSpanAttrs(f.GetColumnSpan()) }
                     data-grid-item
                 >
                     @f.Component()

@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 )
 
 func TestInfiniteRowAttributesAreConfiguredSeparatelyFromTableAttributes(t *testing.T) {
@@ -13,7 +13,7 @@ func TestInfiniteRowAttributesAreConfiguredSeparatelyFromTableAttributes(t *test
 		Attributes(templ.Attributes{"data-table-only": "true"}).
 		InfiniteRowAttributes(templ.Attributes{"hx-include": "#csv-import-form"})
 
-	ctx := &ctxDriver.Table{}
+	ctx := &ctxdriver.Table{}
 	if _, exists := definition.AttributesMap.Get(ctx)["hx-include"]; exists {
 		t.Fatal("table root attributes should not inherit infinite row attributes")
 	}

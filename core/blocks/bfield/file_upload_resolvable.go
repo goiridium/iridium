@@ -1,6 +1,6 @@
 package bfield
 
-import "github.com/goiridium/iridium/core/context/ctxBase"
+import "github.com/goiridium/iridium/core/context/ctxbase"
 
-type FieldUploadBlockResolvable[Ctx ctxBase.CustomContext] struct {
+type FieldUploadBlockResolvable[Ctx ctxbase.CustomContext] struct {
 }

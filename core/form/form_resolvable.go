@@ -10,9 +10,9 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/traits"
 	"github.com/goiridium/iridium/core/blocks/config"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/iridium/id"
@@ -61,40 +61,40 @@ type FormResolvable[T core.Model] struct {
 type formHandle struct {
 	*FormResolvableBase
 	// resolveDefinition resolves the form's definition for the request.
-	resolveDefinition func(ctx *ctxForm.Erased) *anyFormDefinition
+	resolveDefinition func(ctx *ctxform.Erased) *anyFormDefinition
 	// resolveDriver gives the request the form's model driver when it has
 	// none yet.
-	resolveDriver func(ctx *ctxForm.Erased) error
+	resolveDriver func(ctx *ctxform.Erased) error
 	// hasFillModel reports whether the form loads its record with FillModel.
 	hasFillModel         func() bool
-	requiresConfirmation func(ctx *ctxForm.Erased) bool
-	confirmationTitle    func(ctx *ctxForm.Erased) string
-	confirmationMessage  func(ctx *ctxForm.Erased) string
+	requiresConfirmation func(ctx *ctxform.Erased) bool
+	confirmationTitle    func(ctx *ctxform.Erased) string
+	confirmationMessage  func(ctx *ctxform.Erased) string
 	// resolveFill renders the form afresh, as its fill route does.
 	resolveFill func(w http.ResponseWriter, r *http.Request) (*FormConcrete, error)
 	// loadRequestRecord resolves the form's model driver for the request and
 	// loads the record its route names into ctx.
-	loadRequestRecord func(ctx *ctxForm.Erased, w http.ResponseWriter, r *http.Request) error
+	loadRequestRecord func(ctx *ctxform.Erased, w http.ResponseWriter, r *http.Request) error
 }
 
 func handleOf[T core.Model](v *FormResolvable[T]) *formHandle {
 	if v == nil {
 		return nil
 	}
-	typed := func(ctx *ctxForm.Erased) *ctxForm.FormSubmit[T] {
-		return ctx.Typed.(*ctxForm.FormSubmit[T])
+	typed := func(ctx *ctxform.Erased) *ctxform.FormSubmit[T] {
+		return ctx.Typed.(*ctxform.FormSubmit[T])
 	}
 	return &formHandle{
 		FormResolvableBase: &v.FormResolvableBase,
-		resolveDefinition: func(ctx *ctxForm.Erased) *anyFormDefinition {
+		resolveDefinition: func(ctx *ctxform.Erased) *anyFormDefinition {
 			return eraseDefinition(v.FormDefinition.Resolve(typed(ctx)))
 		},
-		resolveDriver: func(ctx *ctxForm.Erased) error {
+		resolveDriver: func(ctx *ctxform.Erased) error {
 			fs := typed(ctx)
 			if fs.Driver != nil {
 				return nil
 			}
-			modelDriver, err := v.FormDefinition.ModelDriver.Resolve(&ctxDriver.Resolve{Context: fs.Context})
+			modelDriver, err := v.FormDefinition.ModelDriver.Resolve(&ctxdriver.Resolve{Context: fs.Context})
 			if err != nil {
 				return err
 			}
@@ -104,23 +104,23 @@ func handleOf[T core.Model](v *FormResolvable[T]) *formHandle {
 		hasFillModel: func() bool {
 			return v.FormDefinition.FormHooksArr.FillModel != nil
 		},
-		requiresConfirmation: func(ctx *ctxForm.Erased) bool {
+		requiresConfirmation: func(ctx *ctxform.Erased) bool {
 			return v.FormDefinition.RequiresConfirmationBool.Get(typed(ctx))
 		},
-		confirmationTitle: func(ctx *ctxForm.Erased) string {
+		confirmationTitle: func(ctx *ctxform.Erased) string {
 			return v.FormDefinition.ConfirmationTitleStr.Get(typed(ctx))
 		},
-		confirmationMessage: func(ctx *ctxForm.Erased) string {
+		confirmationMessage: func(ctx *ctxform.Erased) string {
 			return v.FormDefinition.ConfirmationMessageStr.Get(typed(ctx))
 		},
 		resolveFill: func(w http.ResponseWriter, r *http.Request) (*FormConcrete, error) {
-			return registry.ResolveConcreteWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+			return registry.ResolveConcreteWithRequest[*FormResolvable[T], *FormConcrete, *ctxform.FormSubmit[T]](
 				w, r, resolvers.FormResolverFill, v,
 			)
 		},
-		loadRequestRecord: func(ctx *ctxForm.Erased, w http.ResponseWriter, r *http.Request) error {
+		loadRequestRecord: func(ctx *ctxform.Erased, w http.ResponseWriter, r *http.Request) error {
 			fs := typed(ctx)
-			d, err := v.FormDefinition.ModelDriver.Resolve(ctxDriver.NewResolveContext(w, r))
+			d, err := v.FormDefinition.ModelDriver.Resolve(ctxdriver.NewResolveContext(w, r))
 			if err != nil {
 				return err
 			}
@@ -181,7 +181,7 @@ func (fd *FormDefinitionResolvable[T]) NewModalFormRegisterable() net.NetRegiste
 // Action registers the submit handler for the form. It runs after validation
 // succeeds. Use ctx.FormModel to inspect the effective form state or ctx.Save
 // to persist it. Return a non-nil error to reject the submission.
-func (cf *FormResolvable[T]) Action(fn func(ctx *ctxForm.FormSubmit[T]) error) *FormResolvable[T] {
+func (cf *FormResolvable[T]) Action(fn func(ctx *ctxform.FormSubmit[T]) error) *FormResolvable[T] {
 	cf.FormDefinition.FormHooksArr.Action = fn
 	return cf
 }
@@ -189,7 +189,7 @@ func (cf *FormResolvable[T]) Action(fn func(ctx *ctxForm.FormSubmit[T]) error) *
 // FillState registers a request-scoped initializer for the first draft
 // render. Use the FormSubmit state methods to set values, clear fields, or
 // establish collection identities.
-func (cf *FormResolvable[T]) FillState(fn func(ctx *ctxForm.FormSubmit[T]) error) *FormResolvable[T] {
+func (cf *FormResolvable[T]) FillState(fn func(ctx *ctxform.FormSubmit[T]) error) *FormResolvable[T] {
 	cf.FormDefinition.FillState(fn)
 	return cf
 }
@@ -332,7 +332,7 @@ func (cf *FormResolvableBase) SetModalSize(size config.ModalSize) {
 	cf.FillViewOverride = views.FormViewModal
 }
 
-func (cf *FormResolvableBase) ResolveSlugs(ctx ctxBase.CustomContext) (actionRoute string, liveRoute string, dataRoute string, err error) {
+func (cf *FormResolvableBase) ResolveSlugs(ctx ctxbase.CustomContext) (actionRoute string, liveRoute string, dataRoute string, err error) {
 	actionRoute, err = cf.ActionSlugResolverFn(ctx)
 	if err != nil {
 		return "", "", "", err
@@ -359,32 +359,32 @@ func (cf *FormResolvable[T]) GetActionable() *traits.Actionable {
 // Resolvers
 
 func (cf *FormResolvable[T]) ResolveComponentRaw(w http.ResponseWriter, r *http.Request) (templ.Component, error) {
-	comp, err := registry.ResolveComponentFromResolvableWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+	comp, err := registry.ResolveComponentFromResolvableWithRequest[*FormResolvable[T], *FormConcrete, *ctxform.FormSubmit[T]](
 		w, r, resolvers.FormResolverFill, views.FormViewBase, cf,
 	)
 	return comp, err
 }
 func (cf *FormResolvable[T]) ResolveConcreteRaw(w http.ResponseWriter, r *http.Request) (*FormConcrete, error) {
-	comp, err := registry.ResolveConcreteWithRequest[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+	comp, err := registry.ResolveConcreteWithRequest[*FormResolvable[T], *FormConcrete, *ctxform.FormSubmit[T]](
 		w, r, resolvers.FormResolverFill, cf,
 	)
 	return comp, err
 }
 
-func (cf *FormResolvable[T]) ResolveBase(ctx *ctxForm.FormSubmit[T]) *FormConcrete {
-	return registry.MustResolveConcreteWithContext[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+func (cf *FormResolvable[T]) ResolveBase(ctx *ctxform.FormSubmit[T]) *FormConcrete {
+	return registry.MustResolveConcreteWithContext[*FormResolvable[T], *FormConcrete, *ctxform.FormSubmit[T]](
 		ctx, resolvers.FormResolverFill, cf,
 	)
 }
 
-func (cf *FormResolvable[T]) ResolveLive(ctx *ctxForm.FormSubmit[T]) *FormConcrete {
-	return registry.MustResolveConcreteWithContext[*FormResolvable[T], *FormConcrete, *ctxForm.FormSubmit[T]](
+func (cf *FormResolvable[T]) ResolveLive(ctx *ctxform.FormSubmit[T]) *FormConcrete {
+	return registry.MustResolveConcreteWithContext[*FormResolvable[T], *FormConcrete, *ctxform.FormSubmit[T]](
 		ctx, resolvers.FormResolverLive, cf,
 	)
 }
 
-func (cf *FormResolvable[T]) ResolveAction(ctx *ctxForm.FormSubmit[T]) *templ.Component {
-	return registry.MustResolveConcreteWithContext[*FormResolvable[T], *templ.Component, *ctxForm.FormSubmit[T]](
+func (cf *FormResolvable[T]) ResolveAction(ctx *ctxform.FormSubmit[T]) *templ.Component {
+	return registry.MustResolveConcreteWithContext[*FormResolvable[T], *templ.Component, *ctxform.FormSubmit[T]](
 		ctx, resolvers.FormResolverAction, cf,
 	)
 }

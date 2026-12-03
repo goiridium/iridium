@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/batch"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 )
@@ -15,7 +15,7 @@ func TestDynamicFormDisabledDoesNotMutateRegisteredSchema(t *testing.T) {
 	disabled := true
 	baseField := fields.NewInput[TestForm]("Name")
 	definition := form.New[TestForm](nil).
-		DisabledFn(func(_ *ctxForm.FormSubmit[TestForm]) bool {
+		DisabledFn(func(_ *ctxform.FormSubmit[TestForm]) bool {
 			return disabled
 		}).
 		Schema(baseField)

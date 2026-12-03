@@ -13,7 +13,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxWidget"
+	"github.com/goiridium/iridium/core/context/ctxwidget"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -33,7 +33,7 @@ import (
 func TestWidgetComponentRendersForTheUsersItIsShownTo(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	configureFormState(t)
-	hiddenFromGuests := func(ctx *ctxWidget.Widget) bool {
+	hiddenFromGuests := func(ctx *ctxwidget.Widget) bool {
 		return ctx.GetRequest().Header.Get("X-Role") != "admin"
 	}
 	rows := []hiddenWidgetRecord{{ID: 1, Status: "awaiting-pickup"}}
@@ -48,7 +48,7 @@ func TestWidgetComponentRendersForTheUsersItIsShownTo(t *testing.T) {
 		{"stats", stats.New("visits").
 			Stats(stats.NewStat("today").Title("Visits today").Description("42")).
 			HiddenFn(hiddenFromGuests), "Visits today"},
-		{"chart", chart.New[*ctxWidget.Widget]("sales").
+		{"chart", chart.New[*ctxwidget.Widget]("sales").
 			Label("Monthly sales").
 			HiddenFn(hiddenFromGuests), "Monthly sales"},
 		{"table", tablewidget.New("orders", table.New[hiddenWidgetRecord](nil).

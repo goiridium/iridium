@@ -15,7 +15,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
@@ -112,7 +112,7 @@ func (h *keptRowsHarness) save(t *testing.T, checkpoint *form.FormConcrete, cook
 	request.SetPathValue("id", "1")
 	request.Header.Set("HX-Request", "true")
 	request.Header.Set("HX-Current-URL", "/kept-rows/1/edit")
-	rerendered, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[keptRowsModel], *form.FormConcrete, *ctxForm.FormSubmit[keptRowsModel]](
+	rerendered, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[keptRowsModel], *form.FormConcrete, *ctxform.FormSubmit[keptRowsModel]](
 		httptest.NewRecorder(), request, resolvers.FormResolverAction, h.resolvable,
 	)
 	if err != nil {
@@ -279,7 +279,7 @@ func TestKeylessRepeaterRowsKeepTheirFieldsAcrossSaves(t *testing.T) {
 		request.SetPathValue("id", "1")
 		request.Header.Set("HX-Request", "true")
 		request.Header.Set("HX-Current-URL", "/keyless/1/edit")
-		rerendered, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[keylessRowsModel], *form.FormConcrete, *ctxForm.FormSubmit[keylessRowsModel]](
+		rerendered, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[keylessRowsModel], *form.FormConcrete, *ctxform.FormSubmit[keylessRowsModel]](
 			httptest.NewRecorder(), request, resolvers.FormResolverAction, resolvable,
 		)
 		if err != nil {

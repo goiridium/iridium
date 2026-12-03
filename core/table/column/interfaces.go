@@ -2,7 +2,7 @@ package column
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"net/http"
 
 	"github.com/goiridium/iridium/core"
@@ -30,12 +30,12 @@ type IColumnCell interface {
 
 type IColumnConcrete[T core.Model] interface {
 	IColumn[T]
-	Resolve(ctx *ctxDriver.TableCell[T]) IColumnInstance[T]
+	Resolve(ctx *ctxdriver.TableCell[T]) IColumnInstance[T]
 }
 
 type IColumn[T core.Model] interface {
 	IColumnHeader
-	GetStateCallback() func(string, *ctxDriver.TableCell[T]) string
+	GetStateCallback() func(string, *ctxdriver.TableCell[T]) string
 }
 
 // IColumnHeader is what a table's views read of a column: the part of IColumn

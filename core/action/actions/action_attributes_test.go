@@ -9,17 +9,17 @@ import (
 	"testing"
 
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/table/tableactions"
 )
 
-func tableActionContext() *ctxTable.Table[urlActionCity] {
+func tableActionContext() *ctxtable.Table[urlActionCity] {
 	request := httptest.NewRequest(http.MethodGet, "/cities", nil)
 	request = request.WithContext(stdcontext.WithValue(request.Context(), ctxkeys.PanelPath, "/admin"))
-	return &ctxTable.Table[urlActionCity]{Context: ctxBase.NewContext(request, httptest.NewRecorder())}
+	return &ctxtable.Table[urlActionCity]{Context: ctxbase.NewContext(request, httptest.NewRecorder())}
 }
 
 // An action's Attributes lost to the attributes Iridium sets to run it, while
@@ -33,7 +33,7 @@ func TestAnActionsAttributesWinOverTheOnesThatRunIt(t *testing.T) {
 	element := regexp.MustCompile(`<(?:a|button)\b[^>]*>`)
 
 	callback := element.FindString(renderAction(t, headerAction("Refresh").
-		Callback(func(*ctxPanel.PanelPage) error { return nil }).
+		Callback(func(*ctxpanel.PanelPage) error { return nil }).
 		Attributes(map[string]any{"hx-swap": "outerHTML", "hx-target": "#summary"}).
 		Resolve(urlActionPage())))
 	for _, want := range []string{`hx-swap="outerHTML"`, `hx-target="#summary"`, `hx-post="/admin`} {
@@ -50,7 +50,7 @@ func TestAnActionsAttributesWinOverTheOnesThatRunIt(t *testing.T) {
 	}
 
 	export := element.FindString(renderAction(t, tableactions.NewHeaderAction[urlActionCity]("Export").
-		Callback(func(*ctxTable.Table[urlActionCity]) error { return nil }).
+		Callback(func(*ctxtable.Table[urlActionCity]) error { return nil }).
 		Attributes(map[string]any{"hx-post": "/admin/exports"}).
 		Resolve(tableActionContext())))
 	if !strings.Contains(export, `hx-post="/admin/exports"`) || strings.Contains(export, ":hx-post") {

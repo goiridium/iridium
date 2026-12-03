@@ -3,7 +3,7 @@ package layout
 import (
 	"testing"
 
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 )
 
 type columnSpanModel struct{}
@@ -12,7 +12,7 @@ type columnSpanModel struct{}
 // though both share ColumnSpan, ColumnSpanFn and ColumnSpanFull. Layouts take
 // ColumnSpanFixed as fields do.
 func TestLayoutsTakeColumnSpanFixedAsFieldsDo(t *testing.T) {
-	ctx := &ctxForm.Field[columnSpanModel]{}
+	ctx := &ctxform.Field[columnSpanModel]{}
 	spans := NewGrid[columnSpanModel]("Details").ColumnSpanFixed(2).ColumnSpanMap.Get(ctx)
 	if spans["md"] != 2 {
 		t.Errorf("ColumnSpanFixed(2) gave %v", spans)
@@ -22,9 +22,9 @@ func TestLayoutsTakeColumnSpanFixedAsFieldsDo(t *testing.T) {
 // ColumnSpanFull had no callback form. ColumnSpanFullFn spans the whole grid
 // when its callback returns true, and one column otherwise.
 func TestColumnSpanFullFnDecidesPerRequest(t *testing.T) {
-	ctx := &ctxForm.Field[columnSpanModel]{}
-	when := func(full bool) func(*ctxForm.Field[columnSpanModel]) bool {
-		return func(*ctxForm.Field[columnSpanModel]) bool { return full }
+	ctx := &ctxform.Field[columnSpanModel]{}
+	when := func(full bool) func(*ctxform.Field[columnSpanModel]) bool {
+		return func(*ctxform.Field[columnSpanModel]) bool { return full }
 	}
 	if spans := NewGrid[columnSpanModel]("Details").ColumnSpanFullFn(when(true)).ColumnSpanMap.Get(ctx); spans == nil || len(spans) != 0 {
 		t.Errorf("a full layout's span is %v, want the empty map its grid fills", spans)

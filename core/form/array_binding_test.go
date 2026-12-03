@@ -18,7 +18,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/batch"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -45,8 +45,8 @@ func (m FixedModel) GetID() uint { return m.Id }
 
 // --- ctx helpers ---
 
-func sliceEmptyCtx() *ctxForm.FormSubmit[SliceModel] {
-	return ctxForm.NewFormSubmitContext[SliceModel](
+func sliceEmptyCtx() *ctxform.FormSubmit[SliceModel] {
+	return ctxform.NewFormSubmitContext[SliceModel](
 		httptest.NewRequest("GET", "/", nil),
 		httptest.NewRecorder(),
 		&SliceModel{},
@@ -55,8 +55,8 @@ func sliceEmptyCtx() *ctxForm.FormSubmit[SliceModel] {
 	)
 }
 
-func fixedEmptyCtx() *ctxForm.FormSubmit[FixedModel] {
-	return ctxForm.NewFormSubmitContext[FixedModel](
+func fixedEmptyCtx() *ctxform.FormSubmit[FixedModel] {
+	return ctxform.NewFormSubmitContext[FixedModel](
 		httptest.NewRequest("GET", "/", nil),
 		httptest.NewRecorder(),
 		&FixedModel{},
@@ -201,7 +201,7 @@ func TestArrayBindingAction(t *testing.T) {
 				fields.NewInput[SliceModel]("Tags[1]"),
 				fields.NewInput[SliceModel]("Tags[2]"),
 			).
-			Action(func(ctx *ctxForm.FormSubmit[SliceModel]) error {
+			Action(func(ctx *ctxform.FormSubmit[SliceModel]) error {
 				model, modelErr := ctx.FormModel()
 				if modelErr != nil {
 					return modelErr
@@ -239,7 +239,7 @@ func TestArrayBindingAction(t *testing.T) {
 				fields.NewInput[FixedModel]("Flags[1]"),
 				fields.NewInput[FixedModel]("Flags[2]"),
 			).
-			Action(func(ctx *ctxForm.FormSubmit[FixedModel]) error {
+			Action(func(ctx *ctxform.FormSubmit[FixedModel]) error {
 				model, modelErr := ctx.FormModel()
 				if modelErr != nil {
 					return modelErr
@@ -279,7 +279,7 @@ func TestArrayBindingAction(t *testing.T) {
 				// Flags[5] is a developer mistake — registered but OOB for [3]string
 				fields.NewInput[FixedModel]("Flags[5]"),
 			).
-			Action(func(ctx *ctxForm.FormSubmit[FixedModel]) error {
+			Action(func(ctx *ctxform.FormSubmit[FixedModel]) error {
 				model, modelErr := ctx.FormModel()
 				if modelErr != nil {
 					return modelErr
@@ -319,7 +319,7 @@ func TestArrayBindingAction(t *testing.T) {
 				fields.NewInput[SliceModel]("Tags[0]"),
 				fields.NewInput[SliceModel]("Tags[1]"),
 			).
-			Action(func(ctx *ctxForm.FormSubmit[SliceModel]) error {
+			Action(func(ctx *ctxform.FormSubmit[SliceModel]) error {
 				model, modelErr := ctx.FormModel()
 				if modelErr != nil {
 					return modelErr

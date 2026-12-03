@@ -10,7 +10,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -38,7 +38,7 @@ func newLockableHarness(t *testing.T) *lockableHarness {
 	definition := form.New[lockableModel](slicedriver.New(&h.rows, nil)).
 		ID("lockable").
 		Operation("edit").
-		DisabledFn(func(*ctxForm.FormSubmit[lockableModel]) bool { return h.locked.Load() }).
+		DisabledFn(func(*ctxform.FormSubmit[lockableModel]) bool { return h.locked.Load() }).
 		Schema(fields.NewInput[lockableModel]("Name").Live())
 	h.resolvable = form.NewFormResolvable("lockable/{id}", definition)
 	form.RegisterRoutes(h.resolvable, wrapper.NewGeneralMux(h.mux))

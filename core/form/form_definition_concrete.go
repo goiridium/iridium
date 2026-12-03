@@ -55,7 +55,7 @@ type anyFormDefinition struct {
 }
 
 // formHooks are a form's lifecycle hooks with the model type left out. Each
-// takes the request's typed *ctxForm.FormSubmit[M]; a nil hook is unset.
+// takes the request's typed *ctxform.FormSubmit[M]; a nil hook is unset.
 type formHooks struct {
 	FillModel                   func(ctx any) (any, error)
 	FillState                   func(ctx any) error

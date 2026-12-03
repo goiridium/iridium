@@ -5,7 +5,7 @@ var TableAliasImportTemplate = []string{
 	"github.com/goiridium/iridium/core/table/column/columns",
 	"github.com/goiridium/iridium/core/table/tableactions",
 	"github.com/goiridium/iridium/core/driver",
-	"github.com/goiridium/iridium/core/context/ctxDriver",
+	"github.com/goiridium/iridium/core/context/ctxdriver",
 }
 
 var TableAliasTemplate = `
@@ -13,7 +13,7 @@ var TableAliasTemplate = `
 /*# Table #*/
 /*#########*/
 type {{.TypeName}}Table = table.TableDefinition[{{.QualifiedTypeName}}]
-type TableCellContext = *ctxDriver.TableCell[{{.QualifiedTypeName}}]
+type TableCellContext = *ctxdriver.TableCell[{{.QualifiedTypeName}}]
 type TableGroupedActions = tableactions.RowGroupedActionsResolvable[{{.QualifiedTypeName}}]
 type TableMenuAction = tableactions.MenuAction[{{.QualifiedTypeName}}]
 

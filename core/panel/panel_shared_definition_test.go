@@ -9,7 +9,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxTable"
+	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/page/pages"
@@ -79,7 +79,7 @@ func TestDefinitionSharedByTwoPagesIsLogged(t *testing.T) {
 			Driver(slicedriver.New(&rows, nil)).
 			Columns(columns.NewText[panelWidgetRecord]("Status")).
 			RowActions(tableactions.NewRowAction[panelWidgetRecord]("archive").
-				Callback(func(*ctxTable.TableRowAction[panelWidgetRecord]) error { return nil }))
+				Callback(func(*ctxtable.TableRowAction[panelWidgetRecord]) error { return nil }))
 	}
 
 	t.Run("a table definition on two pages", func(t *testing.T) {

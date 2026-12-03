@@ -15,7 +15,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -46,14 +46,14 @@ func TestPasswordValidationFollowsInteraction(t *testing.T) {
 	definition := form.New[account](nil).Operation("create").Schema(
 		fields.NewInput[account]("Username").Live().Required(),
 		fields.NewInput[account]("Password").Password().Required(),
-	).Action(func(ctx *ctxForm.FormSubmit[account]) error {
+	).Action(func(ctx *ctxform.FormSubmit[account]) error {
 		saves++
 		savedState = ctx.StatePointer()
 		return nil
 	})
 	resolvable := form.NewFormResolvable("password-validation", definition)
 	fill := httptest.NewRecorder()
-	initial, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[account], *form.FormConcrete, *ctxForm.FormSubmit[account]](
+	initial, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[account], *form.FormConcrete, *ctxform.FormSubmit[account]](
 		fill, httptest.NewRequest(http.MethodGet, "/password-validation/form", nil), resolvers.FormResolverFill, resolvable)
 	if err != nil {
 		t.Fatal(err)
@@ -76,7 +76,7 @@ func TestPasswordValidationFollowsInteraction(t *testing.T) {
 		for _, cookie := range cookies {
 			request.AddCookie(cookie)
 		}
-		result, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[account], *form.FormConcrete, *ctxForm.FormSubmit[account]](
+		result, err := bootstrap.ResolveConcreteWithRequest[*form.FormResolvable[account], *form.FormConcrete, *ctxform.FormSubmit[account]](
 			httptest.NewRecorder(), request, resolver, resolvable)
 		if err != nil {
 			t.Fatal(err)

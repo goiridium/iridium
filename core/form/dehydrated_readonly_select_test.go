@@ -10,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -32,11 +32,11 @@ func TestReadOnlyDehydratedSelectRefusesAKeyOutsideItsOptions(t *testing.T) {
 	definition := form.New[nativeCountryModel](slicedriver.New(&rows, nil)).ID("country").Operation("edit").Schema(
 		fields.NewInput[nativeCountryModel]("Name"),
 		fields.NewSelect[nativeCountryModel]("Country").
-			OptionsFn(func(*ctxForm.Field[nativeCountryModel]) []collections.Pair[string, string] { return options }).
-			ReadOnlyFn(func(*ctxForm.Field[nativeCountryModel]) bool { return locked }).
+			OptionsFn(func(*ctxform.Field[nativeCountryModel]) []collections.Pair[string, string] { return options }).
+			ReadOnlyFn(func(*ctxform.Field[nativeCountryModel]) bool { return locked }).
 			Dehydrated(),
 	)
-	resolvable := form.NewFormResolvable("country/{id}", definition).Action(func(ctx *ctxForm.FormSubmit[nativeCountryModel]) error {
+	resolvable := form.NewFormResolvable("country/{id}", definition).Action(func(ctx *ctxform.FormSubmit[nativeCountryModel]) error {
 		_, err := ctx.Save()
 		return err
 	})

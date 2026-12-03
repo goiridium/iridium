@@ -4,8 +4,8 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
-	"github.com/goiridium/iridium/core/context/ctxForm"
-	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
@@ -16,11 +16,11 @@ import (
 
 type TabResolvable[T core.Model] struct {
 	*field.BaseFormFieldLayoutResolvable[T]
-	PrefixIconObj  tools.Resolvable[*ctxForm.Field[T], *icon.Icon]
-	PostfixIconObj tools.Resolvable[*ctxForm.Field[T], *icon.Icon]
-	PrefixTextStr  tools.Resolvable[*ctxForm.Field[T], string]
-	PostfixTextStr tools.Resolvable[*ctxForm.Field[T], string]
-	ShortcutObj    tools.Resolvable[*ctxForm.Field[T], *shortcuts.Shortcut]
+	PrefixIconObj  tools.Resolvable[*ctxform.Field[T], *icon.Icon]
+	PostfixIconObj tools.Resolvable[*ctxform.Field[T], *icon.Icon]
+	PrefixTextStr  tools.Resolvable[*ctxform.Field[T], string]
+	PostfixTextStr tools.Resolvable[*ctxform.Field[T], string]
+	ShortcutObj    tools.Resolvable[*ctxform.Field[T], *shortcuts.Shortcut]
 }
 
 func NewTab[T core.Model](name string) *TabResolvable[T] {
@@ -39,7 +39,7 @@ func (tr *TabResolvable[T]) Title(title string) *TabResolvable[T] {
 }
 
 // TitleFn is a callback alias for the Title method
-func (tr *TabResolvable[T]) TitleFn(title func(ctx *ctxForm.Field[T]) string) *TabResolvable[T] {
+func (tr *TabResolvable[T]) TitleFn(title func(ctx *ctxform.Field[T]) string) *TabResolvable[T] {
 	tools.SetFieldValue(&tr.LabelStr, title)
 	return tr
 }
@@ -49,7 +49,7 @@ func (tr *TabResolvable[T]) PrefixIcon(icon *icon.Icon) *TabResolvable[T] {
 	return tr
 }
 
-func (tr *TabResolvable[T]) PrefixIconFn(icon func(ctx *ctxForm.Field[T]) *icon.Icon) *TabResolvable[T] {
+func (tr *TabResolvable[T]) PrefixIconFn(icon func(ctx *ctxform.Field[T]) *icon.Icon) *TabResolvable[T] {
 	tools.SetFieldValue(&tr.PrefixIconObj, icon)
 	return tr
 }
@@ -59,7 +59,7 @@ func (tr *TabResolvable[T]) PostfixIcon(icon *icon.Icon) *TabResolvable[T] {
 	return tr
 }
 
-func (tr *TabResolvable[T]) PostfixIconFn(icon func(ctx *ctxForm.Field[T]) *icon.Icon) *TabResolvable[T] {
+func (tr *TabResolvable[T]) PostfixIconFn(icon func(ctx *ctxform.Field[T]) *icon.Icon) *TabResolvable[T] {
 	tools.SetFieldValue(&tr.PostfixIconObj, icon)
 	return tr
 }
@@ -69,7 +69,7 @@ func (tr *TabResolvable[T]) PrefixText(text string) *TabResolvable[T] {
 	return tr
 }
 
-func (tr *TabResolvable[T]) PrefixTextFn(text func(ctx *ctxForm.Field[T]) string) *TabResolvable[T] {
+func (tr *TabResolvable[T]) PrefixTextFn(text func(ctx *ctxform.Field[T]) string) *TabResolvable[T] {
 	tools.SetFieldValue(&tr.PrefixTextStr, text)
 	return tr
 }
@@ -79,7 +79,7 @@ func (tr *TabResolvable[T]) PostfixText(text string) *TabResolvable[T] {
 	return tr
 }
 
-func (tr *TabResolvable[T]) PostfixTextFn(text func(ctx *ctxForm.Field[T]) string) *TabResolvable[T] {
+func (tr *TabResolvable[T]) PostfixTextFn(text func(ctx *ctxform.Field[T]) string) *TabResolvable[T] {
 	tools.SetFieldValue(&tr.PostfixTextStr, text)
 	return tr
 }
@@ -89,7 +89,7 @@ func (tr *TabResolvable[T]) Shortcut(shortcut string) *TabResolvable[T] {
 	return tr
 }
 
-func (tr *TabResolvable[T]) ShortcutFn(fn func(ctx *ctxForm.Field[T]) *shortcuts.Shortcut) *TabResolvable[T] {
+func (tr *TabResolvable[T]) ShortcutFn(fn func(ctx *ctxform.Field[T]) *shortcuts.Shortcut) *TabResolvable[T] {
 	tools.SetFieldValue(&tr.ShortcutObj, fn)
 	return tr
 }
@@ -100,8 +100,8 @@ func (tr *TabResolvable[T]) ShortcutFn(fn func(ctx *ctxForm.Field[T]) *shortcuts
 // Other
 
 // Resolve resolves the current tab to it's concrete representation based on the current request context
-func (tr *TabResolvable[T]) Resolve(ctx *ctxForm.Field[T]) field.IField {
-	return registry.MustResolveConcreteWithContext[*TabResolvable[T], *TabConcrete, *ctxForm.Field[T]](
+func (tr *TabResolvable[T]) Resolve(ctx *ctxform.Field[T]) field.IField {
+	return registry.MustResolveConcreteWithContext[*TabResolvable[T], *TabConcrete, *ctxform.Field[T]](
 		ctx, resolvers.TabResolver, tr,
 	)
 }
@@ -130,14 +130,14 @@ func (rg *TabResolvable[T]) Schema(fields ...field.IFormFieldResolvable[T]) *Tab
 
 // SchemaColumnsFixed allows you to set a fixed column span for your layout's grid (which contains your fields).
 func (rg *TabResolvable[T]) SchemaColumnsFixed(columns int) *TabResolvable[T] {
-	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, fieldUtil.ColumnSpanFixed(columns))
+	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, fieldutil.ColumnSpanFixed(columns))
 	return rg
 }
 
 // SchemaColumnsFixedFn is a callback wrapper for SchemaColumnsFixed
-func (rg *TabResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxForm.Field[T]) int) *TabResolvable[T] {
-	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxForm.Field[T]) map[string]int {
-		return fieldUtil.ColumnSpanFixed(spans(ctx))
+func (rg *TabResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxform.Field[T]) int) *TabResolvable[T] {
+	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxform.Field[T]) map[string]int {
+		return fieldutil.ColumnSpanFixed(spans(ctx))
 	})
 	return rg
 }
@@ -150,7 +150,7 @@ func (rg *TabResolvable[T]) SchemaColumns(spans map[string]int) *TabResolvable[T
 }
 
 // SchemaColumnsFn is a callback wrapper for SchemaColumns
-func (rg *TabResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *TabResolvable[T] {
+func (rg *TabResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxform.Field[T]) map[string]int) *TabResolvable[T] {
 	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, spans)
 	return rg
 }
@@ -159,14 +159,14 @@ func (rg *TabResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxForm.Field[T]) ma
 // the grid/form that contains your layout. For controlling the column span of the fields inside your layout, use the
 // SchemaColumns methods.
 func (rg *TabResolvable[T]) ColumnSpanFixed(columns int) *TabResolvable[T] {
-	tools.SetFieldValue(&rg.ColumnSpanMap, fieldUtil.ColumnSpanFixed(columns))
+	tools.SetFieldValue(&rg.ColumnSpanMap, fieldutil.ColumnSpanFixed(columns))
 	return rg
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (rg *TabResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxForm.Field[T]) int) *TabResolvable[T] {
-	tools.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxForm.Field[T]) map[string]int {
-		return fieldUtil.ColumnSpanFixed(spans(ctx))
+func (rg *TabResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) int) *TabResolvable[T] {
+	tools.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxform.Field[T]) map[string]int {
+		return fieldutil.ColumnSpanFixed(spans(ctx))
 	})
 	return rg
 }
@@ -180,7 +180,7 @@ func (rg *TabResolvable[T]) ColumnSpan(spans map[string]int) *TabResolvable[T] {
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (rg *TabResolvable[T]) ColumnSpanFn(spans func(ctx *ctxForm.Field[T]) map[string]int) *TabResolvable[T] {
+func (rg *TabResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) map[string]int) *TabResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, spans)
 	return rg
 }
@@ -198,8 +198,8 @@ func (rg *TabResolvable[T]) ColumnSpanFull(on ...bool) *TabResolvable[T] {
 
 // ColumnSpanFullFn is a callback wrapper for ColumnSpanFull: the layout spans the whole grid when it returns true, and
 // one column otherwise.
-func (rg *TabResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxForm.Field[T]) bool) *TabResolvable[T] {
-	tools.SetFieldValue(&rg.ColumnSpanMap, fieldUtil.ColumnSpanFullWhen(full))
+func (rg *TabResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) bool) *TabResolvable[T] {
+	tools.SetFieldValue(&rg.ColumnSpanMap, fieldutil.ColumnSpanFullWhen(full))
 	return rg
 }
 
@@ -213,7 +213,7 @@ func (rg *TabResolvable[T]) Attributes(attributes templ.Attributes) *TabResolvab
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *TabResolvable[T]) AttributesFn(attributes func(ctx *ctxForm.Field[T]) templ.Attributes) *TabResolvable[T] {
+func (rg *TabResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) templ.Attributes) *TabResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }
@@ -225,7 +225,7 @@ func (ir *TabResolvable[T]) Hidden(on ...bool) *TabResolvable[T] {
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *TabResolvable[T]) HiddenFn(value func(ctx *ctxForm.Field[T]) bool) *TabResolvable[T] {
+func (ir *TabResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) bool) *TabResolvable[T] {
 	tools.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
@@ -237,8 +237,8 @@ func (ir *TabResolvable[T]) Visible(on ...bool) *TabResolvable[T] {
 }
 
 // VisibleFn is a callback wrapper for Visible
-func (ir *TabResolvable[T]) VisibleFn(value func(ctx *ctxForm.Field[T]) bool) *TabResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxForm.Field[T]) bool {
+func (ir *TabResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) bool) *TabResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxform.Field[T]) bool {
 		return !value(ctx)
 	})
 	return ir
@@ -254,7 +254,7 @@ func (ir *TabResolvable[T]) Disabled(on ...bool) *TabResolvable[T] {
 
 // DisabledFn is a callback wrapper for Disabled, resolving the disabled state
 // per request. When it resolves true, all descendant components are disabled.
-func (ir *TabResolvable[T]) DisabledFn(value func(ctx *ctxForm.Field[T]) bool) *TabResolvable[T] {
+func (ir *TabResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) bool) *TabResolvable[T] {
 	tools.SetFieldValue(&ir.DisabledBool, value)
 	return ir
 }

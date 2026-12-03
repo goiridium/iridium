@@ -9,7 +9,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/goiridium/iridium/core/page/pages"
-import "github.com/goiridium/iridium/core/field/fieldUtil"
+import "github.com/goiridium/iridium/core/field/fieldutil"
 import "github.com/goiridium/iridium/view/blocks"
 import "fmt"
 import "github.com/goiridium/iridium/core/security/csp"
@@ -390,7 +390,7 @@ func (p *PanelPage) Component() templ.Component {
 		}
 		for _, w := range p.HeaderWidgetsArr {
 			if len(p.HeaderColumnsMap) > 0 {
-				var templ_7745c5c3_Var17 = []any{fieldUtil.BuildColumnSpanAttrs(w.GetColumnSpan())}
+				var templ_7745c5c3_Var17 = []any{fieldutil.BuildColumnSpanAttrs(w.GetColumnSpan())}
 				templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var17...)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -476,7 +476,7 @@ func (p *PanelPage) Component() templ.Component {
 		}
 		for _, w := range p.FooterWidgetsArr {
 			if len(p.FooterColumnsMap) > 0 {
-				var templ_7745c5c3_Var22 = []any{fieldUtil.BuildColumnSpanAttrs(w.GetColumnSpan())}
+				var templ_7745c5c3_Var22 = []any{fieldutil.BuildColumnSpanAttrs(w.GetColumnSpan())}
 				templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var22...)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -549,7 +549,7 @@ func widgetsContainerClass(cols map[string]int) string {
 	if len(cols) == 0 {
 		return "ir-panel-page-widgets"
 	}
-	return "ir-panel-page-widgets ir-panel-page-widgets-grid grid gap-4 " + fieldUtil.BuildGridColsClass(cols)
+	return "ir-panel-page-widgets ir-panel-page-widgets-grid grid gap-4 " + fieldutil.BuildGridColsClass(cols)
 }
 
 var _ = templruntime.GeneratedTemplate

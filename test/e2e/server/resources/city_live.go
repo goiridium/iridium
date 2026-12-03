@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/goiridium/iridium/core/collections"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -22,7 +22,7 @@ func getLiveForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolv
 			fields.NewInput[City]("Name"),
 			fields.NewSwitch[City]("Featured").Live(),
 			fields.NewInput[City]("Notes").
-				HiddenFn(func(ctx *ctxForm.Field[City]) bool {
+				HiddenFn(func(ctx *ctxform.Field[City]) bool {
 					value, _ := ctx.Get("Featured")
 					return value != "true"
 				}),
@@ -30,7 +30,7 @@ func getLiveForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolv
 				Numeric().
 				Live().
 				Debounce(150*time.Millisecond).
-				AfterStateUpdatedAs(func(state int, ctx *ctxForm.Field[City]) (int, error) {
+				AfterStateUpdatedAs(func(state int, ctx *ctxform.Field[City]) (int, error) {
 					if state > 0 {
 						_ = ctx.Set("Description", "population set")
 					}
@@ -50,7 +50,7 @@ func getLiveForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolv
 					collections.Option("square", "Square"),
 				}),
 		).
-		Action(func(ctx *ctxForm.FormSubmit[City]) error {
+		Action(func(ctx *ctxform.FormSubmit[City]) error {
 			return nil
 		})
 }
@@ -64,7 +64,7 @@ func getLivePasswordForm(driver *gormdriver.GormDriver[City]) *form.FormDefiniti
 			fields.NewInput[City]("Name").Live().Debounce(50*time.Millisecond),
 			fields.NewInput[City]("Notes").Password(),
 		).
-		Action(func(ctx *ctxForm.FormSubmit[City]) error {
+		Action(func(ctx *ctxform.FormSubmit[City]) error {
 			return nil
 		})
 }
@@ -78,7 +78,7 @@ func getLiveRangeForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionR
 			fields.NewTime[City]("Period").
 				Range().
 				Live().
-				AfterStateUpdatedAs(func(state []time.Time, ctx *ctxForm.Field[City]) ([]time.Time, error) {
+				AfterStateUpdatedAs(func(state []time.Time, ctx *ctxform.Field[City]) ([]time.Time, error) {
 					days := make([]string, len(state))
 					for i, day := range state {
 						days[i] = day.Format(time.DateOnly)
@@ -88,7 +88,7 @@ func getLiveRangeForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionR
 				}),
 			fields.NewInput[City]("Description"),
 		).
-		Action(func(ctx *ctxForm.FormSubmit[City]) error {
+		Action(func(ctx *ctxform.FormSubmit[City]) error {
 			return nil
 		})
 }

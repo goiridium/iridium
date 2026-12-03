@@ -5,7 +5,7 @@ import (
 	"strconv"
 
 	"github.com/goiridium/iridium-icons/icon/icons"
-	"github.com/goiridium/iridium/core/context/ctxPanel"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/page/pages"
@@ -45,7 +45,7 @@ func NewListPage() pages.IPanelPage {
 func NewViewPage() pages.IPanelPage {
 	return pages.NewPanelFormRecordPage("view", "{id}/view", GetCityForm().Disabled()).
 		Operation(enum.FormOperationView.String()).
-		TitleFn(func(ctx *ctxPanel.PanelPageRecord[City]) string {
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[City]) string {
 			return "Viewing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " City"
 		}).
 		Description("Viewing a city")
@@ -59,7 +59,7 @@ func NewCreatePage() pages.IPanelPage {
 
 func NewEditPage() pages.IPanelPage {
 	return pages.NewPanelFormRecordPage[City]("edit", "{id}/edit", GetCityForm()).
-		TitleFn(func(ctx *ctxPanel.PanelPageRecord[City]) string {
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[City]) string {
 			return "Editing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " City"
 		}).
 		Description("Editing a city")

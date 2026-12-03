@@ -7,12 +7,12 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	traits2 "github.com/goiridium/iridium/core/action/traits"
-	"github.com/goiridium/iridium/core/context/ctxBase"
-	"github.com/goiridium/iridium/core/context/ctxDriver"
-	"github.com/goiridium/iridium/core/context/ctxForm"
+	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/field"
-	"github.com/goiridium/iridium/core/field/fieldUtil"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/iridium/id"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/tools"
@@ -23,15 +23,15 @@ import (
 type FormDefinitionResolvable[T core.Model] struct {
 	*traits2.Actionable
 	*id.FEIDable
-	OperationStr                tools.Resolvable[*ctxBase.Context, string]
-	FieldsArr                   tools.Resolvable[*ctxForm.FormSubmit[T], []field.IFormFieldResolvable[T]]
-	FieldsMap                   tools.Resolvable[*ctxForm.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]
+	OperationStr                tools.Resolvable[*ctxbase.Context, string]
+	FieldsArr                   tools.Resolvable[*ctxform.FormSubmit[T], []field.IFormFieldResolvable[T]]
+	FieldsMap                   tools.Resolvable[*ctxform.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]
 	schemaFields                []field.IFormFieldResolvable[T]
 	FieldRelationships          map[string]any
 	FieldArrResolutionMutations []func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T]
 	FormHooksArr                *FormLifecycleHooks[T]
-	ModelDriver                 driver.Resolvable[*ctxDriver.Resolve, T]
-	definitionOptions[*ctxForm.FormSubmit[T]]
+	ModelDriver                 driver.Resolvable[*ctxdriver.Resolve, T]
+	definitionOptions[*ctxform.FormSubmit[T]]
 }
 
 const (
@@ -46,17 +46,17 @@ const (
 // the form takes its driver from DriverFn or the page it is on).
 func New[T core.Model](d driver.IDriver[T]) *FormDefinitionResolvable[T] {
 	RegisterFormResolver[T]()
-	resolvableDriver := driver.Static[*ctxDriver.Resolve, T](d)
+	resolvableDriver := driver.Static[*ctxdriver.Resolve, T](d)
 	return &FormDefinitionResolvable[T]{
 		FEIDable:                    id.NewFEIDable(),
-		FieldsArr:                   tools.Resolvable[*ctxForm.FormSubmit[T], []field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: []field.IFormFieldResolvable[T]{}},
-		FieldsMap:                   tools.Resolvable[*ctxForm.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: map[string]field.IFormFieldResolvable[T]{}},
+		FieldsArr:                   tools.Resolvable[*ctxform.FormSubmit[T], []field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: []field.IFormFieldResolvable[T]{}},
+		FieldsMap:                   tools.Resolvable[*ctxform.FormSubmit[T], map[string]field.IFormFieldResolvable[T]]{IsStatic: true, StaticValue: map[string]field.IFormFieldResolvable[T]{}},
 		FieldArrResolutionMutations: make([]func(resolvable field.IFormFieldResolvable[T]) field.IFormFieldResolvable[T], 0),
 		FieldRelationships:          make(map[string]any),
 		Actionable:                  traits2.NewActionable(),
 		FormHooksArr:                NewFormLifecycleHooks[T](),
 		ModelDriver:                 resolvableDriver,
-		definitionOptions:           newDefinitionOptions[*ctxForm.FormSubmit[T]](),
+		definitionOptions:           newDefinitionOptions[*ctxform.FormSubmit[T]](),
 	}
 }
 
@@ -70,7 +70,7 @@ func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvab
 	// field can't hold now, while the form is built, instead of when the
 	// callback first runs.
 	for _, f := range fields {
-		f.FieldNode().CheckStateTypes(fieldUtil.ModelFieldType)
+		f.FieldNode().CheckStateTypes(fieldutil.ModelFieldType)
 	}
 	fd.setSchemaResolvers()
 
@@ -115,15 +115,15 @@ func (fd *FormDefinitionResolvable[T]) RetainDormantState(paths ...string) *Form
 // a fresh field graph so request-scoped mutations cannot leak into later
 // renders or concurrent requests.
 func (fd *FormDefinitionResolvable[T]) setSchemaResolvers() {
-	tools.SetFieldValue(&fd.FieldsArr, func(ctx *ctxForm.FormSubmit[T]) []field.IFormFieldResolvable[T] {
+	tools.SetFieldValue(&fd.FieldsArr, func(ctx *ctxform.FormSubmit[T]) []field.IFormFieldResolvable[T] {
 		return fd.resolveFields(ctx)
 	})
-	tools.SetFieldValue(&fd.FieldsMap, func(ctx *ctxForm.FormSubmit[T]) map[string]field.IFormFieldResolvable[T] {
+	tools.SetFieldValue(&fd.FieldsMap, func(ctx *ctxform.FormSubmit[T]) map[string]field.IFormFieldResolvable[T] {
 		return fd.resolveFieldMap(ctx, fd.resolveFields(ctx))
 	})
 }
 
-func (fd *FormDefinitionResolvable[T]) resolveFields(ctx *ctxForm.FormSubmit[T]) []field.IFormFieldResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) resolveFields(ctx *ctxform.FormSubmit[T]) []field.IFormFieldResolvable[T] {
 	fields := make([]field.IFormFieldResolvable[T], len(fd.schemaFields))
 	for i, base := range fd.schemaFields {
 		resolved := base.Copy()
@@ -135,7 +135,7 @@ func (fd *FormDefinitionResolvable[T]) resolveFields(ctx *ctxForm.FormSubmit[T])
 	return fields
 }
 
-func (fd *FormDefinitionResolvable[T]) resolveFieldMap(ctx *ctxForm.FormSubmit[T], fields []field.IFormFieldResolvable[T]) map[string]field.IFormFieldResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) resolveFieldMap(ctx *ctxform.FormSubmit[T], fields []field.IFormFieldResolvable[T]) map[string]field.IFormFieldResolvable[T] {
 	fieldMap := make(map[string]field.IFormFieldResolvable[T], len(fields))
 	for _, f := range fields {
 		// Key on the form identifier (data path for leaf fields and tree path
@@ -149,7 +149,7 @@ func (fd *FormDefinitionResolvable[T]) resolveFieldMap(ctx *ctxForm.FormSubmit[T
 	return fieldMap
 }
 
-func (fd *FormDefinitionResolvable[T]) resolveFieldsAndMap(ctx *ctxForm.FormSubmit[T]) ([]field.IFormFieldResolvable[T], map[string]field.IFormFieldResolvable[T]) {
+func (fd *FormDefinitionResolvable[T]) resolveFieldsAndMap(ctx *ctxform.FormSubmit[T]) ([]field.IFormFieldResolvable[T], map[string]field.IFormFieldResolvable[T]) {
 	if fd.schemaFields == nil {
 		return fd.FieldsArr.Get(ctx), fd.FieldsMap.Get(ctx)
 	}
@@ -171,7 +171,7 @@ func (fd *FormDefinitionResolvable[T]) SchemaColumns(columns map[string]int) *Fo
 }
 
 // SchemaColumnsFn is the deferred variant of SchemaColumns.
-func (fd *FormDefinitionResolvable[T]) SchemaColumnsFn(fn func(ctx *ctxForm.FormSubmit[T]) map[string]int) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) SchemaColumnsFn(fn func(ctx *ctxform.FormSubmit[T]) map[string]int) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.GridColumnsMap, fn)
 	return fd
 }
@@ -180,17 +180,17 @@ func (fd *FormDefinitionResolvable[T]) SchemaColumnsFn(fn func(ctx *ctxForm.Form
 // breakpoint".  Equivalent to SchemaColumns(map[string]int{"xs": column}) —
 // handy when responsive layout isn't a concern.
 func (fd *FormDefinitionResolvable[T]) SchemaColumnsFixed(column int) *FormDefinitionResolvable[T] {
-	tools.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxForm.FormSubmit[T]) map[string]int {
-		return fieldUtil.ColumnSpanFixed(column)
+	tools.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxform.FormSubmit[T]) map[string]int {
+		return fieldutil.ColumnSpanFixed(column)
 	})
 	return fd
 }
 
 // SchemaColumnsFixedFn is the deferred variant of SchemaColumnsFixed — the column
 // count is produced per-request rather than fixed at build time.
-func (fd *FormDefinitionResolvable[T]) SchemaColumnsFixedFn(fn func(ctx *ctxForm.FormSubmit[T]) int) *FormDefinitionResolvable[T] {
-	tools.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxForm.FormSubmit[T]) map[string]int {
-		return fieldUtil.ColumnSpanFixed(fn(ctx))
+func (fd *FormDefinitionResolvable[T]) SchemaColumnsFixedFn(fn func(ctx *ctxform.FormSubmit[T]) int) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxform.FormSubmit[T]) map[string]int {
+		return fieldutil.ColumnSpanFixed(fn(ctx))
 	})
 	return fd
 }
@@ -243,7 +243,7 @@ func (fd *FormDefinitionResolvable[T]) IDPrefix(prefix string) *FormDefinitionRe
 // when one form definition is rendered as several independently-scoped
 // instances. Returning "" falls back to the echoed "feid" param, a host context
 // override, then the static ID. See id.FEIDable.ResolveFEID for precedence.
-func (fd *FormDefinitionResolvable[T]) IDFn(fn func(ctx *ctxBase.Context) string) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) IDFn(fn func(ctx *ctxbase.Context) string) *FormDefinitionResolvable[T] {
 	fd.FEIDable.SetFEIDFn(fn)
 	fd.HasExplicitFEIDBool = true
 	return fd
@@ -268,7 +268,7 @@ func (rt *FormDefinitionResolvable[T]) Operation(o string) *FormDefinitionResolv
 }
 
 // OperationFn is a callback alias for Operation
-func (rt *FormDefinitionResolvable[T]) OperationFn(fn func(ctx *ctxBase.Context) string) *FormDefinitionResolvable[T] {
+func (rt *FormDefinitionResolvable[T]) OperationFn(fn func(ctx *ctxbase.Context) string) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&rt.OperationStr, fn)
 	return rt
 }
@@ -277,21 +277,21 @@ func (rt *FormDefinitionResolvable[T]) OperationFn(fn func(ctx *ctxBase.Context)
 // usually share one driver between table + form, but a form can override
 // here.
 func (fd *FormDefinitionResolvable[T]) Driver(dr driver.IDriver[T]) *FormDefinitionResolvable[T] {
-	resolvableDriver := driver.Static[*ctxDriver.Resolve, T](dr)
+	resolvableDriver := driver.Static[*ctxdriver.Resolve, T](dr)
 	fd.ModelDriver = resolvableDriver
 	return fd
 }
 
 // DriverFn is a callback alias for Driver
-func (fd *FormDefinitionResolvable[T]) DriverFn(fn func(ctx *ctxDriver.Resolve) (driver.IDriver[T], error)) *FormDefinitionResolvable[T] {
-	resolvableDriver := driver.Dynamic[*ctxDriver.Resolve, T](fn)
+func (fd *FormDefinitionResolvable[T]) DriverFn(fn func(ctx *ctxdriver.Resolve) (driver.IDriver[T], error)) *FormDefinitionResolvable[T] {
+	resolvableDriver := driver.Dynamic[*ctxdriver.Resolve, T](fn)
 	fd.ModelDriver = resolvableDriver
 	return fd
 }
 
 // Action runs after validation succeeds. Use ctx.FormModel to inspect the
 // effective form state or ctx.Save to persist it through the configured driver.
-func (fd *FormDefinitionResolvable[T]) Action(fn func(ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) Action(fn func(ctx *ctxform.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.Action = fn
 	return fd
 }
@@ -302,26 +302,26 @@ func (fd *FormDefinitionResolvable[T]) Action(fn func(ctx *ctxForm.FormSubmit[T]
 // start empty (showing its DefaultValue, say) needs an empty value in the
 // model, such as a nil pointer. Only a create form without FillModel skips
 // zero values, since its model is the zero struct.
-func (fd *FormDefinitionResolvable[T]) FillModel(fn func(ctx *ctxForm.FormSubmit[T]) (*T, error)) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) FillModel(fn func(ctx *ctxform.FormSubmit[T]) (*T, error)) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.FillModel = fn
 	return fd
 }
 
-func (fd *FormDefinitionResolvable[T]) GetModelDriver() driver.Resolvable[*ctxDriver.Resolve, T] {
+func (fd *FormDefinitionResolvable[T]) GetModelDriver() driver.Resolvable[*ctxdriver.Resolve, T] {
 	return fd.ModelDriver
 }
 
 // FillState registers a state-native draft initializer. It runs once during
 // the initial form render and may use SetStateValue, ClearState, ResetState,
 // or ReplaceState on the request context.
-func (fd *FormDefinitionResolvable[T]) FillState(fn func(ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) FillState(fn func(ctx *ctxform.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.FillState = fn
 	return fd
 }
 
 // MutateStateBeforeFill registers a state-native mutation hook for the fill
 // stage. The hook is evaluated before the resolved fields are rendered.
-func (fd *FormDefinitionResolvable[T]) MutateStateBeforeFill(fn func(ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) MutateStateBeforeFill(fn func(ctx *ctxform.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.MutateStateBeforeFill = fn
 	return fd
 }
@@ -329,28 +329,28 @@ func (fd *FormDefinitionResolvable[T]) MutateStateBeforeFill(fn func(ctx *ctxFor
 // AfterFill runs once the form has been populated with its initial values
 // and is about to be rendered.  Useful for last-mile decisions like
 // disabling fields based on the loaded model, or emitting analytics.
-func (fd *FormDefinitionResolvable[T]) AfterFill(fn func(ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) AfterFill(fn func(ctx *ctxform.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.AfterFill = fn
 	return fd
 }
 
 // MutateStateBeforeValidation registers a state-native mutation hook for the
 // submit validation stage.
-func (fd *FormDefinitionResolvable[T]) MutateStateBeforeValidation(fn func(ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) MutateStateBeforeValidation(fn func(ctx *ctxform.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.MutateStateBeforeValidation = fn
 	return fd
 }
 
 // BeforeAction runs after validation has succeeded but before Action. Returning
 // an error aborts the write.
-func (fd *FormDefinitionResolvable[T]) BeforeAction(fn func(ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) BeforeAction(fn func(ctx *ctxform.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.BeforeAction = fn
 	return fd
 }
 
 // AfterAction runs once the form's Action has succeeded. Returning an error
 // here doesn't roll back the write because the action has already committed.
-func (fd *FormDefinitionResolvable[T]) AfterAction(fn func(ctx *ctxForm.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) AfterAction(fn func(ctx *ctxform.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.AfterAction = fn
 	return fd
 }
@@ -410,7 +410,7 @@ func (fd *FormDefinitionResolvable[T]) Disabled(on ...bool) *FormDefinitionResol
 // DisabledFn is the per-request variant of Disabled — same semantics, but
 // the boolean is computed on each render so a form can be disabled for
 // some users (e.g. read-only roles) and not others.
-func (fd *FormDefinitionResolvable[T]) DisabledFn(disabled func(ctx *ctxForm.FormSubmit[T]) bool) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) DisabledFn(disabled func(ctx *ctxform.FormSubmit[T]) bool) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.DisabledBool, disabled)
 	return fd
 }
@@ -422,7 +422,7 @@ func (fd *FormDefinitionResolvable[T]) Card(on ...bool) *FormDefinitionResolvabl
 }
 
 // CardFn is the per-request variant of Card.
-func (fd *FormDefinitionResolvable[T]) CardFn(card func(ctx *ctxForm.FormSubmit[T]) bool) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) CardFn(card func(ctx *ctxform.FormSubmit[T]) bool) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.CardBool, card)
 	return fd
 }
@@ -437,7 +437,7 @@ func (fd *FormDefinitionResolvable[T]) HideFooter(on ...bool) *FormDefinitionRes
 }
 
 // HideFooterFn is the per-request variant of HideFooter.
-func (fd *FormDefinitionResolvable[T]) HideFooterFn(fn func(ctx *ctxForm.FormSubmit[T]) bool) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) HideFooterFn(fn func(ctx *ctxform.FormSubmit[T]) bool) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.HideFooterBool, fn)
 	return fd
 }
@@ -446,7 +446,7 @@ func (fd *FormDefinitionResolvable[T]) RequiresConfirmation(on ...bool) *FormDef
 	tools.SetFieldValue(&fd.RequiresConfirmationBool, len(on) == 0 || on[0])
 	return fd
 }
-func (fd *FormDefinitionResolvable[T]) RequiresConfirmationFn(fn func(ctx *ctxForm.FormSubmit[T]) bool) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) RequiresConfirmationFn(fn func(ctx *ctxform.FormSubmit[T]) bool) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.RequiresConfirmationBool, fn)
 	return fd
 }
@@ -454,7 +454,7 @@ func (fd *FormDefinitionResolvable[T]) ConfirmationMessage(msg string) *FormDefi
 	tools.SetFieldValue(&fd.ConfirmationMessageStr, msg)
 	return fd
 }
-func (fd *FormDefinitionResolvable[T]) ConfirmationMessageFn(fn func(ctx *ctxForm.FormSubmit[T]) string) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) ConfirmationMessageFn(fn func(ctx *ctxform.FormSubmit[T]) string) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.ConfirmationMessageStr, fn)
 	return fd
 }
@@ -462,7 +462,7 @@ func (fd *FormDefinitionResolvable[T]) ConfirmationTitle(title string) *FormDefi
 	tools.SetFieldValue(&fd.ConfirmationTitleStr, title)
 	return fd
 }
-func (fd *FormDefinitionResolvable[T]) ConfirmationTitleFn(fn func(ctx *ctxForm.FormSubmit[T]) string) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) ConfirmationTitleFn(fn func(ctx *ctxform.FormSubmit[T]) string) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.ConfirmationTitleStr, fn)
 	return fd
 }
@@ -476,7 +476,7 @@ func (fd *FormDefinitionResolvable[T]) SubmitLabel(label string) *FormDefinition
 
 // SubmitLabelFn is the per-request variant of SubmitLabel — the label is
 // computed on each render instead of fixed at build time.
-func (fd *FormDefinitionResolvable[T]) SubmitLabelFn(fn func(ctx *ctxForm.FormSubmit[T]) string) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) SubmitLabelFn(fn func(ctx *ctxform.FormSubmit[T]) string) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.SubmitLabelStr, fn)
 	return fd
 }
@@ -488,7 +488,7 @@ func (fd *FormDefinitionResolvable[T]) SubmitTooltip(tooltip string) *FormDefini
 }
 
 // SubmitTooltipFn is the per-request variant of SubmitTooltip.
-func (fd *FormDefinitionResolvable[T]) SubmitTooltipFn(fn func(ctx *ctxForm.FormSubmit[T]) string) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) SubmitTooltipFn(fn func(ctx *ctxform.FormSubmit[T]) string) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.SubmitTooltipStr, fn)
 	return fd
 }
@@ -498,7 +498,7 @@ func (fd *FormDefinitionResolvable[T]) SubmitTooltipFn(fn func(ctx *ctxForm.Form
 // validation re-renders) and the returned component is rendered in place of the
 // default label + loader button. The caller owns the markup and must render a
 // type="submit" control; tooltip wrapping is not applied.
-func (fd *FormDefinitionResolvable[T]) SubmitButtonFn(fn func(ctx *ctxForm.FormSubmit[T]) templ.Component) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) SubmitButtonFn(fn func(ctx *ctxform.FormSubmit[T]) templ.Component) *FormDefinitionResolvable[T] {
 	fd.SubmitButtonResolverFn = fn
 	return fd
 }
@@ -547,8 +547,8 @@ func (fd *FormDefinitionResolvable[T]) Copy() *FormDefinitionResolvable[T] {
 	return copied
 }
 
-func (fd *FormDefinitionResolvable[T]) Resolve(ctx *ctxForm.FormSubmit[T]) *FormDefinitionConcrete[T] {
-	return registry.MustResolveConcreteWithContext[*FormDefinitionResolvable[T], *FormDefinitionConcrete[T], *ctxForm.FormSubmit[T]](
+func (fd *FormDefinitionResolvable[T]) Resolve(ctx *ctxform.FormSubmit[T]) *FormDefinitionConcrete[T] {
+	return registry.MustResolveConcreteWithContext[*FormDefinitionResolvable[T], *FormDefinitionConcrete[T], *ctxform.FormSubmit[T]](
 		ctx, resolvers.FormDefinitionResolver, fd,
 	)
 }

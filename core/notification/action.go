@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/goiridium/iridium/core/action/actions"
-	"github.com/goiridium/iridium/core/context/ctxNotification"
+	"github.com/goiridium/iridium/core/context/ctxnotification"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/network/routes"
 	"github.com/google/uuid"
@@ -59,11 +59,11 @@ type IAction interface {
 
 // Action is a button on a notification, whose callback gets the payload T the
 // notification carries.
-type Action[T any] = actions.ActionResolvable[*ctxNotification.Action[T], *ctxNotification.Action[T], any]
+type Action[T any] = actions.ActionResolvable[*ctxnotification.Action[T], *ctxnotification.Action[T], any]
 
 // NewAction creates a notification action with the existing ActionResolvable
 // implementation and a dedicated notification action context.
-func NewAction[T any](key string, callback func(ctx *ctxNotification.Action[T]) error) *Action[T] {
+func NewAction[T any](key string, callback func(ctx *ctxnotification.Action[T]) error) *Action[T] {
 	if callback == nil {
 		panic("notification action callback cannot be nil")
 	}
@@ -71,11 +71,11 @@ func NewAction[T any](key string, callback func(ctx *ctxNotification.Action[T]) 
 		panic("notification action key must contain only lowercase letters, numbers, hyphens, and underscores")
 	}
 	registerNotificationActionResolvers[T]()
-	definition := actions.NewAction[*ctxNotification.Action[T], any](key, notificationActionResolver, "")
+	definition := actions.NewAction[*ctxnotification.Action[T], any](key, notificationActionResolver, "")
 	definition.Resolver = notificationActionResolver
 	definition.ActionRoute.SlugStr = notificationActionRoute(key)
 	definition.SetSlugResolver(notificationActionSlugResolver)
-	definition.CallbackFn = func(ctx *ctxNotification.Action[T]) error {
+	definition.CallbackFn = func(ctx *ctxnotification.Action[T]) error {
 		if err := callback(ctx); err != nil {
 			return err
 		}
