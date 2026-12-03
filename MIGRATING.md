@@ -1,8 +1,7 @@
 # Migrating an app to `audit/complete`
 
 A checklist for apps moving from `main` (`ef35a4823`) or an earlier `audit/alpha-candidate` to `audit/complete`. Each
-item is a row from [AUDIT.md's Breaking changes](maintainers/AUDIT.md#breaking-changes), grouped by area, with the section that
-recorded it in brackets. Most need nothing unless the app relied on the old behaviour; the migration says so.
+item is a breaking change, grouped by area, with the ID it was recorded under in brackets. Most need nothing unless the app relied on the old behaviour; the migration says so.
 
 ## Do these first
 

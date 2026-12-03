@@ -16,12 +16,10 @@ import (
 // doesn't name it.
 var oldModulePath = "github.com/iridiumgo" + "/"
 
-// Files that name the old path on purpose: records of earlier work, and the
-// migration guide, which says how an app moves off it.
+// Files that name the old path on purpose: the migration guide, which says
+// how an app moves off it.
 var mayNameOldModulePath = map[string]bool{
-	"MIGRATING.md":               true,
-	"maintainers/AUDIT.md":       true,
-	"maintainers/DOCS_ISSUES.md": true,
+	"MIGRATING.md": true,
 }
 
 // Files that can hold a module path: code, generator input, scripts and docs.

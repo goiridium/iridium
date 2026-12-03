@@ -4,12 +4,12 @@ This file is for an agent working **on Iridium itself**. Building an app with Ir
 
 ## Read first
 
-- [AUDIT.md](maintainers/AUDIT.md): the state of the code after the hardening audit. Read these parts before changing related
-  code:
-  - every finding (by area) and the owner's decisions (Q1–Q35);
-  - what is still open ("Still to fix");
-  - the breaking changes;
-  - the proposed test audit.
+- [GitHub issues](https://github.com/goiridium/iridium/issues): what is still open. Read the issues for the area
+  before changing related code.
+- History: the hardening audit's findings and the owner's decisions (Q1–Q35) lived in `maintainers/AUDIT.md`,
+  removed on 2026-12-03. Commits and MIGRATING.md cite its IDs (`FM52`, `PG51`, ...): `git log --grep=FM52`
+  finds the fix, and `git log -1 -- maintainers/AUDIT.md` names the removal commit, whose parent still holds the file
+  (`git show <commit>^:maintainers/AUDIT.md`).
 - [MIGRATING.md](MIGRATING.md): what apps had to change; add to it when you break something.
 - The docs site (`iridium-specs`, served at docs.goiridium.dev): behaviour that apps rely on. When a change alters
   what an app developer sees, update the matching page there alongside it.
@@ -85,15 +85,15 @@ npx playwright test --project=chromium            # each worker starts its own e
 
 - **One fix per commit, with a regression test that fails on the old code.** Prove it: revert only the fix, run the
   test and see it fail, then restore.
-- **Breaking changes are allowed** when they fix something, with one line under "Breaking changes" in AUDIT.md and
-  in MIGRATING.md saying how an app migrates.
+- **Breaking changes are allowed** when they fix something, with an entry in MIGRATING.md saying how an app migrates
+  and a "Breaking:" line in the commit message.
 - **Product decisions belong to the owner.** If a fix changes decided behaviour or picks between reasonable
-  behaviours, ask, or record it as `INPUT` in AUDIT.md with the options and a recommendation. Don't quietly choose.
+  behaviours, ask, or open a GitHub issue with the options and a recommendation. Don't quietly choose.
 - **Keep AGENTS.md true.** When a public API or a default changes, update its examples; agents building apps copy
   them. The CLI embeds it (`iridium.AgentsGuide`) and `init`/`make:agents` copy it into apps, so link only to
   anchors or full URLs, never to files in this repository.
-- **Findings go in AUDIT.md** with the area's ID prefix (`FM` forms, `T` tables, `F` filters, `BR` browser, `NT`
-  notifications, `AU` auth, `NW` network, and so on), a severity, and `FIXED <commit>`, `FLAG` or `INPUT`.
+- **Findings go in GitHub issues.** Fix it in the same change, or open an issue saying what happens, where, and the
+  fix you'd suggest. A commit that fixes one says `Fixes #N`.
 - **Merge, don't rebase,** shared branches, and never force-push one. In a merge conflict on generated files,
   regenerate rather than hand-resolve.
 
@@ -163,8 +163,7 @@ These were each a real bug at some point.
 
 ## Known open items
 
-- **Still to fix in AUDIT.md:** nothing. The last item, DEP5, closed on 2026-12-02 when the icons module moved to
-  `github.com/goiridium/iridium-icons`.
+- **Bugs and open questions:** [GitHub issues](https://github.com/goiridium/iridium/issues).
 - **The proposed test audit, held by the owner:**
   - a security test matrix across every route type;
   - Postgres runs;
