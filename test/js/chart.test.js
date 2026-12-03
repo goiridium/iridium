@@ -1,0 +1,162 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { createChartConfig, normaliseChartType, readChartColours, watchColourScheme } from '../../static/js/components/chart_options.js';
+
+// alpha stands in for the canvas, which node doesn't have.
+const alpha = (colour, opacity) => `${colour}@${opacity}`;
+const theme = {
+    chartColour: 'c1',
+    chartColours: ['c1', 'c2', 'c3', '', ''],
+    mutedForeground: 'grey',
+    foreground: 'black',
+    popoverColour: 'white',
+    borderColour: 'silver',
+    fontFamily: 'Inter',
+    isDark: false,
+    alpha,
+};
+const chart = (chartType, series, categories = ['Mon', 'Tue'], extra = {}) =>
+    createChartConfig({ ...theme, categories, series, chartType, ...extra });
+
+// A stand-in for Chart.js's scriptable context, recording the gradient stops.
+const gradientStops = (fill) => {
+    const stops = [];
+    fill({ chart: { chartArea: { top: 0, bottom: 100 }, ctx: { createLinearGradient: () => ({ addColorStop: (offset, colour) => stops.push([offset, colour]) }) } } });
+    return stops;
+};
+
+test('an area chart is a smooth line filled with a fading gradient in the theme colour', () => {
+    const config = chart('area', [{ name: 'Audience', data: [42, 40] }]);
+    assert.equal(config.type, 'line');
+    assert.deepEqual(config.data.labels, ['Mon', 'Tue']);
+    const [dataset] = config.data.datasets;
+    assert.equal(dataset.label, 'Audience');
+    assert.deepEqual(dataset.data, [42, 40]);
+    assert.equal(dataset.fill, 'origin');
+    assert.equal(dataset.borderColor, 'c1');
+    assert.equal(dataset.pointBorderColor, 'white');
+    assert.deepEqual(gradientStops(dataset.backgroundColor), [[0, 'c1@0.45'], [1, 'c1@0.08']]);
+    assert.equal(config.options.interaction.mode, 'index');
+    assert.equal(config.options.plugins.tooltip.backgroundColor, 'white');
+    assert.equal(config.options.plugins.legend.display, false, 'one series needs no legend');
+});
+
+test('the default type is an area chart', () => {
+    assert.equal(chart('', [{ name: 'A', data: [1] }]).data.datasets[0].fill, 'origin');
+    assert.equal(chart(undefined, [{ name: 'A', data: [1] }]).data.datasets[0].fill, 'origin');
+});
+
+test('bar charts use a bordered internal gradient', () => {
+    const config = chart('bar', [{ name: 'Events', data: [5, 6] }]);
+    assert.equal(config.type, 'bar');
+    const [dataset] = config.data.datasets;
+    assert.equal(dataset.borderWidth, 2);
+    assert.equal(dataset.borderColor, 'c1');
+    assert.deepEqual(gradientStops(dataset.backgroundColor), [[0, 'c1@0.65'], [0.55, 'c1@0.38'], [1, 'c1@0.16']]);
+    assert.equal(config.options.scales.y.beginAtZero, true);
+});
+
+// The area's fading gradient on a line chart drew a faint line.
+test('line charts draw their line alone', () => {
+    const [dataset] = chart('line', [{ name: 'A', data: [1, 2] }]).data.datasets;
+    assert.equal(dataset.fill, false);
+    assert.equal(dataset.borderWidth, 3);
+});
+
+// Charts animated even when the user asked for reduced motion.
+test('chart animations follow the motion setting', () => {
+    assert.equal(chart('area', [], [], { animate: false }).options.animation, false);
+    assert.equal(chart('area', [], []).options.animation.duration > 0, true);
+});
+
+// Charts kept their light or dark colours after a dark-mode toggle.
+test('a chart is told when the page switches between light and dark mode', () => {
+    const classes = new Set();
+    const root = { classList: { contains: name => classes.has(name) } };
+    let notify;
+    let observed;
+    let disconnected = false;
+    class Observer {
+        constructor(callback) { notify = callback; }
+        observe(target, options) { observed = { target, options }; }
+        disconnect() { disconnected = true; }
+    }
+    const changes = [];
+    const stop = watchColourScheme(dark => changes.push(dark), { documentRef: { documentElement: root }, Observer });
+
+    assert.equal(observed.target, root);
+    assert.deepEqual(observed.options.attributeFilter, ['class']);
+    notify();
+    assert.deepEqual(changes, [], 'a class change that keeps the scheme is ignored');
+    classes.add('dark');
+    notify();
+    classes.delete('dark');
+    notify();
+    assert.deepEqual(changes, [true, false]);
+    stop();
+    assert.equal(disconnected, true);
+});
+
+// Every series used the first chart colour, so a chart with two series drew
+// them in one colour; each series takes the next of the theme's colours.
+test('each series takes the next of the theme chart colours', () => {
+    const config = chart('area', [{ name: 'A', data: [1, 2] }, { name: 'B', data: [3, 4] }, { name: 'C', data: [5, 6] }, { name: 'D', data: [7, 8] }]);
+    assert.deepEqual(config.data.datasets.map(d => d.borderColor), ['c1', 'c2', 'c3', 'c1']);
+    assert.equal(config.options.plugins.legend.display, true, 'several series are told apart by the legend');
+});
+
+// Pie and donut charts take one value per category: the categories label the
+// slices, which take the theme's colours and show their share.
+test('pie and donut charts label their slices in the theme colours', () => {
+    for (const [chartType, drawn] of [['pie', 'pie'], ['donut', 'doughnut']]) {
+        const config = chart(chartType, [{ name: 'Share', data: [60, 40] }], ['Online', 'Store']);
+        assert.equal(config.type, drawn);
+        assert.deepEqual(config.data.labels, ['Online', 'Store']);
+        assert.deepEqual(config.data.datasets[0].data, [60, 40]);
+        assert.deepEqual(config.data.datasets[0].backgroundColor, ['c1', 'c2']);
+        assert.equal(config.data.datasets[0].borderColor, 'white');
+        assert.equal(config.options.plugins.legend.display, true);
+        assert.equal(config.options.scales, undefined, 'no axes');
+        assert.equal(config.plugins[0].id, 'iridiumSliceShares');
+    }
+    // A flat series is kept as it is.
+    assert.deepEqual(chart('pie', [5, 7]).data.datasets[0].data, [5, 7]);
+});
+
+// Types Iridium doesn't draw (ApexCharts drew any of its own) become an area
+// chart with a warning, once per type, rather than a blank card.
+test('an unsupported chart type draws an area chart and warns once', () => {
+    const warnings = [];
+    const warn = message => warnings.push(message);
+    assert.equal(normaliseChartType('heatmap', warn), 'area');
+    assert.equal(normaliseChartType('heatmap', warn), 'area');
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /heatmap/);
+    for (const [given, drawn] of [['area', 'area'], ['line', 'line'], ['bar', 'bar'], ['pie', 'pie'], ['donut', 'doughnut'], ['polarArea', 'polarArea'], ['radar', 'radar']]) {
+        assert.equal(normaliseChartType(given, warn), drawn, given);
+    }
+    assert.equal(warnings.length, 1);
+});
+
+// Charts read --color-chart-1 to 5, but Tailwind keeps a theme variable only
+// where a class uses it, so the shipped stylesheet defines --color-chart-1
+// alone and every series after the first had no colour.
+test('chart colours fall back to the theme where Tailwind dropped --color-chart-N', () => {
+    // As the shipped stylesheet defines them.
+    const values = {
+        '--color-chart-1': 'oklch(0.646 0.222 41.116)',
+        '--chart-1': 'oklch(0.646 0.222 41.116)',
+        '--chart-2': 'oklch(0.6 0.118 184.704)',
+        '--chart-3': 'oklch(0.398 0.07 227.392)',
+        '--chart-4': 'oklch(0.828 0.189 84.429)',
+        '--chart-5': 'oklch(0.769 0.188 70.08)',
+    };
+    const styles = { getPropertyValue: (name) => values[name] ?? '' };
+    assert.deepEqual(readChartColours(styles), [1, 2, 3, 4, 5].map(n => values[`--chart-${n}`]));
+
+    // An app that sets --color-chart-N itself still wins. The name is built so
+    // Tailwind's scan of this file doesn't add it to the shipped stylesheet.
+    values[['--color', 'chart', '3'].join('-')] = ' rebeccapurple ';
+    assert.equal(readChartColours(styles)[2], 'rebeccapurple');
+});

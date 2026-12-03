@@ -9,7 +9,7 @@ function pageDocument(hasChart) {
     const documentRef = new EventTarget();
     documentRef.body = new EventTarget();
     documentRef.hasChart = hasChart;
-    documentRef.querySelector = selector => (selector === '[data-apex-chart-pending]' && documentRef.hasChart ? {} : null);
+    documentRef.querySelector = selector => (selector === '[data-chart-pending]' && documentRef.hasChart ? {} : null);
     return documentRef;
 }
 
@@ -17,7 +17,7 @@ const swapped = (target, type = 'htmx:after:swap') => target.dispatchEvent(Objec
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
 // charts.js was a script on every page, so every page fetched and parsed
-// ApexCharts.
+// its chart library.
 test('a page without a chart does not load the chart bundle', async () => {
     const documentRef = pageDocument(false);
     let loads = 0;

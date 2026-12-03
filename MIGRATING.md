@@ -68,6 +68,13 @@ These stop an app from compiling or starting, or change a default every app hits
 
 ## Widgets (20)
 
+- [ ] Charts are drawn with Chart.js (MIT) instead of ApexCharts, whose licence isn't open source: it's free only
+  for organizations under USD 2M in revenue and can't be re-licensed, and Iridium bundled it into every app (A9).
+  `ChartData`'s keys and the `area`, `line`, `bar`, `pie` and `donut` types work as before; `polarArea` and `radar`
+  are drawn too, and any other ApexCharts type (`heatmap`, `radialBar`, ...) now draws an area chart with a console
+  warning. The pending chart's marker is `data-chart-pending` (was `data-apex-chart-pending`), the loaded event
+  `iridium:charts-loaded` (was `apex-chart-loaded`), and `window.ApexCharts` is gone. **Migration:** None for
+  `chart.New`; script that looked for the old marker or event uses the new names. (v0.2.0-alpha.7)
 - [ ] A widget hidden with `SetHidden`/`SetHiddenFn` now refuses its routes with 403 for the requests it is hidden from. **Migration:** None unless something called a hidden widget's routes on purpose; use `CanAccess` or a visible widget for that. (Section 1)
 - [ ] Widget `SetName(name)` / `SetNameFn(fn)` and the chart's `WidgetName` / `WidgetNameFn` removed. **Migration:** Use `Label(name)` / `LabelFn(fn)` on the widget. (Section 4)
 - [ ] Widget `SetHidden(true)` / `SetHidden(false)` removed. **Migration:** Use `Hidden()` / `Visible()` (or `Visible(cond)` for a flag). (Section 4)

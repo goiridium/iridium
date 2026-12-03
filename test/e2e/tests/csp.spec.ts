@@ -43,15 +43,17 @@ test.describe('CSP - scripts in swapped HTML', () => {
   });
 });
 
-test.describe('CSP - styles', () => {
-  // style-src had no nonce: ApexCharts' own stylesheet was blocked and the
-  // chart's tooltip and legend lost their layout.
-  test('a chart keeps its own stylesheet under the policy', async ({ page }) => {
+test.describe('CSP - charts', () => {
+  // ApexCharts injected a stylesheet that needed the page's nonce. Chart.js
+  // draws on a canvas: a chart must draw under the policy with nothing
+  // refused.
+  test('a chart draws under the policy', async ({ page }) => {
     await recordViolations(page);
     await page.goto('/test/city/chart');
-    await expect(page.locator('.apexcharts-canvas').first()).toBeVisible();
-    await expect.poll(() => page.locator('.apexcharts-tooltip').first().evaluate(el => getComputedStyle(el).position)).toBe('absolute');
-    expect((await violations(page)).filter(entry => entry.startsWith('style-src'))).toEqual([]);
+    const canvas = page.locator('[x-data="iridium_chart"] canvas').first();
+    await expect(canvas).toBeVisible();
+    await expect.poll(() => canvas.evaluate(el => el.width * el.height)).toBeGreaterThan(0);
+    expect(await violations(page)).toEqual([]);
   });
 });
 

@@ -5,7 +5,7 @@ import { onHtmxEvent } from '../../static/js/utils/htmx_events.js';
 import { registerSecurity } from '../../static/js/components/security.js';
 import { registerNavStore } from '../../static/js/utils/nav.js';
 import { registerHtmxAlpineProcessing } from '../../static/js/utils/htmx_alpine.js';
-import { watchForPendingCharts } from '../../static/js/components/apex_chart_options.js';
+import { watchForPendingCharts } from '../../static/js/components/chart_options.js';
 import createModal from '../../static/js/components/modal.js';
 
 // htmx dispatches a request's events on `document` once its source element

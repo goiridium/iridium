@@ -2,6 +2,10 @@
 @import "./flatpickr.css";
 @import "./filepond.css";
 
+/* Licence texts are not markup: their words would add rules. */
+@source not "../THIRD_PARTY_LICENSES.md";
+@source not "./assets/THIRD_PARTY_LICENSES.txt";
+
 @custom-variant dark (&:is(.dark *));
 
 :root {
@@ -1053,22 +1057,6 @@ html[data-iridium-animation-mode="none"] {
     &.flex-wrap {
       @apply items-start justify-start;
     }
-  }
-}
-
-/* Chart */
-@layer components {
-  .apexcharts-tooltip:is(.apexcharts-theme-light, .apexcharts-theme-dark) {
-    background: var(--color-popover);
-    border: 1px solid var(--color-border);
-    color: var(--color-popover-foreground);
-    @apply shadow-lg;
-  }
-
-  .apexcharts-tooltip:is(.apexcharts-theme-light, .apexcharts-theme-dark)
-    .apexcharts-tooltip-title {
-    background: var(--color-muted);
-    border-bottom: 1px solid var(--color-border);
   }
 }
 

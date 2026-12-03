@@ -506,6 +506,9 @@ All toasts on screen share one position: a toast with an explicit `.Position(...
 
 - `stats.New(slug)` (with `stats.NewStat`), `tablewidget.New(slug, table)`, `formwidget.New(slug, form)` and
   `chart.New[Ctx](slug)`.
+- A chart takes `ChartData(map[string]any{"categories": ..., "series": []map[string]any{{"name": ..., "data": ...}}})`
+  and a `ChartType` of `area` (the default), `line`, `bar`, `pie`, `donut`, `polarArea` or `radar`. Iridium draws
+  it with Chart.js in the theme's colours; other option keys are ignored.
 - Put them on a page with `HeaderWidgets(...)` or `FooterWidgets(...)`. A hidden widget also refuses its routes.
 - A non-empty `Label` shows as the widget's heading.
 
