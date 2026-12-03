@@ -1,4 +1,4 @@
-package iridium
+package repocheck
 
 import (
 	"go/parser"
@@ -21,13 +21,15 @@ func isGenerateDirective(line string) bool {
 // run only the module's directives. A line of the prune:aliases help text,
 // in a string, began with //go:generate, and go generate ./... failed on it.
 func TestGoGenerateRunsOnlyTheModulesDirectives(t *testing.T) {
+	t.Chdir("../..") // the repository root
 	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if d.IsDir() {
 			name := d.Name()
-			if path != "." && (strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") || name == "testdata" || name == "node_modules") {
+			// tmp/ is the maintainers' ignored scratch space, not part of the repository.
+			if path == "tmp" || path != "." && (strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") || name == "testdata" || name == "node_modules") {
 				return filepath.SkipDir
 			}
 			return nil

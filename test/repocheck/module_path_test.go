@@ -1,4 +1,4 @@
-package iridium
+package repocheck
 
 import (
 	"fmt"
@@ -31,6 +31,7 @@ var moduleTextExtensions = map[string]bool{
 }
 
 func TestNothingNamesTheOldModulePath(t *testing.T) {
+	t.Chdir("../..") // the repository root
 	mod, err := os.ReadFile("go.mod")
 	if err != nil {
 		t.Fatal(err)
@@ -46,7 +47,8 @@ func TestNothingNamesTheOldModulePath(t *testing.T) {
 		}
 		if d.IsDir() {
 			name := d.Name()
-			if path != "." && (strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") ||
+			// tmp/ is the maintainers' ignored scratch space, not part of the repository.
+			if path == "tmp" || path != "." && (strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") ||
 				name == "node_modules" || name == "test-results" || name == "playwright-report") {
 				return filepath.SkipDir
 			}

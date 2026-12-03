@@ -33,7 +33,7 @@ This file is for an agent working **on Iridium itself**. Building an app with Ir
 | `static/js` | Alpine components and htmx extensions; `static/assets` is the built bundle, committed |
 | `i18n/translations` | Message catalogues; every user-facing string has a key |
 | `cmd/iridium`, `cmd/alias`, `internal/cmd/genbuilders` | The CLI (`init`, `make:resource`, `make:agents`, `prune:aliases`), the alias generator, the builder generator |
-| `test/integration`, `test/e2e`, `test/js`, `test/form_workflows` | Integration apps, the Playwright suite and its server, JS unit tests, the owner's form workflow tests |
+| `test/integration`, `test/e2e`, `test/js`, `test/form_workflows`, `test/repocheck` | Integration apps, the Playwright suite and its server, JS unit tests, the owner's form workflow tests, checks that scan the whole repository (module paths, `go:generate` lines) |
 
 ## Generated files
 
@@ -151,7 +151,7 @@ These were each a real bug at some point.
 - **The module paths are `github.com/goiridium/iridium` and `github.com/goiridium/iridium-icons`.** The
   organization they moved from, `iridiumgo`, is a name nobody holds, so whoever registers it would serve what the
   old paths fetch. A branch from before the move needs the same rewrite when it's merged (the commands are in
-  MIGRATING.md); `module_path_test.go` fails on any file that names a path in `iridiumgo`.
+  MIGRATING.md); `test/repocheck/module_path_test.go` fails on any file that names a path in `iridiumgo`.
 
 ## Style
 
