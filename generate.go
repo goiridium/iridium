@@ -2,4 +2,4 @@
 
 package main
 
-//go:generate go run tools/generate_builders/main.go
+//go:generate go run internal/cmd/genbuilders/main.go
