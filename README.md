@@ -31,4 +31,4 @@ Visit **[goiridium.dev](https://goiridium.dev)** to:
 Want to get in touch?
 
 - 📧 [mail@goiridium.dev](mailto:mail@goiridium.dev)  
-- 💬 [Discord](https://discord.gg/WpCQ3EVRwg)
+- 💬 [GitHub Discussions](https://github.com/goiridium/iridium/discussions)
