@@ -10,3 +10,6 @@ test_files/
 /storage/
 test/e2e/report/
 test-results/
+
+# Agent working notes and worktrees stay on the machine that made them.
+.claude/
