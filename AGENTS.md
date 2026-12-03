@@ -172,10 +172,11 @@ The alias generator writes short, typed helpers for one model into its package: 
 
    `OrderTable`, `OrderForm` and `OrderResource` are the generated types, and `FieldContext` and
    `TableCellContext` the callbacks' contexts. The pages are `ListPage(table)`, `ViewPage(form)`, `CreatePage(form)` and
-   `EditPage(form)`, or `PanelTablePage`, `PanelFormPage` and `PanelFormRecordPage` with a name of your own. The
-   rest of this guide writes the generic form, and every builder there has a helper: `Form<Field>` for fields and
-   layouts, `Display<Field>`, `<Kind>Column`, `<Kind>Filter`, `RowAction`, `BulkAction`, `HeaderAction`,
-   `GroupedActions`, `MenuAction`, `TableWidget`, `StatWidget`.
+   `EditPage(form)`, or `PanelTablePage`, `PanelFormPage` and `PanelFormRecordPage` with a name of your own.
+   Every builder has a helper: `Form<Field>` for fields and layouts, `Display<Field>`, `<Kind>Column`,
+   `<Kind>Filter`, `RowAction`, `BulkAction`, `HeaderAction`, `GroupedActions`, `MenuAction`, `Action` and
+   `RecordAction` (page headers), `TableWidget`, `StatWidget`. The rest of this guide's examples are written in
+   the `Order` model's package with them.
 4. **Prune once it compiles:** `iridium prune:aliases ./...`. Go compiles every helper in every package whether
    it is used or not, and a pruned file compiles several times faster. A pruned file starts with
    `// Pruned by iridium prune:aliases`. If an `undefined:` error then names a helper (`FormSelect`), run
@@ -322,10 +323,10 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
   	}), nil
   }
 
-  list := table.New[Order](nil).DriverFn(func(ctx *ctxdriver.TableResolve) (driver.IDriver[Order], error) {
+  list := Table().DriverFn(func(ctx *ctxdriver.TableResolve) (driver.IDriver[Order], error) {
   	return teamOrders(ctx)
   })
-  edit := form.New[Order](nil).DriverFn(func(ctx *ctxdriver.Resolve) (driver.IDriver[Order], error) {
+  edit := Form().DriverFn(func(ctx *ctxdriver.Resolve) (driver.IDriver[Order], error) {
   	return teamOrders(ctx)
   })
   ```
@@ -343,17 +344,17 @@ calls `app.ServeListener(ctx, mux, ln)`: no signal handler, no banner, and cance
 ### Tables
 
 ```go
-table.New[Order](d).
+Table(d).
 	Columns(
-		columns.NewText[Order]("Reference").Sortable().Searchable(),
-		columns.NewText[Order]("Total").Sortable().Numeric(),
-		columns.NewBadge[Order]("Status"),
+		TextColumn("Reference").Sortable().Searchable(),
+		TextColumn("Total").Sortable().Numeric(),
+		BadgeColumn("Status"),
 	).
-	Filters(filters.NewSelect[Order]("Status").Options(statusOptions)).
-	HeaderActions(tableactions.NewHeaderAction[Order]("export").Label("Export").Callback(export)).
-	RowActions(tableactions.NewRowAction[Order]("refund").Label("Refund").
+	Filters(SelectFilter("Status").Options(statusOptions)).
+	HeaderActions(HeaderAction("export").Label("Export").Callback(export)).
+	RowActions(RowAction("refund").Label("Refund").
 		Can(canRefund).RequiresConfirmation().Callback(refund)).
-	BulkActions(tableactions.NewBulkAction[Order]("archive").Label("Archive").Callback(archive)).
+	BulkActions(BulkAction("archive").Label("Archive").Callback(archive)).
 	PerPage(25, 50, 100)
 ```
 
@@ -366,9 +367,9 @@ table.New[Order](d).
   the value as the type its callback names (`func(paid time.Time, ctx ...) string`).
 - Filters: text, select, switch, tab, time. A **disabled** filter ignores request values and applies its default;
   a **hidden** one still takes them.
-- Actions: header, row, bulk and grouped (a row menu). `ModalForm(...)` opens a form in a modal, whose
-  `ModalTitleFn`, `ModalDescriptionFn` and `ModalSubmitLabelFn` work its text out per request; `Shortcut("E")`
-  binds a key. `Can`, `Hidden` and `Disabled` refuse the action's routes, not only its button.
+- Actions: header, row, bulk and grouped (a row menu). An action runs a `Callback` or opens a
+  [modal form](#modal-forms); `Shortcut("E")` binds a key. `Can`, `Hidden` and `Disabled` refuse the action's
+  routes, not only its button.
 - A menu action (grouped actions, the user menu) can open a submenu instead of running anything:
   `MenuAction("status").Label("Set status").Submenu(MenuAction("draft").Callback(...), ...)`. Items group by
   `GroupName` and can have submenus of their own. The trigger's `Can`, `Hidden` and `Disabled` also refuse every
@@ -391,21 +392,21 @@ table.New[Order](d).
 ### Forms
 
 ```go
-var statusOptions = []collections.Pair[string, string]{
+var statusOptions = []Pair{
 	collections.Option("open", "Open"),
 	collections.Option("refunded", "Refunded"),
 }
 
-form.New[Order](d).
+Form(d).
 	Schema(
-		fields.NewInput[Order]("Reference").Required().MaxLength(32),
-		fields.NewSelect[Order]("Status").Options(statusOptions).Live(),
-		fields.NewInput[Order]("RefundReason").
-			HiddenFn(func(ctx *ctxform.Field[Order]) bool {
+		FormInput("Reference").Required().MaxLength(32),
+		FormSelect("Status").Options(statusOptions).Live(),
+		FormInput("RefundReason").
+			HiddenFn(func(ctx FieldContext) bool {
 				status, _ := ctx.Get("Status")
 				return status != "refunded"
 			}),
-		fields.NewTime[Order]("ShipsOn"),
+		FormTime("ShipsOn"),
 	).
 	Action(func(ctx *ctxform.FormSubmit[Order]) error {
 		_, err := ctx.Save()
@@ -416,15 +417,15 @@ form.New[Order](d).
 - **Fields**: input (text, email, password, number with `Numeric()`, URL), text area, select (`Multiple`,
   `SingleLine` to keep a multiple select's badges on one row that scrolls sideways, `Searchable`, `Native`, remote
   search with `SearchResultsUsing` plus `OptionLabelFromValue`), radio, switch, time, file upload, colour, range,
-  custom, and key-value (`FormKeyValue`, `repeater.NewKeyValue`: rows of a key and a value saved into a
+  custom, and key-value (`FormKeyValue`: rows of a key and a value saved into a
   `[]Pair` in row order, stored with `gorm:"serializer:json"`; rows are deletable unless `Deletable(false)`, and
   `Reorderable()` lets the user drag them; every row needs a key and keys must be distinct; see [Key-value](https://docs.goiridium.dev/v1/docs/forms/components/fields/key_value)).
-- **Layout**: `layout.NewGrid`, `NewCard`, `NewFieldSet`, tabs, wizard (`FormWizard` and
-  `WizardStep` in the generated aliases) and `repeater.NewRepeater` (rows with `Reorderable`, `Deletable`,
+- **Layout**: `FormGrid`, `FormCard`, `FormFieldSet`, `FormTabs` with `FormTab`, `FormWizard` with `WizardStep`,
+  and `FormRepeater` (rows with `Reorderable`, `Deletable`,
   `Duplicable`, `FixedCount`; `MaxCount` is 100 by default, 0 allows no rows, and `repeater.NoMaxCount` lifts the cap).
   `SchemaColumnsFixed(n)` and `ColumnSpan...` set the grid (`ColumnSpanFullFn` decides per request); a wizard step's
   fields sit in a grid, as a tab's do.
-- **Custom fields** (`fields.NewCustom`) render only your component: its label, errors and live
+- **Custom fields** (`FormCustom`) render only your component: its label, errors and live
   wiring are yours to render. A submission with no value under the field's name keeps the stored value;
   `ClearWhenOmitted()` empties it instead (a radio group with nothing picked, an unchecked checkbox), or render a
   hidden input with the field's name and the value `false` before a checkbox.
@@ -469,6 +470,45 @@ form.New[Order](d).
   `SuccessNotification` / `DisableSuccessNotification`.
 - After a save: `ctx.Redirect(url)` (htmx navigation), `ctx.HardRedirect(url)` (full load) or `ctx.Reload()`.
 
+### Modal forms
+
+Any action can open a form in a modal instead of running a callback: table header, row and grouped actions, a
+page's `Action` and `RecordAction`, and a row click (`ClickModalForm`, `DoubleClickModalForm`).
+
+```go
+RowActions(
+	RowAction("edit").Label("Edit").
+		ModalTitle("Edit order").ModalSubmitLabel("Save").ModalLG().
+		ModalForm(Form(d).Schema( // with a driver, the form loads the clicked row
+			FormInput("Reference").Required(),
+			FormSelect("Status").Options(statusOptions),
+		).Action(func(ctx *ctxform.FormSubmit[Order]) error {
+			_, err := ctx.Save()
+			return err
+		})),
+)
+
+// A page header action: the form starts empty, as a create form does.
+Action("new").Label("New order").ModalForm(Form(d).Schema(FormInput("Reference").Required()).
+	Action(func(ctx *ctxform.FormSubmit[Order]) error {
+		_, err := ctx.Save()
+		return err
+	}))
+```
+
+- **Which record:** from a row (row action, row click), a form with a driver loads that row and saves into it. From
+  a header, the form starts empty.
+- **After submit:** a successful submit closes the modal and redraws the page's tables. `RerenderAfterSubmit()`
+  keeps it open; `ReloadModalParentAfterSubmit()` reloads the page instead, for a form that changes something
+  outside a table. `ctx.Halt("...")` stops with a danger notification and keeps the modal open: use validation for
+  what the user can fix.
+- **Text and size:** `ModalTitle`, `ModalDescription` and `ModalSubmitLabel` (each with an `Fn` twin), and
+  `ModalSize` or `ModalSM` to `ModalFull`. A row click has `ClickModalTitle` and the like.
+- **Access:** the action's `Can`, `Hidden` and `Disabled` also guard the form's routes and live updates.
+- **Another model:** a form over another struct (a `RefundRequest` the order's row action opens) is built in that
+  struct's package with its own aliases, and passed in.
+- Build a new form for each action, from a function, rather than sharing one form between actions or pages.
+
 ### Display fields
 
 Show a record's values with display fields (`core/field/display`, aliases `Display...`), not disabled inputs or
@@ -476,27 +516,26 @@ custom components. They go in a form's schema like fields, so cards, grids and t
 them with inputs. A view page is a form of display fields:
 
 ```go
-details := form.New[Order](d).Schema(
-	layout.NewCard[Order]("Summary").SchemaColumnsFixed(3).Schema(
-		display.NewText[Order]("Reference").Copyable(),
-		display.NewBadge[Order]("Status").
-			VariantFn(func(status string, _ *ctxform.Field[Order]) display.BadgeVariant {
+details := Form(d).Schema(
+	FormCard("Summary").SchemaColumnsFixed(3).Schema(
+		DisplayText("Reference").Copyable(),
+		DisplayBadge("Status").
+			VariantFn(func(status string, _ FieldContext) display.BadgeVariant {
 				if status == "cancelled" {
 					return display.BadgeDestructive
 				}
 				return display.BadgePrimary
 			}),
-		display.NewText[Order]("Total").Money("CAD"),
-		display.NewText[Order]("PlacedAt").Label("Placed").DateTime(),
-		display.NewIcon[Order]("Paid"), // a bool: check or cross
+		DisplayText("Total").Money("CAD"),
+		DisplayText("PlacedAt").Label("Placed").DateTime(),
+		DisplayIcon("Paid"), // a bool: check or cross
 	),
-	display.NewRepeater[Order]("Lines").Schema(
-		display.NewText[Order]("Product"),
-		display.NewText[Order]("Quantity").Numeric(),
+	DisplayRepeater("Lines").Schema(
+		DisplayText("Product"),
+		DisplayText("Quantity").Numeric(),
 	),
 )
-view := pages.NewPanelFormRecordPage[Order]("View", "{id}/view", details).
-	Operation(enum.FormOperationView.String())
+view := ViewPage(details) // "{id}/view", in the view operation
 ```
 
 The view operation disables every field and hides the submit button, and the server refuses the form's submits and
@@ -525,7 +564,7 @@ hides the button.
 ### File uploads
 
 ```go
-fields.NewFileUpload[Order]("Invoice").
+FormFileUpload("Invoice").
 	Path("invoices").
 	StorageMaxFileCount(1).
 	MaxSizeBytes(5 << 20).
