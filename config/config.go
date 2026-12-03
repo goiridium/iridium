@@ -54,6 +54,12 @@ type IridiumConfig struct {
 	FormStateLimits        formstate.Limits
 	// AppLocale is the default locale used when a request has no account or cookie preference.
 	AppLocale string
+	// TranslateText shows the app's own static text (labels, titles,
+	// descriptions, tooltips, tab names, option labels) in the request's
+	// locale: Iridium looks each string up in the translator's catalogue
+	// (i18n.SetTranslator), using the text as the key. Text without an entry
+	// shows as written. Off by default.
+	TranslateText bool
 	// AppEnv is the environment the application runs in. EnvDevelopment and
 	// EnvTest relax Iridium's safety defaults: session cookies go out without
 	// Secure over plain HTTP, internal asserts panic (see
