@@ -100,12 +100,15 @@ func nopGetComponent(_ http.ResponseWriter, _ *http.Request) (templ.Component, e
 }
 
 type recordingLogger struct {
+	infos  []string
 	errors []string
 }
 
 func (l *recordingLogger) Debug(string, ...any) {}
-func (l *recordingLogger) Info(string, ...any)  {}
-func (l *recordingLogger) Warn(string, ...any)  {}
+func (l *recordingLogger) Info(msg string, args ...any) {
+	l.infos = append(l.infos, fmt.Sprintf(msg, args...))
+}
+func (l *recordingLogger) Warn(string, ...any) {}
 func (l *recordingLogger) Error(msg string, args ...any) {
 	l.errors = append(l.errors, fmt.Sprintf(msg, args...))
 }
@@ -119,6 +122,26 @@ func TestRegisterRoutes_BasePathRegistered(t *testing.T) {
 
 	if findRoute(mux.routes, "/home") == nil {
 		t.Fatalf("expected route /home to be registered, got: %v", mux.routes)
+	}
+}
+
+// Every page logged "Registering page" at info, the level apps run at, so an
+// app's start printed a line per page that nobody could act on.
+func TestRegisterRoutes_LogsNothingAtInfo(t *testing.T) {
+	originalLogger := logger.Log
+	recorded := &recordingLogger{}
+	logger.SetLogger(recorded)
+	t.Cleanup(func() { logger.SetLogger(originalLogger) })
+	previousLevel, previousEnabled := logger.GetLevel(), logger.Enabled()
+	logger.SetLevel(config.LogLevelInfo)
+	logger.SetEnabled(true)
+	t.Cleanup(func() { logger.SetLevel(previousLevel); logger.SetEnabled(previousEnabled) })
+
+	bp := page.NewBasePage("Home", "home")
+	bp.RegisterRoutes(newMux(), nopGetComponent)
+
+	if len(recorded.infos) != 0 {
+		t.Fatalf("registering a page logged at info: %v", recorded.infos)
 	}
 }
 

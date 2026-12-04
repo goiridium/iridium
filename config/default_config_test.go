@@ -11,3 +11,11 @@ func TestTheConfigBeforeTheAppsHasAssertsOff(t *testing.T) {
 		t.Fatalf("the default config: asserts %v, production %v; want asserts off in production", cfg.EnableInternalAsserts, cfg.IsProduction())
 	}
 }
+
+// config.New logged at debug, so every app printed Iridium's internal
+// diagnostics unless it lowered the level itself.
+func TestNewLogsAtInfo(t *testing.T) {
+	if level := New().InternalLogLevel; level != LogLevelInfo {
+		t.Fatalf("config.New() logs at %s; want info", level)
+	}
+}

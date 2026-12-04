@@ -81,8 +81,8 @@ type IridiumConfig struct {
 	TimeZone *time.Location
 
 	// InternalLogLevel is the least severe level the internal logger logs:
-	// LogLevelDebug (every level, the default), LogLevelInfo, LogLevelWarn or
-	// LogLevelError. ParseLogLevel reads one from a name.
+	// LogLevelDebug (every level), LogLevelInfo (the default from New),
+	// LogLevelWarn or LogLevelError. ParseLogLevel reads one from a name.
 	InternalLogLevel LogLevel
 	// EnableInternalLogging controls whether Iridium emits its internal logs.
 	EnableInternalLogging bool
@@ -279,6 +279,7 @@ func New() *IridiumConfig {
 		AppHost:                   "localhost",
 		AppPort:                   "3333",
 		EnableInternalLogging:     true,
+		InternalLogLevel:          LogLevelInfo,
 		DefaultScreenSize:         enum.PageSize8Xl,
 		TimeZone:                  time.Local,
 		MultiPartFormSizeBytes:    32 << 20, // 32MB

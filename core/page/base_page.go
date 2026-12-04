@@ -58,7 +58,7 @@ func (p *BasePage) RegisterRoutes(
 		// page (GetPageMux): first listed runs first, access checks last.
 		finalHandler := tools.ChainHandlers(h, p.pageMiddleware()...)
 
-		logger.Info("Registering page %s", p.SlugStr)
+		logger.Debug("Registering page %s", p.SlugStr)
 		pattern := p.SlugStr
 		if pattern == "/" {
 			// net/http treats "/" as a catch-all; a root page must not answer

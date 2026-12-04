@@ -86,7 +86,7 @@ func (l *LocalFileUploader) cleanupOldFiles(root string, maxAge time.Duration) {
 				logger.Error("janitor: failed to remove %s: %s", path, err.Error())
 				return nil
 			}
-			logger.Info("Janitor: Cleaned up expired temp file: %s", path)
+			logger.Debug("Janitor: Cleaned up expired temp file: %s", path)
 		}
 		return nil
 	})
