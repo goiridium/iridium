@@ -33,8 +33,7 @@ These stop an app from compiling or starting, or change a default every app hits
   ```
 
   The pattern leaves `github.com/iridiumgo/iridium-icons` alone; the next item moves it. Point a `replace` of the
-  old path at the new one. While the repository is private, add the new path to `GOPRIVATE`:
-  `go env -w GOPRIVATE="$(go env GOPRIVATE),github.com/goiridium/iridium"`.
+  old path at the new one. The new path is public, so drop any `GOPRIVATE` entry you set for the old one.
 - [ ] **Icons module path:** the icons are `github.com/goiridium/iridium-icons` from v1.1.0 on, and Iridium requires
   that path from v0.2.0-alpha.5 (DEP5). Iridium's APIs take its `icon.Icon`, so an app still importing
   `github.com/iridiumgo/iridium-icons` stops compiling. In the app's module:

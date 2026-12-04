@@ -89,7 +89,7 @@ func main() {
 	cfg.AppEnv = env
 
 	mux := http.NewServeMux()
-	if err := iridium.NewApp(cfg).RegisterPanels(panels.Admin(mux)).Serve(mux); err != nil {
+	if err := iridium.NewApp(cfg).RegisterPanels(panels.NewAdminPanel(mux)).Serve(mux); err != nil {
 		log.Fatal(err)
 	}
 }
@@ -120,19 +120,18 @@ func main() {
 ```
 main.go                      config, assets, user type; registers the panels
 iridium/
-  panels/admin.go            func Admin(mux) *panel.Panel: items, user menu, middleware
-  panels/operator.go         one file per panel
+  panels/admin_panel.go      func NewAdminPanel(mux) *panel.Panel: items, user menu, middleware (iridium init)
+  panels/operator_panel.go   one file per panel
   access/access.go           CanAccess checks: Can(perm), Admin, ...
-  admin/pages/<name>/        one package per page: a struct, its go:generate line, GetXxxPage()
-  admin/resources/<name>/    one package per resource (make:resource writes iridium/resources/<name>_resource)
-  pages/                     pages several panels share (login, account settings)
+  pages/<name>/              one package per page: a struct, its go:generate line, GetXxxPage()
+  resources/<name>_resource/ one package per resource (iridium make:resource writes it)
   widgets/, views/           shared widgets and templ components
 ```
 
 A panel file builds its item list and returns the panel:
 
 ```go
-func Admin(mux *http.ServeMux) *panel.Panel {
+func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 	items := []pages.IPanelItem{
 		overview.GetOverviewPage(),
 		order_resource.New(gormdriver.New[models.Order]()),
@@ -152,7 +151,8 @@ func Admin(mux *http.ServeMux) *panel.Panel {
 
 - **Naming:** each package exports `GetXxxPage()` (and `GetXxxForm()`, `GetXxxTable()` where other packages reuse
   them). Don't name a function after a generated type (`OrderForm`, `OrderTable`). A `make:resource` package uses
-  `New`, `ListTable` and `RecordForm`.
+  `New`, `List`, `ListTable`, `RecordForm`, `Details` and `EditButton`; its rows open the view page, whose Edit
+  button opens the edit page.
 - Build tables and forms in functions, never as shared package variables: an action's routes are tied to the
   table or page it is registered with, so each page gets its own definition.
 
@@ -295,8 +295,9 @@ its process (a desktop shell, a test, a socket from systemd) calls `app.ServeLis
 
    Every page, group and resource then names its check: `CanAccess(access.Can(models.PermSettings))`. An action's
    `Can` takes its own context type; keep the permission logic in methods on the user so both use it.
-6. **Policies** (`policy.RegisterTypedPolicy[Order](policy.For[Order]().Ability("refund", fn))`, asked with
-   `gate.Can(ctx, "refund", order)`) suit per-record rules; a table's select column asks `update` by default.
+6. **Per-record rules** (who may refund this order) go in the action's `Can` or callback, calling a method on the
+   user. Don't use the `gate` and `policy` packages: they are unsupported during the alpha. A table's select
+   column is read-only until you give it `AuthorizeUsing`.
 
 ### Drivers and data access
 
