@@ -120,6 +120,7 @@ func TestMakeResourceDoesNotOverwriteWithoutForce(t *testing.T) {
 const resourceHarness = `package harness_test
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -170,6 +171,23 @@ func TestGeneratedResources(t *testing.T) {
 	}
 	if strings.Contains(body, ` + "`" + `name="Name"` + "`" + `) || strings.Contains(body, ` + "`" + `type="submit"` + "`" + `) {
 		t.Errorf("the view page renders an input or a submit button:\n%s", body)
+	}
+
+	// The scaffold left its pages unlinked: nothing in the UI opened the view
+	// or edit page. A row opens its view page, whose Edit button opens the
+	// edit page.
+	list := httptest.NewRecorder()
+	mux.ServeHTTP(list, httptest.NewRequest(http.MethodGet, "/admin/user", nil))
+	if !strings.Contains(list.Body.String(), ` + "`" + `hx-get="/admin/user/1/view"` + "`" + `) {
+		t.Errorf("a row does not open its view page:\n%s", list.Body.String())
+	}
+	if !strings.Contains(body, "/admin/user/1/view/header-actions/edit") {
+		t.Errorf("the view page has no Edit button:\n%s", body)
+	}
+	edit := httptest.NewRecorder()
+	mux.ServeHTTP(edit, httptest.NewRequest(http.MethodPost, "/admin/user/1/view/header-actions/edit", nil))
+	if !strings.Contains(fmt.Sprint(edit.Header()), "/admin/user/1/edit") {
+		t.Errorf("Edit does not open the edit page: %d %v\n%s", edit.Code, edit.Header(), edit.Body.String())
 	}
 }
 `

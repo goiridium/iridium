@@ -256,13 +256,16 @@ import (
 // the code compiles. The helpers take names such as Form, Table and
 // {{.ModelName}}Resource, so don't declare those here.
 func New(d driver.IDriver[{{.Model}}]) *resource.BaseResource[{{.Model}}] {
+	view, edit := View(d), Edit(d)
+	view.HeaderActions(EditButton(edit))
 	return resource.New[{{.Model}}]("{{.TitleName}}").
-		Pages(List(d), View(d), Create(d), Edit(d))
+		Pages(List(d, view), view, Create(d), edit)
 }
 
-// List is the resource's first page: the table of records.
-func List(d driver.IDriver[{{.Model}}]) *pages.PanelTablePage[{{.Model}}] {
-	return pages.NewPanelTablePage[{{.Model}}]("List", "", ListTable(d)).
+// List is the resource's first page: the table of records. Clicking a row
+// opens that record's view page.
+func List(d driver.IDriver[{{.Model}}], view *pages.PanelFormRecordPage[{{.Model}}]) *pages.PanelTablePage[{{.Model}}] {
+	return pages.NewPanelTablePage[{{.Model}}]("List", "", ListTable(d).ClickRecordPage(view)).
 		Title("{{.TitleName}}")
 }
 
@@ -336,8 +339,10 @@ const editTemplate = `package {{.Package}}
 
 import (
 	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/page/pages"
 
 	{{.ModelImport}}
@@ -353,5 +358,19 @@ func Edit(d driver.IDriver[{{.Model}}]) *pages.PanelFormRecordPage[{{.Model}}] {
 		Title("Edit {{.TitleName}}").
 		Operation(enum.FormOperationEdit.String()).
 		TabHidden()
+}
+
+// EditButton is the view page's Edit button: it opens the same record's edit
+// page.
+func EditButton(edit *pages.PanelFormRecordPage[{{.Model}}]) *page.HeaderRecordAction[{{.Model}}] {
+	return page.NewHeaderRecordAction[{{.Model}}]("Edit").
+		Callback(func(ctx *ctxpanel.PanelPageRecord[{{.Model}}]) error {
+			url, err := edit.URL(ctx.Request) // {id} comes from the view page's route
+			if err != nil {
+				return err
+			}
+			ctx.Redirect(url)
+			return nil
+		})
 }
 `
