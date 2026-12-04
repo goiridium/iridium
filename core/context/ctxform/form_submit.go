@@ -445,7 +445,9 @@ func (fs *FormSubmit[M]) Save() (*M, error) {
 
 	var saved []*M
 	if fs.TargetID != "" {
-		saved, err = fs.Driver.Update(fs.requestContext(), model)
+		// The relationships the form loaded are the ones its fields edit; a
+		// driver that stores them apart from the record saves them too.
+		saved, err = fs.Driver.Update(driver.WithRelations(fs.requestContext(), fs.recordRelationships...), model)
 	} else {
 		saved, err = fs.Driver.Create(fs.requestContext(), model)
 	}

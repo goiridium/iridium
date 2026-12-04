@@ -223,10 +223,11 @@ func (d *GormDriver[T]) WithGlobalQuery(fn GormGlobalQuery) *GormDriver[T] {
 }
 
 // WithAssociations lets a scoped driver's Create and Upsert save the model's
-// associations, as GORM does by default. A driver with a global query leaves
-// them out: GORM saves associated rows by their own keys, so a scoped write
-// could move or overwrite rows outside the scope. Save relations through
-// their own scoped drivers, or opt in here when the scope covers them.
+// associations, as GORM does by default, and its Update save the
+// relationships driver.WithRelations names. A driver with a global query
+// leaves them out: GORM saves associated rows by their own keys, so a scoped
+// write could move or overwrite rows outside the scope. Save relations
+// through their own scoped drivers, or opt in here when the scope covers them.
 func (d *GormDriver[T]) WithAssociations() *GormDriver[T] {
 	d.queryMu.Lock()
 	d.saveAssociations = true
@@ -531,6 +532,12 @@ func (d *GormDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 	return v, nil
 }
 
+// Update saves each record's columns, within the driver's scope. Given a
+// context from driver.WithRelations (an edit form passes the relationships
+// its fields read), it also saves the record's edits to those relationships
+// (see saveRelationships), unless the driver has a global query and did not
+// call WithAssociations. It returns the records as stored, with the named
+// relationships loaded. The writes share one transaction.
 func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 	if err := contextErr(ctx); err != nil {
 		return nil, err
@@ -538,35 +545,67 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 	tableName := d.schemaTableName()
 	pkColumn := d.primaryKeyColumn()
 	idFieldName := core.GetIDFieldName[T]()
-
-	for _, item := range v {
-		if item == nil {
-			continue
-		}
-		id := core.GetID(item)
-
+	relations := driver.RelationsOf(ctx)
+	var owned []*schema.Relationship
+	if !d.omitsAssociations() {
 		var zero T
-		query := d.db.WithContext(ctx).Model(&zero)
-		query = d.applyScope(query)
+		owned = ownedRelationships(querySchema(d.db.Model(&zero)), relations)
+	}
 
-		cpy := *item
-		if idFieldName != "" {
-			if f := reflect.ValueOf(&cpy).Elem().FieldByName(idFieldName); f.IsValid() && f.CanSet() {
-				f.SetZero()
+	err := d.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		for _, item := range v {
+			if item == nil {
+				continue
+			}
+			id := core.GetID(item)
+
+			var zero T
+			query := d.applyScope(tx.Model(&zero))
+
+			cpy := *item
+			if idFieldName != "" {
+				if f := reflect.ValueOf(&cpy).Elem().FieldByName(idFieldName); f.IsValid() && f.CanSet() {
+					f.SetZero()
+				}
+			}
+
+			var stored T
+			if len(owned) > 0 {
+				// Read before the write: what the relationships held is what
+				// the edits are compared with.
+				load := d.applyScope(tx.Model(&zero))
+				for _, rel := range owned {
+					load = load.Preload(rel.Name)
+				}
+				if err := load.Where(fmt.Sprintf("%s.%s = ?", tableName, pkColumn), id).Take(&stored).Error; err != nil {
+					if errors.Is(err, gorm.ErrRecordNotFound) {
+						return fmt.Errorf("update: record with id %s %w in driver scope", id, driver.ErrNotFound)
+					}
+					return err
+				}
+			}
+
+			result := query.Select("*")
+			if idFieldName != "" {
+				result = result.Omit(idFieldName)
+			}
+			result = result.Where(fmt.Sprintf("%s.%s = ?", tableName, pkColumn), id).Updates(&cpy)
+			if result.Error != nil {
+				return result.Error
+			}
+			if result.RowsAffected != 1 {
+				return fmt.Errorf("update: record with id %s %w in driver scope", id, driver.ErrNotFound)
+			}
+			if len(owned) > 0 {
+				if err := saveRelationships(tx, reflect.ValueOf(item).Elem(), reflect.ValueOf(&stored).Elem(), owned); err != nil {
+					return err
+				}
 			}
 		}
-
-		result := query.Select("*")
-		if idFieldName != "" {
-			result = result.Omit(idFieldName)
-		}
-		result = result.Where(fmt.Sprintf("%s.%s = ?", tableName, pkColumn), id).Updates(&cpy)
-		if result.Error != nil {
-			return nil, result.Error
-		}
-		if result.RowsAffected != 1 {
-			return nil, fmt.Errorf("update: record with id %s %w in driver scope", id, driver.ErrNotFound)
-		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	ids := make([]string, 0, len(v))
@@ -578,8 +617,7 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 	}
 
 	var zero T
-	reloadQuery := d.db.WithContext(ctx).Model(&zero)
-	reloadQuery = d.applyScope(reloadQuery)
+	reloadQuery := d.scopedQuery(ctx, &zero, relations)
 	var reloaded []T
 	if err := reloadQuery.Where(fmt.Sprintf("%s.%s IN ?", tableName, pkColumn), ids).Find(&reloaded).Error; err != nil {
 		return nil, err

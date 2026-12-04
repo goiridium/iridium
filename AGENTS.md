@@ -300,7 +300,11 @@ its process (a desktop shell, a test, a socket from systemd) calls `app.ServeLis
 
 ### Drivers and data access
 
-- **GORM:** `gormdriver.SetGlobalDB(db)` once, then `gormdriver.New[T]()`; share the one you configure.
+- **GORM:** `gormdriver.SetGlobalDB(db)` once, then `gormdriver.New[T]()`; share the one you configure. An edit
+  form's save also saves its edits to related records (a `Customer.Name` field, a repeater over `Lines`), one level
+  deep. Calling `Update` yourself saves only the record's columns unless the context names the relationships:
+  `d.Update(driver.WithRelations(ctx, "Lines"), order)`. Name only relationships the model holds as loaded: a named
+  list left nil has all its rows deleted.
 - **Slice:** `slicedriver.New(&rows, &mu)` serves a slice the app keeps in memory or loads from files, in
   production as well as tests. Pass the mutex the rest of the app locks around the slice. Its callbacks
   (`WithGlobalQuery`, `WithFilter`, `WithSearch`, `WithSort`) run under that lock: don't lock it again in them.
@@ -328,8 +332,8 @@ its process (a desktop shell, a test, a socket from systemd) calls `app.ServeLis
 
   With GORM, `gormdriver.New[Order]().WithGlobalQuery(func(q *gorm.DB) *gorm.DB { return q.Where("team_id = ?",
   teamID) })`. Give every table, form and action of the model the scoped driver. A scoped `Update`, `Delete` or
-  `Upsert` refuses records outside the scope; a scoped `Create` or `Upsert` leaves associations out unless you call
-  `WithAssociations()`.
+  `Upsert` refuses records outside the scope; a scoped `Create`, `Update` or `Upsert` leaves associations out unless you
+  call `WithAssociations()`.
 - **Filters match exactly** by default. For partial matching, a range or a relation, register the driver's own:
   `WithFilter("Name", ...)` (a `*gorm.DB` query, or a `func(*T, driver.Filter) bool` on a slice driver).
 - A model implementing `core.IDAware` (`GetID() string`, `SetID(string)`) skips reflection for IDs.

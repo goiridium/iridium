@@ -1,0 +1,299 @@
+package gormdriver
+
+import (
+	"context"
+	"fmt"
+	"reflect"
+	"strings"
+
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+	"gorm.io/gorm/schema"
+
+	"github.com/goiridium/iridium/core/driver"
+)
+
+// The code here is the same for every model, so it works on reflect values
+// and GORM's schema rather than on T: a generic copy would be compiled and
+// linked for every model.
+
+// ownedRelationships returns the relationships of s that relations name at
+// their first step ("Lines" for "Lines.Product"), each once, in order. A name
+// that is not a relationship (a serialized or embedded field) is left out.
+func ownedRelationships(s *schema.Schema, relations []string) []*schema.Relationship {
+	if s == nil {
+		return nil
+	}
+	seen := make(map[string]bool, len(relations))
+	var owned []*schema.Relationship
+	for _, path := range relations {
+		name, _, _ := strings.Cut(path, ".")
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
+		if rel, ok := s.Relationships.Relations[name]; ok {
+			owned = append(owned, rel)
+		}
+	}
+	return owned
+}
+
+// saveRelationships writes the edits item holds to the relationships named,
+// compared with stored, the same record as the database holds it with those
+// relationships loaded. Only what changed is written, so a relationship a
+// form only reads is left untouched. Rows of a related record are saved
+// without their own relationships: one level, as a form's fields reach them.
+//
+//   - belongs-to: the related row's changed columns, if the record still
+//     points at it. A changed key (a select) wins over a related row still
+//     loaded on the model, and a row with no key is not created.
+//   - has-one and has-many: a row without a key is created under the record;
+//     a row of the record is updated; a stored row that is gone is deleted.
+//     A row with the key of a row not under this record is refused, as GORM
+//     would move it here by its key.
+//   - many-to-many: the join rows follow the related keys; the related rows
+//     themselves are not edited.
+//
+// A nil pointer leaves a belongs-to or has-one alone: a form has no way to
+// remove one. A nil slice is a list with no rows, as a form saves one whose
+// rows were all removed: naming a relationship says the model holds it.
+func saveRelationships(tx *gorm.DB, item, stored reflect.Value, owned []*schema.Relationship) error {
+	ctx := tx.Statement.Context
+	for _, rel := range owned {
+		current := rel.Field.ReflectValueOf(ctx, item)
+		if current.Kind() == reflect.Pointer && current.IsNil() {
+			continue
+		}
+		previous := rel.Field.ReflectValueOf(ctx, stored)
+		var err error
+		switch rel.Type {
+		case schema.BelongsTo:
+			err = saveBelongsTo(tx, rel, item, current, previous)
+		case schema.HasOne:
+			err = saveOwnedRows(tx, rel, item, rows(current), rows(previous))
+		case schema.HasMany:
+			err = saveOwnedRows(tx, rel, item, rows(current), rows(previous))
+		case schema.Many2Many:
+			err = saveJoinRows(tx, rel, item, rows(current), rows(previous))
+		}
+		if err != nil {
+			return fmt.Errorf("update: relationship %s: %w", rel.Name, err)
+		}
+	}
+	return nil
+}
+
+func saveBelongsTo(tx *gorm.DB, rel *schema.Relationship, item, current, previous reflect.Value) error {
+	ctx := tx.Statement.Context
+	row, ok := oneRow(current)
+	if !ok {
+		return nil
+	}
+	for _, ref := range rel.References {
+		if ref.PrimaryKey == nil || ref.ForeignKey == nil {
+			return nil
+		}
+		key, zero := ref.PrimaryKey.ValueOf(ctx, row)
+		if zero {
+			return nil
+		}
+		held, _ := ref.ForeignKey.ValueOf(ctx, item)
+		if !sameKey(key, held) {
+			return nil
+		}
+	}
+	before, ok := oneRow(previous)
+	if !ok || rowKey(ctx, rel.FieldSchema, before) != rowKey(ctx, rel.FieldSchema, row) {
+		return nil
+	}
+	return updateRow(tx, rel.FieldSchema, row, before, nil)
+}
+
+// saveOwnedRows saves the has-one or has-many rows of the record item.
+func saveOwnedRows(tx *gorm.DB, rel *schema.Relationship, item reflect.Value, current, previous []reflect.Value) error {
+	ctx := tx.Statement.Context
+	if len(rel.FieldSchema.PrimaryFields) == 0 {
+		return fmt.Errorf("%s has no primary key to match rows by", rel.FieldSchema.Name)
+	}
+	stored := make(map[string]reflect.Value, len(previous))
+	for _, row := range previous {
+		stored[rowKey(ctx, rel.FieldSchema, row)] = row
+	}
+	under := rel.ToQueryConditions(ctx, item)
+	kept := make(map[string]bool, len(current))
+	for _, row := range current {
+		if row.IsZero() {
+			// An empty has-one struct held by value, which no edit reached.
+			continue
+		}
+		if err := setOwner(ctx, rel, item, row); err != nil {
+			return err
+		}
+		key := rowKey(ctx, rel.FieldSchema, row)
+		if key == "" {
+			if err := tx.Omit(clause.Associations).Create(row.Addr().Interface()).Error; err != nil {
+				return err
+			}
+			continue
+		}
+		before, ok := stored[key]
+		if !ok {
+			return fmt.Errorf("row %s is %w under this record", key, driver.ErrNotFound)
+		}
+		kept[key] = true
+		if err := updateRow(tx, rel.FieldSchema, row, before, under); err != nil {
+			return err
+		}
+	}
+	for key, row := range stored {
+		if kept[key] {
+			continue
+		}
+		if err := tx.Where(clause.And(under...)).Delete(row.Addr().Interface()).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// saveJoinRows points the record's many-to-many join rows at the related
+// keys current holds, when they differ from those stored.
+func saveJoinRows(tx *gorm.DB, rel *schema.Relationship, item reflect.Value, current, previous []reflect.Value) error {
+	ctx := tx.Statement.Context
+	keys := func(rows []reflect.Value) (map[string]bool, error) {
+		set := make(map[string]bool, len(rows))
+		for _, row := range rows {
+			key := rowKey(ctx, rel.FieldSchema, row)
+			if key == "" {
+				return nil, fmt.Errorf("a %s without a key cannot be linked", rel.FieldSchema.Name)
+			}
+			set[key] = true
+		}
+		return set, nil
+	}
+	now, err := keys(current)
+	if err != nil {
+		return err
+	}
+	before, _ := keys(previous)
+	if reflect.DeepEqual(now, before) {
+		return nil
+	}
+	values := make([]any, len(current))
+	for i, row := range current {
+		values[i] = row.Addr().Interface()
+	}
+	return tx.Model(item.Addr().Interface()).Omit(clause.Associations).Association(rel.Name).Replace(values...)
+}
+
+// updateRow writes the columns of row that differ from before, within the
+// extra conditions given.
+func updateRow(tx *gorm.DB, s *schema.Schema, row, before reflect.Value, conditions []clause.Expression) error {
+	ctx := tx.Statement.Context
+	var changed []string
+	for _, field := range s.Fields {
+		if field.DBName == "" || field.PrimaryKey || !field.Updatable {
+			continue
+		}
+		now, _ := field.ValueOf(ctx, row)
+		was, _ := field.ValueOf(ctx, before)
+		if !reflect.DeepEqual(now, was) {
+			changed = append(changed, field.DBName)
+		}
+	}
+	if len(changed) == 0 {
+		return nil
+	}
+	query := tx.Model(row.Addr().Interface()).Select(changed).Omit(clause.Associations)
+	if len(conditions) > 0 {
+		query = query.Where(clause.And(conditions...))
+	}
+	result := query.Updates(row.Addr().Interface())
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected != 1 {
+		return fmt.Errorf("row %s %w", rowKey(ctx, s, row), driver.ErrNotFound)
+	}
+	return nil
+}
+
+// setOwner points row's foreign key at the record item.
+func setOwner(ctx context.Context, rel *schema.Relationship, item, row reflect.Value) error {
+	for _, ref := range rel.References {
+		if !ref.OwnPrimaryKey && ref.PrimaryValue == "" {
+			continue
+		}
+		var value any = ref.PrimaryValue
+		if ref.PrimaryKey != nil {
+			value, _ = ref.PrimaryKey.ValueOf(ctx, item)
+		}
+		if err := ref.ForeignKey.Set(ctx, row, value); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// rowKey returns row's primary key as one string, or "" when it is zero.
+func rowKey(ctx context.Context, s *schema.Schema, row reflect.Value) string {
+	parts := make([]string, 0, len(s.PrimaryFields))
+	allZero := true
+	for _, field := range s.PrimaryFields {
+		value, zero := field.ValueOf(ctx, row)
+		if !zero {
+			allZero = false
+		}
+		parts = append(parts, fmt.Sprint(value))
+	}
+	if allZero {
+		return ""
+	}
+	return strings.Join(parts, "\x00")
+}
+
+// sameKey compares a key with a foreign key, which may be held as a pointer
+// or another integer type.
+func sameKey(a, b any) bool {
+	deref := func(v any) any {
+		rv := reflect.ValueOf(v)
+		for rv.Kind() == reflect.Pointer && !rv.IsNil() {
+			rv = rv.Elem()
+		}
+		if !rv.IsValid() || rv.Kind() == reflect.Pointer {
+			return nil
+		}
+		return rv.Interface()
+	}
+	return fmt.Sprint(deref(a)) == fmt.Sprint(deref(b))
+}
+
+// oneRow returns the addressable struct a belongs-to or has-one field holds.
+func oneRow(v reflect.Value) (reflect.Value, bool) {
+	if v.Kind() == reflect.Pointer {
+		if v.IsNil() {
+			return reflect.Value{}, false
+		}
+		v = v.Elem()
+	}
+	return v, v.Kind() == reflect.Struct && v.CanAddr()
+}
+
+// rows returns the addressable structs a relationship field holds: none or
+// one for belongs-to and has-one, each element for has-many and many-to-many.
+func rows(v reflect.Value) []reflect.Value {
+	if v.Kind() != reflect.Slice {
+		if row, ok := oneRow(v); ok {
+			return []reflect.Value{row}
+		}
+		return nil
+	}
+	out := make([]reflect.Value, 0, v.Len())
+	for i := range v.Len() {
+		if row, ok := oneRow(v.Index(i)); ok {
+			out = append(out, row)
+		}
+	}
+	return out
+}

@@ -11,12 +11,12 @@ type GormDriver[T core.Model] struct {
 	db                *gorm.DB
 	globalQueryFn     GormGlobalQuery
 	afterSaveCallback func(model *T)
-	// saveAssociations lets a scoped Create and Upsert save associations.
+	// saveAssociations lets a scoped Create, Update and Upsert save associations.
 	saveAssociations bool
-	queryMu           sync.RWMutex
-	filterQueries     map[string]GormFilterQuery
-	searchQueries     map[string]GormSearchQuery
-	sortQueries       map[string]GormSortQuery
+	queryMu          sync.RWMutex
+	filterQueries    map[string]GormFilterQuery
+	searchQueries    map[string]GormSearchQuery
+	sortQueries      map[string]GormSortQuery
 }
 
 type DriverRegistry struct {
