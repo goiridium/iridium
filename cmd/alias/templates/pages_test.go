@@ -36,6 +36,11 @@ func TestPageAliasTemplateProducesValidGo(t *testing.T) {
 	if !strings.Contains(source, "func PanelNavLink(name string, url string) *pages.PanelNavLink") {
 		t.Fatal("expected PanelNavLink to retain its fluent builder type")
 	}
+	// The edit page's description read "Editing a Appointment.", the wrong
+	// article for most model names.
+	if !strings.Contains(source, `Description("Edit this BroadcastEvent.")`) || strings.Contains(source, "Editing a ") {
+		t.Errorf("the edit page's description is not %q:\n%s", "Edit this BroadcastEvent.", source)
+	}
 	if !strings.Contains(source, "func RecordAction(name string, drivers ...driver.IDriver[event.BroadcastEvent])") {
 		t.Fatal("expected RecordAction to accept an optional driver")
 	}

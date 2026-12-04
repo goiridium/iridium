@@ -60,7 +60,7 @@ func EditPage(f *form.FormDefinitionResolvable[{{.QualifiedTypeName}}]) *pages.P
 		Title("Edit {{.TypeName}}").
 		TabHidden().
 		Operation(enum.FormOperationEdit.String()).
-		Description("Editing a {{.TypeName}}.")
+		Description("Edit this {{.TypeName}}.")
 }
 
 // PanelCustomPage is a custom page apart of your panel.
