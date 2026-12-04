@@ -17,10 +17,13 @@ import (
 var InitCmd = &cobra.Command{
 	Use:   "init [path]",
 	Short: "Generate a new Iridium project",
-	Long: `Creates a new Iridium project directory with default folders and boilerplate files,
-and writes AGENTS.md and CLAUDE.md, the guide for coding agents, at the root of
-the repository (see make:agents). In a terminal it asks first; --agents=true or
---agents=false answers without asking.`,
+	Long: `Writes path/panels/admin_panel.go (path defaults to ./iridium): the admin
+panel, its middleware, login page and user menu. Run it inside a Go module; it
+writes no main.go or models.
+
+It also writes AGENTS.md and CLAUDE.md, the guide for coding agents, at the
+root of the Go module, keeping any that exist (see make:agents). In a terminal
+it asks first; --agents=true or --agents=false answers without asking.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		projectPath := "./iridium"
 		// AGENTS.md belongs at the repository root: the module's, or the

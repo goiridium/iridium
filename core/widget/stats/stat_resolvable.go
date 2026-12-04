@@ -16,6 +16,8 @@ type StatResolvable struct {
 	IconObj        tools.Resolvable[*ctxwidget.Widget, *icon.Icon]
 }
 
+// NewStat creates a stat. A non-empty name is shown as a footnote beneath
+// its value; Title sets its label and Description its value.
 func NewStat(name string) *StatResolvable {
 	RegisterStatResolvers()
 	return &StatResolvable{
@@ -23,7 +25,7 @@ func NewStat(name string) *StatResolvable {
 	}
 }
 
-// Title sets a static title string for this stat.
+// Title sets the stat's label, shown above its value.
 func (rs *StatResolvable) Title(title string) *StatResolvable {
 	tools.SetFieldValue(&rs.TitleStr, title)
 	return rs
@@ -35,7 +37,8 @@ func (rs *StatResolvable) TitleFn(fn func(ctx *ctxwidget.Widget) string) *StatRe
 	return rs
 }
 
-// Description sets a static description (typically the displayed value) for this stat.
+// Description sets the stat's value, shown large beneath its title and
+// counted up when it is a number.
 func (rs *StatResolvable) Description(description string) *StatResolvable {
 	tools.SetFieldValue(&rs.DescriptionStr, description)
 	return rs

@@ -12,13 +12,14 @@ a form or table doesn't need a database.
 
 ```sh
 IRIDIUM=$(go list -m -f '{{.Dir}}' github.com/goiridium/iridium)
-ls "$IRIDIUM/docs"                          # behaviour notes: forms, auth, sessions, filters, assets
 ls "$IRIDIUM/test/e2e/server/resources"     # a working app that uses nearly every feature
 cat "$IRIDIUM/MIGRATING.md"                 # breaking changes, when upgrading an app
 ```
 
 Read a builder's doc comment before guessing what it does; most of them say exactly when they run and what they
-refuse.
+refuse. The e2e app shows features, not layout: it keeps several models in one package and uses the generic builders,
+so follow this guide's layout and aliases instead. Behaviour notes (forms, auth, sessions, filters, assets) are at
+[docs.goiridium.dev](https://docs.goiridium.dev).
 
 **Commands.** Add the CLI to the app as a Go tool, so it is pinned in go.mod at the version the app uses and its output
 matches the library (`go mod tidy` keeps it). Run it as `go tool iridium <command>`:
@@ -29,12 +30,24 @@ go get -tool github.com/goiridium/iridium/cmd/iridium
 
 | Command | What it does |
 |---|---|
-| `iridium init [path]` | A new project (default `./iridium`). Writes AGENTS.md and CLAUDE.md too; `--agents=false` skips them |
-| `iridium make:resource Model [ModelPath] [Package]` | Scaffolds list, view, create and edit pages for a database model in `./iridium/resources/<package>_resource` (model read from `./models/<model>.go` by default). `--force` overwrites |
-| `iridium make:agents [path]` | Rewrites this guide for the installed version, as `iridium_agents.md` beside an existing AGENTS.md; `--force` overwrites it |
+| `iridium init [path]` | Writes `<path>/panels/admin_panel.go` (default path `./iridium`): the admin panel, its middleware, login page and user menu. With `--agents` (the default) it also writes AGENTS.md and CLAUDE.md at the Go module's root, as `make:agents` does |
+| `iridium make:resource Model [ModelPath] [Package]` | Scaffolds list, view, create and edit pages for a model in `./iridium/resources/<package>_resource` (the model's file, `./models/<model>.go` by default, gives its import path). The table's columns and the forms' fields come out empty for you to fill in. `--force` overwrites |
+| `iridium make:agents [path]` | Writes this guide for the installed version as AGENTS.md, and a CLAUDE.md importing it, at the module's root. An existing AGENTS.md or CLAUDE.md is kept, and the guide goes into `iridium_agents.md` or `iridium_claude.md` beside it; `--force` overwrites them |
 | `go generate ./...` | Writes each package's alias file (`*_iridium.go`) from its `go:generate` line; see [Generated aliases](#generated-aliases) |
 | `iridium prune:aliases ./...` | Strips the alias helpers nothing uses, so packages compile several times faster. `--dry-run` lists them first |
 | `templ generate` | Only if the app has `.templ` views of its own |
+
+**A new project.** `init` writes only the panel, so the rest is yours:
+
+```sh
+go mod init example.com/app
+go get github.com/goiridium/iridium
+go get -tool github.com/goiridium/iridium/cmd/iridium
+go tool iridium init                        # iridium/panels/admin_panel.go
+# write main.go (see Minimal app), your models in models/ and a user type
+go tool iridium make:resource Order         # once models/order.go exists
+go generate ./... && go build ./... && go tool iridium prune:aliases ./...
+```
 
 ---
 
@@ -46,7 +59,8 @@ go get -tool github.com/goiridium/iridium/cmd/iridium
 2. **Lay the app out by panel** ([App layout](#app-layout)): one file per panel listing its pages, and one package
    per page or resource, each holding one struct and its [generated aliases](#generated-aliases).
 3. **Write tables and forms with the aliases** (`Table`, `TextColumn`, `Form`, `FormInput`, ...), and prune them once
-   the code compiles.
+   the code compiles. A `make:resource` package builds its pages with the generic constructors (`pages.NewPanel...`);
+   keep them, and write columns and fields with the aliases.
 4. **Pick the driver for where the data lives**: `gormdriver.New[T]()` for a database, `slicedriver.New(&rows, &mu)`
    for data in memory or files. A form with no records to load (a settings page) needs no driver at all
    ([Forms without a database](#forms-without-a-database)).
@@ -143,7 +157,7 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 	return panel.New(mux).ID("admin").Path("admin").
 		PanelItems(items...).
 		UserMenu(userMenu()).
-		StandalonePages(login.UserLoginPage()).
+		StandalonePages(example.UserLoginPage()).
 		Middleware(middleware.Recovery, middleware.SecurityHeaders, middleware.CSRF).
 		PanelMiddleware(middleware.Compression, middleware.Spa, middleware.ErrorPages).
 		AuthMiddleware(middleware.RequireUserAccount)
@@ -220,7 +234,8 @@ its process (a desktop shell, a test, a socket from systemd) calls `app.ServeLis
   the modern style by default (collapsed until hovered); `SidebarStyle(panel.SidebarTraditional)` keeps it beside
   the content with a top bar. `NavTopTitle`, `NavTopDescription` and `ThemePath` brand it.
 - **Pages** (`PanelItems(...)`, aliases in brackets):
-  - a table: `PanelTablePage(name, table)`;
+  - a table: `PanelTablePage(name, table)`, at `<name>` beneath its parent; a resource's list is
+    `ListPage(table)`, at the resource's own path (`/admin/order`);
   - a form without a record (create, settings): `PanelFormPage(name, form)`;
   - a form on one record (edit, view): `PanelFormRecordPage(name, form)`, at `{id}/<name>`;
   - your own content: `pages.NewCustomPanelPage(name, slug).Content(component)`, a templ component the panel
@@ -245,17 +260,21 @@ its process (a desktop shell, a test, a socket from systemd) calls `app.ServeLis
 - **User menu:**
 
   ```go
-  panel.NewUserMenu().
-  	LabelFn(func(ctx *ctxpanel.PanelMenu) string {
-  		u, _ := ctx.UserAs[*models.User]()
-  		return u.Name
-  	}).
-  	Actions(
-  		panel.NewMenuAction("settings").Label("Account settings").Icon(icons.Settings).
-  			ModalTitle("Account settings").ModalForm(account.GetAccountSettingsForm()),
-  		panel.NewMenuAction("logout").Label("Log out").Icon(icons.LogOut).RequiresConfirmation().
-  			Callback(func(ctx *ctxpanel.PanelMenu) error { return ctx.LogoutUser() }),
-  	)
+  func userMenu() *menu.MenuResolvable[*ctxpanel.PanelMenu, any] { // core/layout/menu
+  	return panel.NewUserMenu().
+  		LabelFn(func(ctx *ctxpanel.PanelMenu) string {
+  			if u, ok := ctx.UserAs[*models.User](); ok {
+  				return u.Name
+  			}
+  			return ""
+  		}).
+  		Actions(
+  			panel.NewMenuAction("settings").Label("Account settings").Icon(icons.Settings).
+  				ModalTitle("Account settings").ModalForm(account.GetAccountSettingsForm()),
+  			panel.NewMenuAction("logout").Label("Log out").Icon(icons.LogOut).RequiresConfirmation().
+  				Callback(func(ctx *ctxpanel.PanelMenu) error { return ctx.LogoutUser() }),
+  		)
+  }
   ```
 - **Middleware:** `Middleware`, `PanelMiddleware` and `AuthMiddleware` add to their tier, never replace it. List
   `middleware.Lang` before `middleware.Spa`. `middleware.ErrorPages` turns error responses into a page linking to
@@ -267,7 +286,8 @@ its process (a desktop shell, a test, a socket from systemd) calls `app.ServeLis
 ### Authentication and access
 
 1. Your user type implements `user.IUser` (`GetID`, `GetIdentifier`, `GetPasswordHash`, `GetByID`,
-   `GetByIdentifier`); register it with `user.RegisterType[User]()`.
+   `GetByIdentifier`); register it with `user.RegisterType[*User]()`. `GetByID` and `GetByIdentifier` return a `*User`, the type
+   `ctx.UserAs[*User]()` then asks for.
 2. Serve a login page (`StandalonePages(example.UserLoginPage())`; copy `core/page/example/login.go` to
    customise) and require sign-in with `AuthMiddleware(middleware.RequireUserAccount)`. Add
    `middleware.RefreshSession(middleware.RefreshOptions{})` after it to keep active users signed in.
@@ -302,7 +322,11 @@ its process (a desktop shell, a test, a socket from systemd) calls `app.ServeLis
 
 ### Drivers and data access
 
-- **GORM:** `gormdriver.SetGlobalDB(db)` once, then `gormdriver.New[T]()`; share the one you configure. An edit
+- **GORM:** `gormdriver.SetGlobalDB(db)` once, then `gormdriver.New[T]()`; share the one you configure. There is
+  no getter: keep the `*gorm.DB` yourself (a `database` package) for your own queries, user lookups and options.
+- **Relations that point back** (`Book.Reviews []Review` with `Review.Book Book`) make the model's shape a cycle,
+  and the app panics at start naming it. Tag the back-reference `form:"-" json:"-"`, or leave the slice off the
+  model and query it when needed. An edit
   form's save also saves its edits to related records (a `Customer.Name` field, a repeater over `Lines`), one level
   deep. Calling `Update` yourself saves only the record's columns unless the context names the relationships:
   `d.Update(driver.WithRelations(ctx, "Lines"), order)`. Name only relationships the model holds as loaded: a named
@@ -361,8 +385,10 @@ Table(d).
   dotted key (`"Customer.Name"`) loads the relation; a column that reads one another way names it with
   `Relationship("Customer")`.
 - A text column formats like a display text field: `Date()`, `DateTime()`, `Money("USD")`, `Limit(40)`, `Prefix`,
-  `Suffix`, `Placeholder`, `Numeric()`. `StateFn` computes a cell as a string; `StateFnAs` reads the value as the
-  type its callback names.
+  `Suffix`, `Placeholder`, `Numeric()`. `Numeric()` groups thousands, so leave it off years and codes (1,871).
+  `StateFn` computes a cell as a string; `StateFnAs` reads the value as the type its callback names.
+- **Enums:** a named string type (`type Genre string`) works as a string in fields, filters and columns. A select
+  takes its options as `Pair`s; a column or display field shows the stored value, so map it to a label in `StateFn`.
 - Filters: text, select, switch, tab, time. A **disabled** filter ignores request values; a **hidden** one still
   takes them.
 - Actions: header, row, bulk and grouped (a row menu), running a `Callback` or opening a
@@ -413,6 +439,16 @@ Form(d).
   `SchemaColumnsFixed(n)` and `ColumnSpan...` set the grid.
 - **Validation**: field builders (`Required`, `MinLength`, `Email`, `MinValue`, ...), `Rules(rules.X(...))` and
   `ValidateFn`. Every rule runs on the server.
+- **A related record** (a review's book): a select on the foreign key, with the other model's records as options
+  keyed by ID as a string; the value is saved into the `uint` field.
+
+  ```go
+  FormSelect("BookID").Label("Book").Required().Searchable().
+  	OptionsFn(func(FieldContext) []Pair { return bookOptions() }) // collections.Option(id, title) per book
+  ```
+
+  For a table too large to list, use `SearchResultsUsing` and `OptionLabelFromValue` instead. Show the related
+  name in tables and views with a dotted column (`TextColumn("Book.Title")`).
 - **Live fields**: `Live()` (with `Debounce`) or `LiveOnBlur()` re-resolves the form on change. In callbacks read
   other fields with `ctx.Get("Field")` or `ctx.GetAs[int]("Field")`, and change them from `AfterStateUpdated` with
   `ctx.Set("Field", value)`, which refuses a value the target can't hold.
@@ -583,7 +619,8 @@ sse.GlobalBroker.RecordChanged("order", orderID)     // warn open forms editing 
 ### Widgets
 
 - `stats.New(slug)` (with `stats.NewStat`), `tablewidget.New(slug, table)`, `formwidget.New(slug, form)` and
-  `chart.New[Ctx](slug)`. Put them on a page with `HeaderWidgets(...)` or `FooterWidgets(...)`: an edit page often
+  `chart.New[Ctx](slug)`. In a stat, `Title` is the label, `Description` the large value (counted up when it is a
+  number) and `NewStat`'s name a footnote beneath it: `stats.NewStat("").Title("Books").DescriptionFn(countBooks)`. Put them on a page with `HeaderWidgets(...)` or `FooterWidgets(...)`: an edit page often
   shows a related table in its footer. A hidden widget also refuses its routes.
 - A chart takes `ChartData(map[string]any{"categories": ..., "series": []map[string]any{{"name": ..., "data":
   ...}}})` and a `ChartType` of `area` (default), `line`, `bar`, `pie`, `donut`, `polarArea` or `radar`.
@@ -627,7 +664,20 @@ func TestPanelServesItsPages(t *testing.T) {
 ```
 
 - Load every page of every panel this way, over slice drivers or a test database. `AppEnv = config.EnvTest` turns
-  off login throttling and secure-only cookies; never put real keys in tests.
+  off login throttling and secure-only cookies; never put real keys in tests. `config.New()` returns a
+  `*config.IridiumConfig`.
+- **Signed-in pages:** build the panel in a function that takes its auth middleware, so the app passes
+  `middleware.RequireUserAccount` and a test passes one that signs a user in:
+
+  ```go
+  func signedInAs(u *models.User) func(http.Handler) http.Handler {
+  	return func(next http.Handler) http.Handler {
+  		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+  			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxkeys.User, user.IUser(u))))
+  		})
+  	}
+  }
+  ```
 - Keep what a form's `Action` does (validate, write, persist) in a plain function and test it directly, and keep
   permission rules in methods on the user type with a test per role.
 - For full flows in a browser, Iridium's own Playwright setup (`playwright.config.ts`, `test/e2e`) is a template.
