@@ -20,10 +20,11 @@ cat "$IRIDIUM/MIGRATING.md"                 # breaking changes, when upgrading a
 Read a builder's doc comment before guessing what it does; most of them say exactly when they run and what they
 refuse.
 
-**Commands.** Install the CLI at the version the app uses, so its output matches the library:
+**Commands.** Add the CLI to the app as a Go tool, so it is pinned in go.mod at the version the app uses and its output
+matches the library (`go mod tidy` keeps it). Run it as `go tool iridium <command>`:
 
 ```sh
-go install github.com/goiridium/iridium/cmd/iridium@$(go list -m -f '{{.Version}}' github.com/goiridium/iridium)
+go get -tool github.com/goiridium/iridium/cmd/iridium
 ```
 
 | Command | What it does |
