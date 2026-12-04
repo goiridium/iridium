@@ -14,6 +14,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/iridium/id"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/net"
@@ -270,6 +271,15 @@ func (rt *TableDefinition[T]) ActiveSortingLabels(on ...bool) *TableDefinition[T
 // whether sort chips are shown per request.
 func (rt *TableDefinition[T]) ActiveSortingLabelsFn(fn func(ctx *ctxdriver.Table) bool) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.ShowSortLabelsBool, fn)
+	return rt
+}
+
+// DefaultSort orders the rows by a model field while the user has not sorted
+// by a column, for example DefaultSort("CreatedAt", driver.Descending) for the
+// newest first. The field need not be a column. Call it again to add a
+// tie-breaker; a sort the user picks replaces them all.
+func (rt *TableDefinition[T]) DefaultSort(field string, direction driver.Direction) *TableDefinition[T] {
+	rt.Sort = append(rt.Sort, Sort{Column: field, Direction: enum.SortIconDirection(direction)})
 	return rt
 }
 

@@ -370,6 +370,8 @@ Table(d).
   routes, not only its button. `URL` / `URLFn` makes an action a link (`OpenInNewTab()`).
 - A menu action can open a submenu: `MenuAction("status").Submenu(MenuAction("draft").Callback(...), ...)`. A
   trigger with a `Callback`, `URL` or `ModalForm` panics.
+- Order: `DefaultSort("CreatedAt", driver.Descending)` orders rows until the user sorts by a column; the field need
+  not be a column. Without one, rows come in the driver's order (by ID).
 - Behaviour: `InfiniteScroll()`, `Live()` (refreshes over SSE), `Poll`, `MultiSort`, `Persist`, and what a row
   click does: `ClickRecordPage`, `ClickModalForm`, `DoubleClickModalForm`, `ClickToSelect`,
   `RightClickContextMenu`.

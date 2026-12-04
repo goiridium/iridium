@@ -483,6 +483,14 @@ func buildDriverQuery[T core.Model](ctx *ctxdriver.Column, table *TableConcrete[
 	if !table.MultiSortBool && len(sorts) > 1 {
 		sorts = sorts[:1]
 	}
+	if len(sorts) == 0 {
+		// The table's own default, set in code: it may name any field.
+		for _, s := range table.SortArr {
+			if direction := driver.Direction(s.Direction.String()); direction == driver.Ascending || direction == driver.Descending {
+				sorts = append(sorts, driver.Sort{Field: s.Column, Direction: direction})
+			}
+		}
+	}
 
 	offset, limit := ctx.PaginationBounds()
 	return driver.Query{
