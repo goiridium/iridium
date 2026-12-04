@@ -147,6 +147,24 @@ func TestTheFormAliasesIncludeTheWizard(t *testing.T) {
 	}
 }
 
+// ListPage passed "List" as the page's slug, so a resource built with it
+// served its list at /admin/thing/list and answered 404 at /admin/thing.
+func TestListPageIsServedAtItsResourcesPath(t *testing.T) {
+	dir := t.TempDir()
+	model := filepath.Join(dir, "model.go")
+	writeTestFile(t, model, "package things\n\ntype Thing struct {\n\tID   uint\n\tName string\n}\n")
+	if err := processFile(model, "Thing", "", "page", ""); err != nil {
+		t.Fatalf("generating the page aliases: %v", err)
+	}
+	generated, err := os.ReadFile(filepath.Join(dir, "model_iridium.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `pages.NewPanelTablePage[Thing]("List", "", t)`; !strings.Contains(string(generated), want) {
+		t.Errorf("ListPage does not build %s", want)
+	}
+}
+
 // The generated file imports Iridium's packages by their own names: fields,
 // columns, filters, pages. A model in a package of one of those names, or a
 // package that declares one at package level, made a file that did not

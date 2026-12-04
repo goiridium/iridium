@@ -302,8 +302,9 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Streams are capped: `sse.MaxStreams` (10000) in all and `sse.MaxStreamsPerClient` (32) per signed-in user or anonymous browser, past which a new stream gets 503 with `Retry-After`; an anonymous stream ends after `sse.AnonymousStreamLifetime` (30 minutes) with the reconnect event, and its page opens a new one (NW25). **Migration:** None for most apps; raise the limits at boot for more open tabs, and set `AnonymousStreamLifetime` to 0 to keep anonymous streams open. (Pre-beta re-check)
 - [ ] `middleware.RecoveryMiddleware`, `CSRFMiddleware` and `CORSMiddleware` are renamed `Recovery`, `CSRF` and `CORS`; `SecurityHeadersMiddleware` is renamed `SecurityHeadersCSP`; `CompressionMiddleware` is removed (NW27). **Migration:** `perl -pi -e 's/\bRecoveryMiddleware\b/Recovery/g; s/\bCSRFMiddleware\b/CSRF/g; s/\bCORSMiddleware\b/CORS/g; s/\bCompressionMiddleware\b/Compression/g; s/\bSecurityHeadersMiddleware\b/SecurityHeadersCSP/g'` over the app's Go files. (Owner request)
 
-## Panels, pages and navigation (26)
+## Panels, pages and navigation (27)
 
+- [ ] The generated `ListPage(t)` helper serves its table at the resource's own path (`/admin/order`) instead of `/admin/order/list`. **Migration:** Run `go generate ./...`. A link or test that named the old path uses the resource's path. (Owner request)
 - [ ] Calling `CanAccess` (or `BasePage.AuthMiddleware`) more than once requires every check to pass instead of keeping only the last (PG2). **Migration:** Remove the earlier `CanAccess` you meant to override, or combine the predicates yourself. (Round 1)
 - [ ] Page route parameter names keep their case and underscores (`{teamID}` no longer becomes `{teamid}`). **Migration:** Read route params by the name declared in the route. (Round 1)
 - [ ] A page at `/` no longer answers unknown URLs beneath the panel. **Migration:** Register an explicit catch-all route if one was relied on. (Round 1)
