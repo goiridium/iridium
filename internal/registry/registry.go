@@ -283,7 +283,6 @@ func RegisterContextResolver[T any, M any, C ctxbase.CustomContext](name string,
 	}
 
 	namedReg.ctxResolvers.Store(key, fn)
-	logger.Debug("registered typed resolver %s (type=%s, ctx=%s)", name, tType, cType)
 }
 
 func RegisterContextFactory[T any, C ctxbase.CustomContext](name string, factory func(w http.ResponseWriter, r *http.Request, v T) (C, error)) {
@@ -297,7 +296,6 @@ func RegisterContextFactory[T any, C ctxbase.CustomContext](name string, factory
 
 	key := resolverWithCtxKey{typ: tType, ctxTyp: cType, name: name}
 	namedReg.ctxFactories.Store(key, factory)
-	logger.Debug("registered context factory %s (type=%s, ctx=%s)", name, tType, cType)
 }
 
 func ResolveContextFromRequest[T any, C ctxbase.CustomContext](resolverName string, w http.ResponseWriter, r *http.Request, v T) (C, error) {

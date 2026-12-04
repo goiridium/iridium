@@ -2,8 +2,6 @@ package wrapper
 
 import (
 	"net/http"
-
-	"github.com/goiridium/iridium/core/logger"
 )
 
 type GeneralMux struct {
@@ -21,7 +19,6 @@ func (g *GeneralMux) HandleFunc(pattern string, handler func(w http.ResponseWrit
 }
 
 func (g *GeneralMux) Handle(pattern string, handler http.Handler) {
-	logger.Debug("GeneralMux.Handle registering: %s", pattern)
 	g.baseMux.Handle(pattern, handler)
 	if g.observer != nil {
 		g.observer((&PrefixMux{prefix: g.prefix}).prefixed(pattern))
