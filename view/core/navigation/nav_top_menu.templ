@@ -34,6 +34,8 @@ templ NavTopMenuContent(topMenu *navigation.NavTopMenu) {
     }
     <div class="ir-nav-top-content">
         <span class="ir-nav-top-title">{ topMenu.TitleStr }</span>
-        <span class="ir-nav-top-desc">{ topMenu.DescriptionStr }</span>
+        if topMenu.DescriptionStr != "" {
+            <span class="ir-nav-top-desc">{ topMenu.DescriptionStr }</span>
+        }
     </div>
 }

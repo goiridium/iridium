@@ -21,7 +21,8 @@ var Config *IridiumConfig
 type IridiumConfig struct {
 	// AppName specifies the name of your application. This is often used for your login page or your navigation header.
 	AppName string
-	// AppDescription specified the description used in your navigation header.
+	// AppDescription is the line under AppName in the navigation header. Empty
+	// (the default) shows no line.
 	AppDescription string
 	// AppIcon specifies the icon for your application. If you don't provide a an image, Iridium will fallback to your icon.
 	// The default is IridiumMark.
@@ -266,7 +267,7 @@ func (c *IridiumConfig) GetLocation() *time.Location {
 func New() *IridiumConfig {
 	return &IridiumConfig{
 		AppName:                   "Iridium",
-		AppDescription:            "v0.1.0",
+		AppDescription:            "",
 		AppKey:                    "",
 		AppEncryptionKey:          "",
 		FormStateKeyID:            "app",
