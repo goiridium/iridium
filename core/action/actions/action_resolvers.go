@@ -64,17 +64,12 @@ func registerGeneralAction() {
 	registerConcreteResolver[*ctxaction.Action, *ctxaction.Action, any](nil)
 }
 
+// RegisterPanelMenuAction registers the panel menu's actions for T and for
+// any, the model panel.NewMenuAction uses. Each is registered once, however
+// many models ask for it.
 func RegisterPanelMenuAction[T core.Model]() {
-	registerActionResolverOnce[*ActionResolvable[*ctxpanel.PanelMenu, *ctxpanel.PanelMenu, T]](func() {
-		registerPanelMenuAction[T]()
-	})
-}
-
-// registerPanelMenuAction registers the panel menu's actions for T and for
-// any, the model panel.NewMenuAction uses.
-func registerPanelMenuAction[T core.Model]() {
-	registerPanelMenuActionOf[any]()
-	registerPanelMenuActionOf[T]()
+	registerActionResolverOnce[*ActionResolvable[*ctxpanel.PanelMenu, *ctxpanel.PanelMenu, any]](registerPanelMenuActionOf[any])
+	registerActionResolverOnce[*ActionResolvable[*ctxpanel.PanelMenu, *ctxpanel.PanelMenu, T]](registerPanelMenuActionOf[T])
 }
 
 func registerPanelMenuActionOf[T core.Model]() {
