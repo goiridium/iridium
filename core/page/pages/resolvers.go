@@ -8,15 +8,18 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
+	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/routes"
+	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/widget"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -240,6 +243,17 @@ func resolvePageWidgets[Context ctxbase.CustomContext](ctx Context, widgets []wi
 	return resolved
 }
 
+// contentSize is a page's own content size, or else the app's
+// DefaultScreenSize as configured when the page resolves: a page is often
+// built (in a package-level variable, say) before the app sets its
+// configuration.
+func contentSize[C ctxbase.CustomContext](own tools.Resolvable[C, enum.PageSize], ctx C) enum.PageSize {
+	if own.IsSet() {
+		return own.Get(ctx)
+	}
+	return config.Config.GetDefaultScreenSize()
+}
+
 func resolveBasePanelPage[Context ctxbase.CustomContext](ctx Context, v *PanelPageResolvable[Context]) (*PanelPageConcrete, error) {
 	var headerActions = make([]actions.IActionConcrete, 0, len(v.HeaderActionsArr))
 	for _, a := range v.HeaderActionsArr {
@@ -282,7 +296,7 @@ func resolveBasePanelPage[Context ctxbase.CustomContext](ctx Context, v *PanelPa
 		FooterWidgetsArr:    footerWidgets,
 		HeaderColumnsMap:    headerColumns,
 		FooterColumnsMap:    footerColumns,
-		ContentSizeEnum:     v.ContentSizeEnum.Get(ctx),
+		ContentSizeEnum:     contentSize(v.ContentSizeEnum, ctx),
 		VerticalPaddingStr:  v.VerticalPaddingStr.Get(ctx),
 		AttributesObj:       v.AttributesObj,
 		HeaderAttributesObj: v.HeaderAttributesObj,

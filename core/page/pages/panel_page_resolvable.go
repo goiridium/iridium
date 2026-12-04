@@ -8,7 +8,6 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/action/traits"
 	"github.com/goiridium/iridium/core/context/ctxbase"
@@ -87,7 +86,6 @@ func NewPanelPage[PageContext ctxbase.CustomContext](name string, slug string, a
 		PanelNavElement:     NewPanelNavElement(name, slug),
 		PanelPageTab:        NewPanelPageTab(name),
 		Carrier:             a,
-		ContentSizeEnum:     tools.Resolvable[PageContext, enum.PageSize]{IsStatic: true, StaticValue: config.Config.DefaultScreenSize},
 		VerticalPaddingStr:  tools.Resolvable[PageContext, enum.PageVerticalPadding]{IsStatic: true, StaticValue: enum.PageVerticalPaddingDefault},
 		AttributesObj:       templ.Attributes{},
 		HeaderAttributesObj: templ.Attributes{},

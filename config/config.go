@@ -340,6 +340,15 @@ func isNilValue(v any) bool {
 	return false
 }
 
+// GetDefaultScreenSize returns the content width of pages that don't set
+// their own: DefaultScreenSize, or 8xl when it is unset.
+func (c *IridiumConfig) GetDefaultScreenSize() enum.PageSize {
+	if c == nil || c.DefaultScreenSize == "" {
+		return enum.PageSize8Xl
+	}
+	return c.DefaultScreenSize
+}
+
 // GetInputDebounceMs returns the global input debounce rate. A value of 0
 // means no debounce is applied.
 func (c *IridiumConfig) GetInputDebounceMs() uint {
