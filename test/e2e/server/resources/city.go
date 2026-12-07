@@ -138,6 +138,8 @@ func NewCityResource() resource.IResource[City] {
 			newShortcutsPage(source),
 			newRowMenuPage(source),
 			newColumnWidthsPage(source),
+			newCompactColumnWidthsPage(source),
+			newMiniColumnWidthsPage(source),
 			newChartPage(source),
 			newCreatePage(source),
 			newEditPage(source),

@@ -4960,6 +4960,12 @@ html[data-iridium-animation-mode="none"] {
       @apply gap-1;
     }
 
+    /* The dense padding above would otherwise give the empty spacer content
+       to be sized by, and so a share of the table's width. */
+    .ir-table .ir-table-spacer-cell {
+      @apply p-0;
+    }
+
     /* The dense td padding above would otherwise override the utility
        cells' own spacing. */
     .ir-table .ir-table-row-grouped-actions-cell,

@@ -68,6 +68,19 @@ test('data columns share the table\'s width and the actions column fits its butt
   expect(at.actions, 'the actions column is as wide as its button').toBeLessThan(120);
 });
 
+for (const density of ['compact', 'mini']) {
+  test(`a ${density} table's spacer takes nothing while a column is free to grow`, async ({ page }) => {
+    // The dense densities pad every cell, the spacer's included unless its
+    // own rule outranks theirs, and a padded spacer takes a share.
+    await page.goto(`${URL}-${density}`);
+    await page.waitForSelector('table.ir-table tbody tr', { state: 'visible' });
+    const at = await layout(page);
+
+    expect(at.table).toBeCloseTo(at.wrapper, 0);
+    expect(at.spacer).toBeLessThan(0.5);
+  });
+}
+
 test('a resized column is exactly as wide as it was set, even narrower than its content', async ({ page }) => {
   await gotoWidths(page, '?widths_col_widths=Name%3A60');
   const at = await layout(page);
