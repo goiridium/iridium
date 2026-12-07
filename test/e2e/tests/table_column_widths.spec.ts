@@ -81,6 +81,20 @@ for (const density of ['compact', 'mini']) {
   });
 }
 
+test('a click anywhere along a wide header sorts its column', async ({ page }) => {
+  await gotoWidths(page);
+  const header = page.locator('th[data-col-key="Name"]');
+  const box = (await header.boundingBox())!;
+  // The label sits at the start of the cell: click well past it.
+  expect(box.width).toBeGreaterThan(250);
+
+  const [request] = await Promise.all([
+    page.waitForRequest(req => /sort(\[|%5B)/.test(req.url())),
+    page.mouse.click(box.x + box.width - 40, box.y + box.height / 2),
+  ]);
+  expect(decodeURIComponent(request.url())).toContain('[Name]');
+});
+
 test('a resized column is exactly as wide as it was set, even narrower than its content', async ({ page }) => {
   await gotoWidths(page, '?widths_col_widths=Name%3A60');
   const at = await layout(page);

@@ -626,14 +626,18 @@ templ (c *Table) TableHeader() {
 						}
 						x-sort:item
 					>
-						<div class="ir-table-header-cell-inner">
+						// The whole header sorts, not only its label: a column that shares
+						// the table's width is often far wider than its label.
+						<div
+							class="ir-table-header-cell-inner"
 							if column.IsSortable() {
-								<div
-									class="ir-table-header-sort-icon"
-									x-data="global_table_sort"
-									data-sort-col={ column.GetKey() }
-									@click.stop="toggle"
-								>
+								x-data="global_table_sort"
+								data-sort-col={ column.GetKey() }
+								@click.stop="toggle"
+							}
+						>
+							if column.IsSortable() {
+								<div class="ir-table-header-sort-icon">
 									if column.GetTooltip() != "" {
 										@blocks.TeleportedTooltipTarget(column.GetTooltip(), "ir-table-header-tooltip") {
 											<span>{ column.GetLabel() }</span>
@@ -665,7 +669,7 @@ templ (c *Table) TableHeader() {
 								}
 							}
 							if c.Reorderable {
-								<span data-col-drag-handle class="ir-table-col-drag-handle" aria-label={ i18n.T(ctx, "ui.table.reorder") }>
+								<span data-col-drag-handle class="ir-table-col-drag-handle" aria-label={ i18n.T(ctx, "ui.table.reorder") } @click.stop>
 									@icons.GripVertical.Size("sm").Component()
 								</span>
 							}
