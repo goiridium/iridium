@@ -47,11 +47,12 @@ func (r *warningRecorder) all() string {
 	return strings.Join(r.warnings, "\n")
 }
 
-// A field whose name matched no model field (the wrong case, an unexported
-// field, a field with another form tag) saved without a word and its value
-// never reached the model. Development now warns about each one; production
-// stays quiet.
-func TestUnboundFieldNamesAreWarnedAboutInDevelopment(t *testing.T) {
+// A field whose name matches no model field (an unexported field, a name the
+// model doesn't have, a field with another form tag) is a form-only field: its
+// value is the form's to read, and a save leaves it out. That's a feature, so
+// it's never warned about, in development or production, and the bound fields
+// still save.
+func TestFormOnlyFieldNamesAreNotWarnedAbout(t *testing.T) {
 	recorder := &warningRecorder{}
 	previousLogger, previousEnabled, previousLevel := logger.Log, logger.Enabled(), logger.GetLevel()
 	logger.SetLogger(recorder)
@@ -100,23 +101,10 @@ func TestUnboundFieldNamesAreWarnedAboutInDevelopment(t *testing.T) {
 		}
 	}
 
-	t.Run("production", func(t *testing.T) {
-		save(t, "")
+	for _, env := range []string{"", "development"} {
+		save(t, env)
 		if warnings := recorder.all(); warnings != "" {
-			t.Fatalf("production warned: %s", warnings)
+			t.Fatalf("AppEnv %q warned about form-only fields: %s", env, warnings)
 		}
-	})
-
-	t.Run("development", func(t *testing.T) {
-		save(t, "development")
-		warnings := recorder.all()
-		for _, name := range []string{`"name"`, `"nickname"`, `"Email"`} {
-			if !strings.Contains(warnings, name) {
-				t.Errorf("no warning for field %s; got %q", name, warnings)
-			}
-		}
-		if strings.Contains(warnings, `"Name"`) {
-			t.Errorf("warned about the bound field Name: %q", warnings)
-		}
-	})
+	}
 }
