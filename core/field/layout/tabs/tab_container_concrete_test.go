@@ -22,15 +22,7 @@ func testTab(id string, disabled bool) *TabConcrete {
 }
 
 func TestTabContainerHonoursEnabledDefaultTab(t *testing.T) {
-	container := &TabContainerConcrete{
-		BaseFormFieldLayoutConcrete: &field.BaseFormFieldLayoutConcrete{
-			Fields: []field.IField{
-				testTab("profile", false),
-				testTab("preferences", false),
-			},
-		},
-		DefaultTabStr: "preferences",
-	}
+	container := containerOf("preferences", testTab("profile", false), testTab("preferences", false))
 
 	if got := container.GetDefaultTabKey(); got != "preferences" {
 		t.Fatalf("default tab: got %q want preferences", got)
@@ -38,15 +30,7 @@ func TestTabContainerHonoursEnabledDefaultTab(t *testing.T) {
 }
 
 func TestTabContainerFallsBackWhenDefaultTabIsDisabled(t *testing.T) {
-	container := &TabContainerConcrete{
-		BaseFormFieldLayoutConcrete: &field.BaseFormFieldLayoutConcrete{
-			Fields: []field.IField{
-				testTab("profile", false),
-				testTab("legacy", true),
-			},
-		},
-		DefaultTabStr: "legacy",
-	}
+	container := containerOf("legacy", testTab("profile", false), testTab("legacy", true))
 
 	if got := container.GetDefaultTabKey(); got != "profile" {
 		t.Fatalf("disabled default tab should fall back to the first enabled tab, got %q", got)
@@ -125,5 +109,26 @@ func TestTabContainerDefaultTabTakesTheTabsName(t *testing.T) {
 		if got := container.GetDefaultTabKey(); got != "My_Tab" {
 			t.Fatalf("DefaultTab(%q) opened %q, want My_Tab", name, got)
 		}
+	}
+}
+
+// A record's view page disables its whole form, and a disabled container
+// disables every tab beneath it. Every tab counted as unusable, so no tab
+// opened and none showed its fields. A disabled container's tabs can all be
+// read, while a tab disabled on its own in an enabled container still can't.
+func TestADisabledContainersTabsCanStillBeOpened(t *testing.T) {
+	container := containerOf("billing", testTab("profile", true), testTab("billing", true))
+	container.DisabledBool = true
+
+	if got := container.GetDefaultTabKey(); got != "billing" {
+		t.Fatalf("disabled container opened %q, want its default tab billing", got)
+	}
+	if container.TabUnvisitable(container.VisibleTabs()[0]) {
+		t.Error("a tab of a disabled container counted as unvisitable")
+	}
+
+	container.DisabledBool = false
+	if !container.TabUnvisitable(container.VisibleTabs()[0]) {
+		t.Error("a disabled tab in an enabled container counted as visitable")
 	}
 }

@@ -27,11 +27,10 @@ templ (tc *TabContainer) Component() {
     }}
 
         {{
-            containerClass := "ir-tabs"
-            if tc.IsDisabled() {
-                containerClass += " ir-tabs-disabled"
-            }
-            containerClass, containerAttrs := blocks.MergeClass(containerClass, blocks.WithoutOwnAttribute(tc.AttributesMap, "x-data", "A tab container"))
+            // A disabled container (or form, as on a record's view page) stays
+            // readable: its tabs still switch, and the fields inside render
+            // disabled themselves.
+            containerClass, containerAttrs := blocks.MergeClass("ir-tabs", blocks.WithoutOwnAttribute(tc.AttributesMap, "x-data", "A tab container"))
         }}
         <div class={ containerClass }
              data-orientation={ tc.GetOrientation() }
@@ -60,13 +59,13 @@ templ (tc *TabContainer) Component() {
                             x-data="global_tab_button"
                             data-tab-id={tabId}
                             id={ tc.domID("tab", tab.GetID()) }
-                            if !tab.IsDisabled() {
+                            if !tc.TabUnvisitable(tab) {
                                 aria-controls={ tc.domID("panel", tab.GetID()) }
                             }
                             { blocks.ShortcutAttrs(tab.ShortcutObj)... }
                             {csp.WithHTMXNonce(ctx, blocks.WithoutOwnAttribute(tab.GetAttributes(), "x-data", "A tab"))...}
                             :aria-selected="isSelected"
-                            disabled?={tab.IsDisabled()}
+                            disabled?={ tc.TabUnvisitable(tab) }
                             >
 
                             if tab.PrefixIconObj != nil {
@@ -95,7 +94,7 @@ templ (tc *TabContainer) Component() {
                         tabId := string(x)
                     }}
 
-                    if tab.IsDisabled() == false {
+                    if !tc.TabUnvisitable(tab) {
                        <div x-data="global_tab_button" data-tab-id={tabId} x-show="isSelected" role="tabpanel" id={ tc.domID("panel", tab.GetID()) } aria-labelledby={ tc.domID("tab", tab.GetID()) } class="ir-tabs-content">
                            @tab.Component()
                        </div>

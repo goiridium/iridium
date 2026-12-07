@@ -3,13 +3,22 @@ package layout_test
 import (
 	"bytes"
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
+	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/field/display"
 	"github.com/goiridium/iridium/core/field/layout/tabs"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/form/options"
+	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/view/core/field/layout"
 )
 
@@ -96,5 +105,79 @@ func TestTabIdsAreUniqueAndLinkButtonsToPanels(t *testing.T) {
 	})
 	if len(seen) != 8 {
 		t.Errorf("%d ids for 4 tabs in 2 containers, want 8", len(seen))
+	}
+}
+
+// A disabled container (or form) disables every tab beneath it, and only
+// tabs that weren't disabled got a panel: the tab buttons showed, greyed and
+// inert, over an empty card. Every tab of a disabled container gets its
+// panel and a button that switches to it. A tab disabled on its own, in an
+// enabled container, still gets neither.
+func TestADisabledTabContainerShowsEveryTabsContent(t *testing.T) {
+	container := tabsOf("Account", "", "Profile", "Billing")
+	container.DisabledBool = true
+	for _, f := range container.Fields {
+		f.(*tabs.TabConcrete).DisabledBool = true
+	}
+	doc := renderTabs(t, container)
+	if got := doc.Find("[role=tabpanel]").Length(); got != 2 {
+		t.Errorf("disabled container rendered %d panels, want 2", got)
+	}
+	if got := doc.Find("[role=tab][disabled]").Length(); got != 0 {
+		t.Errorf("disabled container rendered %d disabled tab buttons, want 0", got)
+	}
+	if doc.Find(".ir-tabs-disabled").Length() != 0 {
+		t.Error("disabled container still blocks clicks on its tab buttons")
+	}
+
+	container = tabsOf("Account", "", "Profile", "Billing")
+	container.Fields[1].(*tabs.TabConcrete).DisabledBool = true
+	doc = renderTabs(t, container)
+	if got := doc.Find("[role=tabpanel]").Length(); got != 1 {
+		t.Errorf("one disabled tab: %d panels, want 1", got)
+	}
+	if got := doc.Find("[role=tab][disabled]").Length(); got != 1 {
+		t.Errorf("one disabled tab: %d disabled tab buttons, want 1", got)
+	}
+}
+
+type tabsViewModel struct {
+	Name string
+}
+
+// The same through a real form: a record's view page runs the view
+// operation, which disables the whole form, and its tabs showed no fields.
+func TestTabsShowTheirFieldsOnAViewPage(t *testing.T) {
+	viewdefaults.RegisterDefaultViews()
+	batch.RegisterUserType[tabsViewModel]()
+	for _, op := range []enum.FormOperation{enum.FormOperationEdit, enum.FormOperationView} {
+		ctx := ctxform.NewFormSubmitContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder(), &tabsViewModel{}, op, nil)
+		state := formstate.NewWithIdentity(formstate.Identity{Operation: ctx.Operation, RecordID: ctx.TargetID})
+		ctx.SetState(state)
+		definition := form.New[tabsViewModel](nil).Schema(
+			tabs.NewTabContainer[tabsViewModel]("Tabs").Schema(
+				tabs.NewTab[tabsViewModel]("General").Schema(display.NewText[tabsViewModel]("Name")),
+			),
+		)
+		manager := form.NewFormLifecycleManager(definition.Resolve(ctx), ctx, options.NewIgnoreAllFieldValidation(), state)
+		result, err := manager.RunLoadLifecycle()
+		if err != nil {
+			t.Fatalf("%s: %v", op, err)
+		}
+		var rendered bytes.Buffer
+		for _, f := range result.FieldsMap {
+			if container, ok := f.(*tabs.TabContainerConcrete); ok {
+				if err := container.Component().Render(context.Background(), &rendered); err != nil {
+					t.Fatalf("%s: %v", op, err)
+				}
+			}
+		}
+		doc, err := goquery.NewDocumentFromReader(strings.NewReader(rendered.String()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if doc.Find(`[role=tabpanel] [data-display="text"]`).Length() != 1 {
+			t.Errorf("%s: the tab's field isn't shown", op)
+		}
 	}
 }

@@ -43,14 +43,21 @@ func (tcc *TabContainerConcrete) VisibleTabs() []*TabConcrete {
 	return visible
 }
 
+// TabUnvisitable reports whether a tab can't be opened: it is disabled while
+// the container isn't. A disabled container (or form, as on a record's view
+// page) disables every tab, and all of them can still be read.
+func (tcc *TabContainerConcrete) TabUnvisitable(tab *TabConcrete) bool {
+	return tab.IsDisabled() && !tcc.IsDisabled()
+}
+
 // GetDefaultTabKey returns the tab to open first: the configured default when
-// it is visible and enabled, otherwise the first visible enabled tab, or ""
-// when there is none.
+// it is visible and can be opened, otherwise the first visible tab that can,
+// or "" when there is none.
 func (tcc *TabContainerConcrete) GetDefaultTabKey() string {
 	visible := tcc.VisibleTabs()
 	firstEnabled := func() string {
 		for _, tab := range visible {
-			if !tab.IsDisabled() {
+			if !tcc.TabUnvisitable(tab) {
 				return tab.IDStr
 			}
 		}
@@ -63,7 +70,7 @@ func (tcc *TabContainerConcrete) GetDefaultTabKey() string {
 	key := defaultTabKey(tcc.DefaultTabStr)
 	for _, tab := range visible {
 		if tab.GetID() == key {
-			if tab.IsDisabled() {
+			if tcc.TabUnvisitable(tab) {
 				return firstEnabled()
 			}
 			return tab.IDStr
