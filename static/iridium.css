@@ -4448,15 +4448,31 @@ html[data-iridium-animation-mode="none"] {
     width: 3rem;
   }
 
-  .ir-table col[data-col-key] {
+  /* A data column has no width of its own: the browser shares the table's
+     width among the data columns by their content. A column the user resized
+     carries its width on its <col> (table.js). */
+
+  /* A column with MaxTextWidth fits its capped content instead of sharing:
+     room it took beyond the cap would sit empty beside the cropped text. */
+  .ir-table col[data-max-text-width] {
     width: 1px;
   }
 
+  /* The actions column fits its buttons and leaves the rest to the data. */
+  .ir-table-actions-column {
+    width: 1px;
+  }
+
+  /* The spacer has no content, so it takes no width while a data column is
+     free to grow. Once the user has sized every column it takes what is left,
+     and their widths stay as set. */
   .ir-table-spacer-column {
     width: auto;
   }
 
-  .ir-table-spacer-cell {
+  /* Outranks the padding every header and body cell gets, which would give
+     the spacer content to be sized by. */
+  .ir-table :is(th, td).ir-table-spacer-cell {
     width: auto;
     min-width: 0;
     padding: 0;
@@ -4477,8 +4493,14 @@ html[data-iridium-animation-mode="none"] {
     max-width: var(--ir-column-max-width);
   }
 
+  /* A resized column is exactly as wide as the user made it: its header
+     holds it open, and its content is cropped to fit inside the padding. */
+  .ir-table th[data-column-resized] {
+    min-width: var(--ir-column-width);
+  }
+
   .ir-table [data-column-resized] > * {
-    max-width: var(--ir-column-width);
+    max-width: var(--ir-column-content-width, var(--ir-column-width));
   }
 
   .ir-table-cell-content {
@@ -4821,6 +4843,14 @@ html[data-iridium-animation-mode="none"] {
   }
   .dark .ir-table-col-divider::after {
     @apply bg-muted-foreground/40;
+  }
+  /* With nothing after the last column its divider would sit against the
+     table's border. It shows while a resize handle is hovered, and once every
+     column is sized, when the spacer opens beside it. */
+  .ir-table thead tr:has(th[data-col-key]:not([data-column-resized]))
+    th[data-col-key]:has(+ .ir-table-spacer-cell:last-child)
+    .ir-table-col-divider:not(:hover)::after {
+    opacity: 0;
   }
   .ir-table-col-resize-handle {
     @apply cursor-col-resize;

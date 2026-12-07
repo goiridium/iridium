@@ -151,6 +151,9 @@ export default () => ({
     _suppressTableRefresh: false,
     _managedTableSettleTarget: null,
     pendingTableLayout: null,
+    _widthObserver: null,
+    _observedTableWidth: null,
+    _columnPadding: {},
 
     init() {
         this.tableRoot = this.$el;
@@ -207,6 +210,13 @@ export default () => ({
                 attributes: true,
                 attributeFilter: ['data-table-config'],
             });
+        }
+
+        if (typeof ResizeObserver !== 'undefined') {
+            this._widthObserver = new ResizeObserver(entries => {
+                this.handleTableWidthChange(entries[entries.length - 1].contentRect.width);
+            });
+            this._widthObserver.observe(this.$el);
         }
 
         // An explicit URL is authoritative so shared links never get replaced
@@ -418,7 +428,7 @@ export default () => ({
         this.latestAppliedTableGeneration = Math.max(this.latestAppliedTableGeneration, generation);
 
         if (ctx?.target?.id === `table-content-${this.feId}`) {
-            this.applyPendingTableLayoutToResponse(ctx, generation);
+            this.applyPendingTableLayoutToSwap(event.detail?.tasks, generation);
         }
     },
 
@@ -472,6 +482,8 @@ export default () => ({
         this.clearPendingRowClick();
         this._configObserver?.disconnect();
         this._configObserver = null;
+        this._widthObserver?.disconnect();
+        this._widthObserver = null;
         this._managedTableSettleTarget = null;
         this.pendingTableLayout = null;
         this.pendingLiveSelectionRowIds = null;
@@ -1918,6 +1930,15 @@ export default () => ({
 
     // Column Resizing (client-side width + URL persistence) //
 
+    // At rest the browser lays the table out: a data column has no width of
+    // its own and the columns share the table's width by content. Script sets
+    // a width in two cases only:
+    //   - a column the user resized keeps that width (columnWidths);
+    //   - across a refresh every data column is held at the width it had, so
+    //     the new rows don't shift the columns. The hold is dropped when the
+    //     table's own width changes or the user resizes a column, because the
+    //     columns nobody resized take up the difference.
+
     startColumnResize(event) {
         const handle = event.currentTarget;
         const key = handle.dataset.colKey;
@@ -1928,22 +1949,25 @@ export default () => ({
         event.stopPropagation();
 
         const root = document.getElementById('table-content-' + this.feId);
-        const frozen = this.freezeColumnWidths(root);
-        if (!frozen) return;
+        if (!root) return;
 
         const startX = event.clientX;
-        const startWidth = frozen.widths.get(key) || th.getBoundingClientRect().width;
+        const start = th.getBoundingClientRect();
+        const drag = { startWidth: start.width, startRight: start.right, width: start.width, delta: 0 };
         const pointerId = event.pointerId;
         const previousCursor = document.body.style.cursor;
         const previousUserSelect = document.body.style.userSelect;
         document.body.style.cursor = 'col-resize';
         document.body.style.userSelect = 'none';
 
+        let moved = false;
         const onMove = (e) => {
             if (pointerId !== undefined && e.pointerId !== pointerId) return;
-            const newWidth = Math.max(48, Math.round(startWidth + (e.clientX - startX)));
-            this.columnWidths[key] = newWidth;
-            this.applyColumnWidth(key, newWidth, root);
+            if (!moved) {
+                moved = true;
+                this.releaseHeldColumnWidths(root);
+            }
+            this.columnWidths[key] = this.resizeColumnToPointer(key, th, root, drag, e.clientX - startX);
         };
         let finished = false;
         const finish = () => {
@@ -1968,11 +1992,64 @@ export default () => ({
         window.addEventListener('blur', finish);
     },
 
+    // Gives a dragged column the width that keeps its divider under the
+    // pointer, and returns it. The columns nobody resized take up every
+    // change, and those to the left move the dragged column's own left edge
+    // as they do, so the pointer's travel alone would leave the divider
+    // behind. The width is corrected against where the divider landed.
+    resizeColumnToPointer(key, th, root, drag, delta) {
+        const plain = drag.startWidth + delta;
+        // The pointer's travel bounds the correction, so a divider that cannot
+        // follow (a table scrolled sideways slides instead of shrinking) never
+        // runs the width away.
+        const furthest = drag.startWidth + 3 * delta;
+        const fit = width => Math.max(
+            48,
+            Math.round(Math.min(Math.max(width, Math.min(plain, furthest)), Math.max(plain, furthest))),
+        );
+
+        let width = fit(drag.width + (delta - drag.delta));
+        this.applyColumnWidth(key, width, root);
+        if (this.dividerFollowsPointer(th, root)) {
+            const targetRight = drag.startRight + delta;
+            // How far the divider moves for each pixel of width; the columns
+            // to the left take the rest. Measured from the first correction.
+            let travel = 1;
+            let right = th.getBoundingClientRect().right;
+            for (let pass = 0; pass < 4; pass++) {
+                const gap = targetRight - right;
+                if (!Number.isFinite(gap) || Math.abs(gap) < 0.5) break;
+                const corrected = fit(width + gap / travel);
+                if (corrected === width) break;
+                this.applyColumnWidth(key, corrected, root);
+                const landed = th.getBoundingClientRect().right;
+                const measured = (landed - right) / (corrected - width);
+                if (measured >= 0.25 && measured <= 1) travel = measured;
+                right = landed;
+                width = corrected;
+            }
+        }
+        drag.width = width;
+        drag.delta = delta;
+        return width;
+    },
+
+    // The divider sits on a column's right edge. It follows the pointer only
+    // where widening the column moves that edge: in a left-to-right table
+    // that is not scrolled sideways.
+    dividerFollowsPointer(th, root) {
+        if (typeof getComputedStyle !== 'function') return false;
+        if (getComputedStyle(th).direction === 'rtl') return false;
+        const wrapper = root.querySelector('.ir-table-scroll-wrapper');
+        return !wrapper || !wrapper.scrollLeft;
+    },
+
     // Re-applies stored column widths to the header cells. Called on init and
     // after every table-content swap (outerMorph re-renders the <th> elements).
     applyColumnWidths() {
         const root = document.getElementById('table-content-' + this.feId);
         if (!root) return;
+        this._columnPadding = {};
         const headers = Array.from(root.querySelectorAll('thead th[data-col-key]'));
         headers.forEach(th => {
             const key = th.dataset.colKey;
@@ -1986,8 +2063,6 @@ export default () => ({
             }
         });
 
-        const hasStoredWidths = headers.some(th => this.columnWidths[th.dataset.colKey]);
-        if (hasStoredWidths) this.freezeColumnWidths(root);
         headers.forEach(th => {
             const key = th.dataset.colKey;
             const width = this.columnWidths[key];
@@ -2005,37 +2080,39 @@ export default () => ({
             .find(col => col.dataset.colKey === key) || null;
     },
 
-    spacerDefinition(root) {
-        return root.querySelector('colgroup col.ir-table-spacer-column');
-    },
-
     freezeLiveColumnLayout() {
         const root = document.getElementById('table-content-' + this.feId);
-        this.freezeColumnWidths(root);
+        this.holdColumnWidths(root);
     },
 
     captureTableLayout() {
         if (typeof document === 'undefined') return null;
 
         const root = document.getElementById('table-content-' + this.feId);
-        const frozen = this.freezeColumnWidths(root);
-        if (!frozen) return null;
+        const held = this.holdColumnWidths(root);
+        if (!held) return null;
 
         return {
-            tableWidth: frozen.table.getBoundingClientRect().width,
-            columns: Array.from(frozen.widths, ([key, width]) => ({ key, width })),
+            tableWidth: held.tableWidth,
+            columns: Array.from(held.widths, ([key, width]) => ({ key, width })),
         };
     },
 
-    applyPendingTableLayoutToResponse(ctx, generation) {
+    // Gives the table about to be swapped in the layout captured before the
+    // request, so it arrives with its columns where they were. htmx has
+    // parsed the response by the time it announces the swap, so the layout
+    // goes on the parsed content; the response text is no longer read.
+    applyPendingTableLayoutToSwap(tasks, generation) {
         const snapshot = this.pendingTableLayout;
-        if (!snapshot || snapshot.generation !== generation || typeof ctx?.text !== 'string') return;
-        if (typeof document === 'undefined') return;
+        if (!snapshot || snapshot.generation !== generation || !Array.isArray(tasks)) return;
 
-        const template = document.createElement('template');
-        template.innerHTML = ctx.text;
-        const root = Array.from(template.content.querySelectorAll('[id]'))
-            .find(element => element.id === `table-content-${this.feId}`);
+        const contentId = `table-content-${this.feId}`;
+        let root = null;
+        for (const task of tasks) {
+            root = Array.from(task?.fragment?.querySelectorAll?.('[id]') || [])
+                .find(element => element.id === contentId);
+            if (root) break;
+        }
         const table = root?.querySelector('table.ir-table');
         if (!table) return;
 
@@ -2048,11 +2125,14 @@ export default () => ({
         columns.forEach(column => {
             column.style.width = snapshotWidths.get(column.dataset.colKey) + 'px';
         });
-        table.style.width = snapshot.tableWidth + 'px';
-        ctx.text = template.innerHTML;
+        table.style.minWidth = snapshot.tableWidth + 'px';
     },
 
-    freezeColumnWidths(root) {
+    // Holds every data column at the width it has now, so rows that arrive
+    // with other content don't shift the columns. The table keeps at least
+    // its width (a table wider than its wrapper stays that wide), but is
+    // never given a width: it still follows its wrapper.
+    holdColumnWidths(root) {
         if (!root) return null;
         const table = root.querySelector('table.ir-table');
         if (!table) return null;
@@ -2063,67 +2143,84 @@ export default () => ({
         const columnsByKey = new Map(columns.map(column => [column.dataset.colKey, column]));
         const widths = new Map();
         headers.forEach(header => {
-            const column = columnsByKey.get(header.dataset.colKey);
             const width = header.getBoundingClientRect().width;
-            if (!column || !Number.isFinite(width) || width <= 0) return;
-            column.style.width = width + 'px';
-            widths.set(column.dataset.colKey, width);
+            if (!columnsByKey.has(header.dataset.colKey) || !Number.isFinite(width) || width <= 0) return;
+            widths.set(header.dataset.colKey, width);
         });
         if (widths.size !== headers.length) return null;
+        // Measure before writing: a width set on one column moves the others.
         const tableWidth = table.getBoundingClientRect().width;
-        table.style.width = tableWidth + 'px';
-        return { table, widths };
+        widths.forEach((width, key) => {
+            columnsByKey.get(key).style.width = width + 'px';
+        });
+        table.style.minWidth = tableWidth + 'px';
+        return { table, tableWidth, widths };
+    },
+
+    // Drops a hold, so the browser shares the table's width again. Columns
+    // the user resized keep their widths.
+    releaseHeldColumnWidths(existingRoot = null) {
+        this.pendingTableLayout = null;
+        const root = existingRoot || document.getElementById('table-content-' + this.feId);
+        const table = root?.querySelector('table.ir-table');
+        if (!table) return;
+        table.style.minWidth = '';
+        table.querySelectorAll('colgroup > col[data-col-key]').forEach(column => {
+            if (!this.columnWidths[column.dataset.colKey]) column.style.width = '';
+        });
+    },
+
+    // Called when the table's own width changes: widths held for the old
+    // width would leave a gap in a wider table and scroll a narrower one.
+    handleTableWidthChange(width) {
+        const previous = this._observedTableWidth;
+        this._observedTableWidth = width;
+        if (previous === null || Math.abs(width - previous) < 1) return;
+        this.releaseHeldColumnWidths();
     },
 
     applyColumnWidth(key, width, existingRoot = null) {
         const root = existingRoot || document.getElementById('table-content-' + this.feId);
         if (!root) return;
-        const table = root.querySelector('table.ir-table');
         const column = this.columnDefinition(root, key);
-        if (!table || !column) return;
-
-        if (!column.style.width) this.freezeColumnWidths(root);
-        const previousWidth = parseFloat(column.style.width) || width;
-        const tableWidth = table.getBoundingClientRect().width;
-        const wrapperWidth = table.parentElement?.clientWidth || 0;
-        const spacer = this.spacerDefinition(root);
-        const spacerWidth = parseFloat(spacer?.style.width) || 0;
-        const delta = width - previousWidth;
-
-        let nextTableWidth = tableWidth;
-        let nextSpacerWidth = spacerWidth;
-        if (delta > 0) {
-            const consumedSpace = Math.min(delta, spacerWidth);
-            nextSpacerWidth -= consumedSpace;
-            nextTableWidth += delta - consumedSpace;
-        } else if (delta < 0) {
-            const releasedSpace = -delta;
-            const overflowWidth = Math.max(0, tableWidth - wrapperWidth);
-            const tableReduction = Math.min(releasedSpace, overflowWidth);
-            nextTableWidth -= tableReduction;
-            nextSpacerWidth += releasedSpace - tableReduction;
-        }
+        if (!column) return;
 
         column.style.width = width + 'px';
-        if (spacer) spacer.style.width = Math.max(0, nextSpacerWidth) + 'px';
-        table.style.width = Math.max(wrapperWidth, nextTableWidth) + 'px';
-
         this.columnCells(root, key).forEach(cell => {
             cell.style.setProperty('--ir-column-width', width + 'px');
+            // The cell's padding is part of the column's width, so the content
+            // has that much less room.
+            const contentWidth = Math.max(0, width - this.columnCellPadding(key, cell));
+            cell.style.setProperty('--ir-column-content-width', contentWidth + 'px');
             cell.dataset.columnResized = 'true';
             if (cell.tagName !== 'TH') cell.dataset.columnCropped = 'true';
         });
     },
 
+    // The horizontal padding and border of a column's header or body cells,
+    // measured once per render: a drag applies a width on every pointer move.
+    columnCellPadding(key, cell) {
+        if (typeof getComputedStyle !== 'function') return 0;
+        const cacheKey = cell.tagName + ':' + key;
+        const cached = this._columnPadding[cacheKey];
+        if (cached !== undefined) return cached;
+        const style = getComputedStyle(cell);
+        const padding = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']
+            .reduce((total, property) => total + (parseFloat(style[property]) || 0), 0);
+        this._columnPadding[cacheKey] = padding;
+        return padding;
+    },
+
     clearRenderedColumnWidths(root) {
         if (!root) return;
         const table = root.querySelector('table.ir-table');
-        if (table) table.style.width = '';
+        if (table) table.style.minWidth = '';
         root.querySelectorAll('colgroup > col').forEach(column => {
             column.style.width = '';
         });
         root.querySelectorAll(':is(th, td)[data-col-key]').forEach(cell => {
             cell.style.removeProperty('--ir-column-width');
+            cell.style.removeProperty('--ir-column-content-width');
             delete cell.dataset.columnResized;
             if (!cell.dataset.maxTextWidth) delete cell.dataset.columnCropped;
         });

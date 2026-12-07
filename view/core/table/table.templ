@@ -448,12 +448,17 @@ templ (c *Table) TableContent() {
 						}
 						for _, column := range c.Columns {
 							if c.IsColumnVisible(column.GetKey()) {
-								<col data-col-key={ column.GetKey() }/>
+								<col
+									data-col-key={ column.GetKey() }
+									if column.GetMaxTextWidth() > 0 {
+										data-max-text-width
+									}
+								/>
 							}
 						}
 						<col class="ir-table-spacer-column"/>
 						if c.HasRightRowActions() {
-							<col/>
+							<col class="ir-table-actions-column"/>
 						}
 					</colgroup>
 					@c.TableHeader()

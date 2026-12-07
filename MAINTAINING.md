@@ -76,8 +76,8 @@ npx playwright test --project=chromium            # each worker starts its own e
 - **E2E workers:** global setup builds the server once, and each Playwright worker starts its own copy on a free
   port, with its own database and stored files (`test/e2e/fixtures.ts`). A spec that writes a file the server reads
   or uploads uses `e2eFilesRoot()` or `e2eTempPath()`, never a fixed path in the temp directory, or workers clash.
-- **Firefox and WebKit:** they run a subset of specs (`form`, `live_latency`, `live_widgets`); see
-  `playwright.config.ts`.
+- **Firefox and WebKit:** they run a subset of specs (`form`, `live_latency`, `live_widgets`,
+  `table_column_widths`); see `playwright.config.ts`.
 - **Flakes:** "flaky" is not a root cause. Every flake fixed in the audit hid a real bug, such as an endless reload
   loop or a lost upload.
 
