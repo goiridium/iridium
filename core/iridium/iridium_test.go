@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/panel"
 )
 
 func TestFrontendURL(t *testing.T) {
@@ -53,5 +54,22 @@ func TestServeReturnsErrorWhenItCannotStart(t *testing.T) {
 				t.Fatal("expected Serve to return an error")
 			}
 		})
+	}
+}
+
+// The startup link opens the first panel, since the site root usually serves
+// nothing; an app without panels links to the root.
+func TestStartPathIsTheFirstPanels(t *testing.T) {
+	app := &IridiumApp{}
+	if got := startPath(app); got != "" {
+		t.Fatalf("no panels: expected \"\", got %q", got)
+	}
+	mux := http.NewServeMux()
+	app.Panels = append(app.Panels,
+		panel.New(mux).ID("admin").Path("admin"),
+		panel.New(mux).ID("staff").Path("/staff"),
+	)
+	if got := startPath(app); got != "/admin" {
+		t.Fatalf("expected \"/admin\", got %q", got)
 	}
 }

@@ -150,7 +150,7 @@ func Serve(mux *http.ServeMux, app *IridiumApp) error {
 	if addr, ok := ln.Addr().(*net.TCPAddr); ok {
 		port = addr.Port
 	}
-	frontEndURL := frontendURL(app.Config.AppHost, strconv.Itoa(port))
+	frontEndURL := frontendURL(app.Config.AppHost, strconv.Itoa(port)) + startPath(app)
 
 	if app.Config.ShowStartupBanner {
 		if port != startPort && startPort != 0 {
@@ -223,6 +223,16 @@ func frontendURL(host string, port string) string {
 		return scheme + "://" + host
 	}
 	return scheme + "://" + net.JoinHostPort(host, port)
+}
+
+// startPath is the path the startup link opens: the first panel's (such as
+// "/admin"), since the site root usually serves nothing, or "" for an app
+// without panels.
+func startPath(app *IridiumApp) string {
+	if len(app.Panels) == 0 {
+		return ""
+	}
+	return app.Panels[0].GetPath()
 }
 
 func printStartupBanner(frontEndURL string, additionalMsg string) {
