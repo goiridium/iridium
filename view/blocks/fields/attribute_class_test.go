@@ -33,9 +33,9 @@ func renderComponent(t *testing.T, component templ.Component) string {
 // A textarea spread Attributes after its own class, so a passed class became
 // a second class attribute, which the browser ignores.
 func TestTextAreaMergesAPassedClass(t *testing.T) {
-	concrete := fields.NewTextAreaConcrete("Notes").Attributes(templ.Attributes{"class": "font-mono", "data-test": "notes"})
+	concrete := fields.NewTextAreaConcrete("Notes").Attributes(templ.Attributes{"class": "app-notes", "data-test": "notes"})
 	tag := openingTag(t, renderComponent(t, NewTextArea(concrete).Component()), `<textarea[^>]*>`)
-	if strings.Count(tag, "class=") != 1 || !strings.Contains(tag, `class="ir-textarea font-mono"`) {
+	if strings.Count(tag, "class=") != 1 || !strings.Contains(tag, `class="ir-textarea app-notes"`) {
 		t.Fatalf("want one class attribute with both classes, got %s", tag)
 	}
 	if !strings.Contains(tag, `data-test="notes"`) {
@@ -45,9 +45,9 @@ func TestTextAreaMergesAPassedClass(t *testing.T) {
 
 // The range input has no class of its own, so a passed class lands once.
 func TestRangeKeepsAPassedClass(t *testing.T) {
-	concrete := fields.NewRangeConcrete("Volume").Attributes(templ.Attributes{"class": "accent-red-500"})
+	concrete := fields.NewRangeConcrete("Volume").Attributes(templ.Attributes{"class": "app-volume"})
 	tag := openingTag(t, renderComponent(t, NewRange(concrete).Component()), `<input type="range"[^>]*>`)
-	if strings.Count(tag, "class=") != 1 || !strings.Contains(tag, `class="accent-red-500"`) {
+	if strings.Count(tag, "class=") != 1 || !strings.Contains(tag, `class="app-volume"`) {
 		t.Fatalf("want the passed class once, got %s", tag)
 	}
 }
@@ -57,17 +57,17 @@ func TestRangeKeepsAPassedClass(t *testing.T) {
 // requests, a filter's @change) stay on the hidden input.
 func TestCustomSelectPutsAPassedClassOnItsControl(t *testing.T) {
 	for _, multiple := range []bool{false, true} {
-		concrete := fields.NewSelectConcrete("tags").Attributes(templ.Attributes{"class": "w-64", "data-test": "tags"})
+		concrete := fields.NewSelectConcrete("tags").Attributes(templ.Attributes{"class": "app-tags", "data-test": "tags"})
 		if multiple {
 			concrete.Multiple()
 		}
 		markup := renderComponent(t, NewSelect(concrete).Component())
 		trigger := openingTag(t, markup, `<div class="[^"]*ir-select-trigger[^"]*"[^>]*>`)
-		if !strings.Contains(trigger, ` w-64"`) {
+		if !strings.Contains(trigger, ` app-tags"`) {
 			t.Errorf("multiple %v: the trigger lacks the passed class: %s", multiple, trigger)
 		}
 		hidden := openingTag(t, markup, `<input hidden id="tags"[^>]*>`)
-		if strings.Contains(hidden, "w-64") || !strings.Contains(hidden, `data-test="tags"`) {
+		if strings.Contains(hidden, "app-tags") || !strings.Contains(hidden, `data-test="tags"`) {
 			t.Errorf("multiple %v: want the class off the hidden input and the rest on it, got %s", multiple, hidden)
 		}
 	}

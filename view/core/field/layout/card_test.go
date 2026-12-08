@@ -55,7 +55,7 @@ func TestCollapsibleCardStartsOpenUnlessStartCollapsed(t *testing.T) {
 }
 
 // RightHeader on a stacked card set data-header-position="right", whose
-// flex-row-reverse turned the card's column into a row: the header sat beside
+// row-reverse flex direction turned the card's column into a row: the header sat beside
 // the content (seen in Chromium). The position applies to lateral cards only.
 func TestHeaderPositionAppliesToLateralCardsOnly(t *testing.T) {
 	for _, c := range []struct {
