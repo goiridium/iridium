@@ -49,7 +49,7 @@ const (
 	// SidebarModern, the default, keeps the sidebar collapsed to its icons
 	// until the pointer rests beside it, then opens it over the content. It
 	// has no top bar on a desktop: the top bar's controls sit in the
-	// sidebar's bottom row.
+	// sidebar's bottom row, and the notifications bell above the user menu.
 	SidebarModern SidebarStyle = "modern"
 	// SidebarTraditional keeps the sidebar beside the content, full or
 	// collapsed to its icons, with the top bar above the content.
@@ -366,8 +366,10 @@ func (a *Panel) HideSidebarSwitcher(on ...bool) *Panel {
 // also opens while the keyboard is in it, and Escape closes it. There is no top
 // bar: the sidebar's bottom row, below the user menu, starts with a button that
 // pins the sidebar open beside the content (HideCollapser removes it), then
-// holds the top bar's controls: header actions, the theme and sidebar position
-// switchers and the notifications bell. The row shows one line and opens
+// holds the top bar's controls: header actions and the theme and sidebar
+// position switchers. The notifications bell, and header actions marked
+// Priority, sit above the user menu instead, as entries like the sidebar's
+// links. The row shows one line and opens
 // upward to show the rest when hovered or focused. The content sits inset in a
 // thin frame of the sidebar's colour, which curves into the open sidebar's
 // edge.

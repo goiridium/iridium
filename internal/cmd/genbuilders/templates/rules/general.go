@@ -143,7 +143,7 @@ func (ir *{{.Name}}Resolvable[T]) NotInFn(fn func(ctx *ctxform.Field[T]) (disall
 // callback — the dynamic counterpart of Rules(...). The returned rules are run
 // and aggregated; a Required rule surfaced here still marks the field required.
 var RulesFn = `
-// RulesFn computes this field's full rule set per request — the dynamic counterpart of Rules(...).
+// RulesFn adds rules computed for each request, run alongside the field's other rules (Required, Rules, ...); it replaces none of them. The dynamic counterpart of Rules(...).
 func (r *{{.Name}}Resolvable[T]) RulesFn(fn func(ctx *ctxform.Field[T]) []*rules.Rule) *{{.Name}}Resolvable[T] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule](fn)))
 	return r

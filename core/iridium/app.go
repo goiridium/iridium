@@ -74,7 +74,7 @@ func logEnvironment(cfg *config.IridiumConfig) {
 	if cfg.EnableInternalAsserts {
 		asserts = " internal asserts panic,"
 	}
-	logger.Warn("Iridium is running with development settings (AppEnv %s): session cookies are not Secure over plain HTTP,%s and assets are not cached. Leave AppEnv unset (EnvProduction) for a deployment.", cfg.AppEnv, asserts)
+	logger.Warn("Iridium is running with development settings (AppEnv %s): session cookies are not Secure over plain HTTP,%s and registered assets are not cached. Leave AppEnv unset (EnvProduction) for a deployment.", cfg.AppEnv, asserts)
 }
 
 // PersistedNotifications enables the authenticated notification inbox using

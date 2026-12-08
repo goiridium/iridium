@@ -26,8 +26,9 @@ func NewMenuAction(name string) *MenuAction {
 
 // NewHeaderAction builds an action for the panel's header (HeaderActions). It
 // resolves with resolvers.ActionResolver, as a page's header actions do. The
-// name is also the action's route slug (/header-actions/<slug>, any letters
-// kept); give the button its text with Label.
+// name, slugified, is also the action's route slug (/header-actions/<slug>:
+// lower case, spaces and underscores as dashes, other punctuation dropped);
+// give the button its text with Label.
 func NewHeaderAction(name string) *HeaderAction {
 	return actions.NewActionResolvableDisparate[*ctxaction.Action, *ctxaction.Action, any](name, resolvers.ActionResolver, routes.DefaultHeaderActionsPrefix)
 }

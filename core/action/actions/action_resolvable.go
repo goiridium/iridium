@@ -392,8 +392,9 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Link() *ActionRes
 
 // URL makes the action a link to url: it renders as an <a href> (in a menu
 // too) and goes there when clicked, instead of running a callback or opening
-// a modal form. The URL is used as given, so build a link into the panel with
-// page.URL or ctx.PanelPath() in URLFn; a javascript: URL is refused.
+// a modal form. The URL is used as given, so build a link into the panel in
+// URLFn from ctx.PanelPath() (a page's URL method gives its path within the
+// panel, without the panel's own path in front); a javascript: URL is refused.
 // Hidden, HiddenFn and Can still hide the link, and a disabled link has no
 // address. A bulk action's link doesn't carry the selection.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) URL(url string) *ActionResolvable[RoutingContext, ButtonContext, T] {

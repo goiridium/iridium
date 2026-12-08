@@ -24,12 +24,12 @@ type DriverRegistry struct {
 	mu sync.RWMutex
 }
 
-// GlobalRegistry holds the database SetGlobalDB was given, which Get builds
+// GlobalRegistry holds the database SetGlobalDB was given, which New builds
 // its drivers on.
 var GlobalRegistry = &DriverRegistry{}
 
-// SetGlobalDB sets the database Get builds its drivers on. Call it at startup,
-// before Get. Drivers Get handed out before keep the database they were built
+// SetGlobalDB sets the database New builds its drivers on. Call it at startup,
+// before New. Drivers New handed out before keep the database they were built
 // on.
 func SetGlobalDB(db *gorm.DB) {
 	GlobalRegistry.mu.Lock()

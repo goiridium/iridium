@@ -59,6 +59,7 @@ func (ppr *PanelPageResolvable[PageContext]) GetSlug() string {
 
 // URL resolves this page's compiled route for a request. Explicit values
 // override inherited path parameters, which is useful for previous/next links.
+// The route is relative to the panel: join it to ctx.PanelPath() for a link.
 func (ppr *PanelPageResolvable[PageContext]) URL(r *http.Request, values ...routes.Value) (string, error) {
 	return routes.Resolve(ppr.GetSlug(), r, values...)
 }

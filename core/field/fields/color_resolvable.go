@@ -499,7 +499,7 @@ func (r *ColorResolvable[T]) Rules(fns ...*rules.Rule) *ColorResolvable[T] {
 	return r
 }
 
-// RulesFn computes this field's full rule set per request — the dynamic counterpart of Rules(...).
+// RulesFn adds rules computed for each request, run alongside the field's other rules (Required, Rules, ...); it replaces none of them. The dynamic counterpart of Rules(...).
 func (r *ColorResolvable[T]) RulesFn(fn func(ctx *ctxform.Field[T]) []*rules.Rule) *ColorResolvable[T] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule](fn)))
 	return r
