@@ -18,6 +18,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fields"
+	"github.com/goiridium/iridium/core/field/layout/tabs"
 	"github.com/goiridium/iridium/core/field/layout/wizard"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -205,5 +206,32 @@ func TestAWizardStepLaysItsFieldsOutInAGrid(t *testing.T) {
 		if !item.HasClass(want) {
 			t.Errorf("%s spans %q, want %s", name, item.AttrOr("class", ""), want)
 		}
+	}
+}
+
+// FormTabs and FormWizard accepted SchemaColumns and ignored them. Each tab or
+// step without columns of its own takes the container's; one with its own
+// keeps them.
+func TestTabsAndWizardsPassTheirSchemaColumnsToTheirTabsAndSteps(t *testing.T) {
+	wizardDoc := renderWizardForm(t, form.New[wizardRenderModel](nil).Schema(
+		wizard.NewWizard[wizardRenderModel]("Wizard").SchemaColumnsFixed(3).Schema(
+			wizard.NewWizardStep[wizardRenderModel]("Basics").Schema(fields.NewInput[wizardRenderModel]("Name")),
+			wizard.NewWizardStep[wizardRenderModel]("Details").SchemaColumnsFixed(2).Schema(fields.NewInput[wizardRenderModel]("Description")),
+		)))
+	grids := wizardDoc.Find("section.ir-wizard-step-content [data-grid]")
+	if grids.Length() != 2 || !grids.Eq(0).HasClass("grid-cols-3") || !grids.Eq(1).HasClass("grid-cols-2") {
+		t.Errorf("wizard step grids %q, %q; want grid-cols-3 from the wizard, then the step's own grid-cols-2",
+			grids.Eq(0).AttrOr("class", ""), grids.Eq(1).AttrOr("class", ""))
+	}
+
+	tabsDoc := renderWizardForm(t, form.New[wizardRenderModel](nil).Schema(
+		tabs.NewTabContainer[wizardRenderModel]("Tabs").SchemaColumnsFixed(3).Schema(
+			tabs.NewTab[wizardRenderModel]("Basics").Schema(fields.NewInput[wizardRenderModel]("Name")),
+			tabs.NewTab[wizardRenderModel]("Details").SchemaColumnsFixed(2).Schema(fields.NewInput[wizardRenderModel]("Description")),
+		)))
+	grids = tabsDoc.Find(".ir-tabs-content [data-grid]")
+	if grids.Length() != 2 || !grids.Eq(0).HasClass("grid-cols-3") || !grids.Eq(1).HasClass("grid-cols-2") {
+		t.Errorf("tab grids %q, %q; want grid-cols-3 from the container, then the tab's own grid-cols-2",
+			grids.Eq(0).AttrOr("class", ""), grids.Eq(1).AttrOr("class", ""))
 	}
 }
