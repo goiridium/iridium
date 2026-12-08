@@ -1532,8 +1532,9 @@ export default () => ({
             return;
         }
 
-        const triggers = row.getAttribute?.('hx-trigger')?.split(/\s+/) ?? [];
-        if (event.key === 'Enter' && triggers.includes('row-double-click')) {
+        // A row with a double-click operation marks itself; the request
+        // itself sits on a hidden button inside the row, not on the row.
+        if (event.key === 'Enter' && row.hasAttribute?.('data-row-double-click')) {
             event.preventDefault();
             this.doubleClickTableRow({
                 currentTarget: row,
@@ -1543,6 +1544,7 @@ export default () => ({
             });
             return;
         }
+        const triggers = row.getAttribute?.('hx-trigger')?.split(/\s+/) ?? [];
         if (event.key === 'Enter' && triggers.includes('row-click')) {
             event.preventDefault();
             row.click();
