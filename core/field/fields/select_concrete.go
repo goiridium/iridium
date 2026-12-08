@@ -278,7 +278,8 @@ func (c *SelectConcrete) ColumnSpanFull(on ...bool) *SelectConcrete {
 	return c
 }
 
-// Attributes allows you to provide custom attributes applied inline to your field's element.
+// Attributes allows you to provide custom attributes applied inline to your field's hidden input, the one that
+// holds the value. A class goes on the control people see instead.
 func (c *SelectConcrete) Attributes(attributes templ.Attributes) *SelectConcrete {
 	c.AttributesMap = attributes
 	return c

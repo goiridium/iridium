@@ -3,6 +3,7 @@ package fields
 import "strconv"
 import "github.com/goiridium/iridium/core/blocks/bfield"
 import "github.com/goiridium/iridium/core/security/csp"
+import "github.com/goiridium/iridium/view/blocks"
 
 
 type TextArea struct {
@@ -21,6 +22,7 @@ templ (ta *TextArea) Component() {
         // always written there and a value that starts with a newline keeps it.
         content := "\n" + ta.GetSingleValue()
     }}
+    {{ textareaClass, textareaAttrs := blocks.MergeClass("ir-textarea", ta.GetAttributes()) }}
     @FieldWrapper(ta) {
         <textarea id={ta.GetID()}
             name={ta.GetName()}
@@ -28,7 +30,7 @@ templ (ta *TextArea) Component() {
             disabled?={ ta.IsDisabled() }
             readonly?={ ta.IsReadOnly() }
             required?={ta.IsRequired()}
-            class="ir-textarea"
+            class={ textareaClass }
             placeholder={ta.GetPlaceholder()}
             if ta.IsSpellCheckSet() {
                 spellcheck={ strconv.FormatBool(ta.IsSpellChecked()) }
@@ -42,7 +44,7 @@ templ (ta *TextArea) Component() {
             if ta.GetRows() > 0 {
                 rows={ta.GetRows()}
             }
-            {csp.WithHTMXNonce(ctx, withValidationAttrs(ta, ta.GetAttributes()))...}
+            {csp.WithHTMXNonce(ctx, withValidationAttrs(ta, textareaAttrs))...}
         >{ content }</textarea>
     }
 
