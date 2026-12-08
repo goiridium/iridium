@@ -34,6 +34,26 @@ func TestFormConfirmationDefaults(t *testing.T) {
 	}
 }
 
+// A form read RequiresConfirmationFn, ConfirmationTitleFn and
+// ConfirmationMessageFn with GetStatic when it rendered, so the Fn variants
+// only took effect on submit.
+func TestFormConfirmationFnVariantsResolveWhenTheFormRenders(t *testing.T) {
+	batch.RegisterUserType[TestForm]()
+
+	f := form.New[TestForm](driver).
+		RequiresConfirmationFn(func(*ctxform.FormSubmit[TestForm]) bool { return true }).
+		ConfirmationTitleFn(func(*ctxform.FormSubmit[TestForm]) string { return "Publish?" }).
+		ConfirmationMessageFn(func(*ctxform.FormSubmit[TestForm]) string { return "Everyone will see it." })
+	concrete := f.Resolve(basicEmptyCtx())
+
+	if !concrete.RequiresConfirmationBool {
+		t.Fatal("RequiresConfirmationFn returned true, but the rendered form needs no confirmation")
+	}
+	if concrete.ConfirmationTitleStr != "Publish?" || concrete.ConfirmationMessageStr != "Everyone will see it." {
+		t.Fatalf("rendered confirmation %q / %q, want the Fn values", concrete.ConfirmationTitleStr, concrete.ConfirmationMessageStr)
+	}
+}
+
 func TestFormConfirmationCopyKeepsFooterState(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
