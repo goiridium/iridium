@@ -106,6 +106,9 @@ export function registerThemeSwitcher(Alpine, {
             clear: clearTheme,
         };
         Alpine.store('theme', themeStore);
+        // Alpine keeps a reactive copy; writes must go through it so bindings
+        // on $store.theme.current update.
+        themeStore = Alpine.store('theme') || themeStore;
     }
 
     documentRef.body?.addEventListener(THEME_EVENT, event => {

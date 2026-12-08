@@ -56,7 +56,7 @@ test('theme switcher restores a registered client preference', () => {
 
     const stores = new Map();
     const Alpine = {
-        store(name, value) { stores.set(name, value); },
+        store(name, value) { return value === undefined ? stores.get(name) : stores.set(name, value); },
     };
     const manager = registerThemeSwitcher(Alpine, env);
 
@@ -305,4 +305,25 @@ test('theme switcher leaves the link alone when it already has the saved theme',
     env.windowRef.Iridium.setTheme('ocean');
     assert.equal(env.link.href, '/static/registered/app/ocean.css');
     assert.equal(env.link.hrefSets, 1);
+});
+
+// Alpine.store wraps the object it is given in a reactive proxy. The switcher
+// kept writing `current` on its own object, so the theme changed but nothing
+// bound to $store.theme.current (a picker's pressed state) ever updated.
+test('theme switcher updates the store Alpine registered', () => {
+    const env = environment();
+    const stores = new Map();
+    const Alpine = {
+        store(name, value) {
+            if (value === undefined) return stores.get(name);
+            stores.set(name, { ...value });
+        },
+    };
+    const manager = registerThemeSwitcher(Alpine, env);
+
+    manager.setTheme('ocean');
+    assert.equal(Alpine.store('theme').current, 'ocean');
+
+    manager.clearTheme();
+    assert.equal(Alpine.store('theme').current, '');
 });
