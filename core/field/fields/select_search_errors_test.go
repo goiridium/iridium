@@ -25,3 +25,19 @@ func TestSearchResultsUsingReportsCallbackErrors(t *testing.T) {
 		t.Fatalf("callback error was swallowed; options %v", options)
 	}
 }
+
+// SearchResultsUsingUnordered returned the whole map for every search.
+func TestSearchResultsUsingUnorderedFiltersBySearch(t *testing.T) {
+	field := NewSelect[searchErrorModel]("Owner").SearchResultsUsingUnordered(map[string]string{
+		"ada": "Ada Lovelace", "alan": "Alan Turing", "grace": "Grace Hopper",
+	})
+	for search, want := range map[string]int{"": 3, "  ": 3, "lovelace": 1, "A": 3, "hop": 1, "zzz": 0} {
+		options, err := field.SearchResultsCallback(&ctxform.SelectSearch{Search: search})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := len(options.Keys()); got != want {
+			t.Errorf("search %q: %d results %v, want %d", search, got, options.Keys(), want)
+		}
+	}
+}

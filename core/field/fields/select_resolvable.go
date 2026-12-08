@@ -2,6 +2,7 @@ package fields
 
 import (
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/a-h/templ"
@@ -213,9 +214,22 @@ func (s *SelectResolvable[T]) DisabledOptionsFn(fn func(ctx *ctxform.Field[T]) [
 	return s
 }
 
+// SearchResultsUsingUnordered makes the select search options on the server:
+// a search returns the options whose label contains the search text, ignoring
+// case, in no particular order. An empty search returns them all.
 func (s *SelectResolvable[T]) SearchResultsUsingUnordered(options map[string]string) *SelectResolvable[T] {
 	s.SearchResultsUsing(func(ctx *ctxform.SelectSearch) ([]collections.Pair[string, string], error) {
-		return collections.PairsFromMapUnordered(options), nil
+		search := strings.ToLower(strings.TrimSpace(ctx.Search))
+		if search == "" {
+			return collections.PairsFromMapUnordered(options), nil
+		}
+		matches := make(map[string]string)
+		for key, label := range options {
+			if strings.Contains(strings.ToLower(label), search) {
+				matches[key] = label
+			}
+		}
+		return collections.PairsFromMapUnordered(matches), nil
 	})
 	return s
 }
