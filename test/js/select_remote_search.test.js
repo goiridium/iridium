@@ -36,3 +36,34 @@ test('remote search triggers its HTMX relay through the current event API', asyn
         else globalThis.htmx = previousHtmx;
     }
 });
+
+test('remote search waits the debounce the server configured', async () => {
+    const calls = [];
+    const previousDocument = globalThis.document;
+    const previousHtmx = globalThis.htmx;
+    globalThis.document = {
+        getElementById() { return null; },
+        dispatchEvent(event) { calls.push(event.type); },
+    };
+    delete globalThis.htmx;
+
+    try {
+        const component = select();
+        component.$refs = {};
+        component.applyServerConfig({ id: 'PersonID', remoteSearchDebounceMs: 20 });
+        component.scheduleRemoteSearch();
+        await new Promise(resolve => setTimeout(resolve, 80));
+        assert.deepEqual(calls, ['iridium-search-PersonID']);
+
+        calls.length = 0;
+        component.applyServerConfig({ id: 'PersonID', remoteSearchDebounceMs: 1000 });
+        component.scheduleRemoteSearch();
+        await new Promise(resolve => setTimeout(resolve, 80));
+        clearTimeout(component._remoteTimer);
+        assert.deepEqual(calls, []);
+    } finally {
+        if (previousDocument === undefined) delete globalThis.document;
+        else globalThis.document = previousDocument;
+        if (previousHtmx !== undefined) globalThis.htmx = previousHtmx;
+    }
+});

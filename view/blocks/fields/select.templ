@@ -39,6 +39,7 @@ templ (s *Select) Component() {
                 TableFilter     bool     `json:"tableFilter"`
                 ReadOnly        bool     `json:"readOnly"`
                 Disabled        bool     `json:"disabled"`
+                RemoteSearchDebounceMs uint `json:"remoteSearchDebounceMs"`
             }
             config, _ := json.Marshal(selectConfig{
                 ID: id,
@@ -56,6 +57,7 @@ templ (s *Select) Component() {
                 TableFilter:     s.IsTableFilter(),
                 ReadOnly:        s.IsReadOnly(),
                 Disabled:        s.IsDisabled(),
+                RemoteSearchDebounceMs: s.GetRemoteSearchDebounceMs(),
             })
     }}
     @FieldWrapper(s) {
