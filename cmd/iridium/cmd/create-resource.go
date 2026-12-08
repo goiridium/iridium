@@ -23,7 +23,7 @@ import (
 )
 
 // resourceNamePattern accepts the names that make a plain directory under
-// ./iridium/resources and a conventional Go package name.
+// the resources directory and a conventional Go package name.
 var resourceNamePattern = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
 // templateIdentifiers are the package names the resource templates use; a
@@ -41,7 +41,8 @@ var CreateResourceCmd = &cobra.Command{
 ModelPath is the Go file that declares the model struct (default
 ./models/<modelname>.go) and ResourceName the resource's package (default the
 model name in lower case). The files are written to
-./iridium/resources/<ResourceName>_resource.`,
+<dir>/resources/<ResourceName>_resource, where --dir is the path given to
+init (default ./iridium).`,
 	Args: cobra.RangeArgs(1, 3),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		modelName := args[0]
@@ -75,7 +76,11 @@ model name in lower case). The files are written to
 			importSpec = qualifier + " " + importSpec
 		}
 
-		resourceDir := filepath.Join("./iridium/resources", resourceName+"_resource")
+		baseDir, err := cmd.Flags().GetString("dir")
+		if err != nil {
+			return err
+		}
+		resourceDir := filepath.Join(baseDir, "resources", resourceName+"_resource")
 
 		// Templates for each file
 		files := []struct{ name, template string }{
@@ -129,6 +134,7 @@ model name in lower case). The files are written to
 
 func init() {
 	CreateResourceCmd.Flags().Bool("force", false, "overwrite the resource's files when they already exist")
+	CreateResourceCmd.Flags().String("dir", "./iridium", "the Iridium directory, the path given to init; the resource is written under its resources directory")
 }
 
 // modelPackage reads the file that declares the model and returns the import
