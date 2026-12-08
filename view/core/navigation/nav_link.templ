@@ -213,10 +213,14 @@ templ NavLinkAnchor(config *coreNav.NavLink, url templ.SafeURL) {
 	}
 }
 
-func subUrlList(menu *coreNav.NavLinkGroup) string {
+// subUrlList is the group's sub-link URLs as a JSON array, read by script. It
+// is marked safe because templ sanitizes any attribute named like a URL: a
+// JSON array holding an absolute link starts `["https:`, which templ.URL
+// would refuse whole. Each URL in it is a navigation link the panel built.
+func subUrlList(menu *coreNav.NavLinkGroup) templ.SafeURL {
     js, err := templ.JSONString(menu.SubURLs())
     if err != nil {
         return ""
     }
-    return js
+    return templ.SafeURL(js)
 }
