@@ -53,3 +53,29 @@ func TestCollapsibleCardStartsOpenUnlessStartCollapsed(t *testing.T) {
 		}
 	}
 }
+
+// RightHeader on a stacked card set data-header-position="right", whose
+// flex-row-reverse turned the card's column into a row: the header sat beside
+// the content (seen in Chromium). The position applies to lateral cards only.
+func TestHeaderPositionAppliesToLateralCardsOnly(t *testing.T) {
+	for _, c := range []struct {
+		name          string
+		inline, aside bool
+		want          bool
+	}{
+		{"stacked", false, false, false},
+		{"inline", true, false, true},
+		{"aside", false, true, true},
+	} {
+		card := corelayout.NewCardConcrete("Details")
+		card.HeaderPositionStr = "right"
+		card.InlineBool, card.AsideBool = c.inline, c.aside
+		var rendered bytes.Buffer
+		if err := NewCard(card).Component().Render(context.Background(), &rendered); err != nil {
+			t.Fatalf("render card: %v", err)
+		}
+		if got := strings.Contains(rendered.String(), `data-header-position="right"`); got != c.want {
+			t.Errorf("%s card: data-header-position rendered = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
