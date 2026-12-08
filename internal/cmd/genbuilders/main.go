@@ -156,7 +156,7 @@ func builderConfigs() []FieldConfig {
 		// length or other formats can't tell colours apart (each always fails
 		// or always passes).
 		{Name: "Color", FilePath: "core/field/fields/color_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string"}, ExcludeRules: []string{"Email", "MaxLength", "MinLength", "ExactLength", "LengthBetween", "Alpha", "AlphaNumeric", "AlphaDash", "Ascii", "IPAddress", "IPAddressWithPort", "JSON", "Lowercase", "Uppercase"}},
-		{Name: "Select", FilePath: "core/field/fields/select_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "array", "string"}, ExcludeRules: []string{"ArrayCountBetween"}}, // hand-written: also sets the client selection guard
+		{Name: "Select", FilePath: "core/field/fields/select_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "array", "string"}, ExcludeRules: []string{"ArrayCountBetween"}, ExcludeBuilders: []string{"Attributes"}}, // hand-written: ArrayCountBetween also sets the client selection guard; Attributes says where a class goes
 		{Name: "Switch", FilePath: "core/field/fields/switch_resolvable.go", TemplateType: TemplateResolvableFormFields, StateCheck: "bool", State: "bool", RuleGroups: []string{"general", "bool"}},
 		{Name: "TextArea", FilePath: "core/field/fields/text_area_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string"}, ExcludeRules: []string{"MaxLength", "MinLength"}},
 
@@ -165,7 +165,7 @@ func builderConfigs() []FieldConfig {
 		// resolved components. Component-specific builders (Placeholder,
 		// options, icons, etc.) are hand-written next to the generated block.
 		{Name: "Input", FilePath: "core/field/fields/input_concrete.go", TemplateType: TemplateConcreteFormBuilders},
-		{Name: "Select", FilePath: "core/field/fields/select_concrete.go", TemplateType: TemplateConcreteFormBuilders, ExcludeBuilders: []string{"DefaultValue"}},
+		{Name: "Select", FilePath: "core/field/fields/select_concrete.go", TemplateType: TemplateConcreteFormBuilders, ExcludeBuilders: []string{"DefaultValue", "Attributes"}},
 		{Name: "SelectNative", FilePath: "core/field/fields/select_native_concrete.go", TemplateType: TemplateConcreteFormBuilders},
 		{Name: "Switch", FilePath: "core/field/fields/switch_concrete.go", TemplateType: TemplateConcreteFormBuilders},
 		{Name: "Radio", FilePath: "core/field/fields/radio_concrete.go", TemplateType: TemplateConcreteFormBuilders},
