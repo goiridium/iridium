@@ -35,6 +35,9 @@ export const select = () => ({
     maxCount: 0,
     tableFilter: false,
     disabled: false,
+    // How long a remote search waits after the last keystroke, from the
+    // field's RemoteSearchDebounce (or the app's InputDebounceMs).
+    remoteSearchDebounceMs: 300,
     search: '',
     open: false,
     rendered: false,
@@ -95,6 +98,9 @@ export const select = () => ({
         this.maxCount = Number.isInteger(config.maxCount) ? config.maxCount : 0;
         this.tableFilter = config.tableFilter || false;
         this.disabled = config.disabled || false;
+        if (Number.isInteger(config.remoteSearchDebounceMs) && config.remoteSearchDebounceMs >= 0) {
+            this.remoteSearchDebounceMs = config.remoteSearchDebounceMs;
+        }
         this.syncHiddenInputs();
 
         return true;
@@ -310,7 +316,7 @@ export const select = () => ({
                 return;
             }
             document.dispatchEvent(new CustomEvent(eventName));
-        }, 300);
+        }, this.remoteSearchDebounceMs);
     },
 
     toggleOpen() {

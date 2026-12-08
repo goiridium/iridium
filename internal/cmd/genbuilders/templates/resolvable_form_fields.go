@@ -239,7 +239,7 @@ func (r *{{.Name}}Resolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T
 	return r
 }
 
-// Attributes allows you to provide custom attributes applied inline to your field's <input/> element. On a Live
+{{if not (.ExcludedBuilder "Attributes")}}// Attributes allows you to provide custom attributes applied inline to your field's <input/> element. On a Live
 // field they win over the live attributes Iridium adds (hx-trigger, say), so you can change how it refreshes. A
 // class joins the element's own classes.
 func (r *{{.Name}}Resolvable[T]) Attributes(attributes templ.Attributes) *{{.Name}}Resolvable[T] {
@@ -247,7 +247,7 @@ func (r *{{.Name}}Resolvable[T]) Attributes(attributes templ.Attributes) *{{.Nam
 	return r
 }
 
-// AttributesFn is a callback wrapper for Attributes
+{{end}}// AttributesFn is a callback wrapper for Attributes
 func (r *{{.Name}}Resolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) templ.Attributes) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r

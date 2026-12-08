@@ -65,9 +65,11 @@ func warnOnUnsavedChangesEnabled[FS ctxbase.CustomContext](o *definitionOptions[
 
 // resolveDefinitionSettings resolves a form's settings for a request.
 func resolveDefinitionSettings[FS ctxbase.CustomContext](ctx FS, o *definitionOptions[FS], actionable *traits.Actionable, operation string) FormDefinitionSettings {
-	requiresConfirmation := o.RequiresConfirmationBool.GetStatic()
-	confirmationTitle := o.ConfirmationTitleStr.GetStatic()
-	confirmationMessage := o.ConfirmationMessageStr.GetStatic()
+	// The Fn variants resolve here too, not only on submit, so a view sees
+	// the confirmation the submit will ask for.
+	requiresConfirmation := o.RequiresConfirmationBool.Get(ctx)
+	confirmationTitle := o.ConfirmationTitleStr.Get(ctx)
+	confirmationMessage := o.ConfirmationMessageStr.Get(ctx)
 	if requiresConfirmation {
 		if confirmationTitle == "" {
 			confirmationTitle = i18n.T(ctx, defaultConfirmationTitleKey)

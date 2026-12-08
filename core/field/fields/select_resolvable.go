@@ -2,6 +2,7 @@ package fields
 
 import (
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/a-h/templ"
@@ -213,9 +214,22 @@ func (s *SelectResolvable[T]) DisabledOptionsFn(fn func(ctx *ctxform.Field[T]) [
 	return s
 }
 
+// SearchResultsUsingUnordered makes the select search options on the server:
+// a search returns the options whose label contains the search text, ignoring
+// case, in no particular order. An empty search returns them all.
 func (s *SelectResolvable[T]) SearchResultsUsingUnordered(options map[string]string) *SelectResolvable[T] {
 	s.SearchResultsUsing(func(ctx *ctxform.SelectSearch) ([]collections.Pair[string, string], error) {
-		return collections.PairsFromMapUnordered(options), nil
+		search := strings.ToLower(strings.TrimSpace(ctx.Search))
+		if search == "" {
+			return collections.PairsFromMapUnordered(options), nil
+		}
+		matches := make(map[string]string)
+		for key, label := range options {
+			if strings.Contains(strings.ToLower(label), search) {
+				matches[key] = label
+			}
+		}
+		return collections.PairsFromMapUnordered(matches), nil
 	})
 	return s
 }
@@ -436,6 +450,15 @@ func (i *SelectResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		SelectBlockResolvable:   i.SelectBlockResolvable.Clone(),
 	}
 	return copied
+}
+
+// Attributes allows you to provide custom attributes applied inline to your field's <input/> element. On a Live
+// field they win over the live attributes Iridium adds (hx-trigger, say), so you can change how it refreshes. A
+// class joins the element's own classes. On Iridium's own select (without Native) the input that holds the value is
+// hidden, so a class goes on the control people see instead, and the other attributes stay on the hidden input.
+func (r *SelectResolvable[T]) Attributes(attributes templ.Attributes) *SelectResolvable[T] {
+	tools.SetFieldValue(&r.AttributesMap, attributes)
+	return r
 }
 
 // GENERATED METHODS - DO NOT EDIT MANUALLY
@@ -670,14 +693,6 @@ func (r *SelectResolvable[T]) ColumnSpanFull(on ...bool) *SelectResolvable[T] {
 // one column otherwise.
 func (r *SelectResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) bool) *SelectResolvable[T] {
 	tools.SetFieldValue(&r.ColumnSpanMap, fieldutil.ColumnSpanFullWhen(full))
-	return r
-}
-
-// Attributes allows you to provide custom attributes applied inline to your field's <input/> element. On a Live
-// field they win over the live attributes Iridium adds (hx-trigger, say), so you can change how it refreshes. A
-// class joins the element's own classes.
-func (r *SelectResolvable[T]) Attributes(attributes templ.Attributes) *SelectResolvable[T] {
-	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
 
@@ -938,7 +953,7 @@ func (r *SelectResolvable[T]) Rules(fns ...*rules.Rule) *SelectResolvable[T] {
 	return r
 }
 
-// RulesFn computes this field's full rule set per request — the dynamic counterpart of Rules(...).
+// RulesFn adds rules computed for each request, run alongside the field's other rules (Required, Rules, ...); it replaces none of them. The dynamic counterpart of Rules(...).
 func (r *SelectResolvable[T]) RulesFn(fn func(ctx *ctxform.Field[T]) []*rules.Rule) *SelectResolvable[T] {
 	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule](fn)))
 	return r

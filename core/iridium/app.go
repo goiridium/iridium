@@ -35,12 +35,17 @@ func NewApp(cfgs ...*config.IridiumConfig) *IridiumApp {
 	} else {
 		cfg = config.New()
 	}
+	// A centre the previous app installed must not leak into this one, but
+	// one the program set itself with notification.SetPersistedCentre, before
+	// NewApp, stays.
+	if App != nil && App.persistedNotifications != nil {
+		notification.SetPersistedCentre(nil)
+	}
 	App = &IridiumApp{
 		Panels:          make([]*panel.Panel, 0),
 		StandalonePages: make([]page.IPage, 0),
 	}
 	form.SetDefaultFormSuccessNotification(nil)
-	notification.SetPersistedCentre(nil)
 	App.setConfig(cfg)
 	logger.SetEnabled(cfg.EnableInternalLogging)
 	logger.SetLevel(cfg.InternalLogLevel)
@@ -69,7 +74,7 @@ func logEnvironment(cfg *config.IridiumConfig) {
 	if cfg.EnableInternalAsserts {
 		asserts = " internal asserts panic,"
 	}
-	logger.Warn("Iridium is running with development settings (AppEnv %s): session cookies are not Secure over plain HTTP,%s and assets are not cached. Leave AppEnv unset (EnvProduction) for a deployment.", cfg.AppEnv, asserts)
+	logger.Warn("Iridium is running with development settings (AppEnv %s): session cookies are not Secure over plain HTTP,%s and registered assets are not cached. Leave AppEnv unset (EnvProduction) for a deployment.", cfg.AppEnv, asserts)
 }
 
 // PersistedNotifications enables the authenticated notification inbox using

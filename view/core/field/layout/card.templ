@@ -26,6 +26,9 @@ templ (s *Card) Component() {
         }
 
         canCollapse := s.CollapsibleBool && !s.InlineBool && !s.AsideBool
+        // data-header-position (below) is set only on a lateral card: the
+        // header goes left or right of the content there, while a stacked
+        // card keeps it above.
         // A collapsible card starts open unless StartCollapsed; other cards
         // are always open.
         startExpanded, _ := json.Marshal(!(canCollapse && s.StartCollapsedBool))
@@ -34,7 +37,9 @@ templ (s *Card) Component() {
     <div data-form-card
         data-inline={ s.InlineBool }
         data-aside={ s.AsideBool }
-        data-header-position={ s.HeaderPositionStr }
+        if s.InlineBool || s.AsideBool {
+            data-header-position={ s.HeaderPositionStr }
+        }
         data-expanded={ string(startExpanded) }
         x-data="global_form_card"
         @iridium:validation-error-visible="openFromValidationError"

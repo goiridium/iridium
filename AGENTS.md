@@ -31,7 +31,7 @@ go get -tool github.com/goiridium/iridium/cmd/iridium
 | Command | What it does |
 |---|---|
 | `iridium init [path]` | Writes `<path>/panels/admin_panel.go` (default path `./iridium`): the admin panel, its middleware, login page and user menu. With `--agents` (the default) it also writes AGENTS.md and CLAUDE.md at the Go module's root, as `make:agents` does |
-| `iridium make:resource Model [ModelPath] [Package]` | Scaffolds list, view, create and edit pages for a model in `./iridium/resources/<package>_resource` (the model's file, `./models/<model>.go` by default, gives its import path). The table's columns and the forms' fields come out empty for you to fill in. `--force` overwrites |
+| `iridium make:resource Model [ModelPath] [Package]` | Scaffolds list, view, create and edit pages for a model in `<dir>/resources/<package>_resource`; `--dir` is the path given to `init` (default `./iridium`). The model's file (`./models/<model>.go` by default) gives its import path. The table's columns and the forms' fields come out empty for you to fill in. `--force` overwrites |
 | `iridium make:agents [path]` | Writes this guide for the installed version as AGENTS.md, and a CLAUDE.md importing it, at the module's root. An existing AGENTS.md or CLAUDE.md is kept, and the guide goes into `iridium_agents.md` or `iridium_claude.md` beside it; `--force` overwrites them |
 | `go generate ./...` | Writes each package's alias file (`*_iridium.go`) from its `go:generate` line; see [Generated aliases](#generated-aliases) |
 | `iridium prune:aliases ./...` | Strips the alias helpers nothing uses, so packages compile several times faster. `--dry-run` lists them first |

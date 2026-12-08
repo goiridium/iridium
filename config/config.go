@@ -24,8 +24,8 @@ type IridiumConfig struct {
 	// AppDescription is the line under AppName in the navigation header. Empty
 	// (the default) shows no line.
 	AppDescription string
-	// AppIcon specifies the icon for your application. If you don't provide a an image, Iridium will fallback to your icon.
-	// The default is IridiumMark.
+	// AppIcon is the icon in the navigation header, beside AppName, on every panel that sets no NavTopIcon of its
+	// own. The default is IridiumMark.
 	AppIcon *icon.Icon
 	// AppKey is the secret key used to sign and authenticate session cookies.
 	// This is provided as the first argument to gorrila/sessions NewCookieStore method
@@ -116,7 +116,7 @@ type IridiumConfig struct {
 	HTMXPreload bool
 
 	// AnimationMode controls the amount of motion used by Iridium's UI.
-	// Full and Reduced are opt-in modes; None preserves the no-motion default.
+	// Full is the default; Reduced tones motion down and None turns it off.
 	// A user's prefers-reduced-motion setting always takes precedence over
 	// this value.
 	AnimationMode enum.AnimationMode
@@ -141,10 +141,12 @@ type IridiumConfig struct {
 	// This is a good location to call out to additional JS scripts, inject meta-data information, styles, etc.
 	// CAUTION: This is rendered through templ.Raw. There is no content escaping here. Make sure what you're putting
 	// here is safe. Do not allow this to be set from content sourced from your users! XSS attack vector.
-	// In CSP mode, the nonce is auto-applied to any <script> tags
+	// In CSP mode, the nonce is auto-applied to any <script> and <style> tags
 	RootTags []string
 
-	// LocalAssetsPath allows you to override the default location of your application's static assets.
+	// LocalAssetsPath is the directory Iridium serves its own static assets from when they are read from disk
+	// instead of the embedded bundle, which only Iridium's internal network.DebugLocalFiles does (for work on
+	// Iridium's CSS and JS). An app serves the embedded bundle and doesn't need to set it.
 	LocalAssetsPath string
 
 	// RootFileStoragePath is the path to store uploaded files. This path is used by Iridium's default FileUploader.

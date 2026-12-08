@@ -29,11 +29,16 @@ func (w *WizardConcrete) Component() templ.Component {
 
 // GetSteps returns the wizard's visible children typed as steps.  Non-step
 // entries are filtered out so the view doesn't have to type-assert
-// inline, and a hidden step is left out of the step list altogether.
+// inline, and a hidden step is left out of the step list altogether. A step
+// without SchemaColumns of its own takes the wizard's.
 func (w *WizardConcrete) GetSteps() []*WizardStepConcrete {
 	out := make([]*WizardStepConcrete, 0, len(w.Fields))
 	for _, f := range w.Fields {
 		if step, ok := f.(*WizardStepConcrete); ok && !step.HiddenBool {
+			// The wizard's SchemaColumns lay out every step that sets none.
+			if len(step.GridColumnMap) == 0 && len(w.GridColumnMap) > 0 {
+				step.GridColumnMap = w.GridColumnMap
+			}
 			out = append(out, step)
 		}
 	}

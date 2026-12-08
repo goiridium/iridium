@@ -23,12 +23,14 @@ var (
 	gatesMu sync.RWMutex
 )
 
-// DefineGate defines a global gate (Laravel Gate::define)
+// DefineGate defines a global gate (Laravel Gate::define). Defining a name
+// twice panics, whenever it happens: in an init function, before NewApp, the
+// second gate would otherwise replace the first without a word.
 func DefineGate(name string, fn GateFunc) {
 	gatesMu.Lock()
 	defer gatesMu.Unlock()
-	if gates[name] != nil {
-		logger.Assert("Gate '%s' already defined", name)
+	if _, defined := gates[name]; defined {
+		panic(fmt.Sprintf("gate %q is already defined: give each gate its own name", name))
 	}
 	gates[name] = fn
 }

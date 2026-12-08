@@ -214,3 +214,29 @@ func TestATypedGateTreatsEveryTypedNilUserAsNoUser(t *testing.T) {
 		t.Fatalf("a typed nil user reached the gate as a user (callback ran: %v)", called)
 	}
 }
+
+// A second DefineGate for a name only asserted, and asserts are off before
+// NewApp, so a gate defined twice in init functions silently replaced the
+// first. It panics, and the first gate stays.
+func TestDefiningAGateTwicePanics(t *testing.T) {
+	t.Cleanup(func() {
+		gatesMu.Lock()
+		delete(gates, "gate-test-twice")
+		gatesMu.Unlock()
+	})
+	DefineGate("gate-test-twice", func(ctxbase.CustomContext, ...any) bool { return true })
+	func() {
+		defer func() {
+			if recover() == nil {
+				t.Error("defining the gate a second time did not panic")
+			}
+		}()
+		DefineGate("gate-test-twice", func(ctxbase.CustomContext, ...any) bool { return false })
+	}()
+	gatesMu.RLock()
+	first := gates["gate-test-twice"]
+	gatesMu.RUnlock()
+	if first == nil || !first(nil) {
+		t.Error("the second definition replaced the first")
+	}
+}

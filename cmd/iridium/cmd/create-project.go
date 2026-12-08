@@ -2,8 +2,10 @@ package cmd
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -33,6 +35,13 @@ it asks first; --agents=true or --agents=false answers without asking.`,
 			projectPath = args[0]
 			agentsFallback = projectPath
 		}
+		// Refuse before asking anything: answering the agents question
+		// only to be told the panel already exists wastes the answer.
+		panelFile := filepath.Join(projectPath, "panels", "admin_panel.go")
+		if _, err := os.Stat(panelFile); err == nil {
+			return fmt.Errorf("file %s already exists", panelFile)
+		}
+
 		agents, err := cmd.Flags().GetBool("agents")
 		if err != nil {
 			return err
@@ -55,13 +64,11 @@ it asks first; --agents=true or --agents=false answers without asking.`,
 			}
 		}
 
-		// Generate admin_panel.go file
-		panelFile := filepath.Join(projectPath, "panels", "admin_panel.go")
-		if _, err := os.Stat(panelFile); err == nil {
+		// Generate admin_panel.go file, unless it appeared since the check.
+		f, err := os.OpenFile(panelFile, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+		if errors.Is(err, fs.ErrExist) {
 			return fmt.Errorf("file %s already exists", panelFile)
 		}
-
-		f, err := os.Create(panelFile)
 		if err != nil {
 			return fmt.Errorf("failed to create file: %w", err)
 		}

@@ -625,6 +625,45 @@ test('space selects the active row and enter runs its click operation', () => {
     }
 });
 
+// The row marks a double-click operation with data-row-double-click, but its
+// request sits on a hidden button, so the row's own hx-trigger never names
+// row-double-click. Enter looked there and did nothing.
+test('enter runs the active row\'s double-click operation', () => {
+    const previousDocument = globalThis.document;
+    const table = createTable();
+    const dispatched = [];
+    const target = { dispatchEvent(event) { dispatched.push(event.type); } };
+    for (const clickToSelect of [false, true]) {
+        dispatched.length = 0;
+        const row = {
+            dataset: { rowId: '7' },
+            hasAttribute: name => name === 'data-row-double-click'
+                || (clickToSelect && name === 'data-row-click-to-select'),
+            getAttribute: () => null,
+            querySelector: selector => selector === '[data-row-double-click-target]' ? target : null,
+            click() { dispatched.push('click'); },
+        };
+        table.tableRoot = {
+            querySelectorAll: selector => selector === 'tbody tr[data-row-id]' ? [row] : [],
+        };
+        table.activeRowId = '7';
+        globalThis.document = { querySelectorAll: () => [table.tableRoot] };
+        const event = {
+            key: 'Enter',
+            target: {},
+            preventDefault() { this.defaultPrevented = true; },
+        };
+
+        try {
+            table.handleRowNavigationKeydown(event);
+            assert.deepEqual(dispatched, ['row-double-click'], `clickToSelect=${clickToSelect}`);
+            assert.equal(event.defaultPrevented, true);
+        } finally {
+            globalThis.document = previousDocument;
+        }
+    }
+});
+
 test('typing while navigating rows moves input into the table search', () => {
     const previousDocument = globalThis.document;
     let focused = false;

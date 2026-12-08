@@ -7,6 +7,7 @@ import "github.com/goiridium/iridium/core/collections"
 import "encoding/json"
 import "github.com/goiridium/iridium/i18n"
 import "github.com/goiridium/iridium/core/security/csp"
+import "github.com/goiridium/iridium/view/blocks"
 
 type Select struct{
     bfield.ISelectBlock
@@ -39,6 +40,7 @@ templ (s *Select) Component() {
                 TableFilter     bool     `json:"tableFilter"`
                 ReadOnly        bool     `json:"readOnly"`
                 Disabled        bool     `json:"disabled"`
+                RemoteSearchDebounceMs uint `json:"remoteSearchDebounceMs"`
             }
             config, _ := json.Marshal(selectConfig{
                 ID: id,
@@ -56,6 +58,7 @@ templ (s *Select) Component() {
                 TableFilter:     s.IsTableFilter(),
                 ReadOnly:        s.IsReadOnly(),
                 Disabled:        s.IsDisabled(),
+                RemoteSearchDebounceMs: s.GetRemoteSearchDebounceMs(),
             })
     }}
     @FieldWrapper(s) {
@@ -134,6 +137,11 @@ templ (s *Select) Component() {
 templ (s *Select) SelectButton() {
     {{
         id := s.GetID()
+        // A class in Attributes styles the control people see; the rest of
+        // Attributes (live requests, a filter's @change) stays on the hidden
+        // input that holds the value.
+        multiClass, _ := blocks.MergeClass("ir-select-trigger multi", s.GetAttributes())
+        singleClass, _ := blocks.MergeClass("ir-select-trigger single", s.GetAttributes())
         triggerTabIndex := "0"
         if s.IsDisabled() {
             triggerTabIndex = "-1"
@@ -141,7 +149,7 @@ templ (s *Select) SelectButton() {
     }}
     if s.IsMultiple() {
         <div
-            class="ir-select-trigger multi"
+            class={ multiClass }
             id={ id + "-trigger" }
             data-select-single-line?={ s.IsSingleLine() }
             role="combobox"
@@ -212,7 +220,7 @@ templ (s *Select) SelectButton() {
         </div>
     } else {
         <div
-            class="ir-select-trigger single"
+            class={ singleClass }
             id={ id + "-trigger" }
             role="combobox"
             if s.GetLabel() != "" {
@@ -276,6 +284,7 @@ templ (s *Select) HiddenInput() {
         id := s.GetID()
         currentKeys, _ := s.GetAlpineOptions()
         initialKey, extraKeys := selectHiddenKeys(currentKeys)
+        _, hiddenAttrs := blocks.MergeClass("", s.GetAttributes())
     }}
     <input
         hidden
@@ -285,7 +294,7 @@ templ (s *Select) HiddenInput() {
         data-iridium-multiple?={ s.IsMultiple() }
         :value="keys[0] || ''"
         x-ref="hiddenInput"
-        {csp.WithHTMXNonce(ctx, s.GetAttributes())...}
+        {csp.WithHTMXNonce(ctx, hiddenAttrs)...}
     />
     if s.IsMultiple() {
         for _, key := range extraKeys {

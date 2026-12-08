@@ -16,6 +16,9 @@ func executeMakeResource(t *testing.T, args ...string) (err error) {
 		if err := CreateResourceCmd.Flags().Set("force", "false"); err != nil {
 			t.Error(err)
 		}
+		if err := CreateResourceCmd.Flags().Set("dir", "./iridium"); err != nil {
+			t.Error(err)
+		}
 	})
 	defer func() {
 		if r := recover(); r != nil {
@@ -252,5 +255,23 @@ func TestMakeResourceChecksTheModel(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "iridium")); err == nil {
 		t.Error("make:resource wrote files for a model it could not use")
+	}
+}
+
+// make:resource wrote to ./iridium/resources even after init put the panel
+// somewhere else; --dir names the directory init was given.
+func TestMakeResourceWritesUnderTheGivenDir(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	writeFile(t, filepath.Join(dir, "go.mod"), "module example.com/app\n\ngo 1.27.2\n")
+	writeFile(t, filepath.Join(dir, "models", "user.go"), userModel)
+	if err := executeMakeResource(t, "User", "--dir", "internal/admin"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "internal", "admin", "resources", "user_resource", "resource.go")); err != nil {
+		t.Errorf("make:resource --dir internal/admin wrote no resource there: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "iridium")); err == nil {
+		t.Error("make:resource --dir internal/admin still wrote under ./iridium")
 	}
 }

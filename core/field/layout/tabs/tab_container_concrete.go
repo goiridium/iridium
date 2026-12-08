@@ -32,11 +32,16 @@ func (tcc *TabContainerConcrete) Component() templ.Component {
 }
 
 // VisibleTabs returns the tabs to render, in order. A tab hidden with
-// Hidden/HiddenFn/VisibleFn gets neither a tab button nor a panel.
+// Hidden/HiddenFn/VisibleFn gets neither a tab button nor a panel. A tab
+// without SchemaColumns of its own takes the container's.
 func (tcc *TabContainerConcrete) VisibleTabs() []*TabConcrete {
 	visible := make([]*TabConcrete, 0, len(tcc.Fields))
 	for _, f := range tcc.Fields {
 		if tab, ok := f.(*TabConcrete); ok && !tab.IsHidden() {
+			// The container's SchemaColumns lay out every tab that sets none.
+			if len(tab.GridColumnMap) == 0 && len(tcc.GridColumnMap) > 0 {
+				tab.GridColumnMap = tcc.GridColumnMap
+			}
 			visible = append(visible, tab)
 		}
 	}
