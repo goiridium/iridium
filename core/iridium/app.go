@@ -35,12 +35,17 @@ func NewApp(cfgs ...*config.IridiumConfig) *IridiumApp {
 	} else {
 		cfg = config.New()
 	}
+	// A centre the previous app installed must not leak into this one, but
+	// one the program set itself with notification.SetPersistedCentre, before
+	// NewApp, stays.
+	if App != nil && App.persistedNotifications != nil {
+		notification.SetPersistedCentre(nil)
+	}
 	App = &IridiumApp{
 		Panels:          make([]*panel.Panel, 0),
 		StandalonePages: make([]page.IPage, 0),
 	}
 	form.SetDefaultFormSuccessNotification(nil)
-	notification.SetPersistedCentre(nil)
 	App.setConfig(cfg)
 	logger.SetEnabled(cfg.EnableInternalLogging)
 	logger.SetLevel(cfg.InternalLogLevel)
