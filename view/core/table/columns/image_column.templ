@@ -22,7 +22,7 @@ templ (ic *ImageColumn) Component() {
 			<img
 				class={ imageClass }
 				data-image-circle?={ ic.RoundedBool }
-				src={ ic.GetImagePath() }
+				src={ blocks.ImageSrc(ic.GetImagePath()) }
 				alt={ ic.AltPathStr }
 				{ imageAttrs... }
 			/>

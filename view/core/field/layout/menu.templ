@@ -94,7 +94,7 @@ templ (m *Menu) UserMenuComponent() {
      @m.Menu(){
         <button class="ir-menu-button">
             if m.hasAvatarImage() {
-                <img src={ m.GetAvatar() } class="ir-menu-button-avatar" alt=""/>
+                <img src={ blocks.ImageSrc(m.GetAvatar()) } class="ir-menu-button-avatar" alt=""/>
             } else {
                 // Always render *something* avatar-sized so the user menu stays
                 // clickable. In the mini sidebar / top bar the label and chevron
