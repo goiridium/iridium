@@ -229,3 +229,35 @@ func TestInitAsksAboutTheAgentGuide(t *testing.T) {
 		})
 	}
 }
+
+// init asked the agents question, then failed because admin_panel.go already
+// existed. It refuses first now, without asking.
+func TestInitRefusesAnExistingPanelBeforeAsking(t *testing.T) {
+	pretendTerminal(t, true)
+	t.Cleanup(func() {
+		InitCmd.SetIn(nil)
+		InitCmd.SetOut(nil)
+		InitCmd.Flags().Lookup("agents").Changed = false
+	})
+	resetFlag(t, InitCmd.Flags(), "agents", "true")
+	InitCmd.Flags().Lookup("agents").Changed = false
+
+	project := filepath.Join(t.TempDir(), "app")
+	panelFile := filepath.Join(project, "panels", "admin_panel.go")
+	writeFile(t, panelFile, "package panels\n")
+	var out strings.Builder
+	InitCmd.SetIn(strings.NewReader("y\n"))
+	InitCmd.SetOut(&out)
+	InitCmd.SetErr(io.Discard)
+	InitCmd.SetArgs([]string{project})
+	err := InitCmd.Execute()
+	if err == nil || !strings.Contains(err.Error(), "already exists") {
+		t.Fatalf("init over an existing panel: err = %v, want \"already exists\"", err)
+	}
+	if strings.Contains(out.String(), "[Y/n]") {
+		t.Errorf("init asked the agents question before refusing:\n%s", out.String())
+	}
+	if _, err := os.Stat(filepath.Join(project, "AGENTS.md")); err == nil {
+		t.Error("init wrote AGENTS.md although it refused")
+	}
+}
