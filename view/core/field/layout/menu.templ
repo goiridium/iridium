@@ -5,7 +5,6 @@ import "github.com/goiridium/iridium-icons/icon/icons"
 import "context"
 import "strconv"
 import "strings"
-import "fmt"
 import "github.com/goiridium/iridium/i18n"
 
 type IViewMenu interface {
@@ -71,7 +70,9 @@ templ (m *Menu) Menu() {
 					@htmx:after:request="handleActionRequestFinished($event)"
 					@iridium:confirmation-cancelled.window="handleConfirmationCancelled($event)"
 					x-ref="menuPopover"
-					{ fmt.Sprintf("%s=$refs.button", m.getXAnchorCommand())}
+					// the anchor's name carries its modifiers, so it goes in as a spread:
+					// a name built with "=value" in it fails templ's attribute-name check
+					{ templ.Attributes{m.getXAnchorCommand(): "$refs.button"}... }
 					class="ir-menu-popover"
 					x-cloak
 				>
