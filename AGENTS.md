@@ -218,6 +218,7 @@ The alias generator writes short, typed helpers for one struct into its package:
 | `SessionMaxAge`, `Cookie*`, `LoginThrottle`, `TrustedProxies` | Sessions, cookies and sign-in limits; list your proxies or every client shares one address |
 | `NotificationPosition`, `HideConnectionNotifications` | Where toasts appear; hide the "Connection lost" toasts (for a phone's web view) |
 | `BulkActionMaxSelection` | Most rows a bulk action takes (1000) |
+| `AnimationMode`, `HideLoadingBar` | How much the UI moves (full, reduced, none); hide only the bar across the top during requests (for pages that poll often) |
 
 **Languages.** Iridium ships en, fr, es, de, pt (and pt-br), ja, ko, zh (and zh-tw) and ar. Install your own
 catalogue at startup to add or drop some: `i18n.SetTranslator(i18n.NewTranslator("en", "en", i18n.Catalog{"en":

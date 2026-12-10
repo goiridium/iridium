@@ -26,16 +26,20 @@ export function createLoadingBarController(bar) {
     };
 }
 
-export function registerLoadingBar() {
-    if (document.querySelector('.ir-loading-bar')) return;
+// HideLoadingBar in the app's config marks <html> with this attribute.
+const loadingBarOff = documentRef => documentRef?.documentElement?.dataset?.iridiumLoadingBar === 'off';
 
-    const bar = document.createElement('div');
+export function registerLoadingBar(documentRef = globalThis.document) {
+    if (loadingBarOff(documentRef)) return;
+    if (documentRef.querySelector('.ir-loading-bar')) return;
+
+    const bar = documentRef.createElement('div');
     bar.className = 'ir-loading-bar';
     bar.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(bar);
+    documentRef.body.appendChild(bar);
 
     const controller = createLoadingBarController(bar);
-    trackHtmxRequests(document, controller);
+    trackHtmxRequests(documentRef, controller);
 }
 
 // Listen on the document, not the body: htmx dispatches a request's events on

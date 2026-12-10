@@ -255,6 +255,12 @@ type IridiumConfig struct {
 	// where drops are expected and short, such as an app in a phone's web
 	// view, whose server pauses each time the app goes to the background.
 	HideConnectionNotifications bool
+
+	// HideLoadingBar turns off the thin bar across the top of the page that
+	// shows while a request is in flight. Every other animation is unchanged;
+	// AnimationModeNone turns them all off. Turn it on for pages that poll or
+	// refresh live often enough that the bar would show most of the time.
+	HideLoadingBar bool
 }
 
 func (c *IridiumConfig) GetLocation() *time.Location {

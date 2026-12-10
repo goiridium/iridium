@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createLoadingBarController, trackHtmxRequests } from '../../static/js/utils/loading_bar.js';
+import { createLoadingBarController, registerLoadingBar, trackHtmxRequests } from '../../static/js/utils/loading_bar.js';
 
 test('loading bar tracks concurrent requests', () => {
     const classes = new Set();
@@ -59,4 +59,30 @@ test('loading bar ends a request whose source element was swapped out', () => {
     documentRoot.dispatchEvent(event('htmx:finally:request', { ctx }));
     documentRoot.dispatchEvent(event('htmx:finally:request', { ctx }));
     assert.equal(controller.activeCount, 0);
+});
+
+// A fake document: enough for registerLoadingBar to add its bar and listen.
+function fakeDocument(dataset = {}) {
+    const appended = [];
+    return {
+        appended,
+        documentElement: { dataset },
+        querySelector: () => null,
+        createElement: () => ({ setAttribute() {}, classList: { add() {}, remove() {}, toggle() {} } }),
+        body: { appendChild: el => appended.push(el) },
+        addEventListener() {},
+    };
+}
+
+test('loading bar adds itself to the page by default', () => {
+    const doc = fakeDocument();
+    registerLoadingBar(doc);
+    assert.equal(doc.appended.length, 1);
+});
+
+// HideLoadingBar marks <html> with data-iridium-loading-bar="off".
+test('loading bar stays off the page when the app hides it', () => {
+    const doc = fakeDocument({ iridiumLoadingBar: 'off' });
+    registerLoadingBar(doc);
+    assert.equal(doc.appended.length, 0);
 });
