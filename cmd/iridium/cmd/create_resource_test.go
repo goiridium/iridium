@@ -118,8 +118,8 @@ func TestMakeResourceDoesNotOverwriteWithoutForce(t *testing.T) {
 	}
 }
 
-// A harness for generated resources: it mounts them in a panel over slice
-// drivers and loads each of their pages.
+// A harness for generated resources: it mounts them in a panel, each over the
+// slice driver its driver.go writes, and loads each of their pages.
 const resourceHarness = `package harness_test
 
 import (
@@ -131,10 +131,7 @@ import (
 
 	"example.com/app/iridium/resources/order_resource"
 	"example.com/app/iridium/resources/user_resource"
-	"example.com/app/models"
-	"example.com/app/store/form"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/iridium"
 	"github.com/goiridium/iridium/core/panel"
 )
@@ -144,12 +141,10 @@ func TestGeneratedResources(t *testing.T) {
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 	cfg.AppEnv = config.EnvTest
-	users := []models.User{{ID: 1, Name: "Ada", Email: "ada@example.com"}}
-	orders := []form.Order{{ID: 1, Total: 12}}
 	mux := http.NewServeMux()
 	admin := panel.New(mux).ID("admin").Path("admin").PanelItems(
-		user_resource.New(slicedriver.New(&users, nil)),
-		order_resource.New(slicedriver.New(&orders, nil)),
+		user_resource.New(),
+		order_resource.New(),
 	)
 	iridium.NewApp(cfg).RegisterPanels(admin).Initialize(mux)
 
@@ -209,20 +204,15 @@ func TestMakeResourceBuildsAndServesTheResource(t *testing.T) {
 	if err := executeMakeResource(t, "Order", filepath.Join("store", "form", "order.go")); err != nil {
 		t.Fatal(err)
 	}
-	// Fill the generated view page's Details as a developer would.
-	viewFile := filepath.Join(dir, "iridium", "resources", "user_resource", "view.go")
-	generated, err := os.ReadFile(viewFile)
-	if err != nil {
-		t.Fatal(err)
-	}
-	filled := strings.Replace(string(generated), `"github.com/goiridium/iridium/core/form"`,
-		`"github.com/goiridium/iridium/core/field/display"
-	"github.com/goiridium/iridium/core/form"`, 1)
-	filled = strings.Replace(filled, "Schema()", `Schema(display.NewText[models.User]("Name"))`, 1)
-	if filled == string(generated) || !strings.Contains(filled, "display.NewText") {
-		t.Fatalf("view.go has no Details schema to fill:\n%s", generated)
-	}
-	writeFile(t, viewFile, filled)
+	// Seed each resource's records and fill the user's Details, as a
+	// developer would.
+	fill(t, filepath.Join(dir, "iridium", "resources", "user_resource", "driver.go"),
+		"var records []models.User", `var records = []models.User{{ID: 1, Name: "Ada", Email: "ada@example.com"}}`)
+	fill(t, filepath.Join(dir, "iridium", "resources", "order_resource", "driver.go"),
+		"var records []model.Order", "var records = []model.Order{{ID: 1, Total: 12}}")
+	fill(t, filepath.Join(dir, "iridium", "resources", "user_resource", "resource.go"),
+		"func Details() *UserForm {\n\treturn Form(Driver()).\n\t\tSchema()",
+		"func Details() *UserForm {\n\treturn Form(Driver()).\n\t\tSchema(DisplayText(\"Name\"))")
 
 	writeFile(t, filepath.Join(dir, "harness", "harness_test.go"), resourceHarness)
 	// The resource writes its alias helpers on go generate; none of its own
@@ -235,6 +225,19 @@ func TestMakeResourceBuildsAndServesTheResource(t *testing.T) {
 	}
 	runGo(t, dir, "vet", "./...")
 	runGo(t, dir, "test", "-count=1", "./...")
+}
+
+// fill replaces old with new in a generated file, failing if old isn't there.
+func fill(t *testing.T, path, old, new string) {
+	t.Helper()
+	generated, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(generated), old) {
+		t.Fatalf("%s has no %q to fill:\n%s", path, old, generated)
+	}
+	writeFile(t, path, strings.Replace(string(generated), old, new, 1))
 }
 
 // The model has to be an importable struct the command can find.

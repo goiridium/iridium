@@ -29,7 +29,8 @@ var resourceNamePattern = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 // templateIdentifiers are the package names the resource templates use; a
 // model package with one of these names is imported under another name.
 var templateIdentifiers = map[string]bool{
-	"ctxform": true, "driver": true, "enum": true, "form": true,
+	"ctxpanel": true, "driver": true, "slicedriver": true, "records": true,
+	"ctxform": true, "enum": true, "form": true,
 	"panel": true, "resource": true, "table": true,
 }
 
@@ -84,10 +85,8 @@ init (default ./iridium).`,
 
 		// Templates for each file
 		files := []struct{ name, template string }{
+			{"driver.go", driverTemplate},
 			{"resource.go", resourceTemplate},
-			{"view.go", viewTemplate},
-			{"create.go", createTemplate},
-			{"edit.go", editTemplate},
 		}
 
 		// The files are usually edited after the first run, so a second run
@@ -239,144 +238,92 @@ func writeTemplate(path, tpl string, data any) error {
 }
 
 // Templates
-const resourceTemplate = `//go:generate go run github.com/goiridium/iridium/cmd/alias -type={{.ModelName}} -source={{.Source}}
-package {{.Package}}
+const driverTemplate = `package {{.Package}}
 
 import (
 	"github.com/goiridium/iridium/core/driver"
-	"github.com/goiridium/iridium/core/form"
-	"github.com/goiridium/iridium/core/page/pages"
-	"github.com/goiridium/iridium/core/resource"
-	"github.com/goiridium/iridium/core/table"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
 
 	{{.ModelImport}}
 )
 
-// New is the admin section for {{.Model}}: a table of the records and pages
-// to view, create and edit one. Pass the driver that stores them, for example
-// gormdriver.New[{{.Model}}]() once gormdriver.SetGlobalDB has run, and add
-// the resource to a panel with PanelItems.
-//
-// go generate writes typed helpers for {{.Model}} into this package
-// (TextColumn("Name"), FormInput("Name"), ...); run iridium prune:aliases once
-// the code compiles. The helpers take names such as Form, Table and
-// {{.ModelName}}Resource, so don't declare those here.
-func New(d driver.IDriver[{{.Model}}]) *resource.BaseResource[{{.Model}}] {
-	view, edit := View(d), Edit(d)
-	view.HeaderActions(EditButton(edit))
-	return resource.New[{{.Model}}]("{{.TitleName}}").
-		Pages(List(d, view), view, Create(d), edit)
-}
+// records holds the {{.TitleName}} records in memory while the app runs.
+var records []{{.Model}}
 
-// List is the resource's first page: the table of records. Clicking a row
-// opens that record's view page.
-func List(d driver.IDriver[{{.Model}}], view *pages.PanelFormRecordPage[{{.Model}}]) *pages.PanelTablePage[{{.Model}}] {
-	return pages.NewPanelTablePage[{{.Model}}]("List", "", ListTable(d).ClickRecordPage(view)).
-		Title("{{.TitleName}}")
+var recordsDriver = slicedriver.New(&records, nil)
+
+// Driver is the driver every table, form and page of this resource uses.
+// Create it once and share it: the slice driver locks the slice and numbers
+// new records itself, so a second driver on the same slice would clash with
+// the first. To keep the records somewhere else, return another driver here.
+func Driver() driver.IDriver[{{.Model}}] {
+	return recordsDriver
 }
+`
+
+const resourceTemplate = `//go:generate go run github.com/goiridium/iridium/cmd/alias -type={{.ModelName}} -source={{.Source}}
+package {{.Package}}
+
+import (
+	"github.com/goiridium/iridium/core/context/ctxpanel"
+
+	{{.ModelImport}}
+)
+
+// go generate writes typed helpers for {{.Model}} into this package
+// (Table, Form, TextColumn("Name"), FormInput("Name"), ListPage, ...); run
+// iridium prune:aliases once the code compiles. Don't declare those names
+// here.
 
 // ListTable lists the records. Add a column for each field to show, for
 // example TextColumn("Name").
-func ListTable(d driver.IDriver[{{.Model}}]) *table.TableDefinition[{{.Model}}] {
-	return table.New[{{.Model}}](d).
+func ListTable() *{{.ModelName}}Table {
+	return Table(Driver()).
 		Columns()
 }
 
 // RecordForm is used by the create and edit pages. Add a field for each
 // model field to edit, for example FormInput("Name").
-func RecordForm(d driver.IDriver[{{.Model}}]) *form.FormDefinitionResolvable[{{.Model}}] {
-	return form.New[{{.Model}}](d).
+func RecordForm() *{{.ModelName}}Form {
+	return Form(Driver()).
 		Schema()
-}
-`
-
-const viewTemplate = `package {{.Package}}
-
-import (
-	"github.com/goiridium/iridium/core/driver"
-	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/form"
-	"github.com/goiridium/iridium/core/page/pages"
-
-	{{.ModelImport}}
-)
-
-// View shows one record.
-func View(d driver.IDriver[{{.Model}}]) *pages.PanelFormRecordPage[{{.Model}}] {
-	return pages.NewPanelFormRecordPage[{{.Model}}]("View", "{id}/view", Details(d)).
-		Title("{{.TitleName}}").
-		Operation(enum.FormOperationView.String()).
-		TabHidden()
 }
 
 // Details is what the view page shows. Add a display field for each value to
 // show, for example DisplayText("Name") or DisplayBadge("Status"). Display
 // fields show values and are never saved.
-func Details(d driver.IDriver[{{.Model}}]) *form.FormDefinitionResolvable[{{.Model}}] {
-	return form.New[{{.Model}}](d).
+func Details() *{{.ModelName}}Form {
+	return Form(Driver()).
 		Schema()
 }
-`
 
-const createTemplate = `package {{.Package}}
+// New is the {{.TitleName}} resource: a table of the records, and pages to
+// view, create and edit one. Add it to a panel with PanelItems.
+func New() {{.ModelName}}Resource {
+	// The edit page saves the form; the view page shows Details, with an
+	// Edit button that opens the edit page.
+	edit := EditPage(RecordForm())
+	view := ViewPage(Details()).
+		HeaderActions(
+			RecordAction("Edit").Callback(func(ctx *ctxpanel.PanelPageRecord[{{.Model}}]) error {
+				// {id} comes from the current request: on .../7/view
+				// this is .../7/edit.
+				url, err := edit.URL(ctx.Request)
+				if err != nil {
+					return err
+				}
+				ctx.Redirect(url)
+				return nil
+			}),
+		)
 
-import (
-	"github.com/goiridium/iridium/core/context/ctxform"
-	"github.com/goiridium/iridium/core/driver"
-	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/page/pages"
-
-	{{.ModelImport}}
-)
-
-// Create adds a record.
-func Create(d driver.IDriver[{{.Model}}]) *pages.PanelFormPage[{{.Model}}] {
-	f := RecordForm(d).Action(func(ctx *ctxform.FormSubmit[{{.Model}}]) error {
-		_, err := ctx.Save()
-		return err
-	})
-	return pages.NewPanelFormPage[{{.Model}}]("Create", "create", f).
-		Title("Create {{.TitleName}}").
-		Operation(enum.FormOperationCreate.String())
-}
-`
-
-const editTemplate = `package {{.Package}}
-
-import (
-	"github.com/goiridium/iridium/core/context/ctxform"
-	"github.com/goiridium/iridium/core/context/ctxpanel"
-	"github.com/goiridium/iridium/core/driver"
-	"github.com/goiridium/iridium/core/enum"
-	"github.com/goiridium/iridium/core/page"
-	"github.com/goiridium/iridium/core/page/pages"
-
-	{{.ModelImport}}
-)
-
-// Edit changes a record.
-func Edit(d driver.IDriver[{{.Model}}]) *pages.PanelFormRecordPage[{{.Model}}] {
-	f := RecordForm(d).Action(func(ctx *ctxform.FormSubmit[{{.Model}}]) error {
-		_, err := ctx.Save()
-		return err
-	})
-	return pages.NewPanelFormRecordPage[{{.Model}}]("Edit", "{id}/edit", f).
-		Title("Edit {{.TitleName}}").
-		Operation(enum.FormOperationEdit.String()).
-		TabHidden()
-}
-
-// EditButton is the view page's Edit button: it opens the same record's edit
-// page.
-func EditButton(edit *pages.PanelFormRecordPage[{{.Model}}]) *page.HeaderRecordAction[{{.Model}}] {
-	return page.NewHeaderRecordAction[{{.Model}}]("Edit").
-		Callback(func(ctx *ctxpanel.PanelPageRecord[{{.Model}}]) error {
-			url, err := edit.URL(ctx.Request) // {id} comes from the view page's route
-			if err != nil {
-				return err
-			}
-			ctx.Redirect(url)
-			return nil
-		})
+	return Resource("{{.TitleName}}").
+		Pages(
+			// The list page shows the table; clicking a row opens the view page.
+			ListPage(ListTable().ClickRecordPage(view)),
+			CreatePage(RecordForm()),
+			view,
+			edit,
+		)
 }
 `
