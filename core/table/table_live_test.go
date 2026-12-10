@@ -18,3 +18,20 @@ func TestLiveIsOptIn(t *testing.T) {
 		t.Fatal("expected Live(false) to disable live updates")
 	}
 }
+
+func TestLivePulseIsOnByDefault(t *testing.T) {
+	table := New[struct{}](nil)
+	if !table.LivePulseBool.Get(nil) {
+		t.Fatal("expected the live indicator to pulse by default")
+	}
+
+	table.LivePulse(false)
+	if table.LivePulseBool.Get(nil) {
+		t.Fatal("expected LivePulse(false) to stop the pulse")
+	}
+
+	table.LivePulse()
+	if !table.LivePulseBool.Get(nil) {
+		t.Fatal("expected LivePulse() to turn the pulse back on")
+	}
+}

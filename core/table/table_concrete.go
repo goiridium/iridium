@@ -61,6 +61,7 @@ type TableConcrete[T core.Model] struct {
 	RightClickContextMenuBool   bool
 	DragSelectRowsBool          bool
 	LiveBool                    bool
+	LivePulseBool               bool
 	PollMsInt                   int
 	SearchDebounceMsInt         int
 }
@@ -84,6 +85,7 @@ func NewTableConcrete[T core.Model](schema ...column.IColumnConcrete[T]) *TableC
 		FiltersMap:              collections.NewOrderedMap[string, filters.ITableFilter[T]](),
 		SortArr:                 make([]Sort, 0),
 		MultiSortBool:           true,
+		LivePulseBool:           true,
 		BulkActionPositionStr:   config.BulkActionsHeader,
 		ActiveFilterPositionStr: config.ActiveFilterHeader,
 	}

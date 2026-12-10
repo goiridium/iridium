@@ -399,7 +399,7 @@ Table(d).
   trigger with a `Callback`, `URL` or `ModalForm` panics.
 - Order: `DefaultSort("CreatedAt", driver.Descending)` orders rows until the user sorts by a column; the field need
   not be a column. Without one, rows come in the driver's order (by ID).
-- Behaviour: `InfiniteScroll()`, `Live()` (refreshes over SSE), `Poll`, `MultiSort`, `Persist`, and what a row
+- Behaviour: `InfiniteScroll()`, `Live()` (refreshes over SSE; `LivePulse(false)` stops its indicator flashing), `Poll`, `MultiSort`, `Persist`, and what a row
   click does: `ClickRecordPage`, `ClickModalForm`, `DoubleClickModalForm`, `ClickToSelect`,
   `RightClickContextMenu`.
 - Callbacks get typed contexts: a table's own (`TitleFn`, `EmptyMessageFn`) a `*ctxdriver.Table`, a column's or

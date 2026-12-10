@@ -72,8 +72,11 @@ type TableDefinition[T core.Model] struct {
 	// enabled by default and can be disabled with ActiveSortingLabels(false).
 	ShowSortLabelsBool tools.Resolvable[*ctxdriver.Table, bool]
 	// MultiSortBool controls whether more than one column can be sorted at once.
-	MultiSortBool             tools.Resolvable[*ctxdriver.Table, bool]
-	LiveBool                  tools.Resolvable[*ctxdriver.Table, bool]
+	MultiSortBool tools.Resolvable[*ctxdriver.Table, bool]
+	LiveBool      tools.Resolvable[*ctxdriver.Table, bool]
+	// LivePulseBool controls whether a live table's indicator flashes after
+	// each refresh. It is on by default.
+	LivePulseBool             tools.Resolvable[*ctxdriver.Table, bool]
 	PollMsInt                 tools.Resolvable[*ctxdriver.Table, int]
 	SearchDebounceMsInt       tools.Resolvable[*ctxdriver.Table, int]
 	PersistBool               tools.Resolvable[*ctxdriver.Table, bool]
@@ -148,6 +151,7 @@ func New[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
 		Sort:                     make([]Sort, 0),
 		ShowSortLabelsBool:       tools.Resolvable[*ctxdriver.Table, bool]{IsStatic: true, StaticValue: true},
 		MultiSortBool:            tools.Resolvable[*ctxdriver.Table, bool]{IsStatic: true, StaticValue: true},
+		LivePulseBool:            tools.Resolvable[*ctxdriver.Table, bool]{IsStatic: true, StaticValue: true},
 		BulkActionPositionStr:    tools.Resolvable[*ctxdriver.Table, config.BulkActionsPosition]{IsStatic: true, StaticValue: config.BulkActionsHeader},
 		ActiveFilterPositionStr:  tools.Resolvable[*ctxdriver.Table, config.ActiveFilterPosition]{IsStatic: true, StaticValue: config.ActiveFilterHeader},
 		GroupedActionPositionStr: tools.Resolvable[*ctxdriver.Table, config.GroupedActionsPosition]{IsStatic: true, StaticValue: config.GroupedActionsRight},
@@ -306,6 +310,21 @@ func (rt *TableDefinition[T]) Live(on ...bool) *TableDefinition[T] {
 // LiveFn resolves whether event-driven background refreshes are enabled per request.
 func (rt *TableDefinition[T]) LiveFn(fn func(ctx *ctxdriver.Table) bool) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.LiveBool, fn)
+	return rt
+}
+
+// LivePulse sets whether a live table's indicator flashes each time a refresh
+// arrives. It is on by default. LivePulse(false) keeps the indicator and its
+// pause button but stops the flash, for tables that refresh often enough that
+// it would flash all the time.
+func (rt *TableDefinition[T]) LivePulse(on ...bool) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.LivePulseBool, len(on) == 0 || on[0])
+	return rt
+}
+
+// LivePulseFn resolves whether the live indicator flashes per request.
+func (rt *TableDefinition[T]) LivePulseFn(fn func(ctx *ctxdriver.Table) bool) *TableDefinition[T] {
+	tools.SetFieldValue(&rt.LivePulseBool, fn)
 	return rt
 }
 

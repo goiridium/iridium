@@ -64,6 +64,7 @@ func registerTableResolvers[T core.Model]() {
 				RightClickContextMenuBool:      rt.TableDefinition.RightClickContextMenuBool.Get(&ctx.Table),
 				DragSelectRowsBool:             rt.TableDefinition.DragSelectRowsBool.Get(&ctx.Table),
 				LiveBool:                       rt.TableDefinition.LiveBool.Get(&ctx.Table),
+				LivePulseBool:                  rt.TableDefinition.LivePulseBool.Get(&ctx.Table),
 				PollMsInt:                      rt.TableDefinition.PollMsInt.Get(&ctx.Table),
 				SearchDebounceMsInt:            searchDebounceMs(rt.TableDefinition, ctx),
 			}, nil
@@ -392,6 +393,7 @@ func registerTableResolvers[T core.Model]() {
 				ShowSortLabels:                v.TableDefinition.ShowSortLabelsBool.Get(&ctx.Table),
 				MultiSort:                     concreteTable.MultiSortBool,
 				IsLive:                        concreteTable.LiveBool,
+				HideLivePulse:                 !concreteTable.LivePulseBool,
 				PollMs:                        concreteTable.PollMsInt,
 				TableContentURL:               panelPath + resolvedTableSlug + "/table/data",
 				SearchDebounceMs:              concreteTable.SearchDebounceMsInt,

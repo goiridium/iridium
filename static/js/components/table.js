@@ -73,6 +73,8 @@ export default () => ({
     columnLabels: {},
     // multiSort: when false, selecting a column replaces the existing sort.
     multiSort: true,
+    // livePulse: when false, a live refresh leaves the indicator still.
+    livePulse: true,
     // columnOrder: [colKey] — user's left-to-right column order. Sent to the
     // server (col_order) which renders columns in this order.
     columnOrder: [],
@@ -177,6 +179,7 @@ export default () => ({
                 this.hiddenActiveFilters = config.hiddenActiveFilters ?? [];
                 this.showSortLabels = config.showSortLabels ?? true;
                 this.multiSort = config.multiSort ?? true;
+                this.livePulse = !config.hideLivePulse;
                 this.columnLabels = config.columnLabels ?? {};
                 this.filterKeys = config.filterKeys ?? [];
                 this.modalFilterKeys = config.modalFilterKeys ?? [];
@@ -641,6 +644,7 @@ export default () => ({
         const nextInfinite = config.infinite ?? false;
         this.isLive = config.live ?? false;
         this.multiSort = config.multiSort ?? true;
+        this.livePulse = !config.hideLivePulse;
         this.enforceSortMode();
         this.defaultHiddenColumns = [...(config.defaultHiddenColKeys ?? this.defaultHiddenColumns)];
         if (nextInfinite === this.isInfinite) return;
@@ -989,6 +993,7 @@ export default () => ({
     },
 
     flashLiveUpdateIndicator() {
+        if (!this.livePulse) return;
         if (this.liveUpdatePulseTimer) window.clearTimeout(this.liveUpdatePulseTimer);
         this.liveUpdatePulse = false;
         this.$nextTick(() => {

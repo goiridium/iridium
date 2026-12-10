@@ -55,6 +55,7 @@ templ (c *Table) Component() {
 			HiddenActiveFilters  []string                     `json:"hiddenActiveFilters"`
 			ShowSortLabels       bool                         `json:"showSortLabels"`
 			MultiSort            bool                         `json:"multiSort"`
+			HideLivePulse        bool                         `json:"hideLivePulse,omitempty"`
 			ColumnLabels         map[string]string            `json:"columnLabels"`
 			FilterKeys           []string                     `json:"filterKeys"`
 			ModalFilterKeys      []string                     `json:"modalFilterKeys"`
@@ -102,6 +103,7 @@ templ (c *Table) Component() {
 			HiddenActiveFilters:  c.HiddenActiveFilterKeys(),
 			ShowSortLabels:       c.ShowSortLabels,
 			MultiSort:            c.MultiSort,
+			HideLivePulse:        c.HideLivePulse,
 			ColumnLabels:         c.ColumnLabels(),
 			FilterKeys: func() []string {
 				keys := make([]string, 0, len(c.Filters))

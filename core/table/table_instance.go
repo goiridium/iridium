@@ -49,8 +49,10 @@ type TableInstance struct {
 	// TableDefinition.ActiveSortingLabels(false) to disable it.
 	ShowSortLabels bool
 	// MultiSort controls whether the client may keep more than one active sort.
-	MultiSort       bool
-	IsLive          bool
+	MultiSort bool
+	IsLive    bool
+	// HideLivePulse stops the live indicator flashing after each refresh.
+	HideLivePulse   bool
 	PollMs          int
 	TableContentURL string
 	EmptyMessage    string
