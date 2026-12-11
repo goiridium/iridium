@@ -1101,7 +1101,7 @@ func resolveFormAction(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error
 	if formDefinition.WarnOnRecordChangeBool && *ctx.TargetID != "" {
 		// Only the panel the form belongs to hears about its records;
 		// the broker is shared by every panel of the app.
-		broker := sse.GlobalBroker.ForPanel(ctx.Custom.PanelPath())
+		broker := sse.From(ctxbase.RequestContext(ctx.Custom)).ForPanel(ctx.Custom.PanelPath())
 		if prefix := v.FEIDable.Prefix; prefix != "" {
 			broker.RecordChangedFromFormByFEIDPrefix(prefix, *ctx.TargetID, recordMetadata.instanceID)
 		} else {

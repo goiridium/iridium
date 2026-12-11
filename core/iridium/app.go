@@ -12,6 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/network/sse"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -22,6 +23,7 @@ type IridiumApp struct {
 	StandalonePages        []page.IPage
 	Config                 *config.IridiumConfig
 	persistedNotifications notification.PersistedCentre
+	broker                 *sse.Broker
 	initialized            bool
 	routeObserver          func(string)
 }
@@ -48,6 +50,7 @@ func NewApp(cfgs ...*config.IridiumConfig) *IridiumApp {
 		panic(err.Error())
 	}
 	App.Config = cfg
+	App.broker = sse.NewBroker().Start()
 	logger.SetEnabled(cfg.EnableInternalLogging)
 	logger.SetLevel(cfg.InternalLogLevel)
 	logger.SetAsserts(cfg.InternalAsserts())
@@ -79,11 +82,19 @@ func logEnvironment(cfg *config.IridiumConfig) {
 	logger.Warn("Iridium is running with development settings (AppEnv %s): session cookies are not Secure over plain HTTP,%s and registered assets are not cached. Leave AppEnv unset (EnvProduction) for a deployment.", cfg.AppEnv, asserts)
 }
 
-// Context returns ctx carrying the app: its config, for code outside its
-// requests (a job, a goroutine) that sends notifications or renders with the
-// app's settings. The app's requests carry it already.
+// Context returns ctx carrying the app: its config and its broker, for code
+// outside its requests (a job, a goroutine) that sends notifications or
+// renders with the app's settings. The app's requests carry it already.
 func (app *IridiumApp) Context(ctx context.Context) context.Context {
-	return config.NewContext(ctx, app.Config)
+	return sse.NewContext(config.NewContext(ctx, app.Config), app.broker)
+}
+
+// Broker is the app's SSE broker, which its panels share: tell the pages open
+// in them about data that changed outside a request (UpdateByFEID,
+// RecordChanged). Code in a request takes it from the request's context
+// (sse.From).
+func (app *IridiumApp) Broker() *sse.Broker {
+	return app.broker
 }
 
 // Middleware gives the requests next serves the app, as the app's own routes

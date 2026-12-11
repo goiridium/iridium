@@ -20,13 +20,14 @@ type notifyDispatchUser struct{ id string }
 func (u notifyDispatchUser) GetID() string { return u.id }
 
 // TestNotifyDispatch_AnonSessionReceivesNotification exercises the full
-// dispatch path that broke: notification.Send(ctx) -> Notify -> GlobalBroker ->
-// connected client. The broker's internal routing is unit-tested in the sse
+// dispatch path that broke: notification.Send(ctx) -> Notify -> the broker of
+// ctx's request -> connected client. The broker's internal routing is unit-tested in the sse
 // package; this guards the integration so a Send() actually reaches a client
 // listening on the same anonymous session.
 func TestNotifyDispatch_AnonSessionReceivesNotification(t *testing.T) {
-	sse.NewBroker().Start()
-	server := httptest.NewServer(sse.GlobalBroker)
+	broker := sse.NewBroker().Start()
+	defer broker.Close()
+	server := httptest.NewServer(broker)
 	defer server.Close()
 
 	const sessionID = "test-session-123"
@@ -57,7 +58,7 @@ func TestNotifyDispatch_AnonSessionReceivesNotification(t *testing.T) {
 
 	// Build a request-scoped context that resolves to the SAME anon session and
 	// no authenticated user, so Notify routes via SendToSession.
-	sendReq, _ := http.NewRequest("POST", "/", nil)
+	sendReq, _ := http.NewRequestWithContext(sse.NewContext(context.Background(), broker), "POST", "/", nil)
 	sendReq.AddCookie(&http.Cookie{Name: apptest.Config().AnonCookieName(), Value: sessionID})
 	ctx := ctxbase.NewContext(sendReq, httptest.NewRecorder())
 
@@ -76,12 +77,10 @@ func TestNotifyDispatch_AnonSessionReceivesNotification(t *testing.T) {
 	}
 }
 
-// TestNotifyDispatch_NilBrokerIsNoop ensures Send() is safe (no panic) when no
-// broker has been started - notifications are fire-and-forget and must never
-// take down the request handler that triggered them.
+// TestNotifyDispatch_NilBrokerIsNoop ensures Send() is safe (no panic) when the
+// context carries no broker - notifications are fire-and-forget and must
+// never take down the request handler that triggered them.
 func TestNotifyDispatch_NilBrokerIsNoop(t *testing.T) {
-	sse.GlobalBroker = nil
-
 	sendReq, _ := http.NewRequest("POST", "/", nil)
 	ctx := ctxbase.NewContext(sendReq, httptest.NewRecorder())
 
@@ -94,10 +93,9 @@ func TestNotifyDispatch_NilBrokerIsNoop(t *testing.T) {
 // `recipient == nil` doesn't catch; reading its ID panicked in the caller.
 func TestNotifyDispatchSendToSkipsTypedNilRecipients(t *testing.T) {
 	broker := sse.NewBroker()
-	t.Cleanup(func() { sse.GlobalBroker = nil })
 
 	var missing *notifyDispatchUser
-	notification.New("Targeted notice").SendTo(context.Background(), missing, notifyDispatchUser{id: "13"})
+	notification.New("Targeted notice").SendTo(sse.NewContext(context.Background(), broker), missing, notifyDispatchUser{id: "13"})
 
 	message := <-broker.Notifier
 	if message.TargetUserID == nil || *message.TargetUserID != "13" {
@@ -112,11 +110,10 @@ func TestNotifyDispatchSendToSkipsTypedNilRecipients(t *testing.T) {
 
 func TestNotifyDispatchSendToTargetsEachDistinctRecipient(t *testing.T) {
 	broker := sse.NewBroker()
-	t.Cleanup(func() { sse.GlobalBroker = nil })
 
 	first := notifyDispatchUser{id: "11"}
 	second := notifyDispatchUser{id: "12"}
-	notification.New("Targeted notice").SendTo(context.Background(), first, second, first, nil, notifyDispatchUser{})
+	notification.New("Targeted notice").SendTo(sse.NewContext(context.Background(), broker), first, second, first, nil, notifyDispatchUser{})
 
 	seen := make(map[string]bool)
 	for range 2 {

@@ -12,11 +12,11 @@ import (
 // over slow links must be able to raise it; the default stays 30 seconds.
 func TestServerReadTimeoutComesFromTheConfig(t *testing.T) {
 	cfg := config.New()
-	if got := newServer(http.NewServeMux(), cfg).ReadTimeout; got != 30*time.Second {
+	if got := newServer(http.NewServeMux(), &IridiumApp{Config: cfg}).ReadTimeout; got != 30*time.Second {
 		t.Errorf("default ReadTimeout %v, want 30s", got)
 	}
 	cfg.ReadTimeout = 10 * time.Minute
-	server := newServer(http.NewServeMux(), cfg)
+	server := newServer(http.NewServeMux(), &IridiumApp{Config: cfg})
 	if server.ReadTimeout != 10*time.Minute {
 		t.Errorf("configured ReadTimeout %v, want 10m", server.ReadTimeout)
 	}

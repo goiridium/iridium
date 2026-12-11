@@ -2,7 +2,6 @@ package notification
 
 import (
 	stdcontext "context"
-	"github.com/goiridium/iridium/core/tools"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -17,6 +16,7 @@ import (
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/sse"
@@ -68,7 +68,8 @@ func (n *Notification) SendTo(ctx stdcontext.Context, recipients ...user.IUser) 
 
 // notifyTo renders and sends a recipient-bound notification to each user.
 func notifyTo(from stdcontext.Context, notification *Notification, recipients ...user.IUser) {
-	if sse.GlobalBroker == nil {
+	broker := sse.From(from)
+	if broker == nil {
 		return
 	}
 
@@ -88,7 +89,7 @@ func notifyTo(from stdcontext.Context, notification *Notification, recipients ..
 
 		ctx := newRecipientNotificationContext(from, recipient)
 		cmd := generateNotifyCmd(nil, &ctx, recipient, notification, "")
-		sse.GlobalBroker.SendToUser(userID, "notify", cmd)
+		broker.SendToUser(userID, "notify", cmd)
 	}
 }
 
@@ -108,7 +109,8 @@ type DefaultPositionSSE struct {
 // new position anyway. Toasts already on screen move with the next one shown.
 // ctx is the app's, as SendTo's is.
 func SyncDefaultPosition(ctx stdcontext.Context, recipients ...user.IUser) {
-	if sse.GlobalBroker == nil {
+	broker := sse.From(ctx)
+	if broker == nil {
 		return
 	}
 	sent := make(map[string]struct{}, len(recipients))
@@ -125,7 +127,7 @@ func SyncDefaultPosition(ctx stdcontext.Context, recipients ...user.IUser) {
 		}
 		sent[userID] = struct{}{}
 		position := config.From(ctx).GetNotificationPositionFor(recipient)
-		sse.GlobalBroker.SendToUser(userID, DefaultPositionEvent, DefaultPositionSSE{Position: position.String()})
+		broker.SendToUser(userID, DefaultPositionEvent, DefaultPositionSSE{Position: position.String()})
 	}
 }
 
@@ -144,7 +146,8 @@ func isNilRecipient(recipient user.IUser) bool {
 }
 
 func notify(ctx ctxbase.CustomContext, notification *Notification) {
-	if sse.GlobalBroker == nil {
+	broker := sse.From(ctxbase.RequestContext(ctx))
+	if broker == nil {
 		return
 	}
 
@@ -159,12 +162,12 @@ func notify(ctx ctxbase.CustomContext, notification *Notification) {
 	cmd := generateNotifyCmd(nil, ctx, account, notification, sessionID)
 
 	if signedIn {
-		sse.GlobalBroker.SendToUser(account.GetID(), "notify", cmd)
+		broker.SendToUser(account.GetID(), "notify", cmd)
 		return
 	}
 
 	// Fallback to session ID. This is used if the panel is unauthenticated.
-	sse.GlobalBroker.SendToSession(sessionID, "notify", cmd)
+	broker.SendToSession(sessionID, "notify", cmd)
 }
 
 type notificationResponseWriter struct {

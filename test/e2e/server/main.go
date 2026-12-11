@@ -222,7 +222,7 @@ func main() {
 			return
 		}
 		if feID := query.Get("feid"); feID != "" {
-			sse.GlobalBroker.UpdateByFEID(feID)
+			sse.From(r.Context()).UpdateByFEID(feID)
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
@@ -323,7 +323,7 @@ func handleTestNotify(w http.ResponseWriter, r *http.Request) {
 		ctx := ctxbase.NewContext(signedIn, w)
 		cmd = notification.GenerateNotifyCmdWithContext(&ctx, n)
 	}
-	sse.GlobalBroker.SendToSession(sessionID, "notify", cmd)
+	sse.From(r.Context()).SendToSession(sessionID, "notify", cmd)
 	w.WriteHeader(http.StatusNoContent)
 }
 

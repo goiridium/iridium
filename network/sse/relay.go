@@ -25,9 +25,9 @@ type Envelope struct {
 	Panel string `json:"panel,omitempty"`
 }
 
-// Relay has fn called with every message this process's broker sends, panel
-// views included, so that a relay can carry it to the other processes that
-// serve the app, which hand it to their broker's Deliver. A message sent in a
+// Relay has fn called with every message this broker sends, panel views
+// included, so that a relay can carry it to the other processes that serve
+// the app, which hand it to their app's broker's Deliver. A message sent in a
 // process without streams (a queue worker, a command) then still reaches the
 // browsers. fn runs on the sender's goroutine once the message is queued
 // here, so it must not block; a panic in it is logged. Messages given to
@@ -66,7 +66,7 @@ func (b *Broker) relayed(msg internalMessage) {
 }
 
 // Deliver sends a message another process's broker sent (see Relay) to this
-// process's streams, as that broker would have sent it to its own, without
+// broker's streams, as that broker would have sent it to its own, without
 // relaying it again.
 func (b *Broker) Deliver(e Envelope) {
 	if b == nil || e.Content == "" {

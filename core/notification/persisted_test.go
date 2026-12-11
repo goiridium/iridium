@@ -7,7 +7,6 @@ import (
 
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/notification/slicestore"
-	"github.com/goiridium/iridium/network/sse"
 )
 
 type persistedTestNotification struct {
@@ -20,7 +19,6 @@ type persistedTestUser struct{ id string }
 func (u persistedTestUser) GetID() string { return u.id }
 
 func TestPersistedNotificationLifecycle(t *testing.T) {
-	sse.GlobalBroker = nil
 	records := make([]*persistedTestNotification, 0)
 	store := slicestore.New(&records, nil)
 	centre := notification.NewPersistedCentre(store, func() *persistedTestNotification {
@@ -106,7 +104,6 @@ func TestPersistedNotificationRequiresConfigurationAndRecipient(t *testing.T) {
 }
 
 func TestPersistedNotificationPersistsForAllUniqueRecipients(t *testing.T) {
-	sse.GlobalBroker = nil
 	records := make([]*persistedTestNotification, 0)
 	centre := notification.NewPersistedCentre(slicestore.New(&records, nil), func() *persistedTestNotification {
 		return &persistedTestNotification{OrganisationID: 42}
@@ -139,7 +136,6 @@ func TestPersistedNotificationPersistsForAllUniqueRecipients(t *testing.T) {
 }
 
 func TestPersistedNotificationPersistAllValidatesBeforeWriting(t *testing.T) {
-	sse.GlobalBroker = nil
 	records := make([]*notification.Record, 0)
 	centre := notification.NewPersistedCentre(slicestore.New(&records, nil), func() *notification.Record {
 		return &notification.Record{}

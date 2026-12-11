@@ -147,7 +147,7 @@ func (c *persistedCentre[T]) Persist(ctx context.Context, value *Notification, r
 	if err := c.store.Create(ctx, record); err != nil {
 		return fmt.Errorf("persist notification: %w", err)
 	}
-	c.notifyChanged(recipient.GetID())
+	c.notifyChanged(ctx, recipient.GetID())
 	return nil
 }
 
@@ -186,7 +186,7 @@ func (c *persistedCentre[T]) PersistAll(ctx context.Context, value *Notification
 	// Only the recipients' inboxes changed; a broadcast would make every
 	// connected client of every panel refetch its unread count.
 	for _, userID := range userIDs {
-		c.notifyChanged(userID)
+		c.notifyChanged(ctx, userID)
 	}
 	return nil
 }
@@ -245,7 +245,7 @@ func (c *persistedCentre[T]) MarkRead(ctx context.Context, userID string, id str
 	if err := c.store.MarkRead(ctx, userID, id, c.now().UTC()); err != nil {
 		return err
 	}
-	c.notifyChanged(userID)
+	c.notifyChanged(ctx, userID)
 	return nil
 }
 
@@ -253,7 +253,7 @@ func (c *persistedCentre[T]) MarkAllRead(ctx context.Context, userID string) err
 	if err := c.store.MarkAllRead(ctx, userID, c.now().UTC()); err != nil {
 		return err
 	}
-	c.notifyChanged(userID)
+	c.notifyChanged(ctx, userID)
 	return nil
 }
 
@@ -261,7 +261,7 @@ func (c *persistedCentre[T]) Delete(ctx context.Context, userID string, id strin
 	if err := c.store.Delete(ctx, userID, id); err != nil {
 		return err
 	}
-	c.notifyChanged(userID)
+	c.notifyChanged(ctx, userID)
 	return nil
 }
 
@@ -269,14 +269,14 @@ func (c *persistedCentre[T]) DeleteAll(ctx context.Context, userID string) error
 	if err := c.store.DeleteAll(ctx, userID); err != nil {
 		return err
 	}
-	c.notifyChanged(userID)
+	c.notifyChanged(ctx, userID)
 	return nil
 }
 
-func (c *persistedCentre[T]) notifyChanged(userID string) {
-	if sse.GlobalBroker != nil {
-		sse.GlobalBroker.SendToUser(userID, "persisted-notifications-changed", nil)
-	}
+// notifyChanged tells userID's open pages, through the broker of ctx's app,
+// to show the centre again.
+func (c *persistedCentre[T]) notifyChanged(ctx context.Context, userID string) {
+	sse.From(ctx).SendToUser(userID, "persisted-notifications-changed", nil)
 }
 
 var persistedRegistry struct {

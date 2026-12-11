@@ -617,9 +617,10 @@ notification.New("Export ready").Info().SendTo(ctx, users...)
 
 `Send(ctx)` reaches the current user or browser; `SendTo(ctx, users...)` reaches signed-in users, from anywhere:
 background code passes `app.Context(ctx)`, which carries the app's settings (the default position, the key action
-buttons are signed with). For a notification centre that keeps them, give the app a store with
-`PersistedNotifications(...)` and call `Persist(ctx, recipients...)` with the request's or job's context. A user
-model implementing `user.NotificationPositionProvider` chooses where that user's toasts appear.
+buttons are signed with) and its broker. For a notification centre that keeps them, give the app a store with
+`PersistedNotifications(...)` and call `Persist(ctx, recipients...)` with the request's context, or `app.Context(ctx)`
+in a job, so the recipients' open pages show it. A user model implementing `user.NotificationPositionProvider`
+chooses where that user's toasts appear.
 
 ### Live updates from background code
 
@@ -630,10 +631,13 @@ Table(d).ID("orders-open").Live()      // a stable ID; Live() makes it refresh o
 Form(d).IDPrefix("order").WarnOnRecordChange()
 
 // after the background write:
-sse.GlobalBroker.UpdateByFEID("orders-open")         // refresh that table everywhere it is open
-sse.GlobalBroker.UpdateByFEIDPrefix("orders-")       // every table whose ID starts with the prefix
-sse.GlobalBroker.RecordChanged("order", orderID)     // warn open forms editing that record
+app.Broker().UpdateByFEID("orders-open")         // refresh that table everywhere it is open
+app.Broker().UpdateByFEIDPrefix("orders-")       // every table whose ID starts with the prefix
+app.Broker().RecordChanged("order", orderID)     // warn open forms editing that record
 ```
+
+- `app.Broker()` is the app's SSE broker, which its panels share. In a request, take it from the request:
+  `sse.From(r.Context())`, or `sse.From(ctx.GetRequest().Context())` in a callback.
 
 - `IDPrefix("orders")` gives each rendering a unique ID under one prefix, for a table shown on several pages.
 - `WarnOnRecordChange()` needs a stable `ID` or `IDPrefix` on the form. It is advisory, not a lock.

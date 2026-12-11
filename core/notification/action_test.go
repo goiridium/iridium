@@ -124,9 +124,8 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 
 	t.Run("recipient-targeted action", func(t *testing.T) {
 		broker := sse.NewBroker()
-		t.Cleanup(func() { sse.GlobalBroker = nil })
 		recipient := notificationActionUser{id: "9"}
-		New("Export ready").Actions(Invoke(targeted, notificationActionPayload{ExportID: 12})).SendTo(context.Background(), recipient)
+		New("Export ready").Actions(Invoke(targeted, notificationActionPayload{ExportID: 12})).SendTo(sse.NewContext(context.Background(), broker), recipient)
 
 		message := <-broker.Notifier
 		if message.TargetUserID == nil || *message.TargetUserID != recipient.id {

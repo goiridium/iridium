@@ -28,8 +28,8 @@ func (frenchUser) GetLocale() string { return "fr" }
 // A notification sent to another user (SendTo) renders in the recipient's
 // language: its action labels were rendered in the app's default language.
 func TestNotificationSentToAUserUsesTheirLanguage(t *testing.T) {
-	previousConfig, previousBroker := apptest.Config(), sse.GlobalBroker
-	t.Cleanup(func() { apptest.SetConfig(previousConfig); sse.GlobalBroker = previousBroker })
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 	apptest.SetConfig(config.New())
 	apptest.Config().AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	broker := sse.NewBroker().Start()
@@ -46,7 +46,7 @@ func TestNotificationSentToAUserUsesTheirLanguage(t *testing.T) {
 			return i18n.T(ctx, "ui.notifications.dismiss")
 		})
 	action := notification.Register(label)
-	notification.New("Rapport prêt").Actions(notification.Invoke(action)).SendTo(context.Background(), frenchUser{persistedTestUser{id: "5"}})
+	notification.New("Rapport prêt").Actions(notification.Invoke(action)).SendTo(sse.NewContext(context.Background(), broker), frenchUser{persistedTestUser{id: "5"}})
 
 	want := i18n.T(stdcontext.WithValue(stdcontext.Background(), ctxkeys.Locale, "fr"), "ui.notifications.dismiss")
 	select {

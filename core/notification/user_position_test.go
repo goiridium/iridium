@@ -64,14 +64,14 @@ func TestAToastWithoutAPositionGoesWhereItsRecipientWantsIt(t *testing.T) {
 
 	t.Run("sent to a user", func(t *testing.T) {
 		broker := sse.NewBroker()
-		t.Cleanup(func() { sse.GlobalBroker = nil })
+		ctx := sse.NewContext(context.Background(), broker)
 
-		notification.New("Alarm").SendTo(context.Background(), bottomLeft)
+		notification.New("Alarm").SendTo(ctx, bottomLeft)
 		if got := sentPosition(t, (<-broker.Notifier).Content); got != "bottom-left" {
 			t.Errorf("position = %q, want bottom-left", got)
 		}
 
-		notification.New("Alarm").Top().SendTo(context.Background(), bottomLeft)
+		notification.New("Alarm").Top().SendTo(ctx, bottomLeft)
 		if got := sentPosition(t, (<-broker.Notifier).Content); got != "top" {
 			t.Errorf("an explicit position: %q, want top", got)
 		}
@@ -97,11 +97,10 @@ func TestAToastWithoutAPositionGoesWhereItsRecipientWantsIt(t *testing.T) {
 func TestSyncDefaultPositionTellsEachUsersPages(t *testing.T) {
 	withNotificationPosition(t, notification.TopRight)
 	broker := sse.NewBroker()
-	t.Cleanup(func() { sse.GlobalBroker = nil })
 
 	var missing *pointerPositionedUser
 	moved := positionedUser{persistedTestUser{id: "31"}, notification.Bottom}
-	notification.SyncDefaultPosition(context.Background(), moved, missing, nil, moved, persistedTestUser{id: "32"})
+	notification.SyncDefaultPosition(sse.NewContext(context.Background(), broker), moved, missing, nil, moved, persistedTestUser{id: "32"})
 
 	want := map[string]string{"31": "bottom", "32": "top-right"}
 	for range 2 {

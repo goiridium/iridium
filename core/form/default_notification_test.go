@@ -16,18 +16,17 @@ import (
 )
 
 func TestDefaultFormSuccessNotification(t *testing.T) {
-	previousBroker := sse.GlobalBroker
-	t.Cleanup(func() {
-		form.SetDefaultFormSuccessNotification(nil)
-		sse.GlobalBroker = previousBroker
-	})
+	t.Cleanup(func() { form.SetDefaultFormSuccessNotification(nil) })
 
 	defaults.RegisterDefaultViews()
 	form.SetDefaultFormSuccessNotification(notification.New("Saved").Success())
 
-	newContext := func() *ctxform.FormSubmit[TestForm] {
+	// newContext is a submit in a request that carries broker, as an app's
+	// requests carry its own.
+	newContext := func(broker *sse.Broker) *ctxform.FormSubmit[TestForm] {
 		ctx := basicEmptyCtx()
 		ctx.Request.AddCookie(&http.Cookie{Name: apptest.Config().AnonCookieName(), Value: "form-action-session"})
+		ctx.Request = ctx.Request.WithContext(sse.NewContext(ctx.Request.Context(), broker))
 		return ctx
 	}
 
@@ -35,7 +34,7 @@ func TestDefaultFormSuccessNotification(t *testing.T) {
 		broker := sse.NewBroker()
 		definition := form.New[TestForm](driver).
 			Action(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil })
-		ctx := newContext()
+		ctx := newContext(broker)
 		manager := newLifecycleManager(definition.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
 
 		if _, err := manager.RunActionLifecycle(); err != nil {
@@ -52,7 +51,7 @@ func TestDefaultFormSuccessNotification(t *testing.T) {
 		definition := form.New[TestForm](driver).
 			Action(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil }).
 			AfterAction(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil })
-		ctx := newContext()
+		ctx := newContext(broker)
 		manager := newLifecycleManager(definition.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
 
 		if _, err := manager.RunActionLifecycle(); err != nil {
@@ -71,7 +70,7 @@ func TestDefaultFormSuccessNotification(t *testing.T) {
 			AfterAction(func(ctx *ctxform.FormSubmit[TestForm]) error {
 				return errors.New("after action failed")
 			})
-		ctx := newContext()
+		ctx := newContext(broker)
 		manager := newLifecycleManager(definition.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
 
 		if _, err := manager.RunActionLifecycle(); err == nil {
@@ -88,7 +87,7 @@ func TestDefaultFormSuccessNotification(t *testing.T) {
 		definition := form.New[TestForm](driver).
 			Action(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil }).
 			SuccessNotification(notification.New("Form saved").Success())
-		ctx := newContext()
+		ctx := newContext(broker)
 		manager := newLifecycleManager(definition.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
 
 		if _, err := manager.RunActionLifecycle(); err != nil {
@@ -109,7 +108,7 @@ func TestDefaultFormSuccessNotification(t *testing.T) {
 		definition := form.New[TestForm](driver).
 			Action(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil }).
 			DisableSuccessNotification()
-		ctx := newContext()
+		ctx := newContext(broker)
 		manager := newLifecycleManager(definition.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
 
 		if _, err := manager.RunActionLifecycle(); err != nil {
@@ -130,7 +129,7 @@ func TestDefaultFormSuccessNotification(t *testing.T) {
 				return nil
 			}).
 			DisableSuccessNotification()
-		ctx := newContext()
+		ctx := newContext(broker)
 		manager := newLifecycleManager(definition.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
 
 		if _, err := manager.RunActionLifecycle(); err != nil {

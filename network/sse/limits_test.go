@@ -22,11 +22,10 @@ import (
 // global the test changes.
 func setUpStreamLimitTest(t *testing.T, maxStreams, perClient int, lifetime time.Duration) *Broker {
 	t.Helper()
-	previousConfig, previousBroker := apptest.Config(), GlobalBroker
+	previousConfig := apptest.Config()
 	previousMax, previousPerClient, previousLifetime := MaxStreams, MaxStreamsPerClient, AnonymousStreamLifetime
 	t.Cleanup(func() {
 		apptest.SetConfig(previousConfig)
-		GlobalBroker = previousBroker
 		MaxStreams, MaxStreamsPerClient, AnonymousStreamLifetime = previousMax, previousPerClient, previousLifetime
 	})
 	apptest.SetConfig(config.New())

@@ -11,7 +11,6 @@ import (
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/testauth"
-	"github.com/goiridium/iridium/network/sse"
 )
 
 // The panel strips its path before routing, so RequireUserAccount sees
@@ -20,15 +19,11 @@ import (
 // /admin/login inside the panel (/admin/admin/login), and never for the
 // panel's own login page. Only the routes registered as /login pass now.
 func TestRequireUserAccountExemptsOnlyTheLoginRoutes(t *testing.T) {
-	previousConfig, previousBroker := apptest.Config(), sse.GlobalBroker
-	t.Cleanup(func() {
-		apptest.SetConfig(previousConfig)
-		sse.GlobalBroker = previousBroker
-	})
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 	apptest.SetConfig(config.New())
 	apptest.Keyed(apptest.Config())
 	testauth.Use(t)
-	sse.GlobalBroker = nil
 	viewdefaults.RegisterDefaultViews()
 
 	mux := http.NewServeMux()
@@ -50,9 +45,6 @@ func TestRequireUserAccountExemptsOnlyTheLoginRoutes(t *testing.T) {
 			pages.NewCustomPanelPage("Reports", "/reports"),
 		).
 		RegisterRoutes()
-	if sse.GlobalBroker != nil {
-		defer sse.GlobalBroker.Close()
-	}
 
 	for _, tc := range []struct {
 		path, login string

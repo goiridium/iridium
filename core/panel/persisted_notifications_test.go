@@ -12,7 +12,6 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/notification/slicestore"
-	"github.com/goiridium/iridium/network/sse"
 )
 
 type persistedRouteUser struct{ id string }
@@ -20,7 +19,6 @@ type persistedRouteUser struct{ id string }
 func (u persistedRouteUser) GetID() string { return u.id }
 
 func TestPersistedNotificationRoutesEnforceCurrentUserOwnership(t *testing.T) {
-	sse.GlobalBroker = nil
 	records := []*notification.Record{
 		{ID: "mine", UserID: "1", Title: "Mine", Type: "info", CreatedAt: time.Now().UTC()},
 		{ID: "theirs", UserID: "2", Title: "Secret", Type: "danger", CreatedAt: time.Now().UTC()},
@@ -115,7 +113,6 @@ func (s *contextRecordingStore) MarkAllRead(ctx context.Context, userID string, 
 // The inbox's routes run the store in the request's context, so a store can
 // find a request-scoped database there and stop when the request ends.
 func TestPersistedNotificationRoutesRunTheStoreInTheRequestsContext(t *testing.T) {
-	sse.GlobalBroker = nil
 	records := []*notification.Record{{ID: "mine", UserID: "1", Title: "Mine", Type: "info", CreatedAt: time.Now().UTC()}}
 	store := &contextRecordingStore{Store: slicestore.New(&records, nil)}
 	p := New(http.NewServeMux()).PersistedNotifications(notification.NewPersistedCentre[*notification.Record](store, func() *notification.Record {

@@ -17,10 +17,6 @@ import (
 
 func useServeListenerConfig(t *testing.T) *config.IridiumConfig {
 	t.Helper()
-	previousBroker := sse.GlobalBroker
-	t.Cleanup(func() {
-		sse.GlobalBroker = previousBroker
-	})
 	cfg := config.New()
 	cfg.ShowStartupBanner = false
 	cfg.EnableInternalLogging = false
@@ -92,7 +88,7 @@ func TestServeListenerShutsDownPromptlyWithAnOpenSSEStream(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	served := make(chan error, 1)
-	go func() { served <- ServeListener(ctx, mux, &IridiumApp{Config: cfg}, ln) }()
+	go func() { served <- ServeListener(ctx, mux, &IridiumApp{Config: cfg, broker: broker}, ln) }()
 
 	response, err := http.Get("http://" + ln.Addr().String() + "/sse")
 	if err != nil {

@@ -85,30 +85,32 @@ func nextData(data <-chan string) string {
 	}
 }
 
-// newSSETestPanel returns an /admin panel with SSE registered on a fresh
-// broker, under a config whose keys sign the tests' sessions.
-func newSSETestPanel(t *testing.T, authMiddleware ...func(http.Handler) http.Handler) *httptest.Server {
+// newSSETestPanel returns an /admin panel with SSE registered on a broker of
+// its own, which it also returns, under a config whose keys sign the tests'
+// sessions.
+func newSSETestPanel(t *testing.T, authMiddleware ...func(http.Handler) http.Handler) (*httptest.Server, *sse.Broker) {
 	t.Helper()
-	previousConfig, previousBroker := apptest.Config(), sse.GlobalBroker
+	previousConfig := apptest.Config()
 	apptest.SetConfig(apptest.Keyed(config.New()))
-	sse.GlobalBroker = nil
-	t.Cleanup(func() { apptest.SetConfig(previousConfig); sse.GlobalBroker = previousBroker })
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 
 	p := &Panel{baseMux: http.NewServeMux(), path: "/admin", authMiddleware: authMiddleware}
 	p.registerSSE()
 
 	srv := httptest.NewServer(p.baseMux)
 	t.Cleanup(srv.Close)
-	return srv
+	// Before the server closes, which waits for the streams to end.
+	t.Cleanup(p.SSEBroker.Close)
+	return srv, p.SSEBroker
 }
 
 func TestSSE_BroadcastsRequirePanelAuth(t *testing.T) {
-	srv := newSSETestPanel(t, requireHeader)
+	srv, broker := newSSETestPanel(t, requireHeader)
 
 	anon := openSSE(t, srv, false, "anon-1")
 	authed := openSSE(t, srv, true, "authed-1")
 
-	sse.GlobalBroker.Broadcast("secret-broadcast", nil)
+	broker.Broadcast("secret-broadcast", nil)
 	if got := nextData(authed); !strings.Contains(got, "secret-broadcast") {
 		t.Errorf("authorized client should receive broadcasts, got %q", got)
 	}
@@ -116,17 +118,17 @@ func TestSSE_BroadcastsRequirePanelAuth(t *testing.T) {
 		t.Errorf("anonymous client must not receive broadcasts, got %q", got)
 	}
 
-	sse.GlobalBroker.SendToSession("anon-1", "notify", nil)
+	broker.SendToSession("anon-1", "notify", nil)
 	if got := nextData(anon); !strings.Contains(got, "notify") {
 		t.Errorf("anonymous client should still receive its session events, got %q", got)
 	}
 }
 
 func TestSSE_PanelWithoutAuthMiddlewareBroadcastsToEveryone(t *testing.T) {
-	srv := newSSETestPanel(t)
+	srv, broker := newSSETestPanel(t)
 
 	public := openSSE(t, srv, false, "public-1")
-	sse.GlobalBroker.Broadcast("public-broadcast", nil)
+	broker.Broadcast("public-broadcast", nil)
 	if got := nextData(public); !strings.Contains(got, "public-broadcast") {
 		t.Errorf("public panel clients should receive broadcasts, got %q", got)
 	}

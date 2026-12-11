@@ -130,10 +130,11 @@ const ClientMessageBufferSize = 20
 // message that doesn't fit is dropped and every stream is asked to resync.
 const NotifierBufferSize = 256
 
-var GlobalBroker *Broker
-
+// NewBroker returns a broker, which sends nothing until Start runs its loop.
+// An app has one, which its panels share (the app's Broker); a panel served
+// without an app makes its own.
 func NewBroker() *Broker {
-	GlobalBroker = &Broker{
+	return &Broker{
 		Notifier:       make(chan internalMessage, NotifierBufferSize), // Buffered to prevent blocking
 		NewClients:     make(chan clientConnection),
 		ClosingClients: make(chan chan string),
@@ -144,14 +145,12 @@ func NewBroker() *Broker {
 		streams:        newStreamCounter(),
 		relay:          &atomic.Pointer[func(Envelope)]{},
 	}
-
-	return GlobalBroker
 }
 
-// Close ends every open stream and refuses new ones. A browser keeps its
-// stream open for as long as the tab is, so without this a server shutdown
-// waits out its whole drain timeout whenever a tab is open. Iridium's Serve
-// calls it when the server shuts down.
+// Close ends every open stream and the broker's loop, and refuses new
+// streams. A browser keeps its stream open for as long as the tab is, so
+// without this a server shutdown waits out its whole drain timeout whenever a
+// tab is open. Iridium's Serve calls it when the server shuts down.
 func (b *Broker) Close() {
 	if b == nil || b.closed == nil {
 		return
@@ -169,7 +168,7 @@ func (b *Broker) closing() <-chan struct{} {
 }
 
 // NoAuth delivers broadcasts to every connection, including anonymous ones.
-// The broker is shared by all panels, so this applies process-wide: every
+// The app's panels share its broker, so this applies to all of them: every
 // panel's unscoped broadcasts reach anonymous connections, the login page's
 // included. A panel without auth middleware does not need it, since its
 // connections already count as authorized.
@@ -179,8 +178,8 @@ func (b *Broker) NoAuth() *Broker {
 }
 
 // ForPanel returns a view of the broker whose messages reach only streams
-// opened in the panel mounted at panelPath (for example "/admin"). The broker
-// is shared by every panel, so an event about one panel's data (a record
+// opened in the panel mounted at panelPath (for example "/admin"). The app's
+// panels share its broker, so an event about one panel's data (a record
 // change, a table refresh) should go through the panel's view: otherwise the
 // users of every other panel receive it too. An empty panelPath returns b.
 func (b *Broker) ForPanel(panelPath string) *Broker {
@@ -192,7 +191,7 @@ func (b *Broker) ForPanel(panelPath string) *Broker {
 	return &scoped
 }
 
-// Start runs the broker loop in a goroutine. Needs to be called at startup.
+// Start runs the broker's loop in a goroutine, until Close; call it once.
 // The loop is self-restarting: a panic in the dispatch path is logged and
 // the loop resumes, so a single bad message does not take SSE down for the
 // entire process.
@@ -223,6 +222,9 @@ func (b *Broker) runListen() (crashed bool) {
 func (b *Broker) listen() {
 	for {
 		select {
+		case <-b.closing():
+			return
+
 		case s := <-b.NewClients:
 			b.Clients[s.Channel] = s
 			// Not the anonymous ID itself: whoever has it receives that
@@ -349,9 +351,11 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer func() {
 		// Non-blocking cleanup: if the broker loop has stopped accepting
 		// (e.g. the server is shutting down), avoid deadlocking the
-		// HTTP goroutine on an unbuffered channel send.
+		// HTTP goroutine on an unbuffered channel send. A closed broker's
+		// loop has ended, and has no streams to forget.
 		select {
 		case b.ClosingClients <- messageChan:
+		case <-b.closing():
 		case <-time.After(time.Second):
 			logger.Warn("[SSE] Timed out delivering client close signal")
 		}
@@ -423,9 +427,9 @@ func (b *Broker) SendToUser(userID string, eventName string, payload any) {
 	b.send(userID, nil, eventName, payload)
 }
 
-// Broadcast sends to everyone: every authorized stream of every panel, since
-// the broker is shared. Send an event about one panel's data through
-// ForPanel.
+// Broadcast sends to everyone: every authorized stream of every panel of the
+// app, since its panels share the broker. Send an event about one panel's
+// data through ForPanel.
 func (b *Broker) Broadcast(eventName string, payload any) {
 	b.send("", nil, eventName, payload)
 }
@@ -574,7 +578,7 @@ func (b *Broker) RecordInvalid(feID string, recordID string, opts ...RecordAdvis
 // FormAdvisorySource such as ctxform.FormSubmit), so callers only supply the
 // FEID and any optional advisory details:
 //
-//	sse.GlobalBroker.RecordInvalidFromForm(ctx, "event-form",
+//	sse.From(ctx.GetRequest().Context()).RecordInvalidFromForm(ctx, "event-form",
 //		sse.RecordAdvisory{Title: "This event has changed", Message: "..."})
 //
 // Matching clients use the origin instance to avoid warning the form whose own
@@ -724,7 +728,7 @@ func (b *Broker) recordEventByFEIDPrefix(
 }
 
 // send accepts a target id, event name, and a payload. Payload is automatically marshalled into json before being sent.
-// Safe to call on a nil receiver (e.g. GlobalBroker before NewBroker / when UI SSE is disabled).
+// Safe to call on a nil receiver (From of a context without a broker).
 func (b *Broker) send(targetUserID string, targetSessionID *string, eventName string, payload any) {
 	if b == nil {
 		return

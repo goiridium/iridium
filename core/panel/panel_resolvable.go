@@ -565,7 +565,12 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 		if redirectCrossPanelNavigation(w, r, a.path) {
 			return
 		}
-		ctx := context.WithValue(r.Context(), ctxkeys.Panel, a)
+		ctx := r.Context()
+		if a.SSEBroker != nil {
+			// The broker the panel's streams are on: the app's, or its own.
+			ctx = sse.NewContext(ctx, a.SSEBroker)
+		}
+		ctx = context.WithValue(ctx, ctxkeys.Panel, a)
 		ctx = context.WithValue(ctx, ctxkeys.PanelPath, a.path)
 		// A record page and the form on it look the same record up; the
 		// request asks the driver once.
@@ -645,10 +650,14 @@ func (a *Panel) registerSSE() {
 		return
 	}
 
-	if sse.GlobalBroker == nil {
-		sse.NewBroker().Start()
+	// The app's panels share its broker; a panel served without an app has
+	// its own.
+	if a.appContext != nil {
+		a.SSEBroker = sse.From(a.appContext(context.Background()))
 	}
-	a.SSEBroker = sse.GlobalBroker
+	if a.SSEBroker == nil {
+		a.SSEBroker = sse.NewBroker().Start()
+	}
 
 	stream := tools.ChainHandlers(a.SSEBroker, a.sseMiddleware...)
 	// Mount on the root tier so panel-wide middleware (recovery, CSRF, ...)

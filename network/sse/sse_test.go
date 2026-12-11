@@ -43,10 +43,20 @@ func TestNewBroker_Defaults(t *testing.T) {
 	}
 }
 
-func TestNewBroker_SetsGlobalBroker(t *testing.T) {
+// A broker's loop ran for as long as the process did, after its server had
+// shut down: it ends with the broker now.
+func TestCloseEndsTheBrokersLoop(t *testing.T) {
 	b := NewBroker()
-	if GlobalBroker != b {
-		t.Error("NewBroker should assign GlobalBroker")
+	ended := make(chan struct{})
+	go func() {
+		b.listen()
+		close(ended)
+	}()
+	b.Close()
+	select {
+	case <-ended:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the broker's loop still runs after Close")
 	}
 }
 

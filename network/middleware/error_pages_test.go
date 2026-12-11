@@ -22,14 +22,10 @@ import (
 // The CLI scaffold lists ErrorPages in the panel's root middleware, which
 // wraps the SSE stream too. Live notifications must still connect there.
 func TestScaffoldPanelMiddlewareStreamsSSE(t *testing.T) {
-	previousConfig, previousBroker := apptest.Config(), sse.GlobalBroker
-	t.Cleanup(func() {
-		apptest.SetConfig(previousConfig)
-		sse.GlobalBroker = previousBroker
-	})
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 	apptest.SetConfig(config.New())
 	apptest.Keyed(apptest.Config())
-	sse.GlobalBroker = nil
 	viewdefaults.RegisterDefaultViews()
 
 	mux := http.NewServeMux()
@@ -124,11 +120,8 @@ func TestErrorPagesKeepsTheErrorsHeaders(t *testing.T) {
 // shows it as a toast in the tab that made the request, and not over SSE to
 // every tab of the user. A client error keeps its translated message.
 func TestErrorPagesAnswersHTMXErrorsInTheResponse(t *testing.T) {
-	previousConfig, previousBroker := apptest.Config(), sse.GlobalBroker
-	t.Cleanup(func() {
-		apptest.SetConfig(previousConfig)
-		sse.GlobalBroker = previousBroker
-	})
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 	apptest.SetConfig(config.New())
 	apptest.Keyed(apptest.Config())
 	viewdefaults.RegisterDefaultViews()
@@ -153,6 +146,7 @@ func TestErrorPagesAnswersHTMXErrorsInTheResponse(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			request := httptest.NewRequest(http.MethodPost, "/admin/cities/1/form/action", nil)
+			request = request.WithContext(sse.NewContext(request.Context(), broker))
 			request.Header.Set("HX-Request", "true")
 			recorder := httptest.NewRecorder()
 			ErrorPages(c.handler).ServeHTTP(recorder, request)
@@ -169,14 +163,10 @@ func TestErrorPagesAnswersHTMXErrorsInTheResponse(t *testing.T) {
 }
 
 func TestPanelMiddlewareHandlesUnmatchedRoutes(t *testing.T) {
-	previousConfig, previousBroker := apptest.Config(), sse.GlobalBroker
-	t.Cleanup(func() {
-		apptest.SetConfig(previousConfig)
-		sse.GlobalBroker = previousBroker
-	})
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 	apptest.SetConfig(config.New())
 	apptest.Keyed(apptest.Config())
-	sse.GlobalBroker = nil
 	viewdefaults.RegisterDefaultViews()
 	mux := http.NewServeMux()
 	panel.New(mux).ID("admin").Path("admin").
@@ -185,7 +175,6 @@ func TestPanelMiddlewareHandlesUnmatchedRoutes(t *testing.T) {
 		StandalonePages(pages.NewCustomPanelPage("existing", "existing").SkipAuth().CustomRoutes(func(mux wrapper.IMux) {
 			mux.HandleFunc("GET /probe", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("existing route")) })
 		})).RegisterRoutes()
-	defer sse.GlobalBroker.Close()
 	for _, tc := range []struct {
 		method, path string
 		status       int
@@ -215,11 +204,8 @@ func TestPanelMiddlewareHandlesUnmatchedRoutes(t *testing.T) {
 // the route the app gave ErrorPagesWithHome. Outside a panel, with no route,
 // there is nowhere to send the user and the page has no link.
 func TestErrorPagesLinkHome(t *testing.T) {
-	previousConfig, previousBroker := apptest.Config(), sse.GlobalBroker
-	t.Cleanup(func() {
-		apptest.SetConfig(previousConfig)
-		sse.GlobalBroker = previousBroker
-	})
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 	apptest.SetConfig(config.New())
 	apptest.Keyed(apptest.Config())
 	viewdefaults.RegisterDefaultViews()
@@ -244,12 +230,10 @@ func TestErrorPagesLinkHome(t *testing.T) {
 		{"empty route keeps the panel root", "admin", ErrorPagesWithHome(""), "/admin/missing", "/admin"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			sse.GlobalBroker = nil
 			mux := http.NewServeMux()
 			panel.New(mux).ID("admin").Path(tc.panelPath).
 				PanelMiddleware(Compression, Spa, tc.errorPages).
 				RegisterRoutes()
-			defer sse.GlobalBroker.Close()
 
 			recorder := httptest.NewRecorder()
 			mux.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, tc.path, nil))

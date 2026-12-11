@@ -17,10 +17,6 @@ import (
 // whole 30 s drain (Docker's default stop timeout is 10 s, after which the
 // process is killed). The streams must end so Serve can return promptly.
 func TestServeShutsDownPromptlyWithAnOpenSSEStream(t *testing.T) {
-	previousBroker := sse.GlobalBroker
-	t.Cleanup(func() {
-		sse.GlobalBroker = previousBroker
-	})
 	free, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -39,7 +35,7 @@ func TestServeShutsDownPromptlyWithAnOpenSSEStream(t *testing.T) {
 	mux.Handle("GET /sse", broker)
 
 	served := make(chan error, 1)
-	go func() { served <- Serve(mux, &IridiumApp{Config: cfg}) }()
+	go func() { served <- Serve(mux, &IridiumApp{Config: cfg, broker: broker}) }()
 
 	// Open a stream; once it is accepted, Serve is listening for signals.
 	var response *http.Response

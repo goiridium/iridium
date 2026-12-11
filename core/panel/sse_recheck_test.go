@@ -147,7 +147,7 @@ func TestSSE_StreamAsksToReconnectOnceItsAccessIsRevoked(t *testing.T) {
 	shortenRecheck(t)
 	var allowed atomic.Bool
 	allowed.Store(true)
-	srv := newSSETestPanel(t, func(next http.Handler) http.Handler {
+	srv, broker := newSSETestPanel(t, func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if !allowed.Load() {
 				http.Redirect(w, r, "/admin/login", http.StatusFound)
@@ -160,7 +160,7 @@ func TestSSE_StreamAsksToReconnectOnceItsAccessIsRevoked(t *testing.T) {
 
 	// While the answer holds, the checks leave the stream alone.
 	time.Sleep(10 * testRecheckInterval)
-	stream.receives(t, func() { sse.GlobalBroker.Broadcast("panel-data", nil) }, "panel-data")
+	stream.receives(t, func() { broker.Broadcast("panel-data", nil) }, "panel-data")
 
 	allowed.Store(false)
 	stream.reconnects(t, 2*time.Second)
@@ -168,7 +168,7 @@ func TestSSE_StreamAsksToReconnectOnceItsAccessIsRevoked(t *testing.T) {
 
 func TestSSE_StreamAsksToReconnectOnceItsSessionExpires(t *testing.T) {
 	shortenRecheck(t)
-	srv := newSSETestPanel(t, requireSession, requireHeader)
+	srv, broker := newSSETestPanel(t, requireSession, requireHeader)
 	testauth.UseProvider(t, testauth.Anyone(func(id string) user.IUser { return &recheckUser{id: id} }))
 
 	// A session that ends in a second or two.
@@ -178,8 +178,8 @@ func TestSSE_StreamAsksToReconnectOnceItsSessionExpires(t *testing.T) {
 	// still receives its user's messages.
 	authorized := openWatchedSSE(t, srv, http.Header{"X-Test-Auth": {"ok"}}, cookies)
 	refused := openWatchedSSE(t, srv, nil, cookies)
-	authorized.receives(t, func() { sse.GlobalBroker.Broadcast("panel-data", nil) }, "panel-data")
-	refused.receives(t, func() { sse.GlobalBroker.SendToUser("7", "for-user-7", nil) }, "for-user-7")
+	authorized.receives(t, func() { broker.Broadcast("panel-data", nil) }, "panel-data")
+	refused.receives(t, func() { broker.SendToUser("7", "for-user-7", nil) }, "for-user-7")
 
 	authorized.reconnects(t, 4*time.Second)
 	refused.reconnects(t, 4*time.Second)
@@ -189,14 +189,14 @@ func TestSSE_StreamAsksToReconnectOnceItsSessionExpires(t *testing.T) {
 func TestSSE_AnonymousStreamIsNotCheckedAgain(t *testing.T) {
 	shortenRecheck(t)
 	var checks atomic.Int32
-	srv := newSSETestPanel(t, func(next http.Handler) http.Handler {
+	srv, broker := newSSETestPanel(t, func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			checks.Add(1)
 			http.Redirect(w, r, "/admin/login", http.StatusFound)
 		})
 	})
 	stream := openWatchedSSE(t, srv, nil, []*http.Cookie{{Name: apptest.Config().AnonCookieName(), Value: "anon-recheck"}})
-	stream.receives(t, func() { sse.GlobalBroker.SendToSession("anon-recheck", "for-session", nil) }, "for-session")
+	stream.receives(t, func() { broker.SendToSession("anon-recheck", "for-session", nil) }, "for-session")
 	before := checks.Load()
 	time.Sleep(10 * testRecheckInterval)
 	if after := checks.Load(); after != before {

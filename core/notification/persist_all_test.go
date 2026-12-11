@@ -58,8 +58,8 @@ func userStream(t *testing.T, serverURL string, userID string) <-chan string {
 // the change, so every connected client of every panel refetched its unread
 // count.
 func TestPersistPingsOnlyItsRecipients(t *testing.T) {
-	previousConfig, previousBroker := apptest.Config(), sse.GlobalBroker
-	t.Cleanup(func() { apptest.SetConfig(previousConfig); sse.GlobalBroker = previousBroker })
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 	apptest.SetConfig(config.New())
 	broker := sse.NewBroker().Start()
 	streams := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -75,7 +75,7 @@ func TestPersistPingsOnlyItsRecipients(t *testing.T) {
 		return &notification.Record{}
 	}))
 	t.Cleanup(func() { notification.SetPersistedCentre(nil) })
-	if err := notification.New("Shift swapped").Persist(t.Context(), persistedTestUser{id: "1"}, persistedTestUser{id: "2"}); err != nil {
+	if err := notification.New("Shift swapped").Persist(sse.NewContext(t.Context(), broker), persistedTestUser{id: "1"}, persistedTestUser{id: "2"}); err != nil {
 		t.Fatal(err)
 	}
 

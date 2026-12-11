@@ -72,9 +72,6 @@ func TestHaltFromALiveCallbackRerendersTheForm(t *testing.T) {
 // action ran: it is titled with the halt's message now. A halted submit still
 // says its action failed, with the message beneath.
 func TestHaltToastSaysAnActionFailedOnlyForASubmit(t *testing.T) {
-	previousBroker := sse.GlobalBroker
-	t.Cleanup(func() { sse.GlobalBroker = previousBroker })
-
 	// toasts serves request and returns the toasts it sent.
 	toasts := func(t *testing.T, mux *http.ServeMux, request *http.Request) string {
 		t.Helper()
@@ -82,7 +79,7 @@ func TestHaltToastSaysAnActionFailedOnlyForASubmit(t *testing.T) {
 			request.AddCookie(&http.Cookie{Name: apptest.Config().AnonCookieName(), Value: "halt-toast-session"})
 		}
 		broker := sse.NewBroker()
-		mux.ServeHTTP(httptest.NewRecorder(), request)
+		mux.ServeHTTP(httptest.NewRecorder(), request.WithContext(sse.NewContext(request.Context(), broker)))
 		var sent []string
 		for {
 			select {

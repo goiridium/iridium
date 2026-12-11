@@ -12,14 +12,13 @@ import (
 
 // SendTo read the package-level config for a toast's default position, so a
 // notification sent from background code took whichever app was built last.
-// It takes the app's settings from the context it is given.
+// It takes the app's settings, and its broker, from the context it is given.
 func TestSendToTakesTheAppsSettingsFromItsContext(t *testing.T) {
 	broker := sse.NewBroker()
-	t.Cleanup(func() { sse.GlobalBroker = nil })
 	for _, position := range []notification.NotificationPosition{notification.BottomLeft, notification.Top} {
 		cfg := config.New()
 		cfg.NotificationPosition = position
-		notification.New("Export ready").SendTo(config.NewContext(context.Background(), cfg), notifyDispatchUser{id: "21"})
+		notification.New("Export ready").SendTo(sse.NewContext(config.NewContext(context.Background(), cfg), broker), notifyDispatchUser{id: "21"})
 
 		message := <-broker.Notifier
 		if want := `"position":"` + position.String() + `"`; !strings.Contains(message.Content, want) {

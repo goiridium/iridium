@@ -61,6 +61,14 @@ func submitTicket(t *testing.T, mux http.Handler, route string, body string, coo
 
 // queuedNotification drains the broker's queue, reporting whether a toast
 // notification was among the messages.
+// withBroker serves h's requests with broker, as an app's requests carry
+// its own.
+func withBroker(h http.Handler, broker *sse.Broker) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h.ServeHTTP(w, r.WithContext(sse.NewContext(r.Context(), broker)))
+	})
+}
+
 func queuedNotification(broker *sse.Broker) bool {
 	found := false
 	for {
@@ -125,11 +133,10 @@ func TestCreateFormThatStaysOnThePageStartsAFreshDraftAfterSaving(t *testing.T) 
 			fill := httptest.NewRecorder()
 			mux.ServeHTTP(fill, httptest.NewRequest(http.MethodGet, "/tickets/form", nil))
 			cookies := (&http.Response{Header: fill.Header()}).Cookies()
-			previousBroker := sse.GlobalBroker
 			broker := sse.NewBroker()
-			t.Cleanup(func() { sse.GlobalBroker = previousBroker })
+			app := withBroker(mux, broker)
 
-			first := submitTicket(t, mux, "/tickets/form/action?feid=ticket", fill.Body.String(), cookies, "Printer jammed")
+			first := submitTicket(t, app, "/tickets/form/action?feid=ticket", fill.Body.String(), cookies, "Printer jammed")
 			if first.Code != http.StatusOK || len(tickets) != 1 {
 				t.Fatalf("first save: status %d, %d ticket(s); body %q", first.Code, len(tickets), firstBodyLine(first.Body.String()))
 			}
@@ -141,12 +148,12 @@ func TestCreateFormThatStaysOnThePageStartsAFreshDraftAfterSaving(t *testing.T) 
 			}
 			cookies = keepCookies(cookies, first)
 
-			live := submitTicket(t, mux, "/tickets/form/live?feid=ticket", first.Body.String(), cookies, "Scanner")
+			live := submitTicket(t, app, "/tickets/form/live?feid=ticket", first.Body.String(), cookies, "Scanner")
 			if live.Code != http.StatusOK {
 				t.Fatalf("live update on the form shown after saving: status %d, body %q", live.Code, firstBodyLine(live.Body.String()))
 			}
 
-			second := submitTicket(t, mux, "/tickets/form/action?feid=ticket", first.Body.String(), cookies, "Monitor flickers")
+			second := submitTicket(t, app, "/tickets/form/action?feid=ticket", first.Body.String(), cookies, "Monitor flickers")
 			if second.Code != http.StatusOK {
 				t.Fatalf("second save on the form shown after saving: status %d, body %q", second.Code, firstBodyLine(second.Body.String()))
 			}
