@@ -226,7 +226,8 @@ The alias generator writes short, typed helpers for one struct into its package:
 catalogue at startup to add or drop some: `i18n.SetTranslator(i18n.NewTranslator("en", "en", i18n.Catalog{"en":
 translations.En, "it": italian}))`, where a new language has every key of `translations.En`. To translate your own
 labels, set `config.TranslateText = true` and add entries keyed by the text as you wrote it; callbacks and run-time
-text call `i18n.Text(ctx, s)`.
+text call `i18n.Text(ctx, s)`. The catalogue is the process's; each app's default language is its `AppLocale`, so
+code outside a request translates with the app's context: `i18n.T(app.Context(ctx), key)`.
 
 **Serving.** `app.Serve(mux)` binds `AppHost:AppPort` and stops gracefully on SIGINT/SIGTERM. A program that owns
 its process (a desktop shell, a test, a socket from systemd) calls `app.ServeListener(ctx, mux, ln)` instead.

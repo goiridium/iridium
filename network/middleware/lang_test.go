@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/i18n"
@@ -19,10 +20,6 @@ func (u localeMiddlewareUser) GetID() string     { return user.FormatID(1) }
 func (u localeMiddlewareUser) GetLocale() string { return u.locale }
 
 func TestLangUsesAccountLocale(t *testing.T) {
-	previous := i18n.GlobalTranslator
-	i18n.SetDefaultLocale("en")
-	t.Cleanup(func() { i18n.GlobalTranslator = previous })
-
 	var gotLocale string
 	handler := Lang(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 		gotLocale, _ = r.Context().Value(ctxkeys.Locale).(string)
@@ -38,15 +35,15 @@ func TestLangUsesAccountLocale(t *testing.T) {
 }
 
 func TestLangFallsBackToApplicationDefault(t *testing.T) {
-	previous := i18n.GlobalTranslator
-	i18n.SetDefaultLocale("de")
-	t.Cleanup(func() { i18n.GlobalTranslator = previous })
+	cfg := config.New()
+	cfg.AppLocale = "de"
 
 	var gotLocale string
 	handler := Lang(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 		gotLocale, _ = r.Context().Value(ctxkeys.Locale).(string)
 	}))
-	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
+	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	handler.ServeHTTP(httptest.NewRecorder(), request.WithContext(config.NewContext(request.Context(), cfg)))
 
 	if gotLocale != "de" {
 		t.Fatalf("resolved locale = %q, want de", gotLocale)
@@ -54,10 +51,6 @@ func TestLangFallsBackToApplicationDefault(t *testing.T) {
 }
 
 func TestLangUsesLocaleCookieWhenAccountPreferenceIsUnavailable(t *testing.T) {
-	previous := i18n.GlobalTranslator
-	i18n.SetDefaultLocale("en")
-	t.Cleanup(func() { i18n.GlobalTranslator = previous })
-
 	var gotLocale string
 	handler := Lang(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 		gotLocale, _ = r.Context().Value(ctxkeys.Locale).(string)

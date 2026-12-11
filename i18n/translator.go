@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/i18n/translations"
 )
@@ -32,8 +33,9 @@ var GlobalTranslator = NewTranslator("en", "en", defaultCatalog)
 var translatorMu sync.RWMutex
 
 // Translator translates keys in Locale, and in FallbackLocal for a key
-// Locale's catalogue lacks. The application's translator's Locale is the
-// default locale of a request without one.
+// Locale's catalogue lacks. The application's translator (SetTranslator)
+// gives requests its catalogue and fallback; its Locale is the default of an
+// app whose AppLocale the catalogue lacks.
 type Translator struct {
 	Locale        string
 	FallbackLocal string
@@ -54,25 +56,13 @@ func NewTranslator(locale, fallbackLocale string, catalog Catalog) *Translator {
 // application startup; request-specific locales belong in request context.
 // Its catalogue replaces the built-in one, and its locales are the ones
 // requests can use: to add a locale or keys, build the catalogue from the
-// maps in i18n/translations (copy a map before changing it). Initialize keeps
-// the catalogue and sets the default locale from config.AppLocale.
+// maps in i18n/translations (copy a map before changing it). The catalogue is
+// the process's, shared by its apps; an app's default locale is its config's
+// AppLocale.
 func SetTranslator(t *Translator) {
 	translatorMu.Lock()
 	defer translatorMu.Unlock()
 	GlobalTranslator = t
-}
-
-// SetDefaultLocale configures the locale used when a request has no resolved
-// account preference. It keeps the current translator's catalogue (the one
-// SetTranslator installed, or the built-in one), which remains shared and
-// immutable per request, and its fallback locale.
-func SetDefaultLocale(locale string) {
-	locale = ResolveLocale(locale, "en")
-	fallback := locale
-	if current := currentTranslator(); current != nil && current.FallbackLocal != "" {
-		fallback = current.FallbackLocal
-	}
-	SetTranslator(NewTranslator(locale, fallback, activeCatalog()))
 }
 
 // activeCatalog returns the current translator's catalogue, or the built-in
@@ -84,18 +74,16 @@ func activeCatalog() Catalog {
 	return defaultCatalog
 }
 
-// T translates a key using the application default or a request-aware
-// context. The first form is useful for startup and background code:
-//
-//	T("ui.actions.save")
-//
-// Request-rendered code should pass its context first:
+// T translates a key in the locale of the context passed first:
 //
 //	T(ctx, "ui.actions.save")
 //
 // The context may be a standard context.Context, *http.Request, or an Iridium
-// context exposing GetRequest(). This keeps translations request-scoped
-// without forcing every existing non-request call site to manufacture one.
+// context exposing GetRequest(); its locale is the request's, else its app's
+// default (DefaultLocale). Code outside a request passes the app's Context.
+// Without a context, T translates in the default config's locale:
+//
+//	T("ui.actions.save")
 func T(value any, args ...any) string {
 	ctx, key, messageArgs, ok := translationArguments(value, args)
 	if !ok {
@@ -158,8 +146,9 @@ func ClientCatalog(contexts ...stdcontext.Context) map[string]string {
 	return result
 }
 
-// Locale returns the normalized request locale, or the configured application
-// default when the request has not passed through Lang middleware.
+// Locale returns the normalized request locale, or the default locale of the
+// app ctx belongs to (DefaultLocale) when the request has not passed through
+// Lang middleware.
 func Locale(ctx stdcontext.Context) string {
 	if ctx != nil {
 		if locale, ok := ctx.Value(ctxkeys.Locale).(string); ok {
@@ -168,17 +157,18 @@ func Locale(ctx stdcontext.Context) string {
 			}
 		}
 	}
-	return DefaultLocale()
+	return DefaultLocale(ctx)
 }
 
-// DefaultLocale returns the application's default locale: its translator's
-// Locale.
-func DefaultLocale() string {
-	translator := currentTranslator()
-	if translator == nil {
-		return "en"
+// DefaultLocale returns the default locale of the app ctx belongs to: its
+// config's AppLocale, or the translator's Locale when the catalogue lacks it.
+// A context that belongs to no app has the default config's.
+func DefaultLocale(ctx stdcontext.Context) string {
+	fallback := "en"
+	if translator := currentTranslator(); translator != nil {
+		fallback = ResolveLocale(translator.Locale, "en")
 	}
-	return ResolveLocale(translator.Locale, "en")
+	return ResolveLocale(config.From(ctx).AppLocale, fallback)
 }
 
 // ResolveLocale returns the first supported locale, falling back to the
@@ -249,9 +239,6 @@ func translatorFor(ctx stdcontext.Context) *Translator {
 	if translator == nil {
 		return NewTranslator("en", "en", defaultCatalog)
 	}
-	if ctx == nil {
-		return translator
-	}
 	return NewTranslator(Locale(ctx), translator.FallbackLocal, translator.Catalog)
 }
 
@@ -288,6 +275,15 @@ func translationArguments(value any, args []any) (stdcontext.Context, string, []
 
 func requestContext(value any) stdcontext.Context {
 	switch value := value.(type) {
+	// An Iridium context is read through its request, as ctxbase.RequestContext
+	// does: the request carries the app's config and locale, whatever context
+	// the value may also embed.
+	case interface{ GetRequest() *http.Request }:
+		request := value.GetRequest()
+		if request == nil {
+			return nil
+		}
+		return request.Context()
 	case stdcontext.Context:
 		return value
 	case *http.Request:
@@ -295,12 +291,6 @@ func requestContext(value any) stdcontext.Context {
 			return nil
 		}
 		return value.Context()
-	case interface{ GetRequest() *http.Request }:
-		request := value.GetRequest()
-		if request == nil {
-			return nil
-		}
-		return request.Context()
 	default:
 		return nil
 	}

@@ -30,7 +30,7 @@ func TestClientCatalogUsesLocaleAndExcludesServerMessages(t *testing.T) {
 	GlobalTranslator = NewTranslator("fr", "en", defaultCatalog)
 	t.Cleanup(func() { GlobalTranslator = previous })
 
-	catalog := ClientCatalog()
+	catalog := ClientCatalog(context.WithValue(context.Background(), ctxkeys.Locale, "fr"))
 	if got := catalog["ui.actions.cancel"]; got != "Annuler" {
 		t.Fatalf("French client translation = %q", got)
 	}
@@ -44,10 +44,11 @@ func TestRegionalLocalesUseBaseCatalogue(t *testing.T) {
 	GlobalTranslator = NewTranslator("ar-SA", "en-US", defaultCatalog)
 	t.Cleanup(func() { GlobalTranslator = previous })
 
-	if got := T("ui.actions.cancel"); got != "إلغاء" {
+	arabic := context.WithValue(context.Background(), ctxkeys.Locale, "ar-SA")
+	if got := T(arabic, "ui.actions.cancel"); got != "إلغاء" {
 		t.Fatalf("regional Arabic translation = %q", got)
 	}
-	if got := T("validation.required"); got != "هذا الحقل مطلوب" {
+	if got := T(arabic, "validation.required"); got != "هذا الحقل مطلوب" {
 		t.Fatalf("regional Arabic validation = %q", got)
 	}
 }

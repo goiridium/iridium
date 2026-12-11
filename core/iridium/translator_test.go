@@ -52,7 +52,7 @@ func TestInitializeKeepsTheAppTranslations(t *testing.T) {
 // lacks (SetTranslator(NewTranslator("it", "en", ...))). Initialize set the
 // default locale with SetDefaultLocale, which replaced the fallback with
 // AppLocale too, so a key the Italian catalogue lacks showed as its raw key.
-// The fallback is kept, and AppLocale is still the default locale.
+// The fallback is kept, and AppLocale is the app's default locale.
 func TestInitializeKeepsTheTranslatorsFallbackLocale(t *testing.T) {
 	previousApp, previousTranslator := App, i18n.GlobalTranslator
 	t.Cleanup(func() {
@@ -69,15 +69,54 @@ func TestInitializeKeepsTheTranslatorsFallbackLocale(t *testing.T) {
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 	cfg.AppEnv = config.EnvTest
 	cfg.AppLocale = "it"
-	NewApp(cfg).Initialize(http.NewServeMux())
+	ctx := NewApp(cfg).Initialize(http.NewServeMux()).Context(t.Context())
 
-	if got := i18n.DefaultLocale(); got != "it" {
+	if got := i18n.DefaultLocale(ctx); got != "it" {
 		t.Errorf("the default locale is %q, want AppLocale it", got)
 	}
-	if got := i18n.T("ui.actions.cancel"); got != "Annulla" {
+	if got := i18n.T(ctx, "ui.actions.cancel"); got != "Annulla" {
 		t.Errorf("an Italian key gave %q", got)
 	}
-	if got, want := i18n.T("validation.required"), translations.En["validation.required"]; got != want {
+	if got, want := i18n.T(ctx, "validation.required"), translations.En["validation.required"]; got != want {
 		t.Errorf("a key Italian lacks gave %q, want the English fallback %q", got, want)
+	}
+}
+
+// The default locale and TranslateText were package i18n's, which the app
+// initialized last set, so two apps both had the second's. Each app's
+// requests and Context carry its own.
+func TestEachAppHasItsOwnLocaleAndTextTranslation(t *testing.T) {
+	previousApp := App
+	t.Cleanup(func() { App = previousApp })
+	newApp := func(locale string, translateText bool) *IridiumApp {
+		cfg := keyedConfig()
+		cfg.AppEnv = config.EnvTest
+		cfg.AppLocale = locale
+		cfg.TranslateText = translateText
+		app := NewApp(cfg).Initialize(http.NewServeMux())
+		t.Cleanup(app.Broker().Close)
+		return app
+	}
+	french, german := newApp("fr", true), newApp("de", false)
+
+	for _, tc := range []struct {
+		app        *IridiumApp
+		locale     string
+		cancel     string
+		translated bool
+	}{
+		{french, "fr", translations.Fr["ui.actions.cancel"], true},
+		{german, "de", translations.De["ui.actions.cancel"], false},
+	} {
+		ctx := tc.app.Context(t.Context())
+		if got := i18n.DefaultLocale(ctx); got != tc.locale {
+			t.Errorf("an app whose AppLocale is %s has the default locale %q", tc.locale, got)
+		}
+		if got := i18n.T(ctx, "ui.actions.cancel"); got != tc.cancel {
+			t.Errorf("an app whose AppLocale is %s translated %q", tc.locale, got)
+		}
+		if _, translated := i18n.AutoText(ctx, "ui.actions.cancel"); translated != tc.translated {
+			t.Errorf("the %s app translated its static text: %t, want %t", tc.locale, translated, tc.translated)
+		}
 	}
 }

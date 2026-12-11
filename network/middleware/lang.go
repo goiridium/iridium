@@ -16,7 +16,7 @@ import (
 // attribute and the navigation) with the locale known when Spa runs.
 func Lang(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		locale := i18n.DefaultLocale()
+		locale := i18n.DefaultLocale(r.Context())
 		if cookie, err := r.Cookie(i18n.LocaleCookieName); err == nil {
 			locale = i18n.ResolveLocale(cookie.Value, locale)
 		}

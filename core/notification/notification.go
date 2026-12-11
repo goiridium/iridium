@@ -192,7 +192,7 @@ func newRecipientNotificationContext(from stdcontext.Context, recipient user.IUs
 	requestContext = stdcontext.WithValue(requestContext, ctxkeys.User, recipient)
 	// Render in the recipient's language, as the Lang middleware would for
 	// their own requests, not in the sender's or the app's default.
-	locale := i18n.DefaultLocale()
+	locale := i18n.DefaultLocale(from)
 	if provider, ok := recipient.(user.LocaleProvider); ok {
 		locale = i18n.ResolveLocale(provider.GetLocale(), locale)
 	}
