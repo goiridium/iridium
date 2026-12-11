@@ -5,6 +5,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/logger"
 )
 
 func TestMergeClass(t *testing.T) {
@@ -27,7 +28,9 @@ func TestWithoutOwnAttributeDropsTheUsersCopy(t *testing.T) {
 	previous := config.Config
 	t.Cleanup(func() { config.Config = previous })
 	config.Config = config.New()
-	config.Config.EnableInternalAsserts = false
+	previousAsserts := logger.Asserts()
+	t.Cleanup(func() { logger.SetAsserts(previousAsserts) })
+	logger.SetAsserts(false)
 
 	attrs := templ.Attributes{"x-data": "appState", "title": "x"}
 	rest := WithoutOwnAttribute(attrs, "x-data", "A table")
@@ -41,7 +44,7 @@ func TestWithoutOwnAttributeDropsTheUsersCopy(t *testing.T) {
 		t.Errorf("without the attribute: got %v", same)
 	}
 
-	config.Config.EnableInternalAsserts = true
+	logger.SetAsserts(true)
 	defer func() {
 		if recover() == nil {
 			t.Error("a user x-data should assert")

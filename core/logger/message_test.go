@@ -17,14 +17,14 @@ import (
 func TestAMessageWithoutArgumentsIsPrintedAsItIs(t *testing.T) {
 	previousOutput, previousFlags := log.Writer(), log.Flags()
 	previousLogger, previousEnabled, previousLevel := Log, Enabled(), getLevel()
-	previousAsserts := config.Config.EnableInternalAsserts
+	previousAsserts := Asserts()
 	t.Cleanup(func() {
 		log.SetOutput(previousOutput)
 		log.SetFlags(previousFlags)
 		SetLogger(previousLogger)
 		SetEnabled(previousEnabled)
 		SetLevel(previousLevel)
-		config.Config.EnableInternalAsserts = previousAsserts
+		SetAsserts(previousAsserts)
 	})
 	var out bytes.Buffer
 	log.SetOutput(&out)
@@ -32,7 +32,7 @@ func TestAMessageWithoutArgumentsIsPrintedAsItIs(t *testing.T) {
 	SetLogger(&StdLogger{})
 	SetEnabled(true)
 	SetLevel(config.LogLevelDebug)
-	config.Config.EnableInternalAsserts = false
+	SetAsserts(false)
 
 	const text = "file load failed: open /storage/files/report%20q3.pdf: 100% missing"
 	Debug(text)
@@ -50,7 +50,7 @@ func TestAMessageWithoutArgumentsIsPrintedAsItIs(t *testing.T) {
 		t.Errorf("a format with arguments printed %q", out.String())
 	}
 
-	config.Config.EnableInternalAsserts = true
+	SetAsserts(true)
 	defer func() {
 		if recovered, _ := recover().(string); !strings.Contains(recovered, text) {
 			t.Errorf("the assert panicked with %q", recovered)

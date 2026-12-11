@@ -58,3 +58,27 @@ func TestStartupWarnsAboutDevelopmentSettings(t *testing.T) {
 		})
 	}
 }
+
+// Assert read config.Config, so it followed whichever config a package set
+// last, and panicked on a nil one. It is the logger's switch, which NewApp
+// sets from the app's config: on in development, off in production.
+func TestNewAppSetsTheAssertsSwitch(t *testing.T) {
+	previousConfig, previousApp, previousAsserts := config.Config, App, logger.Asserts()
+	t.Cleanup(func() {
+		config.Config, App = previousConfig, previousApp
+		logger.SetAsserts(previousAsserts)
+	})
+	for appEnv, want := range map[string]bool{"development": true, "production": false} {
+		cfg := config.New()
+		cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 64))
+		cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
+		cfg.AppEnv, _ = config.ParseEnv(appEnv)
+		NewApp(cfg)
+		if logger.Asserts() != want {
+			t.Errorf("after NewApp in %s, asserts %v, want %v", appEnv, logger.Asserts(), want)
+		}
+	}
+	config.Config = nil
+	logger.SetAsserts(false)
+	logger.Assert("an assert with no config")
+}

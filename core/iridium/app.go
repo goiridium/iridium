@@ -49,6 +49,7 @@ func NewApp(cfgs ...*config.IridiumConfig) *IridiumApp {
 	App.setConfig(cfg)
 	logger.SetEnabled(cfg.EnableInternalLogging)
 	logger.SetLevel(cfg.InternalLogLevel)
+	logger.SetAsserts(cfg.EnableInternalAsserts)
 	logEnvironment(cfg)
 	logNotificationPosition(cfg)
 

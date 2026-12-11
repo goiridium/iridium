@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/context/ctxtable"
+	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/table/tableactions"
 )
 
@@ -18,8 +18,8 @@ import (
 // table's with no check: "interface conversion" panicked the page. It now
 // names the mismatch (an assert in development) and leaves the action out.
 func TestAnActionRenderedWithTheWrongContextIsLeftOut(t *testing.T) {
-	previous := config.Config.EnableInternalAsserts
-	t.Cleanup(func() { config.Config.EnableInternalAsserts = previous })
+	previous := logger.Asserts()
+	t.Cleanup(func() { logger.SetAsserts(previous) })
 	export := tableactions.NewHeaderAction[renderedTableModel]("export").
 		Callback(func(*ctxtable.Table[renderedTableModel]) error { return nil })
 	page := &ctxpanel.PanelPage{Context: ctxbase.NewContext(httptest.NewRequest("GET", "/orders", nil), httptest.NewRecorder())}
@@ -28,11 +28,11 @@ func TestAnActionRenderedWithTheWrongContextIsLeftOut(t *testing.T) {
 		return nil, export.Resolve(page) == nil
 	}
 
-	config.Config.EnableInternalAsserts = false
+	logger.SetAsserts(false)
 	if recovered, resolvedNil := resolve(); recovered != nil || !resolvedNil {
 		t.Fatalf("in production: panic %v, left out %v; want the action left out", recovered, resolvedNil)
 	}
-	config.Config.EnableInternalAsserts = true
+	logger.SetAsserts(true)
 	if recovered, _ := resolve(); recovered == nil || !strings.Contains(fmt.Sprint(recovered), "built for a *ctxtable.Table") {
 		t.Fatalf("in development: %v; want the assert naming both contexts", recovered)
 	}

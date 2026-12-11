@@ -20,6 +20,7 @@ import (
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/rules"
 )
 
@@ -37,10 +38,10 @@ func (t TestForm) GetID() uint { return t.Id }
 func withoutInternalAsserts(t *testing.T) {
 	t.Helper()
 
-	enableInternalAsserts := config.Config.EnableInternalAsserts
-	config.Config.EnableInternalAsserts = false
+	enableInternalAsserts := logger.Asserts()
+	logger.SetAsserts(false)
 	t.Cleanup(func() {
-		config.Config.EnableInternalAsserts = enableInternalAsserts
+		logger.SetAsserts(enableInternalAsserts)
 	})
 }
 

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
 )
@@ -15,9 +15,9 @@ import (
 // table kept the first's position with the last's definition, and the first
 // column was gone. It asserts; a later Columns call still replaces a column.
 func TestTwoColumnsOfTheSameNameAssert(t *testing.T) {
-	previous := config.Config.EnableInternalAsserts
-	config.Config.EnableInternalAsserts = true
-	t.Cleanup(func() { config.Config.EnableInternalAsserts = previous })
+	previous := logger.Asserts()
+	logger.SetAsserts(true)
+	t.Cleanup(func() { logger.SetAsserts(previous) })
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}}
 
 	recovered := func() (recovered any) {

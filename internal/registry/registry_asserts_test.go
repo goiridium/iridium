@@ -7,8 +7,7 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-
-	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/logger"
 )
 
 type registryProbe struct{}
@@ -18,9 +17,9 @@ type registryProbe struct{}
 // every render that used the view: Render on a nil static view, or a call
 // through a nil view func.
 func TestBadViewRegistrationsAreNotStoredWhenAssertsAreOff(t *testing.T) {
-	previous := config.Config.EnableInternalAsserts
-	config.Config.EnableInternalAsserts = false
-	t.Cleanup(func() { config.Config.EnableInternalAsserts = previous })
+	previous := logger.Asserts()
+	logger.SetAsserts(false)
+	t.Cleanup(func() { logger.SetAsserts(previous) })
 
 	RegisterStaticView("audit-nil-static-view", nil)
 	RegisterNamedView[*registryProbe]("audit-nil-view-fn", nil)

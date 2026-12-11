@@ -10,6 +10,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/filters"
@@ -23,9 +24,9 @@ import (
 // its routes are registered, and in development a failed table request answers
 // with the cause.
 func TestTableFiltersTheDriverCannotApplyAreReported(t *testing.T) {
-	previous := config.Config.EnableInternalAsserts
-	config.Config.EnableInternalAsserts = true
-	t.Cleanup(func() { config.Config.EnableInternalAsserts = previous })
+	previous := logger.Asserts()
+	logger.SetAsserts(true)
+	t.Cleanup(func() { logger.SetAsserts(previous) })
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}}
 
 	register := func(definition *table.TableDefinition[renderedTableModel]) (recovered any) {

@@ -29,11 +29,12 @@ func (u *gateTestUser) GetID() string { return u.ID }
 // asserted "Target not provided" whenever it was checked, as intended, with
 // no target.
 func TestTypedGatesDenyAnonymousUsersAndSimpleGatesNeedNoTarget(t *testing.T) {
-	previousAsserts, previousStore := config.Config.EnableInternalAsserts, auth.Store
-	config.Config.EnableInternalAsserts = true
+	previousAsserts, previousStore := logger.Asserts(), auth.Store
+	logger.SetAsserts(true)
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"))
 	t.Cleanup(func() {
-		config.Config.EnableInternalAsserts, auth.Store = previousAsserts, previousStore
+		auth.Store = previousStore
+		logger.SetAsserts(previousAsserts)
 		gatesMu.Lock()
 		delete(gates, "gate-test-edit")
 		delete(gates, "gate-test-admin")

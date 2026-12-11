@@ -142,9 +142,9 @@ func TestTableActionsUseDriverConfiguredAfterThem(t *testing.T) {
 // which panics whenever AppEnv is not production, turning the expected 404
 // into a 500. A bulk selection whose rows have all vanished returned 500.
 func TestTableActionsOnMissingRecordReturnNotFound(t *testing.T) {
-	previous := config.Config.EnableInternalAsserts
-	config.Config.EnableInternalAsserts = true
-	t.Cleanup(func() { config.Config.EnableInternalAsserts = previous })
+	previous := logger.Asserts()
+	logger.SetAsserts(true)
+	t.Cleanup(func() { logger.SetAsserts(previous) })
 
 	h := newActionRecordsHarness(t, []tableDriverContextModel{{ID: 1, Name: "kept"}})
 	for name, rec := range map[string]*httptest.ResponseRecorder{

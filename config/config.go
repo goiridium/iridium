@@ -93,6 +93,9 @@ type IridiumConfig struct {
 	// InternalLogLevel is the least severe level the internal logger logs:
 	// LogLevelDebug (every level), LogLevelInfo (the default from New),
 	// LogLevelWarn or LogLevelError. ParseLogLevel reads one from a name.
+	// The logger is the process's: NewApp gives it this, EnableInternalLogging
+	// and EnableInternalAsserts, so with two apps in one process the one built
+	// last sets them.
 	InternalLogLevel LogLevel
 	// EnableInternalLogging controls whether Iridium emits its internal logs.
 	EnableInternalLogging bool

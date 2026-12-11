@@ -6,13 +6,13 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/logger"
 )
 
 type remoteSelectModel struct {
@@ -25,7 +25,9 @@ type remoteSelectModel struct {
 // renders with its current value and the failure is logged.
 func TestSelectWithFailingSearchCallbackStillRenders(t *testing.T) {
 	configureStatefulForms(t)
-	config.Config.EnableInternalAsserts = true
+	previousAsserts := logger.Asserts()
+	logger.SetAsserts(true)
+	t.Cleanup(func() { logger.SetAsserts(previousAsserts) })
 	batch.RegisterUserType[remoteSelectModel]()
 	viewdefaults.RegisterDefaultViews()
 

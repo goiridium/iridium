@@ -9,12 +9,12 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/batch"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/context/ctxwidget"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/widget/formwidget"
 	"github.com/goiridium/iridium/core/widget/stats"
 )
@@ -101,9 +101,9 @@ func TestHiddenWidgetsAreLeftOffThePage(t *testing.T) {
 // there asserted - a panic whenever internal asserts are on - where every
 // other request-time resolve failure logs and renders the inline error.
 func TestWidgetComponentRendersInlineErrorWhenItCannotResolve(t *testing.T) {
-	previous := config.Config.EnableInternalAsserts
-	config.Config.EnableInternalAsserts = true
-	t.Cleanup(func() { config.Config.EnableInternalAsserts = previous })
+	previous := logger.Asserts()
+	logger.SetAsserts(true)
+	t.Cleanup(func() { logger.SetAsserts(previous) })
 	batch.RegisterUserType[widgetFailureModel]()
 
 	failing := formwidget.New("settings", form.New[widgetFailureModel](nil).
