@@ -2,6 +2,7 @@ package pages
 
 import (
 	"github.com/goiridium/iridium-icons/icon"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
@@ -15,7 +16,7 @@ type PanelNavGroup struct {
 	RoutePatternStr          string
 	ChildrenArr              []IPanelGroupChild
 	NavigateToFirstChildBool bool
-	accessChecks             []func(ctx *ctxpanel.PanelPage) bool
+	accessChecks             []func(ctx *ctxpanel.PanelPage) auth.Response
 }
 
 func NewPanelNavGroup(name string) *PanelNavGroup {
@@ -79,15 +80,23 @@ func nestGroupChildUnder(parentSlug string, child IPanelGroupChild) {
 	}
 }
 
-// CanAccess restricts the group, and every page beneath it, to the requests
-// fn allows; the rest get the 403 access-denied error. Checks stack like
+// Authorize restricts the group, and every page beneath it, to the requests
+// fn allows; the rest are answered with the denial, 403 unless it says
+// otherwise (auth.DenyAsNotFound, auth.DenyWithStatus). Checks stack like
 // middleware: each call adds one, and a request must also pass those of a
-// parent group and the page's own CanAccess. The group leaves the sidebar
-// when denied, or shows greyed out with NavShowDenied.
-func (g *PanelNavGroup) CanAccess(fn func(ctx *ctxpanel.PanelPage) bool) *PanelNavGroup {
+// parent group and the page's own. The group leaves the sidebar when
+// denied, or shows greyed out with NavShowDenied unless it is denied as not
+// found.
+func (g *PanelNavGroup) Authorize(fn func(ctx *ctxpanel.PanelPage) auth.Response) *PanelNavGroup {
+	fn = authorizeCheck(fn)
 	g.AddAccessCheck(fn)
 	g.accessChecks = append(g.accessChecks, fn)
 	return g
+}
+
+// CanAccess is Authorize for a check that allows or denies with 403.
+func (g *PanelNavGroup) CanAccess(fn func(ctx *ctxpanel.PanelPage) bool) *PanelNavGroup {
+	return g.Authorize(AllowIf(fn))
 }
 
 // NavShowDenied shows the group greyed out and not clickable in the

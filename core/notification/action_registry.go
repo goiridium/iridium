@@ -89,10 +89,10 @@ func (a *registeredNotificationAction[T]) execute(w http.ResponseWriter, r *http
 		http.NotFound(tracked, r)
 		return
 	}
-	// Can, and the button's Hidden and Disabled: a disabled button still
-	// carries the action's URL.
-	if a.definition.Refuses(ctx) {
-		i18n.Error(ctx, tracked, "errors.forbidden", http.StatusForbidden)
+	// Authorize, and the button's Hidden and Disabled: a disabled button
+	// still carries the action's URL.
+	if access := a.definition.Access(ctx); !access.Allowed {
+		access.Refuse(tracked, r)
 		return
 	}
 	if err := a.definition.CallbackFn(ctx); err != nil {

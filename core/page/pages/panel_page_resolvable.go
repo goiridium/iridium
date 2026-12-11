@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/action/traits"
@@ -16,7 +17,6 @@ import (
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/widget"
-	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -66,16 +66,41 @@ func (ppr *PanelPageResolvable[PageContext]) URL(r *http.Request, values ...rout
 
 func (ppr *PanelPageResolvable[PageContext]) IsPanelGroupChild() {}
 
-// addNavigationAccessCheck adds a CanAccess predicate to the sidebar lock.
-// Every check must pass, as on the page's routes.
-func addNavigationAccessCheck(nav *PanelNavElement, fn func(ctx *ctxpanel.PanelPage) bool) {
-	nav.AddAccessCheck(fn)
+// pageAccess is the middleware of a page's Authorize check: a request the
+// check denies is answered with its denial (auth.Response.Refuse), as an
+// action's is.
+func pageAccess[C any](newContext func(w http.ResponseWriter, r *http.Request) C, check func(ctx C) auth.Response) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if access := check(newContext(w, r)); !access.Allowed {
+				access.Refuse(w, r)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
 }
 
-// denyPageAccess answers a request that a page's CanAccess check refused,
-// with the same access-denied error as actions and other denials.
-func denyPageAccess(w http.ResponseWriter, r *http.Request) {
-	i18n.Error(r.Context(), w, "errors.forbidden", http.StatusForbidden)
+// panelPageContext is the context a page's Authorize check takes.
+func panelPageContext(w http.ResponseWriter, r *http.Request) *ctxpanel.PanelPage {
+	return ctxpanel.NewPanelPageContext(r, w)
+}
+
+// authorizeCheck is the check Authorize was given, which must not be nil.
+func authorizeCheck[C any](fn func(ctx C) auth.Response) func(ctx C) auth.Response {
+	if fn == nil {
+		panic("pages: Authorize needs a check")
+	}
+	return fn
+}
+
+// AllowIf turns a CanAccess predicate into an Authorize check: true allows,
+// false denies with 403.
+func AllowIf[C any](fn func(ctx C) bool) func(ctx C) auth.Response {
+	if fn == nil {
+		panic("pages: CanAccess needs a check")
+	}
+	return func(ctx C) auth.Response { return auth.AllowIf(fn(ctx)) }
 }
 
 func NewPanelPage[PageContext ctxbase.CustomContext](name string, slug string, actionable *traits.Actionable) *PanelPageResolvable[PageContext] {

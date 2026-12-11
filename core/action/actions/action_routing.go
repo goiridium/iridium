@@ -3,6 +3,7 @@ package actions
 import (
 	"strings"
 
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/routes"
 )
@@ -41,7 +42,8 @@ func (a *ActionRoute) DeepCopy() *ActionRoute {
 type ActionRouting[Context ctxbase.CustomContext] struct {
 	ActionRoute
 	CallbackFn func(ctx Context) error
-	CanFn      func(ctx Context) bool
+	// AuthorizeFn is the action's Authorize (or Can) check.
+	AuthorizeFn func(ctx Context) auth.Response
 }
 
 func NewActionRouting[Context ctxbase.CustomContext](name string) *ActionRouting[Context] {
@@ -50,8 +52,6 @@ func NewActionRouting[Context ctxbase.CustomContext](name string) *ActionRouting
 			NameStr: name,
 			SlugStr: routes.Slugify(name),
 		},
-		CallbackFn: nil,
-		CanFn:      nil,
 	}
 }
 
@@ -99,6 +99,6 @@ func (a *ActionRouting[Context]) DeepCopy() *ActionRouting[Context] {
 	return &ActionRouting[Context]{
 		ActionRoute: *a.ActionRoute.DeepCopy(),
 		CallbackFn:  a.CallbackFn,
-		CanFn:       a.CanFn,
+		AuthorizeFn: a.AuthorizeFn,
 	}
 }

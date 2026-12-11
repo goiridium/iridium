@@ -141,10 +141,7 @@ func check(ctx ctxbase.CustomContext, ability string, args ...any) auth.Response
 			// Check Before hook first
 			if policyWithBefore, ok := p.(policy.PolicyWithBefore); ok {
 				if result := policyWithBefore.Before(ctx, ability); result != nil {
-					if *result {
-						return auth.Allow("Allowed by policy Before hook")
-					}
-					return auth.Deny("Denied by policy Before hook")
+					return auth.AllowIf(*result)
 				}
 			}
 
@@ -157,12 +154,13 @@ func check(ctx ctxbase.CustomContext, ability string, args ...any) auth.Response
 			// Check After hook if the policy has no check for the ability
 			if policyWithAfter, ok := p.(policy.PolicyWithAfter); ok {
 				if policyWithAfter.After(ctx, ability, false) {
-					return auth.Allow("Allowed by policy After hook")
+					return auth.Allow()
 				}
 			}
 
 			// Policy exists but didn't handle this ability, don't fall through to gates
-			return auth.Deny(fmt.Sprintf("Policy found but ability '%s' not defined", ability))
+			logger.Warn("gate: the %T policy has no check for %q, so it is denied", target, ability)
+			return auth.Deny("")
 		}
 	}
 
@@ -176,7 +174,8 @@ func check(ctx ctxbase.CustomContext, ability string, args ...any) auth.Response
 	}
 
 	// 3. No gate or policy found
-	return auth.Deny(fmt.Sprintf("No authorization defined for ability '%s'", ability))
+	logger.Warn("gate: no gate or policy defines %q, so it is denied", ability)
+	return auth.Deny("")
 }
 
 // runGate runs a gate's callback. A callback that panics denies the ability,
@@ -186,13 +185,10 @@ func runGate(gateFn GateFunc, ctx ctxbase.CustomContext, ability string, args ..
 	defer func() {
 		if r := recover(); r != nil {
 			logger.Error("gate %q panicked, so it denied access: %v", ability, r)
-			response = auth.Deny(fmt.Sprintf("Gate '%s' panicked: %v", ability, r))
+			response = auth.Deny("")
 		}
 	}()
-	if gateFn(ctx, args...) {
-		return auth.Allow(fmt.Sprintf("Gate '%s' allowed access", ability))
-	}
-	return auth.Deny(fmt.Sprintf("Gate '%s' denied access", ability))
+	return auth.AllowIf(gateFn(ctx, args...))
 }
 
 // GetDefinedGates returns all defined gate names (for debugging)

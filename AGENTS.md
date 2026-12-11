@@ -63,9 +63,9 @@ go generate ./... && go build ./... && go tool iridium prune:aliases ./...
 4. **Pick the driver for where the data lives**: `gormdriver.New[T]()` for a database, `slicedriver.New(&rows, &mu)`
    for data in memory or files. A form with no records to load (a settings page) needs no driver at all
    ([Forms without a database](#forms-without-a-database)).
-5. **Access control lives in three places**: `CanAccess` on pages, navigation groups and resources (a small
-   `access` package of checks), `Can`/`Hidden`/`Disabled` on actions, and the **driver** for which rows a user may
-   see. Filters are not access control.
+5. **Access control lives in three places**: `CanAccess` (or `Authorize`, to say why or deny as not found) on
+   pages, navigation groups and resources (a small `access` package of checks), `Can`/`Authorize`/`Hidden`/`Disabled`
+   on actions, and the **driver** for which rows a user may see. Filters are not access control.
 6. **Saving**: with a driver, a form's `Action` calls `ctx.Save()`. Without one, read `ctx.FormModel()` and write it
    yourself. Never read `ctx.Request.FormValue`.
 7. **Errors users see**: return `rules.NewValidationError("...")` from rules and `ctx.Halt("...")` from actions,
@@ -282,8 +282,9 @@ its process (a desktop shell, a test, a socket from systemd) calls `app.ServeLis
   `middleware.Lang` before `middleware.Spa`. `middleware.ErrorPages` turns error responses into a page linking to
   the panel's root. `StandalonePages(...)` serves pages without the panel shell (sign-in), and a page's
   `SkipAuth()` serves it without `AuthMiddleware`.
-- A page whose `CanAccess` refuses the user leaves the sidebar and tabs; `NavShowDenied()` greys it out instead.
-  `CanAccess` called twice requires both, and group, resource and page checks stack.
+- A page whose `CanAccess` refuses the user leaves the sidebar and tabs; `NavShowDenied()` greys it out instead,
+  unless it was denied as not found. `CanAccess` called twice requires both, and group, resource and page checks
+  stack.
 
 ### Authentication and access
 
@@ -325,6 +326,11 @@ its process (a desktop shell, a test, a socket from systemd) calls `app.ServeLis
 
    Every page, group and resource then names its check: `CanAccess(access.Can(models.PermSettings))`. An action's
    `Can` takes its own context type; keep the permission logic in methods on the user so both use it.
+   `Authorize`, beside each `CanAccess` and `Can`, takes a check that returns an `auth.Response`
+   (`bootstrap/auth`): `auth.Allow()`, `auth.Deny(message)` (403, the message shown to the user in place of the
+   generic one; translate it), `auth.DenyAsNotFound()` (404, and left out of the sidebar even with
+   `NavShowDenied`, for what the user mustn't know exists, such as another tenant's record on a record page), or
+   `auth.DenyWithStatus(status, message)` for another client error.
 6. **Per-record rules** (who may refund this order) go in the action's `Can` or callback, calling a method on the
    user. Don't use the `gate` and `policy` packages: they are unsupported during the alpha. A table's select
    column is read-only until you give it `AuthorizeUsing`.

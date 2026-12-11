@@ -2,6 +2,7 @@ package resource
 
 import (
 	"github.com/goiridium/iridium-icons/icon"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/traits"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
@@ -20,8 +21,8 @@ type BaseResource[T core.Model] struct {
 	slug     string
 	icon     *icon.Icon
 	subPages []pages.IPanelPage
-	// accessChecks guard every page of the resource (CanAccess).
-	accessChecks []func(ctx *ctxpanel.PanelPage) bool
+	// accessChecks guard every page of the resource (Authorize, CanAccess).
+	accessChecks []func(ctx *ctxpanel.PanelPage) auth.Response
 }
 
 // New starts a resource named name for the model T: a group of its pages.
@@ -67,15 +68,24 @@ func (r *BaseResource[T]) Pages(subPages ...pages.IPanelPage) *BaseResource[T] {
 	return r
 }
 
-// CanAccess restricts the resource, and every page of it, to the requests fn
-// allows; the rest get the 403 access-denied error. Checks stack like
+// Authorize restricts the resource, and every page of it, to the requests fn
+// allows; the rest are answered with the denial, 403 unless it says
+// otherwise (auth.DenyAsNotFound, auth.DenyWithStatus). Checks stack like
 // middleware: each call adds one, and a request must also pass the page's
-// own CanAccess. The resource leaves the sidebar when denied, or shows
-// greyed out with NavShowDenied.
-func (r *BaseResource[T]) CanAccess(fn func(ctx *ctxpanel.PanelPage) bool) *BaseResource[T] {
+// own. The resource leaves the sidebar when denied, or shows greyed out with
+// NavShowDenied unless it is denied as not found.
+func (r *BaseResource[T]) Authorize(fn func(ctx *ctxpanel.PanelPage) auth.Response) *BaseResource[T] {
+	if fn == nil {
+		panic("resource: Authorize needs a check")
+	}
 	r.AddAccessCheck(fn)
 	r.accessChecks = append(r.accessChecks, fn)
 	return r
+}
+
+// CanAccess is Authorize for a check that allows or denies with 403.
+func (r *BaseResource[T]) CanAccess(fn func(ctx *ctxpanel.PanelPage) bool) *BaseResource[T] {
+	return r.Authorize(pages.AllowIf(fn))
 }
 
 // NavShowDenied shows the resource greyed out and not clickable in

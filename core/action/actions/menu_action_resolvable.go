@@ -3,6 +3,7 @@ package actions
 import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
@@ -59,6 +60,14 @@ func (mar *MenuActionResolvable[Context, T]) Callback(fn func(ctx Context) error
 	return mar
 }
 
+// Authorize is ActionResolvable.Authorize: a submenu's items answer to the
+// trigger's check as well as their own.
+func (mar *MenuActionResolvable[Context, T]) Authorize(fn func(ctx Context) auth.Response) *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.Authorize(fn)
+	return mar
+}
+
+// Can is Authorize for a check that allows or denies with 403.
 func (mar *MenuActionResolvable[Context, T]) Can(fn func(ctx Context) bool) *MenuActionResolvable[Context, T] {
 	mar.ActionResolvable.Can(fn)
 	return mar

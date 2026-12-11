@@ -5,6 +5,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/action/actions"
@@ -73,29 +74,24 @@ func (cpp *CustomPanelPage) Content(c templ.Component) *CustomPanelPage {
 	return cpp
 }
 
-// CanAccess installs an auth gate that runs before the page renders.
-// Return true from fn to allow access; false answers with the 403
-// access-denied error. Use this for per-page authorization that's not
-// covered by your panel-wide auth middleware.
-//
-// Each call adds a check: a request must pass every one.
-// The predicate is also stored for the sidebar and the page tabs, which
-// leave this page out when access is denied, or show it greyed out and not
-// clickable with NavShowDenied (here or on the panel).
-func (fp *CustomPanelPage) CanAccess(fn func(ctx *ctxpanel.PanelPage) bool) *CustomPanelPage {
-	addNavigationAccessCheck(fp.PanelPageResolvable.PanelNavElement, fn)
-	fp.AuthMiddleware(func(next http.Handler) http.Handler {
-		return http.HandlerFunc(
-			func(w http.ResponseWriter, r *http.Request) {
-				if fn(ctxpanel.NewPanelPageContext(r, w)) {
-					next.ServeHTTP(w, r)
-					return
-				}
-				denyPageAccess(w, r)
-			},
-		)
-	})
+// Authorize guards the page before it renders: a request fn denies is
+// answered with the denial, 403 unless it says otherwise
+// (auth.DenyAsNotFound, auth.DenyWithStatus), and with its message. Use it
+// for per-page authorization the panel's auth middleware doesn't cover.
+// Each call adds a check: a request must pass every one. The sidebar and
+// the page tabs leave a denied page out, or show it greyed out and not
+// clickable with NavShowDenied (here or on the panel), unless it is denied
+// as not found.
+func (fp *CustomPanelPage) Authorize(fn func(ctx *ctxpanel.PanelPage) auth.Response) *CustomPanelPage {
+	fn = authorizeCheck(fn)
+	fp.PanelPageResolvable.PanelNavElement.AddAccessCheck(fn)
+	fp.AuthMiddleware(pageAccess(panelPageContext, fn))
 	return fp
+}
+
+// CanAccess is Authorize for a check that allows or denies with 403.
+func (fp *CustomPanelPage) CanAccess(fn func(ctx *ctxpanel.PanelPage) bool) *CustomPanelPage {
+	return fp.Authorize(AllowIf(fn))
 }
 
 // Slug sets the page's slug. It returns nothing, as page.IPage asks; chain

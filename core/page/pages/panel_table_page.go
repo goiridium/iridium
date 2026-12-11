@@ -5,11 +5,11 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/actions"
-	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fieldutil"
@@ -63,31 +63,23 @@ func (pfp *PanelTablePage[T]) GetComponent(w http.ResponseWriter, r *http.Reques
 	)
 }
 
-// CanAccess determine whether the currently logged in user can access this page.
-// True => user can view the page, False => the request is answered with the
-// 403 access-denied error (a notification for HTMX requests when the panel
-// uses the ErrorPages middleware).
-// Each call adds a check: a request must pass every one.
-// The predicate is also stored for the sidebar and the page tabs, which
-// leave this page out when access is denied, or show it greyed out and not
-// clickable with NavShowDenied (here or on the panel).
-func (pfp *PanelTablePage[T]) CanAccess(fn func(ctx *ctxpanel.PanelPage) bool) *PanelTablePage[T] {
-	addNavigationAccessCheck(pfp.PanelPageResolvable.PanelNavElement, fn)
-	pfp.AuthMiddleware(func(next http.Handler) http.Handler {
-		return http.HandlerFunc(
-			func(w http.ResponseWriter, r *http.Request) {
-				if fn(&ctxpanel.PanelPage{
-					Context: ctxbase.NewContext(r, w),
-				}) {
-					next.ServeHTTP(w, r)
-					return
-				}
-				denyPageAccess(w, r)
-				return
-			},
-		)
-	})
+// Authorize guards the page and its routes: a request fn denies is answered
+// with the denial, 403 unless it says otherwise (auth.DenyAsNotFound,
+// auth.DenyWithStatus), and with its message (a notification for htmx
+// requests when the panel uses the ErrorPages middleware). Each call adds a
+// check: a request must pass every one. The sidebar and the page tabs leave
+// a denied page out, or show it greyed out and not clickable with
+// NavShowDenied (here or on the panel), unless it is denied as not found.
+func (pfp *PanelTablePage[T]) Authorize(fn func(ctx *ctxpanel.PanelPage) auth.Response) *PanelTablePage[T] {
+	fn = authorizeCheck(fn)
+	pfp.PanelPageResolvable.PanelNavElement.AddAccessCheck(fn)
+	pfp.AuthMiddleware(pageAccess(panelPageContext, fn))
 	return pfp
+}
+
+// CanAccess is Authorize for a check that allows or denies with 403.
+func (pfp *PanelTablePage[T]) CanAccess(fn func(ctx *ctxpanel.PanelPage) bool) *PanelTablePage[T] {
+	return pfp.Authorize(AllowIf(fn))
 }
 
 func (pfp *PanelTablePage[T]) Slug(slug string) {

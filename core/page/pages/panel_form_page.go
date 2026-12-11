@@ -5,11 +5,11 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/actions"
-	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fieldutil"
@@ -76,32 +76,22 @@ func (pfp *PanelFormPage[T]) ViewFn(fn func(w http.ResponseWriter, r *http.Reque
 	return pfp
 }
 
-// CanAccess installs an auth gate on this page.  fn returns true to
-// allow the request through; false answers with the 403 access-denied
-// error.  Useful
-// for page-level authorization that's stricter than the panel's default
-// auth middleware.  Each call adds a check: a request must pass every
-// one.
-// The predicate is also stored for the sidebar and the page tabs, which
-// leave this page out when access is denied, or show it greyed out and not
-// clickable with NavShowDenied (here or on the panel).
-func (fp *PanelFormPage[T]) CanAccess(fn func(ctx *ctxpanel.PanelPage) bool) *PanelFormPage[T] {
-	addNavigationAccessCheck(fp.PanelPageResolvable.PanelNavElement, fn)
-	fp.AuthMiddleware(func(next http.Handler) http.Handler {
-		return http.HandlerFunc(
-			func(w http.ResponseWriter, r *http.Request) {
-				if fn(&ctxpanel.PanelPage{
-					Context: ctxbase.NewContext(r, w),
-				}) {
-					next.ServeHTTP(w, r)
-					return
-				}
-				denyPageAccess(w, r)
-				return
-			},
-		)
-	})
+// Authorize guards the page and its routes: a request fn denies is answered
+// with the denial, 403 unless it says otherwise (auth.DenyAsNotFound,
+// auth.DenyWithStatus), and with its message. Each call adds a check: a
+// request must pass every one. The sidebar and the page tabs leave a denied
+// page out, or show it greyed out and not clickable with NavShowDenied (here
+// or on the panel), unless it is denied as not found.
+func (fp *PanelFormPage[T]) Authorize(fn func(ctx *ctxpanel.PanelPage) auth.Response) *PanelFormPage[T] {
+	fn = authorizeCheck(fn)
+	fp.PanelPageResolvable.PanelNavElement.AddAccessCheck(fn)
+	fp.AuthMiddleware(pageAccess(panelPageContext, fn))
 	return fp
+}
+
+// CanAccess is Authorize for a check that allows or denies with 403.
+func (fp *PanelFormPage[T]) CanAccess(fn func(ctx *ctxpanel.PanelPage) bool) *PanelFormPage[T] {
+	return fp.Authorize(AllowIf(fn))
 }
 
 // ---------- Form pass-through setters ----------

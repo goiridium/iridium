@@ -118,8 +118,9 @@ func TestAGateThatPanicsDenies(t *testing.T) {
 	if allowed {
 		t.Fatal("a panicking gate allowed the ability")
 	}
-	if response := Inspect(&ctx, "export-panics"); !strings.Contains(response.Message, "panicked") {
-		t.Errorf("the denial doesn't say the gate panicked: %q", response.Message)
+	// A denial's message is shown to the user: the panic goes to the log.
+	if response := Inspect(&ctx, "export-panics"); response.Allowed || response.Message != "" {
+		t.Errorf("a panicking gate's answer = %#v; want a denial that tells the user nothing of the panic", response)
 	}
 }
 

@@ -57,11 +57,12 @@ func (mar *MenuActionResolvable[Context, T]) Submenu(items ...*MenuActionResolva
 }
 
 // setSubmenuItems makes children the items of the trigger's submenu: their
-// routes nest under its route and answer to its Can, Hidden and Disabled.
+// routes nest under its route and answer to its Authorize, Hidden and
+// Disabled.
 func (mar *MenuActionResolvable[Context, T]) setSubmenuItems(children []*MenuActionResolvable[Context, T]) {
 	mar.Actionable.RemoveSource(submenuRoutes)
 	for _, child := range children {
-		child.parentRefuses = mar.refuses
+		child.parentAccess = mar.access
 		if mar.ModelDriver.Resolver != nil || mar.ModelDriver.IsStatic {
 			child.SetDriver(mar.ModelDriver)
 		}

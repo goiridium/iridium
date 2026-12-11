@@ -8,6 +8,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
@@ -75,10 +76,13 @@ func (pfp *PanelFormRecordPage[T]) GetComponent(w http.ResponseWriter, r *http.R
 	)
 }
 
-// CanAccess installs a record-aware auth gate on this page and everything
-// registered beneath it. fn receives the page's record; false answers with the
-// 403 access-denied error. Each call adds a check: a request must pass every one.
-func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *ctxpanel.PanelPageRecord[T]) bool) *PanelFormRecordPage[T] {
+// Authorize guards the page and everything registered beneath it with a
+// check that sees the page's record: a request fn denies is answered with
+// the denial, 403 unless it says otherwise (auth.DenyAsNotFound, for a
+// record the user mustn't know exists, or auth.DenyWithStatus), and with its
+// message. Each call adds a check: a request must pass every one.
+func (fp *PanelFormRecordPage[T]) Authorize(fn func(ctx *ctxpanel.PanelPageRecord[T]) auth.Response) *PanelFormRecordPage[T] {
+	fn = authorizeCheck(fn)
 	// A sidebar request has no record to authorize. Keep record-aware access
 	// checks on the route middleware instead of invoking fn with a nil model
 	// while resolving navigation metadata.
@@ -104,16 +108,20 @@ func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *ctxpanel.PanelPageRecor
 					return
 				}
 
-				if fn(ctxpanel.NewPanelPageRecordContext[T](r, w, model)) {
-					next.ServeHTTP(w, r)
+				if access := fn(ctxpanel.NewPanelPageRecordContext[T](r, w, model)); !access.Allowed {
+					access.Refuse(w, r)
 					return
 				}
-				denyPageAccess(w, r)
-				return
+				next.ServeHTTP(w, r)
 			},
 		)
 	})
 	return fp
+}
+
+// CanAccess is Authorize for a check that allows or denies with 403.
+func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *ctxpanel.PanelPageRecord[T]) bool) *PanelFormRecordPage[T] {
+	return fp.Authorize(AllowIf(fn))
 }
 
 func (ptp *PanelFormRecordPage[T]) Slug(slug string) {

@@ -1,11 +1,13 @@
 package actions
 
 import (
-	"github.com/a-h/templ"
 	"net/http"
 	"strings"
 
+	"github.com/a-h/templ"
+
 	"github.com/goiridium/iridium-icons/icon"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/traits"
@@ -60,7 +62,7 @@ type ActionResolvable[RoutingContext ctxbase.CustomContext, ButtonContext ctxbas
 	// parentRefuses is set on an item of a submenu: the request is refused
 	// when the submenu's trigger refuses it (its Can, Hidden or Disabled), so
 	// a branch's guard covers every route under it.
-	parentRefuses func(ctx RoutingContext) bool
+	parentAccess func(ctx RoutingContext) auth.Response
 	// modalFieldActions are the actions of the modal form's fields
 	// (ModalForm), registered under the modal route.
 	modalFieldActions *traits.Actionable
@@ -138,8 +140,8 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) registerCallback(
 	registry.RegisterAction[*ActionResolvable[RoutingContext, ButtonContext, T], RoutingContext](
 		route,
 		func(ctx RoutingContext) error {
-			if mar.refuses(ctx) {
-				i18n.Error(ctx, ctx.GetWriter(), "errors.forbidden", http.StatusForbidden)
+			if access := mar.access(ctx); !access.Allowed {
+				access.Refuse(ctx.GetWriter(), ctx.GetRequest())
 				return nil
 			}
 			if emptyBulkSelection[RoutingContext, T](ctx) {
@@ -177,20 +179,31 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) registrationRoute
 	return route
 }
 
-// Can authorizes every request to this action's routes (its callback, and its
-// modal form with the form's own actions) before they run; a refused request
-// gets 403. Hidden and Disabled refuse the routes the same way.
+// Authorize authorizes every request to this action's routes (its callback,
+// and its modal form with the form's own actions) before they run: a request
+// fn denies is answered with the denial, 403 unless it says otherwise
+// (auth.DenyAsNotFound, auth.DenyWithStatus), and with its message, which
+// htmx shows in the error toast. Hidden and Disabled refuse the routes with
+// 403. A second call replaces the first check.
 //
-// Where the button renders, it is hidden for a request Can refuses, so Can
-// runs on every render of the button (for a row action, on every row). A bulk
-// action's button is the exception: its Can needs the selected records, so
-// the button stays and the route refuses.
+// Where the button renders, it is hidden for a request Authorize denies, so
+// the check runs on every render of the button (for a row action, on every
+// row). A bulk action's button is the exception: its check needs the
+// selected records, so the button stays and the route refuses.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Authorize(fn func(ctx RoutingContext) auth.Response) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	if fn == nil {
+		panic("action authorization callback cannot be nil")
+	}
+	mar.AuthorizeFn = fn
+	return mar
+}
+
+// Can is Authorize for a check that allows or denies with 403.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Can(fn func(ctx RoutingContext) bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	if fn == nil {
 		panic("action authorization callback cannot be nil")
 	}
-	mar.CanFn = fn
-	return mar
+	return mar.Authorize(func(ctx RoutingContext) auth.Response { return auth.AllowIf(fn(ctx)) })
 }
 
 // SetDriver gives the action the driver of the table or page that holds it,
@@ -731,7 +744,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) copyFields() *Act
 		callbackRegistered: mar.callbackRegistered,
 		URLStr:             mar.URLStr,
 		NewTabBool:         mar.NewTabBool,
-		parentRefuses:      mar.parentRefuses,
+		parentAccess:       mar.parentAccess,
 		modalFieldActions:  mar.modalFieldActions,
 		priority:           mar.priority,
 	}
