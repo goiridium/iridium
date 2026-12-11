@@ -15,10 +15,10 @@ type localeMiddlewareUser struct {
 	locale string
 }
 
-func (u localeMiddlewareUser) GetID() uint                                { return 1 }
+func (u localeMiddlewareUser) GetID() string                              { return user.FormatID(1) }
 func (u localeMiddlewareUser) GetIdentifier() string                      { return "locale-user" }
 func (u localeMiddlewareUser) GetPasswordHash() string                    { return "" }
-func (u localeMiddlewareUser) GetByID(uint) (user.IUser, error)           { return u, nil }
+func (u localeMiddlewareUser) GetByID(string) (user.IUser, error)         { return u, nil }
 func (u localeMiddlewareUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
 func (u localeMiddlewareUser) GetLocale() string                          { return u.locale }
 

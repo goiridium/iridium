@@ -41,7 +41,7 @@ func (s *Store[T]) CreateMany(_ context.Context, records []T) error {
 	return nil
 }
 
-func (s *Store[T]) List(_ context.Context, userID uint, limit int) ([]T, error) {
+func (s *Store[T]) List(_ context.Context, userID string, limit int) ([]T, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
@@ -60,7 +60,7 @@ func (s *Store[T]) List(_ context.Context, userID uint, limit int) ([]T, error) 
 	return result, nil
 }
 
-func (s *Store[T]) Get(_ context.Context, userID uint, id string) (T, error) {
+func (s *Store[T]) Get(_ context.Context, userID string, id string) (T, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	for _, record := range *s.records {
@@ -87,7 +87,7 @@ func snapshot[T notification.PersistedModel](record T) T {
 	return copied.Interface().(T)
 }
 
-func (s *Store[T]) UnreadCount(_ context.Context, userID uint) (int64, error) {
+func (s *Store[T]) UnreadCount(_ context.Context, userID string) (int64, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	var count int64
@@ -99,7 +99,7 @@ func (s *Store[T]) UnreadCount(_ context.Context, userID uint) (int64, error) {
 	return count, nil
 }
 
-func (s *Store[T]) Count(_ context.Context, userID uint) (int64, error) {
+func (s *Store[T]) Count(_ context.Context, userID string) (int64, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	var count int64
@@ -111,7 +111,7 @@ func (s *Store[T]) Count(_ context.Context, userID uint) (int64, error) {
 	return count, nil
 }
 
-func (s *Store[T]) MarkRead(_ context.Context, userID uint, id string, readAt time.Time) error {
+func (s *Store[T]) MarkRead(_ context.Context, userID string, id string, readAt time.Time) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, record := range *s.records {
@@ -123,7 +123,7 @@ func (s *Store[T]) MarkRead(_ context.Context, userID uint, id string, readAt ti
 	return notification.ErrPersistedNotificationNotFound
 }
 
-func (s *Store[T]) MarkAllRead(_ context.Context, userID uint, readAt time.Time) error {
+func (s *Store[T]) MarkAllRead(_ context.Context, userID string, readAt time.Time) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, record := range *s.records {
@@ -135,7 +135,7 @@ func (s *Store[T]) MarkAllRead(_ context.Context, userID uint, readAt time.Time)
 	return nil
 }
 
-func (s *Store[T]) Delete(_ context.Context, userID uint, id string) error {
+func (s *Store[T]) Delete(_ context.Context, userID string, id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for i, record := range *s.records {
@@ -150,7 +150,7 @@ func (s *Store[T]) Delete(_ context.Context, userID uint, id string) error {
 	return notification.ErrPersistedNotificationNotFound
 }
 
-func (s *Store[T]) DeleteAll(_ context.Context, userID uint) error {
+func (s *Store[T]) DeleteAll(_ context.Context, userID string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	kept := (*s.records)[:0]

@@ -683,7 +683,7 @@ func TestRequireUserAccount_StaleCookieRedirectsAndClears(t *testing.T) {
 	recA := httptest.NewRecorder()
 	reqA := httptest.NewRequest(http.MethodGet, "/admin", nil)
 	sessA, _ := instanceA.Get(reqA, config.Config.SessionCookieName())
-	sessA.Values["user_id"] = uint(1)
+	sessA.Values["user_id"] = "1"
 	if err := sessA.Save(reqA, recA); err != nil {
 		t.Fatalf("saving instance A session: %v", err)
 	}
@@ -726,7 +726,7 @@ func TestRequireUserAccount_ExpiredHTMXSessionHardRedirectsToLogin(t *testing.T)
 	if err != nil {
 		t.Fatalf("getting session: %v", err)
 	}
-	session.Values["user_id"] = uint(1)
+	session.Values["user_id"] = "1"
 	session.Values["expires_at"] = time.Now().Add(-time.Minute).Unix()
 	if err := session.Save(cookieRequest, cookieRecorder); err != nil {
 		t.Fatalf("saving expired session: %v", err)

@@ -13,13 +13,15 @@ import (
 	"github.com/gorilla/sessions"
 )
 
-type sessionTestUser struct{ id uint }
+type sessionTestUser struct{ id string }
 
-func (u *sessionTestUser) GetID() uint                                { return u.id }
+func (u *sessionTestUser) GetID() string                              { return u.id }
 func (u *sessionTestUser) GetIdentifier() string                      { return "someone" }
 func (u *sessionTestUser) GetPasswordHash() string                    { return "" }
 func (u *sessionTestUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
-func (u *sessionTestUser) GetByID(id uint) (user.IUser, error)        { return &sessionTestUser{id: id}, nil }
+func (u *sessionTestUser) GetByID(id string) (user.IUser, error) {
+	return &sessionTestUser{id: id}, nil
+}
 
 func TestSessionUserChecksTheSessionExpiry(t *testing.T) {
 	previousConfig, previousStore, previousFactory := config.Config, auth.Store, user.UserFactory
@@ -36,7 +38,7 @@ func TestSessionUserChecksTheSessionExpiry(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			s.Values["user_id"] = uint(7)
+			s.Values["user_id"] = "7"
 			s.Values["expires_at"] = expiresAt.Unix()
 			if err := s.Save(seal, recorder); err != nil {
 				t.Fatal(err)

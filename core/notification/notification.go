@@ -69,13 +69,13 @@ func notifyTo(notification *Notification, recipients ...user.IUser) {
 		return
 	}
 
-	sent := make(map[uint]struct{}, len(recipients))
+	sent := make(map[string]struct{}, len(recipients))
 	for _, recipient := range recipients {
 		if isNilRecipient(recipient) {
 			continue
 		}
 		userID := recipient.GetID()
-		if userID == 0 {
+		if userID == "" {
 			continue
 		}
 		if _, exists := sent[userID]; exists {
@@ -107,13 +107,13 @@ func SyncDefaultPosition(recipients ...user.IUser) {
 	if sse.GlobalBroker == nil {
 		return
 	}
-	sent := make(map[uint]struct{}, len(recipients))
+	sent := make(map[string]struct{}, len(recipients))
 	for _, recipient := range recipients {
 		if isNilRecipient(recipient) {
 			continue
 		}
 		userID := recipient.GetID()
-		if userID == 0 {
+		if userID == "" {
 			continue
 		}
 		if _, exists := sent[userID]; exists {
@@ -146,7 +146,7 @@ func notify(ctx ctxbase.CustomContext, notification *Notification) {
 
 	// Try to send to Authenticated User
 	account, _ := ctx.User()
-	signedIn := account != nil && account.GetID() != 0
+	signedIn := account != nil && account.GetID() != ""
 	sessionID := ""
 	if !signedIn {
 		account = nil

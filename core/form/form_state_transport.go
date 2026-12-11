@@ -3,7 +3,6 @@ package form
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -126,7 +125,7 @@ func finalizeFormState(ctx *ctxform.Erased, lifecycle *formLifecycle, fields *fi
 	}
 	userID := ""
 	if user, ok := ctx.Custom.User(); ok && user != nil {
-		userID = fmt.Sprint(user.GetID())
+		userID = user.GetID()
 	}
 	binding := formstate.Binding{
 		FormID: formID, RouteFamily: routeFamily, Panel: ctx.Custom.PanelPath(), UserID: userID,
@@ -407,7 +406,7 @@ func openFormState(ctx *ctxform.Erased, v *formHandle, token, feid string) (*for
 	formID, routeFamily := stateFormIdentity(v)
 	userID := ""
 	if user, ok := ctx.Custom.User(); ok && user != nil {
-		userID = fmt.Sprint(user.GetID())
+		userID = user.GetID()
 	}
 	sessionID := ctx.Base.GetFormBindingID()
 	if sessionID == "" {

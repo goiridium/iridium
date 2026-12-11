@@ -19,12 +19,12 @@ import (
 	"github.com/goiridium/iridium/view/root/app"
 )
 
-type priorityUser struct{ id uint }
+type priorityUser struct{ id string }
 
-func (u priorityUser) GetID() uint                                { return u.id }
+func (u priorityUser) GetID() string                              { return u.id }
 func (u priorityUser) GetIdentifier() string                      { return "test" }
 func (u priorityUser) GetPasswordHash() string                    { return "" }
-func (u priorityUser) GetByID(uint) (user.IUser, error)           { return u, nil }
+func (u priorityUser) GetByID(string) (user.IUser, error)         { return u, nil }
 func (u priorityUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
 
 // The modern sidebar keeps a header action marked Priority, and the
@@ -48,7 +48,7 @@ func TestTheModernSidebarKeepsPriorityControlsInSight(t *testing.T) {
 	render := func(p *panel.Panel) string {
 		t.Helper()
 		request := httptest.NewRequest(http.MethodGet, "/admin", nil)
-		request = request.WithContext(context.WithValue(request.Context(), ctxkeys.User, user.IUser(priorityUser{id: 1})))
+		request = request.WithContext(context.WithValue(request.Context(), ctxkeys.User, user.IUser(priorityUser{id: "1"})))
 		concrete := p.Resolve(httptest.NewRecorder(), request)
 		var out bytes.Buffer
 		ctx := context.WithValue(context.Background(), ctxkeys.PanelPath, "/admin")

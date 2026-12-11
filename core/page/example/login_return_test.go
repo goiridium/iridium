@@ -15,11 +15,11 @@ var oneAccountHash string
 // oneAccount is a user type with one account: ada@example.com, ID 1.
 type oneAccount struct{}
 
-func (oneAccount) GetID() uint             { return 1 }
+func (oneAccount) GetID() string           { return "1" }
 func (oneAccount) GetIdentifier() string   { return "ada@example.com" }
 func (oneAccount) GetPasswordHash() string { return oneAccountHash }
-func (oneAccount) GetByID(id uint) (user.IUser, error) {
-	if id == 1 {
+func (oneAccount) GetByID(id string) (user.IUser, error) {
+	if id == "1" {
 		return oneAccount{}, nil
 	}
 	return nil, errors.New("no such account")

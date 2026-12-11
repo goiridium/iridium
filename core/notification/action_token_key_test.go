@@ -21,7 +21,7 @@ func TestTemporaryActionTokensAreSignedWithTheirOwnKey(t *testing.T) {
 	appKey := []byte("01234567890123456789012345678901")
 	config.Config.AppKey = base64.StdEncoding.EncodeToString(appKey)
 
-	data, err := json.Marshal(temporaryActionClaims{Key: "approve", ActionID: "a1", UserID: 7, ToastID: "t", ExpiresAt: time.Now().Add(time.Hour).UnixMilli()})
+	data, err := json.Marshal(temporaryActionClaims{Key: "approve", ActionID: "a1", UserID: "7", ToastID: "t", ExpiresAt: time.Now().Add(time.Hour).UnixMilli()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +37,7 @@ func TestTemporaryActionTokensAreSignedWithTheirOwnKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	issued := base64.RawURLEncoding.EncodeToString(data) + "." + base64.RawURLEncoding.EncodeToString(signature)
-	if claims, err := decodeTemporaryAction(issued); err != nil || claims.UserID != 7 {
+	if claims, err := decodeTemporaryAction(issued); err != nil || claims.UserID != "7" {
 		t.Fatalf("an issued token was refused: %v", err)
 	}
 }

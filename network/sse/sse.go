@@ -26,7 +26,7 @@ type StreamMessage struct {
 type internalMessage struct {
 	Content         string  // The JSON string to send
 	Key             string  // What the message coalesces under (see messageKey)
-	TargetUserID    *uint   // Target specific Logged In User
+	TargetUserID    *string // Target specific Logged In User
 	TargetSessionID *string // Target specific Anonymous Session
 	TargetPanel     string  // Only connections opened in this panel ("" for any)
 	// resync asks every stream to refresh what it shows (see Resync).
@@ -70,7 +70,7 @@ type closeSignal struct {
 
 type clientConnection struct {
 	Channel   chan string
-	UserID    uint
+	UserID    string
 	SessionID string
 	// Authorized reports whether the connection passed the panel's auth
 	// middleware and may therefore receive broadcasts.
@@ -227,7 +227,7 @@ func (b *Broker) listen() {
 			b.Clients[s.Channel] = s
 			// Not the anonymous ID itself: whoever has it receives that
 			// browser's toasts.
-			logger.Debug(fmt.Sprintf("[SSE] New client (User: %d, Anonymous session: %t, Authorized: %t)", s.UserID, s.SessionID != "", s.Authorized))
+			logger.Debug(fmt.Sprintf("[SSE] New client (User: %q, Anonymous session: %t, Authorized: %t)", s.UserID, s.SessionID != "", s.Authorized))
 
 		case s := <-b.ClosingClients:
 			delete(b.Clients, s)
@@ -249,7 +249,7 @@ func (b *Broker) listen() {
 					// 1. Broadcast (No specific targets). Broadcasts carry
 					// panel-wide data, so only authorized connections get them.
 					shouldSend = clientInfo.Authorized || !b.RequiresAuth
-				} else if msg.TargetUserID != nil && *msg.TargetUserID != 0 && *msg.TargetUserID == clientInfo.UserID {
+				} else if msg.TargetUserID != nil && *msg.TargetUserID != "" && *msg.TargetUserID == clientInfo.UserID {
 					// 2. User Match (Logged in user)
 					shouldSend = true
 				} else if msg.TargetSessionID != nil && *msg.TargetSessionID == clientInfo.SessionID {
@@ -288,7 +288,7 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Identify the current user. Authorization to receive broadcasts is
 	// decided by the panel's middleware and carried in via WithAuthorized.
 	ctx := ctxbase.NewContext(r, w)
-	var userID uint
+	var userID string
 	if user, ok := ctx.User(); ok {
 		userID = user.GetID()
 	}
@@ -369,7 +369,7 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var lifetimeEnd <-chan time.Time
-	if userID == 0 && AnonymousStreamLifetime > 0 {
+	if userID == "" && AnonymousStreamLifetime > 0 {
 		timer := time.NewTimer(AnonymousStreamLifetime)
 		defer timer.Stop()
 		lifetimeEnd = timer.C
@@ -412,12 +412,12 @@ func (b *Broker) SendToSession(sessionID string, eventName string, payload any) 
 	if sessionID == "" {
 		return
 	}
-	b.send(0, &sessionID, eventName, payload)
+	b.send("", &sessionID, eventName, payload)
 }
 
 // SendToUser targets a specific user ID
-func (b *Broker) SendToUser(userID uint, eventName string, payload any) {
-	if userID == 0 {
+func (b *Broker) SendToUser(userID string, eventName string, payload any) {
+	if userID == "" {
 		return
 	}
 	b.send(userID, nil, eventName, payload)
@@ -427,7 +427,7 @@ func (b *Broker) SendToUser(userID uint, eventName string, payload any) {
 // the broker is shared. Send an event about one panel's data through
 // ForPanel.
 func (b *Broker) Broadcast(eventName string, payload any) {
-	b.send(0, nil, eventName, payload)
+	b.send("", nil, eventName, payload)
 }
 
 func (b *Broker) UpdateByFEID(feID string) {
@@ -471,7 +471,7 @@ func (b *Broker) UpdateByFEIDPrefix(prefix string) {
 }
 
 // SendToUserByFEIDPrefix is the user-scoped variant of UpdateByFEIDPrefix.
-func (b *Broker) SendToUserByFEIDPrefix(userID uint, prefix string) {
+func (b *Broker) SendToUserByFEIDPrefix(userID string, prefix string) {
 	if prefix == "" {
 		return
 	}
@@ -503,7 +503,7 @@ func (b *Broker) BroadcastEventByFEIDPrefix(prefix string, eventName string, pay
 }
 
 // SendEventToUserByFEIDPrefix is the user-scoped variant.
-func (b *Broker) SendEventToUserByFEIDPrefix(userID uint, prefix string, eventName string, payload any) {
+func (b *Broker) SendEventToUserByFEIDPrefix(userID string, prefix string, eventName string, payload any) {
 	if prefix == "" || eventName == "" {
 		return
 	}
@@ -725,7 +725,7 @@ func (b *Broker) recordEventByFEIDPrefix(
 
 // send accepts a target id, event name, and a payload. Payload is automatically marshalled into json before being sent.
 // Safe to call on a nil receiver (e.g. GlobalBroker before NewBroker / when UI SSE is disabled).
-func (b *Broker) send(targetUserID uint, targetSessionID *string, eventName string, payload any) {
+func (b *Broker) send(targetUserID string, targetSessionID *string, eventName string, payload any) {
 	if b == nil {
 		return
 	}
@@ -747,7 +747,7 @@ func (b *Broker) send(targetUserID uint, targetSessionID *string, eventName stri
 	}
 
 	// Determine routing
-	if targetUserID != 0 {
+	if targetUserID != "" {
 		internalMsg.TargetUserID = &targetUserID
 	}
 	if targetSessionID != nil {

@@ -150,7 +150,7 @@ func main() {
 				return
 			}
 		}
-		if err := persistedCentre.DeleteAll(r.Context(), 1); err != nil {
+		if err := persistedCentre.DeleteAll(r.Context(), "1"); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
@@ -186,7 +186,7 @@ func main() {
 	mux.HandleFunc("POST /e2e/user-notification-position", func(w http.ResponseWriter, r *http.Request) {
 		e2eUserPosition.Store(r.URL.Query().Get("position"))
 		if r.URL.Query().Get("sync") == "true" {
-			notification.SyncDefaultPosition(e2eUser{id: 1})
+			notification.SyncDefaultPosition(e2eUser{id: "1"})
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
@@ -195,7 +195,7 @@ func main() {
 	})))
 	mux.HandleFunc("POST /e2e/persisted-notifications", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("reset") == "true" {
-			if err := persistedCentre.DeleteAll(r.Context(), 1); err != nil {
+			if err := persistedCentre.DeleteAll(r.Context(), "1"); err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
 			}
@@ -206,7 +206,7 @@ func main() {
 		if title == "" {
 			title = "Persisted notification"
 		}
-		if err := notification.New(title).Description(r.URL.Query().Get("description")).Persist(r.Context(), e2eUser{id: 1}); err != nil {
+		if err := notification.New(title).Description(r.URL.Query().Get("description")).Persist(r.Context(), e2eUser{id: "1"}); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
@@ -316,7 +316,7 @@ func handleTestNotify(w http.ResponseWriter, r *http.Request) {
 		// Resolve the button for user 1, whom every panel request is signed
 		// in as, so its token is valid when the toast's button is clicked.
 		n.Actions(notification.Invoke(e2eMarkAction))
-		signedIn := r.WithContext(context.WithValue(r.Context(), ctxkeys.User, user.IUser(e2eUser{id: 1})))
+		signedIn := r.WithContext(context.WithValue(r.Context(), ctxkeys.User, user.IUser(e2eUser{id: "1"})))
 		ctx := ctxbase.NewContext(signedIn, w)
 		cmd = notification.GenerateNotifyCmdWithContext(&ctx, n)
 	}
@@ -382,12 +382,12 @@ func newModernPanel(mux *http.ServeMux) *panel.Panel {
 		)
 }
 
-type e2eUser struct{ id uint }
+type e2eUser struct{ id string }
 
-func (u e2eUser) GetID() uint                                { return u.id }
+func (u e2eUser) GetID() string                              { return u.id }
 func (u e2eUser) GetIdentifier() string                      { return "e2e" }
 func (u e2eUser) GetPasswordHash() string                    { return "" }
-func (u e2eUser) GetByID(uint) (user.IUser, error)           { return u, nil }
+func (u e2eUser) GetByID(string) (user.IUser, error)         { return u, nil }
 func (u e2eUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
 
 // e2eUserPosition is where the signed-in user wants toasts; empty means the
@@ -401,7 +401,7 @@ func (u e2eUser) GetNotificationPosition() notification.NotificationPosition {
 
 func e2eAuthentication(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ctx := context.WithValue(r.Context(), ctxkeys.User, user.IUser(e2eUser{id: 1}))
+		ctx := context.WithValue(r.Context(), ctxkeys.User, user.IUser(e2eUser{id: "1"}))
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

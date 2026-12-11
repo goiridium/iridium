@@ -89,7 +89,7 @@ func TestPersistedNotificationActionRefusesHiddenAndDisabledActions(t *testing.T
 			})))
 			record := &Record{
 				ID:      "refusal-notification",
-				UserID:  9,
+				UserID:  "9",
 				Actions: []ActionInvocation{Invoke(registered, notificationActionPayload{ExportID: 7})},
 			}
 			SetPersistedCentre(&notificationActionCentre{record: record})
@@ -99,7 +99,7 @@ func TestPersistedNotificationActionRefusesHiddenAndDisabledActions(t *testing.T
 				"?notification=" + url.QueryEscape(record.ID) +
 				"&action=" + url.QueryEscape(record.Actions[0].ID)
 			response := httptest.NewRecorder()
-			mux.ServeHTTP(response, authenticatedActionRequest(http.MethodPost, target, notificationActionUser{id: 9}))
+			mux.ServeHTTP(response, authenticatedActionRequest(http.MethodPost, target, notificationActionUser{id: "9"}))
 
 			expectRefusal(t, tc.refuse, response.Code, called)
 		})

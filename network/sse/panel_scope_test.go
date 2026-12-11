@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-func addPanelClient(b *Broker, userID uint, panelPath string) chan string {
+func addPanelClient(b *Broker, userID string, panelPath string) chan string {
 	ch := make(chan string, ClientMessageBufferSize)
 	b.NewClients <- clientConnection{Channel: ch, UserID: userID, Authorized: true, PanelPath: panelPath}
 	time.Sleep(10 * time.Millisecond)
@@ -16,8 +16,8 @@ func addPanelClient(b *Broker, userID uint, panelPath string) chan string {
 // reaches that panel's streams only; unscoped messages still reach everyone.
 func TestForPanelScopesMessagesToThePanelsStreams(t *testing.T) {
 	b := NewBroker().Start()
-	admin := addPanelClient(b, 7, "/admin")
-	portal := addPanelClient(b, 7, "/portal")
+	admin := addPanelClient(b, "7", "/admin")
+	portal := addPanelClient(b, "7", "/portal")
 	defer removeFakeClient(b, admin)
 	defer removeFakeClient(b, portal)
 
@@ -29,7 +29,7 @@ func TestForPanelScopesMessagesToThePanelsStreams(t *testing.T) {
 		t.Errorf("the portal's stream received the admin panel's record change: %s", msg)
 	}
 
-	b.ForPanel("/admin").SendToUser(7, "notify", "admin only")
+	b.ForPanel("/admin").SendToUser("7", "notify", "admin only")
 	if _, ok := drainWithTimeout(admin, 100*time.Millisecond); !ok {
 		t.Error("the admin panel's stream missed a message sent to its user")
 	}

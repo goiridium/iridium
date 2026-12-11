@@ -14,14 +14,14 @@ import (
 )
 
 type scopedCookieUser struct {
-	id   uint
+	id   string
 	hash string
 }
 
-func (u *scopedCookieUser) GetID() uint             { return u.id }
+func (u *scopedCookieUser) GetID() string           { return u.id }
 func (u *scopedCookieUser) GetIdentifier() string   { return "admin@example.test" }
 func (u *scopedCookieUser) GetPasswordHash() string { return u.hash }
-func (u *scopedCookieUser) GetByID(id uint) (user.IUser, error) {
+func (u *scopedCookieUser) GetByID(id string) (user.IUser, error) {
 	if id != u.id {
 		return nil, errors.New("not found")
 	}
@@ -64,7 +64,7 @@ func TestCookiesAreSetAndDeletedWithTheConfiguredPathAndDomain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	account := &scopedCookieUser{id: 7, hash: hash}
+	account := &scopedCookieUser{id: "7", hash: hash}
 	user.UserFactory = func() user.IUser { return account }
 
 	csrf := httptest.NewRecorder()
@@ -122,7 +122,7 @@ func TestCookiesUseTheConfiguredPrefix(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	account := &scopedCookieUser{id: 7, hash: hash}
+	account := &scopedCookieUser{id: "7", hash: hash}
 	user.UserFactory = func() user.IUser { return account }
 	otherApp := &http.Cookie{Name: "ir-session", Value: "signed-in-to-the-other-app"}
 

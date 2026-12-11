@@ -22,13 +22,13 @@ import (
 // ends, instead of receiving the panel's broadcasts and the user's messages
 // for as long as the tab stays open.
 
-type recheckUser struct{ id uint }
+type recheckUser struct{ id string }
 
-func (u *recheckUser) GetID() uint                                { return u.id }
+func (u *recheckUser) GetID() string                              { return u.id }
 func (u *recheckUser) GetIdentifier() string                      { return "someone" }
 func (u *recheckUser) GetPasswordHash() string                    { return "" }
 func (u *recheckUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
-func (u *recheckUser) GetByID(id uint) (user.IUser, error)        { return &recheckUser{id: id}, nil }
+func (u *recheckUser) GetByID(id string) (user.IUser, error)      { return &recheckUser{id: id}, nil }
 
 const testRecheckInterval = 20 * time.Millisecond
 
@@ -188,7 +188,7 @@ func TestSSE_StreamAsksToReconnectOnceItsSessionExpires(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	session.Values["user_id"] = uint(7)
+	session.Values["user_id"] = "7"
 	session.Values["expires_at"] = time.Now().Unix() + 2
 	if err := session.Save(seal, recorder); err != nil {
 		t.Fatal(err)
@@ -200,7 +200,7 @@ func TestSSE_StreamAsksToReconnectOnceItsSessionExpires(t *testing.T) {
 	authorized := openWatchedSSE(t, srv, http.Header{"X-Test-Auth": {"ok"}}, cookies)
 	refused := openWatchedSSE(t, srv, nil, cookies)
 	authorized.receives(t, func() { sse.GlobalBroker.Broadcast("panel-data", nil) }, "panel-data")
-	refused.receives(t, func() { sse.GlobalBroker.SendToUser(7, "for-user-7", nil) }, "for-user-7")
+	refused.receives(t, func() { sse.GlobalBroker.SendToUser("7", "for-user-7", nil) }, "for-user-7")
 
 	authorized.reconnects(t, 4*time.Second)
 	refused.reconnects(t, 4*time.Second)

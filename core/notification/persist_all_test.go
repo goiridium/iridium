@@ -5,7 +5,7 @@ import (
 	stdcontext "context"
 	"net/http"
 	"net/http/httptest"
-	"strconv"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -20,10 +20,10 @@ import (
 
 // userStream opens an SSE stream as the given signed-in user and returns its
 // data lines once it is registered.
-func userStream(t *testing.T, serverURL string, userID uint) <-chan string {
+func userStream(t *testing.T, serverURL string, userID string) <-chan string {
 	t.Helper()
 	ctx, cancel := stdcontext.WithCancel(stdcontext.Background())
-	request, _ := http.NewRequestWithContext(ctx, http.MethodGet, serverURL+"?user="+strconv.Itoa(int(userID)), nil)
+	request, _ := http.NewRequestWithContext(ctx, http.MethodGet, serverURL+"?user="+url.QueryEscape(userID), nil)
 	response, err := http.DefaultClient.Do(request)
 	if err != nil {
 		cancel()
@@ -62,19 +62,19 @@ func TestPersistPingsOnlyItsRecipients(t *testing.T) {
 	config.Config = config.New()
 	broker := sse.NewBroker().Start()
 	streams := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		id, _ := strconv.Atoi(r.URL.Query().Get("user"))
-		ctx := stdcontext.WithValue(r.Context(), ctxkeys.User, user.IUser(persistedTestUser{id: uint(id)}))
+		id := r.URL.Query().Get("user")
+		ctx := stdcontext.WithValue(r.Context(), ctxkeys.User, user.IUser(persistedTestUser{id: id}))
 		broker.ServeHTTP(w, sse.WithAuthorized(r.WithContext(ctx)))
 	}))
 	t.Cleanup(streams.Close)
-	alice, bob, carol := userStream(t, streams.URL, 1), userStream(t, streams.URL, 2), userStream(t, streams.URL, 3)
+	alice, bob, carol := userStream(t, streams.URL, "1"), userStream(t, streams.URL, "2"), userStream(t, streams.URL, "3")
 
 	records := make([]*notification.Record, 0)
 	notification.SetPersistedCentre(notification.NewPersistedCentre(slicestore.New(&records, nil), func() *notification.Record {
 		return &notification.Record{}
 	}))
 	t.Cleanup(func() { notification.SetPersistedCentre(nil) })
-	if err := notification.New("Shift swapped").Persist(t.Context(), persistedTestUser{id: 1}, persistedTestUser{id: 2}); err != nil {
+	if err := notification.New("Shift swapped").Persist(t.Context(), persistedTestUser{id: "1"}, persistedTestUser{id: "2"}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -120,7 +120,7 @@ func TestPersistWritesInTheCallersContext(t *testing.T) {
 	t.Cleanup(func() { notification.SetPersistedCentre(nil) })
 
 	ctx := stdcontext.WithValue(t.Context(), persistContextKey{}, "the caller's")
-	if err := notification.New("Shift swapped").Persist(ctx, persistedTestUser{id: 1}); err != nil {
+	if err := notification.New("Shift swapped").Persist(ctx, persistedTestUser{id: "1"}); err != nil {
 		t.Fatal(err)
 	}
 	if len(store.seen) != 1 || store.seen[0] != "the caller's" || len(records) != 1 {

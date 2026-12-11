@@ -707,7 +707,7 @@ func (a *Panel) authorizeSSE(stream http.Handler) http.Handler {
 // panel's broadcasts, and whose messages it receives.
 type sseIdentity struct {
 	authorized bool
-	userID     uint
+	userID     string
 }
 
 // discardResponseWriter swallows whatever the auth probe writes (redirects,

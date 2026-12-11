@@ -16,8 +16,8 @@ type Envelope struct {
 	// Key is what the message coalesces under in a stream's queue: refresh
 	// signals for the same component replace each other.
 	Key string `json:"key"`
-	// UserID, when not 0, sends the message to that user's streams only.
-	UserID uint `json:"user_id,omitempty"`
+	// UserID, when not "", sends the message to that user's streams only.
+	UserID string `json:"user_id,omitempty"`
 	// SessionID, when set, sends it to that anonymous session's streams only.
 	SessionID *string `json:"session_id,omitempty"`
 	// Panel, when set, sends it to the streams opened in the panel mounted
@@ -79,7 +79,7 @@ func (b *Broker) Deliver(e Envelope) {
 		key = "\x00" + strconv.FormatUint(uniqueMessageKey.Add(1), 10)
 	}
 	msg := internalMessage{Content: e.Content, Key: key, TargetSessionID: e.SessionID, TargetPanel: e.Panel}
-	if e.UserID != 0 {
+	if e.UserID != "" {
 		userID := e.UserID
 		msg.TargetUserID = &userID
 	}

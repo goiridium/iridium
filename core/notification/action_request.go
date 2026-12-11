@@ -15,7 +15,7 @@ func notificationActionContextFromRequest[T any](w http.ResponseWriter, r *http.
 			return nil, ErrNotificationActionInvalid
 		}
 		account, _ := base.User()
-		if claims.UserID != 0 {
+		if claims.UserID != "" {
 			if account == nil || account.GetID() != claims.UserID {
 				return nil, ErrNotificationActionNotFound
 			}
@@ -37,7 +37,7 @@ func notificationActionContextFromRequest[T any](w http.ResponseWriter, r *http.
 	}
 
 	account, _ := base.User()
-	if account == nil || account.GetID() == 0 {
+	if account == nil || account.GetID() == "" {
 		return nil, ErrNotificationActionNotFound
 	}
 	centre := GetPersistedCentre()

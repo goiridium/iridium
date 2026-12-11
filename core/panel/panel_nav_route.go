@@ -35,7 +35,7 @@ const navRouteLifetime = time.Hour
 
 type navRouteClaims struct {
 	Panel   string            `json:"p"`
-	UserID  uint              `json:"u,omitempty"`
+	UserID  string            `json:"u,omitempty"`
 	Values  map[string]string `json:"v,omitempty"`
 	Expires int64             `json:"e"`
 }
@@ -104,18 +104,18 @@ func (a *Panel) withNavRoute(r *http.Request) *http.Request {
 
 // navRouteUserID is the signed-in user's ID, found as the request context
 // finds it: from the auth middleware, or else from the session.
-func navRouteUserID(r *http.Request) uint {
+func navRouteUserID(r *http.Request) string {
 	if account, ok := r.Context().Value(ctxkeys.User).(user.IUser); ok && account != nil {
 		return account.GetID()
 	}
 	if auth.Store == nil {
-		return 0
+		return ""
 	}
 	ctx := ctxbase.NewContext(r, nil)
 	if account, ok := ctx.User(); ok {
 		return account.GetID()
 	}
-	return 0
+	return ""
 }
 
 // patternValues returns the values of the wildcards in the pattern that

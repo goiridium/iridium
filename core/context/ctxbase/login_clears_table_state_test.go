@@ -24,7 +24,7 @@ func TestLoginClearsTheBrowsersSavedTableState(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	account := &loginTestUser{id: 42, identifier: "user@example.com", passwordHash: passwordHash}
+	account := &loginTestUser{id: "42", identifier: "user@example.com", passwordHash: passwordHash}
 	user.UserFactory = func() user.IUser { return account }
 	config.Config = config.New()
 	config.Config.AppEnv = config.EnvTest

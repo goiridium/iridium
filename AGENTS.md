@@ -288,7 +288,8 @@ its process (a desktop shell, a test, a socket from systemd) calls `app.ServeLis
 
 1. Your user type implements `user.IUser` (`GetID`, `GetIdentifier`, `GetPasswordHash`, `GetByID`,
    `GetByIdentifier`); register it with `user.RegisterType[*User]()`. `GetByID` and `GetByIdentifier` return a `*User`, the type
-   `ctx.UserAs[*User]()` then asks for.
+   `ctx.UserAs[*User]()` then asks for. IDs are text: `GetID` returns `user.FormatID(u.ID)` for an integer key ("" until
+   the user is saved), and `GetByID(id string)` finds the user by it.
 2. Serve a login page (`StandalonePages(example.UserLoginPage())`; copy `core/page/example/login.go` to
    customise) and require sign-in with `AuthMiddleware(middleware.RequireUserAccount)`. Add
    `middleware.RefreshSession(middleware.RefreshOptions{})` after it to keep active users signed in.

@@ -17,26 +17,26 @@ import (
 	"github.com/gorilla/sessions"
 )
 
-type persistedRouteUser struct{ id uint }
+type persistedRouteUser struct{ id string }
 
-func (u persistedRouteUser) GetID() uint                                { return u.id }
+func (u persistedRouteUser) GetID() string                              { return u.id }
 func (u persistedRouteUser) GetIdentifier() string                      { return "test" }
 func (u persistedRouteUser) GetPasswordHash() string                    { return "" }
-func (u persistedRouteUser) GetByID(uint) (user.IUser, error)           { return u, nil }
+func (u persistedRouteUser) GetByID(string) (user.IUser, error)         { return u, nil }
 func (u persistedRouteUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
 
 func TestPersistedNotificationRoutesEnforceCurrentUserOwnership(t *testing.T) {
 	sse.GlobalBroker = nil
 	records := []*notification.Record{
-		{ID: "mine", UserID: 1, Title: "Mine", Type: "info", CreatedAt: time.Now().UTC()},
-		{ID: "theirs", UserID: 2, Title: "Secret", Type: "danger", CreatedAt: time.Now().UTC()},
+		{ID: "mine", UserID: "1", Title: "Mine", Type: "info", CreatedAt: time.Now().UTC()},
+		{ID: "theirs", UserID: "2", Title: "Secret", Type: "danger", CreatedAt: time.Now().UTC()},
 	}
 	centre := notification.NewPersistedCentre(slicestore.New(&records, nil), func() *notification.Record {
 		return &notification.Record{}
 	})
 	p := New(http.NewServeMux()).PersistedNotifications(centre)
 
-	listRequest := authenticatedNotificationRequest(http.MethodGet, "/ir/notifications", 1)
+	listRequest := authenticatedNotificationRequest(http.MethodGet, "/ir/notifications", "1")
 	listResponse := httptest.NewRecorder()
 	p.persistedNotificationList(listResponse, listRequest)
 	if listResponse.Code != http.StatusOK {
@@ -46,7 +46,7 @@ func TestPersistedNotificationRoutesEnforceCurrentUserOwnership(t *testing.T) {
 		t.Fatalf("list did not preserve recipient isolation: %s", body)
 	}
 
-	deleteRequest := authenticatedNotificationRequest(http.MethodPost, "/ir/notifications/theirs/delete", 1)
+	deleteRequest := authenticatedNotificationRequest(http.MethodPost, "/ir/notifications/theirs/delete", "1")
 	deleteRequest.SetPathValue("id", "theirs")
 	deleteResponse := httptest.NewRecorder()
 	p.persistedNotificationDelete(deleteResponse, deleteRequest)
@@ -57,7 +57,7 @@ func TestPersistedNotificationRoutesEnforceCurrentUserOwnership(t *testing.T) {
 		t.Fatalf("cross-user delete changed the store: %+v", records)
 	}
 
-	readRequest := authenticatedNotificationRequest(http.MethodPost, "/ir/notifications/mine/read", 1)
+	readRequest := authenticatedNotificationRequest(http.MethodPost, "/ir/notifications/mine/read", "1")
 	readRequest.SetPathValue("id", "mine")
 	readResponse := httptest.NewRecorder()
 	p.persistedNotificationMarkRead(readResponse, readRequest)
@@ -84,7 +84,7 @@ func TestPersistedNotificationRoutesRejectMissingUser(t *testing.T) {
 	}
 }
 
-func authenticatedNotificationRequest(method, target string, userID uint) *http.Request {
+func authenticatedNotificationRequest(method, target string, userID string) *http.Request {
 	request := httptest.NewRequest(method, target, nil)
 	ctx := context.WithValue(request.Context(), ctxkeys.User, user.IUser(persistedRouteUser{id: userID}))
 	return request.WithContext(ctx)
@@ -99,22 +99,22 @@ type contextRecordingStore struct {
 	seen []any
 }
 
-func (s *contextRecordingStore) List(ctx context.Context, userID uint, limit int) ([]*notification.Record, error) {
+func (s *contextRecordingStore) List(ctx context.Context, userID string, limit int) ([]*notification.Record, error) {
 	s.seen = append(s.seen, ctx.Value(inboxRequestKey{}))
 	return s.Store.List(ctx, userID, limit)
 }
 
-func (s *contextRecordingStore) Count(ctx context.Context, userID uint) (int64, error) {
+func (s *contextRecordingStore) Count(ctx context.Context, userID string) (int64, error) {
 	s.seen = append(s.seen, ctx.Value(inboxRequestKey{}))
 	return s.Store.Count(ctx, userID)
 }
 
-func (s *contextRecordingStore) UnreadCount(ctx context.Context, userID uint) (int64, error) {
+func (s *contextRecordingStore) UnreadCount(ctx context.Context, userID string) (int64, error) {
 	s.seen = append(s.seen, ctx.Value(inboxRequestKey{}))
 	return s.Store.UnreadCount(ctx, userID)
 }
 
-func (s *contextRecordingStore) MarkAllRead(ctx context.Context, userID uint, readAt time.Time) error {
+func (s *contextRecordingStore) MarkAllRead(ctx context.Context, userID string, readAt time.Time) error {
 	s.seen = append(s.seen, ctx.Value(inboxRequestKey{}))
 	return s.Store.MarkAllRead(ctx, userID, readAt)
 }
@@ -123,7 +123,7 @@ func (s *contextRecordingStore) MarkAllRead(ctx context.Context, userID uint, re
 // find a request-scoped database there and stop when the request ends.
 func TestPersistedNotificationRoutesRunTheStoreInTheRequestsContext(t *testing.T) {
 	sse.GlobalBroker = nil
-	records := []*notification.Record{{ID: "mine", UserID: 1, Title: "Mine", Type: "info", CreatedAt: time.Now().UTC()}}
+	records := []*notification.Record{{ID: "mine", UserID: "1", Title: "Mine", Type: "info", CreatedAt: time.Now().UTC()}}
 	store := &contextRecordingStore{Store: slicestore.New(&records, nil)}
 	p := New(http.NewServeMux()).PersistedNotifications(notification.NewPersistedCentre[*notification.Record](store, func() *notification.Record {
 		return &notification.Record{}
@@ -137,7 +137,7 @@ func TestPersistedNotificationRoutesRunTheStoreInTheRequestsContext(t *testing.T
 		{http.MethodGet, "/ir/notifications/count", p.persistedNotificationCount},
 		{http.MethodPost, "/ir/notifications/read-all", p.persistedNotificationMarkAllRead},
 	} {
-		request := authenticatedNotificationRequest(route.method, route.target, 1)
+		request := authenticatedNotificationRequest(route.method, route.target, "1")
 		request = request.WithContext(context.WithValue(request.Context(), inboxRequestKey{}, "this request"))
 		response := httptest.NewRecorder()
 		route.handle(response, request)

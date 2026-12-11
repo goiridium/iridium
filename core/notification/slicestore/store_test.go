@@ -14,20 +14,20 @@ import (
 // records under the lock. What they return must be the caller's own copy.
 func TestListedRecordsDoNotChangeUnderTheReader(t *testing.T) {
 	records := []*notification.Record{
-		{ID: "1", UserID: 7, Title: "Invoice paid", CreatedAt: time.Now()},
-		{ID: "2", UserID: 7, Title: "Invoice due", CreatedAt: time.Now()},
+		{ID: "1", UserID: "7", Title: "Invoice paid", CreatedAt: time.Now()},
+		{ID: "2", UserID: "7", Title: "Invoice due", CreatedAt: time.Now()},
 	}
 	store := slicestore.New(&records, nil)
 
-	listed, err := store.List(t.Context(), 7, 10)
+	listed, err := store.List(t.Context(), "7", 10)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := store.Get(t.Context(), 7, "1")
+	got, err := store.Get(t.Context(), "7", "1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := store.MarkRead(t.Context(), 7, "1", time.Now()); err != nil {
+	if err := store.MarkRead(t.Context(), "7", "1", time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	for _, record := range append(listed, got) {
@@ -35,7 +35,7 @@ func TestListedRecordsDoNotChangeUnderTheReader(t *testing.T) {
 			t.Fatal("a record handed to a reader changed when the store marked it read")
 		}
 	}
-	if unread, _ := store.UnreadCount(t.Context(), 7); unread != 1 {
+	if unread, _ := store.UnreadCount(t.Context(), "7"); unread != 1 {
 		t.Fatalf("the store lost the read mark: %d unread, want 1", unread)
 	}
 }
@@ -43,8 +43,8 @@ func TestListedRecordsDoNotChangeUnderTheReader(t *testing.T) {
 // The same thing concurrently, for the race detector (go test -race).
 func TestListingWhileMarkingReadIsRaceFree(t *testing.T) {
 	records := []*notification.Record{
-		{ID: "1", UserID: 7, Title: "Invoice paid", CreatedAt: time.Now()},
-		{ID: "2", UserID: 7, Title: "Invoice due", CreatedAt: time.Now()},
+		{ID: "1", UserID: "7", Title: "Invoice paid", CreatedAt: time.Now()},
+		{ID: "2", UserID: "7", Title: "Invoice due", CreatedAt: time.Now()},
 	}
 	store := slicestore.New(&records, nil)
 
@@ -53,11 +53,11 @@ func TestListingWhileMarkingReadIsRaceFree(t *testing.T) {
 	go func() {
 		defer wg.Done()
 		for range 200 {
-			_ = store.MarkRead(t.Context(), 7, "2", time.Now())
+			_ = store.MarkRead(t.Context(), "7", "2", time.Now())
 		}
 	}()
 	for range 200 {
-		page, _ := store.List(t.Context(), 7, 10)
+		page, _ := store.List(t.Context(), "7", 10)
 		for _, record := range page {
 			_ = record.GetNotificationReadAt()
 		}

@@ -15,13 +15,13 @@ import (
 	"github.com/gorilla/sessions"
 )
 
-type streamTestUser struct{ id uint }
+type streamTestUser struct{ id string }
 
-func (u *streamTestUser) GetID() uint                                { return u.id }
+func (u *streamTestUser) GetID() string                              { return u.id }
 func (u *streamTestUser) GetIdentifier() string                      { return "someone" }
 func (u *streamTestUser) GetPasswordHash() string                    { return "" }
 func (u *streamTestUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
-func (u *streamTestUser) GetByID(id uint) (user.IUser, error)        { return &streamTestUser{id: id}, nil }
+func (u *streamTestUser) GetByID(id string) (user.IUser, error)      { return &streamTestUser{id: id}, nil }
 
 // openStream connects to the broker with an auth session sealed with the
 // given expiry and returns the stream's data lines.
@@ -33,7 +33,7 @@ func openStream(t *testing.T, serverURL string, expiresAt time.Time) <-chan stri
 	if err != nil {
 		t.Fatal(err)
 	}
-	session.Values["user_id"] = uint(7)
+	session.Values["user_id"] = "7"
 	session.Values["expires_at"] = expiresAt.Unix()
 	if err := session.Save(seal, recorder); err != nil {
 		t.Fatal(err)
@@ -86,7 +86,7 @@ func TestStreamOfAnExpiredSessionGetsNoUserEvents(t *testing.T) {
 	// sending until the live stream has one.
 	deadline := time.After(2 * time.Second)
 	for received := false; !received; {
-		broker.SendToUser(7, "notify", "for user 7")
+		broker.SendToUser("7", "notify", "for user 7")
 		select {
 		case <-live:
 			received = true
@@ -95,7 +95,7 @@ func TestStreamOfAnExpiredSessionGetsNoUserEvents(t *testing.T) {
 			t.Fatal("the unexpired session's stream received none of its user's events")
 		}
 	}
-	broker.SendToUser(7, "notify", "for user 7")
+	broker.SendToUser("7", "notify", "for user 7")
 	select {
 	case line := <-expired:
 		t.Fatalf("the expired session's stream received its user's event: %s", line)

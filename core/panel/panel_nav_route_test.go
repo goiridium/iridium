@@ -21,12 +21,12 @@ import (
 	"github.com/goiridium/iridium/network/routes"
 )
 
-type navRouteUser struct{ id uint }
+type navRouteUser struct{ id string }
 
-func (u navRouteUser) GetID() uint                                { return u.id }
+func (u navRouteUser) GetID() string                              { return u.id }
 func (u navRouteUser) GetIdentifier() string                      { return "user" }
 func (u navRouteUser) GetPasswordHash() string                    { return "" }
-func (u navRouteUser) GetByID(uint) (user.IUser, error)           { return u, nil }
+func (u navRouteUser) GetByID(string) (user.IUser, error)         { return u, nil }
 func (u navRouteUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
 
 // teamPanel serves an admin panel whose sidebar links to /teams/{team}/members,
@@ -42,8 +42,8 @@ func teamPanel(t *testing.T) *http.ServeMux {
 
 	signedIn := func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			id, _ := strconv.Atoi(r.Header.Get("X-Test-User"))
-			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxkeys.User, user.IUser(navRouteUser{id: uint(id)}))))
+			id := r.Header.Get("X-Test-User")
+			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxkeys.User, user.IUser(navRouteUser{id: id}))))
 		})
 	}
 	base := http.NewServeMux()

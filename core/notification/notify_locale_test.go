@@ -6,7 +6,6 @@ import (
 	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -33,19 +32,19 @@ func TestNotificationSentToAUserUsesTheirLanguage(t *testing.T) {
 	config.Config.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	broker := sse.NewBroker().Start()
 	streams := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		id, _ := strconv.Atoi(r.URL.Query().Get("user"))
-		ctx := stdcontext.WithValue(r.Context(), ctxkeys.User, user.IUser(persistedTestUser{id: uint(id)}))
+		id := r.URL.Query().Get("user")
+		ctx := stdcontext.WithValue(r.Context(), ctxkeys.User, user.IUser(persistedTestUser{id: id}))
 		broker.ServeHTTP(w, sse.WithAuthorized(r.WithContext(ctx)))
 	}))
 	t.Cleanup(streams.Close)
-	stream := userStream(t, streams.URL, 5)
+	stream := userStream(t, streams.URL, "5")
 
 	label := notification.NewAction("locale-label", func(*ctxnotification.Action[struct{}]) error { return nil }).
 		LabelFn(func(ctx *ctxnotification.Action[struct{}]) string {
 			return i18n.T(ctx, "ui.notifications.dismiss")
 		})
 	action := notification.Register(label)
-	notification.New("Rapport prêt").Actions(notification.Invoke(action)).SendTo(frenchUser{persistedTestUser{id: 5}})
+	notification.New("Rapport prêt").Actions(notification.Invoke(action)).SendTo(frenchUser{persistedTestUser{id: "5"}})
 
 	want := i18n.T(stdcontext.WithValue(stdcontext.Background(), ctxkeys.Locale, "fr"), "ui.notifications.dismiss")
 	select {

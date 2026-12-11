@@ -128,10 +128,10 @@ import (
 
 type account struct{}
 
-func (account) GetID() uint                             { return 1 }
+func (account) GetID() string                             { return "1" }
 func (account) GetIdentifier() string                   { return "admin@example.com" }
 func (account) GetPasswordHash() string                 { return "" }
-func (account) GetByID(uint) (user.IUser, error)        { return nil, errors.New("no session user") }
+func (account) GetByID(string) (user.IUser, error)        { return nil, errors.New("no session user") }
 func (account) GetByIdentifier(string) (user.IUser, error) { return nil, errors.New("unknown") }
 
 func TestScaffoldedPanelWithAuthentication(t *testing.T) {

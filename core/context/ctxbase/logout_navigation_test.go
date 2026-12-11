@@ -30,7 +30,7 @@ func TestLogoutClearsSessionAndReturnsToPanelLogin(t *testing.T) {
 			}
 			seed := httptest.NewRecorder()
 			session, _ := auth.Store.New(request, config.Config.SessionCookieName())
-			session.Values["user_id"] = uint(42)
+			session.Values["user_id"] = "42"
 			if err := session.Save(request, seed); err != nil {
 				t.Fatal(err)
 			}

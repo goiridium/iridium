@@ -163,7 +163,7 @@ func TestAnAnonymousStreamEndsAfterItsLifetime(t *testing.T) {
 		t.Fatal("the anonymous stream outlived AnonymousStreamLifetime")
 	}
 
-	ctx, cancel := stdcontext.WithCancel(stdcontext.WithValue(stdcontext.Background(), ctxkeys.User, user.IUser(&streamTestUser{id: 7})))
+	ctx, cancel := stdcontext.WithCancel(stdcontext.WithValue(stdcontext.Background(), ctxkeys.User, user.IUser(&streamTestUser{id: "7"})))
 	request := httptest.NewRequest(http.MethodGet, "/events", nil).WithContext(ctx)
 	done := make(chan struct{})
 	go func() {

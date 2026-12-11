@@ -13,7 +13,7 @@ import (
 // The signed-in user was read as the app's type with a free function,
 // user.As[T](ctx); it is a method on every callback context, as GetAs is.
 func TestUserAsReadsTheUserAsTheAppsType(t *testing.T) {
-	signedIn := &loginTestUser{id: 7}
+	signedIn := &loginTestUser{id: "7"}
 	r := httptest.NewRequest(http.MethodGet, "/", nil)
 	r = r.WithContext(stdcontext.WithValue(r.Context(), ctxkeys.User, user.IUser(signedIn)))
 	ctx := NewContext(r, httptest.NewRecorder())

@@ -25,10 +25,10 @@ import (
 // noAccounts is a user type with no accounts: every sign-in fails.
 type noAccounts struct{}
 
-func (noAccounts) GetID() uint                                { return 0 }
+func (noAccounts) GetID() string                              { return user.FormatID(0) }
 func (noAccounts) GetIdentifier() string                      { return "" }
 func (noAccounts) GetPasswordHash() string                    { return "" }
-func (noAccounts) GetByID(uint) (user.IUser, error)           { return nil, errors.New("no accounts") }
+func (noAccounts) GetByID(string) (user.IUser, error)         { return nil, errors.New("no accounts") }
 func (noAccounts) GetByIdentifier(string) (user.IUser, error) { return nil, errors.New("no accounts") }
 
 var loginStateToken = regexp.MustCompile(`name="` + form.StateFieldName + `"[^>]*value="([^"]*)"|value="([^"]*)"[^>]*name="` + form.StateFieldName + `"`)

@@ -13,12 +13,12 @@ import (
 )
 
 type loginTestUser struct {
-	id           uint
+	id           string
 	identifier   string
 	passwordHash string
 }
 
-func (u *loginTestUser) GetID() uint {
+func (u *loginTestUser) GetID() string {
 	return u.id
 }
 
@@ -30,7 +30,7 @@ func (u *loginTestUser) GetPasswordHash() string {
 	return u.passwordHash
 }
 
-func (u *loginTestUser) GetByID(id uint) (user.IUser, error) {
+func (u *loginTestUser) GetByID(id string) (user.IUser, error) {
 	if id != u.id {
 		return nil, errors.New("user not found")
 	}
@@ -60,7 +60,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 	}
 
 	testUser := &loginTestUser{
-		id:           42,
+		id:           "42",
 		identifier:   "user@example.com",
 		passwordHash: passwordHash,
 	}
@@ -80,7 +80,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create old session: %v", err)
 	}
-	oldSession.Values["user_id"] = uint(7)
+	oldSession.Values["user_id"] = "7"
 	oldSession.Values["stale"] = "must not survive login"
 	if err := oldSession.Save(oldRequest, oldResponse); err != nil {
 		t.Fatalf("save old session: %v", err)
@@ -101,7 +101,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 		t.Fatalf("login user: %v", err)
 	}
 	if loggedInUser.GetID() != testUser.id {
-		t.Fatalf("logged in user ID = %d, want %d", loggedInUser.GetID(), testUser.id)
+		t.Fatalf("logged in user ID = %q, want %q", loggedInUser.GetID(), testUser.id)
 	}
 
 	var authCookies int
@@ -143,7 +143,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 		t.Fatalf("decode auth cookie: %v", err)
 	}
 	if session.Values["user_id"] != testUser.id {
-		t.Fatalf("session user ID = %v, want %d", session.Values["user_id"], testUser.id)
+		t.Fatalf("session user ID = %#v, want %q", session.Values["user_id"], testUser.id)
 	}
 	if stale := session.Values["stale"]; stale != nil {
 		t.Fatalf("new session retained stale value %v", stale)
@@ -170,7 +170,7 @@ func TestLoginCookieIsSecureOnAPublicHostWithoutAppEnv(t *testing.T) {
 	if err != nil {
 		t.Fatalf("hash password: %v", err)
 	}
-	testUser := &loginTestUser{id: 42, identifier: "user@example.com", passwordHash: passwordHash}
+	testUser := &loginTestUser{id: "42", identifier: "user@example.com", passwordHash: passwordHash}
 	user.UserFactory = func() user.IUser { return testUser }
 	config.Config = config.New()
 	auth.Store = sessions.NewCookieStore(

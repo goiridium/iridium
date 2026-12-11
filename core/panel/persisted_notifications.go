@@ -94,7 +94,7 @@ func (a *Panel) persistedNotificationCount(w http.ResponseWriter, r *http.Reques
 }
 
 func (a *Panel) persistedNotificationMarkRead(w http.ResponseWriter, r *http.Request) {
-	a.persistedNotificationMutation(w, r, func(ctx context.Context, userID uint) error {
+	a.persistedNotificationMutation(w, r, func(ctx context.Context, userID string) error {
 		return a.persistedNotifications.MarkRead(ctx, userID, r.PathValue("id"))
 	})
 }
@@ -104,7 +104,7 @@ func (a *Panel) persistedNotificationMarkAllRead(w http.ResponseWriter, r *http.
 }
 
 func (a *Panel) persistedNotificationDelete(w http.ResponseWriter, r *http.Request) {
-	a.persistedNotificationMutation(w, r, func(ctx context.Context, userID uint) error {
+	a.persistedNotificationMutation(w, r, func(ctx context.Context, userID string) error {
 		return a.persistedNotifications.Delete(ctx, userID, r.PathValue("id"))
 	})
 }
@@ -113,7 +113,7 @@ func (a *Panel) persistedNotificationDeleteAll(w http.ResponseWriter, r *http.Re
 	a.persistedNotificationMutation(w, r, a.persistedNotifications.DeleteAll)
 }
 
-func (a *Panel) persistedNotificationMutation(w http.ResponseWriter, r *http.Request, mutate func(context.Context, uint) error) {
+func (a *Panel) persistedNotificationMutation(w http.ResponseWriter, r *http.Request, mutate func(context.Context, string) error) {
 	userID, ok := persistedNotificationUserID(w, r)
 	if !ok {
 		return
@@ -130,12 +130,12 @@ func (a *Panel) persistedNotificationMutation(w http.ResponseWriter, r *http.Req
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func persistedNotificationUserID(w http.ResponseWriter, r *http.Request) (uint, bool) {
+func persistedNotificationUserID(w http.ResponseWriter, r *http.Request) (string, bool) {
 	ctx := ctxbase.NewContext(r, w)
 	account, _ := ctx.User()
-	if account == nil || account.GetID() == 0 {
+	if account == nil || account.GetID() == "" {
 		i18n.Error(r.Context(), w, "errors.unauthorized", http.StatusUnauthorized)
-		return 0, false
+		return "", false
 	}
 	return account.GetID(), true
 }

@@ -17,12 +17,12 @@ import (
 	"github.com/gorilla/sessions"
 )
 
-type notifyDispatchUser struct{ id uint }
+type notifyDispatchUser struct{ id string }
 
-func (u notifyDispatchUser) GetID() uint                                { return u.id }
+func (u notifyDispatchUser) GetID() string                              { return u.id }
 func (u notifyDispatchUser) GetIdentifier() string                      { return "test" }
 func (u notifyDispatchUser) GetPasswordHash() string                    { return "" }
-func (u notifyDispatchUser) GetByID(uint) (user.IUser, error)           { return u, nil }
+func (u notifyDispatchUser) GetByID(string) (user.IUser, error)         { return u, nil }
 func (u notifyDispatchUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
 
 // TestNotifyDispatch_AnonSessionReceivesNotification exercises the full
@@ -99,7 +99,7 @@ func TestNotifyDispatch_NilBrokerIsNoop(t *testing.T) {
 
 	// Must return cleanly rather than panic on a nil broker.
 	notification.New("x").Send(&ctx)
-	notification.New("x").SendTo(notifyDispatchUser{id: 1})
+	notification.New("x").SendTo(notifyDispatchUser{id: "1"})
 }
 
 // A user lookup can hand back a typed nil ((*User)(nil) in an IUser), which
@@ -109,10 +109,10 @@ func TestNotifyDispatchSendToSkipsTypedNilRecipients(t *testing.T) {
 	t.Cleanup(func() { sse.GlobalBroker = nil })
 
 	var missing *notifyDispatchUser
-	notification.New("Targeted notice").SendTo(missing, notifyDispatchUser{id: 13})
+	notification.New("Targeted notice").SendTo(missing, notifyDispatchUser{id: "13"})
 
 	message := <-broker.Notifier
-	if message.TargetUserID == nil || *message.TargetUserID != 13 {
+	if message.TargetUserID == nil || *message.TargetUserID != "13" {
 		t.Fatalf("expected the notification for user 13, got %+v", message)
 	}
 	select {
@@ -126,11 +126,11 @@ func TestNotifyDispatchSendToTargetsEachDistinctRecipient(t *testing.T) {
 	broker := sse.NewBroker()
 	t.Cleanup(func() { sse.GlobalBroker = nil })
 
-	first := notifyDispatchUser{id: 11}
-	second := notifyDispatchUser{id: 12}
+	first := notifyDispatchUser{id: "11"}
+	second := notifyDispatchUser{id: "12"}
 	notification.New("Targeted notice").SendTo(first, second, first, nil, notifyDispatchUser{})
 
-	seen := make(map[uint]bool)
+	seen := make(map[string]bool)
 	for range 2 {
 		message := <-broker.Notifier
 		if message.TargetUserID == nil {

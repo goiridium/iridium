@@ -31,7 +31,7 @@ type notificationActionPayload struct {
 	ExportID uint `json:"exportId"`
 }
 
-type notificationActionUser struct{ id uint }
+type notificationActionUser struct{ id string }
 
 type notificationActionCentre struct {
 	record *Record
@@ -43,37 +43,37 @@ func (c *notificationActionCentre) Persist(_ context.Context, value *Notificatio
 func (c *notificationActionCentre) PersistAll(_ context.Context, value *Notification, recipients ...user.IUser) error {
 	return nil
 }
-func (c *notificationActionCentre) List(_ context.Context, userID uint, limit int) ([]PersistedModel, error) {
+func (c *notificationActionCentre) List(_ context.Context, userID string, limit int) ([]PersistedModel, error) {
 	if c.record.UserID == userID {
 		return []PersistedModel{c.record}, nil
 	}
 	return nil, nil
 }
-func (c *notificationActionCentre) Count(_ context.Context, userID uint) (int64, error) {
+func (c *notificationActionCentre) Count(_ context.Context, userID string) (int64, error) {
 	return 1, nil
 }
-func (c *notificationActionCentre) UnreadCount(_ context.Context, userID uint) (int64, error) {
+func (c *notificationActionCentre) UnreadCount(_ context.Context, userID string) (int64, error) {
 	return 1, nil
 }
-func (c *notificationActionCentre) MarkRead(_ context.Context, userID uint, id string) error {
+func (c *notificationActionCentre) MarkRead(_ context.Context, userID string, id string) error {
 	return nil
 }
-func (c *notificationActionCentre) MarkAllRead(_ context.Context, userID uint) error { return nil }
-func (c *notificationActionCentre) Delete(_ context.Context, userID uint, id string) error {
+func (c *notificationActionCentre) MarkAllRead(_ context.Context, userID string) error { return nil }
+func (c *notificationActionCentre) Delete(_ context.Context, userID string, id string) error {
 	return nil
 }
-func (c *notificationActionCentre) DeleteAll(_ context.Context, userID uint) error { return nil }
-func (c *notificationActionCentre) Get(_ context.Context, userID uint, id string) (PersistedModel, error) {
+func (c *notificationActionCentre) DeleteAll(_ context.Context, userID string) error { return nil }
+func (c *notificationActionCentre) Get(_ context.Context, userID string, id string) (PersistedModel, error) {
 	if c.record.UserID != userID || c.record.ID != id {
 		return nil, ErrPersistedNotificationNotFound
 	}
 	return c.record, nil
 }
 
-func (u notificationActionUser) GetID() uint                                { return u.id }
+func (u notificationActionUser) GetID() string                              { return u.id }
 func (u notificationActionUser) GetIdentifier() string                      { return "test" }
 func (u notificationActionUser) GetPasswordHash() string                    { return "" }
-func (u notificationActionUser) GetByID(uint) (user.IUser, error)           { return u, nil }
+func (u notificationActionUser) GetByID(string) (user.IUser, error)         { return u, nil }
 func (u notificationActionUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
 
 func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotifications(t *testing.T) {
@@ -117,7 +117,7 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 		}).
 			HiddenFn(func(ctx *ctxnotification.Action[notificationActionPayload]) bool {
 				account, _ := ctx.User()
-				return account == nil || account.GetID() != 9
+				return account == nil || account.GetID() != "9"
 			}).
 			Label("View").
 			Link().
@@ -130,12 +130,12 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 	t.Run("recipient-targeted action", func(t *testing.T) {
 		broker := sse.NewBroker()
 		t.Cleanup(func() { sse.GlobalBroker = nil })
-		recipient := notificationActionUser{id: 9}
+		recipient := notificationActionUser{id: "9"}
 		New("Export ready").Actions(Invoke(targeted, notificationActionPayload{ExportID: 12})).SendTo(recipient)
 
 		message := <-broker.Notifier
 		if message.TargetUserID == nil || *message.TargetUserID != recipient.id {
-			t.Fatalf("expected notification to target user %d: %+v", recipient.id, message)
+			t.Fatalf("expected notification to target user %q: %+v", recipient.id, message)
 		}
 		var envelope sse.StreamMessage
 		if err := json.Unmarshal([]byte(message.Content), &envelope); err != nil {
@@ -159,7 +159,7 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 			t.Fatalf("decode targeted action: %v", err)
 		}
 		if claims.UserID != recipient.id {
-			t.Fatalf("expected action token for user %d, got %d", recipient.id, claims.UserID)
+			t.Fatalf("expected action token for user %q, got %q", recipient.id, claims.UserID)
 		}
 	})
 
@@ -207,7 +207,7 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 	})
 
 	t.Run("persisted action", func(t *testing.T) {
-		recipient := notificationActionUser{id: 9}
+		recipient := notificationActionUser{id: "9"}
 		record := &Record{
 			ID:      "persisted-notification",
 			UserID:  recipient.id,
@@ -340,7 +340,7 @@ func TestTemporaryNotificationActionDefersOnlyMissingPanelPaths(t *testing.T) {
 	configureNotificationActionSigning(t)
 	resetNotificationActionRegistry(t)
 	registered := Register(NewAction("panel-path", func(*ctxnotification.Action[notificationActionPayload]) error { return nil }))
-	recipient := notificationActionUser{id: 9}
+	recipient := notificationActionUser{id: "9"}
 
 	withoutPanelRequest := authenticatedActionRequest(http.MethodGet, "/", recipient)
 	withoutPanel := ctxbase.NewContext(withoutPanelRequest, httptest.NewRecorder())
@@ -464,7 +464,7 @@ func TestTemporaryNotificationActionRejectsDifferentRecipient(t *testing.T) {
 		Payload: json.RawMessage(`{"exportId":7}`),
 	}
 
-	owner := notificationActionUser{id: 9}
+	owner := notificationActionUser{id: "9"}
 	ownerRequest := authenticatedActionRequest(http.MethodGet, "/", owner)
 	ownerContext := ctxbase.NewContext(ownerRequest, httptest.NewRecorder())
 	accountToken, err := encodeTemporaryAction(
@@ -500,7 +500,7 @@ func TestTemporaryNotificationActionRejectsDifferentRecipient(t *testing.T) {
 	otherRequest := authenticatedActionRequest(
 		http.MethodPost,
 		"/?token="+url.QueryEscape(accountToken),
-		notificationActionUser{id: 10},
+		notificationActionUser{id: "10"},
 	)
 	if _, err := notificationActionContextFromRequest[notificationActionPayload](httptest.NewRecorder(), otherRequest, invocation.Key); !errors.Is(err, ErrNotificationActionNotFound) {
 		t.Fatalf("expected another user's action to be unavailable, got %v", err)
@@ -575,7 +575,7 @@ func TestPersistedNotificationActionsOmitInvalidAndUnregisteredInvocations(t *te
 		called = true
 		return nil
 	}))
-	recipient := notificationActionUser{id: 9}
+	recipient := notificationActionUser{id: "9"}
 	request := authenticatedActionRequest(http.MethodGet, "/", recipient)
 	ctx := ctxbase.NewContext(request, httptest.NewRecorder())
 
@@ -746,7 +746,7 @@ func TestPersistedNotificationActionCannotCrossPanelAuthorizationBoundaries(t *t
 	}))
 	record := &Record{
 		ID:     "panel-persisted-notification",
-		UserID: 9,
+		UserID: "9",
 		Actions: []ActionInvocation{
 			Invoke(allowed, notificationActionPayload{ExportID: 8}),
 		},
@@ -760,7 +760,7 @@ func TestPersistedNotificationActionCannotCrossPanelAuthorizationBoundaries(t *t
 		target := notificationActionRoute(actionKey) +
 			"?notification=" + url.QueryEscape(record.ID) +
 			"&action=" + url.QueryEscape(record.Actions[0].ID)
-		r := authenticatedActionRequest(http.MethodPost, target, notificationActionUser{id: 9})
+		r := authenticatedActionRequest(http.MethodPost, target, notificationActionUser{id: "9"})
 		return r.WithContext(context.WithValue(r.Context(), ctxkeys.PanelPath, panelPath))
 	}
 
@@ -792,7 +792,7 @@ func TestPersistedNotificationActionCannotCrossPanelAuthorizationBoundaries(t *t
 func TestPersistedNotificationActionRejectsDifferentRecipientAndInvocation(t *testing.T) {
 	record := &Record{
 		ID:     "persisted-notification",
-		UserID: 9,
+		UserID: "9",
 		Actions: []ActionInvocation{{
 			ID:      "persisted-action",
 			Key:     "retry-export",
@@ -805,7 +805,7 @@ func TestPersistedNotificationActionRejectsDifferentRecipientAndInvocation(t *te
 	otherRequest := authenticatedActionRequest(
 		http.MethodPost,
 		"/?notification=persisted-notification&action=persisted-action",
-		notificationActionUser{id: 10},
+		notificationActionUser{id: "10"},
 	)
 	if _, err := notificationActionContextFromRequest[notificationActionPayload](httptest.NewRecorder(), otherRequest, "retry-export"); !errors.Is(err, ErrPersistedNotificationNotFound) {
 		t.Fatalf("expected another user's persisted action to be unavailable, got %v", err)
@@ -814,7 +814,7 @@ func TestPersistedNotificationActionRejectsDifferentRecipientAndInvocation(t *te
 	wrongActionRequest := authenticatedActionRequest(
 		http.MethodPost,
 		"/?notification=persisted-notification&action=another-action",
-		notificationActionUser{id: 9},
+		notificationActionUser{id: "9"},
 	)
 	if _, err := notificationActionContextFromRequest[notificationActionPayload](httptest.NewRecorder(), wrongActionRequest, "retry-export"); !errors.Is(err, ErrNotificationActionNotFound) {
 		t.Fatalf("expected an unattached persisted action to be unavailable, got %v", err)

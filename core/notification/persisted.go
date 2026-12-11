@@ -26,8 +26,8 @@ var (
 type PersistedModel interface {
 	GetNotificationID() string
 	SetNotificationID(string)
-	GetNotificationUserID() uint
-	SetNotificationUserID(uint)
+	GetNotificationUserID() string
+	SetNotificationUserID(string)
 	GetNotificationTitle() string
 	SetNotificationTitle(string)
 	GetNotificationDescription() string
@@ -46,7 +46,7 @@ type PersistedModel interface {
 // embed it in a model with their own fields and table name.
 type Record struct {
 	ID          string `gorm:"primaryKey;size:36"`
-	UserID      uint   `gorm:"index:idx_ir_notifications_user_created,priority:1;not null"`
+	UserID      string `gorm:"size:191;index:idx_ir_notifications_user_created,priority:1;not null"`
 	Title       string `gorm:"not null"`
 	Description string
 	Type        string             `gorm:"size:32;not null"`
@@ -63,8 +63,8 @@ type DatabaseNotification struct {
 
 func (r *Record) GetNotificationID() string                       { return r.ID }
 func (r *Record) SetNotificationID(value string)                  { r.ID = value }
-func (r *Record) GetNotificationUserID() uint                     { return r.UserID }
-func (r *Record) SetNotificationUserID(value uint)                { r.UserID = value }
+func (r *Record) GetNotificationUserID() string                   { return r.UserID }
+func (r *Record) SetNotificationUserID(value string)              { r.UserID = value }
 func (r *Record) GetNotificationTitle() string                    { return r.Title }
 func (r *Record) SetNotificationTitle(value string)               { r.Title = value }
 func (r *Record) GetNotificationDescription() string              { return r.Description }
@@ -88,14 +88,14 @@ func (r *Record) SetNotificationActions(value []ActionInvocation) { r.Actions = 
 type PersistedStore[T PersistedModel] interface {
 	Create(ctx context.Context, record T) error
 	CreateMany(ctx context.Context, records []T) error
-	List(ctx context.Context, userID uint, limit int) ([]T, error)
-	Count(ctx context.Context, userID uint) (int64, error)
-	UnreadCount(ctx context.Context, userID uint) (int64, error)
-	MarkRead(ctx context.Context, userID uint, id string, readAt time.Time) error
-	MarkAllRead(ctx context.Context, userID uint, readAt time.Time) error
-	Delete(ctx context.Context, userID uint, id string) error
-	DeleteAll(ctx context.Context, userID uint) error
-	Get(ctx context.Context, userID uint, id string) (T, error)
+	List(ctx context.Context, userID string, limit int) ([]T, error)
+	Count(ctx context.Context, userID string) (int64, error)
+	UnreadCount(ctx context.Context, userID string) (int64, error)
+	MarkRead(ctx context.Context, userID string, id string, readAt time.Time) error
+	MarkAllRead(ctx context.Context, userID string, readAt time.Time) error
+	Delete(ctx context.Context, userID string, id string) error
+	DeleteAll(ctx context.Context, userID string) error
+	Get(ctx context.Context, userID string, id string) (T, error)
 }
 
 // PersistedCentre is the type-erased application service used by panels and
@@ -104,14 +104,14 @@ type PersistedStore[T PersistedModel] interface {
 type PersistedCentre interface {
 	Persist(ctx context.Context, value *Notification, recipient user.IUser) error
 	PersistAll(ctx context.Context, value *Notification, recipients ...user.IUser) error
-	List(ctx context.Context, userID uint, limit int) ([]PersistedModel, error)
-	Count(ctx context.Context, userID uint) (int64, error)
-	UnreadCount(ctx context.Context, userID uint) (int64, error)
-	MarkRead(ctx context.Context, userID uint, id string) error
-	MarkAllRead(ctx context.Context, userID uint) error
-	Delete(ctx context.Context, userID uint, id string) error
-	DeleteAll(ctx context.Context, userID uint) error
-	Get(ctx context.Context, userID uint, id string) (PersistedModel, error)
+	List(ctx context.Context, userID string, limit int) ([]PersistedModel, error)
+	Count(ctx context.Context, userID string) (int64, error)
+	UnreadCount(ctx context.Context, userID string) (int64, error)
+	MarkRead(ctx context.Context, userID string, id string) error
+	MarkAllRead(ctx context.Context, userID string) error
+	Delete(ctx context.Context, userID string, id string) error
+	DeleteAll(ctx context.Context, userID string) error
+	Get(ctx context.Context, userID string, id string) (PersistedModel, error)
 }
 
 type persistedCentre[T PersistedModel] struct {
@@ -136,7 +136,7 @@ func (c *persistedCentre[T]) Persist(ctx context.Context, value *Notification, r
 	if value == nil {
 		return errors.New("persisted notification cannot be nil")
 	}
-	if isNilRecipient(recipient) || recipient.GetID() == 0 {
+	if isNilRecipient(recipient) || recipient.GetID() == "" {
 		return ErrPersistedNotificationRecipient
 	}
 
@@ -156,10 +156,10 @@ func (c *persistedCentre[T]) PersistAll(ctx context.Context, value *Notification
 		return errors.New("persisted notification cannot be nil")
 	}
 
-	unique := make(map[uint]struct{}, len(recipients))
-	userIDs := make([]uint, 0, len(recipients))
+	unique := make(map[string]struct{}, len(recipients))
+	userIDs := make([]string, 0, len(recipients))
 	for _, recipient := range recipients {
-		if isNilRecipient(recipient) || recipient.GetID() == 0 {
+		if isNilRecipient(recipient) || recipient.GetID() == "" {
 			return ErrPersistedNotificationRecipient
 		}
 		if _, exists := unique[recipient.GetID()]; exists {
@@ -191,7 +191,7 @@ func (c *persistedCentre[T]) PersistAll(ctx context.Context, value *Notification
 	return nil
 }
 
-func (c *persistedCentre[T]) newRecord(value *Notification, userID uint) (T, error) {
+func (c *persistedCentre[T]) newRecord(value *Notification, userID string) (T, error) {
 	record := c.factory()
 	modelValue := reflect.ValueOf(record)
 	if !modelValue.IsValid() || ((modelValue.Kind() == reflect.Pointer || modelValue.Kind() == reflect.Interface) && modelValue.IsNil()) {
@@ -210,7 +210,7 @@ func (c *persistedCentre[T]) newRecord(value *Notification, userID uint) (T, err
 	return record, nil
 }
 
-func (c *persistedCentre[T]) List(ctx context.Context, userID uint, limit int) ([]PersistedModel, error) {
+func (c *persistedCentre[T]) List(ctx context.Context, userID string, limit int) ([]PersistedModel, error) {
 	if limit <= 0 {
 		limit = DefaultPersistedLimit
 	}
@@ -225,15 +225,15 @@ func (c *persistedCentre[T]) List(ctx context.Context, userID uint, limit int) (
 	return result, nil
 }
 
-func (c *persistedCentre[T]) UnreadCount(ctx context.Context, userID uint) (int64, error) {
+func (c *persistedCentre[T]) UnreadCount(ctx context.Context, userID string) (int64, error) {
 	return c.store.UnreadCount(ctx, userID)
 }
 
-func (c *persistedCentre[T]) Count(ctx context.Context, userID uint) (int64, error) {
+func (c *persistedCentre[T]) Count(ctx context.Context, userID string) (int64, error) {
 	return c.store.Count(ctx, userID)
 }
 
-func (c *persistedCentre[T]) Get(ctx context.Context, userID uint, id string) (PersistedModel, error) {
+func (c *persistedCentre[T]) Get(ctx context.Context, userID string, id string) (PersistedModel, error) {
 	record, err := c.store.Get(ctx, userID, id)
 	if err != nil {
 		return nil, err
@@ -241,7 +241,7 @@ func (c *persistedCentre[T]) Get(ctx context.Context, userID uint, id string) (P
 	return record, nil
 }
 
-func (c *persistedCentre[T]) MarkRead(ctx context.Context, userID uint, id string) error {
+func (c *persistedCentre[T]) MarkRead(ctx context.Context, userID string, id string) error {
 	if err := c.store.MarkRead(ctx, userID, id, c.now().UTC()); err != nil {
 		return err
 	}
@@ -249,7 +249,7 @@ func (c *persistedCentre[T]) MarkRead(ctx context.Context, userID uint, id strin
 	return nil
 }
 
-func (c *persistedCentre[T]) MarkAllRead(ctx context.Context, userID uint) error {
+func (c *persistedCentre[T]) MarkAllRead(ctx context.Context, userID string) error {
 	if err := c.store.MarkAllRead(ctx, userID, c.now().UTC()); err != nil {
 		return err
 	}
@@ -257,7 +257,7 @@ func (c *persistedCentre[T]) MarkAllRead(ctx context.Context, userID uint) error
 	return nil
 }
 
-func (c *persistedCentre[T]) Delete(ctx context.Context, userID uint, id string) error {
+func (c *persistedCentre[T]) Delete(ctx context.Context, userID string, id string) error {
 	if err := c.store.Delete(ctx, userID, id); err != nil {
 		return err
 	}
@@ -265,7 +265,7 @@ func (c *persistedCentre[T]) Delete(ctx context.Context, userID uint, id string)
 	return nil
 }
 
-func (c *persistedCentre[T]) DeleteAll(ctx context.Context, userID uint) error {
+func (c *persistedCentre[T]) DeleteAll(ctx context.Context, userID string) error {
 	if err := c.store.DeleteAll(ctx, userID); err != nil {
 		return err
 	}
@@ -273,7 +273,7 @@ func (c *persistedCentre[T]) DeleteAll(ctx context.Context, userID uint) error {
 	return nil
 }
 
-func (c *persistedCentre[T]) notifyChanged(userID uint) {
+func (c *persistedCentre[T]) notifyChanged(userID string) {
 	if sse.GlobalBroker != nil {
 		sse.GlobalBroker.SendToUser(userID, "persisted-notifications-changed", nil)
 	}

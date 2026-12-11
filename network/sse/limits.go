@@ -1,7 +1,6 @@
 package sse
 
 import (
-	"strconv"
 	"sync"
 	"time"
 )
@@ -35,10 +34,10 @@ func newStreamCounter() *streamCounter {
 
 // streamClient is what a stream counts against for MaxStreamsPerClient: its
 // signed-in user, else its anonymous ID, else nothing.
-func streamClient(userID uint, sessionID string) string {
+func streamClient(userID string, sessionID string) string {
 	switch {
-	case userID != 0:
-		return "user:" + strconv.FormatUint(uint64(userID), 10)
+	case userID != "":
+		return "user:" + userID
 	case sessionID != "":
 		return "anonymous:" + sessionID
 	}

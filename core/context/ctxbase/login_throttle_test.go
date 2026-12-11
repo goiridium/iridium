@@ -25,7 +25,7 @@ func TestLoginUserRefusesSignInsPastTheFailureLimit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	useLoginUser(t, &loginTestUser{id: 3, identifier: "ada@example.com", passwordHash: hash}, "production")
+	useLoginUser(t, &loginTestUser{id: "3", identifier: "ada@example.com", passwordHash: hash}, "production")
 
 	for _, account := range []struct{ name, identifier, addr string }{
 		{"unknown identifier", "nobody@example.com", "203.0.113.10:4000"},

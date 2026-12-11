@@ -1,34 +1,62 @@
 package user
 
-import "github.com/goiridium/iridium/core/enum"
+import (
+	"strconv"
+
+	"github.com/goiridium/iridium/core/enum"
+)
 
 type IUser interface {
-	GetID() uint
+	// GetID is the user's ID as text: an integer key's digits (FormatID), a
+	// UUID, an identity provider's subject. It is "" for a user that isn't
+	// saved, which is never a signed-in user.
+	GetID() string
 	GetIdentifier() string
 	GetPasswordHash() string
-	GetByID(id uint) (IUser, error)
+	// GetByID finds the user whose GetID is id.
+	GetByID(id string) (IUser, error)
 	GetByIdentifier(identifier string) (IUser, error)
 }
 
-// SessionUserID coerces a session-stored user_id into a uint. gob and json
-// session codecs decode numeric values differently, so uint, int, and int64
-// are all accepted; negative values are rejected.
-func SessionUserID(v any) (uint, bool) {
-	switch id := v.(type) {
-	case uint:
-		return id, true
-	case int:
-		if id < 0 {
-			return 0, false
-		}
-		return uint(id), true
-	case int64:
-		if id < 0 {
-			return 0, false
-		}
-		return uint(id), true
+// integerKey is the integer types a model's key can have.
+type integerKey interface {
+	~int | ~int8 | ~int16 | ~int32 | ~int64 | ~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64
+}
+
+// FormatID is an integer key as GetID returns it: its decimal digits, or ""
+// for zero, the key of a model that isn't saved.
+func FormatID[K integerKey](id K) string {
+	switch {
+	case id == 0:
+		return ""
+	case id < 0:
+		return strconv.FormatInt(int64(id), 10)
 	}
-	return 0, false
+	return strconv.FormatUint(uint64(id), 10)
+}
+
+// SessionUserID is the user ID a session holds, and whether it holds one.
+// Sessions keep the ID as text; one written while IDs were numbers holds a
+// uint, int or int64 (gob and json decode it differently), read as its
+// digits. A negative number is no ID.
+func SessionUserID(v any) (string, bool) {
+	switch id := v.(type) {
+	case string:
+		return id, id != ""
+	case uint:
+		if id > 0 {
+			return FormatID(id), true
+		}
+	case int:
+		if id > 0 {
+			return FormatID(id), true
+		}
+	case int64:
+		if id > 0 {
+			return FormatID(id), true
+		}
+	}
+	return "", false
 }
 
 // PasswordHashUpdater is an optional capability for user models that can

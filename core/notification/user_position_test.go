@@ -42,10 +42,10 @@ func TestTheDefaultPositionForAUser(t *testing.T) {
 		want    enum.NotificationPosition
 	}{
 		{"no user", nil, enum.NotificationPositionBottom},
-		{"a user without a position", persistedTestUser{id: 1}, enum.NotificationPositionBottom},
-		{"a user with a position", positionedUser{persistedTestUser{id: 1}, notification.TopLeft}, enum.NotificationPositionTopLeft},
-		{"a user with no position stored", positionedUser{persistedTestUser{id: 1}, ""}, enum.NotificationPositionBottom},
-		{"a user with an unknown position", positionedUser{persistedTestUser{id: 1}, "middle"}, enum.NotificationPositionBottom},
+		{"a user without a position", persistedTestUser{id: "1"}, enum.NotificationPositionBottom},
+		{"a user with a position", positionedUser{persistedTestUser{id: "1"}, notification.TopLeft}, enum.NotificationPositionTopLeft},
+		{"a user with no position stored", positionedUser{persistedTestUser{id: "1"}, ""}, enum.NotificationPositionBottom},
+		{"a user with an unknown position", positionedUser{persistedTestUser{id: "1"}, "middle"}, enum.NotificationPositionBottom},
 		{"a typed nil user", missing, enum.NotificationPositionBottom},
 	} {
 		if got := cfg.GetNotificationPositionFor(c.account); got != c.want {
@@ -59,7 +59,7 @@ func TestTheDefaultPositionForAUser(t *testing.T) {
 // the app positioned for them and every other one.
 func TestAToastWithoutAPositionGoesWhereItsRecipientWantsIt(t *testing.T) {
 	withNotificationPosition(t, notification.TopRight)
-	bottomLeft := positionedUser{persistedTestUser{id: 21}, notification.BottomLeft}
+	bottomLeft := positionedUser{persistedTestUser{id: "21"}, notification.BottomLeft}
 
 	t.Run("sent to a user", func(t *testing.T) {
 		broker := sse.NewBroker()
@@ -99,10 +99,10 @@ func TestSyncDefaultPositionTellsEachUsersPages(t *testing.T) {
 	t.Cleanup(func() { sse.GlobalBroker = nil })
 
 	var missing *pointerPositionedUser
-	moved := positionedUser{persistedTestUser{id: 31}, notification.Bottom}
-	notification.SyncDefaultPosition(moved, missing, nil, moved, persistedTestUser{id: 32})
+	moved := positionedUser{persistedTestUser{id: "31"}, notification.Bottom}
+	notification.SyncDefaultPosition(moved, missing, nil, moved, persistedTestUser{id: "32"})
 
-	want := map[uint]string{31: "bottom", 32: "top-right"}
+	want := map[string]string{"31": "bottom", "32": "top-right"}
 	for range 2 {
 		message := <-broker.Notifier
 		var frame struct {
@@ -117,7 +117,7 @@ func TestSyncDefaultPositionTellsEachUsersPages(t *testing.T) {
 		}
 		id := *message.TargetUserID
 		if frame.Payload.Position != want[id] {
-			t.Errorf("user %d: position = %q, want %q", id, frame.Payload.Position, want[id])
+			t.Errorf("user %s: position = %q, want %q", id, frame.Payload.Position, want[id])
 		}
 		delete(want, id)
 	}

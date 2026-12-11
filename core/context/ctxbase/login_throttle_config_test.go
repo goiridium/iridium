@@ -34,7 +34,7 @@ func fastLogins(t *testing.T) {
 func throttledApp(t *testing.T, limits config.LoginThrottle) {
 	t.Helper()
 	fastLogins(t)
-	useLoginUser(t, &loginTestUser{id: 1, identifier: "ada@example.com", passwordHash: "right"}, "production")
+	useLoginUser(t, &loginTestUser{id: "1", identifier: "ada@example.com", passwordHash: "right"}, "production")
 	config.Config.LoginThrottle = limits
 }
 

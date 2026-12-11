@@ -66,7 +66,7 @@ func TestNewPasswordHashesUseCost12(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	u := &rehashingUser{loginTestUser: loginTestUser{id: 7, identifier: "ada@example.com", passwordHash: string(legacy)}}
+	u := &rehashingUser{loginTestUser: loginTestUser{id: "7", identifier: "ada@example.com", passwordHash: string(legacy)}}
 	useLoginUser(t, u, "development")
 
 	signIn := func() {

@@ -17,7 +17,7 @@ type temporaryActionClaims struct {
 	Key      string          `json:"key"`
 	ActionID string          `json:"actionId"`
 	Payload  json.RawMessage `json:"payload,omitempty"`
-	UserID   uint            `json:"userId,omitempty"`
+	UserID   string          `json:"userId,omitempty"`
 	// Session is a digest of the anonymous session the token was sent to
 	// (see sessionDigest), not the session: the token travels in the URL, and
 	// carrying the session would make a logged token enough on its own.
@@ -41,7 +41,7 @@ func encodeTemporaryAction[T any](ctx *ctxnotification.Action[T], invocation Act
 		ToastID:   ctx.ToastID,
 		ExpiresAt: time.Now().Add(lifetime).UnixMilli(),
 	}
-	if account, ok := ctx.User(); ok && account.GetID() != 0 {
+	if account, ok := ctx.User(); ok && account.GetID() != "" {
 		claims.UserID = account.GetID()
 	} else {
 		claims.Session = sessionDigest(ctx.RecipientSessionID)

@@ -20,12 +20,12 @@ import (
 	"github.com/gorilla/sessions"
 )
 
-type gateTestUser struct{ ID uint }
+type gateTestUser struct{ ID string }
 
-func (u *gateTestUser) GetID() uint             { return u.ID }
+func (u *gateTestUser) GetID() string           { return u.ID }
 func (u *gateTestUser) GetIdentifier() string   { return "" }
 func (u *gateTestUser) GetPasswordHash() string { return "" }
-func (u *gateTestUser) GetByID(uint) (user.IUser, error) {
+func (u *gateTestUser) GetByID(string) (user.IUser, error) {
 	return nil, errors.New("not found")
 }
 func (u *gateTestUser) GetByIdentifier(string) (user.IUser, error) {
@@ -51,10 +51,10 @@ func TestTypedGatesDenyAnonymousUsersAndSimpleGatesNeedNoTarget(t *testing.T) {
 	})
 
 	DefineTypedGate("gate-test-edit", func(_ ctxbase.CustomContext, u *gateTestUser, target string) bool {
-		return u.ID == 7 && target == "record"
+		return u.ID == "7" && target == "record"
 	})
 	DefineSimpleTypedGate("gate-test-admin", func(_ ctxbase.CustomContext, u *gateTestUser) bool {
-		return u.ID == 7
+		return u.ID == "7"
 	})
 
 	anonymous := ctxbase.NewContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
@@ -63,7 +63,7 @@ func TestTypedGatesDenyAnonymousUsersAndSimpleGatesNeedNoTarget(t *testing.T) {
 	}
 
 	request := httptest.NewRequest("GET", "/", nil)
-	request = request.WithContext(stdcontext.WithValue(request.Context(), ctxkeys.User, &gateTestUser{ID: 7}))
+	request = request.WithContext(stdcontext.WithValue(request.Context(), ctxkeys.User, &gateTestUser{ID: "7"}))
 	signedIn := ctxbase.NewContext(request, httptest.NewRecorder())
 	if !Can(&signedIn, "gate-test-edit", "record") {
 		t.Fatal("typed gate should allow the matching user")
@@ -178,10 +178,10 @@ func TestAGateThatPanicsIsLogged(t *testing.T) {
 
 type mapGateUser map[string]string
 
-func (u mapGateUser) GetID() uint             { return 7 }
+func (u mapGateUser) GetID() string           { return user.FormatID(7) }
 func (u mapGateUser) GetIdentifier() string   { return "" }
 func (u mapGateUser) GetPasswordHash() string { return "" }
-func (u mapGateUser) GetByID(uint) (user.IUser, error) {
+func (u mapGateUser) GetByID(string) (user.IUser, error) {
 	return nil, errors.New("not found")
 }
 func (u mapGateUser) GetByIdentifier(string) (user.IUser, error) {
