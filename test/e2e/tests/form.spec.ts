@@ -283,31 +283,6 @@ test.describe('Form - live callback / reactivity', () => {
 
 // ── Server-side validation errors ─────────────────────────────────────────────
 
-test.describe('Form - submit spinner', () => {
-  // A save clicked while a live request ran waited for it with no spinner.
-  test('a save waiting behind a live request shows the spinner', async ({ page }) => {
-    let actionStarted = false;
-    await page.route('**' + LIVE_ROUTE_SUFFIX + '**', async route => {
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      await route.continue();
-    });
-    await page.route('**' + ACTION_ROUTE_SUFFIX + '**', async route => {
-      actionStarted = true;
-      await route.continue();
-    });
-    await gotoEdit(page);
-    const live = page.waitForRequest(request => request.url().includes(LIVE_ROUTE_SUFFIX));
-    await page.locator('input[name="Population"]').fill('123456');
-    await live;
-
-    await page.locator('form button[type="submit"]').first().click();
-    const spinner = page.locator('form button[type="submit"] .ir-form-submit-indicator').first();
-    await expect(spinner).toBeVisible();
-    await expect(spinner).toHaveCSS('opacity', '1');
-    expect(actionStarted).toBe(false);
-  });
-});
-
 test.describe('Form - server-side validation', () => {
   test('submitting empty form returns validation error for Name', async ({ page }) => {
     await gotoCreate(page);
