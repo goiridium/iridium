@@ -75,16 +75,17 @@ func logEnvironment(cfg *config.IridiumConfig) {
 	logger.Warn("Iridium is running with development settings (AppEnv %s): session cookies are not Secure over plain HTTP,%s and registered assets are not cached. Leave AppEnv unset (EnvProduction) for a deployment.", cfg.AppEnv, asserts)
 }
 
-// Context returns ctx carrying the app: its config, its broker, its
-// notification centre and its forms' default success notification, for code
-// outside its requests (a job, a goroutine) that sends or persists
-// notifications or renders with the app's settings. The app's requests carry
-// it already.
+// Context returns ctx carrying the app, for code outside its requests (a job,
+// a goroutine) that sends or persists notifications or renders with the app's
+// settings: its config, its broker, its notification centre, its forms'
+// default success notification and its panels. The app's requests carry it
+// already.
 func (app *IridiumApp) Context(ctx context.Context) context.Context {
 	ctx = config.NewContext(ctx, app.Config)
 	ctx = sse.NewContext(ctx, app.broker)
 	ctx = notification.NewCentreContext(ctx, app.persistedNotifications)
-	return form.NewSuccessNotificationContext(ctx, app.formSuccess)
+	ctx = form.NewSuccessNotificationContext(ctx, app.formSuccess)
+	return panel.NewPanelsContext(ctx, app.Panels)
 }
 
 // Broker is the app's SSE broker, which its panels share: tell the pages open

@@ -544,7 +544,6 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 	}
 
 	subMux := http.NewServeMux()
-	registerMountedPanelPath(a.path)
 
 	// Mux-generated 404 and 405 responses have no registered route to supply
 	// middleware. Give them the panel's response handling without authentication.
@@ -562,7 +561,7 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 		if a.appContext != nil {
 			r = r.WithContext(a.appContext(r.Context()))
 		}
-		if redirectCrossPanelNavigation(w, r, a.path) {
+		if redirectCrossPanelNavigation(w, r, a) {
 			return
 		}
 		ctx := r.Context()
