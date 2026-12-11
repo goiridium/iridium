@@ -81,11 +81,10 @@ function registerPageNavigationFeedback() {
         const target = event.detail?.ctx?.target || event.detail?.target;
         if (!target?.matches?.('[data-content]')) return;
 
-        document.querySelector('[data-main]')?.scrollTo?.({
-            top: 0,
-            left: 0,
-            behavior: motionIsDisabled() ? 'auto' : 'smooth',
-        });
+        // [data-main] scrolls, except on an iOS phone, where the document does.
+        const scrollTop = { top: 0, left: 0, behavior: motionIsDisabled() ? 'auto' : 'smooth' };
+        document.querySelector('[data-main]')?.scrollTo?.(scrollTop);
+        if (window.scrollY > 0) window.scrollTo?.(scrollTop);
 
         target.classList.remove('ir-content-load');
         void target.offsetWidth;

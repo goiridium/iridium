@@ -1,5 +1,6 @@
 import { motionIsDisabled } from '../utils/motion.js';
 import { onHtmxEvent } from '../utils/htmx_events.js';
+import { drawerSwipeAction, hasOwnSidewaysGesture } from '../utils/drawer_swipe.js';
 
 const TOP_BAR_REVEAL_HEIGHT = 12;
 const TOP_BAR_HEIGHT = 56;
@@ -53,6 +54,10 @@ export default () => ({
     _focusInHandler: null,
     _focusOutHandler: null,
     _resizeHandler: null,
+    _swipeStart: null,
+    _touchStartHandler: null,
+    _touchEndHandler: null,
+    _touchCancelHandler: null,
     _beforeSwapHandler: null,
     _htmxListeners: [],
     _afterSwapHandler: null,
@@ -85,6 +90,12 @@ export default () => ({
             this.handleSidebarRevealPointerMove(event);
         };
         window.addEventListener('pointermove', this.topBarPointerMoveHandler, { passive: true });
+        this._touchStartHandler = event => this.handleDrawerSwipeStart(event);
+        this._touchEndHandler = event => this.handleDrawerSwipeEnd(event);
+        this._touchCancelHandler = () => { this._swipeStart = null; };
+        window.addEventListener('touchstart', this._touchStartHandler, { passive: true });
+        window.addEventListener('touchend', this._touchEndHandler, { passive: true });
+        window.addEventListener('touchcancel', this._touchCancelHandler, { passive: true });
         if (this.sidebarReveal) {
             this._focusInHandler = event => this.handleSidebarRevealFocusIn(event);
             this._focusOutHandler = event => this.handleSidebarRevealFocusOut(event);
@@ -167,6 +178,60 @@ export default () => ({
         if (this.topBarRevealed && event.clientY > TOP_BAR_HEIGHT) {
             this.topBarRevealed = false;
         }
+    },
+
+    // Phone drawer swipe //
+
+    // A sideways swipe anywhere on a phone opens the drawer, and one back
+    // closes it; one the other way opens the notification centre, and one
+    // back closes that. See
+    // utils/drawer_swipe.js for what it leaves alone.
+    get drawerSwipeEnabled() {
+        return Alpine.store('pageDim').isMobile() &&
+            (this.sidebarSide === 'left' || this.sidebarSide === 'right');
+    },
+
+    handleDrawerSwipeStart(event) {
+        this._swipeStart = null;
+        if (!this.drawerSwipeEnabled || event.touches?.length !== 1) return;
+        // Leave open dialogs alone.
+        if (globalThis.document?.querySelector?.('dialog[open]')) return;
+        if (hasOwnSidewaysGesture(event.target)) return;
+        // With the notification centre open, a swipe only closes it, and a
+        // notification keeps its own swipes.
+        const notificationsOpen = !!globalThis.document?.querySelector?.('.ir-persisted-notifications-layer-open');
+        if (notificationsOpen && event.target?.closest?.('.ir-persisted-notification')) return;
+        const touch = event.touches[0];
+        this._swipeStart = {
+            x: touch.clientX,
+            y: touch.clientY,
+            t: event.timeStamp ?? Date.now(),
+            open: this.sidebarState !== 'hidden',
+            rtl: this.sidebarSide === 'right',
+            notifications: this.hasNotificationCentre(),
+            notificationsOpen,
+        };
+    },
+
+    handleDrawerSwipeEnd(event) {
+        const start = this._swipeStart;
+        this._swipeStart = null;
+        if (!start || !this.drawerSwipeEnabled) return;
+        const touch = event.changedTouches?.[0];
+        if (!touch) return;
+        const end = { x: touch.clientX, y: touch.clientY, t: event.timeStamp ?? Date.now() };
+        const action = drawerSwipeAction(start, end, start);
+        if (action === 'open') this.setHidden(false);
+        else if (action === 'close') this.setHidden(true);
+        else if (action === 'notifications') {
+            window.dispatchEvent(new CustomEvent('iridium:persisted-notifications-open'));
+        } else if (action === 'close-notifications') {
+            window.dispatchEvent(new CustomEvent('iridium:persisted-notifications-close'));
+        }
+    },
+
+    hasNotificationCentre() {
+        return !!globalThis.document?.querySelector?.('.ir-persisted-notifications-layer');
     },
 
     // Reveal sidebar //
@@ -397,6 +462,14 @@ export default () => ({
         if (this._resizeHandler) {
             window.removeEventListener('resize', this._resizeHandler);
             this._resizeHandler = null;
+        }
+        if (this._touchStartHandler) {
+            window.removeEventListener('touchstart', this._touchStartHandler);
+            window.removeEventListener('touchend', this._touchEndHandler);
+            window.removeEventListener('touchcancel', this._touchCancelHandler);
+            this._touchStartHandler = null;
+            this._touchEndHandler = null;
+            this._touchCancelHandler = null;
         }
         if (this.topBarPointerMoveHandler) {
             window.removeEventListener('pointermove', this.topBarPointerMoveHandler);

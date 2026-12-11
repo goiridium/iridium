@@ -266,6 +266,24 @@ html[data-iridium-animation-mode="none"] {
       env(safe-area-inset-bottom)
       env(safe-area-inset-left);
   }
+  /* On a phone in iOS Safari the document itself scrolls, rather than
+     [data-main]. Safari draws a page behind its floating toolbar, shrinks the
+     toolbar as the page scrolls, and scrolls to the top on a tap of the status
+     bar only for the document: a page that scrolls an inner element stops
+     above the toolbar, and Safari fills the space below with a flat colour.
+     The top bar stays put as a sticky header, and the drawer is fixed to the
+     screen. (-webkit-touch-callout is supported only by iOS and iPadOS.) */
+  @supports (-webkit-touch-callout: none) {
+    @media (max-width: 767px) {
+      body {
+        height: auto;
+        min-height: 100dvh;
+        overflow: visible;
+        overflow-x: clip;
+        padding-bottom: 0;
+      }
+    }
+  }
   /* Clip horizontal overflow to prevent scrollbar flicker during width/margin transitions */
   html {
     overflow-x: clip;
@@ -2533,6 +2551,40 @@ html[data-iridium-animation-mode="none"] {
     transition: none; /* default no transition on ctxPage load */
     height: 100%;
     overflow-y: auto;
+  }
+
+  /* iOS phones scroll the document: see the body rule in the base layer. */
+  @supports (-webkit-touch-callout: none) {
+    @media (max-width: 767px) {
+      [data-app] {
+        flex: none;
+        overflow: visible;
+        overflow-x: clip;
+      }
+      [data-main] {
+        height: auto;
+        overflow: visible;
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+      /* html: these come before the rules that make them absolute. */
+      html [data-sidebar][data-sidebar-state="full"],
+      html .page-loaded [data-sidebar] nav {
+        position: fixed;
+      }
+      /* Safari leaves a flat strip above its toolbar while any fixed element
+         reaches the bottom of the screen, even one slid off it or with
+         nothing to show. So the closed drawer, and the notification centre's
+         layers, are hidden once their closing animation ends. */
+      html .page-loaded [data-sidebar][data-sidebar-state="hidden"] nav {
+        visibility: hidden;
+        transition: width 200ms linear, transform 200ms linear, visibility 0s linear 200ms;
+      }
+      .ir-persisted-notifications-layer:not(.ir-persisted-notifications-layer-open),
+      .ir-persisted-notifications-layer:not(.ir-persisted-notifications-layer-open) .ir-persisted-notifications-frame {
+        visibility: hidden;
+        transition: visibility 0s linear 350ms;
+      }
+    }
   }
 
   /* Keep navigation labels from selecting during repeated sidebar clicks. */
