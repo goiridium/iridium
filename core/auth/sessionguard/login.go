@@ -19,6 +19,7 @@ import (
 	"github.com/goiridium/iridium/core/auth/throttle"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -95,9 +96,9 @@ func (g *Guard) checkCredentials(r *http.Request, identifier, secret string) (us
 	u, err := g.users.FindByIdentifier(r.Context(), identifier)
 	if err != nil {
 		// Answered as an unknown identifier is, so that it shows no one
-		// which accounts exist.
+		// which accounts exist, and reported.
 		if r.Context().Err() == nil {
-			logger.Error("sessionguard: looking up the account signing in failed: %v (FindByIdentifier returns nil and no error for an unknown identifier)", err)
+			report.Errorf(r, "sessionguard: looking up the account signing in failed (FindByIdentifier returns nil and no error for an unknown identifier): %w", err)
 		}
 		return nil, g.refuse(r)
 	}

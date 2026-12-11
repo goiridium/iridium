@@ -15,6 +15,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/google/uuid"
 	"github.com/gorilla/sessions"
@@ -60,6 +61,7 @@ func CSRF(next http.Handler) http.Handler {
 			logger.Warn("CSRF: session decode error: %v", err)
 		}
 		if session == nil {
+			report.Errorf(r, "CSRF: the token's cookie can't be read: %w", err)
 			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
@@ -107,7 +109,7 @@ func CSRF(next http.Handler) http.Handler {
 		}
 		if dirty {
 			if err := session.Save(r, w); err != nil {
-				logger.Error("CSRF: saving the token failed: %v", err)
+				report.Errorf(r, "CSRF: saving the token failed: %w", err)
 				i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 				return
 			}

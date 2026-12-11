@@ -2,12 +2,15 @@ package middleware
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
 )
 
@@ -37,6 +40,36 @@ func TestRecoveryAbortsAResponseThatHasStarted(t *testing.T) {
 	}
 	if readErr == nil {
 		t.Fatal("the response ended normally; want the connection aborted so the client sees a failed response")
+	}
+}
+
+// A panic was only logged, so an app sending its errors to a tracker never
+// saw the worst of them. It reaches the app's ErrorReporter as a
+// *report.Panic, with the request and the stack.
+func TestRecoveryReportsThePanic(t *testing.T) {
+	previous := config.Config
+	t.Cleanup(func() { config.Config = previous })
+	config.Config = config.New()
+	var got *report.Panic
+	var gotRequest *http.Request
+	config.Config.ErrorReporter = func(r *http.Request, err error) {
+		gotRequest = r
+		errors.As(err, &got)
+	}
+
+	request := httptest.NewRequest(http.MethodPost, "/admin/orders", nil)
+	recorder := httptest.NewRecorder()
+	Recovery(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		panic("index out of range")
+	})).ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusInternalServerError {
+		t.Fatalf("status %d, want 500", recorder.Code)
+	}
+	if got == nil || got.Value != "index out of range" || !bytes.Contains(got.Stack, []byte("TestRecoveryReportsThePanic")) {
+		t.Fatalf("reported %#v; want the panic with its stack", got)
+	}
+	if gotRequest == nil || gotRequest.URL.Path != "/admin/orders" {
+		t.Fatal("the panic was reported without its request")
 	}
 }
 

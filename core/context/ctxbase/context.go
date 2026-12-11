@@ -10,6 +10,7 @@ import (
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/internal/routeparam"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
 )
 
@@ -142,6 +143,7 @@ func (a *Context) RedirectRaw(url string) {
 		"swap":   "innerHTML",
 	})
 	if err != nil {
+		report.Errorf(a.Request, "redirect to %q failed: %w", url, err)
 		i18n.Error(a.Request.Context(), a.Writer, "errors.internal", http.StatusInternalServerError)
 		return
 	}

@@ -10,6 +10,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/network/wrapper"
 
 	"github.com/goiridium/iridium/core/context/ctxbase"
@@ -179,7 +180,7 @@ func RegisterAction[T any, Context ctxbase.CustomContext](path string, fn func(c
 		}
 
 		if err := fn(ctx); err != nil {
-			logger.Error("action callback failed: %v", err)
+			report.Failed(request, "action callback", err)
 			if !tracked.headersWritten {
 				i18n.Error(request, writer, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
 			}
@@ -222,13 +223,8 @@ func ResolveActionContext[T any, Context ctxbase.CustomContext](w http.ResponseW
 // built. A 4xx is the request's fault (for example a row deleted after the
 // page rendered); factories log their own server-side causes.
 func WriteActionContextError(w http.ResponseWriter, r *http.Request, err error) {
-	status := coreNet.ErrorStatus(err)
-	if status >= http.StatusInternalServerError {
-		logger.Error("context factory failed: %v", err)
-	} else {
-		logger.Warn("action request rejected (%d): %v", status, err)
-	}
-	i18n.Error(r, w, coreNet.ErrorTranslationKey(err), status)
+	report.Failed(r, "action context", err)
+	i18n.Error(r, w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
 }
 
 func RegisterActionContextFactory[T any, Context ctxbase.CustomContext](

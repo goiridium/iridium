@@ -22,6 +22,7 @@ import (
 	"github.com/goiridium/iridium/core/logger"
 	coreNet "github.com/goiridium/iridium/core/net"
 	util2 "github.com/goiridium/iridium/core/page/util"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/widget"
@@ -92,7 +93,7 @@ func (fp *PanelFormRecordPage[T]) Authorize(fn func(ctx *ctxpanel.PanelPageRecor
 				dCtx := ctxdriver.NewResolveContext(w, r)
 				dr, err := fp.Driver.Resolve(dCtx)
 				if err != nil {
-					logger.Warn("record page access: driver unavailable: %v", err)
+					report.Failed(r, "record page's driver", err)
 					i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
 					return
 				}
@@ -102,8 +103,12 @@ func (fp *PanelFormRecordPage[T]) Authorize(fn func(ctx *ctxpanel.PanelPageRecor
 				}
 				if err != nil {
 					// The record is gone or the route is wrong: that is a 404, not
-					// a server error.
-					logger.Debug("record page access: record lookup failed: %v", err)
+					// a server error. A failed lookup is one.
+					if coreNet.ErrorStatus(err) >= http.StatusInternalServerError {
+						report.Errorf(r, "record page's record lookup failed: %w", err)
+					} else {
+						logger.Debug("record page access: record lookup failed: %v", err)
+					}
 					i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
 					return
 				}

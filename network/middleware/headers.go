@@ -9,6 +9,7 @@ import (
 
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
 )
 
@@ -36,6 +37,7 @@ func SecurityHeadersCSP(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		nonce, err := newNonce()
 		if err != nil {
+			report.Errorf(r, "making the page's nonce failed: %w", err)
 			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}

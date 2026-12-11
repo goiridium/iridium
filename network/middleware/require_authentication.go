@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
@@ -9,7 +10,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
-	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
 )
 
@@ -54,7 +55,7 @@ func RequireUserAccount(next http.Handler) http.Handler {
 		panelPathVal := r.Context().Value(ctxkeys.PanelPath)
 		panelPath, ok := panelPathVal.(string)
 		if !ok || panelPath == "" {
-			logger.Error("[All] panel path missing or invalid")
+			report.Error(r, errors.New("RequireUserAccount: the request has no panel path; use it as a panel's AuthMiddleware"))
 			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
@@ -66,14 +67,14 @@ func RequireUserAccount(next http.Handler) http.Handler {
 
 		g := appGuard()
 		if g == nil {
-			logger.Error("[All] RequireUserAccount needs the app's guard (config Guard)")
+			report.Error(r, errors.New("RequireUserAccount needs the app's guard (config Guard)"))
 			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 		r = r.WithContext(guard.WithMemo(r.Context()))
 		u, err := guard.Resolve(g, r)
 		if err != nil {
-			logger.Error("[All] finding the request's user failed: %v", err)
+			report.Errorf(r, "finding the request's user failed: %w", err)
 			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}

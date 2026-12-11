@@ -2,6 +2,7 @@ package page
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -9,6 +10,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/logger"
 	coreNet "github.com/goiridium/iridium/core/net"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
@@ -80,14 +82,14 @@ func (p *BasePage) RegisterRoutes(
 		}
 		comp, err := getComponent(w, r)
 		if err != nil {
-			logger.Error("page %q component resolution failed: %v", p.SlugStr, err)
+			report.Failed(r, fmt.Sprintf("page %q's component resolution", p.SlugStr), err)
 			i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
 			return
 		}
 		w.Header().Set("Content-Type", "text/html")
 		err = comp.Render(r.Context(), w)
 		if err != nil {
-			logger.Error("page %q component render failed: %v", p.SlugStr, err)
+			report.Errorf(r, "page %q component render failed: %w", p.SlugStr, err)
 			i18n.Error(r.Context(), w, "errors.page_view", http.StatusInternalServerError)
 			return
 		}

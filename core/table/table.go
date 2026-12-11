@@ -1,12 +1,14 @@
 package table
 
 import (
+	"errors"
 	"net/http"
 	"net/url"
 	"strconv"
 
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/network/request"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -94,9 +96,11 @@ func HandleInlineTableUpdate[T core.Model](t *TableResolvable[T]) http.HandlerFu
 		})
 		if err != nil || d == nil {
 			if err != nil {
+				report.Failed(r, "table driver", err)
 				i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
 				return
 			}
+			report.Error(r, errors.New("table driver resolved to nil"))
 			i18n.Error(r.Context(), w, "errors.table_unavailable", http.StatusInternalServerError)
 			return
 		}
@@ -131,12 +135,12 @@ func HandleTableRows[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 			w, r, resolvers.TableResolverList, views.TableViewRow, t,
 		)
 		if err != nil {
-			logger.Error("table rows resolve failed: " + err.Error())
+			report.Failed(r, "table rows resolve", err)
 			http.Error(w, tableErrorMessage(r, err), coreNet.ErrorStatus(err))
 			return
 		}
 		if err := comp.Render(r.Context(), w); err != nil {
-			logger.Error("table rows render failed: " + err.Error())
+			report.Errorf(r, "table rows render failed: %w", err)
 			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
@@ -154,12 +158,12 @@ func HandleTableData[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 			w, r, resolvers.TableResolverList, views.TableViewData, t,
 		)
 		if err != nil {
-			logger.Error("table data resolve failed: " + err.Error())
+			report.Failed(r, "table data resolve", err)
 			http.Error(w, tableErrorMessage(r, err), coreNet.ErrorStatus(err))
 			return
 		}
 		if err := comp.Render(r.Context(), w); err != nil {
-			logger.Error("table data render failed: " + err.Error())
+			report.Errorf(r, "table data render failed: %w", err)
 			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
@@ -187,12 +191,12 @@ func HandleTable[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 			w, r, resolvers.TableResolverList, views.TableViewBase, t,
 		)
 		if err != nil {
-			logger.Error("table resolve failed: " + err.Error())
+			report.Failed(r, "table resolve", err)
 			http.Error(w, tableErrorMessage(r, err), coreNet.ErrorStatus(err))
 			return
 		}
 		if err := comp.Render(r.Context(), w); err != nil {
-			logger.Error("table render failed: " + err.Error())
+			report.Errorf(r, "table render failed: %w", err)
 			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}

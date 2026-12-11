@@ -2,16 +2,17 @@ package form
 
 import (
 	"errors"
-	"github.com/a-h/templ"
 	"net/http"
+
+	"github.com/a-h/templ"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/formstate"
-	"github.com/goiridium/iridium/core/logger"
 	coreNet "github.com/goiridium/iridium/core/net"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -101,18 +102,18 @@ func serveFormFill(w http.ResponseWriter, r *http.Request, resolve func() (templ
 	// Treat any error as a failure even when a partial component is returned -
 	// rendering a partially-constructed form is worse than a 500.
 	if err != nil {
-		logger.Error("form fill resolve failed: " + err.Error())
+		report.Failed(r, "form fill resolve", err)
 		writeFormError(r, w, err)
 		return
 	}
 	if comp == nil {
-		logger.Error("form fill resolve returned nil component")
-		i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
+		report.Error(r, errors.New("form fill resolve returned no component"))
+		i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 		return
 	}
 	err = comp.Render(r.Context(), w)
 	if err != nil {
-		logger.Error("form fill render failed: " + err.Error())
+		report.Failed(r, "form fill render", err)
 		i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
 		return
 	}
@@ -123,18 +124,18 @@ func serveFormLive(w http.ResponseWriter, r *http.Request, resolve func() (templ
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	comp, err := resolve()
 	if err != nil {
-		logger.Error("form live resolve failed: " + err.Error())
+		report.Failed(r, "form live resolve", err)
 		writeFormError(r, w, err)
 		return
 	}
 	if comp == nil {
-		logger.Error("form live resolve returned nil component")
+		report.Error(r, errors.New("form live resolve returned no component"))
 		i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 		return
 	}
 	err = comp.Render(r.Context(), w)
 	if err != nil {
-		logger.Error("form live render failed: " + err.Error())
+		report.Errorf(r, "form live render failed: %w", err)
 		i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 		return
 	}
@@ -146,14 +147,14 @@ func serveFormAction(w http.ResponseWriter, r *http.Request, resolve func() (tem
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	comp, err := resolve()
 	if err != nil {
-		logger.Error("form action resolve failed: " + err.Error())
+		report.Failed(r, "form action resolve", err)
 		writeFormError(r, w, err)
 		return
 	}
 	if comp != nil {
 		err = comp.Render(r.Context(), w)
 		if err != nil {
-			logger.Error("form action render failed: " + err.Error())
+			report.Errorf(r, "form action render failed: %w", err)
 			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}

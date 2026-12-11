@@ -12,6 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/logger"
 	coreNet "github.com/goiridium/iridium/core/net"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/network/helpers"
 )
@@ -63,6 +64,7 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased, 
 	// binding has been authenticated. This keeps dynamic callbacks from
 	// observing unauthenticated upload requests.
 	if err := v.loadRequestRecord(ctx, w, r); err != nil {
+		report.Failed(r, "file field's record lookup", err)
 		http.Error(w, i18n.T(r.Context(), coreNet.ErrorTranslationKey(err)), coreNet.ErrorStatus(err))
 		return
 	}
@@ -165,7 +167,7 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased, 
 			w.Header().Set("Cache-Control", "private, no-store")
 		}
 		if err := lifecycleManager.RunFileLoadLifecycle(concreteFileUploader, fileUID, targetedPath); err != nil {
-			logger.Error("file load failed: " + err.Error())
+			report.Errorf(r, "file load failed: %w", err)
 			http.Error(w, i18n.T(ctx.Typed, "errors.internal"), http.StatusInternalServerError)
 			return
 		}
@@ -210,7 +212,7 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased, 
 		}
 		// A pending upload of this draft is removed at once.
 		if err := concreteFileUploader.Driver.Revert(r.Context(), fileUID, targetedPath, restoredState.Identity().DraftID); err != nil {
-			logger.Error("file revert failed: " + err.Error())
+			report.Errorf(r, "file revert failed: %w", err)
 			http.Error(w, i18n.T(ctx.Typed, "errors.internal"), http.StatusInternalServerError)
 			return
 		}

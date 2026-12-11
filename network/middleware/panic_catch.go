@@ -5,12 +5,13 @@ import (
 	"runtime/debug"
 	"strings"
 
-	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
 )
 
-// Recovery turns a panic in a later handler into a logged 500, or an aborted
-// connection once part of the response has gone out. List it first.
+// Recovery turns a panic in a later handler into a 500, or an aborted
+// connection once part of the response has gone out, and reports it
+// (config ErrorReporter) as a *report.Panic. List it first.
 func Recovery(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		tracked := &startedResponseWriter{ResponseWriter: w}
@@ -19,7 +20,7 @@ func Recovery(next http.Handler) http.Handler {
 				if err == http.ErrAbortHandler {
 					panic(err)
 				}
-				logger.Error("CRITICAL PANIC RECOVERED - %v\n%s", err, debug.Stack())
+				report.Error(r, &report.Panic{Value: err, Stack: debug.Stack()})
 				if tracked.started && !discardUnsent(w) {
 					// Part of the response (a compressed or streamed body) is
 					// already on its way, and an error message now would be

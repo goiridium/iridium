@@ -81,6 +81,15 @@ type IridiumConfig struct {
 	// defined TimeZone for your database as well.
 	TimeZone *time.Location
 
+	// ErrorReporter is told of each error that fails a request, once Iridium
+	// has logged it, to send it on to an error tracker or the log of the
+	// framework the panel is part of: a panic Recovery caught (a
+	// *report.Panic, with its stack), a guard, driver or render that failed,
+	// a callback's error. r is the failed request. It runs before the
+	// response is written, so it must not block: queue the error if sending
+	// it is slow. Nil, errors are only logged.
+	ErrorReporter func(r *http.Request, err error)
+
 	// InternalLogLevel is the least severe level the internal logger logs:
 	// LogLevelDebug (every level), LogLevelInfo (the default from New),
 	// LogLevelWarn or LogLevelError. ParseLogLevel reads one from a name.

@@ -1,14 +1,15 @@
 package form
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/formstate"
-	"github.com/goiridium/iridium/core/logger"
 	coreNet "github.com/goiridium/iridium/core/net"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/network/helpers"
 )
@@ -53,6 +54,7 @@ func runSelectSearch(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased
 		return
 	}
 	if err := v.loadRequestRecord(ctx, w, r); err != nil {
+		report.Failed(r, "select search's record lookup", err)
 		http.Error(w, i18n.T(r.Context(), coreNet.ErrorTranslationKey(err)), coreNet.ErrorStatus(err))
 		return
 	}
@@ -93,7 +95,7 @@ func runSelectSearch(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased
 		return
 	}
 	if err := searcher.ServeRemoteSearch(w, r); err != nil {
-		logger.Error("select %q: remote search failed: %v", control, err)
+		report.Failed(r, fmt.Sprintf("select %q's remote search", control), err)
 		http.Error(w, i18n.T(ctx.Typed, coreNet.ErrorTranslationKey(err)), coreNet.ErrorStatus(err))
 	}
 }
