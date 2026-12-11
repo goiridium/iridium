@@ -58,6 +58,13 @@ type FormLifecycleHooks[T core.Model] struct {
 	// AfterFill is a hook that allows users to take an action after all form fields have had their values inserted
 	AfterFill func(ctx *ctxform.FormSubmit[T]) error
 
+	// Validate checks the whole submitted form once every field has passed
+	// its own validation and FormModel holds the submitted model, before
+	// BeforeAction and Action. Returning FieldErrors shows each message on its
+	// field and ends the submit; any other error ends it as BeforeAction's
+	// does.
+	Validate func(ctx *ctxform.FormSubmit[T]) error
+
 	// Action Hooks //
 	// BeforeAction is a hook that runs before running the form's Action callback.
 	BeforeAction func(ctx *ctxform.FormSubmit[T]) error
@@ -1232,6 +1239,11 @@ func (flm *formLifecycle) runActionLifecycle(runAction bool) (*field.FormResolut
 	}
 	for path := range flm.FlatForm {
 		touched.Add(path)
+	}
+	if flm.FormHooks.Validate != nil {
+		if failed, err, stop := flm.runValidateHook(results, touched); stop {
+			return failed, err
+		}
 	}
 	flm.preparedResults = results
 	flm.preparedTouched = touched
