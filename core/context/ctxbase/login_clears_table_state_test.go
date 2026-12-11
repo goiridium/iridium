@@ -4,31 +4,18 @@ import (
 	"encoding/json"
 	"net/http/httptest"
 	"testing"
-
-	"github.com/goiridium/iridium/bootstrap/auth"
-	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/auth/user"
-	"github.com/gorilla/sessions"
 )
 
 // Saved table search and filters live in the browser, keyed by the table, and
 // only signing out cleared them, so the next account to sign in on the
 // browser got the previous one's. Signing in now clears them too.
 func TestLoginClearsTheBrowsersSavedTableState(t *testing.T) {
-	previousConfig, previousStore, previousUserFactory := config.Config, auth.Store, user.UserFactory
-	t.Cleanup(func() {
-		config.Config, auth.Store, user.UserFactory = previousConfig, previousStore, previousUserFactory
-	})
-
 	passwordHash, err := HashPassword("correct horse battery staple")
 	if err != nil {
 		t.Fatal(err)
 	}
 	account := &loginTestUser{id: "42", identifier: "user@example.com", passwordHash: passwordHash}
-	user.UserFactory = func() user.IUser { return account }
-	config.Config = config.New()
-	config.Config.AppEnv = config.EnvTest
-	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"))
+	useLoginUser(t, "test", account)
 
 	for name, tc := range map[string]struct {
 		password string

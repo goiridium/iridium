@@ -18,6 +18,11 @@ const (
 	// named by config.IridiumConfig.CSRFCookieName).
 	CSRF     Key = "ir-csrf"
 	NonceKey Key = "ir-nonce"
+	// BrowserOwner holds, as text, the mark of whom the browser's Iridium
+	// state belongs to (a keyed hash of the signed-in user's ID, "" for a
+	// guest), set by the CSRF middleware. The page names it so the browser
+	// can drop saved table state when its user changes.
+	BrowserOwner Key = "ir-browser-owner"
 
 	// FEIDOverride lets a host (e.g. the layout manager) render the SAME table or
 	// form definition multiple times on one page, each with a distinct front-end

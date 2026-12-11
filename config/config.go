@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/goiridium/iridium-icons/icon"
+	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/formstate"
@@ -183,6 +184,11 @@ type IridiumConfig struct {
 	// AnonCookieMaxAge sets the lifetime of the anonymous session cookie.
 	// Defaults to 30 days.
 	AnonCookieMaxAge time.Duration
+	// Guard says who a request's user is (package guard): sessionguard's, for
+	// users who sign in on Iridium's login page and stay signed in with its
+	// session cookie, or the app's own, for users who sign in elsewhere.
+	// Without one nobody is signed in, and RequireUserAccount answers 500.
+	Guard guard.Guard
 	// SessionMaxAge sets the lifetime of the authenticated session.
 	// Defaults to 8 hours. Sessions are cookies with nothing stored on the
 	// server, so signing out does not revoke a copy of the cookie: it works

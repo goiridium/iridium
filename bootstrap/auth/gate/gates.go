@@ -2,7 +2,6 @@ package gate
 
 import (
 	"fmt"
-	"reflect"
 	"sync"
 
 	"github.com/goiridium/iridium/bootstrap/auth"
@@ -80,17 +79,6 @@ func DefineSimpleTypedGate[Ctx ctxbase.CustomContext, User user.IUser](name stri
 func typedGateSubjects[Ctx ctxbase.CustomContext, User user.IUser](ctx ctxbase.CustomContext) (User, Ctx, bool) {
 	var zeroUser User
 	var zeroCtx Ctx
-
-	// Check provided user matches globally defined user type
-	factory := user.UserFactory
-	if factory == nil {
-		logger.Assert("No user type registered... Please call user.RegisterType in your app.")
-		return zeroUser, zeroCtx, false
-	}
-	if reflect.TypeOf(zeroUser) != reflect.TypeOf(factory()) {
-		logger.Assert("User type mismatch... Please check your gate definition and your globally defined user type.")
-		return zeroUser, zeroCtx, false
-	}
 
 	current, _ := ctx.User()
 	if user.IsNil(current) {

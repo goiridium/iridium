@@ -7,6 +7,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/internal/testauth"
 	"github.com/gorilla/sessions"
 )
 
@@ -17,6 +18,7 @@ func TestRequireUserAccountSendsGuestsToLoginWithTheirPage(t *testing.T) {
 	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
 	config.Config = config.New()
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
+	testauth.Use(t)
 
 	panel := http.NewServeMux()
 	panel.Handle("/", RequireUserAccount(okHandler))

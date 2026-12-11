@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/goiridium/iridium/internal/testauth"
+
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
@@ -21,15 +23,15 @@ import (
 // global the test changes.
 func setUpStreamLimitTest(t *testing.T, maxStreams, perClient int, lifetime time.Duration) *Broker {
 	t.Helper()
-	previousConfig, previousStore, previousFactory, previousBroker := config.Config, auth.Store, user.UserFactory, GlobalBroker
+	previousConfig, previousStore, previousBroker := config.Config, auth.Store, GlobalBroker
 	previousMax, previousPerClient, previousLifetime := MaxStreams, MaxStreamsPerClient, AnonymousStreamLifetime
 	t.Cleanup(func() {
-		config.Config, auth.Store, user.UserFactory, GlobalBroker = previousConfig, previousStore, previousFactory, previousBroker
+		config.Config, auth.Store, GlobalBroker = previousConfig, previousStore, previousBroker
 		MaxStreams, MaxStreamsPerClient, AnonymousStreamLifetime = previousMax, previousPerClient, previousLifetime
 	})
 	config.Config = config.New()
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
-	user.UserFactory = func() user.IUser { return &streamTestUser{} }
+	testauth.UseProvider(t, testauth.Anyone(func(id string) user.IUser { return &streamTestUser{id: id} }))
 	MaxStreams, MaxStreamsPerClient, AnonymousStreamLifetime = maxStreams, perClient, lifetime
 	broker := NewBroker().NoAuth().Start()
 	t.Cleanup(broker.Close)

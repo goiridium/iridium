@@ -1,21 +1,50 @@
 package user
 
 import (
+	"context"
+	"reflect"
 	"strconv"
 
 	"github.com/goiridium/iridium/core/enum"
 )
 
+// IUser is a user as Iridium knows one: by ID. An app's user model implements
+// it, and the optional interfaces below for what else Iridium can do with its
+// users. Who is signed in is the app's guard's to say (package guard).
 type IUser interface {
 	// GetID is the user's ID as text: an integer key's digits (FormatID), a
 	// UUID, an identity provider's subject. It is "" for a user that isn't
 	// saved, which is never a signed-in user.
 	GetID() string
-	GetIdentifier() string
+}
+
+// Provider finds the app's users for Iridium's own sign-in (sessionguard): by
+// the ID a session keeps, and by what a user signs in with (an email
+// address, a username). Each runs in ctx, the request's context, and returns
+// nil and no error when there is no such user (map GORM's ErrRecordNotFound
+// to that). An error from FindByID answers the request with 500; one from
+// FindByIdentifier is logged, and the sign-in refused as for an unknown
+// identifier.
+type Provider interface {
+	FindByID(ctx context.Context, id string) (IUser, error)
+	FindByIdentifier(ctx context.Context, identifier string) (IUser, error)
+}
+
+// WithPassword is a user who signs in with a password on Iridium's login
+// page: GetPasswordHash is the hash of it (ctxbase.HashPassword makes one). A
+// user without one can't sign in with a password.
+type WithPassword interface {
 	GetPasswordHash() string
-	// GetByID finds the user whose GetID is id.
-	GetByID(id string) (IUser, error)
-	GetByIdentifier(identifier string) (IUser, error)
+}
+
+// PasswordHashUpdater is a Provider that can store a user's new password
+// hash. After a sign-in whose hash was made at another bcrypt cost than
+// ctxbase.HashPassword's, Iridium hashes the password again and passes the
+// new hash to UpdatePasswordHash; a failure is logged and the sign-in still
+// succeeds. Until then, a sign-in's timing can show that the account exists:
+// checking a costlier hash takes longer than refusing an unknown one.
+type PasswordHashUpdater interface {
+	UpdatePasswordHash(ctx context.Context, u IUser, hash string) error
 }
 
 // integerKey is the integer types a model's key can have.
@@ -35,37 +64,18 @@ func FormatID[K integerKey](id K) string {
 	return strconv.FormatUint(uint64(id), 10)
 }
 
-// SessionUserID is the user ID a session holds, and whether it holds one.
-// Sessions keep the ID as text; one written while IDs were numbers holds a
-// uint, int or int64 (gob and json decode it differently), read as its
-// digits. A negative number is no ID.
-func SessionUserID(v any) (string, bool) {
-	switch id := v.(type) {
-	case string:
-		return id, id != ""
-	case uint:
-		if id > 0 {
-			return FormatID(id), true
-		}
-	case int:
-		if id > 0 {
-			return FormatID(id), true
-		}
-	case int64:
-		if id > 0 {
-			return FormatID(id), true
-		}
+// IsNil reports whether u is no user: nil, or a typed nil (a nil *User a
+// lookup returned without an error).
+func IsNil(u IUser) bool {
+	if u == nil {
+		return true
 	}
-	return "", false
-}
-
-// PasswordHashUpdater is an optional capability for user models that can
-// store a new password hash. After a successful sign-in whose stored hash was
-// made at another bcrypt cost than HashPassword's, LoginUser hashes the
-// password again and passes the new hash to UpdatePasswordHash. A failure is
-// logged and the sign-in still succeeds.
-type PasswordHashUpdater interface {
-	UpdatePasswordHash(hash string) error
+	v := reflect.ValueOf(u)
+	switch v.Kind() {
+	case reflect.Pointer, reflect.Interface, reflect.Map, reflect.Slice:
+		return v.IsNil()
+	}
+	return false
 }
 
 // LocaleProvider is an optional capability for user models that persist a

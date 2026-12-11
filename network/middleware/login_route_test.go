@@ -11,6 +11,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
+	"github.com/goiridium/iridium/internal/testauth"
 	"github.com/goiridium/iridium/network/sse"
 	"github.com/gorilla/sessions"
 )
@@ -25,6 +26,7 @@ func TestRequireUserAccountExemptsOnlyTheLoginRoutes(t *testing.T) {
 	t.Cleanup(func() { config.Config, auth.Store, sse.GlobalBroker = previousConfig, previousStore, previousBroker })
 	config.Config = config.New()
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x44}, 32))
+	testauth.Use(t)
 	sse.GlobalBroker = nil
 	viewdefaults.RegisterDefaultViews()
 

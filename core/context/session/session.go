@@ -2,10 +2,7 @@ package session
 
 import (
 	"errors"
-	"time"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
@@ -23,18 +20,9 @@ func FromCtx(ctx ctxbase.CustomContext) *SessionVars {
 	}
 }
 
-// User returns the signed-in user of the request's session, with the same
-// checks (expiry included) as the auth middleware.
+// User returns the request's signed-in user, as ctx.User() does.
 func (a *SessionVars) User() (user.IUser, bool) {
-	session, err := auth.Store.Get(a.ctx.GetRequest(), config.Config.SessionCookieName())
-	if err != nil {
-		return nil, false
-	}
-	u, err := user.SessionUser(session.Values, time.Now())
-	if err != nil {
-		return nil, false
-	}
-	return u, true
+	return a.ctx.User()
 }
 
 func (a *SessionVars) CurrentPanel() (*panel.Panel, error) {

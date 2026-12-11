@@ -1,15 +1,14 @@
 package middleware
 
 import (
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/internal/testauth"
 	"github.com/gorilla/sessions"
 )
 
@@ -21,13 +20,6 @@ type scopedCookieUser struct {
 func (u *scopedCookieUser) GetID() string           { return u.id }
 func (u *scopedCookieUser) GetIdentifier() string   { return "admin@example.test" }
 func (u *scopedCookieUser) GetPasswordHash() string { return u.hash }
-func (u *scopedCookieUser) GetByID(id string) (user.IUser, error) {
-	if id != u.id {
-		return nil, errors.New("not found")
-	}
-	return u, nil
-}
-func (u *scopedCookieUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
 
 func setCookie(t *testing.T, recorder *httptest.ResponseRecorder, name string) *http.Cookie {
 	t.Helper()
@@ -54,8 +46,8 @@ func checkScope(t *testing.T, what string, cookie *http.Cookie, deleted bool) {
 // deleted with the same path and domain; otherwise the browser keeps the
 // original (the CSRF token that login and logout rotate survived both).
 func TestCookiesAreSetAndDeletedWithTheConfiguredPathAndDomain(t *testing.T) {
-	previousConfig, previousStore, previousFactory := config.Config, auth.Store, user.UserFactory
-	t.Cleanup(func() { config.Config, auth.Store, user.UserFactory = previousConfig, previousStore, previousFactory })
+	previousConfig, previousStore := config.Config, auth.Store
+	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
 	config.Config = config.New()
 	config.Config.CookiePath = "/admin"
 	config.Config.CookieDomain = "example.test"
@@ -64,8 +56,7 @@ func TestCookiesAreSetAndDeletedWithTheConfiguredPathAndDomain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	account := &scopedCookieUser{id: "7", hash: hash}
-	user.UserFactory = func() user.IUser { return account }
+	testauth.Use(t, &scopedCookieUser{id: "7", hash: hash})
 
 	csrf := httptest.NewRecorder()
 	CSRF(okHandler).ServeHTTP(csrf, httptest.NewRequest(http.MethodGet, "/admin", nil))
@@ -98,14 +89,17 @@ func TestCookiesAreSetAndDeletedWithTheConfiguredPathAndDomain(t *testing.T) {
 	binding := httptest.NewRecorder()
 	bindingCtx := ctxbase.NewContext(httptest.NewRequest(http.MethodGet, "/admin", nil), binding)
 	bindingCtx.GetFormBindingID()
-	checkScope(t, "form binding session", setCookie(t, binding, config.Config.SessionCookieName()), false)
+	checkScope(t, "form binding, beside the CSRF token", setCookie(t, binding, config.Config.CSRFCookieName()), false)
 
-	// A cookie signed with another key is cleared on its way to the login page.
+	// A cookie signed with another key is a guest's, sent to sign in again,
+	// which replaces it.
 	stale := httptest.NewRequest(http.MethodGet, "/admin/users", nil)
 	stale.AddCookie(&http.Cookie{Name: config.Config.SessionCookieName(), Value: "signed-elsewhere"})
-	cleared := httptest.NewRecorder()
-	RequireUserAccount(okHandler).ServeHTTP(cleared, withPanelPath(stale, "/admin"))
-	checkScope(t, "undecodable auth session", setCookie(t, cleared, config.Config.SessionCookieName()), true)
+	refused := httptest.NewRecorder()
+	RequireUserAccount(okHandler).ServeHTTP(refused, withPanelPath(stale, "/admin"))
+	if refused.Code != http.StatusSeeOther || refused.Header().Get("Location") != "/admin/login?return=%2Fadmin%2Fusers" {
+		t.Errorf("an undecodable session: status %d to %q, want the login page", refused.Code, refused.Header().Get("Location"))
+	}
 }
 
 // Two Iridium apps on one host name share the browser's cookies (they are
@@ -113,8 +107,8 @@ func TestCookiesAreSetAndDeletedWithTheConfiguredPathAndDomain(t *testing.T) {
 // app writes carries its own names, and it leaves the other app's session
 // alone: signing in to one no longer signs you out of the other.
 func TestCookiesUseTheConfiguredPrefix(t *testing.T) {
-	previousConfig, previousStore, previousFactory := config.Config, auth.Store, user.UserFactory
-	t.Cleanup(func() { config.Config, auth.Store, user.UserFactory = previousConfig, previousStore, previousFactory })
+	previousConfig, previousStore := config.Config, auth.Store
+	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
 	config.Config = config.New()
 	config.Config.CookiePrefix = "app-"
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
@@ -122,8 +116,7 @@ func TestCookiesUseTheConfiguredPrefix(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	account := &scopedCookieUser{id: "7", hash: hash}
-	user.UserFactory = func() user.IUser { return account }
+	testauth.Use(t, &scopedCookieUser{id: "7", hash: hash})
 	otherApp := &http.Cookie{Name: "ir-session", Value: "signed-in-to-the-other-app"}
 
 	csrf := httptest.NewRecorder()

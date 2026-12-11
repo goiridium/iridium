@@ -41,11 +41,7 @@ func TestTheToastContainerCarriesTheDefaultPosition(t *testing.T) {
 
 type positionedViewUser struct{ position enum.NotificationPosition }
 
-func (u positionedViewUser) GetID() string                              { return user.FormatID(1) }
-func (u positionedViewUser) GetIdentifier() string                      { return "test" }
-func (u positionedViewUser) GetPasswordHash() string                    { return "" }
-func (u positionedViewUser) GetByID(string) (user.IUser, error)         { return u, nil }
-func (u positionedViewUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
+func (u positionedViewUser) GetID() string { return user.FormatID(1) }
 func (u positionedViewUser) GetNotificationPosition() enum.NotificationPosition {
 	return u.position
 }

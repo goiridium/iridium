@@ -40,10 +40,12 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		)
 
 	// Authentication: nothing in this panel asks users to sign in yet. Before
-	// adding resources, register your user model (it implements user.IUser)
-	// with user.RegisterType[YourUser](), then enable these two lines. They
-	// serve a login page at /admin/login and send everyone who is not signed
-	// in there; core/page/example/login.go shows how that page signs users in.
+	// adding resources, give the app's config a guard, which says who is
+	// signed in: sessionguard.New(users) signs users in with a password, where
+	// users is a user.Provider that finds your user model (it implements
+	// user.IUser). Then enable these two lines. They serve a login page at
+	// /admin/login and send everyone who is not signed in there;
+	// core/page/example/login.go shows how that page signs users in.
 	//
 	// p.StandalonePages(example.UserLoginPage())
 	// p.AuthMiddleware(middleware.RequireUserAccount)

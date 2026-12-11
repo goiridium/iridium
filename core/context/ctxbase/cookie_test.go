@@ -1,7 +1,6 @@
 package ctxbase
 
 import (
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -9,51 +8,40 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/internal/testauth"
 	"github.com/gorilla/sessions"
 )
 
+// loginTestUser is an account the tests sign in as.
 type loginTestUser struct {
 	id           string
 	identifier   string
 	passwordHash string
 }
 
-func (u *loginTestUser) GetID() string {
-	return u.id
-}
+func (u *loginTestUser) GetID() string           { return u.id }
+func (u *loginTestUser) GetIdentifier() string   { return u.identifier }
+func (u *loginTestUser) GetPasswordHash() string { return u.passwordHash }
 
-func (u *loginTestUser) GetIdentifier() string {
-	return u.identifier
-}
-
-func (u *loginTestUser) GetPasswordHash() string {
-	return u.passwordHash
-}
-
-func (u *loginTestUser) GetByID(id string) (user.IUser, error) {
-	if id != u.id {
-		return nil, errors.New("user not found")
+// useLoginUser makes users the accounts LoginUser can find, through
+// sessionguard, with a config in appEnv ("" leaves it unset), for the rest of
+// the test.
+func useLoginUser(t *testing.T, appEnv string, users ...user.IUser) {
+	t.Helper()
+	previousConfig, previousStore := config.Config, auth.Store
+	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
+	config.Config = config.New()
+	if appEnv != "" {
+		config.Config.AppEnv, _ = config.ParseEnv(appEnv)
 	}
-	return u, nil
-}
-
-func (u *loginTestUser) GetByIdentifier(identifier string) (user.IUser, error) {
-	if identifier != u.identifier {
-		return nil, errors.New("user not found")
-	}
-	return u, nil
+	auth.Store = sessions.NewCookieStore(
+		[]byte("0123456789abcdef0123456789abcdef"),
+		[]byte("0123456789abcdef0123456789abcdef"),
+	)
+	testauth.Use(t, users...)
 }
 
 func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
-	previousConfig := config.Config
-	previousStore := auth.Store
-	previousUserFactory := user.UserFactory
-	t.Cleanup(func() {
-		config.Config = previousConfig
-		auth.Store = previousStore
-		user.UserFactory = previousUserFactory
-	})
-
 	passwordHash, err := HashPassword("correct horse battery staple")
 	if err != nil {
 		t.Fatalf("hash password: %v", err)
@@ -64,15 +52,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 		identifier:   "user@example.com",
 		passwordHash: passwordHash,
 	}
-	user.UserFactory = func() user.IUser {
-		return testUser
-	}
-	config.Config = config.New()
-	config.Config.AppEnv = config.EnvDevelopment
-	auth.Store = sessions.NewCookieStore(
-		[]byte("0123456789abcdef0123456789abcdef"),
-		[]byte("0123456789abcdef0123456789abcdef"),
-	)
+	useLoginUser(t, "development", testUser)
 
 	oldRequest := httptest.NewRequest("GET", "/admin", nil)
 	oldResponse := httptest.NewRecorder()
@@ -157,26 +137,12 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 // forwards public traffic with a loopback Host (nginx's default), which also
 // used to drop Secure.
 func TestLoginCookieIsSecureOnAPublicHostWithoutAppEnv(t *testing.T) {
-	previousConfig := config.Config
-	previousStore := auth.Store
-	previousUserFactory := user.UserFactory
-	t.Cleanup(func() {
-		config.Config = previousConfig
-		auth.Store = previousStore
-		user.UserFactory = previousUserFactory
-	})
-
 	passwordHash, err := HashPassword("correct horse battery staple")
 	if err != nil {
 		t.Fatalf("hash password: %v", err)
 	}
 	testUser := &loginTestUser{id: "42", identifier: "user@example.com", passwordHash: passwordHash}
-	user.UserFactory = func() user.IUser { return testUser }
-	config.Config = config.New()
-	auth.Store = sessions.NewCookieStore(
-		[]byte("0123456789abcdef0123456789abcdef"),
-		[]byte("0123456789abcdef0123456789abcdef"),
-	)
+	useLoginUser(t, "", testUser)
 
 	for _, target := range []string{"http://admin.example.com/admin/login", "http://127.0.0.1:3333/admin/login"} {
 		request := httptest.NewRequest("POST", target, nil)
@@ -201,23 +167,15 @@ func TestLoginCookieIsSecureOnAPublicHostWithoutAppEnv(t *testing.T) {
 	}
 }
 
-func TestGetFormBindingIDReplacesStaleSessionCookie(t *testing.T) {
-	previousConfig := config.Config
-	previousStore := auth.Store
-	t.Cleanup(func() {
-		config.Config = previousConfig
-		auth.Store = previousStore
-	})
-
-	config.Config = config.New()
-	auth.Store = sessions.NewCookieStore(
-		[]byte("0123456789abcdef0123456789abcdef"),
-		[]byte("0123456789abcdef0123456789abcdef"),
-	)
+// Form drafts bind to an ID kept beside the CSRF token, in Iridium's own
+// cookie whatever the app's guard. A CSRF cookie this app can't read (signed
+// by an earlier deployment's key) is replaced, and the ID it is given lasts.
+func TestGetFormBindingIDReplacesAStaleCSRFCookie(t *testing.T) {
+	useLoginUser(t, "")
 
 	request := httptest.NewRequest("GET", "http://localhost/admin", nil)
 	request.AddCookie(&http.Cookie{
-		Name:  config.Config.SessionCookieName(),
+		Name:  config.Config.CSRFCookieName(),
 		Value: "signed-by-a-previous-app-instance",
 	})
 	response := httptest.NewRecorder()
@@ -225,29 +183,34 @@ func TestGetFormBindingIDReplacesStaleSessionCookie(t *testing.T) {
 
 	bindingID := ctx.GetFormBindingID()
 	if bindingID == "" {
-		t.Fatal("GetFormBindingID returned an empty binding for a stale session")
+		t.Fatal("GetFormBindingID returned an empty binding for a stale cookie")
+	}
+	if again := ctx.GetFormBindingID(); again != bindingID {
+		t.Fatalf("a second GetFormBindingID in the request = %q, want %q", again, bindingID)
 	}
 
 	var replacement *http.Cookie
+	written := 0
 	for _, cookie := range response.Result().Cookies() {
-		if cookie.Name == config.Config.SessionCookieName() {
+		switch cookie.Name {
+		case config.Config.CSRFCookieName():
 			replacement = cookie
-			break
+			written++
+		case config.Config.SessionCookieName():
+			t.Fatalf("the binding was written to the session cookie: %v", response.Header().Values("Set-Cookie"))
 		}
 	}
-	if replacement == nil {
-		t.Fatal("stale session did not receive a replacement cookie")
+	if written != 1 {
+		t.Fatalf("CSRF cookies written = %d, want 1: %v", written, response.Header().Values("Set-Cookie"))
 	}
 	if replacement.Value == "signed-by-a-previous-app-instance" {
-		t.Fatal("stale session cookie was not replaced")
+		t.Fatal("stale CSRF cookie was not replaced")
 	}
 
 	followUpRequest := httptest.NewRequest("GET", "http://localhost/admin", nil)
 	followUpRequest.AddCookie(replacement)
-	followUpResponse := httptest.NewRecorder()
-	followUpContext := NewContext(followUpRequest, followUpResponse)
-	followUpID := followUpContext.GetFormBindingID()
-	if followUpID != bindingID {
-		t.Fatalf("replacement session binding = %q, want %q", followUpID, bindingID)
+	followUpContext := NewContext(followUpRequest, httptest.NewRecorder())
+	if followUpID := followUpContext.GetFormBindingID(); followUpID != bindingID {
+		t.Fatalf("replacement cookie binding = %q, want %q", followUpID, bindingID)
 	}
 }

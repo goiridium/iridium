@@ -2,15 +2,12 @@ package middleware
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"net/url"
 	"strings"
-	"time"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/i18n"
@@ -42,6 +39,12 @@ func loginRoute(r *http.Request) bool {
 	return pattern == "/login" || strings.HasPrefix(pattern, "/login/")
 }
 
+// RequireUserAccount lets through only requests whose user the app's guard
+// (config Guard) names, and sends a guest where the guard says to sign in
+// (with Iridium's own sign-in, the panel's login page), to come back to the
+// page they asked for. The panel's login routes are let through. The user is
+// kept on the request context (ctxkeys.User) for what runs after it. A guard
+// that fails, or an app without a guard, is answered with 500.
 func RequireUserAccount(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
@@ -56,53 +59,40 @@ func RequireUserAccount(next http.Handler) http.Handler {
 			return
 		}
 
-		loginPath := loginPage(panelPath, returnPage(r, panelPath))
 		if loginRoute(r) {
 			next.ServeHTTP(w, r)
 			return
 		}
 
-		// Load session
-		session, err := auth.Store.Get(r, config.Config.SessionCookieName())
-		if err != nil {
-			// A decode error here almost always means the cookie was signed by a
-			// different Iridium instance (different secret key) or is otherwise
-			// corrupt. Returning a 500 leaves the browser holding an undecodable
-			// cookie, so the page never renders and the only escape is manually
-			// clearing local storage. Instead, expire the bad cookie and redirect
-			// to login so the user can establish a fresh, valid session.
-			logger.Warn("[All] Failed to load session, clearing stale cookie: %v", err)
-			if session != nil {
-				session.Options = config.Config.CookieOptions(r, -1)
-				if saveErr := session.Save(r, w); saveErr != nil {
-					logger.Error("[All] Failed to clear stale session cookie: %v", saveErr)
-				}
-			}
-			redirectToLogin(w, r, loginPath)
-			return
-		}
-
-		// The session must be unexpired and name a user that still exists;
-		// user.SessionUser is the same check ctx.User() makes elsewhere.
-		u, err := user.SessionUser(session.Values, time.Now())
-		switch {
-		case errors.Is(err, user.ErrNoUserType):
-			logger.Error("[All] no user type is registered (user.RegisterType)")
+		g := appGuard()
+		if g == nil {
+			logger.Error("[All] RequireUserAccount needs the app's guard (config Guard)")
 			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
-		case errors.Is(err, user.ErrNoSessionUser), errors.Is(err, user.ErrSessionExpired):
-			redirectToLogin(w, r, loginPath)
+		}
+		r = r.WithContext(guard.WithMemo(r.Context()))
+		u, err := guard.Resolve(g, r)
+		if err != nil {
+			logger.Error("[All] finding the request's user failed: %v", err)
+			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
-		case err != nil:
-			logger.Warn("[All] session user not found: %v", err)
-			redirectToLogin(w, r, loginPath)
+		}
+		if u == nil {
+			redirectToLogin(w, r, g.LoginURL(r, panelPath, returnPage(r, panelPath)))
 			return
 		}
 
-		// ---- Attach user to request context ----
 		ctx := context.WithValue(r.Context(), ctxkeys.User, u)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+// appGuard is the app's guard (config Guard), nil without one.
+func appGuard() guard.Guard {
+	if config.Config == nil {
+		return nil
+	}
+	return config.Config.Guard
 }
 
 // returnPage is the page a guest comes back to after signing in: the page an
@@ -132,14 +122,4 @@ func requestedPage(r *http.Request, panelPath string) string {
 		}
 	}
 	return panelPath + r.URL.RequestURI()
-}
-
-// loginPage is the panel's own login page, asked to return to page once the
-// user signs in (ctxbase.Context.ReturnPage), unless page is the panel's root.
-func loginPage(panelPath, page string) string {
-	login := panelPath + "/login"
-	if page == "" || page == panelPath || page == panelPath+"/" {
-		return login
-	}
-	return login + "?" + url.Values{"return": {page}}.Encode()
 }

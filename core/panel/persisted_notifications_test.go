@@ -19,11 +19,7 @@ import (
 
 type persistedRouteUser struct{ id string }
 
-func (u persistedRouteUser) GetID() string                              { return u.id }
-func (u persistedRouteUser) GetIdentifier() string                      { return "test" }
-func (u persistedRouteUser) GetPasswordHash() string                    { return "" }
-func (u persistedRouteUser) GetByID(string) (user.IUser, error)         { return u, nil }
-func (u persistedRouteUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
+func (u persistedRouteUser) GetID() string { return u.id }
 
 func TestPersistedNotificationRoutesEnforceCurrentUserOwnership(t *testing.T) {
 	sse.GlobalBroker = nil

@@ -5,7 +5,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/notification/slicestore"
 	"github.com/goiridium/iridium/network/sse"
@@ -18,11 +17,7 @@ type persistedTestNotification struct {
 
 type persistedTestUser struct{ id string }
 
-func (u persistedTestUser) GetID() string                              { return u.id }
-func (u persistedTestUser) GetIdentifier() string                      { return "test" }
-func (u persistedTestUser) GetPasswordHash() string                    { return "" }
-func (u persistedTestUser) GetByID(string) (user.IUser, error)         { return u, nil }
-func (u persistedTestUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
+func (u persistedTestUser) GetID() string { return u.id }
 
 func TestPersistedNotificationLifecycle(t *testing.T) {
 	sse.GlobalBroker = nil

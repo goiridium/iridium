@@ -4,10 +4,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/logger"
-	"github.com/gorilla/sessions"
+	"github.com/goiridium/iridium/core/auth/sessionguard"
 )
 
 const (
@@ -33,15 +31,15 @@ type RefreshOptions struct {
 }
 
 // RefreshSession rolls a signed-in user's session so that someone who keeps
-// working is not signed out. Place it after RequireUserAccount, which decides
-// whether the session is valid; RefreshSession only extends a session that
-// is, and never revives an expired one:
+// working is not signed out, when the app's guard is Iridium's own
+// (sessionguard). Place it after RequireUserAccount, which decides whether
+// the session is valid; RefreshSession only extends a session that is, and
+// never revives an expired one:
 //
 //	p.AuthMiddleware(middleware.RequireUserAccount, middleware.RefreshSession(middleware.RefreshOptions{}))
 //
 // A request that arrives with half or less of Window left renews the cookie
-// for another Window, but never past AbsoluteMax after sign-in. Renewing only
-// past the halfway point keeps most responses free of a Set-Cookie.
+// for another Window, but never past AbsoluteMax after sign-in.
 //
 // Without it, sessions keep the fixed lifetime they were issued with
 // (config SessionMaxAge). Requests that don't pass through it, such as an
@@ -49,48 +47,20 @@ type RefreshOptions struct {
 func RefreshSession(opts RefreshOptions) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if auth.Store != nil && config.Config != nil {
-				if session, err := auth.Store.Get(r, config.Config.SessionCookieName()); err == nil {
-					refreshSession(w, r, session, opts, time.Now())
+			if config.Config != nil {
+				if g, ok := config.Config.Guard.(*sessionguard.Guard); ok {
+					window := opts.Window
+					if window <= 0 {
+						window = time.Duration(config.Config.GetSessionMaxAge()) * time.Second
+					}
+					absoluteMax := opts.AbsoluteMax
+					if absoluteMax == 0 {
+						absoluteMax = DefaultAbsoluteMax
+					}
+					g.Refresh(w, r, window, absoluteMax)
 				}
 			}
 			next.ServeHTTP(w, r)
 		})
-	}
-}
-
-func refreshSession(w http.ResponseWriter, r *http.Request, session *sessions.Session, opts RefreshOptions, now time.Time) {
-	expiresAt, ok := session.Values["expires_at"].(int64)
-	if !ok || expiresAt <= now.Unix() {
-		return
-	}
-	window := opts.Window
-	if window <= 0 {
-		window = time.Duration(config.Config.GetSessionMaxAge()) * time.Second
-	}
-	if time.Duration(expiresAt-now.Unix())*time.Second > window/2 {
-		return
-	}
-	renewed := now.Add(window).Unix()
-	if opts.AbsoluteMax >= 0 {
-		limit := opts.AbsoluteMax
-		if limit == 0 {
-			limit = DefaultAbsoluteMax
-		}
-		createdAt, ok := session.Values["created_at"].(int64)
-		if !ok {
-			return
-		}
-		if ceiling := createdAt + int64(limit.Seconds()); renewed > ceiling {
-			renewed = ceiling
-		}
-	}
-	if renewed <= expiresAt {
-		return
-	}
-	session.Values["expires_at"] = renewed
-	session.Options = config.Config.CookieOptions(r, int(renewed-now.Unix()))
-	if err := session.Save(r, w); err != nil {
-		logger.Warn("[All] Failed to refresh session: %v", err)
 	}
 }

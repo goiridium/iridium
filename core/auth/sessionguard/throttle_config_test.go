@@ -1,4 +1,4 @@
-package ctxbase
+package sessionguard
 
 import (
 	stdcontext "context"
@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/auth/user"
 )
 
@@ -29,7 +30,7 @@ func fastLogins(t *testing.T) {
 	}
 }
 
-// throttledApp sets up LoginUser for a production app with one account,
+// throttledApp sets up Login for a production app with one account,
 // ada@example.com (password "right"), and the given limits.
 func throttledApp(t *testing.T, limits config.LoginThrottle) {
 	t.Helper()
@@ -41,7 +42,7 @@ func throttledApp(t *testing.T, limits config.LoginThrottle) {
 func failTimes(t *testing.T, n int, addr, identifier string) {
 	t.Helper()
 	for i := 1; i <= n; i++ {
-		if err := signInFrom(addr, identifier, "wrong"); !errors.Is(err, ErrInvalidCredentials) {
+		if err := signInFrom(addr, identifier, "wrong"); !errors.Is(err, guard.ErrInvalidCredentials) {
 			t.Fatalf("failure %d for %s from %s: %v", i, identifier, addr, err)
 		}
 	}
@@ -71,13 +72,13 @@ func TestLoginThrottleCountsIdentifierAndAddressTogether(t *testing.T) {
 	throttledApp(t, config.LoginThrottle{MaxFailures: 2, MaxFailuresPerIdentifier: 100, MaxFailuresPerAddress: 100})
 
 	failTimes(t, 2, "203.0.113.5:1", "ada@example.com")
-	if err := signInFrom("203.0.113.5:1", "ada@example.com", "right"); !errors.Is(err, ErrTooManyAttempts) {
-		t.Fatalf("third sign-in for the pair: %v, want ErrTooManyAttempts", err)
+	if err := signInFrom("203.0.113.5:1", "ada@example.com", "right"); !errors.Is(err, guard.ErrTooManyAttempts) {
+		t.Fatalf("third sign-in for the pair: %v, want guard.ErrTooManyAttempts", err)
 	}
 	if err := signInFrom("203.0.113.6:1", "ada@example.com", "right"); err != nil {
 		t.Fatalf("the owner signing in from another address: %v", err)
 	}
-	if err := signInFrom("203.0.113.5:1", "grace@example.com", "wrong"); !errors.Is(err, ErrInvalidCredentials) {
+	if err := signInFrom("203.0.113.5:1", "grace@example.com", "wrong"); !errors.Is(err, guard.ErrInvalidCredentials) {
 		t.Fatalf("another identifier from the refused address: %v", err)
 	}
 
@@ -100,15 +101,15 @@ func TestLoginThrottleLimitsIdentifiersAndAddresses(t *testing.T) {
 	failTimes(t, 1, "198.51.100.1:1", "ada@example.com")
 	failTimes(t, 1, "198.51.100.2:1", "ADA@example.com")
 	failTimes(t, 1, "198.51.100.3:1", " Ada@Example.com ")
-	if err := signInFrom("198.51.100.4:1", "ada@example.com", "right"); !errors.Is(err, ErrTooManyAttempts) {
-		t.Fatalf("after 3 failures from 3 addresses: %v, want ErrTooManyAttempts", err)
+	if err := signInFrom("198.51.100.4:1", "ada@example.com", "right"); !errors.Is(err, guard.ErrTooManyAttempts) {
+		t.Fatalf("after 3 failures from 3 addresses: %v, want guard.ErrTooManyAttempts", err)
 	}
 
 	failTimes(t, 1, "192.0.2.9:1", "a@example.com")
 	failTimes(t, 1, "192.0.2.9:2", "b@example.com")
 	failTimes(t, 1, "192.0.2.9:3", "c@example.com")
-	if err := signInFrom("192.0.2.9:4", "d@example.com", "wrong"); !errors.Is(err, ErrTooManyAttempts) {
-		t.Fatalf("after 3 identifiers failed from one address: %v, want ErrTooManyAttempts", err)
+	if err := signInFrom("192.0.2.9:4", "d@example.com", "wrong"); !errors.Is(err, guard.ErrTooManyAttempts) {
+		t.Fatalf("after 3 identifiers failed from one address: %v, want guard.ErrTooManyAttempts", err)
 	}
 }
 
@@ -122,23 +123,22 @@ func TestLoginThrottleReadsForwardedAddressesOnlyFromTrustedProxies(t *testing.T
 		request := httptest.NewRequest("POST", "http://localhost/admin/login", nil)
 		request.RemoteAddr = peer
 		request.Header.Set("X-Forwarded-For", forwardedFor)
-		ctx := NewContext(request, httptest.NewRecorder())
-		_, err := ctx.LoginUser("x@example.com", "wrong")
+		_, err := appGuard().Login(httptest.NewRecorder(), request, "x@example.com", "wrong")
 		return err
 	}
 	signIn("192.0.2.50:1", "203.0.113.1")
 	signIn("192.0.2.50:1", "203.0.113.2")
-	if err := signIn("192.0.2.50:1", "203.0.113.3"); !errors.Is(err, ErrTooManyAttempts) {
-		t.Fatalf("a direct client rotating X-Forwarded-For: %v, want ErrTooManyAttempts", err)
+	if err := signIn("192.0.2.50:1", "203.0.113.3"); !errors.Is(err, guard.ErrTooManyAttempts) {
+		t.Fatalf("a direct client rotating X-Forwarded-For: %v, want guard.ErrTooManyAttempts", err)
 	}
 
 	signIn("10.0.0.2:1", "203.0.113.20")
 	signIn("10.0.0.2:1", "203.0.113.20")
-	if err := signIn("10.0.0.2:1", "203.0.113.21"); !errors.Is(err, ErrInvalidCredentials) {
-		t.Fatalf("another client behind the trusted proxy: %v, want ErrInvalidCredentials", err)
+	if err := signIn("10.0.0.2:1", "203.0.113.21"); !errors.Is(err, guard.ErrInvalidCredentials) {
+		t.Fatalf("another client behind the trusted proxy: %v, want guard.ErrInvalidCredentials", err)
 	}
-	if err := signIn("10.0.0.3:1", "198.51.100.1, 203.0.113.20"); !errors.Is(err, ErrTooManyAttempts) {
-		t.Fatalf("the refused client adding an address to X-Forwarded-For: %v, want ErrTooManyAttempts", err)
+	if err := signIn("10.0.0.3:1", "198.51.100.1, 203.0.113.20"); !errors.Is(err, guard.ErrTooManyAttempts) {
+		t.Fatalf("the refused client adding an address to X-Forwarded-For: %v, want guard.ErrTooManyAttempts", err)
 	}
 }
 
@@ -160,7 +160,7 @@ func TestLoginThrottleCountsSignInsInProgress(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if errors.Is(signInFrom("203.0.113.40:1", "ada@example.com", "wrong"), ErrTooManyAttempts) {
+			if errors.Is(signInFrom("203.0.113.40:1", "ada@example.com", "wrong"), guard.ErrTooManyAttempts) {
 				refused.Add(1)
 			}
 		}()
@@ -234,8 +234,7 @@ func TestLoginThrottleCapsConcurrentPasswordChecks(t *testing.T) {
 	requestCtx, cancel := stdcontext.WithCancel(stdcontext.Background())
 	cancel()
 	request := httptest.NewRequest("POST", "http://localhost/admin/login", nil).WithContext(requestCtx)
-	ctx := NewContext(request, httptest.NewRecorder())
-	if _, err := ctx.LoginUser("ada@example.com", "wrong"); !errors.Is(err, stdcontext.Canceled) {
+	if _, err := appGuard().Login(httptest.NewRecorder(), request, "ada@example.com", "wrong"); !errors.Is(err, stdcontext.Canceled) {
 		t.Errorf("a sign-in whose client left while waiting: %v, want context.Canceled", err)
 	}
 	close(hold)
@@ -282,8 +281,8 @@ func TestConcurrentPasswordChecksAreCappedOnlyOutsideDevelopment(t *testing.T) {
 			wg.Wait()
 			close(errs)
 			for err := range errs {
-				if !errors.Is(err, ErrInvalidCredentials) {
-					t.Errorf("a sign-in answered %v, want ErrInvalidCredentials", err)
+				if !errors.Is(err, guard.ErrInvalidCredentials) {
+					t.Errorf("a sign-in answered %v, want guard.ErrInvalidCredentials", err)
 				}
 			}
 			if got := most.Load(); got != tc.most {
@@ -293,4 +292,4 @@ func TestConcurrentPasswordChecksAreCappedOnlyOutsideDevelopment(t *testing.T) {
 	}
 }
 
-var _ user.IUser = (*loginTestUser)(nil)
+var _ user.WithPassword = (*loginTestUser)(nil)

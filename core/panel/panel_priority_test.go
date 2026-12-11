@@ -21,11 +21,7 @@ import (
 
 type priorityUser struct{ id string }
 
-func (u priorityUser) GetID() string                              { return u.id }
-func (u priorityUser) GetIdentifier() string                      { return "test" }
-func (u priorityUser) GetPasswordHash() string                    { return "" }
-func (u priorityUser) GetByID(string) (user.IUser, error)         { return u, nil }
-func (u priorityUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
+func (u priorityUser) GetID() string { return u.id }
 
 // The modern sidebar keeps a header action marked Priority, and the
 // notification bell, in sight: they are entries above the user menu, and the

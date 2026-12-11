@@ -1,81 +1,62 @@
 package middleware
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 	"time"
 
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/internal/testauth"
 	"github.com/gorilla/sessions"
 )
 
-// accountLookup is a user type whose GetByID answers like an app's lookup
-// for an account that was deleted, without an error.
-type accountLookup struct {
-	id     string
-	lookup func(id string) (user.IUser, error)
-}
+// account is a user the tests sign in as.
+type account struct{ id string }
 
-func (u *accountLookup) GetID() string                              { return u.id }
-func (u *accountLookup) GetIdentifier() string                      { return "someone" }
-func (u *accountLookup) GetPasswordHash() string                    { return "" }
-func (u *accountLookup) GetByIdentifier(string) (user.IUser, error) { return u, nil }
-func (u *accountLookup) GetByID(id string) (user.IUser, error)      { return u.lookup(id) }
+func (u *account) GetID() string { return u.id }
 
 // valueAccount is a user type used by value, so a lookup can return its zero
 // value (what GORM's Find leaves when no row matches).
 type valueAccount struct{ ID string }
 
-func (u valueAccount) GetID() string                              { return u.ID }
-func (u valueAccount) GetIdentifier() string                      { return "someone" }
-func (u valueAccount) GetPasswordHash() string                    { return "" }
-func (u valueAccount) GetByIdentifier(string) (user.IUser, error) { return u, nil }
-func (u valueAccount) GetByID(string) (user.IUser, error)         { return valueAccount{}, nil }
+func (u valueAccount) GetID() string { return u.ID }
 
-func TestRequireUserAccountRefusesASessionWhoseUserIsGone(t *testing.T) {
-	previousConfig, previousStore, previousFactory := config.Config, auth.Store, user.UserFactory
-	t.Cleanup(func() { config.Config, auth.Store, user.UserFactory = previousConfig, previousStore, previousFactory })
+// useAuthApp sets up a config and cookie store for the rest of the test.
+func useAuthApp(t *testing.T) {
+	t.Helper()
+	previousConfig, previousStore := config.Config, auth.Store
+	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
 	config.Config = config.New()
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
+}
 
-	cases := map[string]func() user.IUser{
-		"nil, nil": func() user.IUser {
-			return &accountLookup{lookup: func(string) (user.IUser, error) { return nil, nil }}
-		},
-		"typed nil pointer": func() user.IUser {
-			return &accountLookup{lookup: func(string) (user.IUser, error) { return (*accountLookup)(nil), nil }}
-		},
-		"zero value": func() user.IUser { return valueAccount{} },
-		"another user": func() user.IUser {
-			return &accountLookup{lookup: func(string) (user.IUser, error) { return &accountLookup{id: "8"}, nil }}
-		},
+func TestRequireUserAccountRefusesASessionWhoseUserIsGone(t *testing.T) {
+	useAuthApp(t)
+
+	cases := map[string]func(string) user.IUser{
+		"nil":               func(string) user.IUser { return nil },
+		"typed nil pointer": func(string) user.IUser { return (*account)(nil) },
+		"zero value":        func(string) user.IUser { return valueAccount{} },
+		"another user":      func(string) user.IUser { return &account{id: "8"} },
 	}
-	for name, factory := range cases {
+	for name, find := range cases {
 		t.Run(name, func(t *testing.T) {
-			user.UserFactory = factory
-
-			seal := httptest.NewRequest(http.MethodGet, "/admin", nil)
-			sealed := httptest.NewRecorder()
-			session, err := auth.Store.New(seal, config.Config.SessionCookieName())
-			if err != nil {
-				t.Fatal(err)
-			}
-			session.Values["user_id"] = "7"
-			session.Values["expires_at"] = time.Now().Add(time.Hour).Unix()
-			if err := session.Save(seal, sealed); err != nil {
-				t.Fatal(err)
-			}
+			testauth.UseProvider(t, testauth.Anyone(find))
 
 			reached := false
 			handler := RequireUserAccount(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				reached = true
 			}))
 			request := withPanelPath(httptest.NewRequest(http.MethodGet, "/admin/users", nil), "/admin")
-			request.AddCookie(sealed.Result().Cookies()[0])
+			request.AddCookie(testauth.Cookie(t, map[any]any{"user_id": "7", "expires_at": time.Now().Add(time.Hour).Unix()}))
 			response := httptest.NewRecorder()
 			handler.ServeHTTP(response, request)
 			if reached || response.Code != http.StatusSeeOther || response.Header().Get("Location") != "/admin/login?return=%2Fadmin%2Fusers" {
@@ -88,5 +69,73 @@ func TestRequireUserAccountRefusesASessionWhoseUserIsGone(t *testing.T) {
 				t.Fatalf("ctx.User() = (%v, %v) for a session whose user is gone", u, ok)
 			}
 		})
+	}
+}
+
+// outsideGuard is an app's own guard, for users who sign in on another site.
+type outsideGuard struct {
+	user  user.IUser
+	err   error
+	asked int
+}
+
+func (g *outsideGuard) User(*http.Request) (user.IUser, error) {
+	g.asked++
+	return g.user, g.err
+}
+
+func (g *outsideGuard) LoginURL(_ *http.Request, _, returnTo string) string {
+	return "https://accounts.example/login?" + url.Values{"next": {returnTo}}.Encode()
+}
+
+func (g *outsideGuard) Logout(http.ResponseWriter, *http.Request, string) (string, error) {
+	return "https://accounts.example/", nil
+}
+
+// The app's guard decides who is signed in: its user reaches the route, once
+// asked; a guest is sent where it says to sign in; a guard that fails, or an
+// app without one, is answered with 500 rather than treated as a guest.
+func TestRequireUserAccountAsksTheAppsGuard(t *testing.T) {
+	useAuthApp(t)
+	serve := func(g guard.Guard, htmx bool) (*httptest.ResponseRecorder, user.IUser) {
+		t.Helper()
+		config.Config.Guard = g
+		var seen user.IUser
+		handler := RequireUserAccount(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			seen, _ = r.Context().Value(ctxkeys.User).(user.IUser)
+			ctx := ctxbase.NewContext(r, w)
+			ctx.User()
+		}))
+		request := withPanelPath(httptest.NewRequest(http.MethodGet, "/admin/orders?page=2", nil), "/admin")
+		if htmx {
+			request.Header.Set("HX-Request", "true")
+			request.Header.Set("HX-Current-Url", "/admin/orders")
+		}
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		return response, seen
+	}
+
+	signedIn := &outsideGuard{user: &account{id: "sub-7"}}
+	if response, seen := serve(signedIn, false); response.Code != http.StatusOK || seen == nil || seen.GetID() != "sub-7" {
+		t.Fatalf("a signed-in user: status %d, user %v", response.Code, seen)
+	}
+	if signedIn.asked != 1 {
+		t.Fatalf("the guard was asked %d times for one request, want 1", signedIn.asked)
+	}
+
+	response, _ := serve(&outsideGuard{}, false)
+	if want := "https://accounts.example/login?next=%2Fadmin%2Forders%3Fpage%3D2"; response.Code != http.StatusSeeOther || response.Header().Get("Location") != want {
+		t.Fatalf("a guest: status %d to %q, want 303 to %q", response.Code, response.Header().Get("Location"), want)
+	}
+	response, _ = serve(&outsideGuard{}, true)
+	if want := "https://accounts.example/login?next=%2Fadmin%2Forders"; response.Header().Get("HX-Redirect") != want {
+		t.Fatalf("an htmx request from a guest: HX-Redirect %q, want %q", response.Header().Get("HX-Redirect"), want)
+	}
+
+	for name, g := range map[string]guard.Guard{"failing guard": &outsideGuard{err: errors.New("session store unavailable")}, "no guard": nil} {
+		if response, seen := serve(g, false); response.Code != http.StatusInternalServerError || seen != nil {
+			t.Fatalf("%s: status %d, user %v; want 500", name, response.Code, seen)
+		}
 	}
 }

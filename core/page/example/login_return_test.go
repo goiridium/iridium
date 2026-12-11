@@ -1,10 +1,11 @@
 package example
 
 import (
-	"errors"
+	"context"
 	"testing"
 
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/auth/sessionguard"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 )
@@ -12,30 +13,34 @@ import (
 // oneAccountHash is the password hash of oneAccount's only account.
 var oneAccountHash string
 
-// oneAccount is a user type with one account: ada@example.com, ID 1.
+// oneAccount is the app's one account: ada@example.com, ID 1.
 type oneAccount struct{}
 
 func (oneAccount) GetID() string           { return "1" }
-func (oneAccount) GetIdentifier() string   { return "ada@example.com" }
 func (oneAccount) GetPasswordHash() string { return oneAccountHash }
-func (oneAccount) GetByID(id string) (user.IUser, error) {
+
+// oneAccountUsers finds oneAccount.
+type oneAccountUsers struct{}
+
+func (oneAccountUsers) FindByID(_ context.Context, id string) (user.IUser, error) {
 	if id == "1" {
 		return oneAccount{}, nil
 	}
-	return nil, errors.New("no such account")
+	return nil, nil
 }
-func (oneAccount) GetByIdentifier(identifier string) (user.IUser, error) {
+
+func (oneAccountUsers) FindByIdentifier(_ context.Context, identifier string) (user.IUser, error) {
 	if identifier == "ada@example.com" {
 		return oneAccount{}, nil
 	}
-	return nil, errors.New("no such account")
+	return nil, nil
 }
 
 // Signing in on the login page returns to the page RequireUserAccount sent
 // the guest from, named in the login page's ?return=, if it is in the panel.
 func TestLoginPageReturnsToTheGuestsPage(t *testing.T) {
 	h := newLoginHarness(t, "admin", config.LoginThrottle{})
-	user.RegisterType[oneAccount]()
+	config.Config.Guard = sessionguard.New(oneAccountUsers{})
 	hash, err := ctxbase.HashPassword("correct horse")
 	if err != nil {
 		t.Fatal(err)

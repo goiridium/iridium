@@ -59,6 +59,7 @@ func main() {
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 	cfg.AppEnv = iridiumconfig.EnvTest
 	cfg.CSPMode = true
+	cfg.Guard = e2eGuard{}
 	testFilesRoot := os.Getenv("E2E_FILES_ROOT")
 	if testFilesRoot == "" {
 		testFilesRoot = filepath.Join(os.TempDir(), "iridium-e2e-files")
@@ -346,7 +347,6 @@ func newTestPanel(mux *http.ServeMux) *panel.Panel {
 			// Match production panels so concurrent and queued requests are
 			// exercised against real CSRF enforcement.
 			middleware.CSRF,
-			e2eAuthentication,
 		).
 		PanelMiddleware(
 			middleware.Compression,
@@ -373,7 +373,6 @@ func newModernPanel(mux *http.ServeMux) *panel.Panel {
 		Middleware(
 			middleware.SecurityHeadersCSP,
 			middleware.CSRF,
-			e2eAuthentication,
 		).
 		PanelMiddleware(
 			middleware.Compression,
@@ -384,11 +383,18 @@ func newModernPanel(mux *http.ServeMux) *panel.Panel {
 
 type e2eUser struct{ id string }
 
-func (u e2eUser) GetID() string                              { return u.id }
-func (u e2eUser) GetIdentifier() string                      { return "e2e" }
-func (u e2eUser) GetPasswordHash() string                    { return "" }
-func (u e2eUser) GetByID(string) (user.IUser, error)         { return u, nil }
-func (u e2eUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
+func (u e2eUser) GetID() string { return u.id }
+
+// e2eGuard signs every request in as user 1.
+type e2eGuard struct{}
+
+func (e2eGuard) User(*http.Request) (user.IUser, error) { return e2eUser{id: "1"}, nil }
+
+func (e2eGuard) LoginURL(_ *http.Request, panelPath, _ string) string { return panelPath }
+
+func (e2eGuard) Logout(_ http.ResponseWriter, _ *http.Request, panelPath string) (string, error) {
+	return panelPath, nil
+}
 
 // e2eUserPosition is where the signed-in user wants toasts; empty means the
 // app's default.
@@ -397,11 +403,4 @@ var e2eUserPosition atomic.Value
 func (u e2eUser) GetNotificationPosition() notification.NotificationPosition {
 	position, _ := e2eUserPosition.Load().(string)
 	return notification.NotificationPosition(position)
-}
-
-func e2eAuthentication(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ctx := context.WithValue(r.Context(), ctxkeys.User, user.IUser(e2eUser{id: "1"}))
-		next.ServeHTTP(w, r.WithContext(ctx))
-	})
 }

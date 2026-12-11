@@ -10,6 +10,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/internal/testauth"
 	"github.com/gorilla/sessions"
 )
 
@@ -19,6 +20,7 @@ func TestLogoutClearsSessionAndReturnsToPanelLogin(t *testing.T) {
 	config.Config = config.New()
 	config.Config.AppEnv = config.EnvTest
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"))
+	testauth.Use(t)
 
 	for _, panelPath := range []string{"/admin", "/operator", ""} {
 		for _, htmx := range []bool{false, true} {

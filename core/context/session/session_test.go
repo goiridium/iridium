@@ -8,45 +8,28 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/internal/testauth"
 	"github.com/gorilla/sessions"
 )
 
 type sessionTestUser struct{ id string }
 
-func (u *sessionTestUser) GetID() string                              { return u.id }
-func (u *sessionTestUser) GetIdentifier() string                      { return "someone" }
-func (u *sessionTestUser) GetPasswordHash() string                    { return "" }
-func (u *sessionTestUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
-func (u *sessionTestUser) GetByID(id string) (user.IUser, error) {
-	return &sessionTestUser{id: id}, nil
-}
+func (u *sessionTestUser) GetID() string { return u.id }
 
+// User answers as ctx.User() does, through the app's guard: a session past
+// its expiry is nobody's.
 func TestSessionUserChecksTheSessionExpiry(t *testing.T) {
-	previousConfig, previousStore, previousFactory := config.Config, auth.Store, user.UserFactory
-	t.Cleanup(func() { config.Config, auth.Store, user.UserFactory = previousConfig, previousStore, previousFactory })
+	previousConfig, previousStore := config.Config, auth.Store
+	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
 	config.Config = config.New()
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
-	user.UserFactory = func() user.IUser { return &sessionTestUser{} }
+	testauth.Use(t, &sessionTestUser{id: "7"})
 
 	for name, expiresAt := range map[string]time.Time{"expired": time.Now().Add(-time.Hour), "unexpired": time.Now().Add(time.Hour)} {
 		t.Run(name, func(t *testing.T) {
-			seal := httptest.NewRequest(http.MethodGet, "/", nil)
-			recorder := httptest.NewRecorder()
-			s, err := auth.Store.New(seal, config.Config.SessionCookieName())
-			if err != nil {
-				t.Fatal(err)
-			}
-			s.Values["user_id"] = "7"
-			s.Values["expires_at"] = expiresAt.Unix()
-			if err := s.Save(seal, recorder); err != nil {
-				t.Fatal(err)
-			}
 			request := httptest.NewRequest(http.MethodGet, "/public", nil)
-			for _, cookie := range recorder.Result().Cookies() {
-				request.AddCookie(cookie)
-			}
+			request.AddCookie(testauth.Cookie(t, map[any]any{"user_id": "7", "expires_at": expiresAt.Unix()}))
 			ctx := ctxbase.NewContext(request, httptest.NewRecorder())
 			u, ok := FromCtx(&ctx).User()
 			if want := name == "unexpired"; ok != want || (u != nil) != want {

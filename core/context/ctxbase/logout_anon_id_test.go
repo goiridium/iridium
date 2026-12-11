@@ -9,6 +9,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/internal/testauth"
 	"github.com/gorilla/sessions"
 )
 
@@ -23,6 +24,7 @@ func TestLogoutReplacesTheAnonymousID(t *testing.T) {
 	config.Config = config.New()
 	config.Config.AppEnv = config.EnvTest
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"))
+	testauth.Use(t)
 
 	request := httptest.NewRequest(http.MethodPost, "/panel/menu/logout/callback", nil)
 	request = request.WithContext(stdcontext.WithValue(request.Context(), ctxkeys.PanelPath, "/admin"))

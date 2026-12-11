@@ -23,11 +23,7 @@ import (
 
 type navRouteUser struct{ id string }
 
-func (u navRouteUser) GetID() string                              { return u.id }
-func (u navRouteUser) GetIdentifier() string                      { return "user" }
-func (u navRouteUser) GetPasswordHash() string                    { return "" }
-func (u navRouteUser) GetByID(string) (user.IUser, error)         { return u, nil }
-func (u navRouteUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
+func (u navRouteUser) GetID() string { return u.id }
 
 // teamPanel serves an admin panel whose sidebar links to /teams/{team}/members,
 // signed in as the user the X-Test-User header names.

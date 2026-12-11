@@ -25,33 +25,3 @@ func TestFormatIDIsTheKeysDigitsOrNoID(t *testing.T) {
 		}
 	}
 }
-
-// A session holds its user's ID as text. One written while IDs were numbers
-// holds a uint, int or int64 (gob and json decode it differently) and keeps
-// its user signed in; zero, a negative number, or anything else is no user.
-func TestSessionUserIDReadsTextAndOldNumericIDs(t *testing.T) {
-	cases := []struct {
-		value any
-		want  string
-		ok    bool
-	}{
-		{"7", "7", true},
-		{"0b9c3f8e-6d1a-4c55-9a43-2f0d4b3c9e11", "0b9c3f8e-6d1a-4c55-9a43-2f0d4b3c9e11", true},
-		{"auth0|5f1d2", "auth0|5f1d2", true},
-		{"", "", false},
-		{uint(7), "7", true},
-		{int(7), "7", true},
-		{int64(7), "7", true},
-		{uint(0), "", false},
-		{int(-1), "", false},
-		{int64(-1), "", false},
-		{float64(7), "", false},
-		{nil, "", false},
-	}
-	for _, c := range cases {
-		got, ok := SessionUserID(c.value)
-		if got != c.want || ok != c.ok {
-			t.Errorf("SessionUserID(%#v) = %q, %v; want %q, %v", c.value, got, ok, c.want, c.ok)
-		}
-	}
-}

@@ -213,6 +213,7 @@ The alias generator writes short, typed helpers for one struct into its package:
 | `AppKey`, `AppEncryptionKey` | Required. Sign and encrypt cookies and form checkpoints. Rotating `AppKey` signs everyone out |
 | `AppEnv` | `config.EnvDevelopment` or `config.EnvTest` relax the defaults; unset (`EnvProduction`) is production. `config.ParseEnv` reads development, dev, local, test or production |
 | `AppHost`, `AppPort` | Where `Serve` listens. In production a busy port is an error |
+| `Guard` | Says who a request's user is: `sessionguard.New(users)`, or your own (see Authentication) |
 | `CSPMode` | Strict Content Security Policy with nonces. Needs `middleware.SecurityHeadersCSP` in place of `SecurityHeaders` |
 | `RootFileStoragePath`, `RootFileTempStoragePath` | Upload storage (default `./storage/files`, `./storage/tmp`) |
 | `SessionMaxAge`, `Cookie*`, `LoginThrottle`, `TrustedProxies` | Sessions, cookies and sign-in limits; list your proxies or every client shares one address |
@@ -286,15 +287,21 @@ its process (a desktop shell, a test, a socket from systemd) calls `app.ServeLis
 
 ### Authentication and access
 
-1. Your user type implements `user.IUser` (`GetID`, `GetIdentifier`, `GetPasswordHash`, `GetByID`,
-   `GetByIdentifier`); register it with `user.RegisterType[*User]()`. `GetByID` and `GetByIdentifier` return a `*User`, the type
-   `ctx.UserAs[*User]()` then asks for. IDs are text: `GetID` returns `user.FormatID(u.ID)` for an integer key ("" until
-   the user is saved), and `GetByID(id string)` finds the user by it.
+1. The app's guard (`cfg.Guard`) says who a request's user is. For Iridium's own sign-in, set
+   `cfg.Guard = sessionguard.New(models.Users{DB: db})`: `Users` is a `user.Provider` with `FindByID(ctx, id)` and
+   `FindByIdentifier(ctx, identifier)`, each returning `nil, nil` for no such user (map `gorm.ErrRecordNotFound`;
+   an error from `FindByID` answers 500). The user type implements `user.IUser`, whose `GetID()` is text
+   (`user.FormatID(u.ID)` for an integer key, "" until saved), and `GetPasswordHash()` to sign in with a password;
+   the provider's `*User` is the type `ctx.UserAs[*User]()` asks for. Give the provider
+   `UpdatePasswordHash(ctx, u, hash)` to rehash old passwords at sign-in. When users sign in elsewhere (another
+   framework's session, an SSO proxy), implement `guard.Guard` (`User(r)`, `LoginURL`, `Logout`) instead.
 2. Serve a login page (`StandalonePages(example.UserLoginPage())`; copy `core/page/example/login.go` to
    customise) and require sign-in with `AuthMiddleware(middleware.RequireUserAccount)`. Add
    `middleware.RefreshSession(middleware.RefreshOptions{})` after it to keep active users signed in.
-3. `ctx.LoginUser(identifier, password)` signs in from a form action and `ctx.LogoutUser()` signs out. Hash
-   passwords with `ctxbase.HashPassword` (bcrypt).
+3. `ctx.LoginUser(identifier, password)` signs in from a form action (`ctxbase.ErrInvalidCredentials`,
+   `ErrTooManyAttempts`) and `ctx.LogoutUser()` signs out, both through the guard; `sessionguard`'s
+   `SignIn(w, r, u)` signs in a user the app identified itself (after sign-up). Hash passwords with
+   `ctxbase.HashPassword` (bcrypt).
 4. `ctx.UserAs[*User]()` gives the signed-in user as your type in every callback context (`ctx.User()` as
    `user.IUser`).
 5. **Permissions:** give the user type a `Can(Permission) bool` (roles kept wherever the app keeps them), and put
@@ -668,17 +675,15 @@ func TestPanelServesItsPages(t *testing.T) {
 - Load every page of every panel this way, over slice drivers or a test database. `AppEnv = config.EnvTest` turns
   off login throttling and secure-only cookies; never put real keys in tests. `config.New()` returns a
   `*config.IridiumConfig`.
-- **Signed-in pages:** build the panel in a function that takes its auth middleware, so the app passes
-  `middleware.RequireUserAccount` and a test passes one that signs a user in:
+- **Signed-in pages:** give the test's config a guard that names the user (`cfg.Guard = signedInAs{u}`), and keep
+  the panel's `RequireUserAccount`:
 
   ```go
-  func signedInAs(u *models.User) func(http.Handler) http.Handler {
-  	return func(next http.Handler) http.Handler {
-  		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-  			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxkeys.User, user.IUser(u))))
-  		})
-  	}
-  }
+  type signedInAs struct{ user *models.User }
+
+  func (g signedInAs) User(*http.Request) (user.IUser, error) { return g.user, nil }
+  func (g signedInAs) LoginURL(_ *http.Request, panelPath, _ string) string { return panelPath + "/login" }
+  func (g signedInAs) Logout(http.ResponseWriter, *http.Request, string) (string, error) { return "/", nil }
   ```
 - Keep what a form's `Action` does (validate, write, persist) in a plain function and test it directly, and keep
   permission rules in methods on the user type with a test per role.

@@ -70,11 +70,7 @@ func (c *notificationActionCentre) Get(_ context.Context, userID string, id stri
 	return c.record, nil
 }
 
-func (u notificationActionUser) GetID() string                              { return u.id }
-func (u notificationActionUser) GetIdentifier() string                      { return "test" }
-func (u notificationActionUser) GetPasswordHash() string                    { return "" }
-func (u notificationActionUser) GetByID(string) (user.IUser, error)         { return u, nil }
-func (u notificationActionUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
+func (u notificationActionUser) GetID() string { return u.id }
 
 func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotifications(t *testing.T) {
 	previousAppKey := config.Config.AppKey

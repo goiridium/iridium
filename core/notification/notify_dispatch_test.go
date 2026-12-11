@@ -10,7 +10,6 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/network/sse"
@@ -19,11 +18,7 @@ import (
 
 type notifyDispatchUser struct{ id string }
 
-func (u notifyDispatchUser) GetID() string                              { return u.id }
-func (u notifyDispatchUser) GetIdentifier() string                      { return "test" }
-func (u notifyDispatchUser) GetPasswordHash() string                    { return "" }
-func (u notifyDispatchUser) GetByID(string) (user.IUser, error)         { return u, nil }
-func (u notifyDispatchUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
+func (u notifyDispatchUser) GetID() string { return u.id }
 
 // TestNotifyDispatch_AnonSessionReceivesNotification exercises the full
 // dispatch path that broke: notification.Send(ctx) -> Notify -> GlobalBroker ->
