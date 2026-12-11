@@ -32,18 +32,10 @@ func TestSubmitButtonLabelAndTooltip(t *testing.T) {
 		"Saves the current schedule",
 		`type="submit"`,
 		"ir-form-submit-tooltip",
-		`hx-indicator:inherited="find .ir-form-submit-indicator"`,
-		"ir-form-submit-indicator",
 	} {
 		if !strings.Contains(html, expected) {
 			t.Errorf("expected rendered form to contain %q", expected)
 		}
-	}
-	if strings.Contains(html, `id="htmx-indicator"`) {
-		t.Error("submit indicator must not use a page-global id")
-	}
-	if strings.Contains(html, `class="htmx-indicator ir-form-submit-indicator"`) {
-		t.Error("submit indicator must not inherit generic ancestor request state")
 	}
 	if strings.Contains(html, `hx-disinherit=`) {
 		t.Error("htmx 4 must not render the removed hx-disinherit attribute")

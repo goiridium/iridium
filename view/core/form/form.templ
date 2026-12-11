@@ -7,7 +7,6 @@ import "github.com/goiridium/iridium/core/security/csp"
 import "github.com/goiridium/iridium/view/blocks"
 import "fmt"
 import "net/url"
-import "github.com/goiridium/iridium-icons/icon/icons"
 import "github.com/goiridium/iridium/i18n"
 
 type Form struct {
@@ -71,7 +70,6 @@ templ (cf *Form) Component() {
       hx-target:inherited="this"
       hx-swap:inherited="outerMorph"
       hx-push-url:inherited="false"
-      hx-indicator:inherited="find .ir-form-submit-indicator"
       { csp.HTMXNonceAttrs(ctx)... }
       enctype="multipart/form-data"
       x-data={ fmt.Sprintf("global_form(%s, %s, %t)", touchedJSON, recordChangeJSON, cf.WarnOnUnsavedChangesBool) }
@@ -160,10 +158,5 @@ templ (cf *Form) Component() {
 templ submitButton(label string) {
     <button type="submit" class="ir-btn-primary">
         { label }
-        @icons.LoaderCircle.
-            Attributes(map[string]any{
-                "class": "ir-form-submit-indicator",
-            }).
-            Component()
     </button>
 }

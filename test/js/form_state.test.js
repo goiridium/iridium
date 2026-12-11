@@ -873,7 +873,7 @@ test('a response does not write over a password the server never renders', () =>
     coordinator.destroy();
 });
 
-// A save clicked while a live request ran showed no spinner until that
+// A save clicked while a live request ran was not marked until that
 // request finished and the save was sent.
 test('a save queued behind another request marks the form until it is sent', async () => {
     const state = input('_iridium_state', 'token', { type: 'hidden' });

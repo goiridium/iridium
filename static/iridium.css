@@ -357,29 +357,6 @@ html[data-iridium-animation-mode="none"] {
     animation: spin 1s linear infinite; /* This handles the spinning */
   }
 
-  .ir-form-submit-indicator {
-    display: none;
-    opacity: 0;
-  }
-
-  /* A save shows the spinner from the moment it is clicked: while it waits
-     behind another request or for uploads (submit-queued), and while it is
-     sent (submitting). Every state shares one animation list, so moving
-     between them doesn't restart the reveal delay. */
-  .htmx-request.ir-form-submit-indicator,
-  [data-iridium-state-submit-queued] .ir-form-submit-indicator,
-  [data-iridium-state-submitting] .ir-form-submit-indicator {
-    display: inline-block;
-    animation:
-      ir-form-indicator-reveal 0s linear 150ms forwards,
-      spin 1s linear infinite;
-  }
-
-  @keyframes ir-form-indicator-reveal {
-    to {
-      opacity: 1;
-    }
-  }
   @keyframes spin {
     from {
       transform: rotate(0deg);
@@ -2399,11 +2376,6 @@ html[data-iridium-animation-mode="none"] {
     animation: none !important;
   }
 
-  html[data-iridium-animation-mode="reduced"] .htmx-request.ir-form-submit-indicator,
-  html[data-iridium-animation-mode="reduced"] [data-iridium-state-submit-queued] .ir-form-submit-indicator,
-  html[data-iridium-animation-mode="reduced"] [data-iridium-state-submitting] .ir-form-submit-indicator {
-    animation: ir-form-indicator-reveal 0s linear 150ms forwards !important;
-  }
 
   html[data-iridium-animation-mode="reduced"] [data-filepond-item-state*="busy"] .filepond--progress-indicator svg {
     -webkit-animation: none !important;

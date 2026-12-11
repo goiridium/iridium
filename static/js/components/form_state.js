@@ -579,8 +579,8 @@ export function createFormStateCoordinator(form) {
             this.markQueuedSubmit();
         },
 
-        // The form shows its submit spinner while a save waits to be sent,
-        // not only once its request starts.
+        // The form is marked while a save waits to be sent, not only once
+        // its request starts.
         markQueuedSubmit() {
             if (!form.dataset) return;
             if (this._pendingIntent?.kind === 'submit' || this.submitAwaitingUploads) {
@@ -947,8 +947,8 @@ export function createFormStateCoordinator(form) {
         },
 
         dispatchIntent(intent) {
-            // A save that is sent shows its spinner through its request; one
-            // that is dropped here or by htmx shows none.
+            // A save that is sent stays marked through its request; one that
+            // is dropped here or by htmx is unmarked.
             const settle = () => { if (intent.kind === 'submit') this.clearQueuedSubmit(); };
             if (!connected(form)) {
                 settle();
