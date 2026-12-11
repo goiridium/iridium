@@ -7,13 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/internal/apptest"
-	"github.com/gorilla/sessions"
 )
 
 // browser carries one browser's cookies from response to request.
@@ -64,12 +62,10 @@ func (b *browser) send(handler http.Handler, method string) (*httptest.ResponseR
 // app guard that answers as the test says.
 func csrfApp(t *testing.T, g *outsideGuard) (http.Handler, *seen) {
 	t.Helper()
-	previousConfig, previousStore := apptest.Config(), auth.Store
-	t.Cleanup(func() { apptest.SetConfig(previousConfig); auth.Store = previousStore })
-	apptest.SetConfig(config.New())
-	apptest.Config().AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
+	apptest.SetConfig(apptest.Keyed(config.New()))
 	apptest.Config().Guard = g
-	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
 	got := &seen{}
 	handler := CSRF(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := ctxbase.NewContext(r, w)
@@ -163,10 +159,10 @@ func TestCSRFRenewsAlikeForRequestsThatArriveTogether(t *testing.T) {
 	name := apptest.Config().CSRFCookieName()
 	request := httptest.NewRequest(http.MethodGet, "/", nil)
 	request.AddCookie(first.cookies[name])
-	one, _ := auth.Store.Get(request, name)
+	one, _ := apptest.Config().CookieStore().Get(request, name)
 	request = httptest.NewRequest(http.MethodGet, "/", nil)
 	request.AddCookie(second.cookies[name])
-	other, _ := auth.Store.Get(request, name)
+	other, _ := apptest.Config().CookieStore().Get(request, name)
 	if one.Values[name] != other.Values[name] || one.Values[ctxkeys.FormBindingID] != other.Values[ctxkeys.FormBindingID] {
 		t.Fatal("concurrent renewals wrote different cookies")
 	}
@@ -228,7 +224,7 @@ func TestCSRFKeepsTokensItCantJudge(t *testing.T) {
 	name := apptest.Config().CSRFCookieName()
 	seal := httptest.NewRequest(http.MethodGet, "/", nil)
 	sealed := httptest.NewRecorder()
-	old, _ := auth.Store.New(seal, name)
+	old, _ := apptest.Config().CookieStore().New(seal, name)
 	old.Values[name] = "token-from-before"
 	if err := old.Save(seal, sealed); err != nil {
 		t.Fatal(err)

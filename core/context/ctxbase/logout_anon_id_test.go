@@ -6,12 +6,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/testauth"
-	"github.com/gorilla/sessions"
 )
 
 // Signing in replaces the browser's anonymous ID, and signing out must too.
@@ -20,17 +18,17 @@ import (
 // own cookies, and that user could open a stream with it and receive the
 // next person's toasts.
 func TestLogoutReplacesTheAnonymousID(t *testing.T) {
-	previousConfig, previousStore := apptest.Config(), auth.Store
-	t.Cleanup(func() { apptest.SetConfig(previousConfig); auth.Store = previousStore })
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 	apptest.SetConfig(config.New())
 	apptest.Config().AppEnv = config.EnvTest
-	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"))
+	apptest.Keyed(apptest.Config())
 	testauth.Use(t)
 
 	request := httptest.NewRequest(http.MethodPost, "/panel/menu/logout/callback", nil)
 	request = request.WithContext(stdcontext.WithValue(request.Context(), ctxkeys.PanelPath, "/admin"))
 	seed := httptest.NewRecorder()
-	session, _ := auth.Store.New(request, apptest.Config().SessionCookieName())
+	session, _ := apptest.Config().CookieStore().New(request, apptest.Config().SessionCookieName())
 	session.Values["user_id"] = "42"
 	if err := session.Save(request, seed); err != nil {
 		t.Fatal(err)

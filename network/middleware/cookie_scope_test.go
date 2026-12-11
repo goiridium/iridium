@@ -5,12 +5,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/testauth"
-	"github.com/gorilla/sessions"
 )
 
 type scopedCookieUser struct {
@@ -47,12 +45,12 @@ func checkScope(t *testing.T, what string, cookie *http.Cookie, deleted bool) {
 // deleted with the same path and domain; otherwise the browser keeps the
 // original (the CSRF token that login and logout rotate survived both).
 func TestCookiesAreSetAndDeletedWithTheConfiguredPathAndDomain(t *testing.T) {
-	previousConfig, previousStore := apptest.Config(), auth.Store
-	t.Cleanup(func() { apptest.SetConfig(previousConfig); auth.Store = previousStore })
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 	apptest.SetConfig(config.New())
 	apptest.Config().CookiePath = "/admin"
 	apptest.Config().CookieDomain = "example.test"
-	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
+	apptest.Keyed(apptest.Config())
 	hash, err := ctxbase.HashPassword("correct horse")
 	if err != nil {
 		t.Fatal(err)
@@ -108,11 +106,11 @@ func TestCookiesAreSetAndDeletedWithTheConfiguredPathAndDomain(t *testing.T) {
 // app writes carries its own names, and it leaves the other app's session
 // alone: signing in to one no longer signs you out of the other.
 func TestCookiesUseTheConfiguredPrefix(t *testing.T) {
-	previousConfig, previousStore := apptest.Config(), auth.Store
-	t.Cleanup(func() { apptest.SetConfig(previousConfig); auth.Store = previousStore })
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 	apptest.SetConfig(config.New())
 	apptest.Config().CookiePrefix = "app-"
-	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
+	apptest.Keyed(apptest.Config())
 	hash, err := ctxbase.HashPassword("correct horse")
 	if err != nil {
 		t.Fatal(err)

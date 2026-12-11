@@ -14,7 +14,6 @@ import (
 	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/testauth"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
@@ -147,14 +146,12 @@ func TestErrorPages_PreservesOuterMiddlewareHeaders(t *testing.T) {
 // form rendered behind it reads the binding without writing another cookie.
 func TestErrorPages_PreservesCSRFWhenAFormEstablishesItsSession(t *testing.T) {
 	previousConfig := apptest.Config()
-	previousStore := auth.Store
 	t.Cleanup(func() {
 		apptest.SetConfig(previousConfig)
-		auth.Store = previousStore
 	})
 
 	apptest.SetConfig(config.New())
-	auth.Store = sessions.NewCookieStore([]byte("error-pages-csrf-session-key-0123456789"))
+	apptest.Keyed(apptest.Config())
 
 	var bindings []string
 	handler := CSRF(ErrorPages(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -689,8 +686,9 @@ func withPanelPath(req *http.Request, panelPath string) *http.Request {
 func TestRequireUserAccount_StaleCookieRedirectsToLogin(t *testing.T) {
 	// Instance A signs a cookie; instance B (our middleware) uses a different key.
 	instanceA := sessions.NewCookieStore([]byte("instance-a-secret-key-0123456789"))
-	auth.Store = sessions.NewCookieStore([]byte("instance-b-secret-key-9876543210"))
-	t.Cleanup(func() { auth.Store = nil })
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
+	apptest.SetConfig(apptest.Keyed(config.New()))
 	testauth.Use(t)
 
 	// Produce a cookie as instance A would have written it.
@@ -720,13 +718,14 @@ func TestRequireUserAccount_StaleCookieRedirectsToLogin(t *testing.T) {
 }
 
 func TestRequireUserAccount_ExpiredHTMXSessionHardRedirectsToLogin(t *testing.T) {
-	auth.Store = sessions.NewCookieStore([]byte("expired-session-secret-key-0123456789"))
-	t.Cleanup(func() { auth.Store = nil })
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
+	apptest.SetConfig(apptest.Keyed(config.New()))
 	testauth.Use(t)
 
 	cookieRecorder := httptest.NewRecorder()
 	cookieRequest := httptest.NewRequest(http.MethodGet, "/admin", nil)
-	session, err := auth.Store.Get(cookieRequest, apptest.Config().SessionCookieName())
+	session, err := apptest.Config().CookieStore().Get(cookieRequest, apptest.Config().SessionCookieName())
 	if err != nil {
 		t.Fatalf("getting session: %v", err)
 	}

@@ -7,20 +7,18 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/testauth"
-	"github.com/gorilla/sessions"
 )
 
 func TestLogoutClearsSessionAndReturnsToPanelLogin(t *testing.T) {
-	previousConfig, previousStore := apptest.Config(), auth.Store
-	t.Cleanup(func() { apptest.SetConfig(previousConfig); auth.Store = previousStore })
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 	apptest.SetConfig(config.New())
 	apptest.Config().AppEnv = config.EnvTest
-	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"))
+	apptest.Keyed(apptest.Config())
 	testauth.Use(t)
 
 	for _, panelPath := range []string{"/admin", "/operator", ""} {
@@ -32,7 +30,7 @@ func TestLogoutClearsSessionAndReturnsToPanelLogin(t *testing.T) {
 				request.Header.Set("HX-Request", "true")
 			}
 			seed := httptest.NewRecorder()
-			session, _ := auth.Store.New(request, apptest.Config().SessionCookieName())
+			session, _ := apptest.Config().CookieStore().New(request, apptest.Config().SessionCookieName())
 			session.Values["user_id"] = "42"
 			if err := session.Save(request, seed); err != nil {
 				t.Fatal(err)

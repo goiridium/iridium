@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/auth/password"
 	"github.com/goiridium/iridium/core/auth/user"
@@ -116,17 +115,17 @@ func (a *Context) AnonSession() string {
 // to it, so a draft is this browser's; it lasts as long as the token, and
 // starts over with it when the browser's user changes.
 func (a *Context) GetFormBindingID() string {
-	if a == nil || a.Request == nil || a.Writer == nil || auth.Store == nil {
+	if a == nil || a.Request == nil || a.Writer == nil {
 		return ""
 	}
 	cfg := a.Config()
-	name := cfg.CSRFCookieName()
+	store, name := cfg.CookieStore(), cfg.CSRFCookieName()
 	// The store keeps one session for the request, the one the CSRF
 	// middleware issued the token in. A cookie signed by another key or
 	// damaged decodes to an empty one, which replaces it.
-	session, _ := auth.Store.Get(a.Request, name)
+	session, _ := store.Get(a.Request, name)
 	if session == nil {
-		session = sessions.NewSession(auth.Store, name)
+		session = sessions.NewSession(store, name)
 	}
 	if existing, ok := session.Values[ctxkeys.FormBindingID].(string); ok && existing != "" {
 		return existing

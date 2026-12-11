@@ -2,18 +2,16 @@ package panel
 
 import (
 	"bufio"
-	"bytes"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
+	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/routes"
 	"github.com/goiridium/iridium/network/sse"
-	"github.com/gorilla/sessions"
 )
 
 // requireHeader stands in for a panel auth middleware: requests without the
@@ -88,13 +86,13 @@ func nextData(data <-chan string) string {
 }
 
 // newSSETestPanel returns an /admin panel with SSE registered on a fresh
-// broker and a cookie store for resolving the (absent) session user.
+// broker, under a config whose keys sign the tests' sessions.
 func newSSETestPanel(t *testing.T, authMiddleware ...func(http.Handler) http.Handler) *httptest.Server {
 	t.Helper()
-	previousStore, previousBroker := auth.Store, sse.GlobalBroker
-	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
+	previousConfig, previousBroker := apptest.Config(), sse.GlobalBroker
+	apptest.SetConfig(apptest.Keyed(config.New()))
 	sse.GlobalBroker = nil
-	t.Cleanup(func() { auth.Store, sse.GlobalBroker = previousStore, previousBroker })
+	t.Cleanup(func() { apptest.SetConfig(previousConfig); sse.GlobalBroker = previousBroker })
 
 	p := &Panel{baseMux: http.NewServeMux(), path: "/admin", authMiddleware: authMiddleware}
 	p.registerSSE()

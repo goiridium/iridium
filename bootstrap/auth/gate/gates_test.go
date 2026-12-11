@@ -10,13 +10,11 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/logger"
-	"github.com/gorilla/sessions"
 )
 
 type gateTestUser struct{ ID string }
@@ -29,11 +27,9 @@ func (u *gateTestUser) GetID() string { return u.ID }
 // asserted "Target not provided" whenever it was checked, as intended, with
 // no target.
 func TestTypedGatesDenyAnonymousUsersAndSimpleGatesNeedNoTarget(t *testing.T) {
-	previousAsserts, previousStore := logger.Asserts(), auth.Store
+	previousAsserts := logger.Asserts()
 	logger.SetAsserts(true)
-	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"))
 	t.Cleanup(func() {
-		auth.Store = previousStore
 		logger.SetAsserts(previousAsserts)
 		gatesMu.Lock()
 		delete(gates, "gate-test-edit")
@@ -176,15 +172,12 @@ func (u mapGateUser) GetID() string { return user.FormatID(7) }
 // pointer, so a typed nil of another kind (a user type that is a map) reached
 // the gate's callback as a signed-in user. It shares user.IsNil now.
 func TestATypedGateTreatsEveryTypedNilUserAsNoUser(t *testing.T) {
-	previousStore := auth.Store
-	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"))
 	called := false
 	DefineSimpleTypedGate("gate-test-nil-map-user", func(_ ctxbase.CustomContext, u mapGateUser) bool {
 		called = true
 		return true
 	})
 	t.Cleanup(func() {
-		auth.Store = previousStore
 		gatesMu.Lock()
 		delete(gates, "gate-test-nil-map-user")
 		gatesMu.Unlock()

@@ -5,12 +5,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/testauth"
-	"github.com/gorilla/sessions"
 )
 
 // loginTestUser is an account the tests sign in as.
@@ -29,16 +27,13 @@ func (u *loginTestUser) GetPasswordHash() string { return u.passwordHash }
 // the test.
 func useLoginUser(t *testing.T, appEnv string, users ...user.IUser) {
 	t.Helper()
-	previousConfig, previousStore := apptest.Config(), auth.Store
-	t.Cleanup(func() { apptest.SetConfig(previousConfig); auth.Store = previousStore })
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 	apptest.SetConfig(config.New())
 	if appEnv != "" {
 		apptest.Config().AppEnv, _ = config.ParseEnv(appEnv)
 	}
-	auth.Store = sessions.NewCookieStore(
-		[]byte("0123456789abcdef0123456789abcdef"),
-		[]byte("0123456789abcdef0123456789abcdef"),
-	)
+	apptest.Keyed(apptest.Config())
 	testauth.Use(t, users...)
 }
 
@@ -57,7 +52,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 
 	oldRequest := httptest.NewRequest("GET", "/admin", nil)
 	oldResponse := httptest.NewRecorder()
-	oldSession, err := auth.Store.New(oldRequest, apptest.Config().SessionCookieName())
+	oldSession, err := apptest.Config().CookieStore().New(oldRequest, apptest.Config().SessionCookieName())
 	if err != nil {
 		t.Fatalf("create old session: %v", err)
 	}
@@ -119,7 +114,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 
 	authenticatedRequest := httptest.NewRequest("GET", "/admin", nil)
 	authenticatedRequest.AddCookie(authCookie)
-	session, err := auth.Store.Get(authenticatedRequest, apptest.Config().SessionCookieName())
+	session, err := apptest.Config().CookieStore().Get(authenticatedRequest, apptest.Config().SessionCookieName())
 	if err != nil {
 		t.Fatalf("decode auth cookie: %v", err)
 	}

@@ -18,7 +18,6 @@ import (
 	"github.com/goiridium/iridium/internal/apptest"
 
 	"github.com/PuerkitoBio/goquery"
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
@@ -26,7 +25,6 @@ import (
 	"github.com/goiridium/iridium/network/routes"
 	"github.com/goiridium/iridium/network/sse"
 	"github.com/goiridium/iridium/network/wrapper"
-	"github.com/gorilla/sessions"
 )
 
 type notificationActionPayload struct {
@@ -77,7 +75,6 @@ func (u notificationActionUser) GetID() string { return u.id }
 func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotifications(t *testing.T) {
 	previousAppKey := apptest.Config().AppKey
 	apptest.Config().AppKey = base64.StdEncoding.EncodeToString([]byte("01234567890123456789012345678901"))
-	auth.Store = sessions.NewCookieStore([]byte("test-secret"))
 
 	notificationActions.Lock()
 	notificationActions.values = make(map[string]registeredAction)
@@ -822,12 +819,9 @@ func TestPersistedNotificationActionRejectsDifferentRecipientAndInvocation(t *te
 func configureNotificationActionSigning(t *testing.T) {
 	t.Helper()
 	previousAppKey := apptest.Config().AppKey
-	previousStore := auth.Store
 	apptest.Config().AppKey = base64.StdEncoding.EncodeToString([]byte("01234567890123456789012345678901"))
-	auth.Store = sessions.NewCookieStore([]byte("test-secret"))
 	t.Cleanup(func() {
 		apptest.Config().AppKey = previousAppKey
-		auth.Store = previousStore
 	})
 }
 

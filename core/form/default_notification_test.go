@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/form"
@@ -14,19 +13,15 @@ import (
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/sse"
-	"github.com/gorilla/sessions"
 )
 
 func TestDefaultFormSuccessNotification(t *testing.T) {
 	previousBroker := sse.GlobalBroker
-	previousStore := auth.Store
 	t.Cleanup(func() {
 		form.SetDefaultFormSuccessNotification(nil)
 		sse.GlobalBroker = previousBroker
-		auth.Store = previousStore
 	})
 
-	auth.Store = sessions.NewCookieStore([]byte("test-secret"))
 	defaults.RegisterDefaultViews()
 	form.SetDefaultFormSuccessNotification(notification.New("Saved").Success())
 

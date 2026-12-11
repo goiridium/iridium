@@ -8,7 +8,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/auth/user"
@@ -16,7 +15,6 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/testauth"
-	"github.com/gorilla/sessions"
 )
 
 // account is a user the tests sign in as.
@@ -33,10 +31,10 @@ func (u valueAccount) GetID() string { return u.ID }
 // useAuthApp sets up a config and cookie store for the rest of the test.
 func useAuthApp(t *testing.T) {
 	t.Helper()
-	previousConfig, previousStore := apptest.Config(), auth.Store
-	t.Cleanup(func() { apptest.SetConfig(previousConfig); auth.Store = previousStore })
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 	apptest.SetConfig(config.New())
-	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
+	apptest.Keyed(apptest.Config())
 }
 
 func TestRequireUserAccountRefusesASessionWhoseUserIsGone(t *testing.T) {

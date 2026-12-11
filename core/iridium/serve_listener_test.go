@@ -2,7 +2,6 @@ package iridium
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -12,20 +11,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/network/sse"
-	"github.com/gorilla/sessions"
 )
 
 func useServeListenerConfig(t *testing.T) *config.IridiumConfig {
 	t.Helper()
-	previousStore, previousBroker := auth.Store, sse.GlobalBroker
+	previousBroker := sse.GlobalBroker
 	t.Cleanup(func() {
-		auth.Store, sse.GlobalBroker = previousStore, previousBroker
+		sse.GlobalBroker = previousBroker
 	})
-	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
-
 	cfg := config.New()
 	cfg.ShowStartupBanner = false
 	cfg.EnableInternalLogging = false

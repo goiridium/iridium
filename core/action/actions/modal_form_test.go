@@ -8,7 +8,6 @@ import (
 	"os"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/action/actions"
@@ -25,7 +24,6 @@ import (
 	"github.com/goiridium/iridium/core/net"
 	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/wrapper"
-	"github.com/gorilla/sessions"
 )
 
 // ModalFormUser is a tiny model used purely so the form has somewhere to
@@ -49,7 +47,6 @@ func TestMain(m *testing.M) {
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 	apptest.SetConfig(cfg)
-	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 	os.Exit(m.Run())
 }
 

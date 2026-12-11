@@ -9,13 +9,11 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/internal/apptest"
-	"github.com/gorilla/sessions"
 )
 
 // outsideGuard is an app's own guard: its users sign in elsewhere.
@@ -42,12 +40,12 @@ func (g *outsideGuard) Logout(w http.ResponseWriter, _ *http.Request, _ string) 
 // useGuard sets up an app whose guard is g, for the rest of the test.
 func useGuard(t *testing.T, g guard.Guard) {
 	t.Helper()
-	previousConfig, previousStore := apptest.Config(), auth.Store
-	t.Cleanup(func() { apptest.SetConfig(previousConfig); auth.Store = previousStore })
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 	apptest.SetConfig(config.New())
 	apptest.Config().AppEnv = config.EnvTest
 	apptest.Config().Guard = g
-	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"))
+	apptest.Keyed(apptest.Config())
 }
 
 // Signing in with a password needs a guard that takes one; an app whose users

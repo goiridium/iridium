@@ -9,12 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/sse"
-	"github.com/gorilla/sessions"
 )
 
 type notifyDispatchUser struct{ id string }
@@ -27,11 +25,6 @@ func (u notifyDispatchUser) GetID() string { return u.id }
 // package; this guards the integration so a Send() actually reaches a client
 // listening on the same anonymous session.
 func TestNotifyDispatch_AnonSessionReceivesNotification(t *testing.T) {
-	// User() (called by both ServeHTTP and Send) dereferences auth.Store,
-	// which is nil unless an app has booted. Seed a cookie store so the
-	// unauthenticated path returns a nil user cleanly instead of panicking.
-	auth.Store = sessions.NewCookieStore([]byte("test-secret"))
-
 	sse.NewBroker().Start()
 	server := httptest.NewServer(sse.GlobalBroker)
 	defer server.Close()
@@ -87,7 +80,6 @@ func TestNotifyDispatch_AnonSessionReceivesNotification(t *testing.T) {
 // broker has been started - notifications are fire-and-forget and must never
 // take down the request handler that triggered them.
 func TestNotifyDispatch_NilBrokerIsNoop(t *testing.T) {
-	auth.Store = sessions.NewCookieStore([]byte("test-secret"))
 	sse.GlobalBroker = nil
 
 	sendReq, _ := http.NewRequest("POST", "/", nil)

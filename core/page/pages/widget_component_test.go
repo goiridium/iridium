@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxwidget"
@@ -24,7 +23,6 @@ import (
 	"github.com/goiridium/iridium/core/widget/stats"
 	"github.com/goiridium/iridium/core/widget/tablewidget"
 	"github.com/goiridium/iridium/internal/apptest"
-	"github.com/gorilla/sessions"
 )
 
 // Component(w, r) renders a widget outside a page's widget list, for example
@@ -81,11 +79,10 @@ func TestWidgetComponentRendersForTheUsersItIsShownTo(t *testing.T) {
 // configureFormState sets the keys a form needs to seal its state.
 func configureFormState(t *testing.T) {
 	t.Helper()
-	previousConfig, previousStore := apptest.Config(), auth.Store
-	t.Cleanup(func() { apptest.SetConfig(previousConfig); auth.Store = previousStore })
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 	apptest.SetConfig(cfg)
-	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 }

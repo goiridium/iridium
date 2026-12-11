@@ -13,7 +13,6 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/sessionguard"
 	"github.com/goiridium/iridium/core/auth/user"
@@ -42,8 +41,6 @@ type loginHarness struct {
 
 func newLoginHarness(t *testing.T, panelPath string, limits config.LoginThrottle) *loginHarness {
 	t.Helper()
-	previousStore := auth.Store
-	t.Cleanup(func() { auth.Store = previousStore })
 
 	cfg := config.New()
 	cfg.Guard = sessionguard.New(noAccounts{})

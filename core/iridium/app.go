@@ -5,7 +5,6 @@ import (
 	"net"
 	"net/http"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/logger"
@@ -14,7 +13,6 @@ import (
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/network/wrapper"
-	"github.com/gorilla/sessions"
 )
 
 var App *IridiumApp
@@ -145,8 +143,6 @@ func (app *IridiumApp) RegisterStandalonePages(pages ...page.IPage) *IridiumApp 
 }
 
 func (app *IridiumApp) Initialize(mux *http.ServeMux) *IridiumApp {
-	appKey, encryptKey := app.Config.GetBase64Keys()
-	auth.Store = sessions.NewCookieStore(appKey, encryptKey)
 	i18n.SetDefaultLocale(app.Config.AppLocale)
 	i18n.SetTranslateText(app.Config.TranslateText)
 	InitRoutes(wrapper.NewGeneralMux(mux).ObserveRoutes("", app.routeObserver).WithMiddleware(app.Middleware), app)

@@ -12,11 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/internal/apptest"
-	"github.com/gorilla/sessions"
 )
 
 // The anonymous ID is where a visitor's toasts (and their action buttons)
@@ -25,14 +23,12 @@ import (
 func TestStreamDoesNotLogItsAnonymousID(t *testing.T) {
 	previousOutput, previousFlags := log.Writer(), log.Flags()
 	previousLogger, previousEnabled, previousLevel := logger.Log, logger.Enabled(), logger.GetLevel()
-	previousStore := auth.Store
 	t.Cleanup(func() {
 		log.SetOutput(previousOutput)
 		log.SetFlags(previousFlags)
 		logger.SetLogger(previousLogger)
 		logger.SetEnabled(previousEnabled)
 		logger.SetLevel(previousLevel)
-		auth.Store = previousStore
 	})
 	var out lockedBuffer
 	log.SetOutput(&out)
@@ -40,7 +36,6 @@ func TestStreamDoesNotLogItsAnonymousID(t *testing.T) {
 	logger.SetLogger(&logger.StdLogger{})
 	logger.SetEnabled(true)
 	logger.SetLevel(config.LogLevelDebug)
-	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"))
 	// The broker's goroutine logs the stream's closing after server.Close has
 	// returned. Cleanups run last first, so this one waits for that line,
 	// written under out's lock, before the first cleanup puts the logger back.

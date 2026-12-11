@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/context/ctxbase"
@@ -54,7 +53,7 @@ func CSRF(next http.Handler) http.Handler {
 		// The guard is asked once for the request, here and after.
 		r = r.WithContext(guard.WithMemo(r.Context()))
 
-		session, err := auth.Store.Get(r, key)
+		session, err := cfg.CookieStore().Get(r, key)
 		if err != nil {
 			logger.Warn("CSRF: session decode error: %v", err)
 		}

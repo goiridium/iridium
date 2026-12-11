@@ -5,24 +5,20 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/internal/apptest"
-	"github.com/gorilla/sessions"
 )
 
 func TestCSRFMiddlewareUsesRequestCookieSecurity(t *testing.T) {
 	previousConfig := apptest.Config()
-	previousStore := auth.Store
 	t.Cleanup(func() {
 		apptest.SetConfig(previousConfig)
-		auth.Store = previousStore
 	})
 
 	cfg := config.New()
 	cfg.AppEnv = config.EnvDevelopment
 	apptest.SetConfig(cfg)
-	auth.Store = sessions.NewCookieStore([]byte("csrf-test-auth-key-012345678901234567890123"))
+	apptest.Keyed(apptest.Config())
 
 	handler := CSRF(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
@@ -68,14 +64,12 @@ func findCookie(cookies []*http.Cookie, name string) *http.Cookie {
 // table action, say). Each must be accepted with the token the page holds.
 func TestCSRFMiddlewareAcceptsConcurrentRequestsWithTheSameToken(t *testing.T) {
 	previousConfig := apptest.Config()
-	previousStore := auth.Store
 	t.Cleanup(func() {
 		apptest.SetConfig(previousConfig)
-		auth.Store = previousStore
 	})
 
 	apptest.SetConfig(config.New())
-	auth.Store = sessions.NewCookieStore([]byte("csrf-test-auth-key-012345678901234567890123"))
+	apptest.Keyed(apptest.Config())
 
 	handler := CSRF(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)

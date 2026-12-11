@@ -18,7 +18,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/auth/user"
@@ -64,10 +63,8 @@ func requestConfig(r *http.Request) *config.IridiumConfig {
 // another AppKey, or damaged) is a guest's. An error from the provider is
 // returned.
 func (g *Guard) User(r *http.Request) (user.IUser, error) {
-	if auth.Store == nil {
-		return nil, nil
-	}
-	session, err := auth.Store.Get(r, requestConfig(r).SessionCookieName())
+	cfg := requestConfig(r)
+	session, err := cfg.CookieStore().Get(r, cfg.SessionCookieName())
 	if err != nil {
 		return nil, nil
 	}
@@ -141,9 +138,9 @@ func loginPage(panelPath, returnTo string) string {
 func (g *Guard) Logout(w http.ResponseWriter, r *http.Request, panelPath string) (string, error) {
 	// A cookie this app can't read is replaced all the same.
 	cfg := requestConfig(r)
-	session, _ := auth.Store.Get(r, cfg.SessionCookieName())
+	session, _ := cfg.CookieStore().Get(r, cfg.SessionCookieName())
 	if session == nil {
-		session = sessions.NewSession(auth.Store, cfg.SessionCookieName())
+		session = sessions.NewSession(cfg.CookieStore(), cfg.SessionCookieName())
 	}
 	session.Values = make(map[any]any)
 	session.Options = cfg.CookieOptions(r, -1)
@@ -175,7 +172,7 @@ func (g *Guard) SignIn(w http.ResponseWriter, r *http.Request, u user.IUser) err
 func startSession(w http.ResponseWriter, r *http.Request, u user.IUser, now time.Time) error {
 	cfg := requestConfig(r)
 	maxAge := cfg.GetSessionMaxAge()
-	session := sessions.NewSession(auth.Store, cfg.SessionCookieName())
+	session := sessions.NewSession(cfg.CookieStore(), cfg.SessionCookieName())
 	session.Values[userIDKey] = u.GetID()
 	session.Values[createdAtKey] = now.Unix()
 	session.Values[expiresAtKey] = now.Add(time.Duration(maxAge) * time.Second).Unix()

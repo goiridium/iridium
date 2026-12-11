@@ -2,7 +2,6 @@ package iridium
 
 import (
 	"bufio"
-	"bytes"
 	"net"
 	"net/http"
 	"strconv"
@@ -10,22 +9,18 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/network/sse"
-	"github.com/gorilla/sessions"
 )
 
 // A browser tab keeps its SSE stream open, so a SIGTERM used to wait out the
 // whole 30 s drain (Docker's default stop timeout is 10 s, after which the
 // process is killed). The streams must end so Serve can return promptly.
 func TestServeShutsDownPromptlyWithAnOpenSSEStream(t *testing.T) {
-	previousStore, previousBroker := auth.Store, sse.GlobalBroker
+	previousBroker := sse.GlobalBroker
 	t.Cleanup(func() {
-		auth.Store, sse.GlobalBroker = previousStore, previousBroker
+		sse.GlobalBroker = previousBroker
 	})
-	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
-
 	free, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)

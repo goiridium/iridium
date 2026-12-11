@@ -8,7 +8,6 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/core/auth/sessionguard"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/internal/apptest"
@@ -70,7 +69,7 @@ func UseProvider(t testing.TB, users user.Provider) *sessionguard.Guard {
 }
 
 // SessionCookie is the cookie that keeps u signed in, as the app's guard
-// (sessionguard's) writes it. auth.Store must be set.
+// (sessionguard's) writes it.
 func SessionCookie(t testing.TB, u user.IUser) *http.Cookie {
 	t.Helper()
 	cfg := apptest.Config()
@@ -86,15 +85,16 @@ func SessionCookie(t testing.TB, u user.IUser) *http.Cookie {
 	return cookieNamed(t, w, cfg.SessionCookieName())
 }
 
-// Cookie is a session cookie holding values, as auth.Store writes it, for a
-// session made by hand (one that has expired, or was written by an older
-// version). auth.Store must be set.
+// Cookie is a session cookie holding values, as the config's cookie store
+// writes it, for a session made by hand (one that has expired, or was written
+// by an older version).
 func Cookie(t testing.TB, values map[any]any) *http.Cookie {
 	t.Helper()
 	r := httptest.NewRequest(http.MethodGet, "/", nil)
 	w := httptest.NewRecorder()
-	name := apptest.Config().SessionCookieName()
-	session, err := auth.Store.New(r, name)
+	cfg := apptest.Config()
+	name := cfg.SessionCookieName()
+	session, err := cfg.CookieStore().New(r, name)
 	if session == nil {
 		t.Fatalf("testauth: new session: %v", err)
 	}

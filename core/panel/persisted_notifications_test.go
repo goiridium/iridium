@@ -8,13 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/notification/slicestore"
 	"github.com/goiridium/iridium/network/sse"
-	"github.com/gorilla/sessions"
 )
 
 type persistedRouteUser struct{ id string }
@@ -69,7 +67,6 @@ func TestPersistedNotificationRoutesEnforceCurrentUserOwnership(t *testing.T) {
 }
 
 func TestPersistedNotificationRoutesRejectMissingUser(t *testing.T) {
-	auth.Store = sessions.NewCookieStore([]byte("test-secret"))
 	request := httptest.NewRequest(http.MethodGet, "/ir/notifications", nil)
 	response := httptest.NewRecorder()
 	if _, ok := persistedNotificationUserID(response, request); ok {

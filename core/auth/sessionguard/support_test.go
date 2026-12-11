@@ -6,11 +6,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/internal/apptest"
-	"github.com/gorilla/sessions"
 )
 
 // loginTestUser is an account the tests sign in as.
@@ -69,14 +67,11 @@ func accounts(users ...*loginTestUser) lookup {
 // finding its users through users, for the rest of the test.
 func useApp(t *testing.T, users user.Provider, appEnv string) *Guard {
 	t.Helper()
-	previousConfig, previousStore := apptest.Config(), auth.Store
-	t.Cleanup(func() { apptest.SetConfig(previousConfig); auth.Store = previousStore })
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 	apptest.SetConfig(config.New())
 	apptest.Config().AppEnv, _ = config.ParseEnv(appEnv)
-	auth.Store = sessions.NewCookieStore(
-		[]byte("0123456789abcdef0123456789abcdef"),
-		[]byte("fedcba9876543210fedcba9876543210"),
-	)
+	apptest.Keyed(apptest.Config())
 	g := New(users)
 	apptest.Config().Guard = g
 	return g
@@ -108,7 +103,7 @@ func sealedSessionRequest(t *testing.T, values map[any]any) *http.Request {
 	t.Helper()
 	seal := httptest.NewRequest(http.MethodGet, "/", nil)
 	recorder := httptest.NewRecorder()
-	session, err := auth.Store.New(seal, apptest.Config().SessionCookieName())
+	session, err := apptest.Config().CookieStore().New(seal, apptest.Config().SessionCookieName())
 	if err != nil {
 		t.Fatal(err)
 	}

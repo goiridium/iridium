@@ -6,6 +6,9 @@
 package apptest
 
 import (
+	"bytes"
+	"encoding/base64"
+
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/internal/fallback"
 )
@@ -29,4 +32,16 @@ func Config() *config.IridiumConfig {
 		cfg.EnableInternalAsserts = false
 		return cfg
 	}).(*config.IridiumConfig)
+}
+
+// Keyed gives cfg test keys (an AppKey and an AppEncryptionKey) where it has
+// none, so its cookie store can sign and encrypt cookies, and returns it.
+func Keyed(cfg *config.IridiumConfig) *config.IridiumConfig {
+	if cfg.AppKey == "" {
+		cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x33}, 32))
+	}
+	if cfg.AppEncryptionKey == "" {
+		cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x44}, 32))
+	}
+	return cfg
 }
