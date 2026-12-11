@@ -598,9 +598,9 @@ FormFileUpload("Invoice").
 - Always set size, type and extension limits; a save checks every new upload against them again.
 - A new upload is temporary until the form saves, and a removed file is deleted only after the save. Stored files
   can be removed unless `Deletable(false)`. `Multiple()` holds several files as a list of file IDs.
-- Start the janitor once at boot to delete abandoned uploads: `files.NewLocalFileUploader(config.Config.
-  RootFileTempStoragePath, config.Config.RootFileStoragePath, false).StartJanitor(config.Config.
-  RootFileTempStoragePath)`.
+- Start the janitor once at boot to delete abandoned uploads: `files.NewLocalFileUploader(cfg.
+  RootFileTempStoragePath, cfg.RootFileStoragePath, false).StartJanitor(cfg.RootFileTempStoragePath)`, with the
+  config you gave `NewApp`.
 
 ### Notifications
 

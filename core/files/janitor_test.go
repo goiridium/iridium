@@ -54,3 +54,48 @@ func TestSweepTempRemovesOnlyOldUploads(t *testing.T) {
 		t.Errorf("a missing root: %v", err)
 	}
 }
+
+// There was one janitor per process: an app (or a test) starting its own
+// stopped another app's, whose abandoned uploads then stayed forever. Each
+// uploader runs its own until it stops it.
+func TestEachUploaderRunsItsOwnJanitor(t *testing.T) {
+	abandoned := func() string {
+		root := t.TempDir()
+		path := filepath.Join(root, "abandoned.png")
+		if err := os.WriteFile(path, []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		old := time.Now().Add(-time.Hour)
+		if err := os.Chtimes(path, old, old); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	first, second := abandoned(), abandoned()
+	a := files.NewLocalFileUploader(filepath.Dir(first), t.TempDir(), false).StartJanitor(filepath.Dir(first), 10*time.Millisecond, time.Minute)
+	b := files.NewLocalFileUploader(filepath.Dir(second), t.TempDir(), false).StartJanitor(filepath.Dir(second), 10*time.Millisecond, time.Minute)
+	t.Cleanup(a.StopJanitor)
+	t.Cleanup(b.StopJanitor)
+
+	deadline := time.Now().Add(5 * time.Second)
+	for _, path := range []string{first, second} {
+		for {
+			if _, err := os.Stat(path); os.IsNotExist(err) {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("%s was not swept: starting one uploader's janitor stopped the other's", path)
+			}
+			time.Sleep(5 * time.Millisecond)
+		}
+	}
+
+	a.StopJanitor()
+	kept := abandoned()
+	a.StartJanitor(filepath.Dir(kept), 10*time.Millisecond, time.Minute)
+	a.StopJanitor()
+	time.Sleep(50 * time.Millisecond)
+	if _, err := os.Stat(kept); err != nil {
+		t.Fatalf("a stopped janitor swept %s: %v", kept, err)
+	}
+}

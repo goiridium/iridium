@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -22,6 +23,10 @@ type LocalFileUploader struct {
 	TempStoragePathStr  string
 	StoragePathStr      string
 	LoadCORSEnabledBool bool
+
+	// janitorMu guards janitorStop, which stops the uploader's janitor.
+	janitorMu   sync.Mutex
+	janitorStop chan struct{}
 }
 
 func ownerTempDirectory(tmpDirectory, owner string) (string, error) {

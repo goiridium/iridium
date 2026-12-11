@@ -5,7 +5,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"sync"
 	"time"
 
 	"github.com/goiridium/iridium/core/logger"
@@ -14,17 +13,11 @@ import (
 const DEFAULT_INTERVAL = 30 * time.Minute
 const DEFAULT_MAX_AGE = 24 * time.Hour
 
-// janitorMu guards janitorStop so StartJanitor can be called repeatedly
-// (e.g. on hot reload or from tests) without leaking tickers/goroutines.
-var (
-	janitorMu   sync.Mutex
-	janitorStop chan struct{}
-)
-
 // StartJanitor launches a background goroutine that walks `path` every
 // `intervals[0]` (default 30 minutes) and deletes files older than
-// `intervals[1]` (default 24 hours). Calling StartJanitor a second time
-// stops the previous janitor before starting the new one.
+// `intervals[1]` (default 24 hours). Calling StartJanitor again on the same
+// uploader stops its previous janitor first; another uploader's (another
+// app's) keeps running.
 //
 // Intended for sweeping the temp-upload directory of abandoned pending
 // files. Do not point it at a directory containing files you want to keep.
@@ -41,13 +34,13 @@ func (l *LocalFileUploader) StartJanitor(path string, intervals ...time.Duration
 		maxAge = DEFAULT_MAX_AGE
 	}
 
-	janitorMu.Lock()
-	if janitorStop != nil {
-		close(janitorStop)
+	l.janitorMu.Lock()
+	if l.janitorStop != nil {
+		close(l.janitorStop)
 	}
 	stop := make(chan struct{})
-	janitorStop = stop
-	janitorMu.Unlock()
+	l.janitorStop = stop
+	l.janitorMu.Unlock()
 
 	ticker := time.NewTicker(interval)
 	go func() {
@@ -64,14 +57,15 @@ func (l *LocalFileUploader) StartJanitor(path string, intervals ...time.Duration
 	return l
 }
 
-// StopJanitor halts the background cleanup goroutine started by
-// StartJanitor, if one is running. Safe to call when no janitor is active.
-func StopJanitor() {
-	janitorMu.Lock()
-	defer janitorMu.Unlock()
-	if janitorStop != nil {
-		close(janitorStop)
-		janitorStop = nil
+// StopJanitor halts the background cleanup goroutine the uploader's
+// StartJanitor started, if one is running. Safe to call when no janitor is
+// active.
+func (l *LocalFileUploader) StopJanitor() {
+	l.janitorMu.Lock()
+	defer l.janitorMu.Unlock()
+	if l.janitorStop != nil {
+		close(l.janitorStop)
+		l.janitorStop = nil
 	}
 }
 
