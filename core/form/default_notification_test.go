@@ -16,18 +16,13 @@ import (
 )
 
 func TestDefaultFormSuccessNotification(t *testing.T) {
-	t.Cleanup(func() { form.SetDefaultFormSuccessNotification(nil) })
-
 	defaults.RegisterDefaultViews()
-	form.SetDefaultFormSuccessNotification(notification.New("Saved").Success())
+	saved := notification.New("Saved").Success()
 
-	// newContext is a submit in a request that carries broker, as an app's
-	// requests carry its own.
+	// newContext is a submit in a request of an app whose broker is broker
+	// and whose forms send saved by default.
 	newContext := func(broker *sse.Broker) *ctxform.FormSubmit[TestForm] {
-		ctx := basicEmptyCtx()
-		ctx.Request.AddCookie(&http.Cookie{Name: apptest.Config().AnonCookieName(), Value: "form-action-session"})
-		ctx.Request = ctx.Request.WithContext(sse.NewContext(ctx.Request.Context(), broker))
-		return ctx
+		return submitInApp(broker, saved)
 	}
 
 	t.Run("sends after an action without an AfterAction hook", func(t *testing.T) {
@@ -140,4 +135,48 @@ func TestDefaultFormSuccessNotification(t *testing.T) {
 			t.Fatalf("expected only the manually sent notification, got %d", len(broker.Notifier))
 		}
 	})
+}
+
+// submitInApp is a submit in a request of an app whose broker is broker and
+// whose forms send success by default (nil: none), as the app's requests
+// carry them.
+func submitInApp(broker *sse.Broker, success *notification.Notification) *ctxform.FormSubmit[TestForm] {
+	ctx := basicEmptyCtx()
+	ctx.Request.AddCookie(&http.Cookie{Name: apptest.Config().AnonCookieName(), Value: "form-action-session"})
+	requestContext := sse.NewContext(ctx.Request.Context(), broker)
+	ctx.Request = ctx.Request.WithContext(form.NewSuccessNotificationContext(requestContext, success))
+	return ctx
+}
+
+// The default success notification was one package variable, which the app
+// that set one last replaced. An app's requests carry its own.
+func TestEachAppsFormsSendItsOwnSuccessNotification(t *testing.T) {
+	defaults.RegisterDefaultViews()
+	submit := func(success *notification.Notification) *sse.Broker {
+		broker := sse.NewBroker()
+		ctx := submitInApp(broker, success)
+		definition := form.New[TestForm](driver).Action(func(*ctxform.FormSubmit[TestForm]) error { return nil })
+		manager := newLifecycleManager(definition.Resolve(ctx), nil, ctx, options.NewIgnoreAllFieldValidation())
+		if _, err := manager.RunActionLifecycle(); err != nil {
+			t.Fatal(err)
+		}
+		return broker
+	}
+
+	north, south := notification.New("North saved").Success(), notification.New("South saved").Success()
+	for _, app := range []struct {
+		title   string
+		success *notification.Notification
+	}{{"North saved", north}, {"South saved", south}} {
+		broker := submit(app.success)
+		if len(broker.Notifier) != 1 {
+			t.Fatalf("%s: %d notifications, want 1", app.title, len(broker.Notifier))
+		}
+		if message := <-broker.Notifier; !strings.Contains(message.Content, app.title) {
+			t.Fatalf("an app whose default is %q sent %q", app.title, message.Content)
+		}
+	}
+	if broker := submit(nil); len(broker.Notifier) != 0 {
+		t.Fatal("an app without a default sent one")
+	}
 }

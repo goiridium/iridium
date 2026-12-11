@@ -200,7 +200,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] The translations of validation rules Iridium doesn't have (`validation.required_if`, `validation.confirmed`, `validation.uuid` and the like) are removed (RU18). **Migration:** a custom rule that used one returns its own message, or the app adds the key to its own translator's catalog.
 - [ ] `ctxrules.ICtxRule` has a `GetRequest() *http.Request` method, so a rule reaches the request it validates; `ctxrules.Context(ctx)` returns that request's context for a rule's queries (context.Background() outside a request). **Migration:** None, unless the app implements `ICtxRule` itself (a test fake): add `GetRequest`. (Core redesign)
 
-## Forms and fields (70)
+## Forms and fields (71)
 
 - [ ] `WizardResolvable.Schema` panics at boot on a child that is not a wizard step (FM17). **Migration:** Wrap the fields in a `WizardStep(...)`; they were never rendered before. (Round 1)
 - [ ] Removed `GetGridClasses`/`GetSpanClasses` from `CardConcrete` and `FieldSetConcrete` (FM18). **Migration:** Use `fieldUtil.BuildGridColsClass` / `fieldUtil.BuildColumnSpanAttrs`. (Round 1)
@@ -272,6 +272,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] The display fields' `State`, `StateArr`, `Format` and `URL` are renamed `StateFn`, `StateArrFn`, `FormatFn` and `URLFn`, the form's `SubmitButton` `SubmitButtonFn`, and the pages' `View` `ViewFn` (FM208). **Migration:** Rename the calls (the compiler lists them); a display field's `.State(` becomes `.StateFn(`, `.Format(` `.FormatFn(`, `.URL(` `.URLFn(`, a form's `.SubmitButton(` `.SubmitButtonFn(` and a page's `.View(` `.ViewFn(`. (Owner request)
 - [ ] `core/field/components` is now `core/field/fields`, `package fields` (FM209). **Migration:** Change the import to `github.com/goiridium/iridium/core/field/fields` and the `components.` qualifier on fields to `fields.`, or drop the alias the app gave the package; run `go generate` so generated alias files import the new path. A local variable named `fields` hides the package in its scope: rename it. (Owner request)
 - [ ] `form.Encoder` and `form.Decoder` are removed, and `form.ParseTypeToValues` and `FormValuesToType` take a context first: a model's times are written and read in the `TimeZone` of its app. **Migration:** Pass the request's context (`ctxbase.RequestContext(ctx)` from an Iridium context). (Core redesign)
+- [ ] `form.SetDefaultFormSuccessNotification` is removed: the app's default (`app.DefaultFormSuccessNotification(n)`) travels with its requests, so two apps keep their own. **Migration:** Set it on the app. (Core redesign)
 
 ## Drivers (20)
 

@@ -23,6 +23,7 @@ type IridiumApp struct {
 	StandalonePages        []page.IPage
 	Config                 *config.IridiumConfig
 	persistedNotifications notification.PersistedCentre
+	formSuccess            *notification.Notification
 	broker                 *sse.Broker
 	initialized            bool
 	routeObserver          func(string)
@@ -39,7 +40,6 @@ func NewApp(cfgs ...*config.IridiumConfig) *IridiumApp {
 		Panels:          make([]*panel.Panel, 0),
 		StandalonePages: make([]page.IPage, 0),
 	}
-	form.SetDefaultFormSuccessNotification(nil)
 	if err := cfg.Validate(); err != nil {
 		panic(err.Error())
 	}
@@ -76,14 +76,16 @@ func logEnvironment(cfg *config.IridiumConfig) {
 	logger.Warn("Iridium is running with development settings (AppEnv %s): session cookies are not Secure over plain HTTP,%s and registered assets are not cached. Leave AppEnv unset (EnvProduction) for a deployment.", cfg.AppEnv, asserts)
 }
 
-// Context returns ctx carrying the app: its config, its broker and its
-// notification centre, for code outside its requests (a job, a goroutine)
-// that sends or persists notifications or renders with the app's settings.
-// The app's requests carry it already.
+// Context returns ctx carrying the app: its config, its broker, its
+// notification centre and its forms' default success notification, for code
+// outside its requests (a job, a goroutine) that sends or persists
+// notifications or renders with the app's settings. The app's requests carry
+// it already.
 func (app *IridiumApp) Context(ctx context.Context) context.Context {
 	ctx = config.NewContext(ctx, app.Config)
 	ctx = sse.NewContext(ctx, app.broker)
-	return notification.NewCentreContext(ctx, app.persistedNotifications)
+	ctx = notification.NewCentreContext(ctx, app.persistedNotifications)
+	return form.NewSuccessNotificationContext(ctx, app.formSuccess)
 }
 
 // Broker is the app's SSE broker, which its panels share: tell the pages open
@@ -118,7 +120,7 @@ func (app *IridiumApp) PersistedNotifications(centre notification.PersistedCentr
 // DefaultFormSuccessNotification sets the notification sent after successful
 // form actions that do not override or disable it on the form.
 func (app *IridiumApp) DefaultFormSuccessNotification(value *notification.Notification) *IridiumApp {
-	form.SetDefaultFormSuccessNotification(value)
+	app.formSuccess = value
 	return app
 }
 

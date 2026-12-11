@@ -12,6 +12,7 @@ import (
 	goform "github.com/go-playground/form"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/field"
@@ -1355,7 +1356,7 @@ func (flm *formLifecycle) runPreparedActionLifecycle() (*field.FormResolutionRes
 	if !flm.SuccessNotificationDisabled {
 		successNotification := flm.SuccessNotification
 		if successNotification == nil {
-			successNotification = getDefaultFormSuccessNotification()
+			successNotification = defaultSuccessNotification(ctxbase.RequestContext(flm.FormCtx.Custom))
 		}
 		if successNotification != nil {
 			successNotification.Send(flm.FormCtx.Custom)
