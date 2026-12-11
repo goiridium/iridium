@@ -211,7 +211,7 @@ The alias generator writes short, typed helpers for one struct into its package:
 |---|---|
 | `AppName`, `AppIcon`, `AppLocale`, `TimeZone` | Branding, language and the zone time fields show |
 | `AppKey`, `AppEncryptionKey` | Required. Sign and encrypt cookies and form checkpoints. Rotating `AppKey` signs everyone out |
-| `AppEnv` | `config.EnvDevelopment` or `config.EnvTest` relax the defaults; unset (`EnvProduction`) is production. `config.ParseEnv` reads development, dev, local, test or production |
+| `AppEnv` | `config.EnvDevelopment` or `config.EnvTest` relax the defaults; unset (`EnvProduction`) is production. `config.ParseEnv` reads development, dev, local, test, testing, staging or production (`EnvStaging` keeps the production defaults) |
 | `AppHost`, `AppPort` | Where `Serve` listens. In production a busy port is an error |
 | `Guard` | Says who a request's user is: `sessionguard.New(users)`, or your own (see Authentication) |
 | `CSPMode` | Strict Content Security Policy with nonces. Needs `middleware.SecurityHeadersCSP` in place of `SecurityHeaders` |

@@ -13,32 +13,42 @@ const (
 	EnvDevelopment
 	// EnvTest relaxes them as EnvDevelopment does, for an app's tests.
 	EnvTest
+	// EnvStaging keeps every safety default, as EnvProduction does, for a
+	// deployment that rehearses production: the app (an ErrorReporter, a
+	// banner) can tell the two apart.
+	EnvStaging
 )
 
-// ParseEnv reads an environment name, as an app reads APP_ENV, in any case:
-// "development", "dev" and "local" give EnvDevelopment, "test" gives EnvTest,
-// and "production", "prod" or nothing give EnvProduction. ok is false for any
-// other name, which gives EnvProduction too.
+// ParseEnv reads an environment name, as an app reads APP_ENV, in any case,
+// with the names other frameworks give them (Laravel's local and testing):
+// "development", "dev" and "local" give EnvDevelopment, "test" and "testing"
+// EnvTest, "staging" and "stage" EnvStaging, and "production", "prod" or
+// nothing EnvProduction. ok is false for any other name, which gives
+// EnvProduction too.
 func ParseEnv(name string) (env Env, ok bool) {
 	switch strings.ToLower(strings.TrimSpace(name)) {
 	case "development", "dev", "local":
 		return EnvDevelopment, true
-	case "test":
+	case "test", "testing":
 		return EnvTest, true
+	case "staging", "stage":
+		return EnvStaging, true
 	case "production", "prod", "":
 		return EnvProduction, true
 	}
 	return EnvProduction, false
 }
 
-// String returns the environment's name: "production", "development" or
-// "test".
+// String returns the environment's name: "production", "development",
+// "test" or "staging".
 func (e Env) String() string {
 	switch e {
 	case EnvDevelopment:
 		return "development"
 	case EnvTest:
 		return "test"
+	case EnvStaging:
+		return "staging"
 	}
 	return "production"
 }

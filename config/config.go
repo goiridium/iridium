@@ -68,7 +68,7 @@ type IridiumConfig struct {
 	// EnableInternalAsserts), static assets are not cached, and no
 	// Strict-Transport-Security header is sent. EnvProduction, the zero value,
 	// keeps them, so an app that never sets AppEnv runs with production
-	// settings. Read it from the environment with ParseEnv
+	// settings, as EnvStaging does. Read it from the environment with ParseEnv
 	// (os.Getenv("APP_ENV")). Iridium logs a warning at startup while it runs
 	// with development settings.
 	AppEnv Env
