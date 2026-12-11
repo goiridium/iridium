@@ -36,6 +36,9 @@ const (
 // Iridium's session cookie.
 type Guard struct {
 	users user.Provider
+	// limits counts the failed sign-ins through this guard, so each app
+	// (each guard) keeps its own.
+	limits loginLimits
 }
 
 var _ guard.PasswordGuard = (*Guard)(nil)

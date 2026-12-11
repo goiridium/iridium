@@ -226,7 +226,7 @@ func TestLoginThrottleCapsConcurrentPasswordChecks(t *testing.T) {
 		}()
 	}
 	for {
-		if _, slots := loginState(); len(slots) == 2 {
+		if _, slots := appGuard().loginState(config.Config); len(slots) == 2 {
 			break
 		}
 		time.Sleep(time.Millisecond)
@@ -293,3 +293,22 @@ func TestConcurrentPasswordChecksAreCappedOnlyOutsideDevelopment(t *testing.T) {
 }
 
 var _ user.WithPassword = (*loginTestUser)(nil)
+
+// The failure counts were the process's: one app's failed sign-ins blocked
+// the same account and address in another app (another test) until its
+// config was set up again. Each guard keeps its own.
+func TestEachGuardCountsItsOwnFailures(t *testing.T) {
+	throttledApp(t, config.LoginThrottle{MaxFailures: 2})
+	ada := &loginTestUser{id: "1", identifier: "ada@example.com", passwordHash: "right"}
+	failTimes(t, 2, "203.0.113.70:1", "ada@example.com")
+	if err := signInFrom("203.0.113.70:1", "ada@example.com", "right"); !errors.Is(err, guard.ErrTooManyAttempts) {
+		t.Fatalf("the blocked pair signed in: %v", err)
+	}
+
+	other := New(accounts(ada))
+	request := httptest.NewRequest("POST", "http://localhost/admin/login", nil)
+	request.RemoteAddr = "203.0.113.70:1"
+	if _, err := other.Login(httptest.NewRecorder(), request, "ada@example.com", "right"); err != nil {
+		t.Fatalf("another app's guard refused the pair the first one blocked: %v", err)
+	}
+}

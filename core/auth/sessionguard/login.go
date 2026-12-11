@@ -42,7 +42,7 @@ func (g *Guard) Login(w http.ResponseWriter, r *http.Request, identifier, secret
 		}
 	}()
 
-	allowed, done := beginLogin(r, identifier)
+	allowed, done := g.beginLogin(r, identifier)
 	if !allowed {
 		return nil, guard.ErrTooManyAttempts
 	}
@@ -107,7 +107,7 @@ func (g *Guard) checkCredentials(r *http.Request, identifier, secret string) (us
 		return nil, g.refuse(r)
 	}
 	hash := withPassword.GetPasswordHash()
-	matches, err := passwordMatches(r, []byte(hash), secret)
+	matches, err := g.passwordMatches(r, []byte(hash), secret)
 	if err != nil {
 		return nil, err
 	}
@@ -117,14 +117,14 @@ func (g *Guard) checkCredentials(r *http.Request, identifier, secret string) (us
 	if u.GetID() == "" {
 		return nil, guard.ErrNoID
 	}
-	_ = withPasswordCheck(r, func() { g.rehash(r.Context(), u, hash, secret) })
+	_ = g.withPasswordCheck(r, func() { g.rehash(r.Context(), u, hash, secret) })
 	return u, nil
 }
 
 // refuse checks the dummy hash, as a sign-in for an account would, and
 // answers guard.ErrInvalidCredentials.
 func (g *Guard) refuse(r *http.Request) error {
-	if _, err := passwordMatches(r, dummyHash(), "wrong"); err != nil {
+	if _, err := g.passwordMatches(r, dummyHash(), "wrong"); err != nil {
 		return err
 	}
 	return guard.ErrInvalidCredentials
@@ -148,9 +148,9 @@ func (g *Guard) rehash(ctx context.Context, u user.IUser, hash, secret string) {
 }
 
 // passwordMatches compares secret with hash once a password check may run.
-func passwordMatches(r *http.Request, hash []byte, secret string) (bool, error) {
+func (g *Guard) passwordMatches(r *http.Request, hash []byte, secret string) (bool, error) {
 	var matches bool
-	err := withPasswordCheck(r, func() {
+	err := g.withPasswordCheck(r, func() {
 		matches = compareHashAndPassword(hash, []byte(secret)) == nil
 	})
 	return matches, err
@@ -164,48 +164,43 @@ var compareHashAndPassword = bcrypt.CompareHashAndPassword
 // password before it is refused.
 const maxPasswordCheckWait = 10 * time.Second
 
-// loginLimits holds the failure counts and the password-check slots of the
-// config they were made for.
-var loginLimits struct {
+// loginLimits are the failure counts and the password-check slots of the
+// sign-ins through one guard.
+type loginLimits struct {
 	mu      sync.Mutex
-	config  *config.IridiumConfig
 	limiter *throttle.Limiter
 	slots   chan struct{}
 }
 
-// loginState returns the failure counts and the password-check slots (nil
-// when checks are not capped) for the current config. Another config (an app
-// set up again, as tests do) starts both over.
-func loginState() (*throttle.Limiter, chan struct{}) {
-	loginLimits.mu.Lock()
-	defer loginLimits.mu.Unlock()
-	cfg := config.Config
-	if loginLimits.limiter == nil || loginLimits.config != cfg {
-		loginLimits.config = cfg
-		loginLimits.limiter = throttle.New()
-		loginLimits.slots = nil
+// loginState returns the guard's failure counts and its password-check slots
+// (nil when cfg doesn't cap checks).
+func (g *Guard) loginState(cfg *config.IridiumConfig) (*throttle.Limiter, chan struct{}) {
+	g.limits.mu.Lock()
+	defer g.limits.mu.Unlock()
+	if g.limits.limiter == nil {
+		g.limits.limiter = throttle.New()
 	}
 	size := cfg.GetLoginThrottle().MaxConcurrentChecks
 	switch {
 	case size <= 0:
-		loginLimits.slots = nil
-	case cap(loginLimits.slots) != size:
+		g.limits.slots = nil
+	case cap(g.limits.slots) != size:
 		// Checks holding a slot of the old channel give it back there.
-		loginLimits.slots = make(chan struct{}, size)
+		g.limits.slots = make(chan struct{}, size)
 	}
-	return loginLimits.limiter, loginLimits.slots
+	return g.limits.limiter, g.limits.slots
 }
 
 // beginLogin reserves a sign-in for identifier from the request's client
 // against the failure limits, and reports whether it may go ahead. The limits
 // are off in development and when LoginThrottle.Disabled is set.
-func beginLogin(r *http.Request, identifier string) (bool, func(throttle.Outcome)) {
+func (g *Guard) beginLogin(r *http.Request, identifier string) (bool, func(throttle.Outcome)) {
 	cfg := config.Config
 	limits := cfg.GetLoginThrottle()
 	if cfg.IsDevelopment() || limits.Disabled {
 		return true, func(throttle.Outcome) {}
 	}
-	limiter, _ := loginState()
+	limiter, _ := g.loginState(cfg)
 	var trustedProxies []netip.Prefix
 	if cfg != nil {
 		trustedProxies = cfg.TrustedProxies
@@ -235,12 +230,13 @@ func identifierKey(identifier string) string {
 // checks are running. It gives up with guard.ErrTooManyAttempts after
 // maxPasswordCheckWait, or with the request's error when the client has gone.
 // In development checks are not capped, as sign-ins aren't limited there.
-func withPasswordCheck(r *http.Request, check func()) error {
-	if config.Config.IsDevelopment() {
+func (g *Guard) withPasswordCheck(r *http.Request, check func()) error {
+	cfg := config.Config
+	if cfg.IsDevelopment() {
 		check()
 		return nil
 	}
-	_, slots := loginState()
+	_, slots := g.loginState(cfg)
 	if slots == nil {
 		check()
 		return nil
