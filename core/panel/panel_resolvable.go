@@ -140,7 +140,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	if a.persistedNotifications != nil {
 		ctx := ctxbase.NewContext(r, w)
 		if account, ok := ctx.User(); ok {
-			count, err := a.persistedNotifications.UnreadCount(account.GetID())
+			count, err := a.persistedNotifications.UnreadCount(r.Context(), account.GetID())
 			if err != nil {
 				logger.Error("persisted notification count failed: %v", err)
 			} else {

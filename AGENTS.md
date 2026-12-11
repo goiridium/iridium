@@ -596,8 +596,8 @@ notification.New("Export ready").Info().SendTo(users...)
 
 `Send(ctx)` reaches the current user or browser; `SendTo` reaches signed-in users, from anywhere, including
 background code. For a notification centre that keeps them, give the app a store with
-`PersistedNotifications(...)` and call `Persist(recipients...)`. A user model implementing
-`user.NotificationPositionProvider` chooses where that user's toasts appear.
+`PersistedNotifications(...)` and call `Persist(ctx, recipients...)` with the request's or job's context. A user
+model implementing `user.NotificationPositionProvider` chooses where that user's toasts appear.
 
 ### Live updates from background code
 

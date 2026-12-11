@@ -1,6 +1,7 @@
 package panel
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -58,12 +59,12 @@ func (a *Panel) persistedNotificationList(w http.ResponseWriter, r *http.Request
 	if !ok {
 		return
 	}
-	records, err := a.persistedNotifications.List(userID, notification.DefaultPersistedLimit)
+	records, err := a.persistedNotifications.List(r.Context(), userID, notification.DefaultPersistedLimit)
 	if err != nil {
 		i18n.Error(r.Context(), w, "errors.notifications_load", http.StatusInternalServerError)
 		return
 	}
-	total, err := a.persistedNotifications.Count(userID)
+	total, err := a.persistedNotifications.Count(r.Context(), userID)
 	if err != nil {
 		i18n.Error(r.Context(), w, "errors.notifications_count", http.StatusInternalServerError)
 		return
@@ -84,7 +85,7 @@ func (a *Panel) persistedNotificationCount(w http.ResponseWriter, r *http.Reques
 	if !ok {
 		return
 	}
-	count, err := a.persistedNotifications.UnreadCount(userID)
+	count, err := a.persistedNotifications.UnreadCount(r.Context(), userID)
 	if err != nil {
 		i18n.Error(r.Context(), w, "errors.notifications_count", http.StatusInternalServerError)
 		return
@@ -93,8 +94,8 @@ func (a *Panel) persistedNotificationCount(w http.ResponseWriter, r *http.Reques
 }
 
 func (a *Panel) persistedNotificationMarkRead(w http.ResponseWriter, r *http.Request) {
-	a.persistedNotificationMutation(w, r, func(userID uint) error {
-		return a.persistedNotifications.MarkRead(userID, r.PathValue("id"))
+	a.persistedNotificationMutation(w, r, func(ctx context.Context, userID uint) error {
+		return a.persistedNotifications.MarkRead(ctx, userID, r.PathValue("id"))
 	})
 }
 
@@ -103,8 +104,8 @@ func (a *Panel) persistedNotificationMarkAllRead(w http.ResponseWriter, r *http.
 }
 
 func (a *Panel) persistedNotificationDelete(w http.ResponseWriter, r *http.Request) {
-	a.persistedNotificationMutation(w, r, func(userID uint) error {
-		return a.persistedNotifications.Delete(userID, r.PathValue("id"))
+	a.persistedNotificationMutation(w, r, func(ctx context.Context, userID uint) error {
+		return a.persistedNotifications.Delete(ctx, userID, r.PathValue("id"))
 	})
 }
 
@@ -112,12 +113,12 @@ func (a *Panel) persistedNotificationDeleteAll(w http.ResponseWriter, r *http.Re
 	a.persistedNotificationMutation(w, r, a.persistedNotifications.DeleteAll)
 }
 
-func (a *Panel) persistedNotificationMutation(w http.ResponseWriter, r *http.Request, mutate func(uint) error) {
+func (a *Panel) persistedNotificationMutation(w http.ResponseWriter, r *http.Request, mutate func(context.Context, uint) error) {
 	userID, ok := persistedNotificationUserID(w, r)
 	if !ok {
 		return
 	}
-	if err := mutate(userID); err != nil {
+	if err := mutate(r.Context(), userID); err != nil {
 		if errors.Is(err, notification.ErrPersistedNotificationNotFound) {
 			i18n.Error(r.Context(), w, "errors.notification_not_found", http.StatusNotFound)
 			return

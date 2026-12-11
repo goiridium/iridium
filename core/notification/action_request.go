@@ -46,7 +46,7 @@ func notificationActionContextFromRequest[T any](w http.ResponseWriter, r *http.
 	}
 	notificationID := r.URL.Query().Get("notification")
 	actionID := r.URL.Query().Get("action")
-	record, err := centre.Get(account.GetID(), notificationID)
+	record, err := centre.Get(r.Context(), account.GetID(), notificationID)
 	if err != nil {
 		return nil, err
 	}

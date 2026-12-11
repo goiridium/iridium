@@ -150,7 +150,7 @@ func main() {
 				return
 			}
 		}
-		if err := persistedCentre.DeleteAll(1); err != nil {
+		if err := persistedCentre.DeleteAll(r.Context(), 1); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
@@ -195,7 +195,7 @@ func main() {
 	})))
 	mux.HandleFunc("POST /e2e/persisted-notifications", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("reset") == "true" {
-			if err := persistedCentre.DeleteAll(1); err != nil {
+			if err := persistedCentre.DeleteAll(r.Context(), 1); err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
 			}
@@ -206,7 +206,7 @@ func main() {
 		if title == "" {
 			title = "Persisted notification"
 		}
-		if err := notification.New(title).Description(r.URL.Query().Get("description")).Persist(e2eUser{id: 1}); err != nil {
+		if err := notification.New(title).Description(r.URL.Query().Get("description")).Persist(r.Context(), e2eUser{id: 1}); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}

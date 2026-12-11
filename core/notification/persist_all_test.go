@@ -74,7 +74,7 @@ func TestPersistPingsOnlyItsRecipients(t *testing.T) {
 		return &notification.Record{}
 	}))
 	t.Cleanup(func() { notification.SetPersistedCentre(nil) })
-	if err := notification.New("Shift swapped").Persist(persistedTestUser{id: 1}, persistedTestUser{id: 2}); err != nil {
+	if err := notification.New("Shift swapped").Persist(t.Context(), persistedTestUser{id: 1}, persistedTestUser{id: 2}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -92,5 +92,38 @@ func TestPersistPingsOnlyItsRecipients(t *testing.T) {
 	case line := <-carol:
 		t.Fatalf("a user who received nothing was pinged: %s", line)
 	case <-time.After(300 * time.Millisecond):
+	}
+}
+
+type persistContextKey struct{}
+
+// persistContextStore is the slice store, noting the value the context of
+// each write carries.
+type persistContextStore struct {
+	*slicestore.Store[*notification.Record]
+	seen []any
+}
+
+func (s *persistContextStore) CreateMany(ctx stdcontext.Context, records []*notification.Record) error {
+	s.seen = append(s.seen, ctx.Value(persistContextKey{}))
+	return s.Store.CreateMany(ctx, records)
+}
+
+// Persist writes through the store in the context it is given, so a job or a
+// request that persists a notification keeps its own database and deadline.
+func TestPersistWritesInTheCallersContext(t *testing.T) {
+	var records []*notification.Record
+	store := &persistContextStore{Store: slicestore.New(&records, nil)}
+	notification.SetPersistedCentre(notification.NewPersistedCentre[*notification.Record](store, func() *notification.Record {
+		return &notification.Record{}
+	}))
+	t.Cleanup(func() { notification.SetPersistedCentre(nil) })
+
+	ctx := stdcontext.WithValue(t.Context(), persistContextKey{}, "the caller's")
+	if err := notification.New("Shift swapped").Persist(ctx, persistedTestUser{id: 1}); err != nil {
+		t.Fatal(err)
+	}
+	if len(store.seen) != 1 || store.seen[0] != "the caller's" || len(records) != 1 {
+		t.Fatalf("store saw %v and holds %d records, want the caller's context and one record", store.seen, len(records))
 	}
 }

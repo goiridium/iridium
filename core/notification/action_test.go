@@ -37,25 +37,33 @@ type notificationActionCentre struct {
 	record *Record
 }
 
-func (c *notificationActionCentre) Persist(value *Notification, recipient user.IUser) error {
+func (c *notificationActionCentre) Persist(_ context.Context, value *Notification, recipient user.IUser) error {
 	return nil
 }
-func (c *notificationActionCentre) PersistAll(value *Notification, recipients ...user.IUser) error {
+func (c *notificationActionCentre) PersistAll(_ context.Context, value *Notification, recipients ...user.IUser) error {
 	return nil
 }
-func (c *notificationActionCentre) List(userID uint, limit int) ([]PersistedModel, error) {
+func (c *notificationActionCentre) List(_ context.Context, userID uint, limit int) ([]PersistedModel, error) {
 	if c.record.UserID == userID {
 		return []PersistedModel{c.record}, nil
 	}
 	return nil, nil
 }
-func (c *notificationActionCentre) Count(userID uint) (int64, error)       { return 1, nil }
-func (c *notificationActionCentre) UnreadCount(userID uint) (int64, error) { return 1, nil }
-func (c *notificationActionCentre) MarkRead(userID uint, id string) error  { return nil }
-func (c *notificationActionCentre) MarkAllRead(userID uint) error          { return nil }
-func (c *notificationActionCentre) Delete(userID uint, id string) error    { return nil }
-func (c *notificationActionCentre) DeleteAll(userID uint) error            { return nil }
-func (c *notificationActionCentre) Get(userID uint, id string) (PersistedModel, error) {
+func (c *notificationActionCentre) Count(_ context.Context, userID uint) (int64, error) {
+	return 1, nil
+}
+func (c *notificationActionCentre) UnreadCount(_ context.Context, userID uint) (int64, error) {
+	return 1, nil
+}
+func (c *notificationActionCentre) MarkRead(_ context.Context, userID uint, id string) error {
+	return nil
+}
+func (c *notificationActionCentre) MarkAllRead(_ context.Context, userID uint) error { return nil }
+func (c *notificationActionCentre) Delete(_ context.Context, userID uint, id string) error {
+	return nil
+}
+func (c *notificationActionCentre) DeleteAll(_ context.Context, userID uint) error { return nil }
+func (c *notificationActionCentre) Get(_ context.Context, userID uint, id string) (PersistedModel, error) {
 	if c.record.UserID != userID || c.record.ID != id {
 		return nil, ErrPersistedNotificationNotFound
 	}

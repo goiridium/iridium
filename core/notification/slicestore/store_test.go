@@ -19,15 +19,15 @@ func TestListedRecordsDoNotChangeUnderTheReader(t *testing.T) {
 	}
 	store := slicestore.New(&records, nil)
 
-	listed, err := store.List(7, 10)
+	listed, err := store.List(t.Context(), 7, 10)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := store.Get(7, "1")
+	got, err := store.Get(t.Context(), 7, "1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := store.MarkRead(7, "1", time.Now()); err != nil {
+	if err := store.MarkRead(t.Context(), 7, "1", time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	for _, record := range append(listed, got) {
@@ -35,7 +35,7 @@ func TestListedRecordsDoNotChangeUnderTheReader(t *testing.T) {
 			t.Fatal("a record handed to a reader changed when the store marked it read")
 		}
 	}
-	if unread, _ := store.UnreadCount(7); unread != 1 {
+	if unread, _ := store.UnreadCount(t.Context(), 7); unread != 1 {
 		t.Fatalf("the store lost the read mark: %d unread, want 1", unread)
 	}
 }
@@ -53,11 +53,11 @@ func TestListingWhileMarkingReadIsRaceFree(t *testing.T) {
 	go func() {
 		defer wg.Done()
 		for range 200 {
-			_ = store.MarkRead(7, "2", time.Now())
+			_ = store.MarkRead(t.Context(), 7, "2", time.Now())
 		}
 	}()
 	for range 200 {
-		page, _ := store.List(7, 10)
+		page, _ := store.List(t.Context(), 7, 10)
 		for _, record := range page {
 			_ = record.GetNotificationReadAt()
 		}

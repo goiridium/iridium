@@ -39,7 +39,7 @@ func TestPersistedNotificationLifecycle(t *testing.T) {
 		Description("The evening schedule is ready.").
 		Success().
 		Actions(notification.ActionInvocation{ID: "view", Key: "view-schedule"}).
-		Persist(recipient)
+		Persist(t.Context(), recipient)
 	if err != nil {
 		t.Fatalf("persist notification: %v", err)
 	}
@@ -60,21 +60,21 @@ func TestPersistedNotificationLifecycle(t *testing.T) {
 		t.Fatal("expected custom model fields from the factory to survive")
 	}
 
-	count, err := centre.UnreadCount(7)
+	count, err := centre.UnreadCount(t.Context(), 7)
 	if err != nil || count != 1 {
 		t.Fatalf("expected one unread notification, count=%d err=%v", count, err)
 	}
-	total, err := centre.Count(7)
+	total, err := centre.Count(t.Context(), 7)
 	if err != nil || total != 1 {
 		t.Fatalf("expected one notification, count=%d err=%v", total, err)
 	}
-	if err := centre.MarkRead(7, record.GetNotificationID()); err != nil {
+	if err := centre.MarkRead(t.Context(), 7, record.GetNotificationID()); err != nil {
 		t.Fatalf("mark read: %v", err)
 	}
 	if record.GetNotificationReadAt() == nil {
 		t.Fatal("expected notification to be marked read")
 	}
-	if err := centre.Delete(7, record.GetNotificationID()); err != nil {
+	if err := centre.Delete(t.Context(), 7, record.GetNotificationID()); err != nil {
 		t.Fatalf("delete: %v", err)
 	}
 	if len(records) != 0 {
@@ -84,7 +84,7 @@ func TestPersistedNotificationLifecycle(t *testing.T) {
 
 func TestPersistedNotificationRequiresConfigurationAndRecipient(t *testing.T) {
 	notification.SetPersistedCentre(nil)
-	if err := notification.New("test").Persist(persistedTestUser{id: 1}); !errors.Is(err, notification.ErrPersistedNotificationsDisabled) {
+	if err := notification.New("test").Persist(t.Context(), persistedTestUser{id: 1}); !errors.Is(err, notification.ErrPersistedNotificationsDisabled) {
 		t.Fatalf("expected disabled error, got %v", err)
 	}
 
@@ -94,15 +94,15 @@ func TestPersistedNotificationRequiresConfigurationAndRecipient(t *testing.T) {
 	})
 	notification.SetPersistedCentre(centre)
 	t.Cleanup(func() { notification.SetPersistedCentre(nil) })
-	if err := notification.New("test").Persist(nil); !errors.Is(err, notification.ErrPersistedNotificationRecipient) {
+	if err := notification.New("test").Persist(t.Context(), nil); !errors.Is(err, notification.ErrPersistedNotificationRecipient) {
 		t.Fatalf("expected recipient error, got %v", err)
 	}
 	// A user lookup can hand back a typed nil, whose GetID panicked.
 	var missing *persistedTestUser
-	if err := notification.New("test").Persist(missing); !errors.Is(err, notification.ErrPersistedNotificationRecipient) {
+	if err := notification.New("test").Persist(t.Context(), missing); !errors.Is(err, notification.ErrPersistedNotificationRecipient) {
 		t.Fatalf("expected recipient error for a typed nil, got %v", err)
 	}
-	if err := notification.New("test").Persist(persistedTestUser{id: 1}, missing); !errors.Is(err, notification.ErrPersistedNotificationRecipient) {
+	if err := notification.New("test").Persist(t.Context(), persistedTestUser{id: 1}, missing); !errors.Is(err, notification.ErrPersistedNotificationRecipient) {
 		t.Fatalf("expected recipient error for a typed nil in Persist, got %v", err)
 	}
 	if len(records) != 0 {
@@ -119,7 +119,7 @@ func TestPersistedNotificationPersistsForAllUniqueRecipients(t *testing.T) {
 	notification.SetPersistedCentre(centre)
 	t.Cleanup(func() { notification.SetPersistedCentre(nil) })
 
-	err := notification.New("System maintenance").Warning().Persist(
+	err := notification.New("System maintenance").Warning().Persist(t.Context(),
 		persistedTestUser{id: 7},
 		persistedTestUser{id: 8},
 		persistedTestUser{id: 7},
@@ -152,7 +152,7 @@ func TestPersistedNotificationPersistAllValidatesBeforeWriting(t *testing.T) {
 	notification.SetPersistedCentre(centre)
 	t.Cleanup(func() { notification.SetPersistedCentre(nil) })
 
-	err := notification.New("test").Persist(persistedTestUser{id: 1}, nil)
+	err := notification.New("test").Persist(t.Context(), persistedTestUser{id: 1}, nil)
 	if !errors.Is(err, notification.ErrPersistedNotificationRecipient) {
 		t.Fatalf("expected recipient error, got %v", err)
 	}
@@ -169,7 +169,7 @@ func TestPersistedNotificationListIsNewestFirstAndLimited(t *testing.T) {
 		{ID: "newer", UserID: 1, CreatedAt: now},
 	}
 	store := slicestore.New(&records, nil)
-	got, err := store.List(1, 1)
+	got, err := store.List(t.Context(), 1, 1)
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}
