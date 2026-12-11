@@ -166,7 +166,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `core/table/action` is now `core/table/tableactions`, `package tableactions` (T75). **Migration:** Change the import to `github.com/goiridium/iridium/core/table/tableactions`, drop the `tableAction` alias and write `tableactions.` for the table's actions; run `go generate` so generated alias files import the new path. (Owner request)
 - [ ] Column and filter constructors drop the repeated noun: `columns.NewText`, `columns.NewBadge`, `columns.NewIcon`, `columns.NewImage`, `columns.NewSelect`, `columns.NewCustom`, `filters.NewText`, `filters.NewSelect`, `filters.NewSwitch`, `filters.NewTab`, `filters.NewTime` (T76). **Migration:** Rename `columns.New…Column` to `columns.New…` and `filters.New…Filter` to `filters.New…` (`perl -pi -e 's/\bcolumns\.New(Text|Badge|Icon|Image|Select|Custom)Column\b/columns.New$1/g; s/\bfilters\.New(Text|Select|Switch|Tab|Time)Filter\b/filters.New$1/g'`, after CL34's rename); run `go generate` so generated alias files use the new names. (Owner request)
 
-## Rules and validation (19)
+## Rules and validation (20)
 
 - [ ] A remote-search select (`SearchResultsUsing`) only accepts keys among its empty-search results, keys `OptionLabelFromValue` finds, or keys `ValidateKey` accepts; the default label lookup that accepted every key is gone (`OptionLabelFromValueCallback` is nil unless set). **Migration:** Add `OptionLabelFromValue` that looks the key up (returning an error for keys the user may not pick), or `ValidateKey`. (Section 1)
 - [ ] Upload size, type, extension and name limits judge only the new upload; `rules.FileRule` has `PerFile`, which the built-in per-file rules set. **Migration:** A custom per-file `FileRule` should set `PerFile: true`; without it, it sees the field's stored files plus the new one, as before. (Section 1)
@@ -187,6 +187,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A url-type text input (`URL()`, or `Type`/`TypeFn` set to url) refuses anything but an absolute http or https URL with a host (RU11). **Migration:** To allow other schemes, add `rules.URL("ftp", ...)` through `Rules` with `NoImplicitRules`. (Section 8)
 - [ ] `validation.file_size_max` and `validation.directory_size_max` take a size string (RU4). **Migration:** An app catalogue overriding them must use `%s`; the new `ui.size.*` and `ui.number.decimal_separator` keys are translated in the nine built-in locales. (Section 8)
 - [ ] The translations of validation rules Iridium doesn't have (`validation.required_if`, `validation.confirmed`, `validation.uuid` and the like) are removed (RU18). **Migration:** a custom rule that used one returns its own message, or the app adds the key to its own translator's catalog.
+- [ ] `ctxrules.ICtxRule` has a `GetRequest() *http.Request` method, so a rule reaches the request it validates; `ctxrules.Context(ctx)` returns that request's context for a rule's queries (context.Background() outside a request). **Migration:** None, unless the app implements `ICtxRule` itself (a test fake): add `GetRequest`. (Core redesign)
 
 ## Forms and fields (69)
 
