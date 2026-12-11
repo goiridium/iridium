@@ -23,8 +23,6 @@ func (u officeUser) GetID() string { return u.id }
 // from one app signed its user in to the other. Each app's cookies are signed
 // and encrypted with its own keys.
 func TestEachAppOpensOnlyItsOwnSessions(t *testing.T) {
-	previousApp := App
-	t.Cleanup(func() { App = previousApp })
 	member := officeUser{id: "7"}
 	build := func(keys byte) *IridiumApp {
 		cfg := config.New()
@@ -35,38 +33,9 @@ func TestEachAppOpensOnlyItsOwnSessions(t *testing.T) {
 	}
 	north, south := build(0x31), build(0x51)
 
-	signedIn := func(app *IridiumApp) *http.Cookie {
-		r := httptest.NewRequest(http.MethodGet, "/", nil)
-		r = r.WithContext(app.Context(r.Context()))
-		w := httptest.NewRecorder()
-		if err := app.Config.Guard.(*sessionguard.Guard).SignIn(w, r, member); err != nil {
-			t.Fatal(err)
-		}
-		for _, c := range w.Result().Cookies() {
-			if c.Name == app.Config.SessionCookieName() {
-				return c
-			}
-		}
-		t.Fatal("signing in wrote no session cookie")
-		return nil
-	}
-	whoIs := func(app *IridiumApp, cookie *http.Cookie) string {
-		handler := app.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			ctx := ctxbase.NewContext(r, w)
-			if u, ok := ctx.User(); ok {
-				fmt.Fprint(w, u.GetID())
-			}
-		}))
-		r := httptest.NewRequest(http.MethodGet, "/", nil)
-		r.AddCookie(cookie)
-		w := httptest.NewRecorder()
-		handler.ServeHTTP(w, r)
-		return w.Body.String()
-	}
-
 	apps := map[string]*IridiumApp{"north": north, "south": south}
 	for from, issuer := range apps {
-		cookie := signedIn(issuer)
+		cookie := signIn(t, issuer, member)
 		for to, app := range apps {
 			want := ""
 			if to == from {
@@ -77,4 +46,38 @@ func TestEachAppOpensOnlyItsOwnSessions(t *testing.T) {
 			}
 		}
 	}
+}
+
+// signIn signs u in to app, whose guard is a sessionguard, and returns the
+// session cookie it wrote.
+func signIn(t *testing.T, app *IridiumApp, u officeUser) *http.Cookie {
+	t.Helper()
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r = r.WithContext(app.Context(r.Context()))
+	w := httptest.NewRecorder()
+	if err := app.Config.Guard.(*sessionguard.Guard).SignIn(w, r, u); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range w.Result().Cookies() {
+		if c.Name == app.Config.SessionCookieName() {
+			return c
+		}
+	}
+	t.Fatal("signing in wrote no session cookie")
+	return nil
+}
+
+// whoIs returns the ID of the user app signs in with cookie, or "".
+func whoIs(app *IridiumApp, cookie *http.Cookie) string {
+	handler := app.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := ctxbase.NewContext(r, w)
+		if u, ok := ctx.User(); ok {
+			fmt.Fprint(w, u.GetID())
+		}
+	}))
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.AddCookie(cookie)
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, r)
+	return w.Body.String()
 }

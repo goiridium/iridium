@@ -18,8 +18,6 @@ import (
 // joined, so what one app sent reached the other's pages. Each app has its
 // own broker, which its panels and its requests share.
 func TestEachAppSendsOnlyToItsOwnPages(t *testing.T) {
-	previousApp := App
-	t.Cleanup(func() { App = previousApp })
 	north, northMux := namedApp("North office", config.EnvTest)
 	south, _ := namedApp("South office", config.EnvTest)
 	for _, app := range []*IridiumApp{north, south} {

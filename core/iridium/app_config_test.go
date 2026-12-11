@@ -40,8 +40,6 @@ func namedApp(name string, env config.Env) (*IridiumApp, *http.ServeMux) {
 // so two apps in one process both ran with the second's settings. Each app's
 // requests carry its own: its panels, its standalone pages and its assets.
 func TestEachAppsRequestsCarryItsOwnConfig(t *testing.T) {
-	previousApp := App
-	t.Cleanup(func() { App = previousApp })
 	_, north := namedApp("North office", config.EnvProduction)
 	_, south := namedApp("South office", config.EnvDevelopment)
 
@@ -73,8 +71,6 @@ func TestEachAppsRequestsCarryItsOwnConfig(t *testing.T) {
 
 // Code outside a request reaches the app's config through the app's Context.
 func TestAppContextCarriesTheAppsConfig(t *testing.T) {
-	previousApp := App
-	t.Cleanup(func() { App = previousApp })
 	app, _ := namedApp("North office", config.EnvProduction)
 	if got := config.From(app.Context(context.Background())); got != app.Config {
 		t.Fatalf("config.From(app.Context(ctx)) = %p, want the app's config %p", got, app.Config)
@@ -84,8 +80,6 @@ func TestAppContextCarriesTheAppsConfig(t *testing.T) {
 // A handler of the program's own, on the mux the app serves, gets the app's
 // config too: ServeListener gives every request the app.
 func TestServeListenerGivesTheProgramsHandlersTheApp(t *testing.T) {
-	previousApp := App
-	t.Cleanup(func() { App = previousApp })
 	app, mux := namedApp("North office", config.EnvTest)
 	found := make(chan *config.IridiumConfig, 1)
 	mux.HandleFunc("GET /own", func(w http.ResponseWriter, r *http.Request) {

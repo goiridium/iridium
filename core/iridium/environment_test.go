@@ -29,9 +29,7 @@ func (l *recordingLogger) Warn(msg string, args ...any) {
 // Development settings (cookies without Secure, asserts that panic) are the
 // ones a deployment must not run with, so starting with them says so.
 func TestStartupWarnsAboutDevelopmentSettings(t *testing.T) {
-	previousApp := App
 	t.Cleanup(func() {
-		App = previousApp
 		logger.SetLogger(&logger.StdLogger{})
 		logger.SetEnabled(true)
 	})
@@ -63,9 +61,8 @@ func TestStartupWarnsAboutDevelopmentSettings(t *testing.T) {
 // last, and panicked on a nil one. It is the logger's switch, which NewApp
 // sets from the app's config: on in development, off in production.
 func TestNewAppSetsTheAssertsSwitch(t *testing.T) {
-	previousApp, previousAsserts := App, logger.Asserts()
+	previousAsserts := logger.Asserts()
 	t.Cleanup(func() {
-		App = previousApp
 		logger.SetAsserts(previousAsserts)
 	})
 	for appEnv, want := range map[string]bool{"development": true, "production": false} {

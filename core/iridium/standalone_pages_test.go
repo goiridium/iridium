@@ -22,8 +22,6 @@ type standaloneFeedback struct {
 // RegisterStandalonePages stored its pages, but nothing registered their routes,
 // so every page outside a panel answered 404.
 func TestRegisterStandalonePagesServesThePages(t *testing.T) {
-	previousApp := App
-	t.Cleanup(func() { App = previousApp })
 	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 64))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
@@ -50,8 +48,6 @@ func TestRegisterStandalonePagesServesThePages(t *testing.T) {
 // reloads but no notification stream, which only panels serve, and answers
 // a reload with its content alone.
 func TestAnExternalPageIsAStandalonePage(t *testing.T) {
-	previousApp := App
-	t.Cleanup(func() { App = previousApp })
 	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 64))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))

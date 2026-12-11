@@ -19,9 +19,8 @@ import (
 // normalised away to the default on every request, so the app's strings were
 // never shown.
 func TestInitializeKeepsTheAppTranslations(t *testing.T) {
-	previousApp, previousTranslator := App, i18n.GlobalTranslator
+	previousTranslator := i18n.GlobalTranslator
 	t.Cleanup(func() {
-		App = previousApp
 		i18n.SetTranslator(previousTranslator)
 	})
 
@@ -54,9 +53,8 @@ func TestInitializeKeepsTheAppTranslations(t *testing.T) {
 // AppLocale too, so a key the Italian catalogue lacks showed as its raw key.
 // The fallback is kept, and AppLocale is the app's default locale.
 func TestInitializeKeepsTheTranslatorsFallbackLocale(t *testing.T) {
-	previousApp, previousTranslator := App, i18n.GlobalTranslator
+	previousTranslator := i18n.GlobalTranslator
 	t.Cleanup(func() {
-		App = previousApp
 		i18n.SetTranslator(previousTranslator)
 	})
 
@@ -86,8 +84,6 @@ func TestInitializeKeepsTheTranslatorsFallbackLocale(t *testing.T) {
 // initialized last set, so two apps both had the second's. Each app's
 // requests and Context carry its own.
 func TestEachAppHasItsOwnLocaleAndTextTranslation(t *testing.T) {
-	previousApp := App
-	t.Cleanup(func() { App = previousApp })
 	newApp := func(locale string, translateText bool) *IridiumApp {
 		cfg := keyedConfig()
 		cfg.AppEnv = config.EnvTest

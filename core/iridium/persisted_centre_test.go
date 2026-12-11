@@ -21,8 +21,6 @@ func (u centreTestUser) GetID() string { return u.id }
 // last replaced, so what one app persisted went to another's store. Each
 // app's requests and Context carry its own centre.
 func TestEachAppPersistsToItsOwnCentre(t *testing.T) {
-	previousApp := App
-	t.Cleanup(func() { App = previousApp })
 	newApp := func(records *[]*notification.Record) *IridiumApp {
 		app := NewApp(keyedConfig())
 		t.Cleanup(app.Broker().Close)

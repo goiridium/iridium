@@ -15,8 +15,6 @@ import (
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
-var App *IridiumApp
-
 type IridiumApp struct {
 	Panels                 []*panel.Panel
 	StandalonePages        []page.IPage
@@ -28,6 +26,11 @@ type IridiumApp struct {
 	routeObserver          func(string)
 }
 
+// NewApp returns an app with the config given (config.New() without one),
+// and starts its broker. It panics on a config that fails Validate. Apps keep
+// their state apart, so a process can serve several, except the logger: an
+// app's logging settings (EnableInternalLogging, InternalLogLevel,
+// InternalAsserts) set the process's.
 func NewApp(cfgs ...*config.IridiumConfig) *IridiumApp {
 	var cfg *config.IridiumConfig
 	if len(cfgs) > 0 {
@@ -35,22 +38,22 @@ func NewApp(cfgs ...*config.IridiumConfig) *IridiumApp {
 	} else {
 		cfg = config.New()
 	}
-	App = &IridiumApp{
-		Panels:          make([]*panel.Panel, 0),
-		StandalonePages: make([]page.IPage, 0),
-	}
 	if err := cfg.Validate(); err != nil {
 		panic(err.Error())
 	}
-	App.Config = cfg
-	App.broker = sse.NewBroker().Start()
+	app := &IridiumApp{
+		Panels:          make([]*panel.Panel, 0),
+		StandalonePages: make([]page.IPage, 0),
+		Config:          cfg,
+		broker:          sse.NewBroker().Start(),
+	}
 	logger.SetEnabled(cfg.EnableInternalLogging)
 	logger.SetLevel(cfg.InternalLogLevel)
 	logger.SetAsserts(cfg.InternalAsserts())
 	logEnvironment(cfg)
 	logNotificationPosition(cfg)
 
-	return App
+	return app
 }
 
 // logNotificationPosition warns at startup about a NotificationPosition that
