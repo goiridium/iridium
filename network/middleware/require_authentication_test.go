@@ -78,8 +78,8 @@ func TestRequireUserAccountRefusesASessionWhoseUserIsGone(t *testing.T) {
 			request.AddCookie(sealed.Result().Cookies()[0])
 			response := httptest.NewRecorder()
 			handler.ServeHTTP(response, request)
-			if reached || response.Code != http.StatusSeeOther || response.Header().Get("Location") != "/admin/login" {
-				t.Fatalf("protected route reached: %v, status %d, Location %q; want a redirect to /admin/login",
+			if reached || response.Code != http.StatusSeeOther || response.Header().Get("Location") != "/admin/login?return=%2Fadmin%2Fusers" {
+				t.Fatalf("protected route reached: %v, status %d, Location %q; want a redirect to /admin/login?return=%%2Fadmin%%2Fusers",
 					reached, response.Code, response.Header().Get("Location"))
 			}
 

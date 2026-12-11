@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -55,7 +56,7 @@ func RequireUserAccount(next http.Handler) http.Handler {
 			return
 		}
 
-		loginPath := panelPath + "/login"
+		loginPath := loginPage(panelPath, returnPage(r, panelPath))
 		if loginRoute(r) {
 			next.ServeHTTP(w, r)
 			return
@@ -102,4 +103,43 @@ func RequireUserAccount(next http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), ctxkeys.User, u)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+// returnPage is the page a guest comes back to after signing in: the page an
+// htmx request was made from (HX-Current-Url, on this site), or the page a GET
+// asked for. Any other request returns to the panel's root, since the route
+// it named may answer only that method.
+func returnPage(r *http.Request, panelPath string) string {
+	if current := r.Header.Get("HX-Current-Url"); current != "" {
+		if u, err := url.Parse(current); err == nil && (u.Host == "" || u.Host == r.Host) && strings.HasPrefix(u.Path, "/") {
+			return u.RequestURI()
+		}
+		return panelPath
+	}
+	if r.Method == http.MethodGet || r.Method == http.MethodHead {
+		return requestedPage(r, panelPath)
+	}
+	return panelPath
+}
+
+// requestedPage is the path and query the browser asked for. The panel
+// routes r with its prefix stripped (http.StripPrefix), which leaves the
+// request line, r.RequestURI, as the browser sent it.
+func requestedPage(r *http.Request, panelPath string) string {
+	if r.RequestURI != "" {
+		if u, err := url.ParseRequestURI(r.RequestURI); err == nil && strings.HasPrefix(u.Path, "/") {
+			return u.RequestURI()
+		}
+	}
+	return panelPath + r.URL.RequestURI()
+}
+
+// loginPage is the panel's own login page, asked to return to page once the
+// user signs in (ctxbase.Context.ReturnPage), unless page is the panel's root.
+func loginPage(panelPath, page string) string {
+	login := panelPath + "/login"
+	if page == "" || page == panelPath || page == panelPath+"/" {
+		return login
+	}
+	return login + "?" + url.Values{"return": {page}}.Encode()
 }

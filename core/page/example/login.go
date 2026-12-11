@@ -65,6 +65,11 @@ func GetLoginForm() *form.FormDefinitionResolvable[User] {
 					Send(ctx)
 				return nil
 			}
+			// Back to the page the guest asked for, if it is in the panel.
+			if page, ok := ctx.ReturnPage(); ok {
+				ctx.HardRedirectRaw(page)
+				return nil
+			}
 			ctx.HardRedirect("/")
 			return nil
 		}).

@@ -743,8 +743,9 @@ func TestRequireUserAccount_ExpiredHTMXSessionHardRedirectsToLogin(t *testing.T)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("expected HTMX redirect response (200), got %d", rec.Code)
 	}
-	if redirect := rec.Header().Get("HX-Redirect"); redirect != "/admin/login" {
-		t.Fatalf("expected full redirect to /admin/login, got %q", redirect)
+	// The guest comes back to the page once signed in (ctx.ReturnPage).
+	if redirect := rec.Header().Get("HX-Redirect"); redirect != "/admin/login?return=%2Fadmin%2Freports" {
+		t.Fatalf("expected full redirect to /admin/login?return=%%2Fadmin%%2Freports, got %q", redirect)
 	}
 	if location := rec.Header().Get("Location"); location != "" {
 		t.Fatalf("expected no followable Location header, got %q", location)

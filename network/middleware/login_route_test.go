@@ -54,10 +54,11 @@ func TestRequireUserAccountExemptsOnlyTheLoginRoutes(t *testing.T) {
 	for _, tc := range []struct {
 		path, login string
 	}{
-		{path: "/admin/reports", login: "/admin/login"},
-		{path: "/admin/admin/login", login: "/admin/login"},
-		{path: "/admin/login/board", login: "/admin/login"},
-		{path: "/portal/reports", login: "/portal/login"},
+		// The login page returns the guest to the page (ctx.ReturnPage).
+		{path: "/admin/reports", login: "/admin/login?return=%2Fadmin%2Freports"},
+		{path: "/admin/admin/login", login: "/admin/login?return=%2Fadmin%2Fadmin%2Flogin"},
+		{path: "/admin/login/board", login: "/admin/login?return=%2Fadmin%2Flogin%2Fboard"},
+		{path: "/portal/reports", login: "/portal/login?return=%2Fportal%2Freports"},
 	} {
 		response := httptest.NewRecorder()
 		mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, tc.path, nil))
