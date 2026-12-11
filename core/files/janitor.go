@@ -1,6 +1,8 @@
 package files
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sync"
@@ -74,20 +76,57 @@ func StopJanitor() {
 }
 
 func (l *LocalFileUploader) cleanupOldFiles(root string, maxAge time.Duration) {
-	now := time.Now()
+	if err := SweepTemp(root, maxAge); err != nil {
+		logger.Error("janitor: %s", err.Error())
+	}
+}
 
-	filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
-		if err != nil || info.IsDir() {
+// SweepTemp deletes the files under root, the temp-upload directory, last
+// changed more than olderThan ago, and the emptied directories below root:
+// uploads abandoned before their form was saved. It is the janitor's sweep,
+// run once, for an app that schedules it itself (one sweep per server, as
+// each server keeps its own uploads). A missing root has nothing to sweep.
+// Do not point it at a directory holding files you want to keep.
+func SweepTemp(root string, olderThan time.Duration) error {
+	if _, err := os.Stat(root); errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	cutoff := time.Now().Add(-olderThan)
+	var directories []string
+	var failed []error
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			failed = append(failed, err)
 			return nil
 		}
-
-		if now.Sub(info.ModTime()) > maxAge {
-			if err := os.Remove(path); err != nil {
-				logger.Error("janitor: failed to remove %s: %s", path, err.Error())
-				return nil
+		if entry.IsDir() {
+			if path != root {
+				directories = append(directories, path)
 			}
-			logger.Debug("Janitor: Cleaned up expired temp file: %s", path)
+			return nil
 		}
+		info, err := entry.Info()
+		if err != nil || !info.ModTime().Before(cutoff) {
+			return nil
+		}
+		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			failed = append(failed, err)
+			return nil
+		}
+		logger.Debug("janitor: removed expired temp file %s", path)
 		return nil
 	})
+	if err != nil {
+		failed = append(failed, err)
+	}
+	// Deepest first, so a directory emptied of its directories goes too. A
+	// directory made since the cutoff may be about to receive an upload.
+	for i := len(directories) - 1; i >= 0; i-- {
+		info, err := os.Stat(directories[i])
+		if err != nil || !info.ModTime().Before(cutoff) {
+			continue
+		}
+		_ = os.Remove(directories[i]) // fails, harmlessly, when not empty
+	}
+	return errors.Join(failed...)
 }
