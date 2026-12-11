@@ -49,7 +49,7 @@ func TestBulkActionLoadsTheSelectionInOneQuery(t *testing.T) {
 	}
 
 	defaults.RegisterDefaultViews()
-	d := gormdriver.NewWithDB[bulkQueryRecord](db)
+	d := gormdriver.New[bulkQueryRecord](db)
 	var got []uint
 	definition := table.New[bulkQueryRecord](d).ID("records").BulkActions(
 		tableactions.NewBulkAction[bulkQueryRecord]("archive-all").Driver(d).

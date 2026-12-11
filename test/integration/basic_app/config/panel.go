@@ -7,13 +7,15 @@ import (
 	"github.com/goiridium/iridium/network/middleware"
 	"github.com/goiridium/iridium/test/integration/basic_app/config/city"
 	"github.com/goiridium/iridium/test/integration/basic_app/config/company"
+	"gorm.io/gorm"
 )
 
-func NewTestPanel(mux *http.ServeMux) *panel.Panel {
+// NewTestPanel is the test panel, its cities kept in db.
+func NewTestPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 	return panel.New(mux).
 		ID("test").
 		Path("test").
-		PanelItems(city.NewCityResource(), company.NewCompanyResource()).
+		PanelItems(city.NewCityResource(db), company.NewCompanyResource()).
 		// What `iridium init` mounts on a new panel: Iridium mounts nothing
 		// on its own.
 		Middleware(

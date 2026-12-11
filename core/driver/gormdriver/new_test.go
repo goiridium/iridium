@@ -10,29 +10,39 @@ import (
 	"gorm.io/gorm"
 )
 
-// NewWithDB used to set the registry's database behind a sync.Once, so
-// the first driver ever built (an audit log's own database, another test's)
-// fixed the database of every Get, and SetGlobalDB was then ignored: Get read
-// and wrote the wrong database without an error.
-func TestGetUsesTheDatabaseSetGlobalDBWasGiven(t *testing.T) {
-	other := newSQLiteDB(t, &drivertest.TestModel{})
-	gormdriver.NewWithDB[drivertest.TestModel](other)
-
+// New built its drivers on the one database SetGlobalDB was given, so two
+// apps in one process (or two tests) read and wrote whichever database was
+// set last. Each driver is built on the database it is given.
+func TestEachDriverUsesItsOwnDatabase(t *testing.T) {
+	drivers := map[string]*gormdriver.GormDriver[drivertest.TestModel]{}
 	for _, name := range []string{"first", "second"} {
 		db := newSQLiteDB(t, &drivertest.TestModel{})
 		if err := db.Create(&drivertest.TestModel{Name: name}).Error; err != nil {
 			t.Fatal(err)
 		}
-		gormdriver.SetGlobalDB(db)
+		drivers[name] = gormdriver.New[drivertest.TestModel](db)
+	}
 
-		page, err := gormdriver.New[drivertest.TestModel]().Query(context.Background(), driver.Query{Limit: 10})
+	for name, d := range drivers {
+		page, err := d.Query(context.Background(), driver.Query{Limit: 10})
 		if err != nil {
 			t.Fatalf("Query: %v", err)
 		}
 		if len(page.Models) != 1 || page.Models[0].Name != name {
-			t.Fatalf("after SetGlobalDB with the %s database, Get read %+v", name, page.Models)
+			t.Fatalf("the driver on the %s database read %+v", name, page.Models)
 		}
 	}
+}
+
+// A driver built without a database failed on its first query, far from
+// the mistake.
+func TestNewRefusesANilDatabase(t *testing.T) {
+	defer func() {
+		if recover() == nil {
+			t.Fatal("New accepted a nil database")
+		}
+	}()
+	gormdriver.New[drivertest.TestModel](nil)
 }
 
 // Two resources on the same model each took Get[T]() and configured it. Get
@@ -46,12 +56,11 @@ func TestGetGivesEachCallerItsOwnDriver(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	gormdriver.SetGlobalDB(db)
 
-	scoped := gormdriver.New[drivertest.TestModel]().WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
+	scoped := gormdriver.New[drivertest.TestModel](db).WithGlobalQuery(func(q *gorm.DB) *gorm.DB {
 		return q.Where("status = ?", "open")
 	})
-	all := gormdriver.New[drivertest.TestModel]()
+	all := gormdriver.New[drivertest.TestModel](db)
 
 	page, err := all.Query(context.Background(), driver.Query{Limit: 10})
 	if err != nil {

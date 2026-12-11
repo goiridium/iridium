@@ -28,7 +28,6 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/context/ctxnotification"
-	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/iridium"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/notification"
@@ -37,6 +36,7 @@ import (
 	"github.com/goiridium/iridium/network/middleware"
 	"github.com/goiridium/iridium/network/sse"
 	"github.com/goiridium/iridium/test/e2e/server/resources"
+	"gorm.io/gorm"
 )
 
 const defaultPort = "18787"
@@ -50,7 +50,6 @@ func main() {
 	mux := http.NewServeMux()
 
 	db := resources.InitDB()
-	gormdriver.SetGlobalDB(db)
 
 	cfg := iridiumconfig.New()
 	cfg.AppName = "Iridium E2E"
@@ -81,7 +80,7 @@ func main() {
 
 	iridium.NewApp(cfg).
 		PersistedNotifications(persistedCentre).
-		RegisterPanels(newTestPanel(mux), newModernPanel(mux)).
+		RegisterPanels(newTestPanel(mux, db), newModernPanel(mux, db)).
 		Initialize(mux)
 
 	// Example: register custom view hooks.
@@ -332,7 +331,7 @@ var e2eMarkAction = notification.Register(notification.NewAction[struct{}]("e2e-
 	return nil
 }).Label("Mark"))
 
-func newTestPanel(mux *http.ServeMux) *panel.Panel {
+func newTestPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 	return panel.New(mux).
 		ID("test").
 		Path("test").
@@ -340,7 +339,7 @@ func newTestPanel(mux *http.ServeMux) *panel.Panel {
 		// The specs drive the traditional layout's top bar (collapser, theme and
 		// position switchers, bell); the modern style is covered by test/js.
 		SidebarStyle(panel.SidebarTraditional).
-		PanelItems(resources.NewCityResource(), resources.NewVenueResource(), resources.NewRegionPage()).
+		PanelItems(resources.NewCityResource(db), resources.NewVenueResource(), resources.NewRegionPage()).
 		StandalonePages(resources.NewStandaloneContactPage()).
 		Middleware(
 			middleware.SecurityHeadersCSP,
@@ -357,12 +356,12 @@ func newTestPanel(mux *http.ServeMux) *panel.Panel {
 
 // newModernPanel serves the cities at /modern with the default, modern
 // sidebar, for modern_sidebar.spec.ts.
-func newModernPanel(mux *http.ServeMux) *panel.Panel {
+func newModernPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 	return panel.New(mux).
 		ID("modern").
 		Path("modern").
 		NavStyle(panel.NavLeft).
-		PanelItems(resources.NewCityResource(), resources.NewRegionPage()).
+		PanelItems(resources.NewCityResource(db), resources.NewRegionPage()).
 		UserMenu(panel.NewUserMenu().Actions(panel.NewMenuAction("profile").Label("Profile"))).
 		// One header action in the bottom row, one kept in sight above the
 		// user menu.

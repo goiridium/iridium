@@ -46,7 +46,7 @@ func isSafeColumnIdentifier(name string) bool {
 // field is resolved to its column as in fieldColumn; a column that doesn't
 // hold text is compared as text. Case folding is the database's: SQLite's
 // LOWER folds only ASCII letters.
-var DefaultSearchQuery = func(query *gorm.DB, search driver.Search) *gorm.DB {
+func DefaultSearchQuery(query *gorm.DB, search driver.Search) *gorm.DB {
 	column, field, err := schemaColumn(query, search.Field(), "search")
 	if err != nil {
 		_ = query.AddError(err)
@@ -99,7 +99,7 @@ func textType(query *gorm.DB) string {
 
 // DefaultSortQuery orders by the sort field, resolved to its column as in
 // fieldColumn.
-var DefaultSortQuery = func(query *gorm.DB, sort driver.Sort) *gorm.DB {
+func DefaultSortQuery(query *gorm.DB, sort driver.Sort) *gorm.DB {
 	column, err := fieldColumn(query, sort.Field, "sort")
 	if err != nil {
 		_ = query.AddError(err)

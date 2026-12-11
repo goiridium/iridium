@@ -41,7 +41,7 @@ func TestGormDriver_PreloadsOnlyRelationships(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	d := gormdriver.NewWithDB[preloadCar](db)
+	d := gormdriver.New[preloadCar](db)
 	found, err := d.FindByID(context.Background(), strconv.Itoa(int(car.ID)), "Lines", "Lines.Product", "Tags", "Missing.Path")
 	if err != nil {
 		t.Fatalf("FindByID: %v", err)

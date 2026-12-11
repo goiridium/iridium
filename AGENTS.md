@@ -60,7 +60,7 @@ go generate ./... && go build ./... && go tool iridium prune:aliases ./...
    per page or resource, each holding one struct and its [generated aliases](#generated-aliases).
 3. **Write tables and forms with the aliases** (`Table`, `TextColumn`, `Form`, `FormInput`, ...), and prune them once
    the code compiles. A `make:resource` package already uses them, pages included (`ListPage`, `ViewPage`, ...).
-4. **Pick the driver for where the data lives**: `gormdriver.New[T]()` for a database, `slicedriver.New(&rows, &mu)`
+4. **Pick the driver for where the data lives**: `gormdriver.New[T](db)` for a database, `slicedriver.New(&rows, &mu)`
    for data in memory or files. A form with no records to load (a settings page) needs no driver at all
    ([Forms without a database](#forms-without-a-database)).
 5. **Access control lives in three places**: `CanAccess` (or `Authorize`, to say why or deny as not found) on
@@ -145,10 +145,10 @@ iridium/
 A panel file builds its item list and returns the panel:
 
 ```go
-func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
+func NewAdminPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 	items := []pages.IPanelItem{
 		overview.GetOverviewPage(),
-		order_resource.New(gormdriver.New[models.Order]()),
+		order_resource.New(gormdriver.New[models.Order](db)),
 		pages.NewPanelNavGroup("settings").NavLabel("Settings").NavIcon(icons.Settings).
 			CanAccess(access.Admin).NavigateToFirstChild().
 			Children(general.GetGeneralSettingsPage(), mail.GetMailSettingsPage()),
@@ -338,8 +338,8 @@ its process (a desktop shell, a test, a socket from systemd) calls `app.ServeLis
 
 ### Drivers and data access
 
-- **GORM:** `gormdriver.SetGlobalDB(db)` once, then `gormdriver.New[T]()`; share the one you configure. There is
-  no getter: keep the `*gorm.DB` yourself (a `database` package) for your own queries, user lookups and options.
+- **GORM:** `gormdriver.New[T](db)` builds a driver on `db`; share the one you configure. Pass the `*gorm.DB` to
+  the code that builds your panels, as you pass it to your own queries and user lookups.
 - **Relations that point back** (`Book.Reviews []Review` with `Review.Book Book`) make the model's shape a cycle,
   and the app panics at start naming it. Tag the back-reference `form:"-" json:"-"`, or leave the slice off the
   model and query it when needed. An edit
@@ -372,7 +372,7 @@ its process (a desktop shell, a test, a socket from systemd) calls `app.ServeLis
   })
   ```
 
-  With GORM, `gormdriver.New[Order]().WithGlobalQuery(func(q *gorm.DB) *gorm.DB { return q.Where("team_id = ?",
+  With GORM, `gormdriver.New[Order](db).WithGlobalQuery(func(q *gorm.DB) *gorm.DB { return q.Where("team_id = ?",
   teamID) })`. Give every table, form and action of the model the scoped driver. A scoped `Update`, `Delete` or
   `Upsert` refuses records outside the scope; a scoped `Create`, `Update` or `Upsert` leaves associations out unless you
   call `WithAssociations()`.

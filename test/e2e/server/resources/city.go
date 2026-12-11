@@ -122,9 +122,9 @@ func SeedCities(db *gorm.DB) error {
 	})
 }
 
-// NewCityResource constructs the City resource for the E2E panel.
-func NewCityResource() resource.IResource[City] {
-	source := gormdriver.New[City]().
+// NewCityResource constructs the City resource for the E2E panel, on db.
+func NewCityResource(db *gorm.DB) resource.IResource[City] {
+	source := gormdriver.New[City](db).
 		WithFilter("Region", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
 			return query.Where("region = ?", filter.Get())
 		})
