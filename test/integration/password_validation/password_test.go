@@ -20,6 +20,7 @@ import (
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/gorilla/sessions"
 )
 
@@ -32,13 +33,13 @@ type account struct {
 // A complete live request sends an untouched password as an empty string.
 // Only its own interaction or a submit should expose its required error.
 func TestPasswordValidationFollowsInteraction(t *testing.T) {
-	previousConfig, previousStore := config.Config, auth.Store
-	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
+	previousConfig, previousStore := apptest.Config(), auth.Store
+	t.Cleanup(func() { apptest.SetConfig(previousConfig); auth.Store = previousStore })
 	cfg := config.New()
 	cfg.AppEnv = config.EnvTest
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
-	config.Config = cfg
+	apptest.SetConfig(cfg)
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 	batch.RegisterUserType[account]()
 	saves := 0

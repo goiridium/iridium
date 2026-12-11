@@ -5,16 +5,16 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 // Sandboxed iframes, file: pages and some cross-origin redirects all send
 // "Origin: null". Listing "null" in AllowedOrigins would let any of them read
 // responses with the user's cookies and the exposed CSRF token.
 func TestCORSNeverAllowsTheNullOrigin(t *testing.T) {
-	previous := config.Config.AllowedOrigins
-	t.Cleanup(func() { config.Config.AllowedOrigins = previous })
-	config.Config.AllowedOrigins = []string{"null", "", "https://allowed.example.com"}
+	previous := apptest.Config().AllowedOrigins
+	t.Cleanup(func() { apptest.Config().AllowedOrigins = previous })
+	apptest.Config().AllowedOrigins = []string{"null", "", "https://allowed.example.com"}
 
 	for _, origin := range []string{"null", ""} {
 		request := httptest.NewRequest(http.MethodGet, "/admin", nil)

@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/goiridium/iridium/bootstrap/auth"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/gorilla/sessions"
 )
@@ -17,10 +16,10 @@ import (
 // halfway point keeps most responses free of a Set-Cookie. A session that
 // has ended is never revived.
 func (g *Guard) Refresh(w http.ResponseWriter, r *http.Request, window, absoluteMax time.Duration) {
-	if auth.Store == nil || config.Config == nil {
+	if auth.Store == nil {
 		return
 	}
-	session, err := auth.Store.Get(r, config.Config.SessionCookieName())
+	session, err := auth.Store.Get(r, requestConfig(r).SessionCookieName())
 	if err != nil {
 		return
 	}
@@ -49,7 +48,7 @@ func refresh(w http.ResponseWriter, r *http.Request, session *sessions.Session, 
 		return
 	}
 	session.Values[expiresAtKey] = renewed
-	session.Options = config.Config.CookieOptions(r, int(renewed-now.Unix()))
+	session.Options = requestConfig(r).CookieOptions(r, int(renewed-now.Unix()))
 	if err := session.Save(r, w); err != nil {
 		logger.Warn("[All] Failed to refresh session: %v", err)
 	}

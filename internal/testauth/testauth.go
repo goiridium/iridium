@@ -9,9 +9,9 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/auth"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/sessionguard"
 	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 // Identified is a test user with an identifier to sign in with.
@@ -51,20 +51,17 @@ func (a Anyone) FindByID(_ context.Context, id string) (user.IUser, error) { ret
 func (a Anyone) FindByIdentifier(context.Context, string) (user.IUser, error) { return nil, nil }
 
 // Use makes users the app's, signing in through sessionguard, until the test
-// ends. config.Config must be set.
+// ends (UseProvider).
 func Use(t testing.TB, users ...user.IUser) *sessionguard.Guard {
 	t.Helper()
 	return UseProvider(t, Users(users))
 }
 
 // UseProvider makes the app's guard sessionguard's over users until the test
-// ends. config.Config must be set.
+// ends: the guard of apptest.Config, which requests outside every app get.
 func UseProvider(t testing.TB, users user.Provider) *sessionguard.Guard {
 	t.Helper()
-	cfg := config.Config
-	if cfg == nil {
-		t.Fatal("testauth: config.Config is not set")
-	}
+	cfg := apptest.Config()
 	previous := cfg.Guard
 	g := sessionguard.New(users)
 	cfg.Guard = g
@@ -73,29 +70,31 @@ func UseProvider(t testing.TB, users user.Provider) *sessionguard.Guard {
 }
 
 // SessionCookie is the cookie that keeps u signed in, as the app's guard
-// (sessionguard's) writes it. config.Config and auth.Store must be set.
+// (sessionguard's) writes it. auth.Store must be set.
 func SessionCookie(t testing.TB, u user.IUser) *http.Cookie {
 	t.Helper()
-	g, ok := config.Config.Guard.(*sessionguard.Guard)
+	cfg := apptest.Config()
+	g, ok := cfg.Guard.(*sessionguard.Guard)
 	if !ok {
-		t.Fatalf("testauth: the app's guard is %T, not sessionguard's (call Use first)", config.Config.Guard)
+		t.Fatalf("testauth: the app's guard is %T, not sessionguard's (call Use first)", cfg.Guard)
 	}
 	r := httptest.NewRequest(http.MethodGet, "/", nil)
 	w := httptest.NewRecorder()
 	if err := g.SignIn(w, r, u); err != nil {
 		t.Fatalf("testauth: signing in %q: %v", u.GetID(), err)
 	}
-	return cookieNamed(t, w, config.Config.SessionCookieName())
+	return cookieNamed(t, w, cfg.SessionCookieName())
 }
 
 // Cookie is a session cookie holding values, as auth.Store writes it, for a
 // session made by hand (one that has expired, or was written by an older
-// version). config.Config and auth.Store must be set.
+// version). auth.Store must be set.
 func Cookie(t testing.TB, values map[any]any) *http.Cookie {
 	t.Helper()
 	r := httptest.NewRequest(http.MethodGet, "/", nil)
 	w := httptest.NewRecorder()
-	session, err := auth.Store.New(r, config.Config.SessionCookieName())
+	name := apptest.Config().SessionCookieName()
+	session, err := auth.Store.New(r, name)
 	if session == nil {
 		t.Fatalf("testauth: new session: %v", err)
 	}
@@ -105,7 +104,7 @@ func Cookie(t testing.TB, values map[any]any) *http.Cookie {
 	if err := session.Save(r, w); err != nil {
 		t.Fatalf("testauth: saving the session: %v", err)
 	}
-	return cookieNamed(t, w, config.Config.SessionCookieName())
+	return cookieNamed(t, w, name)
 }
 
 func cookieNamed(t testing.TB, w *httptest.ResponseRecorder, name string) *http.Cookie {

@@ -14,6 +14,7 @@ import (
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/testauth"
 	"github.com/gorilla/sessions"
 )
@@ -32,9 +33,9 @@ func (u valueAccount) GetID() string { return u.ID }
 // useAuthApp sets up a config and cookie store for the rest of the test.
 func useAuthApp(t *testing.T) {
 	t.Helper()
-	previousConfig, previousStore := config.Config, auth.Store
-	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
-	config.Config = config.New()
+	previousConfig, previousStore := apptest.Config(), auth.Store
+	t.Cleanup(func() { apptest.SetConfig(previousConfig); auth.Store = previousStore })
+	apptest.SetConfig(config.New())
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
 }
 
@@ -99,7 +100,7 @@ func TestRequireUserAccountAsksTheAppsGuard(t *testing.T) {
 	useAuthApp(t)
 	serve := func(g guard.Guard, htmx bool) (*httptest.ResponseRecorder, user.IUser) {
 		t.Helper()
-		config.Config.Guard = g
+		apptest.Config().Guard = g
 		var seen user.IUser
 		handler := RequireUserAccount(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			seen, _ = r.Context().Value(ctxkeys.User).(user.IUser)

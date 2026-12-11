@@ -59,12 +59,15 @@ func (n *Notification) Send(ctx ctxbase.CustomContext) {
 }
 
 // SendTo sends this notification to each distinct authenticated recipient.
-func (n *Notification) SendTo(recipients ...user.IUser) {
-	notifyTo(n, recipients...)
+// ctx is the app's: a request's context, or app.Context's in work done
+// outside a request. The toast takes the app's settings (its default position,
+// the key its action buttons are signed with) from it.
+func (n *Notification) SendTo(ctx stdcontext.Context, recipients ...user.IUser) {
+	notifyTo(ctx, n, recipients...)
 }
 
 // notifyTo renders and sends a recipient-bound notification to each user.
-func notifyTo(notification *Notification, recipients ...user.IUser) {
+func notifyTo(from stdcontext.Context, notification *Notification, recipients ...user.IUser) {
 	if sse.GlobalBroker == nil {
 		return
 	}
@@ -83,8 +86,8 @@ func notifyTo(notification *Notification, recipients ...user.IUser) {
 		}
 		sent[userID] = struct{}{}
 
-		ctx := newRecipientNotificationContext(recipient)
-		cmd := generateNotifyCmd(&ctx, recipient, notification, "")
+		ctx := newRecipientNotificationContext(from, recipient)
+		cmd := generateNotifyCmd(nil, &ctx, recipient, notification, "")
 		sse.GlobalBroker.SendToUser(userID, "notify", cmd)
 	}
 }
@@ -103,7 +106,8 @@ type DefaultPositionSSE struct {
 // user.NotificationPositionProvider position, or the app's). Call it after a
 // user changes where they want toasts; pages loaded afterwards render with the
 // new position anyway. Toasts already on screen move with the next one shown.
-func SyncDefaultPosition(recipients ...user.IUser) {
+// ctx is the app's, as SendTo's is.
+func SyncDefaultPosition(ctx stdcontext.Context, recipients ...user.IUser) {
 	if sse.GlobalBroker == nil {
 		return
 	}
@@ -120,7 +124,7 @@ func SyncDefaultPosition(recipients ...user.IUser) {
 			continue
 		}
 		sent[userID] = struct{}{}
-		position := config.Config.GetNotificationPositionFor(recipient)
+		position := config.From(ctx).GetNotificationPositionFor(recipient)
 		sse.GlobalBroker.SendToUser(userID, DefaultPositionEvent, DefaultPositionSSE{Position: position.String()})
 	}
 }
@@ -152,7 +156,7 @@ func notify(ctx ctxbase.CustomContext, notification *Notification) {
 		account = nil
 		sessionID = ctx.AnonSession()
 	}
-	cmd := generateNotifyCmd(ctx, account, notification, sessionID)
+	cmd := generateNotifyCmd(nil, ctx, account, notification, sessionID)
 
 	if signedIn {
 		sse.GlobalBroker.SendToUser(account.GetID(), "notify", cmd)
@@ -177,8 +181,12 @@ func (w *notificationResponseWriter) Write(body []byte) (int, error) {
 
 func (w *notificationResponseWriter) WriteHeader(int) {}
 
-func newRecipientNotificationContext(recipient user.IUser) ctxbase.Context {
-	requestContext := stdcontext.WithValue(stdcontext.Background(), ctxkeys.User, recipient)
+// newRecipientNotificationContext is the context a toast for recipient renders
+// in: the app's state from the sender's context, and none of the sender's
+// request (their user, CSRF token or memos).
+func newRecipientNotificationContext(from stdcontext.Context, recipient user.IUser) ctxbase.Context {
+	requestContext := config.NewContext(stdcontext.Background(), config.From(from))
+	requestContext = stdcontext.WithValue(requestContext, ctxkeys.User, recipient)
 	// Render in the recipient's language, as the Lang middleware would for
 	// their own requests, not in the sender's or the app's default.
 	locale := i18n.DefaultLocale()
@@ -304,20 +312,20 @@ func (n *Notification) Position(position NotificationPosition) *Notification {
 }
 
 // GetPosition is where this toast appears for an anonymous session: its own
-// position, or the app's default (config NotificationPosition) when it has
-// none. GetPositionFor gives the position for a signed-in recipient.
-func (n *Notification) GetPosition() NotificationPosition {
-	return n.GetPositionFor(nil)
+// position, or the default (config NotificationPosition) of ctx's app when it
+// has none. GetPositionFor gives the position for a signed-in recipient.
+func (n *Notification) GetPosition(ctx stdcontext.Context) NotificationPosition {
+	return n.GetPositionFor(ctx, nil)
 }
 
 // GetPositionFor is where this toast appears for recipient: its own position,
 // or when it has none the recipient's default (see
-// user.NotificationPositionProvider), falling back to the app's.
-func (n *Notification) GetPositionFor(recipient user.IUser) NotificationPosition {
+// user.NotificationPositionProvider), falling back to that of ctx's app.
+func (n *Notification) GetPositionFor(ctx stdcontext.Context, recipient user.IUser) NotificationPosition {
 	if n.PositionStr != "" {
 		return NotificationPosition(n.PositionStr)
 	}
-	return config.Config.GetNotificationPositionFor(recipient)
+	return config.From(ctx).GetNotificationPositionFor(recipient)
 }
 
 // Timeout sets how long the toast shows (5 seconds by default). Zero or less

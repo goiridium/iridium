@@ -65,7 +65,7 @@ func RequireUserAccount(next http.Handler) http.Handler {
 			return
 		}
 
-		g := appGuard()
+		g := config.From(r.Context()).Guard
 		if g == nil {
 			report.Error(r, errors.New("RequireUserAccount needs the app's guard (config Guard)"))
 			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
@@ -86,14 +86,6 @@ func RequireUserAccount(next http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), ctxkeys.User, u)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
-}
-
-// appGuard is the app's guard (config Guard), nil without one.
-func appGuard() guard.Guard {
-	if config.Config == nil {
-		return nil
-	}
-	return config.Config.Guard
 }
 
 // returnPage is the page a guest comes back to after signing in: the page an

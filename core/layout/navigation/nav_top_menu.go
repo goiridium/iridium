@@ -18,27 +18,26 @@ type NavTopMenu struct {
 	HiddenBool     bool
 }
 
-// NewNavTopMenu returns an empty top menu: a panel shows the app's AppName,
-// AppDescription and AppIcon where it sets none, read when it renders (see
-// WithAppDefaults), so a panel built before the app's configuration still
-// shows it.
+// NewNavTopMenu returns an empty top menu: a panel shows the AppName,
+// AppDescription and AppIcon of the app it renders for where it sets none
+// (see WithAppDefaults).
 func NewNavTopMenu() *NavTopMenu {
 	return &NavTopMenu{
 		Attributes: make(templ.Attributes),
 	}
 }
 
-// WithAppDefaults returns the menu with the app's AppName, AppDescription and
+// WithAppDefaults returns the menu with cfg's AppName, AppDescription and
 // AppIcon in place of a title, description and icon it doesn't have.
-func (n NavTopMenu) WithAppDefaults() NavTopMenu {
+func (n NavTopMenu) WithAppDefaults(cfg *config.IridiumConfig) NavTopMenu {
 	if n.TitleStr == "" {
-		n.TitleStr = config.Config.AppName
+		n.TitleStr = cfg.AppName
 	}
 	if n.DescriptionStr == "" {
-		n.DescriptionStr = config.Config.AppDescription
+		n.DescriptionStr = cfg.AppDescription
 	}
 	if n.IconObj == nil {
-		n.IconObj = config.Config.AppIcon
+		n.IconObj = cfg.AppIcon
 	}
 	return n
 }

@@ -18,6 +18,7 @@ import (
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/gorilla/sessions"
 )
@@ -26,24 +27,24 @@ func TestMain(m *testing.M) {
 	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
-	config.Config = cfg
+	apptest.SetConfig(cfg)
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 	os.Exit(m.Run())
 }
 
 func configureStatefulForms(t *testing.T) {
 	t.Helper()
-	previousConfig := config.Config
+	previousConfig := apptest.Config()
 	previousStore := auth.Store
 	t.Cleanup(func() {
-		config.Config = previousConfig
+		apptest.SetConfig(previousConfig)
 		auth.Store = previousStore
 	})
 
 	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
-	config.Config = cfg
+	apptest.SetConfig(cfg)
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 }
 

@@ -10,6 +10,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	corepage "github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/page/pages"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/view/root"
 )
 
@@ -17,10 +18,10 @@ import (
 // A full page load records the page's title for the shell's <title>; an HTMX
 // navigation (no shell) carries its own <title>, which htmx applies.
 func TestAPageNamesItselfInTheDocumentTitle(t *testing.T) {
-	previous := config.Config
-	t.Cleanup(func() { config.Config = previous })
-	config.Config = config.New()
-	config.Config.AppName = "Iridium E2E"
+	previous := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previous) })
+	apptest.SetConfig(config.New())
+	apptest.Config().AppName = "Iridium E2E"
 
 	page := NewPanelPage(&pages.PanelPageInstance{
 		PanelPageConcrete: &pages.PanelPageConcrete{TitleStr: "Cities"},
@@ -42,7 +43,7 @@ func TestAPageNamesItselfInTheDocumentTitle(t *testing.T) {
 	if html := render(ctx); strings.Contains(html, "<title>") {
 		t.Errorf("a page inside the shell rendered its own <title>: %s", html)
 	}
-	if got := root.DocumentTitle(root.PageTitle(ctx), config.Config.AppName); got != "Cities | Iridium E2E" {
+	if got := root.DocumentTitle(root.PageTitle(ctx), apptest.Config().AppName); got != "Cities | Iridium E2E" {
 		t.Errorf("the shell's title is %q", got)
 	}
 	if got := root.DocumentTitle("", "Iridium E2E"); got != "Iridium E2E" {

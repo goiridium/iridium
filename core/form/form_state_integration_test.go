@@ -21,6 +21,7 @@ import (
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/gorilla/sessions"
 )
@@ -32,17 +33,17 @@ type initialArrayForm struct {
 func (initialArrayForm) GetID() uint { return 0 }
 
 func TestInitialFormRenderIssuesAnEncryptedStateCheckpoint(t *testing.T) {
-	previousConfig := config.Config
+	previousConfig := apptest.Config()
 	previousStore := auth.Store
 	t.Cleanup(func() {
-		config.Config = previousConfig
+		apptest.SetConfig(previousConfig)
 		auth.Store = previousStore
 	})
 
 	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
-	config.Config = cfg
+	apptest.SetConfig(cfg)
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 	batch.RegisterUserType[TestForm]()
 
@@ -71,17 +72,17 @@ func TestInitialFormRenderIssuesAnEncryptedStateCheckpoint(t *testing.T) {
 }
 
 func TestInitialFormRenderRetainsModelArrayValues(t *testing.T) {
-	previousConfig := config.Config
+	previousConfig := apptest.Config()
 	previousStore := auth.Store
 	t.Cleanup(func() {
-		config.Config = previousConfig
+		apptest.SetConfig(previousConfig)
 		auth.Store = previousStore
 	})
 
 	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
-	config.Config = cfg
+	apptest.SetConfig(cfg)
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 	batch.RegisterUserType[initialArrayForm]()
 
@@ -116,17 +117,17 @@ func TestInitialFormRenderRetainsModelArrayValues(t *testing.T) {
 }
 
 func TestInitialFormRenderAllowsFieldDefaultsForEmptyModelValues(t *testing.T) {
-	previousConfig := config.Config
+	previousConfig := apptest.Config()
 	previousStore := auth.Store
 	t.Cleanup(func() {
-		config.Config = previousConfig
+		apptest.SetConfig(previousConfig)
 		auth.Store = previousStore
 	})
 
 	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
-	config.Config = cfg
+	apptest.SetConfig(cfg)
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 	batch.RegisterUserType[TestForm]()
 
@@ -215,17 +216,17 @@ func TestInitialEditRenderPreservesZeroModelValues(t *testing.T) {
 }
 
 func TestLiveRequestRestoresCheckpointAppliesCompleteSubmissionAndRenewsRevision(t *testing.T) {
-	previousConfig := config.Config
+	previousConfig := apptest.Config()
 	previousStore := auth.Store
 	t.Cleanup(func() {
-		config.Config = previousConfig
+		apptest.SetConfig(previousConfig)
 		auth.Store = previousStore
 	})
 
 	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
-	config.Config = cfg
+	apptest.SetConfig(cfg)
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 	batch.RegisterUserType[TestForm]()
 
@@ -296,17 +297,17 @@ func TestLiveRequestRestoresCheckpointAppliesCompleteSubmissionAndRenewsRevision
 }
 
 func TestLiveStructuralCommandAddsFirstEmptyRepeaterItem(t *testing.T) {
-	previousConfig := config.Config
+	previousConfig := apptest.Config()
 	previousStore := auth.Store
 	t.Cleanup(func() {
-		config.Config = previousConfig
+		apptest.SetConfig(previousConfig)
 		auth.Store = previousStore
 	})
 
 	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
-	config.Config = cfg
+	apptest.SetConfig(cfg)
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 	batch.RegisterUserType[TestForm]()
 
@@ -383,17 +384,17 @@ func TestLiveStructuralCommandAddsFirstEmptyRepeaterItem(t *testing.T) {
 }
 
 func TestLiveStructuralCommandRemovesRepeaterItem(t *testing.T) {
-	previousConfig := config.Config
+	previousConfig := apptest.Config()
 	previousStore := auth.Store
 	t.Cleanup(func() {
-		config.Config = previousConfig
+		apptest.SetConfig(previousConfig)
 		auth.Store = previousStore
 	})
 
 	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
-	config.Config = cfg
+	apptest.SetConfig(cfg)
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 	batch.RegisterUserType[TestForm]()
 
@@ -517,17 +518,17 @@ func TestLiveStructuralCommandRemovesRepeaterItem(t *testing.T) {
 }
 
 func TestLiveStructuralCommandReordersRepeaterItems(t *testing.T) {
-	previousConfig := config.Config
+	previousConfig := apptest.Config()
 	previousStore := auth.Store
 	t.Cleanup(func() {
-		config.Config = previousConfig
+		apptest.SetConfig(previousConfig)
 		auth.Store = previousStore
 	})
 
 	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
-	config.Config = cfg
+	apptest.SetConfig(cfg)
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 	batch.RegisterUserType[TestForm]()
 

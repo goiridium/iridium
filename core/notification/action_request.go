@@ -10,7 +10,7 @@ import (
 func notificationActionContextFromRequest[T any](w http.ResponseWriter, r *http.Request, key string) (*ctxnotification.Action[T], error) {
 	base := ctxbase.NewContext(r, w)
 	if token := r.URL.Query().Get("token"); token != "" {
-		claims, err := decodeTemporaryAction(token)
+		claims, err := decodeTemporaryAction(base.Config(), token)
 		if err != nil || claims.Key != key {
 			return nil, ErrNotificationActionInvalid
 		}

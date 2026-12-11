@@ -727,7 +727,7 @@ func (flm *formLifecycle) currentFormModel() (any, error) {
 		return nil, err
 	}
 	if record != nil {
-		recordData, err = parseModelToValues(record)
+		recordData, err = parseModelToValues(appLocation(flm.FormCtx), record)
 		if err != nil {
 			return nil, err
 		}
@@ -782,7 +782,7 @@ func (flm *formLifecycle) currentFormModel() (any, error) {
 		recordData[key] = append([]string(nil), values...)
 	}
 
-	model, err := formValuesToModel(flm.FormCtx.ModelType, recordData)
+	model, err := formValuesToModel(appLocation(flm.FormCtx), flm.FormCtx.ModelType, recordData)
 	if err != nil {
 		return model, err
 	}
@@ -806,7 +806,7 @@ func (flm *formLifecycle) currentFormModel() (any, error) {
 	// instead of losing them on every save.
 	if record != nil {
 		for _, collection := range collections {
-			restoreRecordRows(record, model, collection, flm.State.ItemOrigin, func(index int) *ownedPaths {
+			restoreRecordRows(flm.rowKeySecret(), record, model, collection, flm.State.ItemOrigin, func(index int) *ownedPaths {
 				return flm.editableRowFields(collection.Path, index, allowedFields)
 			})
 		}
@@ -931,7 +931,7 @@ func (flm *formLifecycle) reconcileSavedModel(model any) error {
 	if flm == nil || flm.State == nil || flm.currentResults == nil || model == nil {
 		return errors.New("saved form state cannot be reconciled")
 	}
-	savedValues, err := parseModelToValues(model)
+	savedValues, err := parseModelToValues(appLocation(flm.FormCtx), model)
 	if err != nil {
 		return err
 	}
@@ -994,7 +994,7 @@ func (flm *formLifecycle) rebaseRecordItemIDs(saved any) error {
 			continue
 		}
 		for index, itemID := range collection.ItemIDs {
-			origin := formstate.RecordOrigin{Index: index, KeyFingerprint: rowKeyFingerprint(rows.Index(index))}
+			origin := formstate.RecordOrigin{Index: index, KeyFingerprint: rowKeyFingerprint(flm.rowKeySecret(), rows.Index(index))}
 			if err := flm.State.SetItemOrigin(itemID, origin); err != nil {
 				return err
 			}
@@ -1986,7 +1986,7 @@ func (flm *formLifecycle) checkSetValue(node *FormNode, value []string) error {
 	// A codec's state is not what the model decoder reads; the codec has
 	// read it above.
 	if !hasCodec {
-		if _, err := formValuesToModel(flm.FormCtx.ModelType, url.Values{node.FullPath: state}); err != nil {
+		if _, err := formValuesToModel(appLocation(flm.FormCtx), flm.FormCtx.ModelType, url.Values{node.FullPath: state}); err != nil {
 			return refuse(err)
 		}
 	}

@@ -17,6 +17,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/middleware"
 	"github.com/goiridium/iridium/network/routes"
 )
@@ -30,11 +31,11 @@ func (u navRouteUser) GetID() string { return u.id }
 func teamPanel(t *testing.T) *http.ServeMux {
 	t.Helper()
 	defaults.RegisterDefaultViews()
-	previous := config.Config
+	previous := apptest.Config()
 	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
-	config.Config = cfg
-	t.Cleanup(func() { config.Config = previous })
+	apptest.SetConfig(cfg)
+	t.Cleanup(func() { apptest.SetConfig(previous) })
 
 	signedIn := func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

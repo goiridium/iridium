@@ -15,6 +15,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/gorilla/sessions"
 )
 
@@ -62,7 +63,7 @@ func TestStreamDoesNotLogItsAnonymousID(t *testing.T) {
 	ctx, cancel := stdcontext.WithCancel(stdcontext.Background())
 	t.Cleanup(cancel)
 	request, _ := http.NewRequestWithContext(ctx, http.MethodGet, server.URL, nil)
-	request.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: anonymousID})
+	request.AddCookie(&http.Cookie{Name: apptest.Config().AnonCookieName(), Value: anonymousID})
 	response, err := http.DefaultClient.Do(request)
 	if err != nil {
 		t.Fatal(err)

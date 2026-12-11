@@ -14,6 +14,7 @@ import (
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/filters"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -50,8 +51,8 @@ func TestTableFiltersTheDriverCannotApplyAreReported(t *testing.T) {
 	}
 
 	// A driver chosen per request can't be checked up front; its failure says why in development.
-	previousEnv := config.Config.AppEnv
-	t.Cleanup(func() { config.Config.AppEnv = previousEnv })
+	previousEnv := apptest.Config().AppEnv
+	t.Cleanup(func() { apptest.Config().AppEnv = previousEnv })
 	dynamic := table.New[renderedTableModel](nil).ID("events").
 		DriverFn(func(*ctxdriver.TableResolve) (driver.IDriver[renderedTableModel], error) {
 			return slicedriver.New(&rows, nil), nil
@@ -61,7 +62,7 @@ func TestTableFiltersTheDriverCannotApplyAreReported(t *testing.T) {
 	// The rows route serves infinite scroll's next pages; it answered the
 	// generic error even in development.
 	for env, want := range map[string]string{"development": "register a custom filter with WithFilter", "production": "Something went wrong"} {
-		config.Config.AppEnv, _ = config.ParseEnv(env)
+		apptest.Config().AppEnv, _ = config.ParseEnv(env)
 		for _, route := range []string{"/events/table/data?filter[Nope]=x", "/events/table/row?filter[Nope]=x"} {
 			response := serveTable(t, dynamic, route)
 			if response.Code != http.StatusInternalServerError || !strings.Contains(response.Body.String(), want) {

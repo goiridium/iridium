@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 // Sessions keep the user's ID as text; one written while IDs were numbers
@@ -121,7 +121,7 @@ func TestUserTrustsOnlyTheUserTheSessionNames(t *testing.T) {
 func TestUserTreatsAnUnreadableCookieAsAGuest(t *testing.T) {
 	g := useLoginUser(t, &loginTestUser{id: "7"}, "test")
 	request := httptest.NewRequest(http.MethodGet, "/admin", nil)
-	request.AddCookie(&http.Cookie{Name: config.Config.SessionCookieName(), Value: "signed-by-another-key"})
+	request.AddCookie(&http.Cookie{Name: apptest.Config().SessionCookieName(), Value: "signed-by-another-key"})
 	if u, err := g.User(request); u != nil || err != nil {
 		t.Fatalf("User() = (%v, %v) for an unreadable cookie, want a guest", u, err)
 	}

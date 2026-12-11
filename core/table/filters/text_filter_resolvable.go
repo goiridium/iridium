@@ -5,9 +5,9 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
-	irconfig "github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	config2 "github.com/goiridium/iridium/core/field/fields/config"
 	"github.com/goiridium/iridium/core/table/filters/config"
@@ -200,7 +200,7 @@ func (tfc *TextFilterResolvable[T]) Resolve(ctx *ctxdriver.Column) ITableFilter[
 	concrete.UniversalFilter = tfc.UniversalFilterResolvable.Resolve()
 	concrete.FilterField = tfc.FilterFieldResolvable.Resolve(ctx)
 	concrete.TextInputBlock = tfc.TextInputBlock
-	concrete.DebounceMsInt = irconfig.Config.GetInputDebounceMs()
+	concrete.DebounceMsInt = ctxbase.ConfigFor(ctx).GetInputDebounceMs()
 	if tfc.debounceSet || tfc.DebounceMsInt != 0 {
 		concrete.DebounceMsInt = tfc.DebounceMsInt
 	}

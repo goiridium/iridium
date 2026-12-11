@@ -8,7 +8,6 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/collections"
@@ -348,12 +347,12 @@ func sameSelectValues(left, right []string) bool {
 }
 
 // remoteSearchDebounceMs is the select's own remote search debounce, or else
-// the app's InputDebounceMs as configured when the select resolves.
+// the InputDebounceMs of the app whose request resolves the select.
 func remoteSearchDebounceMs[C selectContext](ctx C, field *bfield.SelectBlockResolvable[C]) uint {
 	if field.RemoteSearchDebounceMsInt.IsSet() {
 		return field.RemoteSearchDebounceMsInt.Get(ctx)
 	}
-	return config.Config.GetInputDebounceMs()
+	return ctxbase.ConfigFor(ctx).GetInputDebounceMs()
 }
 
 func selectRemoteSearchURL[C selectContext](ctx C, s selectParts[C]) string {

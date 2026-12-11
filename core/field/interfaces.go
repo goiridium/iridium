@@ -126,7 +126,7 @@ type IField interface {
 
 type IFieldFileUpload[T core.Model] interface {
 	IFormFieldResolvable[T]
-	GetFilePondDriver() files.FilePondDriver
+	GetFilePondDriver(ctx *ctxform.Field[T]) files.FilePondDriver
 }
 
 type IFormLayout interface {

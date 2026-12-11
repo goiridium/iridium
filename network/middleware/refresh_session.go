@@ -47,18 +47,17 @@ type RefreshOptions struct {
 func RefreshSession(opts RefreshOptions) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if config.Config != nil {
-				if g, ok := config.Config.Guard.(*sessionguard.Guard); ok {
-					window := opts.Window
-					if window <= 0 {
-						window = time.Duration(config.Config.GetSessionMaxAge()) * time.Second
-					}
-					absoluteMax := opts.AbsoluteMax
-					if absoluteMax == 0 {
-						absoluteMax = DefaultAbsoluteMax
-					}
-					g.Refresh(w, r, window, absoluteMax)
+			cfg := config.From(r.Context())
+			if g, ok := cfg.Guard.(*sessionguard.Guard); ok {
+				window := opts.Window
+				if window <= 0 {
+					window = time.Duration(cfg.GetSessionMaxAge()) * time.Second
 				}
+				absoluteMax := opts.AbsoluteMax
+				if absoluteMax == 0 {
+					absoluteMax = DefaultAbsoluteMax
+				}
+				g.Refresh(w, r, window, absoluteMax)
 			}
 			next.ServeHTTP(w, r)
 		})

@@ -14,9 +14,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/internal/apptest"
+
 	"github.com/PuerkitoBio/goquery"
 	"github.com/goiridium/iridium/bootstrap/auth"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
@@ -73,15 +75,15 @@ func (c *notificationActionCentre) Get(_ context.Context, userID string, id stri
 func (u notificationActionUser) GetID() string { return u.id }
 
 func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotifications(t *testing.T) {
-	previousAppKey := config.Config.AppKey
-	config.Config.AppKey = base64.StdEncoding.EncodeToString([]byte("01234567890123456789012345678901"))
+	previousAppKey := apptest.Config().AppKey
+	apptest.Config().AppKey = base64.StdEncoding.EncodeToString([]byte("01234567890123456789012345678901"))
 	auth.Store = sessions.NewCookieStore([]byte("test-secret"))
 
 	notificationActions.Lock()
 	notificationActions.values = make(map[string]registeredAction)
 	notificationActions.Unlock()
 	t.Cleanup(func() {
-		config.Config.AppKey = previousAppKey
+		apptest.Config().AppKey = previousAppKey
 		notificationActions.Lock()
 		notificationActions.values = make(map[string]registeredAction)
 		notificationActions.Unlock()
@@ -127,7 +129,7 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 		broker := sse.NewBroker()
 		t.Cleanup(func() { sse.GlobalBroker = nil })
 		recipient := notificationActionUser{id: "9"}
-		New("Export ready").Actions(Invoke(targeted, notificationActionPayload{ExportID: 12})).SendTo(recipient)
+		New("Export ready").Actions(Invoke(targeted, notificationActionPayload{ExportID: 12})).SendTo(context.Background(), recipient)
 
 		message := <-broker.Notifier
 		if message.TargetUserID == nil || *message.TargetUserID != recipient.id {
@@ -150,7 +152,7 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 		if err != nil {
 			t.Fatalf("parse targeted action path: %v", err)
 		}
-		claims, err := decodeTemporaryAction(parsedPath.Query().Get("token"))
+		claims, err := decodeTemporaryAction(config.From(nil), parsedPath.Query().Get("token"))
 		if err != nil {
 			t.Fatalf("decode targeted action: %v", err)
 		}
@@ -161,7 +163,7 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 
 	t.Run("temporary action", func(t *testing.T) {
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
-		request.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "temporary-session"})
+		request.AddCookie(&http.Cookie{Name: apptest.Config().AnonCookieName(), Value: "temporary-session"})
 		ctx := ctxbase.NewContext(request, httptest.NewRecorder())
 		validFor := 15 * time.Minute
 		issuedAt := time.Now()
@@ -177,7 +179,7 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 		if err != nil {
 			t.Fatalf("parse temporary action path: %v", err)
 		}
-		claims, err := decodeTemporaryAction(parsedPath.Query().Get("token"))
+		claims, err := decodeTemporaryAction(config.From(nil), parsedPath.Query().Get("token"))
 		if err != nil {
 			t.Fatalf("decode temporary action: %v", err)
 		}
@@ -187,7 +189,7 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 		}
 
 		postRequest := httptest.NewRequest(http.MethodPost, postPath, nil)
-		postRequest.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "temporary-session"})
+		postRequest.AddCookie(&http.Cookie{Name: apptest.Config().AnonCookieName(), Value: "temporary-session"})
 		response := httptest.NewRecorder()
 		mux.ServeHTTP(response, postRequest)
 		if response.Code != http.StatusOK {
@@ -247,7 +249,7 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 
 	t.Run("authorization", func(t *testing.T) {
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
-		request.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "temporary-session"})
+		request.AddCookie(&http.Cookie{Name: apptest.Config().AnonCookieName(), Value: "temporary-session"})
 		ctx := ctxbase.NewContext(request, httptest.NewRecorder())
 		cmd := GenerateNotifyCmdWithContext(
 			&ctx,
@@ -255,7 +257,7 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 		)
 
 		postRequest := httptest.NewRequest(http.MethodPost, actionPostPath(t, cmd.HTML), nil)
-		postRequest.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "temporary-session"})
+		postRequest.AddCookie(&http.Cookie{Name: apptest.Config().AnonCookieName(), Value: "temporary-session"})
 		response := httptest.NewRecorder()
 		mux.ServeHTTP(response, postRequest)
 		if response.Code != http.StatusForbidden {
@@ -298,7 +300,7 @@ func TestNotificationActionDispatcherLooksUpActionsAtRequestTime(t *testing.T) {
 		return nil
 	}).Attributes(map[string]any{"data-notification-action": "retry"}))
 	request := httptest.NewRequest(http.MethodGet, "/", nil)
-	request.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "late-registration-session"})
+	request.AddCookie(&http.Cookie{Name: apptest.Config().AnonCookieName(), Value: "late-registration-session"})
 	ctx := ctxbase.NewContext(request, httptest.NewRecorder())
 	command := GenerateNotifyCmdWithContext(
 		&ctx,
@@ -306,7 +308,7 @@ func TestNotificationActionDispatcherLooksUpActionsAtRequestTime(t *testing.T) {
 	)
 
 	postRequest := httptest.NewRequest(http.MethodPost, actionPostPath(t, command.HTML), nil)
-	postRequest.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "late-registration-session"})
+	postRequest.AddCookie(&http.Cookie{Name: apptest.Config().AnonCookieName(), Value: "late-registration-session"})
 	response := httptest.NewRecorder()
 	mux.ServeHTTP(response, postRequest)
 
@@ -385,7 +387,7 @@ func TestTemporaryNotificationActionRejectsExpiredAndTamperedTokens(t *testing.T
 		ToastID:   "expired-toast",
 		ExpiresAt: time.Now().Add(-time.Millisecond).UnixMilli(),
 	})
-	if _, err := decodeTemporaryAction(expired); !errors.Is(err, ErrNotificationActionInvalid) {
+	if _, err := decodeTemporaryAction(config.From(nil), expired); !errors.Is(err, ErrNotificationActionInvalid) {
 		t.Fatalf("expected expired action to be invalid, got %v", err)
 	}
 
@@ -408,7 +410,7 @@ func TestTemporaryNotificationActionRejectsExpiredAndTamperedTokens(t *testing.T
 		t.Fatalf("encode tampered claims: %v", err)
 	}
 	tampered := base64.RawURLEncoding.EncodeToString(tamperedData) + "." + signature
-	if _, err := decodeTemporaryAction(tampered); !errors.Is(err, ErrNotificationActionInvalid) {
+	if _, err := decodeTemporaryAction(config.From(nil), tampered); !errors.Is(err, ErrNotificationActionInvalid) {
 		t.Fatalf("expected tampered payload to be invalid, got %v", err)
 	}
 }
@@ -445,7 +447,7 @@ func TestTemporaryNotificationActionRejectsMalformedTokens(t *testing.T) {
 	}
 	for name, token := range cases {
 		t.Run(name, func(t *testing.T) {
-			if _, err := decodeTemporaryAction(token); !errors.Is(err, ErrNotificationActionInvalid) {
+			if _, err := decodeTemporaryAction(config.From(nil), token); !errors.Is(err, ErrNotificationActionInvalid) {
 				t.Fatalf("expected malformed token to be invalid, got %v", err)
 			}
 		})
@@ -470,7 +472,7 @@ func TestTemporaryNotificationActionRejectsDifferentRecipient(t *testing.T) {
 	if err != nil {
 		t.Fatalf("encode account action: %v", err)
 	}
-	claims, err := decodeTemporaryAction(accountToken)
+	claims, err := decodeTemporaryAction(config.From(nil), accountToken)
 	if err != nil {
 		t.Fatalf("decode account action: %v", err)
 	}
@@ -515,7 +517,7 @@ func TestTemporaryNotificationActionRejectsDifferentRecipient(t *testing.T) {
 		t.Fatalf("encode session action: %v", err)
 	}
 	otherSessionRequest := httptest.NewRequest(http.MethodPost, "/?token="+url.QueryEscape(sessionToken), nil)
-	otherSessionRequest.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "other-session"})
+	otherSessionRequest.AddCookie(&http.Cookie{Name: apptest.Config().AnonCookieName(), Value: "other-session"})
 	if _, err := notificationActionContextFromRequest[notificationActionPayload](httptest.NewRecorder(), otherSessionRequest, invocation.Key); !errors.Is(err, ErrNotificationActionNotFound) {
 		t.Fatalf("expected another session's action to be unavailable, got %v", err)
 	}
@@ -651,7 +653,7 @@ func TestRejectedTemporaryNotificationActionDoesNotInvokeCallback(t *testing.T) 
 		"/ir/notifications/actions/route-rejection/invoke?token="+url.QueryEscape(token+"x"),
 		nil,
 	)
-	request.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "temporary-session"})
+	request.AddCookie(&http.Cookie{Name: apptest.Config().AnonCookieName(), Value: "temporary-session"})
 	response := httptest.NewRecorder()
 	mux.ServeHTTP(response, request)
 
@@ -697,7 +699,7 @@ func TestTemporaryNotificationActionCannotCrossPanelAuthorizationBoundaries(t *t
 	request := func(panelPath, actionKey string) *http.Request {
 		target := notificationActionRoute(actionKey) + "?token=" + url.QueryEscape(token)
 		r := httptest.NewRequest(http.MethodPost, target, nil)
-		r.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "panel-session"})
+		r.AddCookie(&http.Cookie{Name: apptest.Config().AnonCookieName(), Value: "panel-session"})
 		return r.WithContext(context.WithValue(r.Context(), ctxkeys.PanelPath, panelPath))
 	}
 
@@ -819,12 +821,12 @@ func TestPersistedNotificationActionRejectsDifferentRecipientAndInvocation(t *te
 
 func configureNotificationActionSigning(t *testing.T) {
 	t.Helper()
-	previousAppKey := config.Config.AppKey
+	previousAppKey := apptest.Config().AppKey
 	previousStore := auth.Store
-	config.Config.AppKey = base64.StdEncoding.EncodeToString([]byte("01234567890123456789012345678901"))
+	apptest.Config().AppKey = base64.StdEncoding.EncodeToString([]byte("01234567890123456789012345678901"))
 	auth.Store = sessions.NewCookieStore([]byte("test-secret"))
 	t.Cleanup(func() {
-		config.Config.AppKey = previousAppKey
+		apptest.Config().AppKey = previousAppKey
 		auth.Store = previousStore
 	})
 }
@@ -840,7 +842,7 @@ func signedTemporaryActionClaims(t *testing.T, claims temporaryActionClaims) str
 
 func signedTemporaryActionData(t *testing.T, data []byte) string {
 	t.Helper()
-	signature, err := signTemporaryAction(data)
+	signature, err := signTemporaryAction(config.From(nil), data)
 	if err != nil {
 		t.Fatalf("sign temporary action claims: %v", err)
 	}

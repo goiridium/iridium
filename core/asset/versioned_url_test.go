@@ -10,6 +10,7 @@ import (
 	"testing/fstest"
 
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 var versionedScript = regexp.MustCompile(`^/static/registered/widgets/timeline\.js\?v=[0-9a-f]{12}$`)
@@ -56,9 +57,9 @@ func TestVersionedURLKeepsThePackageFolder(t *testing.T) {
 
 func TestVersionedRequestsAreImmutable(t *testing.T) {
 	withCleanRegistry(t)
-	previous := config.Config.AppEnv
-	config.Config.AppEnv = config.EnvProduction
-	t.Cleanup(func() { config.Config.AppEnv = previous })
+	previous := apptest.Config().AppEnv
+	apptest.Config().AppEnv = config.EnvProduction
+	t.Cleanup(func() { apptest.Config().AppEnv = previous })
 
 	files := fstest.MapFS{"app.css": &fstest.MapFile{Data: []byte("body{}")}}
 	Register(CSS("app", changingFS{files: &files}, "app.css"))

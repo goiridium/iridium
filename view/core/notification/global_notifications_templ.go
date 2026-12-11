@@ -21,7 +21,7 @@ import "github.com/goiridium/iridium/core/context/ctxkeys"
 // on this page: the signed-in user's position, or else the app's.
 func defaultToastPosition(ctx context.Context) string {
 	account, _ := ctx.Value(ctxkeys.User).(user.IUser)
-	return config.Config.GetNotificationPositionFor(account).String()
+	return config.From(ctx).GetNotificationPositionFor(account).String()
 }
 
 func NotificationCentre() templ.Component {

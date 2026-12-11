@@ -185,7 +185,8 @@ func ServeListener(ctx context.Context, handler http.Handler, app *IridiumApp, l
 	if addr, ok := ln.Addr().(*net.TCPAddr); ok {
 		app.Config.AppPort = strconv.Itoa(addr.Port)
 	}
-	server := newServer(handler, app.Config)
+	// Every request carries the app, the app's own routes on the mux included.
+	server := newServer(app.Middleware(handler), app.Config)
 
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- server.Serve(ln) }()

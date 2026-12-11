@@ -6,6 +6,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 func TestMergeClass(t *testing.T) {
@@ -25,9 +26,9 @@ func TestMergeClass(t *testing.T) {
 // most elements that have their own, and replaced the repeater's component,
 // which spread the user's attributes first. It is dropped, and asserts.
 func TestWithoutOwnAttributeDropsTheUsersCopy(t *testing.T) {
-	previous := config.Config
-	t.Cleanup(func() { config.Config = previous })
-	config.Config = config.New()
+	previous := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previous) })
+	apptest.SetConfig(config.New())
 	previousAsserts := logger.Asserts()
 	t.Cleanup(func() { logger.SetAsserts(previousAsserts) })
 	logger.SetAsserts(false)

@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/testauth"
 
 	"github.com/goiridium/iridium/bootstrap/auth"
@@ -23,13 +24,14 @@ import (
 // global the test changes.
 func setUpStreamLimitTest(t *testing.T, maxStreams, perClient int, lifetime time.Duration) *Broker {
 	t.Helper()
-	previousConfig, previousStore, previousBroker := config.Config, auth.Store, GlobalBroker
+	previousConfig, previousStore, previousBroker := apptest.Config(), auth.Store, GlobalBroker
 	previousMax, previousPerClient, previousLifetime := MaxStreams, MaxStreamsPerClient, AnonymousStreamLifetime
 	t.Cleanup(func() {
-		config.Config, auth.Store, GlobalBroker = previousConfig, previousStore, previousBroker
+		apptest.SetConfig(previousConfig)
+		auth.Store, GlobalBroker = previousStore, previousBroker
 		MaxStreams, MaxStreamsPerClient, AnonymousStreamLifetime = previousMax, previousPerClient, previousLifetime
 	})
-	config.Config = config.New()
+	apptest.SetConfig(config.New())
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
 	testauth.UseProvider(t, testauth.Anyone(func(id string) user.IUser { return &streamTestUser{id: id} }))
 	MaxStreams, MaxStreamsPerClient, AnonymousStreamLifetime = maxStreams, perClient, lifetime
@@ -44,7 +46,7 @@ func openAnonymousStream(t *testing.T, server *httptest.Server, anonymousID stri
 	t.Helper()
 	ctx, cancel := stdcontext.WithCancel(stdcontext.Background())
 	request, _ := http.NewRequestWithContext(ctx, http.MethodGet, server.URL, nil)
-	request.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: anonymousID})
+	request.AddCookie(&http.Cookie{Name: apptest.Config().AnonCookieName(), Value: anonymousID})
 	response, err := http.DefaultClient.Do(request)
 	if err != nil {
 		cancel()

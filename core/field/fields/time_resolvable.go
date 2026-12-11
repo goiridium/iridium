@@ -9,9 +9,9 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	appconfig "github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields/config"
@@ -79,7 +79,7 @@ func (i *TimeResolvable[T]) resolvedLocation(ctx *ctxform.Field[T]) *time.Locati
 	if location := i.LocationPtr.Get(ctx); location != nil {
 		return location
 	}
-	return appconfig.Config.GetLocation()
+	return ctxbase.ConfigFor(ctx).GetLocation()
 }
 
 func locationFromStateParameters(parameters map[string]string) *time.Location {
@@ -102,8 +102,8 @@ func locationFromStateParameters(parameters map[string]string) *time.Location {
 // definition or timezone.
 func (i *TimeResolvable[T]) StateCodecParameters(ctx *ctxform.Field[T]) map[string]string {
 	location := i.LocationPtr.Get(ctx)
-	if location == nil && appconfig.Config != nil {
-		location = appconfig.Config.GetLocation()
+	if location == nil {
+		location = ctxbase.ConfigFor(ctx).GetLocation()
 	}
 	if location == nil {
 		location = time.UTC
@@ -438,7 +438,7 @@ func (i *TimeResolvable[T]) StateFromModel(state []string, ctx *ctxform.Field[T]
 	// ParseTypeToValues encodes model times as wall-clock values in the
 	// application's configured location. That is different from a browser
 	// picker value, whose wall clock belongs to this field's configured zone.
-	modelLocation := appconfig.Config.GetLocation()
+	modelLocation := ctxbase.ConfigFor(ctx).GetLocation()
 	timeOnly := i.HideCalendarBool.Get(ctx)
 	dateOnly := i.isDateOnly(ctx)
 	result := make([]string, len(state))

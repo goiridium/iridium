@@ -6,9 +6,9 @@ import (
 	"time"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
@@ -21,9 +21,9 @@ func TestFieldsReadTheConfiguredDebounceWhenTheyResolve(t *testing.T) {
 	plain := NewInput[inputResolvableModel]("Name").Live()
 	own := NewInput[inputResolvableModel]("Code").Live().Debounce(250 * time.Millisecond)
 	kind := NewSelect[inputResolvableModel]("Kind")
-	previous := config.Config.InputDebounceMs
-	config.Config.InputDebounceMs = 100
-	t.Cleanup(func() { config.Config.InputDebounceMs = previous })
+	previous := apptest.Config().InputDebounceMs
+	apptest.Config().InputDebounceMs = 100
+	t.Cleanup(func() { apptest.Config().InputDebounceMs = previous })
 
 	ctx := &ctxform.Field[inputResolvableModel]{
 		FormSubmit: *ctxform.NewFormSubmitContext[inputResolvableModel](

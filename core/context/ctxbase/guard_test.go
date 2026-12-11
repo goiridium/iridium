@@ -14,6 +14,7 @@ import (
 	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/gorilla/sessions"
 )
 
@@ -41,11 +42,11 @@ func (g *outsideGuard) Logout(w http.ResponseWriter, _ *http.Request, _ string) 
 // useGuard sets up an app whose guard is g, for the rest of the test.
 func useGuard(t *testing.T, g guard.Guard) {
 	t.Helper()
-	previousConfig, previousStore := config.Config, auth.Store
-	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
-	config.Config = config.New()
-	config.Config.AppEnv = config.EnvTest
-	config.Config.Guard = g
+	previousConfig, previousStore := apptest.Config(), auth.Store
+	t.Cleanup(func() { apptest.SetConfig(previousConfig); auth.Store = previousStore })
+	apptest.SetConfig(config.New())
+	apptest.Config().AppEnv = config.EnvTest
+	apptest.Config().Guard = g
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"))
 }
 
@@ -129,7 +130,7 @@ func TestLogoutUserFollowsTheGuard(t *testing.T) {
 			expired[cookie.Name] = true
 		}
 	}
-	for _, name := range []string{"app_session", config.Config.CSRFCookieName(), config.Config.AnonCookieName()} {
+	for _, name := range []string{"app_session", apptest.Config().CSRFCookieName(), apptest.Config().AnonCookieName()} {
 		if !expired[name] {
 			t.Errorf("%s was not expired: %v", name, recorder.Header().Values("Set-Cookie"))
 		}

@@ -2,7 +2,6 @@ package field
 
 import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxform"
@@ -38,12 +37,11 @@ func resolveBaseFormField[C ctxbase.CustomContext](ctx C, base *BaseFieldConcret
 	}
 }
 
-// debounceMs is a field's own debounce, or else the app's InputDebounceMs as
-// configured when the field resolves: a field is often built (in a
-// package-level variable, say) before the app sets its configuration.
+// debounceMs is a field's own debounce, or else the InputDebounceMs of the
+// app whose request resolves the field.
 func debounceMs[C ctxbase.CustomContext](own tools.Resolvable[C, uint], ctx C) uint {
 	if own.IsSet() {
 		return own.Get(ctx)
 	}
-	return config.Config.GetInputDebounceMs()
+	return ctxbase.ConfigFor(ctx).GetInputDebounceMs()
 }

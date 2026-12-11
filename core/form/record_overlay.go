@@ -178,7 +178,7 @@ func overlayField(dst, src reflect.Value, owned *ownedPaths) {
 // (ownedFor, relative to the row at an index) taken from the draft. Rows
 // added or duplicated in the draft, and rows whose record row is gone, keep
 // only their draft values.
-func restoreRecordRows(record, model any, collection formstate.Collection, originOf func(string) (formstate.RecordOrigin, bool), ownedFor func(int) *ownedPaths) {
+func restoreRecordRows(secret []byte, record, model any, collection formstate.Collection, originOf func(string) (formstate.RecordOrigin, bool), ownedFor func(int) *ownedPaths) {
 	stored, ok := fieldutil.ModelCollection(record, collection.Path)
 	if !ok {
 		return
@@ -195,7 +195,7 @@ func restoreRecordRows(record, model any, collection formstate.Collection, origi
 		if !ok {
 			continue
 		}
-		if origin, found := recordRowFor(stored, recordOrigin); found {
+		if origin, found := recordRowFor(secret, stored, recordOrigin); found {
 			restoreRow(rows.Index(index), stored.Index(origin), ownedFor(index))
 		}
 	}
@@ -203,17 +203,17 @@ func restoreRecordRows(record, model any, collection formstate.Collection, origi
 
 // recordRowFor finds the stored row an item was loaded from: the row at its
 // recorded index, or, when the record's rows changed meanwhile, the row with
-// the same key.
-func recordRowFor(stored reflect.Value, origin formstate.RecordOrigin) (int, bool) {
+// the same key (fingerprinted with secret).
+func recordRowFor(secret []byte, stored reflect.Value, origin formstate.RecordOrigin) (int, bool) {
 	index, fingerprint := origin.Index, origin.KeyFingerprint
-	if index < stored.Len() && rowKeyFingerprint(stored.Index(index)) == fingerprint {
+	if index < stored.Len() && rowKeyFingerprint(secret, stored.Index(index)) == fingerprint {
 		return index, true
 	}
 	if fingerprint == "" {
 		return 0, false
 	}
 	for candidate := range stored.Len() {
-		if rowKeyFingerprint(stored.Index(candidate)) == fingerprint {
+		if rowKeyFingerprint(secret, stored.Index(candidate)) == fingerprint {
 			return candidate, true
 		}
 	}
@@ -285,17 +285,31 @@ func rowCopy(row reflect.Value) reflect.Value {
 	return copied
 }
 
+// rowKeySecret is the secret repeater row keys are fingerprinted with,
+// derived from cfg's encryption key; nil without one.
+func rowKeySecret(cfg *config.IridiumConfig) []byte {
+	if cfg == nil || cfg.AppEncryptionKey == "" {
+		return nil
+	}
+	secret := sha256.Sum256([]byte("iridium repeater row key v1\x00" + cfg.AppEncryptionKey))
+	return secret[:]
+}
+
+// rowKeySecret is the secret the form's app fingerprints row keys with.
+func (flm *formLifecycle) rowKeySecret() []byte {
+	return rowKeySecret(erasedConfig(flm.FormCtx))
+}
+
 // rowKeyFingerprint is the fingerprint of a repeater row's own key that its
 // item ID keeps, or "" for a row without a key. Item IDs are visible in the
-// page, so it is keyed with a secret derived from the app's encryption key:
-// a small integer key cannot be recovered from it.
-func rowKeyFingerprint(row reflect.Value) string {
+// page, so it is keyed with secret (rowKeySecret), derived from the app's
+// encryption key: a small integer key cannot be recovered from it.
+func rowKeyFingerprint(secret []byte, row reflect.Value) string {
 	key := recordRowKey(row)
-	if key == "" || config.Config == nil || config.Config.AppEncryptionKey == "" {
+	if key == "" || secret == nil {
 		return ""
 	}
-	secret := sha256.Sum256([]byte("iridium repeater row key v1\x00" + config.Config.AppEncryptionKey))
-	mac := hmac.New(sha256.New, secret[:])
+	mac := hmac.New(sha256.New, secret)
 	mac.Write([]byte(key))
 	return hex.EncodeToString(mac.Sum(nil)[:8])
 }
@@ -392,7 +406,7 @@ func (flm *formLifecycle) lockStoredRowKeys(result *field.FormResolutionResult) 
 			if !ok {
 				break
 			}
-			origin, found := recordRowFor(stored, recordOrigin)
+			origin, found := recordRowFor(flm.rowKeySecret(), stored, recordOrigin)
 			if !found {
 				continue
 			}

@@ -40,7 +40,7 @@ func (oneAccountUsers) FindByIdentifier(_ context.Context, identifier string) (u
 // the guest from, named in the login page's ?return=, if it is in the panel.
 func TestLoginPageReturnsToTheGuestsPage(t *testing.T) {
 	h := newLoginHarness(t, "admin", config.LoginThrottle{})
-	config.Config.Guard = sessionguard.New(oneAccountUsers{})
+	h.cfg.Guard = sessionguard.New(oneAccountUsers{})
 	hash, err := ctxbase.HashPassword("correct horse")
 	if err != nil {
 		t.Fatal(err)

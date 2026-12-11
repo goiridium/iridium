@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/goiridium/iridium/bootstrap/auth"
-	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/routes"
 	"github.com/goiridium/iridium/network/sse"
 	"github.com/gorilla/sessions"
@@ -41,7 +41,7 @@ func openSSE(t *testing.T, srv *httptest.Server, authorized bool, sessionID stri
 	if authorized {
 		req.Header.Set("X-Test-Auth", "ok")
 	}
-	req.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: sessionID})
+	req.AddCookie(&http.Cookie{Name: apptest.Config().AnonCookieName(), Value: sessionID})
 
 	resp, err := srv.Client().Do(req)
 	if err != nil {

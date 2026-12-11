@@ -15,6 +15,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/notification/slicestore"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/sse"
 )
 
@@ -57,9 +58,9 @@ func userStream(t *testing.T, serverURL string, userID string) <-chan string {
 // the change, so every connected client of every panel refetched its unread
 // count.
 func TestPersistPingsOnlyItsRecipients(t *testing.T) {
-	previousConfig, previousBroker := config.Config, sse.GlobalBroker
-	t.Cleanup(func() { config.Config, sse.GlobalBroker = previousConfig, previousBroker })
-	config.Config = config.New()
+	previousConfig, previousBroker := apptest.Config(), sse.GlobalBroker
+	t.Cleanup(func() { apptest.SetConfig(previousConfig); sse.GlobalBroker = previousBroker })
+	apptest.SetConfig(config.New())
 	broker := sse.NewBroker().Start()
 	streams := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := r.URL.Query().Get("user")

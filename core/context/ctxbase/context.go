@@ -1,11 +1,14 @@
 package ctxbase
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"reflect"
 	"strings"
 
+	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
@@ -31,6 +34,38 @@ func NewContext(request *http.Request, writer http.ResponseWriter) Context {
 // GetRequest returns the current *http.Request object
 func (a *Context) GetRequest() *http.Request {
 	return a.Request
+}
+
+// Config returns the config of the app the request belongs to
+// (config.From): a callback reads the app's settings through it.
+func (a *Context) Config() *config.IridiumConfig {
+	if a == nil || a.Request == nil {
+		return config.From(nil)
+	}
+	return config.From(a.Request.Context())
+}
+
+// ConfigFor returns the config of the app ctx's request belongs to, as
+// Context.Config does for any Iridium context: the defaults for a nil ctx or
+// one without a request.
+func ConfigFor(ctx CustomContext) *config.IridiumConfig {
+	return config.From(RequestContext(ctx))
+}
+
+// RequestContext returns the context of ctx's request (the app's state, the
+// request's cancellation), or context.Background() for a nil ctx or one
+// without a request.
+func RequestContext(ctx CustomContext) context.Context {
+	if ctx == nil {
+		return context.Background()
+	}
+	if value := reflect.ValueOf(ctx); value.Kind() == reflect.Pointer && value.IsNil() {
+		return context.Background()
+	}
+	if r := ctx.GetRequest(); r != nil {
+		return r.Context()
+	}
+	return context.Background()
 }
 
 // Param returns a named value captured by the active route.
@@ -63,7 +98,7 @@ func (a *Context) User() (user.IUser, bool) {
 			return u, true
 		}
 	}
-	u, err := guard.Resolve(appGuard(), a.GetRequest())
+	u, err := guard.Resolve(a.appGuard(), a.GetRequest())
 	if err != nil || u == nil {
 		return nil, false
 	}

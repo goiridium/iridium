@@ -22,7 +22,7 @@ import (
 // CSPMode.
 func SecurityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		setSecurityHeaders(w.Header())
+		setSecurityHeaders(config.From(r.Context()), w.Header())
 		next.ServeHTTP(w, r)
 	})
 }
@@ -43,11 +43,12 @@ func SecurityHeadersCSP(next http.Handler) http.Handler {
 		}
 		ctx := context.WithValue(r.Context(), ctxkeys.NonceKey, nonce)
 
-		if config.Config != nil && config.Config.CSPMode {
+		cfg := config.From(r.Context())
+		if cfg.CSPMode {
 			w.Header().Set("Content-Security-Policy", ContentSecurityPolicy(nonce))
 		}
 		w.Header().Add("Vary", "HX-Request-Type")
-		setSecurityHeaders(w.Header())
+		setSecurityHeaders(cfg, w.Header())
 
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
@@ -66,7 +67,7 @@ func ContentSecurityPolicy(nonce string) string {
 	)
 }
 
-func setSecurityHeaders(header http.Header) {
+func setSecurityHeaders(cfg *config.IridiumConfig, header http.Header) {
 	header.Set("X-Frame-Options", "SAMEORIGIN")
 	header.Set("X-Content-Type-Options", "nosniff")
 	header.Set("X-XSS-Protection", "0")
@@ -74,8 +75,8 @@ func setSecurityHeaders(header http.Header) {
 	header.Set("Cross-Origin-Opener-Policy", "same-origin")
 	header.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
 
-	if config.Config.IsProduction() {
-		header.Set("Strict-Transport-Security", config.Config.GetStrictTransportSecurity())
+	if cfg.IsProduction() {
+		header.Set("Strict-Transport-Security", cfg.GetStrictTransportSecurity())
 	}
 }
 

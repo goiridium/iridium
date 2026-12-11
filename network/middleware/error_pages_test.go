@@ -15,6 +15,7 @@ import (
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/routes"
 	"github.com/goiridium/iridium/network/sse"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -24,9 +25,12 @@ import (
 // The CLI scaffold lists ErrorPages in the panel's root middleware, which
 // wraps the SSE stream too. Live notifications must still connect there.
 func TestScaffoldPanelMiddlewareStreamsSSE(t *testing.T) {
-	previousConfig, previousStore, previousBroker := config.Config, auth.Store, sse.GlobalBroker
-	t.Cleanup(func() { config.Config, auth.Store, sse.GlobalBroker = previousConfig, previousStore, previousBroker })
-	config.Config = config.New()
+	previousConfig, previousStore, previousBroker := apptest.Config(), auth.Store, sse.GlobalBroker
+	t.Cleanup(func() {
+		apptest.SetConfig(previousConfig)
+		auth.Store, sse.GlobalBroker = previousStore, previousBroker
+	})
+	apptest.SetConfig(config.New())
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 	sse.GlobalBroker = nil
 	viewdefaults.RegisterDefaultViews()
@@ -123,9 +127,12 @@ func TestErrorPagesKeepsTheErrorsHeaders(t *testing.T) {
 // shows it as a toast in the tab that made the request, and not over SSE to
 // every tab of the user. A client error keeps its translated message.
 func TestErrorPagesAnswersHTMXErrorsInTheResponse(t *testing.T) {
-	previousConfig, previousStore, previousBroker := config.Config, auth.Store, sse.GlobalBroker
-	t.Cleanup(func() { config.Config, auth.Store, sse.GlobalBroker = previousConfig, previousStore, previousBroker })
-	config.Config = config.New()
+	previousConfig, previousStore, previousBroker := apptest.Config(), auth.Store, sse.GlobalBroker
+	t.Cleanup(func() {
+		apptest.SetConfig(previousConfig)
+		auth.Store, sse.GlobalBroker = previousStore, previousBroker
+	})
+	apptest.SetConfig(config.New())
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 	viewdefaults.RegisterDefaultViews()
 	broker := sse.NewBroker()
@@ -165,9 +172,12 @@ func TestErrorPagesAnswersHTMXErrorsInTheResponse(t *testing.T) {
 }
 
 func TestPanelMiddlewareHandlesUnmatchedRoutes(t *testing.T) {
-	previousConfig, previousStore, previousBroker := config.Config, auth.Store, sse.GlobalBroker
-	t.Cleanup(func() { config.Config, auth.Store, sse.GlobalBroker = previousConfig, previousStore, previousBroker })
-	config.Config = config.New()
+	previousConfig, previousStore, previousBroker := apptest.Config(), auth.Store, sse.GlobalBroker
+	t.Cleanup(func() {
+		apptest.SetConfig(previousConfig)
+		auth.Store, sse.GlobalBroker = previousStore, previousBroker
+	})
+	apptest.SetConfig(config.New())
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32))
 	sse.GlobalBroker = nil
 	viewdefaults.RegisterDefaultViews()
@@ -208,9 +218,12 @@ func TestPanelMiddlewareHandlesUnmatchedRoutes(t *testing.T) {
 // the route the app gave ErrorPagesWithHome. Outside a panel, with no route,
 // there is nowhere to send the user and the page has no link.
 func TestErrorPagesLinkHome(t *testing.T) {
-	previousConfig, previousStore, previousBroker := config.Config, auth.Store, sse.GlobalBroker
-	t.Cleanup(func() { config.Config, auth.Store, sse.GlobalBroker = previousConfig, previousStore, previousBroker })
-	config.Config = config.New()
+	previousConfig, previousStore, previousBroker := apptest.Config(), auth.Store, sse.GlobalBroker
+	t.Cleanup(func() {
+		apptest.SetConfig(previousConfig)
+		auth.Store, sse.GlobalBroker = previousStore, previousBroker
+	})
+	apptest.SetConfig(config.New())
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32))
 	viewdefaults.RegisterDefaultViews()
 

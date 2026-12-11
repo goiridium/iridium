@@ -28,30 +28,27 @@ import (
 var DebugLocalFiles bool
 
 func GeneralRoutes(mux wrapper.Registrar) {
-	var fileSystem http.FileSystem
-	if DebugLocalFiles {
-		fileSystem = http.Dir(config.Config.LocalAssetsPath)
-
-	} else {
-		embedded, err := fs.Sub(static.FS, "assets")
-		if err != nil {
-			logger.Assert("failed to init embedded FS, falling back to disk: " + err.Error())
-			fileSystem = http.Dir(config.Config.LocalAssetsPath)
-		} else {
-			fileSystem = http.FS(embedded)
-		}
+	embedded, err := fs.Sub(static.FS, "assets")
+	if err != nil {
+		logger.Assert("failed to init embedded FS, falling back to disk: " + err.Error())
 	}
-
-	// Serve files only: a directory is not listed.
-	fileSystem = filesOnly{fileSystem}
+	fromDisk := DebugLocalFiles || err != nil
 	// The embedded bundle can't change while the program runs, so each
 	// file's content hash is computed once. Files read from disk have
 	// modification times to revalidate against instead.
-	immutable := !DebugLocalFiles
+	immutable := !fromDisk
 
 	mux.Handle("/static/assets/", http.StripPrefix("/static/assets/", http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
-			serveAsset(w, r, fileSystem, immutable)
+			var fileSystem http.FileSystem
+			if fromDisk {
+				// The LocalAssetsPath of the app the request belongs to.
+				fileSystem = http.Dir(config.From(r.Context()).LocalAssetsPath)
+			} else {
+				fileSystem = http.FS(embedded)
+			}
+			// Serve files only: a directory is not listed.
+			serveAsset(w, r, filesOnly{fileSystem}, immutable)
 		},
 	)))
 }
@@ -78,7 +75,7 @@ func serveAsset(w http.ResponseWriter, r *http.Request, fileSystem http.FileSyst
 	}
 	w.Header().Set("Cache-Control", "no-cache")
 
-	if config.Config.IsProduction() {
+	if config.From(r.Context()).IsProduction() {
 		// The same URL is answered gzip or plain depending on
 		// Accept-Encoding, so a shared cache must key on it.
 		w.Header().Add("Vary", "Accept-Encoding")

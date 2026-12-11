@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/goiridium/iridium/bootstrap/batch"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	driver2 "github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
@@ -22,6 +21,7 @@ import (
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/rules"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 type TestForm struct {
@@ -575,9 +575,9 @@ func TestTimeFieldTimezone(t *testing.T) {
 	})
 
 	t.Run("load converts model state for display and action preserves the instant", func(t *testing.T) {
-		originalLocation := config.Config.TimeZone
-		config.Config.TimeZone = time.UTC
-		t.Cleanup(func() { config.Config.TimeZone = originalLocation })
+		originalLocation := apptest.Config().TimeZone
+		apptest.Config().TimeZone = time.UTC
+		t.Cleanup(func() { apptest.Config().TimeZone = originalLocation })
 
 		var captured time.Time
 		var capturedFormValue string
@@ -627,9 +627,9 @@ func TestTimeFieldTimezone(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		originalLocation := config.Config.TimeZone
-		config.Config.TimeZone = time.UTC
-		t.Cleanup(func() { config.Config.TimeZone = originalLocation })
+		originalLocation := apptest.Config().TimeZone
+		apptest.Config().TimeZone = time.UTC
+		t.Cleanup(func() { apptest.Config().TimeZone = originalLocation })
 
 		instant := time.Date(2026, time.June, 29, 16, 0, 0, 0, time.UTC)
 		var stateSeenByHook string
@@ -719,9 +719,9 @@ func TestTimeFieldTimezone(t *testing.T) {
 	// picker's zone so these hold on any machine.
 	pinServerZone := func(t *testing.T, location *time.Location) {
 		t.Helper()
-		originalLocation := config.Config.TimeZone
-		config.Config.TimeZone = location
-		t.Cleanup(func() { config.Config.TimeZone = originalLocation })
+		originalLocation := apptest.Config().TimeZone
+		apptest.Config().TimeZone = location
+		t.Cleanup(func() { apptest.Config().TimeZone = originalLocation })
 	}
 
 	t.Run("datetime defaults render in the resolved picker location", func(t *testing.T) {

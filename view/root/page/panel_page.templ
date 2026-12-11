@@ -24,7 +24,7 @@ templ (p *PanelPage) Component() {
 	// A full page load puts the title in the shell's <title>; an HTMX
 	// navigation carries its own, which htmx applies.
 	if !root.SetDocumentTitle(ctx, p.TitleStr) {
-		<title>{ root.DocumentTitle(p.TitleStr, config.Config.AppName) }</title>
+		<title>{ root.DocumentTitle(p.TitleStr, config.From(ctx).AppName) }</title>
 	}
 	// The content hooks come with the page, so a navigation that swaps the
 	// panel's #content keeps them.

@@ -1,13 +1,15 @@
 package filters
 
 import (
-	"github.com/a-h/templ"
 	"strings"
 	"time"
+
+	"github.com/a-h/templ"
 
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/driver"
 	config2 "github.com/goiridium/iridium/core/field/fields/config"
@@ -157,20 +159,19 @@ func (dtf *TimeFilterResolvable[T]) Resolve(ctx *ctxdriver.Column) ITableFilter[
 	concrete := NewTimeFilterConcrete[T](dtf.GetKey())
 	concrete.UniversalFilter = dtf.UniversalFilterResolvable.Resolve()
 	concrete.FilterField = dtf.FilterFieldResolvable.Resolve(ctx)
-	concrete.TimeBlock = dtf.TimeBlock
-	if dtf.minDateFn != nil || dtf.maxDateFn != nil || dtf.whitelistDatesFn != nil {
-		// Per-request bounds go on a copy; the static block is shared.
-		block := *dtf.TimeBlock
-		if dtf.minDateFn != nil {
-			block.MinDateT = dtf.minDateFn(ctx)
-		}
-		if dtf.maxDateFn != nil {
-			block.MaxDateT = dtf.maxDateFn(ctx)
-		}
-		if dtf.whitelistDatesFn != nil {
-			block.WhitelistDatesT = dtf.whitelistDatesFn(ctx)
-		}
-		concrete.TimeBlock = &block
+	// The request's settings (the app's location, per-request bounds) go on
+	// a copy: the static block is shared.
+	block := *dtf.TimeBlock
+	block.AppLocationPtr = ctxbase.ConfigFor(ctx).GetLocation()
+	concrete.TimeBlock = &block
+	if dtf.minDateFn != nil {
+		block.MinDateT = dtf.minDateFn(ctx)
+	}
+	if dtf.maxDateFn != nil {
+		block.MaxDateT = dtf.maxDateFn(ctx)
+	}
+	if dtf.whitelistDatesFn != nil {
+		block.WhitelistDatesT = dtf.whitelistDatesFn(ctx)
 	}
 	// The picker shows the table's current value: the default on a first load,
 	// or a date carried in a shared link.

@@ -9,6 +9,7 @@ import (
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields/nested"
 	"github.com/goiridium/iridium/core/files"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 // sharedStorageDriver stores every record's uploads in one directory, as the
@@ -105,18 +106,18 @@ func TestASingleFileFieldsUploadReplacesItsFileInTheCount(t *testing.T) {
 // app's config: the field kept ./storage/tmp and ./storage/files whatever the
 // app configured. The paths are read when the field is used.
 func TestDefaultUploaderUsesTheStoragePathsConfiguredLater(t *testing.T) {
-	previous := config.Config
-	t.Cleanup(func() { config.Config = previous })
+	previous := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previous) })
 
 	upload := NewFileUpload[uploadPathsModel]("Document")
 	cfg := config.New()
 	cfg.RootFileTempStoragePath = "/srv/app/uploads/tmp"
 	cfg.RootFileStoragePath = "/srv/app/uploads/files"
-	config.Config = cfg
+	apptest.SetConfig(cfg)
 
-	local, ok := upload.GetFilePondDriver().(*files.LocalFileUploader)
+	local, ok := upload.GetFilePondDriver(nil).(*files.LocalFileUploader)
 	if !ok {
-		t.Fatalf("the default driver is %T, want the local uploader", upload.GetFilePondDriver())
+		t.Fatalf("the default driver is %T, want the local uploader", upload.GetFilePondDriver(nil))
 	}
 	if local.TempStoragePathStr != cfg.RootFileTempStoragePath || local.StoragePathStr != cfg.RootFileStoragePath {
 		t.Fatalf("the uploader stores in %q and %q, want the configured paths", local.TempStoragePathStr, local.StoragePathStr)

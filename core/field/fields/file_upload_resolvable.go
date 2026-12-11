@@ -6,8 +6,8 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	fieldConfig "github.com/goiridium/iridium/core/field/fields/config"
@@ -344,12 +344,14 @@ func (i *FileUploadResolvable[T]) FileRules(rules ...*rules.FileRule) *FileUploa
 }
 
 // GetFilePondDriver returns the field's upload driver: the one it was given,
-// or the local uploader on the storage paths configured now.
-func (i *FileUploadResolvable[T]) GetFilePondDriver() files.FilePondDriver {
+// or the local uploader on the storage paths of the app ctx's request belongs
+// to.
+func (i *FileUploadResolvable[T]) GetFilePondDriver(ctx *ctxform.Field[T]) files.FilePondDriver {
 	if i.FilePondDriver != nil {
 		return i.FilePondDriver
 	}
-	return files.NewLocalFileUploader(config.Config.RootFileTempStoragePath, config.Config.RootFileStoragePath, false)
+	cfg := ctxbase.ConfigFor(ctx)
+	return files.NewLocalFileUploader(cfg.RootFileTempStoragePath, cfg.RootFileStoragePath, false)
 }
 
 // Visibility decides whether the user may open or download each stored file:

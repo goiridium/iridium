@@ -223,10 +223,6 @@ func (fd *FormDefinitionResolvable[T]) WarnOnUnsavedChanges(on ...bool) *FormDef
 	return fd
 }
 
-func (fd *FormDefinitionResolvable[T]) warnOnUnsavedChangesEnabled() bool {
-	return warnOnUnsavedChangesEnabled(&fd.definitionOptions)
-}
-
 // IDPrefix sets the form's front-end id to the given prefix plus a short
 // random suffix (e.g. IDPrefix("events") -> "events-1a2b3c4d"). Use this when
 // many forms should be refreshable or warned as a group through the matching

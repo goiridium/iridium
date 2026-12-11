@@ -75,7 +75,7 @@ func TestCompleteSubmissionUsesTheAuthenticatedPreviousRenderContract(t *testing
 		t.Fatal(err)
 	}
 
-	changed, err := applyCompleteSubmission(state, map[string][]string{
+	changed, err := applyCompleteSubmission(formstate.DefaultLimits(), state, map[string][]string{
 		"name-control": {"new"}, "locked": {"fixed"},
 	}, formstate.SubmissionMeta{Version: formstate.SubmissionMetaProtocolVersion, Touched: []string{"name"}})
 	if err != nil {
@@ -95,7 +95,7 @@ func TestCompleteSubmissionUsesTheAuthenticatedPreviousRenderContract(t *testing
 		t.Fatal(err)
 	}
 
-	unchanged, err := applyCompleteSubmission(state, map[string][]string{
+	unchanged, err := applyCompleteSubmission(formstate.DefaultLimits(), state, map[string][]string{
 		"name-control": {"new"}, "locked": {"fixed"},
 	}, formstate.SubmissionMeta{Version: formstate.SubmissionMetaProtocolVersion})
 	if err != nil {
@@ -104,10 +104,10 @@ func TestCompleteSubmissionUsesTheAuthenticatedPreviousRenderContract(t *testing
 	if len(unchanged) != 0 {
 		t.Fatalf("unchanged control was treated as an edit: %v", unchanged)
 	}
-	if _, err := applyCompleteSubmission(state, map[string][]string{"locked": {"forged"}}, formstate.SubmissionMeta{Version: formstate.SubmissionMetaProtocolVersion}); err == nil {
+	if _, err := applyCompleteSubmission(formstate.DefaultLimits(), state, map[string][]string{"locked": {"forged"}}, formstate.SubmissionMeta{Version: formstate.SubmissionMetaProtocolVersion}); err == nil {
 		t.Fatal("expected a disabled field change to be rejected")
 	}
-	if _, err := applyCompleteSubmission(state, map[string][]string{"unknown": {"forged"}}, formstate.SubmissionMeta{Version: formstate.SubmissionMetaProtocolVersion}); err == nil {
+	if _, err := applyCompleteSubmission(formstate.DefaultLimits(), state, map[string][]string{"unknown": {"forged"}}, formstate.SubmissionMeta{Version: formstate.SubmissionMetaProtocolVersion}); err == nil {
 		t.Fatal("expected an undeclared field to be rejected")
 	}
 }
@@ -141,7 +141,7 @@ func TestCompleteSubmissionDoesNotClearAbsentNonEditableControls(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			changed, err := applyCompleteSubmission(state, url.Values{}, formstate.SubmissionMeta{Version: formstate.SubmissionMetaProtocolVersion})
+			changed, err := applyCompleteSubmission(formstate.DefaultLimits(), state, url.Values{}, formstate.SubmissionMeta{Version: formstate.SubmissionMetaProtocolVersion})
 			if err != nil {
 				t.Fatalf("absent %s control was rejected: %v", tt.name, err)
 			}
@@ -171,7 +171,7 @@ func TestUnswappedResponseAcknowledgesTheSubmittedBrowserProjection(t *testing.T
 	if err := acknowledgeSubmittedBrowserValues(state, url.Values{"name": {"Bob"}}); err != nil {
 		t.Fatal(err)
 	}
-	unchanged, err := applyCompleteSubmission(state, url.Values{"name": {"Bob"}}, formstate.SubmissionMeta{})
+	unchanged, err := applyCompleteSubmission(formstate.DefaultLimits(), state, url.Values{"name": {"Bob"}}, formstate.SubmissionMeta{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -239,7 +239,7 @@ func TestCompleteSubmissionPreservesExplicitEmptyAndNullWhenUnchanged(t *testing
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if changed, err := applyCompleteSubmission(state, map[string][]string{"name": {""}, "nullable": {""}}, formstate.SubmissionMeta{Version: formstate.SubmissionMetaProtocolVersion}); err != nil {
+	if changed, err := applyCompleteSubmission(formstate.DefaultLimits(), state, map[string][]string{"name": {""}, "nullable": {""}}, formstate.SubmissionMeta{Version: formstate.SubmissionMetaProtocolVersion}); err != nil {
 		t.Fatal(err)
 	} else if !reflect.DeepEqual(changed, []string{"name"}) {
 		t.Fatalf("empty control changed paths = %v", changed)
@@ -265,7 +265,7 @@ func TestCompleteSubmissionRejectsMissingRequiredScalar(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := applyCompleteSubmission(state, map[string][]string{}, formstate.SubmissionMeta{Version: formstate.SubmissionMetaProtocolVersion}); err == nil {
+	if _, err := applyCompleteSubmission(formstate.DefaultLimits(), state, map[string][]string{}, formstate.SubmissionMeta{Version: formstate.SubmissionMetaProtocolVersion}); err == nil {
 		t.Fatal("missing scalar was accepted")
 	}
 }

@@ -60,7 +60,7 @@ func (a *Panel) NavRouteToken(r *http.Request) string {
 	if err != nil {
 		return ""
 	}
-	signature, ok := signNavRoute(data)
+	signature, ok := signNavRoute(config.From(r.Context()), data)
 	if !ok {
 		return ""
 	}
@@ -83,7 +83,7 @@ func (a *Panel) withNavRoute(r *http.Request) *http.Request {
 	if err != nil {
 		return r
 	}
-	expected, ok := signNavRoute(data)
+	expected, ok := signNavRoute(config.From(r.Context()), data)
 	if !ok || !hmac.Equal(signature, expected) {
 		return r
 	}
@@ -130,11 +130,12 @@ func patternValues(r *http.Request) map[string]string {
 	return values
 }
 
-func signNavRoute(data []byte) ([]byte, bool) {
-	if config.Config == nil || config.Config.AppKey == "" {
+// signNavRoute signs a navigation token with a key derived from cfg's AppKey.
+func signNavRoute(cfg *config.IridiumConfig, data []byte) ([]byte, bool) {
+	if cfg.AppKey == "" {
 		return nil, false
 	}
-	key, err := base64.StdEncoding.DecodeString(config.Config.AppKey)
+	key, err := base64.StdEncoding.DecodeString(cfg.AppKey)
 	if err != nil {
 		return nil, false
 	}

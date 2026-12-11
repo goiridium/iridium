@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/testauth"
 
 	"github.com/goiridium/iridium/bootstrap/auth"
@@ -53,9 +54,9 @@ func openStream(t *testing.T, serverURL string, expiresAt time.Time) <-chan stri
 // stream must not keep receiving the user's events (toasts with actions,
 // notification pings) either.
 func TestStreamOfAnExpiredSessionGetsNoUserEvents(t *testing.T) {
-	previousConfig, previousStore := config.Config, auth.Store
-	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
-	config.Config = config.New()
+	previousConfig, previousStore := apptest.Config(), auth.Store
+	t.Cleanup(func() { apptest.SetConfig(previousConfig); auth.Store = previousStore })
+	apptest.SetConfig(config.New())
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
 	testauth.UseProvider(t, testauth.Anyone(func(id string) user.IUser { return &streamTestUser{id: id} }))
 

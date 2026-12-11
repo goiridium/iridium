@@ -8,6 +8,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/testauth"
 	"github.com/gorilla/sessions"
 )
@@ -28,11 +29,11 @@ func (u *loginTestUser) GetPasswordHash() string { return u.passwordHash }
 // the test.
 func useLoginUser(t *testing.T, appEnv string, users ...user.IUser) {
 	t.Helper()
-	previousConfig, previousStore := config.Config, auth.Store
-	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
-	config.Config = config.New()
+	previousConfig, previousStore := apptest.Config(), auth.Store
+	t.Cleanup(func() { apptest.SetConfig(previousConfig); auth.Store = previousStore })
+	apptest.SetConfig(config.New())
 	if appEnv != "" {
-		config.Config.AppEnv, _ = config.ParseEnv(appEnv)
+		apptest.Config().AppEnv, _ = config.ParseEnv(appEnv)
 	}
 	auth.Store = sessions.NewCookieStore(
 		[]byte("0123456789abcdef0123456789abcdef"),
@@ -56,7 +57,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 
 	oldRequest := httptest.NewRequest("GET", "/admin", nil)
 	oldResponse := httptest.NewRecorder()
-	oldSession, err := auth.Store.New(oldRequest, config.Config.SessionCookieName())
+	oldSession, err := auth.Store.New(oldRequest, apptest.Config().SessionCookieName())
 	if err != nil {
 		t.Fatalf("create old session: %v", err)
 	}
@@ -70,7 +71,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 	request := httptest.NewRequest("POST", "http://localhost/admin/login", nil)
 	request.AddCookie(oldAuthCookie)
 	request.AddCookie(&http.Cookie{
-		Name:  config.Config.CSRFCookieName(),
+		Name:  apptest.Config().CSRFCookieName(),
 		Value: "not-a-valid-secure-cookie",
 	})
 	response := httptest.NewRecorder()
@@ -87,7 +88,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 	var authCookies int
 	var authCookie *http.Cookie
 	for _, cookie := range response.Result().Cookies() {
-		if cookie.Name == config.Config.SessionCookieName() {
+		if cookie.Name == apptest.Config().SessionCookieName() {
 			authCookies++
 			authCookie = cookie
 		}
@@ -104,7 +105,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 
 	var csrfCookies int
 	for _, cookie := range response.Result().Cookies() {
-		if cookie.Name != config.Config.CSRFCookieName() {
+		if cookie.Name != apptest.Config().CSRFCookieName() {
 			continue
 		}
 		csrfCookies++
@@ -118,7 +119,7 @@ func TestLoginUserEmitsOneValidAuthCookie(t *testing.T) {
 
 	authenticatedRequest := httptest.NewRequest("GET", "/admin", nil)
 	authenticatedRequest.AddCookie(authCookie)
-	session, err := auth.Store.Get(authenticatedRequest, config.Config.SessionCookieName())
+	session, err := auth.Store.Get(authenticatedRequest, apptest.Config().SessionCookieName())
 	if err != nil {
 		t.Fatalf("decode auth cookie: %v", err)
 	}
@@ -154,7 +155,7 @@ func TestLoginCookieIsSecureOnAPublicHostWithoutAppEnv(t *testing.T) {
 		}
 		var authCookie *http.Cookie
 		for _, cookie := range response.Result().Cookies() {
-			if cookie.Name == config.Config.SessionCookieName() {
+			if cookie.Name == apptest.Config().SessionCookieName() {
 				authCookie = cookie
 			}
 		}
@@ -175,7 +176,7 @@ func TestGetFormBindingIDReplacesAStaleCSRFCookie(t *testing.T) {
 
 	request := httptest.NewRequest("GET", "http://localhost/admin", nil)
 	request.AddCookie(&http.Cookie{
-		Name:  config.Config.CSRFCookieName(),
+		Name:  apptest.Config().CSRFCookieName(),
 		Value: "signed-by-a-previous-app-instance",
 	})
 	response := httptest.NewRecorder()
@@ -193,10 +194,10 @@ func TestGetFormBindingIDReplacesAStaleCSRFCookie(t *testing.T) {
 	written := 0
 	for _, cookie := range response.Result().Cookies() {
 		switch cookie.Name {
-		case config.Config.CSRFCookieName():
+		case apptest.Config().CSRFCookieName():
 			replacement = cookie
 			written++
-		case config.Config.SessionCookieName():
+		case apptest.Config().SessionCookieName():
 			t.Fatalf("the binding was written to the session cookie: %v", response.Header().Values("Set-Cookie"))
 		}
 	}

@@ -78,7 +78,7 @@ func main() {
 		return &notification.Record{}
 	})
 
-	iridium.NewApp(cfg).
+	app := iridium.NewApp(cfg).
 		PersistedNotifications(persistedCentre).
 		RegisterPanels(newTestPanel(mux, db), newModernPanel(mux, db)).
 		Initialize(mux)
@@ -186,7 +186,7 @@ func main() {
 	mux.HandleFunc("POST /e2e/user-notification-position", func(w http.ResponseWriter, r *http.Request) {
 		e2eUserPosition.Store(r.URL.Query().Get("position"))
 		if r.URL.Query().Get("sync") == "true" {
-			notification.SyncDefaultPosition(e2eUser{id: "1"})
+			notification.SyncDefaultPosition(r.Context(), e2eUser{id: "1"})
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
@@ -249,7 +249,10 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	server := &http.Server{Handler: mux}
+	// Serving the mux itself, the program gives each request the app, as
+	// Serve would, so its own /e2e handlers render and notify with the app's
+	// settings.
+	server := &http.Server{Handler: app.Middleware(mux)}
 	fmt.Printf("E2E test server listening on http://localhost:%s\n", port)
 	for _, listener := range listeners[1:] {
 		go func() { log.Fatal(server.Serve(listener)) }()
@@ -311,7 +314,7 @@ func handleTestNotify(w http.ResponseWriter, r *http.Request) {
 		n.Info()
 	}
 
-	cmd := notification.GenerateNotifyCmd(n)
+	cmd := notification.GenerateNotifyCmd(r.Context(), n)
 	if q.Get("action") == "mark" {
 		// Resolve the button for user 1, whom every panel request is signed
 		// in as, so its token is valid when the toast's button is clicked.

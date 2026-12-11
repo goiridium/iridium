@@ -446,7 +446,7 @@ func streamFile(w http.ResponseWriter, r *http.Request, fsys fs.FS, p, contentTy
 	// Modest caching in production for a path without its content version
 	// (serveAsset makes a matching ?v= immutable). In dev, don't cache so
 	// edits show on reload.
-	if config.Config != nil && config.Config.IsProduction() {
+	if config.From(r.Context()).IsProduction() {
 		w.Header().Set("Cache-Control", "public, max-age=3600")
 	} else {
 		w.Header().Set("Cache-Control", "no-cache")

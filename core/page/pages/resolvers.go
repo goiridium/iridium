@@ -8,7 +8,6 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/context/ctxbase"
@@ -243,15 +242,13 @@ func resolvePageWidgets[Context ctxbase.CustomContext](ctx Context, widgets []wi
 	return resolved
 }
 
-// contentSize is a page's own content size, or else the app's
-// DefaultScreenSize as configured when the page resolves: a page is often
-// built (in a package-level variable, say) before the app sets its
-// configuration.
+// contentSize is a page's own content size, or else the DefaultScreenSize of
+// the app whose request resolves the page.
 func contentSize[C ctxbase.CustomContext](own tools.Resolvable[C, enum.PageSize], ctx C) enum.PageSize {
 	if own.IsSet() {
 		return own.Get(ctx)
 	}
-	return config.Config.GetDefaultScreenSize()
+	return ctxbase.ConfigFor(ctx).GetDefaultScreenSize()
 }
 
 func resolveBasePanelPage[Context ctxbase.CustomContext](ctx Context, v *PanelPageResolvable[Context]) (*PanelPageConcrete, error) {

@@ -22,6 +22,7 @@ import (
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -267,17 +268,17 @@ func newBulkSelectionHarness(t *testing.T, n int) ([]string, *countingLookupDriv
 }
 
 func TestBulkActionSelectionLimitComesFromTheConfig(t *testing.T) {
-	previous := config.Config.BulkActionMaxSelection
-	t.Cleanup(func() { config.Config.BulkActionMaxSelection = previous })
+	previous := apptest.Config().BulkActionMaxSelection
+	t.Cleanup(func() { apptest.Config().BulkActionMaxSelection = previous })
 	ids, counting, h := newBulkSelectionHarness(t, 1001)
 	route := h.mux.route(t, "/archive-all")
 
-	config.Config.BulkActionMaxSelection = 2000
+	apptest.Config().BulkActionMaxSelection = 2000
 	if rec := h.post(t, route, url.Values{"ids": {strings.Join(ids, ",")}}); rec.Code != http.StatusOK || len(h.calls["bulk"]) != 1001 {
 		t.Fatalf("1001 selected rows under a limit of 2000: status %d, callback models %d; want 200", rec.Code, len(h.calls["bulk"]))
 	}
 
-	config.Config.BulkActionMaxSelection = 10
+	apptest.Config().BulkActionMaxSelection = 10
 	counting.lookups = 0
 	h.calls = map[string][]uint{}
 	if rec := h.post(t, route, url.Values{"ids": {strings.Join(ids[:11], ",")}}); rec.Code != http.StatusBadRequest || counting.lookups != 0 {

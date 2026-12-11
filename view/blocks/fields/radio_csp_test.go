@@ -11,12 +11,13 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/field/fields"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 func TestRadioStampsOptionHTMXAttributesInCSPMode(t *testing.T) {
-	previousConfig := config.Config
-	config.Config = &config.IridiumConfig{CSPMode: true}
-	t.Cleanup(func() { config.Config = previousConfig })
+	previousConfig := apptest.Config()
+	apptest.SetConfig(&config.IridiumConfig{CSPMode: true})
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 
 	radio := fields.NewRadioConcrete("Status").
 		Options([]collections.Pair[string, string]{
@@ -40,9 +41,9 @@ func TestRadioStampsOptionHTMXAttributesInCSPMode(t *testing.T) {
 // htmx 4's default attribute prefix is data-hx-, and hx-csp strips those
 // attributes too when the element has no page nonce.
 func TestRadioStampsDataPrefixedHTMXAttributesInCSPMode(t *testing.T) {
-	previousConfig := config.Config
-	config.Config = &config.IridiumConfig{CSPMode: true}
-	t.Cleanup(func() { config.Config = previousConfig })
+	previousConfig := apptest.Config()
+	apptest.SetConfig(&config.IridiumConfig{CSPMode: true})
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 
 	radio := fields.NewRadioConcrete("Status").
 		Options([]collections.Pair[string, string]{

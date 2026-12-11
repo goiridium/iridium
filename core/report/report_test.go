@@ -8,6 +8,7 @@ import (
 
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/report"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 // reported is what an ErrorReporter was told.
@@ -18,10 +19,10 @@ type reported struct {
 
 func useReporter(t *testing.T, reporter func(r *http.Request, err error)) {
 	t.Helper()
-	previous := config.Config
-	t.Cleanup(func() { config.Config = previous })
-	config.Config = config.New()
-	config.Config.ErrorReporter = reporter
+	previous := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previous) })
+	apptest.SetConfig(config.New())
+	apptest.Config().ErrorReporter = reporter
 }
 
 func recordReports(t *testing.T) *reported {

@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/testauth"
 
 	"github.com/goiridium/iridium/bootstrap/auth"
@@ -145,14 +146,14 @@ func TestErrorPages_PreservesOuterMiddlewareHeaders(t *testing.T) {
 // middleware issues both in one cookie, outside the error-page capture, and a
 // form rendered behind it reads the binding without writing another cookie.
 func TestErrorPages_PreservesCSRFWhenAFormEstablishesItsSession(t *testing.T) {
-	previousConfig := config.Config
+	previousConfig := apptest.Config()
 	previousStore := auth.Store
 	t.Cleanup(func() {
-		config.Config = previousConfig
+		apptest.SetConfig(previousConfig)
 		auth.Store = previousStore
 	})
 
-	config.Config = config.New()
+	apptest.SetConfig(config.New())
 	auth.Store = sessions.NewCookieStore([]byte("error-pages-csrf-session-key-0123456789"))
 
 	var bindings []string
@@ -173,17 +174,17 @@ func TestErrorPages_PreservesCSRFWhenAFormEstablishesItsSession(t *testing.T) {
 	}
 
 	cookies := initial.Result().Cookies()
-	csrfCookie := findCookie(cookies, config.Config.CSRFCookieName())
+	csrfCookie := findCookie(cookies, apptest.Config().CSRFCookieName())
 	if csrfCookie == nil {
 		t.Fatalf("initial form render lost the CSRF cookie: %v", cookies)
 	}
 	written := 0
 	for _, cookie := range cookies {
-		if cookie.Name == config.Config.CSRFCookieName() {
+		if cookie.Name == apptest.Config().CSRFCookieName() {
 			written++
 		}
 	}
-	if written != 1 || findCookie(cookies, config.Config.SessionCookieName()) != nil {
+	if written != 1 || findCookie(cookies, apptest.Config().SessionCookieName()) != nil {
 		t.Fatalf("the form wrote cookies of its own: %v", initial.Header().Values("Set-Cookie"))
 	}
 
@@ -430,9 +431,9 @@ func TestMaxRequestBodySize(t *testing.T) {
 	const limit int64 = 100
 
 	// Save original and restore after tests so other tests are not affected.
-	origLimit := config.Config.MaxMultiPartFormSizeBytes
-	config.Config.MaxMultiPartFormSizeBytes = limit
-	t.Cleanup(func() { config.Config.MaxMultiPartFormSizeBytes = origLimit })
+	origLimit := apptest.Config().MaxMultiPartFormSizeBytes
+	apptest.Config().MaxMultiPartFormSizeBytes = limit
+	t.Cleanup(func() { apptest.Config().MaxMultiPartFormSizeBytes = origLimit })
 
 	t.Run("content length over limit returns 413", func(t *testing.T) {
 		handler := MaxRequestBodySize(okHandler)
@@ -482,10 +483,10 @@ func TestMaxRequestBodySize(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestCORSMiddleware(t *testing.T) {
-	origOrigins := config.Config.AllowedOrigins
-	t.Cleanup(func() { config.Config.AllowedOrigins = origOrigins })
+	origOrigins := apptest.Config().AllowedOrigins
+	t.Cleanup(func() { apptest.Config().AllowedOrigins = origOrigins })
 
-	config.Config.AllowedOrigins = []string{"https://allowed.example.com"}
+	apptest.Config().AllowedOrigins = []string{"https://allowed.example.com"}
 
 	t.Run("allowed origin sets Access-Control-Allow-Origin", func(t *testing.T) {
 		handler := CORS(okHandler)
@@ -564,9 +565,9 @@ func TestCORSMiddleware(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestSecurityHeadersMiddleware(t *testing.T) {
-	cspMode := config.Config.CSPMode
-	config.Config.CSPMode = true
-	t.Cleanup(func() { config.Config.CSPMode = cspMode })
+	cspMode := apptest.Config().CSPMode
+	apptest.Config().CSPMode = true
+	t.Cleanup(func() { apptest.Config().CSPMode = cspMode })
 
 	handler := SecurityHeadersCSP(okHandler)
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
@@ -624,9 +625,9 @@ func TestSecurityHeadersMiddleware(t *testing.T) {
 }
 
 func TestSecurityHeadersMiddleware_NonceInContext(t *testing.T) {
-	cspMode := config.Config.CSPMode
-	config.Config.CSPMode = true
-	t.Cleanup(func() { config.Config.CSPMode = cspMode })
+	cspMode := apptest.Config().CSPMode
+	apptest.Config().CSPMode = true
+	t.Cleanup(func() { apptest.Config().CSPMode = cspMode })
 
 	var capturedNonce string
 	captureHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -654,9 +655,9 @@ func TestSecurityHeadersMiddleware_NonceInContext(t *testing.T) {
 }
 
 func TestSecurityHeadersMiddleware_NoHSTSOutsideProduction(t *testing.T) {
-	origEnv := config.Config.AppEnv
-	config.Config.AppEnv = config.EnvDevelopment
-	t.Cleanup(func() { config.Config.AppEnv = origEnv })
+	origEnv := apptest.Config().AppEnv
+	apptest.Config().AppEnv = config.EnvDevelopment
+	t.Cleanup(func() { apptest.Config().AppEnv = origEnv })
 
 	handler := SecurityHeadersCSP(okHandler)
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
@@ -695,7 +696,7 @@ func TestRequireUserAccount_StaleCookieRedirectsToLogin(t *testing.T) {
 	// Produce a cookie as instance A would have written it.
 	recA := httptest.NewRecorder()
 	reqA := httptest.NewRequest(http.MethodGet, "/admin", nil)
-	sessA, _ := instanceA.Get(reqA, config.Config.SessionCookieName())
+	sessA, _ := instanceA.Get(reqA, apptest.Config().SessionCookieName())
 	sessA.Values["user_id"] = "1"
 	if err := sessA.Save(reqA, recA); err != nil {
 		t.Fatalf("saving instance A session: %v", err)
@@ -725,7 +726,7 @@ func TestRequireUserAccount_ExpiredHTMXSessionHardRedirectsToLogin(t *testing.T)
 
 	cookieRecorder := httptest.NewRecorder()
 	cookieRequest := httptest.NewRequest(http.MethodGet, "/admin", nil)
-	session, err := auth.Store.Get(cookieRequest, config.Config.SessionCookieName())
+	session, err := auth.Store.Get(cookieRequest, apptest.Config().SessionCookieName())
 	if err != nil {
 		t.Fatalf("getting session: %v", err)
 	}

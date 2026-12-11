@@ -10,10 +10,10 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -31,9 +31,9 @@ func TestRefreshedFormRendersAndSavesDatesAsTheFirstRender(t *testing.T) {
 			pinAppZone(t, zone)
 			for name, store := range scheduleStores(t, scheduleModel{Opens: stored, Day: stored}) {
 				t.Run(name, func(t *testing.T) {
-					appZone := config.Config.TimeZone
+					appZone := apptest.Config().TimeZone
 					configureStatefulForms(t)
-					config.Config.TimeZone = appZone
+					apptest.Config().TimeZone = appZone
 					batch.RegisterUserType[scheduleModel]()
 					viewdefaults.RegisterDefaultViews()
 					definition := form.New[scheduleModel](store.driver).ID("schedule").Operation("edit").Schema(

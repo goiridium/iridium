@@ -12,6 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/gorilla/sessions"
 )
 
@@ -63,11 +64,11 @@ func (b *browser) send(handler http.Handler, method string) (*httptest.ResponseR
 // app guard that answers as the test says.
 func csrfApp(t *testing.T, g *outsideGuard) (http.Handler, *seen) {
 	t.Helper()
-	previousConfig, previousStore := config.Config, auth.Store
-	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
-	config.Config = config.New()
-	config.Config.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
-	config.Config.Guard = g
+	previousConfig, previousStore := apptest.Config(), auth.Store
+	t.Cleanup(func() { apptest.SetConfig(previousConfig); auth.Store = previousStore })
+	apptest.SetConfig(config.New())
+	apptest.Config().AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
+	apptest.Config().Guard = g
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
 	got := &seen{}
 	handler := CSRF(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -76,7 +77,7 @@ func csrfApp(t *testing.T, g *outsideGuard) (http.Handler, *seen) {
 		got.owner, _ = r.Context().Value(ctxkeys.BrowserOwner).(string)
 		got.binding = ctx.GetFormBindingID()
 		got.user, _ = ctx.User()
-		if c, err := r.Cookie(config.Config.AnonCookieName()); err == nil {
+		if c, err := r.Cookie(apptest.Config().AnonCookieName()); err == nil {
 			got.anonID = c.Value
 		}
 	}))
@@ -102,7 +103,7 @@ func TestCSRFStartsTheBrowserOverWhenItsUserChanges(t *testing.T) {
 	if guestToken == "" || guestBinding == "" || got.owner != "" {
 		t.Fatalf("a guest's first request: token %q, binding %q, owner %q", guestToken, guestBinding, got.owner)
 	}
-	b.cookies[config.Config.AnonCookieName()] = &http.Cookie{Name: config.Config.AnonCookieName(), Value: "guest-anon-id"}
+	b.cookies[apptest.Config().AnonCookieName()] = &http.Cookie{Name: apptest.Config().AnonCookieName(), Value: "guest-anon-id"}
 
 	g.user = &account{id: "sub-7"}
 	g.asked = 0
@@ -113,7 +114,7 @@ func TestCSRFStartsTheBrowserOverWhenItsUserChanges(t *testing.T) {
 	if got.owner == "" || strings.Contains(got.owner, "sub-7") {
 		t.Fatalf("owner mark %q, want a mark that doesn't show the ID", got.owner)
 	}
-	if got.anonID != "" || b.cookies[config.Config.AnonCookieName()] != nil {
+	if got.anonID != "" || b.cookies[apptest.Config().AnonCookieName()] != nil {
 		t.Fatalf("the guest's anonymous ID was kept (request saw %q)", got.anonID)
 	}
 	if !strings.Contains(triggers(response), "ClearHTMXSession") {
@@ -159,7 +160,7 @@ func TestCSRFRenewsAlikeForRequestsThatArriveTogether(t *testing.T) {
 	if first.token != second.token || firstBinding != got.binding {
 		t.Fatalf("concurrent renewals disagree: tokens %q and %q", first.token, second.token)
 	}
-	name := config.Config.CSRFCookieName()
+	name := apptest.Config().CSRFCookieName()
 	request := httptest.NewRequest(http.MethodGet, "/", nil)
 	request.AddCookie(first.cookies[name])
 	one, _ := auth.Store.Get(request, name)
@@ -224,7 +225,7 @@ func TestCSRFKeepsTokensItCantJudge(t *testing.T) {
 	g := &outsideGuard{user: &account{id: "ada"}}
 	handler, got := csrfApp(t, g)
 
-	name := config.Config.CSRFCookieName()
+	name := apptest.Config().CSRFCookieName()
 	seal := httptest.NewRequest(http.MethodGet, "/", nil)
 	sealed := httptest.NewRecorder()
 	old, _ := auth.Store.New(seal, name)

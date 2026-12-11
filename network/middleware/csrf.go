@@ -28,15 +28,12 @@ const csrfOwnerKey = "ir-owner"
 // configureCSRFCookie gives the CSRF cookie the options every Iridium cookie
 // uses (config.CookieOptions), keeping the store's lifetime, so that
 // DestroyCSRFToken deletes the same cookie.
-func configureCSRFCookie(session *sessions.Session, request *http.Request) {
-	if config.Config == nil {
-		return
-	}
+func configureCSRFCookie(cfg *config.IridiumConfig, session *sessions.Session, request *http.Request) {
 	maxAge := 0
 	if session.Options != nil {
 		maxAge = session.Options.MaxAge
 	}
-	session.Options = config.Config.CookieOptions(request, maxAge)
+	session.Options = cfg.CookieOptions(request, maxAge)
 }
 
 // CSRF issues each browser a CSRF token and refuses a state-changing request
@@ -52,7 +49,8 @@ func configureCSRFCookie(session *sessions.Session, request *http.Request) {
 // fails leaves the token as it is.
 func CSRF(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		key := config.Config.CSRFCookieName()
+		cfg := config.From(r.Context())
+		key := cfg.CSRFCookieName()
 		// The guard is asked once for the request, here and after.
 		r = r.WithContext(guard.WithMemo(r.Context()))
 
@@ -65,10 +63,10 @@ func CSRF(next http.Handler) http.Handler {
 			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
-		configureCSRFCookie(session, r)
+		configureCSRFCookie(cfg, session, r)
 
-		u, guardErr := guard.Resolve(appGuard(), r)
-		owner := ownerMark(guard.ID(u))
+		u, guardErr := guard.Resolve(cfg.Guard, r)
+		owner := ownerMark(cfg, guard.ID(u))
 
 		// pageToken is the token the browser's pages hold, which a request
 		// is checked against even when a new one is issued.
@@ -97,9 +95,9 @@ func CSRF(next http.Handler) http.Handler {
 			// Requests that arrive together for the new user derive the same
 			// token and binding, so none of them leaves the browser holding
 			// a token another one replaced.
-			token = renewedValue("token", pageToken, owner)
+			token = renewedValue(cfg, "token", pageToken, owner)
 			session.Values[key] = token
-			session.Values[ctxkeys.FormBindingID] = renewedValue("form-binding", pageToken, owner)
+			session.Values[ctxkeys.FormBindingID] = renewedValue(cfg, "form-binding", pageToken, owner)
 			session.Values[csrfOwnerKey] = owner
 			renewed, dirty = true, true
 		}
@@ -115,7 +113,7 @@ func CSRF(next http.Handler) http.Handler {
 			}
 		}
 		if renewed {
-			r = startBrowserOver(w, r)
+			r = startBrowserOver(cfg, w, r)
 		}
 		w.Header().Set("X-CSRF-Token", token)
 
@@ -151,13 +149,13 @@ func CSRF(next http.Handler) http.Handler {
 // startBrowserOver drops what Iridium kept in the browser for its last user
 // beside the CSRF cookie: the anonymous ID, which the rest of the request no
 // longer sees, and, through ClearHTMXSession, the tables' saved state.
-func startBrowserOver(w http.ResponseWriter, r *http.Request) *http.Request {
+func startBrowserOver(cfg *config.IridiumConfig, w http.ResponseWriter, r *http.Request) *http.Request {
 	ctxbase.AddTrigger(w.Header(), "ClearHTMXSession", nil)
-	name := config.Config.AnonCookieName()
+	name := cfg.AnonCookieName()
 	if _, err := r.Cookie(name); err != nil {
 		return r
 	}
-	http.SetCookie(w, sessions.NewCookie(name, "", config.Config.CookieOptions(r, -1)))
+	http.SetCookie(w, sessions.NewCookie(name, "", cfg.CookieOptions(r, -1)))
 	r = r.Clone(r.Context())
 	kept := make([]string, 0, len(r.Cookies()))
 	for _, c := range r.Cookies() {
@@ -174,22 +172,22 @@ func startBrowserOver(w http.ResponseWriter, r *http.Request) *http.Request {
 
 // ownerMark names a user in the browser's state without showing their ID: a
 // hash of it keyed with the app's key, "" for a guest.
-func ownerMark(id string) string {
+func ownerMark(cfg *config.IridiumConfig, id string) string {
 	if id == "" {
 		return ""
 	}
-	return keyedHash("iridium-browser-owner", id)
+	return keyedHash(cfg, "iridium-browser-owner", id)
 }
 
 // renewedValue is what replaces a browser's value for purpose once its user
 // becomes owner: derived from the token it had, so it is the same for every
 // request that renews it, and unguessable without the app's key.
-func renewedValue(purpose, token, owner string) string {
-	return keyedHash("iridium-csrf-renewal", purpose, token, owner)
+func renewedValue(cfg *config.IridiumConfig, purpose, token, owner string) string {
+	return keyedHash(cfg, "iridium-csrf-renewal", purpose, token, owner)
 }
 
-func keyedHash(parts ...string) string {
-	key, _ := config.Config.GetBase64Keys()
+func keyedHash(cfg *config.IridiumConfig, parts ...string) string {
+	key, _ := cfg.GetBase64Keys()
 	mac := hmac.New(sha256.New, key)
 	for _, part := range parts {
 		mac.Write([]byte(part))

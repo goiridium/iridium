@@ -55,7 +55,7 @@ func checkFilters[T core.Model](t *TableResolvable[T]) {
 // development it is the cause (a driver's "register a custom filter with
 // WithFilter", say), which otherwise only reached the log.
 func tableErrorMessage(r *http.Request, err error) string {
-	if config.Config != nil && config.Config.IsDevelopment() {
+	if config.From(r.Context()).IsDevelopment() {
 		return err.Error()
 	}
 	return i18n.T(r.Context(), coreNet.ErrorTranslationKey(err))

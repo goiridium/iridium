@@ -10,15 +10,16 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/testauth"
 	"github.com/gorilla/sessions"
 )
 
 func TestLogoutClearsSessionAndReturnsToPanelLogin(t *testing.T) {
-	previousConfig, previousStore := config.Config, auth.Store
-	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
-	config.Config = config.New()
-	config.Config.AppEnv = config.EnvTest
+	previousConfig, previousStore := apptest.Config(), auth.Store
+	t.Cleanup(func() { apptest.SetConfig(previousConfig); auth.Store = previousStore })
+	apptest.SetConfig(config.New())
+	apptest.Config().AppEnv = config.EnvTest
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"))
 	testauth.Use(t)
 
@@ -31,7 +32,7 @@ func TestLogoutClearsSessionAndReturnsToPanelLogin(t *testing.T) {
 				request.Header.Set("HX-Request", "true")
 			}
 			seed := httptest.NewRecorder()
-			session, _ := auth.Store.New(request, config.Config.SessionCookieName())
+			session, _ := auth.Store.New(request, apptest.Config().SessionCookieName())
 			session.Values["user_id"] = "42"
 			if err := session.Save(request, seed); err != nil {
 				t.Fatal(err)
@@ -55,7 +56,7 @@ func TestLogoutClearsSessionAndReturnsToPanelLogin(t *testing.T) {
 					deleted[cookie.Name] = true
 				}
 			}
-			if !deleted[config.Config.SessionCookieName()] || !deleted[config.Config.CSRFCookieName()] {
+			if !deleted[apptest.Config().SessionCookieName()] || !deleted[apptest.Config().CSRFCookieName()] {
 				t.Errorf("session and CSRF cookies were not both deleted: %v", deleted)
 			}
 			var triggers map[string]any

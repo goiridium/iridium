@@ -4,6 +4,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/attributes"
@@ -54,6 +55,7 @@ func resolveTime[C fieldContext](ctx C, base *field.BaseFormFieldConcrete, block
 			HourIncrementInt:   block.HourIncrementInt.Get(ctx),
 			MinuteIncrementInt: block.MinuteIncrementInt.Get(ctx),
 			LocationPtr:        block.LocationPtr.Get(ctx),
+			AppLocationPtr:     ctxbase.ConfigFor(ctx).GetLocation(),
 		},
 	}
 	dateTimeConcrete.Validate(ctx, dateTimeConcrete.ValueArr, rules, dateTimeConcrete.GenerateImplicitRules())

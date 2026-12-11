@@ -51,15 +51,23 @@ func New(users user.Provider) *Guard {
 	return &Guard{users: users}
 }
 
+// requestConfig is the config of the app r belongs to.
+func requestConfig(r *http.Request) *config.IridiumConfig {
+	if r == nil {
+		return config.From(nil)
+	}
+	return config.From(r.Context())
+}
+
 // User returns the user r's session cookie names, while the session lasts
 // and the user still exists. A cookie this app can't read (signed with
 // another AppKey, or damaged) is a guest's. An error from the provider is
 // returned.
 func (g *Guard) User(r *http.Request) (user.IUser, error) {
-	if auth.Store == nil || config.Config == nil {
+	if auth.Store == nil {
 		return nil, nil
 	}
-	session, err := auth.Store.Get(r, config.Config.SessionCookieName())
+	session, err := auth.Store.Get(r, requestConfig(r).SessionCookieName())
 	if err != nil {
 		return nil, nil
 	}
@@ -132,12 +140,13 @@ func loginPage(panelPath, returnTo string) string {
 // panel's login page.
 func (g *Guard) Logout(w http.ResponseWriter, r *http.Request, panelPath string) (string, error) {
 	// A cookie this app can't read is replaced all the same.
-	session, _ := auth.Store.Get(r, config.Config.SessionCookieName())
+	cfg := requestConfig(r)
+	session, _ := auth.Store.Get(r, cfg.SessionCookieName())
 	if session == nil {
-		session = sessions.NewSession(auth.Store, config.Config.SessionCookieName())
+		session = sessions.NewSession(auth.Store, cfg.SessionCookieName())
 	}
 	session.Values = make(map[any]any)
-	session.Options = config.Config.CookieOptions(r, -1)
+	session.Options = cfg.CookieOptions(r, -1)
 	if err := session.Save(r, w); err != nil {
 		return "", err
 	}
@@ -164,11 +173,12 @@ func (g *Guard) SignIn(w http.ResponseWriter, r *http.Request, u user.IUser) err
 // then replacing the same cookie in one response is ambiguous across
 // browsers.
 func startSession(w http.ResponseWriter, r *http.Request, u user.IUser, now time.Time) error {
-	maxAge := config.Config.GetSessionMaxAge()
-	session := sessions.NewSession(auth.Store, config.Config.SessionCookieName())
+	cfg := requestConfig(r)
+	maxAge := cfg.GetSessionMaxAge()
+	session := sessions.NewSession(auth.Store, cfg.SessionCookieName())
 	session.Values[userIDKey] = u.GetID()
 	session.Values[createdAtKey] = now.Unix()
 	session.Values[expiresAtKey] = now.Add(time.Duration(maxAge) * time.Second).Unix()
-	session.Options = config.Config.CookieOptions(r, maxAge)
+	session.Options = cfg.CookieOptions(r, maxAge)
 	return session.Save(r, w)
 }

@@ -26,8 +26,13 @@ func Error(r *http.Request, err error) {
 	} else {
 		logger.Error("%v", err)
 	}
-	cfg := config.Config
-	if cfg == nil || cfg.ErrorReporter == nil {
+	var cfg *config.IridiumConfig
+	if r != nil {
+		cfg = config.From(r.Context())
+	} else {
+		cfg = config.From(nil)
+	}
+	if cfg.ErrorReporter == nil {
 		return
 	}
 	defer func() {

@@ -19,9 +19,9 @@ import (
 // normalised away to the default on every request, so the app's strings were
 // never shown.
 func TestInitializeKeepsTheAppTranslations(t *testing.T) {
-	previousConfig, previousApp, previousTranslator := config.Config, App, i18n.GlobalTranslator
+	previousApp, previousTranslator := App, i18n.GlobalTranslator
 	t.Cleanup(func() {
-		config.Config, App = previousConfig, previousApp
+		App = previousApp
 		i18n.SetTranslator(previousTranslator)
 	})
 
@@ -54,9 +54,9 @@ func TestInitializeKeepsTheAppTranslations(t *testing.T) {
 // AppLocale too, so a key the Italian catalogue lacks showed as its raw key.
 // The fallback is kept, and AppLocale is still the default locale.
 func TestInitializeKeepsTheTranslatorsFallbackLocale(t *testing.T) {
-	previousConfig, previousApp, previousTranslator := config.Config, App, i18n.GlobalTranslator
+	previousApp, previousTranslator := App, i18n.GlobalTranslator
 	t.Cleanup(func() {
-		config.Config, App = previousConfig, previousApp
+		App = previousApp
 		i18n.SetTranslator(previousTranslator)
 	})
 

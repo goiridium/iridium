@@ -12,12 +12,13 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 func TestColumnComponentHTMXAttributesCarryCSPNonce(t *testing.T) {
-	previousConfig := config.Config
-	config.Config = &config.IridiumConfig{CSPMode: true}
-	t.Cleanup(func() { config.Config = previousConfig })
+	previousConfig := apptest.Config()
+	apptest.SetConfig(&config.IridiumConfig{CSPMode: true})
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 
 	componentAttributes := templ.Attributes{"hx-get": "/cell/details"}
 	cell := column.Cell{ComponentAttributeMap: componentAttributes}

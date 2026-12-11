@@ -9,6 +9,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/gorilla/sessions"
 )
 
@@ -68,16 +69,16 @@ func accounts(users ...*loginTestUser) lookup {
 // finding its users through users, for the rest of the test.
 func useApp(t *testing.T, users user.Provider, appEnv string) *Guard {
 	t.Helper()
-	previousConfig, previousStore := config.Config, auth.Store
-	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
-	config.Config = config.New()
-	config.Config.AppEnv, _ = config.ParseEnv(appEnv)
+	previousConfig, previousStore := apptest.Config(), auth.Store
+	t.Cleanup(func() { apptest.SetConfig(previousConfig); auth.Store = previousStore })
+	apptest.SetConfig(config.New())
+	apptest.Config().AppEnv, _ = config.ParseEnv(appEnv)
 	auth.Store = sessions.NewCookieStore(
 		[]byte("0123456789abcdef0123456789abcdef"),
 		[]byte("fedcba9876543210fedcba9876543210"),
 	)
 	g := New(users)
-	config.Config.Guard = g
+	apptest.Config().Guard = g
 	return g
 }
 
@@ -90,7 +91,7 @@ func useLoginUser(t *testing.T, u *loginTestUser, appEnv string) *Guard {
 
 // appGuard is the guard the test set up.
 func appGuard() *Guard {
-	return config.Config.Guard.(*Guard)
+	return apptest.Config().Guard.(*Guard)
 }
 
 // signInFrom signs in from remoteAddr and returns Login's error.
@@ -107,7 +108,7 @@ func sealedSessionRequest(t *testing.T, values map[any]any) *http.Request {
 	t.Helper()
 	seal := httptest.NewRequest(http.MethodGet, "/", nil)
 	recorder := httptest.NewRecorder()
-	session, err := auth.Store.New(seal, config.Config.SessionCookieName())
+	session, err := auth.Store.New(seal, apptest.Config().SessionCookieName())
 	if err != nil {
 		t.Fatal(err)
 	}

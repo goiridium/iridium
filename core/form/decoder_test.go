@@ -1,13 +1,14 @@
 package form_test
 
 import (
+	"context"
 	"net/url"
 	"reflect"
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 type TestStruct struct {
@@ -98,7 +99,7 @@ func TestFormValuesToType(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		result, err := form.FormValuesToType[supportedDeserializationModel](url.Values{
+		result, err := form.FormValuesToType[supportedDeserializationModel](context.Background(), url.Values{
 			"Id":             {"42"},
 			"String":         {"Iridium"},
 			"Boolean":        {"true"},
@@ -186,7 +187,7 @@ func TestFormValuesToType(t *testing.T) {
 	})
 
 	t.Run("preserves integer empty-value cardinality", func(t *testing.T) {
-		result, err := form.FormValuesToType[integerBackingTypes](url.Values{
+		result, err := form.FormValuesToType[integerBackingTypes](context.Background(), url.Values{
 			"Integer":          {""},
 			"NullableInteger":  {""},
 			"NullableUint8":    {""},
@@ -208,7 +209,7 @@ func TestFormValuesToType(t *testing.T) {
 	})
 
 	t.Run("hydrates nullable uint8 values using the backing model type", func(t *testing.T) {
-		result, err := form.FormValuesToType[integerBackingTypes](url.Values{"NullableUint8": {"255"}})
+		result, err := form.FormValuesToType[integerBackingTypes](context.Background(), url.Values{"NullableUint8": {"255"}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -216,7 +217,7 @@ func TestFormValuesToType(t *testing.T) {
 			t.Fatalf("expected pointer to uint8(255), got %#v", result.NullableUint8)
 		}
 
-		if _, err := form.FormValuesToType[integerBackingTypes](url.Values{"NullableUint8": {"256"}}); err == nil {
+		if _, err := form.FormValuesToType[integerBackingTypes](context.Background(), url.Values{"NullableUint8": {"256"}}); err == nil {
 			t.Fatal("expected uint8 overflow to fail model hydration")
 		}
 	})
@@ -228,12 +229,12 @@ func TestFormValuesToType(t *testing.T) {
 			"BirthDate": []string{"2023-10-25T00:00:00.000"},
 		}
 
-		result, err := form.FormValuesToType[TestStruct](input)
+		result, err := form.FormValuesToType[TestStruct](context.Background(), input)
 		if err != nil {
 			t.Fatalf("Unexpected error: %v", err)
 		}
 
-		expectedDate, _ := time.ParseInLocation("2006-01-02", "2023-10-25", config.Config.TimeZone)
+		expectedDate, _ := time.ParseInLocation("2006-01-02", "2023-10-25", apptest.Config().TimeZone)
 
 		expected := &TestStruct{
 			Name:      "Alice",
@@ -252,7 +253,7 @@ func TestFormValuesToType(t *testing.T) {
 			"BirthDate": []string{""}, // Should be zero time
 		}
 
-		result, err := form.FormValuesToType[TestStruct](input)
+		result, err := form.FormValuesToType[TestStruct](context.Background(), input)
 		if err != nil {
 			t.Fatalf("Unexpected error: %v", err)
 		}
@@ -263,7 +264,7 @@ func TestFormValuesToType(t *testing.T) {
 	})
 
 	t.Run("decodes timezone-aware RFC3339 values", func(t *testing.T) {
-		result, err := form.FormValuesToType[TestStruct](url.Values{
+		result, err := form.FormValuesToType[TestStruct](context.Background(), url.Values{
 			"BirthDate": {"2026-07-01T10:30:00-04:00"},
 		})
 		if err != nil {
@@ -284,7 +285,7 @@ func TestParseTypeToValues(t *testing.T) {
 			Age:  40,
 		}
 
-		values, err := form.ParseTypeToValues(input)
+		values, err := form.ParseTypeToValues(context.Background(), input)
 		if err != nil {
 			t.Fatalf("Unexpected error: %v", err)
 		}
@@ -307,7 +308,7 @@ func TestParseTypeToValues(t *testing.T) {
 			Tags []string
 			Rows []row
 		}
-		values, err := form.ParseTypeToValues(&model{
+		values, err := form.ParseTypeToValues(context.Background(), &model{
 			Tags: []string{"a", "b"},
 			Rows: []row{{Name: "first", Tags: []string{"x", "y", "z", "w", "v", "u", "t", "s", "r", "q", "p"}, Rank: []int{3, 1}}, {Name: "second"}},
 		})
@@ -323,21 +324,21 @@ func TestParseTypeToValues(t *testing.T) {
 			t.Fatalf("got %v\nwant %v", values, want)
 		}
 		// The browser's submission of the same values decodes back.
-		decoded, err := form.FormValuesToType[model](values)
+		decoded, err := form.FormValuesToType[model](context.Background(), values)
 		if err != nil || !reflect.DeepEqual(decoded.Rows[0].Tags, []string{"x", "y", "z", "w", "v", "u", "t", "s", "r", "q", "p"}) || !reflect.DeepEqual(decoded.Rows[0].Rank, []int{3, 1}) {
 			t.Fatalf("round trip: %+v %v", decoded, err)
 		}
 	})
 
 	t.Run("preserves year-zero time-only clock values", func(t *testing.T) {
-		originalLocation := config.Config.TimeZone
-		config.Config.TimeZone, _ = time.LoadLocation("America/Toronto")
-		t.Cleanup(func() { config.Config.TimeZone = originalLocation })
+		originalLocation := apptest.Config().TimeZone
+		apptest.Config().TimeZone, _ = time.LoadLocation("America/Toronto")
+		t.Cleanup(func() { apptest.Config().TimeZone = originalLocation })
 
 		input := &TestStruct{
 			BirthDate: time.Date(0, time.January, 1, 0, 1, 12, 0, time.UTC),
 		}
-		values, err := form.ParseTypeToValues(input)
+		values, err := form.ParseTypeToValues(context.Background(), input)
 		if err != nil {
 			t.Fatal(err)
 		}

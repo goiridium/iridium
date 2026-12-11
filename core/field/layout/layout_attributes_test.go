@@ -13,16 +13,17 @@ import (
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/field/layout/tabs"
 	"github.com/goiridium/iridium/core/field/layout/wizard"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 // Every layout's Attributes took a map[string]any for a value stored as
 // templ.Attributes, so the setter refused it: a panic when the form was
 // defined in development, and the attributes silently dropped in production.
 func TestLayoutAttributesAreKept(t *testing.T) {
-	previous := config.Config
-	t.Cleanup(func() { config.Config = previous })
-	config.Config = config.New()
-	config.Config.AppEnv = config.EnvDevelopment
+	previous := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previous) })
+	apptest.SetConfig(config.New())
+	apptest.Config().AppEnv = config.EnvDevelopment
 
 	attrs := templ.Attributes{"data-layout": "kept"}
 	name := func() *fields.InputResolvable[renderIsolationModel] {

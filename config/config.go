@@ -17,8 +17,6 @@ import (
 	"github.com/gorilla/sessions"
 )
 
-var Config *IridiumConfig
-
 type IridiumConfig struct {
 	// AppName specifies the name of your application. This is often used for your login page or your navigation header.
 	AppName string
@@ -118,7 +116,8 @@ type IridiumConfig struct {
 	// EnableInternalAsserts configures whether or not Iridium will panic internally when certain conditions are met. When set to `false` Iridium logs the error instead.
 	// For example, if you pass incorrect types into iridium's bootstrap module, this will cause a panic. These are errors you want to panic on
 	// since they are fundamental and need to be addressed by developers prior to shipping. They are not safely recoverable and are developer mis-configurations.
-	// It is on by default, and Iridium turns it off unless AppEnv is EnvDevelopment or EnvTest, so a deployment keeps running.
+	// It is on by default, and has no effect unless AppEnv is EnvDevelopment or EnvTest, so a deployment keeps running
+	// (InternalAsserts).
 	EnableInternalAsserts bool
 
 	// HTMXPreload enables HTMX's preload extension for your application on all links. This allows HTMX to
@@ -314,7 +313,7 @@ func New() *IridiumConfig {
 		HTMXPreload:               false,
 		AnimationMode:             enum.AnimationModeFull,
 		WarnOnUnsavedChanges:      false,
-		InputDebounceMs:           500,
+		InputDebounceMs:           DefaultInputDebounceMs,
 		ShowStartupBanner:         true,
 		LocalAssetsPath:           "/static/assets",
 		RootFileStoragePath:       "./storage/files",
@@ -377,6 +376,9 @@ func (c *IridiumConfig) GetDefaultScreenSize() enum.PageSize {
 	return c.DefaultScreenSize
 }
 
+// DefaultInputDebounceMs is InputDebounceMs in the config New returns.
+const DefaultInputDebounceMs uint = 500
+
 // GetInputDebounceMs returns the global input debounce rate. A value of 0
 // means no debounce is applied.
 func (c *IridiumConfig) GetInputDebounceMs() uint {
@@ -393,25 +395,30 @@ const MinAppKeyBytes = 32
 
 const keyHelp = "Generate the keys with: openssl rand -base64 64 (app_key) and openssl rand -base64 32 (app_encryption_key)"
 
-// Set makes config the configuration Iridium reads (iridium.NewApp calls it).
-func Set(config *IridiumConfig) {
-	Config = config
+// Validate reports what keeps c from running an app: keys that are missing,
+// too short or not base64, a cookie prefix that isn't one, form-state
+// settings that don't hold. NewApp panics with it.
+func (c *IridiumConfig) Validate() error {
+	if c.AppKey == "" || c.AppEncryptionKey == "" {
+		return errors.New("app_key and app_encryption_key must be set in config to secure random values. " + keyHelp)
+	}
+	if err := c.validateKeys(); err != nil {
+		return errors.New(err.Error() + ". " + keyHelp)
+	}
+	if err := validateCookiePrefix(c.CookiePrefix); err != nil {
+		return err
+	}
+	if _, err := c.NewFormStateCodec(); err != nil {
+		return errors.New("form-state configuration is invalid: " + err.Error())
+	}
+	return nil
+}
 
-	if Config.AppKey == "" || Config.AppEncryptionKey == "" {
-		panic("app_key and app_encryption_key must be set in config to secure random values. " + keyHelp)
-	}
-	if err := Config.validateKeys(); err != nil {
-		panic(err.Error() + ". " + keyHelp)
-	}
-	if err := validateCookiePrefix(Config.CookiePrefix); err != nil {
-		panic(err.Error())
-	}
-	if _, err := Config.NewFormStateCodec(); err != nil {
-		panic("form-state configuration is invalid: " + err.Error())
-	}
-	if !Config.IsDevelopment() {
-		config.EnableInternalAsserts = false
-	}
+// InternalAsserts reports whether Iridium's internal asserts panic:
+// EnableInternalAsserts, in development (EnvDevelopment or EnvTest) only.
+// NewApp sets the logger's switch from it.
+func (c *IridiumConfig) InternalAsserts() bool {
+	return c != nil && c.EnableInternalAsserts && c.IsDevelopment()
 }
 
 // IsDevelopment reports whether AppEnv relaxes the safety defaults:
@@ -624,14 +631,8 @@ func (c *IridiumConfig) NewFormStateCodec() (*formstate.Codec, error) {
 	})
 }
 
-func init() {
-	Config = defaultConfig()
-}
-
-// defaultConfig is the configuration until the app sets its own. AppEnv is
-// EnvProduction, so it has production settings: an assert hit while the app is being
-// built (a theme or asset registered before NewApp) is logged instead
-// of panicking in production.
+// defaultConfig is the config of a context that belongs to no app. AppEnv is
+// EnvProduction, so it has production settings.
 func defaultConfig() *IridiumConfig {
 	cfg := New()
 	cfg.EnableInternalAsserts = false

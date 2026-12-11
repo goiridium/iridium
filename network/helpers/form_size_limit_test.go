@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 // A form body was parsed with ParseMultipartForm alone, whose limit bounds
@@ -114,10 +114,10 @@ func (c *countingReader) Read(p []byte) (int, error) {
 
 func setFormLimits(t *testing.T, max, memory int64) {
 	t.Helper()
-	oldMax, oldMemory := config.Config.MaxMultiPartFormSizeBytes, config.Config.MultiPartFormSizeBytes
-	config.Config.MaxMultiPartFormSizeBytes, config.Config.MultiPartFormSizeBytes = max, memory
+	oldMax, oldMemory := apptest.Config().MaxMultiPartFormSizeBytes, apptest.Config().MultiPartFormSizeBytes
+	apptest.Config().MaxMultiPartFormSizeBytes, apptest.Config().MultiPartFormSizeBytes = max, memory
 	t.Cleanup(func() {
-		config.Config.MaxMultiPartFormSizeBytes, config.Config.MultiPartFormSizeBytes = oldMax, oldMemory
+		apptest.Config().MaxMultiPartFormSizeBytes, apptest.Config().MultiPartFormSizeBytes = oldMax, oldMemory
 	})
 }
 

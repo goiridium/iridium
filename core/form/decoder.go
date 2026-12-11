@@ -1,28 +1,50 @@
 package form
 
 import (
+	"context"
 	"fmt"
 	"net/url"
 	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/go-playground/form"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/globals"
 )
 
-var Encoder *form.Encoder
-var Decoder *form.Decoder
+// modelCodec writes a model as form values and reads it back, a time as a
+// wall-clock value in one location: the app's (config TimeZone).
+type modelCodec struct {
+	encoder *form.Encoder
+	decoder *form.Decoder
+}
 
-func init() {
-	Decoder = form.NewDecoder()
+// codecs keeps a modelCodec for each location asked for (codecFor): one per
+// app's TimeZone.
+var codecs sync.Map
 
-	// Decoder
+// codecFor returns the modelCodec that writes times in loc.
+func codecFor(loc *time.Location) *modelCodec {
+	if loc == nil {
+		loc = time.Local
+	}
+	if codec, ok := codecs.Load(loc); ok {
+		return codec.(*modelCodec)
+	}
+	codec, _ := codecs.LoadOrStore(loc, newModelCodec(loc))
+	return codec.(*modelCodec)
+}
+
+func newModelCodec(loc *time.Location) *modelCodec {
+	decoder := form.NewDecoder()
+
 	parseFunc := func(vals []string) (time.Time, error) {
 		if len(vals) == 0 || vals[0] == "" {
 			return time.Time{}, nil
@@ -31,14 +53,14 @@ func init() {
 		if parsed, err := time.Parse(time.RFC3339Nano, value); err == nil {
 			return parsed, nil
 		}
-		return time.ParseInLocation(globals.DateTimeLocalMilli, value, config.Config.GetLocation())
+		return time.ParseInLocation(globals.DateTimeLocalMilli, value, loc)
 	}
 
-	Decoder.RegisterCustomTypeFunc(func(vals []string) (any, error) {
+	decoder.RegisterCustomTypeFunc(func(vals []string) (any, error) {
 		return parseFunc(vals)
 	}, time.Time{})
 
-	Decoder.RegisterCustomTypeFunc(func(vals []string) (any, error) {
+	decoder.RegisterCustomTypeFunc(func(vals []string) (any, error) {
 		// An empty value is no time at all, as for other pointer fields.
 		if len(vals) == 0 || vals[0] == "" {
 			return (*time.Time)(nil), nil
@@ -52,7 +74,7 @@ func init() {
 
 	// In a list, a lone empty value is no times at all; among others, an empty
 	// value keeps its place as the zero time (or nil for pointers).
-	Decoder.RegisterCustomTypeFunc(func(vals []string) (any, error) {
+	decoder.RegisterCustomTypeFunc(func(vals []string) (any, error) {
 		if noValues(vals) {
 			return []time.Time{}, nil
 		}
@@ -67,7 +89,7 @@ func init() {
 		return results, nil
 	}, []time.Time{})
 
-	Decoder.RegisterCustomTypeFunc(func(vals []string) (any, error) {
+	decoder.RegisterCustomTypeFunc(func(vals []string) (any, error) {
 		if noValues(vals) {
 			return []*time.Time{}, nil
 		}
@@ -86,8 +108,7 @@ func init() {
 		return results, nil
 	}, []*time.Time{})
 
-	// Encoder
-	Encoder = form.NewEncoder()
+	encoder := form.NewEncoder()
 
 	// Helper to format time into the zone-less string
 	formatFunc := func(t time.Time) string {
@@ -100,11 +121,11 @@ func init() {
 		if t.Year() <= 0 {
 			return t.Format(globals.DateTimeLocalMilli)
 		}
-		// Use the server's location to get the wall clock numbers
-		return t.In(config.Config.GetLocation()).Format(globals.DateTimeLocalMilli)
+		// The wall clock in the app's location.
+		return t.In(loc).Format(globals.DateTimeLocalMilli)
 	}
 
-	Encoder.RegisterCustomTypeFunc(func(x any) ([]string, error) {
+	encoder.RegisterCustomTypeFunc(func(x any) ([]string, error) {
 		t, ok := x.(time.Time)
 		if !ok {
 			return nil, fmt.Errorf("expected time.Time, got %T", x)
@@ -113,7 +134,7 @@ func init() {
 		return []string{formatFunc(t)}, nil
 	}, time.Time{})
 
-	Encoder.RegisterCustomTypeFunc(func(x any) ([]string, error) {
+	encoder.RegisterCustomTypeFunc(func(x any) ([]string, error) {
 		t, ok := x.(*time.Time)
 		if !ok {
 			return nil, fmt.Errorf("expected *time.Time, got %T", x)
@@ -124,7 +145,7 @@ func init() {
 		return []string{formatFunc(*t)}, nil
 	}, &time.Time{})
 
-	Encoder.RegisterCustomTypeFunc(func(x any) ([]string, error) {
+	encoder.RegisterCustomTypeFunc(func(x any) ([]string, error) {
 		times, ok := x.([]time.Time)
 		if !ok {
 			return nil, fmt.Errorf("expected []time.Time, got %T", x)
@@ -136,7 +157,7 @@ func init() {
 		return results, nil
 	}, []time.Time{})
 
-	Encoder.RegisterCustomTypeFunc(func(x any) ([]string, error) {
+	encoder.RegisterCustomTypeFunc(func(x any) ([]string, error) {
 		times, ok := x.([]*time.Time)
 		if !ok {
 			return nil, fmt.Errorf("expected []*time.Time, got %T", x)
@@ -151,26 +172,31 @@ func init() {
 		}
 		return results, nil
 	}, []*time.Time{})
+	return &modelCodec{encoder: encoder, decoder: decoder}
 }
-func FormValuesToType[T core.Model](values url.Values) (*T, error) {
+
+// FormValuesToType decodes form values into a new T. A time without an offset
+// is read as a wall-clock time in the TimeZone of ctx's app.
+func FormValuesToType[T core.Model](ctx context.Context, values url.Values) (*T, error) {
 	var typ T
-	err := Decoder.Decode(&typ, values)
+	err := codecFor(config.From(ctx).GetLocation()).decoder.Decode(&typ, values)
 	return &typ, err
 }
 
-// ParseTypeToValues encodes a model as form values. A list of plain values
-// (a []string, say) is one key with a value per item, as the browser submits
-// a multi-value field, wherever it sits: the encoder writes one nested in a
+// ParseTypeToValues encodes a model as form values, its times as wall-clock
+// values in the TimeZone of ctx's app. A list of plain values (a []string,
+// say) is one key with a value per item, as the browser submits a
+// multi-value field, wherever it sits: the encoder writes one nested in a
 // repeater row as Items[0].Tags[0], Items[0].Tags[1], so those are folded
 // into Items[0].Tags.
-func ParseTypeToValues[T core.Model](typ *T) (url.Values, error) {
-	return parseModelToValues(typ)
+func ParseTypeToValues[T core.Model](ctx context.Context, typ *T) (url.Values, error) {
+	return parseModelToValues(config.From(ctx).GetLocation(), typ)
 }
 
 // parseModelToValues encodes model, a pointer to a model, as
-// ParseTypeToValues does.
-func parseModelToValues(model any) (url.Values, error) {
-	values, err := Encoder.Encode(model)
+// ParseTypeToValues does, its times in loc.
+func parseModelToValues(loc *time.Location, model any) (url.Values, error) {
+	values, err := codecFor(loc).encoder.Encode(model)
 	if err != nil {
 		return nil, err
 	}
@@ -179,11 +205,17 @@ func parseModelToValues(model any) (url.Values, error) {
 }
 
 // formValuesToModel decodes values into a new model of type t, as
-// FormValuesToType does, and returns a pointer to it.
-func formValuesToModel(t reflect.Type, values url.Values) (any, error) {
+// FormValuesToType does, its times in loc, and returns a pointer to it.
+func formValuesToModel(loc *time.Location, t reflect.Type, values url.Values) (any, error) {
 	model := reflect.New(t).Interface()
-	err := Decoder.Decode(model, values)
+	err := codecFor(loc).decoder.Decode(model, values)
 	return model, err
+}
+
+// appLocation is the TimeZone of the app ctx's request belongs to, which
+// model times are written and read in as form values.
+func appLocation(ctx *ctxform.Erased) *time.Location {
+	return erasedConfig(ctx).GetLocation()
 }
 
 var listItemKey = regexp.MustCompile(`^(.+)\[(\d+)\]$`)

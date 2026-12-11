@@ -16,9 +16,9 @@ type stubCentre struct{ notification.PersistedCentre }
 // with notification.SetPersistedCentre before NewApp was lost and Persist
 // failed. Only a centre an earlier app installed is cleared.
 func TestNewAppKeepsAPersistedCentreSetBeforeIt(t *testing.T) {
-	previousConfig, previousApp := config.Config, App
+	previousApp := App
 	t.Cleanup(func() {
-		config.Config, App = previousConfig, previousApp
+		App = previousApp
 		notification.SetPersistedCentre(nil)
 	})
 

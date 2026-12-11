@@ -13,6 +13,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 // fastLogins drops the sign-in timebox and makes password checks instant for
@@ -36,7 +37,7 @@ func throttledApp(t *testing.T, limits config.LoginThrottle) {
 	t.Helper()
 	fastLogins(t)
 	useLoginUser(t, &loginTestUser{id: "1", identifier: "ada@example.com", passwordHash: "right"}, "production")
-	config.Config.LoginThrottle = limits
+	apptest.Config().LoginThrottle = limits
 }
 
 func failTimes(t *testing.T, n int, addr, identifier string) {
@@ -51,14 +52,14 @@ func failTimes(t *testing.T, n int, addr, identifier string) {
 // In development nothing is throttled, whatever the limits.
 func TestLoginThrottleIsOffInDevelopment(t *testing.T) {
 	throttledApp(t, config.LoginThrottle{MaxFailures: 1, MaxFailuresPerIdentifier: 1, MaxFailuresPerAddress: 1})
-	config.Config.AppEnv = config.EnvDevelopment
+	apptest.Config().AppEnv = config.EnvDevelopment
 	failTimes(t, 5, "203.0.113.1:1", "ada@example.com")
 	if err := signInFrom("203.0.113.1:1", "ada@example.com", "right"); err != nil {
 		t.Fatalf("sign-in in development after failures: %v", err)
 	}
 
-	config.Config.AppEnv = config.EnvProduction
-	config.Config.LoginThrottle.Disabled = true
+	apptest.Config().AppEnv = config.EnvProduction
+	apptest.Config().LoginThrottle.Disabled = true
 	failTimes(t, 5, "203.0.113.2:1", "ada@example.com")
 	if err := signInFrom("203.0.113.2:1", "ada@example.com", "right"); err != nil {
 		t.Fatalf("sign-in with throttling disabled after failures: %v", err)
@@ -117,7 +118,7 @@ func TestLoginThrottleLimitsIdentifiersAndAddresses(t *testing.T) {
 // trusted proxy each forwarded client has its own count.
 func TestLoginThrottleReadsForwardedAddressesOnlyFromTrustedProxies(t *testing.T) {
 	throttledApp(t, config.LoginThrottle{MaxFailures: 100, MaxFailuresPerIdentifier: 100, MaxFailuresPerAddress: 2})
-	config.Config.TrustedProxies = []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8")}
+	apptest.Config().TrustedProxies = []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8")}
 
 	signIn := func(peer, forwardedFor string) error {
 		request := httptest.NewRequest("POST", "http://localhost/admin/login", nil)
@@ -226,7 +227,7 @@ func TestLoginThrottleCapsConcurrentPasswordChecks(t *testing.T) {
 		}()
 	}
 	for {
-		if _, slots := appGuard().loginState(config.Config); len(slots) == 2 {
+		if _, slots := appGuard().loginState(apptest.Config()); len(slots) == 2 {
 			break
 		}
 		time.Sleep(time.Millisecond)
@@ -251,7 +252,7 @@ func TestConcurrentPasswordChecksAreCappedOnlyOutsideDevelopment(t *testing.T) {
 	}{{"development", 4}, {"production", 1}} {
 		t.Run(tc.appEnv, func(t *testing.T) {
 			throttledApp(t, config.LoginThrottle{MaxConcurrentChecks: 1, Disabled: true})
-			config.Config.AppEnv, _ = config.ParseEnv(tc.appEnv)
+			apptest.Config().AppEnv, _ = config.ParseEnv(tc.appEnv)
 			// Each check waits briefly for the other three to be running.
 			var running, most atomic.Int32
 			compareHashAndPassword = func([]byte, []byte) error {

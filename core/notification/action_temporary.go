@@ -50,14 +50,15 @@ func encodeTemporaryAction[T any](ctx *ctxnotification.Action[T], invocation Act
 	if err != nil {
 		return "", err
 	}
-	signature, err := signTemporaryAction(data)
+	signature, err := signTemporaryAction(ctx.Config(), data)
 	if err != nil {
 		return "", err
 	}
 	return base64.RawURLEncoding.EncodeToString(data) + "." + base64.RawURLEncoding.EncodeToString(signature), nil
 }
 
-func decodeTemporaryAction(token string) (temporaryActionClaims, error) {
+// decodeTemporaryAction reads a token signed with cfg's AppKey.
+func decodeTemporaryAction(cfg *config.IridiumConfig, token string) (temporaryActionClaims, error) {
 	var claims temporaryActionClaims
 	payloadPart, signaturePart, ok := strings.Cut(token, ".")
 	if !ok || payloadPart == "" || signaturePart == "" {
@@ -71,7 +72,7 @@ func decodeTemporaryAction(token string) (temporaryActionClaims, error) {
 	if err != nil {
 		return claims, ErrNotificationActionInvalid
 	}
-	expected, err := signTemporaryAction(data)
+	expected, err := signTemporaryAction(cfg, data)
 	if err != nil || !hmac.Equal(signature, expected) {
 		return claims, ErrNotificationActionInvalid
 	}
@@ -99,11 +100,11 @@ func (claims temporaryActionClaims) sentToSession(sessionID string) bool {
 	return hmac.Equal([]byte(claims.Session), []byte(sessionDigest(sessionID)))
 }
 
-func signTemporaryAction(data []byte) ([]byte, error) {
-	if config.Config == nil || config.Config.AppKey == "" {
+func signTemporaryAction(cfg *config.IridiumConfig, data []byte) ([]byte, error) {
+	if cfg == nil || cfg.AppKey == "" {
 		return nil, errors.New("notification actions require app_key configuration")
 	}
-	key, err := base64.StdEncoding.DecodeString(config.Config.AppKey)
+	key, err := base64.StdEncoding.DecodeString(cfg.AppKey)
 	if err != nil {
 		return nil, errors.New("notification actions require a valid app_key")
 	}

@@ -2,6 +2,7 @@ package notification_test
 
 import (
 	"bytes"
+	"context"
 	stdcontext "context"
 	"encoding/base64"
 	"net/http"
@@ -16,6 +17,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxnotification"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/sse"
 )
 
@@ -26,10 +28,10 @@ func (frenchUser) GetLocale() string { return "fr" }
 // A notification sent to another user (SendTo) renders in the recipient's
 // language: its action labels were rendered in the app's default language.
 func TestNotificationSentToAUserUsesTheirLanguage(t *testing.T) {
-	previousConfig, previousBroker := config.Config, sse.GlobalBroker
-	t.Cleanup(func() { config.Config, sse.GlobalBroker = previousConfig, previousBroker })
-	config.Config = config.New()
-	config.Config.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
+	previousConfig, previousBroker := apptest.Config(), sse.GlobalBroker
+	t.Cleanup(func() { apptest.SetConfig(previousConfig); sse.GlobalBroker = previousBroker })
+	apptest.SetConfig(config.New())
+	apptest.Config().AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	broker := sse.NewBroker().Start()
 	streams := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := r.URL.Query().Get("user")
@@ -44,7 +46,7 @@ func TestNotificationSentToAUserUsesTheirLanguage(t *testing.T) {
 			return i18n.T(ctx, "ui.notifications.dismiss")
 		})
 	action := notification.Register(label)
-	notification.New("Rapport prêt").Actions(notification.Invoke(action)).SendTo(frenchUser{persistedTestUser{id: "5"}})
+	notification.New("Rapport prêt").Actions(notification.Invoke(action)).SendTo(context.Background(), frenchUser{persistedTestUser{id: "5"}})
 
 	want := i18n.T(stdcontext.WithValue(stdcontext.Background(), ctxkeys.Locale, "fr"), "ui.notifications.dismiss")
 	select {

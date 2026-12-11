@@ -205,9 +205,9 @@ func (t *TextConcrete) Items(ctx stdcontext.Context) []TextItem {
 		text := value.Text
 		switch {
 		case t.DateLayout != "" && t.DateOnlyBool:
-			text = format.Date(text, t.DateLayout, config.Config.GetLocation())
+			text = format.Date(text, t.DateLayout, config.From(ctx).GetLocation())
 		case t.DateLayout != "":
-			text = format.Time(text, t.DateLayout, config.Config.GetLocation())
+			text = format.Time(text, t.DateLayout, config.From(ctx).GetLocation())
 		case t.CurrencyStr != "":
 			text = format.Money(text, t.CurrencyStr, locale)
 		case t.NumericBool:

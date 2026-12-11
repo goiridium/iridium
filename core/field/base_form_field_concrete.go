@@ -18,7 +18,8 @@ type BaseFormFieldConcrete struct {
 func NewBaseFormFieldConcrete(name string) *BaseFormFieldConcrete {
 	return &BaseFormFieldConcrete{
 		BaseFieldConcrete: NewBaseFieldConcrete(name),
-		DebounceMsInt:     config.Config.GetInputDebounceMs(),
+		// Resolving a field gives it its app's InputDebounceMs.
+		DebounceMsInt: config.DefaultInputDebounceMs,
 	}
 }
 

@@ -11,6 +11,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/testauth"
 	"github.com/goiridium/iridium/network/sse"
 	"github.com/gorilla/sessions"
@@ -22,9 +23,12 @@ import (
 // /admin/login inside the panel (/admin/admin/login), and never for the
 // panel's own login page. Only the routes registered as /login pass now.
 func TestRequireUserAccountExemptsOnlyTheLoginRoutes(t *testing.T) {
-	previousConfig, previousStore, previousBroker := config.Config, auth.Store, sse.GlobalBroker
-	t.Cleanup(func() { config.Config, auth.Store, sse.GlobalBroker = previousConfig, previousStore, previousBroker })
-	config.Config = config.New()
+	previousConfig, previousStore, previousBroker := apptest.Config(), auth.Store, sse.GlobalBroker
+	t.Cleanup(func() {
+		apptest.SetConfig(previousConfig)
+		auth.Store, sse.GlobalBroker = previousStore, previousBroker
+	})
+	apptest.SetConfig(config.New())
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x44}, 32))
 	testauth.Use(t)
 	sse.GlobalBroker = nil

@@ -46,10 +46,13 @@ func NewApp(cfgs ...*config.IridiumConfig) *IridiumApp {
 		StandalonePages: make([]page.IPage, 0),
 	}
 	form.SetDefaultFormSuccessNotification(nil)
-	App.setConfig(cfg)
+	if err := cfg.Validate(); err != nil {
+		panic(err.Error())
+	}
+	App.Config = cfg
 	logger.SetEnabled(cfg.EnableInternalLogging)
 	logger.SetLevel(cfg.InternalLogLevel)
-	logger.SetAsserts(cfg.EnableInternalAsserts)
+	logger.SetAsserts(cfg.InternalAsserts())
 	logEnvironment(cfg)
 	logNotificationPosition(cfg)
 
@@ -78,6 +81,23 @@ func logEnvironment(cfg *config.IridiumConfig) {
 	logger.Warn("Iridium is running with development settings (AppEnv %s): session cookies are not Secure over plain HTTP,%s and registered assets are not cached. Leave AppEnv unset (EnvProduction) for a deployment.", cfg.AppEnv, asserts)
 }
 
+// Context returns ctx carrying the app: its config, for code outside its
+// requests (a job, a goroutine) that sends notifications or renders with the
+// app's settings. The app's requests carry it already.
+func (app *IridiumApp) Context(ctx context.Context) context.Context {
+	return config.NewContext(ctx, app.Config)
+}
+
+// Middleware gives the requests next serves the app, as the app's own routes
+// have it. Serve and ServeListener give it to every request; a program
+// serving the mux some other way wraps a handler of its own that renders
+// Iridium components or sends notifications.
+func (app *IridiumApp) Middleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(w, r.WithContext(app.Context(r.Context())))
+	})
+}
+
 // PersistedNotifications enables the authenticated notification inbox using
 // the typed store wrapped by centre. All registered panels share the service.
 func (app *IridiumApp) PersistedNotifications(centre notification.PersistedCentre) *IridiumApp {
@@ -97,6 +117,9 @@ func (app *IridiumApp) DefaultFormSuccessNotification(value *notification.Notifi
 }
 
 func (app *IridiumApp) RegisterPanels(panels ...*panel.Panel) *IridiumApp {
+	for _, p := range panels {
+		p.AppContext(app.Context)
+	}
 	if app.persistedNotifications != nil {
 		for _, p := range panels {
 			p.PersistedNotifications(app.persistedNotifications)
@@ -122,13 +145,11 @@ func (app *IridiumApp) RegisterStandalonePages(pages ...page.IPage) *IridiumApp 
 }
 
 func (app *IridiumApp) Initialize(mux *http.ServeMux) *IridiumApp {
-	config.Config = app.Config
-
 	appKey, encryptKey := app.Config.GetBase64Keys()
 	auth.Store = sessions.NewCookieStore(appKey, encryptKey)
 	i18n.SetDefaultLocale(app.Config.AppLocale)
 	i18n.SetTranslateText(app.Config.TranslateText)
-	InitRoutes(wrapper.NewGeneralMux(mux).ObserveRoutes("", app.routeObserver), app)
+	InitRoutes(wrapper.NewGeneralMux(mux).ObserveRoutes("", app.routeObserver).WithMiddleware(app.Middleware), app)
 	app.initialized = true
 	return app
 }
@@ -155,12 +176,6 @@ func (app *IridiumApp) ServeListener(ctx context.Context, mux *http.ServeMux, ln
 		app.Initialize(mux)
 	}
 	return ServeListener(ctx, mux, app, ln)
-}
-
-func (app *IridiumApp) setConfig(cfg *config.IridiumConfig) *IridiumApp {
-	config.Set(cfg)
-	app.Config = cfg
-	return app
 }
 
 // Getters

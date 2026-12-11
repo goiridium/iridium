@@ -7,12 +7,13 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 func TestWithHTMXNonceStampsOnlyHTMXAttributes(t *testing.T) {
-	previousConfig := config.Config
-	config.Config = &config.IridiumConfig{CSPMode: true}
-	t.Cleanup(func() { config.Config = previousConfig })
+	previousConfig := apptest.Config()
+	apptest.SetConfig(&config.IridiumConfig{CSPMode: true})
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 
 	requestContext := context.WithValue(context.Background(), ctxkeys.NonceKey, "request-nonce")
 	attrs := templ.Attributes{
@@ -39,9 +40,9 @@ func TestWithHTMXNonceStampsOnlyHTMXAttributes(t *testing.T) {
 // on an element without the page nonce, so each spelling needs the nonce,
 // including values Alpine binds for htmx to process.
 func TestWithHTMXNonceStampsEveryHTMXSpelling(t *testing.T) {
-	previousConfig := config.Config
-	config.Config = &config.IridiumConfig{CSPMode: true}
-	t.Cleanup(func() { config.Config = previousConfig })
+	previousConfig := apptest.Config()
+	apptest.SetConfig(&config.IridiumConfig{CSPMode: true})
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 	requestContext := context.WithValue(context.Background(), ctxkeys.NonceKey, "request-nonce")
 
 	for _, key := range []string{"hx-post", "data-hx-post", ":hx-post", "x-bind:hx-post", ":data-hx-get", "x-bind:data-hx-get", "hx-on:click"} {
@@ -58,9 +59,9 @@ func TestWithHTMXNonceStampsEveryHTMXSpelling(t *testing.T) {
 }
 
 func TestWithHTMXNonceIsInactiveOutsideCSPMode(t *testing.T) {
-	previousConfig := config.Config
-	config.Config = &config.IridiumConfig{}
-	t.Cleanup(func() { config.Config = previousConfig })
+	previousConfig := apptest.Config()
+	apptest.SetConfig(&config.IridiumConfig{})
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 
 	requestContext := context.WithValue(context.Background(), ctxkeys.NonceKey, "request-nonce")
 	attrs := templ.Attributes{"hx-get": "/records"}
@@ -71,9 +72,9 @@ func TestWithHTMXNonceIsInactiveOutsideCSPMode(t *testing.T) {
 }
 
 func TestWithRequiredHTMXNonceOverridesUntrustedNonce(t *testing.T) {
-	previousConfig := config.Config
-	config.Config = &config.IridiumConfig{CSPMode: true}
-	t.Cleanup(func() { config.Config = previousConfig })
+	previousConfig := apptest.Config()
+	apptest.SetConfig(&config.IridiumConfig{CSPMode: true})
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 
 	requestContext := context.WithValue(context.Background(), ctxkeys.NonceKey, "request-nonce")
 	attrs := templ.Attributes{

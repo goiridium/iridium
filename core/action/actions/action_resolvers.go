@@ -276,7 +276,7 @@ func registerTableBulkAction[T core.Model]() {
 			ids := uniqueSelectionIDs(r.Form["ids"])
 			// Each selected row costs a lookup, and the action's own checks
 			// need the rows, so an oversized selection is refused first.
-			if limit := appconfig.Config.GetBulkActionMaxSelection(); len(ids) > limit {
+			if limit := appconfig.From(r.Context()).GetBulkActionMaxSelection(); len(ids) > limit {
 				return nil, &bulkSelectionTooLargeError{selected: len(ids), limit: limit}
 			}
 			models := make([]T, 0, len(ids))

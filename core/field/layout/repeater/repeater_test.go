@@ -1,6 +1,7 @@
 package repeater_test
 
 import (
+	"context"
 	"fmt"
 	"net/http/httptest"
 	"net/url"
@@ -264,7 +265,7 @@ func TestRepeaterPersistence(t *testing.T) {
 			t.Fatal(err)
 		}
 		ctx.SetRecord(model)
-		fillData, err := form.ParseTypeToValues(model)
+		fillData, err := form.ParseTypeToValues(context.Background(), model)
 		if err != nil {
 			t.Fatal(err)
 		}

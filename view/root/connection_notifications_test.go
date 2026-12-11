@@ -10,19 +10,20 @@ import (
 	"github.com/a-h/templ"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/view/root"
 )
 
 // HideConnectionNotifications reaches the browser as an attribute on <html>,
 // which the live-update stream reads before it shows a connection toast.
 func TestHideConnectionNotificationsMarksThePage(t *testing.T) {
-	previous := config.Config
-	t.Cleanup(func() { config.Config = previous })
+	previous := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previous) })
 	viewdefaults.RegisterDefaultViews()
 
 	for _, hide := range []bool{false, true} {
-		config.Config = config.New()
-		config.Config.HideConnectionNotifications = hide
+		apptest.SetConfig(config.New())
+		apptest.Config().HideConnectionNotifications = hide
 
 		var out bytes.Buffer
 		if err := root.Root().Render(templ.WithChildren(context.Background(), templ.NopComponent), &out); err != nil {

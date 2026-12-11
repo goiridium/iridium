@@ -155,7 +155,7 @@ func prepareActionFileReferences(ctx *ctxform.Erased, lifecycleManager *formLife
 	// can be deleted once the saved record no longer references them.
 	var recordValues map[string][]string
 	if record, err := ctx.Record(); err == nil && record != nil {
-		recordValues, _ = parseModelToValues(record)
+		recordValues, _ = parseModelToValues(appLocation(ctx), record)
 	}
 	dropped := make([]actionFilePromotion, 0)
 
@@ -617,7 +617,7 @@ func resolveFormFill(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error) 
 	}
 	initialValues := url.Values{}
 	if record != nil {
-		initialValues, err = parseModelToValues(record)
+		initialValues, err = parseModelToValues(appLocation(ctx), record)
 		if err != nil {
 			return nil, err
 		}

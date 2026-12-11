@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxnotification"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -49,7 +49,7 @@ func TestAnonymousNotificationActionTokenIsNotEnoughOnItsOwn(t *testing.T) {
 
 	post := func(cookie string) int {
 		request := httptest.NewRequest(http.MethodPost, notificationActionRoute("anonymous-token")+"?token="+url.QueryEscape(token), nil)
-		request.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: cookie})
+		request.AddCookie(&http.Cookie{Name: apptest.Config().AnonCookieName(), Value: cookie})
 		response := httptest.NewRecorder()
 		mux.ServeHTTP(response, request)
 		return response.Code

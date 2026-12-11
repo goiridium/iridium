@@ -195,7 +195,7 @@ func (g *Guard) loginState(cfg *config.IridiumConfig) (*throttle.Limiter, chan s
 // against the failure limits, and reports whether it may go ahead. The limits
 // are off in development and when LoginThrottle.Disabled is set.
 func (g *Guard) beginLogin(r *http.Request, identifier string) (bool, func(throttle.Outcome)) {
-	cfg := config.Config
+	cfg := requestConfig(r)
 	limits := cfg.GetLoginThrottle()
 	if cfg.IsDevelopment() || limits.Disabled {
 		return true, func(throttle.Outcome) {}
@@ -231,7 +231,7 @@ func identifierKey(identifier string) string {
 // maxPasswordCheckWait, or with the request's error when the client has gone.
 // In development checks are not capped, as sign-ins aren't limited there.
 func (g *Guard) withPasswordCheck(r *http.Request, check func()) error {
-	cfg := config.Config
+	cfg := requestConfig(r)
 	if cfg.IsDevelopment() {
 		check()
 		return nil

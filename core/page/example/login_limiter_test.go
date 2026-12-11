@@ -35,16 +35,15 @@ var loginStateToken = regexp.MustCompile(`name="` + form.StateFieldName + `"[^>]
 // with the given sign-in limits.
 type loginHarness struct {
 	t    *testing.T
+	cfg  *config.IridiumConfig
 	mux  *http.ServeMux
 	path string
 }
 
 func newLoginHarness(t *testing.T, panelPath string, limits config.LoginThrottle) *loginHarness {
 	t.Helper()
-	previousConfig, previousStore := config.Config, auth.Store
-	t.Cleanup(func() {
-		config.Config, auth.Store = previousConfig, previousStore
-	})
+	previousStore := auth.Store
+	t.Cleanup(func() { auth.Store = previousStore })
 
 	cfg := config.New()
 	cfg.Guard = sessionguard.New(noAccounts{})
@@ -56,7 +55,7 @@ func newLoginHarness(t *testing.T, panelPath string, limits config.LoginThrottle
 	mux := http.NewServeMux()
 	app := iridium.NewApp(cfg)
 	app.RegisterPanels(panel.New(mux).ID(panelPath).Path(panelPath).StandalonePages(UserLoginPage())).Initialize(mux)
-	return &loginHarness{t: t, mux: mux, path: "/" + panelPath + "/login"}
+	return &loginHarness{t: t, cfg: cfg, mux: mux, path: "/" + panelPath + "/login"}
 }
 
 func (h *loginHarness) serve(request *http.Request, remoteAddr string) *httptest.ResponseRecorder {
@@ -130,7 +129,7 @@ func (h *loginHarness) submission(remoteAddr, email, password string) *http.Requ
 // guesses don't all reach a password check before the first failure counts.
 func TestLoginPageSignInsAreThrottled(t *testing.T) {
 	h := newLoginHarness(t, "limit-parallel", config.LoginThrottle{MaxFailures: 3})
-	config.Config.Guard = sessionguard.New(countedAccounts{})
+	h.cfg.Guard = sessionguard.New(countedAccounts{})
 	lookups.Store(0)
 	const client = "203.0.113.8:4100"
 

@@ -10,19 +10,20 @@ import (
 	"github.com/a-h/templ"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/view/root"
 )
 
 // HideLoadingBar reaches the browser as an attribute on <html>, which the
 // loading bar reads before it adds itself to the page.
 func TestHideLoadingBarMarksThePage(t *testing.T) {
-	previous := config.Config
-	t.Cleanup(func() { config.Config = previous })
+	previous := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previous) })
 	viewdefaults.RegisterDefaultViews()
 
 	for _, hide := range []bool{false, true} {
-		config.Config = config.New()
-		config.Config.HideLoadingBar = hide
+		apptest.SetConfig(config.New())
+		apptest.Config().HideLoadingBar = hide
 
 		var out bytes.Buffer
 		if err := root.Root().Render(templ.WithChildren(context.Background(), templ.NopComponent), &out); err != nil {

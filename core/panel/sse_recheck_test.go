@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/testauth"
 	"github.com/goiridium/iridium/network/routes"
 	"github.com/goiridium/iridium/network/sse"
@@ -40,7 +40,7 @@ func shortenRecheck(t *testing.T) {
 // as RequireUserAccount does.
 func requireSession(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if u, err := guard.Resolve(config.Config.Guard, r); err != nil || u == nil {
+		if u, err := guard.Resolve(apptest.Config().Guard, r); err != nil || u == nil {
 			http.Redirect(w, r, "/admin/login", http.StatusFound)
 			return
 		}
@@ -195,7 +195,7 @@ func TestSSE_AnonymousStreamIsNotCheckedAgain(t *testing.T) {
 			http.Redirect(w, r, "/admin/login", http.StatusFound)
 		})
 	})
-	stream := openWatchedSSE(t, srv, nil, []*http.Cookie{{Name: config.Config.AnonCookieName(), Value: "anon-recheck"}})
+	stream := openWatchedSSE(t, srv, nil, []*http.Cookie{{Name: apptest.Config().AnonCookieName(), Value: "anon-recheck"}})
 	stream.receives(t, func() { sse.GlobalBroker.SendToSession("anon-recheck", "for-session", nil) }, "for-session")
 	before := checks.Load()
 	time.Sleep(10 * testRecheckInterval)

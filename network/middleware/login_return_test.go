@@ -7,6 +7,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/testauth"
 	"github.com/gorilla/sessions"
 )
@@ -14,9 +15,9 @@ import (
 // A guest goes to the panel's login page with the page they asked for in
 // ?return=, which the login page sends them back to (ctx.ReturnPage).
 func TestRequireUserAccountSendsGuestsToLoginWithTheirPage(t *testing.T) {
-	previousConfig, previousStore := config.Config, auth.Store
-	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
-	config.Config = config.New()
+	previousConfig, previousStore := apptest.Config(), auth.Store
+	t.Cleanup(func() { apptest.SetConfig(previousConfig); auth.Store = previousStore })
+	apptest.SetConfig(config.New())
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
 	testauth.Use(t)
 

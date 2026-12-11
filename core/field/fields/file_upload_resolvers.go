@@ -46,7 +46,7 @@ func registerFileUploadResolver[T core.Model]() {
 				CaptureBool:              v.CaptureBool.Get(ctx),
 				CaptureModeStr:           v.CaptureModeStr.Get(ctx),
 				DeletableBool:            v.DeletableBool.Get(ctx),
-				Driver:                   v.GetFilePondDriver(),
+				Driver:                   v.GetFilePondDriver(ctx),
 				FileRulesArr:             v.RulesArr,
 			}
 			if visibility := v.VisibilityFn; visibility != nil {

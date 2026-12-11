@@ -9,6 +9,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
+	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/action/traits"
 	"github.com/goiridium/iridium/core/auth/guard"
@@ -73,6 +74,7 @@ type Panel struct {
 	sseMiddleware          []func(next http.Handler) http.Handler
 	baseMux                *http.ServeMux
 	routeObserver          func(string)
+	appContext             func(context.Context) context.Context
 	muxStack               *wrapper.PanelMuxStack
 	LoginMux               wrapper.IMux
 	UserMenuObj            *menu.MenuResolvable[*ctxpanel.PanelMenu, any]
@@ -153,7 +155,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	}
 	headerComponents = append(headerComponents, a.HeaderTemplComponents...)
 
-	navTopMenu := a.NavTopMenu.WithAppDefaults()
+	navTopMenu := a.NavTopMenu.WithAppDefaults(config.From(r.Context()))
 	if a.navTopAction != nil {
 		resolvedAction := a.navTopAction.Resolve(&ctxaction.Action{
 			Context: ctxbase.NewContext(r, w),
@@ -557,6 +559,9 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 
 	// Inject panel into context before stripping the prefix
 	mountHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if a.appContext != nil {
+			r = r.WithContext(a.appContext(r.Context()))
+		}
 		if redirectCrossPanelNavigation(w, r, a.path) {
 			return
 		}
@@ -779,6 +784,14 @@ func (a *Panel) NavTopAttributes(attributes templ.Attributes) *Panel {
 }
 func (a *Panel) NavTopHidden(on ...bool) *Panel {
 	a.NavTopMenu.HiddenBool = len(on) == 0 || on[0]
+	return a
+}
+
+// AppContext gives the panel's requests the app the panel belongs to:
+// attach is the app's Context. The app's RegisterPanels sets it, so an app
+// doesn't call it.
+func (a *Panel) AppContext(attach func(context.Context) context.Context) *Panel {
+	a.appContext = attach
 	return a
 }
 

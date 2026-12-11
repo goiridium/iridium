@@ -20,6 +20,7 @@ import (
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/gorilla/sessions"
 )
 
@@ -34,12 +35,12 @@ type pathModel struct {
 var renderedStateToken = regexp.MustCompile(`name="` + form.StateFieldName + `"[^>]*value="([^"]*)"|value="([^"]*)"[^>]*name="` + form.StateFieldName + `"`)
 
 func configureStatefulForms(t *testing.T) {
-	previousConfig, previousStore := config.Config, auth.Store
-	t.Cleanup(func() { config.Config = previousConfig; auth.Store = previousStore })
+	previousConfig, previousStore := apptest.Config(), auth.Store
+	t.Cleanup(func() { apptest.SetConfig(previousConfig); auth.Store = previousStore })
 	c := config.New()
 	c.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{17}, 32))
 	c.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{34}, 32))
-	config.Config = c
+	apptest.SetConfig(c)
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{51}, 32), bytes.Repeat([]byte{68}, 32))
 }
 

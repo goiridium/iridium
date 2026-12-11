@@ -1,10 +1,11 @@
 package filters
 
 import (
-	"github.com/goiridium/iridium/core/tools"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/goiridium/iridium/core/tools"
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
@@ -32,7 +33,8 @@ func NewTextFilterConcrete[T core.Model](name string) *TextFilterConcrete[T] {
 		UniversalFilter: NewUniversalFilter[T](name),
 		FilterField:     NewFilterField(name),
 		TextInputBlock:  bfield.NewTextInputBlock(),
-		DebounceMsInt:   irconfig.Config.GetInputDebounceMs(),
+		// Resolve gives the filter its app's InputDebounceMs.
+		DebounceMsInt: irconfig.DefaultInputDebounceMs,
 	}
 	concrete.ClearableBool = true
 	return concrete

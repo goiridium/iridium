@@ -14,8 +14,8 @@ import (
 // that observes no routes. Only an app with a route observer refuses it, since
 // the panel's routes went in unobserved.
 func TestRegisterPanelsTakesARegisteredPanelWithoutAnObserver(t *testing.T) {
-	previousConfig, previousApp := config.Config, App
-	t.Cleanup(func() { config.Config, App = previousConfig, previousApp })
+	previousApp := App
+	t.Cleanup(func() { App = previousApp })
 	newApp := func() *IridiumApp {
 		cfg := config.New()
 		cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 64))

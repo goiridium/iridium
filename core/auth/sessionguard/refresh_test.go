@@ -8,13 +8,14 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/gorilla/sessions"
 )
 
 func TestRefresh(t *testing.T) {
-	previousConfig, previousStore := config.Config, auth.Store
-	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
-	config.Config = config.New()
+	previousConfig, previousStore := apptest.Config(), auth.Store
+	t.Cleanup(func() { apptest.SetConfig(previousConfig); auth.Store = previousStore })
+	apptest.SetConfig(config.New())
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
 
 	const noMax = time.Duration(-1)
@@ -47,7 +48,7 @@ func TestRefresh(t *testing.T) {
 			if max == 0 {
 				max = 24 * time.Hour
 			}
-			session := sessions.NewSession(auth.Store, config.Config.SessionCookieName())
+			session := sessions.NewSession(auth.Store, apptest.Config().SessionCookieName())
 			if !tc.noCreated {
 				session.Values[createdAtKey] = now.Add(-tc.age).Unix()
 			}

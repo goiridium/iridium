@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/testauth"
 
 	"github.com/goiridium/iridium/bootstrap/auth"
@@ -57,9 +58,9 @@ func (w *stalledWriter) String() string {
 // and the events after it (here a toast) were dropped. Refreshes now
 // coalesce: the stream gets the table's refresh once and every other event.
 func TestAStreamKeepsEveryEventThroughABurstOfRefreshes(t *testing.T) {
-	previousConfig, previousStore := config.Config, auth.Store
-	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
-	config.Config = config.New()
+	previousConfig, previousStore := apptest.Config(), auth.Store
+	t.Cleanup(func() { apptest.SetConfig(previousConfig); auth.Store = previousStore })
+	apptest.SetConfig(config.New())
 	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
 	testauth.UseProvider(t, testauth.Anyone(func(id string) user.IUser { return &streamTestUser{id: id} }))
 

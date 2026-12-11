@@ -20,8 +20,10 @@ import (
 // whole 30 s drain (Docker's default stop timeout is 10 s, after which the
 // process is killed). The streams must end so Serve can return promptly.
 func TestServeShutsDownPromptlyWithAnOpenSSEStream(t *testing.T) {
-	previousConfig, previousStore, previousBroker := config.Config, auth.Store, sse.GlobalBroker
-	t.Cleanup(func() { config.Config, auth.Store, sse.GlobalBroker = previousConfig, previousStore, previousBroker })
+	previousStore, previousBroker := auth.Store, sse.GlobalBroker
+	t.Cleanup(func() {
+		auth.Store, sse.GlobalBroker = previousStore, previousBroker
+	})
 	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
 
 	free, err := net.Listen("tcp", "127.0.0.1:0")
@@ -36,7 +38,6 @@ func TestServeShutsDownPromptlyWithAnOpenSSEStream(t *testing.T) {
 	cfg.AppPort = strconv.Itoa(port)
 	cfg.ShowStartupBanner = false
 	cfg.EnableInternalLogging = false
-	config.Config = cfg
 
 	broker := sse.NewBroker().Start()
 	mux := http.NewServeMux()

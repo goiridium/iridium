@@ -231,6 +231,12 @@ text call `i18n.Text(ctx, s)`.
 **Serving.** `app.Serve(mux)` binds `AppHost:AppPort` and stops gracefully on SIGINT/SIGTERM. A program that owns
 its process (a desktop shell, a test, a socket from systemd) calls `app.ServeListener(ctx, mux, ln)` instead.
 
+**Reading the config.** A config belongs to its app; nothing global holds it, so two apps can run in one process.
+Each request carries its app's: read it with `config.From(r.Context())`, or `ctx.Config()` on an Iridium context.
+Code outside a request (a job, a goroutine) that renders, sends notifications or reads the config takes it from
+`app.Context(ctx)`. `Serve` and `ServeListener` give every request the app; a program serving the mux another way
+wraps its handler in `app.Middleware`.
+
 ### Panels, pages and navigation
 
 - **Panels:** `panel.New(mux).ID("admin").Path("admin")` serves under `/admin`; `Path("")` panics. The sidebar is
@@ -606,11 +612,12 @@ FormFileUpload("Invoice").
 
 ```go
 notification.New("Order refunded").Success().Description("The customer has been emailed.").Send(ctx)
-notification.New("Export ready").Info().SendTo(users...)
+notification.New("Export ready").Info().SendTo(ctx, users...)
 ```
 
-`Send(ctx)` reaches the current user or browser; `SendTo` reaches signed-in users, from anywhere, including
-background code. For a notification centre that keeps them, give the app a store with
+`Send(ctx)` reaches the current user or browser; `SendTo(ctx, users...)` reaches signed-in users, from anywhere:
+background code passes `app.Context(ctx)`, which carries the app's settings (the default position, the key action
+buttons are signed with). For a notification centre that keeps them, give the app a store with
 `PersistedNotifications(...)` and call `Persist(ctx, recipients...)` with the request's or job's context. A user
 model implementing `user.NotificationPositionProvider` chooses where that user's toasts appear.
 

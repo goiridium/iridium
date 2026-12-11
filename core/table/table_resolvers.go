@@ -9,7 +9,6 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	irconfig "github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
 	actions2 "github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/collections"
@@ -517,7 +516,7 @@ func projectTableData[T core.Model](
 	rows := make([]tableQueryRow[T], 0, len(page.Models))
 	for i := range page.Models {
 		model := page.Models[i]
-		values, err := form.ParseTypeToValues(&model)
+		values, err := form.ParseTypeToValues(ctxbase.RequestContext(ctx), &model)
 		if err != nil {
 			return nil, err
 		}
@@ -878,14 +877,13 @@ func reorderColumns[T core.Model](columns []column.IColumnConcrete[T], order []s
 	return out
 }
 
-// searchDebounceMs is the table's own search debounce, or else the app's
-// InputDebounceMs as configured when the table resolves: a table is often
-// built before the app sets its configuration.
+// searchDebounceMs is the table's own search debounce, or else the
+// InputDebounceMs of the app whose request resolves the table.
 func searchDebounceMs[T core.Model](definition *TableDefinition[T], ctx *ctxdriver.Column) int {
 	if definition.SearchDebounceMsInt.IsSet() {
 		return definition.SearchDebounceMsInt.Get(&ctx.Table)
 	}
-	return int(irconfig.Config.GetInputDebounceMs())
+	return int(ctxbase.ConfigFor(ctx).GetInputDebounceMs())
 }
 
 // columnHeaders returns columns as the table's views read them.

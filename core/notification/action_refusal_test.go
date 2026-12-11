@@ -7,10 +7,10 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxnotification"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -65,7 +65,7 @@ func TestTemporaryNotificationActionRefusesHiddenAndDisabledActions(t *testing.T
 				t.Fatalf("encode temporary action: %v", err)
 			}
 			request := httptest.NewRequest(http.MethodPost, notificationActionRoute(key)+"?token="+url.QueryEscape(token), nil)
-			request.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "refusal-session"})
+			request.AddCookie(&http.Cookie{Name: apptest.Config().AnonCookieName(), Value: "refusal-session"})
 			response := httptest.NewRecorder()
 			mux.ServeHTTP(response, request)
 

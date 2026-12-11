@@ -12,6 +12,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 // A handler that panics after writing more than Compression's 512-byte buffer
@@ -47,12 +48,12 @@ func TestRecoveryAbortsAResponseThatHasStarted(t *testing.T) {
 // saw the worst of them. It reaches the app's ErrorReporter as a
 // *report.Panic, with the request and the stack.
 func TestRecoveryReportsThePanic(t *testing.T) {
-	previous := config.Config
-	t.Cleanup(func() { config.Config = previous })
-	config.Config = config.New()
+	previous := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previous) })
+	apptest.SetConfig(config.New())
 	var got *report.Panic
 	var gotRequest *http.Request
-	config.Config.ErrorReporter = func(r *http.Request, err error) {
+	apptest.Config().ErrorReporter = func(r *http.Request, err error) {
 		gotRequest = r
 		errors.As(err, &got)
 	}

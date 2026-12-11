@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/goiridium/iridium/bootstrap/auth"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/auth/password"
 	"github.com/goiridium/iridium/core/auth/user"
@@ -23,12 +22,10 @@ var (
 	ErrTooManyAttempts = guard.ErrTooManyAttempts
 )
 
-// appGuard is the app's guard (config Guard), nil without one.
-func appGuard() guard.Guard {
-	if config.Config == nil {
-		return nil
-	}
-	return config.Config.Guard
+// appGuard is the guard of the app the request belongs to (config Guard),
+// nil without one.
+func (a *Context) appGuard() guard.Guard {
+	return a.Config().Guard
 }
 
 // LoginUser signs a user in with an identifier (an email address, a
@@ -42,7 +39,7 @@ func appGuard() guard.Guard {
 // new CSRF token, form drafts and anonymous ID from the next request on, and
 // the tables' saved search and filters cleared.
 func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
-	g, ok := appGuard().(guard.PasswordGuard)
+	g, ok := c.appGuard().(guard.PasswordGuard)
 	if !ok {
 		return nil, guard.ErrNoPasswordSignIn
 	}
@@ -61,7 +58,7 @@ func (c *Context) LoginUser(identifier, password string) (user.IUser, error) {
 // copy of the cookie taken earlier: it keeps working until it expires.
 func (c *Context) LogoutUser() error {
 	next := joinPanelPath(c.PanelPath(), "/login")
-	if g := appGuard(); g != nil {
+	if g := c.appGuard(); g != nil {
 		to, err := g.Logout(c.Writer, c.Request, c.PanelPath())
 		if err != nil {
 			return err
@@ -101,15 +98,16 @@ func HashPassword(plainPassword string) (string, error) {
 // that connects to an Iridium panel which is not authenticated so we can identify it
 // to send SSE notifications to. An auth panel identifies clients by their user ID and has no need for this.
 func (a *Context) AnonSession() string {
-	if cookie, err := a.Request.Cookie(config.Config.AnonCookieName()); err == nil && cookie.Value != "" {
+	cfg := a.Config()
+	if cookie, err := a.Request.Cookie(cfg.AnonCookieName()); err == nil && cookie.Value != "" {
 		return cookie.Value
 	}
 
 	newID := uuid.New().String()
 	// In place of the expiry the CSRF middleware sends when the browser's
 	// user changes, which also hid the old ID from this request.
-	replaceCookie(a.Writer, sessions.NewCookie(config.Config.AnonCookieName(), newID,
-		config.Config.CookieOptions(a.Request, config.Config.GetAnonCookieMaxAge())))
+	replaceCookie(a.Writer, sessions.NewCookie(cfg.AnonCookieName(), newID,
+		cfg.CookieOptions(a.Request, cfg.GetAnonCookieMaxAge())))
 	return newID
 }
 
@@ -118,10 +116,11 @@ func (a *Context) AnonSession() string {
 // to it, so a draft is this browser's; it lasts as long as the token, and
 // starts over with it when the browser's user changes.
 func (a *Context) GetFormBindingID() string {
-	if a == nil || a.Request == nil || a.Writer == nil || auth.Store == nil || config.Config == nil {
+	if a == nil || a.Request == nil || a.Writer == nil || auth.Store == nil {
 		return ""
 	}
-	name := config.Config.CSRFCookieName()
+	cfg := a.Config()
+	name := cfg.CSRFCookieName()
 	// The store keeps one session for the request, the one the CSRF
 	// middleware issued the token in. A cookie signed by another key or
 	// damaged decodes to an empty one, which replaces it.
@@ -138,7 +137,7 @@ func (a *Context) GetFormBindingID() string {
 	if session.Options != nil {
 		maxAge = session.Options.MaxAge
 	}
-	session.Options = config.Config.CookieOptions(a.Request, maxAge)
+	session.Options = cfg.CookieOptions(a.Request, maxAge)
 	if err := session.Save(a.Request, a.Writer); err != nil {
 		return ""
 	}
@@ -148,7 +147,8 @@ func (a *Context) GetFormBindingID() string {
 // DestroyAnonSession expires the browser's anonymous ID; the next request
 // that needs one is given another.
 func (c *Context) DestroyAnonSession() {
-	replaceCookie(c.Writer, sessions.NewCookie(config.Config.AnonCookieName(), "", config.Config.CookieOptions(c.Request, -1)))
+	cfg := c.Config()
+	replaceCookie(c.Writer, sessions.NewCookie(cfg.AnonCookieName(), "", cfg.CookieOptions(c.Request, -1)))
 }
 
 // DestroyCSRFToken expires the browser's CSRF token and the form binding kept
@@ -158,7 +158,8 @@ func (c *Context) DestroyCSRFToken() {
 	// cookie may be corrupt or signed with a key from an older deployment.
 	// It is deleted with the path and domain the CSRF middleware set it with,
 	// in place of the cookie the middleware may have set in this response.
-	replaceCookie(c.Writer, sessions.NewCookie(config.Config.CSRFCookieName(), "", config.Config.CookieOptions(c.Request, -1)))
+	cfg := c.Config()
+	replaceCookie(c.Writer, sessions.NewCookie(cfg.CSRFCookieName(), "", cfg.CookieOptions(c.Request, -1)))
 }
 
 // replaceCookie sets cookie on the response in place of any Set-Cookie for
