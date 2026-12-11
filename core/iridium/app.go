@@ -35,12 +35,6 @@ func NewApp(cfgs ...*config.IridiumConfig) *IridiumApp {
 	} else {
 		cfg = config.New()
 	}
-	// A centre the previous app installed must not leak into this one, but
-	// one the program set itself with notification.SetPersistedCentre, before
-	// NewApp, stays.
-	if App != nil && App.persistedNotifications != nil {
-		notification.SetPersistedCentre(nil)
-	}
 	App = &IridiumApp{
 		Panels:          make([]*panel.Panel, 0),
 		StandalonePages: make([]page.IPage, 0),
@@ -82,11 +76,14 @@ func logEnvironment(cfg *config.IridiumConfig) {
 	logger.Warn("Iridium is running with development settings (AppEnv %s): session cookies are not Secure over plain HTTP,%s and registered assets are not cached. Leave AppEnv unset (EnvProduction) for a deployment.", cfg.AppEnv, asserts)
 }
 
-// Context returns ctx carrying the app: its config and its broker, for code
-// outside its requests (a job, a goroutine) that sends notifications or
-// renders with the app's settings. The app's requests carry it already.
+// Context returns ctx carrying the app: its config, its broker and its
+// notification centre, for code outside its requests (a job, a goroutine)
+// that sends or persists notifications or renders with the app's settings.
+// The app's requests carry it already.
 func (app *IridiumApp) Context(ctx context.Context) context.Context {
-	return sse.NewContext(config.NewContext(ctx, app.Config), app.broker)
+	ctx = config.NewContext(ctx, app.Config)
+	ctx = sse.NewContext(ctx, app.broker)
+	return notification.NewCentreContext(ctx, app.persistedNotifications)
 }
 
 // Broker is the app's SSE broker, which its panels share: tell the pages open
@@ -108,10 +105,10 @@ func (app *IridiumApp) Middleware(next http.Handler) http.Handler {
 }
 
 // PersistedNotifications enables the authenticated notification inbox using
-// the typed store wrapped by centre. All registered panels share the service.
+// the typed store wrapped by centre. All registered panels share the service,
+// and Persist finds it through the app's requests and Context.
 func (app *IridiumApp) PersistedNotifications(centre notification.PersistedCentre) *IridiumApp {
 	app.persistedNotifications = centre
-	notification.SetPersistedCentre(centre)
 	for _, p := range app.Panels {
 		p.PersistedNotifications(centre)
 	}

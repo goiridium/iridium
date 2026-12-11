@@ -570,6 +570,11 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 			// The broker the panel's streams are on: the app's, or its own.
 			ctx = sse.NewContext(ctx, a.SSEBroker)
 		}
+		if a.persistedNotifications != nil {
+			// The centre Persist and the notification actions use: the
+			// app's, or the panel's own.
+			ctx = notification.NewCentreContext(ctx, a.persistedNotifications)
+		}
 		ctx = context.WithValue(ctx, ctxkeys.Panel, a)
 		ctx = context.WithValue(ctx, ctxkeys.PanelPath, a.path)
 		// A record page and the form on it look the same record up; the

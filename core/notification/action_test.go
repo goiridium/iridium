@@ -84,7 +84,6 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 		notificationActions.Lock()
 		notificationActions.values = make(map[string]registeredAction)
 		notificationActions.Unlock()
-		SetPersistedCentre(nil)
 	})
 
 	called := make(chan *ctxnotification.Action[notificationActionPayload], 2)
@@ -209,7 +208,7 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 			Type:    "danger",
 			Actions: []ActionInvocation{Invoke(registered, notificationActionPayload{ExportID: 8})},
 		}
-		SetPersistedCentre(&notificationActionCentre{record: record})
+		centre := &notificationActionCentre{record: record}
 
 		request := authenticatedActionRequest(http.MethodGet, "/", recipient)
 		ctx := ctxbase.NewContext(request, httptest.NewRecorder())
@@ -222,7 +221,7 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 			t.Fatalf("persisted action did not receive an hx-post route: %+v", resolved[0].GetButtonBlock().GetAttributes())
 		}
 
-		postRequest := authenticatedActionRequest(http.MethodPost, postPath, recipient)
+		postRequest := withCentre(authenticatedActionRequest(http.MethodPost, postPath, recipient), centre)
 		response := httptest.NewRecorder()
 		mux.ServeHTTP(response, postRequest)
 		if response.Code != http.StatusOK {
@@ -588,15 +587,13 @@ func TestPersistedNotificationActionsOmitInvalidAndUnregisteredInvocations(t *te
 	if called {
 		t.Fatal("invalid persisted payload invoked its callback")
 	}
-	SetPersistedCentre(&notificationActionCentre{record: invalidPayload})
-	t.Cleanup(func() { SetPersistedCentre(nil) })
 	mux := http.NewServeMux()
 	RegisterActionRoutes(wrapper.NewGeneralMux(mux))
-	invalidRequest := authenticatedActionRequest(
+	invalidRequest := withCentre(authenticatedActionRequest(
 		http.MethodPost,
 		"/ir/notifications/actions/invalid-persisted-payload/invoke?notification=invalid-payload-notification&action=invalid-payload-action",
 		recipient,
-	)
+	), &notificationActionCentre{record: invalidPayload})
 	invalidResponse := httptest.NewRecorder()
 	mux.ServeHTTP(invalidResponse, invalidRequest)
 	if invalidResponse.Code >= 200 && invalidResponse.Code < 300 {
@@ -745,8 +742,7 @@ func TestPersistedNotificationActionCannotCrossPanelAuthorizationBoundaries(t *t
 			Invoke(allowed, notificationActionPayload{ExportID: 8}),
 		},
 	}
-	SetPersistedCentre(&notificationActionCentre{record: record})
-	t.Cleanup(func() { SetPersistedCentre(nil) })
+	centre := &notificationActionCentre{record: record}
 
 	mux := http.NewServeMux()
 	RegisterActionRoutes(wrapper.NewGeneralMux(mux))
@@ -754,7 +750,7 @@ func TestPersistedNotificationActionCannotCrossPanelAuthorizationBoundaries(t *t
 		target := notificationActionRoute(actionKey) +
 			"?notification=" + url.QueryEscape(record.ID) +
 			"&action=" + url.QueryEscape(record.Actions[0].ID)
-		r := authenticatedActionRequest(http.MethodPost, target, notificationActionUser{id: "9"})
+		r := withCentre(authenticatedActionRequest(http.MethodPost, target, notificationActionUser{id: "9"}), centre)
 		return r.WithContext(context.WithValue(r.Context(), ctxkeys.PanelPath, panelPath))
 	}
 
@@ -793,23 +789,22 @@ func TestPersistedNotificationActionRejectsDifferentRecipientAndInvocation(t *te
 			Payload: json.RawMessage(`{"exportId":8}`),
 		}},
 	}
-	SetPersistedCentre(&notificationActionCentre{record: record})
-	t.Cleanup(func() { SetPersistedCentre(nil) })
+	centre := &notificationActionCentre{record: record}
 
-	otherRequest := authenticatedActionRequest(
+	otherRequest := withCentre(authenticatedActionRequest(
 		http.MethodPost,
 		"/?notification=persisted-notification&action=persisted-action",
 		notificationActionUser{id: "10"},
-	)
+	), centre)
 	if _, err := notificationActionContextFromRequest[notificationActionPayload](httptest.NewRecorder(), otherRequest, "retry-export"); !errors.Is(err, ErrPersistedNotificationNotFound) {
 		t.Fatalf("expected another user's persisted action to be unavailable, got %v", err)
 	}
 
-	wrongActionRequest := authenticatedActionRequest(
+	wrongActionRequest := withCentre(authenticatedActionRequest(
 		http.MethodPost,
 		"/?notification=persisted-notification&action=another-action",
 		notificationActionUser{id: "9"},
-	)
+	), centre)
 	if _, err := notificationActionContextFromRequest[notificationActionPayload](httptest.NewRecorder(), wrongActionRequest, "retry-export"); !errors.Is(err, ErrNotificationActionNotFound) {
 		t.Fatalf("expected an unattached persisted action to be unavailable, got %v", err)
 	}
@@ -880,6 +875,11 @@ func actionPostPath(t *testing.T, html string) string {
 		t.Fatalf("notification action button was not rendered: %s", html)
 	}
 	return path
+}
+
+// withCentre returns r carrying centre, as an app's request carries its own.
+func withCentre(r *http.Request, centre PersistedCentre) *http.Request {
+	return r.WithContext(NewCentreContext(r.Context(), centre))
 }
 
 func authenticatedActionRequest(method, target string, account user.IUser) *http.Request {

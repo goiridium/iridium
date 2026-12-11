@@ -91,7 +91,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] **Go 1.27.2:** Iridium's `go.mod` requires it (DEP3: four HTTP/2 server advisories in 1.27.0 and 1.27.1).
   `go get` raises the app's `go` line; with `GOTOOLCHAIN=local`, update an older toolchain first.
 
-## Notifications (13)
+## Notifications (14)
 
 - [ ] An action payload over 8 KiB leaves the action off the notification (logged as an error) instead of panicking. **Migration:** Put an ID in the payload and load the rest in the action. (Section 2)
 - [ ] Temporary notification action tokens are signed with a derived key: buttons sent before the upgrade (valid 24 hours by default) answer `ErrNotificationActionInvalid` afterwards. **Migration:** None; send the notification again if it matters. (Section 2)
@@ -106,6 +106,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `Notification.MustBeDismissed()` is renamed `Sticky()`, and `NotDismissable()` is replaced by `Dismissible(false)` (NT25). **Migration:** `perl -pi -e 's/\.MustBeDismissed\(\)/.Sticky()/g; s/\.NotDismissable\(\)/.Dismissible(false)/g'` over the app's Go files. (Owner request)
 - [ ] Persisted notifications run in a context: `Notification.Persist(ctx, recipients...)` takes one first, and every `PersistedStore` and `PersistedCentre` method takes the `context.Context` of the request or job it runs for (`List(ctx, userID, limit)`, `MarkRead(ctx, userID, id, readAt)`, ...). The inbox's routes and the bell pass the request's context; `gormstore` runs each query `WithContext(ctx)`. **Migration:** `n.Persist(users...)` becomes `n.Persist(ctx, users...)`, with the request's context in a request (`ctx.Request.Context()` on a callback context, `r.Context()` in a handler) or the job's own. A store of your own adds `ctx context.Context` as each method's first parameter and runs its queries in it. (Core redesign)
 - [ ] `SendTo`, `SyncDefaultPosition` and `GenerateNotifyCmd` take a context first, and `GetPosition` and `GetPositionFor` take one: the app's settings (its default position, the key action buttons are signed with) come from it. **Migration:** `n.SendTo(users...)` becomes `n.SendTo(ctx, users...)`, with the request's context in a request and `app.Context(ctx)` in background code; likewise `notification.SyncDefaultPosition(ctx, users...)`, `GenerateNotifyCmd(ctx, n)`, `n.GetPosition(ctx)` and `n.GetPositionFor(ctx, u)`. (Core redesign)
+- [ ] `notification.SetPersistedCentre` and `GetPersistedCentre` are removed: each app keeps its own centre (`app.PersistedNotifications(...)`), which its requests and `app.Context(ctx)` carry, so `Persist` stores in the centre of the app its context belongs to. **Migration:** Give the centre to the app with `PersistedNotifications` instead of setting it; persist from a job with `Persist(app.Context(ctx), ...)`, and read the centre with `notification.CentreFrom(ctx)`. (Core redesign)
 
 ## Widgets (20)
 

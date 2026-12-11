@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
-	"sync"
 	"time"
 
 	"github.com/goiridium/iridium/core/auth/user"
@@ -279,31 +278,38 @@ func (c *persistedCentre[T]) notifyChanged(ctx context.Context, userID string) {
 	sse.From(ctx).SendToUser(userID, "persisted-notifications-changed", nil)
 }
 
-var persistedRegistry struct {
-	sync.RWMutex
-	centre PersistedCentre
+type centreKey struct{}
+
+// NewCentreContext returns ctx carrying centre, the persisted notification
+// centre of the app ctx belongs to. An app's requests carry its centre
+// already, and its Context gives it to code outside them.
+func NewCentreContext(ctx context.Context, centre PersistedCentre) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return context.WithValue(ctx, centreKey{}, centre)
 }
 
-func SetPersistedCentre(centre PersistedCentre) {
-	persistedRegistry.Lock()
-	persistedRegistry.centre = centre
-	persistedRegistry.Unlock()
-}
-
-func GetPersistedCentre() PersistedCentre {
-	persistedRegistry.RLock()
-	defer persistedRegistry.RUnlock()
-	return persistedRegistry.centre
+// CentreFrom returns the persisted notification centre of the app ctx belongs
+// to, or nil when the app keeps none.
+func CentreFrom(ctx context.Context) PersistedCentre {
+	if ctx == nil {
+		return nil
+	}
+	centre, _ := ctx.Value(centreKey{}).(PersistedCentre)
+	return centre
 }
 
 // Persist stores one copy of this notification for each authenticated account
-// given, once per account, through the app's store, which runs in ctx: the
-// request's context in a request, a job's in a job. Persisted notifications
-// are an explicit channel and do not also create a toast. Callers enumerate
-// the accounts, because Iridium does not own the application's user store. A
-// nil or unsaved account is an error and stores nothing.
+// given, once per account, in the centre of the app ctx belongs to: pass the
+// request's context in a request, and the app's Context in a job. The store
+// writes in ctx. Without a centre it returns ErrPersistedNotificationsDisabled.
+// Persisted notifications are an explicit channel and do not also create a
+// toast. Callers enumerate the accounts, because Iridium does not own the
+// application's user store. A nil or unsaved account is an error and stores
+// nothing.
 func (n *Notification) Persist(ctx context.Context, recipients ...user.IUser) error {
-	centre := GetPersistedCentre()
+	centre := CentreFrom(ctx)
 	if centre == nil {
 		return ErrPersistedNotificationsDisabled
 	}

@@ -24,15 +24,14 @@ func TestPersistedNotificationLifecycle(t *testing.T) {
 	centre := notification.NewPersistedCentre(store, func() *persistedTestNotification {
 		return &persistedTestNotification{OrganisationID: 42}
 	})
-	notification.SetPersistedCentre(centre)
-	t.Cleanup(func() { notification.SetPersistedCentre(nil) })
+	ctx := notification.NewCentreContext(t.Context(), centre)
 
 	recipient := persistedTestUser{id: "7"}
 	err := notification.New("Schedule published").
 		Description("The evening schedule is ready.").
 		Success().
 		Actions(notification.ActionInvocation{ID: "view", Key: "view-schedule"}).
-		Persist(t.Context(), recipient)
+		Persist(ctx, recipient)
 	if err != nil {
 		t.Fatalf("persist notification: %v", err)
 	}
@@ -76,7 +75,6 @@ func TestPersistedNotificationLifecycle(t *testing.T) {
 }
 
 func TestPersistedNotificationRequiresConfigurationAndRecipient(t *testing.T) {
-	notification.SetPersistedCentre(nil)
 	if err := notification.New("test").Persist(t.Context(), persistedTestUser{id: "1"}); !errors.Is(err, notification.ErrPersistedNotificationsDisabled) {
 		t.Fatalf("expected disabled error, got %v", err)
 	}
@@ -85,17 +83,16 @@ func TestPersistedNotificationRequiresConfigurationAndRecipient(t *testing.T) {
 	centre := notification.NewPersistedCentre(slicestore.New(&records, nil), func() *notification.Record {
 		return &notification.Record{}
 	})
-	notification.SetPersistedCentre(centre)
-	t.Cleanup(func() { notification.SetPersistedCentre(nil) })
-	if err := notification.New("test").Persist(t.Context(), nil); !errors.Is(err, notification.ErrPersistedNotificationRecipient) {
+	ctx := notification.NewCentreContext(t.Context(), centre)
+	if err := notification.New("test").Persist(ctx, nil); !errors.Is(err, notification.ErrPersistedNotificationRecipient) {
 		t.Fatalf("expected recipient error, got %v", err)
 	}
 	// A user lookup can hand back a typed nil, whose GetID panicked.
 	var missing *persistedTestUser
-	if err := notification.New("test").Persist(t.Context(), missing); !errors.Is(err, notification.ErrPersistedNotificationRecipient) {
+	if err := notification.New("test").Persist(ctx, missing); !errors.Is(err, notification.ErrPersistedNotificationRecipient) {
 		t.Fatalf("expected recipient error for a typed nil, got %v", err)
 	}
-	if err := notification.New("test").Persist(t.Context(), persistedTestUser{id: "1"}, missing); !errors.Is(err, notification.ErrPersistedNotificationRecipient) {
+	if err := notification.New("test").Persist(ctx, persistedTestUser{id: "1"}, missing); !errors.Is(err, notification.ErrPersistedNotificationRecipient) {
 		t.Fatalf("expected recipient error for a typed nil in Persist, got %v", err)
 	}
 	if len(records) != 0 {
@@ -108,10 +105,9 @@ func TestPersistedNotificationPersistsForAllUniqueRecipients(t *testing.T) {
 	centre := notification.NewPersistedCentre(slicestore.New(&records, nil), func() *persistedTestNotification {
 		return &persistedTestNotification{OrganisationID: 42}
 	})
-	notification.SetPersistedCentre(centre)
-	t.Cleanup(func() { notification.SetPersistedCentre(nil) })
+	ctx := notification.NewCentreContext(t.Context(), centre)
 
-	err := notification.New("System maintenance").Warning().Persist(t.Context(),
+	err := notification.New("System maintenance").Warning().Persist(ctx,
 		persistedTestUser{id: "7"},
 		persistedTestUser{id: "8"},
 		persistedTestUser{id: "7"},
@@ -140,10 +136,9 @@ func TestPersistedNotificationPersistAllValidatesBeforeWriting(t *testing.T) {
 	centre := notification.NewPersistedCentre(slicestore.New(&records, nil), func() *notification.Record {
 		return &notification.Record{}
 	})
-	notification.SetPersistedCentre(centre)
-	t.Cleanup(func() { notification.SetPersistedCentre(nil) })
+	ctx := notification.NewCentreContext(t.Context(), centre)
 
-	err := notification.New("test").Persist(t.Context(), persistedTestUser{id: "1"}, nil)
+	err := notification.New("test").Persist(ctx, persistedTestUser{id: "1"}, nil)
 	if !errors.Is(err, notification.ErrPersistedNotificationRecipient) {
 		t.Fatalf("expected recipient error, got %v", err)
 	}

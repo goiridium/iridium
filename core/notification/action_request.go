@@ -40,7 +40,7 @@ func notificationActionContextFromRequest[T any](w http.ResponseWriter, r *http.
 	if account == nil || account.GetID() == "" {
 		return nil, ErrNotificationActionNotFound
 	}
-	centre := GetPersistedCentre()
+	centre := CentreFrom(r.Context())
 	if centre == nil {
 		return nil, ErrPersistedNotificationsDisabled
 	}

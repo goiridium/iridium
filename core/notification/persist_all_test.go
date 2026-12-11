@@ -71,11 +71,10 @@ func TestPersistPingsOnlyItsRecipients(t *testing.T) {
 	alice, bob, carol := userStream(t, streams.URL, "1"), userStream(t, streams.URL, "2"), userStream(t, streams.URL, "3")
 
 	records := make([]*notification.Record, 0)
-	notification.SetPersistedCentre(notification.NewPersistedCentre(slicestore.New(&records, nil), func() *notification.Record {
+	centre := notification.NewPersistedCentre(slicestore.New(&records, nil), func() *notification.Record {
 		return &notification.Record{}
-	}))
-	t.Cleanup(func() { notification.SetPersistedCentre(nil) })
-	if err := notification.New("Shift swapped").Persist(sse.NewContext(t.Context(), broker), persistedTestUser{id: "1"}, persistedTestUser{id: "2"}); err != nil {
+	})
+	if err := notification.New("Shift swapped").Persist(notification.NewCentreContext(sse.NewContext(t.Context(), broker), centre), persistedTestUser{id: "1"}, persistedTestUser{id: "2"}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -115,12 +114,11 @@ func (s *persistContextStore) CreateMany(ctx stdcontext.Context, records []*noti
 func TestPersistWritesInTheCallersContext(t *testing.T) {
 	var records []*notification.Record
 	store := &persistContextStore{Store: slicestore.New(&records, nil)}
-	notification.SetPersistedCentre(notification.NewPersistedCentre[*notification.Record](store, func() *notification.Record {
+	centre := notification.NewPersistedCentre[*notification.Record](store, func() *notification.Record {
 		return &notification.Record{}
-	}))
-	t.Cleanup(func() { notification.SetPersistedCentre(nil) })
+	})
 
-	ctx := stdcontext.WithValue(t.Context(), persistContextKey{}, "the caller's")
+	ctx := notification.NewCentreContext(stdcontext.WithValue(t.Context(), persistContextKey{}, "the caller's"), centre)
 	if err := notification.New("Shift swapped").Persist(ctx, persistedTestUser{id: "1"}); err != nil {
 		t.Fatal(err)
 	}
