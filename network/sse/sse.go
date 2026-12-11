@@ -4,7 +4,6 @@ import (
 	stdcontext "context"
 	"encoding/json"
 	"fmt"
-	"log"
 	"net/http"
 	"sync"
 	"sync/atomic"
@@ -30,6 +29,8 @@ type internalMessage struct {
 	TargetUserID    *uint   // Target specific Logged In User
 	TargetSessionID *string // Target specific Anonymous Session
 	TargetPanel     string  // Only connections opened in this panel ("" for any)
+	// resync asks every stream to refresh what it shows (see Resync).
+	resync bool
 }
 
 type Broker struct {
@@ -57,6 +58,9 @@ type Broker struct {
 	// streams counts the open streams against MaxStreams and
 	// MaxStreamsPerClient. Shared by panel views.
 	streams *streamCounter
+	// relay is what Relay set, called with every message sent here. Shared
+	// by panel views.
+	relay *atomic.Pointer[func(Envelope)]
 }
 
 type closeSignal struct {
@@ -138,6 +142,7 @@ func NewBroker() *Broker {
 		closed:         &closeSignal{ch: make(chan struct{})},
 		dropped:        &atomic.Bool{},
 		streams:        newStreamCounter(),
+		relay:          &atomic.Pointer[func(Envelope)]{},
 	}
 
 	return GlobalBroker
@@ -229,6 +234,12 @@ func (b *Broker) listen() {
 			logger.Debug("[SSE] Closing client connection")
 
 		case msg := <-b.Notifier:
+			if msg.resync {
+				for _, clientInfo := range b.Clients {
+					clientInfo.deliver(ResyncEvent, resyncMessage)
+				}
+				continue
+			}
 			for _, clientInfo := range b.Clients {
 				shouldSend := false
 
@@ -725,7 +736,7 @@ func (b *Broker) send(targetUserID uint, targetSessionID *string, eventName stri
 
 	jsonBytes, err := json.Marshal(msg)
 	if err != nil {
-		log.Printf("[SSE] Error marshaling message: %v", err)
+		logger.Error("[SSE] Error marshaling message: %v", err)
 		return
 	}
 
@@ -743,13 +754,19 @@ func (b *Broker) send(targetUserID uint, targetSessionID *string, eventName stri
 		internalMsg.TargetSessionID = targetSessionID
 	}
 
-	// Never block the caller on a full Notifier buffer: if the broker is
-	// stalled or saturated, drop the event and log rather than propagate
-	// backpressure into the request handlers that called Send.
+	b.enqueue(internalMsg, eventName)
+	b.relayed(internalMsg)
+}
+
+// enqueue hands msg to the broker loop. It never blocks the caller on a full
+// Notifier buffer: if the broker is stalled or saturated, it drops the
+// message and logs rather than propagate backpressure into the request
+// handlers that sent it; the streams then resync.
+func (b *Broker) enqueue(msg internalMessage, name string) {
 	select {
-	case b.Notifier <- internalMsg:
+	case b.Notifier <- msg:
 	default:
-		logger.Warn("[SSE] Notifier buffer full; dropping event " + eventName + " (streams will resync)")
+		logger.Warn("[SSE] Notifier buffer full; dropping event " + name + " (streams will resync)")
 		if b.dropped != nil {
 			b.dropped.Store(true)
 		}
