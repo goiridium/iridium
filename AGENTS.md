@@ -120,8 +120,8 @@ func main() {
 - **Form state lives on the server.** A form keeps a draft on the server and a signed checkpoint in the page. A
   `Live()` field sends each change to the server, which re-resolves the form (visibility, options, other fields'
   values) and sends back what changed. A submit validates the draft, then runs your hooks.
-- **SSE** carries notifications and live refreshes to open pages. Streams are capped by `sse.MaxStreams` (10000)
-  and `sse.MaxStreamsPerClient` (32); set them at boot.
+- **SSE** carries notifications and live refreshes to open pages. The config's `Streams` caps them (10000 in all
+  and 32 per browser by default) and sets how often a panel authorizes them again.
 - **Builders are generic over your model** (`form.New[Order](d)`, `fields.NewInput[Order]("Reference")`), and the
   aliases wrap them. A field name is the model's struct field name; nested and repeated fields use paths
   (`Items[0].Name`).

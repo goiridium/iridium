@@ -209,6 +209,9 @@ type IridiumConfig struct {
 	// LoginUser outside development; the zero value takes the defaults. See
 	// LoginThrottle.
 	LoginThrottle LoginThrottle
+	// Streams limits the SSE streams the app keeps open; the zero value takes
+	// the defaults. See Streams.
+	Streams Streams
 	// TrustedProxies are the reverse proxies and load balancers in front of
 	// the app; write a single address as a /32 or /128 prefix. A request from
 	// one of them is counted by login throttling against the client it

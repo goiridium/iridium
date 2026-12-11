@@ -18,20 +18,16 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 )
 
-// setUpStreamLimitTest starts a broker with the given limits, restoring every
-// global the test changes.
+// setUpStreamLimitTest starts a broker, under a config with the given limits
+// (config.Streams: negative is no limit).
 func setUpStreamLimitTest(t *testing.T, maxStreams, perClient int, lifetime time.Duration) *Broker {
 	t.Helper()
 	previousConfig := apptest.Config()
-	previousMax, previousPerClient, previousLifetime := MaxStreams, MaxStreamsPerClient, AnonymousStreamLifetime
-	t.Cleanup(func() {
-		apptest.SetConfig(previousConfig)
-		MaxStreams, MaxStreamsPerClient, AnonymousStreamLifetime = previousMax, previousPerClient, previousLifetime
-	})
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 	apptest.SetConfig(config.New())
 	apptest.Keyed(apptest.Config())
+	apptest.Config().Streams = config.Streams{Max: maxStreams, PerClient: perClient, AnonymousLifetime: lifetime}
 	testauth.UseProvider(t, testauth.Anyone(func(id string) user.IUser { return &streamTestUser{id: id} }))
-	MaxStreams, MaxStreamsPerClient, AnonymousStreamLifetime = maxStreams, perClient, lifetime
 	broker := NewBroker().NoAuth().Start()
 	t.Cleanup(broker.Close)
 	return broker
@@ -79,11 +75,11 @@ func waitForOpenStreams(t *testing.T, broker *Broker, want int) {
 
 // Streams had no cap: each open stream holds a goroutine and a place in the
 // broker for as long as its client keeps it open, so one client (or many) could
-// open them without bound. A browser now has MaxStreamsPerClient at most and
-// the server MaxStreams; past either, a new stream is refused with 503.
+// open them without bound. A browser now has Streams.PerClient at most and
+// the app Streams.Max; past either, a new stream is refused with 503.
 func TestStreamsAreCapped(t *testing.T) {
 	t.Run("per client", func(t *testing.T) {
-		broker := setUpStreamLimitTest(t, 0, 2, 0)
+		broker := setUpStreamLimitTest(t, -1, 2, -1)
 		server := httptest.NewServer(broker)
 		t.Cleanup(server.Close)
 
@@ -102,14 +98,14 @@ func TestStreamsAreCapped(t *testing.T) {
 	})
 
 	t.Run("in all", func(t *testing.T) {
-		broker := setUpStreamLimitTest(t, 2, 0, 0)
+		broker := setUpStreamLimitTest(t, 2, -1, -1)
 		server := httptest.NewServer(broker)
 		t.Cleanup(server.Close)
 
 		_, closeFirst := openAnonymousStream(t, server, "browser-a")
 		openAnonymousStream(t, server, "browser-b")
 		if refused, _ := openAnonymousStream(t, server, "browser-c"); refused.StatusCode != http.StatusServiceUnavailable {
-			t.Fatalf("a stream past MaxStreams: status %d, want 503", refused.StatusCode)
+			t.Fatalf("a stream past Streams.Max: status %d, want 503", refused.StatusCode)
 		}
 		closeFirst()
 		waitForOpenStreams(t, broker, 1)
@@ -117,6 +113,36 @@ func TestStreamsAreCapped(t *testing.T) {
 			t.Fatalf("a stream once another closed: status %d, want 200", response.StatusCode)
 		}
 	})
+}
+
+// The stream limits were package variables, one set for every app in the
+// process. They are the config's Streams now, read from the request: each
+// app holds its streams to its own limits.
+func TestEachAppHoldsItsStreamsToItsOwnLimits(t *testing.T) {
+	serve := func(perClient int) *httptest.Server {
+		cfg := apptest.Keyed(config.New())
+		cfg.Streams.PerClient = perClient
+		broker := NewBroker().NoAuth().Start()
+		t.Cleanup(broker.Close)
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			broker.ServeHTTP(w, r.WithContext(config.NewContext(r.Context(), cfg)))
+		}))
+		t.Cleanup(server.Close)
+		return server
+	}
+	strict, roomy := serve(1), serve(3)
+
+	for range 3 {
+		if response, _ := openAnonymousStream(t, roomy, "browser-a"); response.StatusCode != http.StatusOK {
+			t.Fatalf("a stream within the roomy app's limit: status %d, want 200", response.StatusCode)
+		}
+	}
+	if response, _ := openAnonymousStream(t, strict, "browser-a"); response.StatusCode != http.StatusOK {
+		t.Fatalf("the strict app's first stream: status %d, want 200", response.StatusCode)
+	}
+	if refused, _ := openAnonymousStream(t, strict, "browser-a"); refused.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("a second stream in the strict app: status %d, want 503", refused.StatusCode)
+	}
 }
 
 // streamRecorder is a ResponseWriter a stream can write to while the test
@@ -137,11 +163,11 @@ func (w *streamRecorder) Write(p []byte) (int, error) {
 }
 
 // An anonymous stream lasted as long as its client kept it open. It ends
-// after AnonymousStreamLifetime with ReconnectEvent, so an open page opens a
-// new one; a signed-in user's stream, authorized again every RecheckInterval,
+// after Streams.AnonymousLifetime with ReconnectEvent, so an open page opens a
+// new one; a signed-in user's stream, authorized again every Streams.Recheck,
 // stays open.
 func TestAnAnonymousStreamEndsAfterItsLifetime(t *testing.T) {
-	broker := setUpStreamLimitTest(t, 0, 0, 100*time.Millisecond)
+	broker := setUpStreamLimitTest(t, -1, -1, 100*time.Millisecond)
 	server := httptest.NewServer(broker)
 	t.Cleanup(server.Close)
 
@@ -161,7 +187,7 @@ func TestAnAnonymousStreamEndsAfterItsLifetime(t *testing.T) {
 			t.Fatalf("the anonymous stream ended without asking the page to reconnect: %q", body)
 		}
 	case <-time.After(2 * time.Second):
-		t.Fatal("the anonymous stream outlived AnonymousStreamLifetime")
+		t.Fatal("the anonymous stream outlived Streams.AnonymousLifetime")
 	}
 
 	ctx, cancel := stdcontext.WithCancel(stdcontext.WithValue(stdcontext.Background(), ctxkeys.User, user.IUser(&streamTestUser{id: "7"})))

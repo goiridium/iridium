@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	iridiumid "github.com/goiridium/iridium/core/iridium/id"
 	"github.com/goiridium/iridium/core/logger"
@@ -55,8 +56,8 @@ type Broker struct {
 	// dropped is set when a message could not be queued (the Notifier was
 	// full); the loop then asks every stream to resync. Shared by panel views.
 	dropped *atomic.Bool
-	// streams counts the open streams against MaxStreams and
-	// MaxStreamsPerClient. Shared by panel views.
+	// streams counts the open streams against the app's limits
+	// (config.Streams). Shared by panel views.
 	streams *streamCounter
 	// relay is what Relay set, called with every message sent here. Shared
 	// by panel views.
@@ -104,17 +105,14 @@ const ReconnectEvent = "iridium-reconnect"
 
 var reconnectMessage = `{"type":"` + ReconnectEvent + `","payload":null}`
 
-// RecheckInterval is how often a stream runs the check WithRecheck gave it.
-var RecheckInterval = time.Minute
-
 type recheckKey struct{}
 
-// WithRecheck gives the stream for r a check to run every RecheckInterval:
-// once it returns false, the stream sends ReconnectEvent and ends. A stream
-// lasts as long as its tab is open, so panels use it to authorize the stream
-// again: one opened before the session expired, or before the user lost
-// access to the panel, would otherwise keep receiving the panel's broadcasts
-// and the user's messages.
+// WithRecheck gives the stream for r a check to run every Streams.Recheck of
+// the app's config (a minute by default): once it returns false, the stream
+// sends ReconnectEvent and ends. A stream lasts as long as its tab is open,
+// so panels use it to authorize the stream again: one opened before the
+// session expired, or before the user lost access to the panel, would
+// otherwise keep receiving the panel's broadcasts and the user's messages.
 func WithRecheck(r *http.Request, check func() bool) *http.Request {
 	return r.WithContext(stdcontext.WithValue(r.Context(), recheckKey{}, check))
 }
@@ -307,9 +305,10 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	default:
 	}
+	limits := config.From(r.Context()).GetStreams()
 	client := streamClient(userID, sessionID)
-	if !b.streams.acquire(client) {
-		logger.Warn("[SSE] Refused a stream: the open stream limit (MaxStreams or MaxStreamsPerClient) is reached")
+	if !b.streams.acquire(client, limits.Max, limits.PerClient) {
+		logger.Warn("[SSE] Refused a stream: the open stream limit (Streams.Max or Streams.PerClient) is reached")
 		w.Header().Set("Retry-After", "30")
 		i18n.Error(r.Context(), w, "errors.sse_unavailable", http.StatusServiceUnavailable)
 		return
@@ -367,14 +366,14 @@ func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var recheckTick <-chan time.Time
 	recheck := recheckFor(r)
 	if recheck != nil {
-		ticker := time.NewTicker(RecheckInterval)
+		ticker := time.NewTicker(limits.Recheck)
 		defer ticker.Stop()
 		recheckTick = ticker.C
 	}
 
 	var lifetimeEnd <-chan time.Time
-	if userID == "" && AnonymousStreamLifetime > 0 {
-		timer := time.NewTimer(AnonymousStreamLifetime)
+	if userID == "" && limits.AnonymousLifetime > 0 {
+		timer := time.NewTimer(limits.AnonymousLifetime)
 		defer timer.Stop()
 		lifetimeEnd = timer.C
 	}

@@ -671,8 +671,8 @@ func (a *Panel) registerSSE() {
 // response. Requests that make it through are streamed as authorized, with the
 // request context those middleware produced; everyone else is streamed as an
 // anonymous connection that only receives events targeted at their session or
-// user. The check runs again on the stream's request every
-// sse.RecheckInterval, and a stream it no longer gives the same answer (the
+// user. The check runs again on the stream's request every Streams.Recheck of
+// the app's config, and a stream it no longer gives the same answer (the
 // session expired, the user lost access) asks the page to reconnect.
 func (a *Panel) authorizeSSE(stream http.Handler) http.Handler {
 	chain := make([]func(http.Handler) http.Handler, 0, len(a.panelMiddleware)+len(a.authMiddleware))

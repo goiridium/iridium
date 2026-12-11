@@ -1,27 +1,9 @@
 package sse
 
-import (
-	"sync"
-	"time"
-)
+import "sync"
 
-// MaxStreams caps the streams open at once, across every panel. Past it a new
-// stream is refused with 503 until one closes, so open streams can't take the
-// server's memory and goroutines without bound. 0 is no limit. Set it at boot.
-var MaxStreams = 10000
-
-// MaxStreamsPerClient caps the streams one browser has open at once: those of
-// its signed-in user, or else of its anonymous ID. Past it a new stream is
-// refused with 503. 0 is no limit. Set it at boot.
-var MaxStreamsPerClient = 32
-
-// AnonymousStreamLifetime ends a stream without a signed-in user after this
-// long, with ReconnectEvent, so its page opens a new one: a stream nobody
-// reads doesn't hold its place for as long as the client keeps it open. 0
-// keeps anonymous streams open. Set it at boot.
-var AnonymousStreamLifetime = 30 * time.Minute
-
-// streamCounter counts the open streams, in all and by client.
+// streamCounter counts a broker's open streams, in all and by client, against
+// the app's limits (config.Streams).
 type streamCounter struct {
 	mu       sync.Mutex
 	total    int
@@ -32,7 +14,7 @@ func newStreamCounter() *streamCounter {
 	return &streamCounter{byClient: map[string]int{}}
 }
 
-// streamClient is what a stream counts against for MaxStreamsPerClient: its
+// streamClient is what a stream counts against for Streams.PerClient: its
 // signed-in user, else its anonymous ID, else nothing.
 func streamClient(userID string, sessionID string) string {
 	switch {
@@ -44,18 +26,19 @@ func streamClient(userID string, sessionID string) string {
 	return ""
 }
 
-// acquire takes a place for a new stream of client, or reports false when a
-// limit is reached. A nil counter (a broker not made by NewBroker) has none.
-func (c *streamCounter) acquire(client string) bool {
+// acquire takes a place for a new stream of client, or reports false when
+// max streams in all, or perClient of client's, are open (0: no limit). A nil
+// counter (a broker not made by NewBroker) has no limits.
+func (c *streamCounter) acquire(client string, max, perClient int) bool {
 	if c == nil {
 		return true
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if MaxStreams > 0 && c.total >= MaxStreams {
+	if max > 0 && c.total >= max {
 		return false
 	}
-	if client != "" && MaxStreamsPerClient > 0 && c.byClient[client] >= MaxStreamsPerClient {
+	if client != "" && perClient > 0 && c.byClient[client] >= perClient {
 		return false
 	}
 	c.total++
