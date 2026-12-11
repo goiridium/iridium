@@ -146,7 +146,7 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased, 
 			i18n.Error(r.Context(), w, "errors.file_id_missing", http.StatusBadRequest)
 			return
 		}
-		if !fileReferenceInStorage(concreteFileUploader, fileUID, targetedPath) {
+		if !fileReferenceInStorage(r.Context(), concreteFileUploader, fileUID, targetedPath) {
 			i18n.Error(r.Context(), w, "errors.file_path_invalid", http.StatusBadRequest)
 			return
 		}
@@ -184,7 +184,7 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased, 
 			i18n.Error(r.Context(), w, "errors.file_id_missing", http.StatusBadRequest)
 			return
 		}
-		belongs := fileReferenceBelongsToFieldForOwner(concreteFileUploader, fileUID, targetedPath, restoredState.Identity().DraftID)
+		belongs := fileReferenceBelongsToField(r.Context(), concreteFileUploader, fileUID, targetedPath, restoredState.Identity().DraftID)
 		owned := fileReferenceOwnedByRecord(ctx, concreteFileUploader.GetFormName(), fileUID)
 		// The record's own file that has left storage: nothing is deleted,
 		// and the save clears the reference.
@@ -192,7 +192,7 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased, 
 			w.WriteHeader(http.StatusOK)
 			return
 		}
-		if !belongs || (fileReferenceInStorage(concreteFileUploader, fileUID, targetedPath) && !owned) {
+		if !belongs || (fileReferenceInStorage(r.Context(), concreteFileUploader, fileUID, targetedPath) && !owned) {
 			i18n.Error(r.Context(), w, "errors.file_path_invalid", http.StatusBadRequest)
 			return
 		}
@@ -200,7 +200,7 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased, 
 		// once a save stores the record without it, so leaving the form (or
 		// a save that fails) keeps the file the record still references. A
 		// field that isn't deletable keeps it.
-		if fileReferenceInStorage(concreteFileUploader, fileUID, targetedPath) {
+		if fileReferenceInStorage(r.Context(), concreteFileUploader, fileUID, targetedPath) {
 			if !concreteFileUploader.DeletableBool {
 				http.Error(w, i18n.T(ctx.Typed, "errors.forbidden"), http.StatusBadRequest)
 				return
@@ -209,14 +209,7 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased, 
 			return
 		}
 		// A pending upload of this draft is removed at once.
-		scopedUploader, scoped := concreteFileUploader.Driver.(interface {
-			RevertForOwner(string, string, string) error
-		})
-		if !scoped {
-			http.Error(w, i18n.T(ctx.Typed, "errors.internal"), http.StatusInternalServerError)
-			return
-		}
-		if err := scopedUploader.RevertForOwner(fileUID, targetedPath, restoredState.Identity().DraftID); err != nil {
+		if err := concreteFileUploader.Driver.Revert(r.Context(), fileUID, targetedPath, restoredState.Identity().DraftID); err != nil {
 			logger.Error("file revert failed: " + err.Error())
 			http.Error(w, i18n.T(ctx.Typed, "errors.internal"), http.StatusInternalServerError)
 			return

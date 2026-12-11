@@ -1,57 +1,77 @@
 package files
 
 import (
+	"context"
 	"errors"
 	"net/http"
 )
 
-// ErrAlreadyStored is returned by a driver's MoveProcessed and
-// MoveProcessedForOwner when the file is already in storage: this call did
-// not move it.
+// ErrAlreadyStored is returned by a driver's MoveProcessed when the file is
+// already in storage: this call did not move it.
 var ErrAlreadyStored = errors.New("file is already in storage")
 
-// FilePondDriver specifies the functions required to interface with filepond and allows users to customize
-// their own handlers to drive their files from their desired sources (default is locally)
-// For the sake of simplicity with Iridium V1, we've ignored a few additional file pond features (will come eventually)
-// those being: Fetch, ProcessChunks, & Restore
-// https://pqina.nl/filepond/docs/api/server/
+// FilePondDriver stores a file upload field's files: where uploads wait while
+// their form is open, and where they go once it saves. LocalFileUploader keeps
+// them on disk; an app writes its own driver to keep them elsewhere, such as
+// in object storage.
+//
+// Every method that doesn't serve the file itself takes the context of the
+// request it runs for (or of the job, for one that runs outside a request),
+// so a driver can reach storage through it and stop when the request ends.
+//
+// Uploads wait in a namespace of their own for each form draft (owner, the
+// draft's ID, which Iridium makes and checks), under the field's temporary
+// directory, so one browser's uploads are never visible to another's form.
 type FilePondDriver interface {
-	// Process handles uploading a file asynchronously to a temporary directory and supplying a unique for the form to reference.
-	// Although process expects a map of fileheaders, filepond actually does singluar request even if the user uploads multiple files at once.
-	// Meaning we should only ever expect one file in thie multi-part file header map when processing. We run this once for each file upload individually, essentially.
-	// Additionally, filepond recommends in their docs that the folder name be the uuid returned to the user: ./storage/tmp/{uuid}/{filename}
-	Process(files []*FileMetadata, tmpDirectory string) (string, error)
-	// ProcessForOwner stores a temporary file in a draft-owned namespace. The
-	// owner is the authenticated form draft ID, not a browser-supplied path.
-	ProcessForOwner(files []*FileMetadata, tmpDirectory, owner string) (string, error)
+	// Process stores one upload (files has exactly one entry: FilePond sends
+	// each file in a request of its own) in owner's namespace under
+	// tmpDirectory, and returns the ID the form refers to it by.
+	Process(ctx context.Context, files []*FileMetadata, tmpDirectory, owner string) (string, error)
+	// MoveProcessed moves the upload fileUID from owner's namespace under
+	// storageDirectory's temporary directory into storageDirectory, once the
+	// form's action has been validated. It returns ErrAlreadyStored when the
+	// file is already in storage (another submission of the draft stored
+	// it), so a failed save doesn't delete a file it didn't store.
+	MoveProcessed(ctx context.Context, fileUID, storageDirectory, owner string) error
+	// Revert deletes the upload fileUID from owner's namespace under
+	// tmpDirectory: the user removed it before saving the form.
+	Revert(ctx context.Context, fileUID, tmpDirectory, owner string) error
 
-	// MoveProcessed is called after a form is submitted. It will move files in a tmp directory used by Process, into their final storage location
-	// It returns ErrAlreadyStored when the file is already in storage.
-	MoveProcessed(fileUID string, filePath string) error
-	// MoveProcessedForOwner promotes a draft-owned temporary file into the
-	// normal storage path after the form action has been validated. It
-	// returns ErrAlreadyStored when the file is already in storage (another
-	// submission of the draft stored it), so a failed save does not delete
-	// a file it did not store.
-	MoveProcessedForOwner(fileUID, filePath, owner string) error
+	// Load serves the stored file fileUID from storageDirectory, so the user
+	// can see or download it.
+	Load(w http.ResponseWriter, r *http.Request, fileUID, storageDirectory string) error
+	// Delete removes the stored file fileUID from storageDirectory.
+	Delete(ctx context.Context, fileUID, storageDirectory string) error
 
-	// Revert will temporary files. When Process places them in a tmp directory, the user can ask to remove them before submitting their form
-	Revert(fileUID string, tmpDirectory string) error
-	// RevertForOwner removes a temporary file from its draft-owned namespace.
-	RevertForOwner(fileUID, tmpDirectory, owner string) error
+	// StatStorageFile looks up the stored file fileUID in storageDirectory
+	// without listing the directory. A file that isn't there is (nil, nil).
+	StatStorageFile(ctx context.Context, fileUID, storageDirectory string) (*FileReadData, error)
+	// ListStorageFiles lists every stored file in storageDirectory, keyed by
+	// ID. Iridium lists a directory only to enforce a field's limit on the
+	// directory's total size; it looks files up one at a time otherwise.
+	ListStorageFiles(ctx context.Context, storageDirectory string) (map[string]*FileReadData, error)
+	// ListTempFiles lists owner's uploads under tmpDirectory, keyed by ID.
+	ListTempFiles(ctx context.Context, tmpDirectory, owner string) (map[string]*FileReadData, error)
+}
 
-	// Load will serve up a stored file back to the front-end so users can edit it.
-	Load(w http.ResponseWriter, r *http.Request, fileUID string, targetedPath string) error
-
-	// Delete removes any files stored in permanent storage. For removing temp files, see Revert
-	Delete(fileUID string, storageDirectory string) error
-
-	FindFileByUUID(fileUID string, searchDir ...string) (fullPath string, fileName string, err error)
-
-	ListStorageFiles(storageDirectory string) (map[string]*FileReadData, error)
-	ListTempFiles(tmpDirectory string) (map[string]*FileReadData, error)
-	// ListTempFilesForOwner lists only temporary files owned by one draft.
-	ListTempFilesForOwner(tmpDirectory, owner string) (map[string]*FileReadData, error)
-	CountStorageFiles(storagePath string) (int, error)
-	CountTmpFiles(tmpDirectory string) (int, error)
+// StoredFiles returns the stored files among ids, looked up one at a time,
+// keyed by ID. An ID with no stored file is left out.
+func StoredFiles(ctx context.Context, d FilePondDriver, storageDirectory string, ids ...string) (map[string]*FileReadData, error) {
+	found := make(map[string]*FileReadData, len(ids))
+	for _, id := range ids {
+		if id == "" {
+			continue
+		}
+		if _, seen := found[id]; seen {
+			continue
+		}
+		data, err := d.StatStorageFile(ctx, id, storageDirectory)
+		if err != nil {
+			return nil, err
+		}
+		if data != nil {
+			found[id] = data
+		}
+	}
+	return found, nil
 }

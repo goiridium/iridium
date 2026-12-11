@@ -1,6 +1,7 @@
 package files
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -70,11 +71,8 @@ func (l *LocalFileUploader) uuidPrefix() (uid string, prefix string) {
 	return
 }
 
-func (l *LocalFileUploader) Process(fileHeaders []*FileMetadata, tmpDirectory string) (string, error) {
-	return l.process(fileHeaders, tmpDirectory)
-}
-
-func (l *LocalFileUploader) ProcessForOwner(fileHeaders []*FileMetadata, tmpDirectory, owner string) (string, error) {
+// Process stores one upload in owner's namespace under tmpDirectory.
+func (l *LocalFileUploader) Process(_ context.Context, fileHeaders []*FileMetadata, tmpDirectory, owner string) (string, error) {
 	scoped, err := ownerTempDirectory(tmpDirectory, owner)
 	if err != nil {
 		return "", err
@@ -119,11 +117,8 @@ func (l *LocalFileUploader) process(fileHeaders []*FileMetadata, tmpDirectory st
 	return uid, nil
 }
 
-func (l *LocalFileUploader) MoveProcessed(fileUID string, dir string) error {
-	return l.moveProcessed(fileUID, dir, dir)
-}
-
-func (l *LocalFileUploader) MoveProcessedForOwner(fileUID, dir, owner string) error {
+// MoveProcessed moves owner's upload fileUID into storage under dir.
+func (l *LocalFileUploader) MoveProcessed(_ context.Context, fileUID, dir, owner string) error {
 	scoped, err := ownerTempDirectory(dir, owner)
 	if err != nil {
 		return err
@@ -194,7 +189,9 @@ func (l *LocalFileUploader) FindFileByUUID(fileUID string, searchDir ...string) 
 	// try the storage directory as well
 	return find(fileUID, l.StoragePathStr)
 }
-func (l *LocalFileUploader) Delete(fileUID string, storageDirectory string) error {
+
+// Delete removes the stored file fileUID from storageDirectory.
+func (l *LocalFileUploader) Delete(_ context.Context, fileUID string, storageDirectory string) error {
 	dir := filepath.Join(l.StoragePathStr, storageDirectory)
 	filePath, _, err := l.FindFileByUUID(fileUID, dir)
 	if err != nil {
@@ -202,11 +199,9 @@ func (l *LocalFileUploader) Delete(fileUID string, storageDirectory string) erro
 	}
 	return os.Remove(filePath)
 }
-func (l *LocalFileUploader) Revert(fileUID string, tmpDirectory string) error {
-	return l.revert(fileUID, tmpDirectory)
-}
 
-func (l *LocalFileUploader) RevertForOwner(fileUID, tmpDirectory, owner string) error {
+// Revert deletes owner's upload fileUID from under tmpDirectory.
+func (l *LocalFileUploader) Revert(_ context.Context, fileUID, tmpDirectory, owner string) error {
 	scoped, err := ownerTempDirectory(tmpDirectory, owner)
 	if err != nil {
 		return err
@@ -291,15 +286,37 @@ func (l *LocalFileUploader) Load(w http.ResponseWriter, r *http.Request, fileUID
 	http.ServeContent(w, r, cleanName, fileStat.ModTime(), file)
 	return nil
 }
-func (l *LocalFileUploader) ListStorageFiles(targetedPath string) (map[string]*FileReadData, error) {
+
+// StatStorageFile looks up the stored file fileUID in storageDirectory,
+// reading only that file. A file that isn't there is (nil, nil).
+func (l *LocalFileUploader) StatStorageFile(_ context.Context, fileUID, storageDirectory string) (*FileReadData, error) {
+	if l.AssertUUID(fileUID) != nil {
+		return nil, nil
+	}
+	dir := filepath.Join(l.StoragePathStr, storageDirectory)
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("failed to read directory %s: %w", dir, err)
+	}
+	prefix := fileUID + UUID_DELIMITER
+	for _, entry := range entries {
+		if !entry.IsDir() && strings.HasPrefix(entry.Name(), prefix) {
+			return readFileData(filepath.Join(dir, entry.Name()), strings.TrimPrefix(entry.Name(), prefix))
+		}
+	}
+	return nil, nil
+}
+
+// ListStorageFiles lists the stored files in targetedPath, keyed by ID.
+func (l *LocalFileUploader) ListStorageFiles(_ context.Context, targetedPath string) (map[string]*FileReadData, error) {
 	return l.listFiles(filepath.Join(l.StoragePathStr, targetedPath))
 }
 
-func (l *LocalFileUploader) ListTempFiles(tmpDirectory string) (map[string]*FileReadData, error) {
-	return l.listFiles(filepath.Join(l.TempStoragePathStr, tmpDirectory))
-}
-
-func (l *LocalFileUploader) ListTempFilesForOwner(tmpDirectory, owner string) (map[string]*FileReadData, error) {
+// ListTempFiles lists owner's uploads under tmpDirectory, keyed by ID.
+func (l *LocalFileUploader) ListTempFiles(_ context.Context, tmpDirectory, owner string) (map[string]*FileReadData, error) {
 	scoped, err := ownerTempDirectory(tmpDirectory, owner)
 	if err != nil {
 		return nil, err
@@ -331,23 +348,33 @@ func (l *LocalFileUploader) listFiles(targetDir string) (map[string]*FileReadDat
 			if _, err := uuid.Parse(uid); err != nil {
 				continue
 			}
-			info, err := entry.Info()
-			if err != nil {
-				return nil, fmt.Errorf("failed to inspect file %s: %w", name, err)
-			}
-			mimeType, err := detectFileMIME(filepath.Join(targetDir, name))
+			data, err := readFileData(filepath.Join(targetDir, name), parts[1])
 			if err != nil {
 				return nil, err
 			}
-			results[uid] = &FileReadData{
-				Name:      parts[1],
-				Size:      info.Size(),
-				MIME:      mimeType,
-				Extension: filepath.Ext(parts[1]),
-			}
+			results[uid] = data
 		}
 	}
 	return results, nil
+}
+
+// readFileData describes the file at path, whose name without its ID
+// prefix is name.
+func readFileData(path, name string) (*FileReadData, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, fmt.Errorf("failed to inspect file %s: %w", name, err)
+	}
+	mimeType, err := detectFileMIME(path)
+	if err != nil {
+		return nil, err
+	}
+	return &FileReadData{
+		Name:      name,
+		Size:      info.Size(),
+		MIME:      mimeType,
+		Extension: filepath.Ext(name),
+	}, nil
 }
 
 func detectFileMIME(path string) (string, error) {
@@ -364,32 +391,6 @@ func detectFileMIME(path string) (string, error) {
 	}
 	return http.DetectContentType(buffer[:n]), nil
 }
-func (l *LocalFileUploader) CountStorageFiles(storagePath string) (int, error) {
-	return l.countFiles(filepath.Join(l.StoragePathStr, storagePath))
-}
-
-func (l *LocalFileUploader) CountTmpFiles(tmpDirectory string) (int, error) {
-	return l.countFiles(filepath.Join(l.TempStoragePathStr, tmpDirectory))
-}
-
-func (l *LocalFileUploader) countFiles(targetedPath string) (int, error) {
-	if err := os.MkdirAll(targetedPath, 0755); err != nil {
-		return 0, fmt.Errorf("failed to create directory: %w", err)
-	}
-	entries, err := os.ReadDir(targetedPath)
-	if err != nil {
-		return 0, err
-	}
-	count := 0
-	for _, entry := range entries {
-		if entry.IsDir() {
-			continue
-		}
-		count++
-	}
-	return count, nil
-}
-
 func (l *LocalFileUploader) TempStoragePath(path string) *LocalFileUploader {
 	l.TempStoragePathStr = path
 	return l

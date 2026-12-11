@@ -1,6 +1,7 @@
 package fields
 
 import (
+	"context"
 	"testing"
 
 	"github.com/goiridium/iridium/config"
@@ -11,7 +12,7 @@ import (
 )
 
 // sharedStorageDriver stores every record's uploads in one directory, as the
-// local driver does. Only the listing methods are exercised here.
+// local driver does. Only the lookups are exercised here.
 type sharedStorageDriver struct {
 	files.FilePondDriver
 	stored map[string]*files.FileReadData
@@ -19,15 +20,15 @@ type sharedStorageDriver struct {
 	temp map[string]*files.FileReadData
 }
 
-func (d sharedStorageDriver) ListStorageFiles(string) (map[string]*files.FileReadData, error) {
+func (d sharedStorageDriver) StatStorageFile(_ context.Context, fileID, _ string) (*files.FileReadData, error) {
+	return d.stored[fileID], nil
+}
+
+func (d sharedStorageDriver) ListStorageFiles(context.Context, string) (map[string]*files.FileReadData, error) {
 	return d.stored, nil
 }
 
-func (d sharedStorageDriver) ListTempFiles(string) (map[string]*files.FileReadData, error) {
-	return map[string]*files.FileReadData{}, nil
-}
-
-func (d sharedStorageDriver) ListTempFilesForOwner(string, string) (map[string]*files.FileReadData, error) {
+func (d sharedStorageDriver) ListTempFiles(context.Context, string, string) (map[string]*files.FileReadData, error) {
 	if d.temp == nil {
 		return map[string]*files.FileReadData{}, nil
 	}

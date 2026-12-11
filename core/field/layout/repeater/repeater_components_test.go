@@ -1,6 +1,7 @@
 package repeater_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -218,31 +219,21 @@ func TestFixedArrayRepeaterRoundTripsEmbeddedStructs(t *testing.T) {
 
 type emptyFilePondDriver struct{}
 
-func (emptyFilePondDriver) Process([]*files.FileMetadata, string) (string, error) {
+func (emptyFilePondDriver) Process(context.Context, []*files.FileMetadata, string, string) (string, error) {
 	return "", nil
 }
-func (emptyFilePondDriver) ProcessForOwner([]*files.FileMetadata, string, string) (string, error) {
-	return "", nil
-}
-func (emptyFilePondDriver) MoveProcessed(string, string) error                 { return nil }
-func (emptyFilePondDriver) MoveProcessedForOwner(string, string, string) error { return nil }
-func (emptyFilePondDriver) Revert(string, string) error                        { return nil }
-func (emptyFilePondDriver) RevertForOwner(string, string, string) error        { return nil }
+func (emptyFilePondDriver) MoveProcessed(context.Context, string, string, string) error { return nil }
+func (emptyFilePondDriver) Revert(context.Context, string, string, string) error        { return nil }
 func (emptyFilePondDriver) Load(http.ResponseWriter, *http.Request, string, string) error {
 	return nil
 }
-func (emptyFilePondDriver) Delete(string, string) error { return nil }
-func (emptyFilePondDriver) FindFileByUUID(string, ...string) (string, string, error) {
-	return "", "", nil
+func (emptyFilePondDriver) Delete(context.Context, string, string) error { return nil }
+func (emptyFilePondDriver) StatStorageFile(context.Context, string, string) (*files.FileReadData, error) {
+	return nil, nil
 }
-func (emptyFilePondDriver) ListStorageFiles(string) (map[string]*files.FileReadData, error) {
+func (emptyFilePondDriver) ListStorageFiles(context.Context, string) (map[string]*files.FileReadData, error) {
 	return map[string]*files.FileReadData{}, nil
 }
-func (emptyFilePondDriver) ListTempFiles(string) (map[string]*files.FileReadData, error) {
+func (emptyFilePondDriver) ListTempFiles(context.Context, string, string) (map[string]*files.FileReadData, error) {
 	return map[string]*files.FileReadData{}, nil
 }
-func (emptyFilePondDriver) ListTempFilesForOwner(string, string) (map[string]*files.FileReadData, error) {
-	return map[string]*files.FileReadData{}, nil
-}
-func (emptyFilePondDriver) CountStorageFiles(string) (int, error) { return 0, nil }
-func (emptyFilePondDriver) CountTmpFiles(string) (int, error)     { return 0, nil }

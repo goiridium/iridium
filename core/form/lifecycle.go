@@ -1633,11 +1633,8 @@ func (flm *formLifecycle) RunFileUploadLifecycle(fileUploader *fields.FileUpload
 	if flm.State != nil {
 		owner = flm.State.Identity().DraftID
 	}
-	uploader, scoped := fileUploader.Driver.(interface {
-		ProcessForOwner([]*files.FileMetadata, string, string) (string, error)
-	})
-	if !scoped || owner == "" {
-		return "", errors.New("file uploader does not support draft-owned temporary files")
+	if owner == "" {
+		return "", errors.New("file upload has no form draft to own it")
 	}
 
 	// The limits count the draft's stored uploads, so no other upload of
@@ -1651,7 +1648,7 @@ func (flm *formLifecycle) RunFileUploadLifecycle(fileUploader *fields.FileUpload
 	if !passed {
 		return "", errors.New("File validation failed for field: " + fileUploader.GetFormName())
 	}
-	uuid, err = uploader.ProcessForOwner(metaFiles, fileUploader.PathStr, owner)
+	uuid, err = fileUploader.Driver.Process(requestContext(flm.FormCtx.Base), metaFiles, fileUploader.PathStr, owner)
 	if err != nil {
 		return "", err
 	}

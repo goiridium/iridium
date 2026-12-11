@@ -1,6 +1,7 @@
 package form_test
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -37,16 +38,10 @@ func newPromotionFileDriver(tempIDs ...string) *promotionFileDriver {
 	return d
 }
 
-func (d *promotionFileDriver) Process([]*files.FileMetadata, string) (string, error) {
+func (d *promotionFileDriver) Process(context.Context, []*files.FileMetadata, string, string) (string, error) {
 	return "", errors.New("not implemented")
 }
-func (d *promotionFileDriver) ProcessForOwner([]*files.FileMetadata, string, string) (string, error) {
-	return "", errors.New("not implemented")
-}
-func (d *promotionFileDriver) MoveProcessed(string, string) error {
-	return errors.New("not implemented")
-}
-func (d *promotionFileDriver) MoveProcessedForOwner(fileID, _, _ string) error {
+func (d *promotionFileDriver) MoveProcessed(_ context.Context, fileID, _, _ string) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	file, ok := d.temp[fileID]
@@ -57,22 +52,23 @@ func (d *promotionFileDriver) MoveProcessedForOwner(fileID, _, _ string) error {
 	d.storage[fileID] = file
 	return nil
 }
-func (d *promotionFileDriver) Revert(string, string) error                 { return nil }
-func (d *promotionFileDriver) RevertForOwner(string, string, string) error { return nil }
+func (d *promotionFileDriver) Revert(context.Context, string, string, string) error { return nil }
 func (d *promotionFileDriver) Load(http.ResponseWriter, *http.Request, string, string) error {
 	return errors.New("not implemented")
 }
-func (d *promotionFileDriver) Delete(fileID, _ string) error {
+func (d *promotionFileDriver) Delete(_ context.Context, fileID, _ string) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	delete(d.storage, fileID)
 	d.deleted = append(d.deleted, fileID)
 	return nil
 }
-func (d *promotionFileDriver) FindFileByUUID(string, ...string) (string, string, error) {
-	return "", "", errors.New("not implemented")
+func (d *promotionFileDriver) StatStorageFile(_ context.Context, fileID, _ string) (*files.FileReadData, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.storage[fileID], nil
 }
-func (d *promotionFileDriver) ListStorageFiles(string) (map[string]*files.FileReadData, error) {
+func (d *promotionFileDriver) ListStorageFiles(context.Context, string) (map[string]*files.FileReadData, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	listed := make(map[string]*files.FileReadData, len(d.storage))
@@ -81,10 +77,7 @@ func (d *promotionFileDriver) ListStorageFiles(string) (map[string]*files.FileRe
 	}
 	return listed, nil
 }
-func (d *promotionFileDriver) ListTempFiles(path string) (map[string]*files.FileReadData, error) {
-	return d.ListTempFilesForOwner(path, "")
-}
-func (d *promotionFileDriver) ListTempFilesForOwner(string, string) (map[string]*files.FileReadData, error) {
+func (d *promotionFileDriver) ListTempFiles(context.Context, string, string) (map[string]*files.FileReadData, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	listed := make(map[string]*files.FileReadData, len(d.temp))
@@ -93,8 +86,6 @@ func (d *promotionFileDriver) ListTempFilesForOwner(string, string) (map[string]
 	}
 	return listed, nil
 }
-func (d *promotionFileDriver) CountStorageFiles(string) (int, error) { return len(d.storage), nil }
-func (d *promotionFileDriver) CountTmpFiles(string) (int, error)     { return len(d.temp), nil }
 
 var _ files.FilePondDriver = (*promotionFileDriver)(nil)
 
@@ -304,11 +295,11 @@ type racedMoveDriver struct {
 	*files.LocalFileUploader
 }
 
-func (d racedMoveDriver) MoveProcessedForOwner(fileID, path, owner string) error {
-	if err := d.LocalFileUploader.MoveProcessedForOwner(fileID, path, owner); err != nil {
+func (d racedMoveDriver) MoveProcessed(ctx context.Context, fileID, path, owner string) error {
+	if err := d.LocalFileUploader.MoveProcessed(ctx, fileID, path, owner); err != nil {
 		return err
 	}
-	return d.LocalFileUploader.MoveProcessedForOwner(fileID, path, owner)
+	return d.LocalFileUploader.MoveProcessed(ctx, fileID, path, owner)
 }
 
 // Two submissions of one draft both claimed its upload. The first stored it
@@ -347,7 +338,7 @@ func TestFailedParallelSaveKeepsTheOtherSavesUpload(t *testing.T) {
 	response := httptest.NewRecorder()
 	mux.ServeHTTP(response, request)
 
-	stored, err := driver.ListStorageFiles("documents")
+	stored, err := driver.ListStorageFiles(context.Background(), "documents")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -2,6 +2,7 @@ package files
 
 import (
 	"bytes"
+	"context"
 	"mime/multipart"
 	"net/http/httptest"
 	"net/textproto"
@@ -64,7 +65,7 @@ func TestUploadedFileNamesLoseLineBreaksAndBidiControls(t *testing.T) {
 			meta[0].FilenameUnsafe = header.Filename
 			temp := t.TempDir()
 			uploader := NewLocalFileUploader(temp, t.TempDir(), false)
-			uid, err := uploader.ProcessForOwner(meta, "attachments", "draft-1")
+			uid, err := uploader.Process(context.Background(), meta, "attachments", "draft-1")
 			if err != nil {
 				t.Fatal(err)
 			}

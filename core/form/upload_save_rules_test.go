@@ -1,6 +1,7 @@
 package form_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -110,7 +111,7 @@ func TestSaveChecksClaimedUploadsAgainstTheFieldsRules(t *testing.T) {
 			if !strings.Contains(response.Body.String(), ".exe") {
 				t.Fatalf("the field shows no extension message: %q", firstBodyLine(response.Body.String()))
 			}
-			stored, err := driver.ListStorageFiles("documents")
+			stored, err := driver.ListStorageFiles(context.Background(), "documents")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -171,7 +172,7 @@ func TestSaveChecksFileRulesOnTheSavedFiles(t *testing.T) {
 			if response.Code != http.StatusUnprocessableEntity || ran {
 				t.Fatalf("status %d, action ran %v; want a validation failure", response.Code, ran)
 			}
-			stored, err := driver.ListStorageFiles("documents")
+			stored, err := driver.ListStorageFiles(context.Background(), "documents")
 			if err != nil {
 				t.Fatal(err)
 			}

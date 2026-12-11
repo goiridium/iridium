@@ -211,11 +211,19 @@ func (i *FileUploadConcrete) Validate(ctx ctxrules.ICtxRule, fs []*files.FileMet
 	// Uploads wait in the draft's own temporary directory until the form is
 	// saved, so the temporary limits count that draft's files: other drafts'
 	// uploads are kept apart and must not count against this one.
-	draftFiles, err := i.Driver.ListTempFilesForOwner(i.PathStr, owner)
+	reqCtx := ctxrules.Context(ctx)
+	draftFiles, err := i.Driver.ListTempFiles(reqCtx, i.PathStr, owner)
 	if err != nil {
 		return false, err
 	}
-	storageFiles, err := i.Driver.ListStorageFiles(i.PathStr)
+	// Only a limit on the whole directory's size needs its listing;
+	// otherwise the files the field references are looked up.
+	var storageFiles map[string]*files.FileReadData
+	if i.MaxStorageDirSizeBytesInt > 0 {
+		storageFiles, err = i.Driver.ListStorageFiles(reqCtx, i.PathStr)
+	} else {
+		storageFiles, err = files.StoredFiles(reqCtx, i.Driver, i.PathStr, i.GetValue()...)
+	}
 	if err != nil {
 		return false, err
 	}

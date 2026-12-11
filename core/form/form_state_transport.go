@@ -1,6 +1,7 @@
 package form
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -21,7 +22,6 @@ import (
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/fieldutil"
-	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/internal/recordlookup"
@@ -987,17 +987,16 @@ func validateStateSchemaCompatibilityWithDormant(previous, current formstate.Sub
 	return nil
 }
 
-func fileReferenceBelongsToField(uploader *fields.FileUploadConcrete, fileID, path string) bool {
-	if uploader == nil || uploader.Driver == nil || fileID == "" {
+// fileReferenceBelongsToField reports whether fileID is a stored file of the
+// field at path, or an upload of owner's draft waiting there.
+func fileReferenceBelongsToField(ctx context.Context, uploader *fields.FileUploadConcrete, fileID, path, owner string) bool {
+	if uploader == nil || uploader.Driver == nil || fileID == "" || strings.TrimSpace(owner) == "" {
 		return false
 	}
-	stored, err := uploader.Driver.ListStorageFiles(path)
-	if err == nil {
-		if _, exists := stored[fileID]; exists {
-			return true
-		}
+	if fileReferenceInStorage(ctx, uploader, fileID, path) {
+		return true
 	}
-	temporary, err := uploader.Driver.ListTempFiles(path)
+	temporary, err := uploader.Driver.ListTempFiles(ctx, path, owner)
 	if err != nil {
 		return false
 	}
@@ -1005,40 +1004,14 @@ func fileReferenceBelongsToField(uploader *fields.FileUploadConcrete, fileID, pa
 	return exists
 }
 
-func fileReferenceBelongsToFieldForOwner(uploader *fields.FileUploadConcrete, fileID, path, owner string) bool {
-	if uploader == nil || uploader.Driver == nil || fileID == "" || strings.TrimSpace(owner) == "" {
-		return false
-	}
-	stored, err := uploader.Driver.ListStorageFiles(path)
-	if err == nil {
-		if _, exists := stored[fileID]; exists {
-			return true
-		}
-	}
-	temporary, scoped := uploader.Driver.(interface {
-		ListTempFilesForOwner(string, string) (map[string]*files.FileReadData, error)
-	})
-	if !scoped {
-		return false
-	}
-	tempFiles, err := temporary.ListTempFilesForOwner(path, owner)
-	if err != nil {
-		return false
-	}
-	_, exists := tempFiles[fileID]
-	return exists
-}
-
-func fileReferenceInStorage(uploader *fields.FileUploadConcrete, fileID, path string) bool {
+// fileReferenceInStorage reports whether fileID is a stored file of the field
+// at path.
+func fileReferenceInStorage(ctx context.Context, uploader *fields.FileUploadConcrete, fileID, path string) bool {
 	if uploader == nil || uploader.Driver == nil || fileID == "" {
 		return false
 	}
-	stored, err := uploader.Driver.ListStorageFiles(path)
-	if err != nil {
-		return false
-	}
-	_, exists := stored[fileID]
-	return exists
+	stored, err := uploader.Driver.StatStorageFile(ctx, fileID, path)
+	return err == nil && stored != nil
 }
 
 // recordReferencesFile reports whether any field of the request's record

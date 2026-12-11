@@ -149,6 +149,7 @@ func prepareActionFileReferences(ctx *ctxform.Erased, lifecycleManager *formLife
 	if owner == "" {
 		return nil, formstate.NewFailure(formstate.FailureInvalid)
 	}
+	reqCtx := requestContext(ctx.Base)
 
 	// The record's stored files as loaded, so the files the submission drops
 	// can be deleted once the saved record no longer references them.
@@ -197,7 +198,11 @@ func prepareActionFileReferences(ctx *ctxform.Erased, lifecycleManager *formLife
 		// offers no remove, so a submission without one is refused. A
 		// reference to a file that has left storage can still be cleared.
 		if !uploader.DeletableBool && len(droppedHere) > 0 {
-			stored, err := uploader.Driver.ListStorageFiles(uploader.PathStr)
+			droppedIDs := make([]string, 0, len(droppedHere))
+			for _, item := range droppedHere {
+				droppedIDs = append(droppedIDs, item.fileID)
+			}
+			stored, err := files.StoredFiles(reqCtx, uploader.Driver, uploader.PathStr, droppedIDs...)
 			if err != nil {
 				return nil, err
 			}
@@ -224,11 +229,21 @@ func prepareActionFileReferences(ctx *ctxform.Erased, lifecycleManager *formLife
 			effectiveFieldDisabled(lifecycleManager, node, result) ||
 			effectiveFieldReadOnly(lifecycleManager, node, result)
 
-		stored, err := uploader.Driver.ListStorageFiles(uploader.PathStr)
+		// The submitted files are looked up one at a time; a limit on the
+		// whole directory's size needs its listing.
+		var stored map[string]*files.FileReadData
+		var err error
+		if uploader.MaxStorageDirSizeBytesInt > 0 {
+			stored, err = uploader.Driver.ListStorageFiles(reqCtx, uploader.PathStr)
+			if err == nil {
+				storedByPath[uploader.PathStr] = stored
+			}
+		} else {
+			stored, err = files.StoredFiles(reqCtx, uploader.Driver, uploader.PathStr, value.Values()...)
+		}
 		if err != nil {
 			return nil, err
 		}
-		storedByPath[uploader.PathStr] = stored
 		var temporary map[string]*files.FileReadData
 		temporaryLoaded := false
 		var claimed []rules.FileRuleData
@@ -265,7 +280,7 @@ func prepareActionFileReferences(ctx *ctxform.Erased, lifecycleManager *formLife
 				return nil, formstate.NewFailure(formstate.FailureInvalid)
 			}
 			if !temporaryLoaded {
-				temporary, err = uploader.Driver.ListTempFilesForOwner(uploader.PathStr, owner)
+				temporary, err = uploader.Driver.ListTempFiles(reqCtx, uploader.PathStr, owner)
 				if err != nil {
 					return nil, err
 				}
@@ -326,7 +341,7 @@ func prepareActionFileReferences(ctx *ctxform.Erased, lifecycleManager *formLife
 
 	promoted := make([]actionFilePromotion, 0, len(planned))
 	for _, item := range planned {
-		err := item.uploader.Driver.MoveProcessedForOwner(item.fileID, item.path, owner)
+		err := item.uploader.Driver.MoveProcessed(reqCtx, item.fileID, item.path, owner)
 		if errors.Is(err, files.ErrAlreadyStored) {
 			// Another submission of this draft stored it, and its record may
 			// reference it: this save must never delete it.
@@ -335,7 +350,7 @@ func prepareActionFileReferences(ctx *ctxform.Erased, lifecycleManager *formLife
 		if err != nil {
 			for index := len(promoted) - 1; index >= 0; index-- {
 				previous := promoted[index]
-				if cleanupErr := previous.uploader.Driver.Delete(previous.fileID, previous.path); cleanupErr != nil {
+				if cleanupErr := previous.uploader.Driver.Delete(reqCtx, previous.fileID, previous.path); cleanupErr != nil {
 					logger.Error("file promotion cleanup failed: " + cleanupErr.Error())
 				}
 			}
@@ -364,7 +379,7 @@ func prepareActionFileReferences(ctx *ctxform.Erased, lifecycleManager *formLife
 			if recordReferencesFile(ctx, item.fileID) {
 				continue
 			}
-			if err := item.uploader.Driver.Delete(item.fileID, item.path); err != nil {
+			if err := item.uploader.Driver.Delete(reqCtx, item.fileID, item.path); err != nil {
 				logger.Error("removed file cleanup failed: " + err.Error())
 			}
 		}
@@ -373,7 +388,7 @@ func prepareActionFileReferences(ctx *ctxform.Erased, lifecycleManager *formLife
 	return func() {
 		for index := len(promoted) - 1; index >= 0; index-- {
 			item := promoted[index]
-			if err := item.uploader.Driver.Delete(item.fileID, item.path); err != nil {
+			if err := item.uploader.Driver.Delete(reqCtx, item.fileID, item.path); err != nil {
 				logger.Error("file promotion cleanup failed: " + err.Error())
 			}
 		}
