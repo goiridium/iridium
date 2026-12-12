@@ -8,7 +8,7 @@
 //
 // A touch that starts on something with its own sideways gesture is left to
 // it: anything that scrolls sideways (a wide table), a form control, editable
-// text, or an element marked data-no-swipe. The screen's very edge belongs to
+// text, a toast (a swipe dismisses it), or an element marked data-no-swipe. The screen's very edge belongs to
 // the browser's back gesture (iOS Safari, Android's gesture navigation), which
 // a page cannot cancel.
 
@@ -34,7 +34,7 @@ export function drawerSwipeAction(start, end, { open, rtl = false, notifications
     return notifications ? 'notifications' : null;
 }
 
-const OWN_GESTURE = 'input, textarea, select, [contenteditable=""], [contenteditable="true"], [data-no-swipe]';
+const OWN_GESTURE = 'input, textarea, select, [contenteditable=""], [contenteditable="true"], .ir-toast-item, [data-no-swipe]';
 
 // Whether the touch began on something with a sideways gesture of its own.
 export function hasOwnSidewaysGesture(target) {

@@ -2579,6 +2579,12 @@ html[data-iridium-animation-mode="none"] {
         visibility: hidden;
         transition: width 200ms linear, transform 200ms linear, visibility 0s linear 200ms;
       }
+      /* The open drawer is fixed, so a vertical drag on it that has nothing
+         to scroll (a short menu, the empty space below it) would scroll the
+         page behind. The notification centre does the same with x-trap. */
+      html:has([data-sidebar]:is([data-side="left"], [data-side="right"])[data-sidebar-state="full"]) {
+        overflow: hidden;
+      }
       .ir-persisted-notifications-layer:not(.ir-persisted-notifications-layer-open),
       .ir-persisted-notifications-layer:not(.ir-persisted-notifications-layer-open) .ir-persisted-notifications-frame {
         visibility: hidden;
@@ -3933,12 +3939,14 @@ html[data-iridium-animation-mode="none"] {
     @apply fixed inset-0 bg-black/35 backdrop-blur-[1px];
   }
 
+  /* clip, not hidden: a hidden frame can still be scrolled by focus, and
+     was, sideways, while the panel slid in from past its edge. */
   .ir-persisted-notifications-frame {
-    @apply pointer-events-none fixed inset-0 overflow-hidden;
+    @apply pointer-events-none fixed inset-0 overflow-clip;
   }
 
   .ir-persisted-notifications-panel {
-	@apply pointer-events-auto absolute inset-y-0 right-0 flex h-full w-full max-w-md flex-col border-l border-border bg-background text-foreground shadow-2xl;
+	@apply pointer-events-auto absolute inset-y-0 right-0 flex h-full w-full max-w-md flex-col border-l border-border bg-background text-foreground shadow-2xl outline-none;
 	contain: layout paint;
   }
 
@@ -4008,21 +4016,24 @@ html[data-iridium-animation-mode="none"] {
     @apply relative z-[1] flex gap-3 bg-inherit px-5 py-4;
   }
 
+  /* What a swipe on a phone will do, shown behind the notification as it
+     slides: the whole area it leaves fills with the action's colour. */
   .ir-persisted-notification-swipe-action {
-    @apply absolute inset-y-0 z-0 hidden w-36 items-center gap-2 px-5 text-sm font-semibold text-white;
+    @apply absolute inset-0 z-0 hidden items-center gap-1.5 px-5 text-xs font-medium text-white;
   }
 
   .ir-persisted-notification-swipe-action svg {
-    @apply size-5 transition-transform;
+    @apply size-4 transition-transform;
   }
 
+  /* --primary is near-white in dark themes, which hid the white icon. */
   .ir-persisted-notification-swipe-read {
-    @apply left-0 justify-start;
-    background-color: var(--primary);
+    @apply justify-start;
+    background-color: var(--info, oklch(0.55 0.19 260));
   }
 
   .ir-persisted-notification-swipe-delete {
-    @apply right-0 justify-end;
+    @apply justify-end;
     background-color: var(--destructive);
   }
 
@@ -4099,16 +4110,25 @@ html[data-iridium-animation-mode="none"] {
       @apply overflow-hidden;
     }
 
+    /* Opaque, so the action's colour shows only where the notification has
+       slid away from, not through it. An unread one keeps its tint. */
     .ir-persisted-notification-content {
       touch-action: pan-y;
       will-change: transform;
+      background: var(--background);
+    }
+
+    .ir-persisted-notification[data-read="false"] .ir-persisted-notification-content {
+      background:
+        linear-gradient(color-mix(in oklab, var(--primary) 3.5%, transparent), color-mix(in oklab, var(--primary) 3.5%, transparent)),
+        var(--background);
     }
 
     .ir-persisted-notification-swipe-action {
       @apply pointer-events-none flex opacity-0 transition-opacity;
     }
 
-    .ir-persisted-notification[data-swipe-direction="right"] .ir-persisted-notification-swipe-read,
+    .ir-persisted-notification[data-swipe-direction="right"][data-read="false"] .ir-persisted-notification-swipe-read,
     .ir-persisted-notification[data-swipe-direction="left"] .ir-persisted-notification-swipe-delete {
       @apply opacity-100;
     }
@@ -4133,7 +4153,8 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-persisted-notifications-empty > svg {
-    @apply mb-4 size-9 text-muted-foreground/60;
+    @apply mb-4 size-9 text-muted-foreground;
+    fill: color-mix(in oklab, currentColor 14%, transparent);
   }
 
   .ir-persisted-notifications-empty h3 {

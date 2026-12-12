@@ -44,6 +44,8 @@ test('a touch on something with its own sideways gesture is left to it', t => {
     const clipped = node({ scrollWidth: 900, clientWidth: 390, overflowX: 'clip' });
     assert.equal(hasOwnSidewaysGesture(node({ parentElement: clipped })), false, 'clipped overflow does not scroll');
     assert.equal(hasOwnSidewaysGesture(node({ matches: selector => selector.includes('input') })), true, 'a form control');
+    const toast = node({ matches: selector => selector.split(', ').includes('.ir-toast-item') });
+    assert.equal(hasOwnSidewaysGesture(node({ parentElement: toast })), true, 'a toast, which a swipe dismisses');
     assert.equal(hasOwnSidewaysGesture(node()), false);
 });
 

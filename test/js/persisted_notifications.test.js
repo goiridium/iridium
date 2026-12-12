@@ -19,7 +19,10 @@ registerI18n({
 
 function createSwipeItem({ read = false, width = 320 } = {}) {
     const clicked = [];
+    // As in Alpine: $el is the element the handler is on (the content);
+    // $root is the <li> carrying x-data, data-read and the swipe state.
     const content = {
+        dataset: {},
         offsetWidth: width,
         style: {
             removeProperty(name) {
@@ -29,8 +32,16 @@ function createSwipeItem({ read = false, width = 320 } = {}) {
     };
     const item = persistedNotificationItem();
     item.$refs = { swipeContent: content };
-    item.$el = {
+    item.$el = content;
+    item.$root = {
         dataset: { read: String(read) },
+        style: {
+            removeProperty(name) {
+                delete this[name];
+            },
+        },
+        offsetHeight: 96,
+        scrollHeight: 96,
         querySelector(selector) {
             return {
                 click() {
@@ -69,14 +80,36 @@ test('opening the persisted notification centre requests the lazy inbox', () => 
     try {
         const centre = persistedNotifications();
         centre.$nextTick = callback => callback();
+        const focusCalls = [];
+        centre.$refs = { panel: { focus: options => focusCalls.push(options) } };
         centre.openPanel();
 
         assert.equal(centre.slideOverOpen, true);
+        assert.deepEqual(focusCalls, [{ preventScroll: true }], 'focus moves into the panel without scrolling');
         assert.deepEqual(dispatched, ['persisted-notifications-opened']);
         centre.openPanel();
         assert.deepEqual(dispatched, ['persisted-notifications-opened']);
         centre.closePanel();
         assert.equal(centre.slideOverOpen, false);
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});
+
+test('closing the notification centre returns focus without scrolling to it', () => {
+    const previousDocument = globalThis.document;
+    const focusCalls = [];
+    const title = { isConnected: true, focus(options) { focusCalls.push(options); } };
+    globalThis.document = { body: { dispatchEvent() {} }, activeElement: title };
+
+    try {
+        const centre = persistedNotifications();
+        centre.$nextTick = callback => callback();
+        centre.openPanel();
+        centre.closePanel();
+        assert.deepEqual(focusCalls, [{ preventScroll: true }]);
+        centre.closePanel();
+        assert.equal(focusCalls.length, 1, 'a second close does nothing');
     } finally {
         globalThis.document = previousDocument;
     }
@@ -107,7 +140,7 @@ test('mobile swipe left invokes the existing clear action', () => {
     const previousWindow = globalThis.window;
     globalThis.window = {
         matchMedia: () => ({ matches: true }),
-        setTimeout,
+        setTimeout: callback => callback(),
     };
 
     try {
@@ -118,8 +151,9 @@ test('mobile swipe left invokes the existing clear action', () => {
 
         assert.equal(clicked.length, 1);
         assert.equal(clicked[0], 'button[data-notification-action="clear"]');
-        assert.equal(item.$el.dataset.swipePending, 'left');
+        assert.equal(item.$root.dataset.swipePending, 'left');
         assert.equal(content.style.transform, 'translateX(-320px)');
+        assert.equal(item.$root.style.height, '0px', 'the row folds away before the delete is sent');
     } finally {
         globalThis.window = previousWindow;
     }
@@ -140,7 +174,67 @@ test('mobile swipe right marks an unread notification as read', () => {
 
         assert.equal(clicked.length, 1);
         assert.equal(clicked[0], 'button[data-notification-action="mark-read"]');
-        assert.equal(item.$el.dataset.swipePending, 'right');
+        assert.equal(item.$root.dataset.swipePending, 'right');
+    } finally {
+        globalThis.window = previousWindow;
+    }
+});
+
+// The CSS colours the item behind a sliding notification from the <li>'s
+// data-swipe-direction; it was set on the content the handlers sit on, so the
+// colour and icon never showed.
+test('dragging a notification marks the <li> with the direction it is going', () => {
+    const previousWindow = globalThis.window;
+    globalThis.window = { matchMedia: () => ({ matches: true }), setTimeout };
+
+    try {
+        const { item, content } = createSwipeItem();
+        item.startSwipe(pointerEvent({ clientX: 200 }));
+        item.trackSwipe(pointerEvent({ clientX: 180 }));
+        assert.equal(item.$root.dataset.swipeDirection, 'left');
+        assert.equal(item.$root.dataset.swipeReady, 'false');
+        item.trackSwipe(pointerEvent({ clientX: 100 }));
+        assert.equal(item.$root.dataset.swipeReady, 'true');
+        assert.equal(content.dataset.swipeDirection, undefined);
+
+        item.trackSwipe(pointerEvent({ clientX: 300 }));
+        assert.equal(item.$root.dataset.swipeDirection, 'right');
+        item.cancelSwipe(pointerEvent());
+        assert.equal(item.$root.dataset.swipeDirection, undefined);
+    } finally {
+        globalThis.window = previousWindow;
+    }
+});
+
+test('a cleared row is sent only after it has folded away, and comes back if the delete fails', () => {
+    const previousWindow = globalThis.window;
+    const timers = [];
+    globalThis.window = {
+        matchMedia: query => ({ matches: !query.includes('reduced-motion') }),
+        setTimeout: (callback, ms) => timers.push({ callback, ms }),
+    };
+    const runNextTimer = () => timers.shift().callback();
+
+    try {
+        const { item, content, clicked } = createSwipeItem();
+        item.startSwipe(pointerEvent({ clientX: 200 }));
+        item.trackSwipe(pointerEvent({ clientX: 90 }));
+        item.finishSwipe(pointerEvent({ clientX: 90 }));
+        assert.equal(content.style.transform, 'translateX(-320px)');
+        assert.equal(clicked.length, 0, 'not while it slides');
+
+        runNextTimer();
+        assert.equal(item.$root.style.height, '0px');
+        assert.equal(clicked.length, 0, 'not while it folds');
+
+        runNextTimer();
+        assert.equal(clicked.length, 1);
+
+        item.finishSwipeRequest({ detail: { ctx: { response: { status: 500 } } } });
+        assert.equal(item.$root.style.height, '96px', 'unfolds again');
+        assert.equal(item.$root.style.opacity, '');
+        assert.equal(content.style.transform, '');
+        assert.equal(item.swipePending, false);
     } finally {
         globalThis.window = previousWindow;
     }
@@ -150,7 +244,7 @@ test('mobile swipe right marks an unread notification as read', () => {
 // quote made the selector invalid (querySelector throws) and the swipe broke.
 test('a swipe finds its button whatever the labels say', () => {
     const previousWindow = globalThis.window;
-    globalThis.window = { matchMedia: () => ({ matches: true }), setTimeout };
+    globalThis.window = { matchMedia: () => ({ matches: true }), setTimeout: callback => callback() };
     registerI18n({
         getElementById: () => ({
             getAttribute: () => JSON.stringify({
@@ -166,7 +260,7 @@ test('a swipe finds its button whatever the labels say', () => {
             { action: 'clear', label: 'Clear the "done" notification' },
             { action: 'mark-read', label: 'Mark as "read"' },
         ];
-        item.$el.querySelector = selector => {
+        item.$root.querySelector = selector => {
             // As the DOM does: a quote inside a quoted value ends it early.
             if ((selector.match(/"/g) || []).length !== 2) throw new SyntaxError(`'${selector}' is not a valid selector`);
             const button = buttons.find(b => selector === `button[data-notification-action="${b.action}"]`);
