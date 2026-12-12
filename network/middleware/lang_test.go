@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/i18n"
@@ -31,6 +32,31 @@ func TestLangUsesAccountLocale(t *testing.T) {
 
 	if gotLocale != "fr" {
 		t.Fatalf("resolved locale = %q, want fr", gotLocale)
+	}
+}
+
+// In a panel Lang runs before the auth middleware, which hadn't named the
+// user yet, so a signed-in user's own locale never applied there. Lang asks
+// the app's guard, once for the request.
+func TestLangAsksTheAppsGuardForTheUsersLocale(t *testing.T) {
+	cfg := config.New()
+	g := &outsideGuard{user: localeMiddlewareUser{locale: "fr-CA"}}
+	cfg.Guard = g
+
+	var gotLocale string
+	var later user.IUser
+	handler := Lang(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		gotLocale, _ = r.Context().Value(ctxkeys.Locale).(string)
+		later, _ = guard.Resolve(g, r)
+	}))
+	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	handler.ServeHTTP(httptest.NewRecorder(), request.WithContext(config.NewContext(request.Context(), cfg)))
+
+	if gotLocale != "fr" {
+		t.Fatalf("resolved locale = %q, want the user's, fr", gotLocale)
+	}
+	if later == nil || g.asked != 1 {
+		t.Fatalf("the guard was asked %d times and later named %v; want once, and the user", g.asked, later)
 	}
 }
 

@@ -51,7 +51,7 @@ func CSRF(next http.Handler) http.Handler {
 		cfg := config.From(r.Context())
 		key := cfg.CSRFCookieName()
 		// The guard is asked once for the request, here and after.
-		r = r.WithContext(guard.WithMemo(r.Context()))
+		r = guard.WithMemo(cfg.Guard, r)
 
 		session, err := cfg.CookieStore().Get(r, key)
 		if err != nil {

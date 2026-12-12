@@ -14,13 +14,13 @@ import "context"
 import "github.com/goiridium/iridium-icons/icon/icons"
 import "github.com/goiridium/iridium/i18n"
 import "github.com/goiridium/iridium/config"
-import "github.com/goiridium/iridium/core/auth/user"
-import "github.com/goiridium/iridium/core/context/ctxkeys"
+import "github.com/goiridium/iridium/core/auth/guard"
 
 // defaultToastPosition is where toasts without a position of their own appear
-// on this page: the signed-in user's position, or else the app's.
+// on this page: the signed-in user's position, or else the app's. The page
+// shell renders before the auth middleware runs, so the user is the guard's.
 func defaultToastPosition(ctx context.Context) string {
-	account, _ := ctx.Value(ctxkeys.User).(user.IUser)
+	account, _ := guard.FromContext(ctx)
 	return config.From(ctx).GetNotificationPositionFor(account).String()
 }
 

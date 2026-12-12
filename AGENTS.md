@@ -227,7 +227,8 @@ catalogue at startup to add or drop some: `i18n.SetTranslator(i18n.NewTranslator
 translations.En, "it": italian}))`, where a new language has every key of `translations.En`. To translate your own
 labels, set `config.TranslateText = true` and add entries keyed by the text as you wrote it; callbacks and run-time
 text call `i18n.Text(ctx, s)`. The catalogue is the process's; each app's default language is its `AppLocale`, so
-code outside a request translates with the app's context: `i18n.T(app.Context(ctx), key)`.
+code outside a request translates with the app's context: `i18n.T(app.Context(ctx), key)`. A user model
+implementing `user.LocaleProvider` sees the panel in its own language (`middleware.Lang` asks the guard).
 
 **Serving.** `app.Serve(mux)` binds `AppHost:AppPort` and stops gracefully on SIGINT/SIGTERM. A program that owns
 its process (a desktop shell, a test, a socket from systemd) calls `app.ServeListener(ctx, mux, ln)` instead.
@@ -312,7 +313,7 @@ wraps its handler in `app.Middleware`.
    `SignIn(w, r, u)` signs in a user the app identified itself (after sign-up). Hash passwords with
    `ctxbase.HashPassword` (bcrypt).
 4. `ctx.UserAs[*User]()` gives the signed-in user as your type in every callback context (`ctx.User()` as
-   `user.IUser`).
+   `user.IUser`). A templ component, which has only the request's context, gets it with `guard.FromContext(ctx)`.
 5. **Permissions:** give the user type a `Can(Permission) bool` (roles kept wherever the app keeps them), and put
    the checks pages use in one package:
 

@@ -19,6 +19,7 @@ import (
 	"sync"
 
 	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
 )
 
 var (
@@ -68,28 +69,57 @@ type PasswordGuard interface {
 type memoKey struct{}
 
 // memo holds a request's answer from the guard, filled the first time
-// something asks.
+// something asks. It keeps the guard and the request it was made for, so
+// code holding only the request's context can ask (FromContext).
 type memo struct {
-	once sync.Once
-	user user.IUser
-	err  error
+	once    sync.Once
+	guard   Guard
+	request *http.Request
+	user    user.IUser
+	err     error
 }
 
-// WithMemo returns ctx with a place for its request's user, so the guard is
-// asked at most once for the request, and only if something asks. A context
-// that has one keeps it.
-func WithMemo(ctx context.Context) context.Context {
-	if _, ok := ctx.Value(memoKey{}).(*memo); ok {
-		return ctx
+// WithMemo returns r with a place in its context for r's user, so that g is
+// asked at most once for the request, and only if something asks: Resolve,
+// given the request, or FromContext, given only its context (a template
+// rendering the request's page). A request whose context has one keeps it.
+func WithMemo(g Guard, r *http.Request) *http.Request {
+	if _, ok := r.Context().Value(memoKey{}).(*memo); ok {
+		return r
 	}
-	return context.WithValue(ctx, memoKey{}, &memo{})
+	return r.WithContext(context.WithValue(r.Context(), memoKey{}, &memo{guard: g, request: r}))
 }
 
-// Forget returns ctx with an empty memo in place of any it had, so the guard
-// is asked again: for a request that lasts (an SSE stream) checking that its
-// user hasn't changed.
+// Forget returns ctx with an empty memo, for the same guard and request, in
+// place of any it had, so the guard is asked again: for a request that lasts
+// (an SSE stream) checking that its user hasn't changed.
 func Forget(ctx context.Context) context.Context {
-	return context.WithValue(ctx, memoKey{}, &memo{})
+	fresh := &memo{}
+	if m, ok := ctx.Value(memoKey{}).(*memo); ok {
+		fresh.guard, fresh.request = m.guard, m.request
+	}
+	return context.WithValue(ctx, memoKey{}, fresh)
+}
+
+// FromContext returns the user of the request ctx belongs to: the one the
+// auth middleware kept under ctxkeys.User, or else the answer of the guard
+// the request's memo was made for (WithMemo), asked once. Code that holds
+// only the context, such as a template or middleware that runs before the
+// auth middleware, finds the user with it. A guest, or a context with
+// neither, gets nil and no error.
+func FromContext(ctx context.Context) (user.IUser, error) {
+	if ctx == nil {
+		return nil, nil
+	}
+	if u, ok := ctx.Value(ctxkeys.User).(user.IUser); ok && !user.IsNil(u) {
+		return u, nil
+	}
+	m, ok := ctx.Value(memoKey{}).(*memo)
+	if !ok || m.guard == nil || m.request == nil {
+		return nil, nil
+	}
+	m.once.Do(func() { m.user, m.err = ask(m.guard, m.request) })
+	return m.user, m.err
 }
 
 // Resolve returns r's user through g: the user, or nil and no error for a

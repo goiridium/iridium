@@ -71,7 +71,7 @@ func RequireUserAccount(next http.Handler) http.Handler {
 			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
-		r = r.WithContext(guard.WithMemo(r.Context()))
+		r = guard.WithMemo(g, r)
 		u, err := guard.Resolve(g, r)
 		if err != nil {
 			report.Errorf(r, "finding the request's user failed: %w", err)

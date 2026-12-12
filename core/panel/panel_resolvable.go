@@ -579,14 +579,16 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 		// A record page and the form on it look the same record up; the
 		// request asks the driver once.
 		ctx = driver.WithRecordMemo(ctx)
-		// Everything that asks who the user is asks the guard once.
-		ctx = guard.WithMemo(ctx)
 		if r.URL.Path == a.path {
 			r = r.Clone(ctx)
 			r.URL.Path += "/"
 		} else {
 			r = r.WithContext(ctx)
 		}
+		// Everything that asks who the user is, from the middleware before
+		// the auth middleware to the page shell's templates, asks the app's
+		// guard once.
+		r = guard.WithMemo(config.From(ctx).Guard, r)
 		http.StripPrefix(a.path, panelHandler).ServeHTTP(w, r)
 	})
 

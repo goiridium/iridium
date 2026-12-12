@@ -80,7 +80,7 @@ func TestUserAsksTheAppsGuard(t *testing.T) {
 	useGuard(t, g)
 
 	request := httptest.NewRequest(http.MethodGet, "/admin", nil)
-	request = request.WithContext(guard.WithMemo(request.Context()))
+	request = guard.WithMemo(g, request)
 	ctx := NewContext(request, httptest.NewRecorder())
 	for range 2 {
 		if u, ok := ctx.User(); !ok || u.GetID() != "sub-7" {
