@@ -68,6 +68,7 @@ const (
 	rowActionContext                  // *ctxtable.TableRowAction[M]
 	pageContext                       // *ctxpanel.PanelPage
 	recordPageContext                 // *ctxpanel.PanelPageRecord[M]
+	widgetContext                     // *ctxwidget.Widget
 )
 
 func (k kind) String() string {
@@ -92,6 +93,8 @@ func (k kind) String() string {
 		return "*ctxpanel.PanelPage"
 	case recordPageContext:
 		return "*ctxpanel.PanelPageRecord"
+	case widgetContext:
+		return "*ctxwidget.Widget"
 	}
 	return "?"
 }
@@ -199,6 +202,11 @@ var setters = map[kind][]string{
 		"NavIconFn", "NavLabelFn", "NavOrderFn", "NavTooltipFn", "NavVisibleFn",
 		"TabHiddenFn", "TabIconFn", "TabLabelFn", "TabOrderFn", "TabVisibleFn",
 		"TitleFn", "VerticalPaddingFn",
+	},
+	// The widgets' and stats' setters.
+	widgetContext: {
+		"ChartDataFn", "ChartTypeFn", "DescriptionFn", "HiddenFn", "IconFn",
+		"LabelFn", "TitleFn", "VisibleFn",
 	},
 	// A record page's own setters.
 	recordPageContext: {
@@ -416,6 +424,8 @@ func contextStruct(importPath, name string) (kind, bool) {
 		return pageContext, true
 	case strings.HasSuffix(importPath, "/core/context/ctxpanel") && name == "PanelPageRecord":
 		return recordPageContext, true
+	case strings.HasSuffix(importPath, "/core/context/ctxwidget") && name == "Widget":
+		return widgetContext, true
 	}
 	return 0, false
 }

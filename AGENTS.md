@@ -673,7 +673,8 @@ app.Broker().RecordChanged("order", orderID)     // warn open forms editing that
 
 - `stats.New(slug)` (with `stats.NewStat`), `tablewidget.New(slug, table)`, `formwidget.New(slug, form)` and
   `chart.New[Ctx](slug)`. In a stat, `Title` is the label, `Description` the large value (counted up when it is a
-  number) and `NewStat`'s name a footnote beneath it: `stats.NewStat("").Title("Books").DescriptionFn(countBooks)`. Put them on a page with `HeaderWidgets(...)` or `FooterWidgets(...)`: an edit page often
+  number) and `NewStat`'s name a footnote beneath it: `stats.NewStat("").Title("Books").DescriptionFn(countBooks)`, where `countBooks(ctx *ctxwidget.Widget) (string,
+  error)` returns the query's error, which fails the request. Put them on a page with `HeaderWidgets(...)` or `FooterWidgets(...)`: an edit page often
   shows a related table in its footer. A hidden widget also refuses its routes.
 - A chart takes `ChartData(map[string]any{"categories": ..., "series": []map[string]any{{"name": ..., "data":
   ...}}})` and a `ChartType` of `area` (default), `line`, `bar`, `pie`, `donut`, `polarArea` or `radar`.

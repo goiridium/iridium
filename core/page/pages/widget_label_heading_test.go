@@ -33,17 +33,17 @@ func TestWidgetLabelsAreShownAsHeadings(t *testing.T) {
 		"stats": func(label string) widget.IWidgetResolvable {
 			return stats.New("sales").
 				Stats(stats.NewStat("orders").Title("Orders").Description("3")).
-				LabelFn(func(*ctxwidget.Widget) string { return label })
+				LabelFn(func(*ctxwidget.Widget) (string, error) { return label, nil })
 		},
 		"table": func(label string) widget.IWidgetResolvable {
 			return tablewidget.New("orders", table.New[hiddenWidgetRecord](slicedriver.New(&rows, nil)).
 				Columns(columns.NewText[hiddenWidgetRecord]("Status"))).
-				LabelFn(func(*ctxwidget.Widget) string { return label })
+				LabelFn(func(*ctxwidget.Widget) (string, error) { return label, nil })
 		},
 		"form": func(label string) widget.IWidgetResolvable {
 			return formwidget.New("settings", form.New[hiddenWidgetRecord](nil).
 				Schema(fields.NewInput[hiddenWidgetRecord]("Status"))).
-				LabelFn(func(*ctxwidget.Widget) string { return label })
+				LabelFn(func(*ctxwidget.Widget) (string, error) { return label, nil })
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

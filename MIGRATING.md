@@ -129,6 +129,12 @@ These stop an app from compiling or starting, or change a default every app hits
   fails the request: a page load answers with the error page, and the sidebar's refresh with the error. **Migration:**
   the rewrite above covers them: run `go run ./internal/cmd/callbackerrors path/to/app` again from this version.
   (Owner request)
+- [ ] **Widget callbacks return errors:** the callbacks of a widget's `LabelFn`, `HiddenFn` and `VisibleFn`, a
+  chart's `ChartDataFn` and `ChartTypeFn`, and a stat's `TitleFn`, `DescriptionFn` and `IconFn` return an error
+  after their value, and an error fails the request. A widget whose `HiddenFn` or `VisibleFn` fails counts as hidden:
+  a page leaves it out (and answers with its error page), and its routes answer with the error. **Migration:** the
+  rewrite above covers them: run `go run ./internal/cmd/callbackerrors path/to/app` again from this version.
+  (Owner request)
 - [ ] **Go 1.27.2:** Iridium's `go.mod` requires it (DEP3: four HTTP/2 server advisories in 1.27.0 and 1.27.1).
   `go get` raises the app's `go` line; with `GOTOOLCHAIN=local`, update an older toolchain first.
 

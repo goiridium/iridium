@@ -43,7 +43,7 @@ func (rw *ChartWidgetResolvable[Context]) ChartData(data map[string]any) *ChartW
 }
 
 // ChartDataFn sets the chart data via a context-resolved callback.
-func (rw *ChartWidgetResolvable[Context]) ChartDataFn(fn func(Context) map[string]any) *ChartWidgetResolvable[Context] {
+func (rw *ChartWidgetResolvable[Context]) ChartDataFn(fn func(Context) (map[string]any, error)) *ChartWidgetResolvable[Context] {
 	tools.SetFieldValue(&rw.Data, fn)
 	return rw
 }
@@ -55,7 +55,7 @@ func (rw *ChartWidgetResolvable[Context]) ChartType(chartType string) *ChartWidg
 }
 
 // ChartTypeFn sets the chart type via a context-resolved callback.
-func (rw *ChartWidgetResolvable[Context]) ChartTypeFn(fn func(Context) string) *ChartWidgetResolvable[Context] {
+func (rw *ChartWidgetResolvable[Context]) ChartTypeFn(fn func(Context) (string, error)) *ChartWidgetResolvable[Context] {
 	tools.SetFieldValue(&rw.Type, fn)
 	return rw
 }
@@ -107,7 +107,7 @@ func (rw *ChartWidgetResolvable[Context]) Label(label string) *ChartWidgetResolv
 }
 
 // LabelFn is a callback wrapper for Label.
-func (rw *ChartWidgetResolvable[Context]) LabelFn(fn func(ctx Context) string) *ChartWidgetResolvable[Context] {
+func (rw *ChartWidgetResolvable[Context]) LabelFn(fn func(ctx Context) (string, error)) *ChartWidgetResolvable[Context] {
 	tools.SetFieldValue(&rw.LabelStr, fn)
 	return rw
 }
@@ -122,7 +122,7 @@ func (rw *ChartWidgetResolvable[Context]) Hidden(on ...bool) *ChartWidgetResolva
 
 // HiddenFn is a callback wrapper for Hidden, for example to hide the widget
 // from some users. It is checked again on every request to the widget's routes.
-func (rw *ChartWidgetResolvable[Context]) HiddenFn(fn func(ctx Context) bool) *ChartWidgetResolvable[Context] {
+func (rw *ChartWidgetResolvable[Context]) HiddenFn(fn func(ctx Context) (bool, error)) *ChartWidgetResolvable[Context] {
 	tools.SetFieldValue(&rw.HiddenBool, fn)
 	return rw
 }
@@ -136,10 +136,8 @@ func (rw *ChartWidgetResolvable[Context]) Visible(on ...bool) *ChartWidgetResolv
 
 // VisibleFn is a callback wrapper for Visible. It is checked again on every
 // request to the widget's routes.
-func (rw *ChartWidgetResolvable[Context]) VisibleFn(fn func(ctx Context) bool) *ChartWidgetResolvable[Context] {
-	tools.SetFieldValue(&rw.HiddenBool, func(ctx Context) bool {
-		return !fn(ctx)
-	})
+func (rw *ChartWidgetResolvable[Context]) VisibleFn(fn func(ctx Context) (bool, error)) *ChartWidgetResolvable[Context] {
+	tools.SetFieldValue(&rw.HiddenBool, tools.NotFn(fn))
 	return rw
 }
 

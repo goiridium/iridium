@@ -78,7 +78,7 @@ func TestHiddenWidgetsAreLeftOffThePage(t *testing.T) {
 	visible := stats.New("visible")
 	hidden := stats.New("hidden").Hidden()
 	hiddenForThisRequest := stats.New("conditional").
-		HiddenFn(func(*ctxwidget.Widget) bool { return true })
+		HiddenFn(func(*ctxwidget.Widget) (bool, error) { return true, nil })
 
 	page := NewCustomPanelPage("Reports", "/reports").
 		HeaderWidgets(hidden, visible).

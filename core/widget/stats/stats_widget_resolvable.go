@@ -77,7 +77,7 @@ func (rw *StatsWidgetResolvable) Label(label string) *StatsWidgetResolvable {
 }
 
 // LabelFn is a callback wrapper for Label.
-func (rw *StatsWidgetResolvable) LabelFn(fn func(ctx *ctxwidget.Widget) string) *StatsWidgetResolvable {
+func (rw *StatsWidgetResolvable) LabelFn(fn func(ctx *ctxwidget.Widget) (string, error)) *StatsWidgetResolvable {
 	tools.SetFieldValue(&rw.LabelStr, fn)
 	return rw
 }
@@ -92,7 +92,7 @@ func (rw *StatsWidgetResolvable) Hidden(on ...bool) *StatsWidgetResolvable {
 
 // HiddenFn is a callback wrapper for Hidden, for example to hide the widget
 // from some users. It is checked again on every request to the widget's routes.
-func (rw *StatsWidgetResolvable) HiddenFn(fn func(ctx *ctxwidget.Widget) bool) *StatsWidgetResolvable {
+func (rw *StatsWidgetResolvable) HiddenFn(fn func(ctx *ctxwidget.Widget) (bool, error)) *StatsWidgetResolvable {
 	tools.SetFieldValue(&rw.HiddenBool, fn)
 	return rw
 }
@@ -106,10 +106,8 @@ func (rw *StatsWidgetResolvable) Visible(on ...bool) *StatsWidgetResolvable {
 
 // VisibleFn is a callback wrapper for Visible. It is checked again on every
 // request to the widget's routes.
-func (rw *StatsWidgetResolvable) VisibleFn(fn func(ctx *ctxwidget.Widget) bool) *StatsWidgetResolvable {
-	tools.SetFieldValue(&rw.HiddenBool, func(ctx *ctxwidget.Widget) bool {
-		return !fn(ctx)
-	})
+func (rw *StatsWidgetResolvable) VisibleFn(fn func(ctx *ctxwidget.Widget) (bool, error)) *StatsWidgetResolvable {
+	tools.SetFieldValue(&rw.HiddenBool, tools.NotFn(fn))
 	return rw
 }
 

@@ -31,8 +31,8 @@ import (
 func TestHiddenPageWidgetsAreNotLoadedForTheUsersTheyAreHiddenFrom(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	configureFormState(t)
-	hiddenFromGuests := func(ctx *ctxwidget.Widget) bool {
-		return ctx.GetRequest().Header.Get("X-Role") != "admin"
+	hiddenFromGuests := func(ctx *ctxwidget.Widget) (bool, error) {
+		return ctx.GetRequest().Header.Get("X-Role") != "admin", nil
 	}
 	rows := []hiddenWidgetRecord{{ID: 1, Status: "awaiting-pickup"}}
 	loaded := map[string]int{}

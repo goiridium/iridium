@@ -52,14 +52,17 @@ func (rw *WidgetResolvable[Context]) IsHidden(ctx Context) bool {
 // HiddenFor reports whether the widget is hidden for this request. It reads
 // only the widget's own settings, never its content, so a page can refuse a
 // hidden widget's routes before they reach its data. A widget whose context
-// cannot be built for the request counts as hidden.
+// cannot be built for the request counts as hidden, and so does one whose
+// HiddenFn failed the request (see callbackerr): the visible it left is
+// only a zero value.
 func (rw *WidgetResolvable[Context]) HiddenFor(w http.ResponseWriter, r *http.Request) bool {
 	ctx, err := registry.ResolveContextFromRequest[*WidgetResolvable[Context], Context](resolvers.WidgetResolver, w, r, rw)
 	if err != nil {
 		logger.Error("widget %q: cannot check whether it is hidden: %v", rw.Slug, err)
 		return true
 	}
-	return rw.IsHidden(ctx)
+	hidden := rw.IsHidden(ctx)
+	return hidden || tools.CallbackSkipped(ctx)
 }
 
 // GetColumnSpan resolves the per-breakpoint column span for the widget.
