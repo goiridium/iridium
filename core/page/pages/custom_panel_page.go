@@ -121,7 +121,7 @@ func (cpp *CustomPanelPage) Title(value string) *CustomPanelPage {
 }
 
 // TitleFn is a callback alias for Title.
-func (cpp *CustomPanelPage) TitleFn(fn func(ctx *ctxpanel.PanelPage) string) *CustomPanelPage {
+func (cpp *CustomPanelPage) TitleFn(fn func(ctx *ctxpanel.PanelPage) (string, error)) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.TitleStr, fn)
 	return cpp
 }
@@ -133,7 +133,7 @@ func (cpp *CustomPanelPage) Description(value string) *CustomPanelPage {
 }
 
 // DescriptionFn is a callback alias for Description.
-func (cpp *CustomPanelPage) DescriptionFn(fn func(ctx *ctxpanel.PanelPage) string) *CustomPanelPage {
+func (cpp *CustomPanelPage) DescriptionFn(fn func(ctx *ctxpanel.PanelPage) (string, error)) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, fn)
 	return cpp
 }
@@ -216,7 +216,7 @@ func (cpp *CustomPanelPage) NavLabel(value string) *CustomPanelPage {
 // NavLabelFn is a callback alias for NavLabel. It is evaluated
 // each time the navigation bar is (re)built for a request, e.g. on a full page
 // load or an explicit navigation refresh swap.
-func (cpp *CustomPanelPage) NavLabelFn(fn func(ctx *ctxpanel.PanelPage) string) *CustomPanelPage {
+func (cpp *CustomPanelPage) NavLabelFn(fn func(ctx *ctxpanel.PanelPage) (string, error)) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationLabelStr, fn)
 	return cpp
 }
@@ -228,7 +228,7 @@ func (cpp *CustomPanelPage) NavTooltip(value string) *CustomPanelPage {
 }
 
 // NavTooltipFn is a callback alias for NavTooltip.
-func (cpp *CustomPanelPage) NavTooltipFn(fn func(ctx *ctxpanel.PanelPage) string) *CustomPanelPage {
+func (cpp *CustomPanelPage) NavTooltipFn(fn func(ctx *ctxpanel.PanelPage) (string, error)) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelNavElement.NavigationTooltipStr, fn)
 	return cpp
 }
@@ -240,7 +240,7 @@ func (cpp *CustomPanelPage) NavGroup(value string) *CustomPanelPage {
 }
 
 // NavGroupFn is a callback alias for NavGroup.
-func (cpp *CustomPanelPage) NavGroupFn(fn func(ctx *ctxpanel.PanelPage) string) *CustomPanelPage {
+func (cpp *CustomPanelPage) NavGroupFn(fn func(ctx *ctxpanel.PanelPage) (string, error)) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationGroupStr, fn)
 	return cpp
 }
@@ -252,7 +252,7 @@ func (cpp *CustomPanelPage) NavIcon(value *icon.Icon) *CustomPanelPage {
 }
 
 // NavIconFn is a callback alias for NavIcon.
-func (cpp *CustomPanelPage) NavIconFn(fn func(ctx *ctxpanel.PanelPage) *icon.Icon) *CustomPanelPage {
+func (cpp *CustomPanelPage) NavIconFn(fn func(ctx *ctxpanel.PanelPage) (*icon.Icon, error)) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationIconObj, fn)
 	return cpp
 }
@@ -265,7 +265,7 @@ func (cpp *CustomPanelPage) NavOrder(value int) *CustomPanelPage {
 }
 
 // NavOrderFn is a callback alias for NavOrder.
-func (cpp *CustomPanelPage) NavOrderFn(fn func(ctx *ctxpanel.PanelPage) int) *CustomPanelPage {
+func (cpp *CustomPanelPage) NavOrderFn(fn func(ctx *ctxpanel.PanelPage) (int, error)) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationOrderInt, fn)
 	return cpp
 }
@@ -282,8 +282,8 @@ func (cpp *CustomPanelPage) NavHidden(on ...bool) *CustomPanelPage {
 // each time the navigation bar is (re)built for a request, so a page can hide
 // itself per user. A page whose Authorize refuses the request is already left
 // out (see NavShowDenied).
-func (cpp *CustomPanelPage) NavHiddenFn(fn func(ctx *ctxpanel.PanelPage) bool) *CustomPanelPage {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, func(ctx *ctxpanel.PanelPage) bool { return !fn(ctx) })
+func (cpp *CustomPanelPage) NavHiddenFn(fn func(ctx *ctxpanel.PanelPage) (bool, error)) *CustomPanelPage {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, tools.NotFn(fn))
 	return cpp
 }
 
@@ -295,7 +295,7 @@ func (cpp *CustomPanelPage) NavVisible(on ...bool) *CustomPanelPage {
 }
 
 // NavVisibleFn is a callback alias for NavVisible, evaluated per request.
-func (cpp *CustomPanelPage) NavVisibleFn(fn func(ctx *ctxpanel.PanelPage) bool) *CustomPanelPage {
+func (cpp *CustomPanelPage) NavVisibleFn(fn func(ctx *ctxpanel.PanelPage) (bool, error)) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, fn)
 	return cpp
 }
@@ -315,7 +315,7 @@ func (cpp *CustomPanelPage) TabLabel(value string) *CustomPanelPage {
 }
 
 // TabLabelFn is a callback alias for TabLabel.
-func (cpp *CustomPanelPage) TabLabelFn(fn func(ctx *ctxpanel.PanelPage) string) *CustomPanelPage {
+func (cpp *CustomPanelPage) TabLabelFn(fn func(ctx *ctxpanel.PanelPage) (string, error)) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabLabelStr, fn)
 	return cpp
 }
@@ -327,7 +327,7 @@ func (cpp *CustomPanelPage) TabIcon(value *icon.Icon) *CustomPanelPage {
 }
 
 // TabIconFn is a callback alias for TabIcon.
-func (cpp *CustomPanelPage) TabIconFn(fn func(ctx *ctxpanel.PanelPage) *icon.Icon) *CustomPanelPage {
+func (cpp *CustomPanelPage) TabIconFn(fn func(ctx *ctxpanel.PanelPage) (*icon.Icon, error)) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabIconObj, fn)
 	return cpp
 }
@@ -340,7 +340,7 @@ func (cpp *CustomPanelPage) TabOrder(value int) *CustomPanelPage {
 }
 
 // TabOrderFn is a callback alias for TabOrder.
-func (cpp *CustomPanelPage) TabOrderFn(fn func(ctx *ctxpanel.PanelPage) int) *CustomPanelPage {
+func (cpp *CustomPanelPage) TabOrderFn(fn func(ctx *ctxpanel.PanelPage) (int, error)) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabOrderInt, fn)
 	return cpp
 }
@@ -354,8 +354,8 @@ func (cpp *CustomPanelPage) TabHidden(on ...bool) *CustomPanelPage {
 }
 
 // TabHiddenFn is a callback alias for TabHidden.
-func (cpp *CustomPanelPage) TabHiddenFn(fn func(ctx *ctxpanel.PanelPage) bool) *CustomPanelPage {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, func(ctx *ctxpanel.PanelPage) bool { return !fn(ctx) })
+func (cpp *CustomPanelPage) TabHiddenFn(fn func(ctx *ctxpanel.PanelPage) (bool, error)) *CustomPanelPage {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, tools.NotFn(fn))
 	return cpp
 }
 
@@ -367,7 +367,7 @@ func (cpp *CustomPanelPage) TabVisible(on ...bool) *CustomPanelPage {
 }
 
 // TabVisibleFn is a callback alias for TabVisible, evaluated per request.
-func (cpp *CustomPanelPage) TabVisibleFn(fn func(ctx *ctxpanel.PanelPage) bool) *CustomPanelPage {
+func (cpp *CustomPanelPage) TabVisibleFn(fn func(ctx *ctxpanel.PanelPage) (bool, error)) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, fn)
 	return cpp
 }
@@ -422,7 +422,7 @@ func (cpp *CustomPanelPage) ContentSize(value enum.PageSize) *CustomPanelPage {
 }
 
 // ContentSizeFn is a callback alias for ContentSize
-func (cpp *CustomPanelPage) ContentSizeFn(fn func(ctx *ctxpanel.PanelPage) enum.PageSize) *CustomPanelPage {
+func (cpp *CustomPanelPage) ContentSizeFn(fn func(ctx *ctxpanel.PanelPage) (enum.PageSize, error)) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
 	return cpp
 }
@@ -434,7 +434,7 @@ func (cpp *CustomPanelPage) VerticalPadding(value enum.PageVerticalPadding) *Cus
 }
 
 // VerticalPaddingFn resolves the page's vertical spacing per request.
-func (cpp *CustomPanelPage) VerticalPaddingFn(fn func(ctx *ctxpanel.PanelPage) enum.PageVerticalPadding) *CustomPanelPage {
+func (cpp *CustomPanelPage) VerticalPaddingFn(fn func(ctx *ctxpanel.PanelPage) (enum.PageVerticalPadding, error)) *CustomPanelPage {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.VerticalPaddingStr, fn)
 	return cpp
 }

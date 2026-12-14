@@ -192,10 +192,10 @@ func TestNavigationFnVariantsResolveThroughBuilders(t *testing.T) {
 	)
 
 	page := NewCustomPanelPage("Events", "/events").
-		NavLabelFn(func(*ctxpanel.PanelPage) string { return "Upcoming events" }).
-		NavOrderFn(func(*ctxpanel.PanelPage) int { return 3 }).
-		TabLabelFn(func(*ctxpanel.PanelPage) string { return "Live" }).
-		NavHiddenFn(func(*ctxpanel.PanelPage) bool { return false })
+		NavLabelFn(func(*ctxpanel.PanelPage) (string, error) { return "Upcoming events", nil }).
+		NavOrderFn(func(*ctxpanel.PanelPage) (int, error) { return 3, nil }).
+		TabLabelFn(func(*ctxpanel.PanelPage) (string, error) { return "Live", nil }).
+		NavHiddenFn(func(*ctxpanel.PanelPage) (bool, error) { return false, nil })
 
 	nav := page.ResolveNavElement(ctx)
 	if nav.Label != "Upcoming events" {
@@ -212,7 +212,7 @@ func TestNavigationFnVariantsResolveThroughBuilders(t *testing.T) {
 	}
 
 	hidden := NewCustomPanelPage("Hidden", "/hidden").
-		NavHiddenFn(func(*ctxpanel.PanelPage) bool { return true })
+		NavHiddenFn(func(*ctxpanel.PanelPage) (bool, error) { return true, nil })
 	if hidden.ResolveNavElement(ctx).Visible {
 		t.Error("NavHiddenFn returning true must hide the page")
 	}

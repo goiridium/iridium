@@ -357,8 +357,8 @@ func newInfiniteListPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 func newViewPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 	return pages.NewPanelFormRecordPage[City]("view", "{id}/view", getCityForm(driver).Disabled()).
 		Operation(enum.FormOperationView.String()).
-		TitleFn(func(ctx *ctxpanel.PanelPageRecord[City]) string {
-			return "Viewing #" + strconv.Itoa(int(ctx.Model.ID)) + " City"
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[City]) (string, error) {
+			return "Viewing #" + strconv.Itoa(int(ctx.Model.ID)) + " City", nil
 		}).
 		Description("Viewing a city")
 }
@@ -371,8 +371,8 @@ func newCreatePage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 
 func newEditPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 	return pages.NewPanelFormRecordPage[City]("edit", "{id}/edit", getCityForm(driver)).
-		TitleFn(func(ctx *ctxpanel.PanelPageRecord[City]) string {
-			return "Editing #" + strconv.Itoa(int(ctx.Model.ID)) + " City"
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[City]) (string, error) {
+			return "Editing #" + strconv.Itoa(int(ctx.Model.ID)) + " City", nil
 		}).
 		Description("Edit a city")
 }

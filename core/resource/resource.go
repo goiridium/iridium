@@ -137,8 +137,8 @@ func (r *BaseResource[T]) NavHidden(on ...bool) *BaseResource[T] {
 // NavHiddenFn is a callback alias for NavHidden. It is evaluated
 // each time the navigation bar is (re)built for a request, e.g. on a full page
 // load or an explicit navigation refresh swap.
-func (r *BaseResource[T]) NavHiddenFn(fn func(ctx *ctxpanel.PanelPage) bool) *BaseResource[T] {
-	tools.SetFieldValue(&r.PanelNavElement.NavigationVisibleBool, func(ctx *ctxpanel.PanelPage) bool { return !fn(ctx) })
+func (r *BaseResource[T]) NavHiddenFn(fn func(ctx *ctxpanel.PanelPage) (bool, error)) *BaseResource[T] {
+	tools.SetFieldValue(&r.PanelNavElement.NavigationVisibleBool, tools.NotFn(fn))
 	return r
 }
 
@@ -150,7 +150,7 @@ func (r *BaseResource[T]) NavVisible(on ...bool) *BaseResource[T] {
 }
 
 // NavVisibleFn is a callback alias for NavVisible, evaluated per request.
-func (r *BaseResource[T]) NavVisibleFn(fn func(ctx *ctxpanel.PanelPage) bool) *BaseResource[T] {
+func (r *BaseResource[T]) NavVisibleFn(fn func(ctx *ctxpanel.PanelPage) (bool, error)) *BaseResource[T] {
 	tools.SetFieldValue(&r.PanelNavElement.NavigationVisibleBool, fn)
 	return r
 }
@@ -165,7 +165,7 @@ func (r *BaseResource[T]) NavOrder(o int) *BaseResource[T] {
 }
 
 // NavOrderFn is a callback alias for NavOrder.
-func (r *BaseResource[T]) NavOrderFn(fn func(ctx *ctxpanel.PanelPage) int) *BaseResource[T] {
+func (r *BaseResource[T]) NavOrderFn(fn func(ctx *ctxpanel.PanelPage) (int, error)) *BaseResource[T] {
 	tools.SetFieldValue(&r.PanelNavElement.NavigationOrderInt, fn)
 	return r
 }
@@ -180,7 +180,7 @@ func (r *BaseResource[T]) NavGroup(group string) *BaseResource[T] {
 }
 
 // NavGroupFn is a callback alias for NavGroup.
-func (r *BaseResource[T]) NavGroupFn(fn func(ctx *ctxpanel.PanelPage) string) *BaseResource[T] {
+func (r *BaseResource[T]) NavGroupFn(fn func(ctx *ctxpanel.PanelPage) (string, error)) *BaseResource[T] {
 	tools.SetFieldValue(&r.PanelNavElement.NavigationGroupStr, fn)
 	return r
 }
@@ -195,7 +195,7 @@ func (r *BaseResource[T]) NavIcon(icon *icon.Icon) *BaseResource[T] {
 }
 
 // NavIconFn is a callback alias for NavIcon.
-func (r *BaseResource[T]) NavIconFn(fn func(ctx *ctxpanel.PanelPage) *icon.Icon) *BaseResource[T] {
+func (r *BaseResource[T]) NavIconFn(fn func(ctx *ctxpanel.PanelPage) (*icon.Icon, error)) *BaseResource[T] {
 	tools.SetFieldValue(&r.PanelNavElement.NavigationIconObj, fn)
 	return r
 }
@@ -210,7 +210,7 @@ func (r *BaseResource[T]) NavLabel(label string) *BaseResource[T] {
 }
 
 // NavLabelFn is a callback alias for NavLabel.
-func (r *BaseResource[T]) NavLabelFn(fn func(ctx *ctxpanel.PanelPage) string) *BaseResource[T] {
+func (r *BaseResource[T]) NavLabelFn(fn func(ctx *ctxpanel.PanelPage) (string, error)) *BaseResource[T] {
 	tools.SetFieldValue(&r.PanelNavElement.NavigationLabelStr, fn)
 	return r
 }
@@ -222,7 +222,7 @@ func (r *BaseResource[T]) NavTooltip(tooltip string) *BaseResource[T] {
 }
 
 // NavTooltipFn is a callback alias for NavTooltip.
-func (r *BaseResource[T]) NavTooltipFn(fn func(ctx *ctxpanel.PanelPage) string) *BaseResource[T] {
+func (r *BaseResource[T]) NavTooltipFn(fn func(ctx *ctxpanel.PanelPage) (string, error)) *BaseResource[T] {
 	tools.SetFieldValue(&r.PanelNavElement.NavigationTooltipStr, fn)
 	return r
 }

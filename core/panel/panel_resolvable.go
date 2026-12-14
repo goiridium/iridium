@@ -81,12 +81,12 @@ type Panel struct {
 	HeaderActionsArr       []*actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]
 	HeaderTemplComponents  []templ.Component
 	topBarVisibility       TopBarVisibility
-	topBarRevealableFn     func(ctx *ctxbase.Context) bool
+	topBarRevealableFn     func(ctx *ctxbase.Context) (bool, error)
 	hideCollapser          bool
 	hideThemeSwitcher      bool
 	hideSidebarSwitcher    bool
 	sidebarStyle           SidebarStyle
-	sidebarStyleFn         func(ctx *ctxbase.Context) SidebarStyle
+	sidebarStyleFn         func(ctx *ctxbase.Context) (SidebarStyle, error)
 	persistedNotifications notification.PersistedCentre
 	SSEBroker              *sse.Broker
 	IsAuthenticated        bool
@@ -220,7 +220,7 @@ func (a *Panel) resolveTopBarVisibility(w http.ResponseWriter, r *http.Request) 
 		return a.topBarVisibility
 	}
 	ctx := ctxbase.NewContext(r, w)
-	if a.topBarRevealableFn(&ctx) {
+	if tools.Call(&ctx, "RevealTopBarFn", a.topBarRevealableFn) {
 		return TopBarRevealable
 	}
 	return TopBarVisible
@@ -336,7 +336,7 @@ func (a *Panel) RevealTopBar(on ...bool) *Panel {
 }
 
 // RevealTopBarFn makes the page header revealable when the callback returns true.
-func (a *Panel) RevealTopBarFn(fn func(ctx *ctxbase.Context) bool) *Panel {
+func (a *Panel) RevealTopBarFn(fn func(ctx *ctxbase.Context) (bool, error)) *Panel {
 	a.topBarRevealableFn = fn
 	return a
 }
@@ -390,7 +390,7 @@ func (a *Panel) SidebarStyle(style SidebarStyle) *Panel {
 // the signed-in user's settings. It takes precedence over SidebarStyle; a value
 // other than SidebarTraditional means SidebarModern. SidebarStyleFn(nil) goes
 // back to SidebarStyle.
-func (a *Panel) SidebarStyleFn(fn func(ctx *ctxbase.Context) SidebarStyle) *Panel {
+func (a *Panel) SidebarStyleFn(fn func(ctx *ctxbase.Context) (SidebarStyle, error)) *Panel {
 	a.sidebarStyleFn = fn
 	return a
 }
@@ -400,7 +400,7 @@ func (a *Panel) resolveSidebarStyle(w http.ResponseWriter, r *http.Request) Side
 		return normalSidebarStyle(a.sidebarStyle)
 	}
 	ctx := ctxbase.NewContext(r, w)
-	return normalSidebarStyle(a.sidebarStyleFn(&ctx))
+	return normalSidebarStyle(tools.Call(&ctx, "SidebarStyleFn", a.sidebarStyleFn))
 }
 
 func normalSidebarStyle(style SidebarStyle) SidebarStyle {

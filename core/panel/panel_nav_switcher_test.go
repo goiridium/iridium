@@ -81,11 +81,11 @@ func TestSidebarStyleFnPicksTheStylePerRequest(t *testing.T) {
 	}
 	p := panel.New(http.NewServeMux()).
 		SidebarStyle(panel.SidebarTraditional).
-		SidebarStyleFn(func(ctx *ctxbase.Context) panel.SidebarStyle {
+		SidebarStyleFn(func(ctx *ctxbase.Context) (panel.SidebarStyle, error) {
 			if ctx.GetRequest().URL.Query().Get("style") == "classic" {
-				return panel.SidebarTraditional
+				return panel.SidebarTraditional, nil
 			}
-			return panel.SidebarModern
+			return panel.SidebarModern, nil
 		})
 
 	if html := render(p, "/admin"); !strings.Contains(html, `data-sidebar-style="modern"`) {

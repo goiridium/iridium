@@ -68,7 +68,7 @@ func TestPageRoutesKeepParameterNames(t *testing.T) {
 		param := test.param
 		page := pages.NewCustomPanelPage("Team", "/team").
 			Route(test.route).
-			TitleFn(func(ctx *ctxpanel.PanelPage) string { return "Team " + ctx.Param(param) })
+			TitleFn(func(ctx *ctxpanel.PanelPage) (string, error) { return "Team " + ctx.Param(param), nil })
 
 		response, panicked := servePage(t, page, http.MethodGet, test.target)
 		if panicked != nil {

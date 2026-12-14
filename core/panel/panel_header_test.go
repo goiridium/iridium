@@ -24,8 +24,8 @@ func TestPanelHeaderDefaults(t *testing.T) {
 }
 
 func TestPanelRevealTopBarFnResolvesPerRequest(t *testing.T) {
-	p := New(http.NewServeMux()).RevealTopBarFn(func(ctx *ctxbase.Context) bool {
-		return ctx.Request.Header.Get("X-Reveal-Top-Bar") == "true"
+	p := New(http.NewServeMux()).RevealTopBarFn(func(ctx *ctxbase.Context) (bool, error) {
+		return ctx.Request.Header.Get("X-Reveal-Top-Bar") == "true", nil
 	})
 
 	hiddenRequest := httptest.NewRequest(http.MethodGet, "/", nil)

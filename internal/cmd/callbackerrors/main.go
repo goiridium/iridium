@@ -58,14 +58,16 @@ import (
 type kind int
 
 const (
-	fieldContext     kind = iota + 1 // *ctxform.Field[M]
-	formContext                      // *ctxform.FormSubmit[M]
-	bareContext                      // *ctxbase.Context
-	tableContext                     // *ctxdriver.Table
-	columnContext                    // *ctxdriver.Column
-	cellContext                      // *ctxdriver.TableCell[M]
-	rowContext                       // *ctxdriver.TableRow[M]
-	rowActionContext                 // *ctxtable.TableRowAction[M]
+	fieldContext      kind = iota + 1 // *ctxform.Field[M]
+	formContext                       // *ctxform.FormSubmit[M]
+	bareContext                       // *ctxbase.Context
+	tableContext                      // *ctxdriver.Table
+	columnContext                     // *ctxdriver.Column
+	cellContext                       // *ctxdriver.TableCell[M]
+	rowContext                        // *ctxdriver.TableRow[M]
+	rowActionContext                  // *ctxtable.TableRowAction[M]
+	pageContext                       // *ctxpanel.PanelPage
+	recordPageContext                 // *ctxpanel.PanelPageRecord[M]
 )
 
 func (k kind) String() string {
@@ -86,6 +88,10 @@ func (k kind) String() string {
 		return "*ctxdriver.TableRow"
 	case rowActionContext:
 		return "*ctxtable.TableRowAction"
+	case pageContext:
+		return "*ctxpanel.PanelPage"
+	case recordPageContext:
+		return "*ctxpanel.PanelPageRecord"
 	}
 	return "?"
 }
@@ -148,9 +154,10 @@ var setters = map[kind][]string{
 		"RequiresConfirmationFn", "SchemaColumnsFixedFn", "SchemaColumnsFn",
 		"SubmitButtonFn", "SubmitLabelFn", "SubmitTooltipFn",
 	},
-	// The form's and table's IDFn, and the form's OperationFn.
+	// The form's and table's IDFn, the form's OperationFn, and the
+	// panel's own setters.
 	bareContext: {
-		"IDFn", "OperationFn", "SetFEIDFn",
+		"IDFn", "OperationFn", "RevealTopBarFn", "SetFEIDFn", "SidebarStyleFn",
 	},
 	// The table's own setters.
 	tableContext: {
@@ -185,6 +192,17 @@ var setters = map[kind][]string{
 	},
 	rowActionContext: {
 		"RowAttributesFn", "RowBackgroundColorFn",
+	},
+	// The pages', navigation links' and resources' setters.
+	pageContext: {
+		"ContentSizeFn", "DescriptionFn", "NavGroupFn", "NavHiddenFn",
+		"NavIconFn", "NavLabelFn", "NavOrderFn", "NavTooltipFn", "NavVisibleFn",
+		"TabHiddenFn", "TabIconFn", "TabLabelFn", "TabOrderFn", "TabVisibleFn",
+		"TitleFn", "VerticalPaddingFn",
+	},
+	// A record page's own setters.
+	recordPageContext: {
+		"ContentSizeFn", "DescriptionFn", "TitleFn", "VerticalPaddingFn",
 	},
 }
 
@@ -394,6 +412,10 @@ func contextStruct(importPath, name string) (kind, bool) {
 		}
 	case strings.HasSuffix(importPath, "/core/context/ctxtable") && name == "TableRowAction":
 		return rowActionContext, true
+	case strings.HasSuffix(importPath, "/core/context/ctxpanel") && name == "PanelPage":
+		return pageContext, true
+	case strings.HasSuffix(importPath, "/core/context/ctxpanel") && name == "PanelPageRecord":
+		return recordPageContext, true
 	}
 	return 0, false
 }

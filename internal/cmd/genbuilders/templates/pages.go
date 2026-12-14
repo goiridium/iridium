@@ -12,7 +12,7 @@ func (cpp *{{.Name}}) Title(value string) *{{.Name}} {
 }
 
 // TitleFn is a callback alias for Title.
-func (cpp *{{.Name}}) TitleFn(fn func(ctx {{.Option1}}) string) *{{.Name}} {
+func (cpp *{{.Name}}) TitleFn(fn func(ctx {{.Option1}}) (string, error)) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.TitleStr, fn)
 	return cpp
 }
@@ -24,7 +24,7 @@ func (cpp *{{.Name}}) Description(value string) *{{.Name}} {
 }
 
 // DescriptionFn is a callback alias for Description.
-func (cpp *{{.Name}}) DescriptionFn(fn func(ctx {{.Option1}}) string) *{{.Name}} {
+func (cpp *{{.Name}}) DescriptionFn(fn func(ctx {{.Option1}}) (string, error)) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.DescriptionStr, fn)
 	return cpp
 }
@@ -126,7 +126,7 @@ func (cpp *{{.Name}}) NavLabel(value string) *{{.Name}} {
 // NavLabelFn is a callback alias for NavLabel. It is evaluated
 // each time the navigation bar is (re)built for a request, e.g. on a full page
 // load or an explicit navigation refresh swap.
-func (cpp *{{.Name}}) NavLabelFn(fn func(ctx {{.NavContext}}) string) *{{.Name}} {
+func (cpp *{{.Name}}) NavLabelFn(fn func(ctx {{.NavContext}}) (string, error)) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationLabelStr, fn)
 	return cpp
 }
@@ -138,7 +138,7 @@ func (cpp *{{.Name}}) NavTooltip(value string) *{{.Name}} {
 }
 
 // NavTooltipFn is a callback alias for NavTooltip.
-func (cpp *{{.Name}}) NavTooltipFn(fn func(ctx {{.NavContext}}) string) *{{.Name}} {
+func (cpp *{{.Name}}) NavTooltipFn(fn func(ctx {{.NavContext}}) (string, error)) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelNavElement.NavigationTooltipStr, fn)
 	return cpp
 }
@@ -150,7 +150,7 @@ func (cpp *{{.Name}}) NavGroup(value string) *{{.Name}} {
 }
 
 // NavGroupFn is a callback alias for NavGroup.
-func (cpp *{{.Name}}) NavGroupFn(fn func(ctx {{.NavContext}}) string) *{{.Name}} {
+func (cpp *{{.Name}}) NavGroupFn(fn func(ctx {{.NavContext}}) (string, error)) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationGroupStr, fn)
 	return cpp
 }
@@ -162,7 +162,7 @@ func (cpp *{{.Name}}) NavIcon(value *icon.Icon) *{{.Name}} {
 }
 
 // NavIconFn is a callback alias for NavIcon.
-func (cpp *{{.Name}}) NavIconFn(fn func(ctx {{.NavContext}}) *icon.Icon) *{{.Name}} {
+func (cpp *{{.Name}}) NavIconFn(fn func(ctx {{.NavContext}}) (*icon.Icon, error)) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationIconObj, fn)
 	return cpp
 }
@@ -175,7 +175,7 @@ func (cpp *{{.Name}}) NavOrder(value int) *{{.Name}} {
 }
 
 // NavOrderFn is a callback alias for NavOrder.
-func (cpp *{{.Name}}) NavOrderFn(fn func(ctx {{.NavContext}}) int) *{{.Name}} {
+func (cpp *{{.Name}}) NavOrderFn(fn func(ctx {{.NavContext}}) (int, error)) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationOrderInt, fn)
 	return cpp
 }
@@ -192,8 +192,8 @@ func (cpp *{{.Name}}) NavHidden(on ...bool) *{{.Name}} {
 // each time the navigation bar is (re)built for a request, so a page can hide
 // itself per user. A page whose Authorize refuses the request is already left
 // out (see NavShowDenied).
-func (cpp *{{.Name}}) NavHiddenFn(fn func(ctx {{.NavContext}}) bool) *{{.Name}} {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, func(ctx {{.NavContext}}) bool { return !fn(ctx) })
+func (cpp *{{.Name}}) NavHiddenFn(fn func(ctx {{.NavContext}}) (bool, error)) *{{.Name}} {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, tools.NotFn(fn))
 	return cpp
 }
 
@@ -205,7 +205,7 @@ func (cpp *{{.Name}}) NavVisible(on ...bool) *{{.Name}} {
 }
 
 // NavVisibleFn is a callback alias for NavVisible, evaluated per request.
-func (cpp *{{.Name}}) NavVisibleFn(fn func(ctx {{.NavContext}}) bool) *{{.Name}} {
+func (cpp *{{.Name}}) NavVisibleFn(fn func(ctx {{.NavContext}}) (bool, error)) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, fn)
 	return cpp
 }
@@ -225,7 +225,7 @@ func (cpp *{{.Name}}) TabLabel(value string) *{{.Name}} {
 }
 
 // TabLabelFn is a callback alias for TabLabel.
-func (cpp *{{.Name}}) TabLabelFn(fn func(ctx {{.NavContext}}) string) *{{.Name}} {
+func (cpp *{{.Name}}) TabLabelFn(fn func(ctx {{.NavContext}}) (string, error)) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabLabelStr, fn)
 	return cpp
 }
@@ -237,7 +237,7 @@ func (cpp *{{.Name}}) TabIcon(value *icon.Icon) *{{.Name}} {
 }
 
 // TabIconFn is a callback alias for TabIcon.
-func (cpp *{{.Name}}) TabIconFn(fn func(ctx {{.NavContext}}) *icon.Icon) *{{.Name}} {
+func (cpp *{{.Name}}) TabIconFn(fn func(ctx {{.NavContext}}) (*icon.Icon, error)) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabIconObj, fn)
 	return cpp
 }
@@ -250,7 +250,7 @@ func (cpp *{{.Name}}) TabOrder(value int) *{{.Name}} {
 }
 
 // TabOrderFn is a callback alias for TabOrder.
-func (cpp *{{.Name}}) TabOrderFn(fn func(ctx {{.NavContext}}) int) *{{.Name}} {
+func (cpp *{{.Name}}) TabOrderFn(fn func(ctx {{.NavContext}}) (int, error)) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabOrderInt, fn)
 	return cpp
 }
@@ -264,8 +264,8 @@ func (cpp *{{.Name}}) TabHidden(on ...bool) *{{.Name}} {
 }
 
 // TabHiddenFn is a callback alias for TabHidden.
-func (cpp *{{.Name}}) TabHiddenFn(fn func(ctx {{.NavContext}}) bool) *{{.Name}} {
-	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, func(ctx {{.NavContext}}) bool { return !fn(ctx) })
+func (cpp *{{.Name}}) TabHiddenFn(fn func(ctx {{.NavContext}}) (bool, error)) *{{.Name}} {
+	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, tools.NotFn(fn))
 	return cpp
 }
 
@@ -277,7 +277,7 @@ func (cpp *{{.Name}}) TabVisible(on ...bool) *{{.Name}} {
 }
 
 // TabVisibleFn is a callback alias for TabVisible, evaluated per request.
-func (cpp *{{.Name}}) TabVisibleFn(fn func(ctx {{.NavContext}}) bool) *{{.Name}} {
+func (cpp *{{.Name}}) TabVisibleFn(fn func(ctx {{.NavContext}}) (bool, error)) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.PageTabVisibleBool, fn)
 	return cpp
 }
@@ -332,7 +332,7 @@ func (cpp *{{.Name}}) ContentSize(value enum.PageSize) *{{.Name}} {
 }
 
 // ContentSizeFn is a callback alias for ContentSize
-func (cpp *{{.Name}}) ContentSizeFn(fn func(ctx {{.Option1}}) enum.PageSize) *{{.Name}} {
+func (cpp *{{.Name}}) ContentSizeFn(fn func(ctx {{.Option1}}) (enum.PageSize, error)) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.ContentSizeEnum, fn)
 	return cpp
 }
@@ -344,7 +344,7 @@ func (cpp *{{.Name}}) VerticalPadding(value enum.PageVerticalPadding) *{{.Name}}
 }
 
 // VerticalPaddingFn resolves the page's vertical spacing per request.
-func (cpp *{{.Name}}) VerticalPaddingFn(fn func(ctx {{.Option1}}) enum.PageVerticalPadding) *{{.Name}} {
+func (cpp *{{.Name}}) VerticalPaddingFn(fn func(ctx {{.Option1}}) (enum.PageVerticalPadding, error)) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.VerticalPaddingStr, fn)
 	return cpp
 }

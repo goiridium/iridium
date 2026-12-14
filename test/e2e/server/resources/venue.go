@@ -248,7 +248,7 @@ func newVenueViewPage(source *slicedriver.SliceDriver[Venue]) *pages.PanelFormRe
 		)
 	return pages.NewPanelFormRecordPage[Venue]("view", "{id}/view", details).
 		Operation(enum.FormOperationView.String()).
-		TitleFn(func(ctx *ctxpanel.PanelPageRecord[Venue]) string { return ctx.Model.Name }).
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[Venue]) (string, error) { return ctx.Model.Name, nil }).
 		Description("Every display field, on one record")
 }
 
@@ -290,7 +290,7 @@ func newVenueEditPage(source *slicedriver.SliceDriver[Venue]) *pages.PanelFormRe
 			return err
 		})
 	return pages.NewPanelFormRecordPage[Venue]("edit", "{id}/edit", edit).
-		TitleFn(func(ctx *ctxpanel.PanelPageRecord[Venue]) string { return "Edit " + ctx.Model.Name }).
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[Venue]) (string, error) { return "Edit " + ctx.Model.Name, nil }).
 		Description("Display fields beside inputs")
 }
 

@@ -123,6 +123,12 @@ These stop an app from compiling or starting, or change a default every app hits
   `column.StateCallback` turns one into the state function a driver calls. **Migration:** the rewrite above covers
   them, `TableCellContext` literals included: run `go run ./internal/cmd/callbackerrors path/to/app` again from
   this version. (Owner request)
+- [ ] **Page callbacks return errors:** the callbacks of a page's, navigation link's, navigation group's and
+  resource's `XFn` setters (`TitleFn`, `DescriptionFn`, `ContentSizeFn`, `NavLabelFn`, `NavHiddenFn`, `TabLabelFn`,
+  ...) and of the panel's `RevealTopBarFn` and `SidebarStyleFn` return an error after their value, and an error
+  fails the request: a page load answers with the error page, and the sidebar's refresh with the error. **Migration:**
+  the rewrite above covers them: run `go run ./internal/cmd/callbackerrors path/to/app` again from this version.
+  (Owner request)
 - [ ] **Go 1.27.2:** Iridium's `go.mod` requires it (DEP3: four HTTP/2 server advisories in 1.27.0 and 1.27.1).
   `go get` raises the app's `go` line; with `GOTOOLCHAIN=local`, update an older toolchain first.
 

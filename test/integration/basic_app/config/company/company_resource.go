@@ -55,8 +55,8 @@ func NewListPage() pages.IPanelPage {
 func NewViewPage() pages.IPanelPage {
 	return pages.NewPanelFormRecordPage[Company]("view", "{id}/view", GetCompanyForm().Disabled()).
 		Operation(enum.FormOperationView.String()).
-		TitleFn(func(ctx *ctxpanel.PanelPageRecord[Company]) string {
-			return "Viewing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " Company"
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[Company]) (string, error) {
+			return "Viewing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " Company", nil
 		}).
 		Description("View a company")
 }
@@ -69,8 +69,8 @@ func NewCreatePage() pages.IPanelPage {
 
 func NewEditPage() pages.IPanelPage {
 	return pages.NewPanelFormRecordPage[Company]("edit", "{id}/edit", GetCompanyForm()).
-		TitleFn(func(ctx *ctxpanel.PanelPageRecord[Company]) string {
-			return "Editing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " Company"
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[Company]) (string, error) {
+			return "Editing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " Company", nil
 		}).
 		Description("Edit a company")
 }

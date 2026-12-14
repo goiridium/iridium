@@ -12,7 +12,7 @@ import (
 func NewRegionPage() *pages.CustomPanelPage {
 	return pages.NewCustomPanelPage("Region", "regions/{region}").
 		NavIcon(icons.Building).
-		TitleFn(func(ctx *ctxpanel.PanelPage) string {
-			return "Region " + ctx.GetRequest().PathValue("region")
+		TitleFn(func(ctx *ctxpanel.PanelPage) (string, error) {
+			return "Region " + ctx.GetRequest().PathValue("region"), nil
 		})
 }

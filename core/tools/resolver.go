@@ -114,6 +114,23 @@ func CallbackFailed(ctx ctxbase.CustomContext, setter string, err error) error {
 	return err
 }
 
+// Call runs fn, a callback the builder method setter was given, for ctx, as
+// a Resolvable's Get runs one, for code that keeps the callback itself: once
+// a callback has failed the request fn isn't called, and an error fn returns
+// fails the request (CallbackFailed). Either way it answers the zero value.
+func Call[Context ctxbase.CustomContext, V any](ctx Context, setter string, fn func(Context) (V, error)) V {
+	var zero V
+	if CallbackSkipped(ctx) {
+		return zero
+	}
+	value, err := fn(ctx)
+	if err != nil {
+		_ = CallbackFailed(ctx, setter, err)
+		return zero
+	}
+	return value
+}
+
 // NotFn is fn answering the opposite, with fn's error: a VisibleFn's
 // callback as a HiddenFn's. It is nil when fn is.
 func NotFn[Context any](fn func(Context) (bool, error)) func(Context) (bool, error) {

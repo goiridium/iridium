@@ -46,8 +46,8 @@ func NewListPage(db *gorm.DB) pages.IPanelPage {
 func NewViewPage(db *gorm.DB) pages.IPanelPage {
 	return pages.NewPanelFormRecordPage("view", "{id}/view", GetCityForm(db).Disabled()).
 		Operation(enum.FormOperationView.String()).
-		TitleFn(func(ctx *ctxpanel.PanelPageRecord[City]) string {
-			return "Viewing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " City"
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[City]) (string, error) {
+			return "Viewing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " City", nil
 		}).
 		Description("Viewing a city")
 }
@@ -60,8 +60,8 @@ func NewCreatePage(db *gorm.DB) pages.IPanelPage {
 
 func NewEditPage(db *gorm.DB) pages.IPanelPage {
 	return pages.NewPanelFormRecordPage[City]("edit", "{id}/edit", GetCityForm(db)).
-		TitleFn(func(ctx *ctxpanel.PanelPageRecord[City]) string {
-			return "Editing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " City"
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[City]) (string, error) {
+			return "Editing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " City", nil
 		}).
 		Description("Editing a city")
 }
