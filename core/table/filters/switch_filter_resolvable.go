@@ -30,7 +30,7 @@ func (swc *SwitchFilterResolvable[T]) Checkbox(on ...bool) *SwitchFilterResolvab
 }
 
 // CheckboxFn is a callback alias for Checkbox.
-func (swc *SwitchFilterResolvable[T]) CheckboxFn(fn func(ctx *ctxdriver.Column) bool) *SwitchFilterResolvable[T] {
+func (swc *SwitchFilterResolvable[T]) CheckboxFn(fn func(ctx *ctxdriver.Column) (bool, error)) *SwitchFilterResolvable[T] {
 	tools.SetFieldValue(&swc.CheckboxBool, fn)
 	return swc
 }
@@ -55,7 +55,7 @@ func (swc *SwitchFilterResolvable[T]) Label(label string) *SwitchFilterResolvabl
 }
 
 // LabelFn is a callback alias for Label
-func (swc *SwitchFilterResolvable[T]) LabelFn(fn func(ctx *ctxdriver.Column) string) *SwitchFilterResolvable[T] {
+func (swc *SwitchFilterResolvable[T]) LabelFn(fn func(ctx *ctxdriver.Column) (string, error)) *SwitchFilterResolvable[T] {
 	tools.SetFieldValue(&swc.LabelStr, fn)
 	return swc
 }
@@ -73,7 +73,7 @@ func (swc *SwitchFilterResolvable[T]) Description(des string) *SwitchFilterResol
 }
 
 // DescriptionFn is a callback alias for Description
-func (swc *SwitchFilterResolvable[T]) DescriptionFn(fn func(ctx *ctxdriver.Column) string) *SwitchFilterResolvable[T] {
+func (swc *SwitchFilterResolvable[T]) DescriptionFn(fn func(ctx *ctxdriver.Column) (string, error)) *SwitchFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DescriptionStr, fn)
 	return swc
 }
@@ -85,7 +85,7 @@ func (swc *SwitchFilterResolvable[T]) Tooltip(tip string) *SwitchFilterResolvabl
 }
 
 // TooltipFn is a callback alias for Tooltip
-func (swc *SwitchFilterResolvable[T]) TooltipFn(fn func(ctx *ctxdriver.Column) string) *SwitchFilterResolvable[T] {
+func (swc *SwitchFilterResolvable[T]) TooltipFn(fn func(ctx *ctxdriver.Column) (string, error)) *SwitchFilterResolvable[T] {
 	tools.SetFieldValue(&swc.TooltipStr, fn)
 	return swc
 }
@@ -99,7 +99,7 @@ func (swc *SwitchFilterResolvable[T]) Disabled(on ...bool) *SwitchFilterResolvab
 }
 
 // DisabledFn is a callback alias for Disabled
-func (swc *SwitchFilterResolvable[T]) DisabledFn(fn func(ctx *ctxdriver.Column) bool) *SwitchFilterResolvable[T] {
+func (swc *SwitchFilterResolvable[T]) DisabledFn(fn func(ctx *ctxdriver.Column) (bool, error)) *SwitchFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DisabledBool, fn)
 	return swc
 }
@@ -114,7 +114,7 @@ func (swc *SwitchFilterResolvable[T]) Hidden(on ...bool) *SwitchFilterResolvable
 }
 
 // HiddenFn is a callback alias for Hidden
-func (swc *SwitchFilterResolvable[T]) HiddenFn(fn func(ctx *ctxdriver.Column) bool) *SwitchFilterResolvable[T] {
+func (swc *SwitchFilterResolvable[T]) HiddenFn(fn func(ctx *ctxdriver.Column) (bool, error)) *SwitchFilterResolvable[T] {
 	tools.SetFieldValue(&swc.HiddenBool, fn)
 	return swc
 }
@@ -133,10 +133,8 @@ func (swc *SwitchFilterResolvable[T]) DefaultValue(value string) *SwitchFilterRe
 }
 
 // DefaultValueFn is a callback alias for DefaultValue, resolved for each request
-func (swc *SwitchFilterResolvable[T]) DefaultValueFn(fn func(ctx *ctxdriver.Column) string) *SwitchFilterResolvable[T] {
-	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, func(ctx *ctxdriver.Column) []string {
-		return []string{fn(ctx)}
-	})
+func (swc *SwitchFilterResolvable[T]) DefaultValueFn(fn func(ctx *ctxdriver.Column) (string, error)) *SwitchFilterResolvable[T] {
+	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, tools.MapFn(fn, func(value string) []string { return []string{value} }))
 	return swc
 }
 
@@ -147,7 +145,7 @@ func (swc *SwitchFilterResolvable[T]) DefaultValueArr(value []string) *SwitchFil
 }
 
 // DefaultValueArrFn is a callback alias for DefaultValueArr, resolved for each request
-func (swc *SwitchFilterResolvable[T]) DefaultValueArrFn(fn func(ctx *ctxdriver.Column) []string) *SwitchFilterResolvable[T] {
+func (swc *SwitchFilterResolvable[T]) DefaultValueArrFn(fn func(ctx *ctxdriver.Column) ([]string, error)) *SwitchFilterResolvable[T] {
 	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, fn)
 	return swc
 }

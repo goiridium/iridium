@@ -46,10 +46,10 @@ func (tfc *TabFilterResolvable[T]) Tabs(tabs []collections.Pair[string, string])
 }
 
 // TabsFn is a per-request callback alias for Tabs.
-func (tfc *TabFilterResolvable[T]) TabsFn(fn func(ctx *ctxdriver.Column) []collections.Pair[string, string]) *TabFilterResolvable[T] {
-	tools.SetFieldValue(&tfc.TabsMap, func(ctx *ctxdriver.Column) collections.IOrderedMap[string, string] {
-		return collections.NewOrderedMapFromPairs(fn(ctx))
-	})
+func (tfc *TabFilterResolvable[T]) TabsFn(fn func(ctx *ctxdriver.Column) ([]collections.Pair[string, string], error)) *TabFilterResolvable[T] {
+	tools.SetFieldValue(&tfc.TabsMap, tools.MapFn(fn, func(pairs []collections.Pair[string, string]) collections.IOrderedMap[string, string] {
+		return collections.NewOrderedMapFromPairs(pairs)
+	}))
 	return tfc
 }
 
@@ -60,7 +60,7 @@ func (tfc *TabFilterResolvable[T]) TabsAttributes(attr map[string]templ.Attribut
 }
 
 // TabsAttributesFn is a callback alias for TabsAttributes
-func (tfc *TabFilterResolvable[T]) TabsAttributesFn(fn func(ctx *ctxdriver.Column) map[string]templ.Attributes) *TabFilterResolvable[T] {
+func (tfc *TabFilterResolvable[T]) TabsAttributesFn(fn func(ctx *ctxdriver.Column) (map[string]templ.Attributes, error)) *TabFilterResolvable[T] {
 	tools.SetFieldValue(&tfc.TabsAttributeMap, fn)
 	return tfc
 }
@@ -70,10 +70,8 @@ func (tfc *TabFilterResolvable[T]) TabsShortcuts(shortcutsByTab map[string]strin
 	return tfc
 }
 
-func (tfc *TabFilterResolvable[T]) TabsShortcutsFn(fn func(ctx *ctxdriver.Column) map[string]string) *TabFilterResolvable[T] {
-	tools.SetFieldValue(&tfc.TabsShortcutMap, func(ctx *ctxdriver.Column) map[string]*shortcuts.Shortcut {
-		return buildTabShortcuts(fn(ctx))
-	})
+func (tfc *TabFilterResolvable[T]) TabsShortcutsFn(fn func(ctx *ctxdriver.Column) (map[string]string, error)) *TabFilterResolvable[T] {
+	tools.SetFieldValue(&tfc.TabsShortcutMap, tools.MapFn(fn, buildTabShortcuts))
 	return tfc
 }
 
@@ -112,7 +110,7 @@ func (tfc *TabFilterResolvable[T]) Multiple() *TabFilterResolvable[T] {
 }
 
 // MultipleFn controls multiple selection for the current request.
-func (tfc *TabFilterResolvable[T]) MultipleFn(fn func(ctx *ctxdriver.Column) bool) *TabFilterResolvable[T] {
+func (tfc *TabFilterResolvable[T]) MultipleFn(fn func(ctx *ctxdriver.Column) (bool, error)) *TabFilterResolvable[T] {
 	tools.SetFieldValue(&tfc.MultipleBool, fn)
 	return tfc
 }
@@ -163,7 +161,7 @@ func (tfc *TabFilterResolvable[T]) Label(label string) *TabFilterResolvable[T] {
 }
 
 // LabelFn is a callback alias for Label.
-func (tfc *TabFilterResolvable[T]) LabelFn(fn func(ctx *ctxdriver.Column) string) *TabFilterResolvable[T] {
+func (tfc *TabFilterResolvable[T]) LabelFn(fn func(ctx *ctxdriver.Column) (string, error)) *TabFilterResolvable[T] {
 	tools.SetFieldValue(&tfc.LabelStr, fn)
 	tfc.labelShown = true
 	return tfc
@@ -177,7 +175,7 @@ func (tfc *TabFilterResolvable[T]) Disabled(on ...bool) *TabFilterResolvable[T] 
 }
 
 // DisabledFn is a callback alias for Disabled.
-func (tfc *TabFilterResolvable[T]) DisabledFn(fn func(ctx *ctxdriver.Column) bool) *TabFilterResolvable[T] {
+func (tfc *TabFilterResolvable[T]) DisabledFn(fn func(ctx *ctxdriver.Column) (bool, error)) *TabFilterResolvable[T] {
 	tools.SetFieldValue(&tfc.DisabledBool, fn)
 	return tfc
 }
@@ -190,8 +188,8 @@ func (tfc *TabFilterResolvable[T]) Attributes(attrs templ.Attributes) *TabFilter
 }
 
 // AttributesFn is a callback alias for Attributes.
-func (tfc *TabFilterResolvable[T]) AttributesFn(fn func(ctx *ctxdriver.Column) templ.Attributes) *TabFilterResolvable[T] {
-	tools.SetFieldValue(&tfc.AttributesMap, func(ctx *ctxdriver.Column) map[string]any { return fn(ctx) })
+func (tfc *TabFilterResolvable[T]) AttributesFn(fn func(ctx *ctxdriver.Column) (templ.Attributes, error)) *TabFilterResolvable[T] {
+	tools.SetFieldValue(&tfc.AttributesMap, tools.MapFn(fn, func(attributes templ.Attributes) map[string]any { return attributes }))
 	return tfc
 }
 
@@ -220,7 +218,7 @@ func (tfc *TabFilterResolvable[T]) Hidden(on ...bool) *TabFilterResolvable[T] {
 }
 
 // HiddenFn is a callback alias for Hidden
-func (tfc *TabFilterResolvable[T]) HiddenFn(fn func(ctx *ctxdriver.Column) bool) *TabFilterResolvable[T] {
+func (tfc *TabFilterResolvable[T]) HiddenFn(fn func(ctx *ctxdriver.Column) (bool, error)) *TabFilterResolvable[T] {
 	tools.SetFieldValue(&tfc.HiddenBool, fn)
 	return tfc
 }

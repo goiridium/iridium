@@ -430,7 +430,9 @@ Table(d).
   click does: `ClickRecordPage`, `ClickModalForm`, `DoubleClickModalForm`, `ClickToSelect`,
   `RightClickContextMenu`.
 - Callbacks get typed contexts: a table's own (`TitleFn`, `EmptyMessageFn`) a `*ctxdriver.Table`, a column's or
-  filter's a `*ctxdriver.Column`. A row action's `ctx.Model` is never nil; bulk actions get `ctx.Models`; header
+  filter's a `*ctxdriver.Column`, a cell's (`StateFn`, `CellTooltipFn`) a `TableCellContext`. Each returns an error
+  after its value (`StateFn(func(value string, ctx TableCellContext) (string, error))`), which fails the request as
+  a form field callback's does. A row action's `ctx.Model` is never nil; bulk actions get `ctx.Models`; header
   actions get the table's search, filters and sort in `ctx.TableRequest`.
 
 ### Forms

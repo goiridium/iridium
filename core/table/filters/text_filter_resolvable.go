@@ -218,7 +218,7 @@ func (swc *TextFilterResolvable[T]) Label(label string) *TextFilterResolvable[T]
 }
 
 // LabelFn is a callback alias for Label
-func (swc *TextFilterResolvable[T]) LabelFn(fn func(ctx *ctxdriver.Column) string) *TextFilterResolvable[T] {
+func (swc *TextFilterResolvable[T]) LabelFn(fn func(ctx *ctxdriver.Column) (string, error)) *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.LabelStr, fn)
 	return swc
 }
@@ -236,7 +236,7 @@ func (swc *TextFilterResolvable[T]) Description(des string) *TextFilterResolvabl
 }
 
 // DescriptionFn is a callback alias for Description
-func (swc *TextFilterResolvable[T]) DescriptionFn(fn func(ctx *ctxdriver.Column) string) *TextFilterResolvable[T] {
+func (swc *TextFilterResolvable[T]) DescriptionFn(fn func(ctx *ctxdriver.Column) (string, error)) *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DescriptionStr, fn)
 	return swc
 }
@@ -248,7 +248,7 @@ func (swc *TextFilterResolvable[T]) Tooltip(tip string) *TextFilterResolvable[T]
 }
 
 // TooltipFn is a callback alias for Tooltip
-func (swc *TextFilterResolvable[T]) TooltipFn(fn func(ctx *ctxdriver.Column) string) *TextFilterResolvable[T] {
+func (swc *TextFilterResolvable[T]) TooltipFn(fn func(ctx *ctxdriver.Column) (string, error)) *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.TooltipStr, fn)
 	return swc
 }
@@ -262,7 +262,7 @@ func (swc *TextFilterResolvable[T]) Disabled(on ...bool) *TextFilterResolvable[T
 }
 
 // DisabledFn is a callback alias for Disabled
-func (swc *TextFilterResolvable[T]) DisabledFn(fn func(ctx *ctxdriver.Column) bool) *TextFilterResolvable[T] {
+func (swc *TextFilterResolvable[T]) DisabledFn(fn func(ctx *ctxdriver.Column) (bool, error)) *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DisabledBool, fn)
 	return swc
 }
@@ -277,7 +277,7 @@ func (swc *TextFilterResolvable[T]) Hidden(on ...bool) *TextFilterResolvable[T] 
 }
 
 // HiddenFn is a callback alias for Hidden
-func (swc *TextFilterResolvable[T]) HiddenFn(fn func(ctx *ctxdriver.Column) bool) *TextFilterResolvable[T] {
+func (swc *TextFilterResolvable[T]) HiddenFn(fn func(ctx *ctxdriver.Column) (bool, error)) *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.HiddenBool, fn)
 	return swc
 }
@@ -296,10 +296,8 @@ func (swc *TextFilterResolvable[T]) DefaultValue(value string) *TextFilterResolv
 }
 
 // DefaultValueFn is a callback alias for DefaultValue, resolved for each request
-func (swc *TextFilterResolvable[T]) DefaultValueFn(fn func(ctx *ctxdriver.Column) string) *TextFilterResolvable[T] {
-	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, func(ctx *ctxdriver.Column) []string {
-		return []string{fn(ctx)}
-	})
+func (swc *TextFilterResolvable[T]) DefaultValueFn(fn func(ctx *ctxdriver.Column) (string, error)) *TextFilterResolvable[T] {
+	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, tools.MapFn(fn, func(value string) []string { return []string{value} }))
 	return swc
 }
 
@@ -310,7 +308,7 @@ func (swc *TextFilterResolvable[T]) DefaultValueArr(value []string) *TextFilterR
 }
 
 // DefaultValueArrFn is a callback alias for DefaultValueArr, resolved for each request
-func (swc *TextFilterResolvable[T]) DefaultValueArrFn(fn func(ctx *ctxdriver.Column) []string) *TextFilterResolvable[T] {
+func (swc *TextFilterResolvable[T]) DefaultValueArrFn(fn func(ctx *ctxdriver.Column) ([]string, error)) *TextFilterResolvable[T] {
 	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, fn)
 	return swc
 }

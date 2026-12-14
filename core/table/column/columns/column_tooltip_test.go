@@ -21,11 +21,11 @@ func TestColumnTooltipResolvesAndPreservesBuilderChaining(t *testing.T) {
 func TestColumnTooltipFnReceivesColumnContext(t *testing.T) {
 	ctx := &ctxdriver.Column{}
 	column := columns.NewText[inlineSelectModel]("Status").
-		TooltipFn(func(received *ctxdriver.Column) string {
+		TooltipFn(func(received *ctxdriver.Column) (string, error) {
 			if received != ctx {
 				t.Fatal("expected the resolved column context")
 			}
-			return "Dynamic tooltip"
+			return "Dynamic tooltip", nil
 		})
 
 	if got := column.Resolve(ctx).GetTooltip(); got != "Dynamic tooltip" {

@@ -14,8 +14,8 @@ import (
 func TestCellTooltipFnResolvesForEachCell(t *testing.T) {
 	model := inlineSelectModel{ID: 7, Status: "delayed"}
 	column := columns.NewText[inlineSelectModel]("Status").
-		CellTooltipFn(func(ctx *ctxdriver.TableCell[inlineSelectModel]) string {
-			return ctx.Model.Status + ": " + ctx.Value
+		CellTooltipFn(func(ctx *ctxdriver.TableCell[inlineSelectModel]) (string, error) {
+			return ctx.Model.Status + ": " + ctx.Value, nil
 		}).
 		Sortable()
 	concrete := column.Resolve(&ctxdriver.Column{})
@@ -53,7 +53,7 @@ func TestCellTooltipRendersTeleportedAndEscaped(t *testing.T) {
 
 func TestEmptyCellTooltipDoesNotRenderTooltipMarkup(t *testing.T) {
 	column := columns.NewText[inlineSelectModel]("Status").
-		CellTooltipFn(func(_ *ctxdriver.TableCell[inlineSelectModel]) string { return "" })
+		CellTooltipFn(func(_ *ctxdriver.TableCell[inlineSelectModel]) (string, error) { return "", nil })
 	instance := column.Resolve(&ctxdriver.Column{}).Resolve(&ctxdriver.TableCell[inlineSelectModel]{Value: "Ready"})
 	var rendered bytes.Buffer
 

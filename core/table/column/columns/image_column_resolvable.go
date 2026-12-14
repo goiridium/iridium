@@ -29,7 +29,7 @@ func (icr *ImageColumnResolvable[T]) Path(path string) *ImageColumnResolvable[T]
 	return icr
 }
 
-func (icr *ImageColumnResolvable[T]) PathFn(fn func(ctx *ctxdriver.TableCell[T]) string) *ImageColumnResolvable[T] {
+func (icr *ImageColumnResolvable[T]) PathFn(fn func(ctx *ctxdriver.TableCell[T]) (string, error)) *ImageColumnResolvable[T] {
 	tools.SetFieldValue(&icr.PathStr, fn)
 	return icr
 }
@@ -39,7 +39,7 @@ func (icr *ImageColumnResolvable[T]) AltPath(path string) *ImageColumnResolvable
 	return icr
 }
 
-func (icr *ImageColumnResolvable[T]) AltPathFn(fn func(ctx *ctxdriver.TableCell[T]) string) *ImageColumnResolvable[T] {
+func (icr *ImageColumnResolvable[T]) AltPathFn(fn func(ctx *ctxdriver.TableCell[T]) (string, error)) *ImageColumnResolvable[T] {
 	tools.SetFieldValue(&icr.AltPathStr, fn)
 	return icr
 }
@@ -49,7 +49,7 @@ func (icr *ImageColumnResolvable[T]) Rounded(on ...bool) *ImageColumnResolvable[
 	return icr
 }
 
-func (icr *ImageColumnResolvable[T]) RoundedFn(fn func(ctx *ctxdriver.TableCell[T]) bool) *ImageColumnResolvable[T] {
+func (icr *ImageColumnResolvable[T]) RoundedFn(fn func(ctx *ctxdriver.TableCell[T]) (bool, error)) *ImageColumnResolvable[T] {
 	tools.SetFieldValue(&icr.RoundedBool, fn)
 	return icr
 }
@@ -74,15 +74,15 @@ func (tcr *ImageColumnResolvable[T]) State(value string) *ImageColumnResolvable[
 
 // StateFn allows you to modify the original state of this column's cell's value.
 // For example, you can use this to apply a dynamic value based on the current request, or the current model instance for this row.
-func (tcr *ImageColumnResolvable[T]) StateFn(fn func(value string, ctx *ctxdriver.TableCell[T]) string) *ImageColumnResolvable[T] {
-	tcr.StateCallbackFn = fn
+func (tcr *ImageColumnResolvable[T]) StateFn(fn func(value string, ctx *ctxdriver.TableCell[T]) (string, error)) *ImageColumnResolvable[T] {
+	tcr.StateCallbackFn = column.StateCallback("StateFn", fn)
 	return tcr
 }
 
 // StateFnAs is StateFn for a value read as the type S its callback names: a time.Time for a time, an int for a
 // count. A value that doesn't read as an S is shown as it is.
-func (tcr *ImageColumnResolvable[T]) StateFnAs[S column.StateValue](fn func(value S, ctx *ctxdriver.TableCell[T]) string) *ImageColumnResolvable[T] {
-	tcr.StateCallbackFn = column.TypedState(fn)
+func (tcr *ImageColumnResolvable[T]) StateFnAs[S column.StateValue](fn func(value S, ctx *ctxdriver.TableCell[T]) (string, error)) *ImageColumnResolvable[T] {
+	tcr.StateCallbackFn = column.StateCallback("StateFnAs", column.TypedState(fn))
 	return tcr
 }
 
@@ -102,7 +102,7 @@ func (tcr *ImageColumnResolvable[T]) ComponentAttributes(attrs templ.Attributes)
 }
 
 // ComponentAttributesFn is a callback alias for ComponentAttributes
-func (tcr *ImageColumnResolvable[T]) ComponentAttributesFn(fn func(ctx *ctxdriver.TableCell[T]) templ.Attributes) *ImageColumnResolvable[T] {
+func (tcr *ImageColumnResolvable[T]) ComponentAttributesFn(fn func(ctx *ctxdriver.TableCell[T]) (templ.Attributes, error)) *ImageColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.ComponentAttributeMap, fn)
 	return tcr
 }
@@ -115,7 +115,7 @@ func (tcr *ImageColumnResolvable[T]) CellAttributes(attrs templ.Attributes) *Ima
 
 // CellAttributesFn allows you to modify the original attributes of this column's cell. This can be done on a cell-by-cell basis for this column.
 // For example, you can use this to apply a dynamic class based on the current request, or the current model instance for this row.
-func (tcr *ImageColumnResolvable[T]) CellAttributesFn(fn func(ctx *ctxdriver.TableCell[T]) templ.Attributes) *ImageColumnResolvable[T] {
+func (tcr *ImageColumnResolvable[T]) CellAttributesFn(fn func(ctx *ctxdriver.TableCell[T]) (templ.Attributes, error)) *ImageColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.CellAttributesMap, fn)
 	return tcr
 }
@@ -127,7 +127,7 @@ func (tcr *ImageColumnResolvable[T]) CellTooltip(tooltip string) *ImageColumnRes
 }
 
 // CellTooltipFn resolves explanatory text for each cell in this column.
-func (tcr *ImageColumnResolvable[T]) CellTooltipFn(fn func(ctx *ctxdriver.TableCell[T]) string) *ImageColumnResolvable[T] {
+func (tcr *ImageColumnResolvable[T]) CellTooltipFn(fn func(ctx *ctxdriver.TableCell[T]) (string, error)) *ImageColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.CellTooltipStr, fn)
 	return tcr
 }
@@ -145,7 +145,7 @@ func (tcr *ImageColumnResolvable[T]) Label(label string) *ImageColumnResolvable[
 }
 
 // LabelFn is a callback wrapper for Label
-func (tcr *ImageColumnResolvable[T]) LabelFn(fn func(ctx *ctxdriver.Column) string) *ImageColumnResolvable[T] {
+func (tcr *ImageColumnResolvable[T]) LabelFn(fn func(ctx *ctxdriver.Column) (string, error)) *ImageColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.LabelStr, fn)
 	return tcr
 }
@@ -157,7 +157,7 @@ func (tcr *ImageColumnResolvable[T]) Tooltip(tooltip string) *ImageColumnResolva
 }
 
 // TooltipFn resolves the column header tooltip per request.
-func (tcr *ImageColumnResolvable[T]) TooltipFn(fn func(ctx *ctxdriver.Column) string) *ImageColumnResolvable[T] {
+func (tcr *ImageColumnResolvable[T]) TooltipFn(fn func(ctx *ctxdriver.Column) (string, error)) *ImageColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.TooltipStr, fn)
 	return tcr
 }
@@ -203,7 +203,7 @@ func (tcr *ImageColumnResolvable[T]) Exclude(on ...bool) *ImageColumnResolvable[
 }
 
 // ExcludeFn hides this column server-side when the provided callback returns true.
-func (tcr *ImageColumnResolvable[T]) ExcludeFn(fn func(ctx *ctxdriver.Column) bool) *ImageColumnResolvable[T] {
+func (tcr *ImageColumnResolvable[T]) ExcludeFn(fn func(ctx *ctxdriver.Column) (bool, error)) *ImageColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.HiddenBool, fn)
 	return tcr
 }
@@ -215,10 +215,8 @@ func (tcr *ImageColumnResolvable[T]) Include(on ...bool) *ImageColumnResolvable[
 }
 
 // IncludeFn makes the column visible when the provided callback returns true.
-func (tcr *ImageColumnResolvable[T]) IncludeFn(fn func(ctx *ctxdriver.Column) bool) *ImageColumnResolvable[T] {
-	tools.SetFieldValue(&tcr.HiddenBool, func(ctx *ctxdriver.Column) bool {
-		return !fn(ctx)
-	})
+func (tcr *ImageColumnResolvable[T]) IncludeFn(fn func(ctx *ctxdriver.Column) (bool, error)) *ImageColumnResolvable[T] {
+	tools.SetFieldValue(&tcr.HiddenBool, tools.NotFn(fn))
 	return tcr
 }
 
@@ -230,7 +228,7 @@ func (tcr *ImageColumnResolvable[T]) Sortable(on ...bool) *ImageColumnResolvable
 }
 
 // SortableFn is a callback wrapper for Sortable. You can dynamically make this column sortable based on the current request, or the current model instance for this row for example.
-func (tcr *ImageColumnResolvable[T]) SortableFn(fn func(ctx *ctxdriver.Column) bool) *ImageColumnResolvable[T] {
+func (tcr *ImageColumnResolvable[T]) SortableFn(fn func(ctx *ctxdriver.Column) (bool, error)) *ImageColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.SortableBool, fn)
 	return tcr
 }
@@ -243,7 +241,7 @@ func (tcr *ImageColumnResolvable[T]) Searchable(on ...bool) *ImageColumnResolvab
 }
 
 // SearchableFn is a callback wrapper for Searchable. You can dynamically make this column searchable based on the current request, or the current model instance for this row for example.
-func (tcr *ImageColumnResolvable[T]) SearchableFn(fn func(ctx *ctxdriver.Column) bool) *ImageColumnResolvable[T] {
+func (tcr *ImageColumnResolvable[T]) SearchableFn(fn func(ctx *ctxdriver.Column) (bool, error)) *ImageColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.SearchableBool, fn)
 	return tcr
 }

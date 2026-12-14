@@ -13,11 +13,11 @@ import (
 func TestColumnStateFnAsReadsTheValueAsItsType(t *testing.T) {
 	body := formattedTable(t,
 		columns.NewText[formattedRow]("Paid").
-			StateFnAs(func(paid time.Time, _ *formattedCell) string { return paid.Weekday().String() }),
+			StateFnAs(func(paid time.Time, _ *formattedCell) (string, error) { return paid.Weekday().String(), nil }),
 		columns.NewText[formattedRow]("Quantity").
-			StateFnAs(func(quantity int, _ *formattedCell) string { return strings.Repeat("*", quantity) }),
+			StateFnAs(func(quantity int, _ *formattedCell) (string, error) { return strings.Repeat("*", quantity), nil }),
 		columns.NewText[formattedRow]("Note").
-			StateFnAs(func(count int, _ *formattedCell) string { return "never called" }),
+			StateFnAs(func(count int, _ *formattedCell) (string, error) { return "never called", nil }),
 	)
 	for key, want := range map[string]string{
 		"Paid":     "Monday",

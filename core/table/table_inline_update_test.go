@@ -36,7 +36,7 @@ func TestInlineUpdateOfAnExcludedColumnIsNotFound(t *testing.T) {
 				ID("events").
 				Columns(columns.NewSelect[renderedTableModel]("Status").
 					Options([]collections.Pair[string, string]{{Key: "open", Value: "Open"}, {Key: "closed", Value: "Closed"}}).
-					ExcludeFn(func(*ctxdriver.Column) bool { return excluded }).
+					ExcludeFn(func(*ctxdriver.Column) (bool, error) { return excluded, nil }).
 					AuthorizeUsing(func(*ctxtable.InlineEdit[renderedTableModel]) bool { return true }).
 					UpdateUsing(func(state string, ctx *ctxtable.InlineEdit[renderedTableModel]) error {
 						updates++

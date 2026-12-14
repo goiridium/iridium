@@ -114,6 +114,15 @@ These stop an app from compiling or starting, or change a default every app hits
   (`return allowed(ctx)`), and a method of the app's own named like a setter whose callback has no error (a
   wrapper). Run it with `-n` to see the list without writing. `ValidateFn` is unchanged: its error is the
   validation message. (Owner request)
+- [ ] **Table callbacks return errors:** the callbacks of a table's, column's and filter's `XFn` setters
+  (`TitleFn`, `PerPageFn`, `RowAttributesFn`, `ClickURLFn`, a column's `LabelFn`, `StateFn`, `StateFnAs`,
+  `CellTooltipFn`, a filter's `OptionsFn`, `DefaultValueFn`, `MinDateFn`, ...) and `ViewHookFn` return an error
+  after their value, as a form field's do, and an error fails the request the same way: the table's routes answer
+  with it (its status, and the cause in development) and send nothing of the table, and a page showing the table
+  answers with the error page. `column.TypedState` takes and returns a callback with an error, and
+  `column.StateCallback` turns one into the state function a driver calls. **Migration:** the rewrite above covers
+  them, `TableCellContext` literals included: run `go run ./internal/cmd/callbackerrors path/to/app` again from
+  this version. (Owner request)
 - [ ] **Go 1.27.2:** Iridium's `go.mod` requires it (DEP3: four HTTP/2 server advisories in 1.27.0 and 1.27.1).
   `go get` raises the app's `go` line; with `GOTOOLCHAIN=local`, update an older toolchain first.
 

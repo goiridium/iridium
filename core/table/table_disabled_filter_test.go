@@ -52,8 +52,8 @@ func TestDisabledFilterIgnoresRequestValues(t *testing.T) {
 // and one without a default applies no filter at all when locked.
 func TestDisabledFnFilterWithoutDefaultAppliesNoFilter(t *testing.T) {
 	definition := disabledFilterTable(filters.NewSelect[renderedTableModel]("Status").
-		DisabledFn(func(ctx *ctxdriver.Column) bool {
-			return ctx.Request.URL.Query().Get("locked") == "1"
+		DisabledFn(func(ctx *ctxdriver.Column) (bool, error) {
+			return ctx.Request.URL.Query().Get("locked") == "1", nil
 		}))
 
 	if got := renderedRowIDs(responseBody(t, serveTable(t, definition, "/events/table/data?locked=1&filter[Status]=pending"))); got != "1,2" {

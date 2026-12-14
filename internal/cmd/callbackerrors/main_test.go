@@ -55,6 +55,66 @@ func TestItRewritesTheCallbacksOfTheSettersThatChanged(t *testing.T) {
 	}
 }
 
+// A table's callbacks are told apart by their contexts too: a column's
+// LabelFn and a cell's StateFnAs, through the alias command's
+// TableCellContext and called with its type argument, changed; a HiddenFn on
+// the table's own context is no setter that did.
+func TestItRewritesTableCallbacksByTheirContexts(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "table.go")
+	if err := os.WriteFile(path, []byte(tableInput), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	tl := newTool()
+	if err := tl.load(dir); err != nil {
+		t.Fatal(err)
+	}
+	var out, errOut bytes.Buffer
+	if code := tl.run(false, &out, &errOut); code != 0 {
+		t.Fatalf("exit %d: %s", code, errOut.String())
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != tableWant {
+		t.Errorf("rewritten:\n%s\nwant:\n%s", got, tableWant)
+	}
+	if !strings.Contains(out.String(), "rewrote 2 callbacks in 1 files; 0 places to fix by hand") {
+		t.Errorf("output:\n%s", out.String())
+	}
+}
+
+const tableInput = `package app
+
+import (
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/table/column/columns"
+)
+
+func table() {
+	columns.NewText[Order]("Total").
+		LabelFn(func(ctx *ctxdriver.Column) string { return "Total" }).
+		StateFnAs[int](func(total int, ctx TableCellContext) string { return "" }).
+		HiddenFn(func(ctx *ctxdriver.Table) bool { return false })
+}
+`
+
+const tableWant = `package app
+
+import (
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/table/column/columns"
+)
+
+func table() {
+	columns.NewText[Order]("Total").
+		LabelFn(func(ctx *ctxdriver.Column) (string, error) { return "Total", nil }).
+		StateFnAs[int](func(total int, ctx TableCellContext) (string, error) { return "", nil }).
+		HiddenFn(func(ctx *ctxdriver.Table) bool { return false })
+}
+`
+
 const fixtureInput = `package app
 
 import (
