@@ -62,7 +62,6 @@ type formHooks struct {
 	MutateStateBeforeValidation func(ctx any) error
 	MutateStateBeforeFill       func(ctx any) error
 	AfterFill                   func(ctx any) error
-	Validate                    func(ctx any) error
 	BeforeAction                func(ctx any) error
 	Action                      func(ctx any) error
 	AfterAction                 func(ctx any) error
@@ -102,7 +101,6 @@ func eraseHooks[T core.Model](hooks *FormLifecycleHooks[T]) *formHooks {
 		MutateStateBeforeValidation: eraseHook(hooks.MutateStateBeforeValidation),
 		MutateStateBeforeFill:       eraseHook(hooks.MutateStateBeforeFill),
 		AfterFill:                   eraseHook(hooks.AfterFill),
-		Validate:                    eraseHook(hooks.Validate),
 		BeforeAction:                eraseHook(hooks.BeforeAction),
 		Action:                      eraseHook(hooks.Action),
 		AfterAction:                 eraseHook(hooks.AfterAction),

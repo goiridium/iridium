@@ -337,16 +337,6 @@ func (fd *FormDefinitionResolvable[T]) MutateStateBeforeValidation(fn func(ctx *
 	return fd
 }
 
-// Validate checks the whole submitted form after each field's own rules have
-// passed, and before BeforeAction and Action: for rules that span fields, or
-// that another library holds. Return FieldErrors to show messages on fields
-// ("Items[0].Name" for a repeater row's); any other error aborts the write
-// as BeforeAction's does. It runs on submits only, never on live requests.
-func (fd *FormDefinitionResolvable[T]) Validate(fn func(ctx *ctxform.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
-	fd.FormHooksArr.Validate = fn
-	return fd
-}
-
 // BeforeAction runs after validation has succeeded but before Action. Returning
 // an error aborts the write.
 func (fd *FormDefinitionResolvable[T]) BeforeAction(fn func(ctx *ctxform.FormSubmit[T]) error) *FormDefinitionResolvable[T] {
