@@ -7,7 +7,6 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/logger"
-	"github.com/goiridium/iridium/i18n"
 )
 
 // ValidationError is a rule's refusal. Its message is written for the user,
@@ -85,7 +84,7 @@ func (cr *CustomRule[M]) Validate(ctx ctxrules.ICtxRule, value []string) error {
 	fieldCtx, ok := ctx.(*ctxform.Field[M])
 	if !ok {
 		logger.Assert("custom rule for %s ran with a %T context; attach it to a field of a form over %[1]s", reflect.TypeFor[M](), ctx)
-		return NewValidationError(i18n.T(ctx, "validation.general"))
+		return NewValidationError(Message(ctx, "validation.general"))
 	}
 	if cr.ValueValidationCallback != nil {
 		if err := cr.ValueValidationCallback(fieldCtx, value); err != nil {
@@ -95,7 +94,7 @@ func (cr *CustomRule[M]) Validate(ctx ctxrules.ICtxRule, value []string) error {
 	}
 	if cr.ValidationCallback == nil {
 		logger.Assert("custom rule for %s has no validation callback", reflect.TypeFor[M]())
-		return NewValidationError(i18n.T(ctx, "validation.general"))
+		return NewValidationError(Message(ctx, "validation.general"))
 	}
 	if err := cr.ValidationCallback(fieldCtx); err != nil {
 		return err

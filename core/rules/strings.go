@@ -14,7 +14,6 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/logger"
-	"github.com/goiridium/iridium/i18n"
 )
 
 // Alpha fails if any non-empty value contains a character that is not a letter (a-z, A-Z).
@@ -28,7 +27,7 @@ func Alpha() *Rule {
 				if strings.IndexFunc(s, func(c rune) bool {
 					return !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))
 				}) != -1 {
-					return NewValidationError(i18n.T(ctx, "validation.alpha"))
+					return NewValidationError(Message(ctx, "validation.alpha"))
 				}
 			}
 			return nil
@@ -50,7 +49,7 @@ func AlphaNumeric() *Rule {
 				if strings.IndexFunc(s, func(c rune) bool {
 					return !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))
 				}) != -1 {
-					return NewValidationError(i18n.T(ctx, "validation.alpha_numeric"))
+					return NewValidationError(Message(ctx, "validation.alpha_numeric"))
 				}
 			}
 			return nil
@@ -74,7 +73,7 @@ func AlphaDash() *Rule {
 				if strings.IndexFunc(s, func(c rune) bool {
 					return !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_')
 				}) != -1 {
-					return NewValidationError(i18n.T(ctx, "validation.alpha_dash"))
+					return NewValidationError(Message(ctx, "validation.alpha_dash"))
 				}
 			}
 			return nil
@@ -164,9 +163,9 @@ func regexValidation(ctx ctxrules.ICtxRule, value []string, re *regexp.Regexp, c
 		}
 		if compileErr != nil || re.MatchString(s) != want {
 			if want {
-				return NewValidationError(i18n.T(ctx, "validation.regex"))
+				return NewValidationError(Message(ctx, "validation.regex"))
 			}
-			return NewValidationError(i18n.T(ctx, "validation.not_regex"))
+			return NewValidationError(Message(ctx, "validation.not_regex"))
 		}
 	}
 	return nil
@@ -179,7 +178,7 @@ func Ascii() *Rule {
 			for _, s := range value {
 				for i := 0; i < len(s); i++ {
 					if s[i] > unicode.MaxASCII {
-						return NewValidationError(i18n.T(ctx, "validation.ascii"))
+						return NewValidationError(Message(ctx, "validation.ascii"))
 					}
 				}
 			}
@@ -197,7 +196,7 @@ func Lowercase() *Rule {
 		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s != strings.ToLower(s) {
-					return NewValidationError(i18n.T(ctx, "validation.lowercase"))
+					return NewValidationError(Message(ctx, "validation.lowercase"))
 				}
 			}
 			return nil
@@ -214,7 +213,7 @@ func Uppercase() *Rule {
 		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, s := range value {
 				if s != strings.ToUpper(s) {
-					return NewValidationError(i18n.T(ctx, "validation.uppercase"))
+					return NewValidationError(Message(ctx, "validation.uppercase"))
 				}
 			}
 			return nil
@@ -241,7 +240,7 @@ func StartsWith(prefixes ...string) *Rule {
 					}
 				}
 				if !matched {
-					return NewValidationError(i18n.T(ctx, "validation.starts_with", summarizeList(prefixes)))
+					return NewValidationError(Message(ctx, "validation.starts_with", summarizeList(prefixes)))
 				}
 			}
 			return nil
@@ -272,7 +271,7 @@ func DoesntStartWith(prefixes ...string) *Rule {
 				}
 				for _, p := range prefixes {
 					if strings.HasPrefix(s, p) {
-						return NewValidationError(i18n.T(ctx, "validation.doesnt_start_with", p))
+						return NewValidationError(Message(ctx, "validation.doesnt_start_with", p))
 					}
 				}
 			}
@@ -310,7 +309,7 @@ func EndsWith(suffixes ...string) *Rule {
 					}
 				}
 				if !matched {
-					return NewValidationError(i18n.T(ctx, "validation.ends_with", summarizeList(suffixes)))
+					return NewValidationError(Message(ctx, "validation.ends_with", summarizeList(suffixes)))
 				}
 			}
 			return nil
@@ -341,7 +340,7 @@ func DoesntEndWith(suffixes ...string) *Rule {
 				}
 				for _, sf := range suffixes {
 					if strings.HasSuffix(s, sf) {
-						return NewValidationError(i18n.T(ctx, "validation.doesnt_end_with", sf))
+						return NewValidationError(Message(ctx, "validation.doesnt_end_with", sf))
 					}
 				}
 			}
@@ -375,7 +374,7 @@ func Email() *Rule {
 					continue
 				}
 				if address, err := mail.ParseAddress(s); err != nil || address.Name != "" || address.Address != s {
-					return NewValidationError(i18n.T(ctx, "validation.email"))
+					return NewValidationError(Message(ctx, "validation.email"))
 				}
 			}
 			return nil
@@ -406,7 +405,7 @@ func URL(schemes ...string) *Rule {
 					continue
 				}
 				if !isAbsoluteURL(s, allowed) {
-					return NewValidationError(i18n.T(ctx, "validation.url"))
+					return NewValidationError(Message(ctx, "validation.url"))
 				}
 			}
 			return nil
@@ -424,7 +423,7 @@ func HexColor() *Rule {
 					continue
 				}
 				if !isHexColor(s) {
-					return NewValidationError(i18n.T(ctx, "validation.hex_color"))
+					return NewValidationError(Message(ctx, "validation.hex_color"))
 				}
 			}
 			return nil
@@ -473,7 +472,7 @@ func In(allowed []string) *Rule {
 					continue
 				}
 				if !set.Contains(v) {
-					return NewValidationError(i18n.T(ctx, "validation.in", summarizeList(allowed)))
+					return NewValidationError(Message(ctx, "validation.in", summarizeList(allowed)))
 				}
 			}
 			return nil
@@ -497,7 +496,7 @@ func InFn(fn func(ctx ctxrules.ICtxRule) (allowed []string, run bool)) *Rule {
 					continue
 				}
 				if !set.Contains(v) {
-					return NewValidationError(i18n.T(ctx, "validation.in", summarizeList(allowed)))
+					return NewValidationError(Message(ctx, "validation.in", summarizeList(allowed)))
 				}
 			}
 			return nil
@@ -515,7 +514,7 @@ func NotIn(disallowed []string) *Rule {
 					continue
 				}
 				if set.Contains(v) {
-					return NewValidationError(i18n.T(ctx, "validation.not_in", summarizeList(disallowed)))
+					return NewValidationError(Message(ctx, "validation.not_in", summarizeList(disallowed)))
 				}
 			}
 			return nil
@@ -538,7 +537,7 @@ func NotInFn(fn func(ctx ctxrules.ICtxRule) (disallowed []string, run bool)) *Ru
 					continue
 				}
 				if set.Contains(v) {
-					return NewValidationError(i18n.T(ctx, "validation.not_in", summarizeList(disallowed)))
+					return NewValidationError(Message(ctx, "validation.not_in", summarizeList(disallowed)))
 				}
 			}
 			return nil
@@ -553,14 +552,14 @@ func Same(other string) *Rule {
 			ov, err := ctx.GetArr(other)
 			if err != nil {
 				logger.Error("Same rule: failed to get the value of field %q: %v", other, err)
-				return NewValidationError(i18n.T(ctx, "validation.general"))
+				return NewValidationError(Message(ctx, "validation.general"))
 			}
 			if len(ov) != len(value) {
-				return NewValidationError(i18n.T(ctx, "validation.same", fieldLabel(ctx, other)))
+				return NewValidationError(Message(ctx, "validation.same", fieldLabel(ctx, other)))
 			}
 			for i := range len(ov) {
 				if ov[i] != value[i] {
-					return NewValidationError(i18n.T(ctx, "validation.same", fieldLabel(ctx, other)))
+					return NewValidationError(Message(ctx, "validation.same", fieldLabel(ctx, other)))
 				}
 			}
 			return nil
@@ -590,7 +589,7 @@ func IPAddress() *Rule {
 					continue
 				}
 				if ip := net.ParseIP(s); ip == nil {
-					return NewValidationError(i18n.T(ctx, "validation.ip_address"))
+					return NewValidationError(Message(ctx, "validation.ip_address"))
 				}
 			}
 			return nil
@@ -610,7 +609,7 @@ func IPAddressWithPort() *Rule {
 					continue
 				}
 				if _, err := netip.ParseAddrPort(s); err != nil {
-					return NewValidationError(i18n.T(ctx, "validation.ip_address_with_port"))
+					return NewValidationError(Message(ctx, "validation.ip_address_with_port"))
 				}
 			}
 			return nil
@@ -633,7 +632,7 @@ func JSON() *Rule {
 				}
 				var js any
 				if err := json.Unmarshal([]byte(s), &js); err != nil {
-					return NewValidationError(i18n.T(ctx, "validation.json"))
+					return NewValidationError(Message(ctx, "validation.json"))
 				}
 			}
 			return nil

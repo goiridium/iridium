@@ -711,6 +711,29 @@ func (r *FileUploadResolvable[T]) AfterStateUpdatedAs[S types.Value](fn func(sta
 	return r
 }
 
+// ValidationMessages words this field's validation messages itself. Each key is the catalogue key of the message it
+// replaces ("validation.required", "validation.max_length", ...: the keys of translations.En), and each message may
+// use the rule's arguments as the catalogue's does (%d, %s, or {0}, {1}), or leave them out. Keys it doesn't list, and
+// empty messages, keep the catalogue's wording, and a custom rule's message is its own unless the rule builds it with
+// rules.Message. Calling it again replaces the map. With config.TranslateText on, the messages are translated as
+// labels are.
+//
+//	fields.NewInput[Product]("SKU").Required().MaxLength(12).ValidationMessages(map[string]string{
+//		"validation.required":   "Every product needs a SKU",
+//		"validation.max_length": "A SKU has at most %d characters",
+//	})
+func (r *FileUploadResolvable[T]) ValidationMessages(messages map[string]string) *FileUploadResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.ValidationMessagesMap, messages)
+	return r
+}
+
+// ValidationMessagesFn is a callback wrapper for ValidationMessages. Its messages are used as they are: translate them
+// with i18n.Text if they need it.
+func (r *FileUploadResolvable[T]) ValidationMessagesFn(messages func(ctx *ctxform.Field[T]) map[string]string) *FileUploadResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.ValidationMessagesMap, messages)
+	return r
+}
+
 // Inline will make your label sit inline with the field input instead of above it.
 func (ir *FileUploadResolvable[T]) Inline(on ...bool) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&ir.InlineBool, len(on) == 0 || on[0])

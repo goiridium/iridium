@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/goiridium/iridium/core/context/ctxrules"
-	"github.com/goiridium/iridium/i18n"
 )
 
 func cmpFloatAll(cmp func(float64) bool, msg func(ctx ctxrules.ICtxRule) string) *Rule {
@@ -19,7 +18,7 @@ func cmpFloatAll(cmp func(float64) bool, msg func(ctx ctxrules.ICtxRule) string)
 				}
 				n, err := parseFiniteFloat(s)
 				if err != nil {
-					return NewValidationError(i18n.T(ctx, "validation.numeric"))
+					return NewValidationError(Message(ctx, "validation.numeric"))
 				}
 				if !cmp(n) {
 					return NewValidationError(msg(ctx))

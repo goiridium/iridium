@@ -1630,6 +1630,11 @@ func (flm *formLifecycle) RunFileUploadLifecycle(fileUploader *fields.FileUpload
 	// this draft may store a file between the check and this one's store.
 	defer lockDraftUploads(owner)()
 	fctx := flm.createFieldLevelContext(targetedFieldNode)
+	// The field resolved on another context: its limits word their
+	// refusals as the field does (ValidationMessages) on this one too.
+	if setter, ok := fctx.(interface{ SetValidationMessages(map[string]string) }); ok {
+		setter.SetValidationMessages(fileUploader.ValidationMessagesMap)
+	}
 	passed, err := fileUploader.Validate(fctx.(ctxrules.ICtxRule), metaFiles, owner)
 	if err != nil {
 		return "", err

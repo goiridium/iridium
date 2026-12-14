@@ -266,6 +266,20 @@ func (cr *CustomResolvable[T]) LiveFn(value func(ctx *ctxform.Field[T]) bool) *C
 	return cr
 }
 
+// ValidationMessages words this field's validation messages itself, by the catalogue key of the message each
+// replaces ("validation.required", ...), as InputResolvable.ValidationMessages does. Calling it again replaces the
+// map.
+func (cr *CustomResolvable[T]) ValidationMessages(messages map[string]string) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.ValidationMessagesMap, messages)
+	return cr
+}
+
+// ValidationMessagesFn is the callback variant of ValidationMessages. Its messages are used as they are.
+func (cr *CustomResolvable[T]) ValidationMessagesFn(messages func(ctx *ctxform.Field[T]) map[string]string) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.ValidationMessagesMap, messages)
+	return cr
+}
+
 // Broadcast emits client-side field-change events for this field.
 func (cr *CustomResolvable[T]) Broadcast(on ...bool) *CustomResolvable[T] {
 	tools.SetFieldValue(&cr.BroadcastBool, len(on) == 0 || on[0])

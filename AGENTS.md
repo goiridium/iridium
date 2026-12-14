@@ -467,8 +467,18 @@ Form(d).
   `SchemaColumnsFixed(n)` and `ColumnSpan...` set the grid.
 - **Validation**: field builders (`Required`, `MinLength`, `Email`, `MinValue`, ...), `Rules(rules.X(...))` and
   `ValidateFn`. Every rule runs on the server. A rule reads other fields with `ctx.Get("Field")`, or typed with
-  `ctxrules.Value(ctx, "Field", reflect.TypeFor[int]())` when the type is only known at run time; it never gets
-  the form's model, which can't hold input that hasn't passed its rules.
+  `ctxrules.Value(ctx, "Field", reflect.TypeFor[int]())` when the type is only known at run time; it never gets the
+  form's model, which can't hold input that hasn't passed its rules. `ValidationMessages` words a field's messages
+  itself, by the message's catalogue key; a message may keep the rule's argument (`%d`) or leave it out, and keys it
+  doesn't list keep the catalogue's wording. A custom rule that builds its message with `rules.Message(ctx, key,
+  args...)` can be reworded the same way.
+
+  ```go
+  FormInput("SKU").Required().MaxLength(12).ValidationMessages(map[string]string{
+  	"validation.required":   "Every product needs a SKU",
+  	"validation.max_length": "A SKU has at most %d characters",
+  })
+  ```
 - **A related record** (a review's book): a select on the foreign key, with the other model's records as options
   keyed by ID as a string; the value is saved into the `uint` field.
 

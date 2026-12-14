@@ -13,6 +13,10 @@ type BaseFormFieldConcrete struct {
 	LiveOnBlurBool bool
 	DebounceMsInt  uint
 	SlugResolver   routes.SlugResolver
+	// ValidationMessagesMap is the field's own wording for validation
+	// messages, by catalogue key (ValidationMessages), for rules that run
+	// on a context the field did not resolve on, such as an upload's.
+	ValidationMessagesMap map[string]string
 }
 
 func NewBaseFormFieldConcrete(name string) *BaseFormFieldConcrete {

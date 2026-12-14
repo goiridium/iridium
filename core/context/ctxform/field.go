@@ -3,6 +3,7 @@ package ctxform
 import (
 	"errors"
 	"reflect"
+	"strings"
 	"time"
 
 	"github.com/goiridium/iridium/core"
@@ -63,6 +64,16 @@ type Field[M core.Model] struct {
 	// PendingFailuresFn returns the messages recorded via Fail for this field so
 	// far. The validation runner merges these into the field's result.
 	PendingFailuresFn func() []string
+
+	// fieldMessages is the field's own wording for validation messages.
+	fieldMessages
+}
+
+// fieldMessages is a field's own wording for validation messages, by
+// catalogue key (its ValidationMessages), set as the field resolves. It is
+// not generic, so every model's Field shares its methods.
+type fieldMessages struct {
+	messages map[string]string
 }
 
 func ParseState[V types.Value, M core.Model](ctx *Field[M], state []string) (V, error) {
@@ -171,6 +182,25 @@ func (ctx *Field[M]) FieldLabel(path string) (string, bool) {
 		return "", false
 	}
 	return ctx.LabelFn(path)
+}
+
+// SetValidationMessages gives the rules that run on this context the field's
+// own wording for their messages, by catalogue key ("validation.required").
+// A field's resolver calls it with the field's ValidationMessages; nil
+// leaves every message to the catalogue.
+func (m *fieldMessages) SetValidationMessages(messages map[string]string) {
+	m.messages = messages
+}
+
+// ValidationMessage returns the field's own message for a catalogue key (see
+// ctxrules.IValidationMessages and rules.Message). An empty message, or one
+// of only spaces, leaves the catalogue's.
+func (m *fieldMessages) ValidationMessage(key string) (string, bool) {
+	message, ok := m.messages[key]
+	if !ok || strings.TrimSpace(message) == "" {
+		return "", false
+	}
+	return message, true
 }
 
 // GetArr is Get for every value of the field at target.

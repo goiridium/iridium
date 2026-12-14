@@ -69,6 +69,14 @@ type IFieldLabeler interface {
 	FieldLabel(path string) (string, bool)
 }
 
+// IValidationMessages is implemented by rule contexts whose field gives some
+// validation messages its own wording (a form field's ValidationMessages).
+// ValidationMessage returns the field's message for a catalogue key, such as
+// "validation.required", and whether it has one. rules.Message reads it.
+type IValidationMessages interface {
+	ValidationMessage(key string) (string, bool)
+}
+
 // IDateTimeStateParser is implemented by field contexts that can interpret a
 // timezone-free browser value using the field's configured location.
 type IDateTimeStateParser interface {

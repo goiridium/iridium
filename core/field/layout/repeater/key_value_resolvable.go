@@ -196,6 +196,23 @@ func (kv *KeyValueResolvable[T]) ReorderableFn(reorderable func(ctx *ctxform.Fie
 	return kv
 }
 
+// ValidationMessages words the validation messages of every row's key and value inputs itself, by the catalogue key
+// of the message each replaces, as InputResolvable.ValidationMessages does: "validation.duplicate_key" for a key an
+// earlier row already uses, "validation.required" for a missing key, and so on. Calling it again replaces the map.
+func (kv *KeyValueResolvable[T]) ValidationMessages(messages map[string]string) *KeyValueResolvable[T] {
+	kv.keyField.ValidationMessages(messages)
+	kv.valueField.ValidationMessages(messages)
+	return kv
+}
+
+// ValidationMessagesFn is the per-request variant of ValidationMessages. It runs with the context of the row input
+// whose rules need a message, and its messages are used as they are.
+func (kv *KeyValueResolvable[T]) ValidationMessagesFn(messages func(ctx *ctxform.Field[T]) map[string]string) *KeyValueResolvable[T] {
+	kv.keyField.ValidationMessagesFn(messages)
+	kv.valueField.ValidationMessagesFn(messages)
+	return kv
+}
+
 // MaxCount caps the number of rows (100 by default). Once reached, the add
 // button is hidden and the server refuses to add a row. 0 allows none;
 // NoMaxCount lifts the cap.
@@ -308,7 +325,7 @@ func distinctKey[T core.Model](path string, index int) rules.CustomValidationCal
 		}
 		for earlier := range index {
 			if stateKey(state, path, earlier) == own {
-				return rules.NewValidationError(i18n.T(ctx, "validation.duplicate_key"))
+				return rules.NewValidationError(rules.Message(ctx, "validation.duplicate_key"))
 			}
 		}
 		return nil
