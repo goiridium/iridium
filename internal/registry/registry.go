@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/core/callbackerr"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -172,6 +173,9 @@ func RegisterAction[T any, Context ctxbase.CustomContext](path string, fn func(c
 	enforcePtrOrInterface(ctxType, "RegisterAction (Context)")
 
 	mux.HandleFunc(http.MethodPost+" "+path, func(writer http.ResponseWriter, request *http.Request) {
+		// The action's checks run builder callbacks (a HiddenFn): their
+		// errors are recorded for the request.
+		request = callbackerr.Request(request)
 		tracked := &trackedResponseWriter{ResponseWriter: writer}
 		ctx, err := ResolveActionContext[T, Context](tracked, request, v, path)
 		if err != nil {
@@ -180,6 +184,16 @@ func RegisterAction[T any, Context ctxbase.CustomContext](path string, fn func(c
 		}
 
 		if err := fn(ctx); err != nil {
+			report.Failed(request, "action callback", err)
+			if !tracked.headersWritten {
+				i18n.Error(request, writer, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
+			}
+			return
+		}
+		// A builder callback the action's code ran that failed (a component
+		// it rendered) and that nothing answered for: the request failed,
+		// though the callback returned nil.
+		if err := callbackerr.Unanswered(request.Context()); err != nil {
 			report.Failed(request, "action callback", err)
 			if !tracked.headersWritten {
 				i18n.Error(request, writer, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))

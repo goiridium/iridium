@@ -17,9 +17,9 @@
 // its parameters is the context of a setter of that name that changed
 // (*ctxform.Field[M], *ctxdriver.Column, ...), as written or through an
 // alias (an alias package's FieldContext or TableCellContext, a type alias
-// of the app's): an action's LabelFn, which takes another context and hasn't
-// changed, is left as it is. With -n it reports what it would change and
-// writes nothing.
+// of the app's): a rule constructor's callback (rules.InFn's, which takes a
+// ctxrules.ICtxRule), which hasn't changed, is left as it is. With -n it
+// reports what it would change and writes nothing.
 //
 // It lists what it leaves for a hand fix, each with its position:
 //   - a setter given a callback other than a func literal: a named function,
@@ -58,17 +58,22 @@ import (
 type kind int
 
 const (
-	fieldContext      kind = iota + 1 // *ctxform.Field[M]
-	formContext                       // *ctxform.FormSubmit[M]
-	bareContext                       // *ctxbase.Context
-	tableContext                      // *ctxdriver.Table
-	columnContext                     // *ctxdriver.Column
-	cellContext                       // *ctxdriver.TableCell[M]
-	rowContext                        // *ctxdriver.TableRow[M]
-	rowActionContext                  // *ctxtable.TableRowAction[M]
-	pageContext                       // *ctxpanel.PanelPage
-	recordPageContext                 // *ctxpanel.PanelPageRecord[M]
-	widgetContext                     // *ctxwidget.Widget
+	fieldContext        kind = iota + 1 // *ctxform.Field[M]
+	formContext                         // *ctxform.FormSubmit[M]
+	bareContext                         // *ctxbase.Context
+	tableContext                        // *ctxdriver.Table
+	columnContext                       // *ctxdriver.Column
+	cellContext                         // *ctxdriver.TableCell[M]
+	rowContext                          // *ctxdriver.TableRow[M]
+	rowActionContext                    // *ctxtable.TableRowAction[M]
+	pageContext                         // *ctxpanel.PanelPage
+	recordPageContext                   // *ctxpanel.PanelPageRecord[M]
+	widgetContext                       // *ctxwidget.Widget
+	actionContext                       // *ctxaction.Action
+	recordActionContext                 // *ctxaction.RecordActionContext[M]
+	tableActionContext                  // *ctxtable.Table[M]
+	menuContext                         // *ctxpanel.PanelMenu
+	notificationContext                 // *ctxnotification.Action[P]
 )
 
 func (k kind) String() string {
@@ -95,6 +100,16 @@ func (k kind) String() string {
 		return "*ctxpanel.PanelPageRecord"
 	case widgetContext:
 		return "*ctxwidget.Widget"
+	case actionContext:
+		return "*ctxaction.Action"
+	case recordActionContext:
+		return "*ctxaction.RecordActionContext"
+	case tableActionContext:
+		return "*ctxtable.Table"
+	case menuContext:
+		return "*ctxpanel.PanelMenu"
+	case notificationContext:
+		return "*ctxnotification.Action"
 	}
 	return "?"
 }
@@ -193,8 +208,16 @@ var setters = map[kind][]string{
 	rowContext: {
 		"ClickURLFn",
 	},
+	// A table's row setters, its row actions' groups and its click
+	// actions'; their actions' own are actionSetters.
 	rowActionContext: {
-		"RowAttributesFn", "RowBackgroundColorFn",
+		"ClickHiddenFn", "ClickModalDescriptionFn", "ClickModalSubmitLabelFn",
+		"ClickModalTitleFn", "DoubleClickHiddenFn",
+		"DoubleClickModalDescriptionFn", "DoubleClickModalSubmitLabelFn",
+		"DoubleClickModalTitleFn", "HideShortcutFn", "MenuTitleFn",
+		"RowAttributesFn", "RowBackgroundColorFn", "ShortcutFn",
+		"ShowGroupNamesFn", "TriggerDisabledFn", "TriggerIconFn",
+		"TriggerLabelFn", "TriggerSizeFn", "TriggerStyleFn",
 	},
 	// The pages', navigation links' and resources' setters.
 	pageContext: {
@@ -212,6 +235,26 @@ var setters = map[kind][]string{
 	recordPageContext: {
 		"ContentSizeFn", "DescriptionFn", "TitleFn", "VerticalPaddingFn",
 	},
+}
+
+// actionSetters are the setters of actions, menu actions, buttons and menus,
+// which changed on every context Iridium builds them on: actionContexts.
+var actionSetters = []string{
+	"AttributesFn", "AvatarFn", "ConfirmationMessageFn",
+	"ConfirmationTitleFn", "DescriptionFn", "DisabledFn", "GroupNameFn",
+	"HTMLLinkFn", "HiddenFn", "HideShortcutFn", "IconFn", "LabelFn",
+	"ModalDescriptionFn", "ModalSubmitLabelFn", "ModalTitleFn",
+	"OffsetPxFn", "PositionFn", "RequiresConfirmationFn", "ShortcutFn",
+	"ShowGroupNamesFn", "SizeFn", "StyleFn", "TitleFn", "TooltipFn",
+	"URLFn",
+}
+
+// actionContexts are the contexts actions, buttons and menus are built on: a
+// page's header actions, a record page's, a table's header, bulk and row
+// actions, the user menu's, a notification's.
+var actionContexts = []kind{
+	actionContext, recordActionContext, pageContext, recordPageContext,
+	tableActionContext, rowActionContext, menuContext, notificationContext,
 }
 
 // contextAliases are the aliases of a callback context that code generated
@@ -274,13 +317,19 @@ func newTool() *tool {
 		aliases: map[string]ctxType{},
 		clashes: map[string]bool{},
 	}
-	for k, names := range setters {
+	add := func(k kind, names []string) {
 		for _, name := range names {
 			if t.byName[name] == nil {
 				t.byName[name] = map[kind]bool{}
 			}
 			t.byName[name][k] = true
 		}
+	}
+	for k, names := range setters {
+		add(k, names)
+	}
+	for _, k := range actionContexts {
+		add(k, actionSetters)
 	}
 	for name, ct := range contextAliases {
 		t.aliases[name] = ct
@@ -426,6 +475,16 @@ func contextStruct(importPath, name string) (kind, bool) {
 		return recordPageContext, true
 	case strings.HasSuffix(importPath, "/core/context/ctxwidget") && name == "Widget":
 		return widgetContext, true
+	case strings.HasSuffix(importPath, "/core/context/ctxaction") && name == "Action":
+		return actionContext, true
+	case strings.HasSuffix(importPath, "/core/context/ctxaction") && name == "RecordActionContext":
+		return recordActionContext, true
+	case strings.HasSuffix(importPath, "/core/context/ctxtable") && name == "Table":
+		return tableActionContext, true
+	case strings.HasSuffix(importPath, "/core/context/ctxpanel") && name == "PanelMenu":
+		return menuContext, true
+	case strings.HasSuffix(importPath, "/core/context/ctxnotification") && name == "Action":
+		return notificationContext, true
 	}
 	return 0, false
 }

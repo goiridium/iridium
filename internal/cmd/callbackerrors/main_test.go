@@ -85,6 +85,73 @@ func TestItRewritesTableCallbacksByTheirContexts(t *testing.T) {
 	}
 }
 
+// An action's, button's and menu's callbacks changed on every context they
+// are built on: a header action's, the user menu's, a table's click and bulk
+// actions'. A HiddenFn on a table's own context still is no setter that did.
+func TestItRewritesActionCallbacksOnEveryContext(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "actions.go")
+	if err := os.WriteFile(path, []byte(actionInput), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	tl := newTool()
+	if err := tl.load(dir); err != nil {
+		t.Fatal(err)
+	}
+	var out, errOut bytes.Buffer
+	if code := tl.run(false, &out, &errOut); code != 0 {
+		t.Fatalf("exit %d: %s", code, errOut.String())
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != actionWant {
+		t.Errorf("rewritten:\n%s\nwant:\n%s", got, actionWant)
+	}
+	if !strings.Contains(out.String(), "rewrote 4 callbacks in 1 files; 0 places to fix by hand") {
+		t.Errorf("output:\n%s", out.String())
+	}
+}
+
+const actionInput = `package app
+
+import (
+	"github.com/goiridium/iridium/core/context/ctxaction"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
+	"github.com/goiridium/iridium/core/context/ctxtable"
+)
+
+func actions() {
+	export.HiddenFn(func(ctx *ctxaction.Action) bool { return false })
+	panel.NewUserMenu().LabelFn(func(ctx *ctxpanel.PanelMenu) string { return "Ada" })
+	table.New[Order](nil).
+		ClickHiddenFn(func(ctx *ctxtable.TableRowAction[Order]) bool { return false }).
+		HiddenFn(func(ctx *ctxdriver.Table) bool { return false })
+	archive.DisabledFn(func(*ctxtable.Table[Order]) bool { return true })
+}
+`
+
+const actionWant = `package app
+
+import (
+	"github.com/goiridium/iridium/core/context/ctxaction"
+	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
+	"github.com/goiridium/iridium/core/context/ctxtable"
+)
+
+func actions() {
+	export.HiddenFn(func(ctx *ctxaction.Action) (bool, error) { return false, nil })
+	panel.NewUserMenu().LabelFn(func(ctx *ctxpanel.PanelMenu) (string, error) { return "Ada", nil })
+	table.New[Order](nil).
+		ClickHiddenFn(func(ctx *ctxtable.TableRowAction[Order]) (bool, error) { return false, nil }).
+		HiddenFn(func(ctx *ctxdriver.Table) bool { return false })
+	archive.DisabledFn(func(*ctxtable.Table[Order]) (bool, error) { return true, nil })
+}
+`
+
 const tableInput = `package app
 
 import (
@@ -122,8 +189,8 @@ import (
 
 	"example.com/app/aliaspkg"
 	"github.com/goiridium/iridium/core/context/ctxbase"
-	"github.com/goiridium/iridium/core/context/ctxdriver"
 	cf "github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 )
 
 type Order struct{ Total int }
@@ -165,8 +232,8 @@ func form() {
 	form.New[Order](nil).
 		SubmitLabelFn(func(ctx *cf.FormSubmit[Order]) string { return "Save" }).
 		IDFn(func(ctx *ctxbase.Context) string { return "orders" })
-	table.New[Order]().
-		LabelFn(func(ctx *ctxdriver.Column) string { return "column, unchanged" })
+	fields.NewInput[Order]("Code").
+		Rules(rules.InFn(func(ctx ctxrules.ICtxRule) ([]string, bool) { return nil, false }))
 }
 
 func disallowed(ctx *cf.Field[Order]) ([]string, bool) { return nil, false }
@@ -184,8 +251,8 @@ import (
 
 	"example.com/app/aliaspkg"
 	"github.com/goiridium/iridium/core/context/ctxbase"
-	"github.com/goiridium/iridium/core/context/ctxdriver"
 	cf "github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 )
 
 type Order struct{ Total int }
@@ -227,8 +294,8 @@ func form() {
 	form.New[Order](nil).
 		SubmitLabelFn(func(ctx *cf.FormSubmit[Order]) (string, error) { return "Save", nil }).
 		IDFn(func(ctx *ctxbase.Context) (string, error) { return "orders", nil })
-	table.New[Order]().
-		LabelFn(func(ctx *ctxdriver.Column) string { return "column, unchanged" })
+	fields.NewInput[Order]("Code").
+		Rules(rules.InFn(func(ctx ctxrules.ICtxRule) ([]string, bool) { return nil, false }))
 }
 
 func disallowed(ctx *cf.Field[Order]) ([]string, bool) { return nil, false }

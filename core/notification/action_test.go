@@ -100,8 +100,8 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 			Authorize(auth.AllowWhen(func(ctx *ctxnotification.Action[notificationActionPayload]) bool {
 				return ctx.Payload.ExportID != 99
 			})).
-			LabelFn(func(ctx *ctxnotification.Action[notificationActionPayload]) string {
-				return "Retry export " + strconv.FormatUint(uint64(ctx.Payload.ExportID), 10)
+			LabelFn(func(ctx *ctxnotification.Action[notificationActionPayload]) (string, error) {
+				return "Retry export " + strconv.FormatUint(uint64(ctx.Payload.ExportID), 10), nil
 			}).
 			Secondary().
 			Attributes(map[string]any{"data-notification-action": "retry"}),
@@ -110,9 +110,9 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 		NewAction("targeted-action", func(*ctxnotification.Action[notificationActionPayload]) error {
 			return nil
 		}).
-			HiddenFn(func(ctx *ctxnotification.Action[notificationActionPayload]) bool {
+			HiddenFn(func(ctx *ctxnotification.Action[notificationActionPayload]) (bool, error) {
 				account, _ := ctx.User()
-				return account == nil || account.GetID() != "9"
+				return account == nil || account.GetID() != "9", nil
 			}).
 			Label("View").
 			Link().

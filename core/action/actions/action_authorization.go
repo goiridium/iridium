@@ -4,9 +4,12 @@ import (
 	"net/http"
 
 	"github.com/goiridium/iridium/bootstrap/auth"
+	"github.com/goiridium/iridium/core/callbackerr"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/logger"
+	coreNet "github.com/goiridium/iridium/core/net"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/registry"
@@ -15,7 +18,9 @@ import (
 // access is the action's answer to a request: a submenu trigger's, then its
 // own Authorize check's, then a 403 when the button is hidden or disabled
 // for it, since HiddenFn and DisabledFn may depend on the user or the
-// record.
+// record. A HiddenFn or DisabledFn that failed the request leaves only a
+// zero value, which would allow it: the request is denied, and the route
+// answers with the callback's error (refuse).
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) access(ctx RoutingContext) auth.Response {
 	if mar.parentAccess != nil {
 		if access := mar.parentAccess(ctx); !access.Allowed {
@@ -36,7 +41,33 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) access(ctx Routin
 		logger.Error("action %q: cannot build its button context to check Hidden and Disabled, refusing the request", mar.GetName())
 		return auth.Deny("")
 	}
-	return auth.AllowIf(!hidden.Get(buttonCtx) && !disabled.Get(buttonCtx))
+	isHidden, isDisabled := hidden.Get(buttonCtx), disabled.Get(buttonCtx)
+	if tools.CallbackSkipped(buttonCtx) {
+		return auth.Deny("")
+	}
+	return auth.AllowIf(!isHidden && !isDisabled)
+}
+
+// refuse answers a request access denied: with the error of a callback that
+// failed deciding it (a HiddenFn), or else with the denial.
+func refuse(w http.ResponseWriter, r *http.Request, access auth.Response) {
+	if answerFailure(w, r, "action access") {
+		return
+	}
+	access.Refuse(w, r)
+}
+
+// answerFailure answers r with the error of a builder callback that failed it,
+// if one did, and reports whether it did.
+func answerFailure(w http.ResponseWriter, r *http.Request, what string) bool {
+	err := callbackerr.Err(r.Context())
+	if err == nil {
+		return false
+	}
+	report.Failed(r, what, err)
+	coreNet.DropHandlerHeaders(w.Header())
+	i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
+	return true
 }
 
 // Access is the action's answer to a request: its Authorize check,
@@ -84,6 +115,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) needsRequestCheck
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) refuseRequests(actionRoute string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			r = callbackerr.Request(r)
 			if !mar.needsRequestCheck() && !mar.hasModalTextFns() {
 				if mar.ButtonObj.HiddenBool.StaticValue || mar.ButtonObj.DisabledBool.StaticValue {
 					i18n.Error(r.Context(), w, "errors.forbidden", http.StatusForbidden)
@@ -98,11 +130,16 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) refuseRequests(ac
 				return
 			}
 			if access := mar.access(ctx); !access.Allowed {
-				access.Refuse(w, r)
+				refuse(w, r, access)
 				return
 			}
 			if mar.hasModalTextFns() {
 				r = mar.withModalChrome(r, ctx)
+				// A modal text callback that failed: never serve the modal
+				// without its text.
+				if answerFailure(w, r, "action modal") {
+					return
+				}
 			}
 			next.ServeHTTP(w, r)
 		})

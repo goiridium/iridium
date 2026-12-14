@@ -25,9 +25,9 @@ func TestModalTextFnsWorkOutTheTextPerRequest(t *testing.T) {
 		Schema(fields.NewInput[ModalFormUser]("Name"))
 	action := actions.NewAction[*ctxaction.Action, any]("refund", resolvers.BaseActionResolver, "").
 		ModalTitle("Refund").
-		ModalTitleFn(func(ctx *ctxaction.Action) string { return "Refund order " + order(ctx) }).
-		ModalDescriptionFn(func(ctx *ctxaction.Action) string { return "Order " + order(ctx) + " is paid." }).
-		ModalSubmitLabelFn(func(ctx *ctxaction.Action) string { return "Refund " + order(ctx) + " now" }).
+		ModalTitleFn(func(ctx *ctxaction.Action) (string, error) { return "Refund order " + order(ctx), nil }).
+		ModalDescriptionFn(func(ctx *ctxaction.Action) (string, error) { return "Order " + order(ctx) + " is paid.", nil }).
+		ModalSubmitLabelFn(func(ctx *ctxaction.Action) (string, error) { return "Refund " + order(ctx) + " now", nil }).
 		ModalForm(definition)
 	mux := serveActionRoutes(action.GetActionable())
 

@@ -27,14 +27,20 @@ var refusalCases = []struct {
 }{
 	{"disabled", func(d *refusalDefinition) *refusalDefinition { return d.Disabled() }, true},
 	{"disabled for this payload", func(d *refusalDefinition) *refusalDefinition {
-		return d.DisabledFn(func(ctx *ctxnotification.Action[notificationActionPayload]) bool { return ctx.Payload.ExportID == 7 })
+		return d.DisabledFn(func(ctx *ctxnotification.Action[notificationActionPayload]) (bool, error) {
+			return ctx.Payload.ExportID == 7, nil
+		})
 	}, true},
 	{"hidden", func(d *refusalDefinition) *refusalDefinition { return d.Hidden() }, true},
 	{"hidden for this payload", func(d *refusalDefinition) *refusalDefinition {
-		return d.HiddenFn(func(ctx *ctxnotification.Action[notificationActionPayload]) bool { return ctx.Payload.ExportID == 7 })
+		return d.HiddenFn(func(ctx *ctxnotification.Action[notificationActionPayload]) (bool, error) {
+			return ctx.Payload.ExportID == 7, nil
+		})
 	}, true},
 	{"enabled for this payload", func(d *refusalDefinition) *refusalDefinition {
-		return d.DisabledFn(func(ctx *ctxnotification.Action[notificationActionPayload]) bool { return ctx.Payload.ExportID != 7 })
+		return d.DisabledFn(func(ctx *ctxnotification.Action[notificationActionPayload]) (bool, error) {
+			return ctx.Payload.ExportID != 7, nil
+		})
 	}, false},
 }
 

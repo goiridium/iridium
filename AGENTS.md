@@ -276,11 +276,11 @@ wraps its handler in `app.Middleware`.
   ```go
   func userMenu() *menu.MenuResolvable[*ctxpanel.PanelMenu, any] { // core/layout/menu
   	return panel.NewUserMenu().
-  		LabelFn(func(ctx *ctxpanel.PanelMenu) string {
+  		LabelFn(func(ctx *ctxpanel.PanelMenu) (string, error) {
   			if u, ok := ctx.UserAs[*models.User](); ok {
-  				return u.Name
+  				return u.Name, nil
   			}
-  			return ""
+  			return "", nil
   		}).
   		Actions(
   			panel.NewMenuAction("settings").Label("Account settings").Icon(icons.Settings).
@@ -421,7 +421,9 @@ Table(d).
   takes them.
 - Actions: header, row, bulk and grouped (a row menu), running a `Callback` or opening a
   [modal form](#modal-forms). `Shortcut("E")` binds a key. `Authorize`, `Hidden` and `Disabled` refuse the action's
-  routes, not only its button. `URL` / `URLFn` makes an action a link (`OpenInNewTab()`).
+  routes, not only its button. `URL` / `URLFn` makes an action a link (`OpenInNewTab()`). An action's, button's or
+  menu's `XFn` callback returns an error after its value (`HiddenFn(func(ctx *ctxaction.Action) (bool, error))`);
+  one that fails, `HiddenFn` and `DisabledFn` included, fails the request, and the action's routes refuse.
 - A menu action can open a submenu: `MenuAction("status").Submenu(MenuAction("draft").Callback(...), ...)`. A
   trigger with a `Callback`, `URL` or `ModalForm` panics.
 - Order: `DefaultSort("CreatedAt", driver.Descending)` orders rows until the user sorts by a column; the field need

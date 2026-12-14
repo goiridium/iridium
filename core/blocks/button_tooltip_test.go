@@ -25,8 +25,8 @@ func TestButtonTooltipFnResolves(t *testing.T) {
 	ctx := ctxaction.NewActionContext(req, httptest.NewRecorder())
 
 	button := NewButtonResolvable[*ctxaction.Action]("export").
-		TooltipFn(func(ctx *ctxaction.Action) string {
-			return "Generated help"
+		TooltipFn(func(ctx *ctxaction.Action) (string, error) {
+			return "Generated help", nil
 		})
 
 	concrete := resolveButton(ctx, button)

@@ -15,7 +15,7 @@ func TestMenuActionGroupNameResolvesFromStaticAndCallbackValues(t *testing.T) {
 		t.Fatalf("expected static group name, got %q", got)
 	}
 
-	action.GroupNameFn(func(_ *ctxaction.Action) string { return "Danger" })
+	action.GroupNameFn(func(_ *ctxaction.Action) (string, error) { return "Danger", nil })
 	if got := action.GroupNameStr.Get(ctx); got != "Danger" {
 		t.Fatalf("expected callback group name, got %q", got)
 	}

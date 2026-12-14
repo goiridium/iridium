@@ -151,17 +151,17 @@ func TestHiddenOrDisabledActionRefusesItsRoutes(t *testing.T) {
 	}{
 		{"Hidden", func(a *actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]) { a.Hidden() }, http.StatusForbidden},
 		{"HiddenFn", func(a *actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]) {
-			a.HiddenFn(func(*ctxaction.Action) bool { return !visible })
+			a.HiddenFn(func(*ctxaction.Action) (bool, error) { return !visible, nil })
 		}, http.StatusForbidden},
 		{"Disabled", func(a *actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]) { a.Disabled() }, http.StatusForbidden},
 		{"DisabledFn", func(a *actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]) {
-			a.DisabledFn(func(*ctxaction.Action) bool { return !visible })
+			a.DisabledFn(func(*ctxaction.Action) (bool, error) { return !visible, nil })
 		}, http.StatusForbidden},
 		{"HiddenFn false", func(a *actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]) {
-			a.HiddenFn(func(*ctxaction.Action) bool { return false })
+			a.HiddenFn(func(*ctxaction.Action) (bool, error) { return false, nil })
 		}, http.StatusOK},
 		{"DisabledFn false", func(a *actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]) {
-			a.DisabledFn(func(*ctxaction.Action) bool { return false })
+			a.DisabledFn(func(*ctxaction.Action) (bool, error) { return false, nil })
 		}, http.StatusOK},
 	}
 	for _, c := range cases {
@@ -271,7 +271,7 @@ func TestBulkActionHiddenFnRefusesItsCallback(t *testing.T) {
 	for _, hidden := range []bool{true, false} {
 		called := false
 		action := tableactions.NewBulkAction[refundOrder]("archive").Driver(orderDriver).
-			HiddenFn(func(ctx *ctxtable.Table[refundOrder]) bool { return ctx != nil && hidden }).
+			HiddenFn(func(ctx *ctxtable.Table[refundOrder]) (bool, error) { return ctx != nil && hidden, nil }).
 			Callback(func(*ctxtable.TableBulkAction[refundOrder]) error {
 				called = true
 				return nil
@@ -314,7 +314,7 @@ func TestBulkActionRefusesAnEmptySelection(t *testing.T) {
 func TestHiddenMenuActionRefusesItsCallback(t *testing.T) {
 	called := false
 	action := actions.NewMenuAction[*ctxpanel.PanelMenu, any]("Sign out everywhere").
-		HiddenFn(func(*ctxpanel.PanelMenu) bool { return true }).
+		HiddenFn(func(*ctxpanel.PanelMenu) (bool, error) { return true, nil }).
 		Callback(func(*ctxpanel.PanelMenu) error {
 			called = true
 			return nil

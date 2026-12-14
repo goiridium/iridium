@@ -42,8 +42,8 @@ func TestNotificationSentToAUserUsesTheirLanguage(t *testing.T) {
 	stream := userStream(t, streams.URL, "5")
 
 	label := notification.NewAction("locale-label", func(*ctxnotification.Action[struct{}]) error { return nil }).
-		LabelFn(func(ctx *ctxnotification.Action[struct{}]) string {
-			return i18n.T(ctx, "ui.notifications.dismiss")
+		LabelFn(func(ctx *ctxnotification.Action[struct{}]) (string, error) {
+			return i18n.T(ctx, "ui.notifications.dismiss"), nil
 		})
 	action := notification.Register(label)
 	notification.New("Rapport prêt").Actions(notification.Invoke(action)).SendTo(sse.NewContext(context.Background(), broker), frenchUser{persistedTestUser{id: "5"}})

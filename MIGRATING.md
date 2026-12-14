@@ -108,12 +108,12 @@ These stop an app from compiling or starting, or change a default every app hits
 
   It gives each func literal passed straight to one of these setters an error result (`_ error` when the results
   are named) and returns `nil` for it from each of its return statements; returns in a literal nested inside are
-  left alone. It reads source only, so it runs on code that doesn't build, and leaves a table column's `LabelFn`
-  (another context) as it is. It lists what it leaves for a hand fix: a named function, method value or variable
-  given to a setter, a callback built by another call, a rule callback returning its values from one call
-  (`return allowed(ctx)`), and a method of the app's own named like a setter whose callback has no error (a
-  wrapper). Run it with `-n` to see the list without writing. `ValidateFn` is unchanged: its error is the
-  validation message. (Owner request)
+  left alone. It reads source only, so it runs on code that doesn't build, and leaves a rule constructor's callback
+  (`rules.InFn`'s, on a `ctxrules.ICtxRule`), which hasn't changed, as it is. It lists what it leaves for a hand
+  fix: a named function, method value or variable given to a setter, a callback built by another call, a rule
+  callback returning its values from one call (`return allowed(ctx)`), and a method of the app's own named like a
+  setter whose callback has no error (a wrapper). Run it with `-n` to see the list without writing. `ValidateFn` is
+  unchanged: its error is the validation message. (Owner request)
 - [ ] **Table callbacks return errors:** the callbacks of a table's, column's and filter's `XFn` setters
   (`TitleFn`, `PerPageFn`, `RowAttributesFn`, `ClickURLFn`, a column's `LabelFn`, `StateFn`, `StateFnAs`,
   `CellTooltipFn`, a filter's `OptionsFn`, `DefaultValueFn`, `MinDateFn`, ...) and `ViewHookFn` return an error
@@ -135,6 +135,16 @@ These stop an app from compiling or starting, or change a default every app hits
   a page leaves it out (and answers with its error page), and its routes answer with the error. **Migration:** the
   rewrite above covers them: run `go run ./internal/cmd/callbackerrors path/to/app` again from this version.
   (Owner request)
+- [ ] **Action callbacks return errors:** the callbacks of an action's, menu action's, button's and menu's `XFn`
+  setters (`LabelFn`, `IconFn`, `HiddenFn`, `DisabledFn`, `URLFn`, `ShortcutFn`, `ModalTitleFn`, `AvatarFn`, ...), a
+  grouped row action's (`MenuTitleFn`, `TriggerLabelFn`, ...) and a table's click setters (`ClickHiddenFn`,
+  `ClickModalTitleFn`, `DoubleClickHiddenFn`, ...) return an error after their value, on every context: a page's or
+  record page's header actions, a table's header, row, bulk and grouped actions, the user menu, a notification's
+  actions. An error fails the request: a page, table, sidebar or notification list showing the button answers with
+  its error, and a toast leaves its buttons out. A `HiddenFn` or `DisabledFn` that fails refuses the action's
+  routes, which answer with the error and run nothing (they never treat the zero value as allowing it).
+  **Migration:** the rewrite above covers them: run `go run ./internal/cmd/callbackerrors path/to/app` again from
+  this version. (Owner request)
 - [ ] **Go 1.27.2:** Iridium's `go.mod` requires it (DEP3: four HTTP/2 server advisories in 1.27.0 and 1.27.1).
   `go get` raises the app's `go` line; with `GOTOOLCHAIN=local`, update an older toolchain first.
 

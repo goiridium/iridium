@@ -776,19 +776,19 @@ func (rt *TableDefinition[T]) ClickModalSubmitLabel(label string) *TableDefiniti
 }
 
 // ClickModalTitleFn is the per-request variant of ClickModalTitle; fn gets the row.
-func (rt *TableDefinition[T]) ClickModalTitleFn(fn func(ctx *ctxtable.TableRowAction[T]) string) *TableDefinition[T] {
+func (rt *TableDefinition[T]) ClickModalTitleFn(fn func(ctx *ctxtable.TableRowAction[T]) (string, error)) *TableDefinition[T] {
 	rt.ensureClickAction().ModalTitleFn(fn)
 	return rt
 }
 
 // ClickModalDescriptionFn is the per-request variant of ClickModalDescription.
-func (rt *TableDefinition[T]) ClickModalDescriptionFn(fn func(ctx *ctxtable.TableRowAction[T]) string) *TableDefinition[T] {
+func (rt *TableDefinition[T]) ClickModalDescriptionFn(fn func(ctx *ctxtable.TableRowAction[T]) (string, error)) *TableDefinition[T] {
 	rt.ensureClickAction().ModalDescriptionFn(fn)
 	return rt
 }
 
 // ClickModalSubmitLabelFn is the per-request variant of ClickModalSubmitLabel.
-func (rt *TableDefinition[T]) ClickModalSubmitLabelFn(fn func(ctx *ctxtable.TableRowAction[T]) string) *TableDefinition[T] {
+func (rt *TableDefinition[T]) ClickModalSubmitLabelFn(fn func(ctx *ctxtable.TableRowAction[T]) (string, error)) *TableDefinition[T] {
 	rt.ensureClickAction().ModalSubmitLabelFn(fn)
 	return rt
 }
@@ -828,7 +828,7 @@ func (rt *TableDefinition[T]) ClickModalFull() *TableDefinition[T] {
 // returns true. Those rows get no click attributes and the action's route
 // refuses them. ClickToSelect, ClickURL and ClickRecordPage are not actions;
 // use ClickToSelectFn to switch click-to-select per request.
-func (rt *TableDefinition[T]) ClickHiddenFn(fn func(ctx *ctxtable.TableRowAction[T]) bool) *TableDefinition[T] {
+func (rt *TableDefinition[T]) ClickHiddenFn(fn func(ctx *ctxtable.TableRowAction[T]) (bool, error)) *TableDefinition[T] {
 	rt.ensureClickAction().HiddenFn(fn)
 	return rt
 }
@@ -836,7 +836,7 @@ func (rt *TableDefinition[T]) ClickHiddenFn(fn func(ctx *ctxtable.TableRowAction
 // DoubleClickHiddenFn turns the double-click off on rows where fn returns
 // true, such as for users who opened rows from a View action instead. Those
 // rows get no double-click attributes and the action's route refuses them.
-func (rt *TableDefinition[T]) DoubleClickHiddenFn(fn func(ctx *ctxtable.TableRowAction[T]) bool) *TableDefinition[T] {
+func (rt *TableDefinition[T]) DoubleClickHiddenFn(fn func(ctx *ctxtable.TableRowAction[T]) (bool, error)) *TableDefinition[T] {
 	rt.ensureDoubleClickAction().HiddenFn(fn)
 	return rt
 }
@@ -860,19 +860,19 @@ func (rt *TableDefinition[T]) DoubleClickModalSubmitLabel(label string) *TableDe
 }
 
 // DoubleClickModalTitleFn is the per-request variant of DoubleClickModalTitle; fn gets the row.
-func (rt *TableDefinition[T]) DoubleClickModalTitleFn(fn func(ctx *ctxtable.TableRowAction[T]) string) *TableDefinition[T] {
+func (rt *TableDefinition[T]) DoubleClickModalTitleFn(fn func(ctx *ctxtable.TableRowAction[T]) (string, error)) *TableDefinition[T] {
 	rt.ensureDoubleClickAction().ModalTitleFn(fn)
 	return rt
 }
 
 // DoubleClickModalDescriptionFn is the per-request variant of DoubleClickModalDescription.
-func (rt *TableDefinition[T]) DoubleClickModalDescriptionFn(fn func(ctx *ctxtable.TableRowAction[T]) string) *TableDefinition[T] {
+func (rt *TableDefinition[T]) DoubleClickModalDescriptionFn(fn func(ctx *ctxtable.TableRowAction[T]) (string, error)) *TableDefinition[T] {
 	rt.ensureDoubleClickAction().ModalDescriptionFn(fn)
 	return rt
 }
 
 // DoubleClickModalSubmitLabelFn is the per-request variant of DoubleClickModalSubmitLabel.
-func (rt *TableDefinition[T]) DoubleClickModalSubmitLabelFn(fn func(ctx *ctxtable.TableRowAction[T]) string) *TableDefinition[T] {
+func (rt *TableDefinition[T]) DoubleClickModalSubmitLabelFn(fn func(ctx *ctxtable.TableRowAction[T]) (string, error)) *TableDefinition[T] {
 	rt.ensureDoubleClickAction().ModalSubmitLabelFn(fn)
 	return rt
 }

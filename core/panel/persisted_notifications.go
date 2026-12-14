@@ -7,8 +7,11 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/core/callbackerr"
 	"github.com/goiridium/iridium/core/context/ctxbase"
+	coreNet "github.com/goiridium/iridium/core/net"
 	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/network/routes"
 	notificationview "github.com/goiridium/iridium/view/core/notification"
@@ -55,6 +58,7 @@ func (a *Panel) registerNotificationActionRoutes() {
 }
 
 func (a *Panel) persistedNotificationList(w http.ResponseWriter, r *http.Request) {
+	r = callbackerr.Request(r)
 	userID, ok := persistedNotificationUserID(w, r)
 	if !ok {
 		return
@@ -77,7 +81,20 @@ func (a *Panel) persistedNotificationList(w http.ResponseWriter, r *http.Request
 			Actions: notification.ResolvePersistedActions(&ctx, record),
 		})
 	}
-	_ = notificationview.PersistedList(strings.TrimRight(a.path, "/")+routes.PersistedNotificationsRoute, items, total).Render(r.Context(), w)
+	// The list renders into a buffer: a callback of an action's button that
+	// failed (a HiddenFn) fails the request, and none of the list is sent.
+	list := notificationview.PersistedList(strings.TrimRight(a.path, "/")+routes.PersistedNotificationsRoute, items, total)
+	err = callbackerr.Render(r.Context(), w, list)
+	if failed := callbackerr.Err(r.Context()); failed != nil {
+		report.Failed(r, "notification list", failed)
+		coreNet.DropHandlerHeaders(w.Header())
+		i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(failed), coreNet.ErrorStatus(failed))
+		return
+	}
+	if err != nil {
+		report.Errorf(r, "notification list render failed: %w", err)
+		i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
+	}
 }
 
 func (a *Panel) persistedNotificationCount(w http.ResponseWriter, r *http.Request) {

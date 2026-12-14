@@ -62,8 +62,8 @@ func TestAURLActionIsALink(t *testing.T) {
 		t.Errorf("a link action posts to a route: %s", external)
 	}
 
-	inPanel := renderAction(t, headerAction("Cities").URLFn(func(ctx *ctxpanel.PanelPage) string {
-		return ctx.PanelPath() + "/cities"
+	inPanel := renderAction(t, headerAction("Cities").URLFn(func(ctx *ctxpanel.PanelPage) (string, error) {
+		return ctx.PanelPath() + "/cities", nil
 	}).Resolve(urlActionPage()))
 	if tag := anchor.FindString(inPanel); !strings.Contains(tag, `href="/admin/cities"`) || strings.Contains(tag, "target=") {
 		t.Errorf("the panel link renders %s", inPanel)

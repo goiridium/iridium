@@ -309,9 +309,9 @@ func TestDoubleClickHiddenFnLeavesRowsWithoutTheDoubleClick(t *testing.T) {
 			ID("events").
 			ClickToSelect().
 			DoubleClickModalForm(form.New[tableDriverContextModel](tableDriverContextTestDriver{})).
-			DoubleClickHiddenFn(func(ctx *ctxtable.TableRowAction[tableDriverContextModel]) bool {
+			DoubleClickHiddenFn(func(ctx *ctxtable.TableRowAction[tableDriverContextModel]) (bool, error) {
 				seen = ctx.Model
-				return hidden
+				return hidden, nil
 			})
 
 		instance, err := registry.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxdriver.Column](
@@ -343,9 +343,9 @@ func TestClickHiddenFnLeavesRowsWithoutTheClick(t *testing.T) {
 		definition := New[tableDriverContextModel](tableDriverContextTestDriver{}).
 			ID("events").
 			Click(func(*ctxtable.TableRowAction[tableDriverContextModel]) error { return nil }).
-			ClickHiddenFn(func(ctx *ctxtable.TableRowAction[tableDriverContextModel]) bool {
+			ClickHiddenFn(func(ctx *ctxtable.TableRowAction[tableDriverContextModel]) (bool, error) {
 				seen = ctx.Model
-				return hidden
+				return hidden, nil
 			}).
 			DoubleClick(func(*ctxtable.TableRowAction[tableDriverContextModel]) error { return nil })
 
