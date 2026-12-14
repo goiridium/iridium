@@ -49,11 +49,11 @@ func TestSaveChecksClaimedUploadsAgainstTheFieldsRules(t *testing.T) {
 		"limits that read another field": {
 			strict: func(driver files.FilePondDriver) *fields.FileUploadResolvable[saveRulesModel] {
 				return fields.NewFileUpload[saveRulesModel]("Strict", driver).
-					AllowedExtensionsFn(func(ctx *ctxform.Field[saveRulesModel]) []string {
+					AllowedExtensionsFn(func(ctx *ctxform.Field[saveRulesModel]) ([]string, error) {
 						if kind, _ := ctx.GetRaw("Kind"); kind == "strict" {
-							return pdfOnly
+							return pdfOnly, nil
 						}
-						return nil
+						return nil, nil
 					})
 			},
 			uploadedTo: "Strict",

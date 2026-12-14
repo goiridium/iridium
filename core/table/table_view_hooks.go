@@ -32,7 +32,9 @@ func (rt *TableDefinition[T]) ViewHook(position TableViewHook, component templ.C
 }
 
 func (rt *TableDefinition[T]) ViewHookFn(position TableViewHook, fn func(ctx *ctxdriver.Column) templ.Component) *TableDefinition[T] {
-	return rt.addViewHook(position, tableViewHookResolvable{Resolver: fn})
+	return rt.addViewHook(position, tableViewHookResolvable{Resolver: func(ctx *ctxdriver.Column) (templ.Component, error) {
+		return fn(ctx), nil
+	}})
 }
 
 func (rt *TableDefinition[T]) addViewHook(position TableViewHook, hook tableViewHookResolvable) *TableDefinition[T] {

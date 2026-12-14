@@ -105,30 +105,30 @@ func newDisplayHarness(t *testing.T) *displayHarness {
 				display.NewText[displayModel]("Price").Money("USD"),
 				display.NewText[displayModel]("Founded").Date(),
 				display.NewText[displayModel]("Bio").Limit(10),
-				display.NewText[displayModel]("Website").URLFn(func(value string, _ *ctxform.Field[displayModel]) string { return value }).OpenURLInNewTab(),
+				display.NewText[displayModel]("Website").URLFn(func(value string, _ *ctxform.Field[displayModel]) (string, error) { return value, nil }).OpenURLInNewTab(),
 				display.NewText[displayModel]("Tags").Bulleted(),
 				display.NewText[displayModel]("Note").Placeholder("No note"),
-				display.NewText[displayModel]("Code").Label("Code").StateFn(func(ctx *ctxform.Field[displayModel]) string {
+				display.NewText[displayModel]("Code").Label("Code").StateFn(func(ctx *ctxform.Field[displayModel]) (string, error) {
 					count()
 					name, _ := ctx.Get("Name")
-					return strings.ToUpper(name[:3])
+					return strings.ToUpper(name[:3]), nil
 				}),
 				display.NewBadge[displayModel]("Status").
-					FormatFn(func(value string, _ *ctxform.Field[displayModel]) string {
+					FormatFn(func(value string, _ *ctxform.Field[displayModel]) (string, error) {
 						count()
-						return strings.ToUpper(value[:1]) + value[1:]
+						return strings.ToUpper(value[:1]) + value[1:], nil
 					}).
-					VariantFn(func(value string, _ *ctxform.Field[displayModel]) display.BadgeVariant {
+					VariantFn(func(value string, _ *ctxform.Field[displayModel]) (display.BadgeVariant, error) {
 						if value == "active" {
-							return display.BadgeSecondary
+							return display.BadgeSecondary, nil
 						}
-						return display.BadgeDestructive
+						return display.BadgeDestructive, nil
 					}).
-					ColorFn(func(value string, _ *ctxform.Field[displayModel]) string { return "#16a34a" }).
+					ColorFn(func(value string, _ *ctxform.Field[displayModel]) (string, error) { return "#16a34a", nil }).
 					Icon(icons.Check),
 				display.NewIcon[displayModel]("Featured"),
 				display.NewIcon[displayModel]("Archived"),
-				display.NewImage[displayModel]("Logo").URLFn(func(value string, _ *ctxform.Field[displayModel]) string { return "/storage/" + value }).Circular().Size("lg").Alt("City logo"),
+				display.NewImage[displayModel]("Logo").URLFn(func(value string, _ *ctxform.Field[displayModel]) (string, error) { return "/storage/" + value, nil }).Circular().Size("lg").Alt("City logo"),
 				display.NewColor[displayModel]("Brand"),
 				display.NewKeyValue[displayModel]("Meta").KeyLabel("Fact").ValueLabel("Answer"),
 				display.NewRepeater[displayModel]("Items").Schema(

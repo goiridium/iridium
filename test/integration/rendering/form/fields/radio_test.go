@@ -56,8 +56,8 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "LiveFn True",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").LiveFn(func(ctx *ctxform.Field[BasicModel]) bool {
-					return true
+				FormRadio("Name").LiveFn(func(ctx *ctxform.Field[BasicModel]) (bool, error) {
+					return true, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -78,8 +78,8 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "LiveFn False",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").LiveFn(func(ctx *ctxform.Field[BasicModel]) bool {
-					return false
+				FormRadio("Name").LiveFn(func(ctx *ctxform.Field[BasicModel]) (bool, error) {
+					return false, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -134,8 +134,8 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "AttributeFn",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").AttributesFn(func(ctx *ctxform.Field[BasicModel]) templ.Attributes {
-					return templ.Attributes{"hx-post": "random-url"}
+				FormRadio("Name").AttributesFn(func(ctx *ctxform.Field[BasicModel]) (templ.Attributes, error) {
+					return templ.Attributes{"hx-post": "random-url"}, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -199,8 +199,8 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "LabelFn",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").LabelFn(func(ctx *ctxform.Field[BasicModel]) string {
-					return "What is good!"
+				FormRadio("Name").LabelFn(func(ctx *ctxform.Field[BasicModel]) (string, error) {
+					return "What is good!", nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -282,8 +282,8 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "DefaultValueFn",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").DefaultValueFn(func(ctx *ctxform.Field[BasicModel]) string {
-					return "Apple"
+				FormRadio("Name").DefaultValueFn(func(ctx *ctxform.Field[BasicModel]) (string, error) {
+					return "Apple", nil
 				}).OptionsUnordered(map[string]string{
 					"Apple":  "Apple",
 					"Orange": "Orange",
@@ -335,8 +335,8 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "DefaultValueArrFn",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").DefaultValueFn(func(ctx *ctxform.Field[BasicModel]) string {
-					return "Apple"
+				FormRadio("Name").DefaultValueFn(func(ctx *ctxform.Field[BasicModel]) (string, error) {
+					return "Apple", nil
 				}).OptionsUnordered(map[string]string{
 					"Apple":  "Apple",
 					"Orange": "Orange",
@@ -379,8 +379,8 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "DisabledFn True",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").DisabledFn(func(ctx *ctxform.Field[BasicModel]) bool {
-					return true
+				FormRadio("Name").DisabledFn(func(ctx *ctxform.Field[BasicModel]) (bool, error) {
+					return true, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -396,8 +396,8 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "DisabledFn False",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").DisabledFn(func(ctx *ctxform.Field[BasicModel]) bool {
-					return false
+				FormRadio("Name").DisabledFn(func(ctx *ctxform.Field[BasicModel]) (bool, error) {
+					return false, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -436,8 +436,8 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "ReadonlyFn True",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").ReadOnlyFn(func(ctx *ctxform.Field[BasicModel]) bool {
-					return true
+				FormRadio("Name").ReadOnlyFn(func(ctx *ctxform.Field[BasicModel]) (bool, error) {
+					return true, nil
 				}).OptionsUnordered(map[string]string{
 					"Apple": "Apple",
 				}),
@@ -456,8 +456,8 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "ReadonlyFn False",
 			Form: Form("name", d).Schema(
-				FormRadio("Name").ReadOnlyFn(func(ctx *ctxform.Field[BasicModel]) bool {
-					return false
+				FormRadio("Name").ReadOnlyFn(func(ctx *ctxform.Field[BasicModel]) (bool, error) {
+					return false, nil
 				}).OptionsUnordered(map[string]string{
 					"Apple": "Apple",
 				}),
@@ -490,8 +490,8 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "ColumnSpanFixedFn",
 			Form: Form("name", d).SchemaColumnsFixed(2).Schema(
-				FormRadio("Name").ColumnSpanFixedFn(func(ctx *ctxform.Field[BasicModel]) int {
-					return 2
+				FormRadio("Name").ColumnSpanFixedFn(func(ctx *ctxform.Field[BasicModel]) (int, error) {
+					return 2, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -550,12 +550,12 @@ func TestFormRadio(t *testing.T) {
 		{
 			Name: "ColumnSpanFn",
 			Form: Form("name", d).SchemaColumnsFixed(10).Schema(
-				FormRadio("Name").ColumnSpanFn(func(ctx *ctxform.Field[BasicModel]) map[string]int {
+				FormRadio("Name").ColumnSpanFn(func(ctx *ctxform.Field[BasicModel]) (map[string]int, error) {
 					return map[string]int{
 						"xs": 2,
 						"md": 5,
 						"lg": 8,
-					}
+					}, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -573,12 +573,12 @@ func TestFormRadio(t *testing.T) {
 				"md": 6,
 				"lg": 7,
 			}).Schema(
-				FormRadio("Name").ColumnSpanFn(func(ctx *ctxform.Field[BasicModel]) map[string]int {
+				FormRadio("Name").ColumnSpanFn(func(ctx *ctxform.Field[BasicModel]) (map[string]int, error) {
 					return map[string]int{
 						"xs": 2,
 						"md": 5,
 						"lg": 8,
-					}
+					}, nil
 				}),
 			),
 			Checks: []ElementCheck{

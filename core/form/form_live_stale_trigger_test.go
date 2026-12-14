@@ -41,9 +41,9 @@ func TestLiveRequestFromFieldThatIsNoLongerLiveRerenders(t *testing.T) {
 		Schema(
 			fields.NewInput[staleLiveModel]("Mode"),
 			fields.NewInput[staleLiveModel]("Detail").
-				LiveFn(func(ctx *ctxform.Field[staleLiveModel]) bool {
+				LiveFn(func(ctx *ctxform.Field[staleLiveModel]) (bool, error) {
 					mode, _ := ctx.GetRaw("Mode")
-					return mode == "advanced"
+					return mode == "advanced", nil
 				}).
 				AfterStateUpdated(func(state string, _ *ctxform.Field[staleLiveModel]) (string, error) {
 					callbacks++

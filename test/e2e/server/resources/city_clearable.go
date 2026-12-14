@@ -24,17 +24,17 @@ func getClearableForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionR
 			fields.NewSwitch[City]("Featured").Live(),
 			fields.NewInput[City]("Notes").
 				Clearable().
-				DisabledFn(func(ctx *ctxform.Field[City]) bool {
+				DisabledFn(func(ctx *ctxform.Field[City]) (bool, error) {
 					value, _ := ctx.Get("Featured")
-					return value != "true"
+					return value != "true", nil
 				}),
 			// Holds a value while disabled.
 			fields.NewInput[City]("Description").
 				Clearable().
 				DefaultValue("Harbour view").
-				DisabledFn(func(ctx *ctxform.Field[City]) bool {
+				DisabledFn(func(ctx *ctxform.Field[City]) (bool, error) {
 					value, _ := ctx.Get("Featured")
-					return value != "true"
+					return value != "true", nil
 				}),
 		).
 		Action(func(ctx *ctxform.FormSubmit[City]) error {

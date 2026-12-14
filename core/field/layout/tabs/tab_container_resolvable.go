@@ -38,7 +38,7 @@ func (tcr *TabContainerResolvable[T]) Label(value string) *TabContainerResolvabl
 }
 
 // LabelFn is a callback alias for Label.
-func (tcr *TabContainerResolvable[T]) LabelFn(value func(ctx *ctxform.Field[T]) string) *TabContainerResolvable[T] {
+func (tcr *TabContainerResolvable[T]) LabelFn(value func(ctx *ctxform.Field[T]) (string, error)) *TabContainerResolvable[T] {
 	tools.SetFieldValue(&tcr.LabelStr, value)
 	return tcr
 }
@@ -51,7 +51,7 @@ func (tcr *TabContainerResolvable[T]) DefaultTab(tab string) *TabContainerResolv
 }
 
 // DefaultTabFn is the per-request variant of DefaultTab.
-func (tcr *TabContainerResolvable[T]) DefaultTabFn(fn func(ctx *ctxform.Field[T]) string) *TabContainerResolvable[T] {
+func (tcr *TabContainerResolvable[T]) DefaultTabFn(fn func(ctx *ctxform.Field[T]) (string, error)) *TabContainerResolvable[T] {
 	tools.SetFieldValue(&tcr.DefaultTabStr, fn)
 	return tcr
 }
@@ -61,7 +61,7 @@ func (tcr *TabContainerResolvable[T]) Aside(on ...bool) *TabContainerResolvable[
 	return tcr
 }
 
-func (tcr *TabContainerResolvable[T]) AsideFn(value func(ctx *ctxform.Field[T]) bool) *TabContainerResolvable[T] {
+func (tcr *TabContainerResolvable[T]) AsideFn(value func(ctx *ctxform.Field[T]) (bool, error)) *TabContainerResolvable[T] {
 	tools.SetFieldValue(&tcr.AsideBool, value)
 	return tcr
 }
@@ -112,10 +112,8 @@ func (rg *TabContainerResolvable[T]) SchemaColumnsFixed(columns int) *TabContain
 }
 
 // SchemaColumnsFixedFn is a callback wrapper for SchemaColumnsFixed
-func (rg *TabContainerResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxform.Field[T]) int) *TabContainerResolvable[T] {
-	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxform.Field[T]) map[string]int {
-		return fieldutil.ColumnSpanFixed(spans(ctx))
-	})
+func (rg *TabContainerResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxform.Field[T]) (int, error)) *TabContainerResolvable[T] {
+	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, tools.MapFn(spans, fieldutil.ColumnSpanFixed))
 	return rg
 }
 
@@ -127,7 +125,7 @@ func (rg *TabContainerResolvable[T]) SchemaColumns(spans map[string]int) *TabCon
 }
 
 // SchemaColumnsFn is a callback wrapper for SchemaColumns
-func (rg *TabContainerResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxform.Field[T]) map[string]int) *TabContainerResolvable[T] {
+func (rg *TabContainerResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxform.Field[T]) (map[string]int, error)) *TabContainerResolvable[T] {
 	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, spans)
 	return rg
 }
@@ -141,10 +139,8 @@ func (rg *TabContainerResolvable[T]) ColumnSpanFixed(columns int) *TabContainerR
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (rg *TabContainerResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) int) *TabContainerResolvable[T] {
-	tools.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxform.Field[T]) map[string]int {
-		return fieldutil.ColumnSpanFixed(spans(ctx))
-	})
+func (rg *TabContainerResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) (int, error)) *TabContainerResolvable[T] {
+	tools.SetFieldValue(&rg.ColumnSpanMap, tools.MapFn(spans, fieldutil.ColumnSpanFixed))
 	return rg
 }
 
@@ -157,7 +153,7 @@ func (rg *TabContainerResolvable[T]) ColumnSpan(spans map[string]int) *TabContai
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (rg *TabContainerResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) map[string]int) *TabContainerResolvable[T] {
+func (rg *TabContainerResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) (map[string]int, error)) *TabContainerResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, spans)
 	return rg
 }
@@ -175,7 +171,7 @@ func (rg *TabContainerResolvable[T]) ColumnSpanFull(on ...bool) *TabContainerRes
 
 // ColumnSpanFullFn is a callback wrapper for ColumnSpanFull: the layout spans the whole grid when it returns true, and
 // one column otherwise.
-func (rg *TabContainerResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) bool) *TabContainerResolvable[T] {
+func (rg *TabContainerResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) (bool, error)) *TabContainerResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, fieldutil.ColumnSpanFullWhen(full))
 	return rg
 }
@@ -191,7 +187,7 @@ func (rg *TabContainerResolvable[T]) Attributes(attributes templ.Attributes) *Ta
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *TabContainerResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) templ.Attributes) *TabContainerResolvable[T] {
+func (rg *TabContainerResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) (templ.Attributes, error)) *TabContainerResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }
@@ -203,7 +199,7 @@ func (ir *TabContainerResolvable[T]) Hidden(on ...bool) *TabContainerResolvable[
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *TabContainerResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) bool) *TabContainerResolvable[T] {
+func (ir *TabContainerResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) (bool, error)) *TabContainerResolvable[T] {
 	tools.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
@@ -215,10 +211,8 @@ func (ir *TabContainerResolvable[T]) Visible(on ...bool) *TabContainerResolvable
 }
 
 // VisibleFn is a callback wrapper for Visible
-func (ir *TabContainerResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) bool) *TabContainerResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxform.Field[T]) bool {
-		return !value(ctx)
-	})
+func (ir *TabContainerResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) (bool, error)) *TabContainerResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, tools.NotFn(value))
 	return ir
 }
 
@@ -232,7 +226,7 @@ func (ir *TabContainerResolvable[T]) Disabled(on ...bool) *TabContainerResolvabl
 
 // DisabledFn is a callback wrapper for Disabled, resolving the disabled state
 // per request. When it resolves true, all descendant components are disabled.
-func (ir *TabContainerResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) bool) *TabContainerResolvable[T] {
+func (ir *TabContainerResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) (bool, error)) *TabContainerResolvable[T] {
 	tools.SetFieldValue(&ir.DisabledBool, value)
 	return ir
 }

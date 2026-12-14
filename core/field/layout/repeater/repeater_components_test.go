@@ -82,7 +82,7 @@ func TestFixedCountSetsBothRepeaterBounds(t *testing.T) {
 	}
 
 	dynamic := repeater.NewRepeater[allComponentRepeaterModel]("Dynamic").
-		FixedCountFn(func(*ctxform.FormSubmit[allComponentRepeaterModel]) int { return 3 })
+		FixedCountFn(func(*ctxform.FormSubmit[allComponentRepeaterModel]) (int, error) { return 3, nil })
 	ctx := newAllComponentContext(url.Values{})
 	if dynamic.MinCardCount.Get(ctx) != 3 || dynamic.MaxCardCount.Get(ctx) != 3 {
 		t.Fatal("FixedCountFn did not resolve both bounds to 3")

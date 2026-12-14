@@ -35,7 +35,7 @@ func (i *TextAreaResolvable[T]) Placeholder(placeholder string) *TextAreaResolva
 	return i
 }
 
-func (i *TextAreaResolvable[T]) PlaceholderFn(fn func(fieldContext *ctxform.Field[T]) string) *TextAreaResolvable[T] {
+func (i *TextAreaResolvable[T]) PlaceholderFn(fn func(fieldContext *ctxform.Field[T]) (string, error)) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&i.PlaceholderStr, fn)
 	return i
 }
@@ -45,7 +45,7 @@ func (i *TextAreaResolvable[T]) Resizable(on ...bool) *TextAreaResolvable[T] {
 	return i
 }
 
-func (i *TextAreaResolvable[T]) ResizableFn(fn func(fieldContext *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
+func (i *TextAreaResolvable[T]) ResizableFn(fn func(fieldContext *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&i.ResizableBool, fn)
 	return i
 }
@@ -55,7 +55,7 @@ func (i *TextAreaResolvable[T]) MaxLength(maxLength int) *TextAreaResolvable[T] 
 	return i
 }
 
-func (i *TextAreaResolvable[T]) MaxLengthFn(fn func(fieldContext *ctxform.Field[T]) int) *TextAreaResolvable[T] {
+func (i *TextAreaResolvable[T]) MaxLengthFn(fn func(fieldContext *ctxform.Field[T]) (int, error)) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&i.MaxLengthInt, fn)
 	return i
 }
@@ -65,7 +65,7 @@ func (i *TextAreaResolvable[T]) MinLength(minLength int) *TextAreaResolvable[T] 
 	return i
 }
 
-func (i *TextAreaResolvable[T]) MinLengthFn(fn func(fieldContext *ctxform.Field[T]) int) *TextAreaResolvable[T] {
+func (i *TextAreaResolvable[T]) MinLengthFn(fn func(fieldContext *ctxform.Field[T]) (int, error)) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&i.MinLengthInt, fn)
 	return i
 }
@@ -75,7 +75,7 @@ func (i *TextAreaResolvable[T]) SpellCheck(on ...bool) *TextAreaResolvable[T] {
 	return i
 }
 
-func (i *TextAreaResolvable[T]) SpellCheckFn(fn func(fieldContext *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
+func (i *TextAreaResolvable[T]) SpellCheckFn(fn func(fieldContext *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&i.SpellCheckBool, fn)
 	return i
 }
@@ -89,9 +89,10 @@ func (i *TextAreaResolvable[T]) Rows(rows uint) *TextAreaResolvable[T] {
 }
 
 // RowsFn is a callback wrapper for Rows.
-func (i *TextAreaResolvable[T]) RowsFn(fn func(fieldContext *ctxform.Field[T]) uint) *TextAreaResolvable[T] {
-	tools.SetFieldValue(&i.RowsInt, func(ctx *ctxform.Field[T]) int {
-		return int(fn(ctx))
+func (i *TextAreaResolvable[T]) RowsFn(fn func(fieldContext *ctxform.Field[T]) (uint, error)) *TextAreaResolvable[T] {
+	tools.SetFieldValue(&i.RowsInt, func(ctx *ctxform.Field[T]) (int, error) {
+		rows, err := fn(ctx)
+		return int(rows), err
 	})
 	return i
 }
@@ -126,7 +127,7 @@ func (r *TextAreaResolvable[T]) Live(on ...bool) *TextAreaResolvable[T] {
 }
 
 // LiveFn is a callback wrapper for Live
-func (r *TextAreaResolvable[T]) LiveFn(value func(ctx *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T]) LiveFn(value func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
@@ -142,7 +143,7 @@ func (r *TextAreaResolvable[T]) LiveOnBlur(on ...bool) *TextAreaResolvable[T] {
 
 // LiveOnBlurFn is a callback wrapper for LiveOnBlur: the field is live on blur when it returns true, and not live
 // otherwise.
-func (r *TextAreaResolvable[T]) LiveOnBlurFn(value func(ctx *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T]) LiveOnBlurFn(value func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveOnBlurBool, value)
 	return r
@@ -155,7 +156,7 @@ func (r *TextAreaResolvable[T]) Broadcast(on ...bool) *TextAreaResolvable[T] {
 }
 
 // BroadcastFn is a callback wrapper for Broadcast.
-func (r *TextAreaResolvable[T]) BroadcastFn(value func(ctx *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T]) BroadcastFn(value func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&r.BroadcastBool, value)
 	return r
 }
@@ -168,9 +169,10 @@ func (r *TextAreaResolvable[T]) Debounce(d time.Duration) *TextAreaResolvable[T]
 }
 
 // DebounceFn is a callback wrapper for Debounce
-func (r *TextAreaResolvable[T]) DebounceFn(fn func(ctx *ctxform.Field[T]) time.Duration) *TextAreaResolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, func(ctx *ctxform.Field[T]) uint {
-		return uint(max(tools.Milliseconds(fn(ctx)), 0))
+func (r *TextAreaResolvable[T]) DebounceFn(fn func(ctx *ctxform.Field[T]) (time.Duration, error)) *TextAreaResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, func(ctx *ctxform.Field[T]) (uint, error) {
+		d, err := fn(ctx)
+		return uint(max(tools.Milliseconds(d), 0)), err
 	})
 	return r
 }
@@ -182,7 +184,7 @@ func (r *TextAreaResolvable[T]) Label(label string) *TextAreaResolvable[T] {
 }
 
 // LabelFn is a callback wrapper for Label
-func (r *TextAreaResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) string) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) (string, error)) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&r.LabelStr, label)
 	return r
 }
@@ -194,7 +196,7 @@ func (r *TextAreaResolvable[T]) Tooltip(tip string) *TextAreaResolvable[T] {
 }
 
 // TooltipFn is a callback alias for Tooltip
-func (r *TextAreaResolvable[T]) TooltipFn(fn func(ctx *ctxform.Field[T]) string) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T]) TooltipFn(fn func(ctx *ctxform.Field[T]) (string, error)) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&r.TooltipStr, fn)
 	return r
 }
@@ -206,7 +208,7 @@ func (r *TextAreaResolvable[T]) Description(description string) *TextAreaResolva
 }
 
 // DescriptionFn is a callback alias for Description
-func (r *TextAreaResolvable[T]) DescriptionFn(fn func(ctx *ctxform.Field[T]) string) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T]) DescriptionFn(fn func(ctx *ctxform.Field[T]) (string, error)) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&r.DescriptionStr, fn)
 	return r
 }
@@ -218,7 +220,7 @@ func (r *TextAreaResolvable[T]) HideRequired(on ...bool) *TextAreaResolvable[T] 
 }
 
 // HideRequiredFn is a callback wrapper for HideRequired.
-func (r *TextAreaResolvable[T]) HideRequiredFn(fn func(ctx *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T]) HideRequiredFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&r.HideRequiredBool, fn)
 	return r
 }
@@ -244,7 +246,7 @@ func (r *TextAreaResolvable[T]) DefaultValueAs[S types.Value](value S) *TextArea
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *TextAreaResolvable[T]) DefaultValueFn(fn func(ctx *ctxform.Field[T]) string) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T]) DefaultValueFn(fn func(ctx *ctxform.Field[T]) (string, error)) *TextAreaResolvable[T] {
 	field.NoteStateType[T, string](r.FieldNode(), "DefaultValueFn")
 	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(fn))
 	return r
@@ -268,7 +270,7 @@ func (r *TextAreaResolvable[T]) Disabled(on ...bool) *TextAreaResolvable[T] {
 }
 
 // DisabledFn is a callback wrapper for Disabled
-func (r *TextAreaResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
@@ -282,7 +284,7 @@ func (r *TextAreaResolvable[T]) ReadOnly(on ...bool) *TextAreaResolvable[T] {
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
-func (r *TextAreaResolvable[T]) ReadOnlyFn(value func(ctx *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T]) ReadOnlyFn(value func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
@@ -296,7 +298,7 @@ func (r *TextAreaResolvable[T]) Dehydrated(on ...bool) *TextAreaResolvable[T] {
 }
 
 // DehydratedFn is a callback wrapper for Dehydrated.
-func (r *TextAreaResolvable[T]) DehydratedFn(value func(ctx *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T]) DehydratedFn(value func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&r.DehydratedBool, value)
 	return r
 }
@@ -308,10 +310,8 @@ func (r *TextAreaResolvable[T]) ColumnSpanFixed(spans int) *TextAreaResolvable[T
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (i *TextAreaResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) int) *TextAreaResolvable[T] {
-	tools.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxform.Field[T]) map[string]int {
-		return fieldutil.ColumnSpanFixed(spans(ctx))
-	})
+func (i *TextAreaResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) (int, error)) *TextAreaResolvable[T] {
+	tools.SetFieldValue(&i.ColumnSpanMap, tools.MapFn(spans, fieldutil.ColumnSpanFixed))
 	return i
 }
 
@@ -323,7 +323,7 @@ func (r *TextAreaResolvable[T]) ColumnSpan(spans map[string]int) *TextAreaResolv
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (r *TextAreaResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) map[string]int) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) (map[string]int, error)) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
@@ -340,7 +340,7 @@ func (r *TextAreaResolvable[T]) ColumnSpanFull(on ...bool) *TextAreaResolvable[T
 
 // ColumnSpanFullFn is a callback wrapper for ColumnSpanFull: the field spans the whole grid when it returns true, and
 // one column otherwise.
-func (r *TextAreaResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&r.ColumnSpanMap, fieldutil.ColumnSpanFullWhen(full))
 	return r
 }
@@ -354,7 +354,7 @@ func (r *TextAreaResolvable[T]) Attributes(attributes templ.Attributes) *TextAre
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *TextAreaResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) templ.Attributes) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) (templ.Attributes, error)) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
@@ -445,7 +445,7 @@ func (r *TextAreaResolvable[T]) ValidationMessages(messages map[string]string) *
 
 // ValidationMessagesFn is a callback wrapper for ValidationMessages. Its messages are used as they are: translate them
 // with i18n.Text if they need it.
-func (r *TextAreaResolvable[T]) ValidationMessagesFn(messages func(ctx *ctxform.Field[T]) map[string]string) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T]) ValidationMessagesFn(messages func(ctx *ctxform.Field[T]) (map[string]string, error)) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.ValidationMessagesMap, messages)
 	return r
 }
@@ -457,7 +457,7 @@ func (ir *TextAreaResolvable[T]) Inline(on ...bool) *TextAreaResolvable[T] {
 }
 
 // InlineFn is a callback wrapper for Inline
-func (ir *TextAreaResolvable[T]) InlineFn(value func(ctx *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T]) InlineFn(value func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }
@@ -469,7 +469,7 @@ func (ir *TextAreaResolvable[T]) Hidden(on ...bool) *TextAreaResolvable[T] {
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *TextAreaResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
+func (ir *TextAreaResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
@@ -481,10 +481,8 @@ func (ir *TextAreaResolvable[T]) Visible(on ...bool) *TextAreaResolvable[T] {
 }
 
 // VisibleFn is a callback wrapper for Visible
-func (ir *TextAreaResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxform.Field[T]) bool {
-		return !value(ctx)
-	})
+func (ir *TextAreaResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, tools.NotFn(value))
 	return ir
 }
 
@@ -495,8 +493,8 @@ func (ir *TextAreaResolvable[T]) ExactLength(length int) *TextAreaResolvable[T] 
 }
 
 // ExactLengthFn is the dynamic variant of ExactLength; resolves the required length per request.
-func (ir *TextAreaResolvable[T]) ExactLengthFn(fn func(ctx *ctxform.Field[T]) (length int, run bool)) *TextAreaResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
+func (ir *TextAreaResolvable[T]) ExactLengthFn(fn func(ctx *ctxform.Field[T]) (length int, run bool, err error)) *TextAreaResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLengthFn(field.AdaptRuleArgs2[T, int]("ExactLengthFn", fn)))
 	return ir
 }
 
@@ -507,8 +505,8 @@ func (ir *TextAreaResolvable[T]) In(allowed ...string) *TextAreaResolvable[T] {
 }
 
 // InFn is the dynamic variant of In; resolves the allowed set and run flag per request.
-func (ir *TextAreaResolvable[T]) InFn(fn func(ctx *ctxform.Field[T]) (allowed []string, run bool)) *TextAreaResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.InFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+func (ir *TextAreaResolvable[T]) InFn(fn func(ctx *ctxform.Field[T]) (allowed []string, run bool, err error)) *TextAreaResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.InFn(field.AdaptRuleArgs2[T, []string]("InFn", fn)))
 	return ir
 }
 
@@ -519,8 +517,8 @@ func (ir *TextAreaResolvable[T]) Is(expected []string) *TextAreaResolvable[T] {
 }
 
 // IsFn is the dynamic variant of Is; resolves the expected values per request.
-func (ir *TextAreaResolvable[T]) IsFn(fn func(ctx *ctxform.Field[T]) (expected []string, run bool)) *TextAreaResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IsFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+func (ir *TextAreaResolvable[T]) IsFn(fn func(ctx *ctxform.Field[T]) (expected []string, run bool, err error)) *TextAreaResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IsFn(field.AdaptRuleArgs2[T, []string]("IsFn", fn)))
 	return ir
 }
 
@@ -531,8 +529,8 @@ func (ir *TextAreaResolvable[T]) LengthBetween(min, max int) *TextAreaResolvable
 }
 
 // LengthBetweenFn is the dynamic variant of LengthBetween; resolves min and max per request.
-func (ir *TextAreaResolvable[T]) LengthBetweenFn(fn func(ctx *ctxform.Field[T]) (min, max int, run bool)) *TextAreaResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetweenFn(field.AdaptRuleArgs3[T, int, int, bool](fn)))
+func (ir *TextAreaResolvable[T]) LengthBetweenFn(fn func(ctx *ctxform.Field[T]) (min, max int, run bool, err error)) *TextAreaResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetweenFn(field.AdaptRuleArgs3[T, int, int]("LengthBetweenFn", fn)))
 	return ir
 }
 
@@ -551,8 +549,8 @@ func (ir *TextAreaResolvable[T]) NotIn(disallowed ...string) *TextAreaResolvable
 }
 
 // NotInFn is the dynamic variant of NotIn; resolves the disallowed set and run flag per request.
-func (ir *TextAreaResolvable[T]) NotInFn(fn func(ctx *ctxform.Field[T]) (disallowed []string, run bool)) *TextAreaResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotInFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+func (ir *TextAreaResolvable[T]) NotInFn(fn func(ctx *ctxform.Field[T]) (disallowed []string, run bool, err error)) *TextAreaResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotInFn(field.AdaptRuleArgs2[T, []string]("NotInFn", fn)))
 	return ir
 }
 
@@ -563,8 +561,8 @@ func (r *TextAreaResolvable[T]) Prohibited() *TextAreaResolvable[T] {
 }
 
 // ProhibitedFn runs Prohibited only when the callback returns true.
-func (r *TextAreaResolvable[T]) ProhibitedFn(fn func(ctx *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Prohibited()))
+func (r *TextAreaResolvable[T]) ProhibitedFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("ProhibitedFn", fn), rules.Prohibited()))
 	return r
 }
 
@@ -575,8 +573,8 @@ func (r *TextAreaResolvable[T]) Prohibits(other string) *TextAreaResolvable[T] {
 }
 
 // ProhibitsFn is the dynamic variant of Prohibits; resolves the other field name per request.
-func (r *TextAreaResolvable[T]) ProhibitsFn(fn func(ctx *ctxform.Field[T]) (other string, run bool)) *TextAreaResolvable[T] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.ProhibitsFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+func (r *TextAreaResolvable[T]) ProhibitsFn(fn func(ctx *ctxform.Field[T]) (other string, run bool, err error)) *TextAreaResolvable[T] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.ProhibitsFn(field.AdaptRuleArgs2[T, string]("ProhibitsFn", fn)))
 	return r
 }
 
@@ -596,9 +594,9 @@ func (r *TextAreaResolvable[T]) Required(on ...bool) *TextAreaResolvable[T] {
 
 // RequiredFn conditionally marks the field required based on the callback's return value.
 // Drives both the asterisk indicator and the validation rule per request.
-func (r *TextAreaResolvable[T]) RequiredFn(fn func(ctx *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
+func (r *TextAreaResolvable[T]) RequiredFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
 	tools.SetFieldValue(&r.RequiredBool, fn)
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Required()))
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("RequiredFn", fn), rules.Required()))
 	return r
 }
 
@@ -610,8 +608,8 @@ func (r *TextAreaResolvable[T]) Rules(fns ...*rules.Rule) *TextAreaResolvable[T]
 }
 
 // RulesFn adds rules computed for each request, run alongside the field's other rules (Required, Rules, ...); it replaces none of them. The dynamic counterpart of Rules(...).
-func (r *TextAreaResolvable[T]) RulesFn(fn func(ctx *ctxform.Field[T]) []*rules.Rule) *TextAreaResolvable[T] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule](fn)))
+func (r *TextAreaResolvable[T]) RulesFn(fn func(ctx *ctxform.Field[T]) ([]*rules.Rule, error)) *TextAreaResolvable[T] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule]("RulesFn", fn)))
 	return r
 }
 
@@ -622,8 +620,8 @@ func (ir *TextAreaResolvable[T]) Same(other string) *TextAreaResolvable[T] {
 }
 
 // SameFn is the dynamic variant of Same; resolves the other field name per request.
-func (ir *TextAreaResolvable[T]) SameFn(fn func(ctx *ctxform.Field[T]) (other string, run bool)) *TextAreaResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.SameFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+func (ir *TextAreaResolvable[T]) SameFn(fn func(ctx *ctxform.Field[T]) (other string, run bool, err error)) *TextAreaResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.SameFn(field.AdaptRuleArgs2[T, string]("SameFn", fn)))
 	return ir
 }
 
@@ -634,8 +632,8 @@ func (ir *TextAreaResolvable[T]) Single() *TextAreaResolvable[T] {
 }
 
 // SingleFn runs Single only when the callback returns true.
-func (ir *TextAreaResolvable[T]) SingleFn(fn func(ctx *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Single()))
+func (ir *TextAreaResolvable[T]) SingleFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("SingleFn", fn), rules.Single()))
 	return ir
 }
 
@@ -655,8 +653,8 @@ func (ir *TextAreaResolvable[T]) Alpha() *TextAreaResolvable[T] {
 }
 
 // AlphaFn runs Alpha only when the callback returns true.
-func (ir *TextAreaResolvable[T]) AlphaFn(fn func(ctx *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Alpha()))
+func (ir *TextAreaResolvable[T]) AlphaFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("AlphaFn", fn), rules.Alpha()))
 	return ir
 }
 
@@ -667,8 +665,8 @@ func (ir *TextAreaResolvable[T]) AlphaDash() *TextAreaResolvable[T] {
 }
 
 // AlphaDashFn runs AlphaDash only when the callback returns true.
-func (ir *TextAreaResolvable[T]) AlphaDashFn(fn func(ctx *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.AlphaDash()))
+func (ir *TextAreaResolvable[T]) AlphaDashFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("AlphaDashFn", fn), rules.AlphaDash()))
 	return ir
 }
 
@@ -679,8 +677,8 @@ func (ir *TextAreaResolvable[T]) AlphaNumeric() *TextAreaResolvable[T] {
 }
 
 // AlphaNumericFn runs AlphaNumeric only when the callback returns true.
-func (ir *TextAreaResolvable[T]) AlphaNumericFn(fn func(ctx *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.AlphaNumeric()))
+func (ir *TextAreaResolvable[T]) AlphaNumericFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("AlphaNumericFn", fn), rules.AlphaNumeric()))
 	return ir
 }
 
@@ -691,8 +689,8 @@ func (ir *TextAreaResolvable[T]) Ascii() *TextAreaResolvable[T] {
 }
 
 // AsciiFn runs Ascii only when the callback returns true.
-func (ir *TextAreaResolvable[T]) AsciiFn(fn func(ctx *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Ascii()))
+func (ir *TextAreaResolvable[T]) AsciiFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("AsciiFn", fn), rules.Ascii()))
 	return ir
 }
 
@@ -703,8 +701,8 @@ func (ir *TextAreaResolvable[T]) DoesntEndWith(suffixes ...string) *TextAreaReso
 }
 
 // DoesntEndWithFn is the dynamic variant of DoesntEndWith; resolves the suffix set per request.
-func (ir *TextAreaResolvable[T]) DoesntEndWithFn(fn func(ctx *ctxform.Field[T]) (suffixes []string, run bool)) *TextAreaResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWithFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+func (ir *TextAreaResolvable[T]) DoesntEndWithFn(fn func(ctx *ctxform.Field[T]) (suffixes []string, run bool, err error)) *TextAreaResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWithFn(field.AdaptRuleArgs2[T, []string]("DoesntEndWithFn", fn)))
 	return ir
 }
 
@@ -715,8 +713,8 @@ func (ir *TextAreaResolvable[T]) DoesntStartWith(prefixes ...string) *TextAreaRe
 }
 
 // DoesntStartWithFn is the dynamic variant of DoesntStartWith; resolves the prefix set per request.
-func (ir *TextAreaResolvable[T]) DoesntStartWithFn(fn func(ctx *ctxform.Field[T]) (prefixes []string, run bool)) *TextAreaResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntStartWithFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+func (ir *TextAreaResolvable[T]) DoesntStartWithFn(fn func(ctx *ctxform.Field[T]) (prefixes []string, run bool, err error)) *TextAreaResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntStartWithFn(field.AdaptRuleArgs2[T, []string]("DoesntStartWithFn", fn)))
 	return ir
 }
 
@@ -727,8 +725,8 @@ func (ir *TextAreaResolvable[T]) Email() *TextAreaResolvable[T] {
 }
 
 // EmailFn runs Email only when the callback returns true.
-func (ir *TextAreaResolvable[T]) EmailFn(fn func(ctx *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Email()))
+func (ir *TextAreaResolvable[T]) EmailFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("EmailFn", fn), rules.Email()))
 	return ir
 }
 
@@ -739,8 +737,8 @@ func (ir *TextAreaResolvable[T]) EndsWith(suffixes ...string) *TextAreaResolvabl
 }
 
 // EndsWithFn is the dynamic variant of EndsWith; resolves the suffix set per request.
-func (ir *TextAreaResolvable[T]) EndsWithFn(fn func(ctx *ctxform.Field[T]) (suffixes []string, run bool)) *TextAreaResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EndsWithFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+func (ir *TextAreaResolvable[T]) EndsWithFn(fn func(ctx *ctxform.Field[T]) (suffixes []string, run bool, err error)) *TextAreaResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EndsWithFn(field.AdaptRuleArgs2[T, []string]("EndsWithFn", fn)))
 	return ir
 }
 
@@ -751,8 +749,8 @@ func (ir *TextAreaResolvable[T]) IPAddress() *TextAreaResolvable[T] {
 }
 
 // IPAddressFn runs IPAddress only when the callback returns true.
-func (ir *TextAreaResolvable[T]) IPAddressFn(fn func(ctx *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.IPAddress()))
+func (ir *TextAreaResolvable[T]) IPAddressFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("IPAddressFn", fn), rules.IPAddress()))
 	return ir
 }
 
@@ -763,8 +761,8 @@ func (ir *TextAreaResolvable[T]) IPAddressWithPort() *TextAreaResolvable[T] {
 }
 
 // IPAddressWithPortFn runs IPAddressWithPort only when the callback returns true.
-func (ir *TextAreaResolvable[T]) IPAddressWithPortFn(fn func(ctx *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.IPAddressWithPort()))
+func (ir *TextAreaResolvable[T]) IPAddressWithPortFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("IPAddressWithPortFn", fn), rules.IPAddressWithPort()))
 	return ir
 }
 
@@ -775,8 +773,8 @@ func (ir *TextAreaResolvable[T]) JSON() *TextAreaResolvable[T] {
 }
 
 // JSONFn runs JSON only when the callback returns true.
-func (ir *TextAreaResolvable[T]) JSONFn(fn func(ctx *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.JSON()))
+func (ir *TextAreaResolvable[T]) JSONFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("JSONFn", fn), rules.JSON()))
 	return ir
 }
 
@@ -787,8 +785,8 @@ func (ir *TextAreaResolvable[T]) Lowercase() *TextAreaResolvable[T] {
 }
 
 // LowercaseFn runs Lowercase only when the callback returns true.
-func (ir *TextAreaResolvable[T]) LowercaseFn(fn func(ctx *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Lowercase()))
+func (ir *TextAreaResolvable[T]) LowercaseFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("LowercaseFn", fn), rules.Lowercase()))
 	return ir
 }
 
@@ -799,8 +797,8 @@ func (ir *TextAreaResolvable[T]) NotRegex(pattern string) *TextAreaResolvable[T]
 }
 
 // NotRegexFn is the dynamic variant of NotRegex; resolves the pattern per request.
-func (ir *TextAreaResolvable[T]) NotRegexFn(fn func(ctx *ctxform.Field[T]) (pattern string, run bool)) *TextAreaResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotRegexFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+func (ir *TextAreaResolvable[T]) NotRegexFn(fn func(ctx *ctxform.Field[T]) (pattern string, run bool, err error)) *TextAreaResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotRegexFn(field.AdaptRuleArgs2[T, string]("NotRegexFn", fn)))
 	return ir
 }
 
@@ -812,8 +810,8 @@ func (ir *TextAreaResolvable[T]) Regex(pattern string) *TextAreaResolvable[T] {
 }
 
 // RegexFn is the dynamic variant of Regex; resolves the pattern per request.
-func (ir *TextAreaResolvable[T]) RegexFn(fn func(ctx *ctxform.Field[T]) (pattern string, run bool)) *TextAreaResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.RegexFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+func (ir *TextAreaResolvable[T]) RegexFn(fn func(ctx *ctxform.Field[T]) (pattern string, run bool, err error)) *TextAreaResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.RegexFn(field.AdaptRuleArgs2[T, string]("RegexFn", fn)))
 	return ir
 }
 
@@ -824,8 +822,8 @@ func (ir *TextAreaResolvable[T]) StartsWith(prefixes ...string) *TextAreaResolva
 }
 
 // StartsWithFn is the dynamic variant of StartsWith; resolves the prefix set per request.
-func (ir *TextAreaResolvable[T]) StartsWithFn(fn func(ctx *ctxform.Field[T]) (prefixes []string, run bool)) *TextAreaResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWithFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+func (ir *TextAreaResolvable[T]) StartsWithFn(fn func(ctx *ctxform.Field[T]) (prefixes []string, run bool, err error)) *TextAreaResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWithFn(field.AdaptRuleArgs2[T, []string]("StartsWithFn", fn)))
 	return ir
 }
 
@@ -836,8 +834,8 @@ func (ir *TextAreaResolvable[T]) Uppercase() *TextAreaResolvable[T] {
 }
 
 // UppercaseFn runs Uppercase only when the callback returns true.
-func (ir *TextAreaResolvable[T]) UppercaseFn(fn func(ctx *ctxform.Field[T]) bool) *TextAreaResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Uppercase()))
+func (ir *TextAreaResolvable[T]) UppercaseFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *TextAreaResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("UppercaseFn", fn), rules.Uppercase()))
 	return ir
 }
 

@@ -33,7 +33,7 @@ func TestSelectSingleLineReachesTheRenderedSelect(t *testing.T) {
 		},
 		"per request": {
 			field: fields.NewSelect[singleLineModel]("Tags").Multiple().
-				SingleLineFn(func(*ctxform.Field[singleLineModel]) bool { return true }),
+				SingleLineFn(func(*ctxform.Field[singleLineModel]) (bool, error) { return true, nil }),
 			want: true,
 		},
 	}

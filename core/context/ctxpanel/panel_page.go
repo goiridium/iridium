@@ -24,6 +24,15 @@ type PanelPageRecord[T core.Model] struct {
 	RecordParamStr string
 }
 
+// GetRequest returns the request of the record's page, or nil for a context
+// built without one: the page's own GetRequest would panic on it.
+func (p *PanelPageRecord[T]) GetRequest() *http.Request {
+	if p == nil || p.PanelPage == nil {
+		return nil
+	}
+	return p.PanelPage.GetRequest()
+}
+
 // GetModel will return a model ptr and boolean to indicate if the model is non-null.
 func (p *PanelPageRecord[T]) GetModel() (model *T, ok bool) {
 	ok = p.Model != nil

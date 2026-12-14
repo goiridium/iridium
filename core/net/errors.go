@@ -3,6 +3,7 @@ package net
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/goiridium/iridium/core/report"
 )
@@ -32,4 +33,18 @@ func ErrorTranslationKey(err error) string {
 		return "errors.not_found"
 	}
 	return "errors.internal"
+}
+
+// DropHandlerHeaders removes the headers a handler set for a response it
+// gives up to answer with an error instead: sent with the error, htmx would
+// still follow HX-Redirect or HX-Location and fire HX-Trigger's events (a
+// success toast), and Content-Disposition would describe a body that is not
+// there.
+func DropHandlerHeaders(header http.Header) {
+	for key := range header {
+		canonical := http.CanonicalHeaderKey(key)
+		if strings.HasPrefix(canonical, "Hx-") || canonical == "Content-Disposition" {
+			delete(header, key)
+		}
+	}
 }

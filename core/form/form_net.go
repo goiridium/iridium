@@ -9,6 +9,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/callbackerr"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/formstate"
 	coreNet "github.com/goiridium/iridium/core/net"
@@ -51,6 +52,7 @@ func RegisterRoutesWithView[T core.Model](fp *FormResolvable[T], mux wrapper.IMu
 func RunRoute[T core.Model](cf *FormResolvable[T], view ...string) http.HandlerFunc {
 	viewName := formViewName(view)
 	return func(w http.ResponseWriter, r *http.Request) {
+		r = callbackerr.Request(r)
 		resolver := resolvers.FormResolverFill
 		if r.Method == http.MethodPost {
 			resolver = resolvers.FormResolverRefresh
@@ -66,6 +68,7 @@ func RunRoute[T core.Model](cf *FormResolvable[T], view ...string) http.HandlerF
 func RunLiveCallback[T core.Model](cf *FormResolvable[T], view ...string) http.HandlerFunc {
 	viewName := formViewName(view)
 	return func(w http.ResponseWriter, r *http.Request) {
+		r = callbackerr.Request(r)
 		serveFormLive(w, r, func() (templ.Component, error) {
 			return registry.ResolveComponentFromResolvableWithRequest[*FormResolvable[T], *FormConcrete, *ctxform.FormSubmit[T]](
 				w, r, resolvers.FormResolverLive, viewName, cf,
@@ -77,6 +80,7 @@ func RunLiveCallback[T core.Model](cf *FormResolvable[T], view ...string) http.H
 func RunActionCallback[T core.Model](cf *FormResolvable[T], view ...string) http.HandlerFunc {
 	viewName := formViewName(view)
 	return func(w http.ResponseWriter, r *http.Request) {
+		r = callbackerr.Request(r)
 		serveFormAction(w, r, func() (templ.Component, error) {
 			return registry.ResolveComponentFromResolvableWithRequest[*FormResolvable[T], *FormConcrete, *ctxform.FormSubmit[T]](
 				w, r, resolvers.FormResolverAction, viewName, cf,
@@ -99,6 +103,10 @@ func formViewName(view []string) string {
 func serveFormFill(w http.ResponseWriter, r *http.Request, resolve func() (templ.Component, error)) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	comp, err := resolve()
+	if failed := callbackerr.Err(r.Context()); failed != nil {
+		failFormCallback(r, w, "form fill", failed)
+		return
+	}
 	// Treat any error as a failure even when a partial component is returned -
 	// rendering a partially-constructed form is worse than a 500.
 	if err != nil {
@@ -111,7 +119,11 @@ func serveFormFill(w http.ResponseWriter, r *http.Request, resolve func() (templ
 		i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 		return
 	}
-	err = comp.Render(r.Context(), w)
+	err = callbackerr.Render(r.Context(), w, comp)
+	if failed := callbackerr.Err(r.Context()); failed != nil {
+		failFormCallback(r, w, "form fill render", failed)
+		return
+	}
 	if err != nil {
 		report.Failed(r, "form fill render", err)
 		i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
@@ -123,6 +135,10 @@ func serveFormFill(w http.ResponseWriter, r *http.Request, resolve func() (templ
 func serveFormLive(w http.ResponseWriter, r *http.Request, resolve func() (templ.Component, error)) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	comp, err := resolve()
+	if failed := callbackerr.Err(r.Context()); failed != nil {
+		failFormCallback(r, w, "form live", failed)
+		return
+	}
 	if err != nil {
 		report.Failed(r, "form live resolve", err)
 		writeFormError(r, w, err)
@@ -133,7 +149,11 @@ func serveFormLive(w http.ResponseWriter, r *http.Request, resolve func() (templ
 		i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 		return
 	}
-	err = comp.Render(r.Context(), w)
+	err = callbackerr.Render(r.Context(), w, comp)
+	if failed := callbackerr.Err(r.Context()); failed != nil {
+		failFormCallback(r, w, "form live render", failed)
+		return
+	}
 	if err != nil {
 		report.Errorf(r, "form live render failed: %w", err)
 		i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
@@ -146,19 +166,38 @@ func serveFormLive(w http.ResponseWriter, r *http.Request, resolve func() (templ
 func serveFormAction(w http.ResponseWriter, r *http.Request, resolve func() (templ.Component, error)) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	comp, err := resolve()
+	if failed := callbackerr.Err(r.Context()); failed != nil {
+		failFormCallback(r, w, "form action", failed)
+		return
+	}
 	if err != nil {
 		report.Failed(r, "form action resolve", err)
 		writeFormError(r, w, err)
 		return
 	}
 	if comp != nil {
-		err = comp.Render(r.Context(), w)
+		err = callbackerr.Render(r.Context(), w, comp)
+		if failed := callbackerr.Err(r.Context()); failed != nil {
+			failFormCallback(r, w, "form action render", failed)
+			return
+		}
 		if err != nil {
 			report.Errorf(r, "form action render failed: %w", err)
 			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}
 	}
+}
+
+// failFormCallback answers a form request that a builder callback failed
+// (callbackerr) with the error, as a 500 unless the error declares another
+// status. The headers the request set for the answer it gives up go: htmx
+// would still follow an HX-Redirect or fire HX-Trigger's events (a success
+// toast) sent with the error.
+func failFormCallback(r *http.Request, w http.ResponseWriter, what string, err error) {
+	report.Failed(r, what, err)
+	coreNet.DropHandlerHeaders(w.Header())
+	writeFormError(r, w, err)
 }
 
 func writeFormError(r *http.Request, w http.ResponseWriter, err error) {

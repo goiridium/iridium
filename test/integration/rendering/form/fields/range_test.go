@@ -58,8 +58,8 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "LiveFn True",
 			Form: Form("name", d).Schema(
-				FormRange("Name").LiveFn(func(ctx *ctxform.Field[BasicModel]) bool {
-					return true
+				FormRange("Name").LiveFn(func(ctx *ctxform.Field[BasicModel]) (bool, error) {
+					return true, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -81,8 +81,8 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "LiveFn False",
 			Form: Form("name", d).Schema(
-				FormRange("Name").LiveFn(func(ctx *ctxform.Field[BasicModel]) bool {
-					return false
+				FormRange("Name").LiveFn(func(ctx *ctxform.Field[BasicModel]) (bool, error) {
+					return false, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -138,8 +138,8 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "AttributeFn",
 			Form: Form("name", d).Schema(
-				FormRange("Name").AttributesFn(func(ctx *ctxform.Field[BasicModel]) templ.Attributes {
-					return templ.Attributes{"hx-post": "random-url"}
+				FormRange("Name").AttributesFn(func(ctx *ctxform.Field[BasicModel]) (templ.Attributes, error) {
+					return templ.Attributes{"hx-post": "random-url"}, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -220,8 +220,8 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "LabelFn",
 			Form: Form("name", d).Schema(
-				FormRange("Name").LabelFn(func(ctx *ctxform.Field[BasicModel]) string {
-					return "What is good!"
+				FormRange("Name").LabelFn(func(ctx *ctxform.Field[BasicModel]) (string, error) {
+					return "What is good!", nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -252,8 +252,8 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "DefaultValueFn",
 			Form: Form("name", d).Schema(
-				FormRange("Name").DefaultValueFn(func(ctx *ctxform.Field[BasicModel]) float64 {
-					return 22
+				FormRange("Name").DefaultValueFn(func(ctx *ctxform.Field[BasicModel]) (float64, error) {
+					return 22, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -287,8 +287,8 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "DisabledFn True",
 			Form: Form("name", d).Schema(
-				FormRange("Name").DisabledFn(func(ctx *ctxform.Field[BasicModel]) bool {
-					return true
+				FormRange("Name").DisabledFn(func(ctx *ctxform.Field[BasicModel]) (bool, error) {
+					return true, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -304,8 +304,8 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "DisabledFn False",
 			Form: Form("name", d).Schema(
-				FormRange("Name").DisabledFn(func(ctx *ctxform.Field[BasicModel]) bool {
-					return false
+				FormRange("Name").DisabledFn(func(ctx *ctxform.Field[BasicModel]) (bool, error) {
+					return false, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -338,8 +338,8 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "ReadonlyFn True",
 			Form: Form("name", d).Schema(
-				FormRange("Name").ReadOnlyFn(func(ctx *ctxform.Field[BasicModel]) bool {
-					return true
+				FormRange("Name").ReadOnlyFn(func(ctx *ctxform.Field[BasicModel]) (bool, error) {
+					return true, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -355,8 +355,8 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "ReadonlyFn False",
 			Form: Form("name", d).Schema(
-				FormRange("Name").ReadOnlyFn(func(ctx *ctxform.Field[BasicModel]) bool {
-					return false
+				FormRange("Name").ReadOnlyFn(func(ctx *ctxform.Field[BasicModel]) (bool, error) {
+					return false, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -387,8 +387,8 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "ColumnSpanFixedFn",
 			Form: Form("name", d).SchemaColumnsFixed(2).Schema(
-				FormRange("Name").ColumnSpanFixedFn(func(ctx *ctxform.Field[BasicModel]) int {
-					return 2
+				FormRange("Name").ColumnSpanFixedFn(func(ctx *ctxform.Field[BasicModel]) (int, error) {
+					return 2, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -447,12 +447,12 @@ func TestFormRange(t *testing.T) {
 		{
 			Name: "ColumnSpanFn",
 			Form: Form("name", d).SchemaColumnsFixed(10).Schema(
-				FormRange("Name").ColumnSpanFn(func(ctx *ctxform.Field[BasicModel]) map[string]int {
+				FormRange("Name").ColumnSpanFn(func(ctx *ctxform.Field[BasicModel]) (map[string]int, error) {
 					return map[string]int{
 						"xs": 2,
 						"md": 5,
 						"lg": 8,
-					}
+					}, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -470,12 +470,12 @@ func TestFormRange(t *testing.T) {
 				"md": 6,
 				"lg": 7,
 			}).Schema(
-				FormRange("Name").ColumnSpanFn(func(ctx *ctxform.Field[BasicModel]) map[string]int {
+				FormRange("Name").ColumnSpanFn(func(ctx *ctxform.Field[BasicModel]) (map[string]int, error) {
 					return map[string]int{
 						"xs": 2,
 						"md": 5,
 						"lg": 8,
-					}
+					}, nil
 				}),
 			),
 			Checks: []ElementCheck{

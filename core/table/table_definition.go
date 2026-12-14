@@ -159,7 +159,7 @@ func New[T core.Model](d driver.IDriver[T]) *TableDefinition[T] {
 		ModelDriver:              drFn,
 		PaginationStyleStr:       tools.Resolvable[*ctxdriver.Table, config.PaginationStyle]{IsStatic: true, StaticValue: config.PaginationStyleFull},
 		EmptyMessageStr: tools.Resolvable[*ctxdriver.Table, string]{
-			Resolver: func(ctx *ctxdriver.Table) string { return i18n.T(ctx, "ui.table.empty") },
+			Resolver: func(ctx *ctxdriver.Table) (string, error) { return i18n.T(ctx, "ui.table.empty"), nil },
 		},
 		ViewHooksMap: make(map[TableViewHook][]tableViewHookResolvable),
 	}
@@ -1014,9 +1014,10 @@ func (rt *TableDefinition[T]) IDPrefix(prefix string) *TableDefinition[T] {
 // IDFn sets a per-request hook that computes the table's front-end id. Use it
 // when one table definition is rendered as several independently-scoped
 // instances (e.g. derive the id from a request value). Returning "" falls back
-// to the echoed "feid" param, a host context override, then the static ID.
-// See id.FEIDable.ResolveFEID for the full precedence.
-func (rt *TableDefinition[T]) IDFn(fn func(ctx *ctxbase.Context) string) *TableDefinition[T] {
+// to the echoed "feid" param, a host context override, then the static ID;
+// an error fails the request (see callbackerr). See id.FEIDable.ResolveFEID
+// for the full precedence.
+func (rt *TableDefinition[T]) IDFn(fn func(ctx *ctxbase.Context) (string, error)) *TableDefinition[T] {
 	rt.FEIDable.SetFEIDFn(fn)
 	return rt
 }

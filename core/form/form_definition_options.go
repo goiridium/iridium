@@ -29,7 +29,7 @@ type definitionOptions[FS ctxbase.CustomContext] struct {
 	ConfirmationMessageStr             tools.Resolvable[FS, string]
 	SubmitLabelStr                     tools.Resolvable[FS, string]
 	SubmitTooltipStr                   tools.Resolvable[FS, string]
-	SubmitButtonResolverFn             func(ctx FS) templ.Component
+	SubmitButtonResolverFn             func(ctx FS) (templ.Component, error)
 	WarnOnUnsavedChangesBool           bool
 	WarnOnUnsavedChangesConfiguredBool bool
 	actionsDisabled                    bool
@@ -78,8 +78,13 @@ func resolveDefinitionSettings[FS ctxbase.CustomContext](ctx FS, o *definitionOp
 		}
 	}
 	var submitButtonComponent templ.Component
-	if o.SubmitButtonResolverFn != nil {
-		submitButtonComponent = o.SubmitButtonResolverFn(ctx)
+	if o.SubmitButtonResolverFn != nil && !tools.CallbackSkipped(ctx) {
+		button, err := o.SubmitButtonResolverFn(ctx)
+		if err != nil {
+			_ = tools.CallbackFailed(ctx, "SubmitButtonFn", err)
+		} else {
+			submitButtonComponent = button
+		}
 	}
 	stateSchemaVersion := o.StateSchemaVersionInt
 	if stateSchemaVersion == 0 {

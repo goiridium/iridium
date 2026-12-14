@@ -130,7 +130,7 @@ type uploadPathsModel struct{ Document string }
 func TestMaxParallelUploadsSurvivesACopy(t *testing.T) {
 	static := NewFileUpload[uploadPathsModel]("Document").MaxParallelUploads(6)
 	dynamic := NewFileUpload[uploadPathsModel]("Document").
-		MaxParallelUploadsFn(func(*ctxform.Field[uploadPathsModel]) int { return 4 })
+		MaxParallelUploadsFn(func(*ctxform.Field[uploadPathsModel]) (int, error) { return 4, nil })
 	ctx := &ctxform.Field[uploadPathsModel]{}
 	for want, upload := range map[int]*FileUploadResolvable[uploadPathsModel]{6: static, 4: dynamic} {
 		copied := upload.Copy().(*FileUploadResolvable[uploadPathsModel])

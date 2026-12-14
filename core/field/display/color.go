@@ -29,12 +29,12 @@ func NewColor[T core.Model](name string) *ColorResolvable[T] {
 // Resolve resolves the field; its swatches are rendered through the
 // DisplayColor view.
 func (d *ColorResolvable[T]) Resolve(ctx *ctxform.Field[T]) field.IField {
-	return d.resolve(ctx, func(f Field, ctx *ctxform.Field[T]) templ.Component {
+	return d.resolve(ctx, func(f Field, ctx *ctxform.Field[T]) (templ.Component, error) {
 		concrete := &ColorConcrete{Field: f, HideTextBool: d.hideText, Swatches: make([]Swatch, 0, len(f.Values))}
 		for _, value := range f.Values {
 			concrete.Swatches = append(concrete.Swatches, Swatch{Color: cssColor(value.Raw), Text: value.Text})
 		}
-		return concrete.Component()
+		return concrete.Component(), nil
 	})
 }
 
@@ -108,7 +108,7 @@ func (d *ColorResolvable[T]) Label(label string) *ColorResolvable[T] {
 }
 
 // LabelFn is the callback variant of Label.
-func (d *ColorResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) string) *ColorResolvable[T] {
+func (d *ColorResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) (string, error)) *ColorResolvable[T] {
 	d.custom.LabelFn(label)
 	return d
 }
@@ -120,7 +120,7 @@ func (d *ColorResolvable[T]) Tooltip(tip string) *ColorResolvable[T] {
 }
 
 // TooltipFn is the callback variant of Tooltip.
-func (d *ColorResolvable[T]) TooltipFn(tip func(ctx *ctxform.Field[T]) string) *ColorResolvable[T] {
+func (d *ColorResolvable[T]) TooltipFn(tip func(ctx *ctxform.Field[T]) (string, error)) *ColorResolvable[T] {
 	d.custom.TooltipFn(tip)
 	return d
 }
@@ -132,7 +132,7 @@ func (d *ColorResolvable[T]) Description(description string) *ColorResolvable[T]
 }
 
 // DescriptionFn is the callback variant of Description.
-func (d *ColorResolvable[T]) DescriptionFn(description func(ctx *ctxform.Field[T]) string) *ColorResolvable[T] {
+func (d *ColorResolvable[T]) DescriptionFn(description func(ctx *ctxform.Field[T]) (string, error)) *ColorResolvable[T] {
 	d.custom.DescriptionFn(description)
 	return d
 }
@@ -144,7 +144,7 @@ func (d *ColorResolvable[T]) Inline(on ...bool) *ColorResolvable[T] {
 }
 
 // InlineFn is the callback variant of Inline.
-func (d *ColorResolvable[T]) InlineFn(inline func(ctx *ctxform.Field[T]) bool) *ColorResolvable[T] {
+func (d *ColorResolvable[T]) InlineFn(inline func(ctx *ctxform.Field[T]) (bool, error)) *ColorResolvable[T] {
 	d.custom.InlineFn(inline)
 	return d
 }
@@ -156,7 +156,7 @@ func (d *ColorResolvable[T]) Hidden(on ...bool) *ColorResolvable[T] {
 }
 
 // HiddenFn is the callback variant of Hidden.
-func (d *ColorResolvable[T]) HiddenFn(hidden func(ctx *ctxform.Field[T]) bool) *ColorResolvable[T] {
+func (d *ColorResolvable[T]) HiddenFn(hidden func(ctx *ctxform.Field[T]) (bool, error)) *ColorResolvable[T] {
 	d.custom.HiddenFn(hidden)
 	return d
 }
@@ -168,7 +168,7 @@ func (d *ColorResolvable[T]) Visible(on ...bool) *ColorResolvable[T] {
 }
 
 // VisibleFn is the callback variant of Visible.
-func (d *ColorResolvable[T]) VisibleFn(visible func(ctx *ctxform.Field[T]) bool) *ColorResolvable[T] {
+func (d *ColorResolvable[T]) VisibleFn(visible func(ctx *ctxform.Field[T]) (bool, error)) *ColorResolvable[T] {
 	d.custom.VisibleFn(visible)
 	return d
 }
@@ -181,7 +181,7 @@ func (d *ColorResolvable[T]) ColumnSpan(spans map[string]int) *ColorResolvable[T
 }
 
 // ColumnSpanFn is the callback variant of ColumnSpan.
-func (d *ColorResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) map[string]int) *ColorResolvable[T] {
+func (d *ColorResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) (map[string]int, error)) *ColorResolvable[T] {
 	d.custom.ColumnSpanFn(spans)
 	return d
 }
@@ -205,28 +205,30 @@ func (d *ColorResolvable[T]) Attributes(attributes templ.Attributes) *ColorResol
 }
 
 // AttributesFn is the callback variant of Attributes.
-func (d *ColorResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) templ.Attributes) *ColorResolvable[T] {
+func (d *ColorResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) (templ.Attributes, error)) *ColorResolvable[T] {
 	d.custom.AttributesFn(attributes)
 	return d
 }
 
 // StateFn sets the value the field shows in place of the record's: a computed
 // or related value. It runs when the field renders, not while a form saves.
-func (d *ColorResolvable[T]) StateFn(state func(ctx *ctxform.Field[T]) string) *ColorResolvable[T] {
-	d.state = func(ctx *ctxform.Field[T]) []string { return []string{state(ctx)} }
+func (d *ColorResolvable[T]) StateFn(state func(ctx *ctxform.Field[T]) (string, error)) *ColorResolvable[T] {
+	d.state = tools.MapFn(state, func(value string) []string { return []string{value} })
+	d.stateSetter = "StateFn"
 	return d
 }
 
 // StateArrFn is StateFn for several values, each shown on its own.
-func (d *ColorResolvable[T]) StateArrFn(state func(ctx *ctxform.Field[T]) []string) *ColorResolvable[T] {
+func (d *ColorResolvable[T]) StateArrFn(state func(ctx *ctxform.Field[T]) ([]string, error)) *ColorResolvable[T] {
 	d.state = state
+	d.stateSetter = "StateArrFn"
 	return d
 }
 
 // FormatFn turns each value into the text shown for it, such as a status
 // code into its name. Styles chosen from the value (a badge's variant, an
 // icon) still see the value itself.
-func (d *ColorResolvable[T]) FormatFn(format func(value string, ctx *ctxform.Field[T]) string) *ColorResolvable[T] {
+func (d *ColorResolvable[T]) FormatFn(format func(value string, ctx *ctxform.Field[T]) (string, error)) *ColorResolvable[T] {
 	d.format = format
 	return d
 }
@@ -239,7 +241,7 @@ func (d *ColorResolvable[T]) Placeholder(text string) *ColorResolvable[T] {
 }
 
 // PlaceholderFn is the callback variant of Placeholder.
-func (d *ColorResolvable[T]) PlaceholderFn(text func(ctx *ctxform.Field[T]) string) *ColorResolvable[T] {
+func (d *ColorResolvable[T]) PlaceholderFn(text func(ctx *ctxform.Field[T]) (string, error)) *ColorResolvable[T] {
 	tools.SetFieldValue(&d.placeholder, text)
 	return d
 }
@@ -251,7 +253,7 @@ func (d *ColorResolvable[T]) Copyable(on ...bool) *ColorResolvable[T] {
 }
 
 // CopyableFn is the callback variant of Copyable.
-func (d *ColorResolvable[T]) CopyableFn(copyable func(ctx *ctxform.Field[T]) bool) *ColorResolvable[T] {
+func (d *ColorResolvable[T]) CopyableFn(copyable func(ctx *ctxform.Field[T]) (bool, error)) *ColorResolvable[T] {
 	tools.SetFieldValue(&d.copyable, copyable)
 	return d
 }

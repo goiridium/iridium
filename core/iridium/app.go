@@ -7,11 +7,13 @@ import (
 	"net/http"
 
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/callbackerr"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/panel"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/network/sse"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -102,12 +104,18 @@ func (app *IridiumApp) Broker() *sse.Broker {
 }
 
 // Middleware gives the requests next serves the app, as the app's own routes
-// have it. Serve and ServeListener give it to every request; a program
-// serving the mux some other way wraps a handler of its own that renders
-// Iridium components or sends notifications.
+// have it, and records the errors of the builder callbacks resolved for them,
+// so that one failing fails its request (callbackerr). Serve and
+// ServeListener give it to every request; a program serving the mux some
+// other way wraps a handler of its own that renders Iridium components or
+// sends notifications.
 func (app *IridiumApp) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		next.ServeHTTP(w, r.WithContext(app.Context(r.Context())))
+		r = r.WithContext(callbackerr.Track(app.Context(r.Context())))
+		next.ServeHTTP(w, r)
+		if err := callbackerr.Unanswered(r.Context()); err != nil {
+			report.Errorf(r, "%s %s: a callback failed, but the route answered without checking: %w", r.Method, r.URL.Path, err)
+		}
 	})
 }
 

@@ -42,8 +42,8 @@ func searchTicketMux(t *testing.T) *http.ServeMux {
 		SearchResultsUsing(func(ctx *ctxform.SelectSearch) ([]collections.Pair[string, string], error) {
 			return []collections.Pair[string, string]{{Key: "u-7", Value: "dummy manager-only person"}}, nil
 		}).
-		HiddenFn(func(ctx *ctxform.Field[searchTicket]) bool {
-			return ctx.Request.Header.Get("X-Role") != "manager"
+		HiddenFn(func(ctx *ctxform.Field[searchTicket]) (bool, error) {
+			return ctx.Request.Header.Get("X-Role") != "manager", nil
 		})
 	definition := form.New[searchTicket](slicedriver.New(&rows, nil)).ID("tickets").Operation("edit").Schema(
 		fields.NewInput[searchTicket]("Title"),

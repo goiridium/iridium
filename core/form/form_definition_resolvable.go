@@ -171,7 +171,7 @@ func (fd *FormDefinitionResolvable[T]) SchemaColumns(columns map[string]int) *Fo
 }
 
 // SchemaColumnsFn is the deferred variant of SchemaColumns.
-func (fd *FormDefinitionResolvable[T]) SchemaColumnsFn(fn func(ctx *ctxform.FormSubmit[T]) map[string]int) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) SchemaColumnsFn(fn func(ctx *ctxform.FormSubmit[T]) (map[string]int, error)) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.GridColumnsMap, fn)
 	return fd
 }
@@ -188,10 +188,8 @@ func (fd *FormDefinitionResolvable[T]) SchemaColumnsFixed(column int) *FormDefin
 
 // SchemaColumnsFixedFn is the deferred variant of SchemaColumnsFixed — the column
 // count is produced per-request rather than fixed at build time.
-func (fd *FormDefinitionResolvable[T]) SchemaColumnsFixedFn(fn func(ctx *ctxform.FormSubmit[T]) int) *FormDefinitionResolvable[T] {
-	tools.SetFieldValue(&fd.GridColumnsMap, func(ctx *ctxform.FormSubmit[T]) map[string]int {
-		return fieldutil.ColumnSpanFixed(fn(ctx))
-	})
+func (fd *FormDefinitionResolvable[T]) SchemaColumnsFixedFn(fn func(ctx *ctxform.FormSubmit[T]) (int, error)) *FormDefinitionResolvable[T] {
+	tools.SetFieldValue(&fd.GridColumnsMap, tools.MapFn(fn, fieldutil.ColumnSpanFixed))
 	return fd
 }
 
@@ -238,8 +236,9 @@ func (fd *FormDefinitionResolvable[T]) IDPrefix(prefix string) *FormDefinitionRe
 // IDFn sets a per-request hook that computes the form's front-end id. Use it
 // when one form definition is rendered as several independently-scoped
 // instances. Returning "" falls back to the echoed "feid" param, a host context
-// override, then the static ID. See id.FEIDable.ResolveFEID for precedence.
-func (fd *FormDefinitionResolvable[T]) IDFn(fn func(ctx *ctxbase.Context) string) *FormDefinitionResolvable[T] {
+// override, then the static ID; an error fails the request (see callbackerr).
+// See id.FEIDable.ResolveFEID for precedence.
+func (fd *FormDefinitionResolvable[T]) IDFn(fn func(ctx *ctxbase.Context) (string, error)) *FormDefinitionResolvable[T] {
 	fd.FEIDable.SetFEIDFn(fn)
 	fd.HasExplicitFEIDBool = true
 	return fd
@@ -264,7 +263,7 @@ func (rt *FormDefinitionResolvable[T]) Operation(o string) *FormDefinitionResolv
 }
 
 // OperationFn is a callback alias for Operation
-func (rt *FormDefinitionResolvable[T]) OperationFn(fn func(ctx *ctxbase.Context) string) *FormDefinitionResolvable[T] {
+func (rt *FormDefinitionResolvable[T]) OperationFn(fn func(ctx *ctxbase.Context) (string, error)) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&rt.OperationStr, fn)
 	return rt
 }
@@ -406,7 +405,7 @@ func (fd *FormDefinitionResolvable[T]) Disabled(on ...bool) *FormDefinitionResol
 // DisabledFn is the per-request variant of Disabled — same semantics, but
 // the boolean is computed on each render so a form can be disabled for
 // some users (e.g. read-only roles) and not others.
-func (fd *FormDefinitionResolvable[T]) DisabledFn(disabled func(ctx *ctxform.FormSubmit[T]) bool) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) DisabledFn(disabled func(ctx *ctxform.FormSubmit[T]) (bool, error)) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.DisabledBool, disabled)
 	return fd
 }
@@ -418,7 +417,7 @@ func (fd *FormDefinitionResolvable[T]) Card(on ...bool) *FormDefinitionResolvabl
 }
 
 // CardFn is the per-request variant of Card.
-func (fd *FormDefinitionResolvable[T]) CardFn(card func(ctx *ctxform.FormSubmit[T]) bool) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) CardFn(card func(ctx *ctxform.FormSubmit[T]) (bool, error)) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.CardBool, card)
 	return fd
 }
@@ -433,7 +432,7 @@ func (fd *FormDefinitionResolvable[T]) HideFooter(on ...bool) *FormDefinitionRes
 }
 
 // HideFooterFn is the per-request variant of HideFooter.
-func (fd *FormDefinitionResolvable[T]) HideFooterFn(fn func(ctx *ctxform.FormSubmit[T]) bool) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) HideFooterFn(fn func(ctx *ctxform.FormSubmit[T]) (bool, error)) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.HideFooterBool, fn)
 	return fd
 }
@@ -442,7 +441,7 @@ func (fd *FormDefinitionResolvable[T]) RequiresConfirmation(on ...bool) *FormDef
 	tools.SetFieldValue(&fd.RequiresConfirmationBool, len(on) == 0 || on[0])
 	return fd
 }
-func (fd *FormDefinitionResolvable[T]) RequiresConfirmationFn(fn func(ctx *ctxform.FormSubmit[T]) bool) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) RequiresConfirmationFn(fn func(ctx *ctxform.FormSubmit[T]) (bool, error)) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.RequiresConfirmationBool, fn)
 	return fd
 }
@@ -450,7 +449,7 @@ func (fd *FormDefinitionResolvable[T]) ConfirmationMessage(msg string) *FormDefi
 	tools.SetFieldValue(&fd.ConfirmationMessageStr, msg)
 	return fd
 }
-func (fd *FormDefinitionResolvable[T]) ConfirmationMessageFn(fn func(ctx *ctxform.FormSubmit[T]) string) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) ConfirmationMessageFn(fn func(ctx *ctxform.FormSubmit[T]) (string, error)) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.ConfirmationMessageStr, fn)
 	return fd
 }
@@ -458,7 +457,7 @@ func (fd *FormDefinitionResolvable[T]) ConfirmationTitle(title string) *FormDefi
 	tools.SetFieldValue(&fd.ConfirmationTitleStr, title)
 	return fd
 }
-func (fd *FormDefinitionResolvable[T]) ConfirmationTitleFn(fn func(ctx *ctxform.FormSubmit[T]) string) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) ConfirmationTitleFn(fn func(ctx *ctxform.FormSubmit[T]) (string, error)) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.ConfirmationTitleStr, fn)
 	return fd
 }
@@ -472,7 +471,7 @@ func (fd *FormDefinitionResolvable[T]) SubmitLabel(label string) *FormDefinition
 
 // SubmitLabelFn is the per-request variant of SubmitLabel — the label is
 // computed on each render instead of fixed at build time.
-func (fd *FormDefinitionResolvable[T]) SubmitLabelFn(fn func(ctx *ctxform.FormSubmit[T]) string) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) SubmitLabelFn(fn func(ctx *ctxform.FormSubmit[T]) (string, error)) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.SubmitLabelStr, fn)
 	return fd
 }
@@ -484,7 +483,7 @@ func (fd *FormDefinitionResolvable[T]) SubmitTooltip(tooltip string) *FormDefini
 }
 
 // SubmitTooltipFn is the per-request variant of SubmitTooltip.
-func (fd *FormDefinitionResolvable[T]) SubmitTooltipFn(fn func(ctx *ctxform.FormSubmit[T]) string) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) SubmitTooltipFn(fn func(ctx *ctxform.FormSubmit[T]) (string, error)) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.SubmitTooltipStr, fn)
 	return fd
 }
@@ -494,7 +493,7 @@ func (fd *FormDefinitionResolvable[T]) SubmitTooltipFn(fn func(ctx *ctxform.Form
 // validation re-renders) and the returned component is rendered in place of the
 // default label + loader button. The caller owns the markup and must render a
 // type="submit" control; tooltip wrapping is not applied.
-func (fd *FormDefinitionResolvable[T]) SubmitButtonFn(fn func(ctx *ctxform.FormSubmit[T]) templ.Component) *FormDefinitionResolvable[T] {
+func (fd *FormDefinitionResolvable[T]) SubmitButtonFn(fn func(ctx *ctxform.FormSubmit[T]) (templ.Component, error)) *FormDefinitionResolvable[T] {
 	fd.SubmitButtonResolverFn = fn
 	return fd
 }

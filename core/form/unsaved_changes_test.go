@@ -34,8 +34,8 @@ func TestCardIsOptInAndSurvivesCopy(t *testing.T) {
 		t.Fatal("expected copied form to retain the card surface")
 	}
 
-	dynamic := form.New[TestForm](driver).CardFn(func(*ctxform.FormSubmit[TestForm]) bool {
-		return true
+	dynamic := form.New[TestForm](driver).CardFn(func(*ctxform.FormSubmit[TestForm]) (bool, error) {
+		return true, nil
 	})
 	if !dynamic.Resolve(basicEmptyCtx()).CardBool {
 		t.Fatal("expected CardFn to enable the card surface")

@@ -15,7 +15,7 @@ type multipleFnModel struct{ Tags []string }
 // field rendered again. MultipleFn gives the field a []string value, as
 // Multiple does.
 func TestMultipleFnHooksSeeEverySelection(t *testing.T) {
-	multiple := func(*ctxform.Field[multipleFnModel]) bool { return true }
+	multiple := func(*ctxform.Field[multipleFnModel]) (bool, error) { return true, nil }
 	keep := func(seen *[]string) func([]string, *ctxform.Field[multipleFnModel]) ([]string, error) {
 		return func(tags []string, _ *ctxform.Field[multipleFnModel]) ([]string, error) {
 			*seen = tags

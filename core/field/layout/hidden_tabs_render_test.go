@@ -15,7 +15,7 @@ import (
 // clicking it showed an empty panel; a hidden default tab opened that way.
 func TestHiddenTabsRenderNoTabButton(t *testing.T) {
 	secret := tabs.NewTab[renderIsolationModel]("SecretTab").
-		HiddenFn(func(*ctxform.Field[renderIsolationModel]) bool { return true }).
+		HiddenFn(func(*ctxform.Field[renderIsolationModel]) (bool, error) { return true, nil }).
 		Schema(fields.NewInput[renderIsolationModel]("Secret"))
 	container := tabs.NewTabContainer[renderIsolationModel]("Tabs").
 		DefaultTab(secret.IDStr).

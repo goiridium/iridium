@@ -446,9 +446,9 @@ Form(d).
 		FormInput("Reference").Required().MaxLength(32),
 		FormSelect("Status").Options(statusOptions).Live(),
 		FormInput("RefundReason").
-			HiddenFn(func(ctx FieldContext) bool {
-				status, _ := ctx.Get("Status")
-				return status != "refunded"
+			HiddenFn(func(ctx FieldContext) (bool, error) {
+				status, _ := ctx.Get("Status") // an error while Status is empty or refused
+				return status != "refunded", nil
 			}),
 		FormTime("ShipsOn"),
 	).
@@ -484,11 +484,17 @@ Form(d).
 
   ```go
   FormSelect("BookID").Label("Book").Required().Searchable().
-  	OptionsFn(func(FieldContext) []Pair { return bookOptions() }) // collections.Option(id, title) per book
+  	OptionsFn(func(FieldContext) ([]Pair, error) { return bookOptions() }) // collections.Option(id, title) per book, and the query's error
   ```
 
   For a table too large to list, use `SearchResultsUsing` and `OptionLabelFromValue` instead. Show the related
   name in tables and views with a dotted column (`TextColumn("Book.Title")`).
+- **Callback errors**: a field's, layout's, display field's or form's `XFn` callback returns its value and an
+  error (`LabelFn(func(ctx FieldContext) (string, error))`); a rule's returns its argument, whether it runs, and
+  an error (`InFn(func(ctx FieldContext) (allowed []string, run bool, err error))`). An error fails the request:
+  nothing is validated or saved, the user sees the generic error (a toast, or the error page for a page load),
+  and the log names the field and setter (`Items[0].Name.LabelFn: ...`). Return `ctx.Halt(msg)`'s error to halt
+  the form with a message instead.
 - **Live fields**: `Live()` (with `Debounce`) or `LiveOnBlur()` re-resolves the form on change. In callbacks read
   other fields with `ctx.Get("Field")` or `ctx.GetAs[int]("Field")`, and change them from `AfterStateUpdated` with
   `ctx.Set("Field", value)`, which refuses a value the target can't hold.
@@ -585,11 +591,11 @@ details := Form(d).Schema(
 	FormCard("Summary").SchemaColumnsFixed(3).Schema(
 		DisplayText("Reference").Copyable(),
 		DisplayBadge("Status").
-			VariantFn(func(status string, _ FieldContext) display.BadgeVariant {
+			VariantFn(func(status string, _ FieldContext) (display.BadgeVariant, error) {
 				if status == "cancelled" {
-					return display.BadgeDestructive
+					return display.BadgeDestructive, nil
 				}
-				return display.BadgePrimary
+				return display.BadgePrimary, nil
 			}),
 		DisplayText("Total").Money("CAD"),
 		DisplayIcon("Paid"), // a bool: check or cross

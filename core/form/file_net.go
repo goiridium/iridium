@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/callbackerr"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files/util"
@@ -19,6 +20,7 @@ import (
 
 func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		r = callbackerr.Request(r)
 		// Properly mark the method - delete requested required to be marked POST to retain form content across network.
 		if r.Method == http.MethodPost && r.URL.Query().Get("_method") == http.MethodDelete {
 			r.Method = http.MethodDelete
@@ -93,6 +95,12 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased, 
 		concreteFieldName = uploadFieldName
 	}
 	resolvedFields := lifecycleManager.resolveFormReadOnly()
+	// A callback that failed while the form resolved (a field's HiddenFn,
+	// say) left a zero value: nothing is decided from it.
+	if err := callbackerr.Err(r.Context()); err != nil {
+		failFormCallback(r, w, "file field resolve", err)
+		return
+	}
 	resolvedUploader, exists := resolvedFields.FieldsMap[concreteFieldName]
 	concreteFileUploader, isUploader := resolvedUploader.(*fields.FileUploadConcrete)
 	if !exists || !isUploader || concreteFileUploader == nil {
@@ -117,6 +125,10 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased, 
 			return
 		}
 		uuid, err := lifecycleManager.RunFileUploadLifecycle(concreteFileUploader, data.Files)
+		if failed := callbackerr.Err(r.Context()); failed != nil {
+			failFormCallback(r, w, "file upload", failed)
+			return
+		}
 		if err != nil {
 			// A limit's refusal says why; the uploader shows the body.
 			var refused *fields.UploadRefusedError

@@ -34,8 +34,8 @@ func TestWarnOnRecordChangeAcceptsFEIDFn(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	definition := form.New[TestForm](nil).
-		IDFn(func(ctx *ctxbase.Context) string {
-			return "customer-form"
+		IDFn(func(ctx *ctxbase.Context) (string, error) {
+			return "customer-form", nil
 		}).
 		WarnOnRecordChange()
 	concrete, err := registry.ResolveConcreteWithContext[

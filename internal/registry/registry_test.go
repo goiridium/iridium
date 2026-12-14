@@ -391,11 +391,11 @@ func TestResolveConcreteWithContext(t *testing.T) {
 	t.Run("Basic resolver test with callback value", func(t *testing.T) {
 		ctx := &MockCtx{Number: 1}
 		resolvableType := &ResolvableType{
-			Name: tools.Resolvable[*MockCtx, string]{IsStatic: false, Resolver: func(ctx *MockCtx) string {
+			Name: tools.Resolvable[*MockCtx, string]{IsStatic: false, Resolver: func(ctx *MockCtx) (string, error) {
 				if ctx.Number == 1 {
-					return "context-number-1"
+					return "context-number-1", nil
 				} else {
-					return "context-number-n"
+					return "context-number-n", nil
 				}
 			}},
 		}

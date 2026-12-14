@@ -33,7 +33,7 @@ func TestLockedRepeaterRowFieldKeepsItsStoredValueOnSave(t *testing.T) {
 		fields.NewInput[repCountModel]("Title"),
 		repeater.NewRepeater[repCountModel]("Lines").Schema(
 			fields.NewInput[repCountModel]("Text").
-				ReadOnlyFn(func(*ctxform.Field[repCountModel]) bool { return locked }),
+				ReadOnlyFn(func(*ctxform.Field[repCountModel]) (bool, error) { return locked, nil }),
 		),
 	)
 	resolvable := form.NewFormResolvable("rc/{id}", definition).Action(func(ctx *ctxform.FormSubmit[repCountModel]) error {

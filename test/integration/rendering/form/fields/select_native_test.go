@@ -60,8 +60,8 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "LiveFn True",
 			Form: Form("name", d).Schema(
-				formSelect().LiveFn(func(ctx *ctxform.Field[BasicModel]) bool {
-					return true
+				formSelect().LiveFn(func(ctx *ctxform.Field[BasicModel]) (bool, error) {
+					return true, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -82,8 +82,8 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "LiveFn False",
 			Form: Form("name", d).Schema(
-				formSelect().LiveFn(func(ctx *ctxform.Field[BasicModel]) bool {
-					return false
+				formSelect().LiveFn(func(ctx *ctxform.Field[BasicModel]) (bool, error) {
+					return false, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -138,8 +138,8 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "AttributeFn",
 			Form: Form("name", d).Schema(
-				formSelect().AttributesFn(func(ctx *ctxform.Field[BasicModel]) templ.Attributes {
-					return templ.Attributes{"hx-post": "random-url"}
+				formSelect().AttributesFn(func(ctx *ctxform.Field[BasicModel]) (templ.Attributes, error) {
+					return templ.Attributes{"hx-post": "random-url"}, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -220,8 +220,8 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "LabelFn",
 			Form: Form("name", d).Schema(
-				formSelect().LabelFn(func(ctx *ctxform.Field[BasicModel]) string {
-					return "What is good!"
+				formSelect().LabelFn(func(ctx *ctxform.Field[BasicModel]) (string, error) {
+					return "What is good!", nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -257,8 +257,8 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "DefaultValueFn",
 			Form: Form("name", d).Schema(
-				formSelect().DefaultValueFn(func(ctx *ctxform.Field[BasicModel]) string {
-					return "on"
+				formSelect().DefaultValueFn(func(ctx *ctxform.Field[BasicModel]) (string, error) {
+					return "on", nil
 				}).OptionsUnordered(map[string]string{
 					"on":  "On Label",
 					"off": "Off Label",
@@ -302,8 +302,8 @@ func TestFormSelectNative(t *testing.T) {
 				formSelect().OptionsUnordered(map[string]string{
 					"on":  "On Label",
 					"off": "Off Label",
-				}).DisabledOptionsFn(func(ctx *ctxform.Field[BasicModel]) []string {
-					return []string{"off"}
+				}).DisabledOptionsFn(func(ctx *ctxform.Field[BasicModel]) ([]string, error) {
+					return []string{"off"}, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -334,8 +334,8 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "DisabledFn True",
 			Form: Form("name", d).Schema(
-				formSelect().DisabledFn(func(ctx *ctxform.Field[BasicModel]) bool {
-					return true
+				formSelect().DisabledFn(func(ctx *ctxform.Field[BasicModel]) (bool, error) {
+					return true, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -351,8 +351,8 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "DisabledFn False",
 			Form: Form("name", d).Schema(
-				formSelect().DisabledFn(func(ctx *ctxform.Field[BasicModel]) bool {
-					return false
+				formSelect().DisabledFn(func(ctx *ctxform.Field[BasicModel]) (bool, error) {
+					return false, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -382,8 +382,8 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "ReadonlyFn True",
 			Form: Form("name", d).Schema(
-				formSelect().ReadOnlyFn(func(ctx *ctxform.Field[BasicModel]) bool {
-					return true
+				formSelect().ReadOnlyFn(func(ctx *ctxform.Field[BasicModel]) (bool, error) {
+					return true, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -396,8 +396,8 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "ReadonlyFn False",
 			Form: Form("name", d).Schema(
-				formSelect().ReadOnlyFn(func(ctx *ctxform.Field[BasicModel]) bool {
-					return false
+				formSelect().ReadOnlyFn(func(ctx *ctxform.Field[BasicModel]) (bool, error) {
+					return false, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -444,8 +444,8 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "ColumnSpanFixedFn",
 			Form: Form("name", d).SchemaColumnsFixed(2).Schema(
-				formSelect().ColumnSpanFixedFn(func(ctx *ctxform.Field[BasicModel]) int {
-					return 2
+				formSelect().ColumnSpanFixedFn(func(ctx *ctxform.Field[BasicModel]) (int, error) {
+					return 2, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -504,12 +504,12 @@ func TestFormSelectNative(t *testing.T) {
 		{
 			Name: "ColumnSpanFn",
 			Form: Form("name", d).SchemaColumnsFixed(10).Schema(
-				formSelect().ColumnSpanFn(func(ctx *ctxform.Field[BasicModel]) map[string]int {
+				formSelect().ColumnSpanFn(func(ctx *ctxform.Field[BasicModel]) (map[string]int, error) {
 					return map[string]int{
 						"xs": 2,
 						"md": 5,
 						"lg": 8,
-					}
+					}, nil
 				}),
 			),
 			Checks: []ElementCheck{
@@ -527,12 +527,12 @@ func TestFormSelectNative(t *testing.T) {
 				"md": 6,
 				"lg": 7,
 			}).Schema(
-				formSelect().ColumnSpanFn(func(ctx *ctxform.Field[BasicModel]) map[string]int {
+				formSelect().ColumnSpanFn(func(ctx *ctxform.Field[BasicModel]) (map[string]int, error) {
 					return map[string]int{
 						"xs": 2,
 						"md": 5,
 						"lg": 8,
-					}
+					}, nil
 				}),
 			),
 			Checks: []ElementCheck{

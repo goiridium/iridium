@@ -88,6 +88,32 @@ These stop an app from compiling or starting, or change a default every app hits
   way wraps its handler in `app.Middleware` (Boot).
 - [ ] **`gormdriver`:** `gormdriver.New[T](db)` takes the database (`SetGlobalDB`, `Get[T]()` and `NewGormDriver` are
   gone) and returns a new driver on every call: configure one driver and share it (Drivers).
+- [ ] **Callbacks return errors:** the callback of every `XFn` setter of a form field, display field, layout and
+  rule, of the form itself (`SubmitLabelFn`, `SchemaColumnsFn`, ...), and the form's and table's `IDFn`, returns an
+  error after its value: `LabelFn(func(ctx FieldContext) (string, error))`, `HiddenFn(func(ctx FieldContext) (bool,
+  error))`. A rule's returns its argument, whether it runs, and an error: `InFn(func(ctx FieldContext) (allowed
+  []string, run bool, err error))`. An error fails the request before anything is validated, saved or sent: an htmx
+  request gets the generic error toast and a page load the error page, and the log names the field and setter
+  (`Items[0].Name.LabelFn: <err>`). A callback that returns `ctx.Halt(msg)`'s error halts the form with its message,
+  as calling `Halt` does. `field.AdaptRuleCtx`, `AdaptRuleArgs2` and `AdaptRuleArgs3` take the setter's name and a
+  callback with an error, `fieldutil.DefaultValueFnTypeConverter` and `ColumnSpanFullWhen` take and return callbacks
+  with one, and a `tools.Resolvable`'s `Resolver` is a `func(ctx) (V, error)`. A callback rendered outside a request
+  (`app.Context` in a job) that fails panics instead, as nothing can answer for it. **Migration:** from a checkout of
+  Iridium at this version, rewrite the app's callbacks, then build:
+
+  ```sh
+  go run ./internal/cmd/callbackerrors path/to/app
+  cd path/to/app && gofmt -l . && go build ./... && go vet ./...
+  ```
+
+  It gives each func literal passed straight to one of these setters an error result (`_ error` when the results
+  are named) and returns `nil` for it from each of its return statements; returns in a literal nested inside are
+  left alone. It reads source only, so it runs on code that doesn't build, and leaves a table column's `LabelFn`
+  (another context) as it is. It lists what it leaves for a hand fix: a named function, method value or variable
+  given to a setter, a callback built by another call, a rule callback returning its values from one call
+  (`return allowed(ctx)`), and a method of the app's own named like a setter whose callback has no error (a
+  wrapper). Run it with `-n` to see the list without writing. `ValidateFn` is unchanged: its error is the
+  validation message. (Owner request)
 - [ ] **Go 1.27.2:** Iridium's `go.mod` requires it (DEP3: four HTTP/2 server advisories in 1.27.0 and 1.27.1).
   `go get` raises the app's `go` line; with `GOTOOLCHAIN=local`, update an older toolchain first.
 

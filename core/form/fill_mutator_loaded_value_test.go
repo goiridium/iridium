@@ -37,8 +37,8 @@ func TestFillMutatorReceivesTheLoadedValue(t *testing.T) {
 	rows := []fillMutatorDevice{{ID: 1, Code: 80}}
 	var received []string
 	dev := fields.NewSelect[fillMutatorDevice]("Code").
-		OptionsFn(func(*ctxform.Field[fillMutatorDevice]) []collections.Pair[string, string] {
-			return []collections.Pair[string, string]{{Key: "0", Value: "Unit 1"}, {Key: "1", Value: "Unit 2"}}
+		OptionsFn(func(*ctxform.Field[fillMutatorDevice]) ([]collections.Pair[string, string], error) {
+			return []collections.Pair[string, string]{{Key: "0", Value: "Unit 1"}, {Key: "1", Value: "Unit 2"}}, nil
 		}).
 		MutateStateBeforeFill(func(state string, _ *ctxform.Field[fillMutatorDevice]) (string, error) {
 			received = append(received, state)

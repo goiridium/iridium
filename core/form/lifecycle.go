@@ -11,6 +11,7 @@ import (
 
 	goform "github.com/go-playground/form"
 	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/callbackerr"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxform"
@@ -1024,14 +1025,17 @@ func (flm *formLifecycle) haltNotification(msg string) *notification.Notificatio
 }
 
 // checkHalt returns the recorded halt error (and logs it) when a callback has
-// called ctx.Halt this request, else nil. Lifecycle stages call this after
-// running user callbacks and return the error to short-circuit.
+// called ctx.Halt this request, else the error of a builder callback that
+// failed the request (a field's LabelFn, say; see callbackerr), else nil.
+// Lifecycle stages call this after running user callbacks and return the
+// error to short-circuit, so nothing is validated, acted on or shown from
+// the zero value a failed callback left.
 func (flm *formLifecycle) checkHalt() error {
 	if flm.halted {
 		logger.Error("form lifecycle halted by callback: %v", flm.haltErr)
 		return flm.haltErr
 	}
-	return nil
+	return callbackerr.Err(requestContext(flm.FormCtx.Base))
 }
 
 func (flm *formLifecycle) RunLoadLifecycle() (*field.FormResolutionResult, error) {
@@ -1246,6 +1250,11 @@ func (flm *formLifecycle) runActionLifecycle(runAction bool) (*field.FormResolut
 func (flm *formLifecycle) runPreparedActionLifecycle() (*field.FormResolutionResult, error) {
 	flm.submitting = true
 	results := flm.preparedResults
+	// A callback that failed while the form was prepared fails the request
+	// before any action hook runs.
+	if err := flm.checkHalt(); err != nil {
+		return results, err
+	}
 
 	if flm.FormHooks.BeforeAction != nil {
 		if err := flm.FormHooks.BeforeAction(flm.FormCtx.Typed); err != nil {
@@ -1259,6 +1268,11 @@ func (flm *formLifecycle) runPreparedActionLifecycle() (*field.FormResolutionRes
 	// consume a projection validated after those writes. FormModel performs the
 	// generation check and refreshes the resolved result when necessary.
 	if _, err := flm.FormCtx.FormModel(); err != nil {
+		// A callback that failed while the form was refreshed fails the
+		// request: the validation it left is of zero values.
+		if failed := callbackerr.Err(requestContext(flm.FormCtx.Base)); failed != nil {
+			return results, failed
+		}
 		if flm.currentResults != nil && !flm.currentResults.AllValidationPassed {
 			flm.currentResults.TouchedFields = flm.preparedTouched
 			return flm.currentResults, nil
@@ -1565,6 +1579,9 @@ func (flm *formLifecycle) runLiveLifecycleBatch(changedFieldPaths []string, stri
 	}
 
 	if err := flm.checkHalt(); err != nil {
+		if !flm.halted {
+			return nil, err
+		}
 		return flm.haltedLiveResult(err)
 	}
 
@@ -1641,6 +1658,11 @@ func (flm *formLifecycle) RunFileUploadLifecycle(fileUploader *fields.FileUpload
 	}
 	if !passed {
 		return "", errors.New("File validation failed for field: " + fileUploader.GetFormName())
+	}
+	// The field's limits come from its callbacks: one that failed left a
+	// zero limit, so nothing is stored.
+	if err := callbackerr.Err(requestContext(flm.FormCtx.Base)); err != nil {
+		return "", err
 	}
 	uuid, err = fileUploader.Driver.Process(requestContext(flm.FormCtx.Base), metaFiles, fileUploader.PathStr, owner)
 	if err != nil {
@@ -1847,6 +1869,7 @@ func (flm *formLifecycle) newFieldContext(node *FormNode, formatState bool) (any
 	// it to the field's codec read it through fieldCtx.
 	var fieldCtx any
 	hooks := ctxform.FieldHooks{
+		Path: node.FullPath,
 		SetFn: func(path string, value string) error {
 			return setArrFn(path, []string{value})
 		},

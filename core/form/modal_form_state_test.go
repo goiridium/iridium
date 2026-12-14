@@ -44,8 +44,8 @@ func TestRecordModalLiveRequestUsesTheInitialRecordDefinition(t *testing.T) {
 					}
 					return state, nil
 				}),
-			fields.NewInput[modalLiveModel]("Conditional").HiddenFn(func(ctx *ctxform.Field[modalLiveModel]) bool {
-				return ctx.Model == nil || ctx.Model.Conditional == ""
+			fields.NewInput[modalLiveModel]("Conditional").HiddenFn(func(ctx *ctxform.Field[modalLiveModel]) (bool, error) {
+				return ctx.Model == nil || ctx.Model.Conditional == "", nil
 			}),
 		)
 	resolvable := form.NewFormResolvable[modalLiveModel]("modal/{id}", definition)

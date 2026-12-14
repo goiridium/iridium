@@ -32,8 +32,10 @@ func TestReadOnlyDehydratedSelectRefusesAKeyOutsideItsOptions(t *testing.T) {
 	definition := form.New[nativeCountryModel](slicedriver.New(&rows, nil)).ID("country").Operation("edit").Schema(
 		fields.NewInput[nativeCountryModel]("Name"),
 		fields.NewSelect[nativeCountryModel]("Country").
-			OptionsFn(func(*ctxform.Field[nativeCountryModel]) []collections.Pair[string, string] { return options }).
-			ReadOnlyFn(func(*ctxform.Field[nativeCountryModel]) bool { return locked }).
+			OptionsFn(func(*ctxform.Field[nativeCountryModel]) ([]collections.Pair[string, string], error) {
+				return options, nil
+			}).
+			ReadOnlyFn(func(*ctxform.Field[nativeCountryModel]) (bool, error) { return locked, nil }).
 			Dehydrated(),
 	)
 	resolvable := form.NewFormResolvable("country/{id}", definition).Action(func(ctx *ctxform.FormSubmit[nativeCountryModel]) error {

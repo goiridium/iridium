@@ -34,12 +34,12 @@ func TestReadOnlyResolutionKeepsAStaleSelectValue(t *testing.T) {
 			fields.NewSelect[readOnlySelectModel]("Priority").
 				Options([]collections.Pair[string, string]{{Key: "high", Value: "High"}}),
 			fields.NewSelect[readOnlySelectModel]("Language").
-				OptionsFn(func(ctx *ctxform.Field[readOnlySelectModel]) []collections.Pair[string, string] {
+				OptionsFn(func(ctx *ctxform.Field[readOnlySelectModel]) ([]collections.Pair[string, string], error) {
 					priority, err := ctx.Get("Priority")
 					if err == nil && priority == "high" {
-						return []collections.Pair[string, string]{{Key: "en", Value: "English"}}
+						return []collections.Pair[string, string]{{Key: "en", Value: "English"}}, nil
 					}
-					return []collections.Pair[string, string]{{Key: "es", Value: "Spanish"}}
+					return []collections.Pair[string, string]{{Key: "es", Value: "Spanish"}}, nil
 				}),
 		).
 		Resolve(ctx)

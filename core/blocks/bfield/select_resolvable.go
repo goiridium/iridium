@@ -46,10 +46,10 @@ func NewSelectBlockResolvable[Ctx ctxbase.CustomContext]() *SelectBlockResolvabl
 		DisabledOptionKeysArr: tools.Resolvable[Ctx, []string]{StaticValue: []string{}, IsStatic: true},
 		GroupedOptionsArr:     tools.Resolvable[Ctx, collections.IOrderedMap[string, collections.IOrderedMap[string, string]]]{StaticValue: collections.NewOrderedMap[string, collections.IOrderedMap[string, string]](), IsStatic: true},
 		PlaceholderStr: tools.Resolvable[Ctx, string]{
-			Resolver: func(ctx Ctx) string { return i18n.T(ctx, "fields.select.placeholder") },
+			Resolver: func(ctx Ctx) (string, error) { return i18n.T(ctx, "fields.select.placeholder"), nil },
 		},
 		NoResultsStr: tools.Resolvable[Ctx, string]{
-			Resolver: func(ctx Ctx) string { return i18n.T(ctx, "fields.select.no_options") },
+			Resolver: func(ctx Ctx) (string, error) { return i18n.T(ctx, "fields.select.no_options"), nil },
 		},
 		MaxCountInt: tools.Resolvable[Ctx, int]{StaticValue: constants.SelectMaxCount, IsStatic: true},
 		MinCountInt: tools.Resolvable[Ctx, int]{StaticValue: constants.SelectMinCount, IsStatic: true},

@@ -18,7 +18,7 @@ func (r *{{.Name}}Resolvable[T]) Live(on ...bool) *{{.Name}}Resolvable[T] {
 }
 
 // LiveFn is a callback wrapper for Live
-func (r *{{.Name}}Resolvable[T]) LiveFn(value func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) LiveFn(value func(ctx *ctxform.Field[T]) (bool, error)) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
@@ -34,7 +34,7 @@ func (r *{{.Name}}Resolvable[T]) LiveOnBlur(on ...bool) *{{.Name}}Resolvable[T] 
 
 // LiveOnBlurFn is a callback wrapper for LiveOnBlur: the field is live on blur when it returns true, and not live
 // otherwise.
-func (r *{{.Name}}Resolvable[T]) LiveOnBlurFn(value func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) LiveOnBlurFn(value func(ctx *ctxform.Field[T]) (bool, error)) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveOnBlurBool, value)
 	return r
@@ -47,7 +47,7 @@ func (r *{{.Name}}Resolvable[T]) Broadcast(on ...bool) *{{.Name}}Resolvable[T] {
 }
 
 // BroadcastFn is a callback wrapper for Broadcast.
-func (r *{{.Name}}Resolvable[T]) BroadcastFn(value func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) BroadcastFn(value func(ctx *ctxform.Field[T]) (bool, error)) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&r.BroadcastBool, value)
 	return r
 }
@@ -60,9 +60,10 @@ func (r *{{.Name}}Resolvable[T]) Debounce(d time.Duration) *{{.Name}}Resolvable[
 }
 
 // DebounceFn is a callback wrapper for Debounce
-func (r *{{.Name}}Resolvable[T]) DebounceFn(fn func(ctx *ctxform.Field[T]) time.Duration) *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, func(ctx *ctxform.Field[T]) uint {
-		return uint(max(tools.Milliseconds(fn(ctx)), 0))
+func (r *{{.Name}}Resolvable[T]) DebounceFn(fn func(ctx *ctxform.Field[T]) (time.Duration, error)) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, func(ctx *ctxform.Field[T]) (uint, error) {
+		d, err := fn(ctx)
+		return uint(max(tools.Milliseconds(d), 0)), err
 	})
 	return r
 }
@@ -76,7 +77,7 @@ func (r *{{.Name}}Resolvable[T]) Label(label string) *{{.Name}}Resolvable[T] {
 }
 
 // LabelFn is a callback wrapper for Label
-func (r *{{.Name}}Resolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) string) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) (string, error)) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&r.LabelStr, label)
 	return r
 }
@@ -88,7 +89,7 @@ func (r *{{.Name}}Resolvable[T]) Tooltip(tip string) *{{.Name}}Resolvable[T] {
 }
 
 // TooltipFn is a callback alias for Tooltip
-func (r *{{.Name}}Resolvable[T]) TooltipFn(fn func(ctx *ctxform.Field[T]) string) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) TooltipFn(fn func(ctx *ctxform.Field[T]) (string, error)) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&r.TooltipStr, fn)
 	return r
 }
@@ -100,7 +101,7 @@ func (r *{{.Name}}Resolvable[T]) Description(description string) *{{.Name}}Resol
 }
 
 // DescriptionFn is a callback alias for Description
-func (r *{{.Name}}Resolvable[T]) DescriptionFn(fn func(ctx *ctxform.Field[T]) string) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) DescriptionFn(fn func(ctx *ctxform.Field[T]) (string, error)) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&r.DescriptionStr, fn)
 	return r
 }
@@ -112,7 +113,7 @@ func (r *{{.Name}}Resolvable[T]) HideRequired(on ...bool) *{{.Name}}Resolvable[T
 }
 
 // HideRequiredFn is a callback wrapper for HideRequired.
-func (r *{{.Name}}Resolvable[T]) HideRequiredFn(fn func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) HideRequiredFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&r.HideRequiredBool, fn)
 	return r
 }
@@ -139,7 +140,7 @@ func (r *{{.Name}}Resolvable[T]) DefaultValueAs[S types.Value](value S) *{{.Name
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *{{.Name}}Resolvable[T]) DefaultValueFn(fn func(ctx *ctxform.Field[T]) {{.NaturalState}}) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) DefaultValueFn(fn func(ctx *ctxform.Field[T]) ({{.NaturalState}}, error)) *{{.Name}}Resolvable[T] {
 	field.NoteStateType[T, {{.NaturalState}}](r.FieldNode(), "DefaultValueFn")
 	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(fn))
 	return r
@@ -162,7 +163,7 @@ func (r *{{.Name}}Resolvable[T]) Disabled(on ...bool) *{{.Name}}Resolvable[T] {
 }
 
 // DisabledFn is a callback wrapper for Disabled
-func (r *{{.Name}}Resolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) (bool, error)) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
@@ -176,7 +177,7 @@ func (r *{{.Name}}Resolvable[T]) ReadOnly(on ...bool) *{{.Name}}Resolvable[T] {
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
-func (r *{{.Name}}Resolvable[T]) ReadOnlyFn(value func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) ReadOnlyFn(value func(ctx *ctxform.Field[T]) (bool, error)) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
@@ -190,7 +191,7 @@ func (r *{{.Name}}Resolvable[T]) Dehydrated(on ...bool) *{{.Name}}Resolvable[T] 
 }
 
 // DehydratedFn is a callback wrapper for Dehydrated.
-func (r *{{.Name}}Resolvable[T]) DehydratedFn(value func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) DehydratedFn(value func(ctx *ctxform.Field[T]) (bool, error)) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&r.DehydratedBool, value)
 	return r
 }
@@ -202,10 +203,8 @@ func (r *{{.Name}}Resolvable[T]) ColumnSpanFixed(spans int) *{{.Name}}Resolvable
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (i *{{.Name}}Resolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) int) *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxform.Field[T]) map[string]int {
-		return fieldutil.ColumnSpanFixed(spans(ctx))
-	})
+func (i *{{.Name}}Resolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) (int, error)) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&i.ColumnSpanMap, tools.MapFn(spans, fieldutil.ColumnSpanFixed))
 	return i
 }
 
@@ -217,7 +216,7 @@ func (r *{{.Name}}Resolvable[T]) ColumnSpan(spans map[string]int) *{{.Name}}Reso
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (r *{{.Name}}Resolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) map[string]int) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) (map[string]int, error)) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
@@ -234,7 +233,7 @@ func (r *{{.Name}}Resolvable[T]) ColumnSpanFull(on ...bool) *{{.Name}}Resolvable
 
 // ColumnSpanFullFn is a callback wrapper for ColumnSpanFull: the field spans the whole grid when it returns true, and
 // one column otherwise.
-func (r *{{.Name}}Resolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) (bool, error)) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&r.ColumnSpanMap, fieldutil.ColumnSpanFullWhen(full))
 	return r
 }
@@ -248,7 +247,7 @@ func (r *{{.Name}}Resolvable[T]) Attributes(attributes templ.Attributes) *{{.Nam
 }
 
 {{end}}// AttributesFn is a callback wrapper for Attributes
-func (r *{{.Name}}Resolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) templ.Attributes) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) (templ.Attributes, error)) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
@@ -346,7 +345,7 @@ func (r *{{.Name}}Resolvable[T]) ValidationMessages(messages map[string]string) 
 
 // ValidationMessagesFn is a callback wrapper for ValidationMessages. Its messages are used as they are: translate them
 // with i18n.Text if they need it.
-func (r *{{.Name}}Resolvable[T]) ValidationMessagesFn(messages func(ctx *ctxform.Field[T]) map[string]string) *{{.Name}}Resolvable[T] {
+func (r *{{.Name}}Resolvable[T]) ValidationMessagesFn(messages func(ctx *ctxform.Field[T]) (map[string]string, error)) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.ValidationMessagesMap, messages)
 	return r
 }
@@ -358,7 +357,7 @@ func (ir *{{.Name}}Resolvable[T]) Inline(on ...bool) *{{.Name}}Resolvable[T] {
 }
 
 // InlineFn is a callback wrapper for Inline
-func (ir *{{.Name}}Resolvable[T]) InlineFn(value func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) InlineFn(value func(ctx *ctxform.Field[T]) (bool, error)) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }
@@ -370,7 +369,7 @@ func (ir *{{.Name}}Resolvable[T]) Hidden(on ...bool) *{{.Name}}Resolvable[T] {
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *{{.Name}}Resolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
+func (ir *{{.Name}}Resolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) (bool, error)) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
@@ -382,10 +381,8 @@ func (ir *{{.Name}}Resolvable[T]) Visible(on ...bool) *{{.Name}}Resolvable[T] {
 }
 
 // VisibleFn is a callback wrapper for Visible
-func (ir *{{.Name}}Resolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, func (ctx *ctxform.Field[T]) bool {
-		return !value(ctx)
-	})
+func (ir *{{.Name}}Resolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) (bool, error)) *{{.Name}}Resolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, tools.NotFn(value))
 	return ir
 }
 // END GENERATED METHODS

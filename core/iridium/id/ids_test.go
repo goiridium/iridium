@@ -116,7 +116,7 @@ func TestResolveFEID_Precedence(t *testing.T) {
 
 	fnFEIDable := func(static, ret string) *id.FEIDable {
 		f := id.StaticFEIDable(static)
-		f.SetFEIDFn(func(*ctxbase.Context) string { return ret })
+		f.SetFEIDFn(func(*ctxbase.Context) (string, error) { return ret, nil })
 		return f
 	}
 

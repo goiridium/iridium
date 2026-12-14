@@ -213,8 +213,8 @@ func TestRunLoad(t *testing.T) {
 			f := GetNewTestForm(driver).
 				Schema(
 					fields.NewInput[TestForm]("name").
-						DefaultValueFn(func(ctx *ctxform.Field[TestForm]) string {
-							return "night owl"
+						DefaultValueFn(func(ctx *ctxform.Field[TestForm]) (string, error) {
+							return "night owl", nil
 						}).
 						MutateStateBeforeFill(func(state string, ctx *ctxform.Field[TestForm]) (string, error) {
 							return strings.ReplaceAll(state, " ", "-"), nil
@@ -517,8 +517,8 @@ func TestTimeFieldTimezone(t *testing.T) {
 				fields.NewTime[TestForm]("StartTime").
 					ShowTime().
 					HideCalendar().
-					LocationFn(func(ctx *ctxform.Field[TestForm]) *time.Location {
-						return losAngeles
+					LocationFn(func(ctx *ctxform.Field[TestForm]) (*time.Location, error) {
+						return losAngeles, nil
 					}),
 				fields.NewInput[TestForm]("Name").
 					Live().
@@ -730,8 +730,8 @@ func TestTimeFieldTimezone(t *testing.T) {
 		f := GetNewTestForm(driver).
 			Schema(
 				fields.NewTime[TestForm]("StartTime").ShowTime().
-					LocationFn(func(ctx *ctxform.Field[TestForm]) *time.Location {
-						return toronto
+					LocationFn(func(ctx *ctxform.Field[TestForm]) (*time.Location, error) {
+						return toronto, nil
 					}).
 					DefaultValue(defaultTime),
 			).
@@ -759,8 +759,8 @@ func TestTimeFieldTimezone(t *testing.T) {
 			Schema(
 				fields.NewTime[TestForm]("StartTime").ShowTime().
 					Timezone("America/Toronto").
-					DefaultValueFn(func(ctx *ctxform.Field[TestForm]) time.Time {
-						return defaultTime
+					DefaultValueFn(func(ctx *ctxform.Field[TestForm]) (time.Time, error) {
+						return defaultTime, nil
 					}),
 			).
 			Action(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil })
@@ -2421,7 +2421,7 @@ func TestDisabledLayoutPropagation(t *testing.T) {
 		f := GetNewTestForm(driver).
 			Schema(
 				layout.NewGrid[TestForm]("outer").
-					DisabledFn(func(ctx *ctxform.Field[TestForm]) bool { return true }).
+					DisabledFn(func(ctx *ctxform.Field[TestForm]) (bool, error) { return true, nil }).
 					Schema(
 						fields.NewInput[TestForm]("name"),
 					),
