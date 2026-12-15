@@ -81,4 +81,46 @@ test.describe('Alpine templates under htmx morph', () => {
     await expect(page.locator('#morph-probe li')).toHaveText(['one', 'two', 'three']);
     await expect(page.locator('#morph-probe p')).toHaveCount(0);
   });
+
+  // A menu or a select's options live in a teleported copy in <body>.
+  // alpine-compat morphs that copy against the one Alpine's clone of the
+  // server's template makes, so it relies on the clone still making one.
+  test('a morph updates a teleported copy and keeps what its x-for rendered', async ({ page }) => {
+    await mountProbe(page);
+    await page.evaluate(markup => {
+      const probe = document.querySelector('#morph-probe')!;
+      probe.innerHTML = markup;
+      (window as any).Alpine.initTree(probe);
+    }, teleported('1'));
+    const list = page.locator('body > ul[data-teleported]');
+    await expect(list.locator('li')).toHaveText(['one', 'two']);
+    await list.evaluate(el => { (el as any).__kept = true; });
+
+    await page.route('**/__morph-probe', route => route.fulfill({ contentType: 'text/html', body: teleported('2') }));
+    await page.evaluate(() => (window as any).htmx.ajax('GET', '/__morph-probe', { target: '#morph-probe', swap: 'innerMorph' }));
+
+    await expect(list).toHaveAttribute('data-version', '2');
+    await expect(list).toHaveCount(1);
+    expect(await list.evaluate(el => (el as any).__kept === true)).toBe(true);
+    await expect(list.locator('li')).toHaveText(['one', 'two']);
+    for (const item of await list.locator('li').all()) {
+      await expect(item).toHaveAttribute('data-version', '2');
+    }
+
+    await page.evaluate(() => {
+      (window as any).Alpine.$data(document.querySelector('[data-teleport-probe]')).items.push('three');
+    });
+    await expect(list.locator('li')).toHaveText(['one', 'two', 'three']);
+  });
 });
+
+const teleported = (version: string) => `
+  <div x-data="{ items: ['one', 'two'] }" data-teleport-probe>
+    <template x-teleport="body">
+      <ul data-teleported data-version="${version}">
+        <template x-for="item in items" :key="item">
+          <li data-version="${version}" x-text="item"></li>
+        </template>
+      </ul>
+    </template>
+  </div>`;
