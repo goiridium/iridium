@@ -70,3 +70,38 @@ func TestRefresh(t *testing.T) {
 		})
 	}
 }
+
+// A signed-in user's session rolls forward by default once half of it has
+// passed, and stays as issued with NoRefresh.
+func TestGuardRefreshesActiveSessionsByDefault(t *testing.T) {
+	account := &loginTestUser{id: "7", identifier: "ada@example.com"}
+	g := useLoginUser(t, account, "test")
+
+	in := httptest.NewRecorder()
+	if err := g.SignIn(in, httptest.NewRequest(http.MethodGet, "/admin", nil), account); err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest(http.MethodGet, "/admin", nil)
+	for _, c := range in.Result().Cookies() {
+		request.AddCookie(c)
+	}
+	refreshedAt := func(at time.Duration) bool {
+		g.now = func() time.Time { return time.Now().Add(at) }
+		out := httptest.NewRecorder()
+		g.Refresh(out, request)
+		return len(out.Result().Cookies()) > 0
+	}
+
+	// SessionMaxAge's 8 hours: nothing to renew an hour in, renewed five in.
+	if refreshedAt(time.Hour) {
+		t.Error("a session an hour old was renewed; want it left alone until half has passed")
+	}
+	if !refreshedAt(5 * time.Hour) {
+		t.Error("a session five hours into eight was not renewed")
+	}
+
+	g.NoRefresh()
+	if refreshedAt(5 * time.Hour) {
+		t.Error("NoRefresh: the session was renewed")
+	}
+}

@@ -138,3 +138,35 @@ func TestRequireUserAccountAsksTheAppsGuard(t *testing.T) {
 		}
 	}
 }
+
+// refreshingGuard is an app's guard that keeps sessions alive.
+type refreshingGuard struct {
+	outsideGuard
+	refreshed int
+}
+
+func (g *refreshingGuard) Refresh(http.ResponseWriter, *http.Request) { g.refreshed++ }
+
+// A guard that keeps sessions alive is asked to for each request let through
+// with a user, and not for a guest's.
+func TestRequireUserAccountRefreshesTheSession(t *testing.T) {
+	useAuthApp(t)
+	serve := func(g *refreshingGuard) {
+		t.Helper()
+		apptest.Config().Guard = g
+		handler := RequireUserAccount(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+		request := withPanelPath(httptest.NewRequest(http.MethodGet, "/admin/orders", nil), "/admin")
+		handler.ServeHTTP(httptest.NewRecorder(), request)
+	}
+
+	signedIn := &refreshingGuard{outsideGuard: outsideGuard{user: &account{id: "7"}}}
+	serve(signedIn)
+	if signedIn.refreshed != 1 {
+		t.Errorf("a signed-in user's request refreshed the session %d times, want 1", signedIn.refreshed)
+	}
+	guest := &refreshingGuard{}
+	serve(guest)
+	if guest.refreshed != 0 {
+		t.Errorf("a guest's request refreshed the session %d times, want 0", guest.refreshed)
+	}
+}

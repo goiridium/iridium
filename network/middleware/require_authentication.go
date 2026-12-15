@@ -43,7 +43,9 @@ func loginRoute(r *http.Request) bool {
 // RequireUserAccount lets through only requests whose user the app's guard
 // (config Guard) names, and sends a guest where the guard says to sign in
 // (with Iridium's own sign-in, the panel's login page), to come back to the
-// page they asked for. The panel's login routes are let through. The user is
+// page they asked for. The panel's login routes are let through. A guard
+// that keeps sessions alive (guard.Refresher, as sessionguard does) refreshes
+// the session of each request let through with a user. The user is
 // kept on the request context (ctxkeys.User) for what runs after it. A guard
 // that fails, or an app without a guard, is answered with 500.
 func RequireUserAccount(next http.Handler) http.Handler {
@@ -83,6 +85,9 @@ func RequireUserAccount(next http.Handler) http.Handler {
 			return
 		}
 
+		if refresher, ok := g.(guard.Refresher); ok {
+			refresher.Refresh(w, r)
+		}
 		ctx := context.WithValue(r.Context(), ctxkeys.User, u)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})

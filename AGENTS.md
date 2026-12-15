@@ -305,8 +305,9 @@ wraps its handler in `app.Middleware`.
    `UpdatePasswordHash(ctx, u, hash)` to rehash old passwords at sign-in. When users sign in elsewhere (another
    framework's session, an SSO proxy), implement `guard.Guard` (`User(r)`, `LoginURL`, `Logout`) instead.
 2. Serve a login page (`StandalonePages(example.UserLoginPage())`; copy `core/page/example/login.go` to
-   customise) and require sign-in with `AuthMiddleware(middleware.RequireUserAccount)`. Add
-   `middleware.RefreshSession(middleware.RefreshOptions{})` after it to keep active users signed in.
+   customise) and require sign-in with `AuthMiddleware(middleware.RequireUserAccount)`. It keeps active users
+   signed in: each request renews the session for `SessionMaxAge` once half has passed, up to a day after sign-in
+   (`sessionguard.New(...).MaxLifetime(d)`, `RefreshWindow(d)` or `NoRefresh()` change that).
 3. `ctx.LoginUser(identifier, password)` signs in from a form action (`ctxbase.ErrInvalidCredentials`,
    `ErrTooManyAttempts`) and `ctx.LogoutUser()` signs out, both through the guard; `sessionguard`'s
    `SignIn(w, r, u)` signs in a user the app identified itself (after sign-up). Hash passwords with

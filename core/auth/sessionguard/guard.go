@@ -5,9 +5,12 @@
 //
 //	cfg.Guard = sessionguard.New(models.Users{DB: db})
 //
-// The app's user.Provider finds its users. Signing out clears the cookie in
-// that browser; a copy taken earlier works until it expires, so a shorter
-// SessionMaxAge limits that, and rotating AppKey signs every user out.
+// The app's user.Provider finds its users. A user who keeps working stays
+// signed in: each request through middleware.RequireUserAccount rolls the
+// session forward (Refresh), up to a day after sign-in (MaxLifetime).
+// Signing out clears the cookie in that browser; a copy taken earlier works
+// until it expires, so a shorter SessionMaxAge limits that, and rotating
+// AppKey signs every user out.
 package sessionguard
 
 import (
@@ -38,9 +41,19 @@ type Guard struct {
 	// limits counts the failed sign-ins through this guard, so each app
 	// (each guard) keeps its own.
 	limits loginLimits
+	// refreshWindow, maxLifetime and noRefresh say how Refresh rolls
+	// sessions forward (RefreshWindow, MaxLifetime, NoRefresh).
+	refreshWindow time.Duration
+	maxLifetime   time.Duration
+	noRefresh     bool
+	// now is the clock Refresh reads; nil is time.Now. Tests set it.
+	now func() time.Time
 }
 
-var _ guard.PasswordGuard = (*Guard)(nil)
+var (
+	_ guard.PasswordGuard = (*Guard)(nil)
+	_ guard.Refresher     = (*Guard)(nil)
+)
 
 // New returns the guard that finds its users with users.
 func New(users user.Provider) *Guard {
