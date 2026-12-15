@@ -2,6 +2,50 @@ import { onHtmxEvent } from './htmx_events.js';
 
 const hasAlpineData = node => typeof node?.hasAttribute === 'function' && node.hasAttribute('x-data');
 
+// Alpine (3.16 on) doesn't render x-for and x-if templates while it clones a
+// node for a morph. htmx's morph then sees what they rendered as markup the
+// server didn't send and removes it: a select lost its chosen labels to a
+// live request. Before a node's children are morphed, each template that has
+// rendered gets one copy of its new markup per element it rendered, as
+// Alpine's clone used to make. The morph matches Alpine's elements with them,
+// so they stay, take any change the server made to the template, and are
+// re-evaluated in their own scope by alpine-compat.
+const renderedBy = template => {
+    const last = template._x_lastRenderedEl;
+    if (!last || last.parentNode !== template.parentNode) return 0;
+    let count = 0;
+    for (let node = template.nextSibling; node; node = node.nextSibling) {
+        if (node.nodeType === 1) count++;
+        if (node === last) return count;
+    }
+    return 0;
+};
+
+const templateChildren = node => Array.from(node?.children || [])
+    .filter(child => child.tagName === 'TEMPLATE');
+
+const sameTemplate = (a, b) => ['x-for', 'x-if', ':key']
+    .every(name => a.getAttribute(name) === b.getAttribute(name));
+
+export function carryTemplateRenders(oldNode, newNode) {
+    if (oldNode?.tagName === 'TEMPLATE') return;
+    const oldTemplates = templateChildren(oldNode);
+    if (!oldTemplates.some(template => template._x_lastRenderedEl)) return;
+    const newTemplates = templateChildren(newNode);
+    if (newTemplates.length !== oldTemplates.length) return;
+    oldTemplates.forEach((template, index) => {
+        const counterpart = newTemplates[index];
+        const markup = counterpart.content?.firstElementChild;
+        if (!markup || !sameTemplate(template, counterpart)) return;
+        let after = counterpart;
+        for (let count = renderedBy(template); count > 0; count--) {
+            const copy = markup.cloneNode(true);
+            after.parentNode.insertBefore(copy, after.nextSibling);
+            after = copy;
+        }
+    });
+}
+
 // htmx's morph keeps an old element whenever a new one has the same tag, and
 // copies the new attributes onto it. An element that gains x-data that way
 // (a table's empty-state row turning into the first row of results) was set
@@ -30,6 +74,7 @@ export function registerAlpineMorphMatching(htmx, schedule = callback => queueMi
             const newNode = detail?.newNode;
             if (!oldNode?.parentNode || typeof newNode?.cloneNode !== 'function' ||
                 hasAlpineData(oldNode) === hasAlpineData(newNode)) {
+                carryTemplateRenders(oldNode, newNode);
                 return undefined;
             }
             oldNode.parentNode.insertBefore(newNode.cloneNode(true), oldNode);

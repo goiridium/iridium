@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { registerAlpineMorphMatching, registerHtmxAlpineProcessing } from '../../static/js/utils/htmx_alpine.js';
+import { carryTemplateRenders, registerAlpineMorphMatching, registerHtmxAlpineProcessing } from '../../static/js/utils/htmx_alpine.js';
 
 test('reprocesses swapped content after Alpine has evaluated dynamic htmx attributes', () => {
     const listeners = new Map();
@@ -238,4 +238,84 @@ test('an element htmx keeps by its id is replaced when it gains or loses x-data'
     const component = { parentNode: parent, hasAttribute: withData };
     assert.notEqual(extension.htmx_before_morph_node(component, { oldNode: component, newNode }), false);
     assert.equal(inserted.length, 1);
+});
+
+// A small stand-in for the DOM: elements with ordered children and siblings.
+function fakeElement(tagName, attributes = {}) {
+    const element = {
+        nodeType: 1,
+        tagName,
+        attributes,
+        parentNode: null,
+        childNodes: [],
+        get children() { return this.childNodes.filter(node => node.nodeType === 1); },
+        get nextSibling() {
+            const siblings = this.parentNode?.childNodes || [];
+            return siblings[siblings.indexOf(this) + 1] || null;
+        },
+        getAttribute(name) { return name in this.attributes ? this.attributes[name] : null; },
+        append(...nodes) { nodes.forEach(node => { node.parentNode = this; this.childNodes.push(node); }); return this; },
+        insertBefore(node, reference) {
+            node.parentNode = this;
+            const index = reference ? this.childNodes.indexOf(reference) : this.childNodes.length;
+            this.childNodes.splice(index, 0, node);
+            return node;
+        },
+        cloneNode() { return fakeElement(this.tagName, { ...this.attributes }); },
+    };
+    return element;
+}
+
+function fakeTemplate(attributes, markup) {
+    const template = fakeElement('TEMPLATE', attributes);
+    template.content = { firstElementChild: markup };
+    return template;
+}
+
+const tags = node => node.childNodes.map(child => `${child.tagName}${child.getAttribute('data-version') ? ':' + child.getAttribute('data-version') : ''}`);
+
+// Alpine 3.16 stopped rendering x-for and x-if while it clones a node for a
+// morph, so htmx removed a select's chosen labels on every live request.
+test('a morph gets one copy of the new template markup per element a template rendered', () => {
+    const oldTemplate = fakeTemplate({ 'x-for': 'value in values', ':key': 'value' }, fakeElement('SPAN'));
+    const first = fakeElement('SPAN', { 'data-version': '1' });
+    const second = fakeElement('SPAN', { 'data-version': '1' });
+    const oldIf = fakeTemplate({ 'x-if': 'open' }, fakeElement('P'));
+    const shown = fakeElement('P', { 'data-version': '1' });
+    const oldNode = fakeElement('DIV').append(oldTemplate, first, second, oldIf, shown);
+    oldTemplate._x_lastRenderedEl = second;
+    oldIf._x_lastRenderedEl = shown;
+
+    const newNode = fakeElement('DIV').append(
+        fakeTemplate({ 'x-for': 'value in values', ':key': 'value' }, fakeElement('SPAN', { 'data-version': '2' })),
+        fakeTemplate({ 'x-if': 'open' }, fakeElement('P', { 'data-version': '2' })),
+    );
+    carryTemplateRenders(oldNode, newNode);
+
+    assert.deepEqual(tags(newNode), ['TEMPLATE', 'SPAN:2', 'SPAN:2', 'TEMPLATE', 'P:2']);
+});
+
+test('templates that rendered nothing, or that the server changed, get no copies', () => {
+    const rendered = fakeElement('LI');
+    const oldFor = fakeTemplate({ 'x-for': 'item in items' }, fakeElement('LI'));
+    const oldIf = fakeTemplate({ 'x-if': 'open' }, fakeElement('P'));
+    const oldNode = fakeElement('UL').append(oldFor, rendered, oldIf);
+    oldFor._x_lastRenderedEl = rendered;
+
+    // Before Alpine 3.16 no template is marked, and Alpine's clone renders them.
+    const unmarked = fakeElement('UL').append(fakeTemplate({ 'x-for': 'item in items' }, fakeElement('LI')), fakeElement('LI'));
+    const before = fakeElement('UL').append(fakeTemplate({ 'x-for': 'item in items' }, fakeElement('LI')));
+    carryTemplateRenders(unmarked, before);
+    assert.deepEqual(tags(before), ['TEMPLATE']);
+
+    const changed = fakeElement('UL').append(
+        fakeTemplate({ 'x-for': 'item in others' }, fakeElement('LI')),
+        fakeTemplate({ 'x-if': 'open' }, fakeElement('P')),
+    );
+    carryTemplateRenders(oldNode, changed);
+    assert.deepEqual(tags(changed), ['TEMPLATE', 'TEMPLATE']);
+
+    const fewer = fakeElement('UL').append(fakeTemplate({ 'x-for': 'item in items' }, fakeElement('LI')));
+    carryTemplateRenders(oldNode, fewer);
+    assert.deepEqual(tags(fewer), ['TEMPLATE']);
 });
