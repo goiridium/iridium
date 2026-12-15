@@ -1322,3 +1322,66 @@ test('the modern sidebar moves back to the rail keeping its frame, without flash
         h.restore();
     }
 });
+
+// A full swipe from the screen's edge on iOS is also Safari's back gesture:
+// the page it went back to opened its drawer.
+test('a swipe that changes the page does not leave the drawer open', () => {
+    const previous = {
+        Alpine: globalThis.Alpine,
+        document: globalThis.document,
+        location: globalThis.location,
+        rAF: globalThis.requestAnimationFrame,
+    };
+    globalThis.Alpine = { store: name => (name === 'pageDim' ? { isMobile: () => true } : { closeFlyout() {}, setLayout() {} }) };
+    globalThis.document = { querySelector: () => null };
+    globalThis.location = { href: 'https://app.test/admin/orders' };
+    globalThis.requestAnimationFrame = callback => callback();
+    const nav = { style: { transition: '' } };
+    const sidebar = () => {
+        const component = createSidebar();
+        component.$el = { querySelector: () => nav };
+        component.sidebarSide = 'left';
+        component.sidebarState = 'hidden';
+        return component;
+    };
+    const touch = (x, timeStamp) => ({ touches: [{ clientX: x, clientY: 300 }], changedTouches: [{ clientX: x, clientY: 300 }], target: null, timeStamp });
+
+    try {
+        // The address changed before the touch ended.
+        const early = sidebar();
+        early.handleDrawerSwipeStart(touch(2, 0));
+        globalThis.location.href = 'https://app.test/admin';
+        early.handleDrawerSwipeEnd(touch(300, 200));
+        assert.equal(early.sidebarState, 'hidden');
+
+        // popstate arrived before the touch ended.
+        const popped = sidebar();
+        popped.handleDrawerSwipeStart(touch(2, 0));
+        popped.handleHistoryNavigation();
+        popped.handleDrawerSwipeEnd(touch(300, 200));
+        assert.equal(popped.sidebarState, 'hidden');
+
+        // popstate arrived just after: the drawer closes again, without its slide.
+        const late = sidebar();
+        late.handleDrawerSwipeStart(touch(2, 0));
+        late.handleDrawerSwipeEnd(touch(300, 200));
+        assert.equal(late.sidebarState, 'full');
+        late.handleHistoryNavigation();
+        assert.equal(late.sidebarState, 'hidden');
+        assert.equal(nav.style.transition, '');
+
+        // An ordinary swipe still opens it, and a much later Back leaves it be.
+        const plain = sidebar();
+        plain.handleDrawerSwipeStart(touch(40, 0));
+        plain.handleDrawerSwipeEnd(touch(300, 200));
+        assert.equal(plain.sidebarState, 'full');
+        plain._swipeOpenedAt -= 5000;
+        plain.handleHistoryNavigation();
+        assert.equal(plain.sidebarState, 'full');
+    } finally {
+        globalThis.Alpine = previous.Alpine;
+        globalThis.document = previous.document;
+        globalThis.location = previous.location;
+        globalThis.requestAnimationFrame = previous.rAF;
+    }
+});

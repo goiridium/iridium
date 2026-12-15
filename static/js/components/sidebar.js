@@ -20,6 +20,13 @@ const SIDEBAR_REVEAL_DELAY_MS = 100;
 const SIDEBAR_LEAVE_MARGIN = 24;
 const SIDEBAR_PEEK_CLOSE_MS = 200;
 const SIDEBAR_EDGE_HOLD_MS = 240;
+// How soon after a swipe opens the drawer a back or forward still counts as
+// that swipe's own (the browser's edge gesture) and closes it again.
+const SWIPE_THEN_HISTORY_MS = 1000;
+
+function nowMs() {
+    return globalThis.performance?.now?.() ?? Date.now();
+}
 
 // Commits the cleared inline holds of an orientation swap while the
 // [data-nav-orienting] lock still turns the CSS transitions off. Without it
@@ -69,6 +76,9 @@ export default () => ({
     _touchStartHandler: null,
     _touchEndHandler: null,
     _touchCancelHandler: null,
+    _historyHandler: null,
+    _historyNavigations: 0,      // back/forward traversals seen
+    _swipeOpenedAt: null,        // when a swipe last opened the drawer
     _beforeSwapHandler: null,
     _htmxListeners: [],
     _afterSwapHandler: null,
@@ -107,6 +117,8 @@ export default () => ({
         window.addEventListener('touchstart', this._touchStartHandler, { passive: true });
         window.addEventListener('touchend', this._touchEndHandler, { passive: true });
         window.addEventListener('touchcancel', this._touchCancelHandler, { passive: true });
+        this._historyHandler = () => this.handleHistoryNavigation();
+        window.addEventListener('popstate', this._historyHandler);
         if (this.sidebarReveal) {
             this._focusInHandler = event => this.handleSidebarRevealFocusIn(event);
             this._focusOutHandler = event => this.handleSidebarRevealFocusOut(event);
@@ -221,7 +233,33 @@ export default () => ({
             rtl: this.sidebarSide === 'right',
             notifications: this.hasNotificationCentre(),
             notificationsOpen,
+            href: globalThis.location?.href,
+            historyNavigations: this._historyNavigations,
         };
+    },
+
+    // Whether the page changed while the touch was down: a swipe from the
+    // screen's edge is also the browser's back (or forward) gesture, and the
+    // page it lands on must not open its drawer.
+    pageChangedSince(start) {
+        return this._historyNavigations !== start.historyNavigations ||
+            (start.href !== undefined && globalThis.location?.href !== start.href);
+    },
+
+    // iOS finishes its back gesture, and fires popstate, after the touch has
+    // ended, so a drawer the swipe has just opened closes again, at once.
+    handleHistoryNavigation() {
+        this._historyNavigations++;
+        const openedAt = this._swipeOpenedAt;
+        this._swipeOpenedAt = null;
+        if (openedAt === null || nowMs() - openedAt > SWIPE_THEN_HISTORY_MS) return;
+        if (this.sidebarState === 'hidden') return;
+        const nav = this.$el?.querySelector?.('[data-sidebar] nav, nav');
+        if (nav?.style) nav.style.transition = 'none';
+        this.setHidden(true);
+        if (nav?.style) {
+            requestAnimationFrame(() => requestAnimationFrame(() => { nav.style.transition = ''; }));
+        }
     },
 
     handleDrawerSwipeEnd(event) {
@@ -231,8 +269,12 @@ export default () => ({
         const touch = event.changedTouches?.[0];
         if (!touch) return;
         const end = { x: touch.clientX, y: touch.clientY, t: event.timeStamp ?? Date.now() };
+        if (this.pageChangedSince(start)) return;
         const action = drawerSwipeAction(start, end, start);
-        if (action === 'open') this.setHidden(false);
+        if (action === 'open') {
+            this.setHidden(false);
+            this._swipeOpenedAt = nowMs();
+        }
         else if (action === 'close') this.setHidden(true);
         else if (action === 'notifications') {
             window.dispatchEvent(new CustomEvent('iridium:persisted-notifications-open'));
@@ -481,6 +523,10 @@ export default () => ({
             this._touchStartHandler = null;
             this._touchEndHandler = null;
             this._touchCancelHandler = null;
+        }
+        if (this._historyHandler) {
+            window.removeEventListener('popstate', this._historyHandler);
+            this._historyHandler = null;
         }
         if (this.topBarPointerMoveHandler) {
             window.removeEventListener('pointermove', this.topBarPointerMoveHandler);
