@@ -2,6 +2,7 @@ package pages
 
 import (
 	"context"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -140,7 +141,7 @@ type showingPanel struct{}
 
 func (showingPanel) DeniedNavShown() bool { return true }
 
-// A sub-page's tab follows its CanAccess as the sidebar does: left out by
+// A sub-page's tab follows its Authorize as the sidebar does: left out by
 // default, greyed out and unlinked when shown (on the page or the panel). It
 // used to stay a link to the access-denied error.
 func TestBuildPageTabsLeavesOutOrLocksDeniedTabs(t *testing.T) {
@@ -148,8 +149,8 @@ func TestBuildPageTabsLeavesOutOrLocksDeniedTabs(t *testing.T) {
 	deny := func(*ctxpanel.PanelPage) bool { return false }
 	parent := NewCustomPanelPage("Parent", "/parent")
 	allowed := NewCustomPanelPage("Allowed", "/parent/allowed")
-	denied := NewCustomPanelPage("Denied", "/parent/denied").CanAccess(deny)
-	shown := NewCustomPanelPage("Shown", "/parent/shown").CanAccess(deny).NavShowDenied()
+	denied := NewCustomPanelPage("Denied", "/parent/denied").Authorize(auth.AllowWhen(deny))
+	shown := NewCustomPanelPage("Shown", "/parent/shown").Authorize(auth.AllowWhen(deny)).NavShowDenied()
 	parent.SetPageTabs([]IPanelPageTab{parent, allowed, denied, shown})
 
 	build := func(r *http.Request) map[string]PageTabConcrete {

@@ -76,11 +76,6 @@ func (fp *FormPage[T]) Authorize(fn func(ctx *ctxpanel.PanelPage) auth.Response)
 	return fp
 }
 
-// CanAccess is Authorize for a check that allows or denies with 403.
-func (fp *FormPage[T]) CanAccess(fn func(ctx *ctxpanel.PanelPage) bool) *FormPage[T] {
-	return fp.Authorize(AllowIf(fn))
-}
-
 func (fp *FormPage[T]) StateCallback(fn func(ctx *ctxform.FormSubmit[T]) error) *FormPage[T] {
 	fp.Form.FillState(fn)
 	return fp

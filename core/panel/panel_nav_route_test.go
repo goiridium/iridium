@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -51,7 +52,7 @@ func teamPanel(t *testing.T) *http.ServeMux {
 			pages.NewCustomPanelPage("Dashboard", "/dashboard"),
 			pages.NewCustomPanelPage("Members", "/members").Route("/teams/{team}/members"),
 			pages.NewCustomPanelPage("Archive", "/archive").Route("/projects/{project}/archive").NavHidden().
-				CanAccess(func(*ctxpanel.PanelPage) bool { return false }),
+				Authorize(auth.AllowWhen(func(*ctxpanel.PanelPage) bool { return false })),
 		).
 		RegisterRoutes()
 	return base

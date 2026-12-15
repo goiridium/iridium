@@ -62,7 +62,7 @@ var routeWildcard = regexp.MustCompile(`\{([^}.$]+)(\.\.\.)?\}`)
 // hidden from guests still served them its rows and ran its row actions.
 // Hidden can depend on the user, so every widget route now checks it per
 // request and refuses a user the widget is hidden from (403, as a failed
-// action Can check), before any of the widget's data is touched.
+// action Authorize check), before any of the widget's data is touched.
 func TestHiddenWidgetRoutesRefuseTheUsersTheyAreHiddenFrom(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	hiddenFromGuests := func(ctx *ctxwidget.Widget) bool {

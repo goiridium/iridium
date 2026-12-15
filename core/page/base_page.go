@@ -121,7 +121,7 @@ func (p *BasePage) GetSkipAuth() bool                       { return p.SkipAuthB
 func (p *BasePage) GetCustomRoutes() func(mux wrapper.IMux) { return p.CustomRoutesFn }
 
 // AuthMiddleware adds authentication middleware to this page. It isn't meant
-// to be used by applications: use the page's CanAccess instead.
+// to be used by applications: use the page's Authorize instead.
 // It is kept apart from the general middleware so that setting Middleware can
 // never drop an access check. Each call adds to the checks already installed,
 // so a request must pass all of them.

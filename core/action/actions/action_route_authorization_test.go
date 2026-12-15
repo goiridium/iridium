@@ -1,6 +1,7 @@
 package actions_test
 
 import (
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -94,7 +95,7 @@ func TestActionCanGuardsEveryModalFormRoute(t *testing.T) {
 			return nil
 		})
 	action := actions.NewAction[*ctxaction.Action, any]("refund", resolvers.BaseActionResolver, "").
-		Can(func(*ctxaction.Action) bool { return allowed }).
+		Authorize(auth.AllowWhen(func(*ctxaction.Action) bool { return allowed })).
 		ModalForm(definition)
 	mux := serveActionRoutes(action.GetActionable())
 
@@ -107,12 +108,12 @@ func TestActionCanGuardsEveryModalFormRoute(t *testing.T) {
 		{http.MethodPost, "/refund/modal/form/upload"},
 	} {
 		if response := serve(mux, route.method, route.target, url.Values{"Name": {"forged"}}); response.Code != http.StatusForbidden {
-			t.Errorf("%s %s for a user Can refuses: status %d, want 403", route.method, route.target, response.Code)
+			t.Errorf("%s %s for a user Authorize refuses: status %d, want 403", route.method, route.target, response.Code)
 		}
 	}
 
 	// A token from a moment the user was allowed doesn't let them submit
-	// once Can refuses them.
+	// once Authorize refuses them.
 	allowed = true
 	fill := httptest.NewRecorder()
 	mux.ServeHTTP(fill, httptest.NewRequest(http.MethodGet, "/refund/modal/form", nil))
@@ -130,7 +131,7 @@ func TestActionCanGuardsEveryModalFormRoute(t *testing.T) {
 	refused := httptest.NewRecorder()
 	mux.ServeHTTP(refused, request)
 	if refused.Code != http.StatusForbidden || submitted != 0 {
-		t.Fatalf("submit for a user Can refuses: status %d, form Action ran %d time(s); want 403 and none", refused.Code, submitted)
+		t.Fatalf("submit for a user Authorize refuses: status %d, form Action ran %d time(s); want 403 and none", refused.Code, submitted)
 	}
 
 	allowed = true
@@ -195,7 +196,7 @@ func TestHiddenOrDisabledActionRefusesItsRoutes(t *testing.T) {
 }
 
 // A field's own actions inside the modal form (a select's search, a nested
-// form) are part of the action and answer to its Can too.
+// form) are part of the action and answer to its Authorize too.
 func TestModalFormFieldActionsAnswerToTheActionsCan(t *testing.T) {
 	allowed := false
 	fieldActions := traits.NewActionable()
@@ -205,13 +206,13 @@ func TestModalFormFieldActionsAnswerToTheActionsCan(t *testing.T) {
 		})
 	})
 	action := actions.NewAction[*ctxaction.Action, any]("refund", resolvers.BaseActionResolver, "").
-		Can(func(*ctxaction.Action) bool { return allowed }).
+		Authorize(auth.AllowWhen(func(*ctxaction.Action) bool { return allowed })).
 		ModalForm(fakeModalFormDefinition{registerable: &routedRegisterable{actions: fieldActions}})
 	mux := serveActionRoutes(action.GetActionable())
 
 	for _, route := range []string{"/refund/modal/actions/search/Name", "/refund/modal/form"} {
 		if response := serve(mux, http.MethodPost, route, nil); response.Code != http.StatusForbidden {
-			t.Errorf("POST %s for a user Can refuses: status %d, want 403", route, response.Code)
+			t.Errorf("POST %s for a user Authorize refuses: status %d, want 403", route, response.Code)
 		}
 	}
 	allowed = true
@@ -222,34 +223,34 @@ func TestModalFormFieldActionsAnswerToTheActionsCan(t *testing.T) {
 	}
 }
 
-// A row action's Can sees the row the modal was opened for, so it can refuse
+// A row action's Authorize sees the row the modal was opened for, so it can refuse
 // one record and allow another.
 func TestRowActionModalFormChecksCanAgainstTheRecord(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	orders := []refundOrder{{ID: 1, Note: "open"}, {ID: 2, Note: "locked"}}
 	orderDriver := slicedriver.New(&orders, nil)
 	action := tableactions.NewRowAction[refundOrder]("refund").Driver(orderDriver).
-		Can(func(ctx *ctxtable.TableRowAction[refundOrder]) bool {
+		Authorize(auth.AllowWhen(func(ctx *ctxtable.TableRowAction[refundOrder]) bool {
 			return ctx.Model != nil && ctx.Model.Note != "locked"
-		}).
+		})).
 		ModalForm(form.New[refundOrder](orderDriver).Schema(fields.NewInput[refundOrder]("Note")))
 	mux := serveActionRoutes(action.GetActionable())
 
 	if response := serve(mux, http.MethodGet, "/table/actions/1/refund/modal/form", nil); response.Code != http.StatusOK {
-		t.Errorf("open the modal for a record Can allows: status %d, want 200", response.Code)
+		t.Errorf("open the modal for a record Authorize allows: status %d, want 200", response.Code)
 	}
 	if response := serve(mux, http.MethodGet, "/table/actions/2/refund/modal/form", nil); response.Code != http.StatusForbidden {
-		t.Errorf("open the modal for a record Can refuses: status %d, want 403", response.Code)
+		t.Errorf("open the modal for a record Authorize refuses: status %d, want 403", response.Code)
 	}
 	if response := serve(mux, http.MethodPost, "/table/actions/2/refund/modal/form/action", url.Values{"Note": {"x"}}); response.Code != http.StatusForbidden {
-		t.Errorf("submit the modal for a record Can refuses: status %d, want 403", response.Code)
+		t.Errorf("submit the modal for a record Authorize refuses: status %d, want 403", response.Code)
 	}
 	if response := serve(mux, http.MethodGet, "/table/actions/9/refund/modal/form", nil); response.Code != http.StatusNotFound {
 		t.Errorf("open the modal for a missing record: status %d, want 404", response.Code)
 	}
 }
 
-// A table's ClickModalForm has no Can of its own and keeps opening its form.
+// A table's ClickModalForm has no Authorize of its own and keeps opening its form.
 func TestTableClickModalFormStillOpens(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	orders := []refundOrder{{ID: 1, Note: "open"}}

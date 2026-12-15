@@ -86,11 +86,6 @@ func (fp *TablePage[T]) Authorize(fn func(ctx *ctxpanel.PanelPage) auth.Response
 	return fp
 }
 
-// CanAccess is Authorize for a check that allows or denies with 403.
-func (fp *TablePage[T]) CanAccess(fn func(ctx *ctxpanel.PanelPage) bool) *TablePage[T] {
-	return fp.Authorize(AllowIf(fn))
-}
-
 func (fp *TablePage[T]) Slug(value string) {
 	fp.BasePage.SetSlug(value)
 	fp.TableResolvable.SetSlug(fp.SlugStr)

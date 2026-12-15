@@ -39,7 +39,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) access(ctx Routin
 	return auth.AllowIf(!hidden.Get(buttonCtx) && !disabled.Get(buttonCtx))
 }
 
-// Access is the action's answer to a request: its Authorize (or Can) check,
+// Access is the action's answer to a request: its Authorize check,
 // denied also when its button is hidden or disabled for it. The routes an
 // action registers check it before the callback runs; a route that runs the
 // callback itself, such as a notification action's, must check it too, and

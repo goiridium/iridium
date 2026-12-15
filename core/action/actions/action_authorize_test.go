@@ -16,7 +16,7 @@ import (
 	"github.com/goiridium/iridium/core/form"
 )
 
-// An action's Can could only refuse with 403 and the generic message, so a
+// An action's Authorize could only refuse with 403 and the generic message, so a
 // user refused for a reason (an unpaid plan, a locked period) couldn't be
 // told it. Authorize answers its callback and its modal form's routes with
 // the check's own status and message, which htmx shows in the error toast.

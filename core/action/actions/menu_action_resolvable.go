@@ -67,12 +67,6 @@ func (mar *MenuActionResolvable[Context, T]) Authorize(fn func(ctx Context) auth
 	return mar
 }
 
-// Can is Authorize for a check that allows or denies with 403.
-func (mar *MenuActionResolvable[Context, T]) Can(fn func(ctx Context) bool) *MenuActionResolvable[Context, T] {
-	mar.ActionResolvable.Can(fn)
-	return mar
-}
-
 func (mar *MenuActionResolvable[Context, T]) Label(label string) *MenuActionResolvable[Context, T] {
 	tools.SetFieldValue(&mar.ButtonObj.LabelStr, label)
 	return mar

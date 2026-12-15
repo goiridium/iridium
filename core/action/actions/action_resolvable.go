@@ -60,7 +60,7 @@ type ActionResolvable[RoutingContext ctxbase.CustomContext, ButtonContext ctxbas
 	URLStr     tools.Resolvable[ButtonContext, string]
 	NewTabBool tools.Resolvable[ButtonContext, bool]
 	// parentRefuses is set on an item of a submenu: the request is refused
-	// when the submenu's trigger refuses it (its Can, Hidden or Disabled), so
+	// when the submenu's trigger refuses it (its Authorize, Hidden or Disabled), so
 	// a branch's guard covers every route under it.
 	parentAccess func(ctx RoutingContext) auth.Response
 	// modalFieldActions are the actions of the modal form's fields
@@ -196,14 +196,6 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Authorize(fn func
 	}
 	mar.AuthorizeFn = fn
 	return mar
-}
-
-// Can is Authorize for a check that allows or denies with 403.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Can(fn func(ctx RoutingContext) bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
-	if fn == nil {
-		panic("action authorization callback cannot be nil")
-	}
-	return mar.Authorize(func(ctx RoutingContext) auth.Response { return auth.AllowIf(fn(ctx)) })
 }
 
 // SetDriver gives the action the driver of the table or page that holds it,
@@ -408,7 +400,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Link() *ActionRes
 // a modal form. The URL is used as given, so build a link into the panel in
 // URLFn from ctx.PanelPath() (a page's URL method gives its path within the
 // panel, without the panel's own path in front); a javascript: URL is refused.
-// Hidden, HiddenFn and Can still hide the link, and a disabled link has no
+// Hidden, HiddenFn and Authorize still hide the link, and a disabled link has no
 // address. A bulk action's link doesn't carry the selection.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) URL(url string) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	tools.SetFieldValue(&mar.URLStr, url)
@@ -657,7 +649,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalForm(definit
 	// pointing at the panel root + "/modal/form"
 	mar.Actionable.RegisterFrom(slugRoute, mar.registrationRoute(), mar.registerSlug)
 
-	// The form's routes and its fields' actions answer to the action's Can,
+	// The form's routes and its fields' actions answer to the action's Authorize,
 	// Hidden and Disabled on every request, as the callback route does.
 	mar.modalFieldActions = traits.NewActionable().SubActionable(f.GetActionable())
 	mar.Registerable = f
@@ -707,7 +699,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) applyModalChromeI
 // Copy is a deep copy of the ActionResolvable. Not for end user use.
 //
 // The copy's routes run against the copy: its callback and modal routes check
-// the copy's Can, Hidden and Disabled, so tightening a copy guards the routes
+// the copy's Authorize, Hidden and Disabled, so tightening a copy guards the routes
 // it registers.
 //
 // Registerable (the modal form) is shared with the original: what the

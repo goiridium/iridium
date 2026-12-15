@@ -124,11 +124,6 @@ func (fp *PanelFormRecordPage[T]) Authorize(fn func(ctx *ctxpanel.PanelPageRecor
 	return fp
 }
 
-// CanAccess is Authorize for a check that allows or denies with 403.
-func (fp *PanelFormRecordPage[T]) CanAccess(fn func(ctx *ctxpanel.PanelPageRecord[T]) bool) *PanelFormRecordPage[T] {
-	return fp.Authorize(AllowIf(fn))
-}
-
 func (ptp *PanelFormRecordPage[T]) Slug(slug string) {
 	ptp.FormPage.Slug(slug)
 	ptp.NavigationSlugStr = ptp.BasePage.SlugStr
@@ -369,7 +364,7 @@ func (cpp *PanelFormRecordPage[T]) NavHidden(on ...bool) *PanelFormRecordPage[T]
 
 // NavHiddenFn is a callback alias for NavHidden. It is evaluated
 // each time the navigation bar is (re)built for a request, so a page can hide
-// itself per user. A page whose CanAccess refuses the request is already left
+// itself per user. A page whose Authorize refuses the request is already left
 // out (see NavShowDenied).
 func (cpp *PanelFormRecordPage[T]) NavHiddenFn(fn func(ctx *ctxpanel.PanelPage) bool) *PanelFormRecordPage[T] {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, func(ctx *ctxpanel.PanelPage) bool { return !fn(ctx) })
@@ -390,7 +385,7 @@ func (cpp *PanelFormRecordPage[T]) NavVisibleFn(fn func(ctx *ctxpanel.PanelPage)
 }
 
 // NavShowDenied shows this page greyed out and not clickable in the
-// sidebar and the page tabs when its CanAccess refuses the request, where it
+// sidebar and the page tabs when its Authorize refuses the request, where it
 // would be left out. The panel's NavShowDenied does this for every page.
 func (cpp *PanelFormRecordPage[T]) NavShowDenied(on ...bool) *PanelFormRecordPage[T] {
 	cpp.PanelPageResolvable.ShowDeniedNavigationBool = len(on) == 0 || on[0]

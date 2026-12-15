@@ -63,9 +63,8 @@ go generate ./... && go build ./... && go tool iridium prune:aliases ./...
 4. **Pick the driver for where the data lives**: `gormdriver.New[T](db)` for a database, `slicedriver.New(&rows, &mu)`
    for data in memory or files. A form with no records to load (a settings page) needs no driver at all
    ([Forms without a database](#forms-without-a-database)).
-5. **Access control lives in three places**: `CanAccess` (or `Authorize`, to say why or deny as not found) on
-   pages, navigation groups and resources (a small `access` package of checks), `Can`/`Authorize`/`Hidden`/`Disabled`
-   on actions, and the **driver** for which rows a user may see. Filters are not access control.
+5. **Access control lives in three places**: `Authorize` on pages, navigation groups and resources (a small
+   `access` package of checks), `Authorize`/`Hidden`/`Disabled` on actions, and the **driver** for which rows a user may see. Filters are not access control.
 6. **Saving**: with a driver, a form's `Action` calls `ctx.Save()`. Without one, read `ctx.FormModel()` and write it
    yourself. Never read `ctx.Request.FormValue`.
 7. **Errors users see**: return `rules.NewValidationError("...")` from rules and `ctx.Halt("...")` from actions,
@@ -136,7 +135,7 @@ main.go                      config, assets, user type; registers the panels
 iridium/
   panels/admin_panel.go      func NewAdminPanel(mux) *panel.Panel: items, user menu, middleware (iridium init)
   panels/operator_panel.go   one file per panel
-  access/access.go           CanAccess checks: Can(perm), Admin, ...
+  access/access.go           Authorize checks: Can(perm), Admin, ...
   pages/<name>/              one package per page: a struct, its go:generate line, GetXxxPage()
   resources/<name>_resource/ one package per resource (iridium make:resource writes it)
   widgets/, views/           shared widgets and templ components
@@ -150,7 +149,7 @@ func NewAdminPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 		overview.GetOverviewPage(),
 		order_resource.New(gormdriver.New[models.Order](db)),
 		pages.NewPanelNavGroup("settings").NavLabel("Settings").NavIcon(icons.Settings).
-			CanAccess(access.Admin).NavigateToFirstChild().
+			Authorize(access.Admin).NavigateToFirstChild().
 			Children(general.GetGeneralSettingsPage(), mail.GetMailSettingsPage()),
 	}
 	return panel.New(mux).ID("admin").Path("admin").
@@ -251,10 +250,10 @@ wraps its handler in `app.Middleware`.
   - a form on one record (edit, view): `PanelFormRecordPage(name, form)`, at `{id}/<name>`;
   - your own content: `pages.NewCustomPanelPage(name, slug).Content(component)`, a templ component the panel
     wraps in its chrome. Header and footer widgets go around it (`FooterColumns` sets their grid).
-- **Page options:** `Title` / `TitleFn`, `Description`, `CanAccess`, `HeaderActions`, `HeaderWidgets` /
+- **Page options:** `Title` / `TitleFn`, `Description`, `Authorize`, `HeaderActions`, `HeaderWidgets` /
   `FooterWidgets`, `NavGroup`, `NavLabel`, `NavIcon`, `NavHidden`, `TabHidden`, `SubPages(...)` (child pages with
   tabs), `Route(pattern)` to change the generated route.
-- **Navigation groups:** `pages.NewPanelNavGroup(slug).NavLabel(...).NavIcon(...).Children(...)`. Its `CanAccess`
+- **Navigation groups:** `pages.NewPanelNavGroup(slug).NavLabel(...).NavIcon(...).Children(...)`. Its `Authorize`
   guards every page beneath it, and `NavigateToFirstChild()` opens the first page the user may see.
   `pages.NewPanelNavLink(name, url)` adds a plain link. The sidebar follows registration order; `NavOrder(n)` /
   `TabOrder(n)` move one (lower first, 1000 by default).
@@ -291,8 +290,8 @@ wraps its handler in `app.Middleware`.
   `middleware.Lang` before `middleware.Spa`. `middleware.ErrorPages` turns error responses into a page linking to
   the panel's root. `StandalonePages(...)` serves pages without the panel shell (sign-in), and a page's
   `SkipAuth()` serves it without `AuthMiddleware`.
-- A page whose `CanAccess` refuses the user leaves the sidebar and tabs; `NavShowDenied()` greys it out instead,
-  unless it was denied as not found. `CanAccess` called twice requires both, and group, resource and page checks
+- A page whose `Authorize` refuses the user leaves the sidebar and tabs; `NavShowDenied()` greys it out instead,
+  unless it was denied as not found. `Authorize` called twice requires both, and group, resource and page checks
   stack.
 
 ### Authentication and access
@@ -320,27 +319,27 @@ wraps its handler in `app.Middleware`.
    ```go
    package access
 
-   func Can(p models.Permission) func(*ctxpanel.PanelPage) bool {
-   	return func(ctx *ctxpanel.PanelPage) bool {
+   func Can(p models.Permission) func(*ctxpanel.PanelPage) auth.Response {
+   	return func(ctx *ctxpanel.PanelPage) auth.Response {
    		u, ok := ctx.UserAs[*models.User]()
-   		return ok && u.Can(p)
+   		return auth.AllowIf(ok && u.Can(p))
    	}
    }
 
-   func Admin(ctx *ctxpanel.PanelPage) bool {
+   func Admin(ctx *ctxpanel.PanelPage) auth.Response {
    	u, ok := ctx.UserAs[*models.User]()
-   	return ok && u.IsAdmin()
+   	return auth.AllowIf(ok && u.IsAdmin())
    }
    ```
 
-   Every page, group and resource then names its check: `CanAccess(access.Can(models.PermSettings))`. An action's
-   `Can` takes its own context type; keep the permission logic in methods on the user so both use it.
-   `Authorize`, beside each `CanAccess` and `Can`, takes a check that returns an `auth.Response`
-   (`bootstrap/auth`): `auth.Allow()`, `auth.Deny(message)` (403, the message shown to the user in place of the
+   Every page, group and resource then names its check: `Authorize(access.Can(models.PermSettings))`. An action's
+   `Authorize` takes its own context type; keep the permission logic in methods on the user so both use it.
+   `Authorize` takes a check that returns an `auth.Response` (`bootstrap/auth`): `auth.AllowIf(ok)`, `auth.Allow()`, `auth.Deny(message)` (403, the message shown to the user in place of the
    generic one; translate it), `auth.DenyAsNotFound()` (404, and left out of the sidebar even with
    `NavShowDenied`, for what the user mustn't know exists, such as another tenant's record on a record page), or
-   `auth.DenyWithStatus(status, message)` for another client error.
-6. **Per-record rules** (who may refund this order) go in the action's `Can` or callback, calling a method on the
+   `auth.DenyWithStatus(status, message)` for another client error. `auth.AllowWhen(check)` turns a
+   `func(ctx) bool` into one (true allows, false denies with 403).
+6. **Per-record rules** (who may refund this order) go in the action's `Authorize` or callback, calling a method on the
    user. Don't use the `gate` and `policy` packages: they are unsupported during the alpha. A table's select
    column is read-only until you give it `AuthorizeUsing`.
 
@@ -416,7 +415,7 @@ Table(d).
 - Filters: text, select, switch, tab, time. A **disabled** filter ignores request values; a **hidden** one still
   takes them.
 - Actions: header, row, bulk and grouped (a row menu), running a `Callback` or opening a
-  [modal form](#modal-forms). `Shortcut("E")` binds a key. `Can`, `Hidden` and `Disabled` refuse the action's
+  [modal form](#modal-forms). `Shortcut("E")` binds a key. `Authorize`, `Hidden` and `Disabled` refuse the action's
   routes, not only its button. `URL` / `URLFn` makes an action a link (`OpenInNewTab()`).
 - A menu action can open a submenu: `MenuAction("status").Submenu(MenuAction("draft").Callback(...), ...)`. A
   trigger with a `Callback`, `URL` or `ModalForm` panics.
@@ -506,7 +505,7 @@ type MailSettings struct {
 
 func GetMailSettingsPage() pages.IPanelPage {
 	return PanelFormPage("mail", GetMailSettingsForm()).
-		Title("Mail").NavGroup("Settings").CanAccess(access.Admin)
+		Title("Mail").NavGroup("Settings").Authorize(access.Admin)
 }
 
 func GetMailSettingsForm() *MailSettingsForm {
@@ -556,7 +555,7 @@ RowAction("edit").Label("Edit").
   the modal open: use validation for what the user can fix.
 - **Text and size:** `ModalTitle`, `ModalDescription`, `ModalSubmitLabel` (each with an `Fn` twin), and `ModalSize`
   or `ModalSM` to `ModalFull`. A row click has `ClickModalTitle` and the like.
-- The action's `Can`, `Hidden` and `Disabled` also guard the form's routes. A form over another struct is built in
+- The action's `Authorize`, `Hidden` and `Disabled` also guard the form's routes. A form over another struct is built in
   that struct's package and passed in.
 
 ### Display fields

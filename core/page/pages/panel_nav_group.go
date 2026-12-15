@@ -94,13 +94,8 @@ func (g *PanelNavGroup) Authorize(fn func(ctx *ctxpanel.PanelPage) auth.Response
 	return g
 }
 
-// CanAccess is Authorize for a check that allows or denies with 403.
-func (g *PanelNavGroup) CanAccess(fn func(ctx *ctxpanel.PanelPage) bool) *PanelNavGroup {
-	return g.Authorize(AllowIf(fn))
-}
-
 // NavShowDenied shows the group greyed out and not clickable in the
-// sidebar when its CanAccess refuses the request, where it would be left out.
+// sidebar when its Authorize refuses the request, where it would be left out.
 func (g *PanelNavGroup) NavShowDenied(on ...bool) *PanelNavGroup {
 	g.ShowDeniedNavigationBool = len(on) == 0 || on[0]
 	return g

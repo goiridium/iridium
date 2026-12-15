@@ -117,8 +117,8 @@ type PanelNavElement struct {
 	// element. When it denies, the element is locked: it leaves the sidebar
 	// and the page tabs, or shows greyed out and not clickable when
 	// ShowDeniedNavigationBool or the panel's NavShowDenied says so, unless
-	// it denies as not found (auth.DenyAsNotFound). It is wired by Authorize
-	// and CanAccess; the default allows.
+	// it denies as not found (auth.DenyAsNotFound). It is wired by Authorize; the
+	// default allows.
 	NavigationAccess tools.Resolvable[*ctxpanel.PanelPage, auth.Response]
 	// ShowDeniedNavigationBool shows this element greyed out when it is
 	// locked, where the panel would hide it.
@@ -197,7 +197,7 @@ type PanelNavElementConcrete struct {
 	// Visible is false for an element hidden with NavHidden, and for
 	// a locked one unless ShowDenied.
 	Visible bool
-	// Locked marks an element whose access check (Authorize, CanAccess)
+	// Locked marks an element whose access check (Authorize)
 	// denied. When shown, it renders greyed out and cannot be navigated to.
 	Locked bool
 	// ShowDenied says a locked element is shown greyed out rather than
@@ -313,7 +313,7 @@ type PageTabConcrete struct {
 	IsActive     bool
 	Order        int
 	Visible      bool
-	// Locked marks the tab of a page whose CanAccess refuses the request,
+	// Locked marks the tab of a page whose Authorize refuses the request,
 	// shown greyed out because of NavShowDenied.
 	Locked bool
 }

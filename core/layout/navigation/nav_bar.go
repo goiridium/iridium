@@ -80,7 +80,7 @@ func NewNavBar(prefix string,
 }
 
 // NewNavBarWithContext builds the sidebar tree for a specific request, so
-// per-request navigation metadata (labels, icons, visibility, CanAccess locks)
+// per-request navigation metadata (labels, icons, visibility, Authorize locks)
 // is evaluated via the provided panel page context. Every request-aware build
 // happens inside a request (full page loads and the nav-refresh fragment).
 func NewNavBarWithContext(prefix string,

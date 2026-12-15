@@ -21,7 +21,7 @@ type BaseResource[T core.Model] struct {
 	slug     string
 	icon     *icon.Icon
 	subPages []pages.IPanelPage
-	// accessChecks guard every page of the resource (Authorize, CanAccess).
+	// accessChecks guard every page of the resource (Authorize).
 	accessChecks []func(ctx *ctxpanel.PanelPage) auth.Response
 }
 
@@ -83,13 +83,8 @@ func (r *BaseResource[T]) Authorize(fn func(ctx *ctxpanel.PanelPage) auth.Respon
 	return r
 }
 
-// CanAccess is Authorize for a check that allows or denies with 403.
-func (r *BaseResource[T]) CanAccess(fn func(ctx *ctxpanel.PanelPage) bool) *BaseResource[T] {
-	return r.Authorize(pages.AllowIf(fn))
-}
-
 // NavShowDenied shows the resource greyed out and not clickable in
-// the sidebar when its CanAccess refuses the request, where it would be left
+// the sidebar when its Authorize refuses the request, where it would be left
 // out.
 func (r *BaseResource[T]) NavShowDenied(on ...bool) *BaseResource[T] {
 	r.ShowDeniedNavigationBool = len(on) == 0 || on[0]

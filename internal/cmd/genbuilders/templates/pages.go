@@ -190,7 +190,7 @@ func (cpp *{{.Name}}) NavHidden(on ...bool) *{{.Name}} {
 
 // NavHiddenFn is a callback alias for NavHidden. It is evaluated
 // each time the navigation bar is (re)built for a request, so a page can hide
-// itself per user. A page whose CanAccess refuses the request is already left
+// itself per user. A page whose Authorize refuses the request is already left
 // out (see NavShowDenied).
 func (cpp *{{.Name}}) NavHiddenFn(fn func(ctx {{.NavContext}}) bool) *{{.Name}} {
 	tools.SetFieldValue(&cpp.PanelPageResolvable.NavigationVisibleBool, func(ctx {{.NavContext}}) bool { return !fn(ctx) })
@@ -211,7 +211,7 @@ func (cpp *{{.Name}}) NavVisibleFn(fn func(ctx {{.NavContext}}) bool) *{{.Name}}
 }
 
 // NavShowDenied shows this page greyed out and not clickable in the
-// sidebar and the page tabs when its CanAccess refuses the request, where it
+// sidebar and the page tabs when its Authorize refuses the request, where it
 // would be left out. The panel's NavShowDenied does this for every page.
 func (cpp *{{.Name}}) NavShowDenied(on ...bool) *{{.Name}} {
 	cpp.PanelPageResolvable.ShowDeniedNavigationBool = len(on) == 0 || on[0]

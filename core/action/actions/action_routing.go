@@ -42,7 +42,7 @@ func (a *ActionRoute) DeepCopy() *ActionRoute {
 type ActionRouting[Context ctxbase.CustomContext] struct {
 	ActionRoute
 	CallbackFn func(ctx Context) error
-	// AuthorizeFn is the action's Authorize (or Can) check.
+	// AuthorizeFn is the action's Authorize check.
 	AuthorizeFn func(ctx Context) auth.Response
 }
 

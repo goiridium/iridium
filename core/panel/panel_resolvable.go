@@ -227,7 +227,7 @@ func (a *Panel) resolveTopBarVisibility(w http.ResponseWriter, r *http.Request) 
 }
 
 // NavShowDenied shows the sidebar entries and page tabs of pages the
-// user's CanAccess refuses greyed out and not clickable, instead of leaving
+// user's Authorize refuses greyed out and not clickable, instead of leaving
 // them out. A page, navigation group or resource can show its own with its
 // NavShowDenied while the panel hides the rest.
 func (a *Panel) NavShowDenied(on ...bool) *Panel {
@@ -426,7 +426,7 @@ func (a *Panel) Middleware(middleware ...func(next http.Handler) http.Handler) *
 // after Middleware and before AuthMiddleware, so the request is not
 // authenticated yet: use it for handling that must also wrap what the auth
 // middleware answers (ErrorPages, Spa, Compression). Permission checks that
-// need the user belong in AuthMiddleware or a page's CanAccess. Order matters:
+// need the user belong in AuthMiddleware or a page's Authorize. Order matters:
 // list Lang before Spa, which renders the page shell with the request it
 // receives. Each call adds to the list, as Middleware does.
 func (a *Panel) PanelMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {

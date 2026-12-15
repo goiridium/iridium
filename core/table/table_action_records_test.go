@@ -226,7 +226,7 @@ func (d *countingLookupDriver) FindByID(ctx context.Context, id string, fields .
 	return d.IDriver.FindByID(ctx, id, fields...)
 }
 
-// A bulk action looked every posted ID up, one query each, before Can or
+// A bulk action looked every posted ID up, one query each, before Authorize or
 // Hidden could refuse the request, so one post with a million IDs ran a
 // million lookups. A selection larger than the limit is now refused first.
 func TestBulkActionRefusesAnOversizedSelectionBeforeLookingRowsUp(t *testing.T) {

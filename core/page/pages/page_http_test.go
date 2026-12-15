@@ -1,6 +1,7 @@
 package pages_test
 
 import (
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -127,8 +128,8 @@ func TestDeniedSubPageTabsRender(t *testing.T) {
 	reports := pages.NewCustomPanelPage("Reports", "/reports")
 	reports.SubPages(
 		pages.NewCustomPanelPage("Totals", "/totals"),
-		pages.NewCustomPanelPage("Payroll", "/payroll").CanAccess(deny),
-		pages.NewCustomPanelPage("Audit trail", "/audit-trail").CanAccess(deny).NavShowDenied(),
+		pages.NewCustomPanelPage("Payroll", "/payroll").Authorize(auth.AllowWhen(deny)),
+		pages.NewCustomPanelPage("Audit trail", "/audit-trail").Authorize(auth.AllowWhen(deny)).NavShowDenied(),
 	)
 
 	response, panicked := servePage(t, reports, http.MethodGet, "/reports")

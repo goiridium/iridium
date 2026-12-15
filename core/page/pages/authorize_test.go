@@ -84,7 +84,7 @@ func TestAuthorizeAnswersWithTheChecksDenial(t *testing.T) {
 func TestAuthorizeOnAGroupAnswersForItsPages(t *testing.T) {
 	group := pages.NewPanelNavGroup("Reports").
 		Authorize(func(*ctxpanel.PanelPage) auth.Response { return auth.DenyAsNotFound() }).
-		CanAccess(allowIf(false)).
+		Authorize(auth.AllowWhen(allowIf(false))).
 		Children(pages.NewCustomPanelPage("Totals", "/totals"))
 	if got := serveGroup(t, group, "/reports/totals")["/reports/totals"]; got != http.StatusNotFound {
 		t.Fatalf("a page of a group denied as not found: status %d, want 404", got)

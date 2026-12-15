@@ -78,6 +78,17 @@ func AllowIf(allowed bool) Response {
 	return Deny("")
 }
 
+// AllowWhen turns a yes-or-no check into one Authorize takes: true allows,
+// false denies with 403.
+//
+//	page.Authorize(auth.AllowWhen(access.Admin))
+func AllowWhen[C any](check func(ctx C) bool) func(ctx C) Response {
+	if check == nil {
+		panic("auth: AllowWhen needs a check")
+	}
+	return func(ctx C) Response { return AllowIf(check(ctx)) }
+}
+
 // HTTPStatus is the status a denial is answered with: Status when it is a
 // client error (4xx), 403 otherwise.
 func (r Response) HTTPStatus() int {

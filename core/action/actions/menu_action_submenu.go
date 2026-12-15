@@ -21,7 +21,7 @@ const submenuRoutes = "menu/submenu"
 // A trigger runs nothing itself, so it can't also have a Callback, URL or
 // ModalForm; giving it one panics. The items are ordinary menu actions: they
 // group by GroupName as a menu's actions do, and an item can have a Submenu
-// of its own. The trigger's Can, Hidden and Disabled cover every item: an
+// of its own. The trigger's Authorize, Hidden and Disabled cover every item: an
 // item's route refuses a request its trigger refuses, and a trigger with no
 // item shown is left out of the menu.
 //

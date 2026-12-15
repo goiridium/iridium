@@ -94,15 +94,6 @@ func authorizeCheck[C any](fn func(ctx C) auth.Response) func(ctx C) auth.Respon
 	return fn
 }
 
-// AllowIf turns a CanAccess predicate into an Authorize check: true allows,
-// false denies with 403.
-func AllowIf[C any](fn func(ctx C) bool) func(ctx C) auth.Response {
-	if fn == nil {
-		panic("pages: CanAccess needs a check")
-	}
-	return func(ctx C) auth.Response { return auth.AllowIf(fn(ctx)) }
-}
-
 func NewPanelPage[PageContext ctxbase.CustomContext](name string, slug string, actionable *traits.Actionable) *PanelPageResolvable[PageContext] {
 	registerPanelPageResolvers[PageContext]()
 	slug = routes.Slugify(slug)

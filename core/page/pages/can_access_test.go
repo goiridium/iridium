@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -16,9 +17,9 @@ type recordAccessModel struct {
 
 func TestCanAccessStopsAfterAllowedHandler(t *testing.T) {
 	page := NewCustomPanelPage("Allowed", "/allowed").
-		CanAccess(func(*ctxpanel.PanelPage) bool {
+		Authorize(auth.AllowWhen(func(*ctxpanel.PanelPage) bool {
 			return true
-		})
+		}))
 	if len(page.AuthMiddlewareArr) != 1 {
 		t.Fatalf("registered %d access middleware, want 1", len(page.AuthMiddlewareArr))
 	}
@@ -42,7 +43,7 @@ func TestCanAccessStoresNavigationLockPredicate(t *testing.T) {
 
 	t.Run("allowed resolves unlocked", func(t *testing.T) {
 		page := NewCustomPanelPage("Allowed", "/allowed").
-			CanAccess(func(*ctxpanel.PanelPage) bool { return true })
+			Authorize(auth.AllowWhen(func(*ctxpanel.PanelPage) bool { return true }))
 		if page.PanelPageResolvable.ResolveNavElement(ctx).Locked {
 			t.Fatal("allowed page must not be locked")
 		}
@@ -50,16 +51,16 @@ func TestCanAccessStoresNavigationLockPredicate(t *testing.T) {
 
 	t.Run("denied resolves locked", func(t *testing.T) {
 		page := NewCustomPanelPage("Denied", "/denied").
-			CanAccess(func(*ctxpanel.PanelPage) bool { return false })
+			Authorize(auth.AllowWhen(func(*ctxpanel.PanelPage) bool { return false }))
 		if !page.PanelPageResolvable.ResolveNavElement(ctx).Locked {
 			t.Fatal("denied page must be locked")
 		}
 	})
 
-	t.Run("page without CanAccess is never locked", func(t *testing.T) {
+	t.Run("page without Authorize is never locked", func(t *testing.T) {
 		page := NewCustomPanelPage("Open", "/open")
 		if page.PanelPageResolvable.ResolveNavElement(ctx).Locked {
-			t.Fatal("page without CanAccess must not be locked")
+			t.Fatal("page without Authorize must not be locked")
 		}
 	})
 }
@@ -70,10 +71,10 @@ func TestRecordCanAccessIsNotEvaluatedWithoutARecord(t *testing.T) {
 		"Edit",
 		"/{id}/edit",
 		form.New[recordAccessModel](nil),
-	).CanAccess(func(ctx *ctxpanel.PanelPageRecord[recordAccessModel]) bool {
+	).Authorize(auth.AllowWhen(func(ctx *ctxpanel.PanelPageRecord[recordAccessModel]) bool {
 		called = true
 		return ctx.Model.ID != 0
-	})
+	}))
 
 	if page.ResolveNavElement(navTestCtx()).Locked {
 		t.Fatal("record pages without a record must not be treated as denied navigation")
@@ -89,7 +90,7 @@ func TestRecordCanAccessOnMissingRecordIsNotFound(t *testing.T) {
 	rows := []recordAccessModel{{ID: 1}}
 	page := NewPanelFormRecordPage("Edit", "/{id}/edit",
 		form.New[recordAccessModel](slicedriver.New(&rows, nil)),
-	).CanAccess(func(*ctxpanel.PanelPageRecord[recordAccessModel]) bool { return true })
+	).Authorize(auth.AllowWhen(func(*ctxpanel.PanelPageRecord[recordAccessModel]) bool { return true }))
 
 	serve := func(id string) (*httptest.ResponseRecorder, bool) {
 		reached := false

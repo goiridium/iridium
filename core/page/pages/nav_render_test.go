@@ -1,6 +1,7 @@
 package pages_test
 
 import (
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"net/http/httptest"
 	"testing"
 
@@ -87,7 +88,7 @@ func TestPanelNavGroupCanNavigateToFirstVisibleChildByNavigationOrder(t *testing
 func TestPanelNavGroupSkipsLockedFirstChild(t *testing.T) {
 	locked := pages.NewCustomPanelPage("Locked", "/locked").
 		NavOrder(10).
-		CanAccess(func(*ctxpanel.PanelPage) bool { return false })
+		Authorize(auth.AllowWhen(func(*ctxpanel.PanelPage) bool { return false }))
 	allowed := pages.NewCustomPanelPage("Allowed", "/allowed").NavOrder(20)
 	group := pages.NewPanelNavGroup("Events").
 		NavigateToFirstChild().

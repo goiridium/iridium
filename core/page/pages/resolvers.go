@@ -317,7 +317,7 @@ func buildPageTabs(ctx ctxbase.CustomContext, tabs []IPanelPageTab) ([]PageTabCo
 	for _, tab := range tabs {
 		concrete := ResolvePageTabConcrete(tab, navCtx)
 		if nav, ok := tab.(IResolvableNavElement); ok && concrete.Visible {
-			// A tab follows its page's CanAccess as the sidebar does: left
+			// A tab follows its page's Authorize as the sidebar does: left
 			// out, or greyed out when denied entries are shown.
 			if access := nav.ResolveNavElement(navCtx); access.Locked {
 				concrete.Locked = true

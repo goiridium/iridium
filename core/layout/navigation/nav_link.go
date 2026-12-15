@@ -26,7 +26,7 @@ type NavLink struct {
 	Depth     int
 	Visible   bool
 	Navigable bool
-	// Locked marks a nav element whose access gate (CanAccess) resolved false
+	// Locked marks a nav element whose access gate (Authorize) resolved false
 	// for the current request. It stays visible in the sidebar but renders
 	// greyed out and cannot be navigated to.
 	Locked               bool

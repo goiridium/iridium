@@ -2,6 +2,7 @@ package pages_test
 
 import (
 	stdcontext "context"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -59,19 +60,19 @@ func deniedPages() map[string]struct {
 		page   routedPage
 		target string
 	}{
-		"custom": {pages.NewCustomPanelPage("Reports", "/reports").CanAccess(deny), "/reports"},
+		"custom": {pages.NewCustomPanelPage("Reports", "/reports").Authorize(auth.AllowWhen(deny)), "/reports"},
 		"panel form": {pages.NewPanelFormPage("Settings", "/settings", form.New[accessRecord](records)).
-			CanAccess(deny), "/settings"},
+			Authorize(auth.AllowWhen(deny)), "/settings"},
 		"panel table": {pages.NewPanelTablePage("People", "/people", table.New[accessRecord](records)).
-			CanAccess(deny), "/people"},
+			Authorize(auth.AllowWhen(deny)), "/people"},
 		"record": {pages.NewPanelFormRecordPage("Edit", "/{id}/edit", form.New[accessRecord](records)).
-			CanAccess(func(*ctxpanel.PanelPageRecord[accessRecord]) bool { return false }), "/1/edit"},
+			Authorize(auth.AllowWhen(func(*ctxpanel.PanelPageRecord[accessRecord]) bool { return false })), "/1/edit"},
 		"form": {pages.NewStandaloneFormPage("Plain form", "/plain-form", form.New[accessRecord](records)).
-			CanAccess(deny), "/plain-form"},
-		// The same check guards a plain table page: its CanAccess took a
+			Authorize(auth.AllowWhen(deny)), "/plain-form"},
+		// The same check guards a plain table page: its Authorize took a
 		// *context.Context, unlike every other page's.
 		"table": {pages.NewStandaloneTablePage("Plain table", "/plain-table", table.New[accessRecord](records)).
-			CanAccess(deny), "/plain-table"},
+			Authorize(auth.AllowWhen(deny)), "/plain-table"},
 	}
 }
 
@@ -114,9 +115,9 @@ func TestPageSubRoutesRunPageMiddlewareBeforeTheAccessCheck(t *testing.T) {
 	}
 	page := pages.NewCustomPanelPage("Team", "/team").
 		Middleware(loadTeam).
-		CanAccess(func(ctx *ctxpanel.PanelPage) bool {
+		Authorize(auth.AllowWhen(func(ctx *ctxpanel.PanelPage) bool {
 			return ctx.Request.Context().Value(teamKey{}) == "platform"
-		}).
+		})).
 		CustomRoutes(func(mux wrapper.IMux) {
 			mux.HandleFunc("/members", func(w http.ResponseWriter, _ *http.Request) {
 				w.WriteHeader(http.StatusNoContent)
@@ -181,13 +182,13 @@ func requestHas(header string) func(*ctxpanel.PanelPage) bool {
 	return func(ctx *ctxpanel.PanelPage) bool { return ctx.Request.Header.Get(header) == "yes" }
 }
 
-// Calling CanAccess twice kept only the last check: a page gated to
+// Calling Authorize twice kept only the last check: a page gated to
 // administrators by a shared helper and then to editors let every editor in.
 func TestCanAccessCalledTwiceRequiresBothChecks(t *testing.T) {
 	defaults.RegisterDefaultViews()
 	page := pages.NewCustomPanelPage("Payroll", "/payroll").
-		CanAccess(requestHas("X-Admin")).
-		CanAccess(requestHas("X-Editor"))
+		Authorize(auth.AllowWhen(requestHas("X-Admin"))).
+		Authorize(auth.AllowWhen(requestHas("X-Editor")))
 	page.CompileRoute("")
 	mux := http.NewServeMux()
 	page.RegisterRoutes(wrapper.NewGeneralMux(mux))

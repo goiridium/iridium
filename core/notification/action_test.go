@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -96,9 +97,9 @@ func TestNotificationActionsResolveAndExecuteForTemporaryAndPersistedNotificatio
 			called <- ctx
 			return nil
 		}).
-			Can(func(ctx *ctxnotification.Action[notificationActionPayload]) bool {
+			Authorize(auth.AllowWhen(func(ctx *ctxnotification.Action[notificationActionPayload]) bool {
 				return ctx.Payload.ExportID != 99
-			}).
+			})).
 			LabelFn(func(ctx *ctxnotification.Action[notificationActionPayload]) string {
 				return "Retry export " + strconv.FormatUint(uint64(ctx.Payload.ExportID), 10)
 			}).
@@ -666,9 +667,9 @@ func TestTemporaryNotificationActionCannotCrossPanelAuthorizationBoundaries(t *t
 	allowed := Register(NewAction("panel-authorized", func(*ctxnotification.Action[notificationActionPayload]) error {
 		called = true
 		return nil
-	}).Can(func(ctx *ctxnotification.Action[notificationActionPayload]) bool {
+	}).Authorize(auth.AllowWhen(func(ctx *ctxnotification.Action[notificationActionPayload]) bool {
 		return ctx.PanelPath() == "/admin"
-	}))
+	})))
 	other := Register(NewAction("different-panel-action", func(*ctxnotification.Action[notificationActionPayload]) error {
 		t.Fatal("a token issued for another action invoked this callback")
 		return nil
@@ -728,9 +729,9 @@ func TestPersistedNotificationActionCannotCrossPanelAuthorizationBoundaries(t *t
 	allowed := Register(NewAction("persisted-panel-authorized", func(*ctxnotification.Action[notificationActionPayload]) error {
 		called = true
 		return nil
-	}).Can(func(ctx *ctxnotification.Action[notificationActionPayload]) bool {
+	}).Authorize(auth.AllowWhen(func(ctx *ctxnotification.Action[notificationActionPayload]) bool {
 		return ctx.PanelPath() == "/admin"
-	}))
+	})))
 	other := Register(NewAction("different-persisted-action", func(*ctxnotification.Action[notificationActionPayload]) error {
 		t.Fatal("an unattached persisted action invoked this callback")
 		return nil

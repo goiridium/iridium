@@ -45,7 +45,7 @@ type hiddenForRequest interface {
 }
 
 // refuseHidden answers a request to a widget that is hidden for it the way a
-// failed action Can check does.
+// failed action Authorize check does.
 func refuseHidden(w hiddenForRequest) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
