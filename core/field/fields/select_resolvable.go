@@ -587,8 +587,8 @@ func (r *SelectResolvable[T]) HideRequiredFn(fn func(ctx *ctxform.Field[T]) (boo
 // DefaultValue allows you to set a default value for your field.
 func (r *SelectResolvable[T]) DefaultValue(value string) *SelectResolvable[T] {
 	field.NoteStateType[T, string](r.FieldNode(), "DefaultValue")
-	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) string {
-		return value
+	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) (string, error) {
+		return value, nil
 	}))
 	return r
 }
@@ -598,8 +598,8 @@ func (r *SelectResolvable[T]) DefaultValue(value string) *SelectResolvable[T] {
 // Schema refuses a type the field can't hold.
 func (r *SelectResolvable[T]) DefaultValueAs[S types.Value](value S) *SelectResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "DefaultValueAs")
-	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) S {
-		return value
+	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) (S, error) {
+		return value, nil
 	}))
 	return r
 }
@@ -614,7 +614,7 @@ func (r *SelectResolvable[T]) DefaultValueFn(fn func(ctx *ctxform.Field[T]) (str
 // DefaultValueFnAs is DefaultValueFn for a state read as another type S, which the argument names: a
 // number on an Integer() input, a []string on a Multiple() field. A form's
 // Schema refuses a type the field can't hold.
-func (r *SelectResolvable[T]) DefaultValueFnAs[S types.Value](fn func(ctx *ctxform.Field[T]) S) *SelectResolvable[T] {
+func (r *SelectResolvable[T]) DefaultValueFnAs[S types.Value](fn func(ctx *ctxform.Field[T]) (S, error)) *SelectResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "DefaultValueFnAs")
 	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(fn))
 	return r

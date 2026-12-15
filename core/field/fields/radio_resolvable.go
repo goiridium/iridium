@@ -247,8 +247,8 @@ func (r *RadioResolvable[T]) HideRequiredFn(fn func(ctx *ctxform.Field[T]) (bool
 // DefaultValue allows you to set a default value for your field.
 func (r *RadioResolvable[T]) DefaultValue(value string) *RadioResolvable[T] {
 	field.NoteStateType[T, string](r.FieldNode(), "DefaultValue")
-	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) string {
-		return value
+	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) (string, error) {
+		return value, nil
 	}))
 	return r
 }
@@ -258,8 +258,8 @@ func (r *RadioResolvable[T]) DefaultValue(value string) *RadioResolvable[T] {
 // Schema refuses a type the field can't hold.
 func (r *RadioResolvable[T]) DefaultValueAs[S types.Value](value S) *RadioResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "DefaultValueAs")
-	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) S {
-		return value
+	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) (S, error) {
+		return value, nil
 	}))
 	return r
 }
@@ -274,7 +274,7 @@ func (r *RadioResolvable[T]) DefaultValueFn(fn func(ctx *ctxform.Field[T]) (stri
 // DefaultValueFnAs is DefaultValueFn for a state read as another type S, which the argument names: a
 // number on an Integer() input, a []string on a Multiple() field. A form's
 // Schema refuses a type the field can't hold.
-func (r *RadioResolvable[T]) DefaultValueFnAs[S types.Value](fn func(ctx *ctxform.Field[T]) S) *RadioResolvable[T] {
+func (r *RadioResolvable[T]) DefaultValueFnAs[S types.Value](fn func(ctx *ctxform.Field[T]) (S, error)) *RadioResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "DefaultValueFnAs")
 	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(fn))
 	return r

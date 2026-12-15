@@ -927,8 +927,8 @@ func (r *TimeResolvable[T]) HideRequiredFn(fn func(ctx *ctxform.Field[T]) (bool,
 // DefaultValue allows you to set a default value for your field.
 func (r *TimeResolvable[T]) DefaultValue(value time.Time) *TimeResolvable[T] {
 	field.NoteStateType[T, time.Time](r.FieldNode(), "DefaultValue")
-	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) time.Time {
-		return value
+	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) (time.Time, error) {
+		return value, nil
 	}))
 	return r
 }
@@ -938,8 +938,8 @@ func (r *TimeResolvable[T]) DefaultValue(value time.Time) *TimeResolvable[T] {
 // Schema refuses a type the field can't hold.
 func (r *TimeResolvable[T]) DefaultValueAs[S types.Value](value S) *TimeResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "DefaultValueAs")
-	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) S {
-		return value
+	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) (S, error) {
+		return value, nil
 	}))
 	return r
 }
@@ -954,7 +954,7 @@ func (r *TimeResolvable[T]) DefaultValueFn(fn func(ctx *ctxform.Field[T]) (time.
 // DefaultValueFnAs is DefaultValueFn for a state read as another type S, which the argument names: a
 // number on an Integer() input, a []string on a Multiple() field. A form's
 // Schema refuses a type the field can't hold.
-func (r *TimeResolvable[T]) DefaultValueFnAs[S types.Value](fn func(ctx *ctxform.Field[T]) S) *TimeResolvable[T] {
+func (r *TimeResolvable[T]) DefaultValueFnAs[S types.Value](fn func(ctx *ctxform.Field[T]) (S, error)) *TimeResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "DefaultValueFnAs")
 	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(fn))
 	return r

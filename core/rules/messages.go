@@ -26,7 +26,7 @@ func Message(ctx any, key string, args ...any) string {
 			return formatMessage(message, args...)
 		}
 	}
-	return i18n.T(ctx, key, args...)
+	return i18n.T(ctx, append([]any{key}, args...)...)
 }
 
 // indexedPlaceholder matches the {0}, {1}, ... placeholders a message may
