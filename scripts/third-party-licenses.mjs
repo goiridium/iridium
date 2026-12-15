@@ -16,6 +16,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8').trim();
 const bundled = [
     { name: 'htmx', pkg: 'htmx.org', url: 'https://htmx.org' },
     { name: 'Alpine.js and its plugins (anchor, collapse, csp, focus, persist, resize, sort)', pkg: 'alpinejs', url: 'https://alpinejs.dev', file: 'scripts/licenses/alpinejs.txt' },
+    { name: 'Vue reactivity', pkg: '@vue/reactivity', url: 'https://github.com/vuejs/core', also: ['@vue/shared'], inside: 'alpinejs' },
     { name: 'focus-trap', pkg: 'focus-trap', url: 'https://github.com/focus-trap/focus-trap', inside: '@alpinejs/focus' },
     { name: 'tabbable', pkg: 'tabbable', url: 'https://github.com/focus-trap/tabbable', inside: '@alpinejs/focus' },
     { name: 'SortableJS', pkg: 'sortablejs', url: 'https://github.com/SortableJS/Sortable', inside: '@alpinejs/sort' },
@@ -43,10 +44,17 @@ const packageLicence = (pkg) => {
 };
 const version = (pkg) => JSON.parse(fs.readFileSync(path.join(root, 'node_modules', pkg, 'package.json'), 'utf8')).version;
 
-// Every runtime dependency must be listed (the bundle is built from them).
-const manifest = JSON.parse(read('package.json'));
+// Every package npm installs for the runtime dependencies must be listed: the
+// bundle is built from them, and a package one of them carries in its own
+// files (Alpine's copy of Vue's reactivity) ships all the same. Alpine's
+// plugins share its entry, and type definitions carry no code.
+const lock = JSON.parse(read('package-lock.json'));
+const runtime = Object.entries(lock.packages ?? {})
+    .filter(([key, info]) => key.startsWith('node_modules/') && !info.dev && !info.devOptional)
+    .map(([key]) => key.slice(key.lastIndexOf('node_modules/') + 'node_modules/'.length))
+    .filter(pkg => !pkg.startsWith('@alpinejs/') && !pkg.startsWith('@types/'));
 const listed = new Set(bundled.flatMap(entry => [entry.pkg, ...(entry.also ?? [])]));
-const unlisted = Object.keys(manifest.dependencies ?? {}).filter(dep => !listed.has(dep) && !dep.startsWith('@alpinejs/'));
+const unlisted = [...new Set(runtime)].filter(pkg => !listed.has(pkg));
 if (unlisted.length > 0) {
     console.error(`scripts/third-party-licenses.mjs: no entry for ${unlisted.join(', ')}; add each with its licence.`);
     process.exit(1);
