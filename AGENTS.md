@@ -466,7 +466,9 @@ Form(d).
   and `FormRepeater` (`Reorderable`, `Deletable`, `Duplicable`, `FixedCount`; `MaxCount` is 100 by default).
   `SchemaColumnsFixed(n)` and `ColumnSpan...` set the grid.
 - **Validation**: field builders (`Required`, `MinLength`, `Email`, `MinValue`, ...), `Rules(rules.X(...))` and
-  `ValidateFn`. Every rule runs on the server.
+  `ValidateFn`. Every rule runs on the server. A rule reads other fields with `ctx.Get("Field")`, or typed with
+  `ctxrules.Value(ctx, "Field", reflect.TypeFor[int]())` when the type is only known at run time; it never gets
+  the form's model, which can't hold input that hasn't passed its rules.
 - **A related record** (a review's book): a select on the foreign key, with the other model's records as options
   keyed by ID as a string; the value is saved into the `uint` field.
 

@@ -183,31 +183,74 @@ func Parse[V Value](input []string) (V, error) {
 // parseReflection handles the "long tail" of types (int8, uint64, etc.)
 func parseReflection[V Value](input []string) (V, error) {
 	var result V
-	ptrVal := reflect.ValueOf(&result).Elem()
-	targetType := ptrVal.Type()
+	value, err := parseValue(input, reflect.TypeOf(&result).Elem())
+	if err != nil {
+		return result, err
+	}
+	reflect.ValueOf(&result).Elem().Set(value)
+	return result, nil
+}
 
+// ParseType is Parse with the type given at run time, for code that fills a
+// struct by reflection: ParseType([]string{"42"}, reflect.TypeFor[int]())
+// is 42, as Parse[int] reads it. typ must be one of Value's types (exactly:
+// a named type such as `type Status string` is refused); another is an
+// error.
+func ParseType(input []string, typ reflect.Type) (any, error) {
+	if !isValueType(typ) {
+		return nil, fmt.Errorf("types: %v is not a value type", typ)
+	}
+	value, err := parseValue(input, typ)
+	if err != nil {
+		return nil, err
+	}
+	return value.Interface(), nil
+}
+
+// valueTypes are the scalar types Value is made of; a Value is one of them,
+// a pointer to one, or a slice of either.
+var valueTypes = map[reflect.Type]bool{
+	reflect.TypeFor[float64](): true, reflect.TypeFor[float32](): true,
+	reflect.TypeFor[int](): true, reflect.TypeFor[int8](): true, reflect.TypeFor[int16](): true,
+	reflect.TypeFor[int32](): true, reflect.TypeFor[int64](): true,
+	reflect.TypeFor[uint](): true, reflect.TypeFor[uint8](): true, reflect.TypeFor[uint16](): true,
+	reflect.TypeFor[uint32](): true, reflect.TypeFor[uint64](): true,
+	reflect.TypeFor[string](): true, reflect.TypeFor[bool](): true, reflect.TypeFor[time.Time](): true,
+}
+
+// isValueType reports whether typ is one of Value's types.
+func isValueType(typ reflect.Type) bool {
+	if typ == nil {
+		return false
+	}
+	if typ.Kind() == reflect.Slice {
+		typ = typ.Elem()
+	}
+	if typ.Kind() == reflect.Pointer {
+		typ = typ.Elem()
+	}
+	return valueTypes[typ]
+}
+
+// parseValue converts input to a value of targetType: every string for a
+// slice, the first for anything else (the zero value without one).
+func parseValue(input []string, targetType reflect.Type) (reflect.Value, error) {
 	if targetType.Kind() == reflect.Slice {
 		sliceVal := reflect.MakeSlice(targetType, len(input), len(input))
 		elemType := targetType.Elem()
 		for i, s := range input {
 			parsedVal, err := parseSingleReflect(s, elemType)
 			if err != nil {
-				return result, err
+				return reflect.Value{}, err
 			}
 			sliceVal.Index(i).Set(parsedVal)
 		}
-		ptrVal.Set(sliceVal)
-		return result, nil
+		return sliceVal, nil
 	}
-
-	if len(input) > 0 {
-		parsedVal, err := parseSingleReflect(input[0], targetType)
-		if err != nil {
-			return result, err
-		}
-		ptrVal.Set(parsedVal)
+	if len(input) == 0 {
+		return reflect.Zero(targetType), nil
 	}
-	return result, nil
+	return parseSingleReflect(input[0], targetType)
 }
 
 // parseSingle converts a string to a specific reflect.Value based on targetType

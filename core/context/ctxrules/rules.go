@@ -2,7 +2,9 @@ package ctxrules
 
 import (
 	"context"
+	"errors"
 	"net/http"
+	"reflect"
 	"time"
 )
 
@@ -31,6 +33,33 @@ func Context(ctx ICtxRule) context.Context {
 		}
 	}
 	return context.Background()
+}
+
+// IValueReader is implemented by rule contexts that can read the form's
+// values as typed values: GetValue reads the value at path, validated and
+// decoded by that field as GetAs reads it, as typ (a types.Value type). It is
+// for code that fills a struct by reflection, such as a framework checking
+// the form with a struct of its own.
+//
+// Rules are not given the form's typed model: they judge the raw input,
+// before a model can hold it ("abc" for a number), and ICtxRule stays
+// untyped so a rule is built once rather than once per model.
+type IValueReader interface {
+	GetValue(path string, typ reflect.Type) (any, error)
+}
+
+// ErrNoValueReader is Value's error for a rule context that isn't an
+// IValueReader.
+var ErrNoValueReader = errors.New("ctxrules: the rule's context reads no typed values")
+
+// Value reads the value at path as typ through ctx's IValueReader (see
+// there), or returns ErrNoValueReader.
+func Value(ctx ICtxRule, path string, typ reflect.Type) (any, error) {
+	reader, ok := ctx.(IValueReader)
+	if !ok {
+		return nil, ErrNoValueReader
+	}
+	return reader.GetValue(path, typ)
 }
 
 // IFieldLabeler is implemented by rule contexts that can name another field

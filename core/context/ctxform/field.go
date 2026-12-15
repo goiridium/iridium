@@ -231,6 +231,29 @@ func (ctx *Field[M]) GetRawAs[V types.Value](target string) (V, error) {
 	return types.Parse[V](state)
 }
 
+// GetValue is GetAs with the type given at run time, for code that fills a
+// struct by reflection: ctx.GetValue("Age", reflect.TypeFor[int]()) reads
+// what ctx.GetAs[int]("Age") reads, validated, and decoded by the field at
+// target (a time in its own zone). typ is one of types.Value's types, or one
+// the target's own decoding takes; another is an error. It answers
+// ctxrules.IValueReader, so a rule reaches it.
+func (ctx *Field[M]) GetValue(target string, typ reflect.Type) (any, error) {
+	state, err := ctx.GetArr(target)
+	if err != nil {
+		return nil, err
+	}
+	if ctx.ParseTargetFn != nil {
+		value, handled, err := ctx.ParseTargetFn(target, state, typ)
+		if err != nil {
+			return nil, err
+		}
+		if handled {
+			return value, nil
+		}
+	}
+	return types.ParseType(state, typ)
+}
+
 // Set sets the value of the field at target: ctx.Set("Age", 30),
 // ctx.Set("StartsAt", time.Now()), ctx.Set("Tags", []string{"a", "b"}). A
 // typed value is written as the target writes its values: a time field
