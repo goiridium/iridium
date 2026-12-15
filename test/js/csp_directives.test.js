@@ -20,6 +20,9 @@ const viewDir = join(root, 'view');
 const notExpression = /^x-(ref|cloak|ignore|teleport|transition|collapse|sort:group)\b/;
 const directive = /(?<=\s)(x-[\w:.-]+|@[\w:.-]+|:[\w.-]+)="([^"]*)"/g;
 const globalName = /(^|[^\w$.'"])(window|document|console|Math|JSON|Number|String|Object|Array|Date|parseInt|parseFloat|setTimeout|setInterval|localStorage|sessionStorage|navigator|location|history|fetch|alert|confirm|globalThis|htmx|Alpine)\b/;
+// Names the CSP build refuses to read or call when an expression runs (its
+// parser accepts them), so only a page that runs the expression would show it.
+const refusedName = /(^|[^\w$'"])(constructor|prototype|__proto__|__(?:define|lookup)[GS]etter__|setHTML(?:Unsafe)?|insertAdjacent(?:HTML|Element|Text)|setAttribute(?:NS|Node|NodeNS)?|createElement(?:NS)?|createDocumentFragment|createContextualFragment|appendChild|insertBefore|replaceChild|ownerDocument)\b/;
 
 function templFiles(dir) {
     return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -58,8 +61,9 @@ function problemWith({ name, expression }) {
     // x-for's value is `item in items`; only the list is an expression.
     if (name.startsWith('x-for')) source = source.split(/\s+(?:in|of)\s+/).pop();
     // x-model writes by assigning to its expression.
+    // The CSP build refuses it on DOM objects, which a scan can't tell apart.
     if (name.startsWith('x-model') && /[.[]/.test(source)) {
-        return 'x-model on a property: the CSP build refuses property assignments';
+        return 'x-model on a property: keep x-model on a data name, since the CSP build refuses assignments to DOM objects';
     }
     try {
         generateRuntimeFunction(source);
@@ -68,6 +72,8 @@ function problemWith({ name, expression }) {
     }
     const global = source.match(globalName);
     if (global) return `"${global[2]}" is a global, which the CSP build cannot reach`;
+    const refused = source.match(refusedName);
+    if (refused) return `"${refused[2]}" is refused by the CSP build when the expression runs`;
     return null;
 }
 
@@ -85,7 +91,23 @@ test('every Alpine expression in the views works in the CSP build', () => {
     assert.deepEqual(problems, []);
 });
 
-test('JSON in an expression keeps its characters only without unicode escapes', () => {
+// Alpine 3.17's CSP build refuses these when an expression runs, though it
+// parses them, so the scan reports them itself.
+test('the scan reports names the CSP build refuses when an expression runs', () => {
+    for (const expression of [
+        "$el.setAttribute('title', label)",
+        '$refs.list.appendChild(item)',
+        'menu.insertAdjacentHTML(position, html)',
+        '$el.ownerDocument.title',
+        'item.constructor',
+    ]) {
+        assert.match(problemWith({ name: '@click', expression }) ?? '', /refused by the CSP build/, expression);
+    }
+    assert.equal(problemWith({ name: '@click', expression: "setAttributes('title')" }), null);
+    assert.equal(problemWith({ name: ':title', expression: "'appendChild'" }), null);
+});
+
+test('JSON in an expression keeps its characters, with or without unicode escapes', () => {
     // Evaluating reaches for DOM classes the parser checks values against.
     globalThis.HTMLIFrameElement ??= class {};
     globalThis.HTMLScriptElement ??= class {};
@@ -99,9 +121,9 @@ test('JSON in an expression keeps its characters only without unicode escapes', 
     assert.equal(plain.recordChange.recordId, 'R&D');
 
     // encoding/json's default escapes & as a unicode escape, which the
-    // parser doesn't decode.
+    // parser decodes since Alpine 3.17 (before, it read "Ru0026D").
     const escaped = args(`global_form([], {"recordId":"R${'\\'}u0026D"}, true)`);
-    assert.equal(escaped.recordChange.recordId, 'Ru0026D');
+    assert.equal(escaped.recordChange.recordId, 'R&D');
 });
 
 // What the table's filters write for a dotted key (a nested Owner.Name

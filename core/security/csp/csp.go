@@ -59,14 +59,14 @@ func WithRequiredHTMXNonce(ctx context.Context, attrs templ.Attributes) templ.At
 }
 
 // AlpineJSON encodes v as JSON for a value written inside an Alpine
-// expression, such as x-data="component(<json>)". The expression parser of
-// Alpine's CSP build decodes only \n, \t, \r, \\ and the quote in strings, so
-// encoding/json's \u0026, \u003c and \u003e for &, < and > arrived as the text
-// "u0026". Templ escapes the attribute when it renders, so those characters
-// need no JSON escape, and line and paragraph separators are written as they
-// are, which JavaScript strings allow. Other control characters and invalid
-// UTF-8 keep encoding/json's escapes, which that parser reads without the
-// backslash, so use AlpineJSON for identifiers, names and similar text only.
+// expression, such as x-data="component(<json>)". Before Alpine 3.17 the
+// expression parser of Alpine's CSP build decoded only \n, \t, \r, \\ and the
+// quote in strings, so encoding/json's \u0026, \u003c and \u003e for &, < and
+// > arrived as the text "u0026"; the bundled Alpine decodes every \u escape.
+// Writing those characters as they are keeps the output short and readable by
+// either: templ escapes the attribute when it renders, so they need no JSON
+// escape, and line and paragraph separators are written as they are, which
+// JavaScript strings allow.
 func AlpineJSON(v any) (string, error) {
 	var out strings.Builder
 	encoder := json.NewEncoder(&out)
