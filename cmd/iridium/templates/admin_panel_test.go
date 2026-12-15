@@ -68,3 +68,38 @@ func TestAdminPanelTemplateNamesExistingMiddleware(t *testing.T) {
 		t.Fatal("expected the scaffold to mount middleware")
 	}
 }
+
+// The scaffold tells the app how to change session renewal on the guard: the
+// methods it names have to exist on sessionguard.Guard.
+func TestAdminPanelTemplateNamesExistingGuardMethods(t *testing.T) {
+	dir := filepath.Join("..", "..", "..", "core", "auth", "sessionguard")
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	methods := map[string]bool{}
+	fset := token.NewFileSet()
+	for _, entry := range entries {
+		name := entry.Name()
+		if !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		file, err := parser.ParseFile(fset, filepath.Join(dir, name), nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, decl := range file.Decls {
+			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv != nil && fn.Name.IsExported() {
+				methods[fn.Name.Name] = true
+			}
+		}
+	}
+	for _, method := range []string{"MaxLifetime", "NoRefresh"} {
+		if !strings.Contains(AdminPanelTemplate, method+"(") {
+			t.Errorf("the scaffold no longer mentions %s", method)
+		}
+		if !methods[method] {
+			t.Errorf("the scaffold names sessionguard's %s, which Guard does not define", method)
+		}
+	}
+}
