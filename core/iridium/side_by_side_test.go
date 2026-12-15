@@ -47,7 +47,14 @@ func TestTwoAppsServeSideBySide(t *testing.T) {
 		centre := notification.NewPersistedCentre(slicestore.New(&s.records, nil), func() *notification.Record {
 			return &notification.Record{}
 		})
-		s.app = NewApp(cfg).
+		// build runs on its own goroutine, where a test can't stop itself:
+		// it reports and the test stops once both are built.
+		app, err := NewApp(cfg)
+		if err != nil {
+			t.Errorf("NewApp: %v", err)
+			return nil
+		}
+		s.app = app.
 			PersistedNotifications(centre).
 			RegisterPanels(panel.New(s.mux).ID("admin").Path("admin").PanelItems(
 				resource.New[struct{}]("Docs").Pages(pages.NewCustomPanelPage("Guide", "/guide")),
@@ -64,6 +71,9 @@ func TestTwoAppsServeSideBySide(t *testing.T) {
 		built.Go(func() { sites[i] = build(spec.name, spec.locale, spec.keys) })
 	}
 	built.Wait()
+	if t.Failed() {
+		t.FailNow()
+	}
 	for _, s := range sites {
 		t.Cleanup(s.app.Broker().Close)
 	}

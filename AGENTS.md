@@ -101,8 +101,12 @@ func main() {
 	}
 	cfg.AppEnv = env
 
+	app, err := iridium.NewApp(cfg) // an error names what the config is missing (the keys, say)
+	if err != nil {
+		log.Fatal(err)
+	}
 	mux := http.NewServeMux()
-	if err := iridium.NewApp(cfg).RegisterPanels(panels.NewAdminPanel(mux)).Serve(mux); err != nil {
+	if err := app.RegisterPanels(panels.NewAdminPanel(mux)).Serve(mux); err != nil {
 		log.Fatal(err)
 	}
 }
@@ -680,7 +684,11 @@ func TestPanelServesItsPages(t *testing.T) {
 	mux := http.NewServeMux()
 	admin := panel.New(mux).ID("admin").Path("admin").
 		PanelItems(order_resource.New(slicedriver.New(&orders, nil)))
-	iridium.NewApp(cfg).RegisterPanels(admin).Initialize(mux)
+	app, err := iridium.NewApp(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.RegisterPanels(admin).Initialize(mux)
 
 	for _, path := range []string{"/admin/order", "/admin/order/table/data", "/admin/order/create", "/admin/order/1/edit"} {
 		rec := httptest.NewRecorder()

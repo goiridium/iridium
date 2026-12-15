@@ -32,7 +32,7 @@ func TestInitializeKeepsTheAppTranslations(t *testing.T) {
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 64))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 	cfg.AppEnv = config.EnvTest
-	NewApp(cfg).Initialize(http.NewServeMux())
+	newTestApp(t, cfg).Initialize(http.NewServeMux())
 
 	var got string
 	handler := middleware.Lang(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
@@ -67,7 +67,7 @@ func TestInitializeKeepsTheTranslatorsFallbackLocale(t *testing.T) {
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 	cfg.AppEnv = config.EnvTest
 	cfg.AppLocale = "it"
-	ctx := NewApp(cfg).Initialize(http.NewServeMux()).Context(t.Context())
+	ctx := newTestApp(t, cfg).Initialize(http.NewServeMux()).Context(t.Context())
 
 	if got := i18n.DefaultLocale(ctx); got != "it" {
 		t.Errorf("the default locale is %q, want AppLocale it", got)
@@ -89,7 +89,7 @@ func TestEachAppHasItsOwnLocaleAndTextTranslation(t *testing.T) {
 		cfg.AppEnv = config.EnvTest
 		cfg.AppLocale = locale
 		cfg.TranslateText = translateText
-		app := NewApp(cfg).Initialize(http.NewServeMux())
+		app := newTestApp(t, cfg).Initialize(http.NewServeMux())
 		t.Cleanup(app.Broker().Close)
 		return app
 	}

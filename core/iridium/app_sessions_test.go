@@ -29,7 +29,7 @@ func TestEachAppOpensOnlyItsOwnSessions(t *testing.T) {
 		cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{keys}, 32))
 		cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{keys + 1}, 32))
 		cfg.Guard = sessionguard.New(testauth.Users{member})
-		return NewApp(cfg).Initialize(http.NewServeMux())
+		return newTestApp(t, cfg).Initialize(http.NewServeMux())
 	}
 	north, south := build(0x31), build(0x51)
 

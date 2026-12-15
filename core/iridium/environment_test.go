@@ -42,7 +42,7 @@ func TestStartupWarnsAboutDevelopmentSettings(t *testing.T) {
 			cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 64))
 			cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 			cfg.AppEnv, _ = config.ParseEnv(appEnv)
-			NewApp(cfg)
+			newTestApp(t, cfg)
 
 			warned := false
 			for _, warning := range recorder.warnings {
@@ -70,7 +70,7 @@ func TestNewAppSetsTheAssertsSwitch(t *testing.T) {
 		cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 64))
 		cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 		cfg.AppEnv, _ = config.ParseEnv(appEnv)
-		NewApp(cfg)
+		newTestApp(t, cfg)
 		if logger.Asserts() != want {
 			t.Errorf("after NewApp in %s, asserts %v, want %v", appEnv, logger.Asserts(), want)
 		}

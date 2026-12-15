@@ -50,7 +50,10 @@ func newLoginHarness(t *testing.T, panelPath string, limits config.LoginThrottle
 	cfg.AppEnv = config.EnvProduction
 	cfg.InternalLogLevel = config.LogLevelError
 	mux := http.NewServeMux()
-	app := iridium.NewApp(cfg)
+	app, err := iridium.NewApp(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
 	app.RegisterPanels(panel.New(mux).ID(panelPath).Path(panelPath).StandalonePages(UserLoginPage())).Initialize(mux)
 	return &loginHarness{t: t, cfg: cfg, mux: mux, path: "/" + panelPath + "/login"}
 }

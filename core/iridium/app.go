@@ -2,6 +2,7 @@ package iridium
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"net/http"
 
@@ -27,11 +28,12 @@ type IridiumApp struct {
 }
 
 // NewApp returns an app with the config given (config.New() without one),
-// and starts its broker. It panics on a config that fails Validate. Apps keep
+// and starts its broker. A config that fails Validate (a missing or short
+// AppKey, say) is an error, and no app is made. Apps keep
 // their state apart, so a process can serve several, except the logger: an
 // app's logging settings (EnableInternalLogging, InternalLogLevel,
 // InternalAsserts) set the process's.
-func NewApp(cfgs ...*config.IridiumConfig) *IridiumApp {
+func NewApp(cfgs ...*config.IridiumConfig) (*IridiumApp, error) {
 	var cfg *config.IridiumConfig
 	if len(cfgs) > 0 {
 		cfg = cfgs[0]
@@ -39,7 +41,7 @@ func NewApp(cfgs ...*config.IridiumConfig) *IridiumApp {
 		cfg = config.New()
 	}
 	if err := cfg.Validate(); err != nil {
-		panic(err.Error())
+		return nil, fmt.Errorf("iridium: invalid config: %w", err)
 	}
 	app := &IridiumApp{
 		Panels:          make([]*panel.Panel, 0),
@@ -53,7 +55,7 @@ func NewApp(cfgs ...*config.IridiumConfig) *IridiumApp {
 	logEnvironment(cfg)
 	logNotificationPosition(cfg)
 
-	return app
+	return app, nil
 }
 
 // logNotificationPosition warns at startup about a NotificationPosition that

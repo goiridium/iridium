@@ -181,7 +181,11 @@ func serveGuarded(t *testing.T) *http.ServeMux {
 	cfg.AppEnv = iridiumconfig.EnvTest
 
 	mux := http.NewServeMux()
-	iridium.NewApp(cfg).
+	app, err := iridium.NewApp(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.
 		RegisterPanels(corePanel.New(mux).
 			ID("test").
 			Path("test").

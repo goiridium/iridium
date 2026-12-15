@@ -27,7 +27,7 @@ func namedApp(name string, env config.Env) (*IridiumApp, *http.ServeMux) {
 	mux := http.NewServeMux()
 	feedback := form.New[standaloneFeedback](nil).
 		Schema(fields.NewInput[standaloneFeedback]("Message"))
-	app := NewApp(cfg).
+	app := newTestApp(t, cfg).
 		RegisterPanels(panel.New(mux).ID("admin").Path("admin").PanelItems(
 			resource.New[struct{}]("Docs").Pages(pages.NewCustomPanelPage("Guide", "/guide")),
 		)).

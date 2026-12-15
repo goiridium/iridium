@@ -13,8 +13,12 @@ import (
 // NewAdminPanel builds the admin panel, served under /admin. Serve it from
 // your main, with a config that sets AppKey, AppEncryptionKey and AppEnv:
 //
+//	app, err := iridium.NewApp(cfg)
+//	if err != nil {
+//		log.Fatal(err)
+//	}
 //	mux := http.NewServeMux()
-//	err := iridium.NewApp(cfg).RegisterPanels(panels.NewAdminPanel(mux)).Serve(mux)
+//	err = app.RegisterPanels(panels.NewAdminPanel(mux)).Serve(mux)
 func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 	p := panel.New(mux).
 		ID("admin").

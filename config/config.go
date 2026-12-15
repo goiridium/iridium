@@ -402,7 +402,7 @@ const keyHelp = "Generate the keys with: openssl rand -base64 64 (app_key) and o
 
 // Validate reports what keeps c from running an app: keys that are missing,
 // too short or not base64, a cookie prefix that isn't one, form-state
-// settings that don't hold. NewApp panics with it.
+// settings that don't hold. NewApp returns it as its error.
 func (c *IridiumConfig) Validate() error {
 	if c.AppKey == "" || c.AppEncryptionKey == "" {
 		return errors.New("app_key and app_encryption_key must be set in config to secure random values. " + keyHelp)

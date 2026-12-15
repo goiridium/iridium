@@ -20,7 +20,11 @@ func Run(mux *http.ServeMux) *iridium.IridiumApp {
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 	cfg.AppEnv = iridiumconfig.EnvTest
 
-	return iridium.NewApp(cfg).
+	app, err := iridium.NewApp(cfg)
+	if err != nil {
+		panic("failed to make the app: " + err.Error())
+	}
+	return app.
 		RegisterPanels(
 			NewTestPanel(mux, db),
 		).

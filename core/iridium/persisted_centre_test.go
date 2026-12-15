@@ -22,7 +22,7 @@ func (u centreTestUser) GetID() string { return u.id }
 // app's requests and Context carry its own centre.
 func TestEachAppPersistsToItsOwnCentre(t *testing.T) {
 	newApp := func(records *[]*notification.Record) *IridiumApp {
-		app := NewApp(keyedConfig())
+		app := newTestApp(t, keyedConfig())
 		t.Cleanup(app.Broker().Close)
 		if records != nil {
 			app.PersistedNotifications(notification.NewPersistedCentre(slicestore.New(records, nil), func() *notification.Record {

@@ -41,7 +41,11 @@ func TestARecordPageReadsItsRecordOnce(t *testing.T) {
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 	cfg.AppEnv = iridiumconfig.EnvTest
 	mux := http.NewServeMux()
-	iridium.NewApp(cfg).RegisterPanels(config.NewTestPanel(mux, db)).Initialize(mux)
+	app, err := iridium.NewApp(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.RegisterPanels(config.NewTestPanel(mux, db)).Initialize(mux)
 
 	for _, path := range []string{"/test/city/1/edit", "/test/city/1/view"} {
 		selects.Store(0)

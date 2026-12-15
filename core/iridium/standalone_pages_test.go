@@ -30,7 +30,7 @@ func TestRegisterStandalonePagesServesThePages(t *testing.T) {
 	feedback := form.New[standaloneFeedback](nil).
 		Schema(fields.NewInput[standaloneFeedback]("Message").Label("Your message"))
 	mux := http.NewServeMux()
-	NewApp(cfg).
+	newTestApp(t, cfg).
 		RegisterStandalonePages(pages.NewStandaloneFormPage[standaloneFeedback]("Feedback", "feedback", feedback)).
 		Initialize(mux)
 
@@ -56,7 +56,7 @@ func TestAnExternalPageIsAStandalonePage(t *testing.T) {
 	feedback := form.New[standaloneFeedback](nil).
 		Schema(fields.NewInput[standaloneFeedback]("Message").Label("Your message"))
 	mux := http.NewServeMux()
-	NewApp(cfg).
+	newTestApp(t, cfg).
 		RegisterStandalonePages(pages.NewStandaloneFormPage[standaloneFeedback]("Feedback", "feedback", feedback)).
 		Initialize(mux)
 

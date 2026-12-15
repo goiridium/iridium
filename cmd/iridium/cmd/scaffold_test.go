@@ -95,7 +95,11 @@ func TestScaffoldedPanel(t *testing.T) {
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 	cfg.AppEnv = config.EnvTest
 	mux := http.NewServeMux()
-	iridium.NewApp(cfg).RegisterPanels(panels.NewAdminPanel(mux)).Initialize(mux)
+	app, err := iridium.NewApp(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.RegisterPanels(panels.NewAdminPanel(mux)).Initialize(mux)
 
 	get := httptest.NewRecorder()
 	mux.ServeHTTP(get, httptest.NewRequest(http.MethodGet, "/admin", nil))
@@ -140,7 +144,11 @@ func TestScaffoldedPanelWithAuthentication(t *testing.T) {
 	cfg.AppEnv = config.EnvTest
 	cfg.Guard = sessionguard.New(accounts{})
 	mux := http.NewServeMux()
-	iridium.NewApp(cfg).RegisterPanels(panels.NewAdminPanel(mux)).Initialize(mux)
+	app, err := iridium.NewApp(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.RegisterPanels(panels.NewAdminPanel(mux)).Initialize(mux)
 
 	get := httptest.NewRecorder()
 	mux.ServeHTTP(get, httptest.NewRequest(http.MethodGet, "/admin", nil))

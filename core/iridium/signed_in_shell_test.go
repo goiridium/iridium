@@ -51,7 +51,7 @@ func TestThePageShellUsesTheSignedInUsersSettings(t *testing.T) {
 	cfg.AppEnv = config.EnvTest
 	g := &settledGuard{}
 	cfg.Guard = g
-	app := NewApp(cfg).RegisterPanels(panel.New(mux).ID("admin").Path("admin").
+	app := newTestApp(t, cfg).RegisterPanels(panel.New(mux).ID("admin").Path("admin").
 		PanelItems(resource.New[struct{}]("Docs").Pages(pages.NewCustomPanelPage("Guide", "/guide"))).
 		Middleware(middleware.CSRF).
 		PanelMiddleware(middleware.Lang, middleware.Spa).

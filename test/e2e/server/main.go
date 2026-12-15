@@ -78,7 +78,11 @@ func main() {
 		return &notification.Record{}
 	})
 
-	app := iridium.NewApp(cfg).
+	app, err := iridium.NewApp(cfg)
+	if err != nil {
+		log.Fatal(err)
+	}
+	app.
 		PersistedNotifications(persistedCentre).
 		RegisterPanels(newTestPanel(mux, db), newModernPanel(mux, db)).
 		Initialize(mux)
