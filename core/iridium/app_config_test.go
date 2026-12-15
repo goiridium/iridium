@@ -20,7 +20,7 @@ import (
 // namedApp builds an app called name, in env, with a panel page at
 // /admin/docs/guide and a standalone page at /feedback, and returns it and its
 // mux.
-func namedApp(name string, env config.Env) (*IridiumApp, *http.ServeMux) {
+func namedApp(t testing.TB, name string, env config.Env) (*IridiumApp, *http.ServeMux) {
 	cfg := keyedConfig()
 	cfg.AppName = name
 	cfg.AppEnv = env
@@ -40,8 +40,8 @@ func namedApp(name string, env config.Env) (*IridiumApp, *http.ServeMux) {
 // so two apps in one process both ran with the second's settings. Each app's
 // requests carry its own: its panels, its standalone pages and its assets.
 func TestEachAppsRequestsCarryItsOwnConfig(t *testing.T) {
-	_, north := namedApp("North office", config.EnvProduction)
-	_, south := namedApp("South office", config.EnvDevelopment)
+	_, north := namedApp(t, "North office", config.EnvProduction)
+	_, south := namedApp(t, "South office", config.EnvDevelopment)
 
 	for _, served := range []struct {
 		mux         *http.ServeMux
@@ -71,7 +71,7 @@ func TestEachAppsRequestsCarryItsOwnConfig(t *testing.T) {
 
 // Code outside a request reaches the app's config through the app's Context.
 func TestAppContextCarriesTheAppsConfig(t *testing.T) {
-	app, _ := namedApp("North office", config.EnvProduction)
+	app, _ := namedApp(t, "North office", config.EnvProduction)
 	if got := config.From(app.Context(context.Background())); got != app.Config {
 		t.Fatalf("config.From(app.Context(ctx)) = %p, want the app's config %p", got, app.Config)
 	}
@@ -80,7 +80,7 @@ func TestAppContextCarriesTheAppsConfig(t *testing.T) {
 // A handler of the program's own, on the mux the app serves, gets the app's
 // config too: ServeListener gives every request the app.
 func TestServeListenerGivesTheProgramsHandlersTheApp(t *testing.T) {
-	app, mux := namedApp("North office", config.EnvTest)
+	app, mux := namedApp(t, "North office", config.EnvTest)
 	found := make(chan *config.IridiumConfig, 1)
 	mux.HandleFunc("GET /own", func(w http.ResponseWriter, r *http.Request) {
 		found <- config.From(r.Context())

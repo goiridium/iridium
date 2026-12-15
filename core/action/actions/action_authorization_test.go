@@ -47,14 +47,14 @@ func TestActionCanAuthorizesEveryRequestBeforeTheCallback(t *testing.T) {
 	}
 }
 
-func TestActionCanRejectsANilCallback(t *testing.T) {
+func TestActionAuthorizeRejectsANilCallback(t *testing.T) {
 	action := actions.NewAction[*ctxaction.Action, any]("secured-action", resolvers.BaseActionResolver, "")
 	defer func() {
 		if recover() == nil {
 			t.Fatal("expected nil action authorization callback to panic")
 		}
 	}()
-	action.Authorize(auth.AllowWhen(nil))
+	action.Authorize(nil)
 }
 
 func TestActionCallbackRegistersSlugifiedDisplayName(t *testing.T) {
