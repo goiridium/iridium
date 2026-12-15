@@ -59,6 +59,9 @@ type formFieldOptions[C ctxbase.CustomContext] struct {
 	// field instead of while they type.
 	LiveOnBlurBool tools.Resolvable[C, bool]
 	DebounceMsInt  tools.Resolvable[C, uint]
+	// ValidationMessagesMap is the field's own wording for validation
+	// messages, by catalogue key (ValidationMessages).
+	ValidationMessagesMap tools.Resolvable[C, map[string]string]
 }
 
 // canRunLiveCallback checks to see if the field is able to run a live callback

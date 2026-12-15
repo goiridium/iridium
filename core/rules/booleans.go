@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/goiridium/iridium/core/context/ctxrules"
-	"github.com/goiridium/iridium/i18n"
 )
 
 var trueBools = map[string]any{
@@ -45,7 +44,7 @@ func Boolean() *Rule {
 					continue
 				}
 				if _, ok := bools[s]; !ok {
-					return NewValidationError(i18n.T(ctx, "validation.boolean"))
+					return NewValidationError(Message(ctx, "validation.boolean"))
 				}
 			}
 			return nil
@@ -72,11 +71,11 @@ func Declined() *Rule {
 // Declined refuse a missing answer themselves.
 func requireAnswer(ctx ctxrules.ICtxRule, value []string, answers map[string]any, key string) error {
 	if len(value) == 0 {
-		return NewValidationError(i18n.T(ctx, key))
+		return NewValidationError(Message(ctx, key))
 	}
 	for _, s := range value {
 		if _, ok := answers[strings.ToLower(strings.TrimSpace(s))]; !ok {
-			return NewValidationError(i18n.T(ctx, key))
+			return NewValidationError(Message(ctx, key))
 		}
 	}
 	return nil

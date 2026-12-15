@@ -41,7 +41,7 @@ func TestLockedRepeaterRowFieldDoesNotSaveARefusedDraftValue(t *testing.T) {
 			batch.RegisterUserType[lockedRowsModel]()
 			viewdefaults.RegisterDefaultViews()
 			var locked atomic.Bool
-			isLocked := func(*ctxform.Field[lockedRowsModel]) bool { return locked.Load() }
+			isLocked := func(*ctxform.Field[lockedRowsModel]) (bool, error) { return locked.Load(), nil }
 			code := fields.NewInput[lockedRowsModel]("Code").MaxLength(3)
 			if lockWith == "DisabledFn" {
 				code.DisabledFn(isLocked)

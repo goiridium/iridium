@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium-icons/icon"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/tools"
@@ -129,18 +130,22 @@ func TestNavigationHiddenFnPrunesFromNavBar(t *testing.T) {
 }
 
 // A locked element leaves the sidebar unless it is shown greyed out. It used
-// to stay in every user's sidebar.
+// to stay in every user's sidebar. One denied as not found is left out even
+// where denied elements are shown, since showing it would say it exists.
 func TestLockedElementIsLeftOutUnlessShown(t *testing.T) {
 	ctx := testNavCtx()
-	deny := func(ctx *ctxpanel.PanelPage) bool { return false }
+	deny := func(ctx *ctxpanel.PanelPage) auth.Response { return auth.Deny("") }
 
 	denied := pages.NewPanelNavElement("denied", "admin-only")
-	tools.SetFieldValue(&denied.NavigationAccessBool, deny)
+	tools.SetFieldValue(&denied.NavigationAccess, deny)
 	shown := pages.NewPanelNavElement("shown", "reports")
-	tools.SetFieldValue(&shown.NavigationAccessBool, deny)
+	tools.SetFieldValue(&shown.NavigationAccess, deny)
 	shown.ShowDeniedNavigationBool = true
+	unknown := pages.NewPanelNavElement("unknown", "audit")
+	tools.SetFieldValue(&unknown.NavigationAccess, func(ctx *ctxpanel.PanelPage) auth.Response { return auth.DenyAsNotFound() })
+	unknown.ShowDeniedNavigationBool = true
 
-	navBar := NewNavBarWithContext("/admin", []pages.IPanelNavElement{denied, shown}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
+	navBar := NewNavBarWithContext("/admin", []pages.IPanelNavElement{denied, shown, unknown}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
 	if len(navBar.Links) != 1 || navBar.Links[0].Link.Name != "shown" {
 		t.Fatalf("links = %d, want only the element shown when denied", len(navBar.Links))
 	}
@@ -156,8 +161,8 @@ func TestLockedParentLocksItsChildren(t *testing.T) {
 	ctx := testNavCtx()
 
 	parent := pages.NewPanelNavElement("parent", "parent")
-	tools.SetFieldValue(&parent.NavigationAccessBool, func(ctx *ctxpanel.PanelPage) bool {
-		return false
+	tools.SetFieldValue(&parent.NavigationAccess, func(ctx *ctxpanel.PanelPage) auth.Response {
+		return auth.Deny("")
 	})
 	parent.ShowDeniedNavigationBool = true
 	child := pages.NewPanelNavElement("child", "child")

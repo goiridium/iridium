@@ -1,7 +1,6 @@
 package policy
 
 import (
-	"fmt"
 	"reflect"
 	"sync"
 
@@ -108,7 +107,7 @@ func Check(policy Policy, ability string, ctx ctxbase.CustomContext, args ...any
 	defer func() {
 		if r := recover(); r != nil {
 			logger.Error("policy check for %q panicked, so it denied access: %v", ability, r)
-			response, defined = auth.Deny(fmt.Sprintf("Policy check for '%s' panicked: %v", ability, r)), true
+			response, defined = auth.Deny(""), true
 		}
 	}()
 	return policy.Authorize(ctx, ability, args...)
@@ -152,17 +151,14 @@ func For[T any]() *ModelPolicy[T] {
 // abilities.
 func (p *ModelPolicy[T]) Ability(ability string, check func(ctx ctxbase.CustomContext, model *T) bool) *ModelPolicy[T] {
 	p.checks[ability] = func(ctx ctxbase.CustomContext, model *T, _ []any) auth.Response {
-		if check(ctx, model) {
-			return auth.Allow()
-		}
-		return auth.Deny(fmt.Sprintf("Policy denied '%s'", ability))
+		return auth.AllowIf(check(ctx, model))
 	}
 	return p
 }
 
 // AbilityResponse defines the check for an ability that says why it refuses
-// (auth.Deny(message, code)), or that takes the arguments given to the gate
-// after the model.
+// (auth.Deny(message, code)) or how (auth.DenyAsNotFound), or that takes the
+// arguments given to the gate after the model.
 func (p *ModelPolicy[T]) AbilityResponse(ability string, check func(ctx ctxbase.CustomContext, model *T, args ...any) auth.Response) *ModelPolicy[T] {
 	p.checks[ability] = func(ctx ctxbase.CustomContext, model *T, args []any) auth.Response {
 		return check(ctx, model, args...)
@@ -209,7 +205,8 @@ func (p *ModelPolicy[T]) Authorize(ctx ctxbase.CustomContext, ability string, ar
 		return auth.Response{}, false
 	}
 	if len(args) == 0 {
-		return auth.Deny(fmt.Sprintf("Policy check for '%s' was given no model", ability)), true
+		logger.Error("policy check for %q was given no model, so it denied access", ability)
+		return auth.Deny(""), true
 	}
 	var model *T
 	switch target := args[0].(type) {
@@ -219,7 +216,8 @@ func (p *ModelPolicy[T]) Authorize(ctx ctxbase.CustomContext, ability string, ar
 		model = &target
 	default:
 		var zero T
-		return auth.Deny(fmt.Sprintf("Policy check for '%s' expects a %T, got %T", ability, zero, args[0])), true
+		logger.Error("policy check for %q expects a %T, got %T, so it denied access", ability, zero, args[0])
+		return auth.Deny(""), true
 	}
 	return check(ctx, model, args[1:]), true
 }

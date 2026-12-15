@@ -11,6 +11,10 @@ import (
 var globalLevel atomic.Int32 = atomic.Int32{}
 var enabled atomic.Bool
 
+// asserts is the app's EnableInternalAsserts: off until an app is built, so
+// an assert hit while one is being set up is logged.
+var asserts atomic.Bool
+
 // SetLevel sets the least severe level logged (the app's InternalLogLevel).
 func SetLevel(l config.LogLevel) { globalLevel.Store(int32(l)) }
 func getLevel() config.LogLevel  { return config.LogLevel(globalLevel.Load()) }
@@ -20,6 +24,13 @@ func getLevel() config.LogLevel  { return config.LogLevel(globalLevel.Load()) }
 func GetLevel() config.LogLevel { return getLevel() }
 func SetEnabled(value bool)     { enabled.Store(value) }
 func Enabled() bool             { return enabled.Load() }
+
+// SetAsserts sets whether Assert panics (the app's EnableInternalAsserts)
+// rather than logging an error. NewApp sets it.
+func SetAsserts(on bool) { asserts.Store(on) }
+
+// Asserts reports whether Assert panics.
+func Asserts() bool { return asserts.Load() }
 
 // ILogger receives what Iridium logs. Each method gets a printf format and its
 // arguments, to be formatted together (fmt.Sprintf(msg, args...)); a message
@@ -105,7 +116,7 @@ func Error(msg string, args ...any) {
 }
 func Assert(msg string, args ...any) {
 	msg, args = literal(msg, args)
-	if config.Config.EnableInternalAsserts {
+	if asserts.Load() {
 		panic(fmt.Sprintf("[ASSERT FAILED] "+msg, args...))
 	} else {
 		Error("[ASSERT FAILURE RECOVERED] "+msg, args...)

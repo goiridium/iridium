@@ -1,6 +1,7 @@
 package notification_test
 
 import (
+	"context"
 	stdcontext "context"
 	"encoding/json"
 	"net/http/httptest"
@@ -42,10 +43,10 @@ func TestTheDefaultPositionForAUser(t *testing.T) {
 		want    enum.NotificationPosition
 	}{
 		{"no user", nil, enum.NotificationPositionBottom},
-		{"a user without a position", persistedTestUser{id: 1}, enum.NotificationPositionBottom},
-		{"a user with a position", positionedUser{persistedTestUser{id: 1}, notification.TopLeft}, enum.NotificationPositionTopLeft},
-		{"a user with no position stored", positionedUser{persistedTestUser{id: 1}, ""}, enum.NotificationPositionBottom},
-		{"a user with an unknown position", positionedUser{persistedTestUser{id: 1}, "middle"}, enum.NotificationPositionBottom},
+		{"a user without a position", persistedTestUser{id: "1"}, enum.NotificationPositionBottom},
+		{"a user with a position", positionedUser{persistedTestUser{id: "1"}, notification.TopLeft}, enum.NotificationPositionTopLeft},
+		{"a user with no position stored", positionedUser{persistedTestUser{id: "1"}, ""}, enum.NotificationPositionBottom},
+		{"a user with an unknown position", positionedUser{persistedTestUser{id: "1"}, "middle"}, enum.NotificationPositionBottom},
 		{"a typed nil user", missing, enum.NotificationPositionBottom},
 	} {
 		if got := cfg.GetNotificationPositionFor(c.account); got != c.want {
@@ -59,18 +60,18 @@ func TestTheDefaultPositionForAUser(t *testing.T) {
 // the app positioned for them and every other one.
 func TestAToastWithoutAPositionGoesWhereItsRecipientWantsIt(t *testing.T) {
 	withNotificationPosition(t, notification.TopRight)
-	bottomLeft := positionedUser{persistedTestUser{id: 21}, notification.BottomLeft}
+	bottomLeft := positionedUser{persistedTestUser{id: "21"}, notification.BottomLeft}
 
 	t.Run("sent to a user", func(t *testing.T) {
 		broker := sse.NewBroker()
-		t.Cleanup(func() { sse.GlobalBroker = nil })
+		ctx := sse.NewContext(context.Background(), broker)
 
-		notification.New("Alarm").SendTo(bottomLeft)
+		notification.New("Alarm").SendTo(ctx, bottomLeft)
 		if got := sentPosition(t, (<-broker.Notifier).Content); got != "bottom-left" {
 			t.Errorf("position = %q, want bottom-left", got)
 		}
 
-		notification.New("Alarm").Top().SendTo(bottomLeft)
+		notification.New("Alarm").Top().SendTo(ctx, bottomLeft)
 		if got := sentPosition(t, (<-broker.Notifier).Content); got != "top" {
 			t.Errorf("an explicit position: %q, want top", got)
 		}
@@ -85,10 +86,10 @@ func TestAToastWithoutAPositionGoesWhereItsRecipientWantsIt(t *testing.T) {
 		}
 	})
 
-	if got := notification.New("Saved").GetPositionFor(bottomLeft); got != notification.BottomLeft {
+	if got := notification.New("Saved").GetPositionFor(context.Background(), bottomLeft); got != notification.BottomLeft {
 		t.Errorf("GetPositionFor = %q, want bottom-left", got)
 	}
-	if got := notification.New("Saved").GetPosition(); got != notification.TopRight {
+	if got := notification.New("Saved").GetPosition(context.Background()); got != notification.TopRight {
 		t.Errorf("GetPosition = %q, want the app's top-right", got)
 	}
 }
@@ -96,13 +97,12 @@ func TestAToastWithoutAPositionGoesWhereItsRecipientWantsIt(t *testing.T) {
 func TestSyncDefaultPositionTellsEachUsersPages(t *testing.T) {
 	withNotificationPosition(t, notification.TopRight)
 	broker := sse.NewBroker()
-	t.Cleanup(func() { sse.GlobalBroker = nil })
 
 	var missing *pointerPositionedUser
-	moved := positionedUser{persistedTestUser{id: 31}, notification.Bottom}
-	notification.SyncDefaultPosition(moved, missing, nil, moved, persistedTestUser{id: 32})
+	moved := positionedUser{persistedTestUser{id: "31"}, notification.Bottom}
+	notification.SyncDefaultPosition(sse.NewContext(context.Background(), broker), moved, missing, nil, moved, persistedTestUser{id: "32"})
 
-	want := map[uint]string{31: "bottom", 32: "top-right"}
+	want := map[string]string{"31": "bottom", "32": "top-right"}
 	for range 2 {
 		message := <-broker.Notifier
 		var frame struct {
@@ -117,7 +117,7 @@ func TestSyncDefaultPositionTellsEachUsersPages(t *testing.T) {
 		}
 		id := *message.TargetUserID
 		if frame.Payload.Position != want[id] {
-			t.Errorf("user %d: position = %q, want %q", id, frame.Payload.Position, want[id])
+			t.Errorf("user %s: position = %q, want %q", id, frame.Payload.Position, want[id])
 		}
 		delete(want, id)
 	}

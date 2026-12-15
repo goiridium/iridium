@@ -31,8 +31,10 @@ func (rt *TableDefinition[T]) ViewHook(position TableViewHook, component templ.C
 	return rt.addViewHook(position, tableViewHookResolvable{StaticValue: component, IsStatic: true})
 }
 
-func (rt *TableDefinition[T]) ViewHookFn(position TableViewHook, fn func(ctx *ctxdriver.Column) templ.Component) *TableDefinition[T] {
-	return rt.addViewHook(position, tableViewHookResolvable{Resolver: fn})
+func (rt *TableDefinition[T]) ViewHookFn(position TableViewHook, fn func(ctx *ctxdriver.Column) (templ.Component, error)) *TableDefinition[T] {
+	var hook tools.Resolvable[*ctxdriver.Column, templ.Component]
+	tools.SetFieldCallback(&hook, "ViewHookFn", fn)
+	return rt.addViewHook(position, tableViewHookResolvable(hook))
 }
 
 func (rt *TableDefinition[T]) addViewHook(position TableViewHook, hook tableViewHookResolvable) *TableDefinition[T] {

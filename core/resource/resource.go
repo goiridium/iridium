@@ -2,6 +2,7 @@ package resource
 
 import (
 	"github.com/goiridium/iridium-icons/icon"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/traits"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
@@ -20,8 +21,8 @@ type BaseResource[T core.Model] struct {
 	slug     string
 	icon     *icon.Icon
 	subPages []pages.IPanelPage
-	// accessChecks guard every page of the resource (CanAccess).
-	accessChecks []func(ctx *ctxpanel.PanelPage) bool
+	// accessChecks guard every page of the resource (Authorize).
+	accessChecks []func(ctx *ctxpanel.PanelPage) (auth.Response, error)
 }
 
 // New starts a resource named name for the model T: a group of its pages.
@@ -67,19 +68,26 @@ func (r *BaseResource[T]) Pages(subPages ...pages.IPanelPage) *BaseResource[T] {
 	return r
 }
 
-// CanAccess restricts the resource, and every page of it, to the requests fn
-// allows; the rest get the 403 access-denied error. Checks stack like
+// Authorize restricts the resource, and every page of it, to the requests fn
+// allows; the rest are answered with the denial, 403 unless it says
+// otherwise (auth.DenyAsNotFound, auth.DenyWithStatus). Checks stack like
 // middleware: each call adds one, and a request must also pass the page's
-// own CanAccess. The resource leaves the sidebar when denied, or shows
-// greyed out with NavShowDenied.
-func (r *BaseResource[T]) CanAccess(fn func(ctx *ctxpanel.PanelPage) bool) *BaseResource[T] {
+// own. The resource leaves the sidebar when denied, or shows greyed out with
+// NavShowDenied unless it is denied as not found.
+// A check that returns an error fails the request: a route it guards is
+// answered with the error, and the sidebar or page that shows the entry
+// fails rather than show it.
+func (r *BaseResource[T]) Authorize(fn func(ctx *ctxpanel.PanelPage) (auth.Response, error)) *BaseResource[T] {
+	if fn == nil {
+		panic("resource: Authorize needs a check")
+	}
 	r.AddAccessCheck(fn)
 	r.accessChecks = append(r.accessChecks, fn)
 	return r
 }
 
 // NavShowDenied shows the resource greyed out and not clickable in
-// the sidebar when its CanAccess refuses the request, where it would be left
+// the sidebar when its Authorize refuses the request, where it would be left
 // out.
 func (r *BaseResource[T]) NavShowDenied(on ...bool) *BaseResource[T] {
 	r.ShowDeniedNavigationBool = len(on) == 0 || on[0]
@@ -132,8 +140,8 @@ func (r *BaseResource[T]) NavHidden(on ...bool) *BaseResource[T] {
 // NavHiddenFn is a callback alias for NavHidden. It is evaluated
 // each time the navigation bar is (re)built for a request, e.g. on a full page
 // load or an explicit navigation refresh swap.
-func (r *BaseResource[T]) NavHiddenFn(fn func(ctx *ctxpanel.PanelPage) bool) *BaseResource[T] {
-	tools.SetFieldValue(&r.PanelNavElement.NavigationVisibleBool, func(ctx *ctxpanel.PanelPage) bool { return !fn(ctx) })
+func (r *BaseResource[T]) NavHiddenFn(fn func(ctx *ctxpanel.PanelPage) (bool, error)) *BaseResource[T] {
+	tools.SetFieldValue(&r.PanelNavElement.NavigationVisibleBool, tools.NotFn(fn))
 	return r
 }
 
@@ -145,7 +153,7 @@ func (r *BaseResource[T]) NavVisible(on ...bool) *BaseResource[T] {
 }
 
 // NavVisibleFn is a callback alias for NavVisible, evaluated per request.
-func (r *BaseResource[T]) NavVisibleFn(fn func(ctx *ctxpanel.PanelPage) bool) *BaseResource[T] {
+func (r *BaseResource[T]) NavVisibleFn(fn func(ctx *ctxpanel.PanelPage) (bool, error)) *BaseResource[T] {
 	tools.SetFieldValue(&r.PanelNavElement.NavigationVisibleBool, fn)
 	return r
 }
@@ -160,7 +168,7 @@ func (r *BaseResource[T]) NavOrder(o int) *BaseResource[T] {
 }
 
 // NavOrderFn is a callback alias for NavOrder.
-func (r *BaseResource[T]) NavOrderFn(fn func(ctx *ctxpanel.PanelPage) int) *BaseResource[T] {
+func (r *BaseResource[T]) NavOrderFn(fn func(ctx *ctxpanel.PanelPage) (int, error)) *BaseResource[T] {
 	tools.SetFieldValue(&r.PanelNavElement.NavigationOrderInt, fn)
 	return r
 }
@@ -175,7 +183,7 @@ func (r *BaseResource[T]) NavGroup(group string) *BaseResource[T] {
 }
 
 // NavGroupFn is a callback alias for NavGroup.
-func (r *BaseResource[T]) NavGroupFn(fn func(ctx *ctxpanel.PanelPage) string) *BaseResource[T] {
+func (r *BaseResource[T]) NavGroupFn(fn func(ctx *ctxpanel.PanelPage) (string, error)) *BaseResource[T] {
 	tools.SetFieldValue(&r.PanelNavElement.NavigationGroupStr, fn)
 	return r
 }
@@ -190,7 +198,7 @@ func (r *BaseResource[T]) NavIcon(icon *icon.Icon) *BaseResource[T] {
 }
 
 // NavIconFn is a callback alias for NavIcon.
-func (r *BaseResource[T]) NavIconFn(fn func(ctx *ctxpanel.PanelPage) *icon.Icon) *BaseResource[T] {
+func (r *BaseResource[T]) NavIconFn(fn func(ctx *ctxpanel.PanelPage) (*icon.Icon, error)) *BaseResource[T] {
 	tools.SetFieldValue(&r.PanelNavElement.NavigationIconObj, fn)
 	return r
 }
@@ -205,7 +213,7 @@ func (r *BaseResource[T]) NavLabel(label string) *BaseResource[T] {
 }
 
 // NavLabelFn is a callback alias for NavLabel.
-func (r *BaseResource[T]) NavLabelFn(fn func(ctx *ctxpanel.PanelPage) string) *BaseResource[T] {
+func (r *BaseResource[T]) NavLabelFn(fn func(ctx *ctxpanel.PanelPage) (string, error)) *BaseResource[T] {
 	tools.SetFieldValue(&r.PanelNavElement.NavigationLabelStr, fn)
 	return r
 }
@@ -217,7 +225,7 @@ func (r *BaseResource[T]) NavTooltip(tooltip string) *BaseResource[T] {
 }
 
 // NavTooltipFn is a callback alias for NavTooltip.
-func (r *BaseResource[T]) NavTooltipFn(fn func(ctx *ctxpanel.PanelPage) string) *BaseResource[T] {
+func (r *BaseResource[T]) NavTooltipFn(fn func(ctx *ctxpanel.PanelPage) (string, error)) *BaseResource[T] {
 	tools.SetFieldValue(&r.PanelNavElement.NavigationTooltipStr, fn)
 	return r
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/internal/apptest"
 	notificationview "github.com/goiridium/iridium/view/core/notification"
 )
 
@@ -19,11 +20,11 @@ import (
 func TestTheToastContainerCarriesTheDefaultPosition(t *testing.T) {
 	render := func(position enum.NotificationPosition) string {
 		t.Helper()
-		previous := config.Config
-		t.Cleanup(func() { config.Config = previous })
+		previous := apptest.Config()
+		t.Cleanup(func() { apptest.SetConfig(previous) })
 		cfg := config.New()
 		cfg.NotificationPosition = position
-		config.Config = cfg
+		apptest.SetConfig(cfg)
 		var output bytes.Buffer
 		if err := notificationview.NotificationCentre().Render(context.Background(), &output); err != nil {
 			t.Fatalf("render notification centre: %v", err)
@@ -41,11 +42,7 @@ func TestTheToastContainerCarriesTheDefaultPosition(t *testing.T) {
 
 type positionedViewUser struct{ position enum.NotificationPosition }
 
-func (u positionedViewUser) GetID() uint                                { return 1 }
-func (u positionedViewUser) GetIdentifier() string                      { return "test" }
-func (u positionedViewUser) GetPasswordHash() string                    { return "" }
-func (u positionedViewUser) GetByID(uint) (user.IUser, error)           { return u, nil }
-func (u positionedViewUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
+func (u positionedViewUser) GetID() string { return user.FormatID(1) }
 func (u positionedViewUser) GetNotificationPosition() enum.NotificationPosition {
 	return u.position
 }
@@ -54,9 +51,9 @@ func (u positionedViewUser) GetNotificationPosition() enum.NotificationPosition 
 // for a user who had chosen another, so they appeared apart from that user's
 // other toasts. On a signed-in page the container carries the user's position.
 func TestTheToastContainerCarriesTheUsersPosition(t *testing.T) {
-	previous := config.Config
-	t.Cleanup(func() { config.Config = previous })
-	config.Config = config.New()
+	previous := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previous) })
+	apptest.SetConfig(config.New())
 
 	render := func(account user.IUser) string {
 		t.Helper()

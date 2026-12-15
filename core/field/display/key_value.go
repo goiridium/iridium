@@ -71,7 +71,7 @@ func (d *KeyValueResolvable[T]) Label(label string) *KeyValueResolvable[T] {
 }
 
 // LabelFn is the callback variant of Label.
-func (d *KeyValueResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) string) *KeyValueResolvable[T] {
+func (d *KeyValueResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) (string, error)) *KeyValueResolvable[T] {
 	d.kv.LabelFn(label)
 	return d
 }
@@ -101,7 +101,7 @@ func (d *KeyValueResolvable[T]) Hidden(on ...bool) *KeyValueResolvable[T] {
 }
 
 // HiddenFn is the callback variant of Hidden.
-func (d *KeyValueResolvable[T]) HiddenFn(hidden func(ctx *ctxform.Field[T]) bool) *KeyValueResolvable[T] {
+func (d *KeyValueResolvable[T]) HiddenFn(hidden func(ctx *ctxform.Field[T]) (bool, error)) *KeyValueResolvable[T] {
 	d.kv.HiddenFn(hidden)
 	return d
 }
@@ -113,7 +113,7 @@ func (d *KeyValueResolvable[T]) Visible(on ...bool) *KeyValueResolvable[T] {
 }
 
 // VisibleFn is the callback variant of Visible.
-func (d *KeyValueResolvable[T]) VisibleFn(visible func(ctx *ctxform.Field[T]) bool) *KeyValueResolvable[T] {
+func (d *KeyValueResolvable[T]) VisibleFn(visible func(ctx *ctxform.Field[T]) (bool, error)) *KeyValueResolvable[T] {
 	d.kv.VisibleFn(visible)
 	return d
 }

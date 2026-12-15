@@ -22,8 +22,6 @@ type standaloneFeedback struct {
 // RegisterStandalonePages stored its pages, but nothing registered their routes,
 // so every page outside a panel answered 404.
 func TestRegisterStandalonePagesServesThePages(t *testing.T) {
-	previousConfig, previousApp := config.Config, App
-	t.Cleanup(func() { config.Config, App = previousConfig, previousApp })
 	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 64))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
@@ -32,7 +30,7 @@ func TestRegisterStandalonePagesServesThePages(t *testing.T) {
 	feedback := form.New[standaloneFeedback](nil).
 		Schema(fields.NewInput[standaloneFeedback]("Message").Label("Your message"))
 	mux := http.NewServeMux()
-	NewApp(cfg).
+	newTestApp(t, cfg).
 		RegisterStandalonePages(pages.NewStandaloneFormPage[standaloneFeedback]("Feedback", "feedback", feedback)).
 		Initialize(mux)
 
@@ -50,8 +48,6 @@ func TestRegisterStandalonePagesServesThePages(t *testing.T) {
 // reloads but no notification stream, which only panels serve, and answers
 // a reload with its content alone.
 func TestAnExternalPageIsAStandalonePage(t *testing.T) {
-	previousConfig, previousApp := config.Config, App
-	t.Cleanup(func() { config.Config, App = previousConfig, previousApp })
 	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 64))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
@@ -60,7 +56,7 @@ func TestAnExternalPageIsAStandalonePage(t *testing.T) {
 	feedback := form.New[standaloneFeedback](nil).
 		Schema(fields.NewInput[standaloneFeedback]("Message").Label("Your message"))
 	mux := http.NewServeMux()
-	NewApp(cfg).
+	newTestApp(t, cfg).
 		RegisterStandalonePages(pages.NewStandaloneFormPage[standaloneFeedback]("Feedback", "feedback", feedback)).
 		Initialize(mux)
 

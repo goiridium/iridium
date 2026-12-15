@@ -11,7 +11,6 @@ import (
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
@@ -21,8 +20,8 @@ import (
 	"github.com/goiridium/iridium/core/field/layout/tabs"
 	"github.com/goiridium/iridium/core/field/layout/wizard"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/wrapper"
-	"github.com/gorilla/sessions"
 )
 
 type wizardRenderModel struct {
@@ -56,13 +55,12 @@ func wizardSteps(disabled ...int) *wizard.WizardResolvable[wizardRenderModel] {
 // returns the page.
 func renderWizardForm(t *testing.T, definition *form.FormDefinitionResolvable[wizardRenderModel]) *goquery.Document {
 	t.Helper()
-	previous, previousStore := config.Config, auth.Store
-	t.Cleanup(func() { config.Config, auth.Store = previous, previousStore })
+	previous := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previous) })
 	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
-	config.Config = cfg
-	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
+	apptest.SetConfig(cfg)
 	viewdefaults.RegisterDefaultViews()
 
 	definition.Operation(enum.FormOperationCreate.String()).

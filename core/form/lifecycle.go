@@ -11,7 +11,9 @@ import (
 
 	goform "github.com/go-playground/form"
 	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/callbackerr"
 	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/field"
@@ -720,7 +722,7 @@ func (flm *formLifecycle) currentFormModel() (any, error) {
 		return nil, err
 	}
 	if record != nil {
-		recordData, err = parseModelToValues(record)
+		recordData, err = parseModelToValues(appLocation(flm.FormCtx), record)
 		if err != nil {
 			return nil, err
 		}
@@ -775,7 +777,7 @@ func (flm *formLifecycle) currentFormModel() (any, error) {
 		recordData[key] = append([]string(nil), values...)
 	}
 
-	model, err := formValuesToModel(flm.FormCtx.ModelType, recordData)
+	model, err := formValuesToModel(appLocation(flm.FormCtx), flm.FormCtx.ModelType, recordData)
 	if err != nil {
 		return model, err
 	}
@@ -799,7 +801,7 @@ func (flm *formLifecycle) currentFormModel() (any, error) {
 	// instead of losing them on every save.
 	if record != nil {
 		for _, collection := range collections {
-			restoreRecordRows(record, model, collection, flm.State.ItemOrigin, func(index int) *ownedPaths {
+			restoreRecordRows(flm.rowKeySecret(), record, model, collection, flm.State.ItemOrigin, func(index int) *ownedPaths {
 				return flm.editableRowFields(collection.Path, index, allowedFields)
 			})
 		}
@@ -924,7 +926,7 @@ func (flm *formLifecycle) reconcileSavedModel(model any) error {
 	if flm == nil || flm.State == nil || flm.currentResults == nil || model == nil {
 		return errors.New("saved form state cannot be reconciled")
 	}
-	savedValues, err := parseModelToValues(model)
+	savedValues, err := parseModelToValues(appLocation(flm.FormCtx), model)
 	if err != nil {
 		return err
 	}
@@ -987,7 +989,7 @@ func (flm *formLifecycle) rebaseRecordItemIDs(saved any) error {
 			continue
 		}
 		for index, itemID := range collection.ItemIDs {
-			origin := formstate.RecordOrigin{Index: index, KeyFingerprint: rowKeyFingerprint(rows.Index(index))}
+			origin := formstate.RecordOrigin{Index: index, KeyFingerprint: rowKeyFingerprint(flm.rowKeySecret(), rows.Index(index))}
 			if err := flm.State.SetItemOrigin(itemID, origin); err != nil {
 				return err
 			}
@@ -1023,14 +1025,17 @@ func (flm *formLifecycle) haltNotification(msg string) *notification.Notificatio
 }
 
 // checkHalt returns the recorded halt error (and logs it) when a callback has
-// called ctx.Halt this request, else nil. Lifecycle stages call this after
-// running user callbacks and return the error to short-circuit.
+// called ctx.Halt this request, else the error of a builder callback that
+// failed the request (a field's LabelFn, say; see callbackerr), else nil.
+// Lifecycle stages call this after running user callbacks and return the
+// error to short-circuit, so nothing is validated, acted on or shown from
+// the zero value a failed callback left.
 func (flm *formLifecycle) checkHalt() error {
 	if flm.halted {
 		logger.Error("form lifecycle halted by callback: %v", flm.haltErr)
 		return flm.haltErr
 	}
-	return nil
+	return callbackerr.Err(requestContext(flm.FormCtx.Base))
 }
 
 func (flm *formLifecycle) RunLoadLifecycle() (*field.FormResolutionResult, error) {
@@ -1245,6 +1250,11 @@ func (flm *formLifecycle) runActionLifecycle(runAction bool) (*field.FormResolut
 func (flm *formLifecycle) runPreparedActionLifecycle() (*field.FormResolutionResult, error) {
 	flm.submitting = true
 	results := flm.preparedResults
+	// A callback that failed while the form was prepared fails the request
+	// before any action hook runs.
+	if err := flm.checkHalt(); err != nil {
+		return results, err
+	}
 
 	if flm.FormHooks.BeforeAction != nil {
 		if err := flm.FormHooks.BeforeAction(flm.FormCtx.Typed); err != nil {
@@ -1258,6 +1268,11 @@ func (flm *formLifecycle) runPreparedActionLifecycle() (*field.FormResolutionRes
 	// consume a projection validated after those writes. FormModel performs the
 	// generation check and refreshes the resolved result when necessary.
 	if _, err := flm.FormCtx.FormModel(); err != nil {
+		// A callback that failed while the form was refreshed fails the
+		// request: the validation it left is of zero values.
+		if failed := callbackerr.Err(requestContext(flm.FormCtx.Base)); failed != nil {
+			return results, failed
+		}
 		if flm.currentResults != nil && !flm.currentResults.AllValidationPassed {
 			flm.currentResults.TouchedFields = flm.preparedTouched
 			return flm.currentResults, nil
@@ -1343,7 +1358,7 @@ func (flm *formLifecycle) runPreparedActionLifecycle() (*field.FormResolutionRes
 	if !flm.SuccessNotificationDisabled {
 		successNotification := flm.SuccessNotification
 		if successNotification == nil {
-			successNotification = getDefaultFormSuccessNotification()
+			successNotification = defaultSuccessNotification(ctxbase.RequestContext(flm.FormCtx.Custom))
 		}
 		if successNotification != nil {
 			successNotification.Send(flm.FormCtx.Custom)
@@ -1564,6 +1579,9 @@ func (flm *formLifecycle) runLiveLifecycleBatch(changedFieldPaths []string, stri
 	}
 
 	if err := flm.checkHalt(); err != nil {
+		if !flm.halted {
+			return nil, err
+		}
 		return flm.haltedLiveResult(err)
 	}
 
@@ -1621,17 +1639,19 @@ func (flm *formLifecycle) RunFileUploadLifecycle(fileUploader *fields.FileUpload
 	if flm.State != nil {
 		owner = flm.State.Identity().DraftID
 	}
-	uploader, scoped := fileUploader.Driver.(interface {
-		ProcessForOwner([]*files.FileMetadata, string, string) (string, error)
-	})
-	if !scoped || owner == "" {
-		return "", errors.New("file uploader does not support draft-owned temporary files")
+	if owner == "" {
+		return "", errors.New("file upload has no form draft to own it")
 	}
 
 	// The limits count the draft's stored uploads, so no other upload of
 	// this draft may store a file between the check and this one's store.
 	defer lockDraftUploads(owner)()
 	fctx := flm.createFieldLevelContext(targetedFieldNode)
+	// The field resolved on another context: its limits word their
+	// refusals as the field does (ValidationMessages) on this one too.
+	if setter, ok := fctx.(interface{ SetValidationMessages(map[string]string) }); ok {
+		setter.SetValidationMessages(fileUploader.ValidationMessagesMap)
+	}
 	passed, err := fileUploader.Validate(fctx.(ctxrules.ICtxRule), metaFiles, owner)
 	if err != nil {
 		return "", err
@@ -1639,7 +1659,12 @@ func (flm *formLifecycle) RunFileUploadLifecycle(fileUploader *fields.FileUpload
 	if !passed {
 		return "", errors.New("File validation failed for field: " + fileUploader.GetFormName())
 	}
-	uuid, err = uploader.ProcessForOwner(metaFiles, fileUploader.PathStr, owner)
+	// The field's limits come from its callbacks: one that failed left a
+	// zero limit, so nothing is stored.
+	if err := callbackerr.Err(requestContext(flm.FormCtx.Base)); err != nil {
+		return "", err
+	}
+	uuid, err = fileUploader.Driver.Process(requestContext(flm.FormCtx.Base), metaFiles, fileUploader.PathStr, owner)
 	if err != nil {
 		return "", err
 	}
@@ -1844,6 +1869,7 @@ func (flm *formLifecycle) newFieldContext(node *FormNode, formatState bool) (any
 	// it to the field's codec read it through fieldCtx.
 	var fieldCtx any
 	hooks := ctxform.FieldHooks{
+		Path: node.FullPath,
 		SetFn: func(path string, value string) error {
 			return setArrFn(path, []string{value})
 		},
@@ -1977,7 +2003,7 @@ func (flm *formLifecycle) checkSetValue(node *FormNode, value []string) error {
 	// A codec's state is not what the model decoder reads; the codec has
 	// read it above.
 	if !hasCodec {
-		if _, err := formValuesToModel(flm.FormCtx.ModelType, url.Values{node.FullPath: state}); err != nil {
+		if _, err := formValuesToModel(appLocation(flm.FormCtx), flm.FormCtx.ModelType, url.Values{node.FullPath: state}); err != nil {
 			return refuse(err)
 		}
 	}

@@ -36,7 +36,7 @@ func TestInlineUpdateOfAnExcludedColumnIsNotFound(t *testing.T) {
 				ID("events").
 				Columns(columns.NewSelect[renderedTableModel]("Status").
 					Options([]collections.Pair[string, string]{{Key: "open", Value: "Open"}, {Key: "closed", Value: "Closed"}}).
-					ExcludeFn(func(*ctxdriver.Column) bool { return excluded }).
+					ExcludeFn(func(*ctxdriver.Column) (bool, error) { return excluded, nil }).
 					AuthorizeUsing(func(*ctxtable.InlineEdit[renderedTableModel]) bool { return true }).
 					UpdateUsing(func(state string, ctx *ctxtable.InlineEdit[renderedTableModel]) error {
 						updates++
@@ -91,8 +91,8 @@ func TestInlineSelectStoresOnlyItsOptions(t *testing.T) {
 				ID("events").
 				Columns(columns.NewSelect[renderedTableModel]("Status").
 					Field(fields.NewSelect[renderedTableModel]("Status").DisabledOptions([]string{"archived"})).
-					OptionsFn(func(*ctxform.Field[renderedTableModel]) []collections.Pair[string, string] {
-						return []collections.Pair[string, string]{{Key: "open", Value: "Open"}, {Key: "closed", Value: "Closed"}, {Key: "archived", Value: "Archived"}}
+					OptionsFn(func(*ctxform.Field[renderedTableModel]) ([]collections.Pair[string, string], error) {
+						return []collections.Pair[string, string]{{Key: "open", Value: "Open"}, {Key: "closed", Value: "Closed"}, {Key: "archived", Value: "Archived"}}, nil
 					}).
 					Nullable().
 					AuthorizeUsing(func(*ctxtable.InlineEdit[renderedTableModel]) bool { return true }).

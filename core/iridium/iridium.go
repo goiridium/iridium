@@ -14,13 +14,11 @@ import (
 
 	defaults2 "github.com/goiridium/iridium/bootstrap/defaults"
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/asset"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/version"
 	"github.com/goiridium/iridium/network"
-	"github.com/goiridium/iridium/network/sse"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -98,24 +96,18 @@ func InitRoutes(mux wrapper.Registrar, registry *IridiumApp) {
 // body that follows. Go's default is 1 MiB, which is a Slowloris-style
 // DoS footgun; 64 KiB is generous for legitimate traffic (cookies +
 // CSRF + Referer + HTMX headers all fit comfortably under 8 KiB).
-func newServer(handler http.Handler, cfg *config.IridiumConfig) *http.Server {
+func newServer(handler http.Handler, app *IridiumApp) *http.Server {
 	server := &http.Server{
 		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
-		ReadTimeout:       cfg.GetReadTimeout(),
+		ReadTimeout:       app.Config.GetReadTimeout(),
 		IdleTimeout:       120 * time.Second,
 		MaxHeaderBytes:    1 << 16, // 64 KiB
 	}
 	// An open SSE stream never finishes by itself, so Shutdown would wait out
-	// the whole drain for any open tab; closing the broker ends the streams.
-	// Panels create the broker before Serve, so it is read here once: the hook
-	// runs on a goroutine Shutdown doesn't wait for.
-	broker := sse.GlobalBroker
-	server.RegisterOnShutdown(func() {
-		if broker != nil {
-			broker.Close()
-		}
-	})
+	// the whole drain for any open tab; closing the app's broker ends the
+	// streams. The hook runs on a goroutine Shutdown doesn't wait for.
+	server.RegisterOnShutdown(app.broker.Close)
 	return server
 }
 
@@ -185,7 +177,8 @@ func ServeListener(ctx context.Context, handler http.Handler, app *IridiumApp, l
 	if addr, ok := ln.Addr().(*net.TCPAddr); ok {
 		app.Config.AppPort = strconv.Itoa(addr.Port)
 	}
-	server := newServer(handler, app.Config)
+	// Every request carries the app, the app's own routes on the mux included.
+	server := newServer(app.Middleware(handler), app)
 
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- server.Serve(ln) }()

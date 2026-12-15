@@ -1,8 +1,8 @@
 package form
 
 import (
+	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -21,7 +21,6 @@ import (
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/fieldutil"
-	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/internal/recordlookup"
@@ -35,11 +34,12 @@ const (
 	MetaFieldName  = "_iridium_meta"
 )
 
-func configuredFormStateLimits() formstate.Limits {
-	if config.Config != nil {
-		return config.Config.FormStateLimits
+// erasedConfig is the config of the app ctx's request belongs to.
+func erasedConfig(ctx *ctxform.Erased) *config.IridiumConfig {
+	if ctx == nil {
+		return config.From(nil)
 	}
-	return formstate.DefaultLimits()
+	return ctx.Base.Config()
 }
 
 func valuesToState(data url.Values) map[string]formstate.Value {
@@ -126,7 +126,7 @@ func finalizeFormState(ctx *ctxform.Erased, lifecycle *formLifecycle, fields *fi
 	}
 	userID := ""
 	if user, ok := ctx.Custom.User(); ok && user != nil {
-		userID = fmt.Sprint(user.GetID())
+		userID = user.GetID()
 	}
 	binding := formstate.Binding{
 		FormID: formID, RouteFamily: routeFamily, Panel: ctx.Custom.PanelPath(), UserID: userID,
@@ -140,7 +140,7 @@ func finalizeFormState(ctx *ctxform.Erased, lifecycle *formLifecycle, fields *fi
 	}); err != nil {
 		return "", err
 	}
-	codec, err := formStateCodec()
+	codec, err := formStateCodec(erasedConfig(ctx))
 	if err != nil {
 		return "", err
 	}
@@ -190,11 +190,11 @@ func acknowledgeSubmittedBrowserValues(state *formstate.State, submitted url.Val
 	return state.SetSubmissionContract(contract)
 }
 
-func formStateCodec() (*formstate.Codec, error) {
-	if config.Config == nil || config.Config.AppEncryptionKey == "" {
+func formStateCodec(cfg *config.IridiumConfig) (*formstate.Codec, error) {
+	if cfg.AppEncryptionKey == "" {
 		return nil, errors.New("form state encryption is not configured")
 	}
-	return config.Config.NewFormStateCodec()
+	return cfg.NewFormStateCodec()
 }
 
 type formStateDiagnostic struct {
@@ -407,7 +407,7 @@ func openFormState(ctx *ctxform.Erased, v *formHandle, token, feid string) (*for
 	formID, routeFamily := stateFormIdentity(v)
 	userID := ""
 	if user, ok := ctx.Custom.User(); ok && user != nil {
-		userID = fmt.Sprint(user.GetID())
+		userID = user.GetID()
 	}
 	sessionID := ctx.Base.GetFormBindingID()
 	if sessionID == "" {
@@ -418,7 +418,7 @@ func openFormState(ctx *ctxform.Erased, v *formHandle, token, feid string) (*for
 		SessionID: sessionID, Operation: *ctx.Operation, RecordID: *ctx.TargetID, FEID: feid,
 		Tenant: requestScope(ctx.Base.Request, routeFamily),
 	}
-	codec, err := formStateCodec()
+	codec, err := formStateCodec(erasedConfig(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -435,7 +435,7 @@ func openFormState(ctx *ctxform.Erased, v *formHandle, token, feid string) (*for
 	return state, nil
 }
 
-func applyCompleteSubmission(state *formstate.State, submitted url.Values, meta formstate.SubmissionMeta, diagnostics ...formStateDiagnostic) ([]string, error) {
+func applyCompleteSubmission(limits formstate.Limits, state *formstate.State, submitted url.Values, meta formstate.SubmissionMeta, diagnostics ...formStateDiagnostic) ([]string, error) {
 	if state == nil {
 		return nil, formstate.NewFailure(formstate.FailureInvalid)
 	}
@@ -443,7 +443,6 @@ func applyCompleteSubmission(state *formstate.State, submitted url.Values, meta 
 	if len(diagnostics) > 0 {
 		diagnostic = diagnostics[0]
 	}
-	limits := configuredFormStateLimits()
 	if !meta.IsEmpty() || meta.Version != 0 {
 		if err := meta.Validate(limits); err != nil {
 			return nil, formstate.NewFailure(formstate.FailureInvalid)
@@ -987,17 +986,16 @@ func validateStateSchemaCompatibilityWithDormant(previous, current formstate.Sub
 	return nil
 }
 
-func fileReferenceBelongsToField(uploader *fields.FileUploadConcrete, fileID, path string) bool {
-	if uploader == nil || uploader.Driver == nil || fileID == "" {
+// fileReferenceBelongsToField reports whether fileID is a stored file of the
+// field at path, or an upload of owner's draft waiting there.
+func fileReferenceBelongsToField(ctx context.Context, uploader *fields.FileUploadConcrete, fileID, path, owner string) bool {
+	if uploader == nil || uploader.Driver == nil || fileID == "" || strings.TrimSpace(owner) == "" {
 		return false
 	}
-	stored, err := uploader.Driver.ListStorageFiles(path)
-	if err == nil {
-		if _, exists := stored[fileID]; exists {
-			return true
-		}
+	if fileReferenceInStorage(ctx, uploader, fileID, path) {
+		return true
 	}
-	temporary, err := uploader.Driver.ListTempFiles(path)
+	temporary, err := uploader.Driver.ListTempFiles(ctx, path, owner)
 	if err != nil {
 		return false
 	}
@@ -1005,40 +1003,14 @@ func fileReferenceBelongsToField(uploader *fields.FileUploadConcrete, fileID, pa
 	return exists
 }
 
-func fileReferenceBelongsToFieldForOwner(uploader *fields.FileUploadConcrete, fileID, path, owner string) bool {
-	if uploader == nil || uploader.Driver == nil || fileID == "" || strings.TrimSpace(owner) == "" {
-		return false
-	}
-	stored, err := uploader.Driver.ListStorageFiles(path)
-	if err == nil {
-		if _, exists := stored[fileID]; exists {
-			return true
-		}
-	}
-	temporary, scoped := uploader.Driver.(interface {
-		ListTempFilesForOwner(string, string) (map[string]*files.FileReadData, error)
-	})
-	if !scoped {
-		return false
-	}
-	tempFiles, err := temporary.ListTempFilesForOwner(path, owner)
-	if err != nil {
-		return false
-	}
-	_, exists := tempFiles[fileID]
-	return exists
-}
-
-func fileReferenceInStorage(uploader *fields.FileUploadConcrete, fileID, path string) bool {
+// fileReferenceInStorage reports whether fileID is a stored file of the field
+// at path.
+func fileReferenceInStorage(ctx context.Context, uploader *fields.FileUploadConcrete, fileID, path string) bool {
 	if uploader == nil || uploader.Driver == nil || fileID == "" {
 		return false
 	}
-	stored, err := uploader.Driver.ListStorageFiles(path)
-	if err != nil {
-		return false
-	}
-	_, exists := stored[fileID]
-	return exists
+	stored, err := uploader.Driver.StatStorageFile(ctx, fileID, path)
+	return err == nil && stored != nil
 }
 
 // recordReferencesFile reports whether any field of the request's record
@@ -1052,7 +1024,7 @@ func recordReferencesFile(ctx *ctxform.Erased, fileID string) bool {
 	if err != nil || record == nil {
 		return true
 	}
-	values, err := parseModelToValues(record)
+	values, err := parseModelToValues(appLocation(ctx), record)
 	if err != nil {
 		return true
 	}
@@ -1074,7 +1046,7 @@ func fileReferenceOwnedByRecord(ctx *ctxform.Erased, path, fileID string) bool {
 	if err != nil || record == nil {
 		return false
 	}
-	values, err := parseModelToValues(record)
+	values, err := parseModelToValues(appLocation(ctx), record)
 	if err != nil {
 		return false
 	}
@@ -1137,11 +1109,11 @@ func prepareCompleteSubmission(definition *anyFormDefinition, ctx *ctxform.Erase
 		return nil, formstate.NewFailure(formstate.FailureInvalid)
 	}
 	if !meta.IsEmpty() || meta.Version != 0 {
-		if err := meta.Validate(configuredFormStateLimits()); err != nil {
+		if err := meta.Validate(erasedConfig(ctx).FormStateLimits); err != nil {
 			return nil, formstate.NewFailure(formstate.FailureInvalid)
 		}
 	}
-	changed, err := applyCompleteSubmission(state, values, meta, diagnostics...)
+	changed, err := applyCompleteSubmission(erasedConfig(ctx).FormStateLimits, state, values, meta, diagnostics...)
 	if err != nil {
 		return nil, err
 	}
@@ -1610,7 +1582,7 @@ func (flm *formLifecycle) setRepeaterStateMetadata(result *field.FormResolutionR
 			if !hasStored || index >= stored.Len() {
 				break
 			}
-			origin := formstate.RecordOrigin{Index: index, KeyFingerprint: rowKeyFingerprint(stored.Index(index))}
+			origin := formstate.RecordOrigin{Index: index, KeyFingerprint: rowKeyFingerprint(flm.rowKeySecret(), stored.Index(index))}
 			if err := flm.State.SetItemOrigin(itemID, origin); err != nil {
 				return formstate.NewFailure(formstate.FailureConfiguration)
 			}
@@ -1650,7 +1622,7 @@ func attachFormState(ctx *ctxform.Erased, v *formHandle, lifecycle *formLifecycl
 			markValidationResponse(ctx)
 		}
 	}
-	if config.Config == nil || config.Config.AppEncryptionKey == "" {
+	if erasedConfig(ctx).AppEncryptionKey == "" {
 		return nil, formstate.NewFailure(formstate.FailureConfiguration)
 	}
 	formID, routeFamily := stateFormIdentity(v)

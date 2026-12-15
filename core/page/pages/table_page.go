@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
@@ -75,21 +76,15 @@ func (fp *TablePage[T]) RegisterRoutes(mux wrapper.IMux) {
 	fp.TableResolvable.RegisterRoutes(scopedMux)
 }
 
-// CanAccess guards the page and its routes: a request fn refuses is denied.
-// fn takes the page context every other page's CanAccess takes, so one check
-// can guard a table page and a form page alike.
-func (fp *TablePage[T]) CanAccess(fn func(ctx *ctxpanel.PanelPage) bool) *TablePage[T] {
-	fp.AuthMiddleware(func(next http.Handler) http.Handler {
-		return http.HandlerFunc(
-			func(w http.ResponseWriter, r *http.Request) {
-				if fn(ctxpanel.NewPanelPageContext(r, w)) {
-					next.ServeHTTP(w, r)
-					return
-				}
-				denyPageAccess(w, r)
-			},
-		)
-	})
+// Authorize guards the page and its routes: a request fn denies is answered
+// with the denial, 403 unless it says otherwise (auth.DenyAsNotFound,
+// auth.DenyWithStatus), and with its message. fn takes the page context
+// every other page's Authorize takes, so one check can guard a table page
+// and a form page alike. Each call adds a check.
+// A check that returns an error fails the request: it is answered with the
+// error, and never let through.
+func (fp *TablePage[T]) Authorize(fn func(ctx *ctxpanel.PanelPage) (auth.Response, error)) *TablePage[T] {
+	fp.AuthMiddleware(pageAccess(panelPageContext, authorizeCheck(fn)))
 	return fp
 }
 

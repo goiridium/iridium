@@ -31,11 +31,27 @@ func TestParseEnvReadsTheEnvironmentNames(t *testing.T) {
 			t.Errorf("ParseEnv(%q) = %v, %v; want %v, true", name, got, ok, want)
 		}
 	}
-	if got, ok := config.ParseEnv("staging"); got != config.EnvProduction || ok {
-		t.Errorf("ParseEnv(\"staging\") = %v, %v; want production, false", got, ok)
+	if got, ok := config.ParseEnv("qa"); got != config.EnvProduction || ok {
+		t.Errorf("ParseEnv(\"qa\") = %v, %v; want production, false", got, ok)
 	}
 	if !(&config.IridiumConfig{AppEnv: config.EnvTest}).IsDevelopment() || (&config.IridiumConfig{}).IsDevelopment() {
 		t.Error("EnvTest should relax the defaults and an unset AppEnv should not")
+	}
+}
+
+// An app sharing its environment with another framework read Laravel's
+// "testing" and "staging" as unknown names: production settings in its
+// tests, and a staging deployment it couldn't tell from production. They are
+// EnvTest and EnvStaging, which keeps the production defaults.
+func TestParseEnvReadsOtherFrameworksNames(t *testing.T) {
+	for name, want := range map[string]config.Env{"testing": config.EnvTest, "Staging": config.EnvStaging, "stage": config.EnvStaging} {
+		if got, ok := config.ParseEnv(name); got != want || !ok {
+			t.Errorf("ParseEnv(%q) = %v, %v; want %v, true", name, got, ok, want)
+		}
+	}
+	staging := &config.IridiumConfig{AppEnv: config.EnvStaging}
+	if staging.IsDevelopment() || !staging.IsProduction() || staging.AppEnv.String() != "staging" {
+		t.Errorf("EnvStaging: development %v, name %q; want production settings, named staging", staging.IsDevelopment(), staging.AppEnv)
 	}
 }
 

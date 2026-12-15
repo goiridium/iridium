@@ -42,7 +42,7 @@ func (rg *FieldSetResolvable[T]) Label(value string) *FieldSetResolvable[T] {
 	return rg
 }
 
-func (rg *FieldSetResolvable[T]) LabelFn(value func(ctx *ctxform.Field[T]) string) *FieldSetResolvable[T] {
+func (rg *FieldSetResolvable[T]) LabelFn(value func(ctx *ctxform.Field[T]) (string, error)) *FieldSetResolvable[T] {
 	tools.SetFieldValue(&rg.LabelStr, value)
 	return rg
 }
@@ -52,7 +52,7 @@ func (rg *FieldSetResolvable[T]) HideBorder(on ...bool) *FieldSetResolvable[T] {
 	return rg
 }
 
-func (rg *FieldSetResolvable[T]) HideBorderFn(fn func(ctx *ctxform.Field[T]) bool) *FieldSetResolvable[T] {
+func (rg *FieldSetResolvable[T]) HideBorderFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *FieldSetResolvable[T] {
 	tools.SetFieldValue(&rg.BorderHiddenBool, fn)
 	return rg
 }
@@ -75,10 +75,8 @@ func (rg *FieldSetResolvable[T]) SchemaColumnsFixed(columns int) *FieldSetResolv
 }
 
 // SchemaColumnsFixedFn is a callback wrapper for SchemaColumnsFixed
-func (rg *FieldSetResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxform.Field[T]) int) *FieldSetResolvable[T] {
-	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxform.Field[T]) map[string]int {
-		return fieldutil.ColumnSpanFixed(spans(ctx))
-	})
+func (rg *FieldSetResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxform.Field[T]) (int, error)) *FieldSetResolvable[T] {
+	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, tools.MapFn(spans, fieldutil.ColumnSpanFixed))
 	return rg
 }
 
@@ -90,7 +88,7 @@ func (rg *FieldSetResolvable[T]) SchemaColumns(spans map[string]int) *FieldSetRe
 }
 
 // SchemaColumnsFn is a callback wrapper for SchemaColumns
-func (rg *FieldSetResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxform.Field[T]) map[string]int) *FieldSetResolvable[T] {
+func (rg *FieldSetResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxform.Field[T]) (map[string]int, error)) *FieldSetResolvable[T] {
 	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, spans)
 	return rg
 }
@@ -104,10 +102,8 @@ func (rg *FieldSetResolvable[T]) ColumnSpanFixed(columns int) *FieldSetResolvabl
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (rg *FieldSetResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) int) *FieldSetResolvable[T] {
-	tools.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxform.Field[T]) map[string]int {
-		return fieldutil.ColumnSpanFixed(spans(ctx))
-	})
+func (rg *FieldSetResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) (int, error)) *FieldSetResolvable[T] {
+	tools.SetFieldValue(&rg.ColumnSpanMap, tools.MapFn(spans, fieldutil.ColumnSpanFixed))
 	return rg
 }
 
@@ -120,7 +116,7 @@ func (rg *FieldSetResolvable[T]) ColumnSpan(spans map[string]int) *FieldSetResol
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (rg *FieldSetResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) map[string]int) *FieldSetResolvable[T] {
+func (rg *FieldSetResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) (map[string]int, error)) *FieldSetResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, spans)
 	return rg
 }
@@ -138,7 +134,7 @@ func (rg *FieldSetResolvable[T]) ColumnSpanFull(on ...bool) *FieldSetResolvable[
 
 // ColumnSpanFullFn is a callback wrapper for ColumnSpanFull: the layout spans the whole grid when it returns true, and
 // one column otherwise.
-func (rg *FieldSetResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) bool) *FieldSetResolvable[T] {
+func (rg *FieldSetResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) (bool, error)) *FieldSetResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, fieldutil.ColumnSpanFullWhen(full))
 	return rg
 }
@@ -154,7 +150,7 @@ func (rg *FieldSetResolvable[T]) Attributes(attributes templ.Attributes) *FieldS
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *FieldSetResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) templ.Attributes) *FieldSetResolvable[T] {
+func (rg *FieldSetResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) (templ.Attributes, error)) *FieldSetResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }
@@ -166,7 +162,7 @@ func (ir *FieldSetResolvable[T]) Hidden(on ...bool) *FieldSetResolvable[T] {
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *FieldSetResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) bool) *FieldSetResolvable[T] {
+func (ir *FieldSetResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) (bool, error)) *FieldSetResolvable[T] {
 	tools.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
@@ -178,10 +174,8 @@ func (ir *FieldSetResolvable[T]) Visible(on ...bool) *FieldSetResolvable[T] {
 }
 
 // VisibleFn is a callback wrapper for Visible
-func (ir *FieldSetResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) bool) *FieldSetResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxform.Field[T]) bool {
-		return !value(ctx)
-	})
+func (ir *FieldSetResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) (bool, error)) *FieldSetResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, tools.NotFn(value))
 	return ir
 }
 
@@ -195,7 +189,7 @@ func (ir *FieldSetResolvable[T]) Disabled(on ...bool) *FieldSetResolvable[T] {
 
 // DisabledFn is a callback wrapper for Disabled, resolving the disabled state
 // per request. When it resolves true, all descendant components are disabled.
-func (ir *FieldSetResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) bool) *FieldSetResolvable[T] {
+func (ir *FieldSetResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) (bool, error)) *FieldSetResolvable[T] {
 	tools.SetFieldValue(&ir.DisabledBool, value)
 	return ir
 }

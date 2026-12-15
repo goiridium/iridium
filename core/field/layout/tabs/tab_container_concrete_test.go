@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/logger"
 )
 
 func testTab(id string, disabled bool) *TabConcrete {
@@ -85,9 +85,9 @@ func TestTabContainerSkipsHiddenTabs(t *testing.T) {
 // stale key) asserted, and then dereferenced the missing tab: a panic in
 // development and a nil-pointer panic in production.
 func TestTabContainerFallsBackWhenDefaultTabDoesNotExist(t *testing.T) {
-	previous := config.Config.EnableInternalAsserts
-	config.Config.EnableInternalAsserts = true
-	t.Cleanup(func() { config.Config.EnableInternalAsserts = previous })
+	previous := logger.Asserts()
+	logger.SetAsserts(true)
+	t.Cleanup(func() { logger.SetAsserts(previous) })
 
 	container := containerOf("removed", testTab("general", false), testTab("other", false))
 	if got := container.GetDefaultTabKey(); got != "general" {

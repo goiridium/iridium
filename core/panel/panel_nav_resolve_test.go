@@ -1,6 +1,7 @@
 package panel_test
 
 import (
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -27,7 +28,7 @@ func navLocks(t *testing.T, p *panel.Panel) map[string]bool {
 	return byName
 }
 
-// TestPanelResolveLeavesDeniedPagesOut exercises the full wiring: CanAccess
+// TestPanelResolveLeavesDeniedPagesOut exercises the full wiring: Authorize
 // predicates are evaluated during Panel.Resolve and a denied page leaves the
 // sidebar, unless it asks to be shown greyed out (NavShowDenied).
 // Denied pages used to stay in every user's sidebar, greyed out.
@@ -36,9 +37,9 @@ func TestPanelResolveLeavesDeniedPagesOut(t *testing.T) {
 	deny := func(*ctxpanel.PanelPage) bool { return false }
 
 	allowed := pages.NewCustomPanelPage("Allowed", "/allowed").
-		CanAccess(func(*ctxpanel.PanelPage) bool { return true })
-	denied := pages.NewCustomPanelPage("Denied", "/denied").CanAccess(deny)
-	shown := pages.NewCustomPanelPage("Shown", "/shown").CanAccess(deny).NavShowDenied()
+		Authorize(auth.AllowWhen(func(*ctxpanel.PanelPage) bool { return true }))
+	denied := pages.NewCustomPanelPage("Denied", "/denied").Authorize(auth.AllowWhen(deny))
+	shown := pages.NewCustomPanelPage("Shown", "/shown").Authorize(auth.AllowWhen(deny)).NavShowDenied()
 	hidden := pages.NewCustomPanelPage("Hidden", "/hidden").NavHidden()
 
 	byName := navLocks(t, panel.New(http.NewServeMux()).PanelItems(allowed, denied, shown, hidden))
@@ -54,9 +55,9 @@ func TestPanelShowDeniedNavigationGreysOutDeniedPages(t *testing.T) {
 
 	allowed := pages.NewCustomPanelPage("Allowed", "/allowed")
 	denied := pages.NewCustomPanelPage("Denied", "/denied").
-		CanAccess(func(*ctxpanel.PanelPage) bool { return false })
+		Authorize(auth.AllowWhen(func(*ctxpanel.PanelPage) bool { return false }))
 	hidden := pages.NewCustomPanelPage("Hidden", "/hidden").
-		CanAccess(func(*ctxpanel.PanelPage) bool { return false }).
+		Authorize(auth.AllowWhen(func(*ctxpanel.PanelPage) bool { return false })).
 		NavHidden()
 
 	byName := navLocks(t, panel.New(http.NewServeMux()).NavShowDenied().PanelItems(allowed, denied, hidden))

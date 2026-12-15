@@ -6,7 +6,10 @@ import (
 	"sync"
 
 	"github.com/goiridium/iridium/core/action/traits"
+	"github.com/goiridium/iridium/core/callbackerr"
 	"github.com/goiridium/iridium/core/logger"
+	coreNet "github.com/goiridium/iridium/core/net"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -45,11 +48,19 @@ type hiddenForRequest interface {
 }
 
 // refuseHidden answers a request to a widget that is hidden for it the way a
-// failed action Can check does.
+// failed action Authorize check does, and one for which a callback deciding that
+// (a HiddenFn) failed with the callback's error.
 func refuseHidden(w hiddenForRequest) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
-			if w.HiddenFor(rw, r) {
+			r = callbackerr.Request(r)
+			hidden := w.HiddenFor(rw, r)
+			if err := callbackerr.Err(r.Context()); err != nil {
+				report.Failed(r, "widget", err)
+				i18n.Error(r.Context(), rw, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
+				return
+			}
+			if hidden {
 				i18n.Error(r.Context(), rw, "errors.forbidden", http.StatusForbidden)
 				return
 			}

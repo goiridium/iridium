@@ -11,6 +11,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxnotification"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
@@ -117,6 +118,11 @@ func resolveActions(ctx ctxbase.CustomContext, invocations []ActionInvocation, n
 			continue
 		}
 		result = append(result, concrete)
+	}
+	// A button callback that failed (a HiddenFn) fails the request and left
+	// zero values: none of the buttons is shown, as one may be hidden.
+	if tools.CallbackSkipped(ctx) {
+		return nil
 	}
 	return result
 }

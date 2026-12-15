@@ -43,10 +43,20 @@ func TestNewBroker_Defaults(t *testing.T) {
 	}
 }
 
-func TestNewBroker_SetsGlobalBroker(t *testing.T) {
+// A broker's loop ran for as long as the process did, after its server had
+// shut down: it ends with the broker now.
+func TestCloseEndsTheBrokersLoop(t *testing.T) {
 	b := NewBroker()
-	if GlobalBroker != b {
-		t.Error("NewBroker should assign GlobalBroker")
+	ended := make(chan struct{})
+	go func() {
+		b.listen()
+		close(ended)
+	}()
+	b.Close()
+	select {
+	case <-ended:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the broker's loop still runs after Close")
 	}
 }
 
@@ -75,7 +85,7 @@ func startedBroker(t *testing.T) *Broker {
 }
 
 // addFakeClient registers a channel as a client and returns it.
-func addFakeClient(b *Broker, userID uint, sessionID string) chan string {
+func addFakeClient(b *Broker, userID string, sessionID string) chan string {
 	ch := make(chan string, ClientMessageBufferSize)
 	b.NewClients <- clientConnection{
 		Channel:   ch,
@@ -98,8 +108,8 @@ func removeFakeClient(b *Broker, ch chan string) {
 func TestBroadcast_SendsToAllClients(t *testing.T) {
 	b := startedBroker(t)
 
-	ch1 := addFakeClient(b, 1, "s1")
-	ch2 := addFakeClient(b, 2, "s2")
+	ch1 := addFakeClient(b, "1", "s1")
+	ch2 := addFakeClient(b, "2", "s2")
 	defer removeFakeClient(b, ch1)
 	defer removeFakeClient(b, ch2)
 
@@ -144,8 +154,8 @@ func TestBroadcast_EmptyClients_NoBlock(t *testing.T) {
 func TestSendToSession_DeliverToMatchingSession(t *testing.T) {
 	b := startedBroker(t)
 
-	target := addFakeClient(b, 0, "session-abc")
-	other := addFakeClient(b, 0, "session-xyz")
+	target := addFakeClient(b, "", "session-abc")
+	other := addFakeClient(b, "", "session-xyz")
 	defer removeFakeClient(b, target)
 	defer removeFakeClient(b, other)
 
@@ -162,7 +172,7 @@ func TestSendToSession_DeliverToMatchingSession(t *testing.T) {
 
 func TestSendToSession_EmptySessionID_Noop(t *testing.T) {
 	b := startedBroker(t)
-	ch := addFakeClient(b, 0, "")
+	ch := addFakeClient(b, "", "")
 	defer removeFakeClient(b, ch)
 
 	// Empty session id should be a no-op (function returns early)
@@ -181,12 +191,12 @@ func TestSendToSession_EmptySessionID_Noop(t *testing.T) {
 func TestSendToUser_DeliverToMatchingUser(t *testing.T) {
 	b := startedBroker(t)
 
-	target := addFakeClient(b, 42, "")
-	other := addFakeClient(b, 99, "")
+	target := addFakeClient(b, "42", "")
+	other := addFakeClient(b, "99", "")
 	defer removeFakeClient(b, target)
 	defer removeFakeClient(b, other)
 
-	b.SendToUser(42, "user-event", "payload")
+	b.SendToUser("42", "user-event", "payload")
 	time.Sleep(20 * time.Millisecond)
 
 	if _, ok := drainWithTimeout(target, 100*time.Millisecond); !ok {
@@ -199,10 +209,10 @@ func TestSendToUser_DeliverToMatchingUser(t *testing.T) {
 
 func TestSendToUser_ZeroUserID_Noop(t *testing.T) {
 	b := startedBroker(t)
-	ch := addFakeClient(b, 0, "")
+	ch := addFakeClient(b, "", "")
 	defer removeFakeClient(b, ch)
 
-	b.SendToUser(0, "event", nil)
+	b.SendToUser("0", "event", nil)
 	time.Sleep(20 * time.Millisecond)
 
 	if msg, ok := drainWithTimeout(ch, 50*time.Millisecond); ok {
@@ -217,7 +227,7 @@ func TestSendToUser_ZeroUserID_Noop(t *testing.T) {
 func TestUpdateByFEID_BroadcastsSyncEvent(t *testing.T) {
 	b := startedBroker(t)
 
-	ch := addFakeClient(b, 0, "sess")
+	ch := addFakeClient(b, "", "sess")
 	defer removeFakeClient(b, ch)
 
 	feID := "iridium-abc123"
@@ -241,7 +251,7 @@ func TestUpdateByFEID_BroadcastsSyncEvent(t *testing.T) {
 func TestBroadcastEventByFEIDPrefix(t *testing.T) {
 	b := startedBroker(t)
 
-	ch := addFakeClient(b, 0, "sess")
+	ch := addFakeClient(b, "", "sess")
 	defer removeFakeClient(b, ch)
 
 	b.BroadcastEventByFEIDPrefix("events-", "invalidate-selection", map[string]string{"id": "42"})
@@ -271,7 +281,7 @@ func TestBroadcastEventByFEIDPrefix(t *testing.T) {
 func TestRecordChangedBroadcastsAdvisoryFormEvent(t *testing.T) {
 	b := startedBroker(t)
 
-	ch := addFakeClient(b, 0, "sess")
+	ch := addFakeClient(b, "", "sess")
 	defer removeFakeClient(b, ch)
 
 	b.RecordChanged("customer-form", "42")
@@ -306,7 +316,7 @@ func TestRecordChangedBroadcastsAdvisoryFormEvent(t *testing.T) {
 func TestRecordChangedFromFormIncludesSanitizedOrigin(t *testing.T) {
 	b := startedBroker(t)
 
-	ch := addFakeClient(b, 0, "sess")
+	ch := addFakeClient(b, "", "sess")
 	defer removeFakeClient(b, ch)
 
 	b.RecordChangedFromForm("customer-form", "42", "instance<script>")
@@ -328,7 +338,7 @@ func TestRecordChangedFromFormIncludesSanitizedOrigin(t *testing.T) {
 func TestRecordInvalidFromFormIncludesSanitizedOrigin(t *testing.T) {
 	b := startedBroker(t)
 
-	ch := addFakeClient(b, 0, "sess")
+	ch := addFakeClient(b, "", "sess")
 	defer removeFakeClient(b, ch)
 
 	b.RecordInvalidFromForm(fakeAdvisorySource{recordID: "42", instanceID: "instance<script>"}, "customer-form", RecordAdvisory{Url: "/customers/42"})
@@ -356,7 +366,7 @@ func TestRecordInvalidFromFormIncludesSanitizedOrigin(t *testing.T) {
 func TestRecordDeletedBroadcastsAdvisoryFormEvent(t *testing.T) {
 	b := startedBroker(t)
 
-	ch := addFakeClient(b, 0, "sess")
+	ch := addFakeClient(b, "", "sess")
 	defer removeFakeClient(b, ch)
 
 	b.RecordDeleted("customer-form", "42")
@@ -388,7 +398,7 @@ func TestRecordDeletedBroadcastsAdvisoryFormEvent(t *testing.T) {
 func TestRecordInvalidBroadcastsAdvisoryFormEvent(t *testing.T) {
 	b := startedBroker(t)
 
-	ch := addFakeClient(b, 0, "sess")
+	ch := addFakeClient(b, "", "sess")
 	defer removeFakeClient(b, ch)
 
 	b.RecordInvalid("customer-form", "42", RecordAdvisory{Url: "/customers/42"})
@@ -426,7 +436,7 @@ func TestRecordInvalidBroadcastsAdvisoryFormEvent(t *testing.T) {
 func TestRecordInvalidOmitsEmptyRedirectURL(t *testing.T) {
 	b := startedBroker(t)
 
-	ch := addFakeClient(b, 0, "sess")
+	ch := addFakeClient(b, "", "sess")
 	defer removeFakeClient(b, ch)
 
 	b.RecordInvalid("customer-form", "42")
@@ -448,7 +458,7 @@ func TestRecordInvalidOmitsEmptyRedirectURL(t *testing.T) {
 func TestRecordAdvisoryCarriesTitleAndMessage(t *testing.T) {
 	b := startedBroker(t)
 
-	ch := addFakeClient(b, 0, "sess")
+	ch := addFakeClient(b, "", "sess")
 	defer removeFakeClient(b, ch)
 
 	b.RecordChanged("customer-form", "42", RecordAdvisory{
@@ -473,7 +483,7 @@ func TestRecordAdvisoryCarriesTitleAndMessage(t *testing.T) {
 func TestRecordAdvisoryOmitsEmptyTitleAndMessage(t *testing.T) {
 	b := startedBroker(t)
 
-	ch := addFakeClient(b, 0, "sess")
+	ch := addFakeClient(b, "", "sess")
 	defer removeFakeClient(b, ch)
 
 	b.RecordChanged("customer-form", "42")
@@ -520,7 +530,7 @@ func TestMassRecordEventsBroadcastWithoutARecordID(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			b := startedBroker(t)
-			ch := addFakeClient(b, 0, "sess")
+			ch := addFakeClient(b, "", "sess")
 			defer removeFakeClient(b, ch)
 
 			test.broadcast(b)
@@ -621,7 +631,7 @@ func TestRecordEventsSupportFEIDPrefixes(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			b := startedBroker(t)
-			ch := addFakeClient(b, 0, "sess")
+			ch := addFakeClient(b, "", "sess")
 			defer removeFakeClient(b, ch)
 
 			test.broadcast(b)

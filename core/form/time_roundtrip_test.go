@@ -10,13 +10,13 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/config"
 	irdriver "github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/wrapper"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -61,7 +61,7 @@ func scheduleStores(t *testing.T, stored scheduleModel) map[string]scheduleStore
 	}
 	return map[string]scheduleStore{
 		"slice driver": {driver: slice, read: func() scheduleModel { return rows[0] }},
-		"GORM driver with SQLite": {driver: gormdriver.NewWithDB[scheduleModel](db), read: func() scheduleModel {
+		"GORM driver with SQLite": {driver: gormdriver.New[scheduleModel](db), read: func() scheduleModel {
 			var row scheduleModel
 			if err := db.First(&row, 1).Error; err != nil {
 				t.Fatal(err)
@@ -89,9 +89,9 @@ func saveSchedule(t *testing.T, d irdriver.IDriver[scheduleModel], schema []fiel
 	t.Helper()
 	// configureStatefulForms starts from a new config: keep the app zone the
 	// test pinned.
-	zone := config.Config.TimeZone
+	zone := apptest.Config().TimeZone
 	configureStatefulForms(t)
-	config.Config.TimeZone = zone
+	apptest.Config().TimeZone = zone
 	batch.RegisterUserType[scheduleModel]()
 	viewdefaults.RegisterDefaultViews()
 	definition := form.New[scheduleModel](d).ID("schedule").Operation("edit").Schema(schema...)
@@ -129,9 +129,9 @@ func pinAppZone(t *testing.T, name string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	original := config.Config.TimeZone
-	config.Config.TimeZone = location
-	t.Cleanup(func() { config.Config.TimeZone = original })
+	original := apptest.Config().TimeZone
+	apptest.Config().TimeZone = location
+	t.Cleanup(func() { apptest.Config().TimeZone = original })
 }
 
 // A time-only value was stored on 0001-01-01, so midnight in UTC was the

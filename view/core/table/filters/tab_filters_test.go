@@ -11,6 +11,7 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	corefilter "github.com/goiridium/iridium/core/table/filters"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 func TestTabFilterOmitsContainerWithoutRenderableTabs(t *testing.T) {
@@ -28,9 +29,9 @@ func TestTabFilterOmitsContainerWithoutRenderableTabs(t *testing.T) {
 }
 
 func TestTabFilterStampsOptionHTMXAttributesInCSPMode(t *testing.T) {
-	previousConfig := config.Config
-	config.Config = &config.IridiumConfig{CSPMode: true}
-	t.Cleanup(func() { config.Config = previousConfig })
+	previousConfig := apptest.Config()
+	apptest.SetConfig(&config.IridiumConfig{CSPMode: true})
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 
 	tabs := collections.NewOrderedMapFromPairs([]collections.Pair[string, string]{
 		{Key: "active", Value: "Active"},

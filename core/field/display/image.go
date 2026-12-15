@@ -19,8 +19,8 @@ import (
 // data: URLs only; serve other images through the app.
 type ImageResolvable[T core.Model] struct {
 	base[T]
-	url      func(value string, ctx *ctxform.Field[T]) string
-	alt      func(value string, ctx *ctxform.Field[T]) string
+	url      func(value string, ctx *ctxform.Field[T]) (string, error)
+	alt      func(value string, ctx *ctxform.Field[T]) (string, error)
 	size     tools.Resolvable[*ctxform.Field[T], string]
 	circular tools.Resolvable[*ctxform.Field[T], bool]
 }
@@ -34,7 +34,7 @@ func NewImage[T core.Model](name string) *ImageResolvable[T] {
 // Resolve resolves the field; its images are rendered through the
 // DisplayImage view.
 func (d *ImageResolvable[T]) Resolve(ctx *ctxform.Field[T]) field.IField {
-	return d.resolve(ctx, func(f Field, ctx *ctxform.Field[T]) templ.Component {
+	return d.resolve(ctx, func(f Field, ctx *ctxform.Field[T]) (templ.Component, error) {
 		size := d.size.Get(ctx)
 		if size == "" {
 			size = "md"
@@ -48,22 +48,30 @@ func (d *ImageResolvable[T]) Resolve(ctx *ctxform.Field[T]) field.IField {
 		for _, value := range f.Values {
 			image := Image{Src: value.Raw, Alt: value.Text}
 			if d.url != nil {
-				image.Src = d.url(value.Raw, ctx)
+				src, err := valueFn(ctx, "URLFn", d.url, value.Raw)
+				if err != nil {
+					return nil, err
+				}
+				image.Src = src
 			}
 			if d.alt != nil {
-				image.Alt = d.alt(value.Raw, ctx)
+				alt, err := valueFn(ctx, "AltFn", d.alt, value.Raw)
+				if err != nil {
+					return nil, err
+				}
+				image.Alt = alt
 			}
 			if image.Src != "" {
 				concrete.Images = append(concrete.Images, image)
 			}
 		}
-		return concrete.Component()
+		return concrete.Component(), nil
 	})
 }
 
 // URLFn turns each value into its image's address; an empty address shows
 // no image for that value.
-func (d *ImageResolvable[T]) URLFn(url func(value string, ctx *ctxform.Field[T]) string) *ImageResolvable[T] {
+func (d *ImageResolvable[T]) URLFn(url func(value string, ctx *ctxform.Field[T]) (string, error)) *ImageResolvable[T] {
 	d.url = url
 	return d
 }
@@ -71,12 +79,12 @@ func (d *ImageResolvable[T]) URLFn(url func(value string, ctx *ctxform.Field[T])
 // Alt sets every image's alternative text. Without it, an image's
 // alternative text is its value's text (see Format).
 func (d *ImageResolvable[T]) Alt(alt string) *ImageResolvable[T] {
-	d.alt = func(string, *ctxform.Field[T]) string { return alt }
+	d.alt = func(string, *ctxform.Field[T]) (string, error) { return alt, nil }
 	return d
 }
 
 // AltFn sets each image's alternative text from its value.
-func (d *ImageResolvable[T]) AltFn(alt func(value string, ctx *ctxform.Field[T]) string) *ImageResolvable[T] {
+func (d *ImageResolvable[T]) AltFn(alt func(value string, ctx *ctxform.Field[T]) (string, error)) *ImageResolvable[T] {
 	d.alt = alt
 	return d
 }
@@ -139,7 +147,7 @@ func (d *ImageResolvable[T]) Label(label string) *ImageResolvable[T] {
 }
 
 // LabelFn is the callback variant of Label.
-func (d *ImageResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) string) *ImageResolvable[T] {
+func (d *ImageResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) (string, error)) *ImageResolvable[T] {
 	d.custom.LabelFn(label)
 	return d
 }
@@ -151,7 +159,7 @@ func (d *ImageResolvable[T]) Tooltip(tip string) *ImageResolvable[T] {
 }
 
 // TooltipFn is the callback variant of Tooltip.
-func (d *ImageResolvable[T]) TooltipFn(tip func(ctx *ctxform.Field[T]) string) *ImageResolvable[T] {
+func (d *ImageResolvable[T]) TooltipFn(tip func(ctx *ctxform.Field[T]) (string, error)) *ImageResolvable[T] {
 	d.custom.TooltipFn(tip)
 	return d
 }
@@ -163,7 +171,7 @@ func (d *ImageResolvable[T]) Description(description string) *ImageResolvable[T]
 }
 
 // DescriptionFn is the callback variant of Description.
-func (d *ImageResolvable[T]) DescriptionFn(description func(ctx *ctxform.Field[T]) string) *ImageResolvable[T] {
+func (d *ImageResolvable[T]) DescriptionFn(description func(ctx *ctxform.Field[T]) (string, error)) *ImageResolvable[T] {
 	d.custom.DescriptionFn(description)
 	return d
 }
@@ -175,7 +183,7 @@ func (d *ImageResolvable[T]) Inline(on ...bool) *ImageResolvable[T] {
 }
 
 // InlineFn is the callback variant of Inline.
-func (d *ImageResolvable[T]) InlineFn(inline func(ctx *ctxform.Field[T]) bool) *ImageResolvable[T] {
+func (d *ImageResolvable[T]) InlineFn(inline func(ctx *ctxform.Field[T]) (bool, error)) *ImageResolvable[T] {
 	d.custom.InlineFn(inline)
 	return d
 }
@@ -187,7 +195,7 @@ func (d *ImageResolvable[T]) Hidden(on ...bool) *ImageResolvable[T] {
 }
 
 // HiddenFn is the callback variant of Hidden.
-func (d *ImageResolvable[T]) HiddenFn(hidden func(ctx *ctxform.Field[T]) bool) *ImageResolvable[T] {
+func (d *ImageResolvable[T]) HiddenFn(hidden func(ctx *ctxform.Field[T]) (bool, error)) *ImageResolvable[T] {
 	d.custom.HiddenFn(hidden)
 	return d
 }
@@ -199,7 +207,7 @@ func (d *ImageResolvable[T]) Visible(on ...bool) *ImageResolvable[T] {
 }
 
 // VisibleFn is the callback variant of Visible.
-func (d *ImageResolvable[T]) VisibleFn(visible func(ctx *ctxform.Field[T]) bool) *ImageResolvable[T] {
+func (d *ImageResolvable[T]) VisibleFn(visible func(ctx *ctxform.Field[T]) (bool, error)) *ImageResolvable[T] {
 	d.custom.VisibleFn(visible)
 	return d
 }
@@ -212,7 +220,7 @@ func (d *ImageResolvable[T]) ColumnSpan(spans map[string]int) *ImageResolvable[T
 }
 
 // ColumnSpanFn is the callback variant of ColumnSpan.
-func (d *ImageResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) map[string]int) *ImageResolvable[T] {
+func (d *ImageResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) (map[string]int, error)) *ImageResolvable[T] {
 	d.custom.ColumnSpanFn(spans)
 	return d
 }
@@ -236,28 +244,30 @@ func (d *ImageResolvable[T]) Attributes(attributes templ.Attributes) *ImageResol
 }
 
 // AttributesFn is the callback variant of Attributes.
-func (d *ImageResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) templ.Attributes) *ImageResolvable[T] {
+func (d *ImageResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) (templ.Attributes, error)) *ImageResolvable[T] {
 	d.custom.AttributesFn(attributes)
 	return d
 }
 
 // StateFn sets the value the field shows in place of the record's: a computed
 // or related value. It runs when the field renders, not while a form saves.
-func (d *ImageResolvable[T]) StateFn(state func(ctx *ctxform.Field[T]) string) *ImageResolvable[T] {
-	d.state = func(ctx *ctxform.Field[T]) []string { return []string{state(ctx)} }
+func (d *ImageResolvable[T]) StateFn(state func(ctx *ctxform.Field[T]) (string, error)) *ImageResolvable[T] {
+	d.state = tools.MapFn(state, func(value string) []string { return []string{value} })
+	d.stateSetter = "StateFn"
 	return d
 }
 
 // StateArrFn is StateFn for several values, each shown on its own.
-func (d *ImageResolvable[T]) StateArrFn(state func(ctx *ctxform.Field[T]) []string) *ImageResolvable[T] {
+func (d *ImageResolvable[T]) StateArrFn(state func(ctx *ctxform.Field[T]) ([]string, error)) *ImageResolvable[T] {
 	d.state = state
+	d.stateSetter = "StateArrFn"
 	return d
 }
 
 // FormatFn turns each value into the text shown for it, such as a status
 // code into its name. Styles chosen from the value (a badge's variant, an
 // icon) still see the value itself.
-func (d *ImageResolvable[T]) FormatFn(format func(value string, ctx *ctxform.Field[T]) string) *ImageResolvable[T] {
+func (d *ImageResolvable[T]) FormatFn(format func(value string, ctx *ctxform.Field[T]) (string, error)) *ImageResolvable[T] {
 	d.format = format
 	return d
 }
@@ -270,7 +280,7 @@ func (d *ImageResolvable[T]) Placeholder(text string) *ImageResolvable[T] {
 }
 
 // PlaceholderFn is the callback variant of Placeholder.
-func (d *ImageResolvable[T]) PlaceholderFn(text func(ctx *ctxform.Field[T]) string) *ImageResolvable[T] {
+func (d *ImageResolvable[T]) PlaceholderFn(text func(ctx *ctxform.Field[T]) (string, error)) *ImageResolvable[T] {
 	tools.SetFieldValue(&d.placeholder, text)
 	return d
 }

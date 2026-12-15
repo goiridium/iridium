@@ -43,7 +43,7 @@ func (s *WizardStepResolvable[T]) Label(label string) *WizardStepResolvable[T] {
 }
 
 // LabelFn is the per-request variant of Label.
-func (s *WizardStepResolvable[T]) LabelFn(fn func(ctx *ctxform.Field[T]) string) *WizardStepResolvable[T] {
+func (s *WizardStepResolvable[T]) LabelFn(fn func(ctx *ctxform.Field[T]) (string, error)) *WizardStepResolvable[T] {
 	tools.SetFieldValue(&s.LabelStr, fn)
 	return s
 }
@@ -57,7 +57,7 @@ func (s *WizardStepResolvable[T]) Description(description string) *WizardStepRes
 }
 
 // DescriptionFn is the per-request variant of Description.
-func (s *WizardStepResolvable[T]) DescriptionFn(fn func(ctx *ctxform.Field[T]) string) *WizardStepResolvable[T] {
+func (s *WizardStepResolvable[T]) DescriptionFn(fn func(ctx *ctxform.Field[T]) (string, error)) *WizardStepResolvable[T] {
 	tools.SetFieldValue(&s.DescriptionStr, fn)
 	return s
 }
@@ -70,7 +70,7 @@ func (s *WizardStepResolvable[T]) Icon(i *icon.Icon) *WizardStepResolvable[T] {
 }
 
 // IconFn is the per-request variant of Icon.
-func (s *WizardStepResolvable[T]) IconFn(fn func(ctx *ctxform.Field[T]) *icon.Icon) *WizardStepResolvable[T] {
+func (s *WizardStepResolvable[T]) IconFn(fn func(ctx *ctxform.Field[T]) (*icon.Icon, error)) *WizardStepResolvable[T] {
 	tools.SetFieldValue(&s.IconObj, fn)
 	return s
 }
@@ -109,10 +109,8 @@ func (rg *WizardStepResolvable[T]) SchemaColumnsFixed(columns int) *WizardStepRe
 }
 
 // SchemaColumnsFixedFn is a callback wrapper for SchemaColumnsFixed
-func (rg *WizardStepResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxform.Field[T]) int) *WizardStepResolvable[T] {
-	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxform.Field[T]) map[string]int {
-		return fieldutil.ColumnSpanFixed(spans(ctx))
-	})
+func (rg *WizardStepResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxform.Field[T]) (int, error)) *WizardStepResolvable[T] {
+	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, tools.MapFn(spans, fieldutil.ColumnSpanFixed))
 	return rg
 }
 
@@ -124,7 +122,7 @@ func (rg *WizardStepResolvable[T]) SchemaColumns(spans map[string]int) *WizardSt
 }
 
 // SchemaColumnsFn is a callback wrapper for SchemaColumns
-func (rg *WizardStepResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxform.Field[T]) map[string]int) *WizardStepResolvable[T] {
+func (rg *WizardStepResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxform.Field[T]) (map[string]int, error)) *WizardStepResolvable[T] {
 	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, spans)
 	return rg
 }
@@ -138,10 +136,8 @@ func (rg *WizardStepResolvable[T]) ColumnSpanFixed(columns int) *WizardStepResol
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (rg *WizardStepResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) int) *WizardStepResolvable[T] {
-	tools.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxform.Field[T]) map[string]int {
-		return fieldutil.ColumnSpanFixed(spans(ctx))
-	})
+func (rg *WizardStepResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) (int, error)) *WizardStepResolvable[T] {
+	tools.SetFieldValue(&rg.ColumnSpanMap, tools.MapFn(spans, fieldutil.ColumnSpanFixed))
 	return rg
 }
 
@@ -154,7 +150,7 @@ func (rg *WizardStepResolvable[T]) ColumnSpan(spans map[string]int) *WizardStepR
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (rg *WizardStepResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) map[string]int) *WizardStepResolvable[T] {
+func (rg *WizardStepResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) (map[string]int, error)) *WizardStepResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, spans)
 	return rg
 }
@@ -172,7 +168,7 @@ func (rg *WizardStepResolvable[T]) ColumnSpanFull(on ...bool) *WizardStepResolva
 
 // ColumnSpanFullFn is a callback wrapper for ColumnSpanFull: the layout spans the whole grid when it returns true, and
 // one column otherwise.
-func (rg *WizardStepResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) bool) *WizardStepResolvable[T] {
+func (rg *WizardStepResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) (bool, error)) *WizardStepResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, fieldutil.ColumnSpanFullWhen(full))
 	return rg
 }
@@ -188,7 +184,7 @@ func (rg *WizardStepResolvable[T]) Attributes(attributes templ.Attributes) *Wiza
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *WizardStepResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) templ.Attributes) *WizardStepResolvable[T] {
+func (rg *WizardStepResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) (templ.Attributes, error)) *WizardStepResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }
@@ -200,7 +196,7 @@ func (ir *WizardStepResolvable[T]) Hidden(on ...bool) *WizardStepResolvable[T] {
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *WizardStepResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) bool) *WizardStepResolvable[T] {
+func (ir *WizardStepResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) (bool, error)) *WizardStepResolvable[T] {
 	tools.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
@@ -212,10 +208,8 @@ func (ir *WizardStepResolvable[T]) Visible(on ...bool) *WizardStepResolvable[T] 
 }
 
 // VisibleFn is a callback wrapper for Visible
-func (ir *WizardStepResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) bool) *WizardStepResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxform.Field[T]) bool {
-		return !value(ctx)
-	})
+func (ir *WizardStepResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) (bool, error)) *WizardStepResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, tools.NotFn(value))
 	return ir
 }
 
@@ -229,7 +223,7 @@ func (ir *WizardStepResolvable[T]) Disabled(on ...bool) *WizardStepResolvable[T]
 
 // DisabledFn is a callback wrapper for Disabled, resolving the disabled state
 // per request. When it resolves true, all descendant components are disabled.
-func (ir *WizardStepResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) bool) *WizardStepResolvable[T] {
+func (ir *WizardStepResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) (bool, error)) *WizardStepResolvable[T] {
 	tools.SetFieldValue(&ir.DisabledBool, value)
 	return ir
 }

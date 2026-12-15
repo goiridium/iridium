@@ -16,6 +16,7 @@ package display
 
 import (
 	stdcontext "context"
+	"errors"
 	"io"
 	"strings"
 
@@ -33,9 +34,11 @@ import (
 // custom field carrying the record's value through the form, and the
 // options that pick and format what is shown.
 type base[T core.Model] struct {
-	custom      *fields.CustomResolvable[T]
-	state       func(ctx *ctxform.Field[T]) []string
-	format      func(value string, ctx *ctxform.Field[T]) string
+	custom *fields.CustomResolvable[T]
+	state  func(ctx *ctxform.Field[T]) ([]string, error)
+	// stateSetter names the setter state was given to, for its error.
+	stateSetter string
+	format      func(value string, ctx *ctxform.Field[T]) (string, error)
 	placeholder tools.Resolvable[*ctxform.Field[T], string]
 	copyable    tools.Resolvable[*ctxform.Field[T], bool]
 }
@@ -52,7 +55,7 @@ func (b base[T]) copy() base[T] {
 // resolve resolves the field's custom field and renders it with view. The
 // values and view are worked out when the form renders, so State and
 // Format callbacks don't run while a form validates or saves.
-func (b *base[T]) resolve(ctx *ctxform.Field[T], view func(f Field, ctx *ctxform.Field[T]) templ.Component) field.IField {
+func (b *base[T]) resolve(ctx *ctxform.Field[T], view func(f Field, ctx *ctxform.Field[T]) (templ.Component, error)) field.IField {
 	resolved := b.custom.Resolve(ctx)
 	cc, ok := resolved.(*fields.CustomConcrete)
 	if !ok {
@@ -60,17 +63,38 @@ func (b *base[T]) resolve(ctx *ctxform.Field[T], view func(f Field, ctx *ctxform
 		return resolved
 	}
 	cc.TemplComponent = templ.ComponentFunc(func(renderCtx stdcontext.Context, w io.Writer) error {
-		return view(b.field(ctx, cc), ctx).Render(renderCtx, w)
+		// A callback that fails the request (callbackerr) stops the
+		// render, and the request answers with its error.
+		shown, err := b.field(ctx, cc)
+		if err != nil {
+			return err
+		}
+		comp, err := view(shown, ctx)
+		if err != nil {
+			return err
+		}
+		if tools.CallbackSkipped(ctx) {
+			return errSkipped
+		}
+		return comp.Render(renderCtx, w)
 	})
 	return cc
 }
 
 // field is the shared part of what the field's view renders: its label and
-// place, and its non-blank values with the text shown for each.
-func (b *base[T]) field(ctx *ctxform.Field[T], cc *fields.CustomConcrete) Field {
+// place, and its non-blank values with the text shown for each. It returns
+// the error of a State or Format callback that failed the request.
+func (b *base[T]) field(ctx *ctxform.Field[T], cc *fields.CustomConcrete) (Field, error) {
+	if tools.CallbackSkipped(ctx) {
+		return Field{}, errSkipped
+	}
 	raw := cc.GetValue()
 	if b.state != nil {
-		raw = b.state(ctx)
+		state, err := b.state(ctx)
+		if err != nil {
+			return Field{}, tools.CallbackFailed(ctx, b.stateSetter, err)
+		}
+		raw = state
 	}
 	values := make([]Value, 0, len(raw))
 	for _, value := range raw {
@@ -79,16 +103,39 @@ func (b *base[T]) field(ctx *ctxform.Field[T], cc *fields.CustomConcrete) Field 
 		}
 		text := value
 		if b.format != nil {
-			text = b.format(value, ctx)
+			formatted, err := b.format(value, ctx)
+			if err != nil {
+				return Field{}, tools.CallbackFailed(ctx, "FormatFn", err)
+			}
+			text = formatted
 		}
 		values = append(values, Value{Raw: value, Text: text})
 	}
-	return Field{
+	shown := Field{
 		BaseFormFieldConcrete: cc.BaseFormFieldConcrete,
 		Values:                values,
 		PlaceholderStr:        b.placeholder.Get(ctx),
 		CopyableBool:          b.copyable.Get(ctx),
 	}
+	if tools.CallbackSkipped(ctx) {
+		return Field{}, errSkipped
+	}
+	return shown, nil
+}
+
+// errSkipped stops the render of a display field once a callback has failed
+// the request: the request answers with that callback's error.
+var errSkipped = errors.New("display: a callback failed the request")
+
+// valueFn runs fn, the per-value callback given to setter (a badge's
+// ColorFn, say), for value. The error it returns fails the request
+// (callbackerr), and is returned to stop the render.
+func valueFn[T core.Model, V any](ctx *ctxform.Field[T], setter string, fn func(value string, ctx *ctxform.Field[T]) (V, error), value string) (V, error) {
+	result, err := fn(value, ctx)
+	if err != nil {
+		return result, tools.CallbackFailed(ctx, setter, err)
+	}
+	return result, nil
 }
 
 // Field is the part every display field's view shares: the field's label

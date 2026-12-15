@@ -1,10 +1,10 @@
 package notification
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"reflect"
-	"sync"
 	"time"
 
 	"github.com/goiridium/iridium/core/auth/user"
@@ -25,8 +25,8 @@ var (
 type PersistedModel interface {
 	GetNotificationID() string
 	SetNotificationID(string)
-	GetNotificationUserID() uint
-	SetNotificationUserID(uint)
+	GetNotificationUserID() string
+	SetNotificationUserID(string)
 	GetNotificationTitle() string
 	SetNotificationTitle(string)
 	GetNotificationDescription() string
@@ -45,7 +45,7 @@ type PersistedModel interface {
 // embed it in a model with their own fields and table name.
 type Record struct {
 	ID          string `gorm:"primaryKey;size:36"`
-	UserID      uint   `gorm:"index:idx_ir_notifications_user_created,priority:1;not null"`
+	UserID      string `gorm:"size:191;index:idx_ir_notifications_user_created,priority:1;not null"`
 	Title       string `gorm:"not null"`
 	Description string
 	Type        string             `gorm:"size:32;not null"`
@@ -62,8 +62,8 @@ type DatabaseNotification struct {
 
 func (r *Record) GetNotificationID() string                       { return r.ID }
 func (r *Record) SetNotificationID(value string)                  { r.ID = value }
-func (r *Record) GetNotificationUserID() uint                     { return r.UserID }
-func (r *Record) SetNotificationUserID(value uint)                { r.UserID = value }
+func (r *Record) GetNotificationUserID() string                   { return r.UserID }
+func (r *Record) SetNotificationUserID(value string)              { r.UserID = value }
 func (r *Record) GetNotificationTitle() string                    { return r.Title }
 func (r *Record) SetNotificationTitle(value string)               { r.Title = value }
 func (r *Record) GetNotificationDescription() string              { return r.Description }
@@ -79,32 +79,38 @@ func (r *Record) SetNotificationActions(value []ActionInvocation) { r.Actions = 
 
 // PersistedStore is deliberately smaller than driver.IDriver. Inbox queries
 // have ownership and read-state semantics that do not belong to table drivers.
+//
+// Every method takes the context of the request it runs for (the inbox's
+// routes, the bell) or of the code persisting a notification, so a store can
+// find its database there, as one in a transaction under test does, and stop
+// when the request ends.
 type PersistedStore[T PersistedModel] interface {
-	Create(record T) error
-	CreateMany(records []T) error
-	List(userID uint, limit int) ([]T, error)
-	Count(userID uint) (int64, error)
-	UnreadCount(userID uint) (int64, error)
-	MarkRead(userID uint, id string, readAt time.Time) error
-	MarkAllRead(userID uint, readAt time.Time) error
-	Delete(userID uint, id string) error
-	DeleteAll(userID uint) error
-	Get(userID uint, id string) (T, error)
+	Create(ctx context.Context, record T) error
+	CreateMany(ctx context.Context, records []T) error
+	List(ctx context.Context, userID string, limit int) ([]T, error)
+	Count(ctx context.Context, userID string) (int64, error)
+	UnreadCount(ctx context.Context, userID string) (int64, error)
+	MarkRead(ctx context.Context, userID string, id string, readAt time.Time) error
+	MarkAllRead(ctx context.Context, userID string, readAt time.Time) error
+	Delete(ctx context.Context, userID string, id string) error
+	DeleteAll(ctx context.Context, userID string) error
+	Get(ctx context.Context, userID string, id string) (T, error)
 }
 
 // PersistedCentre is the type-erased application service used by panels and
-// notification builders after a typed store has been registered at boot.
+// notification builders after a typed store has been registered at boot. Its
+// methods pass ctx on to the store.
 type PersistedCentre interface {
-	Persist(value *Notification, recipient user.IUser) error
-	PersistAll(value *Notification, recipients ...user.IUser) error
-	List(userID uint, limit int) ([]PersistedModel, error)
-	Count(userID uint) (int64, error)
-	UnreadCount(userID uint) (int64, error)
-	MarkRead(userID uint, id string) error
-	MarkAllRead(userID uint) error
-	Delete(userID uint, id string) error
-	DeleteAll(userID uint) error
-	Get(userID uint, id string) (PersistedModel, error)
+	Persist(ctx context.Context, value *Notification, recipient user.IUser) error
+	PersistAll(ctx context.Context, value *Notification, recipients ...user.IUser) error
+	List(ctx context.Context, userID string, limit int) ([]PersistedModel, error)
+	Count(ctx context.Context, userID string) (int64, error)
+	UnreadCount(ctx context.Context, userID string) (int64, error)
+	MarkRead(ctx context.Context, userID string, id string) error
+	MarkAllRead(ctx context.Context, userID string) error
+	Delete(ctx context.Context, userID string, id string) error
+	DeleteAll(ctx context.Context, userID string) error
+	Get(ctx context.Context, userID string, id string) (PersistedModel, error)
 }
 
 type persistedCentre[T PersistedModel] struct {
@@ -125,11 +131,11 @@ func NewPersistedCentre[T PersistedModel](store PersistedStore[T], factory func(
 	return &persistedCentre[T]{store: store, factory: factory, now: time.Now}
 }
 
-func (c *persistedCentre[T]) Persist(value *Notification, recipient user.IUser) error {
+func (c *persistedCentre[T]) Persist(ctx context.Context, value *Notification, recipient user.IUser) error {
 	if value == nil {
 		return errors.New("persisted notification cannot be nil")
 	}
-	if isNilRecipient(recipient) || recipient.GetID() == 0 {
+	if isNilRecipient(recipient) || recipient.GetID() == "" {
 		return ErrPersistedNotificationRecipient
 	}
 
@@ -137,22 +143,22 @@ func (c *persistedCentre[T]) Persist(value *Notification, recipient user.IUser) 
 	if err != nil {
 		return err
 	}
-	if err := c.store.Create(record); err != nil {
+	if err := c.store.Create(ctx, record); err != nil {
 		return fmt.Errorf("persist notification: %w", err)
 	}
-	c.notifyChanged(recipient.GetID())
+	c.notifyChanged(ctx, recipient.GetID())
 	return nil
 }
 
-func (c *persistedCentre[T]) PersistAll(value *Notification, recipients ...user.IUser) error {
+func (c *persistedCentre[T]) PersistAll(ctx context.Context, value *Notification, recipients ...user.IUser) error {
 	if value == nil {
 		return errors.New("persisted notification cannot be nil")
 	}
 
-	unique := make(map[uint]struct{}, len(recipients))
-	userIDs := make([]uint, 0, len(recipients))
+	unique := make(map[string]struct{}, len(recipients))
+	userIDs := make([]string, 0, len(recipients))
 	for _, recipient := range recipients {
-		if isNilRecipient(recipient) || recipient.GetID() == 0 {
+		if isNilRecipient(recipient) || recipient.GetID() == "" {
 			return ErrPersistedNotificationRecipient
 		}
 		if _, exists := unique[recipient.GetID()]; exists {
@@ -173,18 +179,18 @@ func (c *persistedCentre[T]) PersistAll(value *Notification, recipients ...user.
 	if len(records) == 0 {
 		return nil
 	}
-	if err := c.store.CreateMany(records); err != nil {
+	if err := c.store.CreateMany(ctx, records); err != nil {
 		return fmt.Errorf("persist notification for all recipients: %w", err)
 	}
 	// Only the recipients' inboxes changed; a broadcast would make every
 	// connected client of every panel refetch its unread count.
 	for _, userID := range userIDs {
-		c.notifyChanged(userID)
+		c.notifyChanged(ctx, userID)
 	}
 	return nil
 }
 
-func (c *persistedCentre[T]) newRecord(value *Notification, userID uint) (T, error) {
+func (c *persistedCentre[T]) newRecord(value *Notification, userID string) (T, error) {
 	record := c.factory()
 	modelValue := reflect.ValueOf(record)
 	if !modelValue.IsValid() || ((modelValue.Kind() == reflect.Pointer || modelValue.Kind() == reflect.Interface) && modelValue.IsNil()) {
@@ -203,11 +209,11 @@ func (c *persistedCentre[T]) newRecord(value *Notification, userID uint) (T, err
 	return record, nil
 }
 
-func (c *persistedCentre[T]) List(userID uint, limit int) ([]PersistedModel, error) {
+func (c *persistedCentre[T]) List(ctx context.Context, userID string, limit int) ([]PersistedModel, error) {
 	if limit <= 0 {
 		limit = DefaultPersistedLimit
 	}
-	records, err := c.store.List(userID, limit)
+	records, err := c.store.List(ctx, userID, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -218,86 +224,94 @@ func (c *persistedCentre[T]) List(userID uint, limit int) ([]PersistedModel, err
 	return result, nil
 }
 
-func (c *persistedCentre[T]) UnreadCount(userID uint) (int64, error) {
-	return c.store.UnreadCount(userID)
+func (c *persistedCentre[T]) UnreadCount(ctx context.Context, userID string) (int64, error) {
+	return c.store.UnreadCount(ctx, userID)
 }
 
-func (c *persistedCentre[T]) Count(userID uint) (int64, error) {
-	return c.store.Count(userID)
+func (c *persistedCentre[T]) Count(ctx context.Context, userID string) (int64, error) {
+	return c.store.Count(ctx, userID)
 }
 
-func (c *persistedCentre[T]) Get(userID uint, id string) (PersistedModel, error) {
-	record, err := c.store.Get(userID, id)
+func (c *persistedCentre[T]) Get(ctx context.Context, userID string, id string) (PersistedModel, error) {
+	record, err := c.store.Get(ctx, userID, id)
 	if err != nil {
 		return nil, err
 	}
 	return record, nil
 }
 
-func (c *persistedCentre[T]) MarkRead(userID uint, id string) error {
-	if err := c.store.MarkRead(userID, id, c.now().UTC()); err != nil {
+func (c *persistedCentre[T]) MarkRead(ctx context.Context, userID string, id string) error {
+	if err := c.store.MarkRead(ctx, userID, id, c.now().UTC()); err != nil {
 		return err
 	}
-	c.notifyChanged(userID)
+	c.notifyChanged(ctx, userID)
 	return nil
 }
 
-func (c *persistedCentre[T]) MarkAllRead(userID uint) error {
-	if err := c.store.MarkAllRead(userID, c.now().UTC()); err != nil {
+func (c *persistedCentre[T]) MarkAllRead(ctx context.Context, userID string) error {
+	if err := c.store.MarkAllRead(ctx, userID, c.now().UTC()); err != nil {
 		return err
 	}
-	c.notifyChanged(userID)
+	c.notifyChanged(ctx, userID)
 	return nil
 }
 
-func (c *persistedCentre[T]) Delete(userID uint, id string) error {
-	if err := c.store.Delete(userID, id); err != nil {
+func (c *persistedCentre[T]) Delete(ctx context.Context, userID string, id string) error {
+	if err := c.store.Delete(ctx, userID, id); err != nil {
 		return err
 	}
-	c.notifyChanged(userID)
+	c.notifyChanged(ctx, userID)
 	return nil
 }
 
-func (c *persistedCentre[T]) DeleteAll(userID uint) error {
-	if err := c.store.DeleteAll(userID); err != nil {
+func (c *persistedCentre[T]) DeleteAll(ctx context.Context, userID string) error {
+	if err := c.store.DeleteAll(ctx, userID); err != nil {
 		return err
 	}
-	c.notifyChanged(userID)
+	c.notifyChanged(ctx, userID)
 	return nil
 }
 
-func (c *persistedCentre[T]) notifyChanged(userID uint) {
-	if sse.GlobalBroker != nil {
-		sse.GlobalBroker.SendToUser(userID, "persisted-notifications-changed", nil)
+// notifyChanged tells userID's open pages, through the broker of ctx's app,
+// to show the centre again.
+func (c *persistedCentre[T]) notifyChanged(ctx context.Context, userID string) {
+	sse.From(ctx).SendToUser(userID, "persisted-notifications-changed", nil)
+}
+
+type centreKey struct{}
+
+// NewCentreContext returns ctx carrying centre, the persisted notification
+// centre of the app ctx belongs to. An app's requests carry its centre
+// already, and its Context gives it to code outside them.
+func NewCentreContext(ctx context.Context, centre PersistedCentre) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
 	}
+	return context.WithValue(ctx, centreKey{}, centre)
 }
 
-var persistedRegistry struct {
-	sync.RWMutex
-	centre PersistedCentre
-}
-
-func SetPersistedCentre(centre PersistedCentre) {
-	persistedRegistry.Lock()
-	persistedRegistry.centre = centre
-	persistedRegistry.Unlock()
-}
-
-func GetPersistedCentre() PersistedCentre {
-	persistedRegistry.RLock()
-	defer persistedRegistry.RUnlock()
-	return persistedRegistry.centre
+// CentreFrom returns the persisted notification centre of the app ctx belongs
+// to, or nil when the app keeps none.
+func CentreFrom(ctx context.Context) PersistedCentre {
+	if ctx == nil {
+		return nil
+	}
+	centre, _ := ctx.Value(centreKey{}).(PersistedCentre)
+	return centre
 }
 
 // Persist stores one copy of this notification for each authenticated account
-// given, once per account. Persisted notifications are an explicit channel and
-// do not also create a toast. Callers enumerate the accounts, because Iridium
-// does not own the application's user store. A nil or unsaved account is an
-// error and stores nothing.
-func (n *Notification) Persist(recipients ...user.IUser) error {
-	centre := GetPersistedCentre()
+// given, once per account, in the centre of the app ctx belongs to: pass the
+// request's context in a request, and the app's Context in a job. The store
+// writes in ctx. Without a centre it returns ErrPersistedNotificationsDisabled.
+// Persisted notifications are an explicit channel and do not also create a
+// toast. Callers enumerate the accounts, because Iridium does not own the
+// application's user store. A nil or unsaved account is an error and stores
+// nothing.
+func (n *Notification) Persist(ctx context.Context, recipients ...user.IUser) error {
+	centre := CentreFrom(ctx)
 	if centre == nil {
 		return ErrPersistedNotificationsDisabled
 	}
-	return centre.PersistAll(n, recipients...)
+	return centre.PersistAll(ctx, n, recipients...)
 }

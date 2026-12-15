@@ -23,13 +23,13 @@ func TestTableCallbacksTakeTheContextTheyAreResolvedWith(t *testing.T) {
 		models = append(models, renderedTableModel{ID: uint(i), Status: "open"})
 	}
 	status := columns.NewText[renderedTableModel]("Status")
-	status.ColumnResolvable.CellAttributesFn(func(ctx *ctxdriver.TableCell[renderedTableModel]) templ.Attributes {
-		return templ.Attributes{"data-cell-row": ctx.Model.ID}
+	status.ColumnResolvable.CellAttributesFn(func(ctx *ctxdriver.TableCell[renderedTableModel]) (templ.Attributes, error) {
+		return templ.Attributes{"data-cell-row": ctx.Model.ID}, nil
 	})
 	definition := table.New[renderedTableModel](slicedriver.New(&models, nil)).
 		ID("events").
-		PerPageFn(func(*ctxdriver.Table) []uint { return []uint{5, 50} }).
-		PaginationStyleFn(func(*ctxdriver.Table) config.PaginationStyle { return config.PaginationStyleNone }).
+		PerPageFn(func(*ctxdriver.Table) ([]uint, error) { return []uint{5, 50}, nil }).
+		PaginationStyleFn(func(*ctxdriver.Table) (config.PaginationStyle, error) { return config.PaginationStyleNone, nil }).
 		Columns(status)
 
 	body := responseBody(t, serveTable(t, definition, "/events/table/data"))

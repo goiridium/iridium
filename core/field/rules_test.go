@@ -2,6 +2,7 @@ package field
 
 import (
 	"errors"
+	"net/http"
 	"testing"
 
 	"github.com/goiridium/iridium/core/rules"
@@ -17,6 +18,7 @@ func (validationCtx) GetArr(string) ([]string, error)    { return nil, errors.Ne
 func (validationCtx) GetRaw(string) (string, error)      { return "", errors.New("not found") }
 func (validationCtx) GetRawArr(string) ([]string, error) { return nil, errors.New("not found") }
 func (validationCtx) WillValidate() bool                 { return true }
+func (validationCtx) GetRequest() *http.Request          { return nil }
 func (ctx validationCtx) PendingFailures() []string      { return ctx.pending }
 
 func TestRunFieldValidationDeduplicatesMessages(t *testing.T) {

@@ -11,7 +11,7 @@ type TableRowAction[T core.Model] struct {
 	ctxbase.Context
 	TableRequest request.TableRequest
 	// Model is the row's record. It is never nil in an action's callback or
-	// in its Can, Hidden, Disabled and other per-row callbacks: a request for
+	// in its Authorize, Hidden, Disabled and other per-row callbacks: a request for
 	// a record that no longer exists is answered with 404 before any of them
 	// runs.
 	Model *T

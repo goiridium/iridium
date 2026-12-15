@@ -7,7 +7,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/logger"
 )
 
 func withCleanRegistry(t *testing.T) {
@@ -156,10 +156,10 @@ func TestHeadTagsLeavesThemesInactiveWhenNoDefaultIsMarked(t *testing.T) {
 }
 
 func TestThemeRejectsReservedDefaultName(t *testing.T) {
-	previous := config.Config.EnableInternalAsserts
-	config.Config.EnableInternalAsserts = true
+	previous := logger.Asserts()
+	logger.SetAsserts(true)
 	t.Cleanup(func() {
-		config.Config.EnableInternalAsserts = previous
+		logger.SetAsserts(previous)
 	})
 
 	panicked := false

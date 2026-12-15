@@ -18,7 +18,7 @@ func (rw *{{.Name}}Resolvable{{.Option1}}) Label(label string) *{{.Name}}Resolva
 }
 
 // LabelFn is a callback wrapper for Label.
-func (rw *{{.Name}}Resolvable{{.Option1}}) LabelFn(fn func(ctx {{.Option2}}) string) *{{.Name}}Resolvable{{.Option1}} {
+func (rw *{{.Name}}Resolvable{{.Option1}}) LabelFn(fn func(ctx {{.Option2}}) (string, error)) *{{.Name}}Resolvable{{.Option1}} {
 	tools.SetFieldValue(&rw.LabelStr, fn)
 	return rw
 }
@@ -33,7 +33,7 @@ func (rw *{{.Name}}Resolvable{{.Option1}}) Hidden(on ...bool) *{{.Name}}Resolvab
 
 // HiddenFn is a callback wrapper for Hidden, for example to hide the widget
 // from some users. It is checked again on every request to the widget's routes.
-func (rw *{{.Name}}Resolvable{{.Option1}}) HiddenFn(fn func(ctx {{.Option2}}) bool) *{{.Name}}Resolvable{{.Option1}} {
+func (rw *{{.Name}}Resolvable{{.Option1}}) HiddenFn(fn func(ctx {{.Option2}}) (bool, error)) *{{.Name}}Resolvable{{.Option1}} {
 	tools.SetFieldValue(&rw.HiddenBool, fn)
 	return rw
 }
@@ -47,10 +47,8 @@ func (rw *{{.Name}}Resolvable{{.Option1}}) Visible(on ...bool) *{{.Name}}Resolva
 
 // VisibleFn is a callback wrapper for Visible. It is checked again on every
 // request to the widget's routes.
-func (rw *{{.Name}}Resolvable{{.Option1}}) VisibleFn(fn func(ctx {{.Option2}}) bool) *{{.Name}}Resolvable{{.Option1}} {
-	tools.SetFieldValue(&rw.HiddenBool, func(ctx {{.Option2}}) bool {
-		return !fn(ctx)
-	})
+func (rw *{{.Name}}Resolvable{{.Option1}}) VisibleFn(fn func(ctx {{.Option2}}) (bool, error)) *{{.Name}}Resolvable{{.Option1}} {
+	tools.SetFieldValue(&rw.HiddenBool, tools.NotFn(fn))
 	return rw
 }
 

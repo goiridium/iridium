@@ -12,19 +12,20 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/i18n/translations"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/view/root"
 )
 
 // The browser's language switcher keeps only a locale the page lists, so a
 // language the app adds must reach the page.
 func TestPageListsTheCatalogueLocales(t *testing.T) {
-	previousConfig, previousTranslator := config.Config, i18n.GlobalTranslator
+	previousConfig, previousTranslator := apptest.Config(), i18n.GlobalTranslator
 	t.Cleanup(func() {
-		config.Config = previousConfig
+		apptest.SetConfig(previousConfig)
 		i18n.SetTranslator(previousTranslator)
 	})
 	viewdefaults.RegisterDefaultViews()
-	config.Config = config.New()
+	apptest.SetConfig(config.New())
 	i18n.SetTranslator(i18n.NewTranslator("en", "en", i18n.Catalog{
 		"en": translations.En,
 		"it": {"ui.actions.cancel": "Annulla"},

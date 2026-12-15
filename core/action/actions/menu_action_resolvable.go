@@ -3,6 +3,7 @@ package actions
 import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
@@ -59,8 +60,10 @@ func (mar *MenuActionResolvable[Context, T]) Callback(fn func(ctx Context) error
 	return mar
 }
 
-func (mar *MenuActionResolvable[Context, T]) Can(fn func(ctx Context) bool) *MenuActionResolvable[Context, T] {
-	mar.ActionResolvable.Can(fn)
+// Authorize is ActionResolvable.Authorize: a submenu's items answer to the
+// trigger's check as well as their own.
+func (mar *MenuActionResolvable[Context, T]) Authorize(fn func(ctx Context) (auth.Response, error)) *MenuActionResolvable[Context, T] {
+	mar.ActionResolvable.Authorize(fn)
 	return mar
 }
 
@@ -69,7 +72,7 @@ func (mar *MenuActionResolvable[Context, T]) Label(label string) *MenuActionReso
 	return mar
 }
 
-func (mar *MenuActionResolvable[Context, T]) LabelFn(label func(ctx Context) string) *MenuActionResolvable[Context, T] {
+func (mar *MenuActionResolvable[Context, T]) LabelFn(label func(ctx Context) (string, error)) *MenuActionResolvable[Context, T] {
 	tools.SetFieldValue(&mar.ButtonObj.LabelStr, label)
 	return mar
 }
@@ -79,7 +82,7 @@ func (mar *MenuActionResolvable[Context, T]) Tooltip(tip string) *MenuActionReso
 	return mar
 }
 
-func (mar *MenuActionResolvable[Context, T]) TooltipFn(fn func(ctx Context) string) *MenuActionResolvable[Context, T] {
+func (mar *MenuActionResolvable[Context, T]) TooltipFn(fn func(ctx Context) (string, error)) *MenuActionResolvable[Context, T] {
 	tools.SetFieldValue(&mar.ButtonObj.TooltipStr, fn)
 	return mar
 }
@@ -89,7 +92,7 @@ func (mar *MenuActionResolvable[Context, T]) Icon(icon *icon.Icon) *MenuActionRe
 	return mar
 }
 
-func (mar *MenuActionResolvable[Context, T]) IconFn(icon func(ctx Context) *icon.Icon) *MenuActionResolvable[Context, T] {
+func (mar *MenuActionResolvable[Context, T]) IconFn(icon func(ctx Context) (*icon.Icon, error)) *MenuActionResolvable[Context, T] {
 	tools.SetFieldValue(&mar.ButtonObj.IconObj, icon)
 	return mar
 }
@@ -100,12 +103,8 @@ func (mar *MenuActionResolvable[Context, T]) Shortcut(shortcut string) *MenuActi
 	return mar
 }
 
-func (mar *MenuActionResolvable[Context, T]) ShortcutFn(shortcut func(ctx Context) string) *MenuActionResolvable[Context, T] {
-	tools.SetFieldValue(&mar.ButtonObj.ShortcutObj, func(ctx Context) *shortcuts.Shortcut {
-		str := shortcut(ctx)
-		s := shortcuts.NewShortcut(str)
-		return s
-	})
+func (mar *MenuActionResolvable[Context, T]) ShortcutFn(shortcut func(ctx Context) (string, error)) *MenuActionResolvable[Context, T] {
+	tools.SetFieldValue(&mar.ButtonObj.ShortcutObj, tools.MapFn(shortcut, shortcuts.NewShortcut))
 	return mar
 }
 
@@ -114,7 +113,7 @@ func (mar *MenuActionResolvable[Context, T]) Disabled(on ...bool) *MenuActionRes
 	return mar
 }
 
-func (mar *MenuActionResolvable[Context, T]) DisabledFn(disabled func(ctx Context) bool) *MenuActionResolvable[Context, T] {
+func (mar *MenuActionResolvable[Context, T]) DisabledFn(disabled func(ctx Context) (bool, error)) *MenuActionResolvable[Context, T] {
 	tools.SetFieldValue(&mar.ButtonObj.DisabledBool, disabled)
 	return mar
 }
@@ -128,7 +127,7 @@ func (mar *MenuActionResolvable[Context, T]) Hidden(on ...bool) *MenuActionResol
 
 // HiddenFn is a callback alias for Hidden. It is checked on every request to
 // the action's routes as well as when the menu renders.
-func (mar *MenuActionResolvable[Context, T]) HiddenFn(fn func(ctx Context) bool) *MenuActionResolvable[Context, T] {
+func (mar *MenuActionResolvable[Context, T]) HiddenFn(fn func(ctx Context) (bool, error)) *MenuActionResolvable[Context, T] {
 	tools.SetFieldValue(&mar.ButtonObj.HiddenBool, fn)
 	return mar
 }
@@ -140,7 +139,7 @@ func (mar *MenuActionResolvable[Context, T]) HideShortcut(on ...bool) *MenuActio
 }
 
 // HideShortcutFn is a callback alias for HideShortcut
-func (mar *MenuActionResolvable[Context, T]) HideShortcutFn(hideShortcut func(ctx Context) bool) *MenuActionResolvable[Context, T] {
+func (mar *MenuActionResolvable[Context, T]) HideShortcutFn(hideShortcut func(ctx Context) (bool, error)) *MenuActionResolvable[Context, T] {
 	tools.SetFieldValue(&mar.ButtonObj.HideShortcutBool, hideShortcut)
 	return mar
 }
@@ -154,8 +153,8 @@ func (mar *MenuActionResolvable[Context, T]) Attributes(attributes templ.Attribu
 }
 
 // AttributesFn is a callback alias for Attributes
-func (mar *MenuActionResolvable[Context, T]) AttributesFn(attributes func(ctx Context) templ.Attributes) *MenuActionResolvable[Context, T] {
-	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, func(ctx Context) map[string]any { return attributes(ctx) })
+func (mar *MenuActionResolvable[Context, T]) AttributesFn(attributes func(ctx Context) (templ.Attributes, error)) *MenuActionResolvable[Context, T] {
+	tools.SetFieldValue(&mar.ButtonObj.AttributesMap, tools.MapFn(attributes, func(attributes templ.Attributes) map[string]any { return attributes }))
 	return mar
 }
 
@@ -203,7 +202,7 @@ func (mar *MenuActionResolvable[Context, T]) Style(style config.ButtonStyle) *Me
 }
 
 // StyleFn is the callback alias for Style.
-func (mar *MenuActionResolvable[Context, T]) StyleFn(style func(ctx Context) config.ButtonStyle) *MenuActionResolvable[Context, T] {
+func (mar *MenuActionResolvable[Context, T]) StyleFn(style func(ctx Context) (config.ButtonStyle, error)) *MenuActionResolvable[Context, T] {
 	tools.SetFieldValue(&mar.ButtonObj.StyleStr, style)
 	return mar
 }
@@ -237,7 +236,7 @@ func (mar *MenuActionResolvable[Context, T]) Size(size config.ButtonSize) *MenuA
 }
 
 // SizeFn is the callback alias for Size.
-func (mar *MenuActionResolvable[Context, T]) SizeFn(size func(ctx Context) config.ButtonSize) *MenuActionResolvable[Context, T] {
+func (mar *MenuActionResolvable[Context, T]) SizeFn(size func(ctx Context) (config.ButtonSize, error)) *MenuActionResolvable[Context, T] {
 	tools.SetFieldValue(&mar.ButtonObj.SizeStr, size)
 	return mar
 }
@@ -258,7 +257,7 @@ func (mar *MenuActionResolvable[Context, T]) GroupName(name string) *MenuActionR
 }
 
 // GroupNameFn resolves the menu group name for this action.
-func (mar *MenuActionResolvable[Context, T]) GroupNameFn(fn func(ctx Context) string) *MenuActionResolvable[Context, T] {
+func (mar *MenuActionResolvable[Context, T]) GroupNameFn(fn func(ctx Context) (string, error)) *MenuActionResolvable[Context, T] {
 	tools.SetFieldValue(&mar.GroupNameStr, fn)
 	return mar
 }
@@ -268,7 +267,7 @@ func (mar *MenuActionResolvable[Context, T]) RequiresConfirmation(on ...bool) *M
 	return mar
 }
 
-func (mar *MenuActionResolvable[Context, T]) RequiresConfirmationFn(requiresConfirmation func(ctx Context) bool) *MenuActionResolvable[Context, T] {
+func (mar *MenuActionResolvable[Context, T]) RequiresConfirmationFn(requiresConfirmation func(ctx Context) (bool, error)) *MenuActionResolvable[Context, T] {
 	tools.SetFieldValue(&mar.ButtonObj.RequiresConfirmationBool, requiresConfirmation)
 	return mar
 }
@@ -278,7 +277,7 @@ func (mar *MenuActionResolvable[Context, T]) ConfirmationMessage(message string)
 	return mar
 }
 
-func (mar *MenuActionResolvable[Context, T]) ConfirmationMessageFn(message func(ctx Context) string) *MenuActionResolvable[Context, T] {
+func (mar *MenuActionResolvable[Context, T]) ConfirmationMessageFn(message func(ctx Context) (string, error)) *MenuActionResolvable[Context, T] {
 	tools.SetFieldValue(&mar.ButtonObj.ConfirmationMessageStr, message)
 	return mar
 }
@@ -290,7 +289,7 @@ func (mar *MenuActionResolvable[Context, T]) ConfirmationTitle(title string) *Me
 }
 
 // ConfirmationTitleFn is a callback alias for ConfirmationTitle
-func (mar *MenuActionResolvable[Context, T]) ConfirmationTitleFn(title func(ctx Context) string) *MenuActionResolvable[Context, T] {
+func (mar *MenuActionResolvable[Context, T]) ConfirmationTitleFn(title func(ctx Context) (string, error)) *MenuActionResolvable[Context, T] {
 	tools.SetFieldValue(&mar.ButtonObj.ConfirmationTitleStr, title)
 	return mar
 }
@@ -322,19 +321,19 @@ func (mar *MenuActionResolvable[Context, T]) ModalSubmitLabel(label string) *Men
 }
 
 // ModalTitleFn is the per-request variant of ModalTitle.
-func (mar *MenuActionResolvable[Context, T]) ModalTitleFn(fn func(ctx Context) string) *MenuActionResolvable[Context, T] {
+func (mar *MenuActionResolvable[Context, T]) ModalTitleFn(fn func(ctx Context) (string, error)) *MenuActionResolvable[Context, T] {
 	mar.ActionResolvable.ModalTitleFn(fn)
 	return mar
 }
 
 // ModalDescriptionFn is the per-request variant of ModalDescription.
-func (mar *MenuActionResolvable[Context, T]) ModalDescriptionFn(fn func(ctx Context) string) *MenuActionResolvable[Context, T] {
+func (mar *MenuActionResolvable[Context, T]) ModalDescriptionFn(fn func(ctx Context) (string, error)) *MenuActionResolvable[Context, T] {
 	mar.ActionResolvable.ModalDescriptionFn(fn)
 	return mar
 }
 
 // ModalSubmitLabelFn is the per-request variant of ModalSubmitLabel.
-func (mar *MenuActionResolvable[Context, T]) ModalSubmitLabelFn(fn func(ctx Context) string) *MenuActionResolvable[Context, T] {
+func (mar *MenuActionResolvable[Context, T]) ModalSubmitLabelFn(fn func(ctx Context) (string, error)) *MenuActionResolvable[Context, T] {
 	mar.ActionResolvable.ModalSubmitLabelFn(fn)
 	return mar
 }
@@ -402,7 +401,7 @@ func (mar *MenuActionResolvable[Context, T]) URL(url string) *MenuActionResolvab
 }
 
 // URLFn is URL with the address worked out per request.
-func (mar *MenuActionResolvable[Context, T]) URLFn(fn func(ctx Context) string) *MenuActionResolvable[Context, T] {
+func (mar *MenuActionResolvable[Context, T]) URLFn(fn func(ctx Context) (string, error)) *MenuActionResolvable[Context, T] {
 	mar.refuseOnTrigger("URLFn")
 	mar.ActionResolvable.URLFn(fn)
 	return mar

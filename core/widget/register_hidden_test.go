@@ -38,7 +38,9 @@ func TestRegisteredWidgetRefusesHiddenUsersAndServesItsActions(t *testing.T) {
 				archived++
 				return nil
 			}))).
-		HiddenFn(func(ctx *ctxwidget.Widget) bool { return ctx.GetRequest().Header.Get("X-Role") != "admin" })
+		HiddenFn(func(ctx *ctxwidget.Widget) (bool, error) {
+			return ctx.GetRequest().Header.Get("X-Role") != "admin", nil
+		})
 
 	base := http.NewServeMux()
 	widget.Register(wrapper.NewGeneralMux(base), orders)

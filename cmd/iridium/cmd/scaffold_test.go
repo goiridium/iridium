@@ -95,7 +95,11 @@ func TestScaffoldedPanel(t *testing.T) {
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 	cfg.AppEnv = config.EnvTest
 	mux := http.NewServeMux()
-	iridium.NewApp(cfg).RegisterPanels(panels.NewAdminPanel(mux)).Initialize(mux)
+	app, err := iridium.NewApp(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.RegisterPanels(panels.NewAdminPanel(mux)).Initialize(mux)
 
 	get := httptest.NewRecorder()
 	mux.ServeHTTP(get, httptest.NewRequest(http.MethodGet, "/admin", nil))
@@ -115,33 +119,36 @@ func TestScaffoldedPanel(t *testing.T) {
 const initAuthHarness = `package panels_test
 
 import (
-	"errors"
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"example.com/app/iridium/panels"
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/auth/sessionguard"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/iridium"
 )
 
-type account struct{}
+// accounts finds no one, so every request is a guest's.
+type accounts struct{}
 
-func (account) GetID() uint                             { return 1 }
-func (account) GetIdentifier() string                   { return "admin@example.com" }
-func (account) GetPasswordHash() string                 { return "" }
-func (account) GetByID(uint) (user.IUser, error)        { return nil, errors.New("no session user") }
-func (account) GetByIdentifier(string) (user.IUser, error) { return nil, errors.New("unknown") }
+func (accounts) FindByID(context.Context, string) (user.IUser, error)         { return nil, nil }
+func (accounts) FindByIdentifier(context.Context, string) (user.IUser, error) { return nil, nil }
 
 func TestScaffoldedPanelWithAuthentication(t *testing.T) {
-	user.RegisterType[account]()
 	cfg := config.New()
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 	cfg.AppEnv = config.EnvTest
+	cfg.Guard = sessionguard.New(accounts{})
 	mux := http.NewServeMux()
-	iridium.NewApp(cfg).RegisterPanels(panels.NewAdminPanel(mux)).Initialize(mux)
+	app, err := iridium.NewApp(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.RegisterPanels(panels.NewAdminPanel(mux)).Initialize(mux)
 
 	get := httptest.NewRecorder()
 	mux.ServeHTTP(get, httptest.NewRequest(http.MethodGet, "/admin", nil))

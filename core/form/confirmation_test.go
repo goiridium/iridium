@@ -58,11 +58,11 @@ func TestFormActionConfirmationCanUseSubmittedFieldState(t *testing.T) {
 	actionCalls := 0
 	definition := form.New[TestForm](driver).
 		Schema(fields.NewInput[TestForm]("name").Required()).
-		RequiresConfirmationFn(func(ctx *ctxform.FormSubmit[TestForm]) bool {
-			return ctx.FormValues().Get("name") == "confirm"
+		RequiresConfirmationFn(func(ctx *ctxform.FormSubmit[TestForm]) (bool, error) {
+			return ctx.FormValues().Get("name") == "confirm", nil
 		}).
-		ConfirmationMessageFn(func(ctx *ctxform.FormSubmit[TestForm]) string {
-			return "Submit " + ctx.FormValues().Get("name") + "?"
+		ConfirmationMessageFn(func(ctx *ctxform.FormSubmit[TestForm]) (string, error) {
+			return "Submit " + ctx.FormValues().Get("name") + "?", nil
 		}).
 		Action(func(ctx *ctxform.FormSubmit[TestForm]) error {
 			actionCalls++

@@ -1,6 +1,7 @@
 package form_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -48,11 +49,11 @@ func TestSaveChecksClaimedUploadsAgainstTheFieldsRules(t *testing.T) {
 		"limits that read another field": {
 			strict: func(driver files.FilePondDriver) *fields.FileUploadResolvable[saveRulesModel] {
 				return fields.NewFileUpload[saveRulesModel]("Strict", driver).
-					AllowedExtensionsFn(func(ctx *ctxform.Field[saveRulesModel]) []string {
+					AllowedExtensionsFn(func(ctx *ctxform.Field[saveRulesModel]) ([]string, error) {
 						if kind, _ := ctx.GetRaw("Kind"); kind == "strict" {
-							return pdfOnly
+							return pdfOnly, nil
 						}
-						return nil
+						return nil, nil
 					})
 			},
 			uploadedTo: "Strict",
@@ -110,7 +111,7 @@ func TestSaveChecksClaimedUploadsAgainstTheFieldsRules(t *testing.T) {
 			if !strings.Contains(response.Body.String(), ".exe") {
 				t.Fatalf("the field shows no extension message: %q", firstBodyLine(response.Body.String()))
 			}
-			stored, err := driver.ListStorageFiles("documents")
+			stored, err := driver.ListStorageFiles(context.Background(), "documents")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -171,7 +172,7 @@ func TestSaveChecksFileRulesOnTheSavedFiles(t *testing.T) {
 			if response.Code != http.StatusUnprocessableEntity || ran {
 				t.Fatalf("status %d, action ran %v; want a validation failure", response.Code, ran)
 			}
-			stored, err := driver.ListStorageFiles("documents")
+			stored, err := driver.ListStorageFiles(context.Background(), "documents")
 			if err != nil {
 				t.Fatal(err)
 			}

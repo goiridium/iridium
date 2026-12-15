@@ -146,7 +146,11 @@ func TestGeneratedResources(t *testing.T) {
 		user_resource.New(),
 		order_resource.New(),
 	)
-	iridium.NewApp(cfg).RegisterPanels(admin).Initialize(mux)
+	app, err := iridium.NewApp(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.RegisterPanels(admin).Initialize(mux)
 
 	for _, path := range []string{
 		"/admin/user", "/admin/user/create", "/admin/user/1/view", "/admin/user/1/edit",

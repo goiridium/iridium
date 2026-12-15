@@ -1,12 +1,16 @@
 package table
 
 import (
+	"errors"
 	"net/http"
 	"net/url"
 	"strconv"
 
+	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/core/callbackerr"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/network/request"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -53,7 +57,7 @@ func checkFilters[T core.Model](t *TableResolvable[T]) {
 // development it is the cause (a driver's "register a custom filter with
 // WithFilter", say), which otherwise only reached the log.
 func tableErrorMessage(r *http.Request, err error) string {
-	if config.Config != nil && config.Config.IsDevelopment() {
+	if config.From(r.Context()).IsDevelopment() {
 		return err.Error()
 	}
 	return i18n.T(r.Context(), coreNet.ErrorTranslationKey(err))
@@ -63,6 +67,7 @@ func tableErrorMessage(r *http.Request, err error) string {
 // column. Client-provided column names never select arbitrary model fields.
 func HandleInlineTableUpdate[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		r = callbackerr.Request(r)
 		if r.Method != http.MethodPost {
 			i18n.Error(r.Context(), w, "errors.method_not_allowed", http.StatusMethodNotAllowed)
 			return
@@ -84,7 +89,15 @@ func HandleInlineTableUpdate[T core.Model](t *TableResolvable[T]) http.HandlerFu
 		// edited either.
 		columnCtx := ctxdriver.NewColumnContext(r, w, tableRequest)
 		columnCtx.TableFEID = r.URL.Query().Get("feid")
-		if resolvable.ShouldHide(columnCtx) {
+		hidden := resolvable.ShouldHide(columnCtx)
+		// A callback that failed deciding it (an ExcludeFn) fails the
+		// request: the column it left shown may not be editable.
+		if err := callbackerr.Err(r.Context()); err != nil {
+			report.Failed(r, "table inline update", err)
+			i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
+			return
+		}
+		if hidden {
 			http.NotFound(w, r)
 			return
 		}
@@ -94,9 +107,11 @@ func HandleInlineTableUpdate[T core.Model](t *TableResolvable[T]) http.HandlerFu
 		})
 		if err != nil || d == nil {
 			if err != nil {
+				report.Failed(r, "table driver", err)
 				i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
 				return
 			}
+			report.Error(r, errors.New("table driver resolved to nil"))
 			i18n.Error(r.Context(), w, "errors.table_unavailable", http.StatusInternalServerError)
 			return
 		}
@@ -124,22 +139,21 @@ func tableRequestFromInlineUpdate(r *http.Request) request.TableRequest {
 // (filters, pagination controls, search). Responds with an HTML fragment.
 func HandleTableRows[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		r = callbackerr.Request(r)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		echoTableRequestGeneration(w, r)
 
 		comp, err := registry.ResolveComponentFromResolvableWithRequest[*TableResolvable[T], *TableInstance, *ctxdriver.Column](
 			w, r, resolvers.TableResolverList, views.TableViewRow, t,
 		)
+		if err == nil {
+			err = callbackerr.Err(r.Context())
+		}
 		if err != nil {
-			logger.Error("table rows resolve failed: " + err.Error())
-			http.Error(w, tableErrorMessage(r, err), coreNet.ErrorStatus(err))
+			failTable(w, r, "table rows resolve", err)
 			return
 		}
-		if err := comp.Render(r.Context(), w); err != nil {
-			logger.Error("table rows render failed: " + err.Error())
-			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
-			return
-		}
+		writeTable(w, r, "table rows", comp)
 	}
 }
 
@@ -148,22 +162,44 @@ func HandleTableRows[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 // outer table shell. Used by HTMX after filter/search changes.
 func HandleTableData[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		r = callbackerr.Request(r)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		echoTableRequestGeneration(w, r)
 		comp, err := registry.ResolveComponentFromResolvableWithRequest[*TableResolvable[T], *TableInstance, *ctxdriver.Column](
 			w, r, resolvers.TableResolverList, views.TableViewData, t,
 		)
+		if err == nil {
+			err = callbackerr.Err(r.Context())
+		}
 		if err != nil {
-			logger.Error("table data resolve failed: " + err.Error())
-			http.Error(w, tableErrorMessage(r, err), coreNet.ErrorStatus(err))
+			failTable(w, r, "table data resolve", err)
 			return
 		}
-		if err := comp.Render(r.Context(), w); err != nil {
-			logger.Error("table data render failed: " + err.Error())
-			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
-			return
-		}
+		writeTable(w, r, "table data", comp)
 	}
+}
+
+// failTable answers r with err, which failed the table's what ("table data
+// resolve"): with the status err declares, and the cause in development.
+func failTable(w http.ResponseWriter, r *http.Request, what string, err error) {
+	report.Failed(r, what, err)
+	http.Error(w, tableErrorMessage(r, err), coreNet.ErrorStatus(err))
+}
+
+// writeTable writes comp, the table's what resolved for r. It renders into a
+// buffer: a builder callback that fails as it renders (a column's StateFn, a
+// cell's CellTooltipFn) fails the request, and nothing of the table is sent.
+func writeTable(w http.ResponseWriter, r *http.Request, what string, comp templ.Component) {
+	err := callbackerr.Render(r.Context(), w, comp)
+	if err == nil {
+		return
+	}
+	if failed := callbackerr.Err(r.Context()); failed != nil {
+		failTable(w, r, what+" render", failed)
+		return
+	}
+	report.Errorf(r, "%s render failed: %w", what, err)
+	i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 }
 
 func echoTableRequestGeneration(w http.ResponseWriter, r *http.Request) {
@@ -181,20 +217,19 @@ func echoTableRequestGeneration(w http.ResponseWriter, r *http.Request) {
 // HandleTableRows for partial updates.
 func HandleTable[T core.Model](t *TableResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		r = callbackerr.Request(r)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 
 		comp, err := registry.ResolveComponentFromResolvableWithRequest[*TableResolvable[T], *TableInstance, *ctxdriver.Column](
 			w, r, resolvers.TableResolverList, views.TableViewBase, t,
 		)
+		if err == nil {
+			err = callbackerr.Err(r.Context())
+		}
 		if err != nil {
-			logger.Error("table resolve failed: " + err.Error())
-			http.Error(w, tableErrorMessage(r, err), coreNet.ErrorStatus(err))
+			failTable(w, r, "table resolve", err)
 			return
 		}
-		if err := comp.Render(r.Context(), w); err != nil {
-			logger.Error("table render failed: " + err.Error())
-			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
-			return
-		}
+		writeTable(w, r, "table", comp)
 	}
 }

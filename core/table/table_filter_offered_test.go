@@ -17,8 +17,8 @@ import (
 // request, or offers disabled, is now dropped, as if the filter weren't set.
 func TestFilterValuesOutsideTheOfferedOptionsDoNotReachTheDriver(t *testing.T) {
 	both := []collections.Pair[string, string]{{Key: "shipped", Value: "Shipped"}, {Key: "pending", Value: "Pending"}}
-	shippedOnly := func(*ctxdriver.Column) []collections.Pair[string, string] {
-		return []collections.Pair[string, string]{{Key: "shipped", Value: "Shipped"}}
+	shippedOnly := func(*ctxdriver.Column) ([]collections.Pair[string, string], error) {
+		return []collections.Pair[string, string]{{Key: "shipped", Value: "Shipped"}}, nil
 	}
 	for name, tc := range map[string]struct {
 		status filters.ITableFilterResolvable[renderedTableModel]

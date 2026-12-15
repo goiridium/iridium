@@ -9,6 +9,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
 
 	"github.com/goiridium/iridium/bootstrap/views"
@@ -96,6 +97,7 @@ func errorPages(next http.Handler, home string) http.Handler {
 			}
 			comp, err := registry.ResolveStaticView(view)
 			if err != nil {
+				report.Errorf(r, "ErrorPages: the error page can't be resolved: %w", err)
 				i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 				return
 			}

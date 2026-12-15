@@ -17,6 +17,7 @@ import (
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -67,7 +68,7 @@ func TestFormOnlyFieldNamesAreNotWarnedAbout(t *testing.T) {
 	save := func(t *testing.T, env string) {
 		t.Helper()
 		configureStatefulForms(t)
-		config.Config.AppEnv, _ = config.ParseEnv(env)
+		apptest.Config().AppEnv, _ = config.ParseEnv(env)
 		batch.RegisterUserType[unboundFieldModel]()
 		viewdefaults.RegisterDefaultViews()
 		rows := []unboundFieldModel{{ID: 1, Name: "stored"}}

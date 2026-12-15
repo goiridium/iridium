@@ -1,17 +1,19 @@
 package ctxbase
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"reflect"
 	"strings"
-	"time"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/internal/routeparam"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
 )
 
@@ -34,6 +36,38 @@ func (a *Context) GetRequest() *http.Request {
 	return a.Request
 }
 
+// Config returns the config of the app the request belongs to
+// (config.From): a callback reads the app's settings through it.
+func (a *Context) Config() *config.IridiumConfig {
+	if a == nil || a.Request == nil {
+		return config.From(nil)
+	}
+	return config.From(a.Request.Context())
+}
+
+// ConfigFor returns the config of the app ctx's request belongs to, as
+// Context.Config does for any Iridium context: the defaults for a nil ctx or
+// one without a request.
+func ConfigFor(ctx CustomContext) *config.IridiumConfig {
+	return config.From(RequestContext(ctx))
+}
+
+// RequestContext returns the context of ctx's request (the app's state, the
+// request's cancellation), or context.Background() for a nil ctx or one
+// without a request.
+func RequestContext(ctx CustomContext) context.Context {
+	if ctx == nil {
+		return context.Background()
+	}
+	if value := reflect.ValueOf(ctx); value.Kind() == reflect.Pointer && value.IsNil() {
+		return context.Background()
+	}
+	if r := ctx.GetRequest(); r != nil {
+		return r.Context()
+	}
+	return context.Background()
+}
+
 // Param returns a named value captured by the active route.
 func (a *Context) Param(name string) string {
 	if a == nil || a.Request == nil {
@@ -53,27 +87,19 @@ func (a *Context) GetWriter() http.ResponseWriter {
 	return a.Writer
 }
 
-// User returns the authenticated user for the current request, if any.
-//
-// Fast path: the auth middleware (RequireUserAccount) resolves the user once
-// per request and stashes it on the request context under ctxkeys.User. We
-// prefer that so repeated calls don't re-hit the session store and database.
-// The session fallback below still covers routes that resolve a user without
-// that middleware in front of them, and applies the same checks (expiry
-// included) through user.SessionUser.
+// User returns the request's signed-in user, if any: the one the auth
+// middleware (RequireUserAccount) found, kept on the request context under
+// ctxkeys.User, or else the app's guard's answer for the request (config
+// Guard), which a panel asks for once per request. A guard that fails counts
+// as no user here; RequireUserAccount answers such a request with 500.
 func (a *Context) User() (user.IUser, bool) {
 	if v := a.GetRequest().Context().Value(ctxkeys.User); v != nil {
 		if u, ok := v.(user.IUser); ok {
 			return u, true
 		}
 	}
-
-	session, err := auth.Store.Get(a.GetRequest(), config.Config.SessionCookieName())
-	if err != nil {
-		return nil, false
-	}
-	u, err := user.SessionUser(session.Values, time.Now())
-	if err != nil {
+	u, err := guard.Resolve(a.appGuard(), a.GetRequest())
+	if err != nil || u == nil {
 		return nil, false
 	}
 	return u, true
@@ -152,6 +178,7 @@ func (a *Context) RedirectRaw(url string) {
 		"swap":   "innerHTML",
 	})
 	if err != nil {
+		report.Errorf(a.Request, "redirect to %q failed: %w", url, err)
 		i18n.Error(a.Request.Context(), a.Writer, "errors.internal", http.StatusInternalServerError)
 		return
 	}
@@ -231,14 +258,20 @@ func (a *Context) RefreshNavigation() {
 // Trigger sends the browser the client event key, with value as its detail,
 // through the response's HX-Trigger header. Several calls send several events.
 func (a *Context) Trigger(key string, value any) {
-	header := a.Writer.Header()
+	AddTrigger(a.Writer.Header(), key, value)
+}
+
+// AddTrigger adds the client event key, with value as its detail, to the
+// HX-Trigger header in h, keeping the events already there. Middleware that
+// has no Context uses it; htmx reads the header on its own requests only.
+func AddTrigger(h http.Header, key string, value any) {
 	if value == nil {
 		value = map[string]any{}
 	}
 
 	var triggers map[string]any
 
-	if existing := header.Get("HX-Trigger"); existing != "" {
+	if existing := h.Get("HX-Trigger"); existing != "" {
 		if err := json.Unmarshal([]byte(existing), &triggers); err != nil {
 			// A header set directly holds bare, comma-separated event names;
 			// keep them as events without detail.
@@ -262,5 +295,5 @@ func (a *Context) Trigger(key string, value any) {
 		return
 	}
 
-	header.Set("HX-Trigger", string(data))
+	h.Set("HX-Trigger", string(data))
 }

@@ -29,6 +29,11 @@ type HaltError struct {
 
 func (e *HaltError) Error() string { return e.Msg }
 
+// Halts marks a halt as the form's own answer (callbackerr.Halter): a builder
+// callback that returns ctx.Halt's error halts the form, as calling Halt
+// does, rather than failing the request.
+func (e *HaltError) Halts() bool { return true }
+
 // FieldValidationError means a field failed normal validation while the form
 // lifecycle was resolving a targeted field. It is not a hard server failure;
 // live requests use it to re-render the form with the field messages visible.

@@ -1,18 +1,16 @@
 package middleware
 
 import (
-	"bytes"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
-	"github.com/goiridium/iridium/network/sse"
-	"github.com/gorilla/sessions"
+	"github.com/goiridium/iridium/internal/apptest"
+	"github.com/goiridium/iridium/internal/testauth"
 )
 
 // The panel strips its path before routing, so RequireUserAccount sees
@@ -21,11 +19,11 @@ import (
 // /admin/login inside the panel (/admin/admin/login), and never for the
 // panel's own login page. Only the routes registered as /login pass now.
 func TestRequireUserAccountExemptsOnlyTheLoginRoutes(t *testing.T) {
-	previousConfig, previousStore, previousBroker := config.Config, auth.Store, sse.GlobalBroker
-	t.Cleanup(func() { config.Config, auth.Store, sse.GlobalBroker = previousConfig, previousStore, previousBroker })
-	config.Config = config.New()
-	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x44}, 32))
-	sse.GlobalBroker = nil
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
+	apptest.SetConfig(config.New())
+	apptest.Keyed(apptest.Config())
+	testauth.Use(t)
 	viewdefaults.RegisterDefaultViews()
 
 	mux := http.NewServeMux()
@@ -47,17 +45,15 @@ func TestRequireUserAccountExemptsOnlyTheLoginRoutes(t *testing.T) {
 			pages.NewCustomPanelPage("Reports", "/reports"),
 		).
 		RegisterRoutes()
-	if sse.GlobalBroker != nil {
-		defer sse.GlobalBroker.Close()
-	}
 
 	for _, tc := range []struct {
 		path, login string
 	}{
-		{path: "/admin/reports", login: "/admin/login"},
-		{path: "/admin/admin/login", login: "/admin/login"},
-		{path: "/admin/login/board", login: "/admin/login"},
-		{path: "/portal/reports", login: "/portal/login"},
+		// The login page returns the guest to the page (ctx.ReturnPage).
+		{path: "/admin/reports", login: "/admin/login?return=%2Fadmin%2Freports"},
+		{path: "/admin/admin/login", login: "/admin/login?return=%2Fadmin%2Fadmin%2Flogin"},
+		{path: "/admin/login/board", login: "/admin/login?return=%2Fadmin%2Flogin%2Fboard"},
+		{path: "/portal/reports", login: "/portal/login?return=%2Fportal%2Freports"},
 	} {
 		response := httptest.NewRecorder()
 		mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, tc.path, nil))

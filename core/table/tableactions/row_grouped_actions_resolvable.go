@@ -44,7 +44,7 @@ func (rgar *RowGroupedActionsResolvable[T]) MenuTitle(title string) *RowGroupedA
 	return rgar
 }
 
-func (rgar *RowGroupedActionsResolvable[T]) MenuTitleFn(title func(ctx *ctxtable.TableRowAction[T]) string) *RowGroupedActionsResolvable[T] {
+func (rgar *RowGroupedActionsResolvable[T]) MenuTitleFn(title func(ctx *ctxtable.TableRowAction[T]) (string, error)) *RowGroupedActionsResolvable[T] {
 	tools.SetFieldValue(&rgar.Menu.TitleStr, title)
 	return rgar
 }
@@ -59,7 +59,7 @@ func (rgar *RowGroupedActionsResolvable[T]) ShowGroupNames(on ...bool) *RowGroup
 	return rgar
 }
 
-func (rgar *RowGroupedActionsResolvable[T]) ShowGroupNamesFn(fn func(ctx *ctxtable.TableRowAction[T]) bool) *RowGroupedActionsResolvable[T] {
+func (rgar *RowGroupedActionsResolvable[T]) ShowGroupNamesFn(fn func(ctx *ctxtable.TableRowAction[T]) (bool, error)) *RowGroupedActionsResolvable[T] {
 	rgar.Menu.ShowGroupNamesFn(fn)
 	return rgar
 }
@@ -69,7 +69,7 @@ func (rgar *RowGroupedActionsResolvable[T]) TriggerLabel(text string) *RowGroupe
 	return rgar
 }
 
-func (rgar *RowGroupedActionsResolvable[T]) TriggerLabelFn(text func(ctx *ctxtable.TableRowAction[T]) string) *RowGroupedActionsResolvable[T] {
+func (rgar *RowGroupedActionsResolvable[T]) TriggerLabelFn(text func(ctx *ctxtable.TableRowAction[T]) (string, error)) *RowGroupedActionsResolvable[T] {
 	tools.SetFieldValue(&rgar.Trigger.LabelStr, text)
 	return rgar
 }
@@ -79,7 +79,7 @@ func (rgar *RowGroupedActionsResolvable[T]) TriggerIcon(icon *icon.Icon) *RowGro
 	return rgar
 }
 
-func (rgar *RowGroupedActionsResolvable[T]) TriggerIconFn(icon func(ctx *ctxtable.TableRowAction[T]) *icon.Icon) *RowGroupedActionsResolvable[T] {
+func (rgar *RowGroupedActionsResolvable[T]) TriggerIconFn(icon func(ctx *ctxtable.TableRowAction[T]) (*icon.Icon, error)) *RowGroupedActionsResolvable[T] {
 	tools.SetFieldValue(&rgar.Trigger.IconObj, icon)
 	return rgar
 }
@@ -89,7 +89,7 @@ func (rgar *RowGroupedActionsResolvable[T]) TriggerStyle(style config.ButtonStyl
 	return rgar
 }
 
-func (rgar *RowGroupedActionsResolvable[T]) TriggerStyleFn(style func(ctx *ctxtable.TableRowAction[T]) config.ButtonStyle) *RowGroupedActionsResolvable[T] {
+func (rgar *RowGroupedActionsResolvable[T]) TriggerStyleFn(style func(ctx *ctxtable.TableRowAction[T]) (config.ButtonStyle, error)) *RowGroupedActionsResolvable[T] {
 	tools.SetFieldValue(&rgar.Trigger.StyleStr, style)
 	return rgar
 }
@@ -99,7 +99,7 @@ func (rgar *RowGroupedActionsResolvable[T]) TriggerSize(size config.ButtonSize) 
 	return rgar
 }
 
-func (rgar *RowGroupedActionsResolvable[T]) TriggerSizeFn(size func(ctx *ctxtable.TableRowAction[T]) config.ButtonSize) *RowGroupedActionsResolvable[T] {
+func (rgar *RowGroupedActionsResolvable[T]) TriggerSizeFn(size func(ctx *ctxtable.TableRowAction[T]) (config.ButtonSize, error)) *RowGroupedActionsResolvable[T] {
 	tools.SetFieldValue(&rgar.Trigger.SizeStr, size)
 	return rgar
 }
@@ -109,7 +109,7 @@ func (rgar *RowGroupedActionsResolvable[T]) TriggerDisabled(disabled bool) *RowG
 	return rgar
 }
 
-func (rgar *RowGroupedActionsResolvable[T]) TriggerDisabledFn(disabled func(ctx *ctxtable.TableRowAction[T]) bool) *RowGroupedActionsResolvable[T] {
+func (rgar *RowGroupedActionsResolvable[T]) TriggerDisabledFn(disabled func(ctx *ctxtable.TableRowAction[T]) (bool, error)) *RowGroupedActionsResolvable[T] {
 	tools.SetFieldValue(&rgar.Trigger.DisabledBool, disabled)
 	return rgar
 }
@@ -120,12 +120,8 @@ func (rgar *RowGroupedActionsResolvable[T]) Shortcut(shortcut string) *RowGroupe
 	return rgar
 }
 
-func (rgar *RowGroupedActionsResolvable[T]) ShortcutFn(shortcut func(ctx *ctxtable.TableRowAction[T]) string) *RowGroupedActionsResolvable[T] {
-	tools.SetFieldValue(&rgar.Trigger.ShortcutObj, func(ctx *ctxtable.TableRowAction[T]) *shortcuts.Shortcut {
-		str := shortcut(ctx)
-		s := shortcuts.NewShortcut(str)
-		return s
-	})
+func (rgar *RowGroupedActionsResolvable[T]) ShortcutFn(shortcut func(ctx *ctxtable.TableRowAction[T]) (string, error)) *RowGroupedActionsResolvable[T] {
+	tools.SetFieldValue(&rgar.Trigger.ShortcutObj, tools.MapFn(shortcut, shortcuts.NewShortcut))
 	return rgar
 }
 
@@ -134,7 +130,7 @@ func (rgar *RowGroupedActionsResolvable[T]) HideShortcut(on ...bool) *RowGrouped
 	return rgar
 }
 
-func (rgar *RowGroupedActionsResolvable[T]) HideShortcutFn(hideShortcut func(ctx *ctxtable.TableRowAction[T]) bool) *RowGroupedActionsResolvable[T] {
+func (rgar *RowGroupedActionsResolvable[T]) HideShortcutFn(hideShortcut func(ctx *ctxtable.TableRowAction[T]) (bool, error)) *RowGroupedActionsResolvable[T] {
 	tools.SetFieldValue(&rgar.Trigger.HideShortcutBool, hideShortcut)
 	return rgar
 }

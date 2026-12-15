@@ -16,8 +16,8 @@ type spanModel struct {
 // whole grid when its callback returns true, and one column otherwise.
 func TestAFieldsColumnSpanFullFnDecidesPerRequest(t *testing.T) {
 	ctx := &ctxform.Field[spanModel]{}
-	when := func(full bool) func(*ctxform.Field[spanModel]) bool {
-		return func(*ctxform.Field[spanModel]) bool { return full }
+	when := func(full bool) func(*ctxform.Field[spanModel]) (bool, error) {
+		return func(*ctxform.Field[spanModel]) (bool, error) { return full, nil }
 	}
 	if spans := fields.NewInput[spanModel]("Name").ColumnSpanFullFn(when(true)).ColumnSpanMap.Get(ctx); spans == nil || len(spans) != 0 {
 		t.Errorf("a full field's span is %v, want the empty map its grid fills", spans)

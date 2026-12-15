@@ -10,13 +10,12 @@ import (
 	"time"
 
 	"github.com/goiridium/iridium-icons/icon"
+	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/gorilla/sessions"
 )
-
-var Config *IridiumConfig
 
 type IridiumConfig struct {
 	// AppName specifies the name of your application. This is often used for your login page or your navigation header.
@@ -67,7 +66,7 @@ type IridiumConfig struct {
 	// EnableInternalAsserts), static assets are not cached, and no
 	// Strict-Transport-Security header is sent. EnvProduction, the zero value,
 	// keeps them, so an app that never sets AppEnv runs with production
-	// settings. Read it from the environment with ParseEnv
+	// settings, as EnvStaging does. Read it from the environment with ParseEnv
 	// (os.Getenv("APP_ENV")). Iridium logs a warning at startup while it runs
 	// with development settings.
 	AppEnv Env
@@ -80,9 +79,21 @@ type IridiumConfig struct {
 	// defined TimeZone for your database as well.
 	TimeZone *time.Location
 
+	// ErrorReporter is told of each error that fails a request, once Iridium
+	// has logged it, to send it on to an error tracker or the log of the
+	// framework the panel is part of: a panic Recovery caught (a
+	// *report.Panic, with its stack), a guard, driver or render that failed,
+	// a callback's error. r is the failed request. It runs before the
+	// response is written, so it must not block: queue the error if sending
+	// it is slow. Nil, errors are only logged.
+	ErrorReporter func(r *http.Request, err error)
+
 	// InternalLogLevel is the least severe level the internal logger logs:
 	// LogLevelDebug (every level), LogLevelInfo (the default from New),
 	// LogLevelWarn or LogLevelError. ParseLogLevel reads one from a name.
+	// The logger is the process's: NewApp gives it this, EnableInternalLogging
+	// and EnableInternalAsserts, so with two apps in one process the one built
+	// last sets them.
 	InternalLogLevel LogLevel
 	// EnableInternalLogging controls whether Iridium emits its internal logs.
 	EnableInternalLogging bool
@@ -105,7 +116,8 @@ type IridiumConfig struct {
 	// EnableInternalAsserts configures whether or not Iridium will panic internally when certain conditions are met. When set to `false` Iridium logs the error instead.
 	// For example, if you pass incorrect types into iridium's bootstrap module, this will cause a panic. These are errors you want to panic on
 	// since they are fundamental and need to be addressed by developers prior to shipping. They are not safely recoverable and are developer mis-configurations.
-	// It is on by default, and Iridium turns it off unless AppEnv is EnvDevelopment or EnvTest, so a deployment keeps running.
+	// It is on by default, and has no effect unless AppEnv is EnvDevelopment or EnvTest, so a deployment keeps running
+	// (InternalAsserts).
 	EnableInternalAsserts bool
 
 	// HTMXPreload enables HTMX's preload extension for your application on all links. This allows HTMX to
@@ -183,15 +195,25 @@ type IridiumConfig struct {
 	// AnonCookieMaxAge sets the lifetime of the anonymous session cookie.
 	// Defaults to 30 days.
 	AnonCookieMaxAge time.Duration
-	// SessionMaxAge sets the lifetime of the authenticated session.
-	// Defaults to 8 hours. Sessions are cookies with nothing stored on the
-	// server, so signing out does not revoke a copy of the cookie: it works
-	// until this lifetime ends.
+	// Guard says who a request's user is (package guard): sessionguard's, for
+	// users who sign in on Iridium's login page and stay signed in with its
+	// session cookie, or the app's own, for users who sign in elsewhere.
+	// Without one nobody is signed in, and RequireUserAccount answers 500.
+	Guard guard.Guard
+	// SessionMaxAge is how long a signed-in session lasts without activity.
+	// Defaults to 8 hours. With Iridium's own sign-in (sessionguard), each
+	// request through RequireUserAccount renews it, up to the guard's
+	// MaxLifetime (a day) after sign-in. Sessions are cookies with nothing
+	// stored on the server, so signing out does not revoke a copy of the
+	// cookie: it works until it expires.
 	SessionMaxAge time.Duration
 	// LoginThrottle limits failed sign-ins and concurrent password checks in
 	// LoginUser outside development; the zero value takes the defaults. See
 	// LoginThrottle.
 	LoginThrottle LoginThrottle
+	// Streams limits the SSE streams the app keeps open; the zero value takes
+	// the defaults. See Streams.
+	Streams Streams
 	// TrustedProxies are the reverse proxies and load balancers in front of
 	// the app; write a single address as a /32 or /128 prefix. A request from
 	// one of them is counted by login throttling against the client it
@@ -296,7 +318,7 @@ func New() *IridiumConfig {
 		HTMXPreload:               false,
 		AnimationMode:             enum.AnimationModeFull,
 		WarnOnUnsavedChanges:      false,
-		InputDebounceMs:           500,
+		InputDebounceMs:           DefaultInputDebounceMs,
 		ShowStartupBanner:         true,
 		LocalAssetsPath:           "/static/assets",
 		RootFileStoragePath:       "./storage/files",
@@ -359,6 +381,9 @@ func (c *IridiumConfig) GetDefaultScreenSize() enum.PageSize {
 	return c.DefaultScreenSize
 }
 
+// DefaultInputDebounceMs is InputDebounceMs in the config New returns.
+const DefaultInputDebounceMs uint = 500
+
 // GetInputDebounceMs returns the global input debounce rate. A value of 0
 // means no debounce is applied.
 func (c *IridiumConfig) GetInputDebounceMs() uint {
@@ -375,25 +400,30 @@ const MinAppKeyBytes = 32
 
 const keyHelp = "Generate the keys with: openssl rand -base64 64 (app_key) and openssl rand -base64 32 (app_encryption_key)"
 
-// Set makes config the configuration Iridium reads (iridium.NewApp calls it).
-func Set(config *IridiumConfig) {
-	Config = config
+// Validate reports what keeps c from running an app: keys that are missing,
+// too short or not base64, a cookie prefix that isn't one, form-state
+// settings that don't hold. NewApp returns it as its error.
+func (c *IridiumConfig) Validate() error {
+	if c.AppKey == "" || c.AppEncryptionKey == "" {
+		return errors.New("app_key and app_encryption_key must be set in config to secure random values. " + keyHelp)
+	}
+	if err := c.validateKeys(); err != nil {
+		return errors.New(err.Error() + ". " + keyHelp)
+	}
+	if err := validateCookiePrefix(c.CookiePrefix); err != nil {
+		return err
+	}
+	if _, err := c.NewFormStateCodec(); err != nil {
+		return errors.New("form-state configuration is invalid: " + err.Error())
+	}
+	return nil
+}
 
-	if Config.AppKey == "" || Config.AppEncryptionKey == "" {
-		panic("app_key and app_encryption_key must be set in config to secure random values. " + keyHelp)
-	}
-	if err := Config.validateKeys(); err != nil {
-		panic(err.Error() + ". " + keyHelp)
-	}
-	if err := validateCookiePrefix(Config.CookiePrefix); err != nil {
-		panic(err.Error())
-	}
-	if _, err := Config.NewFormStateCodec(); err != nil {
-		panic("form-state configuration is invalid: " + err.Error())
-	}
-	if !Config.IsDevelopment() {
-		config.EnableInternalAsserts = false
-	}
+// InternalAsserts reports whether Iridium's internal asserts panic:
+// EnableInternalAsserts, in development (EnvDevelopment or EnvTest) only.
+// NewApp sets the logger's switch from it.
+func (c *IridiumConfig) InternalAsserts() bool {
+	return c != nil && c.EnableInternalAsserts && c.IsDevelopment()
 }
 
 // IsDevelopment reports whether AppEnv relaxes the safety defaults:
@@ -606,14 +636,8 @@ func (c *IridiumConfig) NewFormStateCodec() (*formstate.Codec, error) {
 	})
 }
 
-func init() {
-	Config = defaultConfig()
-}
-
-// defaultConfig is the configuration until the app sets its own. AppEnv is
-// EnvProduction, so it has production settings: an assert hit while the app is being
-// built (a theme or asset registered before NewApp) is logged instead
-// of panicking in production.
+// defaultConfig is the config of a context that belongs to no app. AppEnv is
+// EnvProduction, so it has production settings.
 func defaultConfig() *IridiumConfig {
 	cfg := New()
 	cfg.EnableInternalAsserts = false

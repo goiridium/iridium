@@ -34,8 +34,8 @@ func TestWarnOnRecordChangeAcceptsFEIDFn(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
 	definition := form.New[TestForm](nil).
-		IDFn(func(ctx *ctxbase.Context) string {
-			return "customer-form"
+		IDFn(func(ctx *ctxbase.Context) (string, error) {
+			return "customer-form", nil
 		}).
 		WarnOnRecordChange()
 	concrete, err := registry.ResolveConcreteWithContext[
@@ -74,12 +74,7 @@ func TestRecordInvalidFromFormReadsStashedContextMetadata(t *testing.T) {
 	configureStatefulForms(t)
 	batch.RegisterUserType[TestForm]()
 
-	previousBroker := sse.GlobalBroker
-	t.Cleanup(func() {
-		sse.GlobalBroker = previousBroker
-	})
 	broker := sse.NewBroker()
-	sse.GlobalBroker = broker
 
 	records := []TestForm{{Id: 42, Name: "Original"}}
 	recordDriver := slicedriver.New(&records, &sync.RWMutex{})
@@ -96,7 +91,7 @@ func TestRecordInvalidFromFormReadsStashedContextMetadata(t *testing.T) {
 			if ctx.GetRecordID() != "42" {
 				t.Fatalf("expected record id 42 from the context, got %q", ctx.GetRecordID())
 			}
-			sse.GlobalBroker.RecordInvalidFromForm(ctx, "customer-form",
+			sse.From(ctx.GetRequest().Context()).RecordInvalidFromForm(ctx, "customer-form",
 				sse.RecordAdvisory{Title: "This event has changed", Message: "No longer editable."})
 			return nil
 		})
@@ -109,6 +104,7 @@ func TestRecordInvalidFromFormReadsStashedContextMetadata(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	request := statefulFormRequest[TestForm](t, "POST", "/customers/42/action?feid=customer-form", initial, cookies, "record-invalid", nil, nil, nil)
 	request.SetPathValue("id", "42")
+	request = request.WithContext(sse.NewContext(request.Context(), broker))
 
 	_, err := registry.ResolveConcreteWithRequest[
 		*form.FormResolvable[TestForm],
@@ -176,12 +172,7 @@ func TestWarnOnRecordChangeBroadcastsOnlyForExistingRecords(t *testing.T) {
 	configureStatefulForms(t)
 	batch.RegisterUserType[TestForm]()
 
-	previousBroker := sse.GlobalBroker
-	t.Cleanup(func() {
-		sse.GlobalBroker = previousBroker
-	})
 	broker := sse.NewBroker()
-	sse.GlobalBroker = broker
 
 	records := []TestForm{{Id: 42, Name: "Original"}}
 	recordDriver := slicedriver.New(&records, &sync.RWMutex{})
@@ -200,6 +191,7 @@ func TestWarnOnRecordChangeBroadcastsOnlyForExistingRecords(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	request := statefulFormRequest[TestForm](t, "POST", "/customers/42/action?feid=customer-form", initial, cookies, "record-existing", nil, nil, nil)
 	request.SetPathValue("id", "42")
+	request = request.WithContext(sse.NewContext(request.Context(), broker))
 
 	_, err := registry.ResolveConcreteWithRequest[
 		*form.FormResolvable[TestForm],
@@ -218,6 +210,7 @@ func TestWarnOnRecordChangeBroadcastsOnlyForExistingRecords(t *testing.T) {
 	createInitial, createCookies := renderStatefulFormRequest(t, createResolvable, createRequestInitial)
 	createRecorder := httptest.NewRecorder()
 	createRequest := statefulFormRequest[TestForm](t, "POST", "/customers/action?feid=customer-form", createInitial, createCookies, "record-create", nil, nil, nil)
+	createRequest = createRequest.WithContext(sse.NewContext(createRequest.Context(), broker))
 
 	_, err = registry.ResolveConcreteWithRequest[
 		*form.FormResolvable[TestForm],

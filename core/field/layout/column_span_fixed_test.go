@@ -23,8 +23,8 @@ func TestLayoutsTakeColumnSpanFixedAsFieldsDo(t *testing.T) {
 // when its callback returns true, and one column otherwise.
 func TestColumnSpanFullFnDecidesPerRequest(t *testing.T) {
 	ctx := &ctxform.Field[columnSpanModel]{}
-	when := func(full bool) func(*ctxform.Field[columnSpanModel]) bool {
-		return func(*ctxform.Field[columnSpanModel]) bool { return full }
+	when := func(full bool) func(*ctxform.Field[columnSpanModel]) (bool, error) {
+		return func(*ctxform.Field[columnSpanModel]) (bool, error) { return full, nil }
 	}
 	if spans := NewGrid[columnSpanModel]("Details").ColumnSpanFullFn(when(true)).ColumnSpanMap.Get(ctx); spans == nil || len(spans) != 0 {
 		t.Errorf("a full layout's span is %v, want the empty map its grid fills", spans)

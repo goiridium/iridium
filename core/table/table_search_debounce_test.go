@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	irconfig "github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
@@ -18,9 +18,9 @@ import (
 func TestTableSearchReadsTheConfiguredDebounceWhenItResolves(t *testing.T) {
 	plain := New[tableDriverContextModel](tableDriverContextTestDriver{}).ID("events")
 	own := New[tableDriverContextModel](tableDriverContextTestDriver{}).ID("events").SearchDebounce(250 * time.Millisecond)
-	previous := irconfig.Config.InputDebounceMs
-	irconfig.Config.InputDebounceMs = 100
-	t.Cleanup(func() { irconfig.Config.InputDebounceMs = previous })
+	previous := apptest.Config().InputDebounceMs
+	apptest.Config().InputDebounceMs = 100
+	t.Cleanup(func() { apptest.Config().InputDebounceMs = previous })
 
 	for name, tc := range map[string]struct {
 		definition *TableDefinition[tableDriverContextModel]

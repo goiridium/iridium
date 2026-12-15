@@ -1,6 +1,7 @@
 package pages_test
 
 import (
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -34,7 +35,7 @@ func serveGroup(t *testing.T, group *pages.PanelNavGroup, targets ...string) map
 	return statuses
 }
 
-// A navigation group had no CanAccess, so restricting a section meant a
+// A navigation group had no Authorize, so restricting a section meant a
 // check on each of its pages. A group's checks now guard every page beneath
 // it, nested groups included, and stack with the pages' own like middleware.
 func TestNavGroupCanAccessGuardsEveryPageBeneathIt(t *testing.T) {
@@ -49,10 +50,10 @@ func TestNavGroupCanAccessGuardsEveryPageBeneathIt(t *testing.T) {
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			group := pages.NewPanelNavGroup("Reports").CanAccess(allowIf(test.group)).Children(
+			group := pages.NewPanelNavGroup("Reports").Authorize(auth.AllowWhen(allowIf(test.group))).Children(
 				pages.NewCustomPanelPage("Totals", "/totals"),
-				pages.NewPanelNavGroup("More").CanAccess(allowIf(test.nested)).Children(
-					pages.NewCustomPanelPage("Ledger", "/ledger").CanAccess(allowIf(test.page)),
+				pages.NewPanelNavGroup("More").Authorize(auth.AllowWhen(allowIf(test.nested))).Children(
+					pages.NewCustomPanelPage("Ledger", "/ledger").Authorize(auth.AllowWhen(allowIf(test.page))),
 				),
 			)
 			statuses := serveGroup(t, group, "/reports/totals", "/reports/more/ledger")
@@ -73,7 +74,7 @@ func TestNavGroupCanAccessGuardsEveryPageBeneathIt(t *testing.T) {
 // RegisterRoutes, used outside a panel, guards the pages too.
 func TestNavGroupCanAccessGuardsUntieredRoutes(t *testing.T) {
 	defaults.RegisterDefaultViews()
-	group := pages.NewPanelNavGroup("Reports").CanAccess(allowIf(false)).
+	group := pages.NewPanelNavGroup("Reports").Authorize(auth.AllowWhen(allowIf(false))).
 		Children(pages.NewCustomPanelPage("Totals", "/totals"))
 	group.NestUnder("")
 	mux := http.NewServeMux()
@@ -95,13 +96,13 @@ func TestDeniedNavGroupNavigation(t *testing.T) {
 		return navigation.NewNavBarWithContext("/admin", []pages.IPanelNavElement{group}, ctx, nil, nil, nil, nil, navigation.NavTopMenu{}, nil)
 	}
 
-	denied := pages.NewPanelNavGroup("Reports").CanAccess(allowIf(false)).
+	denied := pages.NewPanelNavGroup("Reports").Authorize(auth.AllowWhen(allowIf(false))).
 		Children(pages.NewCustomPanelPage("Totals", "/totals"))
 	if links := build(denied).Links; len(links) != 0 {
 		t.Fatalf("denied group: %d links, want none", len(links))
 	}
 
-	shown := pages.NewPanelNavGroup("Reports").CanAccess(allowIf(false)).NavShowDenied().
+	shown := pages.NewPanelNavGroup("Reports").Authorize(auth.AllowWhen(allowIf(false))).NavShowDenied().
 		Children(pages.NewCustomPanelPage("Totals", "/totals").NavShowDenied())
 	links := build(shown).Links
 	if len(links) != 1 || !links[0].Link.Locked {

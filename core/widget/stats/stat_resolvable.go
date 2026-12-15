@@ -32,7 +32,7 @@ func (rs *StatResolvable) Title(title string) *StatResolvable {
 }
 
 // TitleFn sets the title via a context-resolved callback.
-func (rs *StatResolvable) TitleFn(fn func(ctx *ctxwidget.Widget) string) *StatResolvable {
+func (rs *StatResolvable) TitleFn(fn func(ctx *ctxwidget.Widget) (string, error)) *StatResolvable {
 	tools.SetFieldValue(&rs.TitleStr, fn)
 	return rs
 }
@@ -45,7 +45,7 @@ func (rs *StatResolvable) Description(description string) *StatResolvable {
 }
 
 // DescriptionFn sets the description via a context-resolved callback.
-func (rs *StatResolvable) DescriptionFn(fn func(ctx *ctxwidget.Widget) string) *StatResolvable {
+func (rs *StatResolvable) DescriptionFn(fn func(ctx *ctxwidget.Widget) (string, error)) *StatResolvable {
 	tools.SetFieldValue(&rs.DescriptionStr, fn)
 	return rs
 }
@@ -57,7 +57,7 @@ func (rs *StatResolvable) Icon(i *icon.Icon) *StatResolvable {
 }
 
 // IconFn sets the icon via a context-resolved callback.
-func (rs *StatResolvable) IconFn(fn func(ctx *ctxwidget.Widget) *icon.Icon) *StatResolvable {
+func (rs *StatResolvable) IconFn(fn func(ctx *ctxwidget.Widget) (*icon.Icon, error)) *StatResolvable {
 	tools.SetFieldValue(&rs.IconObj, fn)
 	return rs
 }

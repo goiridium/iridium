@@ -18,8 +18,8 @@ func (ir *{{.Name}}Resolvable[T]) ArrayContains(needle string) *{{.Name}}Resolva
 }
 
 // ArrayContainsFn is the dynamic variant of ArrayContains; resolves the needle per request.
-func (ir *{{.Name}}Resolvable[T]) ArrayContainsFn(fn func(ctx *ctxform.Field[T]) (needle string, run bool)) *{{.Name}}Resolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayContainsFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+func (ir *{{.Name}}Resolvable[T]) ArrayContainsFn(fn func(ctx *ctxform.Field[T]) (needle string, run bool, err error)) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayContainsFn(field.AdaptRuleArgs2[T, string]("ArrayContainsFn", fn)))
 	return ir
 }
 `
@@ -32,8 +32,8 @@ func (ir *{{.Name}}Resolvable[T]) ArrayDoesntContain(needle string) *{{.Name}}Re
 }
 
 // ArrayDoesntContainFn is the dynamic variant of ArrayDoesntContain; resolves the needle per request.
-func (ir *{{.Name}}Resolvable[T]) ArrayDoesntContainFn(fn func(ctx *ctxform.Field[T]) (needle string, run bool)) *{{.Name}}Resolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDoesntContainFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+func (ir *{{.Name}}Resolvable[T]) ArrayDoesntContainFn(fn func(ctx *ctxform.Field[T]) (needle string, run bool, err error)) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayDoesntContainFn(field.AdaptRuleArgs2[T, string]("ArrayDoesntContainFn", fn)))
 	return ir
 }
 `
@@ -46,8 +46,8 @@ func (ir *{{.Name}}Resolvable[T]) ArrayDistinct() *{{.Name}}Resolvable[T] {
 }
 
 // ArrayDistinctFn runs ArrayDistinct only when the callback returns true.
-func (ir *{{.Name}}Resolvable[T]) ArrayDistinctFn(fn func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.ArrayDistinct()))
+func (ir *{{.Name}}Resolvable[T]) ArrayDistinctFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("ArrayDistinctFn", fn), rules.ArrayDistinct()))
 	return ir
 }
 `
@@ -60,8 +60,8 @@ func (ir *{{.Name}}Resolvable[T]) ArrayCount(count int) *{{.Name}}Resolvable[T] 
 }
 
 // ArrayCountFn is the dynamic variant of ArrayCount; resolves the required count per request.
-func (ir *{{.Name}}Resolvable[T]) ArrayCountFn(fn func(ctx *ctxform.Field[T]) (count int, run bool)) *{{.Name}}Resolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountFn(field.AdaptRuleArgs2[T, int, bool](fn)))
+func (ir *{{.Name}}Resolvable[T]) ArrayCountFn(fn func(ctx *ctxform.Field[T]) (count int, run bool, err error)) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountFn(field.AdaptRuleArgs2[T, int]("ArrayCountFn", fn)))
 	return ir
 }
 `
@@ -74,8 +74,8 @@ func (ir *{{.Name}}Resolvable[T]) ArrayMinCount(min int) *{{.Name}}Resolvable[T]
 }
 
 // ArrayMinCountFn is the dynamic variant of ArrayMinCount; resolves the minimum per request.
-func (ir *{{.Name}}Resolvable[T]) ArrayMinCountFn(fn func(ctx *ctxform.Field[T]) (min int, run bool)) *{{.Name}}Resolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMinCountFn(field.AdaptRuleArgs2[T, int, bool](fn)))
+func (ir *{{.Name}}Resolvable[T]) ArrayMinCountFn(fn func(ctx *ctxform.Field[T]) (min int, run bool, err error)) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMinCountFn(field.AdaptRuleArgs2[T, int]("ArrayMinCountFn", fn)))
 	return ir
 }
 `
@@ -88,8 +88,8 @@ func (ir *{{.Name}}Resolvable[T]) ArrayMaxCount(max int) *{{.Name}}Resolvable[T]
 }
 
 // ArrayMaxCountFn is the dynamic variant of ArrayMaxCount; resolves the maximum per request.
-func (ir *{{.Name}}Resolvable[T]) ArrayMaxCountFn(fn func(ctx *ctxform.Field[T]) (max int, run bool)) *{{.Name}}Resolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCountFn(field.AdaptRuleArgs2[T, int, bool](fn)))
+func (ir *{{.Name}}Resolvable[T]) ArrayMaxCountFn(fn func(ctx *ctxform.Field[T]) (max int, run bool, err error)) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayMaxCountFn(field.AdaptRuleArgs2[T, int]("ArrayMaxCountFn", fn)))
 	return ir
 }
 `
@@ -102,8 +102,8 @@ func (ir *{{.Name}}Resolvable[T]) ArrayCountBetween(min, max int) *{{.Name}}Reso
 }
 
 // ArrayCountBetweenFn is the dynamic variant of ArrayCountBetween; resolves min and max per request.
-func (ir *{{.Name}}Resolvable[T]) ArrayCountBetweenFn(fn func(ctx *ctxform.Field[T]) (min, max int, run bool)) *{{.Name}}Resolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetweenFn(field.AdaptRuleArgs3[T, int, int, bool](fn)))
+func (ir *{{.Name}}Resolvable[T]) ArrayCountBetweenFn(fn func(ctx *ctxform.Field[T]) (min, max int, run bool, err error)) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ArrayCountBetweenFn(field.AdaptRuleArgs3[T, int, int]("ArrayCountBetweenFn", fn)))
 	return ir
 }
 `

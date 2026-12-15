@@ -22,7 +22,7 @@ func TestURLInputRefusesScriptURLs(t *testing.T) {
 	for name, schema := range map[string]field.IFormFieldResolvable[lengthLimitedModel]{
 		"URL()":        input().URL(),
 		"Type(url)":    input().Type(config.URLInputType),
-		"TypeFn (url)": input().TypeFn(func(*ctxform.Field[lengthLimitedModel]) config.InputType { return config.URLInputType }),
+		"TypeFn (url)": input().TypeFn(func(*ctxform.Field[lengthLimitedModel]) (config.InputType, error) { return config.URLInputType, nil }),
 	} {
 		t.Run(name, func(t *testing.T) {
 			response, rows := saveLengthLimited(t, []field.IFormFieldResolvable[lengthLimitedModel]{schema},

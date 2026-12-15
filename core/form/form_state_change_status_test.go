@@ -38,7 +38,7 @@ func newLockableHarness(t *testing.T) *lockableHarness {
 	definition := form.New[lockableModel](slicedriver.New(&h.rows, nil)).
 		ID("lockable").
 		Operation("edit").
-		DisabledFn(func(*ctxform.FormSubmit[lockableModel]) bool { return h.locked.Load() }).
+		DisabledFn(func(*ctxform.FormSubmit[lockableModel]) (bool, error) { return h.locked.Load(), nil }).
 		Schema(fields.NewInput[lockableModel]("Name").Live())
 	h.resolvable = form.NewFormResolvable("lockable/{id}", definition)
 	form.RegisterRoutes(h.resolvable, wrapper.NewGeneralMux(h.mux))

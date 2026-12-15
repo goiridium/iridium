@@ -25,11 +25,12 @@ type NotifySSE struct {
 	HTML            string `json:"html"`
 }
 
-// GenerateNotifyCmd renders a notification without a recipient context. If
-// rendering fails, the returned payload has an empty HTML body and the error is
-// logged because callers dispatch notifications asynchronously.
-func GenerateNotifyCmd(notification *Notification) NotifySSE {
-	return generateNotifyCmd(nil, nil, notification, "")
+// GenerateNotifyCmd renders a notification without a recipient, in ctx (the
+// app's settings come from it). If rendering fails, the returned payload has
+// an empty HTML body and the error is logged because callers dispatch
+// notifications asynchronously.
+func GenerateNotifyCmd(ctx stdctx.Context, notification *Notification) NotifySSE {
+	return generateNotifyCmd(ctx, nil, nil, notification, "")
 }
 
 // GenerateNotifyCmdWithContext resolves notification action buttons against
@@ -40,25 +41,30 @@ func GenerateNotifyCmdWithContext(ctx ctxbase.CustomContext, notification *Notif
 	if account == nil {
 		sessionID = ctx.AnonSession()
 	}
-	return generateNotifyCmd(ctx, account, notification, sessionID)
+	return generateNotifyCmd(nil, ctx, account, notification, sessionID)
 }
 
 // generateNotifyCmd renders notification for recipient, the signed-in user it
 // goes to (nil for an anonymous session): a toast without a position of its
-// own takes the recipient's.
-func generateNotifyCmd(ctx ctxbase.CustomContext, recipient user.IUser, notification *Notification, recipientSessionID string) NotifySSE {
+// own takes the recipient's. It renders in ctx's request, or in app when there
+// is no ctx.
+func generateNotifyCmd(app stdctx.Context, ctx ctxbase.CustomContext, recipient user.IUser, notification *Notification, recipientSessionID string) NotifySSE {
 	toastID := "toast-" + uuid.NewString()
 	resolved := *notification
 	if ctx != nil {
 		resolved.ResolvedActionsArr = resolveActions(ctx, notification.ActionsArr, "", false, toastID, recipientSessionID)
 	}
-	var renderCtx stdctx.Context = stdctx.Background()
+	renderCtx := app
 	if ctx != nil {
-		// The request's values (locale, nonce) without its end: a toast sent
-		// from work that outlives the handler rendered against a cancelled
-		// context and showed the user an error instead.
-		renderCtx = stdctx.WithoutCancel(ctx.GetRequest().Context())
+		renderCtx = ctx.GetRequest().Context()
 	}
+	if renderCtx == nil {
+		renderCtx = stdctx.Background()
+	}
+	// The request's values (locale, nonce) without its end: a toast sent from
+	// work that outlives the handler rendered against a cancelled context and
+	// showed the user an error instead.
+	renderCtx = stdctx.WithoutCancel(renderCtx)
 	compStr, err := utils.TemplStringCtx(renderCtx, resolved.Component())
 	if err != nil {
 		logger.Error("notification render failed: " + err.Error())
@@ -70,7 +76,7 @@ func generateNotifyCmd(ctx ctxbase.CustomContext, recipient user.IUser, notifica
 	return NotifySSE{
 		ID:        toastID,
 		TypeStr:   notification.TypeStr,
-		Position:  notification.GetPositionFor(recipient).String(),
+		Position:  notification.GetPositionFor(renderCtx, recipient).String(),
 		TimeoutMs: notification.TimeoutMsInt,
 		// A toast that stays until it is dismissed must be dismissable.
 		Dismissable:     notification.DismissableBool || stays,

@@ -60,7 +60,7 @@ func TestCustomFilterWithOrStaysInsideTheScope(t *testing.T) {
 		groupedNote{Tenant: "A", Title: "alpha", Note: "plain"},
 		groupedNote{Tenant: "B", Title: "bravo", Note: "needle"},
 	)
-	scoped := gormdriver.NewWithDB[groupedNote](db).
+	scoped := gormdriver.New[groupedNote](db).
 		WithGlobalQuery(func(query *gorm.DB) *gorm.DB { return query.Where("tenant = ?", "A") }).
 		WithFilter("Text", func(query *gorm.DB, filter driver.Filter) *gorm.DB {
 			return query.Where("title = ?", filter.Get()).Or("note = ?", filter.Get())
@@ -90,7 +90,7 @@ func TestScopeWithOrBindsTheKeyCondition(t *testing.T) {
 			groupedNote{Owner: "me", Title: "mine"},
 			groupedNote{Owner: "dave", Title: "dave's"},
 		)
-		scoped := gormdriver.NewWithDB[groupedNote](db).WithGlobalQuery(func(query *gorm.DB) *gorm.DB {
+		scoped := gormdriver.New[groupedNote](db).WithGlobalQuery(func(query *gorm.DB) *gorm.DB {
 			return query.Where("shared = ?", true).Or("owner = ?", "me")
 		})
 		return scoped, db

@@ -11,12 +11,13 @@ import (
 	coreblocks "github.com/goiridium/iridium/core/blocks"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 func TestTabButtonsStampOptionHTMXAttributesInCSPMode(t *testing.T) {
-	previousConfig := config.Config
-	config.Config = &config.IridiumConfig{CSPMode: true}
-	t.Cleanup(func() { config.Config = previousConfig })
+	previousConfig := apptest.Config()
+	apptest.SetConfig(&config.IridiumConfig{CSPMode: true})
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 
 	tabs := coreblocks.NewTabButtonsConcrete().
 		Options([]collections.Pair[string, string]{

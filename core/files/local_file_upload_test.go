@@ -1,6 +1,7 @@
 package files
 
 import (
+	"context"
 	"encoding/base64"
 	"errors"
 	"os"
@@ -11,7 +12,7 @@ import (
 func TestLocalFileUploaderListsDetectedMIMEType(t *testing.T) {
 	tempRoot := t.TempDir()
 	uploader := NewLocalFileUploader(tempRoot, t.TempDir(), false)
-	directory := filepath.Join(tempRoot, "logos")
+	directory := filepath.Join(tempRoot, "logos", ".drafts", "draft-1")
 	if err := os.MkdirAll(directory, 0o755); err != nil {
 		t.Fatalf("creating upload directory: %v", err)
 	}
@@ -25,14 +26,14 @@ func TestLocalFileUploaderListsDetectedMIMEType(t *testing.T) {
 		t.Fatalf("writing PNG fixture: %v", err)
 	}
 
-	listed, err := uploader.ListTempFiles("logos")
+	listed, err := uploader.ListTempFiles(context.Background(), "logos", "draft-1")
 	if err != nil {
 		t.Fatalf("listing uploaded files: %v", err)
 	}
 	if got := listed[uid].MIME; got != "image/png" {
 		t.Fatalf("expected detected MIME image/png, got %q", got)
 	}
-	if err := uploader.Revert(uid, "logos"); err != nil {
+	if err := uploader.Revert(context.Background(), uid, "logos", "draft-1"); err != nil {
 		t.Fatalf("reverting temporary upload: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(directory, uid+UUID_DELIMITER+"logo.png")); !os.IsNotExist(err) {
@@ -53,10 +54,10 @@ func TestMovingAStoredFileReportsItAlreadyStored(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(directory, uid+UUID_DELIMITER+"logo.png"), []byte("logo"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := uploader.MoveProcessedForOwner(uid, "logos", "draft-1"); err != nil {
+	if err := uploader.MoveProcessed(context.Background(), uid, "logos", "draft-1"); err != nil {
 		t.Fatalf("first move: %v", err)
 	}
-	if err := uploader.MoveProcessedForOwner(uid, "logos", "draft-1"); !errors.Is(err, ErrAlreadyStored) {
+	if err := uploader.MoveProcessed(context.Background(), uid, "logos", "draft-1"); !errors.Is(err, ErrAlreadyStored) {
 		t.Fatalf("second move: %v, want ErrAlreadyStored", err)
 	}
 }

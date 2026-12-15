@@ -9,8 +9,10 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
+	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/action/traits"
+	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/context/ctxaction"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
@@ -72,18 +74,19 @@ type Panel struct {
 	sseMiddleware          []func(next http.Handler) http.Handler
 	baseMux                *http.ServeMux
 	routeObserver          func(string)
+	appContext             func(context.Context) context.Context
 	muxStack               *wrapper.PanelMuxStack
 	LoginMux               wrapper.IMux
 	UserMenuObj            *menu.MenuResolvable[*ctxpanel.PanelMenu, any]
 	HeaderActionsArr       []*actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]
 	HeaderTemplComponents  []templ.Component
 	topBarVisibility       TopBarVisibility
-	topBarRevealableFn     func(ctx *ctxbase.Context) bool
+	topBarRevealableFn     func(ctx *ctxbase.Context) (bool, error)
 	hideCollapser          bool
 	hideThemeSwitcher      bool
 	hideSidebarSwitcher    bool
 	sidebarStyle           SidebarStyle
-	sidebarStyleFn         func(ctx *ctxbase.Context) SidebarStyle
+	sidebarStyleFn         func(ctx *ctxbase.Context) (SidebarStyle, error)
 	persistedNotifications notification.PersistedCentre
 	SSEBroker              *sse.Broker
 	IsAuthenticated        bool
@@ -140,7 +143,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	if a.persistedNotifications != nil {
 		ctx := ctxbase.NewContext(r, w)
 		if account, ok := ctx.User(); ok {
-			count, err := a.persistedNotifications.UnreadCount(account.GetID())
+			count, err := a.persistedNotifications.UnreadCount(r.Context(), account.GetID())
 			if err != nil {
 				logger.Error("persisted notification count failed: %v", err)
 			} else {
@@ -152,7 +155,7 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	}
 	headerComponents = append(headerComponents, a.HeaderTemplComponents...)
 
-	navTopMenu := a.NavTopMenu.WithAppDefaults()
+	navTopMenu := a.NavTopMenu.WithAppDefaults(config.From(r.Context()))
 	if a.navTopAction != nil {
 		resolvedAction := a.navTopAction.Resolve(&ctxaction.Action{
 			Context: ctxbase.NewContext(r, w),
@@ -217,14 +220,14 @@ func (a *Panel) resolveTopBarVisibility(w http.ResponseWriter, r *http.Request) 
 		return a.topBarVisibility
 	}
 	ctx := ctxbase.NewContext(r, w)
-	if a.topBarRevealableFn(&ctx) {
+	if tools.Call(&ctx, "RevealTopBarFn", a.topBarRevealableFn) {
 		return TopBarRevealable
 	}
 	return TopBarVisible
 }
 
 // NavShowDenied shows the sidebar entries and page tabs of pages the
-// user's CanAccess refuses greyed out and not clickable, instead of leaving
+// user's Authorize refuses greyed out and not clickable, instead of leaving
 // them out. A page, navigation group or resource can show its own with its
 // NavShowDenied while the panel hides the rest.
 func (a *Panel) NavShowDenied(on ...bool) *Panel {
@@ -333,7 +336,7 @@ func (a *Panel) RevealTopBar(on ...bool) *Panel {
 }
 
 // RevealTopBarFn makes the page header revealable when the callback returns true.
-func (a *Panel) RevealTopBarFn(fn func(ctx *ctxbase.Context) bool) *Panel {
+func (a *Panel) RevealTopBarFn(fn func(ctx *ctxbase.Context) (bool, error)) *Panel {
 	a.topBarRevealableFn = fn
 	return a
 }
@@ -387,7 +390,7 @@ func (a *Panel) SidebarStyle(style SidebarStyle) *Panel {
 // the signed-in user's settings. It takes precedence over SidebarStyle; a value
 // other than SidebarTraditional means SidebarModern. SidebarStyleFn(nil) goes
 // back to SidebarStyle.
-func (a *Panel) SidebarStyleFn(fn func(ctx *ctxbase.Context) SidebarStyle) *Panel {
+func (a *Panel) SidebarStyleFn(fn func(ctx *ctxbase.Context) (SidebarStyle, error)) *Panel {
 	a.sidebarStyleFn = fn
 	return a
 }
@@ -397,7 +400,7 @@ func (a *Panel) resolveSidebarStyle(w http.ResponseWriter, r *http.Request) Side
 		return normalSidebarStyle(a.sidebarStyle)
 	}
 	ctx := ctxbase.NewContext(r, w)
-	return normalSidebarStyle(a.sidebarStyleFn(&ctx))
+	return normalSidebarStyle(tools.Call(&ctx, "SidebarStyleFn", a.sidebarStyleFn))
 }
 
 func normalSidebarStyle(style SidebarStyle) SidebarStyle {
@@ -423,7 +426,7 @@ func (a *Panel) Middleware(middleware ...func(next http.Handler) http.Handler) *
 // after Middleware and before AuthMiddleware, so the request is not
 // authenticated yet: use it for handling that must also wrap what the auth
 // middleware answers (ErrorPages, Spa, Compression). Permission checks that
-// need the user belong in AuthMiddleware or a page's CanAccess. Order matters:
+// need the user belong in AuthMiddleware or a page's Authorize. Order matters:
 // list Lang before Spa, which renders the page shell with the request it
 // receives. Each call adds to the list, as Middleware does.
 func (a *Panel) PanelMiddleware(middleware ...func(next http.Handler) http.Handler) *Panel {
@@ -541,7 +544,6 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 	}
 
 	subMux := http.NewServeMux()
-	registerMountedPanelPath(a.path)
 
 	// Mux-generated 404 and 405 responses have no registered route to supply
 	// middleware. Give them the panel's response handling without authentication.
@@ -556,10 +558,23 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 
 	// Inject panel into context before stripping the prefix
 	mountHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if redirectCrossPanelNavigation(w, r, a.path) {
+		if a.appContext != nil {
+			r = r.WithContext(a.appContext(r.Context()))
+		}
+		if redirectCrossPanelNavigation(w, r, a) {
 			return
 		}
-		ctx := context.WithValue(r.Context(), ctxkeys.Panel, a)
+		ctx := r.Context()
+		if a.SSEBroker != nil {
+			// The broker the panel's streams are on: the app's, or its own.
+			ctx = sse.NewContext(ctx, a.SSEBroker)
+		}
+		if a.persistedNotifications != nil {
+			// The centre Persist and the notification actions use: the
+			// app's, or the panel's own.
+			ctx = notification.NewCentreContext(ctx, a.persistedNotifications)
+		}
+		ctx = context.WithValue(ctx, ctxkeys.Panel, a)
 		ctx = context.WithValue(ctx, ctxkeys.PanelPath, a.path)
 		// A record page and the form on it look the same record up; the
 		// request asks the driver once.
@@ -570,6 +585,10 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 		} else {
 			r = r.WithContext(ctx)
 		}
+		// Everything that asks who the user is, from the middleware before
+		// the auth middleware to the page shell's templates, asks the app's
+		// guard once.
+		r = guard.WithMemo(config.From(ctx).Guard, r)
 		http.StripPrefix(a.path, panelHandler).ServeHTTP(w, r)
 	})
 
@@ -637,10 +656,14 @@ func (a *Panel) registerSSE() {
 		return
 	}
 
-	if sse.GlobalBroker == nil {
-		sse.NewBroker().Start()
+	// The app's panels share its broker; a panel served without an app has
+	// its own.
+	if a.appContext != nil {
+		a.SSEBroker = sse.From(a.appContext(context.Background()))
 	}
-	a.SSEBroker = sse.GlobalBroker
+	if a.SSEBroker == nil {
+		a.SSEBroker = sse.NewBroker().Start()
+	}
 
 	stream := tools.ChainHandlers(a.SSEBroker, a.sseMiddleware...)
 	// Mount on the root tier so panel-wide middleware (recovery, CSRF, ...)
@@ -654,8 +677,8 @@ func (a *Panel) registerSSE() {
 // response. Requests that make it through are streamed as authorized, with the
 // request context those middleware produced; everyone else is streamed as an
 // anonymous connection that only receives events targeted at their session or
-// user. The check runs again on the stream's request every
-// sse.RecheckInterval, and a stream it no longer gives the same answer (the
+// user. The check runs again on the stream's request every Streams.Recheck of
+// the app's config, and a stream it no longer gives the same answer (the
 // session expired, the user lost access) asks the page to reconnect.
 func (a *Panel) authorizeSSE(stream http.Handler) http.Handler {
 	chain := make([]func(http.Handler) http.Handler, 0, len(a.panelMiddleware)+len(a.authMiddleware))
@@ -695,7 +718,9 @@ func (a *Panel) authorizeSSE(stream http.Handler) http.Handler {
 		}
 		if identity != (sseIdentity{}) {
 			request = sse.WithRecheck(request, func() bool {
-				_, now := identify(original.Clone(original.Context()))
+				// The guard is asked again: its answer for the request
+				// that opened the stream is kept with it.
+				_, now := identify(original.Clone(guard.Forget(original.Context())))
 				return now == identity
 			})
 		}
@@ -707,7 +732,7 @@ func (a *Panel) authorizeSSE(stream http.Handler) http.Handler {
 // panel's broadcasts, and whose messages it receives.
 type sseIdentity struct {
 	authorized bool
-	userID     uint
+	userID     string
 }
 
 // discardResponseWriter swallows whatever the auth probe writes (redirects,
@@ -774,6 +799,14 @@ func (a *Panel) NavTopAttributes(attributes templ.Attributes) *Panel {
 }
 func (a *Panel) NavTopHidden(on ...bool) *Panel {
 	a.NavTopMenu.HiddenBool = len(on) == 0 || on[0]
+	return a
+}
+
+// AppContext gives the panel's requests the app the panel belongs to:
+// attach is the app's Context. The app's RegisterPanels sets it, so an app
+// doesn't call it.
+func (a *Panel) AppContext(attach func(context.Context) context.Context) *Panel {
+	a.appContext = attach
 	return a
 }
 

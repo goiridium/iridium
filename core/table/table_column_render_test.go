@@ -68,17 +68,17 @@ func TestBadgeColumnRendersConfiguredVariantColourAndIcons(t *testing.T) {
 	definition := table.New[renderedTableModel](slicedriver.New(&rows, nil)).
 		ID("events").
 		Columns(columns.NewBadge[renderedTableModel]("Status").
-			VariantFn(func(ctx *ctxdriver.TableCell[renderedTableModel]) badgeconfig.BadgeVariant {
+			VariantFn(func(ctx *ctxdriver.TableCell[renderedTableModel]) (badgeconfig.BadgeVariant, error) {
 				if ctx.Model.Status == "failed" {
-					return badgeconfig.BadgeDestructive
+					return badgeconfig.BadgeDestructive, nil
 				}
-				return badgeconfig.BadgeSecondary
+				return badgeconfig.BadgeSecondary, nil
 			}).
-			CustomColorFn(func(ctx *ctxdriver.TableCell[renderedTableModel]) string {
+			CustomColorFn(func(ctx *ctxdriver.TableCell[renderedTableModel]) (string, error) {
 				if ctx.Model.Status == "failed" {
-					return "#1e3a8a"
+					return "#1e3a8a", nil
 				}
-				return ""
+				return "", nil
 			}).
 			PrefixIcon(icons.Circle))
 

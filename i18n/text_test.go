@@ -4,8 +4,10 @@ import (
 	stdcontext "context"
 	"maps"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
+	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/i18n/translations"
 )
@@ -64,22 +66,57 @@ func TestTextTranslatesApplicationText(t *testing.T) {
 // Resolvables translate static text only when the app turns TranslateText on.
 func TestAutoTextFollowsTranslateText(t *testing.T) {
 	previous := currentTranslator()
-	t.Cleanup(func() { SetTranslator(previous); SetTranslateText(false) })
+	t.Cleanup(func() { SetTranslator(previous) })
 
 	fr := maps.Clone(translations.Fr)
 	fr["Upcoming events"] = "Événements à venir"
 	SetTranslator(NewTranslator("en", "en", Catalog{"en": translations.En, "fr": fr}))
+	off, on := config.New(), config.New()
+	on.TranslateText = true
 	french := stdcontext.WithValue(stdcontext.Background(), ctxkeys.Locale, "fr")
 
-	SetTranslateText(false)
-	if got, changed := AutoText(french, "Upcoming events"); changed || got != "Upcoming events" {
+	if got, changed := AutoText(config.NewContext(french, off), "Upcoming events"); changed || got != "Upcoming events" {
 		t.Fatalf("off: %q, %v", got, changed)
 	}
 	if got := Text(french, "Upcoming events"); got != "Événements à venir" {
 		t.Fatalf("explicit Text with the setting off = %q", got)
 	}
-	SetTranslateText(true)
-	if got, changed := AutoText(french, "Upcoming events"); !changed || got != "Événements à venir" {
+	if got, changed := AutoText(config.NewContext(french, on), "Upcoming events"); !changed || got != "Événements à venir" {
 		t.Fatalf("on: %q, %v", got, changed)
+	}
+}
+
+// customContext is an app's own Iridium context that also embeds a
+// context.Context, as test doubles do.
+type customContext struct {
+	stdcontext.Context
+	request *http.Request
+}
+
+func (c *customContext) GetRequest() *http.Request { return c.request }
+
+// An Iridium context's request carries its app, so AutoText reads the app's
+// settings from it, whatever context the value also embeds: none (calling it
+// would panic) or one without the app.
+func TestAutoTextReadsAnIridiumContextsRequest(t *testing.T) {
+	previous := currentTranslator()
+	t.Cleanup(func() { SetTranslator(previous) })
+
+	fr := maps.Clone(translations.Fr)
+	fr["Upcoming events"] = "Événements à venir"
+	SetTranslator(NewTranslator("en", "en", Catalog{"en": translations.En, "fr": fr}))
+	on := config.New()
+	on.TranslateText = true
+	french := stdcontext.WithValue(stdcontext.Background(), ctxkeys.Locale, "fr")
+	request := httptest.NewRequestWithContext(config.NewContext(french, on), http.MethodGet, "/", nil)
+
+	for _, embedded := range []struct {
+		name string
+		ctx  stdcontext.Context
+	}{{"none", nil}, {"one without the app", stdcontext.Background()}} {
+		ctx := &customContext{Context: embedded.ctx, request: request}
+		if got, changed := AutoText(ctx, "Upcoming events"); !changed || got != "Événements à venir" {
+			t.Fatalf("embedding %s: %q, %v", embedded.name, got, changed)
+		}
 	}
 }

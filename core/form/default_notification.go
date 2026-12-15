@@ -1,20 +1,27 @@
 package form
 
 import (
-	"sync/atomic"
+	"context"
 
 	"github.com/goiridium/iridium/core/notification"
 )
 
-var defaultFormSuccessNotification atomic.Pointer[notification.Notification]
+type successNotificationKey struct{}
 
-// SetDefaultFormSuccessNotification configures the notification sent after a
-// successful form action when the form does not override or disable it.
-// Passing nil disables the application default.
-func SetDefaultFormSuccessNotification(value *notification.Notification) {
-	defaultFormSuccessNotification.Store(value)
+// NewSuccessNotificationContext returns ctx carrying n, the notification the
+// forms of the app ctx belongs to send after a successful action when they
+// set none of their own (nil: none). An app's requests carry its own
+// (DefaultFormSuccessNotification).
+func NewSuccessNotificationContext(ctx context.Context, n *notification.Notification) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return context.WithValue(ctx, successNotificationKey{}, n)
 }
 
-func getDefaultFormSuccessNotification() *notification.Notification {
-	return defaultFormSuccessNotification.Load()
+// defaultSuccessNotification is the notification the forms of the app ctx
+// belongs to send after a successful action, or nil.
+func defaultSuccessNotification(ctx context.Context) *notification.Notification {
+	n, _ := ctx.Value(successNotificationKey{}).(*notification.Notification)
+	return n
 }

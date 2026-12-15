@@ -19,13 +19,18 @@ var breakpoints = []string{"xs", "sm", "md", "lg", "xl", "2xl"}
 
 // ColumnSpanFullWhen is the column span of ColumnSpanFullFn: the whole grid
 // (an empty map, which the grid resolves to its own column count) when full
-// returns true, and the default single column (nil) otherwise.
-func ColumnSpanFullWhen[C any](full func(ctx C) bool) func(ctx C) map[string]int {
-	return func(ctx C) map[string]int {
-		if full(ctx) {
-			return map[string]int{}
+// returns true, and the default single column (nil) otherwise. An error full
+// returns is the span's.
+func ColumnSpanFullWhen[C any](full func(ctx C) (bool, error)) func(ctx C) (map[string]int, error) {
+	return func(ctx C) (map[string]int, error) {
+		isFull, err := full(ctx)
+		if err != nil {
+			return nil, err
 		}
-		return nil
+		if isFull {
+			return map[string]int{}, nil
+		}
+		return nil, nil
 	}
 }
 

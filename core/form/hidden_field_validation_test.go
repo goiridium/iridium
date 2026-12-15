@@ -122,7 +122,7 @@ func TestHiddenRepeaterRowFieldKeepsItsRules(t *testing.T) {
 			repeater.NewRepeater[hiddenRowsModel]("Items").Schema(
 				fields.NewInput[hiddenRowsModel]("Code").
 					MaxLength(3).
-					HiddenFn(func(*ctxform.Field[hiddenRowsModel]) bool { return hide.Load() }),
+					HiddenFn(func(*ctxform.Field[hiddenRowsModel]) (bool, error) { return hide.Load(), nil }),
 			),
 		)
 	resolvable := form.NewFormResolvable("hidden-row/{id}", definition)

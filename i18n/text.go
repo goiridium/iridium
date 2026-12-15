@@ -2,25 +2,19 @@ package i18n
 
 import (
 	stdcontext "context"
-	"sync/atomic"
+
+	"github.com/goiridium/iridium/config"
 )
 
-// translateText is config.TranslateText (SetTranslateText).
-var translateText atomic.Bool
-
-// SetTranslateText turns the automatic translation of an app's static text
-// (AutoText) on or off. Initialize sets it from config.TranslateText.
-func SetTranslateText(on bool) {
-	translateText.Store(on)
-}
-
-// AutoText is StaticText when config.TranslateText is on, and s unchanged
-// otherwise. Resolvables call it for every static string they return.
+// AutoText is StaticText when the config of the app ctx belongs to has
+// TranslateText on, and s unchanged otherwise. Resolvables call it for every
+// static string they return.
 func AutoText(ctx any, s string) (string, bool) {
-	if !translateText.Load() {
+	requestContext := safeRequestContext(ctx)
+	if !config.From(requestContext).TranslateText {
 		return s, false
 	}
-	return StaticText(ctx, s)
+	return staticText(requestContext, s)
 }
 
 // Text returns s, a piece of the application's interface text, in the locale
@@ -46,6 +40,10 @@ func Text(ctx any, s string) string {
 // key ("events.upcoming") with an entry in each locale shows the fallback's
 // where the locale lacks one.
 func StaticText(ctx any, s string) (string, bool) {
+	return staticText(safeRequestContext(ctx), s)
+}
+
+func staticText(ctx stdcontext.Context, s string) (string, bool) {
 	if s == "" {
 		return s, false
 	}
@@ -53,7 +51,7 @@ func StaticText(ctx any, s string) (string, bool) {
 	if translator == nil {
 		return s, false
 	}
-	locale := Locale(safeRequestContext(ctx))
+	locale := Locale(ctx)
 	for _, candidate := range []string{locale, translator.FallbackLocal} {
 		if translated, ok := localeCatalog(translator.Catalog, candidate)[s]; ok && translated != "" {
 			return translated, translated != s

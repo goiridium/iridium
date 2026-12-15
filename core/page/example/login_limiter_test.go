@@ -2,8 +2,8 @@ package example
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
-	"errors"
 	"html"
 	"net/http"
 	"net/http/httptest"
@@ -13,8 +13,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/auth/sessionguard"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
@@ -22,14 +22,11 @@ import (
 	"github.com/goiridium/iridium/core/panel"
 )
 
-// noAccounts is a user type with no accounts: every sign-in fails.
+// noAccounts finds no accounts: every sign-in fails.
 type noAccounts struct{}
 
-func (noAccounts) GetID() uint                                { return 0 }
-func (noAccounts) GetIdentifier() string                      { return "" }
-func (noAccounts) GetPasswordHash() string                    { return "" }
-func (noAccounts) GetByID(uint) (user.IUser, error)           { return nil, errors.New("no accounts") }
-func (noAccounts) GetByIdentifier(string) (user.IUser, error) { return nil, errors.New("no accounts") }
+func (noAccounts) FindByID(context.Context, string) (user.IUser, error)         { return nil, nil }
+func (noAccounts) FindByIdentifier(context.Context, string) (user.IUser, error) { return nil, nil }
 
 var loginStateToken = regexp.MustCompile(`name="` + form.StateFieldName + `"[^>]*value="([^"]*)"|value="([^"]*)"[^>]*name="` + form.StateFieldName + `"`)
 
@@ -37,28 +34,28 @@ var loginStateToken = regexp.MustCompile(`name="` + form.StateFieldName + `"[^>]
 // with the given sign-in limits.
 type loginHarness struct {
 	t    *testing.T
+	cfg  *config.IridiumConfig
 	mux  *http.ServeMux
 	path string
 }
 
 func newLoginHarness(t *testing.T, panelPath string, limits config.LoginThrottle) *loginHarness {
 	t.Helper()
-	previousConfig, previousStore, previousFactory := config.Config, auth.Store, user.UserFactory
-	t.Cleanup(func() {
-		config.Config, auth.Store, user.UserFactory = previousConfig, previousStore, previousFactory
-	})
-	user.RegisterType[noAccounts]()
 
 	cfg := config.New()
+	cfg.Guard = sessionguard.New(noAccounts{})
 	cfg.LoginThrottle = limits
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 	cfg.AppEnv = config.EnvProduction
 	cfg.InternalLogLevel = config.LogLevelError
 	mux := http.NewServeMux()
-	app := iridium.NewApp(cfg)
+	app, err := iridium.NewApp(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
 	app.RegisterPanels(panel.New(mux).ID(panelPath).Path(panelPath).StandalonePages(UserLoginPage())).Initialize(mux)
-	return &loginHarness{t: t, mux: mux, path: "/" + panelPath + "/login"}
+	return &loginHarness{t: t, cfg: cfg, mux: mux, path: "/" + panelPath + "/login"}
 }
 
 func (h *loginHarness) serve(request *http.Request, remoteAddr string) *httptest.ResponseRecorder {
@@ -87,12 +84,12 @@ func (h *loginHarness) signIn(remoteAddr, email, password string) *httptest.Resp
 // lookups counts the sign-ins that reached a password check.
 var lookups atomic.Int32
 
-// countedAccounts is a user type with no accounts that counts lookups.
+// countedAccounts finds no accounts, and counts the lookups.
 type countedAccounts struct{ noAccounts }
 
-func (countedAccounts) GetByIdentifier(string) (user.IUser, error) {
+func (countedAccounts) FindByIdentifier(context.Context, string) (user.IUser, error) {
 	lookups.Add(1)
-	return nil, errors.New("no accounts")
+	return nil, nil
 }
 
 // submission loads the login page and returns the sign-in request its form
@@ -132,7 +129,7 @@ func (h *loginHarness) submission(remoteAddr, email, password string) *http.Requ
 // guesses don't all reach a password check before the first failure counts.
 func TestLoginPageSignInsAreThrottled(t *testing.T) {
 	h := newLoginHarness(t, "limit-parallel", config.LoginThrottle{MaxFailures: 3})
-	user.RegisterType[countedAccounts]()
+	h.cfg.Guard = sessionguard.New(countedAccounts{})
 	lookups.Store(0)
 	const client = "203.0.113.8:4100"
 

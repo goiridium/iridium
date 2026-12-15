@@ -4,9 +4,9 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/form"
@@ -68,21 +68,13 @@ func (fp *FormPage[T]) RegisterRoutes(mux wrapper.IMux) {
 	fp.BasePage.RegisterRoutes(mux, fp.GetComponent)
 }
 
-func (fp *FormPage[T]) CanAccess(fn func(ctx *ctxpanel.PanelPage) bool) *FormPage[T] {
-	fp.AuthMiddleware(func(next http.Handler) http.Handler {
-		return http.HandlerFunc(
-			func(w http.ResponseWriter, r *http.Request) {
-				if fn(&ctxpanel.PanelPage{
-					Context: ctxbase.NewContext(r, w),
-				}) {
-					next.ServeHTTP(w, r)
-					return
-				}
-				denyPageAccess(w, r)
-				return
-			},
-		)
-	})
+// Authorize guards the page and its routes: a request fn denies is answered
+// with the denial, 403 unless it says otherwise (auth.DenyAsNotFound,
+// auth.DenyWithStatus), and with its message. Each call adds a check.
+// A check that returns an error fails the request: it is answered with the
+// error, and never let through.
+func (fp *FormPage[T]) Authorize(fn func(ctx *ctxpanel.PanelPage) (auth.Response, error)) *FormPage[T] {
+	fp.AuthMiddleware(pageAccess(panelPageContext, authorizeCheck(fn)))
 	return fp
 }
 

@@ -20,9 +20,9 @@ func TestInputResolvableDynamicValuesMatchStaticTypes(t *testing.T) {
 	postfix := &icon.Icon{}
 
 	input := NewInput[inputResolvableModel]("Amount").
-		PrefixIconFn(func(*ctxform.Field[inputResolvableModel]) *icon.Icon { return prefix }).
-		PostfixIconFn(func(*ctxform.Field[inputResolvableModel]) *icon.Icon { return postfix }).
-		NumericStepFn(func(*ctxform.Field[inputResolvableModel]) float64 { return 0.25 })
+		PrefixIconFn(func(*ctxform.Field[inputResolvableModel]) (*icon.Icon, error) { return prefix, nil }).
+		PostfixIconFn(func(*ctxform.Field[inputResolvableModel]) (*icon.Icon, error) { return postfix, nil }).
+		NumericStepFn(func(*ctxform.Field[inputResolvableModel]) (float64, error) { return 0.25, nil })
 
 	if got := input.PrefixIconObj.Get(ctx); got != prefix {
 		t.Fatal("expected PrefixIconFn to resolve an icon")
@@ -80,7 +80,7 @@ func TestInputPatternConfiguresBrowserAndServerValidation(t *testing.T) {
 func TestInputPatternFnResolvesBrowserAndServerValidation(t *testing.T) {
 	ctx := &ctxform.Field[inputResolvableModel]{}
 	input := NewInput[inputResolvableModel]("Name").PatternFn(
-		func(*ctxform.Field[inputResolvableModel]) string { return `^[a-z]+$` },
+		func(*ctxform.Field[inputResolvableModel]) (string, error) { return `^[a-z]+$`, nil },
 	)
 
 	if got := input.PatternStr.Get(ctx); got != `^[a-z]+$` {
@@ -104,7 +104,7 @@ func TestInputPatternFnResolvesBrowserAndServerValidation(t *testing.T) {
 // the first rule on the server.
 func TestInputPatternMatchesTheWholeValueLikeTheBrowser(t *testing.T) {
 	validate := validateServerRules
-	digits := func(*ctxform.Field[inputResolvableModel]) string { return `[0-9]+` }
+	digits := func(*ctxform.Field[inputResolvableModel]) (string, error) { return `[0-9]+`, nil }
 
 	for name, input := range map[string]*InputResolvable[inputResolvableModel]{
 		"Pattern":   NewInput[inputResolvableModel]("Code").Pattern(`[0-9]+`),
@@ -141,7 +141,7 @@ func TestInputPatternMatchesTheWholeValueLikeTheBrowser(t *testing.T) {
 func TestVisualPasswordFnControlsPresentationWithoutChangingInputType(t *testing.T) {
 	ctx := &ctxform.Field[inputResolvableModel]{}
 	input := NewInput[inputResolvableModel]("Secret").
-		VisualPasswordFn(func(*ctxform.Field[inputResolvableModel]) bool { return true })
+		VisualPasswordFn(func(*ctxform.Field[inputResolvableModel]) (bool, error) { return true, nil })
 
 	if !input.VisualPasswordBool.Get(ctx) {
 		t.Fatal("expected VisualPasswordFn to enable visual masking")
@@ -154,7 +154,7 @@ func TestVisualPasswordFnControlsPresentationWithoutChangingInputType(t *testing
 func TestSelectSearchDebounceUsesMilliseconds(t *testing.T) {
 	ctx := &ctxform.Field[inputResolvableModel]{}
 	selectField := NewSelect[inputResolvableModel]("Status").
-		DebounceFn(func(*ctxform.Field[inputResolvableModel]) time.Duration { return 275 * time.Millisecond })
+		DebounceFn(func(*ctxform.Field[inputResolvableModel]) (time.Duration, error) { return 275 * time.Millisecond, nil })
 
 	if got := selectField.DebounceMsInt.Get(ctx); got != 275 {
 		t.Fatalf("expected DebounceMsFn to resolve milliseconds, got %d", got)
@@ -212,8 +212,8 @@ func TestSelectArrayCountBetweenFnConfiguresClientSelectionBounds(t *testing.T) 
 	ctx := &ctxform.Field[inputResolvableModel]{}
 	run := true
 	selectField := NewSelect[inputResolvableModel]("Tags").
-		ArrayCountBetweenFn(func(*ctxform.Field[inputResolvableModel]) (int, int, bool) {
-			return 1, 3, run
+		ArrayCountBetweenFn(func(*ctxform.Field[inputResolvableModel]) (int, int, bool, error) {
+			return 1, 3, run, nil
 		})
 
 	if got := selectField.MinCountInt.Get(ctx); got != 1 {

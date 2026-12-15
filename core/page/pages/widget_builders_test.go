@@ -21,7 +21,9 @@ import (
 // own type, and the page applies them per request.
 func TestWidgetLabelAndVisibilityBuilders(t *testing.T) {
 	defaults.RegisterDefaultViews()
-	isAdmin := func(ctx *ctxwidget.Widget) bool { return ctx.GetRequest().Header.Get("X-Role") == "admin" }
+	isAdmin := func(ctx *ctxwidget.Widget) (bool, error) {
+		return ctx.GetRequest().Header.Get("X-Role") == "admin", nil
+	}
 	stat := func(title string) *stats.StatResolvable {
 		return stats.NewStat(title).Title(title).Description("1")
 	}
@@ -29,7 +31,9 @@ func TestWidgetLabelAndVisibilityBuilders(t *testing.T) {
 	page := pages.NewCustomPanelPage("Dashboard", "/dashboard").HeaderWidgets(
 		chart.New[*ctxwidget.Widget]("sales").Label("Monthly sales").ChartType("bar"),
 		chart.New[*ctxwidget.Widget]("visits").
-			LabelFn(func(ctx *ctxwidget.Widget) string { return "Visits for " + ctx.GetRequest().Header.Get("X-Role") }).
+			LabelFn(func(ctx *ctxwidget.Widget) (string, error) {
+				return "Visits for " + ctx.GetRequest().Header.Get("X-Role"), nil
+			}).
 			ChartType("line"),
 		stats.New("always-hidden").Hidden().Stats(stat("Hidden stat")),
 		stats.New("switched-off").Visible(false).Stats(stat("Switched off stat")),

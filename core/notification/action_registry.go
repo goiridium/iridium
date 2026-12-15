@@ -5,9 +5,11 @@ import (
 	"sync"
 
 	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/callbackerr"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxnotification"
-	"github.com/goiridium/iridium/core/logger"
+	coreNet "github.com/goiridium/iridium/core/net"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -83,20 +85,29 @@ func (w *notificationActionResponseWriter) Write(body []byte) (int, error) {
 }
 
 func (a *registeredNotificationAction[T]) execute(w http.ResponseWriter, r *http.Request) {
+	r = callbackerr.Request(r)
 	tracked := &notificationActionResponseWriter{ResponseWriter: w}
 	ctx, err := notificationActionContextFromRequest[T](tracked, r, a.definition.GetName())
 	if err != nil {
 		http.NotFound(tracked, r)
 		return
 	}
-	// Can, and the button's Hidden and Disabled: a disabled button still
-	// carries the action's URL.
-	if a.definition.Refuses(ctx) {
-		i18n.Error(ctx, tracked, "errors.forbidden", http.StatusForbidden)
+	// Authorize, and the button's Hidden and Disabled: a disabled button
+	// still carries the action's URL.
+	access, err := a.definition.Access(ctx)
+	if err != nil {
+		// An Authorize, HiddenFn or DisabledFn that failed is answered
+		// with its error.
+		report.Failed(r, "notification action access", err)
+		i18n.Error(ctx, tracked, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
+		return
+	}
+	if !access.Allowed {
+		access.Refuse(tracked, r)
 		return
 	}
 	if err := a.definition.CallbackFn(ctx); err != nil {
-		logger.Error("notification action callback failed: %v", err)
+		report.Failed(r, "notification action callback", err)
 		if !tracked.written {
 			i18n.Error(ctx, tracked, "errors.internal", http.StatusInternalServerError)
 		}

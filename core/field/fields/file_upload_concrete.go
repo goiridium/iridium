@@ -11,7 +11,6 @@ import (
 	"github.com/goiridium/iridium/core/field/fields/nested"
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/rules"
-	"github.com/goiridium/iridium/i18n"
 
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core/field"
@@ -206,16 +205,24 @@ func uploadRefused(err error) error {
 // the upload joins.
 func (i *FileUploadConcrete) Validate(ctx ctxrules.ICtxRule, fs []*files.FileMetadata, owner string) (bool, error) {
 	if !i.MultipleBool && len(fs) > 1 {
-		return false, uploadRefused(rules.NewValidationError(i18n.T(ctx, "validation.single")))
+		return false, uploadRefused(rules.NewValidationError(rules.Message(ctx, "validation.single")))
 	}
 	// Uploads wait in the draft's own temporary directory until the form is
 	// saved, so the temporary limits count that draft's files: other drafts'
 	// uploads are kept apart and must not count against this one.
-	draftFiles, err := i.Driver.ListTempFilesForOwner(i.PathStr, owner)
+	reqCtx := ctxrules.Context(ctx)
+	draftFiles, err := i.Driver.ListTempFiles(reqCtx, i.PathStr, owner)
 	if err != nil {
 		return false, err
 	}
-	storageFiles, err := i.Driver.ListStorageFiles(i.PathStr)
+	// Only a limit on the whole directory's size needs its listing;
+	// otherwise the files the field references are looked up.
+	var storageFiles map[string]*files.FileReadData
+	if i.MaxStorageDirSizeBytesInt > 0 {
+		storageFiles, err = i.Driver.ListStorageFiles(reqCtx, i.PathStr)
+	} else {
+		storageFiles, err = files.StoredFiles(reqCtx, i.Driver, i.PathStr, i.GetValue()...)
+	}
 	if err != nil {
 		return false, err
 	}

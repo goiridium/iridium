@@ -4,8 +4,10 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/field/attributes"
 	"github.com/goiridium/iridium/core/field/fields/nested"
+	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/internal/registry"
 	routes2 "github.com/goiridium/iridium/network/routes"
 )
@@ -44,7 +46,7 @@ func registerFileUploadResolver[T core.Model]() {
 				CaptureBool:              v.CaptureBool.Get(ctx),
 				CaptureModeStr:           v.CaptureModeStr.Get(ctx),
 				DeletableBool:            v.DeletableBool.Get(ctx),
-				Driver:                   v.GetFilePondDriver(),
+				Driver:                   v.GetFilePondDriver(ctx),
 				FileRulesArr:             v.RulesArr,
 			}
 			if visibility := v.VisibilityFn; visibility != nil {
@@ -68,7 +70,7 @@ func registerFileUploadResolver[T core.Model]() {
 			// Only the files this field's value references. The storage
 			// directory is shared by every record, so listing it wholesale
 			// would show other records' (and other users') uploads.
-			stored, err := v.GetFilePondDriver().ListStorageFiles(fup.PathStr)
+			stored, err := files.StoredFiles(ctxrules.Context(ctx), fup.Driver, fup.PathStr, fup.GetValue()...)
 			if err != nil {
 				return nil, err
 			}

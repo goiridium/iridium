@@ -55,17 +55,15 @@ func openPanelStream(t *testing.T, serverURL, panelPath string) <-chan string {
 	return lines
 }
 
-// One broker serves every panel. Saving a record in one panel must warn the
+// An app's panels share its broker. Saving a record in one panel must warn the
 // forms open in that panel, not every signed-in user of another panel (a
 // customer portal next to the admin panel).
 func TestRecordChangeReachesOnlyTheFormsPanel(t *testing.T) {
 	configureStatefulForms(t)
 	batch.RegisterUserType[TestForm]()
 
-	previousBroker := sse.GlobalBroker
-	t.Cleanup(func() { sse.GlobalBroker = previousBroker })
 	broker := sse.NewBroker().Start()
-	sse.GlobalBroker = broker
+	t.Cleanup(broker.Close)
 	streams := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// A panel's mount handler puts its path on every request it serves.
 		ctx := stdcontext.WithValue(r.Context(), ctxkeys.PanelPath, r.URL.Query().Get("panel"))
@@ -89,7 +87,7 @@ func TestRecordChangeReachesOnlyTheFormsPanel(t *testing.T) {
 	initial, cookies := renderStatefulFormRequest(t, resolvable, initialRequest)
 	request := statefulFormRequest[TestForm](t, http.MethodPost, "/customers/42/action?feid=customer-form", initial, cookies, "record-in-admin", nil, nil, nil)
 	request.SetPathValue("id", "42")
-	request = request.WithContext(stdcontext.WithValue(request.Context(), ctxkeys.PanelPath, "/admin"))
+	request = request.WithContext(sse.NewContext(stdcontext.WithValue(request.Context(), ctxkeys.PanelPath, "/admin"), broker))
 	if _, err := registry.ResolveConcreteWithRequest[*form.FormResolvable[TestForm], *form.FormConcrete, *ctxform.FormSubmit[TestForm]](
 		httptest.NewRecorder(), request, resolvers.FormResolverAction, resolvable,
 	); err != nil {

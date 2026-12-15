@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -17,33 +18,30 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/middleware"
 	"github.com/goiridium/iridium/network/routes"
 )
 
-type navRouteUser struct{ id uint }
+type navRouteUser struct{ id string }
 
-func (u navRouteUser) GetID() uint                                { return u.id }
-func (u navRouteUser) GetIdentifier() string                      { return "user" }
-func (u navRouteUser) GetPasswordHash() string                    { return "" }
-func (u navRouteUser) GetByID(uint) (user.IUser, error)           { return u, nil }
-func (u navRouteUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
+func (u navRouteUser) GetID() string { return u.id }
 
 // teamPanel serves an admin panel whose sidebar links to /teams/{team}/members,
 // signed in as the user the X-Test-User header names.
 func teamPanel(t *testing.T) *http.ServeMux {
 	t.Helper()
 	defaults.RegisterDefaultViews()
-	previous := config.Config
+	previous := apptest.Config()
 	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
-	config.Config = cfg
-	t.Cleanup(func() { config.Config = previous })
+	apptest.SetConfig(cfg)
+	t.Cleanup(func() { apptest.SetConfig(previous) })
 
 	signedIn := func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			id, _ := strconv.Atoi(r.Header.Get("X-Test-User"))
-			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxkeys.User, user.IUser(navRouteUser{id: uint(id)}))))
+			id := r.Header.Get("X-Test-User")
+			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxkeys.User, user.IUser(navRouteUser{id: id}))))
 		})
 	}
 	base := http.NewServeMux()
@@ -54,7 +52,7 @@ func teamPanel(t *testing.T) *http.ServeMux {
 			pages.NewCustomPanelPage("Dashboard", "/dashboard"),
 			pages.NewCustomPanelPage("Members", "/members").Route("/teams/{team}/members"),
 			pages.NewCustomPanelPage("Archive", "/archive").Route("/projects/{project}/archive").NavHidden().
-				CanAccess(func(*ctxpanel.PanelPage) bool { return false }),
+				Authorize(auth.AllowWhen(func(*ctxpanel.PanelPage) bool { return false })),
 		).
 		RegisterRoutes()
 	return base

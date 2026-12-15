@@ -8,11 +8,11 @@ import (
 	"time"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -79,7 +79,7 @@ func TestTextColumnDateTimeTakesALayout(t *testing.T) {
 	body := formattedTable(t,
 		columns.NewText[formattedRow]("Paid").DateTime("2006-01-02 15:04"),
 	)
-	want := time.Date(2026, 3, 9, 15, 4, 0, 0, time.UTC).In(config.Config.GetLocation()).Format("2006-01-02 15:04")
+	want := time.Date(2026, 3, 9, 15, 4, 0, 0, time.UTC).In(apptest.Config().GetLocation()).Format("2006-01-02 15:04")
 	if cell := cellMarkup(t, body, "Paid"); !strings.Contains(cell, want) {
 		t.Errorf("the Paid cell should show %s, the time in the app's zone, got %s", want, cell)
 	}

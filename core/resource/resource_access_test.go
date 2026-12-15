@@ -1,6 +1,7 @@
 package resource_test
 
 import (
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -17,7 +18,7 @@ func allowIf(allowed bool) func(*ctxpanel.PanelPage) bool {
 	return func(*ctxpanel.PanelPage) bool { return allowed }
 }
 
-// A resource had no CanAccess, so restricting one meant a check on each of
+// A resource had no Authorize, so restricting one meant a check on each of
 // its pages. Its checks now guard every page of it and stack with the pages'
 // own, on the panel's tiers and on a plain mux.
 func TestResourceCanAccessGuardsEveryPage(t *testing.T) {
@@ -32,8 +33,8 @@ func TestResourceCanAccessGuardsEveryPage(t *testing.T) {
 	}
 	for name, test := range tests {
 		for _, tiered := range []bool{true, false} {
-			people := resource.New[struct{}]("People").CanAccess(allowIf(test.resource)).
-				Pages(pages.NewCustomPanelPage("List", "/list").CanAccess(allowIf(test.page)))
+			people := resource.New[struct{}]("People").Authorize(auth.AllowWhen(allowIf(test.resource))).
+				Pages(pages.NewCustomPanelPage("List", "/list").Authorize(auth.AllowWhen(allowIf(test.page))))
 			mux := http.NewServeMux()
 			general := wrapper.NewGeneralMux(mux)
 			if tiered {
@@ -57,12 +58,12 @@ func TestDeniedResourceNavigation(t *testing.T) {
 		ctx := ctxpanel.NewPanelPageContext(httptest.NewRequest("GET", "/admin", nil), httptest.NewRecorder())
 		return navigation.NewNavBarWithContext("/admin", []pages.IPanelNavElement{people}, ctx, nil, nil, nil, nil, navigation.NavTopMenu{}, nil).Links
 	}
-	denied := resource.New[struct{}]("People").CanAccess(allowIf(false)).
+	denied := resource.New[struct{}]("People").Authorize(auth.AllowWhen(allowIf(false))).
 		Pages(pages.NewCustomPanelPage("List", "/list"))
 	if links := build(denied); len(links) != 0 {
 		t.Fatalf("denied resource: %d links, want none", len(links))
 	}
-	shown := resource.New[struct{}]("People").CanAccess(allowIf(false)).NavShowDenied().
+	shown := resource.New[struct{}]("People").Authorize(auth.AllowWhen(allowIf(false))).NavShowDenied().
 		Pages(pages.NewCustomPanelPage("List", "/list"))
 	if links := build(shown); len(links) != 1 || !links[0].Link.Locked || links[0].Link.Navigable {
 		t.Fatalf("shown resource: %#v, want one locked entry with no link", links)

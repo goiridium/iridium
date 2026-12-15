@@ -13,8 +13,12 @@ import (
 // NewAdminPanel builds the admin panel, served under /admin. Serve it from
 // your main, with a config that sets AppKey, AppEncryptionKey and AppEnv:
 //
+//	app, err := iridium.NewApp(cfg)
+//	if err != nil {
+//		log.Fatal(err)
+//	}
 //	mux := http.NewServeMux()
-//	err := iridium.NewApp(cfg).RegisterPanels(panels.NewAdminPanel(mux)).Serve(mux)
+//	err = app.RegisterPanels(panels.NewAdminPanel(mux)).Serve(mux)
 func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 	p := panel.New(mux).
 		ID("admin").
@@ -40,10 +44,16 @@ func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
 		)
 
 	// Authentication: nothing in this panel asks users to sign in yet. Before
-	// adding resources, register your user model (it implements user.IUser)
-	// with user.RegisterType[YourUser](), then enable these two lines. They
-	// serve a login page at /admin/login and send everyone who is not signed
-	// in there; core/page/example/login.go shows how that page signs users in.
+	// adding resources, give the app's config a guard, which says who is
+	// signed in: sessionguard.New(users) signs users in with a password, where
+	// users is a user.Provider that finds your user model (it implements
+	// user.IUser). Then enable these two lines. They serve a login page at
+	// /admin/login and send everyone who is not signed in there;
+	// core/page/example/login.go shows how that page signs users in.
+	// RequireUserAccount also keeps active users signed in: each request
+	// renews the session for the config's SessionMaxAge (8 hours) once half
+	// has passed, up to a day after sign-in. Change that on the guard:
+	// sessionguard.New(users).MaxLifetime(7 * 24 * time.Hour), or NoRefresh().
 	//
 	// p.StandalonePages(example.UserLoginPage())
 	// p.AuthMiddleware(middleware.RequireUserAccount)

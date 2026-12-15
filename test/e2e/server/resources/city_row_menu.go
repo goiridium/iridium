@@ -1,6 +1,7 @@
 package resources
 
 import (
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"strconv"
 
 	"github.com/goiridium/iridium/core/action/actions"
@@ -57,10 +58,10 @@ func getCityRowMenuTable(driver *gormdriver.GormDriver[City]) *table.TableDefini
 					),
 				),
 			// Only the first city's row shows this submenu, and only its
-			// routes answer: the trigger's Can covers its items.
+			// routes answer: the trigger's Authorize covers its items.
 			cityMenuItem("danger").
 				Label("Danger zone").
-				Can(func(ctx *ctxtable.TableRowAction[City]) bool { return ctx.Model.ID == 1 }).
+				Authorize(auth.AllowWhen(func(ctx *ctxtable.TableRowAction[City]) bool { return ctx.Model.ID == 1 })).
 				Submenu(
 					cityMenuItem("pin").Label("Pin anyway").Destructive().Callback(markRow("danger/pin")),
 				),

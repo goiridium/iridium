@@ -112,7 +112,7 @@ func (rg *RepeaterResolvable[T]) Label(value string) *RepeaterResolvable[T] {
 }
 
 // LabelFn is the per-request variant of Label.
-func (rg *RepeaterResolvable[T]) LabelFn(value func(ctx *ctxform.Field[T]) string) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) LabelFn(value func(ctx *ctxform.Field[T]) (string, error)) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.LabelStr, value)
 	return rg
 }
@@ -127,7 +127,7 @@ func (rg *RepeaterResolvable[T]) Reorderable(on ...bool) *RepeaterResolvable[T] 
 
 // ReorderableFn is the per-request variant - useful when reorder should
 // only be available to certain users or in certain modes.
-func (rg *RepeaterResolvable[T]) ReorderableFn(reorderable func(ctx *ctxform.Field[T]) bool) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) ReorderableFn(reorderable func(ctx *ctxform.Field[T]) (bool, error)) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.ReorderableBool, reorderable)
 	return rg
 }
@@ -142,7 +142,7 @@ func (rg *RepeaterResolvable[T]) Deletable(on ...bool) *RepeaterResolvable[T] {
 }
 
 // DeletableFn is the per-request variant of Deletable.
-func (rg *RepeaterResolvable[T]) DeletableFn(deleteable func(ctx *ctxform.Field[T]) bool) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) DeletableFn(deleteable func(ctx *ctxform.Field[T]) (bool, error)) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.DeletableBool, deleteable)
 	return rg
 }
@@ -158,7 +158,7 @@ func (rg *RepeaterResolvable[T]) Duplicable(on ...bool) *RepeaterResolvable[T] {
 }
 
 // DuplicableFn is the per-request variant of Duplicable.
-func (rg *RepeaterResolvable[T]) DuplicableFn(duplicable func(ctx *ctxform.Field[T]) bool) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) DuplicableFn(duplicable func(ctx *ctxform.Field[T]) (bool, error)) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.DuplicableBool, duplicable)
 	return rg
 }
@@ -176,7 +176,7 @@ func (rg *RepeaterResolvable[T]) MaxCount(count int) *RepeaterResolvable[T] {
 }
 
 // MaxCountFn is the per-request variant of MaxCount.
-func (rg *RepeaterResolvable[T]) MaxCountFn(count func(ctx *ctxform.FormSubmit[T]) int) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) MaxCountFn(count func(ctx *ctxform.FormSubmit[T]) (int, error)) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.MaxCardCount, count)
 	return rg
 }
@@ -191,7 +191,7 @@ func (rg *RepeaterResolvable[T]) MinCount(count int) *RepeaterResolvable[T] {
 }
 
 // MinCountFn is the per-request variant of MinCount.
-func (rg *RepeaterResolvable[T]) MinCountFn(count func(ctx *ctxform.FormSubmit[T]) int) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) MinCountFn(count func(ctx *ctxform.FormSubmit[T]) (int, error)) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.MinCardCount, count)
 	return rg
 }
@@ -204,7 +204,7 @@ func (rg *RepeaterResolvable[T]) FixedCount(count int) *RepeaterResolvable[T] {
 }
 
 // FixedCountFn resolves the exact card count for each request.
-func (rg *RepeaterResolvable[T]) FixedCountFn(count func(ctx *ctxform.FormSubmit[T]) int) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) FixedCountFn(count func(ctx *ctxform.FormSubmit[T]) (int, error)) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.MinCardCount, count)
 	tools.SetFieldValue(&rg.MaxCardCount, count)
 	return rg
@@ -220,7 +220,7 @@ func (rg *RepeaterResolvable[T]) Collapsible(on ...bool) *RepeaterResolvable[T] 
 }
 
 // CollapsibleFn is the per-request variant of Collapsible.
-func (rg *RepeaterResolvable[T]) CollapsibleFn(collapsible func(ctx *ctxform.Field[T]) bool) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) CollapsibleFn(collapsible func(ctx *ctxform.Field[T]) (bool, error)) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.CollapsibleBool, collapsible)
 	return rg
 }
@@ -512,10 +512,8 @@ func (rg *RepeaterResolvable[T]) SchemaColumnsFixed(columns int) *RepeaterResolv
 }
 
 // SchemaColumnsFixedFn is a callback wrapper for SchemaColumnsFixed
-func (rg *RepeaterResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxform.Field[T]) int) *RepeaterResolvable[T] {
-	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, func(ctx *ctxform.Field[T]) map[string]int {
-		return fieldutil.ColumnSpanFixed(spans(ctx))
-	})
+func (rg *RepeaterResolvable[T]) SchemaColumnsFixedFn(spans func(ctx *ctxform.Field[T]) (int, error)) *RepeaterResolvable[T] {
+	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, tools.MapFn(spans, fieldutil.ColumnSpanFixed))
 	return rg
 }
 
@@ -527,7 +525,7 @@ func (rg *RepeaterResolvable[T]) SchemaColumns(spans map[string]int) *RepeaterRe
 }
 
 // SchemaColumnsFn is a callback wrapper for SchemaColumns
-func (rg *RepeaterResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxform.Field[T]) map[string]int) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) SchemaColumnsFn(spans func(ctx *ctxform.Field[T]) (map[string]int, error)) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.BaseFormFieldLayoutResolvable.SchemaColumnsArr, spans)
 	return rg
 }
@@ -541,10 +539,8 @@ func (rg *RepeaterResolvable[T]) ColumnSpanFixed(columns int) *RepeaterResolvabl
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (rg *RepeaterResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) int) *RepeaterResolvable[T] {
-	tools.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxform.Field[T]) map[string]int {
-		return fieldutil.ColumnSpanFixed(spans(ctx))
-	})
+func (rg *RepeaterResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) (int, error)) *RepeaterResolvable[T] {
+	tools.SetFieldValue(&rg.ColumnSpanMap, tools.MapFn(spans, fieldutil.ColumnSpanFixed))
 	return rg
 }
 
@@ -557,7 +553,7 @@ func (rg *RepeaterResolvable[T]) ColumnSpan(spans map[string]int) *RepeaterResol
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (rg *RepeaterResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) map[string]int) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) (map[string]int, error)) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, spans)
 	return rg
 }
@@ -575,7 +571,7 @@ func (rg *RepeaterResolvable[T]) ColumnSpanFull(on ...bool) *RepeaterResolvable[
 
 // ColumnSpanFullFn is a callback wrapper for ColumnSpanFull: the layout spans the whole grid when it returns true, and
 // one column otherwise.
-func (rg *RepeaterResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) bool) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) (bool, error)) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, fieldutil.ColumnSpanFullWhen(full))
 	return rg
 }
@@ -591,7 +587,7 @@ func (rg *RepeaterResolvable[T]) Attributes(attributes templ.Attributes) *Repeat
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *RepeaterResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) templ.Attributes) *RepeaterResolvable[T] {
+func (rg *RepeaterResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) (templ.Attributes, error)) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }
@@ -603,7 +599,7 @@ func (ir *RepeaterResolvable[T]) Hidden(on ...bool) *RepeaterResolvable[T] {
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *RepeaterResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) bool) *RepeaterResolvable[T] {
+func (ir *RepeaterResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) (bool, error)) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
@@ -615,10 +611,8 @@ func (ir *RepeaterResolvable[T]) Visible(on ...bool) *RepeaterResolvable[T] {
 }
 
 // VisibleFn is a callback wrapper for Visible
-func (ir *RepeaterResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) bool) *RepeaterResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxform.Field[T]) bool {
-		return !value(ctx)
-	})
+func (ir *RepeaterResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) (bool, error)) *RepeaterResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, tools.NotFn(value))
 	return ir
 }
 
@@ -632,7 +626,7 @@ func (ir *RepeaterResolvable[T]) Disabled(on ...bool) *RepeaterResolvable[T] {
 
 // DisabledFn is a callback wrapper for Disabled, resolving the disabled state
 // per request. When it resolves true, all descendant components are disabled.
-func (ir *RepeaterResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) bool) *RepeaterResolvable[T] {
+func (ir *RepeaterResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) (bool, error)) *RepeaterResolvable[T] {
 	tools.SetFieldValue(&ir.DisabledBool, value)
 	return ir
 }

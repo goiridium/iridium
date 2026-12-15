@@ -2,11 +2,11 @@ package notification_test
 
 import (
 	"bytes"
+	"context"
 	stdcontext "context"
 	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -17,6 +17,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxnotification"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/sse"
 )
 
@@ -27,25 +28,25 @@ func (frenchUser) GetLocale() string { return "fr" }
 // A notification sent to another user (SendTo) renders in the recipient's
 // language: its action labels were rendered in the app's default language.
 func TestNotificationSentToAUserUsesTheirLanguage(t *testing.T) {
-	previousConfig, previousBroker := config.Config, sse.GlobalBroker
-	t.Cleanup(func() { config.Config, sse.GlobalBroker = previousConfig, previousBroker })
-	config.Config = config.New()
-	config.Config.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
+	apptest.SetConfig(config.New())
+	apptest.Config().AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	broker := sse.NewBroker().Start()
 	streams := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		id, _ := strconv.Atoi(r.URL.Query().Get("user"))
-		ctx := stdcontext.WithValue(r.Context(), ctxkeys.User, user.IUser(persistedTestUser{id: uint(id)}))
+		id := r.URL.Query().Get("user")
+		ctx := stdcontext.WithValue(r.Context(), ctxkeys.User, user.IUser(persistedTestUser{id: id}))
 		broker.ServeHTTP(w, sse.WithAuthorized(r.WithContext(ctx)))
 	}))
 	t.Cleanup(streams.Close)
-	stream := userStream(t, streams.URL, 5)
+	stream := userStream(t, streams.URL, "5")
 
 	label := notification.NewAction("locale-label", func(*ctxnotification.Action[struct{}]) error { return nil }).
-		LabelFn(func(ctx *ctxnotification.Action[struct{}]) string {
-			return i18n.T(ctx, "ui.notifications.dismiss")
+		LabelFn(func(ctx *ctxnotification.Action[struct{}]) (string, error) {
+			return i18n.T(ctx, "ui.notifications.dismiss"), nil
 		})
 	action := notification.Register(label)
-	notification.New("Rapport prêt").Actions(notification.Invoke(action)).SendTo(frenchUser{persistedTestUser{id: 5}})
+	notification.New("Rapport prêt").Actions(notification.Invoke(action)).SendTo(sse.NewContext(context.Background(), broker), frenchUser{persistedTestUser{id: "5"}})
 
 	want := i18n.T(stdcontext.WithValue(stdcontext.Background(), ctxkeys.Locale, "fr"), "ui.notifications.dismiss")
 	select {

@@ -2,6 +2,7 @@ package actions_test
 
 import (
 	"fmt"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -92,7 +93,7 @@ func TestSubmenuResolvesOnlyShownItems(t *testing.T) {
 	}
 
 	empty := panelMenuItem("empty").Submenu(
-		panelMenuItem("gone").Callback(noop).Can(func(*ctxpanel.PanelMenu) bool { return false }),
+		panelMenuItem("gone").Callback(noop).Authorize(auth.AllowWhen(func(*ctxpanel.PanelMenu) bool { return false })),
 	)
 	if resolved := empty.Resolve(ctx); resolved != nil {
 		t.Fatalf("a trigger with no item shown resolved to %+v, want it left out", resolved)
@@ -111,7 +112,7 @@ func TestSubmenuItemRoutesNestAndAnswerToTheTrigger(t *testing.T) {
 		}
 	}
 	menu := panelMenuItem("danger").
-		Can(func(*ctxpanel.PanelMenu) bool { return allowed }).
+		Authorize(auth.AllowWhen(func(*ctxpanel.PanelMenu) bool { return allowed })).
 		Submenu(
 			panelMenuItem("delete").Callback(run("danger/delete")),
 			panelMenuItem("deeper").Submenu(panelMenuItem("delete").Callback(run("danger/deeper/delete"))),
@@ -125,7 +126,7 @@ func TestSubmenuItemRoutesNestAndAnswerToTheTrigger(t *testing.T) {
 	for _, path := range paths {
 		ran = ""
 		if response := serve(mux, http.MethodPost, path, nil); response.Code != http.StatusForbidden || ran != "" {
-			t.Errorf("%s while the trigger's Can refuses: status %d, ran %q; want 403 and nothing run", path, response.Code, ran)
+			t.Errorf("%s while the trigger's Authorize refuses: status %d, ran %q; want 403 and nothing run", path, response.Code, ran)
 		}
 	}
 
@@ -162,7 +163,7 @@ func TestTableSubmenuItemGetsTheRow(t *testing.T) {
 	definition := table.New[refundOrder](orderDriver).GroupedActions(
 		tableactions.NewRowGroupedActions[refundOrder]().MenuActions(
 			item("status").
-				Can(func(ctx *ctxtable.TableRowAction[refundOrder]) bool { return ctx.Model.Note != "locked" }).
+				Authorize(auth.AllowWhen(func(ctx *ctxtable.TableRowAction[refundOrder]) bool { return ctx.Model.Note != "locked" })).
 				Submenu(item("close").Callback(func(ctx *ctxtable.TableRowAction[refundOrder]) error {
 					got = ctx.Model
 					return nil

@@ -1,6 +1,7 @@
 package fields
 
 import (
+	"context"
 	"testing"
 
 	"github.com/goiridium/iridium/config"
@@ -8,10 +9,11 @@ import (
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields/nested"
 	"github.com/goiridium/iridium/core/files"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 // sharedStorageDriver stores every record's uploads in one directory, as the
-// local driver does. Only the listing methods are exercised here.
+// local driver does. Only the lookups are exercised here.
 type sharedStorageDriver struct {
 	files.FilePondDriver
 	stored map[string]*files.FileReadData
@@ -19,15 +21,15 @@ type sharedStorageDriver struct {
 	temp map[string]*files.FileReadData
 }
 
-func (d sharedStorageDriver) ListStorageFiles(string) (map[string]*files.FileReadData, error) {
+func (d sharedStorageDriver) StatStorageFile(_ context.Context, fileID, _ string) (*files.FileReadData, error) {
+	return d.stored[fileID], nil
+}
+
+func (d sharedStorageDriver) ListStorageFiles(context.Context, string) (map[string]*files.FileReadData, error) {
 	return d.stored, nil
 }
 
-func (d sharedStorageDriver) ListTempFiles(string) (map[string]*files.FileReadData, error) {
-	return map[string]*files.FileReadData{}, nil
-}
-
-func (d sharedStorageDriver) ListTempFilesForOwner(string, string) (map[string]*files.FileReadData, error) {
+func (d sharedStorageDriver) ListTempFiles(context.Context, string, string) (map[string]*files.FileReadData, error) {
 	if d.temp == nil {
 		return map[string]*files.FileReadData{}, nil
 	}
@@ -104,18 +106,18 @@ func TestASingleFileFieldsUploadReplacesItsFileInTheCount(t *testing.T) {
 // app's config: the field kept ./storage/tmp and ./storage/files whatever the
 // app configured. The paths are read when the field is used.
 func TestDefaultUploaderUsesTheStoragePathsConfiguredLater(t *testing.T) {
-	previous := config.Config
-	t.Cleanup(func() { config.Config = previous })
+	previous := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previous) })
 
 	upload := NewFileUpload[uploadPathsModel]("Document")
 	cfg := config.New()
 	cfg.RootFileTempStoragePath = "/srv/app/uploads/tmp"
 	cfg.RootFileStoragePath = "/srv/app/uploads/files"
-	config.Config = cfg
+	apptest.SetConfig(cfg)
 
-	local, ok := upload.GetFilePondDriver().(*files.LocalFileUploader)
+	local, ok := upload.GetFilePondDriver(nil).(*files.LocalFileUploader)
 	if !ok {
-		t.Fatalf("the default driver is %T, want the local uploader", upload.GetFilePondDriver())
+		t.Fatalf("the default driver is %T, want the local uploader", upload.GetFilePondDriver(nil))
 	}
 	if local.TempStoragePathStr != cfg.RootFileTempStoragePath || local.StoragePathStr != cfg.RootFileStoragePath {
 		t.Fatalf("the uploader stores in %q and %q, want the configured paths", local.TempStoragePathStr, local.StoragePathStr)
@@ -128,7 +130,7 @@ type uploadPathsModel struct{ Document string }
 func TestMaxParallelUploadsSurvivesACopy(t *testing.T) {
 	static := NewFileUpload[uploadPathsModel]("Document").MaxParallelUploads(6)
 	dynamic := NewFileUpload[uploadPathsModel]("Document").
-		MaxParallelUploadsFn(func(*ctxform.Field[uploadPathsModel]) int { return 4 })
+		MaxParallelUploadsFn(func(*ctxform.Field[uploadPathsModel]) (int, error) { return 4, nil })
 	ctx := &ctxform.Field[uploadPathsModel]{}
 	for want, upload := range map[int]*FileUploadResolvable[uploadPathsModel]{6: static, 4: dynamic} {
 		copied := upload.Copy().(*FileUploadResolvable[uploadPathsModel])

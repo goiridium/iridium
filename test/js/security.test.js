@@ -143,3 +143,50 @@ test('logout clears the saved table states and nothing else', () => {
         globalThis.window = previousWindow;
     }
 });
+
+// A full page load after someone signs in or out elsewhere (on a site Iridium
+// shares its sign-in with) carries no ClearHTMXSession. The page names its
+// user; table states saved for someone else go, and states saved before an
+// owner was recorded are kept.
+test('a page for another user clears the saved table states', () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    const values = new Map();
+    const storage = {
+        get length() { return values.size; },
+        key: index => [...values.keys()][index] ?? null,
+        getItem: key => values.get(key) ?? null,
+        setItem: (key, value) => values.set(key, String(value)),
+        removeItem: key => values.delete(key),
+    };
+    let owner = 'mark-a';
+    globalThis.document = {
+        querySelector: selector => selector === 'meta[name="iridium-owner"]'
+            ? { getAttribute: () => owner }
+            : null,
+        addEventListener() {},
+        body: { addEventListener() {} },
+    };
+    globalThis.window = { addEventListener() {}, localStorage: storage };
+    const load = () => registerSecurity({ store() { return {}; } });
+
+    try {
+        values.set('iridium:table-state:cities', '{"version":1}');
+        load();
+        assert.equal(values.get('iridium:table-state:cities'), '{"version":1}', 'states from before an owner was recorded are kept');
+        assert.equal(values.get('iridium:table-state-owner'), 'mark-a');
+
+        load();
+        assert.ok(values.has('iridium:table-state:cities'), 'the same user keeps their states');
+
+        owner = '';
+        values.set('theme', 'dark');
+        load();
+        assert.ok(!values.has('iridium:table-state:cities'), 'a guest does not see the last user\'s states');
+        assert.equal(values.get('theme'), 'dark');
+        assert.equal(values.get('iridium:table-state-owner'), '');
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
+    }
+});

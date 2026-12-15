@@ -168,7 +168,7 @@ func ListQuery[T core.Model](
 	rows := make([]ListQueryResultRow[T], 0, len(page.Models))
 	for i := range page.Models {
 		model := page.Models[i]
-		values, err := form.ParseTypeToValues(&model)
+		values, err := form.ParseTypeToValues(ctxbase.RequestContext(ctx), &model)
 		if err != nil {
 			return nil, err
 		}

@@ -1,6 +1,7 @@
 package notification_test
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
@@ -41,8 +42,8 @@ func TestNew(t *testing.T) {
 		}
 		// No position of its own: the app's default, top-right unless the
 		// config sets one (see notification_position_test.go).
-		if n.PositionStr != "" || n.GetPosition() != notification.TopRight {
-			t.Errorf("expected the default position (top-right), got %q / %q", n.PositionStr, n.GetPosition())
+		if n.PositionStr != "" || n.GetPosition(context.Background()) != notification.TopRight {
+			t.Errorf("expected the default position (top-right), got %q / %q", n.PositionStr, n.GetPosition(context.Background()))
 		}
 		if !n.DismissableBool {
 			t.Errorf("expected default to be dismissable")
@@ -201,7 +202,7 @@ func TestGenerateNotifyCmd(t *testing.T) {
 			BottomLeft().
 			Timeout(3000 * time.Millisecond).
 			Sticky()
-		cmd := notification.GenerateNotifyCmd(n)
+		cmd := notification.GenerateNotifyCmd(context.Background(), n)
 		if cmd.TypeStr != "success" {
 			t.Errorf("Type: expected 'success', got %q", cmd.TypeStr)
 		}
@@ -229,7 +230,7 @@ func TestGenerateNotifyCmd(t *testing.T) {
 		// Defensive: GenerateNotifyCmd must never panic - Send() is
 		// fire-and-forget and any panic would kill the request handler
 		// that triggered the notification.
-		cmd := notification.GenerateNotifyCmd(&notification.Notification{})
+		cmd := notification.GenerateNotifyCmd(context.Background(), &notification.Notification{})
 		// Empty notification still produces a valid (if unstyled) cmd.
 		if cmd.HTML == "" {
 			// We don't assert non-empty because the templ might choose

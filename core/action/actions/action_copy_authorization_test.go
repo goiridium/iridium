@@ -1,6 +1,7 @@
 package actions_test
 
 import (
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"net/http"
 	"net/url"
 	"testing"
@@ -19,7 +20,7 @@ type baseAction = actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action,
 
 func refuseAll(*ctxaction.Action) bool { return false }
 
-// A copy's routes answer to the copy: a Can, Hidden or Disabled added to the
+// A copy's routes answer to the copy: a Authorize, Hidden or Disabled added to the
 // copy refuses its callback, and the original keeps its own.
 func TestCopiedActionRoutesAnswerToTheCopy(t *testing.T) {
 	called := 0
@@ -30,7 +31,7 @@ func TestCopiedActionRoutesAnswerToTheCopy(t *testing.T) {
 		})
 
 	tightened := []func(*baseAction){
-		func(a *baseAction) { a.Can(refuseAll) },
+		func(a *baseAction) { a.Authorize(auth.AllowWhen(refuseAll)) },
 		func(a *baseAction) { a.Hidden() },
 		func(a *baseAction) { a.Disabled() },
 	}
@@ -63,7 +64,7 @@ func TestCopiedActionRoutesAnswerToTheCopy(t *testing.T) {
 	}
 }
 
-// A copied action's modal form routes answer to the copy's Can.
+// A copied action's modal form routes answer to the copy's Authorize.
 func TestCopiedActionModalFormAnswersToTheCopy(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	definition := form.New[ModalFormUser](nil).
@@ -74,9 +75,9 @@ func TestCopiedActionModalFormAnswersToTheCopy(t *testing.T) {
 		ModalForm(definition)
 
 	copied := original.Copy().(*baseAction)
-	copied.Can(refuseAll)
+	copied.Authorize(auth.AllowWhen(refuseAll))
 	if response := serve(serveActionRoutes(copied.GetActionable()), http.MethodGet, "/refund/modal/form", url.Values{}); response.Code != http.StatusForbidden {
-		t.Errorf("copy's modal form while its Can refuses: status %d, want 403", response.Code)
+		t.Errorf("copy's modal form while its Authorize refuses: status %d, want 403", response.Code)
 	}
 	if response := serve(serveActionRoutes(original.GetActionable()), http.MethodGet, "/refund/modal/form", nil); response.Code != http.StatusOK {
 		t.Errorf("original's modal form: status %d, want 200", response.Code)
@@ -84,7 +85,7 @@ func TestCopiedActionModalFormAnswersToTheCopy(t *testing.T) {
 }
 
 // A copied submenu trigger owns copies of its items: they answer to the
-// copy's Can, and tightening a copied item leaves the original's alone.
+// copy's Authorize, and tightening a copied item leaves the original's alone.
 func TestCopiedSubmenuItemsAnswerToTheCopiedTrigger(t *testing.T) {
 	ran := 0
 	original := panelMenuItem("danger").Submenu(
@@ -96,17 +97,17 @@ func TestCopiedSubmenuItemsAnswerToTheCopiedTrigger(t *testing.T) {
 	const itemRoute = "/menu-actions/danger/menu-actions/delete"
 
 	copied := original.Copy()
-	copied.Can(func(*ctxpanel.PanelMenu) bool { return false })
+	copied.Authorize(auth.AllowWhen(func(*ctxpanel.PanelMenu) bool { return false }))
 	ran = 0
 	if response := serve(serveActionRoutes(copied.GetActionable()), http.MethodPost, itemRoute, nil); response.Code != http.StatusForbidden || ran != 0 {
-		t.Errorf("item of a copied trigger whose Can refuses: status %d, ran %d time(s); want 403 and none", response.Code, ran)
+		t.Errorf("item of a copied trigger whose Authorize refuses: status %d, ran %d time(s); want 403 and none", response.Code, ran)
 	}
 
 	copied = original.Copy()
-	copied.Children[0].Can(func(*ctxpanel.PanelMenu) bool { return false })
+	copied.Children[0].Authorize(auth.AllowWhen(func(*ctxpanel.PanelMenu) bool { return false }))
 	ran = 0
 	if response := serve(serveActionRoutes(copied.GetActionable()), http.MethodPost, itemRoute, nil); response.Code != http.StatusForbidden || ran != 0 {
-		t.Errorf("copied item whose Can refuses: status %d, ran %d time(s); want 403 and none", response.Code, ran)
+		t.Errorf("copied item whose Authorize refuses: status %d, ran %d time(s); want 403 and none", response.Code, ran)
 	}
 
 	ran = 0

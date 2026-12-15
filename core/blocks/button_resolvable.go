@@ -48,7 +48,7 @@ func (br *ButtonResolvable[Context]) Label(label string) *ButtonResolvable[Conte
 	return br
 }
 
-func (br *ButtonResolvable[Context]) LabelFn(label func(ctx Context) string) *ButtonResolvable[Context] {
+func (br *ButtonResolvable[Context]) LabelFn(label func(ctx Context) (string, error)) *ButtonResolvable[Context] {
 	tools.SetFieldValue(&br.LabelStr, label)
 	return br
 }
@@ -58,7 +58,7 @@ func (br *ButtonResolvable[Context]) Tooltip(tip string) *ButtonResolvable[Conte
 	return br
 }
 
-func (br *ButtonResolvable[Context]) TooltipFn(fn func(ctx Context) string) *ButtonResolvable[Context] {
+func (br *ButtonResolvable[Context]) TooltipFn(fn func(ctx Context) (string, error)) *ButtonResolvable[Context] {
 	tools.SetFieldValue(&br.TooltipStr, fn)
 	return br
 }
@@ -68,7 +68,7 @@ func (br *ButtonResolvable[Context]) Icon(icon *icon.Icon) *ButtonResolvable[Con
 	return br
 }
 
-func (br *ButtonResolvable[Context]) IconFn(icon func(ctx Context) *icon.Icon) *ButtonResolvable[Context] {
+func (br *ButtonResolvable[Context]) IconFn(icon func(ctx Context) (*icon.Icon, error)) *ButtonResolvable[Context] {
 	tools.SetFieldValue(&br.IconObj, icon)
 	return br
 }
@@ -80,7 +80,7 @@ func (br *ButtonResolvable[Context]) HTMLLink(on ...bool) *ButtonResolvable[Cont
 }
 
 // HTMLLinkFn is the per-request variant of HTMLLink.
-func (br *ButtonResolvable[Context]) HTMLLinkFn(fn func(ctx Context) bool) *ButtonResolvable[Context] {
+func (br *ButtonResolvable[Context]) HTMLLinkFn(fn func(ctx Context) (bool, error)) *ButtonResolvable[Context] {
 	tools.SetFieldValue(&br.IsHTMLLinkBool, fn)
 	return br
 }
@@ -90,7 +90,7 @@ func (br *ButtonResolvable[Context]) Style(style config.ButtonStyle) *ButtonReso
 	return br
 }
 
-func (br *ButtonResolvable[Context]) StyleFn(style func(ctx Context) config.ButtonStyle) *ButtonResolvable[Context] {
+func (br *ButtonResolvable[Context]) StyleFn(style func(ctx Context) (config.ButtonStyle, error)) *ButtonResolvable[Context] {
 	tools.SetFieldValue(&br.StyleStr, style)
 	return br
 }
@@ -100,7 +100,7 @@ func (br *ButtonResolvable[Context]) Size(size config.ButtonSize) *ButtonResolva
 	return br
 }
 
-func (br *ButtonResolvable[Context]) SizeFn(size func(ctx Context) config.ButtonSize) *ButtonResolvable[Context] {
+func (br *ButtonResolvable[Context]) SizeFn(size func(ctx Context) (config.ButtonSize, error)) *ButtonResolvable[Context] {
 	tools.SetFieldValue(&br.SizeStr, size)
 	return br
 }
@@ -110,7 +110,7 @@ func (br *ButtonResolvable[Context]) Disabled(on ...bool) *ButtonResolvable[Cont
 	return br
 }
 
-func (br *ButtonResolvable[Context]) DisabledFn(disabled func(ctx Context) bool) *ButtonResolvable[Context] {
+func (br *ButtonResolvable[Context]) DisabledFn(disabled func(ctx Context) (bool, error)) *ButtonResolvable[Context] {
 	tools.SetFieldValue(&br.DisabledBool, disabled)
 	return br
 }
@@ -120,7 +120,7 @@ func (br *ButtonResolvable[Context]) Hidden(on ...bool) *ButtonResolvable[Contex
 	return br
 }
 
-func (br *ButtonResolvable[Context]) HiddenFn(fn func(ctx Context) bool) *ButtonResolvable[Context] {
+func (br *ButtonResolvable[Context]) HiddenFn(fn func(ctx Context) (bool, error)) *ButtonResolvable[Context] {
 	tools.SetFieldValue(&br.HiddenBool, fn)
 	return br
 }
@@ -131,10 +131,8 @@ func (br *ButtonResolvable[Context]) Shortcut(shortcut string) *ButtonResolvable
 	return br
 }
 
-func (br *ButtonResolvable[Context]) ShortcutFn(shortcut func(ctx Context) string) *ButtonResolvable[Context] {
-	tools.SetFieldValue(&br.ShortcutObj, func(ctx Context) *shortcuts.Shortcut {
-		return shortcuts.NewShortcut(shortcut(ctx))
-	})
+func (br *ButtonResolvable[Context]) ShortcutFn(shortcut func(ctx Context) (string, error)) *ButtonResolvable[Context] {
+	tools.SetFieldValue(&br.ShortcutObj, tools.MapFn(shortcut, shortcuts.NewShortcut))
 	return br
 }
 
@@ -143,7 +141,7 @@ func (br *ButtonResolvable[Context]) HideShortcut(on ...bool) *ButtonResolvable[
 	return br
 }
 
-func (br *ButtonResolvable[Context]) HideShortcutFn(hideShortcut func(ctx Context) bool) *ButtonResolvable[Context] {
+func (br *ButtonResolvable[Context]) HideShortcutFn(hideShortcut func(ctx Context) (bool, error)) *ButtonResolvable[Context] {
 	tools.SetFieldValue(&br.HideShortcutBool, hideShortcut)
 	return br
 }
@@ -153,7 +151,7 @@ func (mar *ButtonResolvable[Context]) RequiresConfirmation(on ...bool) *ButtonRe
 	return mar
 }
 
-func (mar *ButtonResolvable[Context]) RequiresConfirmationFn(requiresConfirmation func(ctx Context) bool) *ButtonResolvable[Context] {
+func (mar *ButtonResolvable[Context]) RequiresConfirmationFn(requiresConfirmation func(ctx Context) (bool, error)) *ButtonResolvable[Context] {
 	tools.SetFieldValue(&mar.RequiresConfirmationBool, requiresConfirmation)
 	return mar
 }
@@ -163,7 +161,7 @@ func (mar *ButtonResolvable[Context]) ConfirmationMessage(message string) *Butto
 	return mar
 }
 
-func (mar *ButtonResolvable[Context]) ConfirmationMessageFn(message func(ctx Context) string) *ButtonResolvable[Context] {
+func (mar *ButtonResolvable[Context]) ConfirmationMessageFn(message func(ctx Context) (string, error)) *ButtonResolvable[Context] {
 	tools.SetFieldValue(&mar.ConfirmationMessageStr, message)
 	return mar
 }
@@ -173,7 +171,7 @@ func (mar *ButtonResolvable[Context]) ConfirmationTitle(title string) *ButtonRes
 	return mar
 }
 
-func (mar *ButtonResolvable[Context]) ConfirmationTitleFn(title func(ctx Context) string) *ButtonResolvable[Context] {
+func (mar *ButtonResolvable[Context]) ConfirmationTitleFn(title func(ctx Context) (string, error)) *ButtonResolvable[Context] {
 	tools.SetFieldValue(&mar.ConfirmationTitleStr, title)
 	return mar
 }

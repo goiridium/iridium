@@ -1,13 +1,65 @@
 package ctxrules
 
-import "time"
+import (
+	"context"
+	"errors"
+	"net/http"
+	"reflect"
+	"time"
+)
 
+// ICtxRule is what a validation rule is given: the form's other values, and
+// the request the rule runs for.
 type ICtxRule interface {
 	Get(path string) (string, error)
 	GetArr(path string) ([]string, error)
 	GetRaw(path string) (string, error)
 	GetRawArr(path string) ([]string, error)
 	WillValidate() bool
+	// GetRequest is the request the rule runs for: a rule that queries the
+	// database, or needs the signed-in user or the request's language, reads
+	// them through it. See Context.
+	GetRequest() *http.Request
+}
+
+// Context returns the context of the request ctx's rule runs for, so a rule
+// can pass it to a query: the database it finds there, the request's
+// cancellation and its trace. Outside a request (a rule called directly, as
+// in a test) it is context.Background().
+func Context(ctx ICtxRule) context.Context {
+	if ctx != nil {
+		if r := ctx.GetRequest(); r != nil {
+			return r.Context()
+		}
+	}
+	return context.Background()
+}
+
+// IValueReader is implemented by rule contexts that can read the form's
+// values as typed values: GetValue reads the value at path, validated and
+// decoded by that field as GetAs reads it, as typ (a types.Value type). It is
+// for code that fills a struct by reflection, such as a framework checking
+// the form with a struct of its own.
+//
+// Rules are not given the form's typed model: they judge the raw input,
+// before a model can hold it ("abc" for a number), and ICtxRule stays
+// untyped so a rule is built once rather than once per model.
+type IValueReader interface {
+	GetValue(path string, typ reflect.Type) (any, error)
+}
+
+// ErrNoValueReader is Value's error for a rule context that isn't an
+// IValueReader.
+var ErrNoValueReader = errors.New("ctxrules: the rule's context reads no typed values")
+
+// Value reads the value at path as typ through ctx's IValueReader (see
+// there), or returns ErrNoValueReader.
+func Value(ctx ICtxRule, path string, typ reflect.Type) (any, error) {
+	reader, ok := ctx.(IValueReader)
+	if !ok {
+		return nil, ErrNoValueReader
+	}
+	return reader.GetValue(path, typ)
 }
 
 // IFieldLabeler is implemented by rule contexts that can name another field
@@ -15,6 +67,14 @@ type ICtxRule interface {
 // read as ICtxRule.Get reads it (relative inside a repeater row).
 type IFieldLabeler interface {
 	FieldLabel(path string) (string, bool)
+}
+
+// IValidationMessages is implemented by rule contexts whose field gives some
+// validation messages its own wording (a form field's ValidationMessages).
+// ValidationMessage returns the field's message for a catalogue key, such as
+// "validation.required", and whether it has one. rules.Message reads it.
+type IValidationMessages interface {
+	ValidationMessage(key string) (string, bool)
 }
 
 // IDateTimeStateParser is implemented by field contexts that can interpret a

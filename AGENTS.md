@@ -60,12 +60,11 @@ go generate ./... && go build ./... && go tool iridium prune:aliases ./...
    per page or resource, each holding one struct and its [generated aliases](#generated-aliases).
 3. **Write tables and forms with the aliases** (`Table`, `TextColumn`, `Form`, `FormInput`, ...), and prune them once
    the code compiles. A `make:resource` package already uses them, pages included (`ListPage`, `ViewPage`, ...).
-4. **Pick the driver for where the data lives**: `gormdriver.New[T]()` for a database, `slicedriver.New(&rows, &mu)`
+4. **Pick the driver for where the data lives**: `gormdriver.New[T](db)` for a database, `slicedriver.New(&rows, &mu)`
    for data in memory or files. A form with no records to load (a settings page) needs no driver at all
    ([Forms without a database](#forms-without-a-database)).
-5. **Access control lives in three places**: `CanAccess` on pages, navigation groups and resources (a small
-   `access` package of checks), `Can`/`Hidden`/`Disabled` on actions, and the **driver** for which rows a user may
-   see. Filters are not access control.
+5. **Access control lives in three places**: `Authorize` on pages, navigation groups and resources (a small
+   `access` package of checks), `Authorize`/`Hidden`/`Disabled` on actions, and the **driver** for which rows a user may see. Filters are not access control.
 6. **Saving**: with a driver, a form's `Action` calls `ctx.Save()`. Without one, read `ctx.FormModel()` and write it
    yourself. Never read `ctx.Request.FormValue`.
 7. **Errors users see**: return `rules.NewValidationError("...")` from rules and `ctx.Halt("...")` from actions,
@@ -102,8 +101,12 @@ func main() {
 	}
 	cfg.AppEnv = env
 
+	app, err := iridium.NewApp(cfg) // an error names what the config is missing (the keys, say)
+	if err != nil {
+		log.Fatal(err)
+	}
 	mux := http.NewServeMux()
-	if err := iridium.NewApp(cfg).RegisterPanels(panels.NewAdminPanel(mux)).Serve(mux); err != nil {
+	if err := app.RegisterPanels(panels.NewAdminPanel(mux)).Serve(mux); err != nil {
 		log.Fatal(err)
 	}
 }
@@ -120,8 +123,8 @@ func main() {
 - **Form state lives on the server.** A form keeps a draft on the server and a signed checkpoint in the page. A
   `Live()` field sends each change to the server, which re-resolves the form (visibility, options, other fields'
   values) and sends back what changed. A submit validates the draft, then runs your hooks.
-- **SSE** carries notifications and live refreshes to open pages. Streams are capped by `sse.MaxStreams` (10000)
-  and `sse.MaxStreamsPerClient` (32); set them at boot.
+- **SSE** carries notifications and live refreshes to open pages. The config's `Streams` caps them (10000 in all
+  and 32 per browser by default) and sets how often a panel authorizes them again.
 - **Builders are generic over your model** (`form.New[Order](d)`, `fields.NewInput[Order]("Reference")`), and the
   aliases wrap them. A field name is the model's struct field name; nested and repeated fields use paths
   (`Items[0].Name`).
@@ -136,7 +139,7 @@ main.go                      config, assets, user type; registers the panels
 iridium/
   panels/admin_panel.go      func NewAdminPanel(mux) *panel.Panel: items, user menu, middleware (iridium init)
   panels/operator_panel.go   one file per panel
-  access/access.go           CanAccess checks: Can(perm), Admin, ...
+  access/access.go           Authorize checks: Can(perm), Admin, ...
   pages/<name>/              one package per page: a struct, its go:generate line, GetXxxPage()
   resources/<name>_resource/ one package per resource (iridium make:resource writes it)
   widgets/, views/           shared widgets and templ components
@@ -145,12 +148,12 @@ iridium/
 A panel file builds its item list and returns the panel:
 
 ```go
-func NewAdminPanel(mux *http.ServeMux) *panel.Panel {
+func NewAdminPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 	items := []pages.IPanelItem{
 		overview.GetOverviewPage(),
-		order_resource.New(gormdriver.New[models.Order]()),
+		order_resource.New(gormdriver.New[models.Order](db)),
 		pages.NewPanelNavGroup("settings").NavLabel("Settings").NavIcon(icons.Settings).
-			CanAccess(access.Admin).NavigateToFirstChild().
+			Authorize(access.Admin).NavigateToFirstChild().
 			Children(general.GetGeneralSettingsPage(), mail.GetMailSettingsPage()),
 	}
 	return panel.New(mux).ID("admin").Path("admin").
@@ -211,8 +214,10 @@ The alias generator writes short, typed helpers for one struct into its package:
 |---|---|
 | `AppName`, `AppIcon`, `AppLocale`, `TimeZone` | Branding, language and the zone time fields show |
 | `AppKey`, `AppEncryptionKey` | Required. Sign and encrypt cookies and form checkpoints. Rotating `AppKey` signs everyone out |
-| `AppEnv` | `config.EnvDevelopment` or `config.EnvTest` relax the defaults; unset (`EnvProduction`) is production. `config.ParseEnv` reads development, dev, local, test or production |
+| `AppEnv` | `config.EnvDevelopment` or `config.EnvTest` relax the defaults; unset (`EnvProduction`) is production. `config.ParseEnv` reads development, dev, local, test, testing, staging or production (`EnvStaging` keeps the production defaults) |
 | `AppHost`, `AppPort` | Where `Serve` listens. In production a busy port is an error |
+| `ErrorReporter` | `func(r *http.Request, err error)`, told of each error that fails a request (a panic arrives as a `*report.Panic` with its stack) after it is logged: send it to your error tracker, without blocking |
+| `Guard` | Says who a request's user is: `sessionguard.New(users)`, or your own (see Authentication) |
 | `CSPMode` | Strict Content Security Policy with nonces. Needs `middleware.SecurityHeadersCSP` in place of `SecurityHeaders` |
 | `RootFileStoragePath`, `RootFileTempStoragePath` | Upload storage (default `./storage/files`, `./storage/tmp`) |
 | `SessionMaxAge`, `Cookie*`, `LoginThrottle`, `TrustedProxies` | Sessions, cookies and sign-in limits; list your proxies or every client shares one address |
@@ -224,10 +229,18 @@ The alias generator writes short, typed helpers for one struct into its package:
 catalogue at startup to add or drop some: `i18n.SetTranslator(i18n.NewTranslator("en", "en", i18n.Catalog{"en":
 translations.En, "it": italian}))`, where a new language has every key of `translations.En`. To translate your own
 labels, set `config.TranslateText = true` and add entries keyed by the text as you wrote it; callbacks and run-time
-text call `i18n.Text(ctx, s)`.
+text call `i18n.Text(ctx, s)`. The catalogue is the process's; each app's default language is its `AppLocale`, so
+code outside a request translates with the app's context: `i18n.T(app.Context(ctx), key)`. A user model
+implementing `user.LocaleProvider` sees the panel in its own language (`middleware.Lang` asks the guard).
 
 **Serving.** `app.Serve(mux)` binds `AppHost:AppPort` and stops gracefully on SIGINT/SIGTERM. A program that owns
 its process (a desktop shell, a test, a socket from systemd) calls `app.ServeListener(ctx, mux, ln)` instead.
+
+**Reading the config.** A config belongs to its app; nothing global holds it, so two apps can run in one process.
+Each request carries its app's: read it with `config.From(r.Context())`, or `ctx.Config()` on an Iridium context.
+Code outside a request (a job, a goroutine) that renders, sends notifications or reads the config takes it from
+`app.Context(ctx)`. `Serve` and `ServeListener` give every request the app; a program serving the mux another way
+wraps its handler in `app.Middleware`.
 
 ### Panels, pages and navigation
 
@@ -241,10 +254,10 @@ its process (a desktop shell, a test, a socket from systemd) calls `app.ServeLis
   - a form on one record (edit, view): `PanelFormRecordPage(name, form)`, at `{id}/<name>`;
   - your own content: `pages.NewCustomPanelPage(name, slug).Content(component)`, a templ component the panel
     wraps in its chrome. Header and footer widgets go around it (`FooterColumns` sets their grid).
-- **Page options:** `Title` / `TitleFn`, `Description`, `CanAccess`, `HeaderActions`, `HeaderWidgets` /
+- **Page options:** `Title` / `TitleFn`, `Description`, `Authorize`, `HeaderActions`, `HeaderWidgets` /
   `FooterWidgets`, `NavGroup`, `NavLabel`, `NavIcon`, `NavHidden`, `TabHidden`, `SubPages(...)` (child pages with
   tabs), `Route(pattern)` to change the generated route.
-- **Navigation groups:** `pages.NewPanelNavGroup(slug).NavLabel(...).NavIcon(...).Children(...)`. Its `CanAccess`
+- **Navigation groups:** `pages.NewPanelNavGroup(slug).NavLabel(...).NavIcon(...).Children(...)`. Its `Authorize`
   guards every page beneath it, and `NavigateToFirstChild()` opens the first page the user may see.
   `pages.NewPanelNavLink(name, url)` adds a plain link. The sidebar follows registration order; `NavOrder(n)` /
   `TabOrder(n)` move one (lower first, 1000 by default).
@@ -263,11 +276,11 @@ its process (a desktop shell, a test, a socket from systemd) calls `app.ServeLis
   ```go
   func userMenu() *menu.MenuResolvable[*ctxpanel.PanelMenu, any] { // core/layout/menu
   	return panel.NewUserMenu().
-  		LabelFn(func(ctx *ctxpanel.PanelMenu) string {
+  		LabelFn(func(ctx *ctxpanel.PanelMenu) (string, error) {
   			if u, ok := ctx.UserAs[*models.User](); ok {
-  				return u.Name
+  				return u.Name, nil
   			}
-  			return ""
+  			return "", nil
   		}).
   		Actions(
   			panel.NewMenuAction("settings").Label("Account settings").Icon(icons.Settings).
@@ -281,50 +294,67 @@ its process (a desktop shell, a test, a socket from systemd) calls `app.ServeLis
   `middleware.Lang` before `middleware.Spa`. `middleware.ErrorPages` turns error responses into a page linking to
   the panel's root. `StandalonePages(...)` serves pages without the panel shell (sign-in), and a page's
   `SkipAuth()` serves it without `AuthMiddleware`.
-- A page whose `CanAccess` refuses the user leaves the sidebar and tabs; `NavShowDenied()` greys it out instead.
-  `CanAccess` called twice requires both, and group, resource and page checks stack.
+- A page whose `Authorize` refuses the user leaves the sidebar and tabs; `NavShowDenied()` greys it out instead,
+  unless it was denied as not found. `Authorize` called twice requires both, and group, resource and page checks
+  stack.
 
 ### Authentication and access
 
-1. Your user type implements `user.IUser` (`GetID`, `GetIdentifier`, `GetPasswordHash`, `GetByID`,
-   `GetByIdentifier`); register it with `user.RegisterType[*User]()`. `GetByID` and `GetByIdentifier` return a `*User`, the type
-   `ctx.UserAs[*User]()` then asks for.
+1. The app's guard (`cfg.Guard`) says who a request's user is. For Iridium's own sign-in, set
+   `cfg.Guard = sessionguard.New(models.Users{DB: db})`: `Users` is a `user.Provider` with `FindByID(ctx, id)` and
+   `FindByIdentifier(ctx, identifier)`, each returning `nil, nil` for no such user (map `gorm.ErrRecordNotFound`;
+   an error from `FindByID` answers 500). The user type implements `user.IUser`, whose `GetID()` is text
+   (`user.FormatID(u.ID)` for an integer key, "" until saved), and `GetPasswordHash()` to sign in with a password;
+   the provider's `*User` is the type `ctx.UserAs[*User]()` asks for. Give the provider
+   `UpdatePasswordHash(ctx, u, hash)` to rehash old passwords at sign-in. When users sign in elsewhere (another
+   framework's session, an SSO proxy), implement `guard.Guard` (`User(r)`, `LoginURL`, `Logout`) instead.
 2. Serve a login page (`StandalonePages(example.UserLoginPage())`; copy `core/page/example/login.go` to
-   customise) and require sign-in with `AuthMiddleware(middleware.RequireUserAccount)`. Add
-   `middleware.RefreshSession(middleware.RefreshOptions{})` after it to keep active users signed in.
-3. `ctx.LoginUser(identifier, password)` signs in from a form action and `ctx.LogoutUser()` signs out. Hash
-   passwords with `ctxbase.HashPassword` (bcrypt).
+   customise) and require sign-in with `AuthMiddleware(middleware.RequireUserAccount)`. It keeps active users
+   signed in: each request renews the session for `SessionMaxAge` once half has passed, up to a day after sign-in
+   (`sessionguard.New(...).MaxLifetime(d)`, `RefreshWindow(d)` or `NoRefresh()` change that).
+3. `ctx.LoginUser(identifier, password)` signs in from a form action (`ctxbase.ErrInvalidCredentials`,
+   `ErrTooManyAttempts`) and `ctx.LogoutUser()` signs out, both through the guard; `sessionguard`'s
+   `SignIn(w, r, u)` signs in a user the app identified itself (after sign-up). Hash passwords with
+   `ctxbase.HashPassword` (bcrypt).
 4. `ctx.UserAs[*User]()` gives the signed-in user as your type in every callback context (`ctx.User()` as
-   `user.IUser`).
+   `user.IUser`). A templ component, which has only the request's context, gets it with `guard.FromContext(ctx)`.
 5. **Permissions:** give the user type a `Can(Permission) bool` (roles kept wherever the app keeps them), and put
    the checks pages use in one package:
 
    ```go
    package access
 
-   func Can(p models.Permission) func(*ctxpanel.PanelPage) bool {
-   	return func(ctx *ctxpanel.PanelPage) bool {
+   func Can(p models.Permission) func(*ctxpanel.PanelPage) (auth.Response, error) {
+   	return func(ctx *ctxpanel.PanelPage) (auth.Response, error) {
    		u, ok := ctx.UserAs[*models.User]()
-   		return ok && u.Can(p)
+   		return auth.AllowIf(ok && u.Can(p)), nil
    	}
    }
 
-   func Admin(ctx *ctxpanel.PanelPage) bool {
+   func Admin(ctx *ctxpanel.PanelPage) (auth.Response, error) {
    	u, ok := ctx.UserAs[*models.User]()
-   	return ok && u.IsAdmin()
+   	return auth.AllowIf(ok && u.IsAdmin()), nil
    }
    ```
 
-   Every page, group and resource then names its check: `CanAccess(access.Can(models.PermSettings))`. An action's
-   `Can` takes its own context type; keep the permission logic in methods on the user so both use it.
-6. **Per-record rules** (who may refund this order) go in the action's `Can` or callback, calling a method on the
+   Every page, group and resource then names its check: `Authorize(access.Can(models.PermSettings))`. An action's
+   `Authorize` takes its own context type; keep the permission logic in methods on the user so both use it.
+   `Authorize` takes a check that returns an `auth.Response` (`bootstrap/auth`) and an error: `auth.AllowIf(ok)`,
+   `auth.Allow()`, `auth.Deny(message)` (403, the message shown to the user in place of the generic one; translate
+   it), `auth.DenyAsNotFound()` (404, and left out of the sidebar even with `NavShowDenied`, for what the user
+   mustn't know exists, such as another tenant's record on a record page), or `auth.DenyWithStatus(status, message)`
+   for another client error. Return an error when the check itself fails (a query for the user's team): the request
+   fails as any callback's error fails it, and is never allowed; the sidebar or button it decides fails the page
+   rather than show. `auth.AllowWhen(check)` turns a `func(ctx) bool` that can't fail into one (true allows, false
+   denies with 403).
+6. **Per-record rules** (who may refund this order) go in the action's `Authorize` or callback, calling a method on the
    user. Don't use the `gate` and `policy` packages: they are unsupported during the alpha. A table's select
    column is read-only until you give it `AuthorizeUsing`.
 
 ### Drivers and data access
 
-- **GORM:** `gormdriver.SetGlobalDB(db)` once, then `gormdriver.New[T]()`; share the one you configure. There is
-  no getter: keep the `*gorm.DB` yourself (a `database` package) for your own queries, user lookups and options.
+- **GORM:** `gormdriver.New[T](db)` builds a driver on `db`; share the one you configure. Pass the `*gorm.DB` to
+  the code that builds your panels, as you pass it to your own queries and user lookups.
 - **Relations that point back** (`Book.Reviews []Review` with `Review.Book Book`) make the model's shape a cycle,
   and the app panics at start naming it. Tag the back-reference `form:"-" json:"-"`, or leave the slice off the
   model and query it when needed. An edit
@@ -357,7 +387,7 @@ its process (a desktop shell, a test, a socket from systemd) calls `app.ServeLis
   })
   ```
 
-  With GORM, `gormdriver.New[Order]().WithGlobalQuery(func(q *gorm.DB) *gorm.DB { return q.Where("team_id = ?",
+  With GORM, `gormdriver.New[Order](db).WithGlobalQuery(func(q *gorm.DB) *gorm.DB { return q.Where("team_id = ?",
   teamID) })`. Give every table, form and action of the model the scoped driver. A scoped `Update`, `Delete` or
   `Upsert` refuses records outside the scope; a scoped `Create`, `Update` or `Upsert` leaves associations out unless you
   call `WithAssociations()`.
@@ -393,8 +423,10 @@ Table(d).
 - Filters: text, select, switch, tab, time. A **disabled** filter ignores request values; a **hidden** one still
   takes them.
 - Actions: header, row, bulk and grouped (a row menu), running a `Callback` or opening a
-  [modal form](#modal-forms). `Shortcut("E")` binds a key. `Can`, `Hidden` and `Disabled` refuse the action's
-  routes, not only its button. `URL` / `URLFn` makes an action a link (`OpenInNewTab()`).
+  [modal form](#modal-forms). `Shortcut("E")` binds a key. `Authorize`, `Hidden` and `Disabled` refuse the action's
+  routes, not only its button. `URL` / `URLFn` makes an action a link (`OpenInNewTab()`). An action's, button's or
+  menu's `XFn` callback returns an error after its value (`HiddenFn(func(ctx *ctxaction.Action) (bool, error))`);
+  one that fails, `HiddenFn` and `DisabledFn` included, fails the request, and the action's routes refuse.
 - A menu action can open a submenu: `MenuAction("status").Submenu(MenuAction("draft").Callback(...), ...)`. A
   trigger with a `Callback`, `URL` or `ModalForm` panics.
 - Order: `DefaultSort("CreatedAt", driver.Descending)` orders rows until the user sorts by a column; the field need
@@ -403,7 +435,9 @@ Table(d).
   click does: `ClickRecordPage`, `ClickModalForm`, `DoubleClickModalForm`, `ClickToSelect`,
   `RightClickContextMenu`.
 - Callbacks get typed contexts: a table's own (`TitleFn`, `EmptyMessageFn`) a `*ctxdriver.Table`, a column's or
-  filter's a `*ctxdriver.Column`. A row action's `ctx.Model` is never nil; bulk actions get `ctx.Models`; header
+  filter's a `*ctxdriver.Column`, a cell's (`StateFn`, `CellTooltipFn`) a `TableCellContext`. Each returns an error
+  after its value (`StateFn(func(value string, ctx TableCellContext) (string, error))`), which fails the request as
+  a form field callback's does. A row action's `ctx.Model` is never nil; bulk actions get `ctx.Models`; header
   actions get the table's search, filters and sort in `ctx.TableRequest`.
 
 ### Forms
@@ -419,9 +453,9 @@ Form(d).
 		FormInput("Reference").Required().MaxLength(32),
 		FormSelect("Status").Options(statusOptions).Live(),
 		FormInput("RefundReason").
-			HiddenFn(func(ctx FieldContext) bool {
-				status, _ := ctx.Get("Status")
-				return status != "refunded"
+			HiddenFn(func(ctx FieldContext) (bool, error) {
+				status, _ := ctx.Get("Status") // an error while Status is empty or refused
+				return status != "refunded", nil
 			}),
 		FormTime("ShipsOn"),
 	).
@@ -439,17 +473,35 @@ Form(d).
   and `FormRepeater` (`Reorderable`, `Deletable`, `Duplicable`, `FixedCount`; `MaxCount` is 100 by default).
   `SchemaColumnsFixed(n)` and `ColumnSpan...` set the grid.
 - **Validation**: field builders (`Required`, `MinLength`, `Email`, `MinValue`, ...), `Rules(rules.X(...))` and
-  `ValidateFn`. Every rule runs on the server.
+  `ValidateFn`. Every rule runs on the server. A rule reads other fields with `ctx.Get("Field")`, or typed with
+  `ctxrules.Value(ctx, "Field", reflect.TypeFor[int]())` when the type is only known at run time; it never gets the
+  form's model, which can't hold input that hasn't passed its rules. `ValidationMessages` words a field's messages
+  itself, by the message's catalogue key; a message may keep the rule's argument (`%d`) or leave it out, and keys it
+  doesn't list keep the catalogue's wording. A custom rule that builds its message with `rules.Message(ctx, key,
+  args...)` can be reworded the same way.
+
+  ```go
+  FormInput("SKU").Required().MaxLength(12).ValidationMessages(map[string]string{
+  	"validation.required":   "Every product needs a SKU",
+  	"validation.max_length": "A SKU has at most %d characters",
+  })
+  ```
 - **A related record** (a review's book): a select on the foreign key, with the other model's records as options
   keyed by ID as a string; the value is saved into the `uint` field.
 
   ```go
   FormSelect("BookID").Label("Book").Required().Searchable().
-  	OptionsFn(func(FieldContext) []Pair { return bookOptions() }) // collections.Option(id, title) per book
+  	OptionsFn(func(FieldContext) ([]Pair, error) { return bookOptions() }) // collections.Option(id, title) per book, and the query's error
   ```
 
   For a table too large to list, use `SearchResultsUsing` and `OptionLabelFromValue` instead. Show the related
   name in tables and views with a dotted column (`TextColumn("Book.Title")`).
+- **Callback errors**: a field's, layout's, display field's or form's `XFn` callback returns its value and an
+  error (`LabelFn(func(ctx FieldContext) (string, error))`); a rule's returns its argument, whether it runs, and
+  an error (`InFn(func(ctx FieldContext) (allowed []string, run bool, err error))`). An error fails the request:
+  nothing is validated or saved, the user sees the generic error (a toast, or the error page for a page load),
+  and the log names the field and setter (`Items[0].Name.LabelFn: ...`). Return `ctx.Halt(msg)`'s error to halt
+  the form with a message instead.
 - **Live fields**: `Live()` (with `Debounce`) or `LiveOnBlur()` re-resolves the form on change. In callbacks read
   other fields with `ctx.Get("Field")` or `ctx.GetAs[int]("Field")`, and change them from `AfterStateUpdated` with
   `ctx.Set("Field", value)`, which refuses a value the target can't hold.
@@ -483,7 +535,7 @@ type MailSettings struct {
 
 func GetMailSettingsPage() pages.IPanelPage {
 	return PanelFormPage("mail", GetMailSettingsForm()).
-		Title("Mail").NavGroup("Settings").CanAccess(access.Admin)
+		Title("Mail").NavGroup("Settings").Authorize(access.Admin)
 }
 
 func GetMailSettingsForm() *MailSettingsForm {
@@ -533,7 +585,7 @@ RowAction("edit").Label("Edit").
   the modal open: use validation for what the user can fix.
 - **Text and size:** `ModalTitle`, `ModalDescription`, `ModalSubmitLabel` (each with an `Fn` twin), and `ModalSize`
   or `ModalSM` to `ModalFull`. A row click has `ClickModalTitle` and the like.
-- The action's `Can`, `Hidden` and `Disabled` also guard the form's routes. A form over another struct is built in
+- The action's `Authorize`, `Hidden` and `Disabled` also guard the form's routes. A form over another struct is built in
   that struct's package and passed in.
 
 ### Display fields
@@ -546,11 +598,11 @@ details := Form(d).Schema(
 	FormCard("Summary").SchemaColumnsFixed(3).Schema(
 		DisplayText("Reference").Copyable(),
 		DisplayBadge("Status").
-			VariantFn(func(status string, _ FieldContext) display.BadgeVariant {
+			VariantFn(func(status string, _ FieldContext) (display.BadgeVariant, error) {
 				if status == "cancelled" {
-					return display.BadgeDestructive
+					return display.BadgeDestructive, nil
 				}
-				return display.BadgePrimary
+				return display.BadgePrimary, nil
 			}),
 		DisplayText("Total").Money("CAD"),
 		DisplayIcon("Paid"), // a bool: check or cross
@@ -583,21 +635,23 @@ FormFileUpload("Invoice").
 - Always set size, type and extension limits; a save checks every new upload against them again.
 - A new upload is temporary until the form saves, and a removed file is deleted only after the save. Stored files
   can be removed unless `Deletable(false)`. `Multiple()` holds several files as a list of file IDs.
-- Start the janitor once at boot to delete abandoned uploads: `files.NewLocalFileUploader(config.Config.
-  RootFileTempStoragePath, config.Config.RootFileStoragePath, false).StartJanitor(config.Config.
-  RootFileTempStoragePath)`.
+- Start the janitor once at boot to delete abandoned uploads: `files.NewLocalFileUploader(cfg.
+  RootFileTempStoragePath, cfg.RootFileStoragePath, false).StartJanitor(cfg.RootFileTempStoragePath)`, with the
+  config you gave `NewApp`.
 
 ### Notifications
 
 ```go
 notification.New("Order refunded").Success().Description("The customer has been emailed.").Send(ctx)
-notification.New("Export ready").Info().SendTo(users...)
+notification.New("Export ready").Info().SendTo(ctx, users...)
 ```
 
-`Send(ctx)` reaches the current user or browser; `SendTo` reaches signed-in users, from anywhere, including
-background code. For a notification centre that keeps them, give the app a store with
-`PersistedNotifications(...)` and call `Persist(recipients...)`. A user model implementing
-`user.NotificationPositionProvider` chooses where that user's toasts appear.
+`Send(ctx)` reaches the current user or browser; `SendTo(ctx, users...)` reaches signed-in users, from anywhere:
+background code passes `app.Context(ctx)`, which carries the app's settings (the default position, the key action
+buttons are signed with) and its broker. For a notification centre that keeps them, give the app a store with
+`PersistedNotifications(...)` and call `Persist(ctx, recipients...)` with the request's context, or `app.Context(ctx)`
+in a job, so the recipients' open pages show it. A user model implementing `user.NotificationPositionProvider`
+chooses where that user's toasts appear.
 
 ### Live updates from background code
 
@@ -608,10 +662,13 @@ Table(d).ID("orders-open").Live()      // a stable ID; Live() makes it refresh o
 Form(d).IDPrefix("order").WarnOnRecordChange()
 
 // after the background write:
-sse.GlobalBroker.UpdateByFEID("orders-open")         // refresh that table everywhere it is open
-sse.GlobalBroker.UpdateByFEIDPrefix("orders-")       // every table whose ID starts with the prefix
-sse.GlobalBroker.RecordChanged("order", orderID)     // warn open forms editing that record
+app.Broker().UpdateByFEID("orders-open")         // refresh that table everywhere it is open
+app.Broker().UpdateByFEIDPrefix("orders-")       // every table whose ID starts with the prefix
+app.Broker().RecordChanged("order", orderID)     // warn open forms editing that record
 ```
+
+- `app.Broker()` is the app's SSE broker, which its panels share. In a request, take it from the request:
+  `sse.From(r.Context())`, or `sse.From(ctx.GetRequest().Context())` in a callback.
 
 - `IDPrefix("orders")` gives each rendering a unique ID under one prefix, for a table shown on several pages.
 - `WarnOnRecordChange()` needs a stable `ID` or `IDPrefix` on the form. It is advisory, not a lock.
@@ -621,7 +678,8 @@ sse.GlobalBroker.RecordChanged("order", orderID)     // warn open forms editing 
 
 - `stats.New(slug)` (with `stats.NewStat`), `tablewidget.New(slug, table)`, `formwidget.New(slug, form)` and
   `chart.New[Ctx](slug)`. In a stat, `Title` is the label, `Description` the large value (counted up when it is a
-  number) and `NewStat`'s name a footnote beneath it: `stats.NewStat("").Title("Books").DescriptionFn(countBooks)`. Put them on a page with `HeaderWidgets(...)` or `FooterWidgets(...)`: an edit page often
+  number) and `NewStat`'s name a footnote beneath it: `stats.NewStat("").Title("Books").DescriptionFn(countBooks)`, where `countBooks(ctx *ctxwidget.Widget) (string,
+  error)` returns the query's error, which fails the request. Put them on a page with `HeaderWidgets(...)` or `FooterWidgets(...)`: an edit page often
   shows a related table in its footer. A hidden widget also refuses its routes.
 - A chart takes `ChartData(map[string]any{"categories": ..., "series": []map[string]any{{"name": ..., "data":
   ...}}})` and a `ChartType` of `area` (default), `line`, `bar`, `pie`, `donut`, `polarArea` or `radar`.
@@ -652,7 +710,11 @@ func TestPanelServesItsPages(t *testing.T) {
 	mux := http.NewServeMux()
 	admin := panel.New(mux).ID("admin").Path("admin").
 		PanelItems(order_resource.New(slicedriver.New(&orders, nil)))
-	iridium.NewApp(cfg).RegisterPanels(admin).Initialize(mux)
+	app, err := iridium.NewApp(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.RegisterPanels(admin).Initialize(mux)
 
 	for _, path := range []string{"/admin/order", "/admin/order/table/data", "/admin/order/create", "/admin/order/1/edit"} {
 		rec := httptest.NewRecorder()
@@ -667,17 +729,15 @@ func TestPanelServesItsPages(t *testing.T) {
 - Load every page of every panel this way, over slice drivers or a test database. `AppEnv = config.EnvTest` turns
   off login throttling and secure-only cookies; never put real keys in tests. `config.New()` returns a
   `*config.IridiumConfig`.
-- **Signed-in pages:** build the panel in a function that takes its auth middleware, so the app passes
-  `middleware.RequireUserAccount` and a test passes one that signs a user in:
+- **Signed-in pages:** give the test's config a guard that names the user (`cfg.Guard = signedInAs{u}`), and keep
+  the panel's `RequireUserAccount`:
 
   ```go
-  func signedInAs(u *models.User) func(http.Handler) http.Handler {
-  	return func(next http.Handler) http.Handler {
-  		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-  			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxkeys.User, user.IUser(u))))
-  		})
-  	}
-  }
+  type signedInAs struct{ user *models.User }
+
+  func (g signedInAs) User(*http.Request) (user.IUser, error) { return g.user, nil }
+  func (g signedInAs) LoginURL(_ *http.Request, panelPath, _ string) string { return panelPath + "/login" }
+  func (g signedInAs) Logout(http.ResponseWriter, *http.Request, string) (string, error) { return "/", nil }
   ```
 - Keep what a form's `Action` does (validate, write, persist) in a plain function and test it directly, and keep
   permission rules in methods on the user type with a test per role.

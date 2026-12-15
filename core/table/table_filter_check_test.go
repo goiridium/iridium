@@ -10,9 +10,11 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
 	"github.com/goiridium/iridium/core/table/filters"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -23,9 +25,9 @@ import (
 // its routes are registered, and in development a failed table request answers
 // with the cause.
 func TestTableFiltersTheDriverCannotApplyAreReported(t *testing.T) {
-	previous := config.Config.EnableInternalAsserts
-	config.Config.EnableInternalAsserts = true
-	t.Cleanup(func() { config.Config.EnableInternalAsserts = previous })
+	previous := logger.Asserts()
+	logger.SetAsserts(true)
+	t.Cleanup(func() { logger.SetAsserts(previous) })
 	rows := []renderedTableModel{{ID: 1, Status: "shipped"}}
 
 	register := func(definition *table.TableDefinition[renderedTableModel]) (recovered any) {
@@ -49,8 +51,8 @@ func TestTableFiltersTheDriverCannotApplyAreReported(t *testing.T) {
 	}
 
 	// A driver chosen per request can't be checked up front; its failure says why in development.
-	previousEnv := config.Config.AppEnv
-	t.Cleanup(func() { config.Config.AppEnv = previousEnv })
+	previousEnv := apptest.Config().AppEnv
+	t.Cleanup(func() { apptest.Config().AppEnv = previousEnv })
 	dynamic := table.New[renderedTableModel](nil).ID("events").
 		DriverFn(func(*ctxdriver.TableResolve) (driver.IDriver[renderedTableModel], error) {
 			return slicedriver.New(&rows, nil), nil
@@ -60,7 +62,7 @@ func TestTableFiltersTheDriverCannotApplyAreReported(t *testing.T) {
 	// The rows route serves infinite scroll's next pages; it answered the
 	// generic error even in development.
 	for env, want := range map[string]string{"development": "register a custom filter with WithFilter", "production": "Something went wrong"} {
-		config.Config.AppEnv, _ = config.ParseEnv(env)
+		apptest.Config().AppEnv, _ = config.ParseEnv(env)
 		for _, route := range []string{"/events/table/data?filter[Nope]=x", "/events/table/row?filter[Nope]=x"} {
 			response := serveTable(t, dynamic, route)
 			if response.Code != http.StatusInternalServerError || !strings.Contains(response.Body.String(), want) {

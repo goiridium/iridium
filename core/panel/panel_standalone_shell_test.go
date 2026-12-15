@@ -8,28 +8,26 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/panel"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/middleware"
-	"github.com/gorilla/sessions"
 )
 
 // standaloneShellPanel serves a standalone feedback form beside a panel page.
 func standaloneShellPanel(t *testing.T) *http.ServeMux {
 	t.Helper()
 	defaults.RegisterDefaultViews()
-	previous, previousStore := config.Config, auth.Store
+	previous := apptest.Config()
 	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
-	config.Config = cfg
-	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
-	t.Cleanup(func() { config.Config, auth.Store = previous, previousStore })
+	apptest.SetConfig(cfg)
+	t.Cleanup(func() { apptest.SetConfig(previous) })
 
 	feedback := form.New[standaloneFeedback](nil).
 		Schema(fields.NewInput[standaloneFeedback]("Message").Label("Your message"))

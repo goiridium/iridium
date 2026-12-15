@@ -36,21 +36,21 @@ func TestFieldCallbacksReadingTheirOwnRawValueGetTheCurrentValue(t *testing.T) {
 
 	type M = selfReadModel
 	rows := []M{{ID: 1, Name: "Ann", Color: "red", First: "Bo", Last: "Lee"}}
-	rawLabel := func(path, prefix string) func(*ctxform.Field[M]) string {
-		return func(ctx *ctxform.Field[M]) string {
+	rawLabel := func(path, prefix string) func(*ctxform.Field[M]) (string, error) {
+		return func(ctx *ctxform.Field[M]) (string, error) {
 			value, err := ctx.GetRaw(path)
 			if err != nil {
-				return prefix + " error: " + err.Error()
+				return prefix + " error: " + err.Error(), nil
 			}
-			return prefix + " " + value
+			return prefix + " " + value, nil
 		}
 	}
 	definition := form.New[M](slicedriver.New(&rows, nil)).ID("self-read").Operation("edit").
 		Schema(
 			fields.NewInput[M]("Name").LabelFn(rawLabel("Name", "Name:")),
-			fields.NewCustom[M]("Color").ComponentFn(func(ctx *ctxform.Field[M]) templ.Component {
+			fields.NewCustom[M]("Color").ComponentFn(func(ctx *ctxform.Field[M]) (templ.Component, error) {
 				value, _ := ctx.GetRaw("Color")
-				return templ.Raw("<p>colour " + value + "</p>")
+				return templ.Raw("<p>colour " + value + "</p>"), nil
 			}),
 			fields.NewInput[M]("First").LabelFn(rawLabel("Last", "Last is")),
 			fields.NewInput[M]("Last").LabelFn(rawLabel("First", "First is")),

@@ -8,18 +8,17 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/config"
-	"github.com/goiridium/iridium/core/logger"
 )
 
 func configForEnv(t *testing.T, appEnv string) *config.IridiumConfig {
 	t.Helper()
-	previous := config.Config
-	t.Cleanup(func() { config.Config = previous })
 	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 64))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 	cfg.AppEnv, _ = config.ParseEnv(appEnv)
-	config.Set(cfg)
+	if err := cfg.Validate(); err != nil {
+		t.Fatal(err)
+	}
 	return cfg
 }
 
@@ -39,17 +38,9 @@ func TestAppEnvGetsProductionSettingsUnlessItIsADevelopmentValue(t *testing.T) {
 			if !cfg.GetCookieSecure() || !cfg.GetCookieSecureForRequest(public) || !cfg.CookieOptions(public, 60).Secure {
 				t.Error("cookies on a public host are not Secure")
 			}
-			if cfg.EnableInternalAsserts {
+			if cfg.InternalAsserts() {
 				t.Error("internal asserts are on")
 			}
-			func() {
-				defer func() {
-					if recovered := recover(); recovered != nil {
-						t.Errorf("an internal assert panicked: %v", recovered)
-					}
-				}()
-				logger.Assert("an assert in production is logged")
-			}()
 			for _, path := range []string{cfg.RootFileStoragePath, cfg.RootFileTempStoragePath} {
 				if strings.Contains(path, "test_files") {
 					t.Errorf("default upload path %q", path)
@@ -67,7 +58,7 @@ func TestAppEnvGetsProductionSettingsUnlessItIsADevelopmentValue(t *testing.T) {
 			if cfg.GetCookieSecureForRequest(public) {
 				t.Error("development cookies on plain HTTP are Secure")
 			}
-			if !cfg.EnableInternalAsserts {
+			if !cfg.InternalAsserts() {
 				t.Error("internal asserts are off in development")
 			}
 		})

@@ -30,8 +30,8 @@ templ (cf *Login) Component() {
         }}
         <div data-login-container x-data="global_sse" data-sse-route={ string(sseRoute) }>
             <div data-login-brand>
-                @config.Config.AppIcon.Component()
-                <span>{config.Config.AppName}</span>
+                @config.From(ctx).AppIcon.Component()
+                <span>{config.From(ctx).AppName}</span>
             </div>
 
             <div data-login-card>

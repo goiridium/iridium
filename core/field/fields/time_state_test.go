@@ -1,19 +1,20 @@
 package fields_test
 
 import (
+	"context"
 	"net/http/httptest"
 	"net/url"
 	"testing"
 	"time"
 
 	"github.com/goiridium/iridium/bootstrap/batch"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 type timeStateModel struct {
@@ -29,9 +30,9 @@ func pinServerZone(t *testing.T, name string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	original := config.Config.TimeZone
-	config.Config.TimeZone = location
-	t.Cleanup(func() { config.Config.TimeZone = original })
+	original := apptest.Config().TimeZone
+	apptest.Config().TimeZone = location
+	t.Cleanup(func() { apptest.Config().TimeZone = original })
 }
 
 func runTimeLifecycle(t *testing.T, definition *form.FormDefinitionResolvable[timeStateModel], values url.Values) *form.FormLifecycleManager[timeStateModel] {
@@ -76,7 +77,7 @@ func saveAndReload(t *testing.T, field *fields.TimeResolvable[timeStateModel], b
 		t.Fatal(err)
 	}
 
-	encoded, err := form.ParseTypeToValues(&timeStateModel{StartTime: saved})
+	encoded, err := form.ParseTypeToValues(context.Background(), &timeStateModel{StartTime: saved})
 	if err != nil {
 		t.Fatal(err)
 	}

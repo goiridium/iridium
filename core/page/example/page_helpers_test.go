@@ -8,11 +8,10 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/wrapper"
-	"github.com/gorilla/sessions"
 )
 
 var emailInput = regexp.MustCompile(`<input[^>]*name="Email"[^>]*>`)
@@ -23,13 +22,12 @@ var emailInput = regexp.MustCompile(`<input[^>]*name="Email"[^>]*>`)
 // its fields rendered disabled and it could not save.
 func TestPageHelpersLeaveTheFormTheyAreGivenUnchanged(t *testing.T) {
 	defaults.RegisterDefaultViews()
-	previousConfig, previousStore := config.Config, auth.Store
-	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
-	config.Config = cfg
-	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
+	apptest.SetConfig(cfg)
 
 	f := Form().Schema(FormInput("Email"))
 	_ = ViewPage(f)
@@ -58,13 +56,12 @@ func TestPageHelpersLeaveTheFormTheyAreGivenUnchanged(t *testing.T) {
 // continued". The email field gains nothing from being live.
 func TestTheLoginPagesEmailIsNotLive(t *testing.T) {
 	defaults.RegisterDefaultViews()
-	previousConfig, previousStore := config.Config, auth.Store
-	t.Cleanup(func() { config.Config, auth.Store = previousConfig, previousStore })
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
-	config.Config = cfg
-	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
+	apptest.SetConfig(cfg)
 
 	login := UserLoginPage()
 	login.Slug("/login")

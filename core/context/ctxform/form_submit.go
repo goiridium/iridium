@@ -8,6 +8,7 @@ import (
 	"net/url"
 
 	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/callbackerr"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/formstate"
@@ -334,9 +335,10 @@ func stateToValues(view formstate.View) url.Values {
 //	return ctx.Halt("could not reach payment provider")
 //
 // Returning the error is preferred because it stops the callback immediately.
-// If you call Halt without returning it, execution continues and the lifecycle
-// still short-circuits at the next stage boundary (a backstop for callbacks
-// with no error channel, e.g. rules), but you should return promptly.
+// A builder callback (LabelFn, HiddenFn, InFn) may return it too: the form
+// halts, where another error would fail the request (see callbackerr). If you
+// call Halt without returning it, execution continues and the lifecycle still
+// short-circuits at the next stage boundary, but you should return promptly.
 //
 // The msg is also shown to the user as a danger notification, so it should read
 // as user-facing feedback ("Could not save record"), not an internal log line.
@@ -425,11 +427,21 @@ func (fs *FormSubmit[M]) SetSavedStateReconciler(fn func(*M) error) {
 }
 
 // FormModel returns a fresh model containing the current effective form state.
+// It returns the error of a builder callback that failed the request (a
+// field's DehydratedFn, say; see callbackerr) instead of a model built on the
+// zero value it left, so Save stores nothing then.
 func (fs *FormSubmit[M]) FormModel() (*M, error) {
 	if fs.formModelFn == nil {
 		return nil, errors.New("form model is unavailable before the form lifecycle is resolved")
 	}
-	return fs.formModelFn()
+	model, err := fs.formModelFn()
+	if err != nil {
+		return nil, err
+	}
+	if err := callbackerr.Err(fs.requestContext()); err != nil {
+		return nil, err
+	}
+	return model, nil
 }
 
 // Save persists the current form model and caches the authoritative model

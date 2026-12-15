@@ -10,6 +10,7 @@ import (
 	"github.com/a-h/templ"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/view/root"
 )
 
@@ -17,10 +18,10 @@ import (
 // the head before any of Iridium's (RootTags, a head hook) could change where
 // htmx sends requests. Iridium's own comes first.
 func TestTheShellsHtmxConfigComesFirst(t *testing.T) {
-	previous := config.Config
-	t.Cleanup(func() { config.Config = previous })
-	config.Config = config.New()
-	config.Config.RootTags = []string{`<meta name="htmx-config" content='{"mode":"all"}'>`}
+	previous := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previous) })
+	apptest.SetConfig(config.New())
+	apptest.Config().RootTags = []string{`<meta name="htmx-config" content='{"mode":"all"}'>`}
 	viewdefaults.RegisterDefaultViews()
 
 	var out bytes.Buffer

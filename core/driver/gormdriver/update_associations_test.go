@@ -77,7 +77,7 @@ func seedAssocCar(t *testing.T) (*gormdriver.GormDriver[assocCar], func() assocC
 		}
 		return c
 	}
-	return gormdriver.NewWithDB[assocCar](db), stored
+	return gormdriver.New[assocCar](db), stored
 }
 
 // Update saved only the record's own columns, so a form's nested field

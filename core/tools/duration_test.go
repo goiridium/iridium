@@ -5,14 +5,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/logger"
 )
 
 func withAsserts(t *testing.T, on bool) {
 	t.Helper()
-	was := config.Config.EnableInternalAsserts
-	config.Config.EnableInternalAsserts = on
-	t.Cleanup(func() { config.Config.EnableInternalAsserts = was })
+	was := logger.Asserts()
+	logger.SetAsserts(on)
+	t.Cleanup(func() { logger.SetAsserts(was) })
 }
 
 func TestMillisecondsRefusesABareNumber(t *testing.T) {

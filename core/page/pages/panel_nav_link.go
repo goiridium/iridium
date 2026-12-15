@@ -108,38 +108,38 @@ func (l *PanelNavLink) NavHidden(on ...bool) *PanelNavLink {
 // NavLabelFn is a callback alias for NavLabel. It is evaluated
 // each time the navigation bar is (re)built for a request, e.g. on a full page
 // load or an explicit navigation refresh swap.
-func (l *PanelNavLink) NavLabelFn(fn func(ctx *ctxpanel.PanelPage) string) *PanelNavLink {
+func (l *PanelNavLink) NavLabelFn(fn func(ctx *ctxpanel.PanelPage) (string, error)) *PanelNavLink {
 	tools.SetFieldValue(&l.NavigationLabelStr, fn)
 	return l
 }
 
 // NavTooltipFn is a callback alias for NavTooltip.
-func (l *PanelNavLink) NavTooltipFn(fn func(ctx *ctxpanel.PanelPage) string) *PanelNavLink {
+func (l *PanelNavLink) NavTooltipFn(fn func(ctx *ctxpanel.PanelPage) (string, error)) *PanelNavLink {
 	tools.SetFieldValue(&l.NavigationTooltipStr, fn)
 	return l
 }
 
 // NavGroupFn is a callback alias for NavGroup.
-func (l *PanelNavLink) NavGroupFn(fn func(ctx *ctxpanel.PanelPage) string) *PanelNavLink {
+func (l *PanelNavLink) NavGroupFn(fn func(ctx *ctxpanel.PanelPage) (string, error)) *PanelNavLink {
 	tools.SetFieldValue(&l.NavigationGroupStr, fn)
 	return l
 }
 
 // NavIconFn is a callback alias for NavIcon.
-func (l *PanelNavLink) NavIconFn(fn func(ctx *ctxpanel.PanelPage) *icon.Icon) *PanelNavLink {
+func (l *PanelNavLink) NavIconFn(fn func(ctx *ctxpanel.PanelPage) (*icon.Icon, error)) *PanelNavLink {
 	tools.SetFieldValue(&l.NavigationIconObj, fn)
 	return l
 }
 
 // NavOrderFn is a callback alias for NavOrder.
-func (l *PanelNavLink) NavOrderFn(fn func(ctx *ctxpanel.PanelPage) int) *PanelNavLink {
+func (l *PanelNavLink) NavOrderFn(fn func(ctx *ctxpanel.PanelPage) (int, error)) *PanelNavLink {
 	tools.SetFieldValue(&l.NavigationOrderInt, fn)
 	return l
 }
 
 // NavHiddenFn is a callback alias for NavHidden.
-func (l *PanelNavLink) NavHiddenFn(fn func(ctx *ctxpanel.PanelPage) bool) *PanelNavLink {
-	tools.SetFieldValue(&l.NavigationVisibleBool, func(ctx *ctxpanel.PanelPage) bool { return !fn(ctx) })
+func (l *PanelNavLink) NavHiddenFn(fn func(ctx *ctxpanel.PanelPage) (bool, error)) *PanelNavLink {
+	tools.SetFieldValue(&l.NavigationVisibleBool, tools.NotFn(fn))
 	return l
 }
 
@@ -150,7 +150,7 @@ func (l *PanelNavLink) NavVisible(on ...bool) *PanelNavLink {
 }
 
 // NavVisibleFn is a callback alias for NavVisible, evaluated per request.
-func (l *PanelNavLink) NavVisibleFn(fn func(ctx *ctxpanel.PanelPage) bool) *PanelNavLink {
+func (l *PanelNavLink) NavVisibleFn(fn func(ctx *ctxpanel.PanelPage) (bool, error)) *PanelNavLink {
 	tools.SetFieldValue(&l.NavigationVisibleBool, fn)
 	return l
 }

@@ -22,9 +22,9 @@ func getLiveForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolv
 			fields.NewInput[City]("Name"),
 			fields.NewSwitch[City]("Featured").Live(),
 			fields.NewInput[City]("Notes").
-				HiddenFn(func(ctx *ctxform.Field[City]) bool {
+				HiddenFn(func(ctx *ctxform.Field[City]) (bool, error) {
 					value, _ := ctx.Get("Featured")
-					return value != "true"
+					return value != "true", nil
 				}),
 			fields.NewInput[City]("Population").
 				Numeric().

@@ -1,6 +1,7 @@
 package actions_test
 
 import (
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -15,9 +16,9 @@ func TestActionCanAuthorizesEveryRequestBeforeTheCallback(t *testing.T) {
 	allowed := false
 	called := false
 	action := actions.NewAction[*ctxaction.Action, any]("secured-action", resolvers.BaseActionResolver, "").
-		Can(func(*ctxaction.Action) bool {
+		Authorize(auth.AllowWhen(func(*ctxaction.Action) bool {
 			return allowed
-		}).
+		})).
 		Callback(func(*ctxaction.Action) error {
 			called = true
 			return nil
@@ -46,14 +47,14 @@ func TestActionCanAuthorizesEveryRequestBeforeTheCallback(t *testing.T) {
 	}
 }
 
-func TestActionCanRejectsANilCallback(t *testing.T) {
+func TestActionAuthorizeRejectsANilCallback(t *testing.T) {
 	action := actions.NewAction[*ctxaction.Action, any]("secured-action", resolvers.BaseActionResolver, "")
 	defer func() {
 		if recover() == nil {
 			t.Fatal("expected nil action authorization callback to panic")
 		}
 	}()
-	action.Can(nil)
+	action.Authorize(nil)
 }
 
 func TestActionCallbackRegistersSlugifiedDisplayName(t *testing.T) {

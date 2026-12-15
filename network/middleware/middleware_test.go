@@ -11,7 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
+	"github.com/goiridium/iridium/internal/apptest"
+	"github.com/goiridium/iridium/internal/testauth"
+
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
@@ -139,25 +141,26 @@ func TestErrorPages_PreservesOuterMiddlewareHeaders(t *testing.T) {
 	}
 }
 
+// A form binds its state to an ID kept beside the CSRF token. The CSRF
+// middleware issues both in one cookie, outside the error-page capture, and a
+// form rendered behind it reads the binding without writing another cookie.
 func TestErrorPages_PreservesCSRFWhenAFormEstablishesItsSession(t *testing.T) {
-	previousConfig := config.Config
-	previousStore := auth.Store
+	previousConfig := apptest.Config()
 	t.Cleanup(func() {
-		config.Config = previousConfig
-		auth.Store = previousStore
+		apptest.SetConfig(previousConfig)
 	})
 
-	config.Config = config.New()
-	auth.Store = sessions.NewCookieStore([]byte("error-pages-csrf-session-key-0123456789"))
+	apptest.SetConfig(config.New())
+	apptest.Keyed(apptest.Config())
 
-	// This is the real ordering used by a panel: CSRF writes its protected
-	// cookie outside the error-page capture, while rendering the form creates
-	// the independent session that binds encrypted form state.
+	var bindings []string
 	handler := CSRF(ErrorPages(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := ctxbase.NewContext(r, w)
-		if bindingID := ctx.GetFormBindingID(); bindingID == "" {
-			t.Error("stateful form did not establish a form-binding session")
+		bindingID := ctx.GetFormBindingID()
+		if bindingID == "" {
+			t.Error("stateful form did not establish a form binding")
 		}
+		bindings = append(bindings, bindingID)
 		w.WriteHeader(http.StatusNoContent)
 	})))
 
@@ -168,23 +171,30 @@ func TestErrorPages_PreservesCSRFWhenAFormEstablishesItsSession(t *testing.T) {
 	}
 
 	cookies := initial.Result().Cookies()
-	csrfCookie := findCookie(cookies, config.Config.CSRFCookieName())
+	csrfCookie := findCookie(cookies, apptest.Config().CSRFCookieName())
 	if csrfCookie == nil {
 		t.Fatalf("initial form render lost the CSRF cookie: %v", cookies)
 	}
-	formSession := findCookie(cookies, config.Config.SessionCookieName())
-	if formSession == nil {
-		t.Fatalf("initial form render did not establish the form session: %v", cookies)
+	written := 0
+	for _, cookie := range cookies {
+		if cookie.Name == apptest.Config().CSRFCookieName() {
+			written++
+		}
+	}
+	if written != 1 || findCookie(cookies, apptest.Config().SessionCookieName()) != nil {
+		t.Fatalf("the form wrote cookies of its own: %v", initial.Header().Values("Set-Cookie"))
 	}
 
 	post := httptest.NewRequest(http.MethodPost, "http://localhost/repeaters/form/action", nil)
 	post.AddCookie(csrfCookie)
-	post.AddCookie(formSession)
 	post.Header.Set("X-CSRF-Token", initial.Header().Get("X-CSRF-Token"))
 	accepted := httptest.NewRecorder()
 	handler.ServeHTTP(accepted, post)
 	if accepted.Code != http.StatusNoContent {
 		t.Fatalf("fresh stateful form submission status = %d, want %d", accepted.Code, http.StatusNoContent)
+	}
+	if len(bindings) != 2 || bindings[0] != bindings[1] {
+		t.Fatalf("form bindings = %q, want the same one for the render and the submission", bindings)
 	}
 }
 
@@ -418,9 +428,9 @@ func TestMaxRequestBodySize(t *testing.T) {
 	const limit int64 = 100
 
 	// Save original and restore after tests so other tests are not affected.
-	origLimit := config.Config.MaxMultiPartFormSizeBytes
-	config.Config.MaxMultiPartFormSizeBytes = limit
-	t.Cleanup(func() { config.Config.MaxMultiPartFormSizeBytes = origLimit })
+	origLimit := apptest.Config().MaxMultiPartFormSizeBytes
+	apptest.Config().MaxMultiPartFormSizeBytes = limit
+	t.Cleanup(func() { apptest.Config().MaxMultiPartFormSizeBytes = origLimit })
 
 	t.Run("content length over limit returns 413", func(t *testing.T) {
 		handler := MaxRequestBodySize(okHandler)
@@ -470,10 +480,10 @@ func TestMaxRequestBodySize(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestCORSMiddleware(t *testing.T) {
-	origOrigins := config.Config.AllowedOrigins
-	t.Cleanup(func() { config.Config.AllowedOrigins = origOrigins })
+	origOrigins := apptest.Config().AllowedOrigins
+	t.Cleanup(func() { apptest.Config().AllowedOrigins = origOrigins })
 
-	config.Config.AllowedOrigins = []string{"https://allowed.example.com"}
+	apptest.Config().AllowedOrigins = []string{"https://allowed.example.com"}
 
 	t.Run("allowed origin sets Access-Control-Allow-Origin", func(t *testing.T) {
 		handler := CORS(okHandler)
@@ -552,9 +562,9 @@ func TestCORSMiddleware(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestSecurityHeadersMiddleware(t *testing.T) {
-	cspMode := config.Config.CSPMode
-	config.Config.CSPMode = true
-	t.Cleanup(func() { config.Config.CSPMode = cspMode })
+	cspMode := apptest.Config().CSPMode
+	apptest.Config().CSPMode = true
+	t.Cleanup(func() { apptest.Config().CSPMode = cspMode })
 
 	handler := SecurityHeadersCSP(okHandler)
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
@@ -612,9 +622,9 @@ func TestSecurityHeadersMiddleware(t *testing.T) {
 }
 
 func TestSecurityHeadersMiddleware_NonceInContext(t *testing.T) {
-	cspMode := config.Config.CSPMode
-	config.Config.CSPMode = true
-	t.Cleanup(func() { config.Config.CSPMode = cspMode })
+	cspMode := apptest.Config().CSPMode
+	apptest.Config().CSPMode = true
+	t.Cleanup(func() { apptest.Config().CSPMode = cspMode })
 
 	var capturedNonce string
 	captureHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -642,9 +652,9 @@ func TestSecurityHeadersMiddleware_NonceInContext(t *testing.T) {
 }
 
 func TestSecurityHeadersMiddleware_NoHSTSOutsideProduction(t *testing.T) {
-	origEnv := config.Config.AppEnv
-	config.Config.AppEnv = config.EnvDevelopment
-	t.Cleanup(func() { config.Config.AppEnv = origEnv })
+	origEnv := apptest.Config().AppEnv
+	apptest.Config().AppEnv = config.EnvDevelopment
+	t.Cleanup(func() { apptest.Config().AppEnv = origEnv })
 
 	handler := SecurityHeadersCSP(okHandler)
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
@@ -668,22 +678,24 @@ func withPanelPath(req *http.Request, panelPath string) *http.Request {
 	return req.WithContext(ctx)
 }
 
-// TestRequireUserAccount_StaleCookieRedirectsAndClears simulates launching a
+// TestRequireUserAccount_StaleCookieRedirectsToLogin simulates launching a
 // second Iridium instance: the browser holds a cookie signed by a DIFFERENT
 // secret key, so the store fails to decode it. The middleware must NOT 500 —
-// it should expire the stale cookie and redirect to login so the user can
-// recover without manually clearing local storage.
-func TestRequireUserAccount_StaleCookieRedirectsAndClears(t *testing.T) {
+// the cookie is a guest's, sent to sign in, which replaces it, so the user
+// recovers without clearing the browser's cookies.
+func TestRequireUserAccount_StaleCookieRedirectsToLogin(t *testing.T) {
 	// Instance A signs a cookie; instance B (our middleware) uses a different key.
 	instanceA := sessions.NewCookieStore([]byte("instance-a-secret-key-0123456789"))
-	auth.Store = sessions.NewCookieStore([]byte("instance-b-secret-key-9876543210"))
-	t.Cleanup(func() { auth.Store = nil })
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
+	apptest.SetConfig(apptest.Keyed(config.New()))
+	testauth.Use(t)
 
 	// Produce a cookie as instance A would have written it.
 	recA := httptest.NewRecorder()
 	reqA := httptest.NewRequest(http.MethodGet, "/admin", nil)
-	sessA, _ := instanceA.Get(reqA, config.Config.SessionCookieName())
-	sessA.Values["user_id"] = uint(1)
+	sessA, _ := instanceA.Get(reqA, apptest.Config().SessionCookieName())
+	sessA.Values["user_id"] = "1"
 	if err := sessA.Save(reqA, recA); err != nil {
 		t.Fatalf("saving instance A session: %v", err)
 	}
@@ -703,30 +715,21 @@ func TestRequireUserAccount_StaleCookieRedirectsAndClears(t *testing.T) {
 	if loc := rec.Header().Get("Location"); loc != "/admin/login" {
 		t.Errorf("expected redirect to /admin/login, got %q", loc)
 	}
-
-	// The stale cookie must be expired (Set-Cookie with MaxAge<=0).
-	var cleared bool
-	for _, c := range rec.Result().Cookies() {
-		if c.Name == config.Config.SessionCookieName() && c.MaxAge < 0 {
-			cleared = true
-		}
-	}
-	if !cleared {
-		t.Errorf("expected stale session cookie to be expired via Set-Cookie, headers: %v", rec.Header().Values("Set-Cookie"))
-	}
 }
 
 func TestRequireUserAccount_ExpiredHTMXSessionHardRedirectsToLogin(t *testing.T) {
-	auth.Store = sessions.NewCookieStore([]byte("expired-session-secret-key-0123456789"))
-	t.Cleanup(func() { auth.Store = nil })
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
+	apptest.SetConfig(apptest.Keyed(config.New()))
+	testauth.Use(t)
 
 	cookieRecorder := httptest.NewRecorder()
 	cookieRequest := httptest.NewRequest(http.MethodGet, "/admin", nil)
-	session, err := auth.Store.Get(cookieRequest, config.Config.SessionCookieName())
+	session, err := apptest.Config().CookieStore().Get(cookieRequest, apptest.Config().SessionCookieName())
 	if err != nil {
 		t.Fatalf("getting session: %v", err)
 	}
-	session.Values["user_id"] = uint(1)
+	session.Values["user_id"] = "1"
 	session.Values["expires_at"] = time.Now().Add(-time.Minute).Unix()
 	if err := session.Save(cookieRequest, cookieRecorder); err != nil {
 		t.Fatalf("saving expired session: %v", err)
@@ -743,8 +746,9 @@ func TestRequireUserAccount_ExpiredHTMXSessionHardRedirectsToLogin(t *testing.T)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("expected HTMX redirect response (200), got %d", rec.Code)
 	}
-	if redirect := rec.Header().Get("HX-Redirect"); redirect != "/admin/login" {
-		t.Fatalf("expected full redirect to /admin/login, got %q", redirect)
+	// The guest comes back to the page once signed in (ctx.ReturnPage).
+	if redirect := rec.Header().Get("HX-Redirect"); redirect != "/admin/login?return=%2Fadmin%2Freports" {
+		t.Fatalf("expected full redirect to /admin/login?return=%%2Fadmin%%2Freports, got %q", redirect)
 	}
 	if location := rec.Header().Get("Location"); location != "" {
 		t.Fatalf("expected no followable Location header, got %q", location)

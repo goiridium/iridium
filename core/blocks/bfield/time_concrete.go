@@ -6,7 +6,6 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/bootstrap/views"
-	appconfig "github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/blocks/bfield/constants"
 	"github.com/goiridium/iridium/core/field/fields/config"
 	"github.com/goiridium/iridium/internal/registry"
@@ -42,6 +41,9 @@ type TimeBlock struct {
 	HourIncrementInt   uint
 	MinuteIncrementInt uint
 	LocationPtr        *time.Location
+	// AppLocationPtr is the app's location (config TimeZone), for a block
+	// whose LocationPtr is nil. Its resolver sets it.
+	AppLocationPtr *time.Location
 }
 
 func NewTimeBlock() *TimeBlock {
@@ -95,7 +97,10 @@ func (dtb *TimeBlock) location() *time.Location {
 	if dtb.LocationPtr != nil {
 		return dtb.LocationPtr
 	}
-	return appconfig.Config.GetLocation()
+	if dtb.AppLocationPtr != nil {
+		return dtb.AppLocationPtr
+	}
+	return time.Local
 }
 
 func (dtb *TimeBlock) GetCustomConfig() map[string]any {

@@ -14,7 +14,7 @@ import (
 func TestHiddenBulkActionsDoNotEnableRowSelection(t *testing.T) {
 	modelDriver := tableDriverContextTestDriver{}
 	hiddenAction := tableactions.NewBulkAction[tableDriverContextModel]("archive").Driver(modelDriver).
-		HiddenFn(func(*ctxtable.Table[tableDriverContextModel]) bool { return true })
+		HiddenFn(func(*ctxtable.Table[tableDriverContextModel]) (bool, error) { return true, nil })
 	definition := New[tableDriverContextModel](modelDriver).
 		ID("events").
 		BulkActions(hiddenAction)

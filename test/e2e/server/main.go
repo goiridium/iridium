@@ -28,7 +28,6 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/context/ctxnotification"
-	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/iridium"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/notification"
@@ -37,6 +36,7 @@ import (
 	"github.com/goiridium/iridium/network/middleware"
 	"github.com/goiridium/iridium/network/sse"
 	"github.com/goiridium/iridium/test/e2e/server/resources"
+	"gorm.io/gorm"
 )
 
 const defaultPort = "18787"
@@ -50,7 +50,6 @@ func main() {
 	mux := http.NewServeMux()
 
 	db := resources.InitDB()
-	gormdriver.SetGlobalDB(db)
 
 	cfg := iridiumconfig.New()
 	cfg.AppName = "Iridium E2E"
@@ -59,6 +58,7 @@ func main() {
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 	cfg.AppEnv = iridiumconfig.EnvTest
 	cfg.CSPMode = true
+	cfg.Guard = e2eGuard{}
 	testFilesRoot := os.Getenv("E2E_FILES_ROOT")
 	if testFilesRoot == "" {
 		testFilesRoot = filepath.Join(os.TempDir(), "iridium-e2e-files")
@@ -78,9 +78,13 @@ func main() {
 		return &notification.Record{}
 	})
 
-	iridium.NewApp(cfg).
+	app, err := iridium.NewApp(cfg)
+	if err != nil {
+		log.Fatal(err)
+	}
+	app.
 		PersistedNotifications(persistedCentre).
-		RegisterPanels(newTestPanel(mux), newModernPanel(mux)).
+		RegisterPanels(newTestPanel(mux, db), newModernPanel(mux, db)).
 		Initialize(mux)
 
 	// Example: register custom view hooks.
@@ -150,7 +154,7 @@ func main() {
 				return
 			}
 		}
-		if err := persistedCentre.DeleteAll(1); err != nil {
+		if err := persistedCentre.DeleteAll(r.Context(), "1"); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
@@ -186,7 +190,7 @@ func main() {
 	mux.HandleFunc("POST /e2e/user-notification-position", func(w http.ResponseWriter, r *http.Request) {
 		e2eUserPosition.Store(r.URL.Query().Get("position"))
 		if r.URL.Query().Get("sync") == "true" {
-			notification.SyncDefaultPosition(e2eUser{id: 1})
+			notification.SyncDefaultPosition(r.Context(), e2eUser{id: "1"})
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
@@ -195,7 +199,7 @@ func main() {
 	})))
 	mux.HandleFunc("POST /e2e/persisted-notifications", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("reset") == "true" {
-			if err := persistedCentre.DeleteAll(1); err != nil {
+			if err := persistedCentre.DeleteAll(r.Context(), "1"); err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
 			}
@@ -206,7 +210,7 @@ func main() {
 		if title == "" {
 			title = "Persisted notification"
 		}
-		if err := notification.New(title).Description(r.URL.Query().Get("description")).Persist(e2eUser{id: 1}); err != nil {
+		if err := notification.New(title).Description(r.URL.Query().Get("description")).Persist(r.Context(), e2eUser{id: "1"}); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
@@ -222,7 +226,7 @@ func main() {
 			return
 		}
 		if feID := query.Get("feid"); feID != "" {
-			sse.GlobalBroker.UpdateByFEID(feID)
+			sse.From(r.Context()).UpdateByFEID(feID)
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
@@ -249,7 +253,10 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	server := &http.Server{Handler: mux}
+	// Serving the mux itself, the program gives each request the app, as
+	// Serve would, so its own /e2e handlers render and notify with the app's
+	// settings.
+	server := &http.Server{Handler: app.Middleware(mux)}
 	fmt.Printf("E2E test server listening on http://localhost:%s\n", port)
 	for _, listener := range listeners[1:] {
 		go func() { log.Fatal(server.Serve(listener)) }()
@@ -311,16 +318,16 @@ func handleTestNotify(w http.ResponseWriter, r *http.Request) {
 		n.Info()
 	}
 
-	cmd := notification.GenerateNotifyCmd(n)
+	cmd := notification.GenerateNotifyCmd(r.Context(), n)
 	if q.Get("action") == "mark" {
 		// Resolve the button for user 1, whom every panel request is signed
 		// in as, so its token is valid when the toast's button is clicked.
 		n.Actions(notification.Invoke(e2eMarkAction))
-		signedIn := r.WithContext(context.WithValue(r.Context(), ctxkeys.User, user.IUser(e2eUser{id: 1})))
+		signedIn := r.WithContext(context.WithValue(r.Context(), ctxkeys.User, user.IUser(e2eUser{id: "1"})))
 		ctx := ctxbase.NewContext(signedIn, w)
 		cmd = notification.GenerateNotifyCmdWithContext(&ctx, n)
 	}
-	sse.GlobalBroker.SendToSession(sessionID, "notify", cmd)
+	sse.From(r.Context()).SendToSession(sessionID, "notify", cmd)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -331,7 +338,7 @@ var e2eMarkAction = notification.Register(notification.NewAction[struct{}]("e2e-
 	return nil
 }).Label("Mark"))
 
-func newTestPanel(mux *http.ServeMux) *panel.Panel {
+func newTestPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 	return panel.New(mux).
 		ID("test").
 		Path("test").
@@ -339,14 +346,13 @@ func newTestPanel(mux *http.ServeMux) *panel.Panel {
 		// The specs drive the traditional layout's top bar (collapser, theme and
 		// position switchers, bell); the modern style is covered by test/js.
 		SidebarStyle(panel.SidebarTraditional).
-		PanelItems(resources.NewCityResource(), resources.NewVenueResource(), resources.NewRegionPage()).
+		PanelItems(resources.NewCityResource(db), resources.NewVenueResource(), resources.NewRegionPage()).
 		StandalonePages(resources.NewStandaloneContactPage()).
 		Middleware(
 			middleware.SecurityHeadersCSP,
 			// Match production panels so concurrent and queued requests are
 			// exercised against real CSRF enforcement.
 			middleware.CSRF,
-			e2eAuthentication,
 		).
 		PanelMiddleware(
 			middleware.Compression,
@@ -357,12 +363,12 @@ func newTestPanel(mux *http.ServeMux) *panel.Panel {
 
 // newModernPanel serves the cities at /modern with the default, modern
 // sidebar, for modern_sidebar.spec.ts.
-func newModernPanel(mux *http.ServeMux) *panel.Panel {
+func newModernPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 	return panel.New(mux).
 		ID("modern").
 		Path("modern").
 		NavStyle(panel.NavLeft).
-		PanelItems(resources.NewCityResource(), resources.NewRegionPage()).
+		PanelItems(resources.NewCityResource(db), resources.NewRegionPage()).
 		UserMenu(panel.NewUserMenu().Actions(panel.NewMenuAction("profile").Label("Profile"))).
 		// One header action in the bottom row, one kept in sight above the
 		// user menu.
@@ -373,7 +379,6 @@ func newModernPanel(mux *http.ServeMux) *panel.Panel {
 		Middleware(
 			middleware.SecurityHeadersCSP,
 			middleware.CSRF,
-			e2eAuthentication,
 		).
 		PanelMiddleware(
 			middleware.Compression,
@@ -382,13 +387,20 @@ func newModernPanel(mux *http.ServeMux) *panel.Panel {
 		)
 }
 
-type e2eUser struct{ id uint }
+type e2eUser struct{ id string }
 
-func (u e2eUser) GetID() uint                                { return u.id }
-func (u e2eUser) GetIdentifier() string                      { return "e2e" }
-func (u e2eUser) GetPasswordHash() string                    { return "" }
-func (u e2eUser) GetByID(uint) (user.IUser, error)           { return u, nil }
-func (u e2eUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
+func (u e2eUser) GetID() string { return u.id }
+
+// e2eGuard signs every request in as user 1.
+type e2eGuard struct{}
+
+func (e2eGuard) User(*http.Request) (user.IUser, error) { return e2eUser{id: "1"}, nil }
+
+func (e2eGuard) LoginURL(_ *http.Request, panelPath, _ string) string { return panelPath }
+
+func (e2eGuard) Logout(_ http.ResponseWriter, _ *http.Request, panelPath string) (string, error) {
+	return panelPath, nil
+}
 
 // e2eUserPosition is where the signed-in user wants toasts; empty means the
 // app's default.
@@ -397,11 +409,4 @@ var e2eUserPosition atomic.Value
 func (u e2eUser) GetNotificationPosition() notification.NotificationPosition {
 	position, _ := e2eUserPosition.Load().(string)
 	return notification.NotificationPosition(position)
-}
-
-func e2eAuthentication(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ctx := context.WithValue(r.Context(), ctxkeys.User, user.IUser(e2eUser{id: 1}))
-		next.ServeHTTP(w, r.WithContext(ctx))
-	})
 }

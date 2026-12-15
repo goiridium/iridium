@@ -50,7 +50,7 @@ func (i *SwitchResolvable[T]) Checkbox(on ...bool) *SwitchResolvable[T] {
 }
 
 // CheckboxFn is the per-request variant of Checkbox.
-func (i *SwitchResolvable[T]) CheckboxFn(fn func(ctx *ctxform.Field[T]) bool) *SwitchResolvable[T] {
+func (i *SwitchResolvable[T]) CheckboxFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *SwitchResolvable[T] {
 	tools.SetFieldValue(&i.CheckboxBool, fn)
 	return i
 }
@@ -84,7 +84,7 @@ func (r *SwitchResolvable[T]) Live(on ...bool) *SwitchResolvable[T] {
 }
 
 // LiveFn is a callback wrapper for Live
-func (r *SwitchResolvable[T]) LiveFn(value func(ctx *ctxform.Field[T]) bool) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T]) LiveFn(value func(ctx *ctxform.Field[T]) (bool, error)) *SwitchResolvable[T] {
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
@@ -100,7 +100,7 @@ func (r *SwitchResolvable[T]) LiveOnBlur(on ...bool) *SwitchResolvable[T] {
 
 // LiveOnBlurFn is a callback wrapper for LiveOnBlur: the field is live on blur when it returns true, and not live
 // otherwise.
-func (r *SwitchResolvable[T]) LiveOnBlurFn(value func(ctx *ctxform.Field[T]) bool) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T]) LiveOnBlurFn(value func(ctx *ctxform.Field[T]) (bool, error)) *SwitchResolvable[T] {
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveOnBlurBool, value)
 	return r
@@ -113,7 +113,7 @@ func (r *SwitchResolvable[T]) Broadcast(on ...bool) *SwitchResolvable[T] {
 }
 
 // BroadcastFn is a callback wrapper for Broadcast.
-func (r *SwitchResolvable[T]) BroadcastFn(value func(ctx *ctxform.Field[T]) bool) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T]) BroadcastFn(value func(ctx *ctxform.Field[T]) (bool, error)) *SwitchResolvable[T] {
 	tools.SetFieldValue(&r.BroadcastBool, value)
 	return r
 }
@@ -126,9 +126,10 @@ func (r *SwitchResolvable[T]) Debounce(d time.Duration) *SwitchResolvable[T] {
 }
 
 // DebounceFn is a callback wrapper for Debounce
-func (r *SwitchResolvable[T]) DebounceFn(fn func(ctx *ctxform.Field[T]) time.Duration) *SwitchResolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, func(ctx *ctxform.Field[T]) uint {
-		return uint(max(tools.Milliseconds(fn(ctx)), 0))
+func (r *SwitchResolvable[T]) DebounceFn(fn func(ctx *ctxform.Field[T]) (time.Duration, error)) *SwitchResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, func(ctx *ctxform.Field[T]) (uint, error) {
+		d, err := fn(ctx)
+		return uint(max(tools.Milliseconds(d), 0)), err
 	})
 	return r
 }
@@ -140,7 +141,7 @@ func (r *SwitchResolvable[T]) Label(label string) *SwitchResolvable[T] {
 }
 
 // LabelFn is a callback wrapper for Label
-func (r *SwitchResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) string) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) (string, error)) *SwitchResolvable[T] {
 	tools.SetFieldValue(&r.LabelStr, label)
 	return r
 }
@@ -152,7 +153,7 @@ func (r *SwitchResolvable[T]) Tooltip(tip string) *SwitchResolvable[T] {
 }
 
 // TooltipFn is a callback alias for Tooltip
-func (r *SwitchResolvable[T]) TooltipFn(fn func(ctx *ctxform.Field[T]) string) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T]) TooltipFn(fn func(ctx *ctxform.Field[T]) (string, error)) *SwitchResolvable[T] {
 	tools.SetFieldValue(&r.TooltipStr, fn)
 	return r
 }
@@ -164,7 +165,7 @@ func (r *SwitchResolvable[T]) Description(description string) *SwitchResolvable[
 }
 
 // DescriptionFn is a callback alias for Description
-func (r *SwitchResolvable[T]) DescriptionFn(fn func(ctx *ctxform.Field[T]) string) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T]) DescriptionFn(fn func(ctx *ctxform.Field[T]) (string, error)) *SwitchResolvable[T] {
 	tools.SetFieldValue(&r.DescriptionStr, fn)
 	return r
 }
@@ -176,7 +177,7 @@ func (r *SwitchResolvable[T]) HideRequired(on ...bool) *SwitchResolvable[T] {
 }
 
 // HideRequiredFn is a callback wrapper for HideRequired.
-func (r *SwitchResolvable[T]) HideRequiredFn(fn func(ctx *ctxform.Field[T]) bool) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T]) HideRequiredFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *SwitchResolvable[T] {
 	tools.SetFieldValue(&r.HideRequiredBool, fn)
 	return r
 }
@@ -184,8 +185,8 @@ func (r *SwitchResolvable[T]) HideRequiredFn(fn func(ctx *ctxform.Field[T]) bool
 // DefaultValue allows you to set a default value for your field.
 func (r *SwitchResolvable[T]) DefaultValue(value bool) *SwitchResolvable[T] {
 	field.NoteStateType[T, bool](r.FieldNode(), "DefaultValue")
-	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) bool {
-		return value
+	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) (bool, error) {
+		return value, nil
 	}))
 	return r
 }
@@ -195,14 +196,14 @@ func (r *SwitchResolvable[T]) DefaultValue(value bool) *SwitchResolvable[T] {
 // Schema refuses a type the field can't hold.
 func (r *SwitchResolvable[T]) DefaultValueAs[S types.Value](value S) *SwitchResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "DefaultValueAs")
-	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) S {
-		return value
+	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) (S, error) {
+		return value, nil
 	}))
 	return r
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *SwitchResolvable[T]) DefaultValueFn(fn func(ctx *ctxform.Field[T]) bool) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T]) DefaultValueFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *SwitchResolvable[T] {
 	field.NoteStateType[T, bool](r.FieldNode(), "DefaultValueFn")
 	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(fn))
 	return r
@@ -211,7 +212,7 @@ func (r *SwitchResolvable[T]) DefaultValueFn(fn func(ctx *ctxform.Field[T]) bool
 // DefaultValueFnAs is DefaultValueFn for a state read as another type S, which the argument names: a
 // number on an Integer() input, a []string on a Multiple() field. A form's
 // Schema refuses a type the field can't hold.
-func (r *SwitchResolvable[T]) DefaultValueFnAs[S types.Value](fn func(ctx *ctxform.Field[T]) S) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T]) DefaultValueFnAs[S types.Value](fn func(ctx *ctxform.Field[T]) (S, error)) *SwitchResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "DefaultValueFnAs")
 	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(fn))
 	return r
@@ -226,7 +227,7 @@ func (r *SwitchResolvable[T]) Disabled(on ...bool) *SwitchResolvable[T] {
 }
 
 // DisabledFn is a callback wrapper for Disabled
-func (r *SwitchResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) bool) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) (bool, error)) *SwitchResolvable[T] {
 	tools.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
@@ -240,7 +241,7 @@ func (r *SwitchResolvable[T]) ReadOnly(on ...bool) *SwitchResolvable[T] {
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
-func (r *SwitchResolvable[T]) ReadOnlyFn(value func(ctx *ctxform.Field[T]) bool) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T]) ReadOnlyFn(value func(ctx *ctxform.Field[T]) (bool, error)) *SwitchResolvable[T] {
 	tools.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
@@ -254,7 +255,7 @@ func (r *SwitchResolvable[T]) Dehydrated(on ...bool) *SwitchResolvable[T] {
 }
 
 // DehydratedFn is a callback wrapper for Dehydrated.
-func (r *SwitchResolvable[T]) DehydratedFn(value func(ctx *ctxform.Field[T]) bool) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T]) DehydratedFn(value func(ctx *ctxform.Field[T]) (bool, error)) *SwitchResolvable[T] {
 	tools.SetFieldValue(&r.DehydratedBool, value)
 	return r
 }
@@ -266,10 +267,8 @@ func (r *SwitchResolvable[T]) ColumnSpanFixed(spans int) *SwitchResolvable[T] {
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (i *SwitchResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) int) *SwitchResolvable[T] {
-	tools.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxform.Field[T]) map[string]int {
-		return fieldutil.ColumnSpanFixed(spans(ctx))
-	})
+func (i *SwitchResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) (int, error)) *SwitchResolvable[T] {
+	tools.SetFieldValue(&i.ColumnSpanMap, tools.MapFn(spans, fieldutil.ColumnSpanFixed))
 	return i
 }
 
@@ -281,7 +280,7 @@ func (r *SwitchResolvable[T]) ColumnSpan(spans map[string]int) *SwitchResolvable
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (r *SwitchResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) map[string]int) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) (map[string]int, error)) *SwitchResolvable[T] {
 	tools.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
@@ -298,7 +297,7 @@ func (r *SwitchResolvable[T]) ColumnSpanFull(on ...bool) *SwitchResolvable[T] {
 
 // ColumnSpanFullFn is a callback wrapper for ColumnSpanFull: the field spans the whole grid when it returns true, and
 // one column otherwise.
-func (r *SwitchResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) bool) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) (bool, error)) *SwitchResolvable[T] {
 	tools.SetFieldValue(&r.ColumnSpanMap, fieldutil.ColumnSpanFullWhen(full))
 	return r
 }
@@ -312,7 +311,7 @@ func (r *SwitchResolvable[T]) Attributes(attributes templ.Attributes) *SwitchRes
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *SwitchResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) templ.Attributes) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) (templ.Attributes, error)) *SwitchResolvable[T] {
 	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
@@ -391,6 +390,29 @@ func (r *SwitchResolvable[T]) CheckValueState(state []string, ctx *ctxform.Field
 	return err
 }
 
+// ValidationMessages words this field's validation messages itself. Each key is the catalogue key of the message it
+// replaces ("validation.required", "validation.max_length", ...: the keys of translations.En), and each message may
+// use the rule's arguments as the catalogue's does (%d, %s, or {0}, {1}), or leave them out. Keys it doesn't list, and
+// empty messages, keep the catalogue's wording, and a custom rule's message is its own unless the rule builds it with
+// rules.Message. Calling it again replaces the map. With config.TranslateText on, the messages are translated as
+// labels are.
+//
+//	fields.NewInput[Product]("SKU").Required().MaxLength(12).ValidationMessages(map[string]string{
+//		"validation.required":   "Every product needs a SKU",
+//		"validation.max_length": "A SKU has at most %d characters",
+//	})
+func (r *SwitchResolvable[T]) ValidationMessages(messages map[string]string) *SwitchResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.ValidationMessagesMap, messages)
+	return r
+}
+
+// ValidationMessagesFn is a callback wrapper for ValidationMessages. Its messages are used as they are: translate them
+// with i18n.Text if they need it.
+func (r *SwitchResolvable[T]) ValidationMessagesFn(messages func(ctx *ctxform.Field[T]) (map[string]string, error)) *SwitchResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.ValidationMessagesMap, messages)
+	return r
+}
+
 // Inline will make your label sit inline with the field input instead of above it.
 func (ir *SwitchResolvable[T]) Inline(on ...bool) *SwitchResolvable[T] {
 	tools.SetFieldValue(&ir.InlineBool, len(on) == 0 || on[0])
@@ -398,7 +420,7 @@ func (ir *SwitchResolvable[T]) Inline(on ...bool) *SwitchResolvable[T] {
 }
 
 // InlineFn is a callback wrapper for Inline
-func (ir *SwitchResolvable[T]) InlineFn(value func(ctx *ctxform.Field[T]) bool) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T]) InlineFn(value func(ctx *ctxform.Field[T]) (bool, error)) *SwitchResolvable[T] {
 	tools.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }
@@ -410,7 +432,7 @@ func (ir *SwitchResolvable[T]) Hidden(on ...bool) *SwitchResolvable[T] {
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *SwitchResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) bool) *SwitchResolvable[T] {
+func (ir *SwitchResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) (bool, error)) *SwitchResolvable[T] {
 	tools.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
@@ -422,10 +444,8 @@ func (ir *SwitchResolvable[T]) Visible(on ...bool) *SwitchResolvable[T] {
 }
 
 // VisibleFn is a callback wrapper for Visible
-func (ir *SwitchResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) bool) *SwitchResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxform.Field[T]) bool {
-		return !value(ctx)
-	})
+func (ir *SwitchResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) (bool, error)) *SwitchResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, tools.NotFn(value))
 	return ir
 }
 
@@ -436,8 +456,8 @@ func (ir *SwitchResolvable[T]) ExactLength(length int) *SwitchResolvable[T] {
 }
 
 // ExactLengthFn is the dynamic variant of ExactLength; resolves the required length per request.
-func (ir *SwitchResolvable[T]) ExactLengthFn(fn func(ctx *ctxform.Field[T]) (length int, run bool)) *SwitchResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
+func (ir *SwitchResolvable[T]) ExactLengthFn(fn func(ctx *ctxform.Field[T]) (length int, run bool, err error)) *SwitchResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLengthFn(field.AdaptRuleArgs2[T, int]("ExactLengthFn", fn)))
 	return ir
 }
 
@@ -448,8 +468,8 @@ func (ir *SwitchResolvable[T]) In(allowed ...string) *SwitchResolvable[T] {
 }
 
 // InFn is the dynamic variant of In; resolves the allowed set and run flag per request.
-func (ir *SwitchResolvable[T]) InFn(fn func(ctx *ctxform.Field[T]) (allowed []string, run bool)) *SwitchResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.InFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+func (ir *SwitchResolvable[T]) InFn(fn func(ctx *ctxform.Field[T]) (allowed []string, run bool, err error)) *SwitchResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.InFn(field.AdaptRuleArgs2[T, []string]("InFn", fn)))
 	return ir
 }
 
@@ -460,8 +480,8 @@ func (ir *SwitchResolvable[T]) Is(expected []string) *SwitchResolvable[T] {
 }
 
 // IsFn is the dynamic variant of Is; resolves the expected values per request.
-func (ir *SwitchResolvable[T]) IsFn(fn func(ctx *ctxform.Field[T]) (expected []string, run bool)) *SwitchResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IsFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+func (ir *SwitchResolvable[T]) IsFn(fn func(ctx *ctxform.Field[T]) (expected []string, run bool, err error)) *SwitchResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IsFn(field.AdaptRuleArgs2[T, []string]("IsFn", fn)))
 	return ir
 }
 
@@ -472,8 +492,8 @@ func (ir *SwitchResolvable[T]) LengthBetween(min, max int) *SwitchResolvable[T] 
 }
 
 // LengthBetweenFn is the dynamic variant of LengthBetween; resolves min and max per request.
-func (ir *SwitchResolvable[T]) LengthBetweenFn(fn func(ctx *ctxform.Field[T]) (min, max int, run bool)) *SwitchResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetweenFn(field.AdaptRuleArgs3[T, int, int, bool](fn)))
+func (ir *SwitchResolvable[T]) LengthBetweenFn(fn func(ctx *ctxform.Field[T]) (min, max int, run bool, err error)) *SwitchResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetweenFn(field.AdaptRuleArgs3[T, int, int]("LengthBetweenFn", fn)))
 	return ir
 }
 
@@ -484,8 +504,8 @@ func (ir *SwitchResolvable[T]) MaxLength(length int) *SwitchResolvable[T] {
 }
 
 // MaxLengthFn is the dynamic variant of MaxLength; resolves the limit per request.
-func (ir *SwitchResolvable[T]) MaxLengthFn(fn func(ctx *ctxform.Field[T]) (length int, run bool)) *SwitchResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
+func (ir *SwitchResolvable[T]) MaxLengthFn(fn func(ctx *ctxform.Field[T]) (length int, run bool, err error)) *SwitchResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLengthFn(field.AdaptRuleArgs2[T, int]("MaxLengthFn", fn)))
 	return ir
 }
 
@@ -496,8 +516,8 @@ func (ir *SwitchResolvable[T]) MinLength(length int) *SwitchResolvable[T] {
 }
 
 // MinLengthFn is the dynamic variant of MinLength; resolves the minimum per request.
-func (ir *SwitchResolvable[T]) MinLengthFn(fn func(ctx *ctxform.Field[T]) (length int, run bool)) *SwitchResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
+func (ir *SwitchResolvable[T]) MinLengthFn(fn func(ctx *ctxform.Field[T]) (length int, run bool, err error)) *SwitchResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLengthFn(field.AdaptRuleArgs2[T, int]("MinLengthFn", fn)))
 	return ir
 }
 
@@ -516,8 +536,8 @@ func (ir *SwitchResolvable[T]) NotIn(disallowed ...string) *SwitchResolvable[T] 
 }
 
 // NotInFn is the dynamic variant of NotIn; resolves the disallowed set and run flag per request.
-func (ir *SwitchResolvable[T]) NotInFn(fn func(ctx *ctxform.Field[T]) (disallowed []string, run bool)) *SwitchResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotInFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+func (ir *SwitchResolvable[T]) NotInFn(fn func(ctx *ctxform.Field[T]) (disallowed []string, run bool, err error)) *SwitchResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotInFn(field.AdaptRuleArgs2[T, []string]("NotInFn", fn)))
 	return ir
 }
 
@@ -528,8 +548,8 @@ func (r *SwitchResolvable[T]) Prohibited() *SwitchResolvable[T] {
 }
 
 // ProhibitedFn runs Prohibited only when the callback returns true.
-func (r *SwitchResolvable[T]) ProhibitedFn(fn func(ctx *ctxform.Field[T]) bool) *SwitchResolvable[T] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Prohibited()))
+func (r *SwitchResolvable[T]) ProhibitedFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *SwitchResolvable[T] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("ProhibitedFn", fn), rules.Prohibited()))
 	return r
 }
 
@@ -540,8 +560,8 @@ func (r *SwitchResolvable[T]) Prohibits(other string) *SwitchResolvable[T] {
 }
 
 // ProhibitsFn is the dynamic variant of Prohibits; resolves the other field name per request.
-func (r *SwitchResolvable[T]) ProhibitsFn(fn func(ctx *ctxform.Field[T]) (other string, run bool)) *SwitchResolvable[T] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.ProhibitsFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+func (r *SwitchResolvable[T]) ProhibitsFn(fn func(ctx *ctxform.Field[T]) (other string, run bool, err error)) *SwitchResolvable[T] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.ProhibitsFn(field.AdaptRuleArgs2[T, string]("ProhibitsFn", fn)))
 	return r
 }
 
@@ -561,9 +581,9 @@ func (r *SwitchResolvable[T]) Required(on ...bool) *SwitchResolvable[T] {
 
 // RequiredFn conditionally marks the field required based on the callback's return value.
 // Drives both the asterisk indicator and the validation rule per request.
-func (r *SwitchResolvable[T]) RequiredFn(fn func(ctx *ctxform.Field[T]) bool) *SwitchResolvable[T] {
+func (r *SwitchResolvable[T]) RequiredFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *SwitchResolvable[T] {
 	tools.SetFieldValue(&r.RequiredBool, fn)
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Required()))
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("RequiredFn", fn), rules.Required()))
 	return r
 }
 
@@ -575,8 +595,8 @@ func (r *SwitchResolvable[T]) Rules(fns ...*rules.Rule) *SwitchResolvable[T] {
 }
 
 // RulesFn adds rules computed for each request, run alongside the field's other rules (Required, Rules, ...); it replaces none of them. The dynamic counterpart of Rules(...).
-func (r *SwitchResolvable[T]) RulesFn(fn func(ctx *ctxform.Field[T]) []*rules.Rule) *SwitchResolvable[T] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule](fn)))
+func (r *SwitchResolvable[T]) RulesFn(fn func(ctx *ctxform.Field[T]) ([]*rules.Rule, error)) *SwitchResolvable[T] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule]("RulesFn", fn)))
 	return r
 }
 
@@ -587,8 +607,8 @@ func (ir *SwitchResolvable[T]) Same(other string) *SwitchResolvable[T] {
 }
 
 // SameFn is the dynamic variant of Same; resolves the other field name per request.
-func (ir *SwitchResolvable[T]) SameFn(fn func(ctx *ctxform.Field[T]) (other string, run bool)) *SwitchResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.SameFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+func (ir *SwitchResolvable[T]) SameFn(fn func(ctx *ctxform.Field[T]) (other string, run bool, err error)) *SwitchResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.SameFn(field.AdaptRuleArgs2[T, string]("SameFn", fn)))
 	return ir
 }
 
@@ -599,8 +619,8 @@ func (ir *SwitchResolvable[T]) Single() *SwitchResolvable[T] {
 }
 
 // SingleFn runs Single only when the callback returns true.
-func (ir *SwitchResolvable[T]) SingleFn(fn func(ctx *ctxform.Field[T]) bool) *SwitchResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Single()))
+func (ir *SwitchResolvable[T]) SingleFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *SwitchResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("SingleFn", fn), rules.Single()))
 	return ir
 }
 
@@ -620,8 +640,8 @@ func (ir *SwitchResolvable[T]) Accepted() *SwitchResolvable[T] {
 }
 
 // AcceptedFn runs Accepted only when the callback returns true.
-func (ir *SwitchResolvable[T]) AcceptedFn(fn func(ctx *ctxform.Field[T]) bool) *SwitchResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Accepted()))
+func (ir *SwitchResolvable[T]) AcceptedFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *SwitchResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("AcceptedFn", fn), rules.Accepted()))
 	return ir
 }
 
@@ -632,8 +652,8 @@ func (ir *SwitchResolvable[T]) Boolean() *SwitchResolvable[T] {
 }
 
 // BooleanFn runs Boolean only when the callback returns true.
-func (ir *SwitchResolvable[T]) BooleanFn(fn func(ctx *ctxform.Field[T]) bool) *SwitchResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Boolean()))
+func (ir *SwitchResolvable[T]) BooleanFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *SwitchResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("BooleanFn", fn), rules.Boolean()))
 	return ir
 }
 
@@ -644,8 +664,8 @@ func (ir *SwitchResolvable[T]) Declined() *SwitchResolvable[T] {
 }
 
 // DeclinedFn runs Declined only when the callback returns true.
-func (ir *SwitchResolvable[T]) DeclinedFn(fn func(ctx *ctxform.Field[T]) bool) *SwitchResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Declined()))
+func (ir *SwitchResolvable[T]) DeclinedFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *SwitchResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("DeclinedFn", fn), rules.Declined()))
 	return ir
 }
 

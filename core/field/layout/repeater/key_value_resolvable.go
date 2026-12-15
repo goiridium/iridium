@@ -72,11 +72,11 @@ func NewKeyValue[T core.Model](name string) *KeyValueResolvable[T] {
 	// The column headers name the inputs; each input keeps its label for
 	// assistive technology and its messages, and the view hides it.
 	kv.keyField = fields.NewInput[T](keyValueKeyName).
-		LabelFn(func(ctx *ctxform.Field[T]) string { return kv.KeyLabelStr.Get(ctx) }).
+		LabelFn(func(ctx *ctxform.Field[T]) (string, error) { return kv.KeyLabelStr.Get(ctx), nil }).
 		Required().
 		HideRequired()
 	kv.valueField = fields.NewInput[T](keyValueValueName).
-		LabelFn(func(ctx *ctxform.Field[T]) string { return kv.ValueLabelStr.Get(ctx) })
+		LabelFn(func(ctx *ctxform.Field[T]) (string, error) { return kv.ValueLabelStr.Get(ctx), nil })
 	kv.setRows()
 	return kv
 }
@@ -88,7 +88,7 @@ func (kv *KeyValueResolvable[T]) Label(value string) *KeyValueResolvable[T] {
 }
 
 // LabelFn is the per-request variant of Label.
-func (kv *KeyValueResolvable[T]) LabelFn(value func(ctx *ctxform.Field[T]) string) *KeyValueResolvable[T] {
+func (kv *KeyValueResolvable[T]) LabelFn(value func(ctx *ctxform.Field[T]) (string, error)) *KeyValueResolvable[T] {
 	tools.SetFieldValue(&kv.LabelStr, value)
 	return kv
 }
@@ -100,7 +100,7 @@ func (kv *KeyValueResolvable[T]) KeyLabel(value string) *KeyValueResolvable[T] {
 }
 
 // KeyLabelFn is the per-request variant of KeyLabel.
-func (kv *KeyValueResolvable[T]) KeyLabelFn(value func(ctx *ctxform.Field[T]) string) *KeyValueResolvable[T] {
+func (kv *KeyValueResolvable[T]) KeyLabelFn(value func(ctx *ctxform.Field[T]) (string, error)) *KeyValueResolvable[T] {
 	tools.SetFieldValue(&kv.KeyLabelStr, value)
 	return kv
 }
@@ -112,7 +112,7 @@ func (kv *KeyValueResolvable[T]) ValueLabel(value string) *KeyValueResolvable[T]
 }
 
 // ValueLabelFn is the per-request variant of ValueLabel.
-func (kv *KeyValueResolvable[T]) ValueLabelFn(value func(ctx *ctxform.Field[T]) string) *KeyValueResolvable[T] {
+func (kv *KeyValueResolvable[T]) ValueLabelFn(value func(ctx *ctxform.Field[T]) (string, error)) *KeyValueResolvable[T] {
 	tools.SetFieldValue(&kv.ValueLabelStr, value)
 	return kv
 }
@@ -124,7 +124,7 @@ func (kv *KeyValueResolvable[T]) KeyPlaceholder(value string) *KeyValueResolvabl
 }
 
 // KeyPlaceholderFn is the per-request variant of KeyPlaceholder.
-func (kv *KeyValueResolvable[T]) KeyPlaceholderFn(value func(ctx *ctxform.Field[T]) string) *KeyValueResolvable[T] {
+func (kv *KeyValueResolvable[T]) KeyPlaceholderFn(value func(ctx *ctxform.Field[T]) (string, error)) *KeyValueResolvable[T] {
 	kv.keyField.PlaceholderFn(value)
 	return kv
 }
@@ -136,7 +136,7 @@ func (kv *KeyValueResolvable[T]) ValuePlaceholder(value string) *KeyValueResolva
 }
 
 // ValuePlaceholderFn is the per-request variant of ValuePlaceholder.
-func (kv *KeyValueResolvable[T]) ValuePlaceholderFn(value func(ctx *ctxform.Field[T]) string) *KeyValueResolvable[T] {
+func (kv *KeyValueResolvable[T]) ValuePlaceholderFn(value func(ctx *ctxform.Field[T]) (string, error)) *KeyValueResolvable[T] {
 	kv.valueField.PlaceholderFn(value)
 	return kv
 }
@@ -162,7 +162,7 @@ func (kv *KeyValueResolvable[T]) AddLabel(value string) *KeyValueResolvable[T] {
 }
 
 // AddLabelFn is the per-request variant of AddLabel.
-func (kv *KeyValueResolvable[T]) AddLabelFn(value func(ctx *ctxform.Field[T]) string) *KeyValueResolvable[T] {
+func (kv *KeyValueResolvable[T]) AddLabelFn(value func(ctx *ctxform.Field[T]) (string, error)) *KeyValueResolvable[T] {
 	tools.SetFieldValue(&kv.AddLabelStr, value)
 	return kv
 }
@@ -177,7 +177,7 @@ func (kv *KeyValueResolvable[T]) Deletable(on ...bool) *KeyValueResolvable[T] {
 }
 
 // DeletableFn is the per-request variant of Deletable.
-func (kv *KeyValueResolvable[T]) DeletableFn(deletable func(ctx *ctxform.Field[T]) bool) *KeyValueResolvable[T] {
+func (kv *KeyValueResolvable[T]) DeletableFn(deletable func(ctx *ctxform.Field[T]) (bool, error)) *KeyValueResolvable[T] {
 	tools.SetFieldValue(&kv.DeletableBool, deletable)
 	return kv
 }
@@ -191,8 +191,25 @@ func (kv *KeyValueResolvable[T]) Reorderable(on ...bool) *KeyValueResolvable[T] 
 }
 
 // ReorderableFn is the per-request variant of Reorderable.
-func (kv *KeyValueResolvable[T]) ReorderableFn(reorderable func(ctx *ctxform.Field[T]) bool) *KeyValueResolvable[T] {
+func (kv *KeyValueResolvable[T]) ReorderableFn(reorderable func(ctx *ctxform.Field[T]) (bool, error)) *KeyValueResolvable[T] {
 	tools.SetFieldValue(&kv.ReorderableBool, reorderable)
+	return kv
+}
+
+// ValidationMessages words the validation messages of every row's key and value inputs itself, by the catalogue key
+// of the message each replaces, as InputResolvable.ValidationMessages does: "validation.duplicate_key" for a key an
+// earlier row already uses, "validation.required" for a missing key, and so on. Calling it again replaces the map.
+func (kv *KeyValueResolvable[T]) ValidationMessages(messages map[string]string) *KeyValueResolvable[T] {
+	kv.keyField.ValidationMessages(messages)
+	kv.valueField.ValidationMessages(messages)
+	return kv
+}
+
+// ValidationMessagesFn is the per-request variant of ValidationMessages. It runs with the context of the row input
+// whose rules need a message, and its messages are used as they are.
+func (kv *KeyValueResolvable[T]) ValidationMessagesFn(messages func(ctx *ctxform.Field[T]) (map[string]string, error)) *KeyValueResolvable[T] {
+	kv.keyField.ValidationMessagesFn(messages)
+	kv.valueField.ValidationMessagesFn(messages)
 	return kv
 }
 
@@ -205,7 +222,7 @@ func (kv *KeyValueResolvable[T]) MaxCount(count int) *KeyValueResolvable[T] {
 }
 
 // MaxCountFn is the per-request variant of MaxCount.
-func (kv *KeyValueResolvable[T]) MaxCountFn(count func(ctx *ctxform.FormSubmit[T]) int) *KeyValueResolvable[T] {
+func (kv *KeyValueResolvable[T]) MaxCountFn(count func(ctx *ctxform.FormSubmit[T]) (int, error)) *KeyValueResolvable[T] {
 	tools.SetFieldValue(&kv.MaxRowCount, count)
 	return kv
 }
@@ -219,7 +236,7 @@ func (kv *KeyValueResolvable[T]) MinCount(count int) *KeyValueResolvable[T] {
 }
 
 // MinCountFn is the per-request variant of MinCount.
-func (kv *KeyValueResolvable[T]) MinCountFn(count func(ctx *ctxform.FormSubmit[T]) int) *KeyValueResolvable[T] {
+func (kv *KeyValueResolvable[T]) MinCountFn(count func(ctx *ctxform.FormSubmit[T]) (int, error)) *KeyValueResolvable[T] {
 	tools.SetFieldValue(&kv.MinRowCount, count)
 	return kv
 }
@@ -308,7 +325,7 @@ func distinctKey[T core.Model](path string, index int) rules.CustomValidationCal
 		}
 		for earlier := range index {
 			if stateKey(state, path, earlier) == own {
-				return rules.NewValidationError(i18n.T(ctx, "validation.duplicate_key"))
+				return rules.NewValidationError(rules.Message(ctx, "validation.duplicate_key"))
 			}
 		}
 		return nil
@@ -340,10 +357,8 @@ func (rg *KeyValueResolvable[T]) ColumnSpanFixed(columns int) *KeyValueResolvabl
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (rg *KeyValueResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) int) *KeyValueResolvable[T] {
-	tools.SetFieldValue(&rg.ColumnSpanMap, func(ctx *ctxform.Field[T]) map[string]int {
-		return fieldutil.ColumnSpanFixed(spans(ctx))
-	})
+func (rg *KeyValueResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) (int, error)) *KeyValueResolvable[T] {
+	tools.SetFieldValue(&rg.ColumnSpanMap, tools.MapFn(spans, fieldutil.ColumnSpanFixed))
 	return rg
 }
 
@@ -356,7 +371,7 @@ func (rg *KeyValueResolvable[T]) ColumnSpan(spans map[string]int) *KeyValueResol
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (rg *KeyValueResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) map[string]int) *KeyValueResolvable[T] {
+func (rg *KeyValueResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) (map[string]int, error)) *KeyValueResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, spans)
 	return rg
 }
@@ -374,7 +389,7 @@ func (rg *KeyValueResolvable[T]) ColumnSpanFull(on ...bool) *KeyValueResolvable[
 
 // ColumnSpanFullFn is a callback wrapper for ColumnSpanFull: the layout spans the whole grid when it returns true, and
 // one column otherwise.
-func (rg *KeyValueResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) bool) *KeyValueResolvable[T] {
+func (rg *KeyValueResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) (bool, error)) *KeyValueResolvable[T] {
 	tools.SetFieldValue(&rg.ColumnSpanMap, fieldutil.ColumnSpanFullWhen(full))
 	return rg
 }
@@ -390,7 +405,7 @@ func (rg *KeyValueResolvable[T]) Attributes(attributes templ.Attributes) *KeyVal
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (rg *KeyValueResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) templ.Attributes) *KeyValueResolvable[T] {
+func (rg *KeyValueResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) (templ.Attributes, error)) *KeyValueResolvable[T] {
 	tools.SetFieldValue(&rg.AttributesMap, attributes)
 	return rg
 }
@@ -402,7 +417,7 @@ func (ir *KeyValueResolvable[T]) Hidden(on ...bool) *KeyValueResolvable[T] {
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *KeyValueResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) bool) *KeyValueResolvable[T] {
+func (ir *KeyValueResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) (bool, error)) *KeyValueResolvable[T] {
 	tools.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
@@ -414,10 +429,8 @@ func (ir *KeyValueResolvable[T]) Visible(on ...bool) *KeyValueResolvable[T] {
 }
 
 // VisibleFn is a callback wrapper for Visible
-func (ir *KeyValueResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) bool) *KeyValueResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxform.Field[T]) bool {
-		return !value(ctx)
-	})
+func (ir *KeyValueResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) (bool, error)) *KeyValueResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, tools.NotFn(value))
 	return ir
 }
 
@@ -431,7 +444,7 @@ func (ir *KeyValueResolvable[T]) Disabled(on ...bool) *KeyValueResolvable[T] {
 
 // DisabledFn is a callback wrapper for Disabled, resolving the disabled state
 // per request. When it resolves true, all descendant components are disabled.
-func (ir *KeyValueResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) bool) *KeyValueResolvable[T] {
+func (ir *KeyValueResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) (bool, error)) *KeyValueResolvable[T] {
 	tools.SetFieldValue(&ir.DisabledBool, value)
 	return ir
 }

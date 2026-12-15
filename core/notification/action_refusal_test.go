@@ -7,10 +7,10 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxnotification"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -27,14 +27,20 @@ var refusalCases = []struct {
 }{
 	{"disabled", func(d *refusalDefinition) *refusalDefinition { return d.Disabled() }, true},
 	{"disabled for this payload", func(d *refusalDefinition) *refusalDefinition {
-		return d.DisabledFn(func(ctx *ctxnotification.Action[notificationActionPayload]) bool { return ctx.Payload.ExportID == 7 })
+		return d.DisabledFn(func(ctx *ctxnotification.Action[notificationActionPayload]) (bool, error) {
+			return ctx.Payload.ExportID == 7, nil
+		})
 	}, true},
 	{"hidden", func(d *refusalDefinition) *refusalDefinition { return d.Hidden() }, true},
 	{"hidden for this payload", func(d *refusalDefinition) *refusalDefinition {
-		return d.HiddenFn(func(ctx *ctxnotification.Action[notificationActionPayload]) bool { return ctx.Payload.ExportID == 7 })
+		return d.HiddenFn(func(ctx *ctxnotification.Action[notificationActionPayload]) (bool, error) {
+			return ctx.Payload.ExportID == 7, nil
+		})
 	}, true},
 	{"enabled for this payload", func(d *refusalDefinition) *refusalDefinition {
-		return d.DisabledFn(func(ctx *ctxnotification.Action[notificationActionPayload]) bool { return ctx.Payload.ExportID != 7 })
+		return d.DisabledFn(func(ctx *ctxnotification.Action[notificationActionPayload]) (bool, error) {
+			return ctx.Payload.ExportID != 7, nil
+		})
 	}, false},
 }
 
@@ -65,7 +71,7 @@ func TestTemporaryNotificationActionRefusesHiddenAndDisabledActions(t *testing.T
 				t.Fatalf("encode temporary action: %v", err)
 			}
 			request := httptest.NewRequest(http.MethodPost, notificationActionRoute(key)+"?token="+url.QueryEscape(token), nil)
-			request.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "refusal-session"})
+			request.AddCookie(&http.Cookie{Name: apptest.Config().AnonCookieName(), Value: "refusal-session"})
 			response := httptest.NewRecorder()
 			mux.ServeHTTP(response, request)
 
@@ -89,17 +95,16 @@ func TestPersistedNotificationActionRefusesHiddenAndDisabledActions(t *testing.T
 			})))
 			record := &Record{
 				ID:      "refusal-notification",
-				UserID:  9,
+				UserID:  "9",
 				Actions: []ActionInvocation{Invoke(registered, notificationActionPayload{ExportID: 7})},
 			}
-			SetPersistedCentre(&notificationActionCentre{record: record})
-			t.Cleanup(func() { SetPersistedCentre(nil) })
+			centre := &notificationActionCentre{record: record}
 
 			target := notificationActionRoute(key) +
 				"?notification=" + url.QueryEscape(record.ID) +
 				"&action=" + url.QueryEscape(record.Actions[0].ID)
 			response := httptest.NewRecorder()
-			mux.ServeHTTP(response, authenticatedActionRequest(http.MethodPost, target, notificationActionUser{id: 9}))
+			mux.ServeHTTP(response, withCentre(authenticatedActionRequest(http.MethodPost, target, notificationActionUser{id: "9"}), centre))
 
 			expectRefusal(t, tc.refuse, response.Code, called)
 		})

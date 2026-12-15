@@ -2,7 +2,6 @@ package gate
 
 import (
 	stdcontext "context"
-	"errors"
 	"fmt"
 	"net/http/httptest"
 	"os/exec"
@@ -11,26 +10,16 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/logger"
-	"github.com/gorilla/sessions"
 )
 
-type gateTestUser struct{ ID uint }
+type gateTestUser struct{ ID string }
 
-func (u *gateTestUser) GetID() uint             { return u.ID }
-func (u *gateTestUser) GetIdentifier() string   { return "" }
-func (u *gateTestUser) GetPasswordHash() string { return "" }
-func (u *gateTestUser) GetByID(uint) (user.IUser, error) {
-	return nil, errors.New("not found")
-}
-func (u *gateTestUser) GetByIdentifier(string) (user.IUser, error) {
-	return nil, errors.New("not found")
-}
+func (u *gateTestUser) GetID() string { return u.ID }
 
 // A typed gate evaluated for a request with no authenticated user used to hit
 // logger.Assert ("User type mismatch"), which panics outside production; it
@@ -38,12 +27,10 @@ func (u *gateTestUser) GetByIdentifier(string) (user.IUser, error) {
 // asserted "Target not provided" whenever it was checked, as intended, with
 // no target.
 func TestTypedGatesDenyAnonymousUsersAndSimpleGatesNeedNoTarget(t *testing.T) {
-	previousAsserts, previousStore, previousFactory := config.Config.EnableInternalAsserts, auth.Store, user.UserFactory
-	config.Config.EnableInternalAsserts = true
-	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"))
-	user.RegisterType[*gateTestUser]()
+	previousAsserts := logger.Asserts()
+	logger.SetAsserts(true)
 	t.Cleanup(func() {
-		config.Config.EnableInternalAsserts, auth.Store, user.UserFactory = previousAsserts, previousStore, previousFactory
+		logger.SetAsserts(previousAsserts)
 		gatesMu.Lock()
 		delete(gates, "gate-test-edit")
 		delete(gates, "gate-test-admin")
@@ -51,10 +38,10 @@ func TestTypedGatesDenyAnonymousUsersAndSimpleGatesNeedNoTarget(t *testing.T) {
 	})
 
 	DefineTypedGate("gate-test-edit", func(_ ctxbase.CustomContext, u *gateTestUser, target string) bool {
-		return u.ID == 7 && target == "record"
+		return u.ID == "7" && target == "record"
 	})
 	DefineSimpleTypedGate("gate-test-admin", func(_ ctxbase.CustomContext, u *gateTestUser) bool {
-		return u.ID == 7
+		return u.ID == "7"
 	})
 
 	anonymous := ctxbase.NewContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder())
@@ -63,7 +50,7 @@ func TestTypedGatesDenyAnonymousUsersAndSimpleGatesNeedNoTarget(t *testing.T) {
 	}
 
 	request := httptest.NewRequest("GET", "/", nil)
-	request = request.WithContext(stdcontext.WithValue(request.Context(), ctxkeys.User, &gateTestUser{ID: 7}))
+	request = request.WithContext(stdcontext.WithValue(request.Context(), ctxkeys.User, &gateTestUser{ID: "7"}))
 	signedIn := ctxbase.NewContext(request, httptest.NewRecorder())
 	if !Can(&signedIn, "gate-test-edit", "record") {
 		t.Fatal("typed gate should allow the matching user")
@@ -128,8 +115,9 @@ func TestAGateThatPanicsDenies(t *testing.T) {
 	if allowed {
 		t.Fatal("a panicking gate allowed the ability")
 	}
-	if response := Inspect(&ctx, "export-panics"); !strings.Contains(response.Message, "panicked") {
-		t.Errorf("the denial doesn't say the gate panicked: %q", response.Message)
+	// A denial's message is shown to the user: the panic goes to the log.
+	if response := Inspect(&ctx, "export-panics"); response.Allowed || response.Message != "" {
+		t.Errorf("a panicking gate's answer = %#v; want a denial that tells the user nothing of the panic", response)
 	}
 }
 
@@ -178,30 +166,18 @@ func TestAGateThatPanicsIsLogged(t *testing.T) {
 
 type mapGateUser map[string]string
 
-func (u mapGateUser) GetID() uint             { return 7 }
-func (u mapGateUser) GetIdentifier() string   { return "" }
-func (u mapGateUser) GetPasswordHash() string { return "" }
-func (u mapGateUser) GetByID(uint) (user.IUser, error) {
-	return nil, errors.New("not found")
-}
-func (u mapGateUser) GetByIdentifier(string) (user.IUser, error) {
-	return nil, errors.New("not found")
-}
+func (u mapGateUser) GetID() string { return user.FormatID(7) }
 
 // A typed gate decided "no user" with a helper of its own that saw only a nil
 // pointer, so a typed nil of another kind (a user type that is a map) reached
 // the gate's callback as a signed-in user. It shares user.IsNil now.
 func TestATypedGateTreatsEveryTypedNilUserAsNoUser(t *testing.T) {
-	previousStore, previousFactory := auth.Store, user.UserFactory
-	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"))
-	user.RegisterType[mapGateUser]()
 	called := false
 	DefineSimpleTypedGate("gate-test-nil-map-user", func(_ ctxbase.CustomContext, u mapGateUser) bool {
 		called = true
 		return true
 	})
 	t.Cleanup(func() {
-		auth.Store, user.UserFactory = previousStore, previousFactory
 		gatesMu.Lock()
 		delete(gates, "gate-test-nil-map-user")
 		gatesMu.Unlock()

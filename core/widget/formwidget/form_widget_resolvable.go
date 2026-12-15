@@ -90,7 +90,7 @@ func (rw *FormWidgetResolvable[M]) Label(label string) *FormWidgetResolvable[M] 
 }
 
 // LabelFn is a callback wrapper for Label.
-func (rw *FormWidgetResolvable[M]) LabelFn(fn func(ctx *ctxwidget.Widget) string) *FormWidgetResolvable[M] {
+func (rw *FormWidgetResolvable[M]) LabelFn(fn func(ctx *ctxwidget.Widget) (string, error)) *FormWidgetResolvable[M] {
 	tools.SetFieldValue(&rw.LabelStr, fn)
 	return rw
 }
@@ -105,7 +105,7 @@ func (rw *FormWidgetResolvable[M]) Hidden(on ...bool) *FormWidgetResolvable[M] {
 
 // HiddenFn is a callback wrapper for Hidden, for example to hide the widget
 // from some users. It is checked again on every request to the widget's routes.
-func (rw *FormWidgetResolvable[M]) HiddenFn(fn func(ctx *ctxwidget.Widget) bool) *FormWidgetResolvable[M] {
+func (rw *FormWidgetResolvable[M]) HiddenFn(fn func(ctx *ctxwidget.Widget) (bool, error)) *FormWidgetResolvable[M] {
 	tools.SetFieldValue(&rw.HiddenBool, fn)
 	return rw
 }
@@ -119,10 +119,8 @@ func (rw *FormWidgetResolvable[M]) Visible(on ...bool) *FormWidgetResolvable[M] 
 
 // VisibleFn is a callback wrapper for Visible. It is checked again on every
 // request to the widget's routes.
-func (rw *FormWidgetResolvable[M]) VisibleFn(fn func(ctx *ctxwidget.Widget) bool) *FormWidgetResolvable[M] {
-	tools.SetFieldValue(&rw.HiddenBool, func(ctx *ctxwidget.Widget) bool {
-		return !fn(ctx)
-	})
+func (rw *FormWidgetResolvable[M]) VisibleFn(fn func(ctx *ctxwidget.Widget) (bool, error)) *FormWidgetResolvable[M] {
+	tools.SetFieldValue(&rw.HiddenBool, tools.NotFn(fn))
 	return rw
 }
 

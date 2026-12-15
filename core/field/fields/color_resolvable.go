@@ -63,7 +63,7 @@ func (r *ColorResolvable[T]) Live(on ...bool) *ColorResolvable[T] {
 }
 
 // LiveFn is a callback wrapper for Live
-func (r *ColorResolvable[T]) LiveFn(value func(ctx *ctxform.Field[T]) bool) *ColorResolvable[T] {
+func (r *ColorResolvable[T]) LiveFn(value func(ctx *ctxform.Field[T]) (bool, error)) *ColorResolvable[T] {
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
@@ -79,7 +79,7 @@ func (r *ColorResolvable[T]) LiveOnBlur(on ...bool) *ColorResolvable[T] {
 
 // LiveOnBlurFn is a callback wrapper for LiveOnBlur: the field is live on blur when it returns true, and not live
 // otherwise.
-func (r *ColorResolvable[T]) LiveOnBlurFn(value func(ctx *ctxform.Field[T]) bool) *ColorResolvable[T] {
+func (r *ColorResolvable[T]) LiveOnBlurFn(value func(ctx *ctxform.Field[T]) (bool, error)) *ColorResolvable[T] {
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveOnBlurBool, value)
 	return r
@@ -92,7 +92,7 @@ func (r *ColorResolvable[T]) Broadcast(on ...bool) *ColorResolvable[T] {
 }
 
 // BroadcastFn is a callback wrapper for Broadcast.
-func (r *ColorResolvable[T]) BroadcastFn(value func(ctx *ctxform.Field[T]) bool) *ColorResolvable[T] {
+func (r *ColorResolvable[T]) BroadcastFn(value func(ctx *ctxform.Field[T]) (bool, error)) *ColorResolvable[T] {
 	tools.SetFieldValue(&r.BroadcastBool, value)
 	return r
 }
@@ -105,9 +105,10 @@ func (r *ColorResolvable[T]) Debounce(d time.Duration) *ColorResolvable[T] {
 }
 
 // DebounceFn is a callback wrapper for Debounce
-func (r *ColorResolvable[T]) DebounceFn(fn func(ctx *ctxform.Field[T]) time.Duration) *ColorResolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, func(ctx *ctxform.Field[T]) uint {
-		return uint(max(tools.Milliseconds(fn(ctx)), 0))
+func (r *ColorResolvable[T]) DebounceFn(fn func(ctx *ctxform.Field[T]) (time.Duration, error)) *ColorResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, func(ctx *ctxform.Field[T]) (uint, error) {
+		d, err := fn(ctx)
+		return uint(max(tools.Milliseconds(d), 0)), err
 	})
 	return r
 }
@@ -119,7 +120,7 @@ func (r *ColorResolvable[T]) Label(label string) *ColorResolvable[T] {
 }
 
 // LabelFn is a callback wrapper for Label
-func (r *ColorResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) string) *ColorResolvable[T] {
+func (r *ColorResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) (string, error)) *ColorResolvable[T] {
 	tools.SetFieldValue(&r.LabelStr, label)
 	return r
 }
@@ -131,7 +132,7 @@ func (r *ColorResolvable[T]) Tooltip(tip string) *ColorResolvable[T] {
 }
 
 // TooltipFn is a callback alias for Tooltip
-func (r *ColorResolvable[T]) TooltipFn(fn func(ctx *ctxform.Field[T]) string) *ColorResolvable[T] {
+func (r *ColorResolvable[T]) TooltipFn(fn func(ctx *ctxform.Field[T]) (string, error)) *ColorResolvable[T] {
 	tools.SetFieldValue(&r.TooltipStr, fn)
 	return r
 }
@@ -143,7 +144,7 @@ func (r *ColorResolvable[T]) Description(description string) *ColorResolvable[T]
 }
 
 // DescriptionFn is a callback alias for Description
-func (r *ColorResolvable[T]) DescriptionFn(fn func(ctx *ctxform.Field[T]) string) *ColorResolvable[T] {
+func (r *ColorResolvable[T]) DescriptionFn(fn func(ctx *ctxform.Field[T]) (string, error)) *ColorResolvable[T] {
 	tools.SetFieldValue(&r.DescriptionStr, fn)
 	return r
 }
@@ -155,7 +156,7 @@ func (r *ColorResolvable[T]) HideRequired(on ...bool) *ColorResolvable[T] {
 }
 
 // HideRequiredFn is a callback wrapper for HideRequired.
-func (r *ColorResolvable[T]) HideRequiredFn(fn func(ctx *ctxform.Field[T]) bool) *ColorResolvable[T] {
+func (r *ColorResolvable[T]) HideRequiredFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *ColorResolvable[T] {
 	tools.SetFieldValue(&r.HideRequiredBool, fn)
 	return r
 }
@@ -163,8 +164,8 @@ func (r *ColorResolvable[T]) HideRequiredFn(fn func(ctx *ctxform.Field[T]) bool)
 // DefaultValue allows you to set a default value for your field.
 func (r *ColorResolvable[T]) DefaultValue(value string) *ColorResolvable[T] {
 	field.NoteStateType[T, string](r.FieldNode(), "DefaultValue")
-	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) string {
-		return value
+	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) (string, error) {
+		return value, nil
 	}))
 	return r
 }
@@ -174,14 +175,14 @@ func (r *ColorResolvable[T]) DefaultValue(value string) *ColorResolvable[T] {
 // Schema refuses a type the field can't hold.
 func (r *ColorResolvable[T]) DefaultValueAs[S types.Value](value S) *ColorResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "DefaultValueAs")
-	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) S {
-		return value
+	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) (S, error) {
+		return value, nil
 	}))
 	return r
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *ColorResolvable[T]) DefaultValueFn(fn func(ctx *ctxform.Field[T]) string) *ColorResolvable[T] {
+func (r *ColorResolvable[T]) DefaultValueFn(fn func(ctx *ctxform.Field[T]) (string, error)) *ColorResolvable[T] {
 	field.NoteStateType[T, string](r.FieldNode(), "DefaultValueFn")
 	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(fn))
 	return r
@@ -190,7 +191,7 @@ func (r *ColorResolvable[T]) DefaultValueFn(fn func(ctx *ctxform.Field[T]) strin
 // DefaultValueFnAs is DefaultValueFn for a state read as another type S, which the argument names: a
 // number on an Integer() input, a []string on a Multiple() field. A form's
 // Schema refuses a type the field can't hold.
-func (r *ColorResolvable[T]) DefaultValueFnAs[S types.Value](fn func(ctx *ctxform.Field[T]) S) *ColorResolvable[T] {
+func (r *ColorResolvable[T]) DefaultValueFnAs[S types.Value](fn func(ctx *ctxform.Field[T]) (S, error)) *ColorResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "DefaultValueFnAs")
 	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(fn))
 	return r
@@ -205,7 +206,7 @@ func (r *ColorResolvable[T]) Disabled(on ...bool) *ColorResolvable[T] {
 }
 
 // DisabledFn is a callback wrapper for Disabled
-func (r *ColorResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) bool) *ColorResolvable[T] {
+func (r *ColorResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) (bool, error)) *ColorResolvable[T] {
 	tools.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
@@ -219,7 +220,7 @@ func (r *ColorResolvable[T]) ReadOnly(on ...bool) *ColorResolvable[T] {
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
-func (r *ColorResolvable[T]) ReadOnlyFn(value func(ctx *ctxform.Field[T]) bool) *ColorResolvable[T] {
+func (r *ColorResolvable[T]) ReadOnlyFn(value func(ctx *ctxform.Field[T]) (bool, error)) *ColorResolvable[T] {
 	tools.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
@@ -233,7 +234,7 @@ func (r *ColorResolvable[T]) Dehydrated(on ...bool) *ColorResolvable[T] {
 }
 
 // DehydratedFn is a callback wrapper for Dehydrated.
-func (r *ColorResolvable[T]) DehydratedFn(value func(ctx *ctxform.Field[T]) bool) *ColorResolvable[T] {
+func (r *ColorResolvable[T]) DehydratedFn(value func(ctx *ctxform.Field[T]) (bool, error)) *ColorResolvable[T] {
 	tools.SetFieldValue(&r.DehydratedBool, value)
 	return r
 }
@@ -245,10 +246,8 @@ func (r *ColorResolvable[T]) ColumnSpanFixed(spans int) *ColorResolvable[T] {
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (i *ColorResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) int) *ColorResolvable[T] {
-	tools.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxform.Field[T]) map[string]int {
-		return fieldutil.ColumnSpanFixed(spans(ctx))
-	})
+func (i *ColorResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) (int, error)) *ColorResolvable[T] {
+	tools.SetFieldValue(&i.ColumnSpanMap, tools.MapFn(spans, fieldutil.ColumnSpanFixed))
 	return i
 }
 
@@ -260,7 +259,7 @@ func (r *ColorResolvable[T]) ColumnSpan(spans map[string]int) *ColorResolvable[T
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (r *ColorResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) map[string]int) *ColorResolvable[T] {
+func (r *ColorResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) (map[string]int, error)) *ColorResolvable[T] {
 	tools.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
@@ -277,7 +276,7 @@ func (r *ColorResolvable[T]) ColumnSpanFull(on ...bool) *ColorResolvable[T] {
 
 // ColumnSpanFullFn is a callback wrapper for ColumnSpanFull: the field spans the whole grid when it returns true, and
 // one column otherwise.
-func (r *ColorResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) bool) *ColorResolvable[T] {
+func (r *ColorResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) (bool, error)) *ColorResolvable[T] {
 	tools.SetFieldValue(&r.ColumnSpanMap, fieldutil.ColumnSpanFullWhen(full))
 	return r
 }
@@ -291,7 +290,7 @@ func (r *ColorResolvable[T]) Attributes(attributes templ.Attributes) *ColorResol
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *ColorResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) templ.Attributes) *ColorResolvable[T] {
+func (r *ColorResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) (templ.Attributes, error)) *ColorResolvable[T] {
 	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
@@ -364,6 +363,29 @@ func (r *ColorResolvable[T]) AfterStateUpdatedAs[S types.Value](fn func(state S,
 	return r
 }
 
+// ValidationMessages words this field's validation messages itself. Each key is the catalogue key of the message it
+// replaces ("validation.required", "validation.max_length", ...: the keys of translations.En), and each message may
+// use the rule's arguments as the catalogue's does (%d, %s, or {0}, {1}), or leave them out. Keys it doesn't list, and
+// empty messages, keep the catalogue's wording, and a custom rule's message is its own unless the rule builds it with
+// rules.Message. Calling it again replaces the map. With config.TranslateText on, the messages are translated as
+// labels are.
+//
+//	fields.NewInput[Product]("SKU").Required().MaxLength(12).ValidationMessages(map[string]string{
+//		"validation.required":   "Every product needs a SKU",
+//		"validation.max_length": "A SKU has at most %d characters",
+//	})
+func (r *ColorResolvable[T]) ValidationMessages(messages map[string]string) *ColorResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.ValidationMessagesMap, messages)
+	return r
+}
+
+// ValidationMessagesFn is a callback wrapper for ValidationMessages. Its messages are used as they are: translate them
+// with i18n.Text if they need it.
+func (r *ColorResolvable[T]) ValidationMessagesFn(messages func(ctx *ctxform.Field[T]) (map[string]string, error)) *ColorResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.ValidationMessagesMap, messages)
+	return r
+}
+
 // Inline will make your label sit inline with the field input instead of above it.
 func (ir *ColorResolvable[T]) Inline(on ...bool) *ColorResolvable[T] {
 	tools.SetFieldValue(&ir.InlineBool, len(on) == 0 || on[0])
@@ -371,7 +393,7 @@ func (ir *ColorResolvable[T]) Inline(on ...bool) *ColorResolvable[T] {
 }
 
 // InlineFn is a callback wrapper for Inline
-func (ir *ColorResolvable[T]) InlineFn(value func(ctx *ctxform.Field[T]) bool) *ColorResolvable[T] {
+func (ir *ColorResolvable[T]) InlineFn(value func(ctx *ctxform.Field[T]) (bool, error)) *ColorResolvable[T] {
 	tools.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }
@@ -383,7 +405,7 @@ func (ir *ColorResolvable[T]) Hidden(on ...bool) *ColorResolvable[T] {
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *ColorResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) bool) *ColorResolvable[T] {
+func (ir *ColorResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) (bool, error)) *ColorResolvable[T] {
 	tools.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
@@ -395,10 +417,8 @@ func (ir *ColorResolvable[T]) Visible(on ...bool) *ColorResolvable[T] {
 }
 
 // VisibleFn is a callback wrapper for Visible
-func (ir *ColorResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) bool) *ColorResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxform.Field[T]) bool {
-		return !value(ctx)
-	})
+func (ir *ColorResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) (bool, error)) *ColorResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, tools.NotFn(value))
 	return ir
 }
 
@@ -409,8 +429,8 @@ func (ir *ColorResolvable[T]) In(allowed ...string) *ColorResolvable[T] {
 }
 
 // InFn is the dynamic variant of In; resolves the allowed set and run flag per request.
-func (ir *ColorResolvable[T]) InFn(fn func(ctx *ctxform.Field[T]) (allowed []string, run bool)) *ColorResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.InFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+func (ir *ColorResolvable[T]) InFn(fn func(ctx *ctxform.Field[T]) (allowed []string, run bool, err error)) *ColorResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.InFn(field.AdaptRuleArgs2[T, []string]("InFn", fn)))
 	return ir
 }
 
@@ -421,8 +441,8 @@ func (ir *ColorResolvable[T]) Is(expected []string) *ColorResolvable[T] {
 }
 
 // IsFn is the dynamic variant of Is; resolves the expected values per request.
-func (ir *ColorResolvable[T]) IsFn(fn func(ctx *ctxform.Field[T]) (expected []string, run bool)) *ColorResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IsFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+func (ir *ColorResolvable[T]) IsFn(fn func(ctx *ctxform.Field[T]) (expected []string, run bool, err error)) *ColorResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IsFn(field.AdaptRuleArgs2[T, []string]("IsFn", fn)))
 	return ir
 }
 
@@ -441,8 +461,8 @@ func (ir *ColorResolvable[T]) NotIn(disallowed ...string) *ColorResolvable[T] {
 }
 
 // NotInFn is the dynamic variant of NotIn; resolves the disallowed set and run flag per request.
-func (ir *ColorResolvable[T]) NotInFn(fn func(ctx *ctxform.Field[T]) (disallowed []string, run bool)) *ColorResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotInFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+func (ir *ColorResolvable[T]) NotInFn(fn func(ctx *ctxform.Field[T]) (disallowed []string, run bool, err error)) *ColorResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotInFn(field.AdaptRuleArgs2[T, []string]("NotInFn", fn)))
 	return ir
 }
 
@@ -453,8 +473,8 @@ func (r *ColorResolvable[T]) Prohibited() *ColorResolvable[T] {
 }
 
 // ProhibitedFn runs Prohibited only when the callback returns true.
-func (r *ColorResolvable[T]) ProhibitedFn(fn func(ctx *ctxform.Field[T]) bool) *ColorResolvable[T] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Prohibited()))
+func (r *ColorResolvable[T]) ProhibitedFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *ColorResolvable[T] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("ProhibitedFn", fn), rules.Prohibited()))
 	return r
 }
 
@@ -465,8 +485,8 @@ func (r *ColorResolvable[T]) Prohibits(other string) *ColorResolvable[T] {
 }
 
 // ProhibitsFn is the dynamic variant of Prohibits; resolves the other field name per request.
-func (r *ColorResolvable[T]) ProhibitsFn(fn func(ctx *ctxform.Field[T]) (other string, run bool)) *ColorResolvable[T] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.ProhibitsFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+func (r *ColorResolvable[T]) ProhibitsFn(fn func(ctx *ctxform.Field[T]) (other string, run bool, err error)) *ColorResolvable[T] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.ProhibitsFn(field.AdaptRuleArgs2[T, string]("ProhibitsFn", fn)))
 	return r
 }
 
@@ -486,9 +506,9 @@ func (r *ColorResolvable[T]) Required(on ...bool) *ColorResolvable[T] {
 
 // RequiredFn conditionally marks the field required based on the callback's return value.
 // Drives both the asterisk indicator and the validation rule per request.
-func (r *ColorResolvable[T]) RequiredFn(fn func(ctx *ctxform.Field[T]) bool) *ColorResolvable[T] {
+func (r *ColorResolvable[T]) RequiredFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *ColorResolvable[T] {
 	tools.SetFieldValue(&r.RequiredBool, fn)
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Required()))
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("RequiredFn", fn), rules.Required()))
 	return r
 }
 
@@ -500,8 +520,8 @@ func (r *ColorResolvable[T]) Rules(fns ...*rules.Rule) *ColorResolvable[T] {
 }
 
 // RulesFn adds rules computed for each request, run alongside the field's other rules (Required, Rules, ...); it replaces none of them. The dynamic counterpart of Rules(...).
-func (r *ColorResolvable[T]) RulesFn(fn func(ctx *ctxform.Field[T]) []*rules.Rule) *ColorResolvable[T] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule](fn)))
+func (r *ColorResolvable[T]) RulesFn(fn func(ctx *ctxform.Field[T]) ([]*rules.Rule, error)) *ColorResolvable[T] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule]("RulesFn", fn)))
 	return r
 }
 
@@ -512,8 +532,8 @@ func (ir *ColorResolvable[T]) Same(other string) *ColorResolvable[T] {
 }
 
 // SameFn is the dynamic variant of Same; resolves the other field name per request.
-func (ir *ColorResolvable[T]) SameFn(fn func(ctx *ctxform.Field[T]) (other string, run bool)) *ColorResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.SameFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+func (ir *ColorResolvable[T]) SameFn(fn func(ctx *ctxform.Field[T]) (other string, run bool, err error)) *ColorResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.SameFn(field.AdaptRuleArgs2[T, string]("SameFn", fn)))
 	return ir
 }
 
@@ -524,8 +544,8 @@ func (ir *ColorResolvable[T]) Single() *ColorResolvable[T] {
 }
 
 // SingleFn runs Single only when the callback returns true.
-func (ir *ColorResolvable[T]) SingleFn(fn func(ctx *ctxform.Field[T]) bool) *ColorResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Single()))
+func (ir *ColorResolvable[T]) SingleFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *ColorResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("SingleFn", fn), rules.Single()))
 	return ir
 }
 
@@ -545,8 +565,8 @@ func (ir *ColorResolvable[T]) DoesntEndWith(suffixes ...string) *ColorResolvable
 }
 
 // DoesntEndWithFn is the dynamic variant of DoesntEndWith; resolves the suffix set per request.
-func (ir *ColorResolvable[T]) DoesntEndWithFn(fn func(ctx *ctxform.Field[T]) (suffixes []string, run bool)) *ColorResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWithFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+func (ir *ColorResolvable[T]) DoesntEndWithFn(fn func(ctx *ctxform.Field[T]) (suffixes []string, run bool, err error)) *ColorResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntEndWithFn(field.AdaptRuleArgs2[T, []string]("DoesntEndWithFn", fn)))
 	return ir
 }
 
@@ -557,8 +577,8 @@ func (ir *ColorResolvable[T]) DoesntStartWith(prefixes ...string) *ColorResolvab
 }
 
 // DoesntStartWithFn is the dynamic variant of DoesntStartWith; resolves the prefix set per request.
-func (ir *ColorResolvable[T]) DoesntStartWithFn(fn func(ctx *ctxform.Field[T]) (prefixes []string, run bool)) *ColorResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntStartWithFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+func (ir *ColorResolvable[T]) DoesntStartWithFn(fn func(ctx *ctxform.Field[T]) (prefixes []string, run bool, err error)) *ColorResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DoesntStartWithFn(field.AdaptRuleArgs2[T, []string]("DoesntStartWithFn", fn)))
 	return ir
 }
 
@@ -569,8 +589,8 @@ func (ir *ColorResolvable[T]) EndsWith(suffixes ...string) *ColorResolvable[T] {
 }
 
 // EndsWithFn is the dynamic variant of EndsWith; resolves the suffix set per request.
-func (ir *ColorResolvable[T]) EndsWithFn(fn func(ctx *ctxform.Field[T]) (suffixes []string, run bool)) *ColorResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EndsWithFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+func (ir *ColorResolvable[T]) EndsWithFn(fn func(ctx *ctxform.Field[T]) (suffixes []string, run bool, err error)) *ColorResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EndsWithFn(field.AdaptRuleArgs2[T, []string]("EndsWithFn", fn)))
 	return ir
 }
 
@@ -581,8 +601,8 @@ func (ir *ColorResolvable[T]) NotRegex(pattern string) *ColorResolvable[T] {
 }
 
 // NotRegexFn is the dynamic variant of NotRegex; resolves the pattern per request.
-func (ir *ColorResolvable[T]) NotRegexFn(fn func(ctx *ctxform.Field[T]) (pattern string, run bool)) *ColorResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotRegexFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+func (ir *ColorResolvable[T]) NotRegexFn(fn func(ctx *ctxform.Field[T]) (pattern string, run bool, err error)) *ColorResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotRegexFn(field.AdaptRuleArgs2[T, string]("NotRegexFn", fn)))
 	return ir
 }
 
@@ -594,8 +614,8 @@ func (ir *ColorResolvable[T]) Regex(pattern string) *ColorResolvable[T] {
 }
 
 // RegexFn is the dynamic variant of Regex; resolves the pattern per request.
-func (ir *ColorResolvable[T]) RegexFn(fn func(ctx *ctxform.Field[T]) (pattern string, run bool)) *ColorResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.RegexFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+func (ir *ColorResolvable[T]) RegexFn(fn func(ctx *ctxform.Field[T]) (pattern string, run bool, err error)) *ColorResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.RegexFn(field.AdaptRuleArgs2[T, string]("RegexFn", fn)))
 	return ir
 }
 
@@ -606,8 +626,8 @@ func (ir *ColorResolvable[T]) StartsWith(prefixes ...string) *ColorResolvable[T]
 }
 
 // StartsWithFn is the dynamic variant of StartsWith; resolves the prefix set per request.
-func (ir *ColorResolvable[T]) StartsWithFn(fn func(ctx *ctxform.Field[T]) (prefixes []string, run bool)) *ColorResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWithFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+func (ir *ColorResolvable[T]) StartsWithFn(fn func(ctx *ctxform.Field[T]) (prefixes []string, run bool, err error)) *ColorResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StartsWithFn(field.AdaptRuleArgs2[T, []string]("StartsWithFn", fn)))
 	return ir
 }
 

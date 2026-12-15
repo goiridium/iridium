@@ -39,10 +39,7 @@ func ClientCatalogJSON(contexts ...stdcontext.Context) string {
 	if len(contexts) > 0 {
 		ctx = contexts[0]
 	}
-	locale := translator.Locale
-	if ctx != nil {
-		locale = Locale(ctx)
-	}
+	locale := Locale(ctx)
 
 	cache := clientCatalogCache(translator)
 	if encoded, ok := cache.byLocale.Load(locale); ok {

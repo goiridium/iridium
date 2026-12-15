@@ -5,7 +5,7 @@ import (
 	stdcontext "context"
 	"net/http"
 	"net/http/httptest"
-	"strconv"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -15,15 +15,16 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/notification/slicestore"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/sse"
 )
 
 // userStream opens an SSE stream as the given signed-in user and returns its
 // data lines once it is registered.
-func userStream(t *testing.T, serverURL string, userID uint) <-chan string {
+func userStream(t *testing.T, serverURL string, userID string) <-chan string {
 	t.Helper()
 	ctx, cancel := stdcontext.WithCancel(stdcontext.Background())
-	request, _ := http.NewRequestWithContext(ctx, http.MethodGet, serverURL+"?user="+strconv.Itoa(int(userID)), nil)
+	request, _ := http.NewRequestWithContext(ctx, http.MethodGet, serverURL+"?user="+url.QueryEscape(userID), nil)
 	response, err := http.DefaultClient.Do(request)
 	if err != nil {
 		cancel()
@@ -57,24 +58,23 @@ func userStream(t *testing.T, serverURL string, userID uint) <-chan string {
 // the change, so every connected client of every panel refetched its unread
 // count.
 func TestPersistPingsOnlyItsRecipients(t *testing.T) {
-	previousConfig, previousBroker := config.Config, sse.GlobalBroker
-	t.Cleanup(func() { config.Config, sse.GlobalBroker = previousConfig, previousBroker })
-	config.Config = config.New()
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
+	apptest.SetConfig(config.New())
 	broker := sse.NewBroker().Start()
 	streams := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		id, _ := strconv.Atoi(r.URL.Query().Get("user"))
-		ctx := stdcontext.WithValue(r.Context(), ctxkeys.User, user.IUser(persistedTestUser{id: uint(id)}))
+		id := r.URL.Query().Get("user")
+		ctx := stdcontext.WithValue(r.Context(), ctxkeys.User, user.IUser(persistedTestUser{id: id}))
 		broker.ServeHTTP(w, sse.WithAuthorized(r.WithContext(ctx)))
 	}))
 	t.Cleanup(streams.Close)
-	alice, bob, carol := userStream(t, streams.URL, 1), userStream(t, streams.URL, 2), userStream(t, streams.URL, 3)
+	alice, bob, carol := userStream(t, streams.URL, "1"), userStream(t, streams.URL, "2"), userStream(t, streams.URL, "3")
 
 	records := make([]*notification.Record, 0)
-	notification.SetPersistedCentre(notification.NewPersistedCentre(slicestore.New(&records, nil), func() *notification.Record {
+	centre := notification.NewPersistedCentre(slicestore.New(&records, nil), func() *notification.Record {
 		return &notification.Record{}
-	}))
-	t.Cleanup(func() { notification.SetPersistedCentre(nil) })
-	if err := notification.New("Shift swapped").Persist(persistedTestUser{id: 1}, persistedTestUser{id: 2}); err != nil {
+	})
+	if err := notification.New("Shift swapped").Persist(notification.NewCentreContext(sse.NewContext(t.Context(), broker), centre), persistedTestUser{id: "1"}, persistedTestUser{id: "2"}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -92,5 +92,37 @@ func TestPersistPingsOnlyItsRecipients(t *testing.T) {
 	case line := <-carol:
 		t.Fatalf("a user who received nothing was pinged: %s", line)
 	case <-time.After(300 * time.Millisecond):
+	}
+}
+
+type persistContextKey struct{}
+
+// persistContextStore is the slice store, noting the value the context of
+// each write carries.
+type persistContextStore struct {
+	*slicestore.Store[*notification.Record]
+	seen []any
+}
+
+func (s *persistContextStore) CreateMany(ctx stdcontext.Context, records []*notification.Record) error {
+	s.seen = append(s.seen, ctx.Value(persistContextKey{}))
+	return s.Store.CreateMany(ctx, records)
+}
+
+// Persist writes through the store in the context it is given, so a job or a
+// request that persists a notification keeps its own database and deadline.
+func TestPersistWritesInTheCallersContext(t *testing.T) {
+	var records []*notification.Record
+	store := &persistContextStore{Store: slicestore.New(&records, nil)}
+	centre := notification.NewPersistedCentre[*notification.Record](store, func() *notification.Record {
+		return &notification.Record{}
+	})
+
+	ctx := notification.NewCentreContext(stdcontext.WithValue(t.Context(), persistContextKey{}, "the caller's"), centre)
+	if err := notification.New("Shift swapped").Persist(ctx, persistedTestUser{id: "1"}); err != nil {
+		t.Fatal(err)
+	}
+	if len(store.seen) != 1 || store.seen[0] != "the caller's" || len(records) != 1 {
+		t.Fatalf("store saw %v and holds %d records, want the caller's context and one record", store.seen, len(records))
 	}
 }

@@ -9,9 +9,9 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
-	appconfig "github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields/config"
@@ -65,7 +65,7 @@ func (i *TimeResolvable[T]) Location(location *time.Location) *TimeResolvable[T]
 	return i
 }
 
-func (i *TimeResolvable[T]) LocationFn(fn func(*ctxform.Field[T]) *time.Location) *TimeResolvable[T] {
+func (i *TimeResolvable[T]) LocationFn(fn func(*ctxform.Field[T]) (*time.Location, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.LocationPtr, fn)
 	return i
 }
@@ -79,7 +79,7 @@ func (i *TimeResolvable[T]) resolvedLocation(ctx *ctxform.Field[T]) *time.Locati
 	if location := i.LocationPtr.Get(ctx); location != nil {
 		return location
 	}
-	return appconfig.Config.GetLocation()
+	return ctxbase.ConfigFor(ctx).GetLocation()
 }
 
 func locationFromStateParameters(parameters map[string]string) *time.Location {
@@ -102,8 +102,8 @@ func locationFromStateParameters(parameters map[string]string) *time.Location {
 // definition or timezone.
 func (i *TimeResolvable[T]) StateCodecParameters(ctx *ctxform.Field[T]) map[string]string {
 	location := i.LocationPtr.Get(ctx)
-	if location == nil && appconfig.Config != nil {
-		location = appconfig.Config.GetLocation()
+	if location == nil {
+		location = ctxbase.ConfigFor(ctx).GetLocation()
 	}
 	if location == nil {
 		location = time.UTC
@@ -438,7 +438,7 @@ func (i *TimeResolvable[T]) StateFromModel(state []string, ctx *ctxform.Field[T]
 	// ParseTypeToValues encodes model times as wall-clock values in the
 	// application's configured location. That is different from a browser
 	// picker value, whose wall clock belongs to this field's configured zone.
-	modelLocation := appconfig.Config.GetLocation()
+	modelLocation := ctxbase.ConfigFor(ctx).GetLocation()
 	timeOnly := i.HideCalendarBool.Get(ctx)
 	dateOnly := i.isDateOnly(ctx)
 	result := make([]string, len(state))
@@ -603,7 +603,7 @@ func (i *TimeResolvable[T]) CustomConfig(config map[string]any) *TimeResolvable[
 	return i
 }
 
-func (i *TimeResolvable[T]) CustomConfigFn(fn func(fieldContext *ctxform.Field[T]) map[string]any) *TimeResolvable[T] {
+func (i *TimeResolvable[T]) CustomConfigFn(fn func(fieldContext *ctxform.Field[T]) (map[string]any, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.CustomConfigMap, fn)
 	return i
 }
@@ -613,7 +613,7 @@ func (i *TimeResolvable[T]) DisplayFormat(format string) *TimeResolvable[T] {
 	return i
 }
 
-func (i *TimeResolvable[T]) DisplayFormatFn(fn func(fieldContext *ctxform.Field[T]) string) *TimeResolvable[T] {
+func (i *TimeResolvable[T]) DisplayFormatFn(fn func(fieldContext *ctxform.Field[T]) (string, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.DisplayFormatStr, fn)
 	return i
 }
@@ -623,7 +623,7 @@ func (i *TimeResolvable[T]) Time24Hr(on ...bool) *TimeResolvable[T] {
 	return i
 }
 
-func (i *TimeResolvable[T]) Time24HrFn(fn func(fieldContext *ctxform.Field[T]) bool) *TimeResolvable[T] {
+func (i *TimeResolvable[T]) Time24HrFn(fn func(fieldContext *ctxform.Field[T]) (bool, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.Time24HrBool, fn)
 	return i
 }
@@ -633,7 +633,7 @@ func (i *TimeResolvable[T]) HideCalendar(on ...bool) *TimeResolvable[T] {
 	return i
 }
 
-func (i *TimeResolvable[T]) HideCalendarFn(fn func(fieldContext *ctxform.Field[T]) bool) *TimeResolvable[T] {
+func (i *TimeResolvable[T]) HideCalendarFn(fn func(fieldContext *ctxform.Field[T]) (bool, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.HideCalendarBool, fn)
 	return i
 }
@@ -645,7 +645,7 @@ func (i *TimeResolvable[T]) NativeMobile(on ...bool) *TimeResolvable[T] {
 }
 
 // NativeMobileFn resolves whether the browser's native mobile picker is used.
-func (i *TimeResolvable[T]) NativeMobileFn(fn func(fieldContext *ctxform.Field[T]) bool) *TimeResolvable[T] {
+func (i *TimeResolvable[T]) NativeMobileFn(fn func(fieldContext *ctxform.Field[T]) (bool, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.NativeMobileBool, fn)
 	return i
 }
@@ -655,7 +655,7 @@ func (i *TimeResolvable[T]) HourIncrement(increment uint) *TimeResolvable[T] {
 	return i
 }
 
-func (i *TimeResolvable[T]) HourIncrementFn(fn func(fieldContext *ctxform.Field[T]) uint) *TimeResolvable[T] {
+func (i *TimeResolvable[T]) HourIncrementFn(fn func(fieldContext *ctxform.Field[T]) (uint, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.HourIncrementInt, fn)
 	return i
 }
@@ -665,7 +665,7 @@ func (i *TimeResolvable[T]) MinuteIncrement(increment uint) *TimeResolvable[T] {
 	return i
 }
 
-func (i *TimeResolvable[T]) MinuteIncrementFn(fn func(fieldContext *ctxform.Field[T]) uint) *TimeResolvable[T] {
+func (i *TimeResolvable[T]) MinuteIncrementFn(fn func(fieldContext *ctxform.Field[T]) (uint, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.MinuteIncrementInt, fn)
 	return i
 }
@@ -675,7 +675,7 @@ func (i *TimeResolvable[T]) ShowSeconds(on ...bool) *TimeResolvable[T] {
 	return i
 }
 
-func (i *TimeResolvable[T]) ShowSecondsFn(fn func(fieldContext *ctxform.Field[T]) bool) *TimeResolvable[T] {
+func (i *TimeResolvable[T]) ShowSecondsFn(fn func(fieldContext *ctxform.Field[T]) (bool, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.HasSecondsBool, fn)
 	return i
 }
@@ -685,7 +685,7 @@ func (i *TimeResolvable[T]) WeekNumbers(on ...bool) *TimeResolvable[T] {
 	return i
 }
 
-func (i *TimeResolvable[T]) WeekNumbersFn(fn func(fieldContext *ctxform.Field[T]) bool) *TimeResolvable[T] {
+func (i *TimeResolvable[T]) WeekNumbersFn(fn func(fieldContext *ctxform.Field[T]) (bool, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.WeekNumbersBool, fn)
 	return i
 }
@@ -695,7 +695,7 @@ func (i *TimeResolvable[T]) ShowTime(on ...bool) *TimeResolvable[T] {
 	return i
 }
 
-func (i *TimeResolvable[T]) ShowTimeFn(fn func(fieldContext *ctxform.Field[T]) bool) *TimeResolvable[T] {
+func (i *TimeResolvable[T]) ShowTimeFn(fn func(fieldContext *ctxform.Field[T]) (bool, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.HasTimeBool, fn)
 	return i
 }
@@ -705,7 +705,7 @@ func (i *TimeResolvable[T]) DefaultHour(hour uint) *TimeResolvable[T] {
 	return i
 }
 
-func (i *TimeResolvable[T]) DefaultHourFn(fn func(fieldContext *ctxform.Field[T]) uint) *TimeResolvable[T] {
+func (i *TimeResolvable[T]) DefaultHourFn(fn func(fieldContext *ctxform.Field[T]) (uint, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.DefaultHourInt, fn)
 	return i
 }
@@ -715,7 +715,7 @@ func (i *TimeResolvable[T]) DefaultMinute(minute uint) *TimeResolvable[T] {
 	return i
 }
 
-func (i *TimeResolvable[T]) DefaultMinuteFn(fn func(fieldContext *ctxform.Field[T]) uint) *TimeResolvable[T] {
+func (i *TimeResolvable[T]) DefaultMinuteFn(fn func(fieldContext *ctxform.Field[T]) (uint, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.DefaultMinuteInt, fn)
 	return i
 }
@@ -725,7 +725,7 @@ func (i *TimeResolvable[T]) AllowInput(on ...bool) *TimeResolvable[T] {
 	return i
 }
 
-func (i *TimeResolvable[T]) AllowInputFn(fn func(fieldContext *ctxform.Field[T]) bool) *TimeResolvable[T] {
+func (i *TimeResolvable[T]) AllowInputFn(fn func(fieldContext *ctxform.Field[T]) (bool, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.AllowInputBool, fn)
 	return i
 }
@@ -735,7 +735,7 @@ func (i *TimeResolvable[T]) MaxDate(date time.Time) *TimeResolvable[T] {
 	return i
 }
 
-func (i *TimeResolvable[T]) MaxDateFn(fn func(fieldContext *ctxform.Field[T]) *time.Time) *TimeResolvable[T] {
+func (i *TimeResolvable[T]) MaxDateFn(fn func(fieldContext *ctxform.Field[T]) (*time.Time, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.MaxDateT, fn)
 	return i
 }
@@ -745,7 +745,7 @@ func (i *TimeResolvable[T]) MinDate(date time.Time) *TimeResolvable[T] {
 	return i
 }
 
-func (i *TimeResolvable[T]) MinDateFn(fn func(fieldContext *ctxform.Field[T]) *time.Time) *TimeResolvable[T] {
+func (i *TimeResolvable[T]) MinDateFn(fn func(fieldContext *ctxform.Field[T]) (*time.Time, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.MinDateT, fn)
 	return i
 }
@@ -755,7 +755,7 @@ func (i *TimeResolvable[T]) WhitelistDates(dates ...time.Time) *TimeResolvable[T
 	return i
 }
 
-func (i *TimeResolvable[T]) WhitelistDatesFn(fn func(fieldContext *ctxform.Field[T]) []time.Time) *TimeResolvable[T] {
+func (i *TimeResolvable[T]) WhitelistDatesFn(fn func(fieldContext *ctxform.Field[T]) ([]time.Time, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.WhitelistDatesT, fn)
 	return i
 }
@@ -765,7 +765,7 @@ func (i *TimeResolvable[T]) PrefixIcon(icon *icon.Icon) *TimeResolvable[T] {
 	return i
 }
 
-func (i *TimeResolvable[T]) PrefixIconFn(fn func(fieldContext *ctxform.Field[T]) *icon.Icon) *TimeResolvable[T] {
+func (i *TimeResolvable[T]) PrefixIconFn(fn func(fieldContext *ctxform.Field[T]) (*icon.Icon, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.PrefixIconObj, fn)
 	return i
 }
@@ -775,7 +775,7 @@ func (i *TimeResolvable[T]) PostfixIcon(icon *icon.Icon) *TimeResolvable[T] {
 	return i
 }
 
-func (i *TimeResolvable[T]) PostfixIconFn(fn func(fieldContext *ctxform.Field[T]) *icon.Icon) *TimeResolvable[T] {
+func (i *TimeResolvable[T]) PostfixIconFn(fn func(fieldContext *ctxform.Field[T]) (*icon.Icon, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.PostfixIconObj, fn)
 	return i
 }
@@ -826,7 +826,7 @@ func (r *TimeResolvable[T]) Live(on ...bool) *TimeResolvable[T] {
 }
 
 // LiveFn is a callback wrapper for Live
-func (r *TimeResolvable[T]) LiveFn(value func(ctx *ctxform.Field[T]) bool) *TimeResolvable[T] {
+func (r *TimeResolvable[T]) LiveFn(value func(ctx *ctxform.Field[T]) (bool, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	return r
 }
@@ -842,7 +842,7 @@ func (r *TimeResolvable[T]) LiveOnBlur(on ...bool) *TimeResolvable[T] {
 
 // LiveOnBlurFn is a callback wrapper for LiveOnBlur: the field is live on blur when it returns true, and not live
 // otherwise.
-func (r *TimeResolvable[T]) LiveOnBlurFn(value func(ctx *ctxform.Field[T]) bool) *TimeResolvable[T] {
+func (r *TimeResolvable[T]) LiveOnBlurFn(value func(ctx *ctxform.Field[T]) (bool, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveBool, value)
 	tools.SetFieldValue(&r.BaseFormFieldResolvable.LiveOnBlurBool, value)
 	return r
@@ -855,7 +855,7 @@ func (r *TimeResolvable[T]) Broadcast(on ...bool) *TimeResolvable[T] {
 }
 
 // BroadcastFn is a callback wrapper for Broadcast.
-func (r *TimeResolvable[T]) BroadcastFn(value func(ctx *ctxform.Field[T]) bool) *TimeResolvable[T] {
+func (r *TimeResolvable[T]) BroadcastFn(value func(ctx *ctxform.Field[T]) (bool, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&r.BroadcastBool, value)
 	return r
 }
@@ -868,9 +868,10 @@ func (r *TimeResolvable[T]) Debounce(d time.Duration) *TimeResolvable[T] {
 }
 
 // DebounceFn is a callback wrapper for Debounce
-func (r *TimeResolvable[T]) DebounceFn(fn func(ctx *ctxform.Field[T]) time.Duration) *TimeResolvable[T] {
-	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, func(ctx *ctxform.Field[T]) uint {
-		return uint(max(tools.Milliseconds(fn(ctx)), 0))
+func (r *TimeResolvable[T]) DebounceFn(fn func(ctx *ctxform.Field[T]) (time.Duration, error)) *TimeResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.DebounceMsInt, func(ctx *ctxform.Field[T]) (uint, error) {
+		d, err := fn(ctx)
+		return uint(max(tools.Milliseconds(d), 0)), err
 	})
 	return r
 }
@@ -882,7 +883,7 @@ func (r *TimeResolvable[T]) Label(label string) *TimeResolvable[T] {
 }
 
 // LabelFn is a callback wrapper for Label
-func (r *TimeResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) string) *TimeResolvable[T] {
+func (r *TimeResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) (string, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&r.LabelStr, label)
 	return r
 }
@@ -894,7 +895,7 @@ func (r *TimeResolvable[T]) Tooltip(tip string) *TimeResolvable[T] {
 }
 
 // TooltipFn is a callback alias for Tooltip
-func (r *TimeResolvable[T]) TooltipFn(fn func(ctx *ctxform.Field[T]) string) *TimeResolvable[T] {
+func (r *TimeResolvable[T]) TooltipFn(fn func(ctx *ctxform.Field[T]) (string, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&r.TooltipStr, fn)
 	return r
 }
@@ -906,7 +907,7 @@ func (r *TimeResolvable[T]) Description(description string) *TimeResolvable[T] {
 }
 
 // DescriptionFn is a callback alias for Description
-func (r *TimeResolvable[T]) DescriptionFn(fn func(ctx *ctxform.Field[T]) string) *TimeResolvable[T] {
+func (r *TimeResolvable[T]) DescriptionFn(fn func(ctx *ctxform.Field[T]) (string, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&r.DescriptionStr, fn)
 	return r
 }
@@ -918,7 +919,7 @@ func (r *TimeResolvable[T]) HideRequired(on ...bool) *TimeResolvable[T] {
 }
 
 // HideRequiredFn is a callback wrapper for HideRequired.
-func (r *TimeResolvable[T]) HideRequiredFn(fn func(ctx *ctxform.Field[T]) bool) *TimeResolvable[T] {
+func (r *TimeResolvable[T]) HideRequiredFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&r.HideRequiredBool, fn)
 	return r
 }
@@ -926,8 +927,8 @@ func (r *TimeResolvable[T]) HideRequiredFn(fn func(ctx *ctxform.Field[T]) bool) 
 // DefaultValue allows you to set a default value for your field.
 func (r *TimeResolvable[T]) DefaultValue(value time.Time) *TimeResolvable[T] {
 	field.NoteStateType[T, time.Time](r.FieldNode(), "DefaultValue")
-	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) time.Time {
-		return value
+	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) (time.Time, error) {
+		return value, nil
 	}))
 	return r
 }
@@ -937,14 +938,14 @@ func (r *TimeResolvable[T]) DefaultValue(value time.Time) *TimeResolvable[T] {
 // Schema refuses a type the field can't hold.
 func (r *TimeResolvable[T]) DefaultValueAs[S types.Value](value S) *TimeResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "DefaultValueAs")
-	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) S {
-		return value
+	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(func(ctx *ctxform.Field[T]) (S, error) {
+		return value, nil
 	}))
 	return r
 }
 
 // DefaultValueFn is a callback wrapper for DefaultValue
-func (r *TimeResolvable[T]) DefaultValueFn(fn func(ctx *ctxform.Field[T]) time.Time) *TimeResolvable[T] {
+func (r *TimeResolvable[T]) DefaultValueFn(fn func(ctx *ctxform.Field[T]) (time.Time, error)) *TimeResolvable[T] {
 	field.NoteStateType[T, time.Time](r.FieldNode(), "DefaultValueFn")
 	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(fn))
 	return r
@@ -953,7 +954,7 @@ func (r *TimeResolvable[T]) DefaultValueFn(fn func(ctx *ctxform.Field[T]) time.T
 // DefaultValueFnAs is DefaultValueFn for a state read as another type S, which the argument names: a
 // number on an Integer() input, a []string on a Multiple() field. A form's
 // Schema refuses a type the field can't hold.
-func (r *TimeResolvable[T]) DefaultValueFnAs[S types.Value](fn func(ctx *ctxform.Field[T]) S) *TimeResolvable[T] {
+func (r *TimeResolvable[T]) DefaultValueFnAs[S types.Value](fn func(ctx *ctxform.Field[T]) (S, error)) *TimeResolvable[T] {
 	field.NoteStateType[T, S](r.FieldNode(), "DefaultValueFnAs")
 	tools.SetFieldValue(&r.DefaultValueArr, fieldutil.DefaultValueFnTypeConverter(fn))
 	return r
@@ -968,7 +969,7 @@ func (r *TimeResolvable[T]) Disabled(on ...bool) *TimeResolvable[T] {
 }
 
 // DisabledFn is a callback wrapper for Disabled
-func (r *TimeResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) bool) *TimeResolvable[T] {
+func (r *TimeResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) (bool, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&r.DisabledBool, value)
 	return r
 }
@@ -982,7 +983,7 @@ func (r *TimeResolvable[T]) ReadOnly(on ...bool) *TimeResolvable[T] {
 }
 
 // ReadOnlyFn is a callback wrapper for ReadOnly
-func (r *TimeResolvable[T]) ReadOnlyFn(value func(ctx *ctxform.Field[T]) bool) *TimeResolvable[T] {
+func (r *TimeResolvable[T]) ReadOnlyFn(value func(ctx *ctxform.Field[T]) (bool, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&r.ReadOnlyBool, value)
 	return r
 }
@@ -996,7 +997,7 @@ func (r *TimeResolvable[T]) Dehydrated(on ...bool) *TimeResolvable[T] {
 }
 
 // DehydratedFn is a callback wrapper for Dehydrated.
-func (r *TimeResolvable[T]) DehydratedFn(value func(ctx *ctxform.Field[T]) bool) *TimeResolvable[T] {
+func (r *TimeResolvable[T]) DehydratedFn(value func(ctx *ctxform.Field[T]) (bool, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&r.DehydratedBool, value)
 	return r
 }
@@ -1008,10 +1009,8 @@ func (r *TimeResolvable[T]) ColumnSpanFixed(spans int) *TimeResolvable[T] {
 }
 
 // ColumnSpanFixedFn is a callback wrapper for ColumnSpanFixed
-func (i *TimeResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) int) *TimeResolvable[T] {
-	tools.SetFieldValue(&i.ColumnSpanMap, func(ctx *ctxform.Field[T]) map[string]int {
-		return fieldutil.ColumnSpanFixed(spans(ctx))
-	})
+func (i *TimeResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) (int, error)) *TimeResolvable[T] {
+	tools.SetFieldValue(&i.ColumnSpanMap, tools.MapFn(spans, fieldutil.ColumnSpanFixed))
 	return i
 }
 
@@ -1023,7 +1022,7 @@ func (r *TimeResolvable[T]) ColumnSpan(spans map[string]int) *TimeResolvable[T] 
 }
 
 // ColumnSpanFn is a callback wrapper for ColumnSpan
-func (r *TimeResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) map[string]int) *TimeResolvable[T] {
+func (r *TimeResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) (map[string]int, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&r.ColumnSpanMap, spans)
 	return r
 }
@@ -1040,7 +1039,7 @@ func (r *TimeResolvable[T]) ColumnSpanFull(on ...bool) *TimeResolvable[T] {
 
 // ColumnSpanFullFn is a callback wrapper for ColumnSpanFull: the field spans the whole grid when it returns true, and
 // one column otherwise.
-func (r *TimeResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) bool) *TimeResolvable[T] {
+func (r *TimeResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) (bool, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&r.ColumnSpanMap, fieldutil.ColumnSpanFullWhen(full))
 	return r
 }
@@ -1054,7 +1053,7 @@ func (r *TimeResolvable[T]) Attributes(attributes templ.Attributes) *TimeResolva
 }
 
 // AttributesFn is a callback wrapper for Attributes
-func (r *TimeResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) templ.Attributes) *TimeResolvable[T] {
+func (r *TimeResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) (templ.Attributes, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&r.AttributesMap, attributes)
 	return r
 }
@@ -1127,6 +1126,29 @@ func (r *TimeResolvable[T]) AfterStateUpdatedAs[S types.Value](fn func(state S, 
 	return r
 }
 
+// ValidationMessages words this field's validation messages itself. Each key is the catalogue key of the message it
+// replaces ("validation.required", "validation.max_length", ...: the keys of translations.En), and each message may
+// use the rule's arguments as the catalogue's does (%d, %s, or {0}, {1}), or leave them out. Keys it doesn't list, and
+// empty messages, keep the catalogue's wording, and a custom rule's message is its own unless the rule builds it with
+// rules.Message. Calling it again replaces the map. With config.TranslateText on, the messages are translated as
+// labels are.
+//
+//	fields.NewInput[Product]("SKU").Required().MaxLength(12).ValidationMessages(map[string]string{
+//		"validation.required":   "Every product needs a SKU",
+//		"validation.max_length": "A SKU has at most %d characters",
+//	})
+func (r *TimeResolvable[T]) ValidationMessages(messages map[string]string) *TimeResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.ValidationMessagesMap, messages)
+	return r
+}
+
+// ValidationMessagesFn is a callback wrapper for ValidationMessages. Its messages are used as they are: translate them
+// with i18n.Text if they need it.
+func (r *TimeResolvable[T]) ValidationMessagesFn(messages func(ctx *ctxform.Field[T]) (map[string]string, error)) *TimeResolvable[T] {
+	tools.SetFieldValue(&r.BaseFormFieldResolvable.ValidationMessagesMap, messages)
+	return r
+}
+
 // Inline will make your label sit inline with the field input instead of above it.
 func (ir *TimeResolvable[T]) Inline(on ...bool) *TimeResolvable[T] {
 	tools.SetFieldValue(&ir.InlineBool, len(on) == 0 || on[0])
@@ -1134,7 +1156,7 @@ func (ir *TimeResolvable[T]) Inline(on ...bool) *TimeResolvable[T] {
 }
 
 // InlineFn is a callback wrapper for Inline
-func (ir *TimeResolvable[T]) InlineFn(value func(ctx *ctxform.Field[T]) bool) *TimeResolvable[T] {
+func (ir *TimeResolvable[T]) InlineFn(value func(ctx *ctxform.Field[T]) (bool, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&ir.InlineBool, value)
 	return ir
 }
@@ -1146,7 +1168,7 @@ func (ir *TimeResolvable[T]) Hidden(on ...bool) *TimeResolvable[T] {
 }
 
 // HiddenFn is a callback wrapper for Hidden
-func (ir *TimeResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) bool) *TimeResolvable[T] {
+func (ir *TimeResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) (bool, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&ir.HiddenBool, value)
 	return ir
 }
@@ -1158,10 +1180,8 @@ func (ir *TimeResolvable[T]) Visible(on ...bool) *TimeResolvable[T] {
 }
 
 // VisibleFn is a callback wrapper for Visible
-func (ir *TimeResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) bool) *TimeResolvable[T] {
-	tools.SetFieldValue(&ir.HiddenBool, func(ctx *ctxform.Field[T]) bool {
-		return !value(ctx)
-	})
+func (ir *TimeResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) (bool, error)) *TimeResolvable[T] {
+	tools.SetFieldValue(&ir.HiddenBool, tools.NotFn(value))
 	return ir
 }
 
@@ -1172,8 +1192,8 @@ func (ir *TimeResolvable[T]) ExactLength(length int) *TimeResolvable[T] {
 }
 
 // ExactLengthFn is the dynamic variant of ExactLength; resolves the required length per request.
-func (ir *TimeResolvable[T]) ExactLengthFn(fn func(ctx *ctxform.Field[T]) (length int, run bool)) *TimeResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
+func (ir *TimeResolvable[T]) ExactLengthFn(fn func(ctx *ctxform.Field[T]) (length int, run bool, err error)) *TimeResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.ExactLengthFn(field.AdaptRuleArgs2[T, int]("ExactLengthFn", fn)))
 	return ir
 }
 
@@ -1184,8 +1204,8 @@ func (ir *TimeResolvable[T]) In(allowed ...string) *TimeResolvable[T] {
 }
 
 // InFn is the dynamic variant of In; resolves the allowed set and run flag per request.
-func (ir *TimeResolvable[T]) InFn(fn func(ctx *ctxform.Field[T]) (allowed []string, run bool)) *TimeResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.InFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+func (ir *TimeResolvable[T]) InFn(fn func(ctx *ctxform.Field[T]) (allowed []string, run bool, err error)) *TimeResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.InFn(field.AdaptRuleArgs2[T, []string]("InFn", fn)))
 	return ir
 }
 
@@ -1196,8 +1216,8 @@ func (ir *TimeResolvable[T]) Is(expected []string) *TimeResolvable[T] {
 }
 
 // IsFn is the dynamic variant of Is; resolves the expected values per request.
-func (ir *TimeResolvable[T]) IsFn(fn func(ctx *ctxform.Field[T]) (expected []string, run bool)) *TimeResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IsFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+func (ir *TimeResolvable[T]) IsFn(fn func(ctx *ctxform.Field[T]) (expected []string, run bool, err error)) *TimeResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.IsFn(field.AdaptRuleArgs2[T, []string]("IsFn", fn)))
 	return ir
 }
 
@@ -1208,8 +1228,8 @@ func (ir *TimeResolvable[T]) LengthBetween(min, max int) *TimeResolvable[T] {
 }
 
 // LengthBetweenFn is the dynamic variant of LengthBetween; resolves min and max per request.
-func (ir *TimeResolvable[T]) LengthBetweenFn(fn func(ctx *ctxform.Field[T]) (min, max int, run bool)) *TimeResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetweenFn(field.AdaptRuleArgs3[T, int, int, bool](fn)))
+func (ir *TimeResolvable[T]) LengthBetweenFn(fn func(ctx *ctxform.Field[T]) (min, max int, run bool, err error)) *TimeResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LengthBetweenFn(field.AdaptRuleArgs3[T, int, int]("LengthBetweenFn", fn)))
 	return ir
 }
 
@@ -1220,8 +1240,8 @@ func (ir *TimeResolvable[T]) MaxLength(length int) *TimeResolvable[T] {
 }
 
 // MaxLengthFn is the dynamic variant of MaxLength; resolves the limit per request.
-func (ir *TimeResolvable[T]) MaxLengthFn(fn func(ctx *ctxform.Field[T]) (length int, run bool)) *TimeResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
+func (ir *TimeResolvable[T]) MaxLengthFn(fn func(ctx *ctxform.Field[T]) (length int, run bool, err error)) *TimeResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MaxLengthFn(field.AdaptRuleArgs2[T, int]("MaxLengthFn", fn)))
 	return ir
 }
 
@@ -1232,8 +1252,8 @@ func (ir *TimeResolvable[T]) MinLength(length int) *TimeResolvable[T] {
 }
 
 // MinLengthFn is the dynamic variant of MinLength; resolves the minimum per request.
-func (ir *TimeResolvable[T]) MinLengthFn(fn func(ctx *ctxform.Field[T]) (length int, run bool)) *TimeResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLengthFn(field.AdaptRuleArgs2[T, int, bool](fn)))
+func (ir *TimeResolvable[T]) MinLengthFn(fn func(ctx *ctxform.Field[T]) (length int, run bool, err error)) *TimeResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.MinLengthFn(field.AdaptRuleArgs2[T, int]("MinLengthFn", fn)))
 	return ir
 }
 
@@ -1252,8 +1272,8 @@ func (ir *TimeResolvable[T]) NotIn(disallowed ...string) *TimeResolvable[T] {
 }
 
 // NotInFn is the dynamic variant of NotIn; resolves the disallowed set and run flag per request.
-func (ir *TimeResolvable[T]) NotInFn(fn func(ctx *ctxform.Field[T]) (disallowed []string, run bool)) *TimeResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotInFn(field.AdaptRuleArgs2[T, []string, bool](fn)))
+func (ir *TimeResolvable[T]) NotInFn(fn func(ctx *ctxform.Field[T]) (disallowed []string, run bool, err error)) *TimeResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NotInFn(field.AdaptRuleArgs2[T, []string]("NotInFn", fn)))
 	return ir
 }
 
@@ -1264,8 +1284,8 @@ func (r *TimeResolvable[T]) Prohibited() *TimeResolvable[T] {
 }
 
 // ProhibitedFn runs Prohibited only when the callback returns true.
-func (r *TimeResolvable[T]) ProhibitedFn(fn func(ctx *ctxform.Field[T]) bool) *TimeResolvable[T] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Prohibited()))
+func (r *TimeResolvable[T]) ProhibitedFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *TimeResolvable[T] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("ProhibitedFn", fn), rules.Prohibited()))
 	return r
 }
 
@@ -1276,8 +1296,8 @@ func (r *TimeResolvable[T]) Prohibits(other string) *TimeResolvable[T] {
 }
 
 // ProhibitsFn is the dynamic variant of Prohibits; resolves the other field name per request.
-func (r *TimeResolvable[T]) ProhibitsFn(fn func(ctx *ctxform.Field[T]) (other string, run bool)) *TimeResolvable[T] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.ProhibitsFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+func (r *TimeResolvable[T]) ProhibitsFn(fn func(ctx *ctxform.Field[T]) (other string, run bool, err error)) *TimeResolvable[T] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.ProhibitsFn(field.AdaptRuleArgs2[T, string]("ProhibitsFn", fn)))
 	return r
 }
 
@@ -1297,9 +1317,9 @@ func (r *TimeResolvable[T]) Required(on ...bool) *TimeResolvable[T] {
 
 // RequiredFn conditionally marks the field required based on the callback's return value.
 // Drives both the asterisk indicator and the validation rule per request.
-func (r *TimeResolvable[T]) RequiredFn(fn func(ctx *ctxform.Field[T]) bool) *TimeResolvable[T] {
+func (r *TimeResolvable[T]) RequiredFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *TimeResolvable[T] {
 	tools.SetFieldValue(&r.RequiredBool, fn)
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Required()))
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("RequiredFn", fn), rules.Required()))
 	return r
 }
 
@@ -1311,8 +1331,8 @@ func (r *TimeResolvable[T]) Rules(fns ...*rules.Rule) *TimeResolvable[T] {
 }
 
 // RulesFn adds rules computed for each request, run alongside the field's other rules (Required, Rules, ...); it replaces none of them. The dynamic counterpart of Rules(...).
-func (r *TimeResolvable[T]) RulesFn(fn func(ctx *ctxform.Field[T]) []*rules.Rule) *TimeResolvable[T] {
-	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule](fn)))
+func (r *TimeResolvable[T]) RulesFn(fn func(ctx *ctxform.Field[T]) ([]*rules.Rule, error)) *TimeResolvable[T] {
+	r.ValidationRulesArr = append(r.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule]("RulesFn", fn)))
 	return r
 }
 
@@ -1323,8 +1343,8 @@ func (ir *TimeResolvable[T]) Same(other string) *TimeResolvable[T] {
 }
 
 // SameFn is the dynamic variant of Same; resolves the other field name per request.
-func (ir *TimeResolvable[T]) SameFn(fn func(ctx *ctxform.Field[T]) (other string, run bool)) *TimeResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.SameFn(field.AdaptRuleArgs2[T, string, bool](fn)))
+func (ir *TimeResolvable[T]) SameFn(fn func(ctx *ctxform.Field[T]) (other string, run bool, err error)) *TimeResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.SameFn(field.AdaptRuleArgs2[T, string]("SameFn", fn)))
 	return ir
 }
 
@@ -1344,8 +1364,8 @@ func (ir *TimeResolvable[T]) DateAfter(min time.Time) *TimeResolvable[T] {
 }
 
 // DateAfterFn is the dynamic variant of DateAfter; resolves the minimum time per request.
-func (ir *TimeResolvable[T]) DateAfterFn(fn func(ctx *ctxform.Field[T]) (min time.Time, run bool)) *TimeResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeAfterFn(field.AdaptRuleArgs2[T, time.Time, bool](fn)))
+func (ir *TimeResolvable[T]) DateAfterFn(fn func(ctx *ctxform.Field[T]) (min time.Time, run bool, err error)) *TimeResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeAfterFn(field.AdaptRuleArgs2[T, time.Time]("DateAfterFn", fn)))
 	return ir
 }
 
@@ -1356,8 +1376,8 @@ func (ir *TimeResolvable[T]) DateAfterOrEqual(min time.Time) *TimeResolvable[T] 
 }
 
 // DateAfterOrEqualFn is the dynamic variant of DateAfterOrEqual; resolves the minimum time per request.
-func (ir *TimeResolvable[T]) DateAfterOrEqualFn(fn func(ctx *ctxform.Field[T]) (min time.Time, run bool)) *TimeResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeAfterOrEqualFn(field.AdaptRuleArgs2[T, time.Time, bool](fn)))
+func (ir *TimeResolvable[T]) DateAfterOrEqualFn(fn func(ctx *ctxform.Field[T]) (min time.Time, run bool, err error)) *TimeResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeAfterOrEqualFn(field.AdaptRuleArgs2[T, time.Time]("DateAfterOrEqualFn", fn)))
 	return ir
 }
 
@@ -1368,8 +1388,8 @@ func (ir *TimeResolvable[T]) DateBefore(max time.Time) *TimeResolvable[T] {
 }
 
 // DateBeforeFn is the dynamic variant of DateBefore; resolves the maximum time per request.
-func (ir *TimeResolvable[T]) DateBeforeFn(fn func(ctx *ctxform.Field[T]) (max time.Time, run bool)) *TimeResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeBeforeFn(field.AdaptRuleArgs2[T, time.Time, bool](fn)))
+func (ir *TimeResolvable[T]) DateBeforeFn(fn func(ctx *ctxform.Field[T]) (max time.Time, run bool, err error)) *TimeResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeBeforeFn(field.AdaptRuleArgs2[T, time.Time]("DateBeforeFn", fn)))
 	return ir
 }
 
@@ -1380,8 +1400,8 @@ func (ir *TimeResolvable[T]) DateBeforeOrEqual(max time.Time) *TimeResolvable[T]
 }
 
 // DateBeforeOrEqualFn is the dynamic variant of DateBeforeOrEqual; resolves the maximum time per request.
-func (ir *TimeResolvable[T]) DateBeforeOrEqualFn(fn func(ctx *ctxform.Field[T]) (max time.Time, run bool)) *TimeResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeBeforeOrEqualFn(field.AdaptRuleArgs2[T, time.Time, bool](fn)))
+func (ir *TimeResolvable[T]) DateBeforeOrEqualFn(fn func(ctx *ctxform.Field[T]) (max time.Time, run bool, err error)) *TimeResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeBeforeOrEqualFn(field.AdaptRuleArgs2[T, time.Time]("DateBeforeOrEqualFn", fn)))
 	return ir
 }
 
@@ -1392,8 +1412,8 @@ func (ir *TimeResolvable[T]) DateEquals(exact time.Time) *TimeResolvable[T] {
 }
 
 // DateEqualsFn is the dynamic variant of DateEquals; resolves the exact time per request.
-func (ir *TimeResolvable[T]) DateEqualsFn(fn func(ctx *ctxform.Field[T]) (exact time.Time, run bool)) *TimeResolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeEqualsFn(field.AdaptRuleArgs2[T, time.Time, bool](fn)))
+func (ir *TimeResolvable[T]) DateEqualsFn(fn func(ctx *ctxform.Field[T]) (exact time.Time, run bool, err error)) *TimeResolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.TimeEqualsFn(field.AdaptRuleArgs2[T, time.Time]("DateEqualsFn", fn)))
 	return ir
 }
 

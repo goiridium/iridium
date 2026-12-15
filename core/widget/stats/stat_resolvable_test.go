@@ -23,9 +23,9 @@ func TestStatResolvable_Title_Static(t *testing.T) {
 
 func TestStatResolvable_TitleFn(t *testing.T) {
 	called := false
-	s := NewStat("test").TitleFn(func(_ *ctxwidget.Widget) string {
+	s := NewStat("test").TitleFn(func(_ *ctxwidget.Widget) (string, error) {
 		called = true
-		return "Dynamic Title"
+		return "Dynamic Title", nil
 	})
 	got := s.TitleStr.Get(nilCtx)
 	if got != "Dynamic Title" {
@@ -44,8 +44,8 @@ func TestStatResolvable_Description_Static(t *testing.T) {
 }
 
 func TestStatResolvable_DescriptionFn(t *testing.T) {
-	s := NewStat("test").DescriptionFn(func(_ *ctxwidget.Widget) string {
-		return "computed"
+	s := NewStat("test").DescriptionFn(func(_ *ctxwidget.Widget) (string, error) {
+		return "computed", nil
 	})
 	if got := s.DescriptionStr.Get(nilCtx); got != "computed" {
 		t.Errorf("expected %q, got %q", "computed", got)
@@ -62,8 +62,8 @@ func TestStatResolvable_Icon_Static(t *testing.T) {
 
 func TestStatResolvable_IconFn(t *testing.T) {
 	ico := &icon.Icon{}
-	s := NewStat("test").IconFn(func(_ *ctxwidget.Widget) *icon.Icon {
-		return ico
+	s := NewStat("test").IconFn(func(_ *ctxwidget.Widget) (*icon.Icon, error) {
+		return ico, nil
 	})
 	if got := s.IconObj.Get(nilCtx); got != ico {
 		t.Errorf("expected icon pointer %p, got %p", ico, got)

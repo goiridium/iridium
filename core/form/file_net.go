@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/callbackerr"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files/util"
@@ -12,12 +13,14 @@ import (
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/logger"
 	coreNet "github.com/goiridium/iridium/core/net"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/network/helpers"
 )
 
 func RunFileUploadCallback[T core.Model](v *FormResolvable[T]) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		r = callbackerr.Request(r)
 		// Properly mark the method - delete requested required to be marked POST to retain form content across network.
 		if r.Method == http.MethodPost && r.URL.Query().Get("_method") == http.MethodDelete {
 			r.Method = http.MethodDelete
@@ -63,6 +66,7 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased, 
 	// binding has been authenticated. This keeps dynamic callbacks from
 	// observing unauthenticated upload requests.
 	if err := v.loadRequestRecord(ctx, w, r); err != nil {
+		report.Failed(r, "file field's record lookup", err)
 		http.Error(w, i18n.T(r.Context(), coreNet.ErrorTranslationKey(err)), coreNet.ErrorStatus(err))
 		return
 	}
@@ -91,6 +95,12 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased, 
 		concreteFieldName = uploadFieldName
 	}
 	resolvedFields := lifecycleManager.resolveFormReadOnly()
+	// A callback that failed while the form resolved (a field's HiddenFn,
+	// say) left a zero value: nothing is decided from it.
+	if err := callbackerr.Err(r.Context()); err != nil {
+		failFormCallback(r, w, "file field resolve", err)
+		return
+	}
 	resolvedUploader, exists := resolvedFields.FieldsMap[concreteFieldName]
 	concreteFileUploader, isUploader := resolvedUploader.(*fields.FileUploadConcrete)
 	if !exists || !isUploader || concreteFileUploader == nil {
@@ -115,6 +125,10 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased, 
 			return
 		}
 		uuid, err := lifecycleManager.RunFileUploadLifecycle(concreteFileUploader, data.Files)
+		if failed := callbackerr.Err(r.Context()); failed != nil {
+			failFormCallback(r, w, "file upload", failed)
+			return
+		}
 		if err != nil {
 			// A limit's refusal says why; the uploader shows the body.
 			var refused *fields.UploadRefusedError
@@ -146,7 +160,7 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased, 
 			i18n.Error(r.Context(), w, "errors.file_id_missing", http.StatusBadRequest)
 			return
 		}
-		if !fileReferenceInStorage(concreteFileUploader, fileUID, targetedPath) {
+		if !fileReferenceInStorage(r.Context(), concreteFileUploader, fileUID, targetedPath) {
 			i18n.Error(r.Context(), w, "errors.file_path_invalid", http.StatusBadRequest)
 			return
 		}
@@ -165,7 +179,7 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased, 
 			w.Header().Set("Cache-Control", "private, no-store")
 		}
 		if err := lifecycleManager.RunFileLoadLifecycle(concreteFileUploader, fileUID, targetedPath); err != nil {
-			logger.Error("file load failed: " + err.Error())
+			report.Errorf(r, "file load failed: %w", err)
 			http.Error(w, i18n.T(ctx.Typed, "errors.internal"), http.StatusInternalServerError)
 			return
 		}
@@ -184,7 +198,7 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased, 
 			i18n.Error(r.Context(), w, "errors.file_id_missing", http.StatusBadRequest)
 			return
 		}
-		belongs := fileReferenceBelongsToFieldForOwner(concreteFileUploader, fileUID, targetedPath, restoredState.Identity().DraftID)
+		belongs := fileReferenceBelongsToField(r.Context(), concreteFileUploader, fileUID, targetedPath, restoredState.Identity().DraftID)
 		owned := fileReferenceOwnedByRecord(ctx, concreteFileUploader.GetFormName(), fileUID)
 		// The record's own file that has left storage: nothing is deleted,
 		// and the save clears the reference.
@@ -192,7 +206,7 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased, 
 			w.WriteHeader(http.StatusOK)
 			return
 		}
-		if !belongs || (fileReferenceInStorage(concreteFileUploader, fileUID, targetedPath) && !owned) {
+		if !belongs || (fileReferenceInStorage(r.Context(), concreteFileUploader, fileUID, targetedPath) && !owned) {
 			i18n.Error(r.Context(), w, "errors.file_path_invalid", http.StatusBadRequest)
 			return
 		}
@@ -200,7 +214,7 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased, 
 		// once a save stores the record without it, so leaving the form (or
 		// a save that fails) keeps the file the record still references. A
 		// field that isn't deletable keeps it.
-		if fileReferenceInStorage(concreteFileUploader, fileUID, targetedPath) {
+		if fileReferenceInStorage(r.Context(), concreteFileUploader, fileUID, targetedPath) {
 			if !concreteFileUploader.DeletableBool {
 				http.Error(w, i18n.T(ctx.Typed, "errors.forbidden"), http.StatusBadRequest)
 				return
@@ -209,15 +223,8 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased, 
 			return
 		}
 		// A pending upload of this draft is removed at once.
-		scopedUploader, scoped := concreteFileUploader.Driver.(interface {
-			RevertForOwner(string, string, string) error
-		})
-		if !scoped {
-			http.Error(w, i18n.T(ctx.Typed, "errors.internal"), http.StatusInternalServerError)
-			return
-		}
-		if err := scopedUploader.RevertForOwner(fileUID, targetedPath, restoredState.Identity().DraftID); err != nil {
-			logger.Error("file revert failed: " + err.Error())
+		if err := concreteFileUploader.Driver.Revert(r.Context(), fileUID, targetedPath, restoredState.Identity().DraftID); err != nil {
+			report.Errorf(r, "file revert failed: %w", err)
 			http.Error(w, i18n.T(ctx.Typed, "errors.internal"), http.StatusInternalServerError)
 			return
 		}

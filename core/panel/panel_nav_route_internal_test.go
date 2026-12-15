@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/routes"
 )
 
@@ -17,11 +18,11 @@ import (
 // access to a team kept its values in sidebar refreshes that long. It is
 // trusted for an hour, and an expired one fills nothing.
 func TestNavRouteValuesAreTrustedForAnHour(t *testing.T) {
-	previous := config.Config
+	previous := apptest.Config()
 	cfg := config.New()
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
-	config.Config = cfg
-	t.Cleanup(func() { config.Config = previous })
+	apptest.SetConfig(cfg)
+	t.Cleanup(func() { apptest.SetConfig(previous) })
 
 	if navRouteLifetime > time.Hour {
 		t.Errorf("route values are trusted for %v", navRouteLifetime)
@@ -30,7 +31,7 @@ func TestNavRouteValuesAreTrustedForAnHour(t *testing.T) {
 	a := &Panel{path: "/admin"}
 	sign := func(expires time.Time) string {
 		data, _ := json.Marshal(navRouteClaims{Panel: "/admin", Values: map[string]string{"team": "5"}, Expires: expires.Unix()})
-		signature, ok := signNavRoute(data)
+		signature, ok := signNavRoute(config.From(nil), data)
 		if !ok {
 			t.Fatal("no signing key")
 		}

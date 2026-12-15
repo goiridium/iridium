@@ -9,58 +9,59 @@ import (
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/page/pages"
+	"gorm.io/gorm"
 )
 
-func NewCityResource() CityResource {
+func NewCityResource(db *gorm.DB) CityResource {
 	return Resource("City").
 		NavIcon(icons.Calendar).
 		NavGroup("Resources").
 		Pages(
-			NewListPage(),
-			NewViewPage(),
-			NewCreatePage(),
-			NewEditPage(),
+			NewListPage(db),
+			NewViewPage(db),
+			NewCreatePage(db),
+			NewEditPage(db),
 		)
 }
 
-func GetCityTable() *CityTable {
-	return Table(gormdriver.New[City]()).
+func GetCityTable(db *gorm.DB) *CityTable {
+	return Table(gormdriver.New[City](db)).
 		Columns(
 			TextColumn("Name").Sortable(),
 		)
 }
 
-func GetCityForm() *CityForm {
-	return Form(gormdriver.New[City]()).
+func GetCityForm(db *gorm.DB) *CityForm {
+	return Form(gormdriver.New[City](db)).
 		Schema(
 			FormInput("Name").Required(),
 		)
 }
 
-func NewListPage() pages.IPanelPage {
-	return pages.NewPanelTablePage("", "", GetCityTable()).
+func NewListPage(db *gorm.DB) pages.IPanelPage {
+	return pages.NewPanelTablePage("", "", GetCityTable(db)).
 		Title("Cities").
 		Description("List of cities")
 }
-func NewViewPage() pages.IPanelPage {
-	return pages.NewPanelFormRecordPage("view", "{id}/view", GetCityForm().Disabled()).
+func NewViewPage(db *gorm.DB) pages.IPanelPage {
+	return pages.NewPanelFormRecordPage("view", "{id}/view", GetCityForm(db).Disabled()).
 		Operation(enum.FormOperationView.String()).
-		TitleFn(func(ctx *ctxpanel.PanelPageRecord[City]) string {
-			return "Viewing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " City"
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[City]) (string, error) {
+			return "Viewing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " City", nil
 		}).
 		Description("Viewing a city")
 }
 
-func NewCreatePage() pages.IPanelPage {
-	return pages.NewPanelFormPage("create", "create", GetCityForm()).
+func NewCreatePage(db *gorm.DB) pages.IPanelPage {
+	return pages.NewPanelFormPage("create", "create", GetCityForm(db)).
 		Title("Create City").
 		Description("Create a new city")
 }
 
-func NewEditPage() pages.IPanelPage {
-	return pages.NewPanelFormRecordPage[City]("edit", "{id}/edit", GetCityForm()).
-		TitleFn(func(ctx *ctxpanel.PanelPageRecord[City]) string {
-			return "Editing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " City"
+func NewEditPage(db *gorm.DB) pages.IPanelPage {
+	return pages.NewPanelFormRecordPage[City]("edit", "{id}/edit", GetCityForm(db)).
+		TitleFn(func(ctx *ctxpanel.PanelPageRecord[City]) (string, error) {
+			return "Editing #" + strconv.FormatUint(uint64(ctx.Model.ID), 10) + " City", nil
 		}).
 		Description("Editing a city")
 }

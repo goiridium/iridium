@@ -5,7 +5,6 @@ import (
 
 	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/globals"
-	"github.com/goiridium/iridium/i18n"
 )
 
 func parseDateTime(ctx ctxrules.ICtxRule, value string) (time.Time, error) {
@@ -79,7 +78,7 @@ func DateTime() *Rule {
 					continue
 				}
 				if _, err := parseDateTime(ctx, s); err != nil {
-					return NewValidationError(i18n.T(ctx, "validation.datetime"))
+					return NewValidationError(Message(ctx, "validation.datetime"))
 				}
 			}
 			return nil
@@ -99,7 +98,7 @@ func Date() *Rule {
 					continue
 				}
 				if _, err := time.Parse("2006-01-02", s); err != nil {
-					return NewValidationError(i18n.T(ctx, "validation.date"))
+					return NewValidationError(Message(ctx, "validation.date"))
 				}
 			}
 			return nil
@@ -121,7 +120,7 @@ func Time() *Rule {
 					continue
 				}
 				if !isTimeOfDay(ctx, s) {
-					return NewValidationError(i18n.T(ctx, "validation.time"))
+					return NewValidationError(Message(ctx, "validation.time"))
 				}
 			}
 			return nil
@@ -159,7 +158,7 @@ func TimeAfter(min time.Time) *Rule {
 					continue
 				}
 				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return value.After(fieldBound(ctx, min)) }) {
-					return NewValidationError(i18n.T(ctx, "validation.after", displayDateTime(ctx, min)))
+					return NewValidationError(Message(ctx, "validation.after", displayDateTime(ctx, min)))
 				}
 			}
 			return nil
@@ -190,7 +189,7 @@ func TimeAfterOrEqual(min time.Time) *Rule {
 					continue
 				}
 				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return !value.Before(fieldBound(ctx, min)) }) {
-					return NewValidationError(i18n.T(ctx, "validation.after_or_equal", displayDateTime(ctx, min)))
+					return NewValidationError(Message(ctx, "validation.after_or_equal", displayDateTime(ctx, min)))
 				}
 			}
 			return nil
@@ -220,7 +219,7 @@ func TimeBefore(max time.Time) *Rule {
 					continue
 				}
 				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return value.Before(fieldBound(ctx, max)) }) {
-					return NewValidationError(i18n.T(ctx, "validation.before", displayDateTime(ctx, max)))
+					return NewValidationError(Message(ctx, "validation.before", displayDateTime(ctx, max)))
 				}
 			}
 			return nil
@@ -251,7 +250,7 @@ func TimeBeforeOrEqual(max time.Time) *Rule {
 					continue
 				}
 				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return !value.After(fieldBound(ctx, max)) }) {
-					return NewValidationError(i18n.T(ctx, "validation.before_or_equal", displayDateTime(ctx, max)))
+					return NewValidationError(Message(ctx, "validation.before_or_equal", displayDateTime(ctx, max)))
 				}
 			}
 			return nil
@@ -282,7 +281,7 @@ func TimeEquals(exact time.Time) *Rule {
 					continue
 				}
 				if !dateTimeMatches(ctx, s, func(value time.Time) bool { return value.Equal(fieldBound(ctx, exact)) }) {
-					return NewValidationError(i18n.T(ctx, "validation.date_equals", displayDateTime(ctx, exact)))
+					return NewValidationError(Message(ctx, "validation.date_equals", displayDateTime(ctx, exact)))
 				}
 			}
 			return nil
@@ -328,10 +327,10 @@ func TimeInDates(allowed []time.Time) *Rule {
 				}
 				parsed, err := parseDateTime(ctx, s)
 				if err != nil {
-					return NewValidationError(i18n.T(ctx, "validation.datetime"))
+					return NewValidationError(Message(ctx, "validation.datetime"))
 				}
 				if _, ok := allowedDates[parsed.Format("2006-01-02")]; !ok {
-					return NewValidationError(i18n.T(ctx, "validation.in", summarizeList(allowedLabels)))
+					return NewValidationError(Message(ctx, "validation.in", summarizeList(allowedLabels)))
 				}
 			}
 			return nil
@@ -365,7 +364,7 @@ func HourIncrement(increment uint) *Rule {
 				}
 				t, err := parseDateTime(ctx, s)
 				if err != nil || uint(t.Hour())%increment != 0 {
-					return NewValidationError(i18n.T(ctx, "validation.hour_increment", increment))
+					return NewValidationError(Message(ctx, "validation.hour_increment", increment))
 				}
 			}
 			return nil
@@ -399,7 +398,7 @@ func MinuteIncrement(increment uint) *Rule {
 				}
 				t, err := parseDateTime(ctx, s)
 				if err != nil || uint(t.Minute())%increment != 0 {
-					return NewValidationError(i18n.T(ctx, "validation.minute_increment", increment))
+					return NewValidationError(Message(ctx, "validation.minute_increment", increment))
 				}
 			}
 			return nil

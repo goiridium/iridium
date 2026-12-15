@@ -15,6 +15,9 @@ import (
 // FieldHooks are the callbacks and flags the form lifecycle gives the field
 // context of each field callback.
 type FieldHooks struct {
+	// Path is the field's path in the form ("Items[0].Name"), which names it
+	// in the error of a callback of the field that fails.
+	Path              string
 	SetFn             func(target string, value string) error
 	SetArrFn          func(target string, value []string) error
 	GetFn             func(path string, validate bool) (string, error)
@@ -136,6 +139,7 @@ func Erase[M core.Model](fs *FormSubmit[M]) *Erased {
 				FormatStateBool:          hooks.FormatStateBool,
 				FailFn:                   hooks.FailFn,
 				PendingFailuresFn:        hooks.PendingFailuresFn,
+				fieldExtras:              fieldExtras{path: hooks.Path},
 			}
 		},
 	}

@@ -177,7 +177,7 @@ func TestPersistFnControlsClientPersistence(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			definition := New[struct{}](nil).
 				ID("events").
-				PersistFn(func(_ *ctxdriver.Table) bool { return tt.persist })
+				PersistFn(func(_ *ctxdriver.Table) (bool, error) { return tt.persist, nil })
 
 			if got := usesClientTablePersistence(definition, ctx); got != tt.persist {
 				t.Fatalf("expected client persistence to be %t, got %t", tt.persist, got)

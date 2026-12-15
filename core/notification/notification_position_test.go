@@ -1,20 +1,22 @@
 package notification_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 func withNotificationPosition(t *testing.T, position enum.NotificationPosition) {
 	t.Helper()
-	previous := config.Config
+	previous := apptest.Config()
 	cfg := config.New()
 	cfg.NotificationPosition = position
-	config.Config = cfg
-	t.Cleanup(func() { config.Config = previous })
+	apptest.SetConfig(cfg)
+	t.Cleanup(func() { apptest.SetConfig(previous) })
 }
 
 // Every toast appeared top-right unless it set a position itself; an app
@@ -38,13 +40,13 @@ func TestToastsUseTheConfiguredDefaultPosition(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			withNotificationPosition(t, c.configured)
 			if c.configured == "" {
-				config.Config = nil
+				apptest.SetConfig(nil)
 			}
 			n := early
 			if c.build != nil {
 				n = c.build()
 			}
-			if got := notification.GenerateNotifyCmd(n).Position; got != c.want {
+			if got := notification.GenerateNotifyCmd(context.Background(), n).Position; got != c.want {
 				t.Errorf("toast position = %q, want %q", got, c.want)
 			}
 		})

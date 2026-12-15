@@ -100,7 +100,7 @@ func (d *RepeaterResolvable[T]) Label(label string) *RepeaterResolvable[T] {
 }
 
 // LabelFn is the callback variant of Label.
-func (d *RepeaterResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) string) *RepeaterResolvable[T] {
+func (d *RepeaterResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) (string, error)) *RepeaterResolvable[T] {
 	d.r.LabelFn(label)
 	return d
 }
@@ -118,7 +118,7 @@ func (d *RepeaterResolvable[T]) Hidden(on ...bool) *RepeaterResolvable[T] {
 }
 
 // HiddenFn is the callback variant of Hidden.
-func (d *RepeaterResolvable[T]) HiddenFn(hidden func(ctx *ctxform.Field[T]) bool) *RepeaterResolvable[T] {
+func (d *RepeaterResolvable[T]) HiddenFn(hidden func(ctx *ctxform.Field[T]) (bool, error)) *RepeaterResolvable[T] {
 	d.r.HiddenFn(hidden)
 	return d
 }
@@ -130,7 +130,7 @@ func (d *RepeaterResolvable[T]) Visible(on ...bool) *RepeaterResolvable[T] {
 }
 
 // VisibleFn is the callback variant of Visible.
-func (d *RepeaterResolvable[T]) VisibleFn(visible func(ctx *ctxform.Field[T]) bool) *RepeaterResolvable[T] {
+func (d *RepeaterResolvable[T]) VisibleFn(visible func(ctx *ctxform.Field[T]) (bool, error)) *RepeaterResolvable[T] {
 	d.r.VisibleFn(visible)
 	return d
 }

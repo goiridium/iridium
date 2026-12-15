@@ -2,7 +2,6 @@ package iridium
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -12,22 +11,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/network/sse"
-	"github.com/gorilla/sessions"
 )
 
 func useServeListenerConfig(t *testing.T) *config.IridiumConfig {
 	t.Helper()
-	previousConfig, previousStore, previousBroker := config.Config, auth.Store, sse.GlobalBroker
-	t.Cleanup(func() { config.Config, auth.Store, sse.GlobalBroker = previousConfig, previousStore, previousBroker })
-	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
-
 	cfg := config.New()
 	cfg.ShowStartupBanner = false
 	cfg.EnableInternalLogging = false
-	config.Config = cfg
 	return cfg
 }
 
@@ -96,7 +88,7 @@ func TestServeListenerShutsDownPromptlyWithAnOpenSSEStream(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	served := make(chan error, 1)
-	go func() { served <- ServeListener(ctx, mux, &IridiumApp{Config: cfg}, ln) }()
+	go func() { served <- ServeListener(ctx, mux, &IridiumApp{Config: cfg, broker: broker}, ln) }()
 
 	response, err := http.Get("http://" + ln.Addr().String() + "/sse")
 	if err != nil {

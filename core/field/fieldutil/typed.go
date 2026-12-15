@@ -41,16 +41,22 @@ func FieldStateTypeConverter[T core.Model, Val types.Value](
 	}
 }
 
+// DefaultValueFnTypeConverter turns a DefaultValueFn callback, which returns
+// the field's typed value, into one that returns its state. An error fn
+// returns is the state's.
 func DefaultValueFnTypeConverter[T core.Model, Val types.Value](
-	fn func(ctx *ctxform.Field[T]) Val,
-) func(ctx *ctxform.Field[T]) []string {
-	return func(ctx *ctxform.Field[T]) []string {
-		value := fn(ctx)
+	fn func(ctx *ctxform.Field[T]) (Val, error),
+) func(ctx *ctxform.Field[T]) ([]string, error) {
+	return func(ctx *ctxform.Field[T]) ([]string, error) {
+		value, err := fn(ctx)
+		if err != nil {
+			return nil, err
+		}
 		state, err := ctxform.SerializeState(ctx, value)
 		if err != nil {
 			logger.Assert("DefaultValue: failed to serialize typed state: %v", err)
-			return types.ToStringArr(value)
+			return types.ToStringArr(value), nil
 		}
-		return state
+		return state, nil
 	}
 }

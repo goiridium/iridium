@@ -2,7 +2,6 @@ package form
 
 import (
 	"github.com/a-h/templ"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/action/traits"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/notification"
@@ -30,7 +29,7 @@ type definitionOptions[FS ctxbase.CustomContext] struct {
 	ConfirmationMessageStr             tools.Resolvable[FS, string]
 	SubmitLabelStr                     tools.Resolvable[FS, string]
 	SubmitTooltipStr                   tools.Resolvable[FS, string]
-	SubmitButtonResolverFn             func(ctx FS) templ.Component
+	SubmitButtonResolverFn             func(ctx FS) (templ.Component, error)
 	WarnOnUnsavedChangesBool           bool
 	WarnOnUnsavedChangesConfiguredBool bool
 	actionsDisabled                    bool
@@ -56,11 +55,13 @@ func copyDefinitionOptions[FS ctxbase.CustomContext](o *definitionOptions[FS]) d
 	return copied
 }
 
-func warnOnUnsavedChangesEnabled[FS ctxbase.CustomContext](o *definitionOptions[FS]) bool {
+// warnOnUnsavedChangesEnabled is the form's own setting, or else the
+// WarnOnUnsavedChanges of the app ctx's request belongs to.
+func warnOnUnsavedChangesEnabled[FS ctxbase.CustomContext](ctx FS, o *definitionOptions[FS]) bool {
 	if o.WarnOnUnsavedChangesConfiguredBool {
 		return o.WarnOnUnsavedChangesBool
 	}
-	return config.Config != nil && config.Config.WarnOnUnsavedChanges
+	return ctxbase.ConfigFor(ctx).WarnOnUnsavedChanges
 }
 
 // resolveDefinitionSettings resolves a form's settings for a request.
@@ -77,8 +78,13 @@ func resolveDefinitionSettings[FS ctxbase.CustomContext](ctx FS, o *definitionOp
 		}
 	}
 	var submitButtonComponent templ.Component
-	if o.SubmitButtonResolverFn != nil {
-		submitButtonComponent = o.SubmitButtonResolverFn(ctx)
+	if o.SubmitButtonResolverFn != nil && !tools.CallbackSkipped(ctx) {
+		button, err := o.SubmitButtonResolverFn(ctx)
+		if err != nil {
+			_ = tools.CallbackFailed(ctx, "SubmitButtonFn", err)
+		} else {
+			submitButtonComponent = button
+		}
 	}
 	stateSchemaVersion := o.StateSchemaVersionInt
 	if stateSchemaVersion == 0 {
@@ -101,7 +107,7 @@ func resolveDefinitionSettings[FS ctxbase.CustomContext](ctx FS, o *definitionOp
 		SubmitLabelStr:              o.SubmitLabelStr.Get(ctx),
 		SubmitTooltipStr:            o.SubmitTooltipStr.Get(ctx),
 		SubmitButtonComponent:       submitButtonComponent,
-		WarnOnUnsavedChangesBool:    warnOnUnsavedChangesEnabled(o),
+		WarnOnUnsavedChangesBool:    warnOnUnsavedChangesEnabled(ctx, o),
 		StateSchemaVersion:          stateSchemaVersion,
 		DormantStatePaths:           append([]string(nil), o.DormantStatePathsArr...),
 		ReloadModalParentBool:       o.ReloadModalParentBool.Get(ctx),

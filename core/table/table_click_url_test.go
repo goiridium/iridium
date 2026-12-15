@@ -23,7 +23,7 @@ func TestRowClickURLRefusesAScriptURL(t *testing.T) {
 	}
 	definition := New[tableDriverContextModel](slicedriver.New(&rows, nil)).
 		ID("orders").
-		ClickURLFn(func(ctx *ctxdriver.TableRow[tableDriverContextModel]) string { return ctx.Model.Name })
+		ClickURLFn(func(ctx *ctxdriver.TableRow[tableDriverContextModel]) (string, error) { return ctx.Model.Name, nil })
 
 	instance, err := registry.ResolveConcreteWithRequest[*TableResolvable[tableDriverContextModel], *TableInstance, *ctxdriver.Column](
 		httptest.NewRecorder(),

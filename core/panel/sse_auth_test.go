@@ -2,18 +2,16 @@ package panel
 
 import (
 	"bufio"
-	"bytes"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/routes"
 	"github.com/goiridium/iridium/network/sse"
-	"github.com/gorilla/sessions"
 )
 
 // requireHeader stands in for a panel auth middleware: requests without the
@@ -41,7 +39,7 @@ func openSSE(t *testing.T, srv *httptest.Server, authorized bool, sessionID stri
 	if authorized {
 		req.Header.Set("X-Test-Auth", "ok")
 	}
-	req.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: sessionID})
+	req.AddCookie(&http.Cookie{Name: apptest.Config().AnonCookieName(), Value: sessionID})
 
 	resp, err := srv.Client().Do(req)
 	if err != nil {
@@ -87,30 +85,32 @@ func nextData(data <-chan string) string {
 	}
 }
 
-// newSSETestPanel returns an /admin panel with SSE registered on a fresh
-// broker and a cookie store for resolving the (absent) session user.
-func newSSETestPanel(t *testing.T, authMiddleware ...func(http.Handler) http.Handler) *httptest.Server {
+// newSSETestPanel returns an /admin panel with SSE registered on a broker of
+// its own, which it also returns, under a config whose keys sign the tests'
+// sessions.
+func newSSETestPanel(t *testing.T, authMiddleware ...func(http.Handler) http.Handler) (*httptest.Server, *sse.Broker) {
 	t.Helper()
-	previousStore, previousBroker := auth.Store, sse.GlobalBroker
-	auth.Store = sessions.NewCookieStore(bytes.Repeat([]byte{0x33}, 32), bytes.Repeat([]byte{0x44}, 32))
-	sse.GlobalBroker = nil
-	t.Cleanup(func() { auth.Store, sse.GlobalBroker = previousStore, previousBroker })
+	previousConfig := apptest.Config()
+	apptest.SetConfig(apptest.Keyed(config.New()))
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 
 	p := &Panel{baseMux: http.NewServeMux(), path: "/admin", authMiddleware: authMiddleware}
 	p.registerSSE()
 
 	srv := httptest.NewServer(p.baseMux)
 	t.Cleanup(srv.Close)
-	return srv
+	// Before the server closes, which waits for the streams to end.
+	t.Cleanup(p.SSEBroker.Close)
+	return srv, p.SSEBroker
 }
 
 func TestSSE_BroadcastsRequirePanelAuth(t *testing.T) {
-	srv := newSSETestPanel(t, requireHeader)
+	srv, broker := newSSETestPanel(t, requireHeader)
 
 	anon := openSSE(t, srv, false, "anon-1")
 	authed := openSSE(t, srv, true, "authed-1")
 
-	sse.GlobalBroker.Broadcast("secret-broadcast", nil)
+	broker.Broadcast("secret-broadcast", nil)
 	if got := nextData(authed); !strings.Contains(got, "secret-broadcast") {
 		t.Errorf("authorized client should receive broadcasts, got %q", got)
 	}
@@ -118,17 +118,17 @@ func TestSSE_BroadcastsRequirePanelAuth(t *testing.T) {
 		t.Errorf("anonymous client must not receive broadcasts, got %q", got)
 	}
 
-	sse.GlobalBroker.SendToSession("anon-1", "notify", nil)
+	broker.SendToSession("anon-1", "notify", nil)
 	if got := nextData(anon); !strings.Contains(got, "notify") {
 		t.Errorf("anonymous client should still receive its session events, got %q", got)
 	}
 }
 
 func TestSSE_PanelWithoutAuthMiddlewareBroadcastsToEveryone(t *testing.T) {
-	srv := newSSETestPanel(t)
+	srv, broker := newSSETestPanel(t)
 
 	public := openSSE(t, srv, false, "public-1")
-	sse.GlobalBroker.Broadcast("public-broadcast", nil)
+	broker.Broadcast("public-broadcast", nil)
 	if got := nextData(public); !strings.Contains(got, "public-broadcast") {
 		t.Errorf("public panel clients should receive broadcasts, got %q", got)
 	}

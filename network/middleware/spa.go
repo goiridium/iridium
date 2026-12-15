@@ -3,6 +3,7 @@ package middleware
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/panel"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/network/routes"
 	"github.com/goiridium/iridium/view/root"
@@ -94,6 +96,7 @@ func Spa(next http.Handler) http.Handler {
 			}
 			p, ok := panelValue.(*panel.Panel)
 			if !ok {
+				report.Error(r, fmt.Errorf("Spa: the request's panel is a %T, not a *panel.Panel", panelValue))
 				i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 				return
 			}
@@ -198,6 +201,7 @@ func WrapContent(next http.Handler, w http.ResponseWriter, r *http.Request, p *p
 		rootWithContent := app.AppRoot(p.Resolve(w, r), contentComponent)
 
 		if err := rootWithContent.Render(r.Context(), w); err != nil {
+			report.Errorf(r, "Spa: rendering the panel around the page failed: %w", err)
 			i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
 			return
 		}

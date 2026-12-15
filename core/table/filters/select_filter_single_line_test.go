@@ -22,7 +22,7 @@ func TestSelectFilterSingleLine(t *testing.T) {
 		t.Error("SingleLine() didn't reach the filter")
 	}
 	if !singleLine(filters.NewSelect[FilterModel]("Status").Multiple().
-		SingleLineFn(func(*ctxdriver.Column) bool { return true })) {
+		SingleLineFn(func(*ctxdriver.Column) (bool, error) { return true, nil })) {
 		t.Error("SingleLineFn() didn't reach the filter")
 	}
 }

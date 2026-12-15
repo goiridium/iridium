@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxbase"
@@ -35,7 +34,7 @@ const navRouteLifetime = time.Hour
 
 type navRouteClaims struct {
 	Panel   string            `json:"p"`
-	UserID  uint              `json:"u,omitempty"`
+	UserID  string            `json:"u,omitempty"`
 	Values  map[string]string `json:"v,omitempty"`
 	Expires int64             `json:"e"`
 }
@@ -60,7 +59,7 @@ func (a *Panel) NavRouteToken(r *http.Request) string {
 	if err != nil {
 		return ""
 	}
-	signature, ok := signNavRoute(data)
+	signature, ok := signNavRoute(config.From(r.Context()), data)
 	if !ok {
 		return ""
 	}
@@ -83,7 +82,7 @@ func (a *Panel) withNavRoute(r *http.Request) *http.Request {
 	if err != nil {
 		return r
 	}
-	expected, ok := signNavRoute(data)
+	expected, ok := signNavRoute(config.From(r.Context()), data)
 	if !ok || !hmac.Equal(signature, expected) {
 		return r
 	}
@@ -104,18 +103,15 @@ func (a *Panel) withNavRoute(r *http.Request) *http.Request {
 
 // navRouteUserID is the signed-in user's ID, found as the request context
 // finds it: from the auth middleware, or else from the session.
-func navRouteUserID(r *http.Request) uint {
+func navRouteUserID(r *http.Request) string {
 	if account, ok := r.Context().Value(ctxkeys.User).(user.IUser); ok && account != nil {
 		return account.GetID()
-	}
-	if auth.Store == nil {
-		return 0
 	}
 	ctx := ctxbase.NewContext(r, nil)
 	if account, ok := ctx.User(); ok {
 		return account.GetID()
 	}
-	return 0
+	return ""
 }
 
 // patternValues returns the values of the wildcards in the pattern that
@@ -130,11 +126,12 @@ func patternValues(r *http.Request) map[string]string {
 	return values
 }
 
-func signNavRoute(data []byte) ([]byte, bool) {
-	if config.Config == nil || config.Config.AppKey == "" {
+// signNavRoute signs a navigation token with a key derived from cfg's AppKey.
+func signNavRoute(cfg *config.IridiumConfig, data []byte) ([]byte, bool) {
+	if cfg.AppKey == "" {
 		return nil, false
 	}
-	key, err := base64.StdEncoding.DecodeString(config.Config.AppKey)
+	key, err := base64.StdEncoding.DecodeString(cfg.AppKey)
 	if err != nil {
 		return nil, false
 	}

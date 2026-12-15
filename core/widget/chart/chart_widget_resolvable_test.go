@@ -27,9 +27,9 @@ func TestChartWidgetResolvable_ChartData_Static(t *testing.T) {
 
 func TestChartWidgetResolvable_ChartDataFn(t *testing.T) {
 	called := false
-	w := New[*ctxwidget.Widget]("chart").ChartDataFn(func(_ *ctxwidget.Widget) map[string]any {
+	w := New[*ctxwidget.Widget]("chart").ChartDataFn(func(_ *ctxwidget.Widget) (map[string]any, error) {
 		called = true
-		return map[string]any{"dynamic": true}
+		return map[string]any{"dynamic": true}, nil
 	})
 	got := w.Data.Get(nilCtx)
 	if !called {
@@ -52,8 +52,8 @@ func TestChartWidgetResolvable_ChartType_Static(t *testing.T) {
 }
 
 func TestChartWidgetResolvable_ChartTypeFn(t *testing.T) {
-	w := New[*ctxwidget.Widget]("chart").ChartTypeFn(func(_ *ctxwidget.Widget) string {
-		return "bar"
+	w := New[*ctxwidget.Widget]("chart").ChartTypeFn(func(_ *ctxwidget.Widget) (string, error) {
+		return "bar", nil
 	})
 	if got := w.Type.Get(nilCtx); got != "bar" {
 		t.Errorf("expected type %q, got %q", "bar", got)
@@ -72,8 +72,8 @@ func TestChartWidgetResolvable_Label_Static(t *testing.T) {
 }
 
 func TestChartWidgetResolvable_LabelFn(t *testing.T) {
-	w := New[*ctxwidget.Widget]("chart").LabelFn(func(_ *ctxwidget.Widget) string {
-		return "Dynamic Revenue"
+	w := New[*ctxwidget.Widget]("chart").LabelFn(func(_ *ctxwidget.Widget) (string, error) {
+		return "Dynamic Revenue", nil
 	})
 	if got := w.GetLabel(nilCtx); got != "Dynamic Revenue" {
 		t.Errorf("expected label %q, got %q", "Dynamic Revenue", got)
@@ -81,7 +81,7 @@ func TestChartWidgetResolvable_LabelFn(t *testing.T) {
 }
 
 func TestChartWidgetResolvable_HiddenAndVisible(t *testing.T) {
-	yes := func(*ctxwidget.Widget) bool { return true }
+	yes := func(*ctxwidget.Widget) (bool, error) { return true, nil }
 	for name, test := range map[string]struct {
 		widget *ChartWidgetResolvable[*ctxwidget.Widget]
 		hidden bool

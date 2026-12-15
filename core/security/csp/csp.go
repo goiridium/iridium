@@ -21,7 +21,7 @@ func Nonce(ctx context.Context) string {
 // HTMXNonce returns the request nonce only when the strict CSP build is active.
 // Keeping the decision here lets the regular build retain its existing markup.
 func HTMXNonce(ctx context.Context) string {
-	if config.Config == nil || !config.Config.CSPMode {
+	if !config.From(ctx).CSPMode {
 		return ""
 	}
 	return Nonce(ctx)

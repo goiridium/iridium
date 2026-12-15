@@ -10,12 +10,12 @@ import (
 func notificationActionContextFromRequest[T any](w http.ResponseWriter, r *http.Request, key string) (*ctxnotification.Action[T], error) {
 	base := ctxbase.NewContext(r, w)
 	if token := r.URL.Query().Get("token"); token != "" {
-		claims, err := decodeTemporaryAction(token)
+		claims, err := decodeTemporaryAction(base.Config(), token)
 		if err != nil || claims.Key != key {
 			return nil, ErrNotificationActionInvalid
 		}
 		account, _ := base.User()
-		if claims.UserID != 0 {
+		if claims.UserID != "" {
 			if account == nil || account.GetID() != claims.UserID {
 				return nil, ErrNotificationActionNotFound
 			}
@@ -37,16 +37,16 @@ func notificationActionContextFromRequest[T any](w http.ResponseWriter, r *http.
 	}
 
 	account, _ := base.User()
-	if account == nil || account.GetID() == 0 {
+	if account == nil || account.GetID() == "" {
 		return nil, ErrNotificationActionNotFound
 	}
-	centre := GetPersistedCentre()
+	centre := CentreFrom(r.Context())
 	if centre == nil {
 		return nil, ErrPersistedNotificationsDisabled
 	}
 	notificationID := r.URL.Query().Get("notification")
 	actionID := r.URL.Query().Get("action")
-	record, err := centre.Get(account.GetID(), notificationID)
+	record, err := centre.Get(r.Context(), account.GetID(), notificationID)
 	if err != nil {
 		return nil, err
 	}

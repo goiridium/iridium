@@ -2,6 +2,7 @@ package pages
 
 import (
 	"github.com/goiridium/iridium-icons/icon"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
@@ -15,7 +16,7 @@ type PanelNavGroup struct {
 	RoutePatternStr          string
 	ChildrenArr              []IPanelGroupChild
 	NavigateToFirstChildBool bool
-	accessChecks             []func(ctx *ctxpanel.PanelPage) bool
+	accessChecks             []func(ctx *ctxpanel.PanelPage) (auth.Response, error)
 }
 
 func NewPanelNavGroup(name string) *PanelNavGroup {
@@ -79,19 +80,25 @@ func nestGroupChildUnder(parentSlug string, child IPanelGroupChild) {
 	}
 }
 
-// CanAccess restricts the group, and every page beneath it, to the requests
-// fn allows; the rest get the 403 access-denied error. Checks stack like
+// Authorize restricts the group, and every page beneath it, to the requests
+// fn allows; the rest are answered with the denial, 403 unless it says
+// otherwise (auth.DenyAsNotFound, auth.DenyWithStatus). Checks stack like
 // middleware: each call adds one, and a request must also pass those of a
-// parent group and the page's own CanAccess. The group leaves the sidebar
-// when denied, or shows greyed out with NavShowDenied.
-func (g *PanelNavGroup) CanAccess(fn func(ctx *ctxpanel.PanelPage) bool) *PanelNavGroup {
+// parent group and the page's own. The group leaves the sidebar when
+// denied, or shows greyed out with NavShowDenied unless it is denied as not
+// found.
+// A check that returns an error fails the request: a route it guards is
+// answered with the error, and the sidebar or page that shows the entry
+// fails rather than show it.
+func (g *PanelNavGroup) Authorize(fn func(ctx *ctxpanel.PanelPage) (auth.Response, error)) *PanelNavGroup {
+	fn = authorizeCheck(fn)
 	g.AddAccessCheck(fn)
 	g.accessChecks = append(g.accessChecks, fn)
 	return g
 }
 
 // NavShowDenied shows the group greyed out and not clickable in the
-// sidebar when its CanAccess refuses the request, where it would be left out.
+// sidebar when its Authorize refuses the request, where it would be left out.
 func (g *PanelNavGroup) NavShowDenied(on ...bool) *PanelNavGroup {
 	g.ShowDeniedNavigationBool = len(on) == 0 || on[0]
 	return g
@@ -164,38 +171,38 @@ func (g *PanelNavGroup) NavHidden(on ...bool) *PanelNavGroup {
 // NavLabelFn is a callback alias for NavLabel. It is evaluated
 // each time the navigation bar is (re)built for a request, e.g. on a full page
 // load or an explicit navigation refresh swap.
-func (g *PanelNavGroup) NavLabelFn(fn func(ctx *ctxpanel.PanelPage) string) *PanelNavGroup {
+func (g *PanelNavGroup) NavLabelFn(fn func(ctx *ctxpanel.PanelPage) (string, error)) *PanelNavGroup {
 	tools.SetFieldValue(&g.NavigationLabelStr, fn)
 	return g
 }
 
 // NavTooltipFn is a callback alias for NavTooltip.
-func (g *PanelNavGroup) NavTooltipFn(fn func(ctx *ctxpanel.PanelPage) string) *PanelNavGroup {
+func (g *PanelNavGroup) NavTooltipFn(fn func(ctx *ctxpanel.PanelPage) (string, error)) *PanelNavGroup {
 	tools.SetFieldValue(&g.NavigationTooltipStr, fn)
 	return g
 }
 
 // NavGroupFn is a callback alias for NavGroup.
-func (g *PanelNavGroup) NavGroupFn(fn func(ctx *ctxpanel.PanelPage) string) *PanelNavGroup {
+func (g *PanelNavGroup) NavGroupFn(fn func(ctx *ctxpanel.PanelPage) (string, error)) *PanelNavGroup {
 	tools.SetFieldValue(&g.NavigationGroupStr, fn)
 	return g
 }
 
 // NavIconFn is a callback alias for NavIcon.
-func (g *PanelNavGroup) NavIconFn(fn func(ctx *ctxpanel.PanelPage) *icon.Icon) *PanelNavGroup {
+func (g *PanelNavGroup) NavIconFn(fn func(ctx *ctxpanel.PanelPage) (*icon.Icon, error)) *PanelNavGroup {
 	tools.SetFieldValue(&g.NavigationIconObj, fn)
 	return g
 }
 
 // NavOrderFn is a callback alias for NavOrder.
-func (g *PanelNavGroup) NavOrderFn(fn func(ctx *ctxpanel.PanelPage) int) *PanelNavGroup {
+func (g *PanelNavGroup) NavOrderFn(fn func(ctx *ctxpanel.PanelPage) (int, error)) *PanelNavGroup {
 	tools.SetFieldValue(&g.NavigationOrderInt, fn)
 	return g
 }
 
 // NavHiddenFn is a callback alias for NavHidden.
-func (g *PanelNavGroup) NavHiddenFn(fn func(ctx *ctxpanel.PanelPage) bool) *PanelNavGroup {
-	tools.SetFieldValue(&g.NavigationVisibleBool, func(ctx *ctxpanel.PanelPage) bool { return !fn(ctx) })
+func (g *PanelNavGroup) NavHiddenFn(fn func(ctx *ctxpanel.PanelPage) (bool, error)) *PanelNavGroup {
+	tools.SetFieldValue(&g.NavigationVisibleBool, tools.NotFn(fn))
 	return g
 }
 
@@ -206,7 +213,7 @@ func (g *PanelNavGroup) NavVisible(on ...bool) *PanelNavGroup {
 }
 
 // NavVisibleFn is a callback alias for NavVisible, evaluated per request.
-func (g *PanelNavGroup) NavVisibleFn(fn func(ctx *ctxpanel.PanelPage) bool) *PanelNavGroup {
+func (g *PanelNavGroup) NavVisibleFn(fn func(ctx *ctxpanel.PanelPage) (bool, error)) *PanelNavGroup {
 	tools.SetFieldValue(&g.NavigationVisibleBool, fn)
 	return g
 }

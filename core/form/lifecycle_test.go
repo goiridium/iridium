@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/goiridium/iridium/bootstrap/batch"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	driver2 "github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
@@ -20,7 +19,9 @@ import (
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/rules"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 type TestForm struct {
@@ -37,10 +38,10 @@ func (t TestForm) GetID() uint { return t.Id }
 func withoutInternalAsserts(t *testing.T) {
 	t.Helper()
 
-	enableInternalAsserts := config.Config.EnableInternalAsserts
-	config.Config.EnableInternalAsserts = false
+	enableInternalAsserts := logger.Asserts()
+	logger.SetAsserts(false)
 	t.Cleanup(func() {
-		config.Config.EnableInternalAsserts = enableInternalAsserts
+		logger.SetAsserts(enableInternalAsserts)
 	})
 }
 
@@ -212,8 +213,8 @@ func TestRunLoad(t *testing.T) {
 			f := GetNewTestForm(driver).
 				Schema(
 					fields.NewInput[TestForm]("name").
-						DefaultValueFn(func(ctx *ctxform.Field[TestForm]) string {
-							return "night owl"
+						DefaultValueFn(func(ctx *ctxform.Field[TestForm]) (string, error) {
+							return "night owl", nil
 						}).
 						MutateStateBeforeFill(func(state string, ctx *ctxform.Field[TestForm]) (string, error) {
 							return strings.ReplaceAll(state, " ", "-"), nil
@@ -516,8 +517,8 @@ func TestTimeFieldTimezone(t *testing.T) {
 				fields.NewTime[TestForm]("StartTime").
 					ShowTime().
 					HideCalendar().
-					LocationFn(func(ctx *ctxform.Field[TestForm]) *time.Location {
-						return losAngeles
+					LocationFn(func(ctx *ctxform.Field[TestForm]) (*time.Location, error) {
+						return losAngeles, nil
 					}),
 				fields.NewInput[TestForm]("Name").
 					Live().
@@ -574,9 +575,9 @@ func TestTimeFieldTimezone(t *testing.T) {
 	})
 
 	t.Run("load converts model state for display and action preserves the instant", func(t *testing.T) {
-		originalLocation := config.Config.TimeZone
-		config.Config.TimeZone = time.UTC
-		t.Cleanup(func() { config.Config.TimeZone = originalLocation })
+		originalLocation := apptest.Config().TimeZone
+		apptest.Config().TimeZone = time.UTC
+		t.Cleanup(func() { apptest.Config().TimeZone = originalLocation })
 
 		var captured time.Time
 		var capturedFormValue string
@@ -626,9 +627,9 @@ func TestTimeFieldTimezone(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		originalLocation := config.Config.TimeZone
-		config.Config.TimeZone = time.UTC
-		t.Cleanup(func() { config.Config.TimeZone = originalLocation })
+		originalLocation := apptest.Config().TimeZone
+		apptest.Config().TimeZone = time.UTC
+		t.Cleanup(func() { apptest.Config().TimeZone = originalLocation })
 
 		instant := time.Date(2026, time.June, 29, 16, 0, 0, 0, time.UTC)
 		var stateSeenByHook string
@@ -718,9 +719,9 @@ func TestTimeFieldTimezone(t *testing.T) {
 	// picker's zone so these hold on any machine.
 	pinServerZone := func(t *testing.T, location *time.Location) {
 		t.Helper()
-		originalLocation := config.Config.TimeZone
-		config.Config.TimeZone = location
-		t.Cleanup(func() { config.Config.TimeZone = originalLocation })
+		originalLocation := apptest.Config().TimeZone
+		apptest.Config().TimeZone = location
+		t.Cleanup(func() { apptest.Config().TimeZone = originalLocation })
 	}
 
 	t.Run("datetime defaults render in the resolved picker location", func(t *testing.T) {
@@ -729,8 +730,8 @@ func TestTimeFieldTimezone(t *testing.T) {
 		f := GetNewTestForm(driver).
 			Schema(
 				fields.NewTime[TestForm]("StartTime").ShowTime().
-					LocationFn(func(ctx *ctxform.Field[TestForm]) *time.Location {
-						return toronto
+					LocationFn(func(ctx *ctxform.Field[TestForm]) (*time.Location, error) {
+						return toronto, nil
 					}).
 					DefaultValue(defaultTime),
 			).
@@ -758,8 +759,8 @@ func TestTimeFieldTimezone(t *testing.T) {
 			Schema(
 				fields.NewTime[TestForm]("StartTime").ShowTime().
 					Timezone("America/Toronto").
-					DefaultValueFn(func(ctx *ctxform.Field[TestForm]) time.Time {
-						return defaultTime
+					DefaultValueFn(func(ctx *ctxform.Field[TestForm]) (time.Time, error) {
+						return defaultTime, nil
 					}),
 			).
 			Action(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil })
@@ -2420,7 +2421,7 @@ func TestDisabledLayoutPropagation(t *testing.T) {
 		f := GetNewTestForm(driver).
 			Schema(
 				layout.NewGrid[TestForm]("outer").
-					DisabledFn(func(ctx *ctxform.Field[TestForm]) bool { return true }).
+					DisabledFn(func(ctx *ctxform.Field[TestForm]) (bool, error) { return true, nil }).
 					Schema(
 						fields.NewInput[TestForm]("name"),
 					),

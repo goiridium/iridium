@@ -835,10 +835,12 @@ func TestTimeFilter(t *testing.T) {
 			return parsed
 		}
 		resolvable := filters.NewTime[FilterModel]("date").
-			MinDateFn(func(ctx *ctxdriver.Column) *time.Time { d := day(ctx).AddDate(0, 0, -7); return &d }).
-			MaxDateFn(func(ctx *ctxdriver.Column) *time.Time { d := day(ctx); return &d }).
-			WhitelistDatesFn(func(ctx *ctxdriver.Column) []time.Time { return []time.Time{day(ctx).AddDate(0, 0, -1), day(ctx)} }).
-			DefaultValueFn(func(ctx *ctxdriver.Column) string { return day(ctx).Format("2006-01-02") })
+			MinDateFn(func(ctx *ctxdriver.Column) (*time.Time, error) { d := day(ctx).AddDate(0, 0, -7); return &d, nil }).
+			MaxDateFn(func(ctx *ctxdriver.Column) (*time.Time, error) { d := day(ctx); return &d, nil }).
+			WhitelistDatesFn(func(ctx *ctxdriver.Column) ([]time.Time, error) {
+				return []time.Time{day(ctx).AddDate(0, 0, -1), day(ctx)}, nil
+			}).
+			DefaultValueFn(func(ctx *ctxdriver.Column) (string, error) { return day(ctx).Format("2006-01-02"), nil })
 		resolve := func(d string) *filters.TimeFilterConcrete[FilterModel] {
 			ctx := ctxdriver.NewColumnContext(httptest.NewRequest("GET", "/?day="+d, nil), httptest.NewRecorder(), request.TableRequest{})
 			return resolvable.Resolve(ctx).(*filters.TimeFilterConcrete[FilterModel])
@@ -896,7 +898,7 @@ func TestTimeFilter(t *testing.T) {
 	t.Run("a static bound replaces an earlier callback", func(t *testing.T) {
 		bound := time.Date(2026, 7, 9, 0, 0, 0, 0, time.UTC)
 		resolvable := filters.NewTime[FilterModel]("date").
-			MaxDateFn(func(*ctxdriver.Column) *time.Time { return nil }).
+			MaxDateFn(func(*ctxdriver.Column) (*time.Time, error) { return nil, nil }).
 			MaxDate(bound)
 		ctx := ctxdriver.NewColumnContext(httptest.NewRequest("GET", "/", nil), httptest.NewRecorder(), request.TableRequest{})
 		concrete := resolvable.Resolve(ctx).(*filters.TimeFilterConcrete[FilterModel])

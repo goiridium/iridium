@@ -111,9 +111,11 @@ func (f *FEIDable) SetFEID(feID string) {
 }
 
 // SetFEIDFn sets a resolver that computes the front-end id per request from the
-// bare context. Returning "" falls through to the rest of the precedence chain.
-func (f *FEIDable) SetFEIDFn(fn func(ctx *ctxbase.Context) string) {
-	f.FEID = tools.Resolvable[*ctxbase.Context, string]{Resolver: fn}
+// bare context. Returning "" falls through to the rest of the precedence chain;
+// an error fails the request (see callbackerr). Forms' and tables' IDFn pass
+// their callback on to it.
+func (f *FEIDable) SetFEIDFn(fn func(ctx *ctxbase.Context) (string, error)) {
+	tools.SetFieldCallback(&f.FEID, "IDFn", fn)
 }
 
 // SetFEIDPrefix records the shared grouping prefix and seeds a static fallback
@@ -157,7 +159,7 @@ func (f *FEIDable) ResolveFEID(ctx *ctxbase.Context) string {
 			}
 		}
 		if !f.FEID.IsStatic && f.FEID.Resolver != nil {
-			if s := SanitizeFEID(f.FEID.Resolver(ctx)); s != "" {
+			if s := SanitizeFEID(f.FEID.Get(ctx)); s != "" {
 				return s
 			}
 		}

@@ -25,17 +25,17 @@ type badgeStatusModel struct {
 // effect if the cell resolvable is resolved for every row.
 func statusBadgeColumn(prefix *icon.Icon) *columns.BadgeColumnResolvable[badgeStatusModel] {
 	return columns.NewBadge[badgeStatusModel]("Status").
-		CustomColorFn(func(ctx *ctxdriver.TableCell[badgeStatusModel]) string {
+		CustomColorFn(func(ctx *ctxdriver.TableCell[badgeStatusModel]) (string, error) {
 			if ctx.Model.Status == "cancelled" {
-				return "#1e3a8a"
+				return "#1e3a8a", nil
 			}
-			return ""
+			return "", nil
 		}).
-		VariantFn(func(ctx *ctxdriver.TableCell[badgeStatusModel]) config.BadgeVariant {
+		VariantFn(func(ctx *ctxdriver.TableCell[badgeStatusModel]) (config.BadgeVariant, error) {
 			if ctx.Model.Status == "cancelled" {
-				return config.BadgeDestructive
+				return config.BadgeDestructive, nil
 			}
-			return config.BadgeSecondary
+			return config.BadgeSecondary, nil
 		}).
 		PrefixIcon(prefix)
 }

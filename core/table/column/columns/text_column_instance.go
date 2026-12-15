@@ -61,9 +61,9 @@ func displayValue(value string, numeric bool, f TextFormat, ctx stdcontext.Conte
 	}
 	switch {
 	case f.DateLayout != "" && f.DateOnlyBool:
-		value = format.Date(value, f.DateLayout, config.Config.GetLocation())
+		value = format.Date(value, f.DateLayout, config.From(ctx).GetLocation())
 	case f.DateLayout != "":
-		value = format.Time(value, f.DateLayout, config.Config.GetLocation())
+		value = format.Time(value, f.DateLayout, config.From(ctx).GetLocation())
 	case f.CurrencyStr != "":
 		value = format.Money(value, f.CurrencyStr, i18n.Locale(ctx))
 	case numeric:

@@ -8,7 +8,7 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 func TestSelectSearchValueReadsQueryAndFormSearches(t *testing.T) {
@@ -66,10 +66,10 @@ func TestSelectSearchValueReadsQueryAndFormSearches(t *testing.T) {
 // stops reading at the form size limit and refuses the search.
 func TestSelectSearchValueStopsReadingAtTheFormSizeLimit(t *testing.T) {
 	const limit = 64 << 10
-	oldMax, oldMemory := config.Config.MaxMultiPartFormSizeBytes, config.Config.MultiPartFormSizeBytes
-	config.Config.MaxMultiPartFormSizeBytes, config.Config.MultiPartFormSizeBytes = limit, 8<<10
+	oldMax, oldMemory := apptest.Config().MaxMultiPartFormSizeBytes, apptest.Config().MultiPartFormSizeBytes
+	apptest.Config().MaxMultiPartFormSizeBytes, apptest.Config().MultiPartFormSizeBytes = limit, 8<<10
 	t.Cleanup(func() {
-		config.Config.MaxMultiPartFormSizeBytes, config.Config.MultiPartFormSizeBytes = oldMax, oldMemory
+		apptest.Config().MaxMultiPartFormSizeBytes, apptest.Config().MultiPartFormSizeBytes = oldMax, oldMemory
 	})
 
 	var body bytes.Buffer

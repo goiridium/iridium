@@ -5,17 +5,16 @@ import (
 	"sync"
 
 	"github.com/goiridium/iridium-icons/icon"
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/action/traits"
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
-	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/widget"
-	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -114,12 +113,13 @@ type PanelNavElement struct {
 	NavigationIconObj     tools.Resolvable[*ctxpanel.PanelPage, *icon.Icon]
 	NavigationTooltipStr  tools.Resolvable[*ctxpanel.PanelPage, string]
 	NavigationChildren    []IPanelNavElement
-	// NavigationAccessBool resolves whether the current user may access this
-	// element. When it resolves false the element is locked: it leaves the
-	// sidebar and the page tabs, or shows greyed out and not clickable when
-	// ShowDeniedNavigationBool or the panel's NavShowDenied says so.
-	// It is wired automatically by CanAccess; the default is allowed.
-	NavigationAccessBool tools.Resolvable[*ctxpanel.PanelPage, bool]
+	// NavigationAccess resolves whether the current user may access this
+	// element. When it denies, the element is locked: it leaves the sidebar
+	// and the page tabs, or shows greyed out and not clickable when
+	// ShowDeniedNavigationBool or the panel's NavShowDenied says so, unless
+	// it denies as not found (auth.DenyAsNotFound). It is wired by Authorize; the
+	// default allows.
+	NavigationAccess tools.Resolvable[*ctxpanel.PanelPage, auth.Response]
 	// ShowDeniedNavigationBool shows this element greyed out when it is
 	// locked, where the panel would hide it.
 	ShowDeniedNavigationBool bool
@@ -132,7 +132,7 @@ func NewPanelNavElement(name string, slug string) *PanelNavElement {
 		NavigationOrderInt:    tools.Resolvable[*ctxpanel.PanelPage, int]{StaticValue: DefaultOrder, IsStatic: true},
 		NavigationChildren:    make([]IPanelNavElement, 0),
 		NavigationVisibleBool: tools.Resolvable[*ctxpanel.PanelPage, bool]{StaticValue: true, IsStatic: true},
-		NavigationAccessBool:  tools.Resolvable[*ctxpanel.PanelPage, bool]{StaticValue: true, IsStatic: true},
+		NavigationAccess:      tools.Resolvable[*ctxpanel.PanelPage, auth.Response]{StaticValue: auth.Allow(), IsStatic: true},
 		Navigable:             true,
 	}
 }
@@ -197,8 +197,8 @@ type PanelNavElementConcrete struct {
 	// Visible is false for an element hidden with NavHidden, and for
 	// a locked one unless ShowDenied.
 	Visible bool
-	// Locked marks an element whose access gate (CanAccess) resolved false.
-	// When shown, it renders greyed out and cannot be navigated to.
+	// Locked marks an element whose access check (Authorize)
+	// denied. When shown, it renders greyed out and cannot be navigated to.
 	Locked bool
 	// ShowDenied says a locked element is shown greyed out rather than
 	// hidden: the element's NavShowDenied or the panel's.
@@ -313,7 +313,7 @@ type PageTabConcrete struct {
 	IsActive     bool
 	Order        int
 	Visible      bool
-	// Locked marks the tab of a page whose CanAccess refuses the request,
+	// Locked marks the tab of a page whose Authorize refuses the request,
 	// shown greyed out because of NavShowDenied.
 	Locked bool
 }
@@ -330,31 +330,37 @@ func (t *PanelPageTab) SetPageTabs(tabs []IPanelPageTab) {
 	t.PageTabs = tabs
 }
 
-// AddAccessCheck adds a CanAccess predicate to the element's lock: every
-// check added must pass, as on the routes they guard.
-func (n *PanelNavElement) AddAccessCheck(fn func(ctx *ctxpanel.PanelPage) bool) {
-	previous := n.NavigationAccessBool
-	tools.SetFieldValue(&n.NavigationAccessBool, func(ctx *ctxpanel.PanelPage) bool {
-		return previous.Get(ctx) && fn(ctx)
+// AddAccessCheck adds an Authorize check to the element's lock: every check
+// added must allow, as on the routes they guard, and the first that denies
+// is the element's answer. A check that returns an error locks the element
+// and fails the request that renders it (the page, or the sidebar's
+// refresh), as a NavHiddenFn's error does.
+func (n *PanelNavElement) AddAccessCheck(fn func(ctx *ctxpanel.PanelPage) (auth.Response, error)) {
+	previous := n.NavigationAccess
+	tools.SetFieldCallback(&n.NavigationAccess, "Authorize", func(ctx *ctxpanel.PanelPage) (auth.Response, error) {
+		// A check before this one that failed leaves the zero Response,
+		// which denies.
+		if access := previous.Get(ctx); !access.Allowed {
+			return access, nil
+		}
+		return fn(ctx)
 	})
 }
 
-// AccessMiddleware answers each request one of checks refuses with the
-// access-denied error (403), as a page's CanAccess does. Navigation groups
-// and resources put it in front of every page beneath them.
-func AccessMiddleware(checks ...func(ctx *ctxpanel.PanelPage) bool) func(http.Handler) http.Handler {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			ctx := &ctxpanel.PanelPage{Context: ctxbase.NewContext(r, w)}
-			for _, check := range checks {
-				if !check(ctx) {
-					i18n.Error(r.Context(), w, "errors.forbidden", http.StatusForbidden)
-					return
-				}
+// AccessMiddleware answers each request one of checks denies with that
+// denial, as a page's Authorize does, and one a check fails (returns an
+// error for) with the error. Navigation groups and resources put it in
+// front of every page beneath them.
+func AccessMiddleware(checks ...func(ctx *ctxpanel.PanelPage) (auth.Response, error)) func(http.Handler) http.Handler {
+	check := func(ctx *ctxpanel.PanelPage) (auth.Response, error) {
+		for _, check := range checks {
+			if access, err := check(ctx); err != nil || !access.Allowed {
+				return access, err
 			}
-			next.ServeHTTP(w, r)
-		})
+		}
+		return auth.Allow(), nil
 	}
+	return pageAccess(panelPageContext, check)
 }
 
 // PanelShowsDeniedNavigation reports whether the panel serving ctx's request
@@ -386,8 +392,10 @@ func RegisterNavResolvers() {
 		registry.RegisterContextResolver[*PanelNavElement, *PanelNavElementConcrete, *ctxpanel.PanelPage](
 			resolvers.PanelNavElementResolver,
 			func(ctx *ctxpanel.PanelPage, v *PanelNavElement) (*PanelNavElementConcrete, error) {
-				locked := !v.NavigationAccessBool.Get(ctx)
-				showDenied := v.ShowDeniedNavigationBool || PanelShowsDeniedNavigation(ctx)
+				access := v.NavigationAccess.Get(ctx)
+				locked := !access.Allowed
+				// One denied as not found is left out wherever it is.
+				showDenied := (v.ShowDeniedNavigationBool || PanelShowsDeniedNavigation(ctx)) && !access.Hides()
 				return &PanelNavElementConcrete{
 					Label:      v.NavigationLabelStr.Get(ctx),
 					Icon:       v.NavigationIconObj.Get(ctx),

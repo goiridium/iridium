@@ -7,17 +7,25 @@ package ctxkeys
 // can't collide with another package's string key of the same text.
 type Key string
 
-// Request-context keys: read them with ctx.Value(ctxkeys.User) and set them
+// Request-context keys: read them with ctx.Value(ctxkeys.Locale) and set them
 // with context.WithValue, never with their text as a plain string.
 const (
 	Panel     Key = "ir-panel"
 	PanelPath Key = "ir-panelPath"
-	User      Key = "ir-user"
-	Locale    Key = "ir-locale"
+	// User holds the user the auth middleware (RequireUserAccount) found.
+	// Code that runs before it, or without it, finds the request's user with
+	// guard.FromContext, which asks the app's guard.
+	User   Key = "ir-user"
+	Locale Key = "ir-locale"
 	// CSRF holds the request's CSRF token (the session that keeps it is
 	// named by config.IridiumConfig.CSRFCookieName).
 	CSRF     Key = "ir-csrf"
 	NonceKey Key = "ir-nonce"
+	// BrowserOwner holds, as text, the mark of whom the browser's Iridium
+	// state belongs to (a keyed hash of the signed-in user's ID, "" for a
+	// guest), set by the CSRF middleware. The page names it so the browser
+	// can drop saved table state when its user changes.
+	BrowserOwner Key = "ir-browser-owner"
 
 	// FEIDOverride lets a host (e.g. the layout manager) render the SAME table or
 	// form definition multiple times on one page, each with a distinct front-end

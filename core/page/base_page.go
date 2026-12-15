@@ -2,13 +2,16 @@ package page
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"strings"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/core/callbackerr"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/logger"
 	coreNet "github.com/goiridium/iridium/core/net"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
@@ -68,6 +71,7 @@ func (p *BasePage) RegisterRoutes(
 		mux.HandleFunc(pattern, finalHandler.ServeHTTP)
 	}
 	register(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r = callbackerr.Request(r)
 		if navigatesContent(r) {
 			if IsStandalone(r.Context()) && !fromSamePage(r) {
 				// A standalone page has no panel chrome to keep: arriving
@@ -79,15 +83,25 @@ func (p *BasePage) RegisterRoutes(
 			r = r.WithContext(context.WithValue(r.Context(), ctxkeys.ContentNavigation, true))
 		}
 		comp, err := getComponent(w, r)
+		if failed := callbackerr.Err(r.Context()); failed != nil {
+			failPageCallback(w, r, p.SlugStr, failed)
+			return
+		}
 		if err != nil {
-			logger.Error("page %q component resolution failed: %v", p.SlugStr, err)
+			report.Failed(r, fmt.Sprintf("page %q's component resolution", p.SlugStr), err)
 			i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
 			return
 		}
 		w.Header().Set("Content-Type", "text/html")
-		err = comp.Render(r.Context(), w)
+		// The page renders into a buffer, so a callback that fails while it
+		// renders (a form field's LabelFn, say) sends none of it.
+		err = callbackerr.Render(r.Context(), w, comp)
+		if failed := callbackerr.Err(r.Context()); failed != nil {
+			failPageCallback(w, r, p.SlugStr, failed)
+			return
+		}
 		if err != nil {
-			logger.Error("page %q component render failed: %v", p.SlugStr, err)
+			report.Errorf(r, "page %q component render failed: %w", p.SlugStr, err)
 			i18n.Error(r.Context(), w, "errors.page_view", http.StatusInternalServerError)
 			return
 		}
@@ -101,6 +115,16 @@ func (p *BasePage) RegisterRoutes(
 		}
 		p.CustomRoutesFn(customMux)
 	}
+}
+
+// failPageCallback answers a page request that a builder callback failed
+// (callbackerr) with the error, as a 500 unless the error declares another
+// status. The headers the request set for the page it gives up go, as
+// Recovery drops them.
+func failPageCallback(w http.ResponseWriter, r *http.Request, slug string, err error) {
+	report.Failed(r, fmt.Sprintf("page %q", slug), err)
+	coreNet.DropHandlerHeaders(w.Header())
+	i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
 }
 
 // SkipPanel, with SkipAuth, serves this page without the panel's
@@ -119,7 +143,7 @@ func (p *BasePage) GetSkipAuth() bool                       { return p.SkipAuthB
 func (p *BasePage) GetCustomRoutes() func(mux wrapper.IMux) { return p.CustomRoutesFn }
 
 // AuthMiddleware adds authentication middleware to this page. It isn't meant
-// to be used by applications: use the page's CanAccess instead.
+// to be used by applications: use the page's Authorize instead.
 // It is kept apart from the general middleware so that setting Middleware can
 // never drop an access check. Each call adds to the checks already installed,
 // so a request must pass all of them.

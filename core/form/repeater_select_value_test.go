@@ -8,12 +8,12 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -35,7 +35,9 @@ type statusLinesModel struct {
 // repeater must still not panic.
 func TestSelectInARepeaterKeepsAValueNotInItsOptions(t *testing.T) {
 	configureStatefulForms(t)
-	config.Config.EnableInternalAsserts = true
+	previousAsserts := logger.Asserts()
+	logger.SetAsserts(true)
+	t.Cleanup(func() { logger.SetAsserts(previousAsserts) })
 	batch.RegisterUserType[statusLinesModel]()
 	viewdefaults.RegisterDefaultViews()
 

@@ -1,4 +1,4 @@
-import { clearSavedTableStates } from '../utils/table_state.js';
+import { adoptTableStateOwner, clearSavedTableStates, forgetTableStateOwner } from '../utils/table_state.js';
 import { onHtmxEvent } from '../utils/htmx_events.js';
 
 function isSameOrigin(action, locationRef = globalThis.location) {
@@ -13,7 +13,17 @@ function isSameOrigin(action, locationRef = globalThis.location) {
 export function registerSecurity(Alpine) {
     // Signing in or out (HX-Trigger: ClearHTMXSession) clears what the last
     // user left in this browser: each table's saved search, filters and sorts.
-    document.body.addEventListener("ClearHTMXSession", () => clearSavedTableStates());
+    // The next page records its user as their owner.
+    document.body.addEventListener("ClearHTMXSession", () => {
+        clearSavedTableStates();
+        forgetTableStateOwner();
+    });
+
+    // A page names its user. A full page load after a sign-in or out carries
+    // no ClearHTMXSession, as when the user changes on a site Iridium shares
+    // its sign-in with: states saved for someone else go here.
+    const owner = document.querySelector('meta[name="iridium-owner"]');
+    if (owner) adoptTableStateOwner(owner.getAttribute('content') ?? '');
 
     // Set headers at dispatch rather than when the request is built: HTMX
     // can hold a request in its queue while an earlier response replaces it.

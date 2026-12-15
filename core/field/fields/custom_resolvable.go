@@ -34,7 +34,7 @@ func (cr *CustomResolvable[T]) Component(templ templ.Component) *CustomResolvabl
 	return cr
 }
 
-func (cr *CustomResolvable[T]) ComponentFn(fn func(ctx *ctxform.Field[T]) templ.Component) *CustomResolvable[T] {
+func (cr *CustomResolvable[T]) ComponentFn(fn func(ctx *ctxform.Field[T]) (templ.Component, error)) *CustomResolvable[T] {
 	tools.SetFieldValue(&cr.TemplComponent, fn)
 	return cr
 }
@@ -85,7 +85,7 @@ func (cr *CustomResolvable[T]) Label(label string) *CustomResolvable[T] {
 }
 
 // LabelFn is the callback variant of Label.
-func (cr *CustomResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) string) *CustomResolvable[T] {
+func (cr *CustomResolvable[T]) LabelFn(label func(ctx *ctxform.Field[T]) (string, error)) *CustomResolvable[T] {
 	tools.SetFieldValue(&cr.LabelStr, label)
 	return cr
 }
@@ -97,7 +97,7 @@ func (cr *CustomResolvable[T]) Tooltip(tip string) *CustomResolvable[T] {
 }
 
 // TooltipFn is the callback variant of Tooltip.
-func (cr *CustomResolvable[T]) TooltipFn(fn func(ctx *ctxform.Field[T]) string) *CustomResolvable[T] {
+func (cr *CustomResolvable[T]) TooltipFn(fn func(ctx *ctxform.Field[T]) (string, error)) *CustomResolvable[T] {
 	tools.SetFieldValue(&cr.TooltipStr, fn)
 	return cr
 }
@@ -109,7 +109,7 @@ func (cr *CustomResolvable[T]) Description(description string) *CustomResolvable
 }
 
 // DescriptionFn is the callback variant of Description.
-func (cr *CustomResolvable[T]) DescriptionFn(fn func(ctx *ctxform.Field[T]) string) *CustomResolvable[T] {
+func (cr *CustomResolvable[T]) DescriptionFn(fn func(ctx *ctxform.Field[T]) (string, error)) *CustomResolvable[T] {
 	tools.SetFieldValue(&cr.DescriptionStr, fn)
 	return cr
 }
@@ -121,7 +121,7 @@ func (cr *CustomResolvable[T]) HideRequired(on ...bool) *CustomResolvable[T] {
 }
 
 // HideRequiredFn is the callback variant of HideRequired.
-func (cr *CustomResolvable[T]) HideRequiredFn(fn func(ctx *ctxform.Field[T]) bool) *CustomResolvable[T] {
+func (cr *CustomResolvable[T]) HideRequiredFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *CustomResolvable[T] {
 	tools.SetFieldValue(&cr.HideRequiredBool, fn)
 	return cr
 }
@@ -133,7 +133,7 @@ func (cr *CustomResolvable[T]) Disabled(on ...bool) *CustomResolvable[T] {
 }
 
 // DisabledFn is the callback variant of Disabled.
-func (cr *CustomResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) bool) *CustomResolvable[T] {
+func (cr *CustomResolvable[T]) DisabledFn(value func(ctx *ctxform.Field[T]) (bool, error)) *CustomResolvable[T] {
 	tools.SetFieldValue(&cr.DisabledBool, value)
 	return cr
 }
@@ -145,7 +145,7 @@ func (cr *CustomResolvable[T]) ReadOnly(on ...bool) *CustomResolvable[T] {
 }
 
 // ReadOnlyFn is the callback variant of ReadOnly.
-func (cr *CustomResolvable[T]) ReadOnlyFn(value func(ctx *ctxform.Field[T]) bool) *CustomResolvable[T] {
+func (cr *CustomResolvable[T]) ReadOnlyFn(value func(ctx *ctxform.Field[T]) (bool, error)) *CustomResolvable[T] {
 	tools.SetFieldValue(&cr.ReadOnlyBool, value)
 	return cr
 }
@@ -158,7 +158,7 @@ func (cr *CustomResolvable[T]) Dehydrated(on ...bool) *CustomResolvable[T] {
 }
 
 // DehydratedFn is the callback variant of Dehydrated.
-func (cr *CustomResolvable[T]) DehydratedFn(value func(ctx *ctxform.Field[T]) bool) *CustomResolvable[T] {
+func (cr *CustomResolvable[T]) DehydratedFn(value func(ctx *ctxform.Field[T]) (bool, error)) *CustomResolvable[T] {
 	tools.SetFieldValue(&cr.DehydratedBool, value)
 	return cr
 }
@@ -170,7 +170,7 @@ func (cr *CustomResolvable[T]) Inline(on ...bool) *CustomResolvable[T] {
 }
 
 // InlineFn is the callback variant of Inline.
-func (cr *CustomResolvable[T]) InlineFn(value func(ctx *ctxform.Field[T]) bool) *CustomResolvable[T] {
+func (cr *CustomResolvable[T]) InlineFn(value func(ctx *ctxform.Field[T]) (bool, error)) *CustomResolvable[T] {
 	tools.SetFieldValue(&cr.InlineBool, value)
 	return cr
 }
@@ -182,7 +182,7 @@ func (cr *CustomResolvable[T]) Hidden(on ...bool) *CustomResolvable[T] {
 }
 
 // HiddenFn is the callback variant of Hidden.
-func (cr *CustomResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) bool) *CustomResolvable[T] {
+func (cr *CustomResolvable[T]) HiddenFn(value func(ctx *ctxform.Field[T]) (bool, error)) *CustomResolvable[T] {
 	tools.SetFieldValue(&cr.HiddenBool, value)
 	return cr
 }
@@ -194,8 +194,8 @@ func (cr *CustomResolvable[T]) Visible(on ...bool) *CustomResolvable[T] {
 }
 
 // VisibleFn is the callback variant of Visible.
-func (cr *CustomResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) bool) *CustomResolvable[T] {
-	tools.SetFieldValue(&cr.HiddenBool, func(ctx *ctxform.Field[T]) bool { return !value(ctx) })
+func (cr *CustomResolvable[T]) VisibleFn(value func(ctx *ctxform.Field[T]) (bool, error)) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.HiddenBool, tools.NotFn(value))
 	return cr
 }
 
@@ -206,10 +206,8 @@ func (cr *CustomResolvable[T]) ColumnSpanFixed(spans int) *CustomResolvable[T] {
 }
 
 // ColumnSpanFixedFn is the callback variant of ColumnSpanFixed.
-func (cr *CustomResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) int) *CustomResolvable[T] {
-	tools.SetFieldValue(&cr.ColumnSpanMap, func(ctx *ctxform.Field[T]) map[string]int {
-		return fieldutil.ColumnSpanFixed(spans(ctx))
-	})
+func (cr *CustomResolvable[T]) ColumnSpanFixedFn(spans func(ctx *ctxform.Field[T]) (int, error)) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.ColumnSpanMap, tools.MapFn(spans, fieldutil.ColumnSpanFixed))
 	return cr
 }
 
@@ -220,7 +218,7 @@ func (cr *CustomResolvable[T]) ColumnSpan(spans map[string]int) *CustomResolvabl
 }
 
 // ColumnSpanFn is the callback variant of ColumnSpan.
-func (cr *CustomResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) map[string]int) *CustomResolvable[T] {
+func (cr *CustomResolvable[T]) ColumnSpanFn(spans func(ctx *ctxform.Field[T]) (map[string]int, error)) *CustomResolvable[T] {
 	tools.SetFieldValue(&cr.ColumnSpanMap, spans)
 	return cr
 }
@@ -237,7 +235,7 @@ func (cr *CustomResolvable[T]) ColumnSpanFull(on ...bool) *CustomResolvable[T] {
 
 // ColumnSpanFullFn is a callback wrapper for ColumnSpanFull: the field spans
 // the whole grid when it returns true, and one column otherwise.
-func (cr *CustomResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) bool) *CustomResolvable[T] {
+func (cr *CustomResolvable[T]) ColumnSpanFullFn(full func(ctx *ctxform.Field[T]) (bool, error)) *CustomResolvable[T] {
 	tools.SetFieldValue(&cr.ColumnSpanMap, fieldutil.ColumnSpanFullWhen(full))
 	return cr
 }
@@ -249,7 +247,7 @@ func (cr *CustomResolvable[T]) Attributes(attributes templ.Attributes) *CustomRe
 }
 
 // AttributesFn is the callback variant of Attributes.
-func (cr *CustomResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) templ.Attributes) *CustomResolvable[T] {
+func (cr *CustomResolvable[T]) AttributesFn(attributes func(ctx *ctxform.Field[T]) (templ.Attributes, error)) *CustomResolvable[T] {
 	tools.SetFieldValue(&cr.AttributesMap, attributes)
 	return cr
 }
@@ -261,8 +259,22 @@ func (cr *CustomResolvable[T]) Live(on ...bool) *CustomResolvable[T] {
 }
 
 // LiveFn is the callback variant of Live.
-func (cr *CustomResolvable[T]) LiveFn(value func(ctx *ctxform.Field[T]) bool) *CustomResolvable[T] {
+func (cr *CustomResolvable[T]) LiveFn(value func(ctx *ctxform.Field[T]) (bool, error)) *CustomResolvable[T] {
 	tools.SetFieldValue(&cr.LiveBool, value)
+	return cr
+}
+
+// ValidationMessages words this field's validation messages itself, by the catalogue key of the message each
+// replaces ("validation.required", ...), as InputResolvable.ValidationMessages does. Calling it again replaces the
+// map.
+func (cr *CustomResolvable[T]) ValidationMessages(messages map[string]string) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.ValidationMessagesMap, messages)
+	return cr
+}
+
+// ValidationMessagesFn is the callback variant of ValidationMessages. Its messages are used as they are.
+func (cr *CustomResolvable[T]) ValidationMessagesFn(messages func(ctx *ctxform.Field[T]) (map[string]string, error)) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.ValidationMessagesMap, messages)
 	return cr
 }
 
@@ -273,7 +285,7 @@ func (cr *CustomResolvable[T]) Broadcast(on ...bool) *CustomResolvable[T] {
 }
 
 // BroadcastFn is the callback variant of Broadcast.
-func (cr *CustomResolvable[T]) BroadcastFn(value func(ctx *ctxform.Field[T]) bool) *CustomResolvable[T] {
+func (cr *CustomResolvable[T]) BroadcastFn(value func(ctx *ctxform.Field[T]) (bool, error)) *CustomResolvable[T] {
 	tools.SetFieldValue(&cr.BroadcastBool, value)
 	return cr
 }
@@ -285,9 +297,10 @@ func (cr *CustomResolvable[T]) Debounce(d time.Duration) *CustomResolvable[T] {
 }
 
 // DebounceFn is a callback wrapper for Debounce.
-func (cr *CustomResolvable[T]) DebounceFn(fn func(ctx *ctxform.Field[T]) time.Duration) *CustomResolvable[T] {
-	tools.SetFieldValue(&cr.DebounceMsInt, func(ctx *ctxform.Field[T]) uint {
-		return uint(max(tools.Milliseconds(fn(ctx)), 0))
+func (cr *CustomResolvable[T]) DebounceFn(fn func(ctx *ctxform.Field[T]) (time.Duration, error)) *CustomResolvable[T] {
+	tools.SetFieldValue(&cr.DebounceMsInt, func(ctx *ctxform.Field[T]) (uint, error) {
+		d, err := fn(ctx)
+		return uint(max(tools.Milliseconds(d), 0)), err
 	})
 	return cr
 }
@@ -306,9 +319,9 @@ func (cr *CustomResolvable[T]) Required(on ...bool) *CustomResolvable[T] {
 }
 
 // RequiredFn conditionally marks this field required based on the callback's return value.
-func (cr *CustomResolvable[T]) RequiredFn(fn func(ctx *ctxform.Field[T]) bool) *CustomResolvable[T] {
+func (cr *CustomResolvable[T]) RequiredFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *CustomResolvable[T] {
 	tools.SetFieldValue(&cr.RequiredBool, fn)
-	cr.ValidationRulesArr = append(cr.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Required()))
+	cr.ValidationRulesArr = append(cr.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("RequiredFn", fn), rules.Required()))
 	return cr
 }
 
@@ -326,8 +339,8 @@ func (cr *CustomResolvable[T]) Rules(fns ...*rules.Rule) *CustomResolvable[T] {
 }
 
 // RulesFn adds rules computed for each request, run alongside the field's other rules (Required, Rules, ...); it replaces none of them. The dynamic counterpart of Rules(...).
-func (cr *CustomResolvable[T]) RulesFn(fn func(ctx *ctxform.Field[T]) []*rules.Rule) *CustomResolvable[T] {
-	cr.ValidationRulesArr = append(cr.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule](fn)))
+func (cr *CustomResolvable[T]) RulesFn(fn func(ctx *ctxform.Field[T]) ([]*rules.Rule, error)) *CustomResolvable[T] {
+	cr.ValidationRulesArr = append(cr.ValidationRulesArr, rules.Dynamic(field.AdaptRuleCtx[T, []*rules.Rule]("RulesFn", fn)))
 	return cr
 }
 

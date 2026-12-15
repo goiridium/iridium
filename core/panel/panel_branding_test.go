@@ -5,8 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/panel"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 // A panel copied AppName, AppDescription and AppIcon when panel.New ran, so a
@@ -15,9 +15,9 @@ import (
 func TestPanelBrandingReadsTheConfigWhenItRenders(t *testing.T) {
 	plain := panel.New(http.NewServeMux())
 	own := panel.New(http.NewServeMux()).NavTopTitle("Back office")
-	previousName, previousDescription := config.Config.AppName, config.Config.AppDescription
-	config.Config.AppName, config.Config.AppDescription = "Acme", "Orders"
-	t.Cleanup(func() { config.Config.AppName, config.Config.AppDescription = previousName, previousDescription })
+	previousName, previousDescription := apptest.Config().AppName, apptest.Config().AppDescription
+	apptest.Config().AppName, apptest.Config().AppDescription = "Acme", "Orders"
+	t.Cleanup(func() { apptest.Config().AppName, apptest.Config().AppDescription = previousName, previousDescription })
 
 	menu := plain.Resolve(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/admin", nil)).NavTopMenu
 	if menu.TitleStr != "Acme" || menu.DescriptionStr != "Orders" {

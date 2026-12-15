@@ -1,6 +1,7 @@
 package resource
 
 import (
+	"github.com/goiridium/iridium/bootstrap/auth"
 	"net/http/httptest"
 	"testing"
 
@@ -41,7 +42,7 @@ func TestNavigationTargetsFirstResourcePage(t *testing.T) {
 
 func TestNavigationSkipsLockedFirstResourcePage(t *testing.T) {
 	locked := pages.NewCustomPanelPage("Locked", "/locked").
-		CanAccess(func(*ctxpanel.PanelPage) bool { return false })
+		Authorize(auth.AllowWhen(func(*ctxpanel.PanelPage) bool { return false }))
 	allowed := pages.NewCustomPanelPage("Allowed", "/allowed")
 	resource := New[struct{}]("Jobs").Pages(locked, allowed)
 

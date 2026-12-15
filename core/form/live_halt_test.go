@@ -9,12 +9,12 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/sse"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -72,17 +72,14 @@ func TestHaltFromALiveCallbackRerendersTheForm(t *testing.T) {
 // action ran: it is titled with the halt's message now. A halted submit still
 // says its action failed, with the message beneath.
 func TestHaltToastSaysAnActionFailedOnlyForASubmit(t *testing.T) {
-	previousBroker := sse.GlobalBroker
-	t.Cleanup(func() { sse.GlobalBroker = previousBroker })
-
 	// toasts serves request and returns the toasts it sent.
 	toasts := func(t *testing.T, mux *http.ServeMux, request *http.Request) string {
 		t.Helper()
-		if _, err := request.Cookie(config.Config.AnonCookieName()); err != nil {
-			request.AddCookie(&http.Cookie{Name: config.Config.AnonCookieName(), Value: "halt-toast-session"})
+		if _, err := request.Cookie(apptest.Config().AnonCookieName()); err != nil {
+			request.AddCookie(&http.Cookie{Name: apptest.Config().AnonCookieName(), Value: "halt-toast-session"})
 		}
 		broker := sse.NewBroker()
-		mux.ServeHTTP(httptest.NewRecorder(), request)
+		mux.ServeHTTP(httptest.NewRecorder(), request.WithContext(sse.NewContext(request.Context(), broker)))
 		var sent []string
 		for {
 			select {

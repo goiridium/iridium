@@ -8,7 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/request"
 )
 
@@ -18,10 +18,10 @@ import (
 // index.
 func TestRowIndexStopsReadingAtTheFormSizeLimit(t *testing.T) {
 	const limit = 64 << 10
-	oldMax, oldMemory := config.Config.MaxMultiPartFormSizeBytes, config.Config.MultiPartFormSizeBytes
-	config.Config.MaxMultiPartFormSizeBytes, config.Config.MultiPartFormSizeBytes = limit, 8<<10
+	oldMax, oldMemory := apptest.Config().MaxMultiPartFormSizeBytes, apptest.Config().MultiPartFormSizeBytes
+	apptest.Config().MaxMultiPartFormSizeBytes, apptest.Config().MultiPartFormSizeBytes = limit, 8<<10
 	t.Cleanup(func() {
-		config.Config.MaxMultiPartFormSizeBytes, config.Config.MultiPartFormSizeBytes = oldMax, oldMemory
+		apptest.Config().MaxMultiPartFormSizeBytes, apptest.Config().MultiPartFormSizeBytes = oldMax, oldMemory
 	})
 
 	for name, tc := range map[string]struct {

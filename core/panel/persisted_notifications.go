@@ -1,13 +1,17 @@
 package panel
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
 
 	"github.com/a-h/templ"
+	"github.com/goiridium/iridium/core/callbackerr"
 	"github.com/goiridium/iridium/core/context/ctxbase"
+	coreNet "github.com/goiridium/iridium/core/net"
 	"github.com/goiridium/iridium/core/notification"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/network/routes"
 	notificationview "github.com/goiridium/iridium/view/core/notification"
@@ -54,16 +58,17 @@ func (a *Panel) registerNotificationActionRoutes() {
 }
 
 func (a *Panel) persistedNotificationList(w http.ResponseWriter, r *http.Request) {
+	r = callbackerr.Request(r)
 	userID, ok := persistedNotificationUserID(w, r)
 	if !ok {
 		return
 	}
-	records, err := a.persistedNotifications.List(userID, notification.DefaultPersistedLimit)
+	records, err := a.persistedNotifications.List(r.Context(), userID, notification.DefaultPersistedLimit)
 	if err != nil {
 		i18n.Error(r.Context(), w, "errors.notifications_load", http.StatusInternalServerError)
 		return
 	}
-	total, err := a.persistedNotifications.Count(userID)
+	total, err := a.persistedNotifications.Count(r.Context(), userID)
 	if err != nil {
 		i18n.Error(r.Context(), w, "errors.notifications_count", http.StatusInternalServerError)
 		return
@@ -76,7 +81,20 @@ func (a *Panel) persistedNotificationList(w http.ResponseWriter, r *http.Request
 			Actions: notification.ResolvePersistedActions(&ctx, record),
 		})
 	}
-	_ = notificationview.PersistedList(strings.TrimRight(a.path, "/")+routes.PersistedNotificationsRoute, items, total).Render(r.Context(), w)
+	// The list renders into a buffer: a callback of an action's button that
+	// failed (a HiddenFn) fails the request, and none of the list is sent.
+	list := notificationview.PersistedList(strings.TrimRight(a.path, "/")+routes.PersistedNotificationsRoute, items, total)
+	err = callbackerr.Render(r.Context(), w, list)
+	if failed := callbackerr.Err(r.Context()); failed != nil {
+		report.Failed(r, "notification list", failed)
+		coreNet.DropHandlerHeaders(w.Header())
+		i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(failed), coreNet.ErrorStatus(failed))
+		return
+	}
+	if err != nil {
+		report.Errorf(r, "notification list render failed: %w", err)
+		i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
+	}
 }
 
 func (a *Panel) persistedNotificationCount(w http.ResponseWriter, r *http.Request) {
@@ -84,7 +102,7 @@ func (a *Panel) persistedNotificationCount(w http.ResponseWriter, r *http.Reques
 	if !ok {
 		return
 	}
-	count, err := a.persistedNotifications.UnreadCount(userID)
+	count, err := a.persistedNotifications.UnreadCount(r.Context(), userID)
 	if err != nil {
 		i18n.Error(r.Context(), w, "errors.notifications_count", http.StatusInternalServerError)
 		return
@@ -93,8 +111,8 @@ func (a *Panel) persistedNotificationCount(w http.ResponseWriter, r *http.Reques
 }
 
 func (a *Panel) persistedNotificationMarkRead(w http.ResponseWriter, r *http.Request) {
-	a.persistedNotificationMutation(w, r, func(userID uint) error {
-		return a.persistedNotifications.MarkRead(userID, r.PathValue("id"))
+	a.persistedNotificationMutation(w, r, func(ctx context.Context, userID string) error {
+		return a.persistedNotifications.MarkRead(ctx, userID, r.PathValue("id"))
 	})
 }
 
@@ -103,8 +121,8 @@ func (a *Panel) persistedNotificationMarkAllRead(w http.ResponseWriter, r *http.
 }
 
 func (a *Panel) persistedNotificationDelete(w http.ResponseWriter, r *http.Request) {
-	a.persistedNotificationMutation(w, r, func(userID uint) error {
-		return a.persistedNotifications.Delete(userID, r.PathValue("id"))
+	a.persistedNotificationMutation(w, r, func(ctx context.Context, userID string) error {
+		return a.persistedNotifications.Delete(ctx, userID, r.PathValue("id"))
 	})
 }
 
@@ -112,12 +130,12 @@ func (a *Panel) persistedNotificationDeleteAll(w http.ResponseWriter, r *http.Re
 	a.persistedNotificationMutation(w, r, a.persistedNotifications.DeleteAll)
 }
 
-func (a *Panel) persistedNotificationMutation(w http.ResponseWriter, r *http.Request, mutate func(uint) error) {
+func (a *Panel) persistedNotificationMutation(w http.ResponseWriter, r *http.Request, mutate func(context.Context, string) error) {
 	userID, ok := persistedNotificationUserID(w, r)
 	if !ok {
 		return
 	}
-	if err := mutate(userID); err != nil {
+	if err := mutate(r.Context(), userID); err != nil {
 		if errors.Is(err, notification.ErrPersistedNotificationNotFound) {
 			i18n.Error(r.Context(), w, "errors.notification_not_found", http.StatusNotFound)
 			return
@@ -129,12 +147,12 @@ func (a *Panel) persistedNotificationMutation(w http.ResponseWriter, r *http.Req
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func persistedNotificationUserID(w http.ResponseWriter, r *http.Request) (uint, bool) {
+func persistedNotificationUserID(w http.ResponseWriter, r *http.Request) (string, bool) {
 	ctx := ctxbase.NewContext(r, w)
 	account, _ := ctx.User()
-	if account == nil || account.GetID() == 0 {
+	if account == nil || account.GetID() == "" {
 		i18n.Error(r.Context(), w, "errors.unauthorized", http.StatusUnauthorized)
-		return 0, false
+		return "", false
 	}
 	return account.GetID(), true
 }

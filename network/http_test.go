@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 func serveStatic(t *testing.T, path string, acceptEncoding string) *httptest.ResponseRecorder {
@@ -32,10 +33,10 @@ func serveStatic(t *testing.T, path string, acceptEncoding string) *httptest.Res
 // a shared chunk _commonjsHelpers-<hash>.js, which the date picker's locale
 // chunks import: it answered 404 and every locale fell back to English.
 func TestEveryBuiltAssetIsServedFromTheEmbeddedFiles(t *testing.T) {
-	previous := config.Config
-	t.Cleanup(func() { config.Config = previous })
-	config.Config = config.New()
-	config.Config.AppEnv = config.EnvDevelopment
+	previous := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previous) })
+	apptest.SetConfig(config.New())
+	apptest.Config().AppEnv = config.EnvDevelopment
 
 	root := filepath.Join("..", "static", "assets")
 	served := 0
@@ -66,10 +67,10 @@ func TestEveryBuiltAssetIsServedFromTheEmbeddedFiles(t *testing.T) {
 // Accept-Encoding; without Vary a shared cache hands gzip to a client that
 // cannot read it. And the asset directories are not browsable.
 func TestStaticAssetsVaryOnEncodingAndListNoDirectories(t *testing.T) {
-	previous := config.Config
-	t.Cleanup(func() { config.Config = previous })
-	config.Config = config.New()
-	config.Config.AppEnv = config.EnvProduction
+	previous := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previous) })
+	apptest.SetConfig(config.New())
+	apptest.Config().AppEnv = config.EnvProduction
 
 	for _, encoding := range []string{"br", "gzip", ""} {
 		response := serveStatic(t, "/static/assets/css/iridium.css", encoding)
@@ -91,12 +92,12 @@ func TestStaticAssetsVaryOnEncodingAndListNoDirectories(t *testing.T) {
 // carrying it gets 304, and no-cache makes the browser check on every load
 // since the URLs carry no version.
 func TestStaticAssetsCanBeRevalidated(t *testing.T) {
-	previous := config.Config
-	t.Cleanup(func() { config.Config = previous })
+	previous := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previous) })
 
 	for _, appEnv := range []string{"production", "development"} {
-		config.Config = config.New()
-		config.Config.AppEnv, _ = config.ParseEnv(appEnv)
+		apptest.SetConfig(config.New())
+		apptest.Config().AppEnv, _ = config.ParseEnv(appEnv)
 		tags := map[string]string{}
 		for _, encoding := range []string{"", "br", "gzip", "gzip, deflate, br"} {
 			first := serveStatic(t, "/static/assets/js/iridium.js", encoding)
@@ -130,8 +131,8 @@ func TestStaticAssetsCanBeRevalidated(t *testing.T) {
 // with q=0, or a development server, gets it as it is. On the old code, with
 // no .gz files built, every response was plain.
 func TestProductionGzipsEmbeddedAssets(t *testing.T) {
-	previous := config.Config
-	t.Cleanup(func() { config.Config = previous })
+	previous := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previous) })
 
 	for _, asset := range []struct{ url, file, contentType string }{
 		{"/static/assets/js/iridium.js", "js/iridium.js", "text/javascript"},
@@ -142,8 +143,8 @@ func TestProductionGzipsEmbeddedAssets(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		config.Config = config.New()
-		config.Config.AppEnv = config.EnvProduction
+		apptest.SetConfig(config.New())
+		apptest.Config().AppEnv = config.EnvProduction
 		response := serveStatic(t, asset.url, "gzip, deflate, br")
 		if response.Code != http.StatusOK || response.Header().Get("Content-Encoding") != "gzip" {
 			t.Fatalf("%s: status %d, Content-Encoding %q; want 200 gzip", asset.url, response.Code, response.Header().Get("Content-Encoding"))
@@ -169,8 +170,8 @@ func TestProductionGzipsEmbeddedAssets(t *testing.T) {
 			}
 		}
 
-		config.Config = config.New()
-		config.Config.AppEnv = config.EnvDevelopment
+		apptest.SetConfig(config.New())
+		apptest.Config().AppEnv = config.EnvDevelopment
 		if dev := serveStatic(t, asset.url, "gzip"); dev.Header().Get("Content-Encoding") != "" {
 			t.Errorf("%s in development: Content-Encoding %q, want the file as it is", asset.url, dev.Header().Get("Content-Encoding"))
 		}

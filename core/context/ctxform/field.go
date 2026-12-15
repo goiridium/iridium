@@ -3,6 +3,7 @@ package ctxform
 import (
 	"errors"
 	"reflect"
+	"strings"
 	"time"
 
 	"github.com/goiridium/iridium/core"
@@ -63,6 +64,26 @@ type Field[M core.Model] struct {
 	// PendingFailuresFn returns the messages recorded via Fail for this field so
 	// far. The validation runner merges these into the field's result.
 	PendingFailuresFn func() []string
+
+	// fieldExtras is the field's path and its own wording for validation
+	// messages.
+	fieldExtras
+}
+
+// fieldExtras holds the field's path in the form, and its own wording for
+// validation messages, by catalogue key (its ValidationMessages), set as the
+// field resolves. It is not generic, so every model's Field shares its
+// methods.
+type fieldExtras struct {
+	path     string
+	messages map[string]string
+}
+
+// FieldPath returns the path in the form of the field whose callback runs
+// ("Items[0].Name"), or "" for a context built outside a form lifecycle. It
+// names the field in the error of a callback that fails.
+func (f *fieldExtras) FieldPath() string {
+	return f.path
 }
 
 func ParseState[V types.Value, M core.Model](ctx *Field[M], state []string) (V, error) {
@@ -173,6 +194,25 @@ func (ctx *Field[M]) FieldLabel(path string) (string, bool) {
 	return ctx.LabelFn(path)
 }
 
+// SetValidationMessages gives the rules that run on this context the field's
+// own wording for their messages, by catalogue key ("validation.required").
+// A field's resolver calls it with the field's ValidationMessages; nil
+// leaves every message to the catalogue.
+func (f *fieldExtras) SetValidationMessages(messages map[string]string) {
+	f.messages = messages
+}
+
+// ValidationMessage returns the field's own message for a catalogue key (see
+// ctxrules.IValidationMessages and rules.Message). An empty message, or one
+// of only spaces, leaves the catalogue's.
+func (f *fieldExtras) ValidationMessage(key string) (string, bool) {
+	message, ok := f.messages[key]
+	if !ok || strings.TrimSpace(message) == "" {
+		return "", false
+	}
+	return message, true
+}
+
 // GetArr is Get for every value of the field at target.
 func (ctx *Field[M]) GetArr(target string) ([]string, error) {
 	if ctx.GetArrFn == nil {
@@ -229,6 +269,29 @@ func (ctx *Field[M]) GetRawAs[V types.Value](target string) (V, error) {
 		return zero, err
 	}
 	return types.Parse[V](state)
+}
+
+// GetValue is GetAs with the type given at run time, for code that fills a
+// struct by reflection: ctx.GetValue("Age", reflect.TypeFor[int]()) reads
+// what ctx.GetAs[int]("Age") reads, validated, and decoded by the field at
+// target (a time in its own zone). typ is one of types.Value's types, or one
+// the target's own decoding takes; another is an error. It answers
+// ctxrules.IValueReader, so a rule reaches it.
+func (ctx *Field[M]) GetValue(target string, typ reflect.Type) (any, error) {
+	state, err := ctx.GetArr(target)
+	if err != nil {
+		return nil, err
+	}
+	if ctx.ParseTargetFn != nil {
+		value, handled, err := ctx.ParseTargetFn(target, state, typ)
+		if err != nil {
+			return nil, err
+		}
+		if handled {
+			return value, nil
+		}
+	}
+	return types.ParseType(state, typ)
 }
 
 // Set sets the value of the field at target: ctx.Set("Age", 30),

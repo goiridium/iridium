@@ -10,13 +10,13 @@ import (
 func TestTableViewHooksResolveInRegistrationOrder(t *testing.T) {
 	table := New[struct{}](nil).
 		ViewHook(HookHeaderActionsAfter, templ.Raw("first")).
-		ViewHookFn(HookHeaderActionsAfter, func(ctx *ctxdriver.Column) templ.Component {
+		ViewHookFn(HookHeaderActionsAfter, func(ctx *ctxdriver.Column) (templ.Component, error) {
 			if ctx == nil {
 				t.Fatal("expected table context")
 			}
-			return templ.Raw("second")
+			return templ.Raw("second"), nil
 		}).
-		ViewHookFn(HookHeaderActionsAfter, func(_ *ctxdriver.Column) templ.Component { return nil })
+		ViewHookFn(HookHeaderActionsAfter, func(_ *ctxdriver.Column) (templ.Component, error) { return nil, nil })
 
 	hooks := table.resolveViewHooks(&ctxdriver.Column{})[HookHeaderActionsAfter]
 	if len(hooks) != 2 {

@@ -11,6 +11,7 @@ import (
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/view/root"
 )
 
@@ -20,9 +21,9 @@ import (
 // The page has no theme class of its own; a script at the top of the head
 // sets it before the page paints, from the user's choice or else the system's.
 func TestThePageSetsItsThemeBeforeItPaints(t *testing.T) {
-	previous := config.Config
-	t.Cleanup(func() { config.Config = previous })
-	config.Config = config.New()
+	previous := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previous) })
+	apptest.SetConfig(config.New())
 	viewdefaults.RegisterDefaultViews()
 
 	ctx := context.WithValue(context.Background(), ctxkeys.NonceKey, "page-nonce")

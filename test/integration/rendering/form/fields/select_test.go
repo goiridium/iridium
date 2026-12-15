@@ -17,15 +17,15 @@ func TestFormSelectDefaultValueFnSeedsSelectedOption(t *testing.T) {
 
 	definition := Form("name", getDriver()).Schema(
 		FormSelect("Name").
-			DefaultValueFn(func(ctx *ctxform.Field[BasicModel]) string {
-				return "1"
+			DefaultValueFn(func(ctx *ctxform.Field[BasicModel]) (string, error) {
+				return "1", nil
 			}).
 			OptionsUnordered(map[string]string{
 				"1": "One",
 				"2": "Two",
 			}).
-			DisabledOptionsFn(func(ctx *ctxform.Field[BasicModel]) []string {
-				return []string{"2"}
+			DisabledOptionsFn(func(ctx *ctxform.Field[BasicModel]) ([]string, error) {
+				return []string{"2"}, nil
 			}),
 	)
 	mux := http.NewServeMux()

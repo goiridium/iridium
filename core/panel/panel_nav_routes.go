@@ -3,6 +3,10 @@ package panel
 import (
 	"net/http"
 
+	"github.com/goiridium/iridium/core/callbackerr"
+	coreNet "github.com/goiridium/iridium/core/net"
+	"github.com/goiridium/iridium/core/report"
+	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/network/routes"
 )
 
@@ -19,7 +23,20 @@ func (a *Panel) registerNavRoutes() {
 }
 
 func (a *Panel) navFragment(w http.ResponseWriter, r *http.Request) {
-	r = a.withNavRoute(r)
+	r = callbackerr.Request(a.withNavRoute(r))
 	concrete := a.Resolve(w, r)
-	_ = concrete.GetNavBar().Component().Render(r.Context(), w)
+	// The sidebar renders into a buffer: a builder callback that failed
+	// resolving it or as it renders (a page's NavLabelFn) fails the request,
+	// and none of it is sent.
+	err := callbackerr.Render(r.Context(), w, concrete.GetNavBar().Component())
+	if failed := callbackerr.Err(r.Context()); failed != nil {
+		report.Failed(r, "navigation refresh", failed)
+		coreNet.DropHandlerHeaders(w.Header())
+		i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(failed), coreNet.ErrorStatus(failed))
+		return
+	}
+	if err != nil {
+		report.Errorf(r, "navigation refresh render failed: %w", err)
+		i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
+	}
 }

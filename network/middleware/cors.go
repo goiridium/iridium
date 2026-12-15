@@ -17,7 +17,7 @@ func CORS(next http.Handler) http.Handler {
 		// would admit any of them with credentials and the CSRF token header.
 		allowed := false
 		if origin != "" && origin != "null" {
-			for _, o := range config.Config.AllowedOrigins {
+			for _, o := range config.From(r.Context()).AllowedOrigins {
 				if o == origin {
 					allowed = true
 					break

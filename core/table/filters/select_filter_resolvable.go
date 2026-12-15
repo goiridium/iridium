@@ -45,10 +45,10 @@ func (swc *SelectFilterResolvable[T]) Options(options []collections.Pair[string,
 	return swc
 }
 
-func (swc *SelectFilterResolvable[T]) OptionsFn(fn func(ctx *ctxdriver.Column) []collections.Pair[string, string]) *SelectFilterResolvable[T] {
-	tools.SetFieldValue(&swc.OptionsMap, func(ctx *ctxdriver.Column) collections.IOrderedMap[string, string] {
-		return collections.NewOrderedMapFromPairs(fn(ctx))
-	})
+func (swc *SelectFilterResolvable[T]) OptionsFn(fn func(ctx *ctxdriver.Column) ([]collections.Pair[string, string], error)) *SelectFilterResolvable[T] {
+	tools.SetFieldValue(&swc.OptionsMap, tools.MapFn(fn, func(pairs []collections.Pair[string, string]) collections.IOrderedMap[string, string] {
+		return collections.NewOrderedMapFromPairs(pairs)
+	}))
 	return swc
 }
 
@@ -62,7 +62,7 @@ func (swc *SelectFilterResolvable[T]) Placeholder(placeholder string) *SelectFil
 	return swc
 }
 
-func (swc *SelectFilterResolvable[T]) PlaceholderFn(fn func(ctx *ctxdriver.Column) string) *SelectFilterResolvable[T] {
+func (swc *SelectFilterResolvable[T]) PlaceholderFn(fn func(ctx *ctxdriver.Column) (string, error)) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.PlaceholderStr, fn)
 	return swc
 }
@@ -73,7 +73,7 @@ func (swc *SelectFilterResolvable[T]) NoResults(noResults string) *SelectFilterR
 }
 
 // NoResultsFn is the per-request variant of NoResults.
-func (swc *SelectFilterResolvable[T]) NoResultsFn(fn func(ctx *ctxdriver.Column) string) *SelectFilterResolvable[T] {
+func (swc *SelectFilterResolvable[T]) NoResultsFn(fn func(ctx *ctxdriver.Column) (string, error)) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.NoResultsTextStr, fn)
 	return swc
 }
@@ -86,7 +86,7 @@ func (swc *SelectFilterResolvable[T]) Searchable(on ...bool) *SelectFilterResolv
 }
 
 // SearchableFn is the per-request variant of Searchable.
-func (swc *SelectFilterResolvable[T]) SearchableFn(fn func(ctx *ctxdriver.Column) bool) *SelectFilterResolvable[T] {
+func (swc *SelectFilterResolvable[T]) SearchableFn(fn func(ctx *ctxdriver.Column) (bool, error)) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.SearchableBool, fn)
 	return swc
 }
@@ -100,7 +100,7 @@ func (swc *SelectFilterResolvable[T]) Nullable(on ...bool) *SelectFilterResolvab
 }
 
 // NullableFn is the per-request variant of Nullable.
-func (swc *SelectFilterResolvable[T]) NullableFn(fn func(ctx *ctxdriver.Column) bool) *SelectFilterResolvable[T] {
+func (swc *SelectFilterResolvable[T]) NullableFn(fn func(ctx *ctxdriver.Column) (bool, error)) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.NullableBool, fn)
 	return swc
 }
@@ -113,7 +113,7 @@ func (swc *SelectFilterResolvable[T]) PrefixIcon(i *icon.Icon) *SelectFilterReso
 }
 
 // PrefixIconFn is the per-request variant of PrefixIcon.
-func (swc *SelectFilterResolvable[T]) PrefixIconFn(fn func(ctx *ctxdriver.Column) *icon.Icon) *SelectFilterResolvable[T] {
+func (swc *SelectFilterResolvable[T]) PrefixIconFn(fn func(ctx *ctxdriver.Column) (*icon.Icon, error)) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.PrefixIconObj, fn)
 	return swc
 }
@@ -126,7 +126,7 @@ func (swc *SelectFilterResolvable[T]) PostfixIcon(i *icon.Icon) *SelectFilterRes
 }
 
 // PostfixIconFn is the per-request variant of PostfixIcon.
-func (swc *SelectFilterResolvable[T]) PostfixIconFn(fn func(ctx *ctxdriver.Column) *icon.Icon) *SelectFilterResolvable[T] {
+func (swc *SelectFilterResolvable[T]) PostfixIconFn(fn func(ctx *ctxdriver.Column) (*icon.Icon, error)) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.PostfixIconObj, fn)
 	return swc
 }
@@ -149,7 +149,7 @@ func (swc *SelectFilterResolvable[T]) SingleLine(on ...bool) *SelectFilterResolv
 }
 
 // SingleLineFn is the per-request variant of SingleLine.
-func (swc *SelectFilterResolvable[T]) SingleLineFn(fn func(ctx *ctxdriver.Column) bool) *SelectFilterResolvable[T] {
+func (swc *SelectFilterResolvable[T]) SingleLineFn(fn func(ctx *ctxdriver.Column) (bool, error)) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.SingleLineBool, fn)
 	return swc
 }
@@ -159,7 +159,7 @@ func (swc *SelectFilterResolvable[T]) Multiple() *SelectFilterResolvable[T] {
 	return swc
 }
 
-func (swc *SelectFilterResolvable[T]) MultipleFn(fn func(ctx *ctxdriver.Column) bool) *SelectFilterResolvable[T] {
+func (swc *SelectFilterResolvable[T]) MultipleFn(fn func(ctx *ctxdriver.Column) (bool, error)) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.MultipleBool, fn)
 	return swc
 }
@@ -173,7 +173,7 @@ func (swc *SelectFilterResolvable[T]) DisabledOptions(keys []string) *SelectFilt
 }
 
 // DisabledOptionsFn is the per-request variant of DisabledOptions.
-func (swc *SelectFilterResolvable[T]) DisabledOptionsFn(fn func(ctx *ctxdriver.Column) []string) *SelectFilterResolvable[T] {
+func (swc *SelectFilterResolvable[T]) DisabledOptionsFn(fn func(ctx *ctxdriver.Column) ([]string, error)) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DisabledKeys, fn)
 	return swc
 }
@@ -209,7 +209,7 @@ func (swc *SelectFilterResolvable[T]) Label(label string) *SelectFilterResolvabl
 }
 
 // LabelFn is a callback alias for Label
-func (swc *SelectFilterResolvable[T]) LabelFn(fn func(ctx *ctxdriver.Column) string) *SelectFilterResolvable[T] {
+func (swc *SelectFilterResolvable[T]) LabelFn(fn func(ctx *ctxdriver.Column) (string, error)) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.LabelStr, fn)
 	return swc
 }
@@ -227,7 +227,7 @@ func (swc *SelectFilterResolvable[T]) Description(des string) *SelectFilterResol
 }
 
 // DescriptionFn is a callback alias for Description
-func (swc *SelectFilterResolvable[T]) DescriptionFn(fn func(ctx *ctxdriver.Column) string) *SelectFilterResolvable[T] {
+func (swc *SelectFilterResolvable[T]) DescriptionFn(fn func(ctx *ctxdriver.Column) (string, error)) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DescriptionStr, fn)
 	return swc
 }
@@ -239,7 +239,7 @@ func (swc *SelectFilterResolvable[T]) Tooltip(tip string) *SelectFilterResolvabl
 }
 
 // TooltipFn is a callback alias for Tooltip
-func (swc *SelectFilterResolvable[T]) TooltipFn(fn func(ctx *ctxdriver.Column) string) *SelectFilterResolvable[T] {
+func (swc *SelectFilterResolvable[T]) TooltipFn(fn func(ctx *ctxdriver.Column) (string, error)) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.TooltipStr, fn)
 	return swc
 }
@@ -253,7 +253,7 @@ func (swc *SelectFilterResolvable[T]) Disabled(on ...bool) *SelectFilterResolvab
 }
 
 // DisabledFn is a callback alias for Disabled
-func (swc *SelectFilterResolvable[T]) DisabledFn(fn func(ctx *ctxdriver.Column) bool) *SelectFilterResolvable[T] {
+func (swc *SelectFilterResolvable[T]) DisabledFn(fn func(ctx *ctxdriver.Column) (bool, error)) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.DisabledBool, fn)
 	return swc
 }
@@ -268,7 +268,7 @@ func (swc *SelectFilterResolvable[T]) Hidden(on ...bool) *SelectFilterResolvable
 }
 
 // HiddenFn is a callback alias for Hidden
-func (swc *SelectFilterResolvable[T]) HiddenFn(fn func(ctx *ctxdriver.Column) bool) *SelectFilterResolvable[T] {
+func (swc *SelectFilterResolvable[T]) HiddenFn(fn func(ctx *ctxdriver.Column) (bool, error)) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.HiddenBool, fn)
 	return swc
 }
@@ -287,10 +287,8 @@ func (swc *SelectFilterResolvable[T]) DefaultValue(value string) *SelectFilterRe
 }
 
 // DefaultValueFn is a callback alias for DefaultValue, resolved for each request
-func (swc *SelectFilterResolvable[T]) DefaultValueFn(fn func(ctx *ctxdriver.Column) string) *SelectFilterResolvable[T] {
-	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, func(ctx *ctxdriver.Column) []string {
-		return []string{fn(ctx)}
-	})
+func (swc *SelectFilterResolvable[T]) DefaultValueFn(fn func(ctx *ctxdriver.Column) (string, error)) *SelectFilterResolvable[T] {
+	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, tools.MapFn(fn, func(value string) []string { return []string{value} }))
 	return swc
 }
 
@@ -301,7 +299,7 @@ func (swc *SelectFilterResolvable[T]) DefaultValueArr(value []string) *SelectFil
 }
 
 // DefaultValueArrFn is a callback alias for DefaultValueArr, resolved for each request
-func (swc *SelectFilterResolvable[T]) DefaultValueArrFn(fn func(ctx *ctxdriver.Column) []string) *SelectFilterResolvable[T] {
+func (swc *SelectFilterResolvable[T]) DefaultValueArrFn(fn func(ctx *ctxdriver.Column) ([]string, error)) *SelectFilterResolvable[T] {
 	tools.SetFieldValue(&swc.FilterFieldResolvable.DefaultValueArr, fn)
 	return swc
 }

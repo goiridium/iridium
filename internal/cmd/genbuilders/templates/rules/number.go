@@ -23,8 +23,8 @@ func (ir *{{.Name}}Resolvable[T]) Numeric() *{{.Name}}Resolvable[T] {
 }
 
 // NumericFn runs Numeric only when the callback returns true.
-func (ir *{{.Name}}Resolvable[T]) NumericFn(fn func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Numeric()))
+func (ir *{{.Name}}Resolvable[T]) NumericFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("NumericFn", fn), rules.Numeric()))
 	return ir
 }
 `
@@ -37,8 +37,8 @@ func (ir *{{.Name}}Resolvable[T]) Integer() *{{.Name}}Resolvable[T] {
 }
 
 // IntegerFn runs Integer only when the callback returns true.
-func (ir *{{.Name}}Resolvable[T]) IntegerFn(fn func(ctx *ctxform.Field[T]) bool) *{{.Name}}Resolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool](fn), rules.Integer()))
+func (ir *{{.Name}}Resolvable[T]) IntegerFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.Conditional(field.AdaptRuleCtx[T, bool]("IntegerFn", fn), rules.Integer()))
 	return ir
 }
 `
@@ -51,8 +51,8 @@ func (ir *{{.Name}}Resolvable[T]) Decimals(maxPlaces int) *{{.Name}}Resolvable[T
 }
 
 // DecimalsFn is the dynamic variant of Decimals; resolves the max decimal places per request.
-func (ir *{{.Name}}Resolvable[T]) DecimalsFn(fn func(ctx *ctxform.Field[T]) (maxPlaces int, run bool)) *{{.Name}}Resolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DecimalsFn(field.AdaptRuleArgs2[T, int, bool](fn)))
+func (ir *{{.Name}}Resolvable[T]) DecimalsFn(fn func(ctx *ctxform.Field[T]) (maxPlaces int, run bool, err error)) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DecimalsFn(field.AdaptRuleArgs2[T, int]("DecimalsFn", fn)))
 	return ir
 }
 `
@@ -65,8 +65,8 @@ func (ir *{{.Name}}Resolvable[T]) NumberBetween(min, max float64) *{{.Name}}Reso
 }
 
 // NumberBetweenFn is the dynamic variant of NumberBetween; resolves min and max per request.
-func (ir *{{.Name}}Resolvable[T]) NumberBetweenFn(fn func(ctx *ctxform.Field[T]) (min, max float64, run bool)) *{{.Name}}Resolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetweenFn(field.AdaptRuleArgs3[T, float64, float64, bool](fn)))
+func (ir *{{.Name}}Resolvable[T]) NumberBetweenFn(fn func(ctx *ctxform.Field[T]) (min, max float64, run bool, err error)) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.NumberBetweenFn(field.AdaptRuleArgs3[T, float64, float64]("NumberBetweenFn", fn)))
 	return ir
 }
 `
@@ -79,8 +79,8 @@ func (ir *{{.Name}}Resolvable[T]) Digits(length int) *{{.Name}}Resolvable[T] {
 }
 
 // DigitsFn is the dynamic variant of Digits; resolves the required digit count per request.
-func (ir *{{.Name}}Resolvable[T]) DigitsFn(fn func(ctx *ctxform.Field[T]) (n int, run bool)) *{{.Name}}Resolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DigitsFn(field.AdaptRuleArgs2[T, int, bool](fn)))
+func (ir *{{.Name}}Resolvable[T]) DigitsFn(fn func(ctx *ctxform.Field[T]) (n int, run bool, err error)) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.DigitsFn(field.AdaptRuleArgs2[T, int]("DigitsFn", fn)))
 	return ir
 }
 `
@@ -93,8 +93,8 @@ func (ir *{{.Name}}Resolvable[T]) EqualsInteger(target int64) *{{.Name}}Resolvab
 }
 
 // EqualsIntegerFn is the dynamic variant of EqualsInteger; resolves the target per request.
-func (ir *{{.Name}}Resolvable[T]) EqualsIntegerFn(fn func(ctx *ctxform.Field[T]) (target int64, run bool)) *{{.Name}}Resolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EqualsIntegerFn(field.AdaptRuleArgs2[T, int64, bool](fn)))
+func (ir *{{.Name}}Resolvable[T]) EqualsIntegerFn(fn func(ctx *ctxform.Field[T]) (target int64, run bool, err error)) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EqualsIntegerFn(field.AdaptRuleArgs2[T, int64]("EqualsIntegerFn", fn)))
 	return ir
 }
 `
@@ -107,8 +107,8 @@ func (ir *{{.Name}}Resolvable[T]) Equals(target float64, epsilon ...float64) *{{
 }
 
 // EqualsFn is the dynamic variant of Equals (uses default epsilon); resolves the target per request.
-func (ir *{{.Name}}Resolvable[T]) EqualsFn(fn func(ctx *ctxform.Field[T]) (target float64, run bool)) *{{.Name}}Resolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EqualsFn(field.AdaptRuleArgs2[T, float64, bool](fn)))
+func (ir *{{.Name}}Resolvable[T]) EqualsFn(fn func(ctx *ctxform.Field[T]) (target float64, run bool, err error)) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.EqualsFn(field.AdaptRuleArgs2[T, float64]("EqualsFn", fn)))
 	return ir
 }
 `
@@ -121,8 +121,8 @@ func (ir *{{.Name}}Resolvable[T]) GreaterThan(target float64) *{{.Name}}Resolvab
 }
 
 // GreaterThanFn is the dynamic variant of GreaterThan; resolves the threshold per request.
-func (ir *{{.Name}}Resolvable[T]) GreaterThanFn(fn func(ctx *ctxform.Field[T]) (threshold float64, run bool)) *{{.Name}}Resolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThanFn(field.AdaptRuleArgs2[T, float64, bool](fn)))
+func (ir *{{.Name}}Resolvable[T]) GreaterThanFn(fn func(ctx *ctxform.Field[T]) (threshold float64, run bool, err error)) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThanFn(field.AdaptRuleArgs2[T, float64]("GreaterThanFn", fn)))
 	return ir
 }
 `
@@ -135,8 +135,8 @@ func (ir *{{.Name}}Resolvable[T]) GreaterThanOrEqual(target float64, epsilon ...
 }
 
 // GreaterThanOrEqualFn is the dynamic variant of GreaterThanOrEqual (uses default epsilon); resolves the threshold per request.
-func (ir *{{.Name}}Resolvable[T]) GreaterThanOrEqualFn(fn func(ctx *ctxform.Field[T]) (threshold float64, run bool)) *{{.Name}}Resolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThanOrEqualFn(field.AdaptRuleArgs2[T, float64, bool](fn)))
+func (ir *{{.Name}}Resolvable[T]) GreaterThanOrEqualFn(fn func(ctx *ctxform.Field[T]) (threshold float64, run bool, err error)) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.GreaterThanOrEqualFn(field.AdaptRuleArgs2[T, float64]("GreaterThanOrEqualFn", fn)))
 	return ir
 }
 `
@@ -149,8 +149,8 @@ func (ir *{{.Name}}Resolvable[T]) LessThan(target float64) *{{.Name}}Resolvable[
 }
 
 // LessThanFn is the dynamic variant of LessThan; resolves the threshold per request.
-func (ir *{{.Name}}Resolvable[T]) LessThanFn(fn func(ctx *ctxform.Field[T]) (threshold float64, run bool)) *{{.Name}}Resolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThanFn(field.AdaptRuleArgs2[T, float64, bool](fn)))
+func (ir *{{.Name}}Resolvable[T]) LessThanFn(fn func(ctx *ctxform.Field[T]) (threshold float64, run bool, err error)) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThanFn(field.AdaptRuleArgs2[T, float64]("LessThanFn", fn)))
 	return ir
 }
 `
@@ -163,8 +163,8 @@ func (ir *{{.Name}}Resolvable[T]) LessThanOrEqual(target float64, epsilon ...flo
 }
 
 // LessThanOrEqualFn is the dynamic variant of LessThanOrEqual (uses default epsilon); resolves the threshold per request.
-func (ir *{{.Name}}Resolvable[T]) LessThanOrEqualFn(fn func(ctx *ctxform.Field[T]) (threshold float64, run bool)) *{{.Name}}Resolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThanOrEqualFn(field.AdaptRuleArgs2[T, float64, bool](fn)))
+func (ir *{{.Name}}Resolvable[T]) LessThanOrEqualFn(fn func(ctx *ctxform.Field[T]) (threshold float64, run bool, err error)) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.LessThanOrEqualFn(field.AdaptRuleArgs2[T, float64]("LessThanOrEqualFn", fn)))
 	return ir
 }
 `
@@ -177,8 +177,8 @@ func (ir *{{.Name}}Resolvable[T]) Step(step float64, epsilon ...float64) *{{.Nam
 }
 
 // StepFn is the dynamic variant of Step; resolves the step size per request.
-func (ir *{{.Name}}Resolvable[T]) StepFn(fn func(ctx *ctxform.Field[T]) (step float64, run bool)) *{{.Name}}Resolvable[T] {
-	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StepFn(field.AdaptRuleArgs2[T, float64, bool](fn)))
+func (ir *{{.Name}}Resolvable[T]) StepFn(fn func(ctx *ctxform.Field[T]) (step float64, run bool, err error)) *{{.Name}}Resolvable[T] {
+	ir.ValidationRulesArr = append(ir.ValidationRulesArr, rules.StepFn(field.AdaptRuleArgs2[T, float64]("StepFn", fn)))
 	return ir
 }
 `

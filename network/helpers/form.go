@@ -49,8 +49,9 @@ func ParseRequestForm(r *http.Request) error {
 	if r == nil {
 		return errors.New("form request is nil")
 	}
+	cfg := config.From(r.Context())
 	multipartBody := isMultipartForm(r)
-	limit := maxFormBodyBytes()
+	limit := maxFormBodyBytes(cfg)
 	if !multipartBody && limit > maxURLEncodedBodyBytes {
 		limit = maxURLEncodedBodyBytes
 	}
@@ -62,7 +63,7 @@ func ParseRequestForm(r *http.Request) error {
 	}
 	var err error
 	if multipartBody {
-		err = r.ParseMultipartForm(formMemoryBytes())
+		err = r.ParseMultipartForm(formMemoryBytes(cfg))
 	} else {
 		err = r.ParseForm()
 	}
@@ -90,25 +91,23 @@ func isMultipartForm(r *http.Request) bool {
 	return err == nil && mediaType == "multipart/form-data"
 }
 
-// maxFormBodyBytes is MaxMultiPartFormSizeBytes, or MultiPartFormSizeBytes
-// when it is unset.
-func maxFormBodyBytes() int64 {
-	if config.Config != nil {
-		if config.Config.MaxMultiPartFormSizeBytes > 0 {
-			return config.Config.MaxMultiPartFormSizeBytes
-		}
-		if config.Config.MultiPartFormSizeBytes > 0 {
-			return config.Config.MultiPartFormSizeBytes
-		}
+// maxFormBodyBytes is the app's MaxMultiPartFormSizeBytes, or
+// MultiPartFormSizeBytes when it is unset.
+func maxFormBodyBytes(cfg *config.IridiumConfig) int64 {
+	if cfg.MaxMultiPartFormSizeBytes > 0 {
+		return cfg.MaxMultiPartFormSizeBytes
+	}
+	if cfg.MultiPartFormSizeBytes > 0 {
+		return cfg.MultiPartFormSizeBytes
 	}
 	return defaultFormBodyBytes
 }
 
 // formMemoryBytes is how much of a multipart body is held in memory; the rest
 // goes to temporary files.
-func formMemoryBytes() int64 {
-	if config.Config != nil && config.Config.MultiPartFormSizeBytes > 0 {
-		return config.Config.MultiPartFormSizeBytes
+func formMemoryBytes(cfg *config.IridiumConfig) int64 {
+	if cfg.MultiPartFormSizeBytes > 0 {
+		return cfg.MultiPartFormSizeBytes
 	}
 	return defaultFormBodyBytes
 }
@@ -124,7 +123,7 @@ func GetFormData(r *http.Request) (*FormData, error) {
 
 	// Handle multipart forms (file uploads)
 	if isMultipartForm(r) {
-		data, err := buildFormData(cloneFormValues(r.MultipartForm.Value), r.MultipartForm.File)
+		data, err := buildFormData(config.From(r.Context()).FormStateLimits, cloneFormValues(r.MultipartForm.Value), r.MultipartForm.File)
 		if err != nil {
 			logFormTransportRejection(r, "form transport", err)
 			return nil, err
@@ -138,7 +137,7 @@ func GetFormData(r *http.Request) (*FormData, error) {
 	}
 
 	// Handle regular forms
-	data, err := buildFormData(cloneFormValues(r.PostForm), make(map[string][]*multipart.FileHeader))
+	data, err := buildFormData(config.From(r.Context()).FormStateLimits, cloneFormValues(r.PostForm), make(map[string][]*multipart.FileHeader))
 	if err != nil {
 		logFormTransportRejection(r, "form transport", err)
 		return nil, err
@@ -203,22 +202,18 @@ func applyStateHeader(r *http.Request, data *FormData) (*FormData, error) {
 	return data, nil
 }
 
-func buildFormData(values url.Values, files map[string][]*multipart.FileHeader) (*FormData, error) {
+func buildFormData(limits formstate.Limits, values url.Values, files map[string][]*multipart.FileHeader) (*FormData, error) {
 	if values == nil {
 		values = make(url.Values)
 	}
 
-	stateToken, hasState, meta, hasMeta, err := parseFormTransport(values)
+	stateToken, hasState, meta, hasMeta, err := parseFormTransport(limits, values)
 	if err != nil {
 		return nil, err
 	}
 
 	delete(values, StateFieldName)
 	delete(values, MetaFieldName)
-	limits := formstate.DefaultLimits()
-	if config.Config != nil {
-		limits = config.Config.FormStateLimits
-	}
 	if err := formstate.ValidateSubmittedValues(values, limits); err != nil {
 		if errors.Is(err, formstate.ErrTooLarge) {
 			return nil, formstate.NewFailure(formstate.FailureTooLarge)
@@ -239,12 +234,7 @@ func buildFormData(values url.Values, files map[string][]*multipart.FileHeader) 
 // parseFormTransport reads the protocol fields from a parsed request. It does
 // not mutate the supplied values, allowing the HTTP boundary to retain the
 // complete parse result without making it lifecycle storage.
-func parseFormTransport(values url.Values) (string, bool, formstate.SubmissionMeta, bool, error) {
-	limits := formstate.DefaultLimits()
-	if config.Config != nil {
-		limits = config.Config.FormStateLimits
-	}
-
+func parseFormTransport(limits formstate.Limits, values url.Values) (string, bool, formstate.SubmissionMeta, bool, error) {
 	stateValues, hasState := values[StateFieldName]
 	if hasState {
 		if len(stateValues) != 1 || stateValues[0] == "" {

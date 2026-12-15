@@ -17,7 +17,7 @@ import (
 func TestPersistedListRendersEscapedContentAndActions(t *testing.T) {
 	record := &corenotification.Record{
 		ID:          "notification-1",
-		UserID:      1,
+		UserID:      "1",
 		Title:       `<script>alert("xss")</script>`,
 		Description: "Schedule published",
 		Type:        "success",
@@ -59,7 +59,7 @@ func TestPersistedNotificationTimesDoNotDependOnTheServerZone(t *testing.T) {
 	t.Cleanup(func() { time.Local = previous })
 	time.Local = time.FixedZone("EDT", -4*60*60)
 
-	record := &corenotification.Record{ID: "n-1", UserID: 1, Title: "Saved", CreatedAt: time.Date(2026, time.July, 21, 12, 30, 0, 0, time.UTC).In(time.Local)}
+	record := &corenotification.Record{ID: "n-1", UserID: "1", Title: "Saved", CreatedAt: time.Date(2026, time.July, 21, 12, 30, 0, 0, time.UTC).In(time.Local)}
 	var output bytes.Buffer
 	if err := notificationview.PersistedList("/admin/ir/notifications", []notificationview.PersistedListItem{{Record: record}}, 1).Render(context.Background(), &output); err != nil {
 		t.Fatalf("render persisted list: %v", err)

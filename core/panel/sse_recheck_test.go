@@ -9,46 +9,39 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
-	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/internal/apptest"
+	"github.com/goiridium/iridium/internal/testauth"
 	"github.com/goiridium/iridium/network/routes"
 	"github.com/goiridium/iridium/network/sse"
 )
 
 // A stream lasts as long as its tab is open. It is authorized when it opens
-// and checked again every sse.RecheckInterval: once the panel's middleware no
+// and checked again every Streams.Recheck: once the panel's middleware no
 // longer gives the same answer, the stream asks the page to reconnect and
 // ends, instead of receiving the panel's broadcasts and the user's messages
 // for as long as the tab stays open.
 
-type recheckUser struct{ id uint }
+type recheckUser struct{ id string }
 
-func (u *recheckUser) GetID() uint                                { return u.id }
-func (u *recheckUser) GetIdentifier() string                      { return "someone" }
-func (u *recheckUser) GetPasswordHash() string                    { return "" }
-func (u *recheckUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
-func (u *recheckUser) GetByID(id uint) (user.IUser, error)        { return &recheckUser{id: id}, nil }
+func (u *recheckUser) GetID() string { return u.id }
 
 const testRecheckInterval = 20 * time.Millisecond
 
+// shortenRecheck has the panel's streams checked again every
+// testRecheckInterval. It changes the config newSSETestPanel gives the test,
+// so it comes after it.
 func shortenRecheck(t *testing.T) {
 	t.Helper()
-	previous := sse.RecheckInterval
-	sse.RecheckInterval = testRecheckInterval
-	t.Cleanup(func() { sse.RecheckInterval = previous })
+	apptest.Config().Streams.Recheck = testRecheckInterval
 }
 
-// requireSession refuses a request without a session that is unexpired and
-// names a user, as RequireUserAccount does.
+// requireSession refuses a request whose user the app's guard doesn't name,
+// as RequireUserAccount does.
 func requireSession(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		session, err := auth.Store.Get(r, config.Config.SessionCookieName())
-		if err != nil {
-			http.Redirect(w, r, "/admin/login", http.StatusFound)
-			return
-		}
-		if _, err := user.SessionUser(session.Values, time.Now()); err != nil {
+		if u, err := guard.Resolve(apptest.Config().Guard, r); err != nil || u == nil {
 			http.Redirect(w, r, "/admin/login", http.StatusFound)
 			return
 		}
@@ -152,10 +145,9 @@ func (s *watchedStream) reconnects(t *testing.T, within time.Duration) {
 }
 
 func TestSSE_StreamAsksToReconnectOnceItsAccessIsRevoked(t *testing.T) {
-	shortenRecheck(t)
 	var allowed atomic.Bool
 	allowed.Store(true)
-	srv := newSSETestPanel(t, func(next http.Handler) http.Handler {
+	srv, broker := newSSETestPanel(t, func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if !allowed.Load() {
 				http.Redirect(w, r, "/admin/login", http.StatusFound)
@@ -164,43 +156,31 @@ func TestSSE_StreamAsksToReconnectOnceItsAccessIsRevoked(t *testing.T) {
 			next.ServeHTTP(w, r)
 		})
 	})
+	shortenRecheck(t)
 	stream := openWatchedSSE(t, srv, nil, nil)
 
 	// While the answer holds, the checks leave the stream alone.
 	time.Sleep(10 * testRecheckInterval)
-	stream.receives(t, func() { sse.GlobalBroker.Broadcast("panel-data", nil) }, "panel-data")
+	stream.receives(t, func() { broker.Broadcast("panel-data", nil) }, "panel-data")
 
 	allowed.Store(false)
 	stream.reconnects(t, 2*time.Second)
 }
 
 func TestSSE_StreamAsksToReconnectOnceItsSessionExpires(t *testing.T) {
+	srv, broker := newSSETestPanel(t, requireSession, requireHeader)
 	shortenRecheck(t)
-	previousFactory := user.UserFactory
-	user.UserFactory = func() user.IUser { return &recheckUser{} }
-	t.Cleanup(func() { user.UserFactory = previousFactory })
-	srv := newSSETestPanel(t, requireSession, requireHeader)
+	testauth.UseProvider(t, testauth.Anyone(func(id string) user.IUser { return &recheckUser{id: id} }))
 
 	// A session that ends in a second or two.
-	seal := httptest.NewRequest(http.MethodGet, "/", nil)
-	recorder := httptest.NewRecorder()
-	session, err := auth.Store.New(seal, config.Config.SessionCookieName())
-	if err != nil {
-		t.Fatal(err)
-	}
-	session.Values["user_id"] = uint(7)
-	session.Values["expires_at"] = time.Now().Unix() + 2
-	if err := session.Save(seal, recorder); err != nil {
-		t.Fatal(err)
-	}
-	cookies := recorder.Result().Cookies()
+	cookies := []*http.Cookie{testauth.Cookie(t, map[any]any{"user_id": "7", "expires_at": time.Now().Unix() + 2})}
 
 	// One stream the panel authorizes, and one it refuses (no header) that
 	// still receives its user's messages.
 	authorized := openWatchedSSE(t, srv, http.Header{"X-Test-Auth": {"ok"}}, cookies)
 	refused := openWatchedSSE(t, srv, nil, cookies)
-	authorized.receives(t, func() { sse.GlobalBroker.Broadcast("panel-data", nil) }, "panel-data")
-	refused.receives(t, func() { sse.GlobalBroker.SendToUser(7, "for-user-7", nil) }, "for-user-7")
+	authorized.receives(t, func() { broker.Broadcast("panel-data", nil) }, "panel-data")
+	refused.receives(t, func() { broker.SendToUser("7", "for-user-7", nil) }, "for-user-7")
 
 	authorized.reconnects(t, 4*time.Second)
 	refused.reconnects(t, 4*time.Second)
@@ -208,16 +188,16 @@ func TestSSE_StreamAsksToReconnectOnceItsSessionExpires(t *testing.T) {
 
 // An anonymous stream has nothing to lose: it is not checked again.
 func TestSSE_AnonymousStreamIsNotCheckedAgain(t *testing.T) {
-	shortenRecheck(t)
 	var checks atomic.Int32
-	srv := newSSETestPanel(t, func(next http.Handler) http.Handler {
+	srv, broker := newSSETestPanel(t, func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			checks.Add(1)
 			http.Redirect(w, r, "/admin/login", http.StatusFound)
 		})
 	})
-	stream := openWatchedSSE(t, srv, nil, []*http.Cookie{{Name: config.Config.AnonCookieName(), Value: "anon-recheck"}})
-	stream.receives(t, func() { sse.GlobalBroker.SendToSession("anon-recheck", "for-session", nil) }, "for-session")
+	shortenRecheck(t)
+	stream := openWatchedSSE(t, srv, nil, []*http.Cookie{{Name: apptest.Config().AnonCookieName(), Value: "anon-recheck"}})
+	stream.receives(t, func() { broker.SendToSession("anon-recheck", "for-session", nil) }, "for-session")
 	before := checks.Load()
 	time.Sleep(10 * testRecheckInterval)
 	if after := checks.Load(); after != before {

@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/context/ctxrules"
+	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/i18n"
 )
 
@@ -25,9 +25,9 @@ func validateRecovering(rule IRule, ctx ctxrules.ICtxRule, value []string) (err 
 // Without internal asserts (production) it now fails the field with the
 // general message and logs why.
 func TestCustomRuleOnAnotherModelFailsTheFieldWithoutPanicking(t *testing.T) {
-	previous := config.Config.EnableInternalAsserts
-	config.Config.EnableInternalAsserts = false
-	t.Cleanup(func() { config.Config.EnableInternalAsserts = previous })
+	previous := logger.Asserts()
+	logger.SetAsserts(false)
+	t.Cleanup(func() { logger.SetAsserts(previous) })
 
 	ran := false
 	other := Custom[otherTestModel](func(*ctxform.Field[otherTestModel]) error { ran = true; return nil })
@@ -55,7 +55,7 @@ func TestCustomRuleOnAnotherModelFailsTheFieldWithoutPanicking(t *testing.T) {
 
 	// With internal asserts on (development) the mistake stops the request
 	// with a message naming the model.
-	config.Config.EnableInternalAsserts = true
+	logger.SetAsserts(true)
 	_, panicked := validateRecovering(other, NewFieldContext(), []string{"x"})
 	if message := fmt.Sprint(panicked); panicked == nil || !strings.Contains(message, "otherTestModel") || !strings.Contains(message, "TestStruct") {
 		t.Fatalf("with asserts on: panic %q, want one naming both models", message)

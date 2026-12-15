@@ -88,14 +88,8 @@ func TestModelPolicyDeniesWrongModelsAndPanics(t *testing.T) {
 		Ability("view", func(ctxbase.CustomContext, *policyTarget) bool { return true }).
 		Ability("boom", func(ctxbase.CustomContext, *policyTarget) bool { panic("boom") })
 
-	result, defined := Check(p, "view", newPolicyContext(), "not a target")
-	if !defined || result.Allowed || !strings.Contains(result.Message, "policy.policyTarget") {
-		t.Fatalf("wrong model = %#v, defined %v; want a denial naming the expected type", result, defined)
-	}
-	if result, defined := Check(p, "view", newPolicyContext()); !defined || result.Allowed {
-		t.Fatalf("no model = %#v, defined %v; want denied", result, defined)
-	}
-	// The panic is logged as well: it denied with no trace before.
+	// Each is logged, and denies without a message: a denial's message is
+	// shown to the user.
 	recorder := &policyErrorRecorder{}
 	previousLogger, previousEnabled, previousLevel := logger.Log, logger.Enabled(), logger.GetLevel()
 	logger.SetLogger(recorder)
@@ -106,8 +100,18 @@ func TestModelPolicyDeniesWrongModelsAndPanics(t *testing.T) {
 		logger.SetEnabled(previousEnabled)
 		logger.SetLevel(previousLevel)
 	})
+	result, defined := Check(p, "view", newPolicyContext(), "not a target")
+	if !defined || result.Allowed || result.Message != "" {
+		t.Fatalf("wrong model = %#v, defined %v; want denied", result, defined)
+	}
+	if logged := strings.Join(recorder.errors, "\n"); !strings.Contains(logged, "policy.policyTarget") {
+		t.Fatalf("the wrong model wasn't logged with the type expected: %q", logged)
+	}
+	if result, defined := Check(p, "view", newPolicyContext()); !defined || result.Allowed || result.Message != "" {
+		t.Fatalf("no model = %#v, defined %v; want denied", result, defined)
+	}
 	result, defined = Check(p, "boom", newPolicyContext(), &policyTarget{})
-	if !defined || result.Allowed || !strings.Contains(result.Message, "panicked") {
+	if !defined || result.Allowed || result.Message != "" {
 		t.Fatalf("panicking check = %#v, defined %v; want denied", result, defined)
 	}
 	if logged := strings.Join(recorder.errors, "\n"); !strings.Contains(logged, `"boom"`) {

@@ -54,8 +54,6 @@ func (r *BaseFieldResolvable[T]) DoNotRetainState() {
 
 // DoNotRetainStateFn makes state retention an authenticated, request-scoped
 // field policy. The resolved policy is carried into the submission contract.
-func (r *BaseFieldResolvable[T]) DoNotRetainStateFn(fn func(ctx *ctxform.Field[T]) bool) {
-	tools.SetFieldValue(&r.StateRetainedBool, func(ctx *ctxform.Field[T]) bool {
-		return !fn(ctx)
-	})
+func (r *BaseFieldResolvable[T]) DoNotRetainStateFn(fn func(ctx *ctxform.Field[T]) (bool, error)) {
+	tools.SetFieldValue(&r.StateRetainedBool, tools.NotFn(fn))
 }

@@ -52,17 +52,26 @@ func GetLoginForm() *form.FormDefinitionResolvable[User] {
 			}
 
 			_, err := ctx.LoginUser(model.Email, model.Password)
-			if errors.Is(err, ctxbase.ErrTooManyAttempts) {
+			switch {
+			case errors.Is(err, ctxbase.ErrTooManyAttempts):
 				notification.New(i18n.T(ctx, "errors.too_many_attempts")).
 					Danger().
 					Send(ctx)
 				return nil
-			}
-			if err != nil {
+			case errors.Is(err, ctxbase.ErrInvalidCredentials):
 				notification.New(i18n.T(ctx, "ui.example.login_failed")).
 					Danger().
 					Description(i18n.T(ctx, "ui.example.try_again")).
 					Send(ctx)
+				return nil
+			case err != nil:
+				// The app's users couldn't be looked up, or its guard
+				// doesn't take passwords: not the user's mistake.
+				return err
+			}
+			// Back to the page the guest asked for, if it is in the panel.
+			if page, ok := ctx.ReturnPage(); ok {
+				ctx.HardRedirectRaw(page)
 				return nil
 			}
 			ctx.HardRedirect("/")

@@ -9,41 +9,24 @@ import (
 	"testing"
 	"time"
 
-	"github.com/goiridium/iridium/bootstrap/auth"
+	"github.com/goiridium/iridium/internal/apptest"
+	"github.com/goiridium/iridium/internal/testauth"
+
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/user"
-	"github.com/gorilla/sessions"
 )
 
-type streamTestUser struct{ id uint }
+type streamTestUser struct{ id string }
 
-func (u *streamTestUser) GetID() uint                                { return u.id }
-func (u *streamTestUser) GetIdentifier() string                      { return "someone" }
-func (u *streamTestUser) GetPasswordHash() string                    { return "" }
-func (u *streamTestUser) GetByIdentifier(string) (user.IUser, error) { return u, nil }
-func (u *streamTestUser) GetByID(id uint) (user.IUser, error)        { return &streamTestUser{id: id}, nil }
+func (u *streamTestUser) GetID() string { return u.id }
 
 // openStream connects to the broker with an auth session sealed with the
 // given expiry and returns the stream's data lines.
 func openStream(t *testing.T, serverURL string, expiresAt time.Time) <-chan string {
 	t.Helper()
-	seal := httptest.NewRequest(http.MethodGet, "/", nil)
-	recorder := httptest.NewRecorder()
-	session, err := auth.Store.New(seal, config.Config.SessionCookieName())
-	if err != nil {
-		t.Fatal(err)
-	}
-	session.Values["user_id"] = uint(7)
-	session.Values["expires_at"] = expiresAt.Unix()
-	if err := session.Save(seal, recorder); err != nil {
-		t.Fatal(err)
-	}
-
 	ctx, cancel := stdcontext.WithCancel(stdcontext.Background())
 	request, _ := http.NewRequestWithContext(ctx, http.MethodGet, serverURL, nil)
-	for _, cookie := range recorder.Result().Cookies() {
-		request.AddCookie(cookie)
-	}
+	request.AddCookie(testauth.Cookie(t, map[any]any{"user_id": "7", "expires_at": expiresAt.Unix()}))
 	response, err := http.DefaultClient.Do(request)
 	if err != nil {
 		cancel()
@@ -69,11 +52,11 @@ func openStream(t *testing.T, serverURL string, expiresAt time.Time) <-chan stri
 // stream must not keep receiving the user's events (toasts with actions,
 // notification pings) either.
 func TestStreamOfAnExpiredSessionGetsNoUserEvents(t *testing.T) {
-	previousConfig, previousStore, previousFactory := config.Config, auth.Store, user.UserFactory
-	t.Cleanup(func() { config.Config, auth.Store, user.UserFactory = previousConfig, previousStore, previousFactory })
-	config.Config = config.New()
-	auth.Store = sessions.NewCookieStore([]byte("0123456789abcdef0123456789abcdef"), []byte("fedcba9876543210fedcba9876543210"))
-	user.UserFactory = func() user.IUser { return &streamTestUser{} }
+	previousConfig := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
+	apptest.SetConfig(config.New())
+	apptest.Keyed(apptest.Config())
+	testauth.UseProvider(t, testauth.Anyone(func(id string) user.IUser { return &streamTestUser{id: id} }))
 
 	broker := NewBroker().Start()
 	server := httptest.NewServer(broker)
@@ -86,7 +69,7 @@ func TestStreamOfAnExpiredSessionGetsNoUserEvents(t *testing.T) {
 	// sending until the live stream has one.
 	deadline := time.After(2 * time.Second)
 	for received := false; !received; {
-		broker.SendToUser(7, "notify", "for user 7")
+		broker.SendToUser("7", "notify", "for user 7")
 		select {
 		case <-live:
 			received = true
@@ -95,7 +78,7 @@ func TestStreamOfAnExpiredSessionGetsNoUserEvents(t *testing.T) {
 			t.Fatal("the unexpired session's stream received none of its user's events")
 		}
 	}
-	broker.SendToUser(7, "notify", "for user 7")
+	broker.SendToUser("7", "notify", "for user 7")
 	select {
 	case line := <-expired:
 		t.Fatalf("the expired session's stream received its user's event: %s", line)

@@ -2,6 +2,7 @@ package form_test
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"mime/multipart"
@@ -34,7 +35,7 @@ type recordingUploadDriver struct {
 	processed []string
 }
 
-func (d *recordingUploadDriver) ProcessForOwner(uploads []*files.FileMetadata, _ string, _ string) (string, error) {
+func (d *recordingUploadDriver) Process(_ context.Context, uploads []*files.FileMetadata, _ string, _ string) (string, error) {
 	for _, upload := range uploads {
 		d.processed = append(d.processed, upload.FilenameUnsafe)
 	}

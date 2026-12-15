@@ -40,7 +40,7 @@ func (rm *MenuResolvable[Context, T]) Title(title string) *MenuResolvable[Contex
 	return rm
 }
 
-func (rm *MenuResolvable[Context, T]) TitleFn(fn func(ctx Context) string) *MenuResolvable[Context, T] {
+func (rm *MenuResolvable[Context, T]) TitleFn(fn func(ctx Context) (string, error)) *MenuResolvable[Context, T] {
 	tools.SetFieldValue(&rm.TitleStr, fn)
 	return rm
 }
@@ -66,7 +66,7 @@ func (rm *MenuResolvable[Context, T]) ShowGroupNames(on ...bool) *MenuResolvable
 }
 
 // ShowGroupNamesFn resolves whether named menu groups display their names.
-func (rm *MenuResolvable[Context, T]) ShowGroupNamesFn(fn func(ctx Context) bool) *MenuResolvable[Context, T] {
+func (rm *MenuResolvable[Context, T]) ShowGroupNamesFn(fn func(ctx Context) (bool, error)) *MenuResolvable[Context, T] {
 	tools.SetFieldValue(&rm.ShowGroupNamesBool, fn)
 	return rm
 }
@@ -76,7 +76,7 @@ func (rm *MenuResolvable[Context, T]) Position(position MenuOffset) *MenuResolva
 	return rm
 }
 
-func (rm *MenuResolvable[Context, T]) PositionFn(position func(ctx Context) MenuOffset) *MenuResolvable[Context, T] {
+func (rm *MenuResolvable[Context, T]) PositionFn(position func(ctx Context) (MenuOffset, error)) *MenuResolvable[Context, T] {
 	tools.SetFieldValue(&rm.PositionStr, position)
 	return rm
 }
@@ -86,7 +86,7 @@ func (rm *MenuResolvable[Context, T]) OffsetPx(offsetPx int) *MenuResolvable[Con
 	return rm
 }
 
-func (rm *MenuResolvable[Context, T]) OffsetPxFn(offsetPx func(ctx Context) int) *MenuResolvable[Context, T] {
+func (rm *MenuResolvable[Context, T]) OffsetPxFn(offsetPx func(ctx Context) (int, error)) *MenuResolvable[Context, T] {
 	tools.SetFieldValue(&rm.OffsetPxStr, offsetPx)
 	return rm
 }
@@ -98,7 +98,7 @@ func (rm *MenuResolvable[Context, T]) Avatar(path string) *MenuResolvable[Contex
 }
 
 // AvatarFn resolves the user menu avatar image path per request.
-func (rm *MenuResolvable[Context, T]) AvatarFn(fn func(ctx Context) string) *MenuResolvable[Context, T] {
+func (rm *MenuResolvable[Context, T]) AvatarFn(fn func(ctx Context) (string, error)) *MenuResolvable[Context, T] {
 	tools.SetFieldValue(&rm.AvatarStr, fn)
 	return rm
 }
@@ -119,7 +119,7 @@ func (rm *MenuResolvable[Context, T]) Label(label string) *MenuResolvable[Contex
 }
 
 // LabelFn resolves the user menu primary label per request.
-func (rm *MenuResolvable[Context, T]) LabelFn(fn func(ctx Context) string) *MenuResolvable[Context, T] {
+func (rm *MenuResolvable[Context, T]) LabelFn(fn func(ctx Context) (string, error)) *MenuResolvable[Context, T] {
 	tools.SetFieldValue(&rm.LabelStr, fn)
 	return rm
 }
@@ -131,7 +131,7 @@ func (rm *MenuResolvable[Context, T]) Description(desc string) *MenuResolvable[C
 }
 
 // DescriptionFn resolves the user menu secondary line per request.
-func (rm *MenuResolvable[Context, T]) DescriptionFn(fn func(ctx Context) string) *MenuResolvable[Context, T] {
+func (rm *MenuResolvable[Context, T]) DescriptionFn(fn func(ctx Context) (string, error)) *MenuResolvable[Context, T] {
 	tools.SetFieldValue(&rm.DescriptionStr, fn)
 	return rm
 }

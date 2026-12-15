@@ -46,7 +46,7 @@ func TestShowGroupNamesSupportsStaticAndCallbackValues(t *testing.T) {
 		t.Fatal("expected group names to be visible")
 	}
 
-	menu.ShowGroupNamesFn(func(_ *ctxaction.Action) bool { return false })
+	menu.ShowGroupNamesFn(func(_ *ctxaction.Action) (bool, error) { return false, nil })
 	if menu.ShowGroupNamesBool.Get(ctx) {
 		t.Fatal("expected callback to hide group names")
 	}

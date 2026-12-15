@@ -4,9 +4,9 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/batch"
-	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 func TestWarnOnUnsavedChangesIsOptInAndSurvivesCopy(t *testing.T) {
@@ -34,8 +34,8 @@ func TestCardIsOptInAndSurvivesCopy(t *testing.T) {
 		t.Fatal("expected copied form to retain the card surface")
 	}
 
-	dynamic := form.New[TestForm](driver).CardFn(func(*ctxform.FormSubmit[TestForm]) bool {
-		return true
+	dynamic := form.New[TestForm](driver).CardFn(func(*ctxform.FormSubmit[TestForm]) (bool, error) {
+		return true, nil
 	})
 	if !dynamic.Resolve(basicEmptyCtx()).CardBool {
 		t.Fatal("expected CardFn to enable the card surface")
@@ -45,9 +45,9 @@ func TestCardIsOptInAndSurvivesCopy(t *testing.T) {
 func TestWarnOnUnsavedChangesUsesAppDefaultAndExplicitOptOut(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	previous := config.Config.WarnOnUnsavedChanges
-	config.Config.WarnOnUnsavedChanges = true
-	t.Cleanup(func() { config.Config.WarnOnUnsavedChanges = previous })
+	previous := apptest.Config().WarnOnUnsavedChanges
+	apptest.Config().WarnOnUnsavedChanges = true
+	t.Cleanup(func() { apptest.Config().WarnOnUnsavedChanges = previous })
 
 	inherited := form.New[TestForm](driver).Resolve(basicEmptyCtx())
 	if !inherited.WarnOnUnsavedChangesBool {
@@ -63,9 +63,9 @@ func TestWarnOnUnsavedChangesUsesAppDefaultAndExplicitOptOut(t *testing.T) {
 func TestWarnOnUnsavedChangesDefaultsOffAndExplicitOptInWins(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	previous := config.Config.WarnOnUnsavedChanges
-	config.Config.WarnOnUnsavedChanges = false
-	t.Cleanup(func() { config.Config.WarnOnUnsavedChanges = previous })
+	previous := apptest.Config().WarnOnUnsavedChanges
+	apptest.Config().WarnOnUnsavedChanges = false
+	t.Cleanup(func() { apptest.Config().WarnOnUnsavedChanges = previous })
 
 	if form.New[TestForm](driver).Resolve(basicEmptyCtx()).WarnOnUnsavedChangesBool {
 		t.Fatal("expected an unconfigured form to follow the disabled application default")
@@ -78,9 +78,9 @@ func TestWarnOnUnsavedChangesDefaultsOffAndExplicitOptInWins(t *testing.T) {
 func TestWarnOnUnsavedChangesOptOutSurvivesCopy(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 
-	previous := config.Config.WarnOnUnsavedChanges
-	config.Config.WarnOnUnsavedChanges = true
-	t.Cleanup(func() { config.Config.WarnOnUnsavedChanges = previous })
+	previous := apptest.Config().WarnOnUnsavedChanges
+	apptest.Config().WarnOnUnsavedChanges = true
+	t.Cleanup(func() { apptest.Config().WarnOnUnsavedChanges = previous })
 
 	optedOut := form.New[TestForm](driver).WarnOnUnsavedChanges(false)
 	if optedOut.Copy().Resolve(basicEmptyCtx()).WarnOnUnsavedChangesBool {
