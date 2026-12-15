@@ -2718,27 +2718,35 @@ html[data-iridium-animation-mode="none"] {
   /* The frame and the sidebar carry a faint diagonal sheen, the Iridium
      mark's metal at a whisper: light, darker, a bright band, then darker,
      mixed from the theme's colours. Both paint it fixed to the window, so it
-     runs on unbroken where the sidebar lies on the frame. */
+     runs on unbroken where the sidebar lies on the frame. A top bar takes it
+     straight across instead: a diagonal shows the bar only the top edge of
+     the window's sweep, half the bands, slanted by the window's shape. Across,
+     the bar holds every band, and the frame's sides below it match it. */
   [data-app][data-sidebar-style="modern"] {
+    --ir-sheen-direction: to bottom right;
     --ir-sidebar-sheen: linear-gradient(
-      to bottom right,
-      color-mix(in oklab, var(--background) 60%, var(--sidebar)) 0%,
-      color-mix(in oklab, var(--foreground) 2.25%, var(--sidebar)) 38%,
-      color-mix(in oklab, var(--background) 45%, var(--sidebar)) 58%,
-      color-mix(in oklab, var(--foreground) 3.75%, var(--sidebar)) 100%
+      var(--ir-sheen-direction),
+      color-mix(in oklab, var(--background) 30%, var(--sidebar)) 0%,
+      color-mix(in oklab, var(--foreground) 1%, var(--sidebar)) 38%,
+      color-mix(in oklab, var(--background) 22%, var(--sidebar)) 58%,
+      color-mix(in oklab, var(--foreground) 1.75%, var(--sidebar)) 100%
     );
     --ir-frame-inset: calc(var(--spacing) * 2);
     --ir-frame-corner: var(--radius-xl);
     --ir-frame-arc: calc(var(--ir-frame-corner) - 1px);
   }
 
+  [data-app][data-sidebar-style="modern"]:has(> [data-sidebar][data-side="top"]) {
+    --ir-sheen-direction: to right;
+  }
+
   .dark [data-app][data-sidebar-style="modern"] {
     --ir-sidebar-sheen: linear-gradient(
-      to bottom right,
-      color-mix(in oklab, var(--foreground) 4.5%, var(--sidebar)) 0%,
-      color-mix(in oklab, var(--background) 50%, var(--sidebar)) 38%,
-      color-mix(in oklab, var(--foreground) 3%, var(--sidebar)) 58%,
-      color-mix(in oklab, var(--background) 75%, var(--sidebar)) 100%
+      var(--ir-sheen-direction),
+      color-mix(in oklab, var(--foreground) 2%, var(--sidebar)) 0%,
+      color-mix(in oklab, var(--background) 20%, var(--sidebar)) 38%,
+      color-mix(in oklab, var(--foreground) 1.25%, var(--sidebar)) 58%,
+      color-mix(in oklab, var(--background) 30%, var(--sidebar)) 100%
     );
   }
 
