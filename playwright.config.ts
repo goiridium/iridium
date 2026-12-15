@@ -50,7 +50,7 @@ export default defineConfig({
     },
     {
       name: 'webkit',
-      testMatch: ['**/form.spec.ts', '**/live_latency.spec.ts', '**/live_widgets.spec.ts', '**/table_column_widths.spec.ts'],
+      testMatch: ['**/form.spec.ts', '**/live_latency.spec.ts', '**/live_widgets.spec.ts', '**/nav_orientation.spec.ts', '**/table_column_widths.spec.ts'],
       use: { ...devices['Desktop Safari'] },
     },
   ],

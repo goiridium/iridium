@@ -21,6 +21,17 @@ const SIDEBAR_LEAVE_MARGIN = 24;
 const SIDEBAR_PEEK_CLOSE_MS = 200;
 const SIDEBAR_EDGE_HOLD_MS = 240;
 
+// Commits the cleared inline holds of an orientation swap while the
+// [data-nav-orienting] lock still turns the CSS transitions off. Without it
+// Safari starts the restored transitions from the held values under the
+// cancelled animations (the rail off screen, the content's margin at 0), so
+// the rail slides in a second time after the swap has finished.
+function settleOrientationStyles(...elements) {
+    elements.forEach(element => {
+        if (element) void getComputedStyle(element).transform;
+    });
+}
+
 export function parseNavigationSide(raw) {
     let side = raw;
     if (raw) {
@@ -863,6 +874,7 @@ export default () => ({
                 if (target === 'left') headerEl.style.height = '';
             }
             this._headerSwapHold = null;
+            settleOrientationStyles(navEl, main, headerEl);
             sidebar.removeAttribute('data-nav-orienting');
             this._navOrienting = false;
         }
@@ -939,6 +951,7 @@ export default () => ({
             activeAnimations.forEach(animation => animation.cancel());
             navEl.style.transform = '';
             releaseFramed();
+            settleOrientationStyles(navEl, main);
             sidebar.removeAttribute('data-nav-orienting');
             this._navOrienting = false;
         }
