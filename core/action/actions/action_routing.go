@@ -43,7 +43,7 @@ type ActionRouting[Context ctxbase.CustomContext] struct {
 	ActionRoute
 	CallbackFn func(ctx Context) error
 	// AuthorizeFn is the action's Authorize check.
-	AuthorizeFn func(ctx Context) auth.Response
+	AuthorizeFn func(ctx Context) (auth.Response, error)
 }
 
 func NewActionRouting[Context ctxbase.CustomContext](name string) *ActionRouting[Context] {

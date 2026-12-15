@@ -94,13 +94,15 @@ func (a *registeredNotificationAction[T]) execute(w http.ResponseWriter, r *http
 	}
 	// Authorize, and the button's Hidden and Disabled: a disabled button
 	// still carries the action's URL.
-	if access := a.definition.Access(ctx); !access.Allowed {
-		// A HiddenFn or DisabledFn that failed is answered with its error.
-		if err := callbackerr.Err(r.Context()); err != nil {
-			report.Failed(r, "notification action access", err)
-			i18n.Error(ctx, tracked, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
-			return
-		}
+	access, err := a.definition.Access(ctx)
+	if err != nil {
+		// An Authorize, HiddenFn or DisabledFn that failed is answered
+		// with its error.
+		report.Failed(r, "notification action access", err)
+		i18n.Error(ctx, tracked, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
+		return
+	}
+	if !access.Allowed {
 		access.Refuse(tracked, r)
 		return
 	}

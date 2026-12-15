@@ -145,6 +145,18 @@ These stop an app from compiling or starting, or change a default every app hits
   routes, which answer with the error and run nothing (they never treat the zero value as allowing it).
   **Migration:** the rewrite above covers them: run `go run ./internal/cmd/callbackerrors path/to/app` again from
   this version. (Owner request)
+- [ ] **Access checks return errors:** every check `Authorize` takes, on pages, record pages, navigation groups,
+  resources, actions and menu actions, returns an error after its `auth.Response`: `Authorize(func(ctx
+  *ctxpanel.PanelPage) (auth.Response, error))`, as do `AddAccessCheck`'s and `pages.AccessMiddleware`'s checks and an
+  action's `AuthorizeFn`. A check that fails (a query for the user's roles) fails the request as any callback's error
+  does, and is never allowed, whatever its Response says: a route it guards answers with the error and runs nothing,
+  and a page, sidebar or table it decides an entry or a button for hides it and answers with the error. An action's
+  `Access(ctx)` returns `(auth.Response, error)`: answer the error with the error (its status, `coreNet.ErrorStatus`)
+  and a denial with its `Refuse`. `auth.AllowWhen` returns a check with a nil error, so
+  `Authorize(auth.AllowWhen(check))` is unchanged; gates and policies still answer an `auth.Response`, so return
+  `gate.Inspect(ctx, ability, model), nil`. **Migration:** the rewrite above covers func literals given to
+  `Authorize`: run `go run ./internal/cmd/callbackerrors path/to/app` again from this version. Give a named check
+  (`access.Admin`) its error result by hand (it lists them), and return a nil error from it. (Owner request)
 - [ ] **Go 1.27.2:** Iridium's `go.mod` requires it (DEP3: four HTTP/2 server advisories in 1.27.0 and 1.27.1).
   `go get` raises the app's `go` line; with `GOTOOLCHAIN=local`, update an older toolchain first.
 

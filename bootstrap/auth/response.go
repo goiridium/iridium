@@ -10,8 +10,10 @@ import (
 // Response is the answer to an authorization check: whether it allows the
 // request, and for a denial what the user is told and the status it is
 // answered with. A page, navigation group, resource or action takes one from
-// its Authorize check; a gate's answer (gate.Inspect) and a policy's
-// (policy.Check) can be returned as they are.
+// its Authorize check, with an error when the check itself fails (the
+// request then fails, and is never allowed); a gate's answer (gate.Inspect)
+// and a policy's (policy.Check) can be returned as they are, with a nil
+// error.
 type Response struct {
 	Allowed bool
 	// Message tells the user why they were denied, in place of the status's
@@ -78,15 +80,23 @@ func AllowIf(allowed bool) Response {
 	return Deny("")
 }
 
-// AllowWhen turns a yes-or-no check into one Authorize takes: true allows,
-// false denies with 403.
+// AllowWhen turns a yes-or-no check that can't fail (a role on the signed-in
+// user) into one Authorize takes: true allows, false denies with 403.
 //
 //	page.Authorize(auth.AllowWhen(access.Admin))
-func AllowWhen[C any](check func(ctx C) bool) func(ctx C) Response {
+//
+// A check that can fail, such as one that queries the database, is written
+// as Authorize takes it, and its error fails the request:
+//
+//	page.Authorize(func(ctx *ctxpanel.PanelPage) (auth.Response, error) {
+//		member, err := teams.IsMember(ctx, team)
+//		return auth.AllowIf(member), err
+//	})
+func AllowWhen[C any](check func(ctx C) bool) func(ctx C) (Response, error) {
 	if check == nil {
 		panic("auth: AllowWhen needs a check")
 	}
-	return func(ctx C) Response { return AllowIf(check(ctx)) }
+	return func(ctx C) (Response, error) { return AllowIf(check(ctx)), nil }
 }
 
 // HTTPStatus is the status a denial is answered with: Status when it is a

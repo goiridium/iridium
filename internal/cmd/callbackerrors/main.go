@@ -6,6 +6,9 @@
 //	LabelFn(func(ctx *ctxform.Field[Order]) string { return "Total" })
 //	LabelFn(func(ctx *ctxform.Field[Order]) (string, error) { return "Total", nil })
 //
+// So do the access checks given to Authorize, whose auth.Response gains an
+// error after it.
+//
 // Run it from an Iridium checkout on an app's directories:
 //
 //	go run ./internal/cmd/callbackerrors [-n] DIR...
@@ -239,8 +242,12 @@ var setters = map[kind][]string{
 
 // actionSetters are the setters of actions, menu actions, buttons and menus,
 // which changed on every context Iridium builds them on: actionContexts.
+//
+// Authorize is among them: the access checks of pages, navigation groups,
+// resources and actions, all on these contexts, return an error after their
+// auth.Response.
 var actionSetters = []string{
-	"AttributesFn", "AvatarFn", "ConfirmationMessageFn",
+	"AttributesFn", "Authorize", "AvatarFn", "ConfirmationMessageFn",
 	"ConfirmationTitleFn", "DescriptionFn", "DisabledFn", "GroupNameFn",
 	"HTMLLinkFn", "HiddenFn", "HideShortcutFn", "IconFn", "LabelFn",
 	"ModalDescriptionFn", "ModalSubmitLabelFn", "ModalTitleFn",
@@ -596,6 +603,11 @@ func (e *edits) argument(arg ast.Expr, setter string, kinds map[kind]bool, enclo
 			return
 		}
 	case *ast.CallExpr:
+		// auth.AllowWhen builds an Authorize check with its error result
+		// already.
+		if sel, ok := a.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "AllowWhen" {
+			return
+		}
 		// A callback built by a function of the file's, such as
 		// when(true): what matters is the type the function returns.
 		if name := identName(a.Fun); name != "" {

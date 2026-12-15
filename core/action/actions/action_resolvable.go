@@ -190,7 +190,11 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) registrationRoute
 // the check runs on every render of the button (for a row action, on every
 // row). A bulk action's button is the exception: its check needs the
 // selected records, so the button stays and the route refuses.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Authorize(fn func(ctx RoutingContext) auth.Response) *ActionResolvable[RoutingContext, ButtonContext, T] {
+//
+// A check that returns an error fails the request, as any callback's does
+// (see callbackerr): a route answers with the error and doesn't run, and a
+// page rendering the button fails rather than show it.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Authorize(fn func(ctx RoutingContext) (auth.Response, error)) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	if fn == nil {
 		panic("action authorization callback cannot be nil")
 	}

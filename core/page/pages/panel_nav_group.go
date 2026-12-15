@@ -16,7 +16,7 @@ type PanelNavGroup struct {
 	RoutePatternStr          string
 	ChildrenArr              []IPanelGroupChild
 	NavigateToFirstChildBool bool
-	accessChecks             []func(ctx *ctxpanel.PanelPage) auth.Response
+	accessChecks             []func(ctx *ctxpanel.PanelPage) (auth.Response, error)
 }
 
 func NewPanelNavGroup(name string) *PanelNavGroup {
@@ -87,7 +87,10 @@ func nestGroupChildUnder(parentSlug string, child IPanelGroupChild) {
 // parent group and the page's own. The group leaves the sidebar when
 // denied, or shows greyed out with NavShowDenied unless it is denied as not
 // found.
-func (g *PanelNavGroup) Authorize(fn func(ctx *ctxpanel.PanelPage) auth.Response) *PanelNavGroup {
+// A check that returns an error fails the request: a route it guards is
+// answered with the error, and the sidebar or page that shows the entry
+// fails rather than show it.
+func (g *PanelNavGroup) Authorize(fn func(ctx *ctxpanel.PanelPage) (auth.Response, error)) *PanelNavGroup {
 	fn = authorizeCheck(fn)
 	g.AddAccessCheck(fn)
 	g.accessChecks = append(g.accessChecks, fn)

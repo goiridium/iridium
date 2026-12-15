@@ -13,6 +13,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/action/actions"
+	"github.com/goiridium/iridium/core/callbackerr"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/driver"
@@ -81,8 +82,10 @@ func (pfp *PanelFormRecordPage[T]) GetComponent(w http.ResponseWriter, r *http.R
 // check that sees the page's record: a request fn denies is answered with
 // the denial, 403 unless it says otherwise (auth.DenyAsNotFound, for a
 // record the user mustn't know exists, or auth.DenyWithStatus), and with its
-// message. Each call adds a check: a request must pass every one.
-func (fp *PanelFormRecordPage[T]) Authorize(fn func(ctx *ctxpanel.PanelPageRecord[T]) auth.Response) *PanelFormRecordPage[T] {
+// message. Each call adds a check: a request must pass every one. A check
+// that returns an error fails the request, which is answered with the error
+// and never let through.
+func (fp *PanelFormRecordPage[T]) Authorize(fn func(ctx *ctxpanel.PanelPageRecord[T]) (auth.Response, error)) *PanelFormRecordPage[T] {
 	fn = authorizeCheck(fn)
 	// A sidebar request has no record to authorize. Keep record-aware access
 	// checks on the route middleware instead of invoking fn with a nil model
@@ -90,6 +93,7 @@ func (fp *PanelFormRecordPage[T]) Authorize(fn func(ctx *ctxpanel.PanelPageRecor
 	fp.AuthMiddleware(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
+				r = callbackerr.Request(r)
 				dCtx := ctxdriver.NewResolveContext(w, r)
 				dr, err := fp.Driver.Resolve(dCtx)
 				if err != nil {
@@ -113,8 +117,7 @@ func (fp *PanelFormRecordPage[T]) Authorize(fn func(ctx *ctxpanel.PanelPageRecor
 					return
 				}
 
-				if access := fn(ctxpanel.NewPanelPageRecordContext[T](r, w, model)); !access.Allowed {
-					access.Refuse(w, r)
+				if !admit(w, r, ctxpanel.NewPanelPageRecordContext[T](r, w, model), fn) {
 					return
 				}
 				next.ServeHTTP(w, r)

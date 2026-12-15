@@ -11,12 +11,16 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/action/traits"
+	"github.com/goiridium/iridium/core/callbackerr"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/enum"
+	coreNet "github.com/goiridium/iridium/core/net"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/widget"
+	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -68,17 +72,41 @@ func (ppr *PanelPageResolvable[PageContext]) IsPanelGroupChild() {}
 
 // pageAccess is the middleware of a page's Authorize check: a request the
 // check denies is answered with its denial (auth.Response.Refuse), as an
-// action's is.
-func pageAccess[C any](newContext func(w http.ResponseWriter, r *http.Request) C, check func(ctx C) auth.Response) func(http.Handler) http.Handler {
+// action's is. A check that returns an error fails the request, as any
+// builder callback's does (see callbackerr): it is answered with the error,
+// and never let through.
+func pageAccess[C ctxbase.CustomContext](newContext func(w http.ResponseWriter, r *http.Request) C, check func(ctx C) (auth.Response, error)) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if access := check(newContext(w, r)); !access.Allowed {
-				access.Refuse(w, r)
+			r = callbackerr.Request(r)
+			if !admit(w, r, newContext(w, r), check) {
 				return
 			}
 			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+// admit runs check for ctx, r's context, and answers r when it doesn't let
+// the request through: with the error of a check that failed (or of a
+// callback that failed the request before it), or with the denial. r must
+// record callback errors (callbackerr.Request). It reports whether the
+// request may go on.
+func admit[C ctxbase.CustomContext](w http.ResponseWriter, r *http.Request, ctx C, check func(ctx C) (auth.Response, error)) bool {
+	// Call answers a check that fails, or that a failure before it skips,
+	// with the zero Response, which denies.
+	access := tools.Call(ctx, "Authorize", check)
+	if failed := callbackerr.Err(r.Context()); failed != nil {
+		report.Failed(r, "access check", failed)
+		coreNet.DropHandlerHeaders(w.Header())
+		i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(failed), coreNet.ErrorStatus(failed))
+		return false
+	}
+	if !access.Allowed {
+		access.Refuse(w, r)
+		return false
+	}
+	return true
 }
 
 // panelPageContext is the context a page's Authorize check takes.
@@ -87,7 +115,7 @@ func panelPageContext(w http.ResponseWriter, r *http.Request) *ctxpanel.PanelPag
 }
 
 // authorizeCheck is the check Authorize was given, which must not be nil.
-func authorizeCheck[C any](fn func(ctx C) auth.Response) func(ctx C) auth.Response {
+func authorizeCheck[C any](fn func(ctx C) (auth.Response, error)) func(ctx C) (auth.Response, error) {
 	if fn == nil {
 		panic("pages: Authorize needs a check")
 	}

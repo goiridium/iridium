@@ -332,28 +332,33 @@ func (t *PanelPageTab) SetPageTabs(tabs []IPanelPageTab) {
 
 // AddAccessCheck adds an Authorize check to the element's lock: every check
 // added must allow, as on the routes they guard, and the first that denies
-// is the element's answer.
-func (n *PanelNavElement) AddAccessCheck(fn func(ctx *ctxpanel.PanelPage) auth.Response) {
+// is the element's answer. A check that returns an error locks the element
+// and fails the request that renders it (the page, or the sidebar's
+// refresh), as a NavHiddenFn's error does.
+func (n *PanelNavElement) AddAccessCheck(fn func(ctx *ctxpanel.PanelPage) (auth.Response, error)) {
 	previous := n.NavigationAccess
-	tools.SetFieldValue(&n.NavigationAccess, func(ctx *ctxpanel.PanelPage) auth.Response {
+	tools.SetFieldCallback(&n.NavigationAccess, "Authorize", func(ctx *ctxpanel.PanelPage) (auth.Response, error) {
+		// A check before this one that failed leaves the zero Response,
+		// which denies.
 		if access := previous.Get(ctx); !access.Allowed {
-			return access
+			return access, nil
 		}
 		return fn(ctx)
 	})
 }
 
 // AccessMiddleware answers each request one of checks denies with that
-// denial, as a page's Authorize does. Navigation groups and resources put it
-// in front of every page beneath them.
-func AccessMiddleware(checks ...func(ctx *ctxpanel.PanelPage) auth.Response) func(http.Handler) http.Handler {
-	check := func(ctx *ctxpanel.PanelPage) auth.Response {
+// denial, as a page's Authorize does, and one a check fails (returns an
+// error for) with the error. Navigation groups and resources put it in
+// front of every page beneath them.
+func AccessMiddleware(checks ...func(ctx *ctxpanel.PanelPage) (auth.Response, error)) func(http.Handler) http.Handler {
+	check := func(ctx *ctxpanel.PanelPage) (auth.Response, error) {
 		for _, check := range checks {
-			if access := check(ctx); !access.Allowed {
-				return access
+			if access, err := check(ctx); err != nil || !access.Allowed {
+				return access, err
 			}
 		}
-		return auth.Allow()
+		return auth.Allow(), nil
 	}
 	return pageAccess(panelPageContext, check)
 }

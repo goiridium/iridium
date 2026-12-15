@@ -18,9 +18,11 @@ import (
 // access is the action's answer to a request: a submenu trigger's, then its
 // own Authorize check's, then a 403 when the button is hidden or disabled
 // for it, since HiddenFn and DisabledFn may depend on the user or the
-// record. A HiddenFn or DisabledFn that failed the request leaves only a
-// zero value, which would allow it: the request is denied, and the route
-// answers with the callback's error (refuse).
+// record. An Authorize check that returns an error fails the request, and
+// denies it: tools.Call answers it with the zero Response. A HiddenFn or
+// DisabledFn that failed the request leaves only a zero value, which would
+// allow it: the request is denied. Either way the route answers with the
+// callback's error (refuse).
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) access(ctx RoutingContext) auth.Response {
 	if mar.parentAccess != nil {
 		if access := mar.parentAccess(ctx); !access.Allowed {
@@ -28,7 +30,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) access(ctx Routin
 		}
 	}
 	if mar.AuthorizeFn != nil {
-		if access := mar.AuthorizeFn(ctx); !access.Allowed {
+		if access := tools.Call(ctx, "Authorize", mar.AuthorizeFn); !access.Allowed {
 			return access
 		}
 	}
@@ -74,9 +76,16 @@ func answerFailure(w http.ResponseWriter, r *http.Request, what string) bool {
 // denied also when its button is hidden or disabled for it. The routes an
 // action registers check it before the callback runs; a route that runs the
 // callback itself, such as a notification action's, must check it too, and
-// answer a denial with its Refuse.
-func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Access(ctx RoutingContext) auth.Response {
-	return mar.access(ctx)
+// answer an error with the error and a denial with its Refuse. The error is
+// that of a callback that failed deciding it (Authorize, HiddenFn,
+// DisabledFn), or one that failed the request before; the Response then
+// denies. ctx's request must record callback errors (callbackerr.Request).
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Access(ctx RoutingContext) (auth.Response, error) {
+	access := mar.access(ctx)
+	if err := callbackerr.Err(ctxbase.RequestContext(ctx)); err != nil {
+		return auth.Response{}, err
+	}
+	return access, nil
 }
 
 // refusesButton reports whether Authorize denies the request the button
@@ -84,7 +93,9 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Access(ctx Routin
 // context the action's route runs with for every action but a bulk one,
 // whose check needs the selected records: a bulk action's button is always
 // shown, and its route refuses. A check that panics without what only its
-// route has (the posted form, a route value) counts as a denial, logged.
+// route has (the posted form, a route value) counts as a denial, logged. A
+// check that returns an error hides the button and fails the request that
+// renders it, as a HiddenFn's error does.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) refusesButton(ctx ButtonContext) (refused bool) {
 	if mar.AuthorizeFn == nil {
 		return false
@@ -99,7 +110,7 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) refusesButton(ctx
 			refused = true
 		}
 	}()
-	return !mar.AuthorizeFn(routingCtx).Allowed
+	return !tools.Call(routingCtx, "Authorize", mar.AuthorizeFn).Allowed
 }
 
 // needsRequestCheck reports whether refuses has to look at the request, as

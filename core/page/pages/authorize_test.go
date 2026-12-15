@@ -24,16 +24,16 @@ func TestAuthorizeAnswersWithTheChecksDenial(t *testing.T) {
 	batch.RegisterUserType[accessRecord]()
 	rows := []accessRecord{{ID: 1, Name: "Ada"}, {ID: 2, Name: "Grace"}}
 	records := slicedriver.New(&rows, nil)
-	notFound := func(*ctxpanel.PanelPage) auth.Response { return auth.DenyAsNotFound() }
-	upgrade := func(*ctxpanel.PanelPage) auth.Response {
-		return auth.DenyWithStatus(http.StatusPaymentRequired, "Upgrade to see this")
+	notFound := func(*ctxpanel.PanelPage) (auth.Response, error) { return auth.DenyAsNotFound(), nil }
+	upgrade := func(*ctxpanel.PanelPage) (auth.Response, error) {
+		return auth.DenyWithStatus(http.StatusPaymentRequired, "Upgrade to see this"), nil
 	}
 	// Ada's record is someone else's: it is not found. Grace's is shown.
-	notAda := func(ctx *ctxpanel.PanelPageRecord[accessRecord]) auth.Response {
+	notAda := func(ctx *ctxpanel.PanelPageRecord[accessRecord]) (auth.Response, error) {
 		if ctx.Model.Name == "Ada" {
-			return auth.DenyAsNotFound()
+			return auth.DenyAsNotFound(), nil
 		}
-		return auth.Allow()
+		return auth.Allow(), nil
 	}
 
 	tests := map[string]struct {
@@ -47,7 +47,7 @@ func TestAuthorizeAnswersWithTheChecksDenial(t *testing.T) {
 		"panel table, with a status and message": {pages.NewPanelTablePage("People", "/people", table.New[accessRecord](records)).
 			Authorize(upgrade), "/people", http.StatusPaymentRequired, "Upgrade to see this"},
 		"panel form, a 403 with a message": {pages.NewPanelFormPage("Settings", "/settings", form.New[accessRecord](records)).
-			Authorize(func(*ctxpanel.PanelPage) auth.Response { return auth.Deny("Only owners change settings") }),
+			Authorize(func(*ctxpanel.PanelPage) (auth.Response, error) { return auth.Deny("Only owners change settings"), nil }),
 			"/settings", http.StatusForbidden, "Only owners change settings"},
 		"record, someone else's": {pages.NewPanelFormRecordPage("Edit", "/{id}/edit", form.New[accessRecord](records)).
 			Authorize(notAda), "/1/edit", http.StatusNotFound, "Page not found"},
@@ -83,7 +83,7 @@ func TestAuthorizeAnswersWithTheChecksDenial(t *testing.T) {
 // and the first check that denies gives it.
 func TestAuthorizeOnAGroupAnswersForItsPages(t *testing.T) {
 	group := pages.NewPanelNavGroup("Reports").
-		Authorize(func(*ctxpanel.PanelPage) auth.Response { return auth.DenyAsNotFound() }).
+		Authorize(func(*ctxpanel.PanelPage) (auth.Response, error) { return auth.DenyAsNotFound(), nil }).
 		Authorize(auth.AllowWhen(allowIf(false))).
 		Children(pages.NewCustomPanelPage("Totals", "/totals"))
 	if got := serveGroup(t, group, "/reports/totals")["/reports/totals"]; got != http.StatusNotFound {
@@ -98,12 +98,12 @@ func TestAuthorizeLocksTheNavigation(t *testing.T) {
 	ctx := ctxpanel.NewPanelPageContext(httptest.NewRequest(http.MethodGet, "/admin", nil), httptest.NewRecorder())
 
 	hidden := pages.NewCustomPanelPage("Audit", "/audit").NavShowDenied().
-		Authorize(func(*ctxpanel.PanelPage) auth.Response { return auth.DenyAsNotFound() })
+		Authorize(func(*ctxpanel.PanelPage) (auth.Response, error) { return auth.DenyAsNotFound(), nil })
 	if nav := hidden.ResolveNavElement(ctx); !nav.Locked || nav.Visible {
 		t.Fatalf("denied as not found: locked %v, visible %v; want locked and left out", nav.Locked, nav.Visible)
 	}
 	shown := pages.NewCustomPanelPage("Billing", "/billing").NavShowDenied().
-		Authorize(func(*ctxpanel.PanelPage) auth.Response { return auth.Deny("Owners only") })
+		Authorize(func(*ctxpanel.PanelPage) (auth.Response, error) { return auth.Deny("Owners only"), nil })
 	if nav := shown.ResolveNavElement(ctx); !nav.Locked || !nav.Visible {
 		t.Fatalf("denied: locked %v, visible %v; want locked and shown greyed out", nav.Locked, nav.Visible)
 	}

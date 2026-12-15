@@ -25,13 +25,13 @@ func TestActionAuthorizeAnswersWithTheChecksDenial(t *testing.T) {
 	access := auth.Allow()
 	ran := 0
 	callback := actions.NewAction[*ctxaction.Action, any]("close-period", resolvers.BaseActionResolver, "").
-		Authorize(func(*ctxaction.Action) auth.Response { return access }).
+		Authorize(func(*ctxaction.Action) (auth.Response, error) { return access, nil }).
 		Callback(func(*ctxaction.Action) error {
 			ran++
 			return nil
 		})
 	modal := actions.NewAction[*ctxaction.Action, any]("refund", resolvers.BaseActionResolver, "").
-		Authorize(func(*ctxaction.Action) auth.Response { return access }).
+		Authorize(func(*ctxaction.Action) (auth.Response, error) { return access, nil }).
 		ModalForm(form.New[ModalFormUser](nil).Schema(fields.NewInput[ModalFormUser]("Name")))
 	callbackMux, modalMux := serveActionRoutes(callback.GetActionable()), serveActionRoutes(modal.GetActionable())
 
@@ -77,7 +77,7 @@ func TestSubmenuItemsAnswerWithTheTriggersDenial(t *testing.T) {
 	viewdefaults.RegisterDefaultViews()
 	ran := false
 	trigger := panelMenuItem("export").
-		Authorize(func(*ctxpanel.PanelMenu) auth.Response { return auth.DenyAsNotFound() }).
+		Authorize(func(*ctxpanel.PanelMenu) (auth.Response, error) { return auth.DenyAsNotFound(), nil }).
 		Submenu(panelMenuItem("csv").Callback(func(*ctxpanel.PanelMenu) error {
 			ran = true
 			return nil

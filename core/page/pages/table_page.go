@@ -81,7 +81,9 @@ func (fp *TablePage[T]) RegisterRoutes(mux wrapper.IMux) {
 // auth.DenyWithStatus), and with its message. fn takes the page context
 // every other page's Authorize takes, so one check can guard a table page
 // and a form page alike. Each call adds a check.
-func (fp *TablePage[T]) Authorize(fn func(ctx *ctxpanel.PanelPage) auth.Response) *TablePage[T] {
+// A check that returns an error fails the request: it is answered with the
+// error, and never let through.
+func (fp *TablePage[T]) Authorize(fn func(ctx *ctxpanel.PanelPage) (auth.Response, error)) *TablePage[T] {
 	fp.AuthMiddleware(pageAccess(panelPageContext, authorizeCheck(fn)))
 	return fp
 }

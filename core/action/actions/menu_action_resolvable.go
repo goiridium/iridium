@@ -62,7 +62,7 @@ func (mar *MenuActionResolvable[Context, T]) Callback(fn func(ctx Context) error
 
 // Authorize is ActionResolvable.Authorize: a submenu's items answer to the
 // trigger's check as well as their own.
-func (mar *MenuActionResolvable[Context, T]) Authorize(fn func(ctx Context) auth.Response) *MenuActionResolvable[Context, T] {
+func (mar *MenuActionResolvable[Context, T]) Authorize(fn func(ctx Context) (auth.Response, error)) *MenuActionResolvable[Context, T] {
 	mar.ActionResolvable.Authorize(fn)
 	return mar
 }

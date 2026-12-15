@@ -70,7 +70,10 @@ func (pfp *PanelTablePage[T]) GetComponent(w http.ResponseWriter, r *http.Reques
 // check: a request must pass every one. The sidebar and the page tabs leave
 // a denied page out, or show it greyed out and not clickable with
 // NavShowDenied (here or on the panel), unless it is denied as not found.
-func (pfp *PanelTablePage[T]) Authorize(fn func(ctx *ctxpanel.PanelPage) auth.Response) *PanelTablePage[T] {
+// A check that returns an error fails the request: a route it guards is
+// answered with the error, and the sidebar or page that shows the entry
+// fails rather than show it.
+func (pfp *PanelTablePage[T]) Authorize(fn func(ctx *ctxpanel.PanelPage) (auth.Response, error)) *PanelTablePage[T] {
 	fn = authorizeCheck(fn)
 	pfp.PanelPageResolvable.PanelNavElement.AddAccessCheck(fn)
 	pfp.AuthMiddleware(pageAccess(panelPageContext, fn))

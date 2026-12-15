@@ -71,7 +71,9 @@ func (fp *FormPage[T]) RegisterRoutes(mux wrapper.IMux) {
 // Authorize guards the page and its routes: a request fn denies is answered
 // with the denial, 403 unless it says otherwise (auth.DenyAsNotFound,
 // auth.DenyWithStatus), and with its message. Each call adds a check.
-func (fp *FormPage[T]) Authorize(fn func(ctx *ctxpanel.PanelPage) auth.Response) *FormPage[T] {
+// A check that returns an error fails the request: it is answered with the
+// error, and never let through.
+func (fp *FormPage[T]) Authorize(fn func(ctx *ctxpanel.PanelPage) (auth.Response, error)) *FormPage[T] {
 	fp.AuthMiddleware(pageAccess(panelPageContext, authorizeCheck(fn)))
 	return fp
 }

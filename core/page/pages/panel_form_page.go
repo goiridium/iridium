@@ -82,7 +82,10 @@ func (pfp *PanelFormPage[T]) ViewFn(fn func(w http.ResponseWriter, r *http.Reque
 // request must pass every one. The sidebar and the page tabs leave a denied
 // page out, or show it greyed out and not clickable with NavShowDenied (here
 // or on the panel), unless it is denied as not found.
-func (fp *PanelFormPage[T]) Authorize(fn func(ctx *ctxpanel.PanelPage) auth.Response) *PanelFormPage[T] {
+// A check that returns an error fails the request: a route it guards is
+// answered with the error, and the sidebar or page that shows the entry
+// fails rather than show it.
+func (fp *PanelFormPage[T]) Authorize(fn func(ctx *ctxpanel.PanelPage) (auth.Response, error)) *PanelFormPage[T] {
 	fn = authorizeCheck(fn)
 	fp.PanelPageResolvable.PanelNavElement.AddAccessCheck(fn)
 	fp.AuthMiddleware(pageAccess(panelPageContext, fn))

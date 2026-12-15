@@ -305,3 +305,73 @@ type myField struct{}
 // LabelFn wraps the field's.
 func (m *myField) LabelFn(fn func(ctx *cf.Field[Order]) string) *myField { return m }
 `
+
+// Authorize's checks gained an error after their auth.Response, on pages,
+// record pages and actions; auth.AllowWhen's check has it already.
+func TestItRewritesAuthorizeChecks(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "access.go")
+	if err := os.WriteFile(path, []byte(authorizeInput), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	tl := newTool()
+	if err := tl.load(dir); err != nil {
+		t.Fatal(err)
+	}
+	var out, errOut bytes.Buffer
+	if code := tl.run(false, &out, &errOut); code != 0 {
+		t.Fatalf("exit %d: %s", code, errOut.String())
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != authorizeWant {
+		t.Errorf("rewritten:\n%s\nwant:\n%s", got, authorizeWant)
+	}
+	if !strings.Contains(out.String(), "rewrote 3 callbacks in 1 files; 0 places to fix by hand") {
+		t.Errorf("output:\n%s", out.String())
+	}
+}
+
+const authorizeInput = `package app
+
+import (
+	"github.com/goiridium/iridium/bootstrap/auth"
+	"github.com/goiridium/iridium/core/context/ctxaction"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
+)
+
+func access() {
+	page.Authorize(func(ctx *ctxpanel.PanelPage) auth.Response { return auth.Deny("") })
+	record.Authorize(func(ctx *ctxpanel.PanelPageRecord[Order]) auth.Response {
+		if ctx.Model == nil {
+			return auth.DenyAsNotFound()
+		}
+		return auth.Allow()
+	})
+	export.Authorize(func(*ctxaction.Action) auth.Response { return auth.Allow() })
+	group.Authorize(auth.AllowWhen(func(*ctxpanel.PanelPage) bool { return true }))
+}
+`
+
+const authorizeWant = `package app
+
+import (
+	"github.com/goiridium/iridium/bootstrap/auth"
+	"github.com/goiridium/iridium/core/context/ctxaction"
+	"github.com/goiridium/iridium/core/context/ctxpanel"
+)
+
+func access() {
+	page.Authorize(func(ctx *ctxpanel.PanelPage) (auth.Response, error) { return auth.Deny(""), nil })
+	record.Authorize(func(ctx *ctxpanel.PanelPageRecord[Order]) (auth.Response, error) {
+		if ctx.Model == nil {
+			return auth.DenyAsNotFound(), nil
+		}
+		return auth.Allow(), nil
+	})
+	export.Authorize(func(*ctxaction.Action) (auth.Response, error) { return auth.Allow(), nil })
+	group.Authorize(auth.AllowWhen(func(*ctxpanel.PanelPage) bool { return true }))
+}
+`

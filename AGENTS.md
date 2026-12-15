@@ -324,26 +324,29 @@ wraps its handler in `app.Middleware`.
    ```go
    package access
 
-   func Can(p models.Permission) func(*ctxpanel.PanelPage) auth.Response {
-   	return func(ctx *ctxpanel.PanelPage) auth.Response {
+   func Can(p models.Permission) func(*ctxpanel.PanelPage) (auth.Response, error) {
+   	return func(ctx *ctxpanel.PanelPage) (auth.Response, error) {
    		u, ok := ctx.UserAs[*models.User]()
-   		return auth.AllowIf(ok && u.Can(p))
+   		return auth.AllowIf(ok && u.Can(p)), nil
    	}
    }
 
-   func Admin(ctx *ctxpanel.PanelPage) auth.Response {
+   func Admin(ctx *ctxpanel.PanelPage) (auth.Response, error) {
    	u, ok := ctx.UserAs[*models.User]()
-   	return auth.AllowIf(ok && u.IsAdmin())
+   	return auth.AllowIf(ok && u.IsAdmin()), nil
    }
    ```
 
    Every page, group and resource then names its check: `Authorize(access.Can(models.PermSettings))`. An action's
    `Authorize` takes its own context type; keep the permission logic in methods on the user so both use it.
-   `Authorize` takes a check that returns an `auth.Response` (`bootstrap/auth`): `auth.AllowIf(ok)`, `auth.Allow()`, `auth.Deny(message)` (403, the message shown to the user in place of the
-   generic one; translate it), `auth.DenyAsNotFound()` (404, and left out of the sidebar even with
-   `NavShowDenied`, for what the user mustn't know exists, such as another tenant's record on a record page), or
-   `auth.DenyWithStatus(status, message)` for another client error. `auth.AllowWhen(check)` turns a
-   `func(ctx) bool` into one (true allows, false denies with 403).
+   `Authorize` takes a check that returns an `auth.Response` (`bootstrap/auth`) and an error: `auth.AllowIf(ok)`,
+   `auth.Allow()`, `auth.Deny(message)` (403, the message shown to the user in place of the generic one; translate
+   it), `auth.DenyAsNotFound()` (404, and left out of the sidebar even with `NavShowDenied`, for what the user
+   mustn't know exists, such as another tenant's record on a record page), or `auth.DenyWithStatus(status, message)`
+   for another client error. Return an error when the check itself fails (a query for the user's team): the request
+   fails as any callback's error fails it, and is never allowed; the sidebar or button it decides fails the page
+   rather than show. `auth.AllowWhen(check)` turns a `func(ctx) bool` that can't fail into one (true allows, false
+   denies with 403).
 6. **Per-record rules** (who may refund this order) go in the action's `Authorize` or callback, calling a method on the
    user. Don't use the `gate` and `policy` packages: they are unsupported during the alpha. A table's select
    column is read-only until you give it `AuthorizeUsing`.

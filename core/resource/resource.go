@@ -22,7 +22,7 @@ type BaseResource[T core.Model] struct {
 	icon     *icon.Icon
 	subPages []pages.IPanelPage
 	// accessChecks guard every page of the resource (Authorize).
-	accessChecks []func(ctx *ctxpanel.PanelPage) auth.Response
+	accessChecks []func(ctx *ctxpanel.PanelPage) (auth.Response, error)
 }
 
 // New starts a resource named name for the model T: a group of its pages.
@@ -74,7 +74,10 @@ func (r *BaseResource[T]) Pages(subPages ...pages.IPanelPage) *BaseResource[T] {
 // middleware: each call adds one, and a request must also pass the page's
 // own. The resource leaves the sidebar when denied, or shows greyed out with
 // NavShowDenied unless it is denied as not found.
-func (r *BaseResource[T]) Authorize(fn func(ctx *ctxpanel.PanelPage) auth.Response) *BaseResource[T] {
+// A check that returns an error fails the request: a route it guards is
+// answered with the error, and the sidebar or page that shows the entry
+// fails rather than show it.
+func (r *BaseResource[T]) Authorize(fn func(ctx *ctxpanel.PanelPage) (auth.Response, error)) *BaseResource[T] {
 	if fn == nil {
 		panic("resource: Authorize needs a check")
 	}
