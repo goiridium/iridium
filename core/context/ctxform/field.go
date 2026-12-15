@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/types"
 )
 
@@ -30,6 +31,9 @@ type Field[M core.Model] struct {
 	// LabelFn returns the label of the field at a path, for a message that
 	// names it.
 	LabelFn func(path string) (string, bool)
+
+	// PathOfFn finds a field by its data path (see PathOf).
+	PathOfFn func(dataPath string) (string, error)
 
 	// GetArrFn retrieves an array of strings for multi-value form fields.
 	GetArrFn func(path string, validate bool) ([]string, error)
@@ -183,6 +187,36 @@ func (ctx *Field[M]) Get(target string) (string, error) {
 		return "", errDetachedField
 	}
 	return ctx.GetFn(target, true)
+}
+
+// ErrNoField is wrapped by the error of a Get, a Set or a PathOf that names
+// no field of the form: a path that leads nowhere, a repeater row that
+// doesn't exist, or a data path the form has no field for. Test for it with
+// errors.Is. It is ctxrules.ErrNoField.
+var ErrNoField = ctxrules.ErrNoField
+
+// PathOf returns the path from this field to the field whose value is at
+// dataPath in the model, for Get, GetAs, GetValue and Set. A data path is
+// the model's own: struct fields joined with "." and a repeater's row in
+// brackets ("Address.City", "Items[1].Name"). Layouts that don't shape the
+// data (a grid, a section, tabs) are not in it, so code that knows a model's
+// fields, but not the form's layout, can still reach them:
+//
+//	path, err := ctx.PathOf("Items[1].Name")
+//	if errors.Is(err, ctxform.ErrNoField) {
+//		// the form doesn't edit Items[1].Name
+//	}
+//	name, err := ctx.Get(path)
+//
+// The error wraps ErrNoField when the form has no field there, a row that
+// doesn't exist included. Unlike a path to Get that leads nowhere, that is
+// an answer, not a mistake: PathOf doesn't assert. It answers
+// ctxrules.IPathFinder, so a rule reaches it.
+func (ctx *Field[M]) PathOf(dataPath string) (string, error) {
+	if ctx.PathOfFn == nil {
+		return "", errDetachedField
+	}
+	return ctx.PathOfFn(dataPath)
 }
 
 // FieldLabel returns the label of the field at path (see

@@ -3,9 +3,11 @@ package form
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 )
 
@@ -47,7 +49,8 @@ func (fn *FormNode) GetNode(path string) (*FormNode, error) {
 // errMissingRow reports a path through a repeater row ("Lines/[2]/Text")
 // that does not exist. Whether such a path resolves depends on the data, so
 // it is a runtime condition, not a mistyped path.
-var errMissingRow = errors.New("the repeater row does not exist")
+// It wraps ctxform.ErrNoField.
+var errMissingRow = fmt.Errorf("the repeater row does not exist: %w", ctxform.ErrNoField)
 
 // isRowSegment reports whether a path segment names a repeater row ("[2]").
 func isRowSegment(segment string) bool {
@@ -94,11 +97,27 @@ func (fn *FormNode) navigateTree(path string) (*FormNode, error) {
 				if isRowSegment(cmd) {
 					return nil, fmt.Errorf("%w: %s", errMissingRow, cmd)
 				}
-				return nil, errors.New("could not find field: " + cmd)
+				return nil, fmt.Errorf("could not find field: %s (%w)", cmd, ctxform.ErrNoField)
 			}
 			node = child
 		}
 	}
 
 	return node, nil
+}
+
+// pathTo returns the path from fn, a field, to target, a field of the same
+// form, as navigateTree reads it: out of fn's layouts to the form's top with
+// "..", then down through target's layouts by name.
+func (fn *FormNode) pathTo(target *FormNode) string {
+	var down []string
+	for n := target; n != nil && n.ParentNode != nil; n = n.ParentNode {
+		down = append(down, n.Name)
+	}
+	slices.Reverse(down)
+	var up []string
+	for n := fn.ParentNode; n != nil && n.ParentNode != nil; n = n.ParentNode {
+		up = append(up, "..")
+	}
+	return strings.Join(append(up, down...), "/")
 }

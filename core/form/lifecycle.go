@@ -1885,6 +1885,17 @@ func (flm *formLifecycle) newFieldContext(node *FormNode, formatState bool) (any
 			return "", errors.New("Could not find value or default value for field at path: " + path)
 		},
 		GetArrFn: getArrFn,
+		PathOfFn: func(dataPath string) (string, error) {
+			target, ok := flm.FlatForm[dataPath]
+			// A presentational layout (a grid, a section) holds no value and
+			// is keyed by its tree path, which can look like a data path at
+			// the top of a form.
+			if !ok || target.ResolvableField == nil ||
+				target.ResolvableField.Node().IsLayout() && !target.ResolvableField.Node().IsDataShaping() {
+				return "", fmt.Errorf("no field at data path %q: %w", dataPath, ctxform.ErrNoField)
+			}
+			return node.pathTo(target), nil
+		},
 		LabelFn: func(path string) (string, bool) {
 			targetNode, err := node.GetNode(path)
 			if err != nil {

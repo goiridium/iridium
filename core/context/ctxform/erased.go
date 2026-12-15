@@ -22,6 +22,7 @@ type FieldHooks struct {
 	SetArrFn          func(target string, value []string) error
 	GetFn             func(path string, validate bool) (string, error)
 	LabelFn           func(path string) (string, bool)
+	PathOfFn          func(dataPath string) (string, error)
 	GetArrFn          func(path string, validate bool) ([]string, error)
 	ParseStateFn      func(state []string, target reflect.Type) (any, bool, error)
 	SerializeStateFn  func(value any) ([]string, bool, error)
@@ -129,6 +130,7 @@ func Erase[M core.Model](fs *FormSubmit[M]) *Erased {
 				SetArrFn:                 hooks.SetArrFn,
 				GetFn:                    hooks.GetFn,
 				LabelFn:                  hooks.LabelFn,
+				PathOfFn:                 hooks.PathOfFn,
 				GetArrFn:                 hooks.GetArrFn,
 				ParseStateFn:             hooks.ParseStateFn,
 				SerializeStateFn:         hooks.SerializeStateFn,

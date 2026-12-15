@@ -505,6 +505,11 @@ Form(d).
 - **Live fields**: `Live()` (with `Debounce`) or `LiveOnBlur()` re-resolves the form on change. In callbacks read
   other fields with `ctx.Get("Field")` or `ctx.GetAs[int]("Field")`, and change them from `AfterStateUpdated` with
   `ctx.Set("Field", value)`, which refuses a value the target can't hold.
+- **Paths**: `Get`, `GetAs` and `Set` take a path relative to the layout the field sits in: a layout's name steps
+  into it and `..` steps out (`"../Details/LastName"`). Code that knows the model's field but not the form's layout
+  asks for the path with `ctx.PathOf("Items[1].Name")` (in a rule, `ctxrules.PathOf(ctx, ...)`), which skips the
+  grids, sections and tabs between. When the form has no field there, the error wraps `ctxform.ErrNoField`; test it
+  with `errors.Is`, never the message.
 - **Typed callbacks** (`DefaultValue`, `AfterStateUpdated`, `FormatStateUsing`, `MutateStateBeforeFill`,
   `MutateStateBeforeValidation`) read the state as the field's own type (`string`, `bool` for a switch,
   `time.Time`, `float64` for a range); each has an `As` twin that reads the type its callback names. `Schema`

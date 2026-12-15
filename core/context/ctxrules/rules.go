@@ -52,6 +52,35 @@ type IValueReader interface {
 // IValueReader.
 var ErrNoValueReader = errors.New("ctxrules: the rule's context reads no typed values")
 
+// ErrNoField is wrapped by the error of a read, a write or a PathOf that
+// names no field of the form: a path that leads nowhere, a repeater row that
+// doesn't exist, or a data path the form has no field for. Test for it with
+// errors.Is. ctxform.ErrNoField is the same error.
+var ErrNoField = errors.New("the form has no field there")
+
+// IPathFinder is implemented by rule contexts that can find a field by its
+// data path: the path of its value in the model ("Address.City",
+// "Items[1].Name"), whatever layouts the field sits in. PathOf returns the
+// path to it that Get, GetRawArr and Value take.
+type IPathFinder interface {
+	PathOf(dataPath string) (string, error)
+}
+
+// ErrNoPathFinder is PathOf's error for a rule context that isn't an
+// IPathFinder.
+var ErrNoPathFinder = errors.New("ctxrules: the rule's context finds no fields by data path")
+
+// PathOf returns the path from ctx to the field whose value is at dataPath
+// in the model, through ctx's IPathFinder (see there), or ErrNoPathFinder.
+// The error wraps ErrNoField when the form has no field there.
+func PathOf(ctx ICtxRule, dataPath string) (string, error) {
+	finder, ok := ctx.(IPathFinder)
+	if !ok {
+		return "", ErrNoPathFinder
+	}
+	return finder.PathOf(dataPath)
+}
+
 // Value reads the value at path as typ through ctx's IValueReader (see
 // there), or returns ErrNoValueReader.
 func Value(ctx ICtxRule, path string, typ reflect.Type) (any, error) {
