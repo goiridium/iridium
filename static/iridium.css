@@ -3543,6 +3543,49 @@ html[data-iridium-animation-mode="none"] {
     height: 0;
   }
 
+  /* The links fade out at each end that has more of them beyond it: on the
+     right while more lie under the actions, on the left once scrolled. A mask
+     rather than the tab strip's covers, which need a flat background and the
+     modern top bar has its sheen. The list's own scroll drives the two fades
+     over their first and last 3rem; links that fit have no scroll timeline
+     and show none. */
+  @supports (animation-timeline: scroll()) {
+    [data-sidebar][data-side="top"] nav > [data-sidebar-section] {
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--ir-topbar-fade-start),
+        #000 calc(100% - var(--ir-topbar-fade-end)),
+        transparent
+      );
+      animation: ir-topbar-fade-start linear both, ir-topbar-fade-end linear both;
+      animation-timeline: scroll(self inline), scroll(self inline);
+      animation-range: 0 3rem, calc(100% - 3rem) 100%;
+    }
+  }
+
+  @property --ir-topbar-fade-start {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  @property --ir-topbar-fade-end {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  @keyframes ir-topbar-fade-start {
+    from { --ir-topbar-fade-start: 0px; }
+    to { --ir-topbar-fade-start: 3rem; }
+  }
+
+  @keyframes ir-topbar-fade-end {
+    from { --ir-topbar-fade-end: 3rem; }
+    to { --ir-topbar-fade-end: 0px; }
+  }
+
   [data-sidebar][data-side="top"] nav > [data-sidebar-footer] {
     margin-left: auto;
     display: inline-flex;

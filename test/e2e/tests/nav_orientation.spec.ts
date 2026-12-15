@@ -1,8 +1,9 @@
 import { test, expect, Page } from '../fixtures';
 
 /**
- * The top bar and the left rail: how the swap between them ends. Runs in
- * WebKit as well, where the swap used to replay its last slide.
+ * The top bar and the left rail: how the swap between them ends, and the
+ * fades on a top bar with more links than fit. Runs in WebKit as well, where
+ * the swap used to replay its last slide.
  */
 
 async function gotoTopBar(page: Page) {
@@ -44,5 +45,30 @@ test.describe('Navigation - orientation', () => {
     expect(arrived, 'the rail reaches its place during the swap').toBeGreaterThan(-1);
     const later = samples.slice(arrived).map(s => Math.round(s.x));
     expect(Math.min(...later), 'the rail stays in place once it has arrived').toBeGreaterThanOrEqual(-1);
+  });
+
+  test('the top bar links fade at each end that has more beyond it', async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 700 });
+    await gotoTopBar(page);
+    const section = page.locator('[data-sidebar][data-side="top"] nav > [data-sidebar-section]');
+    const fades = async (scrollLeft: number) => section.evaluate(async (el, left) => {
+      el.scrollLeft = left;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const style = getComputedStyle(el);
+      return [style.getPropertyValue('--ir-topbar-fade-start').trim(), style.getPropertyValue('--ir-topbar-fade-end').trim()];
+    }, scrollLeft);
+
+    // Links that fit show no fade.
+    expect(await fades(0)).toEqual(['0px', '0px']);
+
+    // Enough links to run under the actions.
+    await section.evaluate(el => {
+      const list = el.querySelector('[data-topbar-list]')!;
+      const items = Array.from(list.children);
+      for (let i = 0; i < 6; i++) items.forEach(item => list.appendChild(item.cloneNode(true)));
+    });
+    expect(await fades(0)).toEqual(['0px', '48px']);
+    expect(await fades(200)).toEqual(['48px', '48px']);
+    expect(await fades(100_000)).toEqual(['48px', '0px']);
   });
 });
