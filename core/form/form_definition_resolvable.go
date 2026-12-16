@@ -295,8 +295,7 @@ func (fd *FormDefinitionResolvable[T]) Action(fn func(ctx *ctxform.FormSubmit[T]
 // draft render. The form shows the model as it is, zeros included, whatever
 // its operation: a stored 0 selects an option keyed "0". A field that should
 // start empty (showing its DefaultValue, say) needs an empty value in the
-// model, such as a nil pointer. Only a create form without FillModel skips
-// zero values, since its model is the zero struct.
+// model, such as a nil pointer.
 func (fd *FormDefinitionResolvable[T]) FillModel(fn func(ctx *ctxform.FormSubmit[T]) (*T, error)) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.FillModel = fn
 	return fd

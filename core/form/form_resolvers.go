@@ -624,11 +624,11 @@ func resolveFormFill(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error) 
 	}
 	state := formstate.NewWithIdentity(formstate.Identity{Operation: *ctx.Operation, RecordID: *ctx.TargetID})
 	ctx.SetState(state)
-	// A new create form starts from the zero model, so its zeros carry
-	// no information and render empty. A model from FillModel shows as
-	// it is: a field it wants empty is a nil pointer or an empty value.
-	preserveZeroValues := *ctx.Operation != enum.FormOperationCreate.String() || v.hasFillModel()
-	if err := ctx.ReplaceState(initialValuesToState(initialValues, preserveZeroValues)); err != nil {
+	// A new create form has no record, so its fields start empty. A record,
+	// loaded from the route or by FillModel, shows as it is, zeros included,
+	// whatever the operation: a field it wants empty is a nil pointer or an
+	// empty value.
+	if err := ctx.ReplaceState(initialValuesToState(initialValues)); err != nil {
 		return nil, err
 	}
 
