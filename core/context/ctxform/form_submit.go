@@ -378,6 +378,16 @@ func (fs *FormSubmit[M]) Record() (*M, error) {
 	return fs.RefreshRecord()
 }
 
+// StoredRecord returns the record the form's driver loaded for this request,
+// or nil: a create form has none, and a model from FillModel may be one the app
+// made to start from.
+func (fs *FormSubmit[M]) StoredRecord() any {
+	if fs == nil || fs.Model == nil || fs.TargetID == "" || fs.recordResolverFn != nil {
+		return nil
+	}
+	return fs.Model
+}
+
 // RefreshRecord reloads the persisted record and replaces the request cache.
 func (fs *FormSubmit[M]) RefreshRecord() (*M, error) {
 	if fs.recordResolverFn != nil {

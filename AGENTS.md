@@ -520,8 +520,8 @@ Form(d).
   → `BeforeAction` (an error aborts) → `Action` → `AfterAction`.
 - **Saved values**: a form saves into the record it loaded, and fields it doesn't show keep their values.
   `Disabled`, `ReadOnly` and hidden fields refuse changes and keep their stored values. A select keeps a stored
-  value that is no longer an option but refuses it on save. A stored `0` shows as `0`: use a pointer for a field
-  that should start empty.
+  value that is no longer an option but refuses it on save. A stored `0` shows as `0`, and a stored
+  empty value stays empty: `DefaultValue` is for new records (and empty fields of a `FillModel` model).
 - **Time fields** hold a date (midnight UTC), a date and time (`ShowTime`) or a time of day
   (`ShowTime().HideCalendar()`); see [Time](https://docs.goiridium.dev/v1/docs/forms/components/fields/time).
 - **Options**: `WarnOnUnsavedChanges`, `RerenderAfterSubmit`, `RequiresConfirmation`, `SubmitLabel`,

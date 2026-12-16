@@ -299,7 +299,8 @@ func (fd *FormDefinitionResolvable[T]) Action(fn func(ctx *ctxform.FormSubmit[T]
 // draft render. The form shows the model as it is, zeros included, whatever
 // its operation: a stored 0 selects an option keyed "0". A field that should
 // start empty (showing its DefaultValue, say) needs an empty value in the
-// model, such as a nil pointer.
+// model, such as a nil pointer. A record the form's driver loads keeps its
+// empty values instead: defaults are only for values that were never stored.
 func (fd *FormDefinitionResolvable[T]) FillModel(fn func(ctx *ctxform.FormSubmit[T]) (*T, error)) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.FillModel = fn
 	return fd

@@ -123,7 +123,6 @@ type selectContext interface {
 type selectParts[C selectContext] struct {
 	node      *field.FieldNode
 	block     *bfield.SelectBlockResolvable[C]
-	defaults  tools.Resolvable[C, []string]
 	rules     []rules.IRule
 	routeSlug string
 }
@@ -132,7 +131,6 @@ func (s *SelectResolvable[T]) parts() selectParts[*ctxform.Field[T]] {
 	return selectParts[*ctxform.Field[T]]{
 		node:      s.FieldNode(),
 		block:     s.SelectBlockResolvable,
-		defaults:  s.DefaultValueArr,
 		rules:     s.UserDefinedRules.GetRules(),
 		routeSlug: s.ActionRouting.SlugStr,
 	}
@@ -231,7 +229,7 @@ func resolveSelect[C selectContext](ctx C, requestContext ctxbase.Context, baseF
 
 	// Generate the alpine keys and labels.
 	var liveAttrs templ.Attributes
-	sc.AlpineKeysArr, sc.AlpineLabelsArr = getAlpineOptions(sc.ValueArr, options, s, ctx)
+	sc.AlpineKeysArr, sc.AlpineLabelsArr = getAlpineOptions(sc.ValueArr, sc.DefaultValueArr, options, s, ctx)
 	if !sc.DisabledBool && !sc.ReadOnlyBool {
 		liveAttrs, err = attributes2.GenerateLiveToggleFieldAttributes(sc.BaseFormFieldConcrete, ctx)
 	}
@@ -253,7 +251,7 @@ func selectSearchValue(r *http.Request) (string, error) {
 	return r.PostForm.Get("q"), nil
 }
 
-func getAlpineOptions[C selectContext](currentKeys []string,
+func getAlpineOptions[C selectContext](currentKeys, defaultKeys []string,
 	options collections.IOrderedMap[string, string],
 	s selectParts[C],
 	ctx C,
@@ -301,11 +299,7 @@ func getAlpineOptions[C selectContext](currentKeys []string,
 	}
 
 	if len(currentKeys) == 0 {
-		defaultVal := s.defaults.Get(ctx)
-		if defaultVal == nil || len(defaultVal) == 0 {
-			return nil, nil
-		}
-		for _, key := range defaultVal {
+		for _, key := range defaultKeys {
 			appendOption(key, false)
 		}
 	} else {
