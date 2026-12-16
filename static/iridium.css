@@ -5775,7 +5775,7 @@ html[data-iridium-animation-mode="none"] {
   /* The heading takes what the actions leave, so a long description wraps
      instead of squeezing the actions into a column. */
   .ir-panel-page-header-content {
-    @apply flex flex-col gap-1 min-w-0 sm:flex-1;
+    @apply flex flex-col gap-1 min-w-0 break-words sm:flex-1;
   }
 
   .ir-panel-page-title {
