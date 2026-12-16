@@ -34,3 +34,18 @@ for (const width of [800, 1280]) {
     }
   });
 }
+
+// A select filter above the table took the width of its value, so one with
+// nothing chosen was a 40px box around its chevron.
+for (const place of ['ir-table-pinned-filters', 'ir-table-topbar-filters']) {
+  test(`a select filter with nothing chosen has room for a value (${place})`, async ({ page }) => {
+    await page.goto('/test/city');
+    await page.setContent(`<!doctype html><html><head>
+      <link rel="stylesheet" href="/static/assets/css/ir-theme.css">
+      <link rel="stylesheet" href="/static/assets/css/iridium.css">
+      </head><body class="p-6"><div class="ir-table-container"><div class="ir-table-topbar"><div class="${place}">
+        <div class="ir-field-wrapper"><div class="ir-select"><button class="ir-select-trigger single"><span data-select-content></span></button></div></div>
+      </div></div></div></body></html>`);
+    expect((await page.locator('.ir-select-trigger').boundingBox())!.width).toBeGreaterThanOrEqual(128);
+  });
+}

@@ -4713,6 +4713,11 @@ html[data-iridium-animation-mode="none"] {
     @apply flex flex-wrap items-end gap-2 mb-3;
   }
 
+  /* A select is as wide as its value; without one it would be a chevron. */
+  .ir-table-pinned-filters .ir-select-trigger {
+    @apply min-w-[8rem];
+  }
+
   /* A tab filter's strip scrolls sideways when it is wider than the room it
      has (see Tabs), so the filter may be narrower than its tabs. */
   .ir-table-pinned-filters > *,
