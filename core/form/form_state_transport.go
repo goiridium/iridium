@@ -362,11 +362,14 @@ func restoreFormRecord(ctx *ctxform.Erased, v *formHandle) error {
 	if ctx == nil || v == nil || *ctx.TargetID == "" {
 		return nil
 	}
-	if err := v.resolveDriver(ctx); err != nil {
+	hasDriver, err := v.resolveDriver(ctx)
+	if err != nil {
 		return err
 	}
 	record, err := ctx.Record()
-	if err == nil && record != nil {
+	if err == nil && (record != nil || !hasDriver && !v.hasFillModel()) {
+		// Without a driver or a FillModel nothing loads a record for this
+		// form, so none can be gone.
 		return nil
 	}
 	// The route's record is gone (deleted while the form was open): answer

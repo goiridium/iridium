@@ -63,8 +63,8 @@ type formHandle struct {
 	// resolveDefinition resolves the form's definition for the request.
 	resolveDefinition func(ctx *ctxform.Erased) *anyFormDefinition
 	// resolveDriver gives the request the form's model driver when it has
-	// none yet.
-	resolveDriver func(ctx *ctxform.Erased) error
+	// none yet, and reports whether the form has one.
+	resolveDriver func(ctx *ctxform.Erased) (bool, error)
 	// hasFillModel reports whether the form loads its record with FillModel.
 	hasFillModel         func() bool
 	requiresConfirmation func(ctx *ctxform.Erased) bool
@@ -89,17 +89,17 @@ func handleOf[T core.Model](v *FormResolvable[T]) *formHandle {
 		resolveDefinition: func(ctx *ctxform.Erased) *anyFormDefinition {
 			return eraseDefinition(v.FormDefinition.Resolve(typed(ctx)))
 		},
-		resolveDriver: func(ctx *ctxform.Erased) error {
+		resolveDriver: func(ctx *ctxform.Erased) (bool, error) {
 			fs := typed(ctx)
 			if fs.Driver != nil {
-				return nil
+				return true, nil
 			}
 			modelDriver, err := v.FormDefinition.ModelDriver.Resolve(&ctxdriver.Resolve{Context: fs.Context})
 			if err != nil {
-				return err
+				return false, err
 			}
 			fs.Driver = modelDriver
-			return nil
+			return modelDriver != nil, nil
 		},
 		hasFillModel: func() bool {
 			return v.FormDefinition.FormHooksArr.FillModel != nil

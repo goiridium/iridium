@@ -11,6 +11,7 @@ import (
 	"github.com/goiridium/iridium/core/callbackerr"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/internal/routeparam"
 )
@@ -350,14 +351,22 @@ func (fs *FormSubmit[M]) Halt(msg string) error {
 }
 
 // Record returns the persisted record associated with this form request. The
-// first successful lookup is cached for the remainder of the request.
+// first successful lookup is cached for the remainder of the request. It is
+// nil for a new record, and for a form with neither a driver nor a FillModel:
+// its route may name a record (a row action's form, say), but nothing loads it.
+// An edit or view form is about its record, so there that is an error.
 func (fs *FormSubmit[M]) Record() (*M, error) {
 	if fs.recordLoaded {
 		return fs.Model, fs.recordErr
 	}
-	if fs.recordResolverFn == nil && fs.TargetID == "" {
-		fs.recordLoaded = true
-		return nil, nil
+	if fs.recordResolverFn == nil {
+		if fs.TargetID == "" {
+			fs.recordLoaded = true
+			return nil, nil
+		}
+		if fs.Driver == nil && fs.Operation != string(enum.FormOperationEdit) && fs.Operation != string(enum.FormOperationView) {
+			return nil, nil
+		}
 	}
 	return fs.RefreshRecord()
 }
