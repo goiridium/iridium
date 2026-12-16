@@ -512,12 +512,32 @@ html[data-iridium-animation-mode="none"] {
     @apply flex items-center justify-between gap-2;
   }
 
+  /* A label wraps at the edge of its column, between words. A word breaks only
+     when it is wider than its column and than 6rem: in a narrower column it
+     runs into the gap instead. */
   .ir-field-label {
-    @apply text-sm text-foreground shrink-0;
+    @apply text-sm text-foreground break-words;
+    max-width: max(100%, 6rem);
+  }
+
+  /* The description beside a label wraps first, down to its longest word. The
+     limit is what breaks a word as long as the row. */
+  .ir-field-label + .ir-field-description {
+    flex-shrink: 100000;
+    max-width: max(100% - 2.5rem, 6rem);
   }
 
   .ir-field-wrapper-inline > *:last-child {
     @apply flex-1 min-w-0;
+  }
+
+  /* An inline label leaves its control 8rem, or half of a narrower row. A
+     checkbox needs no more than its own width. */
+  .ir-field-wrapper-inline > .ir-field-label {
+    max-width: max(50%, 100% - 8.75rem, 4rem);
+  }
+  .ir-field-wrapper-inline:has(> input[type="checkbox"]) > .ir-field-label {
+    max-width: max(100% - 1.75rem, 6rem);
   }
 
   /* Fixed-width controls (switches/checkboxes) should not be grown by the
@@ -527,12 +547,18 @@ html[data-iridium-animation-mode="none"] {
     @apply flex-none;
   }
 
+  /* Text rather than a row of boxes: on a label of several lines the icons
+     follow the last word. They are centred without making a line taller. */
   .ir-field-label-inner {
-    @apply inline-flex items-center gap-1 text-sm;
+    @apply min-w-0 text-sm;
+
+    > * {
+      vertical-align: -0.0625em;
+    }
   }
 
   .ir-field-description {
-    @apply text-xs text-muted-foreground text-right;
+    @apply text-xs text-muted-foreground text-right break-words;
   }
 
   /* Display fields: a record's values shown in place of inputs */

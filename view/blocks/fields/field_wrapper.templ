@@ -63,9 +63,9 @@ templ Label(field ViewFormField) {
                         }
                     >
                         // Always wrap in ir-field-label-inner so required and non-required
-                        // labels share identical box/height — otherwise the required
-                        // variant's inline-flex wrapper makes the label row slightly taller
-                        // and nudges following fields down.
+                        // labels share identical box/height: it centres the icons on the
+                        // line. Otherwise they make the label row slightly taller and nudge
+                        // following fields down.
                         <span class="ir-field-label-inner">
                             { field.GetLabel() }
                             if field.GetTooltip() != "" {
