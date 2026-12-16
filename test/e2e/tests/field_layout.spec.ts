@@ -190,3 +190,21 @@ test('a displayed value with a long word stays in its column', async ({ page }) 
     <tbody><tr><th><span data-part="key">Manufacturer</span></th><td>${longLabel}</td></tr></tbody></table></div></div>`, 'Next'));
   expect(short.key.height, 'a sentence leaves the key beside it whole').toBeLessThan(20);
 });
+
+// The circle was centred on the whole option, so beside a wrapped one, or one
+// with a description, it sat lines below where the text starts.
+test('a radio option has its circle on the first line of its text', async ({ page }) => {
+  const option = (text: string, description = '') => `<label class="ir-radio-row"><input type="radio"><span class="ir-radio-text">
+    <span class="ir-radio-label-text">${text}</span>${description && `<span class="ir-radio-description">${description}</span>`}</span></label>`;
+  await page.setContent(columns(`<fieldset class="ir-radio-fieldset">
+    ${option('Yes')}${option(longLabel)}${option('Monthly', longLabel)}</fieldset>`));
+  const distances = await page.evaluate(() => [...document.querySelectorAll('.ir-radio-row')].map(row => {
+    const centre = ({ top, height }: DOMRect) => top + height / 2;
+    const text = document.createRange();
+    text.selectNodeContents(row.querySelector('.ir-radio-label-text')!);
+    return Math.abs(centre(row.querySelector('input')!.getBoundingClientRect()) - centre(text.getClientRects()[0]));
+  }));
+  for (const distance of distances) {
+    expect(distance).toBeLessThan(2);
+  }
+});

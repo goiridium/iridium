@@ -1850,6 +1850,17 @@ html[data-iridium-animation-mode="none"] {
   /* Row and text stacking */
   .ir-radio-row {
     @apply flex items-start gap-3 cursor-pointer w-full transition-opacity;
+
+    /* Level with the first line of the text, which is 20px high. */
+    > input {
+      @apply mt-0.5;
+    }
+  }
+
+  /* A form centres what is in its labels; here that is halfway down a long
+     option. */
+  .ir-form .ir-radio-row {
+    @apply items-start;
   }
 
   /* READONLY STATE:
