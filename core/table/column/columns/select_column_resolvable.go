@@ -322,6 +322,9 @@ func (s *SelectColumnResolvable[T]) resolveField(ctx *ctxform.Field[T], model *T
 			"hx-target":  "closest td",
 			"hx-swap":    "innerHTML",
 			"hx-disable": "closest .ir-select",
+			// Marks the control to put back when its save fails
+			// (static/js/utils/inline_edit.js).
+			"data-inline-edit": true,
 		}
 		merged := templ.Attributes(tools.MergeMaps(copyField.AttributesMap.Get(ctx), attrs))
 		tools.SetFieldValue(&copyField.AttributesMap, merged)
