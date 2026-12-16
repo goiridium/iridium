@@ -591,7 +591,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-display-copy {
-    @apply inline-flex items-center gap-1.5 rounded-sm text-start cursor-copy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+    @apply inline-flex items-center gap-1.5 rounded-sm text-start cursor-copy wrap-anywhere focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
 
     .ir-display-copy-icon {
       @apply text-muted-foreground opacity-0 transition-opacity;
@@ -676,6 +676,15 @@ html[data-iridium-animation-mode="none"] {
 
     tbody th {
       @apply font-medium w-1/3;
+    }
+
+    /* A column is at least as wide as its longest word, so a long value doesn't
+       squeeze the keys. Past these widths the word breaks instead. */
+    th {
+      @apply max-w-40;
+    }
+    td {
+      @apply max-w-24;
     }
 
     tbody tr:last-child > * {

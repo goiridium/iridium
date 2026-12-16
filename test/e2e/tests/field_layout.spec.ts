@@ -169,3 +169,24 @@ test('an option\'s text wraps between words', async ({ page }) => {
   expect(broken, 'words cut in two').toEqual([]);
   expect(overflow, 'a word wider than the column still breaks').toBeLessThanOrEqual(1);
 });
+
+// A copyable value and a key-value table are as wide as their longest word:
+// the value was printed over the next columns, and the table ran off the page.
+test('a displayed value with a long word stays in its column', async ({ page }) => {
+  const word = 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft';
+  const copy = await layout(page, columns(`<div class="ir-display"><div class="ir-display-value">
+    <button type="button" class="ir-display-copy" data-part="value">${word}<span class="ir-display-copy-icon"><svg width="12" height="12"></svg></span></button></div></div>`, 'Next'));
+  expect(copy.value.right).toBeLessThanOrEqual(copy['column-0'].right + 1);
+
+  const pairs = await layout(page, columns(`<div class="ir-display"><div class="ir-display-value"><table class="ir-display-key-value" data-part="table">
+    <thead><tr><th>Key</th><th>Value</th></tr></thead>
+    <tbody><tr><th data-part="key">${word}</th><td data-part="value">${word}</td></tr></tbody></table></div></div>`, 'Next'));
+  expect(pairs.table.right).toBeLessThanOrEqual(pairs['column-0'].right + 1);
+  expect(pairs.key.width, 'the key keeps a share of the table').toBeGreaterThan(70);
+  expect(pairs.value.width, 'and so does its value').toBeGreaterThan(70);
+
+  const short = await layout(page, columns(`<div class="ir-display"><div class="ir-display-value"><table class="ir-display-key-value">
+    <thead><tr><th>Key</th><th>Value</th></tr></thead>
+    <tbody><tr><th><span data-part="key">Manufacturer</span></th><td>${longLabel}</td></tr></tbody></table></div></div>`, 'Next'));
+  expect(short.key.height, 'a sentence leaves the key beside it whole').toBeLessThan(20);
+});
