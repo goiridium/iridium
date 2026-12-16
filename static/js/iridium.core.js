@@ -58,6 +58,7 @@ import { registerI18n, t } from './utils/i18n.js';
 import { motionIsDisabled } from './utils/motion.js';
 import { registerLoadingBar } from './utils/loading_bar.js';
 import { shakeElement } from './utils/shake.js';
+import { afterShown } from './utils/shown.js';
 import { registerBadgePulse } from './utils/badge_pulse.js';
 import { registerAlpineMorphMatching, registerHtmxAlpineProcessing } from './utils/htmx_alpine.js';
 import { ignoreCancelledTransitions } from './utils/alpine_transitions.js';
@@ -257,12 +258,11 @@ export function init(Alpine, htmx) {
         if (ctx.sourceEvent?.type !== 'submit') return;
         const submit = form?.querySelector?.('button[type="submit"]');
         if (submit) shakeElement(submit);
-        // Tabs, cards and wizard steps open for their errors, and Alpine shows
-        // an opened one in the next frame: look for the first invalid control
-        // in the frame after that.
+        // Tabs, cards and wizard steps open for their errors: look for the
+        // first invalid control once they have.
         Alpine.nextTick(() => {
             revealValidationMessages(form);
-            requestAnimationFrame(() => requestAnimationFrame(() => focusFirstInvalidControl(form)));
+            afterShown(() => focusFirstInvalidControl(form));
         });
     });
 

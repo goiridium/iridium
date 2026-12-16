@@ -1,4 +1,5 @@
 import { earliestOfBurst } from '../utils/earliest.js';
+import { afterShown, isShown } from '../utils/shown.js';
 
 export const validationMessage = () => ({
     init() {
@@ -19,11 +20,6 @@ export const validationPopover = () => ({
         this.open = false;
     },
 });
-
-function isShown(element) {
-    if (typeof element.checkVisibility === 'function') return element.checkVisibility();
-    return (element.getClientRects?.().length ?? 0) > 0;
-}
 
 // Opens the tabs, cards and wizard steps around every message in root. A new
 // message does that for itself, but one that was already there, when a save is
@@ -54,12 +50,12 @@ export function focusFirstInvalidControl(root, documentRef = globalThis.document
     return null;
 }
 
-// The browser can't focus a hidden control or show its message beside it, and
-// what hid this one opens in the next frame. Ask again in the frame after that.
+// The browser can't focus a hidden control or show its message beside it. Ask
+// it again once what hid the control has opened.
 function reportOnceShown(control) {
-    requestAnimationFrame(() => requestAnimationFrame(() => {
+    afterShown(() => {
         if (isShown(control)) control.reportValidity?.();
-    }));
+    });
 }
 
 export function registerNativeValidationReveal() {

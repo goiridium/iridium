@@ -344,3 +344,46 @@ test('a press that began inside the modal and ended outside it leaves the modal 
         globalThis.window = previousWindow;
     }
 });
+
+// A wizard's Submit is in the dialog on every step but shows on the last one:
+// Tab from Next, the last control on show, walked on into the page behind.
+test('Tab wraps at the last control on show, and comes back from the page behind', () => {
+    const previousDocument = globalThis.document;
+    const stop = (shown = true) => {
+        const element = {
+            focused: 0,
+            checkVisibility: () => shown,
+            closest: selector => (selector.includes('.ir-modal-dialog') ? {} : null),
+            focus() { element.focused++; },
+        };
+        return element;
+    };
+    const closeButton = stop();
+    const next = stop();
+    const submit = stop(false);
+    const behind = { closest: () => null };
+
+    const press = (modal, active, shiftKey = false) => {
+        let prevented = false;
+        globalThis.document = { body: {}, activeElement: active };
+        modal.keepTabInside({ shiftKey, preventDefault() { prevented = true; } });
+        return prevented;
+    };
+
+    try {
+        const modal = createModal();
+        modal.$el = { querySelector: () => ({ querySelectorAll: () => [closeButton, next, submit] }) };
+
+        assert.equal(press(modal, next), true);
+        assert.equal(closeButton.focused, 1);
+        assert.equal(press(modal, closeButton, true), true);
+        assert.equal(next.focused, 1);
+        assert.equal(press(modal, closeButton), false, 'Tab moves on by itself between the ends');
+
+        assert.equal(press(modal, behind), true);
+        assert.equal(closeButton.focused, 2);
+        assert.equal(submit.focused, 0);
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});

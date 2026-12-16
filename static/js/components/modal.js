@@ -2,6 +2,7 @@ import { closeAllPopovers } from '../utils/popovers.js';
 import { motionIsDisabled } from '../utils/motion.js';
 import { onHtmxEvent } from '../utils/htmx_events.js';
 import { createPressOrigin } from '../utils/press_origin.js';
+import { afterShown, isShown } from '../utils/shown.js';
 import {
     UNSAVED_CHANGES_REQUEST_EVENT,
     getDirtyForms,
@@ -12,6 +13,9 @@ const MODAL_LEAVE_DURATION = 150;
 // The dialog, and the field popovers and tooltips teleported from it to the
 // document body.
 const MODAL_OWNED = '.ir-modal-dialog, .flatpickr-calendar, [data-popover], .ir-menu-popover, .ir-table-context-menu, [data-iridium-dialog], .ir-tooltip';
+
+// What Tab stops at inside the dialog.
+const TAB_STOPS = 'a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 // Global modal Alpine component.
 // Opens for requests targeting #modal-content while retaining the
@@ -32,21 +36,7 @@ export default () => ({
 
         this._keydownHandler = (e) => {
             if (e.key === 'Tab' && this.open) {
-                const dialog = this.$el.querySelector('.ir-modal-dialog');
-                if (!dialog) return;
-                const focusable = dialog.querySelectorAll(
-                    'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])'
-                );
-                if (focusable.length === 0) return;
-                const first = focusable[0];
-                const last = focusable[focusable.length - 1];
-                if (e.shiftKey && document.activeElement === first) {
-                    e.preventDefault();
-                    last.focus();
-                } else if (!e.shiftKey && document.activeElement === last) {
-                    e.preventDefault();
-                    first.focus();
-                }
+                this.keepTabInside(e);
                 return;
             }
             if (e.key !== 'Escape') return;
@@ -80,7 +70,8 @@ export default () => ({
             }
 
             this.scrollToTop();
-            this.focusFirstFormControl();
+            // Nothing in the dialog can be focused before it shows.
+            afterShown(() => this.focusFirstFormControl());
         };
         this._removeAfterSwap = onHtmxEvent('htmx:after:swap', this._afterSwapHandler);
     },
@@ -166,18 +157,43 @@ export default () => ({
         const content = document.getElementById('modal-content');
         if (!content) return;
 
-        const selector = [
+        const fields = [
             'input:not([type="hidden"]):not([disabled])',
             'select:not([disabled])',
             'textarea:not([disabled])',
             '.ir-select-trigger:not([disabled]):not([aria-disabled="true"])',
-            '[tabindex]:not([tabindex="-1"])',
         ].join(',');
+        const firstOf = selector => Array.from(content.querySelectorAll(selector))
+            .find(el => isShown(el) && !el.closest('[aria-hidden="true"]'));
 
-        window.requestAnimationFrame(() => {
-            const firstControl = Array.from(content.querySelectorAll(selector))
-                .find(el => el.offsetParent !== null && !el.closest('[aria-hidden="true"]'));
-            firstControl?.focus({ preventScroll: true });
+        // A field comes before a tooltip or a wizard's marker. A modal with
+        // nothing of the kind still takes the focus from the page behind it.
+        const control = firstOf(fields)
+            ?? firstOf('[tabindex]:not([tabindex="-1"])')
+            ?? content.closest('.ir-modal-dialog')?.querySelector('.ir-modal-close-btn');
+        control?.focus({ preventScroll: true });
+    },
+
+    // keepTabInside wraps Tab at either end of the dialog, and brings it back
+    // from the page behind. Controls in a closed tab or wizard step are not
+    // stops, so they are no end either.
+    keepTabInside(event) {
+        const dialog = this.$el.querySelector('.ir-modal-dialog');
+        const stops = Array.from(dialog?.querySelectorAll(TAB_STOPS) || []).filter(isShown);
+        if (stops.length === 0) return;
+        const wrap = () => (event.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
+        const active = document.activeElement;
+        const behind = active && active !== document.body && !this.ownsTarget(active);
+        const end = event.shiftKey ? stops[0] : stops[stops.length - 1];
+        if (behind || active === end) {
+            event.preventDefault();
+            wrap();
+            return;
+        }
+        // Safari, unless its settings say otherwise, passes over buttons and
+        // links, so Tab can leave the dialog before its last stop.
+        setTimeout(() => {
+            if (this.open && !this.ownsTarget(document.activeElement)) wrap();
         });
     },
 
