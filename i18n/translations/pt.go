@@ -234,6 +234,7 @@ var Pt = map[string]string{
 	"ui.table.bulk_rows_skipped_title":  "Algumas linhas selecionadas foram ignoradas",
 	"ui.table.bulk_rows_skipped":        "Não disponíveis: %d. A ação foi aplicada ao restante da seleção.",
 	"ui.table.selected_count":           "{0} selecionado(s)",
+	"ui.table.row_actions":              "Ações da linha",
 	"ui.table.select_row":               "Selecionar linha",
 	"ui.table.select_visible_rows":      "Selecionar linhas visíveis",
 	"ui.table.ascending":                "crescente",

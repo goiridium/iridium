@@ -53,13 +53,8 @@ templ (b *Button) Component() {
 // iconOnlyName names a button that shows only an icon: its tooltip, unless
 // the app gave the button a name itself.
 func (b *Button) iconOnlyName() string {
-    if b.GetLabel() != "" {
+    if b.GetLabel() != "" || HasName(b.GetAttributes()) {
         return ""
-    }
-    for _, name := range []string{"aria-label", ":aria-label", "x-bind:aria-label", "aria-labelledby"} {
-        if _, ok := b.GetAttributes()[name]; ok {
-            return ""
-        }
     }
     return b.GetTooltip()
 }

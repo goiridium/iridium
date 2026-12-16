@@ -9,8 +9,16 @@ package actions
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/goiridium/iridium/core/table/tableactions"
-import "strconv"
+import (
+	"context"
+	"maps"
+	"strconv"
+
+	"github.com/goiridium/iridium/core/blocks"
+	"github.com/goiridium/iridium/core/table/tableactions"
+	"github.com/goiridium/iridium/i18n"
+	viewblocks "github.com/goiridium/iridium/view/blocks"
+)
 
 type RowGroupedActions struct {
 	*tableactions.RowGroupedActionsConcrete
@@ -46,7 +54,7 @@ func (rga *RowGroupedActions) Component() templ.Component {
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(rga.Menu.GetPosition()).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/actions/grouped_actions.templ`, Line: 20, Col: 55}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/actions/grouped_actions.templ`, Line: 28, Col: 55}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 		if templ_7745c5c3_Err != nil {
@@ -59,7 +67,7 @@ func (rga *RowGroupedActions) Component() templ.Component {
 		var templ_7745c5c3_Var3 string
 		templ_7745c5c3_Var3, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.Itoa(rga.Menu.GetOffsetPx())).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/actions/grouped_actions.templ`, Line: 21, Col: 67}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/actions/grouped_actions.templ`, Line: 29, Col: 67}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
 		if templ_7745c5c3_Err != nil {
@@ -69,7 +77,7 @@ func (rga *RowGroupedActions) Component() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = rga.Trigger.Component().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = rga.trigger(ctx).Component().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -79,6 +87,21 @@ func (rga *RowGroupedActions) Component() templ.Component {
 		}
 		return nil
 	})
+}
+
+// trigger is the button that opens the menu. Its default shows only an icon,
+// so it is named here, unless the app gave it a label or a name.
+func (rga *RowGroupedActions) trigger(ctx context.Context) *blocks.ButtonConcrete {
+	trigger := rga.Trigger
+	if trigger.LabelStr != "" || trigger.TooltipStr != "" || viewblocks.HasName(trigger.AttributesMap) {
+		return &trigger
+	}
+	trigger.AttributesMap = maps.Clone(trigger.AttributesMap)
+	if trigger.AttributesMap == nil {
+		trigger.AttributesMap = make(map[string]any, 1)
+	}
+	trigger.AttributesMap["aria-label"] = i18n.T(ctx, "ui.table.row_actions")
+	return &trigger
 }
 
 var _ = templruntime.GeneratedTemplate
