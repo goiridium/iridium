@@ -751,7 +751,7 @@ func (c *Table) ActiveFilters() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "<div class=\"ir-active-filters-list\"><template x-for=\"entry in activeFilterEntries()\" :key=\"entry.key\"><button @click=\"clearFilterFromEvent\" class=\"ir-badge ir-badge-secondary ir-active-filter-badge\" :data-filter-key=\"entry.key\" :data-required=\"entry.required\"><span><span x-text=\"entry.name\"></span>: <span x-text=\"entry.label\"></span></span> <span x-show=\"entry.dismissable\" x-transition.opacity>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "<div class=\"ir-active-filters-list\"><template x-for=\"entry in activeFilterEntries()\" :key=\"entry.key\"><button @click=\"clearFilterFromEvent\" class=\"ir-badge ir-badge-secondary ir-active-filter-badge\" :data-filter-key=\"entry.key\" :data-required=\"entry.required\"><span><span x-text=\"entry.name\"></span>: <span dir=\"auto\" x-text=\"entry.label\"></span></span> <span x-show=\"entry.dismissable\" x-transition.opacity>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

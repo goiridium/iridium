@@ -83,6 +83,18 @@ for (const { direction, name } of [
   });
 }
 
+test('a select\'s options and its chosen value read in order in a right-to-left page', async ({ page }) => {
+  await page.goto('/test/city/inline-edit');
+  await rightToLeft(page);
+  const select = page.locator('tbody .ir-select').first();
+  await select.locator('.ir-select-trigger').click();
+  const option = page.locator('[role="option"] > span').filter({ visible: true }).first();
+  for (const text of [option, select.locator('[data-select-value]')]) {
+    await text.evaluate(el => { el.textContent = '+1 (555) 010-0009'; });
+    expect(await painted(text)).toBe('+1(555)010-0009');
+  }
+});
+
 // The table's rules aligned its cells to the left by name, so a right-to-left
 // panel showed them at the far end of their column from its heading.
 test('a right-to-left page lines text up on its right', async ({ page }) => {
