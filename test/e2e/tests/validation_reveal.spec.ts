@@ -62,4 +62,38 @@ test.describe('A refused save', () => {
     await expect(tab(page, 'Basics')).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('input[name="Name"]')).toBeFocused();
   });
+
+  // The page scrolls under the top bar, and the browser scrolls a field only
+  // just into view: the field it refused ended up behind the bar.
+  test('scrolls the field the browser refuses clear of the top bar', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 290 });
+    await gotoErrors(page);
+    await submit(page);
+    await expect(page.locator('input[name="Name"]')).toBeFocused();
+    const bar = (await page.locator('.ir-nav-header').boundingBox())!;
+    const label = (await page.locator('label[for="Name"]').boundingBox())!;
+    expect(label.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  });
+
+  // The browser keeps the text being typed clear of the space the page reserves
+  // for its bar. Reserving more than the bar moved the page under a user who
+  // typed into a field that was already on screen.
+  test('typing into a field just below the top bar leaves the page where it is', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 200 });
+    await gotoErrors(page);
+    const name = page.locator('input[name="Name"]');
+    const gap = await name.evaluate(input => {
+      const main = document.querySelector('[data-main]')!;
+      const bar = document.querySelector('.ir-nav-header')!.getBoundingClientRect().bottom;
+      main.scrollTop += input.getBoundingClientRect().top - bar - 4;
+      return input.getBoundingClientRect().top - bar;
+    });
+    expect(gap, 'the field is just below the bar').toBeLessThan(6);
+    const before = (await name.boundingBox())!.y;
+    await page.mouse.click(600, before + 18);
+    await page.keyboard.type('a');
+    await expect(name).toHaveValue('a');
+    await page.waitForTimeout(100);
+    expect((await name.boundingBox())!.y).toBe(before);
+  });
 });
