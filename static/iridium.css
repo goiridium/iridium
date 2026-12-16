@@ -5415,6 +5415,11 @@ html[data-iridium-animation-mode="none"] {
     }
   }
 
+  /* The next page is on the left of a right-to-left page. */
+  :is(.paginator-btn-prev, .paginator-btn-next) svg {
+    @apply rtl:rotate-180;
+  }
+
   .ir-paginator-btn-disabled {
     @apply opacity-50 cursor-not-allowed;
   }

@@ -132,3 +132,23 @@ test('a modal closes from its left in a right-to-left page', async ({ page }) =>
   const [box, close] = [await dialog.boundingBox(), await dialog.locator('.ir-modal-close-btn').boundingBox()];
   expect(close!.x - box!.x).toBeLessThan(40);
 });
+
+// The arrows kept pointing right for "next", towards the page before it.
+test('the pager\'s arrows point where they lead in a right-to-left page', async ({ page }) => {
+  await page.goto('/test/city');
+  // Which way an arrow points, and which side of the other button it is on.
+  const pager = () => page.evaluate(() => {
+    const points = (button: Element) => {
+      const path = button.querySelector('path') as SVGPathElement;
+      const at = (length: number) => path.getPointAtLength(length).matrixTransform(path.getScreenCTM()!).x;
+      return at(path.getTotalLength() / 2) < at(0) ? 'left' : 'right';
+    };
+    const next = document.querySelector('.paginator-btn-next')!;
+    const previous = document.querySelector('.paginator-btn-prev')!;
+    const nextIsLeft = next.getBoundingClientRect().left < previous.getBoundingClientRect().left;
+    return { side: nextIsLeft ? 'left' : 'right', next: points(next), previous: points(previous) };
+  });
+  expect(await pager()).toEqual({ side: 'right', next: 'right', previous: 'left' });
+  await rightToLeft(page);
+  expect(await pager()).toEqual({ side: 'left', next: 'left', previous: 'right' });
+});
