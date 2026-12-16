@@ -1,3 +1,5 @@
+import { earliestOfBurst } from '../utils/earliest.js';
+
 export const validationMessage = () => ({
     init() {
         this.$nextTick(() => {
@@ -52,16 +54,29 @@ export function focusFirstInvalidControl(root, documentRef = globalThis.document
     return null;
 }
 
+// The browser can't focus a hidden control or show its message beside it, and
+// what hid this one opens in the next frame. Ask again in the frame after that.
+function reportOnceShown(control) {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (isShown(control)) control.reportValidity?.();
+    }));
+}
+
 export function registerNativeValidationReveal() {
     if (window.__iridiumNativeValidationRevealRegistered) return;
     window.__iridiumNativeValidationRevealRegistered = true;
 
+    // One check reports every invalid control, in document order.
+    const isFirst = earliestOfBurst();
     document.addEventListener('invalid', (event) => {
-        if (!(event.target instanceof Element)) return;
-        event.target.dispatchEvent(new CustomEvent('iridium:validation-error-visible', {
+        const control = event.target;
+        if (!(control instanceof Element)) return;
+        const hidden = !isShown(control);
+        control.dispatchEvent(new CustomEvent('iridium:validation-error-visible', {
             bubbles: true,
             composed: true,
             detail: { nativeValidation: true },
         }));
+        if (isFirst(0) && hidden) reportOnceShown(control);
     }, true);
 }

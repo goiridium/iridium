@@ -28,6 +28,10 @@ test.describe('A refused save', () => {
     await expect(tab(page, 'Basics')).toHaveAttribute('aria-selected', 'true');
     await page.waitForTimeout(200);
     await expect(tab(page, 'Basics')).toHaveAttribute('aria-selected', 'true');
+    // The browser shows its message beside the field it focuses. It found
+    // none to focus while the field's tab was still closed, so the tab opened
+    // without a word about why.
+    await expect(page.locator('input[name="Name"]')).toBeFocused();
   });
 
   test('opens the first tab the server finds a problem in', async ({ page }) => {
