@@ -6267,3 +6267,25 @@ html[data-iridium-animation-mode="none"] {
     }
   }
 }
+
+/* Printing */
+/* Nothing scrolls on paper: the panel gives up the window's height and its own
+   scrolling, so the whole page prints rather than the part on screen. Its
+   navigation and notifications stay behind. */
+@media print {
+  body,
+  [data-app],
+  [data-main] {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+  [data-sidebar],
+  .ir-nav-header,
+  .ir-toast-container,
+  .ir-persisted-notifications-layer {
+    display: none !important;
+  }
+}
