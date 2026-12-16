@@ -79,3 +79,25 @@ func TestHeaderPositionAppliesToLateralCardsOnly(t *testing.T) {
 		}
 	}
 }
+
+// The line under a stacked card's header was drawn without one too, along the
+// card's top edge.
+func TestCardWithoutHeaderHasNoHeaderLine(t *testing.T) {
+	for _, noHeader := range []bool{false, true} {
+		card := corelayout.NewCardConcrete("Details")
+		card.NoHeaderBool = noHeader
+
+		var rendered bytes.Buffer
+		if err := NewCard(card).Component().Render(context.Background(), &rendered); err != nil {
+			t.Fatalf("render card: %v", err)
+		}
+
+		html := rendered.String()
+		if got := strings.Contains(html, "data-form-card-header"); got == noHeader {
+			t.Errorf("NoHeader(%v): header shown: %v", noHeader, got)
+		}
+		if got := strings.Contains(html, "data-form-card-border"); got == noHeader {
+			t.Errorf("NoHeader(%v): header line shown: %v", noHeader, got)
+		}
+	}
+}
