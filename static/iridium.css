@@ -570,7 +570,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-field-description {
-    @apply text-xs text-muted-foreground text-right break-words;
+    @apply text-xs text-muted-foreground text-end break-words;
   }
 
   /* Display fields: a record's values shown in place of inputs */
@@ -718,7 +718,7 @@ html[data-iridium-animation-mode="none"] {
 
   /* inline description just flows naturally, no right-justify */
   .ir-field-label-row-inline .ir-field-description {
-    @apply text-left;
+    @apply text-start;
   }
 
   /* Required icon */
@@ -1552,7 +1552,7 @@ html[data-iridium-animation-mode="none"] {
       @apply transition-[opacity,transform] scale-95;
 
       > header {
-        @apply flex flex-col gap-2 text-center sm:text-left;
+        @apply flex flex-col gap-2 text-center sm:text-start;
 
         > h2 {
           @apply text-foreground text-lg leading-none font-semibold;
@@ -2074,7 +2074,7 @@ html[data-iridium-animation-mode="none"] {
       /* Text/badges container on left */
       > span:not(.ir-badge-secondary),
       > template {
-        @apply text-left flex-1 min-w-0;
+        @apply text-start flex-1 min-w-0;
       }
 
       /* SVG icon on right - centered vertically */
@@ -2193,7 +2193,7 @@ html[data-iridium-animation-mode="none"] {
 
     /* Middle Content Area */
     [data-select-content] {
-      @apply flex flex-1 items-center gap-1.5 text-left min-w-0 px-3 py-1;
+      @apply flex flex-1 items-center gap-1.5 text-start min-w-0 px-3 py-1;
     }
 
     /* Actions Area (Clear & Chevron) */
@@ -2544,7 +2544,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-nav-top-content {
-    @apply grid flex-1 text-left text-sm leading-tight min-w-0;
+    @apply grid flex-1 text-start text-sm leading-tight min-w-0;
   }
 
   .ir-nav-top-title {
@@ -3011,7 +3011,7 @@ html[data-iridium-animation-mode="none"] {
 
   [data-sidebar-priority] .ir-sidebar-priority {
     @apply flex h-8 w-full min-w-0 items-center justify-start gap-2 overflow-hidden rounded-md border-0 bg-transparent
-      px-2 text-left text-sm font-normal text-inherit shadow-none transition-colors duration-150
+      px-2 text-start text-sm font-normal text-inherit shadow-none transition-colors duration-150
       hover:bg-sidebar-accent hover:text-sidebar-accent-foreground
       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring;
   }
@@ -3366,7 +3366,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   [data-sidebar-link] {
-    @apply flex h-8 w-full items-center gap-2 overflow-hidden rounded-md px-2 text-left text-sm
+    @apply flex h-8 w-full items-center gap-2 overflow-hidden rounded-md px-2 text-start text-sm
         transition-colors duration-150 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground
         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring
         cursor-pointer select-none;
@@ -3502,7 +3502,7 @@ html[data-iridium-animation-mode="none"] {
   [data-flyout][data-sidebar-state="mini"] [data-sidebar-link] {
     @apply mx-0 h-8 w-full px-2;
     justify-content: flex-start;
-    text-align: left;
+    text-align: start;
     gap: 0.5rem;
   }
 
@@ -3811,7 +3811,7 @@ html[data-iridium-animation-mode="none"] {
 
   /* Close button */
   .ir-modal-close-btn {
-    @apply absolute right-5 top-5;
+    @apply absolute end-5 top-5;
     @apply inline-flex h-7 w-7 items-center justify-center;
     @apply rounded-md opacity-60 hover:opacity-100;
     @apply ring-offset-background transition-[background-color,color,opacity];
@@ -3829,7 +3829,7 @@ html[data-iridium-animation-mode="none"] {
   .ir-modal-header {
     @apply flex flex-col gap-1.5 pb-1 mb-4;
     @apply border-b border-border/40;
-    @apply pr-8; /* leave room for the close button */
+    @apply pe-8; /* leave room for the close button */
   }
 
   /* A form modal without a header starts its content below the close button. */
@@ -4584,13 +4584,13 @@ html[data-iridium-animation-mode="none"] {
       @apply bg-muted/50 border-t font-medium [&>tr]:last:border-b-0;
     }
     tr {
-      @apply hover:bg-muted/50 border-b transition-colors text-left px-2;
+      @apply hover:bg-muted/50 border-b transition-colors text-start px-2;
     }
     tbody tr[data-keyboard-active="true"] {
       @apply bg-accent text-accent-foreground outline-2 -outline-offset-2 outline-ring;
     }
     th {
-      @apply text-foreground h-10 px-2 align-middle font-medium whitespace-nowrap text-left;
+      @apply text-foreground h-10 px-2 align-middle font-medium whitespace-nowrap text-start;
     }
     td {
       @apply p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0;
@@ -4766,11 +4766,11 @@ html[data-iridium-animation-mode="none"] {
     }
 
     .ir-table-title-right {
-      @apply justify-self-end justify-end text-right;
+      @apply justify-self-end justify-end text-end;
     }
 
     .ir-table-title-description {
-      @apply text-right;
+      @apply text-end;
     }
   }
 
@@ -5324,7 +5324,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-table-row-actions-cell {
-    @apply text-right;
+    @apply text-end;
   }
 
   .ir-table-row-grouped-actions-cell {
@@ -6259,7 +6259,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   [data-form-card][data-header-position="right"] > [data-form-card-header] {
-    @apply text-right;
+    @apply text-end;
   }
 
   [data-form-card][data-header-position="right"] > [data-form-card-header] > [data-form-card-header-bar] {
@@ -6283,7 +6283,7 @@ html[data-iridium-animation-mode="none"] {
     }
 
     [data-form-card][data-header-position="right"] > [data-form-card-header] {
-      @apply text-left;
+      @apply text-start;
     }
 
     [data-form-card][data-header-position="right"] > [data-form-card-header] > [data-form-card-header-bar] {

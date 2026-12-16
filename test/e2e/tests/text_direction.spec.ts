@@ -82,3 +82,41 @@ for (const { direction, name } of [
     expect(read).toBe(unspaced(name).slice(0, read.length));
   });
 }
+
+// The table's rules aligned its cells to the left by name, so a right-to-left
+// panel showed them at the far end of their column from its heading.
+test('a right-to-left page lines text up on its right', async ({ page }) => {
+  await page.goto('/test/city');
+  await rightToLeft(page);
+  const edges = await page.evaluate(() => {
+    const text = (element: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return range.getBoundingClientRect();
+    };
+    const cell = document.querySelector('tbody .ir-table-cell-content')!;
+    const column = (cell.closest('td') as HTMLTableCellElement).cellIndex;
+    const heading = document.querySelectorAll('thead th')[column];
+    const number = document.querySelector('tbody td[data-numeric]')!;
+    return {
+      cell: cell.closest('td')!.getBoundingClientRect().right - text(cell).right,
+      heading: heading.getBoundingClientRect().right - text(heading).right,
+      number: text(number.querySelector('.ir-table-cell-content')!).left - number.getBoundingClientRect().left,
+    };
+  });
+  expect(edges.cell, 'a cell starts at the right').toBeLessThan(20);
+  expect(Math.abs(edges.cell - edges.heading)).toBeLessThan(20);
+  expect(edges.number, 'a number ends at the left').toBeLessThan(20);
+});
+
+// The close button kept the right-hand corner, where the title starts.
+test('a modal closes from its left in a right-to-left page', async ({ page }) => {
+  await page.goto('/test/city/modal');
+  await page.waitForSelector('table tbody tr', { state: 'visible' });
+  await rightToLeft(page);
+  await page.locator('table tbody tr').first().click();
+  const dialog = page.locator('.ir-modal-dialog');
+  await expect(dialog.locator('input[name="Name"]')).toBeVisible();
+  const [box, close] = [await dialog.boundingBox(), await dialog.locator('.ir-modal-close-btn').boundingBox()];
+  expect(close!.x - box!.x).toBeLessThan(40);
+});
