@@ -25,7 +25,7 @@ async function layout(page: Page, width: number, body: string) {
     const box = element.getBoundingClientRect();
     const style = getComputedStyle(element);
     return [element.dataset.part!, {
-      left: box.left, right: box.right, width: box.width, height: box.height,
+      left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height,
       padding: parseFloat(style.paddingLeft), border: parseFloat(style.borderTopWidth),
     }];
   })));
@@ -52,3 +52,41 @@ for (const kind of ['inline', 'aside'] as const) {
     }
   });
 }
+
+// The toggle covered the title of a narrow card, such as one in a repeater row.
+test('a card\'s toggle goes below a title it has no room beside', async ({ page }) => {
+  const wide = await layout(page, 340, card('Details', 'stacked', field));
+  expect(wide['Details-toggle'].top, 'there is room beside it').toBeLessThan(wide['Details-title'].bottom);
+
+  const narrow = await layout(page, 150, card('Details', 'stacked', field));
+  expect(narrow['Details-toggle'].top).toBeGreaterThanOrEqual(narrow['Details-title'].bottom);
+  expect(narrow['Details-toggle'].right, 'at the end of its line').toBe(narrow.Details.right - (wide.Details.right - wide['Details-toggle'].right));
+  expect(narrow['Details-title'].height, 'the title is on one line').toBe(wide['Details-title'].height);
+});
+
+// A title or description ending in a long word ran out of the card, under the
+// collapse button and over the card beside it.
+test('long words in a card\'s header break inside the card', async ({ page }) => {
+  const word = 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft';
+  for (const kind of ['stacked', 'inline', 'aside'] as const) {
+    const parts = await layout(page, 340, card(word, kind, field, word));
+    expect(parts[word].right, `${kind}: the card fits the page`).toBeLessThanOrEqual(340);
+    expect(parts[`${word}-toggle`].right, `${kind}: the toggle is inside it`).toBeLessThanOrEqual(parts[word].right);
+    const inside = await page.evaluate(() => {
+      const text = (selector: string) => {
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector(selector)!);
+        return range.getBoundingClientRect();
+      };
+      const header = document.querySelector('[data-form-card-header]')!.getBoundingClientRect();
+      return {
+        title: header.right - text('h2').right,
+        description: header.right - text('[data-form-card-description]').right,
+        toggle: document.querySelector('[data-form-card-toggle]')!.getBoundingClientRect().top - text('h2').bottom,
+      };
+    });
+    expect(inside.title, `${kind}: the title ends inside the header`).toBeGreaterThanOrEqual(0);
+    expect(inside.description, `${kind}: and so does the description`).toBeGreaterThanOrEqual(0);
+    expect(inside.toggle, `${kind}: the toggle is clear of the title`).toBeGreaterThanOrEqual(0);
+  }
+});

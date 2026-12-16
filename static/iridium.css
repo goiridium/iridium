@@ -6146,15 +6146,18 @@ html[data-iridium-animation-mode="none"] {
   }
 
   [data-form-card] [data-form-card-header] {
-    @apply relative flex flex-col gap-1 px-4 pt-4 pb-3;
+    @apply relative flex flex-col gap-1 px-4 pt-4 pb-3 break-words;
   }
 
+  /* The title is at least as wide as its longest word. When that leaves the
+     toggle no room, the toggle goes on a line of its own. */
   [data-form-card] [data-form-card-header] [data-form-card-header-bar] {
-    @apply flex items-center justify-between gap-2;
+    @apply flex flex-wrap items-center justify-between gap-2;
   }
 
   [data-form-card] [data-form-card-header] [data-form-card-header-bar] h2 {
-    @apply flex-1 min-w-0 font-semibold leading-tight;
+    @apply flex-1 font-semibold leading-tight;
+    max-width: max(100%, 4rem);
   }
 
   [data-form-card] [data-form-card-description] {
@@ -6162,7 +6165,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   [data-form-card-toggle] {
-    @apply shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium
+    @apply shrink-0 ms-auto inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium
         rounded-md border border-border bg-background text-muted-foreground
         hover:bg-accent hover:text-accent-foreground hover:border-accent
         transition-colors cursor-pointer select-none;
@@ -6191,11 +6194,6 @@ html[data-iridium-animation-mode="none"] {
     width: 18rem;
     min-width: 10rem;
     max-width: 30%;
-  }
-
-  [data-form-card][data-inline="true"] > [data-form-card-header] h2,
-  [data-form-card][data-inline="true"] > [data-form-card-header] > [data-form-card-description] {
-    @apply break-words;
   }
 
   [data-form-card][data-inline="true"] > [data-form-card-border] {
