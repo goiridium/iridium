@@ -10,8 +10,9 @@ import { generateRuntimeFunction } from '@alpinejs/csp/src/parser.js';
 // CSP build, which Iridium ships for CSPMode. Its parser has a small grammar
 // (no template literals, arrow functions, `?.`, `??` or keywords such as
 // `new`), its evaluator only sees the component scope (no `window`, `Object`
-// or other globals), and it refuses property assignments, which rules out
-// x-model on a member such as `filters.Region`.
+// or other globals), and it refuses DOM calls such as `setAttribute` and
+// assignments to DOM objects. A scan can't tell a DOM object from data, so
+// x-model stays on a data name rather than a member such as `filters.Region`.
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const viewDir = join(root, 'view');

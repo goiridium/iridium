@@ -693,8 +693,9 @@ app.Broker().RecordChanged("order", orderID)     // warn open forms editing that
 
 - [Assets](https://docs.goiridium.dev/v1/docs/customization/assets) covers CSS, JS, themes, favicons and Tailwind
   for your own views; [Security](https://docs.goiridium.dev/v1/docs/security) covers CSP mode.
-- Custom templ components run under Alpine's CSP build when `CSPMode` is on: no template literals or globals in
-  Alpine expressions. Keep the same `x-data` on an element in every render, since htmx morphs live updates.
+- Custom templ components run under Alpine's CSP build when `CSPMode` is on: no template literals, globals, DOM calls
+  such as `setAttribute` or `appendChild`, or assignments to `$el` in Alpine expressions; put that in an
+  `Alpine.data` component. Keep the same `x-data` on an element in every render, since htmx morphs live updates.
 - `Attributes(...)` on fields, layouts, columns, actions, filters and pages: a `class` joins the element's own, and
   other attributes win over the ones Iridium adds. Don't put `x-data` on one of Iridium's own components.
 - Add markup to the page shell with `bootstrap.OverrideStaticView(hooks.RootTop, component)`. Replace one of

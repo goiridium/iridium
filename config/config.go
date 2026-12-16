@@ -252,9 +252,13 @@ type IridiumConfig struct {
 	// Alpine expressions in views and in Attributes maps still work, but the
 	// CSP build parses them itself and refuses template literals, globals
 	// (window, document, Object, JSON, ...), new, arrow functions, ?. and ??,
-	// assigning to a property (x-model="filters.name") and string escapes
-	// other than \n \t \r \\ and the quote; move such logic into an
-	// Alpine.data component in a registered script.
+	// and string escapes other than \n \t \r \\ \uXXXX and the quote. As an
+	// expression runs, it also refuses DOM calls that write markup or
+	// attributes (setAttribute, appendChild, insertBefore, createElement, ...),
+	// reaching a document, and assigning to a DOM object's property
+	// ($el.textContent = ...); assigning to your data (x-model="filters.name")
+	// works. Move such logic into an Alpine.data component in a registered
+	// script.
 	// See: https://four.htmx.org/docs and https://alpinejs.dev/advanced/csp
 	CSPMode bool
 
