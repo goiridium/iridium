@@ -32,8 +32,7 @@ export function registerCharts(Chart) {
             const height = parseInt(this.$el.dataset.chartHeight, 10) || 280;
             const chartType = this.$el.dataset.chartType || 'area';
 
-            this.chart?.destroy();
-            this.chart = null;
+            this.destroyChart();
 
             // Chart.js sizes the canvas to its parent, which sets the height.
             this.$el.innerHTML = '';
@@ -63,11 +62,18 @@ export function registerCharts(Chart) {
             }));
         },
 
+        // Chart.js knows a chart by the object it made, not by Alpine's proxy
+        // of it: destroyed through the proxy, a chart went on drawing and was
+        // never freed.
+        destroyChart() {
+            window.Alpine.raw(this.chart)?.destroy();
+            this.chart = null;
+        },
+
         destroy() {
             this._stopWatchingColourScheme?.();
             this._stopWatchingColourScheme = null;
-            this.chart?.destroy();
-            this.chart = null;
+            this.destroyChart();
         },
     }));
 
