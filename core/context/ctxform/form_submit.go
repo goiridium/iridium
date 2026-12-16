@@ -36,6 +36,11 @@ type FormSubmit[M core.Model] struct {
 	// recordless (create) submissions.
 	RecordInstanceIDStr string
 
+	// createsRecord marks a form whose operation was set to create. The value
+	// its route has for RecordParamStr names something else, such as the row
+	// an action was opened from, so it is never this form's record.
+	createsRecord bool
+
 	recordLoaded        bool
 	recordErr           error
 	recordRelationships []string
@@ -69,12 +74,14 @@ func (fs *FormSubmit[M]) RecordInstanceID() string {
 }
 
 // Param returns a route value: the form's target record for its configured
-// parameter, and otherwise the value captured by the request's route.
+// parameter, and otherwise the value captured by the request's route. In a form
+// whose operation is set to create, a value the route has always comes first.
 func (fs *FormSubmit[M]) Param(name string) string {
-	if name == fs.RecordParamStr && fs.TargetID != "" {
+	value := fs.Context.Param(name)
+	if name == fs.RecordParamStr && fs.TargetID != "" && (value == "" || !fs.createsRecord) {
 		return fs.TargetID
 	}
-	return fs.Context.Param(name)
+	return value
 }
 
 // IntParam validates a bounded integer route value.

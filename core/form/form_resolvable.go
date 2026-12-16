@@ -125,6 +125,10 @@ func handleOf[T core.Model](v *FormResolvable[T]) *formHandle {
 				return err
 			}
 			fs.Driver = d
+			if fs.TargetID == "" {
+				fs.SetRecord(nil)
+				return nil
+			}
 			model, targetID, err := driver.GetModelFromRequest(r, v.RecordParamStr, d)
 			if err != nil {
 				return err

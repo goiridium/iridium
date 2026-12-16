@@ -28,7 +28,7 @@ type zeroRecord struct {
 // zeros as "not filled in", so each field showed its DefaultValue instead and
 // saving an edit to another field wrote those defaults over the stored zeros.
 func TestARecordsZerosAreKeptWhateverTheOperation(t *testing.T) {
-	for name, operation := range map[string]string{"no operation": "", "create": "create", "edit": "edit"} {
+	for name, operation := range map[string]string{"no operation": "", "edit": "edit"} {
 		t.Run(name, func(t *testing.T) {
 			configureStatefulForms(t)
 			batch.RegisterUserType[zeroRecord]()

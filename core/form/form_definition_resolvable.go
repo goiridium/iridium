@@ -251,6 +251,10 @@ func (fd *FormDefinitionResolvable[T]) IDFn(fn func(ctx *ctxbase.Context) (strin
 // routes refuse a submission (as Disabled does), so a view page can show the edit page's form without running its
 // Action.
 //
+// Setting the operation to "create" makes a form without a record, even where its route names one, as a row action's
+// does: the form starts empty (or from FillModel), and Save creates. GetRecordID is empty there, and Param still reads
+// the route. A form with no operation set loads the record its route names and saves into it.
+//
 // Iridium's pre-generated pages already set "create", "edit", "view" as the operation where applicableble.
 //
 // You can set an operation directly on a form, or on the form page itself. Keep in mind, if you set this to a static

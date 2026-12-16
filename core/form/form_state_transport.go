@@ -18,6 +18,7 @@ import (
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/fieldutil"
@@ -410,6 +411,15 @@ func openFormState(ctx *ctxform.Erased, v *formHandle, token, feid string) (*for
 		return nil, err
 	}
 	state, err := codec.Open(token, binding)
+	if err != nil && *ctx.Operation == "" && binding.RecordID != "" {
+		// Which operation OperationFn chose is known only from the checkpoint,
+		// and a create form's is sealed without a record.
+		binding.Operation, binding.RecordID = enum.FormOperationCreate.String(), ""
+		if created, createErr := codec.Open(token, binding); createErr == nil {
+			*ctx.TargetID, *ctx.CreatesRecord = "", true
+			state, err = created, nil
+		}
+	}
 	if err != nil {
 		formStateDiagnosticFor(ctx, v, nil, nil).rejection("checkpoint authentication", "checkpoint_authentication", err)
 		return nil, err

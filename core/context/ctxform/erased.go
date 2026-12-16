@@ -55,7 +55,10 @@ type Erased struct {
 	TargetID            *string
 	RecordParamStr      *string
 	RecordInstanceIDStr *string
-	HaltFn              *func(msg string) error
+	// CreatesRecord marks a form whose operation was set to create: its route
+	// doesn't name its record.
+	CreatesRecord *bool
+	HaltFn        *func(msg string) error
 
 	Record                  func() (any, error)
 	RefreshRecord           func() (any, error)
@@ -85,6 +88,7 @@ func Erase[M core.Model](fs *FormSubmit[M]) *Erased {
 		Operation:           &fs.Operation,
 		TargetID:            &fs.TargetID,
 		RecordParamStr:      &fs.RecordParamStr,
+		CreatesRecord:       &fs.createsRecord,
 		RecordInstanceIDStr: &fs.RecordInstanceIDStr,
 		HaltFn:              &fs.HaltFn,
 		Record: func() (any, error) {

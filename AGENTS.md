@@ -585,7 +585,9 @@ RowAction("edit").Label("Edit").
 ```
 
 - **Which record:** from a row, a form with a driver loads that row and saves into it. From a header or menu, it
-  starts empty (or from its `FillModel`).
+  starts empty (or from its `FillModel`). A form for **another model** on a row ("Add comment" on a post) needs
+  `Operation("create")`: without it, it loads, and saves over, the comment with the post's ID. A create form has no
+  record; its callbacks read the row's ID with `ctx.Param("id")`.
 - **After submit:** the modal closes and the page's tables redraw. `RerenderAfterSubmit()` keeps it open;
   `ReloadModalParentAfterSubmit()` reloads the page instead. `ctx.Halt("...")` shows a danger notification and keeps
   the modal open: use validation for what the user can fix.
