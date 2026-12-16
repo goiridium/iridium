@@ -132,3 +132,40 @@ test('an inline label leaves room for its control', async ({ page }) => {
     .replace('class="ir-field-wrapper"', 'class="ir-field-wrapper" style="width: max-content"'));
   expect(filter.label.height, 'a label with room for all of it does not wrap').toBe(20);
 });
+
+// Radio and checkbox options broke wherever the line ended: "withi" on one
+// line and "n" on the next.
+test('an option\'s text wraps between words', async ({ page }) => {
+  const text = 'Standard delivery within five business days, or an international subscription';
+  const word = 'Donaudampfschifffahrtselektrizitätenhauptbetriebswerk';
+  const option = (content: string) => `<label class="ir-radio-row"><input type="radio"><span class="ir-radio-text">
+    <span class="ir-radio-label-text">${content}</span><span class="ir-radio-description">${content}</span></span></label>`;
+  await page.setContent(columns(`<fieldset class="ir-radio-fieldset">${option(text)}${option(word)}</fieldset>`));
+
+  const { broken, words, lines, overflow } = await page.evaluate(() => {
+    const broken: string[] = [];
+    let words = 0;
+    const texts = [...document.querySelectorAll('.ir-radio-label-text, .ir-radio-description')];
+    for (const element of texts.slice(0, 2)) {
+      const node = element.firstChild as Text;
+      for (const match of node.data.matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(node, match.index!);
+        range.setEnd(node, match.index! + match[0].length);
+        words++;
+        if (range.getClientRects().length > 1) broken.push(match[0]);
+      }
+    }
+    const column = document.querySelector('[data-part="column-0"]')!.getBoundingClientRect();
+    return {
+      broken,
+      words,
+      lines: texts[0].getBoundingClientRect().height / 20,
+      overflow: Math.max(...texts.map(element => element.getBoundingClientRect().right)) - column.right,
+    };
+  });
+  expect(words).toBe(20);
+  expect(lines, 'the text takes more than one line').toBeGreaterThan(1.5);
+  expect(broken, 'words cut in two').toEqual([]);
+  expect(overflow, 'a word wider than the column still breaks').toBeLessThanOrEqual(1);
+});

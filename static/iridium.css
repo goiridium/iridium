@@ -1839,10 +1839,10 @@ html[data-iridium-animation-mode="none"] {
     @apply flex flex-col min-w-0 w-full;
   }
   .ir-radio-label-text {
-    @apply leading-5 break-words break-all whitespace-normal hyphens-auto;
+    @apply leading-5 wrap-anywhere whitespace-normal;
   }
   .ir-radio-description {
-    @apply mt-1 text-muted-foreground text-sm leading-4 break-words break-all whitespace-normal hyphens-auto;
+    @apply mt-1 text-muted-foreground text-sm leading-4 wrap-anywhere whitespace-normal;
   }
 
   /* Prevent horizontal overflow of the group container */
