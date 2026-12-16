@@ -4819,7 +4819,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-table-header-actions-slot {
-    @apply flex items-center gap-2;
+    @apply flex flex-wrap items-center justify-end gap-2;
   }
 
   /* Active Filters */
