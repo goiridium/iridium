@@ -76,6 +76,8 @@ templ NavLinkGroup(menu *coreNav.NavLinkGroup) {
     </div>
 }
 
+// NavLinkGroupTrigger is a group's own row. Like a page's link, it carries its
+// name as an attribute too: the collapsed sidebar hides its label.
 templ NavLinkGroupTrigger(menu *coreNav.NavLinkGroup, url templ.SafeURL) {
 	if !menu.Link.Navigable || menu.Link.Locked {
 		<button
@@ -83,6 +85,7 @@ templ NavLinkGroupTrigger(menu *coreNav.NavLinkGroup, url templ.SafeURL) {
 			data-sidebar-link
 			data-has-chevron
 			data-sidebar-locked?={ menu.Link.Locked }
+			aria-label={ menu.Link.Name }
 			:data-has-active-child="activeChildAttr"
 			:aria-expanded="expanded ? 'true' : 'false'"
 			@click.stop.prevent="toggle"
@@ -103,6 +106,7 @@ templ NavLinkGroupTrigger(menu *coreNav.NavLinkGroup, url templ.SafeURL) {
 	if menu.Link.External {
 		<a
 			class="flex flex-1 items-center gap-2 min-w-0 no-underline text-inherit"
+			aria-label={ menu.Link.Name }
 			href={ url }
 			:aria-current="currentPage"
 			@click="handleClick"
@@ -115,6 +119,7 @@ templ NavLinkGroupTrigger(menu *coreNav.NavLinkGroup, url templ.SafeURL) {
 	} else {
 		<a
             class="flex flex-1 items-center gap-2 min-w-0 no-underline text-inherit"
+            aria-label={ menu.Link.Name }
             href={ url }
             hx-get={ url }
             hx-boost="true"
@@ -181,6 +186,7 @@ templ NavLinkAnchor(config *coreNav.NavLink, url templ.SafeURL) {
 	<a
 		data-sidebar-link
 		class="flex items-center"
+		aria-label={ config.Name }
 		href={ url }
 		:aria-current="currentPage"
 		@click="handleClick"
@@ -194,6 +200,7 @@ templ NavLinkAnchor(config *coreNav.NavLink, url templ.SafeURL) {
 	<a
 		data-sidebar-link
 		class="flex items-center"
+		aria-label={ config.Name }
 		href={ url }
 		hx-get={ url }
 		hx-boost="true"

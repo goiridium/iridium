@@ -7,8 +7,10 @@ import (
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
+	"github.com/a-h/templ"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/core/layout/menu"
 	coreNav "github.com/goiridium/iridium/core/layout/navigation"
 	"github.com/goiridium/iridium/view/core/navigation"
 )
@@ -73,5 +75,58 @@ func TestTheTopLinkIsNotMarkedAsTheCurrentPage(t *testing.T) {
 	}
 	if value, ok := top.Attr("aria-current"); ok {
 		t.Errorf("the top link has aria-current=%q", value)
+	}
+}
+
+// The collapsed sidebar hides its labels, and its entries took their names
+// from them: a screen reader announced each one as "link" or "button". The
+// user button had no name in the top bar either.
+func TestSidebarEntriesAreNamedWithoutTheirLabels(t *testing.T) {
+	user := menu.MenuConcrete{Label: "Ada", Description: "ada@example.com"}
+	entry := func(name string, external, navigable bool, children ...*coreNav.NavLinkGroup) *coreNav.NavLinkGroup {
+		return &coreNav.NavLinkGroup{SubGroups: children, Link: &coreNav.NavLink{
+			Name: name, URL: "/" + name, Visible: true, External: external, Navigable: navigable,
+		}}
+	}
+	doc := renderNav(t, &coreNav.NavBar{
+		NavTopMenu: coreNav.NavTopMenu{TitleStr: "Admin", DescriptionStr: "Operations"},
+		Links: []*coreNav.NavLinkGroup{
+			entry("home", false, true),
+			entry("docs", true, true),
+			entry("help", true, true, entry("child", false, true)),
+			entry("places", false, true, entry("child", false, true)),
+			entry("settings", false, false, entry("child", false, true)),
+		},
+		UserMenuObj: &user,
+	})
+	doc.Find("[data-sidebar-label], .ir-nav-top-content, .ir-menu-button-text, .ir-menu-button-avatar").Remove()
+
+	entries := doc.Find("[data-sidebar-section] a, [data-sidebar-section] button[data-sidebar-link], .ir-nav-top-link, .ir-menu-button")
+	named := map[string]bool{}
+	entries.Each(func(_ int, entry *goquery.Selection) {
+		name := entry.AttrOr("aria-label", "")
+		if name == "" {
+			html, _ := goquery.OuterHtml(entry)
+			t.Errorf("an entry has no name: %s", html)
+		}
+		named[name] = true
+	})
+	for _, name := range []string{"Admin Operations", "home", "docs", "help", "places", "settings", "child", "Ada ada@example.com"} {
+		if !named[name] {
+			t.Errorf("no entry is named %q", name)
+		}
+	}
+}
+
+// The app's own name for the top link wins over its title.
+func TestTheTopLinkKeepsItsOwnName(t *testing.T) {
+	for _, isAction := range []bool{false, true} {
+		doc := renderNav(t, &coreNav.NavBar{NavTopMenu: coreNav.NavTopMenu{
+			TitleStr: "Admin", IsAction: isAction, Attributes: templ.Attributes{"aria-label": "Back to the website"},
+		}})
+		top := doc.Find(".ir-nav-top-link")
+		if html, _ := goquery.OuterHtml(top); strings.Count(html, "aria-label=") != 1 || top.AttrOr("aria-label", "") != "Back to the website" {
+			t.Errorf("the top link is %s", html)
+		}
 	}
 }

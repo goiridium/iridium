@@ -93,7 +93,8 @@ templ (m *Menu) Menu() {
 
 templ (m *Menu) UserMenuComponent() {
      @m.Menu(){
-        <button class="ir-menu-button">
+        // Named by its text, which the collapsed sidebar and the top bar hide.
+        <button class="ir-menu-button" aria-label={ strings.TrimSpace(m.label(ctx) + " " + m.GetDescription()) }>
             if m.hasAvatarImage() {
                 <img src={ blocks.ImageSrc(m.GetAvatar()) } class="ir-menu-button-avatar" alt=""/>
             } else {

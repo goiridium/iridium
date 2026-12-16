@@ -404,13 +404,7 @@ func priorityEntry(action actions.IActionConcrete) templ.Component {
 	}
 	button.AttributesMap["class"] = class
 	button.AttributesMap["data-sidebar-priority-label"] = text
-	named := false
-	for _, name := range []string{"aria-label", ":aria-label", "x-bind:aria-label", "aria-labelledby"} {
-		if _, ok := button.AttributesMap[name]; ok {
-			named = true
-		}
-	}
-	if !named && text != "" {
+	if text != "" && !blocks.HasName(button.AttributesMap) {
 		button.AttributesMap["aria-label"] = text
 	}
 	button.LabelStr = ""
@@ -494,7 +488,7 @@ func sidebarControls(nav *coreNav.NavBar) templ.Component {
 		var templ_7745c5c3_Var12 string
 		templ_7745c5c3_Var12, templ_7745c5c3_Err = templruntime.NewAttributeExpression(i18n.T(ctx, "ui.navigation.more_controls")).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/navigation/navbar.templ`, Line: 231, Col: 58}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/navigation/navbar.templ`, Line: 225, Col: 58}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
 		if templ_7745c5c3_Err != nil {
@@ -555,7 +549,7 @@ func sidebarPinButton() templ.Component {
 			var templ_7745c5c3_Var15 string
 			templ_7745c5c3_Var15, templ_7745c5c3_Err = templruntime.NewAttributeExpression(i18n.T(ctx, "ui.navigation.pin_sidebar")).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/navigation/navbar.templ`, Line: 253, Col: 56}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/navigation/navbar.templ`, Line: 247, Col: 56}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var15)
 			if templ_7745c5c3_Err != nil {

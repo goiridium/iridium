@@ -4,6 +4,7 @@ import "github.com/goiridium/iridium/core/context/helper"
 import "github.com/goiridium/iridium/core/layout/navigation"
 import "github.com/goiridium/iridium/core/security/csp"
 import "github.com/goiridium/iridium/view/blocks"
+import "strings"
 
 templ NavTopMenu(topMenu *navigation.NavTopMenu) {
     {{
@@ -13,17 +14,41 @@ templ NavTopMenu(topMenu *navigation.NavTopMenu) {
     }
     }}
     {{ linkClass, linkAttrs := blocks.MergeClass("ir-nav-top-link", topMenu.Attributes) }}
+    {{ name := topMenuName(topMenu) }}
     <header class="ir-nav-top-header" data-sidebar-header>
        if topMenu.IsAction {
-            <button type="button" class={ linkClass } { csp.WithHTMXNonce(ctx, linkAttrs)... }>
+            <button
+                type="button"
+                class={ linkClass }
+                if name != "" {
+                    aria-label={ name }
+                }
+                { csp.WithHTMXNonce(ctx, linkAttrs)... }
+            >
                 @NavTopMenuContent(topMenu)
             </button>
        } else {
-            <a href={ templ.URL(linkPath) } class={ linkClass } { csp.WithHTMXNonce(ctx, linkAttrs)... }>
+            <a
+                href={ templ.URL(linkPath) }
+                class={ linkClass }
+                if name != "" {
+                    aria-label={ name }
+                }
+                { csp.WithHTMXNonce(ctx, linkAttrs)... }
+            >
                 @NavTopMenuContent(topMenu)
             </a>
        }
     </header>
+}
+
+// topMenuName names the top link by its text, which the collapsed sidebar
+// hides, unless the app named it itself.
+func topMenuName(topMenu *navigation.NavTopMenu) string {
+    if blocks.HasName(topMenu.Attributes) {
+        return ""
+    }
+    return strings.TrimSpace(topMenu.TitleStr + " " + topMenu.DescriptionStr)
 }
 
 templ NavTopMenuContent(topMenu *navigation.NavTopMenu) {

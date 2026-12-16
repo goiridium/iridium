@@ -163,13 +163,7 @@ func priorityEntry(action actions.IActionConcrete) templ.Component {
 	}
 	button.AttributesMap["class"] = class
 	button.AttributesMap["data-sidebar-priority-label"] = text
-	named := false
-	for _, name := range []string{"aria-label", ":aria-label", "x-bind:aria-label", "aria-labelledby"} {
-		if _, ok := button.AttributesMap[name]; ok {
-			named = true
-		}
-	}
-	if !named && text != "" {
+	if text != "" && !blocks.HasName(button.AttributesMap) {
 		button.AttributesMap["aria-label"] = text
 	}
 	button.LabelStr = ""
