@@ -30,7 +30,11 @@ templ (bc *BadgeColumn) Component() {
 					if bc.PrefixIconObj != nil {
 						@bc.PrefixIconObj.Component()
 					}
-					{ bc.ValueStr }
+					<span
+						if _, ok := badgeAttrs["dir"]; !ok {
+							dir="auto"
+						}
+					>{ bc.ValueStr }</span>
 					if bc.PostfixIconObj != nil {
 						@bc.PostfixIconObj.Component()
 					}

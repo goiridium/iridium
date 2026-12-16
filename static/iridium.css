@@ -169,6 +169,18 @@ html[dir="rtl"] .text-right {
     transform: scaleX(-1);
   }
 
+/* Values keep their own direction (dir="auto" in the views): in the page's, a
+   right-to-left panel put the parts of a date or a phone number in reverse,
+   and a long name in the other script lost its start instead of its end. They
+   line up with the page all the same. Chromium has only the prefixed keyword. */
+@layer components {
+  .ir-table-cell-content[dir="auto"],
+  .ir-stat-widget [dir="auto"] {
+    text-align: -webkit-match-parent;
+    text-align: match-parent;
+  }
+}
+
 html[dir="rtl"] .ir-toast-container {
   direction: rtl;
 }

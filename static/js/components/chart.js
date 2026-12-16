@@ -59,6 +59,7 @@ export function registerCharts(Chart) {
                 fontFamily: getComputedStyle(document.body).fontFamily,
                 isDark: document.documentElement.classList.contains('dark'),
                 animate: !motionIsDisabled(),
+                rtl: document.documentElement.dir === 'rtl',
             }));
         },
 

@@ -46,7 +46,7 @@ templ (c *Color) swatch(swatch fd.Swatch) {
 		if c.HideTextBool {
 			<span class="sr-only">{ swatch.Text }</span>
 		} else {
-			<span>{ swatch.Text }</span>
+			<span dir="auto">{ swatch.Text }</span>
 		}
 	</span>
 }

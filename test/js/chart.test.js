@@ -160,3 +160,23 @@ test('chart colours fall back to the theme where Tailwind dropped --color-chart-
     values[['--color', 'chart', '3'].join('-')] = ' rebeccapurple ';
     assert.equal(readChartColours(styles)[2], 'rebeccapurple');
 });
+
+// The canvas drew labels in the page's direction: in an Arabic panel "31 Jan
+// 2020" read "Jan 2020 31", and minus ten on the axis "10-".
+test('in a right-to-left page labels keep their own direction and numbers their minus sign', () => {
+    const series = [{ name: 'Q1 (net)', data: [-10, 5] }, { data: [1, 2] }];
+    const categories = ['31 Jan 2020', 2021];
+    const isolated = text => `⁨${text}⁩`;
+
+    const rtl = chart('line', series, categories, { rtl: true });
+    assert.deepEqual(rtl.data.labels, [isolated('31 Jan 2020'), isolated('2021')]);
+    assert.deepEqual(rtl.data.datasets.map(dataset => dataset.label), [isolated('Q1 (net)'), '']);
+    // The mark before the sign keeps it before the number.
+    assert.equal(new Intl.NumberFormat(rtl.options.locale).format(-1234.5), '‎-1,234.5');
+    assert.equal(chart('pie', series, categories, { rtl: true }).data.datasets[0].label, isolated('Q1 (net)'));
+
+    const ltr = chart('line', series, categories);
+    assert.deepEqual(ltr.data.labels, ['31 Jan 2020', '2021']);
+    assert.equal(ltr.data.datasets[0].label, 'Q1 (net)');
+    assert.equal('locale' in ltr.options, false, 'the browser\'s own format');
+});

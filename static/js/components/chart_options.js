@@ -97,9 +97,19 @@ const sliceShares = (textColour) => ({
     },
 });
 
+// ownDirection marks a label so that a right-to-left page draws it in its own
+// direction (a first strong isolate, as dir="auto" is in HTML): the canvas
+// draws text in the page's, which turned "31 Jan 2020" into "Jan 2020 31".
+const ownDirection = (text) => `\u2068${text}\u2069`;
+
+// The browser's number format for a right-to-left page: its minus sign carries
+// the mark that keeps it in front of the number.
+const rtlNumberLocale = 'ar-u-nu-latn';
+
 // createChartConfig builds the Chart.js configuration for a chart widget from
 // its categories, series and type, in the theme's colours. alpha turns a
-// colour into one with opacity (canvasAlpha in the browser).
+// colour into one with opacity (canvasAlpha in the browser); rtl says the page
+// is laid out right to left.
 export const createChartConfig = ({
     categories,
     series,
@@ -114,6 +124,7 @@ export const createChartConfig = ({
     isDark,
     animate = true,
     alpha = canvasAlpha,
+    rtl = false,
 }) => {
     const type = normaliseChartType(chartType);
     const isCircular = circularChartTypes.has(type);
@@ -123,7 +134,9 @@ export const createChartConfig = ({
     const palette = chartColours.filter(Boolean).length > 0 ? chartColours.filter(Boolean) : [chartColour];
     const colourAt = (index) => palette[index % palette.length];
     const list = Array.isArray(series) ? series : [];
-    const labels = Array.isArray(categories) ? categories.map(String) : [];
+    const label = rtl ? ownDirection : String;
+    const labels = Array.isArray(categories) ? categories.map(label) : [];
+    const seriesName = (entry) => (entry?.name ? label(entry.name) : '');
 
     const tooltip = {
         backgroundColor: popoverColour,
@@ -141,6 +154,7 @@ export const createChartConfig = ({
         animation: animate ? { duration: 1000, easing: 'easeOutQuart' } : false,
         font: { family: fontFamily },
         color: mutedForeground,
+        ...(rtl ? { locale: rtlNumberLocale } : {}),
     };
 
     if (isCircular) {
@@ -153,7 +167,7 @@ export const createChartConfig = ({
             data: {
                 labels,
                 datasets: [{
-                    label: first?.name ?? '',
+                    label: seriesName(first),
                     data: values,
                     backgroundColor: values.map((_, index) => colourAt(index)),
                     // The slices' borders separate them in the card's colour.
@@ -177,7 +191,7 @@ export const createChartConfig = ({
     const datasets = list.map((entry, index) => {
         const colour = colourAt(index);
         const dataset = {
-            label: entry?.name ?? '',
+            label: seriesName(entry),
             data: Array.isArray(entry?.data) ? entry.data : [],
             borderColor: colour,
             pointBackgroundColor: colour,
