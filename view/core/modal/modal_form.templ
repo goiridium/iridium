@@ -41,7 +41,7 @@ templ (m *ModalForm) Component() {
         if m.hasHeader() {
             <header class="ir-modal-header" data-form-modal-header>
                 if m.ModalHeaderObj.Title != "" {
-                    <h2 class="ir-modal-title">{ m.ModalHeaderObj.Title }</h2>
+                    <h2 id="ir-modal-title" class="ir-modal-title">{ m.ModalHeaderObj.Title }</h2>
                 }
                 if m.ModalHeaderObj.Description != "" {
                     <p class="ir-modal-description">{ m.ModalHeaderObj.Description }</p>
