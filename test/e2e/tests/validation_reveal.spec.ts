@@ -39,5 +39,23 @@ test.describe('A refused save', () => {
     await expect(tab(page, 'Basics')).toHaveAttribute('aria-selected', 'true');
     await page.waitForTimeout(200);
     await expect(tab(page, 'Basics')).toHaveAttribute('aria-selected', 'true');
+    // Focus was looked for before the opened tab was showing, and went nowhere.
+    await expect(page.locator('input[name="Name"]')).toBeFocused();
+  });
+
+  // A message that is still there from the last refusal opened nothing the
+  // second time: the save seemed to do nothing at all.
+  test('opens the tab again when the same save is refused again', async ({ page }) => {
+    await gotoErrors(page);
+    await skipBrowserChecks(page);
+    await submit(page);
+    await expect(page.locator('.ir-validation-message')).toHaveCount(2);
+
+    await tab(page, 'Notes').click();
+    await expect(page.locator('.ir-validation-message').first()).toBeHidden();
+    await skipBrowserChecks(page);
+    await submit(page);
+    await expect(tab(page, 'Basics')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('input[name="Name"]')).toBeFocused();
   });
 });

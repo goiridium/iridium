@@ -44,10 +44,23 @@ test('an invalid radio group focuses its first input', () => {
 test('focus already on an invalid control stays there', () => {
     const name = control('Name');
     const population = control('Population');
-    const focusedInPopulation = { closest: selector => (selector === '[aria-invalid="true"]' ? population : null) };
+    const focusedInPopulation = {
+        closest: selector => (selector === '[aria-invalid="true"]' ? population : null),
+        checkVisibility: () => true,
+    };
 
     assert.equal(focusFirstInvalidControl(formWith(name, population), { activeElement: focusedInPopulation }), focusedInPopulation);
     assert.equal(name.focused, false);
+});
+
+// Enter in an invalid field, with an earlier tab invalid too: that tab opens,
+// and Firefox leaves the focus on the field it has just hidden.
+test('focus leaves an invalid control whose tab has closed', () => {
+    const name = control('Name');
+    const closed = { closest: () => closed, checkVisibility: () => false };
+
+    assert.equal(focusFirstInvalidControl(formWith(name), { activeElement: closed }), name);
+    assert.equal(name.focused, true);
 });
 
 test('nothing is focused without an invalid control', () => {

@@ -52,7 +52,7 @@ import tabFilter from './components/tab_filter.js';
 import wizard from './components/wizard.js';
 import tooltip from './components/tooltip.js';
 import formCard from './components/form_card.js';
-import { focusFirstInvalidControl, registerNativeValidationReveal, validationMessage, validationPopover } from './components/validation_message.js';
+import { focusFirstInvalidControl, registerNativeValidationReveal, revealValidationMessages, validationMessage, validationPopover } from './components/validation_message.js';
 import { registerFieldBroadcasts } from './components/field_broadcast.js';
 import { registerI18n, t } from './utils/i18n.js';
 import { motionIsDisabled } from './utils/motion.js';
@@ -257,9 +257,13 @@ export function init(Alpine, htmx) {
         if (ctx.sourceEvent?.type !== 'submit') return;
         const submit = form?.querySelector?.('button[type="submit"]');
         if (submit) shakeElement(submit);
-        // Tabs, cards and wizard steps open for their errors on Alpine's next
-        // tick, so look for the first invalid control once they have.
-        Alpine.nextTick(() => requestAnimationFrame(() => focusFirstInvalidControl(form)));
+        // Tabs, cards and wizard steps open for their errors, and Alpine shows
+        // an opened one in the next frame: look for the first invalid control
+        // in the frame after that.
+        Alpine.nextTick(() => {
+            revealValidationMessages(form);
+            requestAnimationFrame(() => requestAnimationFrame(() => focusFirstInvalidControl(form)));
+        });
     });
 
     // HTMX Errors
