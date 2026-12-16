@@ -22,6 +22,7 @@ import (
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/internal/recordlookup"
 	coreNet "github.com/goiridium/iridium/core/net"
 	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/core/rules"
@@ -189,6 +190,7 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 
 	model, err := modelDriver.FindByID(r.Context(), r.PathValue("id"))
 	if err != nil || model == nil {
+		recordlookup.Log("inline select", &driver.RecordLookupError{Param: "id", Err: err})
 		http.NotFound(w, r)
 		return
 	}
@@ -223,6 +225,7 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 
 	mutated, err := s.SelectField.MutateStateBeforeValidateFn(state, fieldCtx)
 	if err != nil {
+		report.Failed(r, "inline select validation", err)
 		i18n.Error(r.Context(), w, "errors.inline_validate", http.StatusUnprocessableEntity)
 		return
 	}
@@ -242,6 +245,7 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 
 	updated, err := s.SelectField.AfterStateUpdatedFn(mutated, fieldCtx)
 	if err != nil {
+		report.Failed(r, "inline select update", err)
 		i18n.Error(r.Context(), w, "errors.inline_update", http.StatusUnprocessableEntity)
 		return
 	}
@@ -270,7 +274,8 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 	}
 	inlineCtx.State = updated
 	if err := s.UpdateFn(updated[0], inlineCtx); err != nil {
-		i18n.Error(r.Context(), w, "errors.inline_save", http.StatusInternalServerError)
+		report.Failed(r, "inline select save", err)
+		i18n.Error(r.Context(), w, "errors.inline_save", coreNet.ErrorStatus(err))
 		return
 	}
 
