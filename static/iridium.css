@@ -5813,6 +5813,19 @@ html[data-iridium-animation-mode="none"] {
     @apply flex flex-wrap gap-2 sm:shrink-0 sm:justify-end sm:max-w-1/2;
   }
 
+  /* A label too long for a line of its own wraps inside its button, which
+     would otherwise reach out of the page, or push the actions beside it out
+     of the table. */
+  :is(.ir-panel-page-actions, .ir-table-header-actions-slot) {
+    > * {
+      @apply max-w-full;
+    }
+
+    :is(.ir-btn, .ir-btn-primary, .ir-btn-secondary, .ir-btn-outline, .ir-btn-ghost, .ir-btn-link, .ir-btn-destructive) {
+      @apply max-w-full h-auto min-h-9 py-1.5 whitespace-normal;
+    }
+  }
+
   .ir-panel-page-section {
     @apply mt-0.5;
   }

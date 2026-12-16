@@ -124,3 +124,17 @@ test('header actions too wide for a narrow table wrap inside it', async ({ page 
   }
   expect(parts.search.top, 'the search is below them').toBeGreaterThanOrEqual(parts['Delete all'].bottom);
 });
+
+// One action wider than the line set the width of them all, so on a small
+// phone even the short ones reached past the card.
+test('a header action too long for its line wraps its own label', async ({ page }) => {
+  const actions = ['New person', 'Export everything to a spreadsheet', 'Delete all'];
+  const parts = await layout(page, { width: 260, actions });
+  for (const name of actions) {
+    expect(parts[name].right, `${name} ends inside the table`).toBeLessThanOrEqual(parts.bar.right + 1);
+    expect(parts[name].left, `${name} starts inside the table`).toBeGreaterThanOrEqual(parts.bar.left - 1);
+  }
+  const height = (box: Box) => box.bottom - box.top;
+  expect(height(parts[actions[1]]), 'over two lines').toBeGreaterThan(height(parts['New person']));
+  expect(height(parts['New person']), 'a short one keeps its height').toBe(36);
+});

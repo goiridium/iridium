@@ -13,13 +13,13 @@ const description =
   'Send alarms and heartbeats to the notifier, which delivers them by email, Slack, Teams, webhook or PagerDuty. ' +
   'The notifier chooses who receives each one. Save, then use Test connection, Test routes and Send test.';
 
-function markup(labels: string[], title = 'Notifications'): string {
+function markup(labels: string[], title = 'Notifications', width = 1200): string {
   const buttons = labels.map((l) => `<button type="button" class="ir-btn-secondary">${l}</button>`).join('');
   return `<!doctype html><html><head>
     <link rel="stylesheet" href="/static/assets/css/ir-theme.css">
     <link rel="stylesheet" href="/static/assets/css/iridium.css">
     </head><body>
-    <div style="width: 1200px">
+    <div style="width: ${width}px">
       <header class="ir-panel-page-header" data-has-heading>
         <div class="ir-panel-page-header-content">
           <h1 class="ir-panel-page-title">${title}</h1>
@@ -31,8 +31,8 @@ function markup(labels: string[], title = 'Notifications'): string {
     </body></html>`;
 }
 
-async function layout(page: import('@playwright/test').Page, labels: string[], title?: string) {
-  await page.setContent(markup(labels, title));
+async function layout(page: import('@playwright/test').Page, labels: string[], title?: string, width?: number) {
+  await page.setContent(markup(labels, title, width));
   return page.evaluate(() => {
     const box = (e: Element) => e.getBoundingClientRect().toJSON() as DOMRect;
     const text = document.createRange();
@@ -65,6 +65,19 @@ test('a long description leaves the actions on one row at the right edge', async
 test('a title wider than the page breaks beside the actions', async ({ page }) => {
   const { title, buttons } = await layout(page, ['Download', 'Send'], 'quarterly_report_final_v2_reviewed_by_finance_'.repeat(3) + '.xlsx');
   expect(title.right).toBeLessThanOrEqual(buttons[0].left);
+});
+
+test('an action too long for its line wraps its own label', async ({ page }) => {
+  const label = 'Export every notification to a spreadsheet';
+  await page.setViewportSize({ width: 320, height: 640 });
+  const phone = await layout(page, ['Mute', label], undefined, 280);
+  expect(phone.buttons[1].right, 'on a phone').toBeLessThanOrEqual(phone.header.right + 1);
+
+  await page.setViewportSize({ width: 1400, height: 800 });
+  const half = await layout(page, ['Mute', label], undefined, 500);
+  expect(half.buttons[1].left, 'beside the title').toBeGreaterThanOrEqual(half.content.right);
+  expect(half.buttons[1].right).toBeLessThanOrEqual(half.header.right + 1);
+  expect(half.buttons[0].height, 'a short one keeps its height').toBe(36);
 });
 
 test('actions wider than half the header wrap, each row against the right edge', async ({ page }) => {
