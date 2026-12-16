@@ -4262,7 +4262,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-menu-button-avatar {
-    @apply object-cover w-8 h-8 rounded-full border border-border;
+    @apply object-cover shrink-0 w-8 h-8 rounded-full border border-border;
   }
 
   /* Initials fallback shown when the user menu has no avatar image. Keeps the
@@ -4274,7 +4274,14 @@ html[data-iridium-animation-mode="none"] {
   /* Centred vertically, so a name without a description sits level with the
      avatar instead of at the top of the button. */
   .ir-menu-button-text {
-    @apply flex flex-col flex-shrink-0 items-start justify-center ml-2 h-full leading-none;
+    @apply flex flex-col min-w-0 items-start justify-center ml-2 h-full leading-none;
+  }
+
+  /* A long one ends in an ellipsis. Clipping it needs a line tall enough for
+     its descenders. */
+  .ir-menu-button-username,
+  .ir-menu-button-handle {
+    @apply block max-w-full truncate leading-tight;
   }
 
   .ir-menu-button-username {
@@ -4282,11 +4289,11 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-menu-button-handle {
-    @apply text-xs font-light text-muted-foreground;
+    @apply text-xs leading-tight font-light text-muted-foreground;
   }
 
   .ir-menu-button-icon {
-    @apply ml-auto  pointer-events-none;
+    @apply ml-auto shrink-0 pointer-events-none;
   }
 
   .ir-menu-popover {
