@@ -302,8 +302,11 @@ func (i *TimeResolvable[T]) SupportsStateType(target reflect.Type) bool {
 	return isTimeTarget(target)
 }
 
+// TimeStateCodecID names the state codec of a time field.
+const TimeStateCodecID = "time"
+
 func (i *TimeResolvable[T]) StateCodecID() string {
-	return "time"
+	return TimeStateCodecID
 }
 
 func (i *TimeResolvable[T]) StateCodecVersion() string {

@@ -7,7 +7,7 @@ function errorOnStep(index) {
   return { currentTarget: { dataset: { stepIndex: String(index) } } };
 }
 
-const settle = () => new Promise((resolve) => queueMicrotask(resolve));
+const settle = () => new Promise((resolve) => setTimeout(resolve));
 
 // Submit only shows on the last step, so a validation error on an earlier
 // step used to stay hidden: the submit did nothing visible, and the browser's
@@ -36,6 +36,19 @@ test("errors surfacing together open the earliest step", async () => {
   wizard.revealStep(errorOnStep(1));
   wizard.revealStep(errorOnStep(3));
   assert.equal(wizard.active, 1);
+  await settle();
+});
+
+// The browser's own check fires an `invalid` event per field, and microtasks
+// run between them: the last step with a problem used to open.
+test("errors the browser reports one by one open the earliest step", async () => {
+  const wizard = createWizard({ stepCount: 4, skipable: true });
+  wizard.go(3);
+  for (const step of [0, 1, 2]) {
+    wizard.revealStep(errorOnStep(step));
+    await Promise.resolve();
+  }
+  assert.equal(wizard.active, 0);
   await settle();
 });
 

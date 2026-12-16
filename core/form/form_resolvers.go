@@ -414,11 +414,12 @@ func resolveFormDefinitionReadOnly(ctx *ctxform.Erased, v *formHandle) *anyFormD
 
 // createdRecordOutsideRoute reports whether this request was a create whose
 // save moved the draft to a new record that the form's route cannot address
-// (the route has no record parameter), so the draft cannot continue there.
-func createdRecordOutsideRoute(ctx *ctxform.Erased, v *formHandle) bool {
+// (the route has no record parameter, or what it names isn't this form's
+// record), so the draft cannot continue there.
+func createdRecordOutsideRoute(ctx *ctxform.Erased) bool {
 	return *ctx.Operation == enum.FormOperationCreate.String() &&
 		*ctx.TargetID != "" &&
-		ctx.Base.Request.PathValue(v.RecordParamStr) == ""
+		(*ctx.CreatesRecord || ctx.Base.Request.PathValue(*ctx.RecordParamStr) == "")
 }
 
 func hasNavigationResponse(header http.Header) bool {
@@ -467,6 +468,7 @@ func newFormSubmitContext[T core.Model](
 	if loadRecord && v.FormDefinition.OperationStr.Resolver != nil {
 		op = v.FormDefinition.OperationStr.Get(new(ctxbase.NewContext(r, w)))
 	}
+	creates := op == enum.FormOperationCreate.String()
 	if op == "" {
 		if !loadRecord && v.FormDefinition.OperationStr.Resolver != nil {
 			// The operation is authenticated from the checkpoint header before
@@ -481,7 +483,11 @@ func newFormSubmitContext[T core.Model](
 
 	var model *T
 	fillModel := v.FormDefinition.FormHooksArr.FillModel
-	if loadRecord && fillModel == nil {
+	if creates {
+		// On a row's action the route names the row, whose ID may be another
+		// record's in the form's own table.
+		targetID = ""
+	} else if loadRecord && fillModel == nil {
 		model, targetID, err = driver.GetModelFromRequest(r, v.RecordParamStr, dr, relationships...)
 		if err != nil {
 			return nil, err
@@ -490,6 +496,7 @@ func newFormSubmitContext[T core.Model](
 
 	ctx := ctxform.NewFormSubmitContextWithTargetID[T](r, w, model, op, targetID, dr, relationships...)
 	ctx.RecordParamStr = v.RecordParamStr
+	*ctxform.Erase(ctx).CreatesRecord = creates
 	ctx.SetState(formstate.NewWithIdentity(formstate.Identity{Operation: op, RecordID: targetID}))
 	if fillModel != nil {
 		ctx.SetRecordResolver(func() (*T, error) {
@@ -624,11 +631,11 @@ func resolveFormFill(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error) 
 	}
 	state := formstate.NewWithIdentity(formstate.Identity{Operation: *ctx.Operation, RecordID: *ctx.TargetID})
 	ctx.SetState(state)
-	// A new create form starts from the zero model, so its zeros carry
-	// no information and render empty. A model from FillModel shows as
-	// it is: a field it wants empty is a nil pointer or an empty value.
-	preserveZeroValues := *ctx.Operation != enum.FormOperationCreate.String() || v.hasFillModel()
-	if err := ctx.ReplaceState(initialValuesToState(initialValues, preserveZeroValues)); err != nil {
+	// A new create form has no record, so its fields start empty. A record,
+	// loaded from the route or by FillModel, shows as it is, zeros included,
+	// whatever the operation: a field it wants empty is a nil pointer or an
+	// empty value.
+	if err := ctx.ReplaceState(initialValuesToState(initialValues)); err != nil {
 		return nil, err
 	}
 
@@ -1112,7 +1119,7 @@ func resolveFormAction(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error
 	navigationResponse := hasNavigationResponse(ctx.Base.Writer.Header())
 	var rerendered *FormConcrete
 	stays := (formDefinition.RerenderAfterSubmitBool || (v.ModalHeaderObj == nil && !formDefinition.ReloadAfterSubmitBool)) && !navigationResponse
-	if stays && createdRecordOutsideRoute(ctx, v) {
+	if stays && createdRecordOutsideRoute(ctx) {
 		// The save moved this create draft to the new record, but the
 		// form still posts to a create route that cannot address it.
 		// Answer with a fresh create draft instead: a "create another"

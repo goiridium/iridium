@@ -377,7 +377,7 @@ templ (c *Table) ActiveFilters() {
 						:data-filter-key="entry.key"
 						:data-required="entry.required"
 					>
-						<span><span x-text="entry.name"></span>: <span x-text="entry.label"></span></span>
+						<span><span x-text="entry.name"></span>: <span dir="auto" x-text="entry.label"></span></span>
 						<span x-show="entry.dismissable" x-transition.opacity>
 							@icons.X.Component()
 						</span>

@@ -234,6 +234,7 @@ var Es = map[string]string{
 	"ui.table.bulk_rows_skipped_title":  "Se omitieron algunas filas seleccionadas",
 	"ui.table.bulk_rows_skipped":        "Ya no disponibles: %d. La acción se aplicó al resto de la selección.",
 	"ui.table.selected_count":           "{0} seleccionados",
+	"ui.table.row_actions":              "Acciones de la fila",
 	"ui.table.select_row":               "Seleccionar fila",
 	"ui.table.select_visible_rows":      "Seleccionar filas visibles",
 	"ui.table.ascending":                "ascendente",

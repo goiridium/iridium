@@ -251,6 +251,10 @@ func (fd *FormDefinitionResolvable[T]) IDFn(fn func(ctx *ctxbase.Context) (strin
 // routes refuse a submission (as Disabled does), so a view page can show the edit page's form without running its
 // Action.
 //
+// Setting the operation to "create" makes a form without a record, even where its route names one, as a row action's
+// does: the form starts empty (or from FillModel), and Save creates. GetRecordID is empty there, and Param still reads
+// the route. A form with no operation set loads the record its route names and saves into it.
+//
 // Iridium's pre-generated pages already set "create", "edit", "view" as the operation where applicableble.
 //
 // You can set an operation directly on a form, or on the form page itself. Keep in mind, if you set this to a static
@@ -295,8 +299,8 @@ func (fd *FormDefinitionResolvable[T]) Action(fn func(ctx *ctxform.FormSubmit[T]
 // draft render. The form shows the model as it is, zeros included, whatever
 // its operation: a stored 0 selects an option keyed "0". A field that should
 // start empty (showing its DefaultValue, say) needs an empty value in the
-// model, such as a nil pointer. Only a create form without FillModel skips
-// zero values, since its model is the zero struct.
+// model, such as a nil pointer. A record the form's driver loads keeps its
+// empty values instead: defaults are only for values that were never stored.
 func (fd *FormDefinitionResolvable[T]) FillModel(fn func(ctx *ctxform.FormSubmit[T]) (*T, error)) *FormDefinitionResolvable[T] {
 	fd.FormHooksArr.FillModel = fn
 	return fd

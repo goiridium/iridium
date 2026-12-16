@@ -205,9 +205,7 @@ func registerTableRowAction[T core.Model]() {
 			}, nil
 		},
 	)
-	registerConcreteResolver[*ctxtable.TableRowAction[T], *ctxtable.TableRowAction[T], T](func(ctx *ctxtable.TableRowAction[T], slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxtable.TableRowAction[T], *ctxtable.TableRowAction[T], T]) map[string]any {
-		return attributes.WithRowIndex(attributes.TableRowActionAttributes(slug, actionConcrete.ButtonObj.RequiresConfirmationBool, actionConcrete.ButtonObj.ConfirmationMessageStr, actionConcrete.ButtonObj.ConfirmationTitleStr, panel, ctx.GetRequest().Context()), ctx.RowIndex)
-	})
+	registerRowActionResolver[T]()
 }
 
 func RegisterTableMenuAction[T core.Model]() {
@@ -246,8 +244,19 @@ func registerTableMenuAction[T core.Model]() {
 			}, nil
 		},
 	)
-	registerConcreteResolver[*ctxtable.TableRowAction[T], *ctxtable.TableRowAction[T], T](func(ctx *ctxtable.TableRowAction[T], slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxtable.TableRowAction[T], *ctxtable.TableRowAction[T], T]) map[string]any {
-		return attributes.WithRowIndex(attributes.TableRowActionAttributes(slug, actionConcrete.ButtonObj.RequiresConfirmationBool, actionConcrete.ButtonObj.ConfirmationMessageStr, actionConcrete.ButtonObj.ConfirmationTitleStr, panel, ctx.GetRequest().Context()), ctx.RowIndex)
+	registerRowActionResolver[T]()
+}
+
+// rowActionResolver is the registration key of registerRowActionResolver.
+type rowActionResolver[T core.Model] struct{}
+
+// registerRowActionResolver registers the resolver of a row's buttons, which
+// its own actions and its menu's share, once for both.
+func registerRowActionResolver[T core.Model]() {
+	registerActionResolverOnce[rowActionResolver[T]](func() {
+		registerConcreteResolver[*ctxtable.TableRowAction[T], *ctxtable.TableRowAction[T], T](func(ctx *ctxtable.TableRowAction[T], slug string, panel string, actionConcrete *ActionConcrete, ar *ActionResolvable[*ctxtable.TableRowAction[T], *ctxtable.TableRowAction[T], T]) map[string]any {
+			return attributes.WithRowIndex(attributes.TableRowActionAttributes(slug, actionConcrete.ButtonObj.RequiresConfirmationBool, actionConcrete.ButtonObj.ConfirmationMessageStr, actionConcrete.ButtonObj.ConfirmationTitleStr, panel, ctx.GetRequest().Context()), ctx.RowIndex)
+		})
 	})
 }
 

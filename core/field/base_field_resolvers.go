@@ -3,6 +3,7 @@ package field
 import (
 	"maps"
 	"net/url"
+	"reflect"
 	"strconv"
 	"strings"
 
@@ -40,6 +41,8 @@ type fieldContext interface {
 	ctxbase.CustomContext
 	FormValues() url.Values
 	InitializeStateValue(path string, value formstate.Value) (bool, error)
+	StatePointer() *formstate.State
+	StoredRecord() any
 }
 
 func resolveBaseField[C fieldContext](ctx C, operation string, node *FieldNode, o *fieldOptions[C], implicitRules bool) (*BaseFieldConcrete, error) {
@@ -55,9 +58,15 @@ func resolveBaseField[C fieldContext](ctx C, operation string, node *FieldNode, 
 	readOnly := o.ReadOnlyBool.Get(ctx)
 	dehydrated := o.DehydratedBool.Get(ctx)
 
+	// A default is for a value that was never stored: over a stored empty one,
+	// saving any other field would write it.
+	var defaultValue []string
+	if !recordHasField(ctx.StoredRecord(), ctx.StatePointer(), dataPath) {
+		defaultValue = o.DefaultValueArr.Get(ctx)
+	}
 	currentValue, ok := lookupFieldValue(ctx.FormValues(), dataPath)
 	if !ok || currentValue == nil {
-		currentValue = o.DefaultValueArr.Get(ctx)
+		currentValue = defaultValue
 		if dataPath != "" && len(currentValue) > 0 {
 			if _, err := ctx.InitializeStateValue(dataPath, formstate.PresentValues(currentValue)); err != nil {
 				return nil, err
@@ -79,9 +88,11 @@ func resolveBaseField[C fieldContext](ctx C, operation string, node *FieldNode, 
 
 	// A field's id comes from its name, so each repeater row rendered
 	// the same ids and every row's label pointed at the first row.
-	// The data path (Items[1].Name) is unique within the form.
+	// The data path (Items[1].Name) is unique within the form. A layout
+	// adds no segment to it: the path is its parent's, which every layout
+	// there shares, so it keeps the id of its name.
 	id := node.IDStr
-	if dataPath != "" && id == fieldutil.SanitizeNameToID(node.Name) {
+	if node.DataSegmentStr != "" && id == fieldutil.SanitizeNameToID(node.Name) {
 		id = fieldutil.SanitizeNameToID(dataPath)
 	}
 
@@ -101,7 +112,7 @@ func resolveBaseField[C fieldContext](ctx C, operation string, node *FieldNode, 
 		ValueArr:             currentValue,
 		LabelStr:             o.LabelStr.Get(ctx),
 		ColumnSpanMap:        o.ColumnSpanMap.Get(ctx),
-		DefaultValueArr:      o.DefaultValueArr.Get(ctx),
+		DefaultValueArr:      defaultValue,
 		DisabledBool:         disabled,
 		ReadOnlyBool:         readOnly,
 		StateRetainedBool:    o.StateRetainedBool.Get(ctx),
@@ -111,6 +122,42 @@ func resolveBaseField[C fieldContext](ctx C, operation string, node *FieldNode, 
 		TooltipStr:           o.TooltipStr.Get(ctx),
 		DescriptionStr:       o.DescriptionStr.Get(ctx),
 	}, nil
+}
+
+// recordHasField reports whether the field at dataPath is one of record's own,
+// empty or not. A repeater row added since the record was loaded isn't.
+func recordHasField(record any, state *formstate.State, dataPath string) bool {
+	if record == nil || dataPath == "" {
+		return false
+	}
+	if _, ok := fieldutil.ModelFieldType(reflect.TypeOf(record), dataPath); !ok {
+		return false
+	}
+	for open, char := range dataPath {
+		if char != '[' {
+			continue
+		}
+		length := strings.Index(dataPath[open:], "]")
+		if length < 0 {
+			return false
+		}
+		end := open + length
+		rows, tracked := state.Collection(dataPath[:open])
+		if !tracked {
+			if _, stored := fieldutil.ModelValue(record, dataPath[:end+1]); !stored {
+				return false
+			}
+			continue
+		}
+		index, err := strconv.Atoi(dataPath[open+1 : end])
+		if err != nil || index < 0 || index >= rows.Len() {
+			return false
+		}
+		if _, stored := state.ItemOrigin(rows.ItemIDs[index]); !stored {
+			return false
+		}
+	}
+	return true
 }
 
 func lookupFieldValue(data url.Values, dataPath string) ([]string, bool) {

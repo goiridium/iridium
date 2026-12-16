@@ -3,7 +3,8 @@ package modal
 import "github.com/goiridium/iridium/i18n"
 
 // Modal renders the global modal shell that lives at the top of the
-// document. The actual content is swapped into #modal-content by HTMX.
+// document. The actual content is swapped into #modal-content by HTMX, and
+// its title (ModalForm's) names the dialog.
 templ Modal() {
 	<div
 		id="global-modal"
@@ -38,6 +39,7 @@ templ Modal() {
             x-on:click.outside="handleClickOutside"
             role="dialog"
             aria-modal="true"
+            aria-labelledby="ir-modal-title"
         >
 			<button class="ir-modal-close-btn" x-on:click="close" aria-label={ i18n.T(ctx, "ui.modal.close") } type="button">
 				<span class="text-xl leading-none">&times;</span>

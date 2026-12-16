@@ -2,6 +2,7 @@ package form
 
 import (
 	"net/http"
+	"reflect"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -63,8 +64,8 @@ type formHandle struct {
 	// resolveDefinition resolves the form's definition for the request.
 	resolveDefinition func(ctx *ctxform.Erased) *anyFormDefinition
 	// resolveDriver gives the request the form's model driver when it has
-	// none yet.
-	resolveDriver func(ctx *ctxform.Erased) error
+	// none yet, and reports whether the form has one.
+	resolveDriver func(ctx *ctxform.Erased) (bool, error)
 	// hasFillModel reports whether the form loads its record with FillModel.
 	hasFillModel         func() bool
 	requiresConfirmation func(ctx *ctxform.Erased) bool
@@ -89,17 +90,17 @@ func handleOf[T core.Model](v *FormResolvable[T]) *formHandle {
 		resolveDefinition: func(ctx *ctxform.Erased) *anyFormDefinition {
 			return eraseDefinition(v.FormDefinition.Resolve(typed(ctx)))
 		},
-		resolveDriver: func(ctx *ctxform.Erased) error {
+		resolveDriver: func(ctx *ctxform.Erased) (bool, error) {
 			fs := typed(ctx)
 			if fs.Driver != nil {
-				return nil
+				return true, nil
 			}
 			modelDriver, err := v.FormDefinition.ModelDriver.Resolve(&ctxdriver.Resolve{Context: fs.Context})
 			if err != nil {
-				return err
+				return false, err
 			}
 			fs.Driver = modelDriver
-			return nil
+			return modelDriver != nil, nil
 		},
 		hasFillModel: func() bool {
 			return v.FormDefinition.FormHooksArr.FillModel != nil
@@ -125,6 +126,10 @@ func handleOf[T core.Model](v *FormResolvable[T]) *formHandle {
 				return err
 			}
 			fs.Driver = d
+			if fs.TargetID == "" {
+				fs.SetRecord(nil)
+				return nil
+			}
 			model, targetID, err := driver.GetModelFromRequest(r, v.RecordParamStr, d)
 			if err != nil {
 				return err
@@ -215,6 +220,13 @@ func (cf *FormResolvable[T]) SetSlug(slug string) {
 		resolvable.FieldNode().SetFormRoute(defaultFieldSlugResolver)
 		return resolvable
 	})
+}
+
+// LoadsRecordByDefault implements net.RecordLoader.
+func (cf *FormResolvable[T]) LoadsRecordByDefault() (model reflect.Type, param string, undecided bool) {
+	operation := cf.FormDefinition.OperationStr
+	undecided = cf.FormDefinition.ModelDriver.IsSet() && operation.Resolver == nil && operation.GetStatic() == ""
+	return reflect.TypeFor[T](), cf.RecordParamStr, undecided
 }
 
 // SetRecordParam configures the named route value used to load this form's

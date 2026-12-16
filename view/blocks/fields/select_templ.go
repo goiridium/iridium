@@ -548,7 +548,7 @@ func (s *Select) SelectButton() templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "<template x-for=\"(value, index) in values\" :key=\"keys[index]\"><span class=\"ir-badge-secondary\" data-select-badge @click.shift.stop=\"removeOption(keys[index])\"><span x-text=\"value\"></span> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 42, "<template x-for=\"(value, index) in values\" :key=\"keys[index]\"><span class=\"ir-badge-secondary\" data-select-badge @click.shift.stop=\"removeOption(keys[index])\"><span dir=\"auto\" x-text=\"value\"></span> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -784,7 +784,7 @@ func (s *Select) SelectButton() templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 69, "<template x-if=\"values.length > 0\"><span data-select-value x-text=\"values[0]\"></span></template></div><div data-select-actions>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 69, "<template x-if=\"values.length > 0\"><span data-select-value dir=\"auto\" x-text=\"values[0]\"></span></template></div><div data-select-actions>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1166,7 +1166,7 @@ func ClientSelectOptions() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 101, "<template x-for=\"(optionKey, index) in optionKeys\" :key=\"optionKey\"><div role=\"option\" x-data=\"global_select_option(optionKey, optionValues[index])\" x-show=\"visible\" :aria-selected=\"selected\" :aria-disabled=\"disabled\" @click.stop=\"select($event)\" @keydown.enter.prevent.stop=\"select($event)\" @keydown.space.prevent.stop=\"select($event)\" :tabindex=\"disabled ? -1 : 0\" class=\"cursor-pointer\"><span class=\"truncate\" x-text=\"value\"></span> <span x-show=\"selected\" x-cloak x-transition.opacity class=\"flex shrink-0 items-center justify-center\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 101, "<template x-for=\"(optionKey, index) in optionKeys\" :key=\"optionKey\"><div role=\"option\" x-data=\"global_select_option(optionKey, optionValues[index])\" x-show=\"visible\" :aria-selected=\"selected\" :aria-disabled=\"disabled\" @click.stop=\"select($event)\" @keydown.enter.prevent.stop=\"select($event)\" @keydown.space.prevent.stop=\"select($event)\" :tabindex=\"disabled ? -1 : 0\" class=\"cursor-pointer\"><span class=\"truncate\" dir=\"auto\" x-text=\"value\"></span> <span x-show=\"selected\" x-cloak x-transition.opacity class=\"flex shrink-0 items-center justify-center\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

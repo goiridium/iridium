@@ -265,7 +265,8 @@ wraps its handler in `app.Middleware`.
 - **Route values:** related records (`/buildings/{building}/rooms/{room}`) use `NestedPages`, `RecordParam` and
   `ClickRecordPage` ([Nested pages](https://docs.goiridium.dev/v1/docs/pages/#nested-pages)). Read a value with
   `ctx.Param("building")` or `ctx.IntParam("building", 1, max)`, which refuses anything outside the range. Build
-  links with `page.URL(r, routes.Set(...))`, never by hand.
+  links with `page.URL(r, routes.Set(...))`, never by hand. A table's own routes name its row `{id}`, so a record page
+  showing one (a `TableWidget`, say) needs `RecordParam("building")` too.
 - **Your own routes** (a download, an export): `CustomRoutes(func(mux wrapper.IMux) { mux.HandleFunc("download",
   h) })` registers them under the page with its middleware. Check the user's permission in the handler too.
 - **Header actions:** a page's `HeaderActions(Action("export")...)`; a record page's take `RecordAction`, whose
@@ -519,8 +520,8 @@ Form(d).
   → `BeforeAction` (an error aborts) → `Action` → `AfterAction`.
 - **Saved values**: a form saves into the record it loaded, and fields it doesn't show keep their values.
   `Disabled`, `ReadOnly` and hidden fields refuse changes and keep their stored values. A select keeps a stored
-  value that is no longer an option but refuses it on save. A stored `0` shows as `0`: use a pointer for a field
-  that should start empty.
+  value that is no longer an option but refuses it on save. A stored `0` shows as `0`, and a stored
+  empty value stays empty: `DefaultValue` is for new records (and empty fields of a `FillModel` model).
 - **Time fields** hold a date (midnight UTC), a date and time (`ShowTime`) or a time of day
   (`ShowTime().HideCalendar()`); see [Time](https://docs.goiridium.dev/v1/docs/forms/components/fields/time).
 - **Options**: `WarnOnUnsavedChanges`, `RerenderAfterSubmit`, `RequiresConfirmation`, `SubmitLabel`,
@@ -584,7 +585,9 @@ RowAction("edit").Label("Edit").
 ```
 
 - **Which record:** from a row, a form with a driver loads that row and saves into it. From a header or menu, it
-  starts empty (or from its `FillModel`).
+  starts empty (or from its `FillModel`). A form for **another model** on a row ("Add comment" on a post) needs
+  `Operation("create")`, or `Operation("edit")` when both structs are the same record: without either, the app
+  doesn't start. A create form has no record; its callbacks read the row's ID with `ctx.Param("id")`.
 - **After submit:** the modal closes and the page's tables redraw. `RerenderAfterSubmit()` keeps it open;
   `ReloadModalParentAfterSubmit()` reloads the page instead. `ctx.Halt("...")` shows a danger notification and keeps
   the modal open: use validation for what the user can fix.

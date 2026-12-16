@@ -111,3 +111,44 @@ func TestUntouchedDateAndTimeOnlyFieldsKeepTheStoredValue(t *testing.T) {
 		})
 	}
 }
+
+// A form read a stored time as its wall clock in the app's zone, to the
+// millisecond. That doesn't say which instant it was in the hour that repeats
+// when the clocks go back, so a save that left the field alone moved 06:30 UTC
+// on 2026-11-01 to 05:30 in a Toronto app; and it dropped the rest of a time
+// stored to the microsecond.
+func TestUntouchedTimesKeepTheirInstant(t *testing.T) {
+	for _, zone := range []string{"UTC", "America/Toronto"} {
+		for name, stored := range map[string]time.Time{
+			"first pass of a repeated hour":  time.Date(2026, 11, 1, 5, 30, 0, 0, time.UTC),
+			"second pass of a repeated hour": time.Date(2026, 11, 1, 6, 30, 0, 0, time.UTC),
+			"microseconds":                   time.Date(2026, 9, 22, 13, 5, 56, 123456000, time.UTC),
+			"an ordinary time":               time.Date(2026, 9, 22, 13, 5, 56, 0, time.UTC),
+		} {
+			for kind, schema := range map[string]*fields.TimeResolvable[scheduleModel]{
+				"date and time": fields.NewTime[scheduleModel]("Opens").ShowTime(),
+				"another zone":  fields.NewTime[scheduleModel]("Opens").ShowTime().Timezone("Europe/Paris"),
+				"date-only":     fields.NewTime[scheduleModel]("Opens"),
+				"time-only":     fields.NewTime[scheduleModel]("Opens").ShowTime().HideCalendar(),
+			} {
+				for driver, store := range scheduleStores(t, scheduleModel{Opens: stored}) {
+					t.Run(zone+", "+name+", "+kind+", "+driver, func(t *testing.T) {
+						pinAppZone(t, zone)
+						untouched := timeSchema(schema)
+						shown := editSchedule(t, store.driver, untouched, nil)
+						// The browser sends the field as it was shown.
+						post := url.Values{"Opens": {shown["Opens"]}, "Day": {"2026-01-02T00:00:00.000"}}
+						editSchedule(t, store.driver, untouched, post, "Day")
+						if saved := store.read().Opens; !saved.Equal(stored) {
+							t.Fatalf("stored %v after the save, want %v", saved.UTC(), stored)
+						}
+					})
+				}
+			}
+		}
+	}
+}
+
+func timeSchema(opens *fields.TimeResolvable[scheduleModel]) []field.IFormFieldResolvable[scheduleModel] {
+	return []field.IFormFieldResolvable[scheduleModel]{opens, fields.NewTime[scheduleModel]("Day")}
+}

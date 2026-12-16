@@ -13,9 +13,9 @@ import { test, expect, Page } from '../fixtures';
  * end of the row; in a narrow table a pinned filter fills its line.
  */
 
-type Options = { width: number; buttons?: number; live?: boolean; action?: boolean; pinned?: boolean };
+type Options = { width: number; buttons?: number; live?: boolean; action?: boolean; actions?: string[]; pinned?: boolean };
 
-function topBar({ width, buttons = 1, live = false, action = false, pinned = false }: Options): string {
+function topBar({ width, buttons = 1, live = false, action = false, actions = [], pinned = false }: Options): string {
   const button = (name: string) =>
     `<div class="ir-filter-popover"><button class="ir-filter-popover-trigger" data-part="${name}">F</button></div>`;
   return `<!doctype html><html><head>
@@ -33,7 +33,7 @@ function topBar({ width, buttons = 1, live = false, action = false, pinned = fal
           </div></div>` : ''}
         </div>
         <div class="ir-table-topbar-actions">
-          <div class="ir-table-header-actions-slot">${action ? '<button class="ir-btn-outline" data-part="action">Settings</button>' : ''}</div>
+          <div class="ir-table-header-actions-slot">${action ? '<button class="ir-btn-outline" data-part="action">Settings</button>' : ''}${actions.map(label => `<button class="ir-btn-outline" data-part="${label}">${label}</button>`).join('')}</div>
           <div class="ir-table-search" data-part="search"><div class="ir-field-wrapper"><div class="ir-field-wrapper-inline">
             <div class="ir-input-wrapper"><input class="ir-input" type="text" placeholder="Search"></div>
           </div></div></div>
@@ -94,6 +94,15 @@ test('a narrow table keeps the live toggle beside a pinned filter', async ({ pag
   expect(parts.pinned.right).toBeLessThanOrEqual(parts.bar.right + 1);
 });
 
+// It was centred on the line, which a filter's label makes taller than its
+// buttons, so it floated above them.
+test('the live toggle stays level with the buttons beside a labelled filter', async ({ page }) => {
+  for (const pinned of [false, true]) {
+    const parts = await layout(page, { width: 1000, live: true, pinned });
+    expect(sameLine(parts['button-0'], parts.live)).toBe(true);
+  }
+});
+
 test('a wide table keeps everything on one line, the search at its end', async ({ page }) => {
   const parts = await layout(page, { width: 1000, buttons: 2, live: true, action: true });
   for (const name of ['button-1', 'live', 'action']) {
@@ -102,4 +111,30 @@ test('a wide table keeps everything on one line, the search at its end', async (
   expect(sameLine(parts['button-0'], parts.search), 'the search on the first line').toBe(true);
   expect(Math.abs(parts.search.right - parts.bar.right), 'at its end').toBeLessThan(1);
   expect(parts.search.width, 'no wider than 20rem').toBeLessThanOrEqual(321);
+});
+
+// Header actions stayed on one line whatever its width, so in a narrow table,
+// or on a phone, the last of them hung outside the card or off the screen.
+test('header actions too wide for a narrow table wrap inside it', async ({ page }) => {
+  const actions = ['New person', 'Export everything to a spreadsheet', 'Delete all'];
+  const parts = await layout(page, { width: 350, actions });
+  for (const name of actions) {
+    expect(parts[name].left, `${name} starts inside the table`).toBeGreaterThanOrEqual(parts.bar.left - 1);
+    expect(parts[name].right, `${name} ends inside the table`).toBeLessThanOrEqual(parts.bar.right + 1);
+  }
+  expect(parts.search.top, 'the search is below them').toBeGreaterThanOrEqual(parts['Delete all'].bottom);
+});
+
+// One action wider than the line set the width of them all, so on a small
+// phone even the short ones reached past the card.
+test('a header action too long for its line wraps its own label', async ({ page }) => {
+  const actions = ['New person', 'Export everything to a spreadsheet', 'Delete all'];
+  const parts = await layout(page, { width: 260, actions });
+  for (const name of actions) {
+    expect(parts[name].right, `${name} ends inside the table`).toBeLessThanOrEqual(parts.bar.right + 1);
+    expect(parts[name].left, `${name} starts inside the table`).toBeGreaterThanOrEqual(parts.bar.left - 1);
+  }
+  const height = (box: Box) => box.bottom - box.top;
+  expect(height(parts[actions[1]]), 'over two lines').toBeGreaterThan(height(parts['New person']));
+  expect(height(parts['New person']), 'a short one keeps its height').toBe(36);
 });

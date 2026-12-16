@@ -3,6 +3,9 @@ import { createFieldValuePayload } from '../utils/field_values.js';
 import { loadDatePickerLocale } from '../utils/i18n.js';
 import { TABLE_FILTER_CLEAR, isTableFilterClearFor } from '../utils/table_filter_events.js';
 
+// A date as the server writes it: a wall clock, with no zone.
+const SERVER_DATE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?$/;
+
 // flatpickr is loaded the first time a page has a date picker, not with every
 // page. It stays on window.flatpickr, where an app may already have put its
 // own copy.
@@ -49,6 +52,7 @@ export const date_picker = () => ({
     _pointerDistanceCloser: null,
     _config: {},
     _defaultDate: null,
+    _given: [],
     _destroyed: false,
     _selectionChanged: false,
     _externalClearHandler: null,
@@ -80,6 +84,7 @@ export const date_picker = () => ({
         this.isMultipleOrRange = this.isMultiple || this.isRange;
         this.readOnly = rawReadOnly !== undefined;
 
+        this.rememberGiven();
         const dates = this.serverDates();
 
         if (this.fp?.setDate) {
@@ -119,6 +124,7 @@ export const date_picker = () => ({
         this.isRange = config.mode === 'range';
         this.isMultipleOrRange = this.isMultiple || this.isRange;
 
+        this.rememberGiven();
         this.handleInitialValue(defaultDate);
 
         const inputEl = this.$refs.input;
@@ -147,6 +153,7 @@ export const date_picker = () => ({
                     return;
                 }
                 this._selectionChanged = true;
+                this.forgetChanged(selectedDates);
                 this.updateHiddenInputs(selectedDates);
             },
             onReady: (selectedDates) => {
@@ -460,7 +467,7 @@ export const date_picker = () => ({
         const trimmed = value.trim();
         if (trimmed === '') return null;
 
-        const iridiumMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?$/);
+        const iridiumMatch = trimmed.match(SERVER_DATE);
         if (iridiumMatch) {
             const date = new Date(
                 parseInt(iridiumMatch[1], 10),
@@ -573,6 +580,41 @@ export const date_picker = () => ({
         this.updateHiddenInputs(parsedDates);
     },
 
+    // rememberGiven keeps the server's own text of each date it rendered. The
+    // picker can't hold all of it: a Date has no hour that the browser's clocks
+    // skip in spring, and flatpickr drops the seconds it doesn't show. A date
+    // the user leaves alone is sent back as it came, so it stays as stored.
+    rememberGiven() {
+        const values = Array.isArray(this._defaultDate) ? this._defaultDate : String(this._defaultDate ?? '').split(',');
+        this._given = values
+            .map(value => String(value ?? '').trim())
+            .filter(text => SERVER_DATE.test(text))
+            .map(text => ({ text, shown: this.shownPart(this.dateText(this.parsePickerDate(text))) }));
+    },
+
+    // forgetChanged drops the given dates the user has changed: from then on
+    // the picker's own reading counts, even if it returns to the first one.
+    forgetChanged(selectedDates) {
+        const shown = selectedDates.map(date => this.shownPart(this.dateText(date)));
+        this._given = this._given.filter(given => shown.includes(given.shown));
+    },
+
+    // shownPart cuts a date's text to what the picker shows and can change:
+    // without its seconds, unless they are shown.
+    shownPart(text) {
+        return text.slice(0, this._config.enableSeconds ? 19 : 16);
+    },
+
+    // dateText writes a picker's date as the server does.
+    dateText(date) {
+        const day = `${this.padYear(date.getFullYear())}-${this.pad(date.getMonth() + 1)}-${this.pad(date.getDate())}`;
+        const clock = `${this.pad(date.getHours())}:${this.pad(date.getMinutes())}:${this.pad(date.getSeconds())}.000`;
+        // A time-only value is on year 1, a date-only one at midnight.
+        if (this._config.noCalendar) return `0001-01-01T${clock}`;
+        if (!this._config.enableTime) return `${day}T00:00:00.000`;
+        return `${day}T${clock}`;
+    },
+
     updateHiddenInputs(selectedDates) {
         const container = this.$el;
         if (!container || !this.$refs.input) return;
@@ -590,28 +632,11 @@ export const date_picker = () => ({
             return;
         }
 
+        const given = [...this._given];
         selectedDates.forEach(date => {
-            // Extract components
-            const y = this.padYear(date.getFullYear());
-            const m = this.pad(date.getMonth() + 1);
-            const d = this.pad(date.getDate());
-            const hh = this.pad(date.getHours());
-            const mm = this.pad(date.getMinutes());
-            const ss = this.pad(date.getSeconds());
-
-            let finalStr;
-
-            if (this._config.noCalendar) {
-                // Time Picker only: Force Year 1
-                finalStr = `0001-01-01T${hh}:${mm}:${ss}.000`;
-            } else if (!this._config.enableTime) {
-                // Date Picker only: Force Midnight
-                finalStr = `${y}-${m}-${d}T00:00:00.000`;
-            } else {
-                // Full DateTime
-                finalStr = `${y}-${m}-${d}T${hh}:${mm}:${ss}.000`;
-            }
-            this.addHiddenInput(finalStr);
+            const text = this.dateText(date);
+            const untouched = given.findIndex(({ shown }) => shown === this.shownPart(text));
+            this.addHiddenInput(untouched === -1 ? text : given.splice(untouched, 1)[0].text);
         });
     },
 

@@ -30,10 +30,12 @@ test('a search that shortens the table keeps the reader where they were', async 
   await expect(rows).toHaveCount(10);
   const which = await scroller(page);
 
-  // Scroll down until the search box is at the top of the visible area.
+  // Scroll down until the search box is at the top of the visible area, below
+  // the top bar. (Behind it, the browser would scroll the box into view as it
+  // takes the focus.)
   await search.evaluate((input, w) => {
     const element = w === 'main' ? document.querySelector('main')! : document.scrollingElement!;
-    const top = w === 'main' ? element.getBoundingClientRect().top : 0;
+    const top = document.querySelector('.ir-nav-header')!.getBoundingClientRect().bottom;
     element.scrollTop += input.getBoundingClientRect().top - top - 20;
   }, which);
   const before = await scrollTop(page, which);

@@ -1,6 +1,8 @@
 package net
 
 import (
+	"reflect"
+
 	"github.com/goiridium/iridium/core/action/traits"
 	"github.com/goiridium/iridium/core/blocks/config"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -24,6 +26,15 @@ type ModalFormDefinition interface {
 // This abstraction may be too much for a case of one, but thats alright for now.
 type ModalConfigurable interface {
 	WithModalChrome(title, description string)
+}
+
+// RecordLoader is a form that may load, and save into, the record its route
+// names.
+type RecordLoader interface {
+	// LoadsRecordByDefault returns the form's model and the route parameter
+	// that names its record. undecided reports whether it loads that record
+	// only because no operation was set.
+	LoadsRecordByDefault() (model reflect.Type, param string, undecided bool)
 }
 
 // ModalSizeConfigurable lets modal-capable registerables carry their

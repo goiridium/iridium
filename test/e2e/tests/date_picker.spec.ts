@@ -76,6 +76,39 @@ test.describe('Date picker', () => {
     await expect(display).toHaveValue(shown);
     expect(await submittedValues()).toEqual(OCCURRENCES);
   });
+
+  // The picker wrote its own reading over the stored time: without the
+  // fraction of a second, and without the seconds once it was opened. A save of
+  // the name alone stored that.
+  test('opening a picker, then saving something else, leaves the stored time alone', async ({ page }) => {
+    const stored = '2026-09-22T13:05:56.789012Z';
+    const reset = await page.request.post(`/e2e/reset?founded=${stored}&inspected=${stored}`);
+    expect(reset.status()).toBe(204);
+    await page.goto('/test/city/1/dates');
+
+    const form = page.locator('form.ir-form');
+    const name = form.locator('input[name="Name"]');
+    const calendar = page.locator('.flatpickr-calendar.open');
+    for (const picker of ['Founded', 'Inspected']) {
+      const display = form.locator(`input[data-name="${picker}"]`);
+      await expect(display).not.toHaveValue('');
+      await display.click();
+      await expect(calendar).toBeVisible();
+      await name.click();
+      await expect(calendar).toBeHidden();
+    }
+
+    await name.fill('Only the name');
+    const [save] = await Promise.all([
+      page.waitForResponse(response =>
+        response.url().includes('/form/action') && response.request().method() === 'POST',
+      ),
+      form.locator('button[type="submit"]').click(),
+    ]);
+    expect(save.status()).toBe(200);
+    const city = await (await page.request.get('/e2e/city?id=1')).json();
+    expect(city).toEqual({ name: 'Only the name', founded: stored, inspected: stored });
+  });
 });
 
 test.describe('Date range picker', () => {

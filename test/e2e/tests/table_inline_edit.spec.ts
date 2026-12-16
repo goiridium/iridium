@@ -1,0 +1,51 @@
+import { test, expect, Page } from '../fixtures';
+
+/**
+ * A select column saves as its value changes. When the save failed, the cell
+ * kept the new value: once the error toast had gone, the table showed
+ * something that was never stored.
+ */
+const cell = (page: Page, city: string, column: string) =>
+  page.locator('tbody tr', { hasText: city }).locator(`td:has([name="${column}"])`);
+
+const trigger = (page: Page, city: string) => cell(page, city, 'Region').locator('.ir-select-trigger');
+
+async function choose(page: Page, city: string, region: string) {
+  await trigger(page, city).click();
+  await page.locator('[role="option"]', { hasText: region }).filter({ visible: true }).click();
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/test/city/inline-edit');
+  await expect(trigger(page, 'Auckland')).toContainText('Edmonton');
+});
+
+test('a refused inline edit puts the stored value back', async ({ page }) => {
+  await choose(page, 'Auckland', 'Refused');
+  await expect(page.getByText('Request error')).toBeVisible();
+  await expect(trigger(page, 'Auckland')).toContainText('Edmonton');
+
+  // The cell still works: the next choice is saved.
+  const saved = page.waitForResponse(response => response.url().includes('/inline/') && response.ok());
+  await choose(page, 'Auckland', 'Kamloops');
+  await saved;
+  await page.reload();
+  await expect(trigger(page, 'Auckland')).toContainText('Kamloops');
+});
+
+test('an inline edit that never reaches the server puts the stored value back', async ({ page }) => {
+  await page.route('**/inline/**', route => route.abort());
+  await choose(page, 'Auckland', 'Red Deer');
+  await expect(page.getByText('Request failed')).toBeVisible();
+  await expect(trigger(page, 'Auckland')).toContainText('Edmonton');
+});
+
+test('a refused edit in a native select puts the stored value back', async ({ page }) => {
+  const select = cell(page, 'Auckland', 'Notes').locator('select');
+  await select.selectOption('Red Deer');
+  await expect(select.locator('option[selected]')).toHaveText('Red Deer');
+
+  await select.selectOption('Refused');
+  await expect(page.getByText('Request error')).toBeVisible();
+  await expect(select).toHaveValue('Red Deer');
+});

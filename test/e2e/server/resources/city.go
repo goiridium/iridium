@@ -159,6 +159,8 @@ func NewCityResource(db *gorm.DB) resource.IResource[City] {
 			newLivePasswordPage(source),
 			newLiveRangePage(source),
 			newWizardPage(source),
+			newErrorsPage(source),
+			newInlineEditPage(source),
 			newColourPage(source),
 			newWidgetsPage(source),
 			newSingleLineSelectPage(source),

@@ -23,7 +23,19 @@ templ (s *SelectNative) Component() {
     	}}
     	 @FieldWrapper(s) {
             if s.IsReadOnly() {
-                <input type="text" readonly name={ s.GetName() } value={ currentValue } />
+                // Browsers have no read-only select: a text input shows the
+                // option, and a hidden one posts its key.
+                {{ inputClass, inputAttrs := blocks.MergeClass("ir-input", s.GetAttributes()) }}
+                <input type="hidden" name={ s.GetName() } value={ currentValue } disabled?={ s.IsDisabled() } />
+                <input
+                    type="text"
+                    readonly
+                    class={ inputClass }
+                    id={ s.GetID() }
+                    value={ s.optionText(currentValue) }
+                    disabled?={ s.IsDisabled() }
+                    {csp.WithHTMXNonce(ctx, withValidationAttrs(s, inputAttrs))...}
+                />
             } else {
                 {{ selectClass, selectAttrs := blocks.MergeClass("ir-select", s.GetAttributes()) }}
                 <select
@@ -48,4 +60,13 @@ templ (s *SelectNative) Component() {
                 </select>
             }
         }
+}
+
+// optionText is the text of the option with the given key, or the key itself
+// when it is no longer among the options.
+func (s *SelectNative) optionText(key string) string {
+    if text, ok := s.GetOptions().Get(key); ok {
+        return text
+    }
+    return key
 }

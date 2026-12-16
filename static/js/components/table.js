@@ -5,6 +5,7 @@ import { dispatchTableFilterClear } from '../utils/table_filter_events.js';
 import { shortcutTakesKey } from '../utils/shortcut.js';
 import { tableStateKey } from '../utils/table_state.js';
 import { checkHeldHeight, holdHeight, releaseHeight } from '../utils/held_height.js';
+import { restoreInlineEdit } from '../utils/inline_edit.js';
 
 /*
     Table.js is the core javascript logic required for rendering tables in Iridium.
@@ -359,6 +360,8 @@ export default () => ({
         this.addRootListener('htmx:before:swap', event => this.handleTableBeforeSwap(event));
         this.addRootListener('htmx:after:swap', event => this.handleTableAfterSwap(event));
         this.addRootListener('htmx:response:error', event => this.handleTableResponseError(event));
+        this.addRootListener('htmx:response:error', restoreInlineEdit);
+        this.addRootListener('htmx:error', restoreInlineEdit);
 
         if (this.pollInterval > 0) this.startPolling();
 

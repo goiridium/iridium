@@ -36,6 +36,27 @@ test.describe('Modal forms', () => {
     await expect(modal.locator('[data-form-modal]')).toBeVisible();
   });
 
+  // The first field was focused a frame before the opening dialog was showing,
+  // so focus stayed on the page behind: Tab walked through that, and Enter
+  // pressed whatever had opened the modal.
+  test('an opened modal takes the focus and keeps it', async ({ page }) => {
+    await gotoModalTable(page);
+    await page.locator('table tbody tr').first().click();
+
+    await expect(page.locator('.ir-modal-dialog input[name="Name"]')).toBeFocused();
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press(i < 6 ? 'Tab' : 'Shift+Tab');
+      expect(await page.evaluate(() => Boolean(document.activeElement?.closest('.ir-modal-dialog')))).toBe(true);
+    }
+  });
+
+  // The dialog had no name, so a screen reader announced only "dialog".
+  test('a modal is named by its title', async ({ page }) => {
+    await gotoModalTable(page);
+    await page.locator('table tbody tr').first().click();
+    await expect(page.getByRole('dialog', { name: 'Preview city' })).toBeVisible();
+  });
+
   test('a disabled date picker is submitted exactly as the server rendered it', async ({ page }) => {
     // City 1 has a founding time of day; the date-only picker shows its date.
     const reset = await page.request.post('/e2e/reset?founded=2026-09-22T13:05:56Z');

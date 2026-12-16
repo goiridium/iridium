@@ -11,6 +11,7 @@ import (
 	"github.com/goiridium/iridium/core/callbackerr"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/internal/routeparam"
 )
@@ -34,6 +35,11 @@ type FormSubmit[M core.Model] struct {
 	// metadata in the checkpoint and populated before callbacks run. Empty on
 	// recordless (create) submissions.
 	RecordInstanceIDStr string
+
+	// createsRecord marks a form whose operation was set to create. The value
+	// its route has for RecordParamStr names something else, such as the row
+	// an action was opened from, so it is never this form's record.
+	createsRecord bool
 
 	recordLoaded        bool
 	recordErr           error
@@ -68,12 +74,14 @@ func (fs *FormSubmit[M]) RecordInstanceID() string {
 }
 
 // Param returns a route value: the form's target record for its configured
-// parameter, and otherwise the value captured by the request's route.
+// parameter, and otherwise the value captured by the request's route. In a form
+// whose operation is set to create, a value the route has always comes first.
 func (fs *FormSubmit[M]) Param(name string) string {
-	if name == fs.RecordParamStr && fs.TargetID != "" {
+	value := fs.Context.Param(name)
+	if name == fs.RecordParamStr && fs.TargetID != "" && (value == "" || !fs.createsRecord) {
 		return fs.TargetID
 	}
-	return fs.Context.Param(name)
+	return value
 }
 
 // IntParam validates a bounded integer route value.
@@ -350,16 +358,34 @@ func (fs *FormSubmit[M]) Halt(msg string) error {
 }
 
 // Record returns the persisted record associated with this form request. The
-// first successful lookup is cached for the remainder of the request.
+// first successful lookup is cached for the remainder of the request. It is
+// nil for a new record, and for a form with neither a driver nor a FillModel:
+// its route may name a record (a row action's form, say), but nothing loads it.
+// An edit or view form is about its record, so there that is an error.
 func (fs *FormSubmit[M]) Record() (*M, error) {
 	if fs.recordLoaded {
 		return fs.Model, fs.recordErr
 	}
-	if fs.recordResolverFn == nil && fs.TargetID == "" {
-		fs.recordLoaded = true
-		return nil, nil
+	if fs.recordResolverFn == nil {
+		if fs.TargetID == "" {
+			fs.recordLoaded = true
+			return nil, nil
+		}
+		if fs.Driver == nil && fs.Operation != string(enum.FormOperationEdit) && fs.Operation != string(enum.FormOperationView) {
+			return nil, nil
+		}
 	}
 	return fs.RefreshRecord()
+}
+
+// StoredRecord returns the record the form's driver loaded for this request,
+// or nil: a create form has none, and a model from FillModel may be one the app
+// made to start from.
+func (fs *FormSubmit[M]) StoredRecord() any {
+	if fs == nil || fs.Model == nil || fs.TargetID == "" || fs.recordResolverFn != nil {
+		return nil
+	}
+	return fs.Model
 }
 
 // RefreshRecord reloads the persisted record and replaces the request cache.

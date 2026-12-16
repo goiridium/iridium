@@ -169,6 +169,18 @@ html[dir="rtl"] .text-right {
     transform: scaleX(-1);
   }
 
+/* Values keep their own direction (dir="auto" in the views): in the page's, a
+   right-to-left panel put the parts of a date or a phone number in reverse,
+   and a long name in the other script lost its start instead of its end. They
+   line up with the page all the same. Chromium has only the prefixed keyword. */
+@layer components {
+  .ir-table-cell-content[dir="auto"],
+  .ir-stat-widget [dir="auto"] {
+    text-align: -webkit-match-parent;
+    text-align: match-parent;
+  }
+}
+
 html[dir="rtl"] .ir-toast-container {
   direction: rtl;
 }
@@ -265,6 +277,15 @@ html[data-iridium-animation-mode="none"] {
       env(safe-area-inset-right)
       env(safe-area-inset-bottom)
       env(safe-area-inset-left);
+  }
+  /* Only the panel scrolls inside itself ([data-main]), so only its page is
+     held to the window's height. Any other page (a sign-in, a standalone form
+     or table) scrolls as a document, or what doesn't fit can't be reached. */
+  body:not(:has(> [data-app])) {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+    overflow-x: clip;
   }
   /* On a phone in iOS Safari the document itself scrolls, rather than
      [data-main]. Safari draws a page behind its floating toolbar, shrinks the
@@ -503,12 +524,32 @@ html[data-iridium-animation-mode="none"] {
     @apply flex items-center justify-between gap-2;
   }
 
+  /* A label wraps at the edge of its column, between words. A word breaks only
+     when it is wider than its column and than 6rem: in a narrower column it
+     runs into the gap instead. */
   .ir-field-label {
-    @apply text-sm text-foreground shrink-0;
+    @apply text-sm text-foreground break-words;
+    max-width: max(100%, 6rem);
+  }
+
+  /* The description beside a label wraps first, down to its longest word. The
+     limit is what breaks a word as long as the row. */
+  .ir-field-label + .ir-field-description {
+    flex-shrink: 100000;
+    max-width: max(100% - 2.5rem, 6rem);
   }
 
   .ir-field-wrapper-inline > *:last-child {
     @apply flex-1 min-w-0;
+  }
+
+  /* An inline label leaves its control 8rem, or half of a narrower row. A
+     checkbox needs no more than its own width. */
+  .ir-field-wrapper-inline > .ir-field-label {
+    max-width: max(50%, 100% - 8.75rem, 4rem);
+  }
+  .ir-field-wrapper-inline:has(> input[type="checkbox"]) > .ir-field-label {
+    max-width: max(100% - 1.75rem, 6rem);
   }
 
   /* Fixed-width controls (switches/checkboxes) should not be grown by the
@@ -518,12 +559,18 @@ html[data-iridium-animation-mode="none"] {
     @apply flex-none;
   }
 
+  /* Text rather than a row of boxes: on a label of several lines the icons
+     follow the last word. They are centred without making a line taller. */
   .ir-field-label-inner {
-    @apply inline-flex items-center gap-1 text-sm;
+    @apply min-w-0 text-sm;
+
+    > * {
+      vertical-align: -0.0625em;
+    }
   }
 
   .ir-field-description {
-    @apply text-xs text-muted-foreground text-right;
+    @apply text-xs text-muted-foreground text-end break-words;
   }
 
   /* Display fields: a record's values shown in place of inputs */
@@ -556,7 +603,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-display-copy {
-    @apply inline-flex items-center gap-1.5 rounded-sm text-start cursor-copy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+    @apply inline-flex items-center gap-1.5 rounded-sm text-start cursor-copy wrap-anywhere focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
 
     .ir-display-copy-icon {
       @apply text-muted-foreground opacity-0 transition-opacity;
@@ -643,6 +690,15 @@ html[data-iridium-animation-mode="none"] {
       @apply font-medium w-1/3;
     }
 
+    /* A column is at least as wide as its longest word, so a long value doesn't
+       squeeze the keys. Past these widths the word breaks instead. */
+    th {
+      @apply max-w-40;
+    }
+    td {
+      @apply max-w-24;
+    }
+
     tbody tr:last-child > * {
       @apply border-b-0;
     }
@@ -662,7 +718,7 @@ html[data-iridium-animation-mode="none"] {
 
   /* inline description just flows naturally, no right-justify */
   .ir-field-label-row-inline .ir-field-description {
-    @apply text-left;
+    @apply text-start;
   }
 
   /* Required icon */
@@ -1215,6 +1271,12 @@ html[data-iridium-animation-mode="none"] {
     }
   }
 
+  /* Without the add button below it, the last row fills the table's rounded
+     corners. */
+  .ir-key-value-rows:last-child > .ir-key-value-row:last-child {
+    @apply rounded-b-lg;
+  }
+
   /* The headings name the inputs on screen; each input's own label stays for
      assistive technology. */
   .ir-key-value-cell {
@@ -1490,7 +1552,7 @@ html[data-iridium-animation-mode="none"] {
       @apply transition-[opacity,transform] scale-95;
 
       > header {
-        @apply flex flex-col gap-2 text-center sm:text-left;
+        @apply flex flex-col gap-2 text-center sm:text-start;
 
         > h2 {
           @apply text-foreground text-lg leading-none font-semibold;
@@ -1788,6 +1850,17 @@ html[data-iridium-animation-mode="none"] {
   /* Row and text stacking */
   .ir-radio-row {
     @apply flex items-start gap-3 cursor-pointer w-full transition-opacity;
+
+    /* Level with the first line of the text, which is 20px high. */
+    > input {
+      @apply mt-0.5;
+    }
+  }
+
+  /* A form centres what is in its labels; here that is halfway down a long
+     option. */
+  .ir-form .ir-radio-row {
+    @apply items-start;
   }
 
   /* READONLY STATE:
@@ -1804,10 +1877,10 @@ html[data-iridium-animation-mode="none"] {
     @apply flex flex-col min-w-0 w-full;
   }
   .ir-radio-label-text {
-    @apply leading-5 break-words break-all whitespace-normal hyphens-auto;
+    @apply leading-5 wrap-anywhere whitespace-normal;
   }
   .ir-radio-description {
-    @apply mt-1 text-muted-foreground text-sm leading-4 break-words break-all whitespace-normal hyphens-auto;
+    @apply mt-1 text-muted-foreground text-sm leading-4 wrap-anywhere whitespace-normal;
   }
 
   /* Prevent horizontal overflow of the group container */
@@ -1980,8 +2053,13 @@ html[data-iridium-animation-mode="none"] {
   .ir-form select,
   select.ir-select,
   select.select {
-    @apply appearance-none border-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive bg-background dark:bg-input/30 dark:hover:bg-input/50 flex w-fit items-center justify-between gap-2 rounded-md border pl-3 pr-9 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 h-9;
+    @apply appearance-none border-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive bg-background dark:bg-input/30 dark:hover:bg-input/50 flex w-fit max-w-full items-center justify-between gap-2 rounded-md border pl-3 pr-9 py-2 text-sm text-ellipsis whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 h-9;
     @apply bg-[image:var(--chevron-down-icon-50)] bg-no-repeat bg-position-[center_right_0.75rem] bg-size-[1rem];
+
+    /* A phone's larger text (see the base layer) needs the height. */
+    @media (max-width: 767px) {
+      @apply py-1;
+    }
 
     option,
     optgroup {
@@ -2012,7 +2090,7 @@ html[data-iridium-animation-mode="none"] {
       /* Text/badges container on left */
       > span:not(.ir-badge-secondary),
       > template {
-        @apply text-left flex-1 min-w-0;
+        @apply text-start flex-1 min-w-0;
       }
 
       /* SVG icon on right - centered vertically */
@@ -2131,7 +2209,7 @@ html[data-iridium-animation-mode="none"] {
 
     /* Middle Content Area */
     [data-select-content] {
-      @apply flex flex-1 items-center gap-1.5 text-left min-w-0 px-3 py-1;
+      @apply flex flex-1 items-center gap-1.5 text-start min-w-0 px-3 py-1;
     }
 
     /* Actions Area (Clear & Chevron) */
@@ -2338,11 +2416,13 @@ html[data-iridium-animation-mode="none"] {
     @apply border-b;
   }
   .ir-nav-header-actions {
-    @apply flex h-14 w-full items-center gap-2 px-4;
+    @apply flex min-h-14 w-full items-center gap-2 px-4 py-2;
   }
   /* Three header zones: left (auto), centre (grows + centres its content),
      right (auto). The centre's flex-1 takes up the slack so the left group
-     pins left and the right group pins right with no ml-auto needed. */
+     pins left and the right group pins right with no ml-auto needed. On a
+     phone, actions that don't fit on the right move to a second line rather
+     than push the bell off the screen. */
   .ir-nav-header-left {
     @apply flex items-center gap-2;
   }
@@ -2350,7 +2430,7 @@ html[data-iridium-animation-mode="none"] {
     @apply flex flex-1 items-center justify-center gap-2 min-w-0;
   }
   .ir-nav-header-right {
-    @apply flex items-center gap-2;
+    @apply flex min-w-0 flex-wrap items-center justify-end gap-2;
   }
 }
 
@@ -2480,7 +2560,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-nav-top-content {
-    @apply grid flex-1 text-left text-sm leading-tight min-w-0;
+    @apply grid flex-1 text-start text-sm leading-tight min-w-0;
   }
 
   .ir-nav-top-title {
@@ -2551,6 +2631,18 @@ html[data-iridium-animation-mode="none"] {
     transition: none; /* default no transition on ctxPage load */
     height: 100%;
     overflow-y: auto;
+  }
+  /* A field scrolled to (one the browser refused, or focused with Shift+Tab)
+     stops below the sticky top bar rather than behind it. No more than the
+     bar's height: with more, typing into a field just below the bar would move
+     the page. On an iOS phone the document is what scrolls. */
+  [data-main]:has(> .ir-nav-header:not([hidden])),
+  html:has([data-main] > .ir-nav-header:not([hidden])) {
+    scroll-padding-top: 3.5rem;
+  }
+  /* A refused field shows its label too. */
+  .ir-form :is(:user-invalid, [aria-invalid="true"]) {
+    scroll-margin-top: 2.5rem;
   }
 
   /* iOS phones scroll the document: see the body rule in the base layer. */
@@ -2935,7 +3027,7 @@ html[data-iridium-animation-mode="none"] {
 
   [data-sidebar-priority] .ir-sidebar-priority {
     @apply flex h-8 w-full min-w-0 items-center justify-start gap-2 overflow-hidden rounded-md border-0 bg-transparent
-      px-2 text-left text-sm font-normal text-inherit shadow-none transition-colors duration-150
+      px-2 text-start text-sm font-normal text-inherit shadow-none transition-colors duration-150
       hover:bg-sidebar-accent hover:text-sidebar-accent-foreground
       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring;
   }
@@ -3290,7 +3382,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   [data-sidebar-link] {
-    @apply flex h-8 w-full items-center gap-2 overflow-hidden rounded-md px-2 text-left text-sm
+    @apply flex h-8 w-full items-center gap-2 overflow-hidden rounded-md px-2 text-start text-sm
         transition-colors duration-150 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground
         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring
         cursor-pointer select-none;
@@ -3426,7 +3518,7 @@ html[data-iridium-animation-mode="none"] {
   [data-flyout][data-sidebar-state="mini"] [data-sidebar-link] {
     @apply mx-0 h-8 w-full px-2;
     justify-content: flex-start;
-    text-align: left;
+    text-align: start;
     gap: 0.5rem;
   }
 
@@ -3524,6 +3616,8 @@ html[data-iridium-animation-mode="none"] {
   [data-sidebar][data-side="top"] + [data-main] {
     @apply relative gap-5;
     padding-top: calc(var(--topbar-height) + 1rem);
+    /* As below .ir-nav-header: clear of the bar. */
+    scroll-padding-top: var(--topbar-height);
     margin-left: 0px;
     transition: none !important;
   }
@@ -3733,7 +3827,7 @@ html[data-iridium-animation-mode="none"] {
 
   /* Close button */
   .ir-modal-close-btn {
-    @apply absolute right-5 top-5;
+    @apply absolute end-5 top-5;
     @apply inline-flex h-7 w-7 items-center justify-center;
     @apply rounded-md opacity-60 hover:opacity-100;
     @apply ring-offset-background transition-[background-color,color,opacity];
@@ -3751,7 +3845,7 @@ html[data-iridium-animation-mode="none"] {
   .ir-modal-header {
     @apply flex flex-col gap-1.5 pb-1 mb-4;
     @apply border-b border-border/40;
-    @apply pr-8; /* leave room for the close button */
+    @apply pe-8; /* leave room for the close button */
   }
 
   /* A form modal without a header starts its content below the close button. */
@@ -3871,11 +3965,11 @@ html[data-iridium-animation-mode="none"] {
       @apply min-w-0 flex-1;
     }
 
-    /* Reserve room on the right for the absolutely-positioned close button so
+    /* Reserve room at the end for the absolutely-positioned close button so
        the message/description text doesn't flow underneath it. Only applied
        when the toast is actually dismissable (has the X). */
     .ir-toast-content[data-has-close="true"] .ir-toast-body {
-      @apply pr-7;
+      @apply pe-7;
     }
 
     .ir-toast-header {
@@ -3883,7 +3977,7 @@ html[data-iridium-animation-mode="none"] {
     }
 
     .ir-toast-icon {
-      @apply -ml-1 flex size-[18px] shrink-0 items-center justify-center text-muted-foreground;
+      @apply -ms-1 flex size-[18px] shrink-0 items-center justify-center text-muted-foreground;
     }
 
     .ir-toast-icon svg {
@@ -3930,7 +4024,7 @@ html[data-iridium-animation-mode="none"] {
     }
 
     .ir-toast-close {
-      @apply absolute right-0 p-1.5 mr-2.5 text-muted-foreground transition-[background-color,color,opacity] duration-100 ease-in-out rounded-full cursor-pointer hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+      @apply absolute end-0 p-1.5 me-2.5 text-muted-foreground transition-[background-color,color,opacity] duration-100 ease-in-out rounded-full cursor-pointer hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
     }
 
     .ir-toast-close-centered {
@@ -4237,7 +4331,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-menu-button-avatar {
-    @apply object-cover w-8 h-8 rounded-full border border-border;
+    @apply object-cover shrink-0 w-8 h-8 rounded-full border border-border;
   }
 
   /* Initials fallback shown when the user menu has no avatar image. Keeps the
@@ -4249,7 +4343,14 @@ html[data-iridium-animation-mode="none"] {
   /* Centred vertically, so a name without a description sits level with the
      avatar instead of at the top of the button. */
   .ir-menu-button-text {
-    @apply flex flex-col flex-shrink-0 items-start justify-center ml-2 h-full leading-none;
+    @apply flex flex-col min-w-0 items-start justify-center ml-2 h-full leading-none;
+  }
+
+  /* A long one ends in an ellipsis. Clipping it needs a line tall enough for
+     its descenders. */
+  .ir-menu-button-username,
+  .ir-menu-button-handle {
+    @apply block max-w-full truncate leading-tight;
   }
 
   .ir-menu-button-username {
@@ -4257,11 +4358,11 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-menu-button-handle {
-    @apply text-xs font-light text-muted-foreground;
+    @apply text-xs leading-tight font-light text-muted-foreground;
   }
 
   .ir-menu-button-icon {
-    @apply ml-auto  pointer-events-none;
+    @apply ml-auto shrink-0 pointer-events-none;
   }
 
   .ir-menu-popover {
@@ -4499,13 +4600,13 @@ html[data-iridium-animation-mode="none"] {
       @apply bg-muted/50 border-t font-medium [&>tr]:last:border-b-0;
     }
     tr {
-      @apply hover:bg-muted/50 border-b transition-colors text-left px-2;
+      @apply hover:bg-muted/50 border-b transition-colors text-start px-2;
     }
     tbody tr[data-keyboard-active="true"] {
       @apply bg-accent text-accent-foreground outline-2 -outline-offset-2 outline-ring;
     }
     th {
-      @apply text-foreground h-10 px-2 align-middle font-medium whitespace-nowrap text-left;
+      @apply text-foreground h-10 px-2 align-middle font-medium whitespace-nowrap text-start;
     }
     td {
       @apply p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0;
@@ -4517,11 +4618,16 @@ html[data-iridium-animation-mode="none"] {
   .ir-table-empty-row {
     @apply hover:bg-transparent border-b-0;
   }
-  .ir-table-empty-cell {
-    @apply p-0;
+  /* Its message is as wide as the table, so no side padding, dense tables'
+     included. */
+  .ir-table-container .ir-table .ir-table-empty-row .ir-table-empty-cell {
+    @apply px-0;
   }
+  /* Centred in the part of the table on screen, not in its full width: with
+     many columns that centre is out of sight. */
   .ir-table-empty-message {
-    @apply flex items-center justify-center text-center text-muted-foreground text-sm py-12 px-4 w-full;
+    @apply sticky start-0 flex items-center justify-center text-center text-muted-foreground text-sm py-12 px-4 whitespace-normal wrap-anywhere;
+    width: 100cqi;
   }
   .ir-table-scroll-wrapper {
     @apply relative overflow-auto h-full w-full;
@@ -4623,6 +4729,11 @@ html[data-iridium-animation-mode="none"] {
     @apply flex flex-wrap items-end gap-2 mb-3;
   }
 
+  /* A select is as wide as its value; without one it would be a chevron. */
+  .ir-table-pinned-filters .ir-select-trigger {
+    @apply min-w-[8rem];
+  }
+
   /* A tab filter's strip scrolls sideways when it is wider than the room it
      has (see Tabs), so the filter may be narrower than its tabs. */
   .ir-table-pinned-filters > *,
@@ -4676,11 +4787,11 @@ html[data-iridium-animation-mode="none"] {
     }
 
     .ir-table-title-right {
-      @apply justify-self-end justify-end text-right;
+      @apply justify-self-end justify-end text-end;
     }
 
     .ir-table-title-description {
-      @apply text-right;
+      @apply text-end;
     }
   }
 
@@ -4752,6 +4863,12 @@ html[data-iridium-animation-mode="none"] {
     @apply inline-flex items-center self-center flex-none;
   }
 
+  /* In the toolbar it stays level with the buttons when a filter's label makes
+     the line taller. */
+  .ir-table-topbar .ir-table-live-update-tooltip {
+    @apply min-h-9 self-end;
+  }
+
   .ir-table-live-update-toggle {
     @apply inline-flex size-7 items-center justify-center rounded-full outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring;
   }
@@ -4796,7 +4913,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-table-header-actions-slot {
-    @apply flex items-center gap-2;
+    @apply flex flex-wrap items-center justify-end gap-2;
   }
 
   /* Active Filters */
@@ -5234,7 +5351,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-table-row-actions-cell {
-    @apply text-right;
+    @apply text-end;
   }
 
   .ir-table-row-grouped-actions-cell {
@@ -5301,6 +5418,11 @@ html[data-iridium-animation-mode="none"] {
     &[aria-pressed="true"] {
       @apply bg-accent text-accent-foreground dark:bg-accent/50;
     }
+  }
+
+  /* The next page is on the left of a right-to-left page. */
+  :is(.paginator-btn-prev, .paginator-btn-next) svg {
+    @apply rtl:rotate-180;
   }
 
   .ir-paginator-btn-disabled {
@@ -5514,14 +5636,6 @@ html[data-iridium-animation-mode="none"] {
       @apply md:flex-row md:items-start gap-4;
     }
 
-    /* Aside orientation - tabs attached to card */
-    &[data-orientation="aside"] {
-      @apply flex-row items-stretch gap-0;
-      align-items: stretch;
-      @apply flex-1;
-      @apply h-full;
-    }
-
     /* Tabs title */
     .ir-tabs-title {
       @apply text-foreground;
@@ -5530,59 +5644,38 @@ html[data-iridium-animation-mode="none"] {
     /* Wrapper for title and nav */
     .ir-tabs-nav-wrapper {
       @apply flex items-center gap-4;
-
-      /* In aside mode: vertical layout with title above tabs */
-      .ir-tabs[data-orientation="aside"] & {
-        @apply flex-col items-stretch gap-0 bg-card border border-r-0 rounded-l-lg;
-        width: 240px;
-        min-width: 240px;
-        align-self: stretch;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden; /* Prevent any overflow from the wrapper */
-        @apply min-h-0;
-      }
-
-      /* Title in aside mode - fixed at top, not scrollable */
-      .ir-tabs[data-orientation="aside"] & .ir-tabs-title {
-        @apply px-4 pt-4 pb-3 border-b border-border;
-        flex-shrink: 0; /* Prevent title from shrinking */
-        flex-grow: 0; /* Prevent title from growing */
-      }
     }
 
     [role="tablist"] {
       @apply bg-muted text-muted-foreground rounded-lg border border-border/60;
       padding: 2px;
 
-      &:not(.ir-tabs[data-orientation="aside"] &) {
-        /* A segmented pill on one row. w-fit keeps it tight for a handful of
-           tabs; a strip wider than its container (a phone, or a page with
-           many sub-pages) scrolls sideways rather than wrapping onto rows
-           that read as separate strips. The first and last tabs' auto margins
-           centre the tabs while they fit, without cutting off the start once
-           they don't, as justify-content: center would. tab_strips.js keeps
-           the selected tab in view. */
-        @apply inline-flex flex-nowrap w-fit max-w-full min-h-8 items-center overflow-x-auto overscroll-x-contain;
-        scrollbar-width: none;
+      /* A segmented pill on one row. w-fit keeps it tight for a handful of
+         tabs; a strip wider than its container (a phone, or a page with
+         many sub-pages) scrolls sideways rather than wrapping onto rows
+         that read as separate strips. The first and last tabs' auto margins
+         centre the tabs while they fit, without cutting off the start once
+         they don't, as justify-content: center would. tab_strips.js keeps
+         the selected tab in view. */
+      @apply inline-flex flex-nowrap w-fit max-w-full min-h-8 items-center overflow-x-auto overscroll-x-contain;
+      scrollbar-width: none;
 
-        &::-webkit-scrollbar {
-          display: none;
-        }
+      &::-webkit-scrollbar {
+        display: none;
+      }
 
-        > :first-child {
-          margin-inline-start: auto;
-        }
+      > :first-child {
+        margin-inline-start: auto;
+      }
 
-        > :last-child {
-          margin-inline-end: auto;
-        }
+      > :last-child {
+        margin-inline-end: auto;
       }
 
       /* A shadow inside each end of a pill strip that has more tabs beyond
          it. The covers scroll with the tabs: at the end the strip is scrolled
          to, and at both ends while the tabs fit, they hide the shadow. */
-      .ir-tabs:not([data-variant="underline"], [data-orientation="aside"]) & {
+      .ir-tabs:not([data-variant="underline"]) & {
         background:
           linear-gradient(to right, var(--color-muted) 40%, transparent) left / 2rem 100% no-repeat local,
           linear-gradient(to left, var(--color-muted) 40%, transparent) right / 2rem 100% no-repeat local,
@@ -5597,32 +5690,6 @@ html[data-iridium-animation-mode="none"] {
 
       .ir-tabs[data-variant="underline"] & {
         @apply bg-transparent p-0 border-0 rounded-none h-auto gap-1;
-      }
-
-      .ir-tabs[data-orientation="aside"] & {
-        @apply flex-col w-full bg-transparent border-0 rounded-none p-3 gap-1;
-
-        @apply flex w-full h-full;
-
-        flex: 1 1 0;
-        min-height: 0;
-        overflow-y: auto;
-        overflow-x: hidden;
-      }
-      &::-webkit-scrollbar {
-        width: 6px;
-      }
-
-      &::-webkit-scrollbar-track {
-        @apply bg-transparent;
-      }
-
-      &::-webkit-scrollbar-thumb {
-        @apply bg-muted-foreground/30 rounded-full;
-      }
-
-      &::-webkit-scrollbar-thumb:hover {
-        @apply bg-muted-foreground/50;
       }
 
       [role="tab"] {
@@ -5640,19 +5707,8 @@ html[data-iridium-animation-mode="none"] {
           @apply h-7 px-4 py-2 text-base;
         }
 
-        /* Aside orientation tab styles */
-        .ir-tabs[data-orientation="aside"] & {
-          @apply w-full justify-start text-left flex-shrink-0;
-        }
-
         &[aria-selected="true"] {
           @apply text-foreground shadow-md  border border-primary;
-        }
-
-        /* Aside selected state */
-        .ir-tabs[data-orientation="aside"] &[aria-selected="true"] {
-          @apply bg-primary text-primary-foreground;
-          box-shadow: none;
         }
 
         &:not([aria-selected="true"]):hover {
@@ -5690,15 +5746,41 @@ html[data-iridium-animation-mode="none"] {
       @apply grid gap-4 p-4;
     }
 
-    /* Content area in aside mode - attached to tabs */
-    &[data-orientation="aside"] > .ir-card {
-      @apply flex-1 rounded-l-none;
-      /* Keep an empty panel from collapsing its vertical tab list. */
-      min-height: 8rem;
-      align-self: stretch;
-    }
+  }
 
-    /* TODO: Responsive aside-tab stacking for mobile */
+  /* Aside tabs are a column attached to the start of their panel, as tall as
+     the tabs need. A phone has no room for one beside the fields, so there
+     they are the strip any other tabs are. Only the container's own tabs are
+     matched: a panel may hold a tab container of its own. */
+  @media (width >= 48rem) {
+    .ir-tabs[data-orientation="aside"] {
+      @apply flex-1 flex-row items-stretch gap-0 h-full;
+
+      > .ir-card {
+        @apply flex-1 min-w-0 min-h-32 rounded-s-none;
+      }
+
+      > .ir-tabs-nav-wrapper {
+        @apply flex-col items-stretch gap-0 w-60 shrink-0 bg-card border border-e-0 rounded-s-lg;
+
+        > .ir-tabs-title {
+          @apply px-4 pt-4 pb-3 border-b border-border wrap-anywhere;
+        }
+
+        > [role="tablist"] {
+          @apply flex flex-col items-stretch gap-1 w-full p-3 border-0 rounded-none;
+          background: none;
+
+          > [role="tab"] {
+            @apply justify-start mx-0 text-start leading-snug whitespace-normal wrap-anywhere;
+          }
+
+          > [role="tab"][aria-selected="true"] {
+            @apply bg-primary text-primary-foreground shadow-none;
+          }
+        }
+      }
+    }
   }
 }
 
@@ -5719,7 +5801,7 @@ html[data-iridium-animation-mode="none"] {
   /* The heading takes what the actions leave, so a long description wraps
      instead of squeezing the actions into a column. */
   .ir-panel-page-header-content {
-    @apply flex flex-col gap-1 min-w-0 sm:flex-1;
+    @apply flex flex-col gap-1 min-w-0 break-words sm:flex-1;
   }
 
   .ir-panel-page-title {
@@ -5739,6 +5821,19 @@ html[data-iridium-animation-mode="none"] {
      wrap, every row against the right edge. */
   .ir-panel-page-actions {
     @apply flex flex-wrap gap-2 sm:shrink-0 sm:justify-end sm:max-w-1/2;
+  }
+
+  /* A label too long for a line of its own wraps inside its button, which
+     would otherwise reach out of the page, or push the actions beside it out
+     of the table. */
+  :is(.ir-panel-page-actions, .ir-table-header-actions-slot) {
+    > * {
+      @apply max-w-full;
+    }
+
+    :is(.ir-btn, .ir-btn-primary, .ir-btn-secondary, .ir-btn-outline, .ir-btn-ghost, .ir-btn-link, .ir-btn-destructive) {
+      @apply max-w-full h-auto min-h-9 py-1.5 whitespace-normal;
+    }
   }
 
   .ir-panel-page-section {
@@ -6055,12 +6150,13 @@ html[data-iridium-animation-mode="none"] {
     @apply mb-3 text-base font-semibold text-foreground;
   }
 
+  /* Stats share a row while their numbers fit, and wrap when they don't. */
   .ir-stat-widgets {
-    @apply flex flex-col gap-4 sm:flex-row;
+    @apply flex flex-col gap-4 sm:flex-row sm:flex-wrap;
   }
 
   .ir-stat-widget {
-    @apply flex-1 rounded-lg border shadow-lg p-4 flex flex-col justify-between text-card-foreground transition-shadow hover:shadow-xl;
+    @apply flex-1 max-w-full rounded-lg border shadow-lg p-4 flex flex-col justify-between break-words text-card-foreground transition-shadow hover:shadow-xl;
 
     background: linear-gradient(
       180deg,
@@ -6071,6 +6167,11 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-stat-widget-header {
     @apply flex items-center justify-between;
+
+    /* A number wider than a whole card breaks, rather than leave it. */
+    > :first-child {
+      @apply min-w-0;
+    }
   }
 
   .ir-stat-widget-title {
@@ -6119,15 +6220,18 @@ html[data-iridium-animation-mode="none"] {
   }
 
   [data-form-card] [data-form-card-header] {
-    @apply relative flex flex-col gap-1 px-4 pt-4 pb-3;
+    @apply relative flex flex-col gap-1 px-4 pt-4 pb-3 break-words;
   }
 
+  /* The title is at least as wide as its longest word. When that leaves the
+     toggle no room, the toggle goes on a line of its own. */
   [data-form-card] [data-form-card-header] [data-form-card-header-bar] {
-    @apply flex items-center justify-between gap-2;
+    @apply flex flex-wrap items-center justify-between gap-2;
   }
 
   [data-form-card] [data-form-card-header] [data-form-card-header-bar] h2 {
-    @apply flex-1 min-w-0 font-semibold leading-tight;
+    @apply flex-1 font-semibold leading-tight;
+    max-width: max(100%, 4rem);
   }
 
   [data-form-card] [data-form-card-description] {
@@ -6135,7 +6239,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   [data-form-card-toggle] {
-    @apply shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium
+    @apply shrink-0 ms-auto inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium
         rounded-md border border-border bg-background text-muted-foreground
         hover:bg-accent hover:text-accent-foreground hover:border-accent
         transition-colors cursor-pointer select-none;
@@ -6159,28 +6263,23 @@ html[data-iridium-animation-mode="none"] {
     @apply flex-row items-start p-0;
   }
 
-  [data-form-card][data-inline="true"] [data-form-card-header] {
+  [data-form-card][data-inline="true"] > [data-form-card-header] {
     @apply shrink p-6;
     width: 18rem;
     min-width: 10rem;
     max-width: 30%;
   }
 
-  [data-form-card][data-inline="true"] [data-form-card-header] h2,
-  [data-form-card][data-inline="true"] [data-form-card-description] {
-    @apply break-words;
-  }
-
-  [data-form-card][data-inline="true"] [data-form-card-border] {
+  [data-form-card][data-inline="true"] > [data-form-card-border] {
     @apply h-auto self-stretch border-b-0 border-l border-border;
   }
 
   /* Wrapper handles the flex stretch */
-  [data-form-card][data-inline="true"] [data-form-card-content-wrapper] {
+  [data-form-card][data-inline="true"] > [data-form-card-content-wrapper] {
     @apply flex-1 min-w-0;
   }
 
-  [data-form-card][data-inline="true"] [data-form-card-content] {
+  [data-form-card][data-inline="true"] > [data-form-card-content-wrapper] > [data-form-card-content] {
     @apply grid grid-cols-1 gap-4 p-6 mt-0 h-full;
   }
 
@@ -6189,7 +6288,7 @@ html[data-iridium-animation-mode="none"] {
     @apply bg-transparent border-0 shadow-none flex-row items-start gap-6 p-0;
   }
 
-  [data-form-card][data-aside="true"] [data-form-card-header] {
+  [data-form-card][data-aside="true"] > [data-form-card-header] {
     @apply shrink p-0 bg-transparent;
     width: 18rem;
     min-width: 10rem;
@@ -6197,11 +6296,11 @@ html[data-iridium-animation-mode="none"] {
   }
 
   /* Wrapper handles the flex stretch */
-  [data-form-card][data-aside="true"] [data-form-card-content-wrapper] {
+  [data-form-card][data-aside="true"] > [data-form-card-content-wrapper] {
     @apply flex-1 min-w-0;
   }
 
-  [data-form-card][data-aside="true"] [data-form-card-content] {
+  [data-form-card][data-aside="true"] > [data-form-card-content-wrapper] > [data-form-card-content] {
     @apply bg-card text-card-foreground rounded-xl border shadow-sm p-6 mt-0 h-full;
   }
 
@@ -6210,16 +6309,15 @@ html[data-iridium-animation-mode="none"] {
     @apply flex-row-reverse;
   }
 
-  [data-form-card][data-header-position="right"] [data-form-card-header] {
-    @apply text-right;
+  [data-form-card][data-header-position="right"] > [data-form-card-header] {
+    @apply text-end;
   }
 
-  [data-form-card][data-header-position="right"] [data-form-card-header-bar] {
+  [data-form-card][data-header-position="right"] > [data-form-card-header] > [data-form-card-header-bar] {
     @apply flex-row-reverse;
   }
 
-  [data-form-card][data-inline="true"][data-header-position="right"]
-    [data-form-card-border] {
+  [data-form-card][data-inline="true"][data-header-position="right"] > [data-form-card-border] {
     @apply border-l-0 border-r;
   }
 
@@ -6235,26 +6333,48 @@ html[data-iridium-animation-mode="none"] {
       @apply flex-col;
     }
 
-    [data-form-card][data-header-position="right"] [data-form-card-header] {
-      @apply text-left;
+    [data-form-card][data-header-position="right"] > [data-form-card-header] {
+      @apply text-start;
     }
 
-    [data-form-card][data-header-position="right"] [data-form-card-header-bar] {
+    [data-form-card][data-header-position="right"] > [data-form-card-header] > [data-form-card-header-bar] {
       @apply flex-row;
     }
 
-    [data-form-card][data-inline="true"] [data-form-card-header],
-    [data-form-card][data-aside="true"] [data-form-card-header] {
+    [data-form-card][data-inline="true"] > [data-form-card-header],
+    [data-form-card][data-aside="true"] > [data-form-card-header] {
       @apply w-full max-w-full min-w-0 pb-3;
     }
 
-    [data-form-card][data-aside="true"] [data-form-card-content-wrapper],
-    [data-form-card][data-inline="true"] [data-form-card-content-wrapper] {
+    [data-form-card][data-aside="true"] > [data-form-card-content-wrapper],
+    [data-form-card][data-inline="true"] > [data-form-card-content-wrapper] {
       @apply w-full min-w-0;
     }
 
-    [data-form-card][data-inline="true"] [data-form-card-border] {
+    [data-form-card][data-inline="true"] > [data-form-card-border] {
       @apply border-l-0 border-r-0 border-b self-auto;
     }
+  }
+}
+
+/* Printing */
+/* Nothing scrolls on paper: the panel gives up the window's height and its own
+   scrolling, so the whole page prints rather than the part on screen. Its
+   navigation and notifications stay behind. */
+@media print {
+  body,
+  [data-app],
+  [data-main] {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+  [data-sidebar],
+  .ir-nav-header,
+  .ir-toast-container,
+  .ir-persisted-notifications-layer {
+    display: none !important;
   }
 }

@@ -43,6 +43,6 @@ templ (b *Badge) badge(badge fd.Badge) {
 		if badge.IconObj != nil {
 			@badge.IconObj.Component()
 		}
-		{ badge.Text }
+		<span dir="auto">{ badge.Text }</span>
 	</span>
 }

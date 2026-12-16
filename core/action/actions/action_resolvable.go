@@ -1,7 +1,9 @@
 package actions
 
 import (
+	"fmt"
 	"net/http"
+	"reflect"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -644,6 +646,11 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalFull() *Acti
 // button is clicked. The form is registered as a sub-actionable under the
 // action's slug. The action button owns the HTMX request attributes so
 // callers can compose the request with attributes such as hx-include.
+//
+// From a record (a table row, a record page), a form with a driver loads the
+// record with that ID. A form for another model has to set its Operation:
+// "create" to add a new record, "edit" when both structs are the same record.
+// Without one the app doesn't start.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalForm(definition net.ModalFormDefinition) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	f := definition.NewModalFormRegisterable()
 
@@ -670,10 +677,34 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) registerSlug(rout
 // registerModal registers the modal form's routes and its fields' actions
 // behind the action's guard.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) registerModal(route string, mux wrapper.IMux) {
+	if form, ok := mar.Registerable.(interface{ SetRecordParam(string) }); ok {
+		form.SetRecordParam(mar.RecordParamStr)
+	}
+	requireFormOperation(mar.GetName(), route, reflect.TypeFor[T](), mar.Registerable)
 	guarded := mux.WithMiddleware(mar.refuseRequests(strings.TrimSuffix(route, "/modal")))
 	traits.NewActionable().PrefixedSubActionable(route, mar.modalFieldActions).Execute(guarded)
 	mar.Registerable.SetSlug(route)
 	mar.Registerable.RegisterRoutes(guarded)
+}
+
+// requireFormOperation panics when the form would load a record of its own model
+// by the ID of one of the action's. "Add comment" on a post would open, and save
+// over, the comment with the post's ID. A form over another struct of the same
+// table is fine, but only its author can tell the two apart.
+func requireFormOperation(name, route string, actionModel reflect.Type, registerable net.NetRegisterable) {
+	loader, ok := registerable.(net.RecordLoader)
+	if !ok || actionModel.Kind() == reflect.Interface {
+		return
+	}
+	formModel, param, undecided := loader.LoadsRecordByDefault()
+	if !undecided || formModel == actionModel || !strings.Contains(route, "{"+param+"}") {
+		return
+	}
+	panic(fmt.Sprintf(
+		"action %[1]q opens a form for %[2]s from a record of %[3]s, and the form sets no operation: it would load, and save over, "+
+			"the %[2]s that has the ID of the %[3]s. Set Operation(\"create\") on the form to add a new %[2]s, "+
+			"or Operation(\"edit\") if both structs are the same record",
+		name, formModel, actionModel))
 }
 
 // applyModalChromeIfRegistered forwards the currently-stashed modal

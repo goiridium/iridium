@@ -65,7 +65,7 @@ templ (c *Color) Component() {
 					{ csp.WithHTMXNonce(ctx, withValidationAttrs(c, inputAttrs))... }
 				/>
 			</span>
-			<span class="ir-color-value" x-text="val">{ value }</span>
+			<span class="ir-color-value" dir="auto" x-text="val">{ value }</span>
 			if clearable {
 				<button
 					type="button"

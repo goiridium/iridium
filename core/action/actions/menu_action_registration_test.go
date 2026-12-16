@@ -21,10 +21,10 @@ func (r *warningRecorder) Error(string, ...any) {}
 type menuModelA struct{}
 type menuModelB struct{}
 
-// The panel menu's resolver for any was registered again for every model, so
-// an app with a user menu and two resources logged "overwriting resolver" at
-// every start.
-func TestPanelMenuActionsForSeveralModelsRegisterTheSharedResolverOnce(t *testing.T) {
+// recordOverwrites returns the "overwriting resolver" warnings logged from
+// here to the end of the test.
+func recordOverwrites(t *testing.T) func() []string {
+	t.Helper()
 	previousLog, previousLevel, previousEnabled := logger.Log, logger.GetLevel(), logger.Enabled()
 	t.Cleanup(func() {
 		logger.SetLogger(previousLog)
@@ -35,14 +35,44 @@ func TestPanelMenuActionsForSeveralModelsRegisterTheSharedResolverOnce(t *testin
 	logger.SetLogger(recorder)
 	logger.SetEnabled(true)
 	logger.SetLevel(config.LogLevelWarn)
+	return func() []string {
+		var overwrites []string
+		for _, warning := range recorder.warnings {
+			if strings.Contains(warning, "overwriting resolver") {
+				overwrites = append(overwrites, warning)
+			}
+		}
+		return overwrites
+	}
+}
+
+// The panel menu's resolver for any was registered again for every model, so
+// an app with a user menu and two resources logged "overwriting resolver" at
+// every start.
+func TestPanelMenuActionsForSeveralModelsRegisterTheSharedResolverOnce(t *testing.T) {
+	overwrites := recordOverwrites(t)
 
 	RegisterPanelMenuAction[menuModelA]()
 	RegisterPanelMenuAction[menuModelB]()
 	RegisterPanelMenuAction[any]()
 
-	for _, warning := range recorder.warnings {
-		if strings.Contains(warning, "overwriting resolver") {
-			t.Errorf("registering the panel menu for several models logged %q", warning)
-		}
+	for _, warning := range overwrites() {
+		t.Errorf("registering the panel menu for several models logged %q", warning)
+	}
+}
+
+// A row's own actions and its menu resolve their buttons the same way, and
+// each registered the resolver: a table with both logged "overwriting
+// resolver" at every start.
+func TestRowActionsAndARowMenuRegisterTheirSharedResolverOnce(t *testing.T) {
+	overwrites := recordOverwrites(t)
+
+	RegisterTableRowAction[menuModelA]()
+	RegisterTableMenuAction[menuModelA]()
+	RegisterTableMenuAction[menuModelB]()
+	RegisterTableRowAction[menuModelB]()
+
+	for _, warning := range overwrites() {
+		t.Errorf("registering row actions and a row menu logged %q", warning)
 	}
 }

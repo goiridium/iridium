@@ -3,6 +3,7 @@ package columns_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -12,12 +13,15 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/table/column/columns"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/request"
 )
 
@@ -131,6 +135,64 @@ func TestSelectColumnInlineUpdateRechecksAuthorization(t *testing.T) {
 	}
 	if data[0].Status != "draft" {
 		t.Fatalf("unauthorized update changed model status to %q", data[0].Status)
+	}
+}
+
+// goneError declares the status it answers with.
+type goneError struct{}
+
+func (goneError) Error() string   { return "the order is gone" }
+func (goneError) HTTPStatus() int { return http.StatusGone }
+
+// The errors of an inline edit's callbacks went nowhere: the user saw a
+// generic toast, and neither the log nor the app's ErrorReporter said why. A
+// save that declares a status is answered with it.
+func TestSelectColumnInlineUpdateReportsFailedCallbacks(t *testing.T) {
+	previous := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previous) })
+	apptest.SetConfig(config.New())
+	var reported []error
+	apptest.Config().ErrorReporter = func(_ *http.Request, err error) { reported = append(reported, err) }
+
+	cause := errors.New("ledger unavailable")
+	type selectColumn = columns.SelectColumnResolvable[inlineSelectModel]
+	failingHook := func(string, *ctxform.Field[inlineSelectModel]) (string, error) { return "", cause }
+	failingSave := func(err error) func(*selectColumn) {
+		return func(column *selectColumn) {
+			column.UpdateUsing(func(string, *ctxtable.InlineEdit[inlineSelectModel]) error { return err })
+		}
+	}
+	tests := []struct {
+		name         string
+		fail         func(*selectColumn)
+		wantStatus   int
+		wantReported bool
+	}{
+		{"save", failingSave(cause), http.StatusInternalServerError, true},
+		{"save with a status", failingSave(goneError{}), http.StatusGone, false},
+		{"before validation", func(column *selectColumn) { column.MutateStateBeforeValidation(failingHook) }, http.StatusUnprocessableEntity, true},
+		{"after update", func(column *selectColumn) { column.AfterStateUpdated(failingHook) }, http.StatusUnprocessableEntity, true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			reported = nil
+			data := []inlineSelectModel{{ID: 1, Status: "draft"}}
+			column, driver := newInlineSelectColumn(t, &data)
+			test.fail(column)
+			recorder := httptest.NewRecorder()
+
+			column.HandleInlineUpdate(recorder, inlineSelectRequest("published"), driver)
+
+			if recorder.Code != test.wantStatus {
+				t.Errorf("status %d, want %d", recorder.Code, test.wantStatus)
+			}
+			if got := len(reported) == 1 && errors.Is(reported[0], cause); got != test.wantReported {
+				t.Errorf("reported %v; want the callback's error: %t", reported, test.wantReported)
+			}
+			if data[0].Status != "draft" {
+				t.Errorf("a failed edit stored %q", data[0].Status)
+			}
+		})
 	}
 }
 

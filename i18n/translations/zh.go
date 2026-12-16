@@ -234,6 +234,7 @@ var Zh = map[string]string{
 	"ui.table.bulk_rows_skipped_title":  "已跳过部分所选行",
 	"ui.table.bulk_rows_skipped":        "已不可用：%d 行。已对其余所选行执行该操作。",
 	"ui.table.selected_count":           "已选择 {0} 项",
+	"ui.table.row_actions":              "行操作",
 	"ui.table.select_row":               "选择行",
 	"ui.table.select_visible_rows":      "选择可见行",
 	"ui.table.ascending":                "升序",

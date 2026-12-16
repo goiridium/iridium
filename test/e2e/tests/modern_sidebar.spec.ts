@@ -42,6 +42,24 @@ test.describe('Modern sidebar', () => {
     expect(frame.right).toBe(8);
   });
 
+  // The collapsed sidebar hides every label, and its links took their names
+  // from them: a screen reader announced each one as "link".
+  test('every entry of the collapsed sidebar has a name', async ({ page }) => {
+    await gotoModern(page);
+    await expect(sidebar(page)).toHaveAttribute('data-sidebar-state', 'mini');
+    for (const role of ['link', 'button'] as const) {
+      const entries = await sidebar(page).getByRole(role).count();
+      expect(entries).toBeGreaterThan(0);
+      expect(await sidebar(page).getByRole(role, { name: /\S/ }).count(), `named ${role}s`).toBe(entries);
+    }
+    await expect(sidebar(page).getByRole('link', { name: 'City', exact: true })).toHaveCount(1);
+
+    // The top bar shows its links' labels, but never the user's name.
+    await page.locator('button[data-sidebar-switcher]').first().evaluate((button: HTMLElement) => button.click());
+    await expect(sidebar(page)).toHaveAttribute('data-side', 'top');
+    await expect(sidebar(page).getByRole('button', { name: 'User', exact: true })).toHaveCount(1);
+  });
+
   test('opens over the content when the pointer rests beside it, and closes when it leaves', async ({ page }) => {
     await gotoModern(page);
     const before = await mainLeft(page);

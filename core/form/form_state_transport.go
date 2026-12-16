@@ -18,6 +18,7 @@ import (
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/fieldutil"
@@ -50,34 +51,18 @@ func valuesToState(data url.Values) map[string]formstate.Value {
 	return values
 }
 
-// initialValuesToState keeps meaningful model values while leaving empty create
-// model fields absent so the field definition can supply its configured
-// default. Edit forms preserve zero values because they represent persisted
-// data. Empty values received from the browser are still present values and
+// initialValuesToState keeps the record's values, zeros included, while leaving
+// its empty ones absent so the field definition can supply its configured
+// default. Empty values received from the browser are still present values and
 // must go through valuesToState unchanged during live and action requests.
-func initialValuesToState(data url.Values, preserveZeroValues bool) map[string]formstate.Value {
+func initialValuesToState(data url.Values) map[string]formstate.Value {
 	values := make(map[string]formstate.Value, len(data))
 	for path, items := range data {
-		meaningful := false
-		for _, item := range items {
-			if item != "" && (preserveZeroValues || !isInitialModelZero(item)) {
-				meaningful = true
-				break
-			}
-		}
-		if meaningful {
+		if slices.ContainsFunc(items, func(item string) bool { return item != "" }) {
 			values[path] = formstate.PresentValues(items)
 		}
 	}
 	return values
-}
-
-func isInitialModelZero(value string) bool {
-	if strings.EqualFold(strings.TrimSpace(value), "false") {
-		return true
-	}
-	parsed, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
-	return err == nil && parsed == 0
 }
 
 // finalizeFormState records the current authenticated render contract and
@@ -378,11 +363,14 @@ func restoreFormRecord(ctx *ctxform.Erased, v *formHandle) error {
 	if ctx == nil || v == nil || *ctx.TargetID == "" {
 		return nil
 	}
-	if err := v.resolveDriver(ctx); err != nil {
+	hasDriver, err := v.resolveDriver(ctx)
+	if err != nil {
 		return err
 	}
 	record, err := ctx.Record()
-	if err == nil && record != nil {
+	if err == nil && (record != nil || !hasDriver && !v.hasFillModel()) {
+		// Without a driver or a FillModel nothing loads a record for this
+		// form, so none can be gone.
 		return nil
 	}
 	// The route's record is gone (deleted while the form was open): answer
@@ -423,6 +411,15 @@ func openFormState(ctx *ctxform.Erased, v *formHandle, token, feid string) (*for
 		return nil, err
 	}
 	state, err := codec.Open(token, binding)
+	if err != nil && *ctx.Operation == "" && binding.RecordID != "" {
+		// Which operation OperationFn chose is known only from the checkpoint,
+		// and a create form's is sealed without a record.
+		binding.Operation, binding.RecordID = enum.FormOperationCreate.String(), ""
+		if created, createErr := codec.Open(token, binding); createErr == nil {
+			*ctx.TargetID, *ctx.CreatesRecord = "", true
+			state, err = created, nil
+		}
+	}
 	if err != nil {
 		formStateDiagnosticFor(ctx, v, nil, nil).rejection("checkpoint authentication", "checkpoint_authentication", err)
 		return nil, err
@@ -1518,7 +1515,8 @@ func nativeSelectBrowserValues(selectField *fields.SelectNativeConcrete, values 
 		return firstBrowserValue(values)
 	}
 	current := firstNonEmptyBrowserValue(values)
-	// A read-only select renders a text input holding the value.
+	// A read-only select shows the option's text and posts its key from a
+	// hidden input, even when the key is no longer an option.
 	if selectField.IsReadOnly() {
 		return []string{current}
 	}

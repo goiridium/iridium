@@ -32,8 +32,7 @@ export function registerCharts(Chart) {
             const height = parseInt(this.$el.dataset.chartHeight, 10) || 280;
             const chartType = this.$el.dataset.chartType || 'area';
 
-            this.chart?.destroy();
-            this.chart = null;
+            this.destroyChart();
 
             // Chart.js sizes the canvas to its parent, which sets the height.
             this.$el.innerHTML = '';
@@ -59,25 +58,38 @@ export function registerCharts(Chart) {
                 fontFamily: getComputedStyle(document.body).fontFamily,
                 isDark: document.documentElement.classList.contains('dark'),
                 animate: !motionIsDisabled(),
+                rtl: document.documentElement.dir === 'rtl',
             }));
+        },
+
+        // Chart.js knows a chart by the object it made, not by Alpine's proxy
+        // of it: destroyed through the proxy, a chart went on drawing and was
+        // never freed.
+        destroyChart() {
+            window.Alpine.raw(this.chart)?.destroy();
+            this.chart = null;
         },
 
         destroy() {
             this._stopWatchingColourScheme?.();
             this._stopWatchingColourScheme = null;
-            this.chart?.destroy();
-            this.chart = null;
+            this.destroyChart();
         },
     }));
 
     const initPendingCharts = () => {
         document.querySelectorAll(pendingChartSelector).forEach(wrapper => {
             // Let Alpine process the element, as the registered component
-            // (no arguments: CSP-safe).
-            wrapper.removeAttribute('x-ignore');
-            wrapper.removeAttribute('data-chart-pending');
-            wrapper.setAttribute('x-data', 'iridium_chart');
-            queueMicrotask(() => window.Alpine.initTree(wrapper));
+            // (no arguments: CSP-safe). Alpine would start the component by
+            // itself on seeing the attribute, a second time with initTree,
+            // which also marks the element as started.
+            window.Alpine.mutateDom(() => {
+                wrapper.removeAttribute('x-ignore');
+                wrapper.removeAttribute('data-chart-pending');
+                wrapper.setAttribute('x-data', 'iridium_chart');
+            });
+            delete wrapper._x_ignore;
+            window.Alpine.initTree(wrapper);
         });
     };
 

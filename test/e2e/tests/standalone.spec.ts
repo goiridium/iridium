@@ -28,4 +28,19 @@ test.describe('Standalone pages', () => {
     await expect(page.locator('#content input[name="Name"]')).toBeVisible();
     await expect(page.locator('#content #content')).toHaveCount(0);
   });
+
+  // The body is held to the window's height for the panel, which scrolls
+  // inside itself. A standalone page has nothing that does, so whatever didn't
+  // fit (the end of a long form, a sign-in button on a phone held sideways)
+  // was cut off and couldn't be scrolled to.
+  test('a standalone page taller than the window scrolls to its end', async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 110 });
+    await page.goto('/test/contact');
+    const submit = page.locator('#content button[type="submit"]');
+    await expect(submit).not.toBeInViewport();
+
+    await page.mouse.move(320, 50);
+    await page.mouse.wheel(0, 2000);
+    await expect(submit).toBeInViewport({ ratio: 1 });
+  });
 });

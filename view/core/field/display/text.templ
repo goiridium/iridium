@@ -42,10 +42,13 @@ templ (t *Text) Component() {
 	</div>
 }
 
+// item shows one value, in the value's own direction: a date or a phone number
+// in a right-to-left page otherwise reads in reverse.
 templ (t *Text) item(item fd.TextItem) {
 	if item.URL != "" {
 		<a
 			class="ir-display-link"
+			dir="auto"
 			href={ templ.URL(item.URL) }
 			if t.NewTabBool {
 				target="_blank"
@@ -58,6 +61,7 @@ templ (t *Text) item(item fd.TextItem) {
 	} else if t.CopyableBool {
 		@copyable(&t.Field, item.Copy) {
 			<span
+				dir="auto"
 				if item.Full != "" {
 					title={ item.Full }
 				}
@@ -65,6 +69,7 @@ templ (t *Text) item(item fd.TextItem) {
 		}
 	} else {
 		<span
+			dir="auto"
 			if item.Full != "" {
 				title={ item.Full }
 			}

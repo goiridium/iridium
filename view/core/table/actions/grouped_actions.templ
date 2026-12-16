@@ -1,7 +1,15 @@
 package actions
 
-import "github.com/goiridium/iridium/core/table/tableactions"
-import "strconv"
+import (
+    "context"
+    "maps"
+    "strconv"
+
+    "github.com/goiridium/iridium/core/blocks"
+    "github.com/goiridium/iridium/core/table/tableactions"
+    "github.com/goiridium/iridium/i18n"
+    viewblocks "github.com/goiridium/iridium/view/blocks"
+)
 
 type RowGroupedActions struct {
     *tableactions.RowGroupedActionsConcrete
@@ -20,7 +28,22 @@ templ (rga *RowGroupedActions) Component() {
             data-menu-position={ rga.Menu.GetPosition() }
             data-menu-offset={ strconv.Itoa(rga.Menu.GetOffsetPx()) }
         >
-            @rga.Trigger.Component()
+            @rga.trigger(ctx).Component()
         </div>
     </div>
+}
+
+// trigger is the button that opens the menu. Its default shows only an icon,
+// so it is named here, unless the app gave it a label or a name.
+func (rga *RowGroupedActions) trigger(ctx context.Context) *blocks.ButtonConcrete {
+    trigger := rga.Trigger
+    if trigger.LabelStr != "" || trigger.TooltipStr != "" || viewblocks.HasName(trigger.AttributesMap) {
+        return &trigger
+    }
+    trigger.AttributesMap = maps.Clone(trigger.AttributesMap)
+    if trigger.AttributesMap == nil {
+        trigger.AttributesMap = make(map[string]any, 1)
+    }
+    trigger.AttributesMap["aria-label"] = i18n.T(ctx, "ui.table.row_actions")
+    return &trigger
 }

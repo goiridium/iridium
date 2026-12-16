@@ -75,7 +75,7 @@ func TestIconColumnAttributesKeepTheIconsClass(t *testing.T) {
 // an image couldn't be resized with a class in ComponentAttributes. The
 // classes are merged into one attribute.
 func TestColumnComponentClassesAreMerged(t *testing.T) {
-	cell := column.Cell{ComponentAttributeMap: templ.Attributes{"class": "thumb-large", "data-probe": "1"}}
+	cell := column.Cell{ValueStr: "/ada.png", ComponentAttributeMap: templ.Attributes{"class": "thumb-large", "data-probe": "1"}}
 	for name, tc := range map[string]struct {
 		component templ.Component
 		want      string

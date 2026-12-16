@@ -18,6 +18,7 @@ import (
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
+	"github.com/goiridium/iridium/core/field/layout/tabs"
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/form/options"
@@ -168,6 +169,50 @@ func TestRepeaterRowFieldsHaveTheirOwnIDs(t *testing.T) {
 		if got := result.FieldsMap[path].(interface{ GetID() string }).GetID(); got != want {
 			t.Errorf("%s id = %q, want %q", path, got, want)
 		}
+	}
+}
+
+// A layout adds nothing to the data path, so in a row every tab took the row's
+// path as its id. The id is the key a tab container switches on: all of a
+// row's tabs looked selected, every panel was open, a click changed nothing,
+// and DefaultTab matched no tab.
+func TestTabsInARepeaterRowKeepTheirOwnKeys(t *testing.T) {
+	data := url.Values{"Items[0].Input": {"first"}, "Items[1].Input": {"second"}}
+	ctx := newAllComponentContext(data)
+	definition := form.New[allComponentRepeaterModel](nil).Schema(
+		repeater.NewRepeater[allComponentRepeaterModel]("Items").Schema(
+			tabs.NewTabContainer[allComponentRepeaterModel]("Sections").DefaultTab("More details").Schema(
+				tabs.NewTab[allComponentRepeaterModel]("Basics").Schema(fields.NewInput[allComponentRepeaterModel]("Input")),
+				tabs.NewTab[allComponentRepeaterModel]("More details"),
+			),
+		),
+	)
+	manager := newRepeaterLifecycleManager(definition.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+	result, err := manager.RunLoadLifecycle()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	containers := 0
+	for path, resolved := range result.FieldsMap {
+		container, ok := resolved.(*tabs.TabContainerConcrete)
+		if !ok {
+			continue
+		}
+		containers++
+		var keys []string
+		for _, tab := range container.VisibleTabs() {
+			keys = append(keys, tab.GetID())
+		}
+		if strings.Join(keys, ",") != "Basics,More_details" {
+			t.Errorf("%s has the tab keys %v, want one of its own for each tab", path, keys)
+		}
+		if got := container.GetDefaultTabKey(); got != "More_details" {
+			t.Errorf("%s opens tab %q, want its DefaultTab More_details", path, got)
+		}
+	}
+	if containers != 2 {
+		t.Fatalf("found %d tab containers, want one in each of the 2 rows", containers)
 	}
 }
 

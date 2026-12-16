@@ -1,3 +1,5 @@
+import { earliestOfBurst } from '../utils/earliest.js';
+
 // Alpine component for the multi-step wizard layout.  Holds the
 // active step index and exposes back / next / go helpers the templ
 // view binds to its buttons.
@@ -16,9 +18,7 @@ export default (opts = {}) => ({
     // keeps the wizard's "guided" intent intact while still letting
     // users go back to a previous step to fix something.
     furthest: 0,
-    // revealing is the step opened by revealStep in the current burst of
-    // validation events (null outside one).
-    revealing: null,
+    opensForError: earliestOfBurst(),
     // The key (step name) of the active step, so it stays active when a live
     // update shows or hides a step before it.
     activeKey: null,
@@ -182,13 +182,9 @@ export default (opts = {}) => ({
         if (!Number.isInteger(index) || index < 0 || index >= this.stepCount) {
             return;
         }
-        if (this.revealing !== null && this.revealing <= index) {
+        if (!this.opensForError(index)) {
             return;
         }
-        if (this.revealing === null) {
-            queueMicrotask(() => { this.revealing = null; });
-        }
-        this.revealing = index;
         this.active = index;
         if (index > this.furthest) {
             this.furthest = index;
