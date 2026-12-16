@@ -6186,28 +6186,28 @@ html[data-iridium-animation-mode="none"] {
     @apply flex-row items-start p-0;
   }
 
-  [data-form-card][data-inline="true"] [data-form-card-header] {
+  [data-form-card][data-inline="true"] > [data-form-card-header] {
     @apply shrink p-6;
     width: 18rem;
     min-width: 10rem;
     max-width: 30%;
   }
 
-  [data-form-card][data-inline="true"] [data-form-card-header] h2,
-  [data-form-card][data-inline="true"] [data-form-card-description] {
+  [data-form-card][data-inline="true"] > [data-form-card-header] h2,
+  [data-form-card][data-inline="true"] > [data-form-card-header] > [data-form-card-description] {
     @apply break-words;
   }
 
-  [data-form-card][data-inline="true"] [data-form-card-border] {
+  [data-form-card][data-inline="true"] > [data-form-card-border] {
     @apply h-auto self-stretch border-b-0 border-l border-border;
   }
 
   /* Wrapper handles the flex stretch */
-  [data-form-card][data-inline="true"] [data-form-card-content-wrapper] {
+  [data-form-card][data-inline="true"] > [data-form-card-content-wrapper] {
     @apply flex-1 min-w-0;
   }
 
-  [data-form-card][data-inline="true"] [data-form-card-content] {
+  [data-form-card][data-inline="true"] > [data-form-card-content-wrapper] > [data-form-card-content] {
     @apply grid grid-cols-1 gap-4 p-6 mt-0 h-full;
   }
 
@@ -6216,7 +6216,7 @@ html[data-iridium-animation-mode="none"] {
     @apply bg-transparent border-0 shadow-none flex-row items-start gap-6 p-0;
   }
 
-  [data-form-card][data-aside="true"] [data-form-card-header] {
+  [data-form-card][data-aside="true"] > [data-form-card-header] {
     @apply shrink p-0 bg-transparent;
     width: 18rem;
     min-width: 10rem;
@@ -6224,11 +6224,11 @@ html[data-iridium-animation-mode="none"] {
   }
 
   /* Wrapper handles the flex stretch */
-  [data-form-card][data-aside="true"] [data-form-card-content-wrapper] {
+  [data-form-card][data-aside="true"] > [data-form-card-content-wrapper] {
     @apply flex-1 min-w-0;
   }
 
-  [data-form-card][data-aside="true"] [data-form-card-content] {
+  [data-form-card][data-aside="true"] > [data-form-card-content-wrapper] > [data-form-card-content] {
     @apply bg-card text-card-foreground rounded-xl border shadow-sm p-6 mt-0 h-full;
   }
 
@@ -6237,16 +6237,15 @@ html[data-iridium-animation-mode="none"] {
     @apply flex-row-reverse;
   }
 
-  [data-form-card][data-header-position="right"] [data-form-card-header] {
+  [data-form-card][data-header-position="right"] > [data-form-card-header] {
     @apply text-right;
   }
 
-  [data-form-card][data-header-position="right"] [data-form-card-header-bar] {
+  [data-form-card][data-header-position="right"] > [data-form-card-header] > [data-form-card-header-bar] {
     @apply flex-row-reverse;
   }
 
-  [data-form-card][data-inline="true"][data-header-position="right"]
-    [data-form-card-border] {
+  [data-form-card][data-inline="true"][data-header-position="right"] > [data-form-card-border] {
     @apply border-l-0 border-r;
   }
 
@@ -6262,25 +6261,25 @@ html[data-iridium-animation-mode="none"] {
       @apply flex-col;
     }
 
-    [data-form-card][data-header-position="right"] [data-form-card-header] {
+    [data-form-card][data-header-position="right"] > [data-form-card-header] {
       @apply text-left;
     }
 
-    [data-form-card][data-header-position="right"] [data-form-card-header-bar] {
+    [data-form-card][data-header-position="right"] > [data-form-card-header] > [data-form-card-header-bar] {
       @apply flex-row;
     }
 
-    [data-form-card][data-inline="true"] [data-form-card-header],
-    [data-form-card][data-aside="true"] [data-form-card-header] {
+    [data-form-card][data-inline="true"] > [data-form-card-header],
+    [data-form-card][data-aside="true"] > [data-form-card-header] {
       @apply w-full max-w-full min-w-0 pb-3;
     }
 
-    [data-form-card][data-aside="true"] [data-form-card-content-wrapper],
-    [data-form-card][data-inline="true"] [data-form-card-content-wrapper] {
+    [data-form-card][data-aside="true"] > [data-form-card-content-wrapper],
+    [data-form-card][data-inline="true"] > [data-form-card-content-wrapper] {
       @apply w-full min-w-0;
     }
 
-    [data-form-card][data-inline="true"] [data-form-card-border] {
+    [data-form-card][data-inline="true"] > [data-form-card-border] {
       @apply border-l-0 border-r-0 border-b self-auto;
     }
   }
