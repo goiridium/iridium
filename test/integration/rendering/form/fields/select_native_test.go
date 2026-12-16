@@ -374,8 +374,14 @@ func TestFormSelectNative(t *testing.T) {
 			),
 			Checks: []ElementCheck{
 				{
-					Selector: "input[readonly][name='Name']",
-					Text:     "",
+					Selector: "input[readonly][id='Name']",
+				},
+				{
+					Selector: "input[type='hidden'][name='Name']",
+				},
+				{
+					Selector: selector,
+					Missing:  true,
 				},
 			},
 		},
@@ -388,8 +394,14 @@ func TestFormSelectNative(t *testing.T) {
 			),
 			Checks: []ElementCheck{
 				{
-					Selector: "input[readonly][name='Name']",
-					Text:     "",
+					Selector: "input[readonly][id='Name']",
+				},
+				{
+					Selector: "input[type='hidden'][name='Name']",
+				},
+				{
+					Selector: selector,
+					Missing:  true,
 				},
 			},
 		},
@@ -419,7 +431,13 @@ func TestFormSelectNative(t *testing.T) {
 			),
 			Checks: []ElementCheck{
 				{
-					Selector: "input[readonly][name='Name']",
+					Selector: "input[readonly][id='Name']",
+					Attributes: map[string]string{
+						"value": "Apple",
+					},
+				},
+				{
+					Selector: "input[type='hidden'][name='Name']",
 					Attributes: map[string]string{
 						"value": "apple",
 					},

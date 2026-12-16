@@ -1505,7 +1505,8 @@ func nativeSelectBrowserValues(selectField *fields.SelectNativeConcrete, values 
 		return firstBrowserValue(values)
 	}
 	current := firstNonEmptyBrowserValue(values)
-	// A read-only select renders a text input holding the value.
+	// A read-only select shows the option's text and posts its key from a
+	// hidden input, even when the key is no longer an option.
 	if selectField.IsReadOnly() {
 		return []string{current}
 	}

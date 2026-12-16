@@ -42,9 +42,10 @@ func readNativeSelect(t *testing.T, markup string, pick string, picked bool) nat
 		t.Fatalf("parse select: %v", err)
 	}
 	var result nativeSelectInBrowser
+	// Read-only, it is a text input showing the option.
 	if input := doc.Find(`input[name="Country"]`); input.Length() == 1 {
-		value := input.AttrOr("value", "")
-		result.shown, result.submitted = value, []string{value}
+		result.shown = doc.Find(`input[type="text"][readonly]`).AttrOr("value", "")
+		result.submitted = []string{input.AttrOr("value", "")}
 		return result
 	}
 	options := doc.Find(`select[name="Country"] option`)
@@ -92,6 +93,9 @@ func TestNativeSelectSubmitsWhatItShows(t *testing.T) {
 	required := func(s *fields.SelectResolvable[nativeCountryModel]) *fields.SelectResolvable[nativeCountryModel] {
 		return s.Required()
 	}
+	readOnly := func(s *fields.SelectResolvable[nativeCountryModel]) *fields.SelectResolvable[nativeCountryModel] {
+		return s.ReadOnly()
+	}
 	for name, tc := range map[string]struct {
 		configure configure
 		stored    string
@@ -110,12 +114,8 @@ func TestNativeSelectSubmitsWhatItShows(t *testing.T) {
 		"optional, cleared":                      {stored: "fr", pick: "", picked: true, wantShown: "Choose a country", wantCode: http.StatusOK, want: ""},
 		"required, empty, pick the first option": {configure: required, stored: "", pick: "ca", picked: true, wantShown: "Canada", wantCode: http.StatusOK, want: "ca"},
 		"required, empty, untouched":             {configure: required, stored: "", wantShown: "Choose a country", wantCode: http.StatusUnprocessableEntity, want: ""},
-		"read-only, empty, untouched": {
-			configure: func(s *fields.SelectResolvable[nativeCountryModel]) *fields.SelectResolvable[nativeCountryModel] {
-				return s.ReadOnly()
-			},
-			stored: "", wantShown: "", wantCode: http.StatusOK, want: "",
-		},
+		"read-only, empty, untouched":            {configure: readOnly, stored: "", wantShown: "", wantCode: http.StatusOK, want: ""},
+		"read-only, stored, untouched":           {configure: readOnly, stored: "fr", wantShown: "France", wantCode: http.StatusOK, want: "fr"},
 		"a disabled option is not cleared": {
 			configure: func(s *fields.SelectResolvable[nativeCountryModel]) *fields.SelectResolvable[nativeCountryModel] {
 				return s.DisabledOptions([]string{"fr"})
@@ -192,5 +192,30 @@ func TestRequiredNativeSelectHasNoEmptyOption(t *testing.T) {
 	browser := readNativeSelect(t, markup.String(), "", false)
 	if len(browser.options) != 2 || browser.shown != "France" {
 		t.Fatalf("options %q, shown %q; want [ca fr] showing France", browser.options, browser.shown)
+	}
+}
+
+// A read-only native select showed its option's key, "fr" for France, in an
+// input without the field's id: its label named nothing.
+func TestReadOnlyNativeSelectIsNamedByItsLabel(t *testing.T) {
+	viewdefaults.RegisterDefaultViews()
+	concrete := fields.NewSelectNativeConcrete("Country").
+		Options([]collections.Pair[string, string]{{Key: "ca", Value: "Canada"}, {Key: "fr", Value: "France"}})
+	concrete.LabelStr = "Country"
+	concrete.ReadOnlyBool = true
+	concrete.DataPathStr = "Country"
+	concrete.SetValue([]string{"fr"})
+	var markup bytes.Buffer
+	if err := concrete.Component().Render(context.Background(), &markup); err != nil {
+		t.Fatal(err)
+	}
+	doc, err := goquery.NewDocumentFromReader(&markup)
+	if err != nil {
+		t.Fatal(err)
+	}
+	shown := doc.Find("#" + doc.Find("label").AttrOr("for", "missing"))
+	if shown.Length() != 1 || shown.AttrOr("value", "") != "France" {
+		html, _ := doc.Find("body").Html()
+		t.Fatalf("the label names %d inputs, want the one showing France: %s", shown.Length(), html)
 	}
 }
