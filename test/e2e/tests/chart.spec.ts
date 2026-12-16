@@ -27,3 +27,15 @@ test('a chart stops drawing when it is replaced', async ({ page }) => {
   });
   expect(chart).toEqual({ isReplaced: true, drawnAfterwards: 0 });
 });
+
+// Alpine started the widget when it was given its x-data, and initTree started
+// it again, so every chart was made and drawn twice.
+test('a chart is made once', async ({ page }) => {
+  await page.goto('/test/city/chart');
+  await expect(page.locator('[x-data="iridium_chart"] canvas')).toBeVisible();
+  const made = await page.evaluate(() => {
+    const widget = document.querySelector('[x-data="iridium_chart"]') as any;
+    return Object.keys((window as any).Alpine.raw(widget._x_dataStack[0].chart).constructor.instances).length;
+  });
+  expect(made).toBe(1);
+});

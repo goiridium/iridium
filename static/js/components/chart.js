@@ -80,11 +80,16 @@ export function registerCharts(Chart) {
     const initPendingCharts = () => {
         document.querySelectorAll(pendingChartSelector).forEach(wrapper => {
             // Let Alpine process the element, as the registered component
-            // (no arguments: CSP-safe).
-            wrapper.removeAttribute('x-ignore');
-            wrapper.removeAttribute('data-chart-pending');
-            wrapper.setAttribute('x-data', 'iridium_chart');
-            queueMicrotask(() => window.Alpine.initTree(wrapper));
+            // (no arguments: CSP-safe). Alpine would start the component by
+            // itself on seeing the attribute, a second time with initTree,
+            // which also marks the element as started.
+            window.Alpine.mutateDom(() => {
+                wrapper.removeAttribute('x-ignore');
+                wrapper.removeAttribute('data-chart-pending');
+                wrapper.setAttribute('x-data', 'iridium_chart');
+            });
+            delete wrapper._x_ignore;
+            window.Alpine.initTree(wrapper);
         });
     };
 
