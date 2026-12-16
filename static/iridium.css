@@ -4584,11 +4584,16 @@ html[data-iridium-animation-mode="none"] {
   .ir-table-empty-row {
     @apply hover:bg-transparent border-b-0;
   }
-  .ir-table-empty-cell {
-    @apply p-0;
+  /* Its message is as wide as the table, so no side padding, dense tables'
+     included. */
+  .ir-table-container .ir-table .ir-table-empty-row .ir-table-empty-cell {
+    @apply px-0;
   }
+  /* Centred in the part of the table on screen, not in its full width: with
+     many columns that centre is out of sight. */
   .ir-table-empty-message {
-    @apply flex items-center justify-center text-center text-muted-foreground text-sm py-12 px-4 w-full;
+    @apply sticky start-0 flex items-center justify-center text-center text-muted-foreground text-sm py-12 px-4 whitespace-normal wrap-anywhere;
+    width: 100cqi;
   }
   .ir-table-scroll-wrapper {
     @apply relative overflow-auto h-full w-full;
