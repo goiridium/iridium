@@ -5572,14 +5572,6 @@ html[data-iridium-animation-mode="none"] {
       @apply md:flex-row md:items-start gap-4;
     }
 
-    /* Aside orientation - tabs attached to card */
-    &[data-orientation="aside"] {
-      @apply flex-row items-stretch gap-0;
-      align-items: stretch;
-      @apply flex-1;
-      @apply h-full;
-    }
-
     /* Tabs title */
     .ir-tabs-title {
       @apply text-foreground;
@@ -5588,59 +5580,38 @@ html[data-iridium-animation-mode="none"] {
     /* Wrapper for title and nav */
     .ir-tabs-nav-wrapper {
       @apply flex items-center gap-4;
-
-      /* In aside mode: vertical layout with title above tabs */
-      .ir-tabs[data-orientation="aside"] & {
-        @apply flex-col items-stretch gap-0 bg-card border border-r-0 rounded-l-lg;
-        width: 240px;
-        min-width: 240px;
-        align-self: stretch;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden; /* Prevent any overflow from the wrapper */
-        @apply min-h-0;
-      }
-
-      /* Title in aside mode - fixed at top, not scrollable */
-      .ir-tabs[data-orientation="aside"] & .ir-tabs-title {
-        @apply px-4 pt-4 pb-3 border-b border-border;
-        flex-shrink: 0; /* Prevent title from shrinking */
-        flex-grow: 0; /* Prevent title from growing */
-      }
     }
 
     [role="tablist"] {
       @apply bg-muted text-muted-foreground rounded-lg border border-border/60;
       padding: 2px;
 
-      &:not(.ir-tabs[data-orientation="aside"] &) {
-        /* A segmented pill on one row. w-fit keeps it tight for a handful of
-           tabs; a strip wider than its container (a phone, or a page with
-           many sub-pages) scrolls sideways rather than wrapping onto rows
-           that read as separate strips. The first and last tabs' auto margins
-           centre the tabs while they fit, without cutting off the start once
-           they don't, as justify-content: center would. tab_strips.js keeps
-           the selected tab in view. */
-        @apply inline-flex flex-nowrap w-fit max-w-full min-h-8 items-center overflow-x-auto overscroll-x-contain;
-        scrollbar-width: none;
+      /* A segmented pill on one row. w-fit keeps it tight for a handful of
+         tabs; a strip wider than its container (a phone, or a page with
+         many sub-pages) scrolls sideways rather than wrapping onto rows
+         that read as separate strips. The first and last tabs' auto margins
+         centre the tabs while they fit, without cutting off the start once
+         they don't, as justify-content: center would. tab_strips.js keeps
+         the selected tab in view. */
+      @apply inline-flex flex-nowrap w-fit max-w-full min-h-8 items-center overflow-x-auto overscroll-x-contain;
+      scrollbar-width: none;
 
-        &::-webkit-scrollbar {
-          display: none;
-        }
+      &::-webkit-scrollbar {
+        display: none;
+      }
 
-        > :first-child {
-          margin-inline-start: auto;
-        }
+      > :first-child {
+        margin-inline-start: auto;
+      }
 
-        > :last-child {
-          margin-inline-end: auto;
-        }
+      > :last-child {
+        margin-inline-end: auto;
       }
 
       /* A shadow inside each end of a pill strip that has more tabs beyond
          it. The covers scroll with the tabs: at the end the strip is scrolled
          to, and at both ends while the tabs fit, they hide the shadow. */
-      .ir-tabs:not([data-variant="underline"], [data-orientation="aside"]) & {
+      .ir-tabs:not([data-variant="underline"]) & {
         background:
           linear-gradient(to right, var(--color-muted) 40%, transparent) left / 2rem 100% no-repeat local,
           linear-gradient(to left, var(--color-muted) 40%, transparent) right / 2rem 100% no-repeat local,
@@ -5655,32 +5626,6 @@ html[data-iridium-animation-mode="none"] {
 
       .ir-tabs[data-variant="underline"] & {
         @apply bg-transparent p-0 border-0 rounded-none h-auto gap-1;
-      }
-
-      .ir-tabs[data-orientation="aside"] & {
-        @apply flex-col w-full bg-transparent border-0 rounded-none p-3 gap-1;
-
-        @apply flex w-full h-full;
-
-        flex: 1 1 0;
-        min-height: 0;
-        overflow-y: auto;
-        overflow-x: hidden;
-      }
-      &::-webkit-scrollbar {
-        width: 6px;
-      }
-
-      &::-webkit-scrollbar-track {
-        @apply bg-transparent;
-      }
-
-      &::-webkit-scrollbar-thumb {
-        @apply bg-muted-foreground/30 rounded-full;
-      }
-
-      &::-webkit-scrollbar-thumb:hover {
-        @apply bg-muted-foreground/50;
       }
 
       [role="tab"] {
@@ -5698,19 +5643,8 @@ html[data-iridium-animation-mode="none"] {
           @apply h-7 px-4 py-2 text-base;
         }
 
-        /* Aside orientation tab styles */
-        .ir-tabs[data-orientation="aside"] & {
-          @apply w-full justify-start text-left flex-shrink-0;
-        }
-
         &[aria-selected="true"] {
           @apply text-foreground shadow-md  border border-primary;
-        }
-
-        /* Aside selected state */
-        .ir-tabs[data-orientation="aside"] &[aria-selected="true"] {
-          @apply bg-primary text-primary-foreground;
-          box-shadow: none;
         }
 
         &:not([aria-selected="true"]):hover {
@@ -5748,15 +5682,41 @@ html[data-iridium-animation-mode="none"] {
       @apply grid gap-4 p-4;
     }
 
-    /* Content area in aside mode - attached to tabs */
-    &[data-orientation="aside"] > .ir-card {
-      @apply flex-1 rounded-l-none;
-      /* Keep an empty panel from collapsing its vertical tab list. */
-      min-height: 8rem;
-      align-self: stretch;
-    }
+  }
 
-    /* TODO: Responsive aside-tab stacking for mobile */
+  /* Aside tabs are a column attached to the start of their panel, as tall as
+     the tabs need. A phone has no room for one beside the fields, so there
+     they are the strip any other tabs are. Only the container's own tabs are
+     matched: a panel may hold a tab container of its own. */
+  @media (width >= 48rem) {
+    .ir-tabs[data-orientation="aside"] {
+      @apply flex-1 flex-row items-stretch gap-0 h-full;
+
+      > .ir-card {
+        @apply flex-1 min-w-0 min-h-32 rounded-s-none;
+      }
+
+      > .ir-tabs-nav-wrapper {
+        @apply flex-col items-stretch gap-0 w-60 shrink-0 bg-card border border-e-0 rounded-s-lg;
+
+        > .ir-tabs-title {
+          @apply px-4 pt-4 pb-3 border-b border-border wrap-anywhere;
+        }
+
+        > [role="tablist"] {
+          @apply flex flex-col items-stretch gap-1 w-full p-3 border-0 rounded-none;
+          background: none;
+
+          > [role="tab"] {
+            @apply justify-start mx-0 text-start leading-snug whitespace-normal wrap-anywhere;
+          }
+
+          > [role="tab"][aria-selected="true"] {
+            @apply bg-primary text-primary-foreground shadow-none;
+          }
+        }
+      }
+    }
   }
 }
 
