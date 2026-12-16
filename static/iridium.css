@@ -1259,6 +1259,12 @@ html[data-iridium-animation-mode="none"] {
     }
   }
 
+  /* Without the add button below it, the last row fills the table's rounded
+     corners. */
+  .ir-key-value-rows:last-child > .ir-key-value-row:last-child {
+    @apply rounded-b-lg;
+  }
+
   /* The headings name the inputs on screen; each input's own label stays for
      assistive technology. */
   .ir-key-value-cell {

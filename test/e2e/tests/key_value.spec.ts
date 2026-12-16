@@ -135,3 +135,29 @@ test('a key an earlier row uses is refused on submit', async ({ page }) => {
     await expect(rowsWithMessages).toHaveCount(1);
     await expect(rowsWithMessages).toHaveAttribute('data-repeater-item-id', 'attr-c');
 });
+
+// A locked key-value field has no add button, so its last row ends the table.
+// The row's background covered the table's rounded corners, which left gaps in
+// its border.
+test('the last row of a locked key-value keeps the table\'s corners round', async ({ page }) => {
+  await page.goto('/test/city');
+  const radius = async (footer: string) => {
+    const row = '<div class="ir-key-value-row"><div class="ir-key-value-cell">k</div><div class="ir-key-value-cell">v</div></div>';
+    await page.setContent(`<!doctype html><html><head>
+      <link rel="stylesheet" href="/static/assets/css/ir-theme.css">
+      <link rel="stylesheet" href="/static/assets/css/iridium.css">
+      </head><body><div class="ir-key-value-table"><div class="ir-key-value-header"><div class="ir-key-value-heading">Key</div></div>
+      <div class="ir-key-value-rows">${row}${row}</div>${footer}</div></body></html>`);
+    return page.evaluate(() => [...document.querySelectorAll('.ir-key-value-table, .ir-key-value-row')].map(element => {
+      const style = getComputedStyle(element);
+      return [style.borderBottomLeftRadius, style.borderBottomRightRadius];
+    }));
+  };
+
+  const [table, first, last] = await radius('');
+  expect(last, 'the last row is as round as the table').toEqual(table);
+  expect(first).toEqual(['0px', '0px']);
+
+  const [, , above] = await radius('<button type="button" class="ir-key-value-add">Add</button>');
+  expect(above, 'a row above the add button is square').toEqual(['0px', '0px']);
+});
