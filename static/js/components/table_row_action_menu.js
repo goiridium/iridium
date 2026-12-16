@@ -11,6 +11,8 @@ export default () => ({
     menuMode: '',
     menuX: 0,
     menuY: 0,
+    pointerX: 0,
+    pointerY: 0,
     menuAnchor: null,
     menuPlacement: 'bottom',
     menuOffset: 0,
@@ -33,10 +35,11 @@ export default () => ({
     },
 
     openRowContextMenu(event) {
-        const padding = 8;
         this.menuAnchor = null;
-        this.menuX = Math.max(padding, event.clientX + 2);
-        this.menuY = Math.max(padding, event.clientY + 2);
+        // Not clamped yet: Alpine remembers $refs from their first use, so they
+        // are left alone until the menu is in the page.
+        this.menuX = this.pointerX = event.clientX + 2;
+        this.menuY = this.pointerY = event.clientY + 2;
         this.openRowActionMenu('context');
     },
 
@@ -65,6 +68,7 @@ export default () => ({
             await this.$nextTick();
             if (!this.isCurrentOpenRequest(requestId, mode)) return;
             if (mode === 'anchored') this.startAnchoredPositioning();
+            else this.startContextPositioning();
             this.watchPointerForMenuClose();
         });
     },
@@ -120,6 +124,17 @@ export default () => ({
         this.stopPositioning = autoUpdate(anchor, menu, () => this.updateAnchoredPosition());
     },
 
+    // The menu has no size until its entrance shows it, and the window can be
+    // resized while it is open: keep it inside the window each time.
+    startContextPositioning() {
+        const menu = this.$refs?.rowActionMenu;
+        if (!menu) return;
+
+        this.stopPositioning?.();
+        const pointer = { getBoundingClientRect: () => new DOMRect(this.pointerX, this.pointerY, 0, 0) };
+        this.stopPositioning = autoUpdate(pointer, menu, () => this.clampContextPosition());
+    },
+
     async updateAnchoredPosition() {
         const anchor = this.menuAnchor;
         const menu = this.$refs.rowActionMenu;
@@ -145,13 +160,15 @@ export default () => ({
         return { left: `${this.menuX}px`, top: `${this.menuY}px` };
     },
 
+    // Puts the menu at the pointer, or as near as it fits whole. A menu taller
+    // than the window starts at its top and scrolls.
     clampContextPosition() {
         const padding = 8;
         const menu = this.$refs.rowActionMenu;
-        const width = menu?.offsetWidth || 224;
-        const height = menu?.offsetHeight || 160;
-        this.menuX = Math.max(padding, Math.min(this.menuX, window.innerWidth - width - padding));
-        this.menuY = Math.max(padding, Math.min(this.menuY, window.innerHeight - height - padding));
+        const width = menu?.offsetWidth || 0;
+        const height = menu?.offsetHeight || 0;
+        this.menuX = Math.max(padding, Math.min(this.pointerX, window.innerWidth - width - padding));
+        this.menuY = Math.max(padding, Math.min(this.pointerY, window.innerHeight - height - padding));
     },
 
     actionUsesHtmx(action) {

@@ -323,6 +323,48 @@ test.describe('Table - row actions menu', () => {
     expect(errors).toEqual([]);
   });
 
+  // The menu was measured before it was shown and taken for 160px tall, so a
+  // taller one opened low on the page ran off its bottom, where its own
+  // scrolling couldn't bring the last items back.
+  test('a long menu opened by right-click stays in the window and scrolls', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 600 });
+    const errors = await gotoRowMenu(page);
+    const menu = page.locator('.ir-table-context-menu');
+    const panel = menu.locator('.ir-menu-panel');
+    // The page's items, many times over.
+    await page.evaluate(() => {
+      new MutationObserver(() => {
+        const items = document.querySelector('.ir-table-context-menu .ir-menu-panel');
+        if (!items || items.querySelector('[data-test-filler]')) return;
+        const first = items.querySelector('.ir-menu-submenu')!;
+        for (let i = 0; i < 40; i++) {
+          const filler = first.cloneNode(true) as HTMLElement;
+          filler.dataset.testFiller = String(i);
+          items.prepend(filler);
+        }
+      }).observe(document.body, { childList: true });
+    });
+    const cell = page.locator('table tbody tr').nth(4).locator('td').first();
+    await cell.click({ button: 'right', position: { x: 10, y: 5 } });
+    await expect(menu).toBeVisible();
+    await expect(menu.locator('[data-test-filler]')).toHaveCount(40);
+
+    const inWindow = async () => {
+      const box = (await panel.boundingBox())!;
+      return box.y >= 0 && box.y + box.height <= page.viewportSize()!.height;
+    };
+    await expect.poll(inWindow).toBe(true);
+    const last = menu.getByRole('button', { name: 'Danger zone' }).or(menu.getByRole('button', { name: 'Set status' })).last();
+    await panel.hover();
+    await page.mouse.wheel(0, 5000);
+    await expect(last).toBeInViewport({ ratio: 1 });
+
+    // A window made smaller while the menu is open keeps it inside too.
+    await page.setViewportSize({ width: 1280, height: 420 });
+    await expect.poll(inWindow).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
   // Any htmx swap on the page used to close the menu. A stored notification
   // arriving over SSE refreshes the bell's count with a swap, which closed a
   // context menu the user was reading.
