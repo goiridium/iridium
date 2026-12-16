@@ -266,6 +266,15 @@ html[data-iridium-animation-mode="none"] {
       env(safe-area-inset-bottom)
       env(safe-area-inset-left);
   }
+  /* Only the panel scrolls inside itself ([data-main]), so only its page is
+     held to the window's height. Any other page (a sign-in, a standalone form
+     or table) scrolls as a document, or what doesn't fit can't be reached. */
+  body:not(:has(> [data-app])) {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+    overflow-x: clip;
+  }
   /* On a phone in iOS Safari the document itself scrolls, rather than
      [data-main]. Safari draws a page behind its floating toolbar, shrinks the
      toolbar as the page scrolls, and scrolls to the top on a tap of the status
