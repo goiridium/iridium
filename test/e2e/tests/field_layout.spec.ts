@@ -50,6 +50,18 @@ test('a native select with a long option stays in its column', async ({ page }) 
   expect(short.select.width, 'one with short options stays small').toBeLessThan(100);
 });
 
+// Text is larger on a phone, and the select's padding left it less than a
+// line: Chromium cut the tails off letters such as g and y.
+test('a native select has room for its text on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await page.setContent(columns('<select class="ir-select"><option>Any category</option></select>'));
+  const { room, line } = await page.locator('select').evaluate(select => {
+    const style = getComputedStyle(select);
+    return { room: select.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom), line: parseFloat(style.lineHeight) };
+  });
+  expect(room).toBeGreaterThanOrEqual(line);
+});
+
 // A label never wrapped: it was printed over the next column's label, and on
 // a phone its end could not be read at all.
 test('a long label wraps inside its column', async ({ page }) => {
