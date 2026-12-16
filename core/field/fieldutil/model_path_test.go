@@ -23,6 +23,36 @@ type modelPathOrder struct {
 	Customer *struct{ Age int }
 }
 
+func TestModelValueFollowsFormDataPaths(t *testing.T) {
+	three := 3
+	model := &modelPathOrder{
+		modelPathAudit: modelPathAudit{By: "Ada"},
+		Renamed:        12,
+		Lines:          []modelPathLine{{}, {Count: &three, Notes: []string{"a", "b"}}},
+		Matrix:         [2][]int{nil, {7, 8}},
+	}
+	for path, want := range map[string]any{
+		"By":             "Ada",
+		"seat_count":     12,
+		"Lines[1].Count": &three,
+		"Lines[1].Notes": []string{"a", "b"},
+		"Matrix[1][0]":   7,
+	} {
+		got, ok := ModelValue(model, path)
+		if !ok || !reflect.DeepEqual(got.Interface(), want) {
+			t.Errorf("%s: got %v (%v), want %v", path, got, ok, want)
+		}
+	}
+	for _, path := range []string{"Renamed", "Skipped", "Missing", "Total[0]", "Lines.Count", "Lines[2].Count", "Lines[-1].Count", "Lines[x].Count", "Matrix[0][0]", "Customer.Age"} {
+		if got, ok := ModelValue(model, path); ok {
+			t.Errorf("%s resolved to %v; want no value", path, got)
+		}
+	}
+	if _, ok := ModelValue(nil, "Total"); ok {
+		t.Error("a missing model has no values")
+	}
+}
+
 func TestModelFieldTypeFollowsFormDataPaths(t *testing.T) {
 	model := reflect.TypeFor[modelPathOrder]()
 	for path, want := range map[string]reflect.Type{

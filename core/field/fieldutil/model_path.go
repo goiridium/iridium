@@ -2,6 +2,7 @@ package fieldutil
 
 import (
 	"reflect"
+	"strconv"
 	"strings"
 
 	"github.com/goiridium/iridium/core/form/formconfig"
@@ -119,6 +120,34 @@ func formField(value reflect.Value, name string) (reflect.Value, bool) {
 		}
 	}
 	return reflect.Value{}, false
+}
+
+// ModelValue returns the value at a form data path ("Items[0].Due") on model,
+// resolved like ModelFieldType: a row index takes that row of the slice or
+// array.
+func ModelValue(model any, path string) (reflect.Value, bool) {
+	value := reflect.ValueOf(model)
+	for _, part := range strings.Split(path, formconfig.DataPathDelimiter) {
+		name, rows, indexed := strings.Cut(part, "[")
+		var ok bool
+		if value, ok = formField(value, name); !ok {
+			return reflect.Value{}, false
+		}
+		if !indexed {
+			continue
+		}
+		for _, row := range strings.Split(strings.TrimSuffix(rows, "]"), "][") {
+			for value.Kind() == reflect.Pointer && !value.IsNil() {
+				value = value.Elem()
+			}
+			index, err := strconv.Atoi(row)
+			if err != nil || (value.Kind() != reflect.Slice && value.Kind() != reflect.Array) || index < 0 || index >= value.Len() {
+				return reflect.Value{}, false
+			}
+			value = value.Index(index)
+		}
+	}
+	return value, true
 }
 
 // ModelFieldType returns the Go type of the field at a form data path

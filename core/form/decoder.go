@@ -204,6 +204,52 @@ func parseModelToValues(loc *time.Location, model any) (url.Values, error) {
 	return values, nil
 }
 
+// exactTimes returns values, what parseModelToValues wrote for the time or
+// times at path on model, with an offset on each whose wall clock doesn't say
+// which instant it is: it has a fraction of a millisecond, or falls in the
+// hour that repeats when the clocks go back. A time field reads both forms.
+func exactTimes(loc *time.Location, model any, path string, values []string) []string {
+	held, ok := fieldutil.ModelValue(model, path)
+	if !ok || !held.CanInterface() {
+		return values
+	}
+	var times []*time.Time
+	switch typed := held.Interface().(type) {
+	case time.Time:
+		times = []*time.Time{&typed}
+	case *time.Time:
+		times = []*time.Time{typed}
+	case []time.Time:
+		for i := range typed {
+			times = append(times, &typed[i])
+		}
+	case []*time.Time:
+		times = typed
+	}
+	if len(times) != len(values) {
+		return values
+	}
+	exact := slices.Clone(values)
+	for i, t := range times {
+		// Without a date (year 0) there is no instant to tell apart.
+		if t == nil || t.Year() <= 0 {
+			continue
+		}
+		local := t.In(loc)
+		if local.Format(globals.DateTimeLocalMilli) != values[i] {
+			continue
+		}
+		// RFC 3339 can't write an offset with seconds (local mean time).
+		if _, offset := local.Zone(); offset%60 != 0 {
+			continue
+		}
+		if read, err := time.ParseInLocation(globals.DateTimeLocalMilli, values[i], loc); err == nil && !read.Equal(*t) {
+			exact[i] = local.Format(time.RFC3339Nano)
+		}
+	}
+	return exact
+}
+
 // formValuesToModel decodes values into a new model of type t, as
 // FormValuesToType does, its times in loc, and returns a pointer to it.
 func formValuesToModel(loc *time.Location, t reflect.Type, values url.Values) (any, error) {

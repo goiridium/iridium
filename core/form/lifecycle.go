@@ -414,6 +414,10 @@ func lookupFormValue(values url.Values, path string) ([]string, bool) {
 // draft. The canonical representation is what the checkpoint and baseline
 // retain; display formatting is applied only to the render projection.
 func (flm *formLifecycle) CanonicalizeModelState() error {
+	record, err := flm.FormCtx.Record()
+	if err != nil {
+		return err
+	}
 	for path, node := range flm.FlatForm {
 		codec, ok := stateCodecOf(node.ResolvableField)
 		if !ok {
@@ -423,7 +427,7 @@ func (flm *formLifecycle) CanonicalizeModelState() error {
 		if !exists || !value.IsPresent() {
 			continue
 		}
-		canonical, err := codec.StateFromModel(value.Values(), flm.createFieldLevelContext(node))
+		canonical, err := flm.stateFromModel(node, codec, record, value.Values())
 		if err != nil {
 			return err
 		}
@@ -432,6 +436,15 @@ func (flm *formLifecycle) CanonicalizeModelState() error {
 		}
 	}
 	return nil
+}
+
+// stateFromModel converts values, the form values of the field at node as
+// read from model, into the field's canonical state.
+func (flm *formLifecycle) stateFromModel(node *FormNode, codec *field.AnyStateCodec, model any, values []string) ([]string, error) {
+	if descriptor, ok := node.ResolvableField.Typed().(field.IFieldStateDescriptor); ok && descriptor.StateCodecID() == fields.TimeStateCodecID {
+		values = exactTimes(appLocation(flm.FormCtx), model, node.FullPath, values)
+	}
+	return codec.StateFromModel(values, flm.createFieldLevelContext(node))
 }
 
 // CanonicalizeBrowserState converts only the paths proposed by the browser.
@@ -955,7 +968,7 @@ func (flm *formLifecycle) reconcileSavedModel(model any) error {
 		}
 		canonical := values
 		if codec, ok := stateCodecOf(node.ResolvableField); ok {
-			canonical, err = codec.StateFromModel(values, flm.createFieldLevelContext(node))
+			canonical, err = flm.stateFromModel(node, codec, model, values)
 			if err != nil {
 				return err
 			}
