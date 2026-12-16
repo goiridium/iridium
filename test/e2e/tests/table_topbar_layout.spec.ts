@@ -94,6 +94,15 @@ test('a narrow table keeps the live toggle beside a pinned filter', async ({ pag
   expect(parts.pinned.right).toBeLessThanOrEqual(parts.bar.right + 1);
 });
 
+// It was centred on the line, which a filter's label makes taller than its
+// buttons, so it floated above them.
+test('the live toggle stays level with the buttons beside a labelled filter', async ({ page }) => {
+  for (const pinned of [false, true]) {
+    const parts = await layout(page, { width: 1000, live: true, pinned });
+    expect(sameLine(parts['button-0'], parts.live)).toBe(true);
+  }
+});
+
 test('a wide table keeps everything on one line, the search at its end', async ({ page }) => {
   const parts = await layout(page, { width: 1000, buttons: 2, live: true, action: true });
   for (const name of ['button-1', 'live', 'action']) {

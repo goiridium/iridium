@@ -4842,6 +4842,12 @@ html[data-iridium-animation-mode="none"] {
     @apply inline-flex items-center self-center flex-none;
   }
 
+  /* In the toolbar it stays level with the buttons when a filter's label makes
+     the line taller. */
+  .ir-table-topbar .ir-table-live-update-tooltip {
+    @apply min-h-9 self-end;
+  }
+
   .ir-table-live-update-toggle {
     @apply inline-flex size-7 items-center justify-center rounded-full outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring;
   }
