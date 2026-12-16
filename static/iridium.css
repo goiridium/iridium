@@ -6111,12 +6111,13 @@ html[data-iridium-animation-mode="none"] {
     @apply mb-3 text-base font-semibold text-foreground;
   }
 
+  /* Stats share a row while their numbers fit, and wrap when they don't. */
   .ir-stat-widgets {
-    @apply flex flex-col gap-4 sm:flex-row;
+    @apply flex flex-col gap-4 sm:flex-row sm:flex-wrap;
   }
 
   .ir-stat-widget {
-    @apply flex-1 rounded-lg border shadow-lg p-4 flex flex-col justify-between text-card-foreground transition-shadow hover:shadow-xl;
+    @apply flex-1 max-w-full rounded-lg border shadow-lg p-4 flex flex-col justify-between break-words text-card-foreground transition-shadow hover:shadow-xl;
 
     background: linear-gradient(
       180deg,
@@ -6127,6 +6128,11 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-stat-widget-header {
     @apply flex items-center justify-between;
+
+    /* A number wider than a whole card breaks, rather than leave it. */
+    > :first-child {
+      @apply min-w-0;
+    }
   }
 
   .ir-stat-widget-title {
