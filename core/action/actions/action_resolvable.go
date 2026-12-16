@@ -677,6 +677,9 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) registerSlug(rout
 // registerModal registers the modal form's routes and its fields' actions
 // behind the action's guard.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) registerModal(route string, mux wrapper.IMux) {
+	if form, ok := mar.Registerable.(interface{ SetRecordParam(string) }); ok {
+		form.SetRecordParam(mar.RecordParamStr)
+	}
 	requireFormOperation(mar.GetName(), route, reflect.TypeFor[T](), mar.Registerable)
 	guarded := mux.WithMiddleware(mar.refuseRequests(strings.TrimSuffix(route, "/modal")))
 	traits.NewActionable().PrefixedSubActionable(route, mar.modalFieldActions).Execute(guarded)
