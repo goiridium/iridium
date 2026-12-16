@@ -265,7 +265,8 @@ wraps its handler in `app.Middleware`.
 - **Route values:** related records (`/buildings/{building}/rooms/{room}`) use `NestedPages`, `RecordParam` and
   `ClickRecordPage` ([Nested pages](https://docs.goiridium.dev/v1/docs/pages/#nested-pages)). Read a value with
   `ctx.Param("building")` or `ctx.IntParam("building", 1, max)`, which refuses anything outside the range. Build
-  links with `page.URL(r, routes.Set(...))`, never by hand.
+  links with `page.URL(r, routes.Set(...))`, never by hand. A table's own routes name its row `{id}`, so a record page
+  showing one (a `TableWidget`, say) needs `RecordParam("building")` too.
 - **Your own routes** (a download, an export): `CustomRoutes(func(mux wrapper.IMux) { mux.HandleFunc("download",
   h) })` registers them under the page with its middleware. Check the user's permission in the handler too.
 - **Header actions:** a page's `HeaderActions(Action("export")...)`; a record page's take `RecordAction`, whose
