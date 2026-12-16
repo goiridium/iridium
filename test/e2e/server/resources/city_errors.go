@@ -1,0 +1,27 @@
+package resources
+
+import (
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/field/fields"
+	"github.com/goiridium/iridium/core/field/layout/tabs"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/page/pages"
+)
+
+// newErrorsPage is a form whose required fields sit in different tabs, so a
+// refused save has to open one to show what is wrong.
+func newErrorsPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	city := form.New[City](driver).
+		Schema(
+			tabs.NewTabContainer[City]("Sections").Schema(
+				tabs.NewTab[City]("Basics").Schema(fields.NewInput[City]("Name").Required()),
+				tabs.NewTab[City]("Location").Schema(fields.NewInput[City]("Region").Required()),
+				tabs.NewTab[City]("Notes").Schema(fields.NewInput[City]("Description")),
+			),
+		).
+		Action(func(*ctxform.FormSubmit[City]) error { return nil })
+	return pages.NewPanelFormPage[City]("errors", "errors", city).
+		Title("Errors in tabs").
+		NavHidden()
+}

@@ -11,7 +11,8 @@ export default () => ({
         }
         this.$el.addEventListener('click', () => this.activate());
         if (this.$el.getAttribute('role') === 'tabpanel') {
-            this.$el.addEventListener('iridium:validation-error-visible', () => this.activate());
+            const panel = this.$el;
+            panel.addEventListener('iridium:validation-error-visible', () => this.revealPanel(panel, this.tabId));
         }
     },
 
