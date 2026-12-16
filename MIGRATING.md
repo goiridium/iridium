@@ -270,7 +270,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `ctxrules.ICtxRule` has a `GetRequest() *http.Request` method, so a rule reaches the request it validates; `ctxrules.Context(ctx)` returns that request's context for a rule's queries (context.Background() outside a request). **Migration:** None, unless the app implements `ICtxRule` itself (a test fake): add `GetRequest`. (Core redesign)
 - [ ] A rule can read another field's value as any type at run time: a field's context answers `ctxrules.IValueReader`, whose `GetValue(path, reflect.Type)` decodes the value at path as `GetAs[V]` does (the field's validation, then its own decoding, a time in its own zone), for code that fills a struct by reflection (a framework's form struct, say). `types.ParseType(input, typ)` is `types.Parse` with a runtime type. Rules still don't get the form's typed model: they judge the raw input, before a model can hold it, and stay untyped so a rule isn't compiled once per model. **Migration:** None. (Core redesign)
 
-## Forms and fields (73)
+## Forms and fields (74)
 
 - [ ] `WizardResolvable.Schema` panics at boot on a child that is not a wizard step (FM17). **Migration:** Wrap the fields in a `WizardStep(...)`; they were never rendered before. (Round 1)
 - [ ] Removed `GetGridClasses`/`GetSpanClasses` from `CardConcrete` and `FieldSetConcrete` (FM18). **Migration:** Use `fieldUtil.BuildGridColsClass` / `fieldUtil.BuildColumnSpanAttrs`. (Round 1)
@@ -345,6 +345,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `form.SetDefaultFormSuccessNotification` is removed: the app's default (`app.DefaultFormSuccessNotification(n)`) travels with its requests, so two apps keep their own. **Migration:** Set it on the app. (Core redesign)
 - [ ] A form whose operation is set to `"create"` has no record, even when its route names one (a row action, a page at `{id}/...`): it doesn't load that record, `ctx.GetRecordID()` is empty, and `Save` creates. It loaded, and saved over, the record with the route's ID, even when the ID was another model's. **Migration:** Read the route's ID with `ctx.Param("id")`. A create form that copied the record its route names ("Duplicate") returns the copy from `FillModel`, without its ID. A form meant to edit the route's record drops `Operation("create")` or uses `"edit"`.
 - [ ] A field's `DefaultValue` no longer shows over a value the driver's record stores empty (an empty string, `NULL`, no selection), where saving any other field stored it. New records, rows added to a repeater, fields that aren't on the model and the empty fields of a model from `FillModel` still take defaults. **Migration:** To fill a column added to existing records, backfill it, or set the value from `MutateStateBeforeFill`. A required field that is stored empty now asks for a value on save.
+- [ ] The app doesn't start when an action on a record (a table row, a record page) opens a form that has a driver, is for another model and sets no operation. Such a form loaded, and saved over, the record with the ID of the action's own. **Migration:** Set `Operation("create")` on a form that adds a new record. On a form over another struct of the same record, set `Operation("edit")`.
 
 ## Drivers (20)
 

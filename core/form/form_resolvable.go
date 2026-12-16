@@ -2,6 +2,7 @@ package form
 
 import (
 	"net/http"
+	"reflect"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -219,6 +220,13 @@ func (cf *FormResolvable[T]) SetSlug(slug string) {
 		resolvable.FieldNode().SetFormRoute(defaultFieldSlugResolver)
 		return resolvable
 	})
+}
+
+// LoadsRecordByDefault implements net.RecordLoader.
+func (cf *FormResolvable[T]) LoadsRecordByDefault() (model reflect.Type, param string, undecided bool) {
+	operation := cf.FormDefinition.OperationStr
+	undecided = cf.FormDefinition.ModelDriver.IsSet() && operation.Resolver == nil && operation.GetStatic() == ""
+	return reflect.TypeFor[T](), cf.RecordParamStr, undecided
 }
 
 // SetRecordParam configures the named route value used to load this form's
