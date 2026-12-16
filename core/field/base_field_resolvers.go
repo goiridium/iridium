@@ -79,9 +79,11 @@ func resolveBaseField[C fieldContext](ctx C, operation string, node *FieldNode, 
 
 	// A field's id comes from its name, so each repeater row rendered
 	// the same ids and every row's label pointed at the first row.
-	// The data path (Items[1].Name) is unique within the form.
+	// The data path (Items[1].Name) is unique within the form. A layout
+	// adds no segment to it: the path is its parent's, which every layout
+	// there shares, so it keeps the id of its name.
 	id := node.IDStr
-	if dataPath != "" && id == fieldutil.SanitizeNameToID(node.Name) {
+	if node.DataSegmentStr != "" && id == fieldutil.SanitizeNameToID(node.Name) {
 		id = fieldutil.SanitizeNameToID(dataPath)
 	}
 
