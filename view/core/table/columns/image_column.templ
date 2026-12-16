@@ -19,13 +19,30 @@ templ (ic *ImageColumn) Component() {
 	{{ imageClass, imageAttrs := blocks.MergeClass("ir-image-column", csp.WithHTMXNonce(ctx, ic.ComponentAttributeMap)) }}
 	<td { csp.WithHTMXNonce(ctx, ic.GetCellAttributes(ctx))... } >
 		@blocks.OptionalTeleportedTooltipTarget(ic.CellTooltipStr, "ir-table-cell-tooltip") {
-			<img
-				class={ imageClass }
-				data-image-circle?={ ic.RoundedBool }
-				src={ blocks.ImageSrc(ic.GetImagePath()) }
-				alt={ ic.AltPathStr }
-				{ imageAttrs... }
-			/>
+			if ic.hasSource() {
+				<img
+					class={ imageClass }
+					data-image-circle?={ ic.RoundedBool }
+					src={ blocks.ImageSrc(ic.GetImagePath()) }
+					alt={ ic.AltPathStr }
+					{ imageAttrs... }
+				/>
+			}
 		}
 	</td>
+}
+
+// hasSource reports whether the cell has an image to show: a path, or a source
+// the app's own attributes give it. Browsers draw an <img> without one as a
+// broken image.
+func (ic *ImageColumn) hasSource() bool {
+	if ic.GetImagePath() != "" {
+		return true
+	}
+	for _, name := range []string{":src", "x-bind:src", "srcset", ":srcset", "x-bind:srcset"} {
+		if _, ok := ic.ComponentAttributeMap[name]; ok {
+			return true
+		}
+	}
+	return false
 }
