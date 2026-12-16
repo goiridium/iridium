@@ -3960,11 +3960,11 @@ html[data-iridium-animation-mode="none"] {
       @apply min-w-0 flex-1;
     }
 
-    /* Reserve room on the right for the absolutely-positioned close button so
+    /* Reserve room at the end for the absolutely-positioned close button so
        the message/description text doesn't flow underneath it. Only applied
        when the toast is actually dismissable (has the X). */
     .ir-toast-content[data-has-close="true"] .ir-toast-body {
-      @apply pr-7;
+      @apply pe-7;
     }
 
     .ir-toast-header {
@@ -3972,7 +3972,7 @@ html[data-iridium-animation-mode="none"] {
     }
 
     .ir-toast-icon {
-      @apply -ml-1 flex size-[18px] shrink-0 items-center justify-center text-muted-foreground;
+      @apply -ms-1 flex size-[18px] shrink-0 items-center justify-center text-muted-foreground;
     }
 
     .ir-toast-icon svg {
@@ -4019,7 +4019,7 @@ html[data-iridium-animation-mode="none"] {
     }
 
     .ir-toast-close {
-      @apply absolute right-0 p-1.5 mr-2.5 text-muted-foreground transition-[background-color,color,opacity] duration-100 ease-in-out rounded-full cursor-pointer hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+      @apply absolute end-0 p-1.5 me-2.5 text-muted-foreground transition-[background-color,color,opacity] duration-100 ease-in-out rounded-full cursor-pointer hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
     }
 
     .ir-toast-close-centered {

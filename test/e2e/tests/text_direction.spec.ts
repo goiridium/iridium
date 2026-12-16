@@ -152,3 +152,18 @@ test('the pager\'s arrows point where they lead in a right-to-left page', async 
   await rightToLeft(page);
   expect(await pager()).toEqual({ side: 'left', next: 'left', previous: 'right' });
 });
+
+// The close button kept the right-hand corner, where the message starts.
+test('a notification closes from its left in a right-to-left page', async ({ page }) => {
+  await page.goto('/test/city');
+  await rightToLeft(page);
+  await page.waitForFunction(() => Boolean(document.querySelector('[x-data="global_notifications"]')?.hasAttribute('data-toast-position')));
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('toast-show', {
+    detail: { id: 'toast-rtl', message: 'Saved', type: 'info', timeout: 30_000, dismissable: true },
+  })));
+  const toast = page.locator('#toast-rtl .ir-toast-content');
+  await expect(toast.locator('.ir-toast-close')).toBeVisible();
+  const [box, close, icon] = await Promise.all([toast, toast.locator('.ir-toast-close'), toast.locator('.ir-toast-icon')].map(part => part.boundingBox()));
+  expect(close!.x - box!.x, 'the close button is at the left').toBeLessThan(24);
+  expect(box!.x + box!.width - icon!.x - icon!.width, 'the icon is at the right').toBeLessThan(24);
+});
