@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"net/http"
 	"strings"
+	"uuid"
 
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/guard"
@@ -16,7 +17,6 @@ import (
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
-	"github.com/google/uuid"
 	"github.com/gorilla/sessions"
 )
 
@@ -75,9 +75,9 @@ func CSRF(next http.Handler) http.Handler {
 		renewed, dirty := false, false
 		switch {
 		case pageToken == "":
-			token = uuid.NewString()
+			token = uuid.New().String()
 			session.Values[key] = token
-			session.Values[ctxkeys.FormBindingID] = uuid.NewString()
+			session.Values[ctxkeys.FormBindingID] = uuid.New().String()
 			if guardErr == nil {
 				session.Values[csrfOwnerKey] = owner
 			} else {
@@ -101,7 +101,7 @@ func CSRF(next http.Handler) http.Handler {
 			renewed, dirty = true, true
 		}
 		if binding, _ := session.Values[ctxkeys.FormBindingID].(string); binding == "" {
-			session.Values[ctxkeys.FormBindingID] = uuid.NewString()
+			session.Values[ctxkeys.FormBindingID] = uuid.New().String()
 			dirty = true
 		}
 		if dirty {

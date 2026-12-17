@@ -1,11 +1,9 @@
 import 'htmx.org/dist/ext/hx-preload';
 import 'htmx.org/dist/ext/hx-alpine-compat';
 import 'htmx.org/dist/ext/hx-download';
-import resize from '@alpinejs/resize'
 import anchor from '@alpinejs/anchor'
 import collapse from '@alpinejs/collapse'
 import focus from '@alpinejs/focus'
-import persist from '@alpinejs/persist'
 import sort from '@alpinejs/sort'
 import "./utils/general.js"
 import { registerMobileStore } from "./utils/mobile.js";
@@ -149,10 +147,8 @@ export function init(Alpine, htmx) {
     // Alpine
     window.Alpine = Alpine;
     Alpine.plugin(anchor)
-    Alpine.plugin(resize)
     Alpine.plugin(collapse)
     Alpine.plugin(focus)
-    Alpine.plugin(persist)
     Alpine.plugin(sort)
     registerStableRefs(Alpine);
     // On the Alpine the entry starts: the CSP entry's is not alpinejs's.

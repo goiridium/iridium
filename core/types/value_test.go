@@ -1,13 +1,57 @@
 package types
 
 import (
+	"math"
+	"reflect"
 	"testing"
 	"time"
 
 	"github.com/goiridium/iridium/core/globals"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
+
+func wantEqual[T any](t *testing.T, want, got T) {
+	t.Helper()
+	if !reflect.DeepEqual(want, got) {
+		t.Errorf("got %#v, want %#v", got, want)
+	}
+}
+
+func wantClose[T float32 | float64](t *testing.T, want, got T) {
+	t.Helper()
+	// Written so that NaN fails.
+	if !(math.Abs(float64(want)-float64(got)) <= 0.00001) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+// wantLen stops the test, so what follows can index s.
+func wantLen[T any](t *testing.T, s []T, want int) {
+	t.Helper()
+	if len(s) != want {
+		t.Fatalf("got %d items (%#v), want %d", len(s), s, want)
+	}
+}
+
+func wantNil[T any](t *testing.T, got *T) {
+	t.Helper()
+	if got != nil {
+		t.Errorf("got a pointer to %#v, want nil", *got)
+	}
+}
+
+func wantNoError(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func wantError(t *testing.T, err error) {
+	t.Helper()
+	if err == nil {
+		t.Error("got no error, want one")
+	}
+}
 
 func TestToStringArr_Scalars(t *testing.T) {
 	tests := []struct {
@@ -76,7 +120,7 @@ func TestToStringArr_Scalars(t *testing.T) {
 			case uint:
 				result = ToStringArr(v)
 			}
-			assert.Equal(t, tt.expected, result)
+			wantEqual(t, tt.expected, result)
 		})
 	}
 }
@@ -132,7 +176,7 @@ func TestToStringArr_Slices(t *testing.T) {
 			case []float64:
 				result = ToStringArr(v)
 			}
-			assert.Equal(t, tt.expected, result)
+			wantEqual(t, tt.expected, result)
 		})
 	}
 }
@@ -142,9 +186,8 @@ func TestToStringArr_Time(t *testing.T) {
 
 	t.Run("time.Time scalar", func(t *testing.T) {
 		result := ToStringArr(testTime)
-		assert.Len(t, result, 1)
-		assert.NotEmpty(t, result[0])
-		assert.Equal(t, testTime.Format(globals.DateTimeLocalMilli), result[0])
+		wantLen(t, result, 1)
+		wantEqual(t, testTime.Format(globals.DateTimeLocalMilli), result[0])
 	})
 
 	t.Run("time.Time slice", func(t *testing.T) {
@@ -152,11 +195,9 @@ func TestToStringArr_Time(t *testing.T) {
 		timeTwo := testTime.Add(time.Hour)
 		times := []time.Time{timeOne, timeTwo}
 		result := ToStringArr(times)
-		assert.Len(t, result, 2)
-		assert.NotEmpty(t, result[0])
-		assert.NotEmpty(t, result[1])
-		assert.Equal(t, timeOne.Format(globals.DateTimeLocalMilli), result[0])
-		assert.Equal(t, timeTwo.Format(globals.DateTimeLocalMilli), result[1])
+		wantLen(t, result, 2)
+		wantEqual(t, timeOne.Format(globals.DateTimeLocalMilli), result[0])
+		wantEqual(t, timeTwo.Format(globals.DateTimeLocalMilli), result[1])
 	})
 }
 
@@ -206,110 +247,114 @@ func TestToString(t *testing.T) {
 			case []string:
 				result = ToString(v)
 			}
-			assert.Equal(t, tt.expected, result)
+			wantEqual(t, tt.expected, result)
 		})
 	}
 }
 
 func TestFlatten(t *testing.T) {
 	t.Run("scalar values", func(t *testing.T) {
-		assert.Equal(t, []any{42}, Flatten(42))
-		assert.Equal(t, []any{"test"}, Flatten("test"))
-		assert.Equal(t, []any{true}, Flatten(true))
+		wantEqual(t, []any{42}, Flatten(42))
+		wantEqual(t, []any{"test"}, Flatten("test"))
+		wantEqual(t, []any{true}, Flatten(true))
 	})
 
 	t.Run("slice values", func(t *testing.T) {
-		assert.Equal(t, []any{1, 2, 3}, Flatten([]int{1, 2, 3}))
-		assert.Equal(t, []any{"a", "b"}, Flatten([]string{"a", "b"}))
-		assert.Equal(t, []any{true, false}, Flatten([]bool{true, false}))
+		wantEqual(t, []any{1, 2, 3}, Flatten([]int{1, 2, 3}))
+		wantEqual(t, []any{"a", "b"}, Flatten([]string{"a", "b"}))
+		wantEqual(t, []any{true, false}, Flatten([]bool{true, false}))
 	})
 
 	t.Run("empty and nil slices", func(t *testing.T) {
-		assert.Equal(t, []any{}, Flatten([]string{}))
-		assert.Equal(t, []any{}, Flatten([]int(nil)))
+		wantEqual(t, []any{}, Flatten([]string{}))
+		wantEqual(t, []any{}, Flatten([]int(nil)))
 	})
 }
 
 func TestParse_String(t *testing.T) {
 	t.Run("single string", func(t *testing.T) {
 		result, err := Parse[string]([]string{"hello"})
-		require.NoError(t, err)
-		assert.Equal(t, "hello", result)
+		wantNoError(t, err)
+		wantEqual(t, "hello", result)
 	})
 
 	t.Run("empty input", func(t *testing.T) {
 		result, err := Parse[string]([]string{})
-		require.NoError(t, err)
-		assert.Equal(t, "", result)
+		wantNoError(t, err)
+		wantEqual(t, "", result)
 
 		result, err = Parse[string]([]string{""})
-		require.NoError(t, err)
-		assert.Equal(t, "", result)
+		wantNoError(t, err)
+		wantEqual(t, "", result)
 	})
 
 	t.Run("string slice", func(t *testing.T) {
 		result, err := Parse[[]string]([]string{"a", "b", "c"})
-		require.NoError(t, err)
-		assert.Equal(t, []string{"a", "b", "c"}, result)
+		wantNoError(t, err)
+		wantEqual(t, []string{"a", "b", "c"}, result)
 	})
 }
 
 func TestParse_Int(t *testing.T) {
 	t.Run("single int", func(t *testing.T) {
 		result, err := Parse[int]([]string{"42"})
-		require.NoError(t, err)
-		assert.Equal(t, 42, result)
+		wantNoError(t, err)
+		wantEqual(t, 42, result)
 	})
 
 	t.Run("negative int", func(t *testing.T) {
 		result, err := Parse[int]([]string{"-100"})
-		require.NoError(t, err)
-		assert.Equal(t, -100, result)
+		wantNoError(t, err)
+		wantEqual(t, -100, result)
 	})
 
 	t.Run("int slice", func(t *testing.T) {
 		result, err := Parse[[]int]([]string{"1", "2", "3"})
-		require.NoError(t, err)
-		assert.Equal(t, []int{1, 2, 3}, result)
+		wantNoError(t, err)
+		wantEqual(t, []int{1, 2, 3}, result)
 	})
 
 	t.Run("invalid int", func(t *testing.T) {
 		_, err := Parse[int]([]string{"not a number"})
-		require.Error(t, err)
+		wantError(t, err)
 	})
 
 	t.Run("empty input", func(t *testing.T) {
 		result, err := Parse[int]([]string{})
-		require.NoError(t, err)
-		assert.Equal(t, 0, result)
+		wantNoError(t, err)
+		wantEqual(t, 0, result)
 	})
 
 	t.Run("empty strings become zero values", func(t *testing.T) {
 		slice, err := Parse[[]int]([]string{"1", ""})
-		require.NoError(t, err)
-		assert.Equal(t, []int{1, 0}, slice)
+		wantNoError(t, err)
+		wantEqual(t, []int{1, 0}, slice)
 		scalar, err := Parse[int]([]string{""})
-		require.NoError(t, err)
-		assert.Zero(t, scalar)
+		wantNoError(t, err)
+		wantEqual(t, 0, scalar)
 	})
 
 	t.Run("pointer empty strings become nil", func(t *testing.T) {
 		scalar, err := Parse[*int]([]string{""})
-		require.NoError(t, err)
-		assert.Nil(t, scalar)
+		wantNoError(t, err)
+		wantNil(t, scalar)
 
 		slice, err := Parse[[]*int]([]string{"1", ""})
-		require.NoError(t, err)
-		require.Len(t, slice, 2)
-		require.NotNil(t, slice[0])
-		assert.Equal(t, 1, *slice[0])
-		assert.Nil(t, slice[1])
-		assert.Equal(t, []string{"1", ""}, ToStringArr(slice))
+		wantNoError(t, err)
+		wantLen(t, slice, 2)
+		if slice[0] == nil {
+			t.Fatal("slice[0] is nil, want a pointer to 1")
+		}
+		wantEqual(t, 1, *slice[0])
+		wantNil(t, slice[1])
+		wantEqual(t, []string{"1", ""}, ToStringArr(slice))
 
 		unsigned, err := Parse[*uint8]([]string{"255"})
-		require.NoError(t, err)
-		require.NotNil(t, unsigned)
-		assert.Equal(t, uint8(255), *unsigned)
+		wantNoError(t, err)
+		if unsigned == nil {
+			t.Fatal("got nil, want a pointer to 255")
+		}
+		wantEqual(t, uint8(255), *unsigned)
 	})
 }
 
@@ -318,8 +363,9 @@ func TestParse_Bool(t *testing.T) {
 		trueValues := []string{"true", "1", "t", "T", "TRUE"}
 		for _, v := range trueValues {
 			result, err := Parse[bool]([]string{v})
-			require.NoError(t, err, "failed for value: %s", v)
-			assert.True(t, result, "expected true for value: %s", v)
+			if err != nil || !result {
+				t.Errorf("Parse(%q) = %v, %v; want true", v, result, err)
+			}
 		}
 	})
 
@@ -327,141 +373,142 @@ func TestParse_Bool(t *testing.T) {
 		falseValues := []string{"false", "0", "f", "F", "FALSE"}
 		for _, v := range falseValues {
 			result, err := Parse[bool]([]string{v})
-			require.NoError(t, err, "failed for value: %s", v)
-			assert.False(t, result, "expected false for value: %s", v)
+			if err != nil || result {
+				t.Errorf("Parse(%q) = %v, %v; want false", v, result, err)
+			}
 		}
 	})
 
 	t.Run("bool slice", func(t *testing.T) {
 		result, err := Parse[[]bool]([]string{"true", "false", "1", "0"})
-		require.NoError(t, err)
-		assert.Equal(t, []bool{true, false, true, false}, result)
+		wantNoError(t, err)
+		wantEqual(t, []bool{true, false, true, false}, result)
 	})
 
 	t.Run("invalid bool", func(t *testing.T) {
 		_, err := Parse[bool]([]string{"maybe"})
-		require.Error(t, err)
+		wantError(t, err)
 	})
 
 	t.Run("empty strings become zero values", func(t *testing.T) {
 		slice, err := Parse[[]bool]([]string{"true", ""})
-		require.NoError(t, err)
-		assert.Equal(t, []bool{true, false}, slice)
+		wantNoError(t, err)
+		wantEqual(t, []bool{true, false}, slice)
 		scalar, err := Parse[bool]([]string{""})
-		require.NoError(t, err)
-		assert.False(t, scalar)
+		wantNoError(t, err)
+		wantEqual(t, false, scalar)
 	})
 }
 
 func TestParse_Float(t *testing.T) {
 	t.Run("float64", func(t *testing.T) {
 		result, err := Parse[float64]([]string{"3.14159"})
-		require.NoError(t, err)
-		assert.InDelta(t, 3.14159, result, 0.00001)
+		wantNoError(t, err)
+		wantClose(t, 3.14159, result)
 	})
 
 	t.Run("float32", func(t *testing.T) {
 		result, err := Parse[float32]([]string{"2.5"})
-		require.NoError(t, err)
-		assert.InDelta(t, float32(2.5), result, 0.00001)
+		wantNoError(t, err)
+		wantClose(t, float32(2.5), result)
 	})
 
 	t.Run("float64 slice", func(t *testing.T) {
 		result, err := Parse[[]float64]([]string{"1.1", "2.2", "3.3"})
-		require.NoError(t, err)
-		assert.Len(t, result, 3)
-		assert.InDelta(t, 1.1, result[0], 0.00001)
-		assert.InDelta(t, 2.2, result[1], 0.00001)
-		assert.InDelta(t, 3.3, result[2], 0.00001)
+		wantNoError(t, err)
+		wantLen(t, result, 3)
+		wantClose(t, 1.1, result[0])
+		wantClose(t, 2.2, result[1])
+		wantClose(t, 3.3, result[2])
 	})
 
 	t.Run("empty strings become zero values", func(t *testing.T) {
 		slice, err := Parse[[]float64]([]string{"1", ""})
-		require.NoError(t, err)
-		assert.Equal(t, []float64{1, 0}, slice)
+		wantNoError(t, err)
+		wantEqual(t, []float64{1, 0}, slice)
 		scalar, err := Parse[float64]([]string{""})
-		require.NoError(t, err)
-		assert.Zero(t, scalar)
+		wantNoError(t, err)
+		wantEqual(t, 0, scalar)
 
 		nullable, err := Parse[*float32]([]string{""})
-		require.NoError(t, err)
-		assert.Nil(t, nullable)
+		wantNoError(t, err)
+		wantNil(t, nullable)
 	})
 }
 
 func TestParse_IntVariants(t *testing.T) {
 	t.Run("int8", func(t *testing.T) {
 		result, err := Parse[int8]([]string{"127"})
-		require.NoError(t, err)
-		assert.Equal(t, int8(127), result)
+		wantNoError(t, err)
+		wantEqual(t, int8(127), result)
 	})
 
 	t.Run("int16", func(t *testing.T) {
 		result, err := Parse[int16]([]string{"32767"})
-		require.NoError(t, err)
-		assert.Equal(t, int16(32767), result)
+		wantNoError(t, err)
+		wantEqual(t, int16(32767), result)
 	})
 
 	t.Run("int32", func(t *testing.T) {
 		result, err := Parse[int32]([]string{"2147483647"})
-		require.NoError(t, err)
-		assert.Equal(t, int32(2147483647), result)
+		wantNoError(t, err)
+		wantEqual(t, int32(2147483647), result)
 	})
 
 	t.Run("int64", func(t *testing.T) {
 		result, err := Parse[int64]([]string{"9223372036854775807"})
-		require.NoError(t, err)
-		assert.Equal(t, int64(9223372036854775807), result)
+		wantNoError(t, err)
+		wantEqual(t, int64(9223372036854775807), result)
 	})
 
 	t.Run("empty strings become zero values", func(t *testing.T) {
 		slice, err := Parse[[]int64]([]string{"1", ""})
-		require.NoError(t, err)
-		assert.Equal(t, []int64{1, 0}, slice)
+		wantNoError(t, err)
+		wantEqual(t, []int64{1, 0}, slice)
 		scalar, err := Parse[int64]([]string{""})
-		require.NoError(t, err)
-		assert.Zero(t, scalar)
+		wantNoError(t, err)
+		wantEqual(t, 0, scalar)
 	})
 }
 
 func TestParse_UintVariants(t *testing.T) {
 	t.Run("uint", func(t *testing.T) {
 		result, err := Parse[uint]([]string{"100"})
-		require.NoError(t, err)
-		assert.Equal(t, uint(100), result)
+		wantNoError(t, err)
+		wantEqual(t, uint(100), result)
 	})
 
 	t.Run("uint8", func(t *testing.T) {
 		result, err := Parse[uint8]([]string{"255"})
-		require.NoError(t, err)
-		assert.Equal(t, uint8(255), result)
+		wantNoError(t, err)
+		wantEqual(t, uint8(255), result)
 	})
 
 	t.Run("uint16", func(t *testing.T) {
 		result, err := Parse[uint16]([]string{"65535"})
-		require.NoError(t, err)
-		assert.Equal(t, uint16(65535), result)
+		wantNoError(t, err)
+		wantEqual(t, uint16(65535), result)
 	})
 
 	t.Run("uint32", func(t *testing.T) {
 		result, err := Parse[uint32]([]string{"4294967295"})
-		require.NoError(t, err)
-		assert.Equal(t, uint32(4294967295), result)
+		wantNoError(t, err)
+		wantEqual(t, uint32(4294967295), result)
 	})
 
 	t.Run("uint64", func(t *testing.T) {
 		result, err := Parse[uint64]([]string{"18446744073709551615"})
-		require.NoError(t, err)
-		assert.Equal(t, uint64(18446744073709551615), result)
+		wantNoError(t, err)
+		wantEqual(t, uint64(18446744073709551615), result)
 	})
 
 	t.Run("empty strings become zero values", func(t *testing.T) {
 		slice, err := Parse[[]uint64]([]string{"1", ""})
-		require.NoError(t, err)
-		assert.Equal(t, []uint64{1, 0}, slice)
+		wantNoError(t, err)
+		wantEqual(t, []uint64{1, 0}, slice)
 		scalar, err := Parse[uint64]([]string{""})
-		require.NoError(t, err)
-		assert.Zero(t, scalar)
+		wantNoError(t, err)
+		wantEqual(t, 0, scalar)
 	})
 }
 
@@ -469,21 +516,21 @@ func TestParse_UintVariants(t *testing.T) {
 // number (300 as an int8 used to parse as 44).
 func TestParse_RejectsValuesOutsideTheTargetType(t *testing.T) {
 	_, err := Parse[int8]([]string{"300"})
-	assert.Error(t, err)
+	wantError(t, err)
 	_, err = Parse[int16]([]string{"-40000"})
-	assert.Error(t, err)
+	wantError(t, err)
 	_, err = Parse[uint8]([]string{"256"})
-	assert.Error(t, err)
+	wantError(t, err)
 	_, err = Parse[*int32]([]string{"2147483648"})
-	assert.Error(t, err)
+	wantError(t, err)
 	_, err = Parse[[]uint16]([]string{"1", "65536"})
-	assert.Error(t, err)
+	wantError(t, err)
 	_, err = Parse[float32]([]string{"1e39"})
-	assert.Error(t, err)
+	wantError(t, err)
 
 	value, err := Parse[int8]([]string{"-128"})
-	require.NoError(t, err)
-	assert.Equal(t, int8(-128), value)
+	wantNoError(t, err)
+	wantEqual(t, int8(-128), value)
 }
 
 func TestParse_Time(t *testing.T) {
@@ -499,9 +546,9 @@ func TestParse_Time(t *testing.T) {
 		if err != nil {
 			t.Logf("Time parsing failed (might need format adjustment): %v", err)
 		} else {
-			assert.Equal(t, 2024, result.Year())
-			assert.Equal(t, time.January, result.Month())
-			assert.Equal(t, 15, result.Day())
+			wantEqual(t, 2024, result.Year())
+			wantEqual(t, time.January, result.Month())
+			wantEqual(t, 15, result.Day())
 		}
 	})
 
@@ -512,48 +559,48 @@ func TestParse_Time(t *testing.T) {
 		if err != nil {
 			t.Logf("Time slice parsing failed (might need format adjustment): %v", err)
 		} else {
-			assert.Len(t, result, 2)
+			wantLen(t, result, 2)
 		}
 	})
 
 	t.Run("empty strings become zero values", func(t *testing.T) {
 		slice, err := Parse[[]time.Time]([]string{time.Now().Format(globals.DateTimeLocalMilli), ""})
-		require.NoError(t, err)
-		require.Len(t, slice, 2)
-		assert.True(t, slice[1].IsZero())
+		wantNoError(t, err)
+		wantLen(t, slice, 2)
+		wantEqual(t, true, slice[1].IsZero())
 		scalar, err := Parse[time.Time]([]string{""})
-		require.NoError(t, err)
-		assert.True(t, scalar.IsZero())
+		wantNoError(t, err)
+		wantEqual(t, true, scalar.IsZero())
 
 		nullable, err := Parse[*time.Time]([]string{""})
-		require.NoError(t, err)
-		assert.Nil(t, nullable)
+		wantNoError(t, err)
+		wantNil(t, nullable)
 	})
 }
 
 func TestParseOne(t *testing.T) {
 	t.Run("int", func(t *testing.T) {
 		result, err := ParseOne[int]("42")
-		require.NoError(t, err)
-		assert.Equal(t, 42, result)
+		wantNoError(t, err)
+		wantEqual(t, 42, result)
 	})
 
 	t.Run("string", func(t *testing.T) {
 		result, err := ParseOne[string]("hello")
-		require.NoError(t, err)
-		assert.Equal(t, "hello", result)
+		wantNoError(t, err)
+		wantEqual(t, "hello", result)
 	})
 
 	t.Run("bool", func(t *testing.T) {
 		result, err := ParseOne[bool]("true")
-		require.NoError(t, err)
-		assert.True(t, result)
+		wantNoError(t, err)
+		wantEqual(t, true, result)
 	})
 
 	t.Run("float64", func(t *testing.T) {
 		result, err := ParseOne[float64]("3.14")
-		require.NoError(t, err)
-		assert.InDelta(t, 3.14, result, 0.00001)
+		wantNoError(t, err)
+		wantClose(t, 3.14, result)
 	})
 }
 
@@ -562,65 +609,65 @@ func TestRoundTrip(t *testing.T) {
 		original := 42
 		str := ToString(original)
 		parsed, err := ParseOne[int](str)
-		require.NoError(t, err)
-		assert.Equal(t, original, parsed)
+		wantNoError(t, err)
+		wantEqual(t, original, parsed)
 	})
 
 	t.Run("string round trip", func(t *testing.T) {
 		original := "hello world"
 		str := ToString(original)
 		parsed, err := ParseOne[string](str)
-		require.NoError(t, err)
-		assert.Equal(t, original, parsed)
+		wantNoError(t, err)
+		wantEqual(t, original, parsed)
 	})
 
 	t.Run("bool round trip", func(t *testing.T) {
 		original := true
 		str := ToString(original)
 		parsed, err := ParseOne[bool](str)
-		require.NoError(t, err)
-		assert.Equal(t, original, parsed)
+		wantNoError(t, err)
+		wantEqual(t, original, parsed)
 	})
 
 	t.Run("int slice round trip", func(t *testing.T) {
 		original := []int{1, 2, 3, 4, 5}
 		strs := ToStringArr(original)
 		parsed, err := Parse[[]int](strs)
-		require.NoError(t, err)
-		assert.Equal(t, original, parsed)
+		wantNoError(t, err)
+		wantEqual(t, original, parsed)
 	})
 
 	t.Run("string slice round trip", func(t *testing.T) {
 		original := []string{"a", "b", "c"}
 		strs := ToStringArr(original)
 		parsed, err := Parse[[]string](strs)
-		require.NoError(t, err)
-		assert.Equal(t, original, parsed)
+		wantNoError(t, err)
+		wantEqual(t, original, parsed)
 	})
 }
 
 func TestEdgeCases(t *testing.T) {
 	t.Run("zero values", func(t *testing.T) {
-		assert.Equal(t, []string{"0"}, ToStringArr(0))
-		assert.Equal(t, []string{"0"}, ToStringArr(int64(0)))
-		assert.Equal(t, []string{"0"}, ToStringArr(uint(0)))
-		assert.Equal(t, []string{"0"}, ToStringArr(float64(0)))
-		assert.Equal(t, []string{"false"}, ToStringArr(false))
+		wantEqual(t, []string{"0"}, ToStringArr(0))
+		wantEqual(t, []string{"0"}, ToStringArr(int64(0)))
+		wantEqual(t, []string{"0"}, ToStringArr(uint(0)))
+		wantEqual(t, []string{"0"}, ToStringArr(float64(0)))
+		wantEqual(t, []string{"false"}, ToStringArr(false))
 	})
 
 	t.Run("negative numbers", func(t *testing.T) {
-		assert.Equal(t, []string{"-42"}, ToStringArr(-42))
-		assert.Equal(t, []string{"-3.14"}, ToStringArr(-3.14))
+		wantEqual(t, []string{"-42"}, ToStringArr(-42))
+		wantEqual(t, []string{"-3.14"}, ToStringArr(-3.14))
 	})
 
 	t.Run("large numbers", func(t *testing.T) {
 		result, err := Parse[int64]([]string{"9223372036854775807"})
-		require.NoError(t, err)
-		assert.Equal(t, int64(9223372036854775807), result)
+		wantNoError(t, err)
+		wantEqual(t, int64(9223372036854775807), result)
 	})
 
 	t.Run("parse errors in slice", func(t *testing.T) {
 		_, err := Parse[[]int]([]string{"1", "invalid", "3"})
-		require.Error(t, err)
+		wantError(t, err)
 	})
 }

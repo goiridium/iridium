@@ -13,8 +13,7 @@ import (
 	"strings"
 	"sync"
 	"unicode/utf8"
-
-	"github.com/google/uuid"
+	"uuid"
 )
 
 const UUID_DELIMITER = "_"

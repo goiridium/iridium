@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"regexp"
 	"time"
+	"uuid"
 
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/context/ctxnotification"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/network/routes"
-	"github.com/google/uuid"
 )
 
 const (
@@ -124,7 +124,7 @@ func (a *registeredNotificationAction[T]) Invocation(payload ...any) ActionInvoc
 		logger.Error("notification action %q: payload is %d bytes, over the 8 KiB limit; the action is left off the notification", a.GetName(), len(data))
 		return ActionInvocation{}
 	}
-	return ActionInvocation{ID: uuid.NewString(), Key: a.GetName(), Payload: data}
+	return ActionInvocation{ID: uuid.New().String(), Key: a.GetName(), Payload: data}
 }
 
 func decodeActionPayload[T any](data json.RawMessage) (T, error) {

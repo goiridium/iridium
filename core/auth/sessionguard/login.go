@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"uuid"
 
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/auth/guard"
@@ -20,7 +21,6 @@ import (
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/report"
-	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
 

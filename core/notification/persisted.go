@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"reflect"
 	"time"
+	"uuid"
 
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/network/sse"
-	"github.com/google/uuid"
 )
 
 const DefaultPersistedLimit = 50
@@ -197,7 +197,7 @@ func (c *persistedCentre[T]) newRecord(value *Notification, userID string) (T, e
 		var zero T
 		return zero, errors.New("persisted notification model factory returned nil")
 	}
-	record.SetNotificationID(uuid.NewString())
+	record.SetNotificationID(uuid.New().String())
 	record.SetNotificationUserID(userID)
 	record.SetNotificationTitle(value.TitleStr)
 	record.SetNotificationDescription(value.DescriptionStr)

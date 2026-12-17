@@ -2,13 +2,13 @@ package notification
 
 import (
 	stdctx "context"
+	"uuid"
 
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/view/utils"
-	"github.com/google/uuid"
 )
 
 // NotifySSE is the actual json serializable command
@@ -49,7 +49,7 @@ func GenerateNotifyCmdWithContext(ctx ctxbase.CustomContext, notification *Notif
 // own takes the recipient's. It renders in ctx's request, or in app when there
 // is no ctx.
 func generateNotifyCmd(app stdctx.Context, ctx ctxbase.CustomContext, recipient user.IUser, notification *Notification, recipientSessionID string) NotifySSE {
-	toastID := "toast-" + uuid.NewString()
+	toastID := "toast-" + uuid.New().String()
 	resolved := *notification
 	if ctx != nil {
 		resolved.ResolvedActionsArr = resolveActions(ctx, notification.ActionsArr, "", false, toastID, recipientSessionID)

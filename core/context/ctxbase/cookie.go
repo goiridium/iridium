@@ -3,12 +3,12 @@ package ctxbase
 import (
 	"net/http"
 	"strings"
+	"uuid"
 
 	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/auth/password"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
-	"github.com/google/uuid"
 	"github.com/gorilla/sessions"
 )
 
@@ -130,7 +130,7 @@ func (a *Context) GetFormBindingID() string {
 	if existing, ok := session.Values[ctxkeys.FormBindingID].(string); ok && existing != "" {
 		return existing
 	}
-	bindingID := uuid.NewString()
+	bindingID := uuid.New().String()
 	session.Values[ctxkeys.FormBindingID] = bindingID
 	maxAge := 0
 	if session.Options != nil {

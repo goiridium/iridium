@@ -2,8 +2,7 @@ package core
 
 import (
 	"testing"
-
-	"github.com/google/uuid"
+	"uuid"
 )
 
 func TestGetIDFieldNameReturnsEmptyForNonStructModel(t *testing.T) {

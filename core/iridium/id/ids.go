@@ -1,14 +1,12 @@
 package id
 
 import (
-	"math/rand"
-	"strconv"
 	"strings"
+	"uuid"
 
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/tools"
-	"github.com/google/uuid"
 )
 
 const idPrefix = "iridium-"
@@ -20,23 +18,10 @@ const shortTailLen = 8
 
 // GetRandCmpID Generates unique identifier required in particular scenarios for Iridium's components.
 //
-//	For example, it allows for sse events to target specific components with update requests, or to enable alpine's persist
-//	plugin, we need some way to identify different form components.
+//	For example, it allows for sse events to target specific components with update requests.
 //	This is rudimentary, but it gets the job done
 func GetRandCmpID() string {
-	// Use a random (v4) UUID rather than a time-based (v1) one: the result is
-	// truncated, and a v1 UUID's leading characters are the slowly-advancing
-	// timestamp, so rapidly-generated ids would collide once truncated. v4 is
-	// random throughout, so any prefix stays unique. Not for security — this
-	// only needs to disambiguate DOM elements.
-	uid, err := uuid.NewRandom()
-	var uuidStr string
-	if err != nil {
-		uuidStr = strconv.FormatUint(rand.Uint64(), 16)
-	} else {
-		uuidStr = strings.ReplaceAll(uid.String(), "-", "")
-	}
-	return idPrefix + uuidStr[0:min(len(uuidStr), shortTailLen)]
+	return idPrefix + shortRandTail()
 }
 
 // shortRandTail returns a short, lowercase, alphanumeric random string used to
@@ -44,13 +29,10 @@ func GetRandCmpID() string {
 // GetRandCmpID it is NOT cryptographically secure — it only needs to be unique
 // enough to keep sibling DOM ids from colliding.
 func shortRandTail() string {
-	uid, err := uuid.NewRandom()
-	if err != nil {
-		// Fall back to a math/rand value; randomness quality is irrelevant here.
-		return strconv.FormatUint(rand.Uint64(), 16)
-	}
-	s := strings.ReplaceAll(uid.String(), "-", "")
-	return s[0:min(len(s), shortTailLen)]
+	// Use a random (v4) UUID rather than a time-ordered (v7) one: the result is
+	// truncated, and a v7 UUID's leading characters are its timestamp, so ids
+	// generated close together would collide once truncated.
+	return strings.ReplaceAll(uuid.NewV4().String(), "-", "")[:shortTailLen]
 }
 
 // PrefixedCmpID builds a component id from a caller-supplied prefix plus a short
