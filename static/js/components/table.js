@@ -310,19 +310,7 @@ export default () => ({
 
         // The table root survives content morphs, so this catches completed
         // swaps even when Alpine renders the real tbody after htmx:after:swap.
-        this.addRootListener('htmx:after:settle', (event) => {
-            if (this.consumeManagedTableSettle(event.target)) {
-                this.$nextTick(() => {
-                    if (this.restoreInfiniteViewport()) this.finishBackgroundRefresh();
-                    this.finishInfiniteScrollToTop();
-                    this.finishInfiniteScrollToBottom();
-                    this.resumeQueuedBackgroundRefresh();
-                });
-                return;
-            }
-            this.syncRuntimeConfigFromDOM();
-            this.$nextTick(() => this.reconcileTable());
-        });
+        this.addRootListener('htmx:after:settle', event => this.handleTableAfterSettle(event));
         this.addWindowListener('iridium:field-broadcast', (e) => {
             const { name } = e.detail;
             if (!e.detail.global) return;
@@ -415,11 +403,16 @@ export default () => ({
         this.clearPendingRowSelection();
         this.clearPendingRowClick();
 
-        // A fast upward scroll can continue after the request starts. Capture
-        // the final pre-swap position so reaching the top is not undone.
-        if (this.pendingInfinitePreviousViewport && ctx?.target === this._managedTableSettleTarget) {
+        // The reader can scroll on while a live refresh or a page of earlier
+        // rows is on its way. Note their place again just before the swap, so
+        // the table doesn't go back to where it was when it sent the request.
+        if (
+            (this.pendingViewportRestore || this.pendingInfinitePreviousViewport) &&
+            this.isManagedTableTarget(ctx?.target)
+        ) {
             const viewport = this.captureInfiniteViewport({ preserveTop: true });
-            if (viewport) this.pendingInfinitePreviousViewport = viewport;
+            if (viewport && this.pendingViewportRestore) this.pendingViewportRestore = viewport;
+            if (viewport && this.pendingInfinitePreviousViewport) this.pendingInfinitePreviousViewport = viewport;
         }
 
         const rawGeneration = ctx?.response?.headers.get('X-Iridium-Table-Generation');
@@ -438,6 +431,24 @@ export default () => ({
         }
     },
 
+    handleTableAfterSettle(event) {
+        if (this.consumeManagedTableSettle(event.target)) {
+            // A live refresh puts the reader back in the task that swapped its
+            // rows. A tick later the browser could have painted them, or moved
+            // on with the reader's scrolling, which the restore would undo.
+            const restoredViewport = this.restoreInfiniteViewport();
+            this.$nextTick(() => {
+                if (restoredViewport) this.finishBackgroundRefresh();
+                this.finishInfiniteScrollToTop();
+                this.finishInfiniteScrollToBottom();
+                this.resumeQueuedBackgroundRefresh();
+            });
+            return;
+        }
+        this.syncRuntimeConfigFromDOM();
+        this.$nextTick(() => this.reconcileTable());
+    },
+
     handleTableResponseError(event) {
         if (!this.isTableReloadTrigger(event.detail?.ctx?.sourceElement || event.detail?.elt)) return;
         this.stopLoading();
@@ -446,15 +457,21 @@ export default () => ({
         this.finishBackgroundRefresh();
     },
 
-    consumeManagedTableSettle(target) {
+    // Whether the table's own request swaps this element. A refresh names it by
+    // a selector, an infinite page by the row it loads beside.
+    isManagedTableTarget(target) {
         const managedTarget = this._managedTableSettleTarget;
         if (!managedTarget) return false;
 
-        const matches = typeof managedTarget === 'string'
+        return typeof managedTarget === 'string'
             ? target?.matches?.(managedTarget) === true
             : target === managedTarget;
-        if (matches) this._managedTableSettleTarget = null;
-        return matches;
+    },
+
+    consumeManagedTableSettle(target) {
+        if (!this.isManagedTableTarget(target)) return false;
+        this._managedTableSettleTarget = null;
+        return true;
     },
 
     nextTableRequestGeneration() {
@@ -1269,12 +1286,16 @@ export default () => ({
         return true;
     },
 
+    // Setting a scroll position, even the one the table has, ends a smooth
+    // scroll such as the one back to the top, so the table only moves when
+    // the rows did. It moves by a distance: Safari, which scrolls apart from
+    // the page, then keeps what the reader scrolled meanwhile.
     restoreInfiniteViewportSnapshot(snapshot) {
         const wrapper = this.$refs.tableScrollWrapper;
         if (!wrapper) return;
-        wrapper.scrollLeft = snapshot.scrollLeft;
+        if (wrapper.scrollLeft !== snapshot.scrollLeft) wrapper.scrollLeft = snapshot.scrollLeft;
         if (snapshot.atTop) {
-            wrapper.scrollTop = 0;
+            if (wrapper.scrollTop !== 0) wrapper.scrollTop = 0;
             this.infiniteLastScrollTop = wrapper.scrollTop;
             return;
         }
@@ -1285,14 +1306,15 @@ export default () => ({
             const wrapperRect = wrapper.getBoundingClientRect();
             const header = wrapper.querySelector('thead');
             const visibleTop = Math.max(wrapperRect.top, header?.getBoundingClientRect().bottom || wrapperRect.top);
-            const currentOffset = anchor.getBoundingClientRect().top - visibleTop;
-            wrapper.scrollTop += currentOffset - snapshot.rowOffset;
+            const moved = anchor.getBoundingClientRect().top - visibleTop - snapshot.rowOffset;
+            if (Math.abs(moved) >= 0.5) wrapper.scrollBy(0, moved);
             this.infiniteLastScrollTop = wrapper.scrollTop;
             return;
         }
 
         const maxScrollTop = Math.max(0, wrapper.scrollHeight - wrapper.clientHeight);
-        wrapper.scrollTop = Math.min(snapshot.scrollTop, maxScrollTop);
+        const scrollTop = Math.min(snapshot.scrollTop, maxScrollTop);
+        if (wrapper.scrollTop !== scrollTop) wrapper.scrollTop = scrollTop;
         this.infiniteLastScrollTop = wrapper.scrollTop;
     },
 

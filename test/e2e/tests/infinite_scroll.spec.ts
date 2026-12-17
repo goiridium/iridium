@@ -478,3 +478,126 @@ test.describe('Infinite scroll - sort + scroll', () => {
     }
   });
 });
+
+// -----------------------------------------------------------------------
+// Live refresh - scrolling while its rows are on their way
+// -----------------------------------------------------------------------
+
+/**
+ * The table noted the reader's place when it asked for a live refresh and went
+ * back to it once the rows had arrived, which undid whatever they had scrolled
+ * in between, and stopped a smooth scroll such as the one back to the top.
+ */
+test.describe('Infinite scroll - live refresh', () => {
+  const rows = (page: Page) => page.locator('tbody tr[data-row-id]');
+  const scrollArea = (page: Page) => page.locator('.ir-table-scroll-wrapper');
+  const isLiveRefresh = (url: string) => new URL(url).searchParams.get('live_refresh') === 'true';
+
+  // How far the rows can still be scrolled, up and down.
+  const roomLeft = (page: Page) => scrollArea(page).evaluate(area => ({
+    above: Math.round(area.scrollTop),
+    below: Math.round(area.scrollHeight - area.clientHeight - area.scrollTop),
+  }));
+
+  // Opens the table, listening for live updates, once it shows `count` rows.
+  async function openLiveTable(page: Page, query: string, count: number) {
+    await page.goto(`${INFINITE_URL}?${query}`);
+    await expect(rows(page)).toHaveCount(count);
+    await expect(scrollArea(page)).toHaveAttribute('style', /height:/);
+    await page.waitForFunction(() => {
+      const root = document.querySelector('[x-data="global_sse"]');
+      return root !== null && (window as any).Alpine?.$data?.(root)?.connected === true;
+    });
+  }
+
+  // Moves Auckland to a region, as another user's edit would. The table hears
+  // of it and asks for its rows, which reach it when the returned function is
+  // called.
+  async function holdLiveUpdate(page: Page, region: string) {
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    await page.route(url => isLiveRefresh(url.href), async route => {
+      const response = await route.fetch();
+      await held;
+      await route.fulfill({ response });
+    });
+    const feid = await page.locator('[data-table-config]').first()
+      .evaluate(el => JSON.parse(el.getAttribute('data-table-config') || '{}').feid as string);
+    const asked = page.waitForRequest(request => isLiveRefresh(request.url()));
+    const moved = await page.request.post(`/e2e/city-region?id=1&region=${region}&feid=${encodeURIComponent(feid)}`);
+    expect(moved.status()).toBe(204);
+    await asked;
+    return release;
+  }
+
+  // Opens Kamloops' five cities in a table that shows two of them.
+  const openKamloops = (page: Page) => openLiveTable(page, 'per_page=2&filter[Region]=Kamloops', 5);
+
+  // Moves Auckland to Kamloops, and the reader scrolls before the rows arrive,
+  // with Auckland first.
+  async function scrollDuringLiveUpdate(page: Page, distance: number) {
+    const release = await holdLiveUpdate(page, 'Kamloops');
+
+    await scrollArea(page).hover();
+    await page.mouse.wheel(0, distance);
+    await expect.poll(async () => (await roomLeft(page))[distance > 0 ? 'below' : 'above']).toBeLessThanOrEqual(1);
+    const last = await rows(page).last().boundingBox();
+
+    release();
+    await expect(rows(page)).toHaveCount(6);
+    await expect(rows(page).first()).toContainText('Auckland');
+    // Waits a tick, so a restore that comes after the swap is seen too.
+    await page.evaluate(() => new Promise<void>(resolve => (window as any).Alpine.nextTick(resolve)));
+    return { last: last! };
+  }
+
+  test('a reader who scrolls down while a live update is on its way keeps their place', async ({ page }) => {
+    await openKamloops(page);
+
+    const { last } = await scrollDuringLiveUpdate(page, 1000);
+
+    await expect(rows(page).last()).toContainText('Zurich');
+    expect(Math.abs((await rows(page).last().boundingBox())!.y - last.y), 'the last row moved').toBeLessThan(2);
+  });
+
+  test('a reader who scrolls to the top while a live update is on its way stays there', async ({ page }) => {
+    await openKamloops(page);
+    await scrollArea(page).evaluate(area => { area.scrollTop = area.scrollHeight; });
+    await expect(rows(page).last()).toBeInViewport({ ratio: 1 });
+
+    await scrollDuringLiveUpdate(page, -1000);
+
+    expect((await roomLeft(page)).above, 'the table moved away from the top').toBe(0);
+    await expect(rows(page).first()).toBeInViewport({ ratio: 1 });
+  });
+
+  test('back to top reaches the top when a live update lands on the way up', async ({ page }) => {
+    await openLiveTable(page, 'per_page=2', 15);
+    await scrollArea(page).evaluate(area => { area.scrollTop = area.scrollHeight; });
+    const backToTop = page.getByRole('button', { name: 'Back to top of table' });
+    await expect(backToTop).toBeVisible();
+    // Auckland stays in Edmonton, so the same rows come back.
+    const release = await holdLiveUpdate(page, 'Edmonton');
+
+    // The rows arrive once the table has set off for the top.
+    await page.exposeFunction('releaseLiveUpdate', release);
+    await scrollArea(page).evaluate(area => {
+      const from = area.scrollTop;
+      area.addEventListener('scroll', function setOff() {
+        if (area.scrollTop >= from) return;
+        area.removeEventListener('scroll', setOff);
+        (window as any).releaseLiveUpdate();
+      });
+      document.addEventListener('htmx:after:settle', () => {
+        (window as any).swappedAt ??= area.scrollTop;
+      });
+    });
+    await backToTop.click();
+
+    await page.waitForFunction(() => (window as any).swappedAt !== undefined);
+    const swappedAt = await page.evaluate(() => (window as any).swappedAt as number);
+    expect(swappedAt, 'the rows arrived after the table had reached the top').toBeGreaterThan(0);
+    await expect.poll(async () => (await roomLeft(page)).above, { message: 'the table stopped short of the top' }).toBe(0);
+    await expect(rows(page)).toHaveCount(15);
+  });
+});

@@ -533,6 +533,143 @@ test('backward infinite loading preserves a fast scroll that reaches the top bef
     }
 });
 
+// A scroll area of 40px rows below a 40px header. Its rows are where a browser
+// would draw them at the current scroll position, and it counts the times the
+// position is set.
+function scrollArea(rowIds, scrollTop) {
+    let top = scrollTop;
+    const wrapper = {
+        rowIds,
+        writes: 0,
+        get scrollTop() { return top; },
+        set scrollTop(value) { wrapper.writes++; top = value; },
+        scrollBy(_left, distance) { wrapper.writes++; top += distance; },
+        scrollLeft: 0,
+        getBoundingClientRect: () => ({ top: 0, bottom: 240 }),
+        querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 40 }) }),
+        querySelectorAll: () => wrapper.rowIds.map((rowId, index) => {
+            const rowTop = 40 + index * 40 - top;
+            return { dataset: { rowId }, getBoundingClientRect: () => ({ top: rowTop, bottom: rowTop + 40 }) };
+        }),
+    };
+    return wrapper;
+}
+
+// A live infinite table of 20 rows, scrolled to 200px and set up by init() as
+// on a page. Calls back once the table has asked for a live refresh, with the
+// table, its scroll area, and:
+//   beforeSwap(target): the event htmx sends just before it swaps target;
+//   swap(rowIds): the response's swap of the table body, as htmx makes it;
+//   tick(): runs what the table left for its next tick.
+function duringLiveRefresh(callback) {
+    const previousHtmx = globalThis.htmx;
+    const previousWindow = globalThis.window;
+    globalThis.htmx = { ajax: () => new Promise(() => {}) };
+    globalThis.window = {
+        location: { pathname: '/events', search: '' },
+        history: { replaceState() {} },
+        addEventListener() {},
+        removeEventListener() {},
+    };
+    try {
+        const listeners = {};
+        const table = createTable();
+        table.$el = {
+            dataset: { tableConfig: JSON.stringify({ feid: 'events', basePath: '/events', infinite: true, live: true }) },
+            addEventListener(name, handler) { listeners[name] = handler; },
+            querySelectorAll: () => [],
+        };
+        const wrapper = scrollArea(Array.from({ length: 20 }, (_, index) => `${index + 1}`), 200);
+        table.$refs = { tableScrollWrapper: wrapper };
+        table.$watch = () => {};
+        table.$nextTick = () => {};
+        table.infiniteTableHeight = 240;
+        table.freezeLiveColumnLayout = () => {};
+        table.init();
+
+        table.$nextTick = run => run();
+        table.handleLiveSync();
+        let ticks = [];
+        table.$nextTick = run => { ticks.push(run); };
+
+        const tableBody = { matches: selector => selector === '#table-body-events' };
+        const beforeSwap = target => listeners['htmx:before:swap']({ detail: { ctx: { target } }, preventDefault() {} });
+        const swap = rowIds => {
+            beforeSwap(tableBody);
+            wrapper.rowIds = rowIds;
+            listeners['htmx:after:settle']({ target: tableBody });
+        };
+        const tick = () => {
+            const due = ticks;
+            ticks = [];
+            due.forEach(run => run());
+        };
+        callback({ table, wrapper, beforeSwap, swap, tick });
+    } finally {
+        globalThis.htmx = previousHtmx;
+        globalThis.window = previousWindow;
+    }
+}
+
+test('a live refresh keeps the place the reader scrolled to while it was on its way', () => {
+    for (const scrolledTo of [530, 90]) {
+        duringLiveRefresh(({ wrapper, swap, tick }) => {
+            wrapper.scrollTop = scrolledTo;
+            // The refresh brings a row above the ones in view.
+            swap(['new', ...wrapper.rowIds]);
+            tick();
+
+            assert.equal(wrapper.scrollTop, scrolledTo + 40);
+        });
+    }
+});
+
+// A tick later, the browser could have painted the rows out of place, or
+// moved on with the reader's scrolling, which the restore would then undo.
+test('a live refresh puts the reader back in the task that swaps its rows', () => {
+    duringLiveRefresh(({ wrapper, swap }) => {
+        wrapper.scrollTop = 530;
+        swap(['new', ...wrapper.rowIds]);
+
+        assert.equal(wrapper.scrollTop, 570);
+    });
+});
+
+test('a reader who reaches the top while a live refresh is on its way stays there', () => {
+    duringLiveRefresh(({ wrapper, swap, tick }) => {
+        wrapper.scrollTop = 0;
+        swap(['new', ...wrapper.rowIds]);
+        tick();
+
+        assert.equal(wrapper.scrollTop, 0);
+    });
+});
+
+// Setting the position, even to the one it has, ends a smooth scroll the
+// reader started, such as the one back to the top.
+test('a live refresh that moves no rows leaves the scroll position alone', () => {
+    duringLiveRefresh(({ wrapper, swap, tick }) => {
+        wrapper.scrollTop = 530;
+        wrapper.writes = 0;
+        swap([...wrapper.rowIds]);
+        tick();
+
+        assert.equal(wrapper.writes, 0);
+        assert.equal(wrapper.scrollTop, 530);
+    });
+});
+
+test('only the swap of the live refresh itself notes the place again', () => {
+    duringLiveRefresh(({ table, wrapper, beforeSwap }) => {
+        const noted = table.pendingViewportRestore;
+        wrapper.scrollTop = 530;
+        // An inline edit swaps one of the cells.
+        beforeSwap({ matches: () => false });
+
+        assert.equal(table.pendingViewportRestore, noted);
+    });
+});
+
 test('forward prefetch stays idle while the user is scrolling towards retained rows', () => {
     const previousHtmx = globalThis.htmx;
     const previousObserver = globalThis.IntersectionObserver;
@@ -1223,6 +1360,7 @@ test('viewport restoration keeps the same row at the same visual offset', () => 
         scrollLeft: 0,
         scrollHeight: 1200,
         clientHeight: 400,
+        scrollBy(_left, distance) { this.scrollTop += distance; },
         getBoundingClientRect: () => ({ top: 100, bottom: 500 }),
         querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 140 }) }),
         querySelectorAll: () => [newAnchor],
