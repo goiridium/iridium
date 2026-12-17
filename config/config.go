@@ -263,8 +263,14 @@ type IridiumConfig struct {
 	// attributes (setAttribute, appendChild, insertBefore, createElement, ...),
 	// reaching a document, and assigning to a DOM object's property
 	// ($el.textContent = ...); assigning to your data (x-model="filters.name")
-	// works. Move such logic into an Alpine.data component in a registered
-	// script.
+	// works. Iridium adds the page's nonce and an htmx event's request
+	// ($event.detail.ctx) to what it refuses. Move such logic into an
+	// Alpine.data component in a registered script.
+	//
+	// An element may use htmx only if the server gave it the nonce
+	// (csp.HTMXNonceAttrs), and htmx runs script (js: values, hx-on, trigger
+	// filters) only as the server wrote it in such an element's attributes.
+	// Alpine may bind the others (:hx-post, or JSON in :hx-vals).
 	// See: https://four.htmx.org/docs and https://alpinejs.dev/advanced/csp
 	CSPMode bool
 

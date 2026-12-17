@@ -755,8 +755,10 @@ app.Broker().RecordChanged("order", orderID)     // warn open forms editing that
 - [Assets](https://docs.goiridium.dev/v1/docs/customization/assets) covers CSS, JS, themes, favicons and Tailwind
   for your own views; [Security](https://docs.goiridium.dev/v1/docs/security) covers CSP mode.
 - Custom templ components run under Alpine's CSP build when `CSPMode` is on: no template literals, globals, DOM calls
-  such as `setAttribute` or `appendChild`, or assignments to `$el` in Alpine expressions; put that in an
-  `Alpine.data` component. Keep the same `x-data` on an element in every render, since htmx morphs live updates.
+  such as `setAttribute` or `appendChild`, assignments to `$el`, or an htmx event's `$event.detail.ctx` in Alpine
+  expressions; put that in an `Alpine.data` component. htmx runs script (`js:` values, `hx-on`, trigger filters) only
+  as the server wrote it, so don't bind it with Alpine; bound URLs and JSON work. Keep the same `x-data` on an element
+  in every render, since htmx morphs live updates.
 - A registered script (`asset.JS`), be it plain, `Module()` or `Defer()`, runs before Alpine starts: add components
   in it on `alpine:init`. The panel is hidden until then, so a script that measures or draws in the page does it on
   `DOMContentLoaded`.

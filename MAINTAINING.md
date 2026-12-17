@@ -116,6 +116,12 @@ These were each a real bug at some point.
 - **CSP mode** means nonces, no inline handlers and Alpine's CSP build:
   - no template literals or globals such as `Object` in view expressions;
   - logic goes in component methods.
+  - an element's use of htmx, and the script htmx runs, are decided by the markup the server sent
+    (`static/js/utils/nonce_guard.js`). No Alpine expression may write or read the nonce
+    (`static/js/utils/alpine_csp.js`), and a component gives it only to markup it has cut down to attributes it
+    allows (`static/js/utils/safe_html.js`);
+  - on an update of Alpine or htmx, check both files against what they wrap: Alpine's list of refused names, and the
+    function bodies htmx builds from its attributes.
 - **htmx 4 and Alpine:**
   - after a request's source element is detached, htmx sends its events to `document`; listen through
     `static/js/utils/htmx_events.js`;
