@@ -864,12 +864,17 @@ test('automatic infinite table height schedules only one initial measurement', a
     assert.equal(measurements, 1);
 });
 
-function infiniteWrapper({ visible = true, headerHeight = 40, rowHeight = 30, rowCount = 15 } = {}) {
+function infiniteWrapper({ visible = true, headerHeight = 40, rowHeight = 30, rowCount = 15, rowHeights = null, emptyRowHeight = 0, scrollbarHeight = 0 } = {}) {
     const rect = height => ({ getBoundingClientRect: () => ({ height: visible ? height : 0 }) });
-    const rows = Array.from({ length: rowCount }, () => rect(rowHeight));
+    const rows = (rowHeights ?? Array(rowCount).fill(rowHeight)).map(rect);
     return {
+        offsetHeight: 500,
+        clientHeight: 500 - scrollbarHeight,
         getClientRects: () => (visible ? [{}] : []),
-        querySelector: selector => (selector === 'thead' ? rect(headerHeight) : null),
+        querySelector: selector => {
+            if (selector === 'thead') return rect(headerHeight);
+            return selector === '.ir-table-empty-row' && emptyRowHeight ? rect(emptyRowHeight) : null;
+        },
         querySelectorAll: () => rows,
     };
 }
@@ -887,6 +892,51 @@ test('automatic infinite table height is measured before the browser paints', as
 
     assert.equal(table.infiniteTableHeight, 40 + 30 * 10 + 2);
     assert.equal(table.infiniteTableHeightMeasurementPending, false);
+});
+
+test('automatic infinite table height fits rows of different heights', async () => {
+    // Only some rows have a button, which makes them taller; the first has none.
+    const heightFor = async rowHeights => {
+        const table = createTable();
+        table.isInfinite = true;
+        table.perPage = 10;
+        table.$refs = { tableScrollWrapper: infiniteWrapper({ rowHeights }) };
+        table.updateInfiniteTableHeight();
+        await Promise.resolve();
+        return table.infiniteTableHeight;
+    };
+
+    assert.equal(await heightFor([37, 37, 53, 37, 52.5]), Math.ceil(40 + 216.5 + 2));
+    // Only the first ten rows are shown; the rest wait below the edge.
+    assert.equal(await heightFor([37, 53, 37, 53, 37, 53, 37, 53, 37, 53, 200, 200]), 40 + 450 + 2);
+});
+
+test('automatic infinite table height leaves room for a horizontal scrollbar', async () => {
+    const heightFor = async options => {
+        const table = createTable();
+        table.isInfinite = true;
+        table.perPage = 10;
+        table.$refs = { tableScrollWrapper: infiniteWrapper({ ...options, scrollbarHeight: 11 }) };
+        table.updateInfiniteTableHeight();
+        await Promise.resolve();
+        return table.infiniteTableHeight;
+    };
+
+    assert.equal(await heightFor({ rowCount: 5 }), 40 + 30 * 5 + 11 + 2);
+    assert.equal(await heightFor({ rowCount: 0, emptyRowHeight: 116 }), 40 + 116 + 11);
+});
+
+test('an infinite table that never lays out gets an estimated height', async () => {
+    const table = createTable();
+    table.isInfinite = true;
+    table.perPage = 10;
+    table.$refs = { tableScrollWrapper: infiniteWrapper({ visible: false, rowCount: 5 }) };
+    table.$nextTick = callback => callback();
+
+    table.updateInfiniteTableHeight();
+    await Promise.resolve();
+
+    assert.equal(table.infiniteTableHeight, 40 + 44 * 5 + 2);
 });
 
 test('a hidden infinite table waits one tick for layout before measuring', async () => {

@@ -523,14 +523,16 @@ templ (c *Table) TableContent() {
 				if c.HasInfiniteScrollingBottomBar {
 					@c.InfiniteScrollingBottomBar(false)
 				} else {
-					<button
-						type="button"
-						class="ir-table-infinite-resize-handle"
-						@pointerdown.prevent="startInfiniteTableResize($event)"
-						aria-label={ i18n.T(ctx, "ui.table.resize") }
-					>
-						@icons.GripVertical.Size("sm").Component()
-					</button>
+					<div class="ir-table-infinite-resize-strip">
+						<button
+							type="button"
+							class="ir-table-infinite-resize-handle"
+							@pointerdown.prevent="startInfiniteTableResize($event)"
+							aria-label={ i18n.T(ctx, "ui.table.resize") }
+						>
+							@icons.GripHorizontal.Size("sm").Component()
+						</button>
+					</div>
 				}
 			}
 			@c.BelowContent()

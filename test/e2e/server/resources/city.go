@@ -147,6 +147,8 @@ func NewCityResource(db *gorm.DB) resource.IResource[City] {
 			newInfiniteListPage(source),
 			newInfiniteActionsPage(source),
 			newPagedActionsPage(source),
+			newInfiniteRowsPage(source),
+			newInfiniteRowsBarPage(source),
 			newClearablePage(source),
 			newLayoutPage(source),
 			newQuietFormPage(source),

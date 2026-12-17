@@ -2287,17 +2287,22 @@ export default () => ({
         const rows = Array.from(wrapper.querySelectorAll('tbody tr[data-row-id]'));
         const emptyRow = wrapper.querySelector('.ir-table-empty-row');
         const headerHeight = header?.getBoundingClientRect().height || 40;
+        // A table wider than its wrapper scrolls sideways, and the scrollbar
+        // can take its height from the rows.
+        const scrollbarHeight = wrapper.offsetHeight - wrapper.clientHeight;
 
         if (emptyRow && rows.length === 0) {
-            this.infiniteTableHeight = Math.ceil(headerHeight + emptyRow.getBoundingClientRect().height);
+            this.infiniteTableHeight = Math.ceil(headerHeight + emptyRow.getBoundingClientRect().height + scrollbarHeight);
             return;
         }
 
-        const firstRowHeight = rows[0]?.getBoundingClientRect().height || 44;
         // Size from one page; the server renders extra pages below it so
-        // the next-page trigger starts outside the prefetch range.
-        const visibleRows = Math.max(1, Math.min(rows.length || 1, this.perPage || 1, this.infiniteTableMaxInitialRows));
-        const nextHeight = headerHeight + (firstRowHeight * visibleRows) + 2;
+        // the next-page trigger starts outside the prefetch range. Each row
+        // is measured: they differ in height when only some have a button.
+        const shownRows = rows.slice(0, Math.max(1, Math.min(this.perPage || 1, this.infiniteTableMaxInitialRows)));
+        const rowsHeight = shownRows.reduce((total, row) => total + row.getBoundingClientRect().height, 0)
+            || shownRows.length * 44;
+        const nextHeight = headerHeight + rowsHeight + scrollbarHeight + 2;
 
         this.infiniteTableHeight = Math.ceil(Math.max(96, nextHeight));
     },

@@ -4548,25 +4548,54 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-table-content-wrapper {
     @apply flex flex-col flex-1 min-h-0 relative;
+    --ir-table-resize-strip-height: 0px;
   }
 
   .ir-table-loading-overlay {
     @apply pointer-events-none absolute inset-0 z-20 flex items-center justify-center gap-2 bg-background/80 text-sm text-muted-foreground backdrop-blur-sm;
   }
 
+  /* An infinite table is resized by a strip of its own below the rows, where
+     it can't cover the last row's actions. What floats over the rows is raised
+     by the strip's height, to stay as far above the last row's edge. */
+  .ir-table-content-wrapper:has(> .ir-table-infinite-resize-strip) {
+    --ir-table-resize-strip-height: 1rem;
+  }
+
+  .ir-table-infinite-resize-strip {
+    @apply flex shrink-0 justify-center border-t;
+    height: var(--ir-table-resize-strip-height);
+  }
+
   .ir-table-infinite-resize-handle {
-    @apply absolute bottom-1 right-1 z-10 size-6 cursor-ns-resize rounded-md border border-border bg-background/90 text-muted-foreground shadow-sm flex items-center justify-center;
-    @apply hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+    @apply flex h-full w-full cursor-ns-resize items-center justify-center text-muted-foreground transition-colors hover:text-foreground;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring;
+    border-end-start-radius: var(--ir-table-inner-radius);
+    border-end-end-radius: var(--ir-table-inner-radius);
     touch-action: none;
   }
 
+  /* A finger needs a handle 24px tall, within the strip's border, but not one
+     as wide as the screen: a swipe that starts beside it scrolls the page. */
+  @media (any-pointer: coarse) {
+    .ir-table-content-wrapper:has(> .ir-table-infinite-resize-strip) {
+      --ir-table-resize-strip-height: calc(1.5rem + 1px);
+    }
+
+    .ir-table-infinite-resize-handle {
+      @apply w-16;
+    }
+  }
+
   .ir-table-infinite-loading {
-    @apply pointer-events-none absolute bottom-3 left-1/2 z-20 -translate-x-1/2 flex items-center gap-2 rounded-full border border-border bg-background/95 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-md backdrop-blur-sm;
+    @apply pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 flex items-center gap-2 rounded-full border border-border bg-background/95 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-md backdrop-blur-sm;
+    bottom: calc(0.75rem + var(--ir-table-resize-strip-height));
   }
 
   .ir-table-infinite-scroll-top {
-    @apply absolute bottom-10 right-3 z-20 size-8 rounded-full border border-border bg-background/85 text-muted-foreground shadow-md backdrop-blur-sm flex items-center justify-center;
+    @apply absolute right-3 z-20 size-8 rounded-full border border-border bg-background/85 text-muted-foreground shadow-md backdrop-blur-sm flex items-center justify-center;
     @apply opacity-80 hover:opacity-100 hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+    bottom: calc(2.5rem + var(--ir-table-resize-strip-height));
   }
 
   .ir-table-infinite-footer-resize-handle {
