@@ -118,8 +118,8 @@ These were each a real bug at some point.
   - logic goes in component methods.
   - an element's use of htmx, and the script htmx runs, are decided by the markup the server sent
     (`static/js/utils/nonce_guard.js`). No Alpine expression may write or read the nonce
-    (`static/js/utils/alpine_csp.js`), and a component gives it only to markup it has cut down to attributes it
-    allows (`static/js/utils/safe_html.js`);
+    (`static/js/utils/alpine_csp.js`), and a component gives it only to a toast's elements that carry the nonce the
+    server rendered the toast with (`static/js/utils/toast_markup.js`);
   - on an update of Alpine or htmx, check both files against what they wrap: Alpine's list of refused names, and the
     function bodies htmx builds from its attributes.
 - **htmx 4 and Alpine:**

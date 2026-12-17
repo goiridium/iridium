@@ -23,7 +23,6 @@ const bundled = [
     { name: 'Floating UI', pkg: '@floating-ui/dom', url: 'https://floating-ui.com', also: ['@floating-ui/core', '@floating-ui/utils'] },
     { name: 'Chart.js', pkg: 'chart.js', url: 'https://www.chartjs.org' },
     { name: '@kurkle/color', pkg: '@kurkle/color', url: 'https://github.com/kurkle/color' },
-    { name: 'DOMPurify (used under Apache-2.0)', pkg: 'dompurify', url: 'https://github.com/cure53/DOMPurify' },
     { name: 'FilePond and its file size and type plugins', pkg: 'filepond', url: 'https://pqina.nl/filepond/', also: ['filepond-plugin-file-validate-size', 'filepond-plugin-file-validate-type'] },
     { name: 'flatpickr (also its stylesheet, in static/flatpickr.css)', pkg: 'flatpickr', url: 'https://flatpickr.js.org' },
 ];

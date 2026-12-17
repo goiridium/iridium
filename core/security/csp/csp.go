@@ -2,13 +2,25 @@ package csp
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 )
+
+// NewNonce returns a random nonce, for a page or for markup sent to one.
+func NewNonce() (string, error) {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		return "", fmt.Errorf("could not generate random nonce: %w", err)
+	}
+	return base64.RawURLEncoding.EncodeToString(b), nil
+}
 
 func Nonce(ctx context.Context) string {
 	val, ok := ctx.Value(ctxkeys.NonceKey).(string)

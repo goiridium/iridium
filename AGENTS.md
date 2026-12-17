@@ -703,6 +703,10 @@ keeps them, give the app a store with `PersistedNotifications(...)` and call `Pe
 request's context, or `app.Context(ctx)` in a job, so the recipients' open pages show it. A user model implementing
 `user.NotificationPositionProvider` chooses where that user's toasts appear.
 
+Override `views.Notification` for a toast with markup of your own; Alpine and htmx work in it as in any view. From the
+browser, dispatch a `notify` event with a `message` and `description`: its `html` is ignored, since only the server
+may send markup.
+
 ### Live updates from background code
 
 When data changes outside a request (a worker, a device, a file watcher), tell the pages that show it:

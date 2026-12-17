@@ -147,7 +147,7 @@ export function createNonceGuard({ documentRef = globalThis.document, approval =
                 );
             },
             // Elements a script in the page gave the nonce, such as a toast's
-            // buttons (safe_html.js). The rest of root was taken before.
+            // buttons (toast_markup.js). The rest of root was taken before.
             htmx_before_process(root) {
                 if (pageNonce) forEachMatch(root, selectorFor(NONCES, pageNonce), takeNonce);
             },

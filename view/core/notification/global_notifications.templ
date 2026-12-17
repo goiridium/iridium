@@ -99,7 +99,7 @@ templ NotificationCentre() {
                    </div>
                 </template>
                 <template x-if="toast.html">
-                   <div x-safe-html="toast.html"></div>
+                   <div x-toast-html="toast.html"></div>
                 </template>
                 <template x-if="!!toast.dismissable">
                     <button

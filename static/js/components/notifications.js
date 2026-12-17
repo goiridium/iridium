@@ -2,6 +2,7 @@ import { t } from '../utils/i18n.js';
 import { motionDuration, motionIsDisabled } from '../utils/motion.js';
 import { sendsToSignIn } from '../utils/request_errors.js';
 import { readStorage, writeStorage } from '../utils/storage.js';
+import { isToastMarkup, markupOf, toastMarkup } from '../utils/toast_markup.js';
 import { isHtmxNavigationRequest } from './form.js';
 
 const COLLAPSED_PREVIEW_COUNT = 3;
@@ -161,8 +162,8 @@ export default () => {
     carryOver() {
         if (!this.redirecting) return;
         const now = Date.now();
-        const isCarried = toast => Boolean(toast.html) && !toast.isRemoving && now - toast.shownAt < HARDLY_SEEN;
-        const toasts = this.toasts.filter(isCarried);
+        const isCarried = toast => isToastMarkup(toast.html) && !toast.isRemoving && now - toast.shownAt < HARDLY_SEEN;
+        const toasts = this.toasts.filter(isCarried).map(toast => ({ ...toast, html: markupOf(toast.html) }));
         if (!toasts.length || !writeStorage(CARRIED_KEY, JSON.stringify({ now, toasts }), tabStorage())) return;
         // Back may bring this page back as it was left.
         this.toasts = this.toasts.filter(toast => !isCarried(toast));
@@ -173,7 +174,7 @@ export default () => {
         writeStorage(CARRIED_KEY, '', tabStorage());
         const { now, toasts } = JSON.parse(stored);
         if (Date.now() - now > CARRIED_FOR) return;
-        toasts.reverse().forEach(toast => this.show(toast));
+        toasts.reverse().forEach(toast => this.show({ ...toast, html: toastMarkup(toast.html.html, toast.html.nonce) }));
     },
 
     get positionClass() {
@@ -265,10 +266,17 @@ export default () => {
         const newPosition = detail.position || this.defaultPosition;
         this.position = newPosition;
 
+        // Any script can send this event, and HTML from one isn't known to be
+        // escaped.
+        const hasMarkup = isToastMarkup(detail.html);
+        if (detail.html && !hasMarkup) {
+            console.warn('Iridium: ignored the html of a toast that did not come from the server. Send the notification from Go, or use message and description.');
+        }
+
         const timeout = detail.timeout ?? 5000;
         const toast = {
             id: detail.id || 'toast-' + Date.now() + '-' + Math.random().toString(16).slice(2),
-            html: detail.html,
+            html: hasMarkup ? detail.html : undefined,
             message: detail.message,
             description: detail.description,
             timeout,

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import notifications from '../../static/js/components/notifications.js';
 import toastItem from '../../static/js/components/toast_item.js';
+import { markupOf, toastMarkup } from '../../static/js/utils/toast_markup.js';
 
 test('dismissed notification stops intercepting clicks immediately', () => {
     const previousDocument = globalThis.document;
@@ -576,11 +577,11 @@ test('a toast a redirect cuts short shows on the next page, once', () => {
         centre.init();
         return centre;
     };
-    const saved = { id: 'toast-saved', html: '<p>Saved</p>', type: 'success', timeout: 4_000, position: 'bottom' };
+    const saved = { id: 'toast-saved', html: toastMarkup('<p>Saved</p>', 'toast-nonce'), type: 'success', timeout: 4_000, position: 'bottom' };
     // Shows a toast that was up for a while, a browser's own and the save's,
     // then leaves the page.
     const leave = (centre, { redirect, after = 300 }) => {
-        centre.show({ id: 'toast-read', html: '<p>Read</p>' });
+        centre.show({ id: 'toast-read', html: toastMarkup('<p>Read</p>') });
         now += 2_000;
         centre.show({ message: 'Request failed' });
         centre.show(saved);
@@ -596,8 +597,8 @@ test('a toast a redirect cuts short shows on the next page, once', () => {
         const [toast, ...others] = load().toasts;
         assert.equal(others.length, 0, 'only the toast that was hardly seen');
         assert.deepEqual(
-            [toast.id, toast.html, toast.type, toast.timeout, toast.position],
-            ['toast-saved', '<p>Saved</p>', 'success', 4_000, 'bottom'],
+            [toast.id, markupOf(toast.html), toast.type, toast.timeout, toast.position],
+            ['toast-saved', { html: '<p>Saved</p>', nonce: 'toast-nonce' }, 'success', 4_000, 'bottom'],
         );
         assert.equal(load().toasts.length, 0, 'the page after shows it no more');
         assert.ok(!left.toasts.some(t => t.id === 'toast-saved'), 'nor does Back');
@@ -679,5 +680,29 @@ test('a page with unsaved edits stays when its user must sign in again, and says
         assert.equal(shown().length, 0);
     } finally {
         globalThis.document = previousDocument;
+    }
+});
+
+// Page scripts and Alpine's $dispatch can send toast events, so HTML in one is
+// not known to be escaped.
+test('a toast shows HTML from the server only', () => {
+    const centre = notifications();
+    centre.reflow = mutate => mutate();
+    const show = detail => centre.showToast({ stopPropagation() {}, detail });
+    const previousWarn = console.warn;
+    const warnings = [];
+    console.warn = message => warnings.push(message);
+    try {
+        show({ message: 'Saved', html: '<img src=x onerror=alert(1)>' });
+        assert.equal(centre.toasts[0].html, undefined);
+        assert.equal(centre.toasts[0].message, 'Saved');
+        assert.equal(warnings.length, 1);
+
+        const markup = toastMarkup('<b>Saved</b>');
+        show({ html: markup });
+        assert.equal(centre.toasts[0].html, markup);
+        assert.equal(warnings.length, 1);
+    } finally {
+        console.warn = previousWarn;
     }
 });

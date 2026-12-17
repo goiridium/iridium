@@ -1,5 +1,6 @@
 import { t } from '../utils/i18n.js';
 import { showServerToast } from '../utils/server_toasts.js';
+import { toastMarkup } from '../utils/toast_markup.js';
 
 // The broker sends this in place of events it could not deliver.
 export const RESYNC_EVENT = 'iridium-resync';
@@ -33,6 +34,17 @@ export function resyncPage(documentRef = globalThis.document) {
             detail: { sse: true, resync: true },
         }));
     });
+}
+
+// streamMarkup returns the token for the HTML of a toast the stream delivered.
+// The page's content is inside this component, so an Alpine expression in it
+// can call the component's methods and the stream's onmessage: only an event
+// the browser dispatched on the stream itself counts as the server's.
+export function streamMarkup(event, source, data) {
+    const delivered = typeof MessageEvent === 'function' && event instanceof MessageEvent &&
+        event.isTrusted === true && event.target === source;
+    if (!delivered || data.type !== 'notify') return undefined;
+    return toastMarkup(data.payload?.html, data.payload?.nonce);
 }
 
 export default () => ({
@@ -156,7 +168,8 @@ export default () => ({
         if (this.reconnectTimeout) clearTimeout(this.reconnectTimeout);
         if (this.source) this.disconnect();
 
-        this.source = new EventSource(this.endpoint);
+        const source = new EventSource(this.endpoint);
+        this.source = source;
 
         this.source.onopen = () => {
             if (this.finalFailureToastId) {
@@ -194,7 +207,7 @@ export default () => ({
             try {
                 const data = JSON.parse(event.data);
                 if (!data.type) throw new Error('Missing type');
-                this.handleSseMessage(data);
+                this.handleSseMessage(data, streamMarkup(event, source, data));
             } catch (e) {
             }
         };
@@ -239,7 +252,9 @@ export default () => ({
         };
     },
 
-    handleSseMessage(data) {
+    // markup is the token for a toast's HTML. Without one the toast gets the
+    // HTML as text, which the notification component refuses.
+    handleSseMessage(data, markup) {
         const payload = data.payload || {};
         switch (data.type) {
             case RESYNC_EVENT:
@@ -259,7 +274,7 @@ export default () => ({
                 break;
             }
             case 'notify':
-                showServerToast(payload);
+                showServerToast(payload, markup);
                 break;
             case 'notify-default-position':
                 window.dispatchEvent(new CustomEvent('toast-default-position', {

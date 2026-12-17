@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/security/csp"
 )
 
 // InResponse is middleware that ends the response to an htmx request with the
@@ -30,7 +31,7 @@ func InResponse(next http.Handler) http.Handler {
 		tracked := &responseWriter{ResponseWriter: w}
 		next.ServeHTTP(tracked, r.WithContext(stdcontext.WithValue(r.Context(), responseToastsKey{}, sent)))
 		if toasts := sent.take(); len(toasts) > 0 && tracked.takesToasts() {
-			_, _ = w.Write(responseTail(toasts))
+			_, _ = w.Write(responseTail(toasts, csp.HTMXNonce(r.Context())))
 		}
 	})
 }
@@ -74,14 +75,18 @@ func (s *responseToasts) take() []NotifySSE {
 
 // responseTail is the end of a response's body that carries toasts: a comment,
 // which server_toasts.js takes off before htmx swaps the rest in. Base64
-// keeps a toast's own text from ending it.
-func responseTail(toasts []NotifySSE) []byte {
+// keeps a toast's own text from ending it. In CSPMode it has the response's
+// nonce, which tells it from a comment in what the page shows.
+func responseTail(toasts []NotifySSE, nonce string) []byte {
 	payload, err := json.Marshal(toasts)
 	if err != nil {
 		logger.Error("a response's notifications can't be encoded: %v", err)
 		return nil
 	}
-	return []byte("<!--iridium-toasts:" + base64.StdEncoding.EncodeToString(payload) + "-->")
+	if nonce != "" {
+		nonce = `nonce="` + nonce + `" `
+	}
+	return []byte("<!--iridium-toasts:" + nonce + base64.StdEncoding.EncodeToString(payload) + "-->")
 }
 
 // responseWriter notes whether a response's body can end with toasts. It

@@ -1,6 +1,7 @@
 package notification
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/network/sse"
 )
 
@@ -82,6 +84,24 @@ func TestAResponseCarriesTheToastsItsRequestSent(t *testing.T) {
 	}
 	if _, rest := toastsIn(t, sendAndAnswer(nil, true, html)); rest != "<form></form>" {
 		t.Errorf("the rest of the body is %q", rest)
+	}
+}
+
+// The browser puts a toast's HTML on the page as it is. In CSPMode the
+// response's nonce tells the server's toasts from a comment like theirs in
+// what the response shows.
+func TestAResponsesToastsCarryItsNonceInCSPMode(t *testing.T) {
+	withCSPMode(t, true)
+	request := httptest.NewRequest(http.MethodPost, "/login", nil)
+	request.Header.Set("HX-Request", "true")
+	request = request.WithContext(context.WithValue(request.Context(), ctxkeys.NonceKey, "response-nonce"))
+	response := httptest.NewRecorder()
+	InResponse(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := ctxbase.NewContext(r, w)
+		New("Saved").Send(&ctx)
+	})).ServeHTTP(response, request)
+	if body := response.Body.String(); !strings.HasPrefix(body, `<!--iridium-toasts:nonce="response-nonce" `) {
+		t.Errorf("the response's toasts don't begin with its nonce: %.80q", body)
 	}
 }
 

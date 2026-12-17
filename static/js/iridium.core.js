@@ -71,7 +71,7 @@ import { registerLiveRequestCoordinator } from './utils/live_request.js';
 import { configureHtmx } from './utils/htmx_config.js';
 import { registerEarlyHistoryRestore } from './utils/history_restore.js';
 import { registerBuildCheck } from './utils/build.js';
-import { renderSafeHtml } from './utils/safe_html.js';
+import { renderToastMarkup } from './utils/toast_markup.js';
 import { errorResponseDescription, isRefusedForItsUser, NETWORK_ERROR_TOAST_ID, requestErrorToastID } from './utils/request_errors.js';
 import { onHtmxEvent } from './utils/htmx_events.js';
 import { registerResponseToasts } from './utils/server_toasts.js';
@@ -176,12 +176,11 @@ export function init(Alpine, htmx) {
     registerRevealFocusDirective(Alpine);
     Alpine.magic('iridiumT', () => translator.t);
 
-    // safe-html: a DOMPurify-sanitized replacement for x-html.
-    // This is in use for notifications only currently.
-    Alpine.directive('safe-html', (el, { expression }, { evaluateLater, effect }) => {
-        const getHtml = evaluateLater(expression);
+    // x-toast-html: shows the HTML the server rendered for a toast.
+    Alpine.directive('toast-html', (el, { expression }, { evaluateLater, effect }) => {
+        const getMarkup = evaluateLater(expression);
         effect(() => {
-            getHtml(html => renderSafeHtml(el, html));
+            getMarkup(markup => renderToastMarkup(el, markup, { Alpine, htmx }));
         });
     });
 
@@ -195,7 +194,7 @@ export function init(Alpine, htmx) {
     registerFieldBroadcasts();
     registerLiveRequestCoordinator();
     registerFormStateCoordinator();
-    registerResponseToasts();
+    registerResponseToasts(htmx);
     registerGlobalPopoverCloseEvents();
     registerPresses();
     registerLoadingBar();

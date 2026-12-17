@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -11,7 +11,6 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'));
 
 const npmFloors = {
-    dompurify: '3.4.17',
     vite: '6.4.6',
     'source-map-js': '1.2.2',
 };
@@ -58,15 +57,4 @@ test('go.mod requires a Go release with the HTTP/2 server fixes', () => {
     assert.ok(version, 'go.mod has no go line');
     assert.ok(compareVersions(version.split('.').length === 2 ? `${version}.0` : version, '1.27.2') >= 0,
         `go.mod's go line is ${version}, older than 1.27.2`);
-});
-
-// Browsers run the committed bundle, not the lockfile: an upgrade without a
-// rebuild still ships the old sanitizer.
-test('the shipped bundle carries the locked DOMPurify', () => {
-    const chunks = join(root, 'static/assets/js/chunks');
-    const cores = readdirSync(chunks).filter(name => /^iridium\.core-[^.]+\.js$/.test(name));
-    assert.equal(cores.length, 1, `expected one core chunk, found ${cores.join(', ') || 'none'}`);
-    const bundle = readFileSync(join(chunks, cores[0]), 'utf8');
-    const bundled = bundle.match(/\.version="(\d+\.\d+\.\d+)",[\w$]+\.removed=\[\]/)?.[1];
-    assert.equal(bundled, lock.packages['node_modules/dompurify'].version, 'the bundle\'s DOMPurify is not the locked one');
 });

@@ -63,6 +63,28 @@ async function triggerNotification(
 }
 
 /**
+ * Send a toast whose HTML is `html`, as a toast view an app overrode would
+ * render it: `{nonce}` is the nonce the server gave the toast.
+ */
+async function sendToastHTML(page: Page, html: string) {
+  const status = await page.evaluate(async ({ url, html }: { url: string; html: string }) => {
+    const res = await fetch(`${url}?${new URLSearchParams({ html })}`, { method: 'POST' });
+    return res.status;
+  }, { url: NOTIFY_URL, html });
+  expect(status).toBe(204);
+}
+
+/** The requests the page sends whose URL names a toast-probe. */
+function recordProbes(page: Page): string[] {
+  const probes: string[] = [];
+  page.on('request', request => {
+    const probe = new URL(request.url()).searchParams.get('toast-probe');
+    if (probe) probes.push(probe);
+  });
+  return probes;
+}
+
+/**
  * Wait for at least one toast element to appear in the DOM.
  * Iridium renders toasts inside [x-data="global_notifications"] as .ir-toast-item elements.
  */
@@ -538,60 +560,49 @@ test.describe('Notifications - toast actions', () => {
     await expect(toast).toHaveCount(0);
   });
 
-  // Toast buttons get this page's nonce, so the sanitizer must keep only the
-  // attributes an action button needs.
-  test('toast markup can neither run script nor send requests by itself', async ({ page }) => {
+  // DOMPurify dropped the tooltip's Alpine attributes, so it never opened.
+  test('a toast action shows its tooltip', async ({ page }) => {
     await gotoAndWaitForAlpine(page);
-    const probes: string[] = [];
-    page.on('request', request => {
-      if (request.url().includes('toast-probe')) probes.push(request.url());
-    });
+    await page.evaluate(url => fetch(`${url}?action=hint`, { method: 'POST' }), NOTIFY_URL);
 
-    await page.evaluate(() => {
-      window.dispatchEvent(new CustomEvent('notify', {
-        detail: {
-          id: 'toast-injected',
-          timeoutMs: 30000,
-          html: '<button hx-post="/e2e/notify?toast-probe=post" hx-swap="none" hx-on:click="window.__toastScript = true" hx-on::before-request="window.__toastScript = true">Injected</button>'
-            + '<div hx-post="/e2e/notify?toast-probe=load" hx-trigger="load"></div>'
-            + '<div hx-get="/test/city?toast-probe=get" hx-trigger="load"></div>'
-            + '<div data-hx-post="/e2e/notify?toast-probe=data" data-hx-trigger="load" hx-swap="none"></div>'
-            + '<button hx-post="js:window.__toastScript = true">Script action</button>'
-            + '<button hx-post="javascript:window.__toastScript = true">Script URL</button>',
-        },
-      }));
-    });
-    const button = page.locator('.ir-toast-item').getByRole('button', { name: 'Injected' });
-    await expect(button).toBeVisible();
-    await expect(button).not.toHaveAttribute('hx-on:click');
+    await page.locator('.ir-toast-item').getByRole('button', { name: 'Hint' }).hover();
+    await expect(page.locator('.ir-tooltip', { hasText: 'What this does' })).toBeVisible();
+  });
 
-    const posted = page.waitForRequest(r => r.url().includes('toast-probe=post'));
-    await button.click();
-    await posted;
-    // hx-post runs js: and javascript: values as script.
-    await expect(page.locator('.ir-toast-item').getByRole('button', { name: 'Script action' })).not.toHaveAttribute('hx-post');
-    await expect(page.locator('.ir-toast-item').getByRole('button', { name: 'Script URL' })).not.toHaveAttribute('hx-post');
-    await page.waitForTimeout(300);
-    expect(await page.evaluate(() => (window as any).__toastScript)).toBeUndefined();
-    expect(probes.filter(url => !url.includes('toast-probe=post'))).toEqual([]);
+  test('a custom toast can use Alpine and htmx', async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+    const probes = recordProbes(page);
+    await sendToastHTML(page, `<div x-data="{ count: 0 }">
+      <button type="button" @click="count++" x-text="'Clicked ' + count"></button>
+      <button type="button" hx-nonce="{nonce}" hx-post="/e2e/bad-request?toast-probe=vals" hx-vals='{"a":"1"}' hx-swap="none">Send</button>
+      <span hx-nonce="{nonce}" hx-get="/test/city?toast-probe=lazy" hx-trigger="load" hx-swap="none"></span>
+      <template x-if="count === 0"><button type="button" hx-nonce="{nonce}" :hx-post="'/e2e/bad-request?toast-probe=bound'" hx-swap="none">Bound</button></template>
+      <button type="button" @click="dismiss">Got it</button>
+    </div>`);
+    const toast = page.locator('.ir-toast-item').last();
+
+    // Alpine renders this button, and binds its URL, after htmx first ran.
+    await toast.getByRole('button', { name: 'Bound' }).click();
+    await expect.poll(() => probes).toContain('bound');
+
+    await toast.getByRole('button', { name: 'Clicked 0' }).click();
+    await expect(toast.getByRole('button', { name: 'Clicked 1' })).toBeVisible();
+
+    const sent = page.waitForRequest(request => request.url().includes('toast-probe=vals'));
+    await toast.getByRole('button', { name: 'Send' }).click();
+    expect((await sent).postData()).toContain('a=1');
+    expect(probes).toContain('lazy');
+
+    const markup = await toast.innerHTML();
+    expect(markup, 'the toast keeps no nonce but the page\'s').not.toContain('{nonce}');
+    await toast.getByRole('button', { name: 'Got it' }).click();
+    await expect(page.locator('.ir-toast-item', { hasText: 'Got it' })).toHaveCount(0);
   });
 
   test('a toast action keeps its confirmation', async ({ page }) => {
     await gotoAndWaitForAlpine(page);
-    const probes: string[] = [];
-    page.on('request', request => {
-      if (request.url().includes('toast-probe')) probes.push(request.url());
-    });
-
-    await page.evaluate(() => {
-      window.dispatchEvent(new CustomEvent('notify', {
-        detail: {
-          id: 'toast-confirmed',
-          timeoutMs: 30000,
-          html: '<button hx-post="/e2e/notify?toast-probe=confirmed" hx-swap="none" hx-confirm="Warning: this cannot be undone" hx-confirm-title="Delete: all records">Delete all</button>',
-        },
-      }));
-    });
+    const probes = recordProbes(page);
+    await sendToastHTML(page, '<button hx-nonce="{nonce}" hx-post="/e2e/notify?toast-probe=confirmed" hx-swap="none" hx-confirm="Warning: this cannot be undone" hx-confirm-title="Delete: all records">Delete all</button>');
     await page.locator('.ir-toast-item').getByRole('button', { name: 'Delete all' }).click();
 
     const dialog = page.locator('dialog[open]');
@@ -606,15 +617,7 @@ test.describe('Notifications - toast actions', () => {
     await page.setViewportSize({ width: 320, height: 256 });
     await gotoAndWaitForAlpine(page);
     const message = 'This removes every record in every table, and the files they hold. '.repeat(6).trim();
-    await page.evaluate(message => {
-      window.dispatchEvent(new CustomEvent('notify', {
-        detail: {
-          id: 'toast-tall-confirmation',
-          timeoutMs: 30000,
-          html: `<button hx-post="/e2e/notify?toast-probe=tall" hx-swap="none" hx-confirm="${message}" hx-confirm-title="Delete everything?">Delete all</button>`,
-        },
-      }));
-    }, message);
+    await sendToastHTML(page, `<button hx-nonce="{nonce}" hx-post="/e2e/notify?toast-probe=tall" hx-swap="none" hx-confirm="${message}" hx-confirm-title="Delete everything?">Delete all</button>`);
     await page.locator('.ir-toast-item').getByRole('button', { name: 'Delete all' }).click();
 
     const dialog = page.locator('dialog[open]');
@@ -633,15 +636,7 @@ test.describe('Notifications - toast actions', () => {
   // The dialog opened on Cancel, so Enter cancelled.
   test('a confirmation opens on its proceed button, so Enter confirms', async ({ page }) => {
     await gotoAndWaitForAlpine(page);
-    await page.evaluate(() => {
-      window.dispatchEvent(new CustomEvent('notify', {
-        detail: {
-          id: 'toast-enter-confirms',
-          timeoutMs: 30000,
-          html: '<button hx-post="/e2e/notify?toast-probe=enter" hx-swap="none" hx-confirm="Archive these records?">Archive</button>',
-        },
-      }));
-    });
+    await sendToastHTML(page, '<button hx-nonce="{nonce}" hx-post="/e2e/notify?toast-probe=enter" hx-swap="none" hx-confirm="Archive these records?">Archive</button>');
     await page.locator('.ir-toast-item').getByRole('button', { name: 'Archive' }).click();
 
     const dialog = page.locator('dialog[open]');
@@ -651,30 +646,80 @@ test.describe('Notifications - toast actions', () => {
     await confirmed;
     await expect(dialog).toHaveCount(0);
   });
+});
 
-  // Without Iridium's confirm dialog (pages rendered with root.Root) htmx
-  // handles the confirmation itself and runs a js: one as script, and a toast
-  // button carries the page nonce.
-  test('a toast confirmation written as script is dropped', async ({ page }) => {
-    await gotoAndWaitForAlpine(page);
-    await page.evaluate(() => {
-      const confirmDialog = document.querySelector('[x-data="global_confirm_dialog"]') as HTMLElement;
-      (window as any).Alpine.destroyTree(confirmDialog);
-      confirmDialog.remove();
-      window.dispatchEvent(new CustomEvent('notify', {
-        detail: {
-          id: 'toast-confirm-script',
-          timeoutMs: 30000,
-          html: '<button hx-post="/e2e/notify?toast-probe=script-confirm" hx-swap="none" hx-confirm="js:(window.__toastScript = true, false)">Scripted confirm</button>',
-        },
-      }));
+// Markup injected into a toast: a view that doesn't escape what a user typed.
+test.describe('Notifications - injected toast markup', () => {
+  // The inline handlers and the javascript: link are the point of this test.
+  test.describe('in CSPMode', () => {
+    test.use({ allowedPageProblems: [/^CSP violation: (script|style)-src\S* inline/] });
+
+    test('it can neither run script nor send requests', async ({ page }) => {
+      await gotoAndWaitForAlpine(page);
+      const probes = recordProbes(page);
+      const script = 'window.__toastScript = true';
+      await sendToastHTML(page, '<p>Injected</p>'
+        + `<img src="/e2e/missing.png" onerror="${script}"><svg onload="${script}"></svg>`
+        + `<script>${script}</script><script nonce="guess">${script}</script>`
+        + `<a href="javascript:void(${script})">Script link</a>`
+        + `<button onclick="${script}" hx-on:click="${script}" hx-on::before-request="${script}">Handler</button>`
+        + '<button hx-post="/e2e/notify?toast-probe=post" hx-swap="none">Unvouched</button>'
+        + `<button hx-nonce="guess" hx-post="/e2e/notify?toast-probe=guess" hx-swap="none" hx-vals="js:{a: ${script}}">Guessed</button>`
+        + `<button hx-post="/e2e/notify?toast-probe=confirm" hx-swap="none" hx-confirm="js:(${script}, false)">Confirm</button>`
+        + '<div hx-get="/test/city?toast-probe=load" hx-trigger="load" hx-swap="none"></div>'
+        + '<div data-hx-get="/test/city?toast-probe=data" data-hx-trigger="load" hx-swap="none"></div>');
+      const toast = page.locator('.ir-toast-item');
+      await expect(toast.getByText('Injected')).toBeVisible();
+
+      await toast.getByText('Script link').click();
+      for (const name of ['Handler', 'Unvouched', 'Guessed', 'Confirm']) {
+        await toast.getByRole('button', { name }).click();
+      }
+      await page.waitForTimeout(300);
+      expect(await page.evaluate(() => (window as any).__toastScript)).toBeUndefined();
+      expect(probes).toEqual([]);
     });
-    const button = page.locator('.ir-toast-item').getByRole('button', { name: 'Scripted confirm' });
-    await expect(button).toBeVisible();
-    await expect(button).not.toHaveAttribute('hx-confirm');
-    await button.click();
+  });
+
+  // Any script, and Alpine's $dispatch in injected markup, can send the events
+  // toasts listen for and one like htmx's for a response, and the page's
+  // content is inside the stream's component, whose methods an Alpine
+  // expression in it can call.
+  test('only the server can put HTML in a toast', async ({ page }) => {
+    await gotoAndWaitForAlpine(page);
+    const probes = recordProbes(page);
+    await page.evaluate(() => {
+      const html = `<b class="smuggled">HTML</b><i hx-nonce="n" hx-get="/test/city?toast-probe=smuggled" hx-trigger="load" hx-swap="none"></i>`;
+      const payload = { html, nonce: 'n', timeoutMs: 30000 };
+      const message = { type: 'notify', payload: { ...payload, id: 'smuggled-method' } };
+      const forged = { type: 'notify', payload: { ...payload, id: 'smuggled-event' } };
+      const calls = {
+        notify: ['$dispatch(\'notify\', detail)', { ...payload, id: 'smuggled-notify', message: 'Plain text' }],
+        show: ['$dispatch(\'toast-show\', detail)', { ...payload, id: 'smuggled-show' }],
+        method: ['handleSseMessage(detail)', message],
+        stream: ['source.onmessage({ data: detail, isTrusted: true, target: source })', JSON.stringify(forged)],
+        response: ['$dispatch(\'htmx:after:request\', detail)', {
+          ctx: { text: `<!--iridium-toasts:${btoa(JSON.stringify([{ ...payload, id: 'smuggled-response' }]))}-->` },
+        }],
+      };
+      for (const [name, [expression, detail]] of Object.entries(calls)) {
+        const element = document.createElement('div');
+        element.id = `smuggle-${name}`;
+        (window as any).Alpine.data(`smuggle_${name}`, () => ({ detail }));
+        element.setAttribute('x-data', `smuggle_${name}`);
+        element.setAttribute('x-init', expression);
+        document.querySelector('#content')!.append(element);
+      }
+    });
+
+    for (const name of ['notify', 'show', 'method', 'event']) {
+      await expect(page.locator(`#smuggled-${name}`), name).toBeAttached();
+    }
+    await expect(page.locator('#smuggled-notify')).toContainText('Plain text');
     await page.waitForTimeout(300);
-    expect(await page.evaluate(() => (window as any).__toastScript)).toBeUndefined();
+    await expect(page.locator('.smuggled')).toHaveCount(0);
+    await expect(page.locator('#smuggled-response')).toHaveCount(0);
+    expect(probes).toEqual([]);
   });
 });
 
@@ -1029,6 +1074,10 @@ for (const { to, region, url } of [
     await expect(toast).toBeVisible();
     await streamConnected(page);
     await expect(toast).toHaveCount(1);
+    // htmx ignores a button without the nonce of the page it is on now.
+    const seen = page.waitForResponse(r => r.url().includes('/actions/e2e-handover-seen/invoke'));
+    await toast.getByRole('button', { name: 'Seen' }).click();
+    expect((await seen).ok()).toBe(true);
 
     await page.reload();
     await streamConnected(page);

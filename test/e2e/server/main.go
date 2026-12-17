@@ -64,7 +64,9 @@ func main() {
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 	cfg.AppEnv = iridiumconfig.EnvTest
-	cfg.CSPMode = true
+	// E2E_CSP_MODE=off serves the regular Alpine build, without a policy, to
+	// check something by hand; the specs expect CSPMode.
+	cfg.CSPMode = os.Getenv("E2E_CSP_MODE") != "off"
 	cfg.Guard = e2eGuard{members: sessionguard.New(newMembers())}
 	testFilesRoot := os.Getenv("E2E_FILES_ROOT")
 	if testFilesRoot == "" {
@@ -386,13 +388,18 @@ func handleTestNotify(w http.ResponseWriter, r *http.Request) {
 	}
 
 	cmd := notification.GenerateNotifyCmd(r.Context(), n)
-	if q.Get("action") == "mark" {
+	if action, ok := map[string]notification.IAction{"mark": e2eMarkAction, "hint": e2eHintAction}[q.Get("action")]; ok {
 		// Resolve the button for user 1, whom every panel request is signed
 		// in as, so its token is valid when the toast's button is clicked.
-		n.Actions(notification.Invoke(e2eMarkAction))
+		n.Actions(notification.Invoke(action))
 		signedIn := r.WithContext(context.WithValue(r.Context(), ctxkeys.User, user.IUser(e2eUser{id: "1"})))
 		ctx := ctxbase.NewContext(signedIn, w)
 		cmd = notification.GenerateNotifyCmdWithContext(&ctx, n)
+	}
+	if html := q.Get("html"); html != "" {
+		// What an app's own toast view renders, with {nonce} where it would
+		// write csp.HTMXNonce(ctx).
+		cmd.HTML = strings.ReplaceAll(html, "{nonce}", cmd.Nonce)
 	}
 	send(cmd)
 	w.WriteHeader(http.StatusNoContent)
@@ -404,6 +411,11 @@ var e2eMarkAction = notification.Register(notification.NewAction[struct{}]("e2e-
 	ctx.GetWriter().Header().Set("X-Iridium-E2E-Action", "mark")
 	return nil
 }).Label("Mark"))
+
+// e2eHintAction is a button with a tooltip, which is an Alpine component.
+var e2eHintAction = notification.Register(notification.NewAction[struct{}]("e2e-hint", func(*ctxnotification.Action[struct{}]) error {
+	return nil
+}).Label("Hint").Tooltip("What this does"))
 
 func newTestPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 	return panel.New(mux).
