@@ -168,37 +168,34 @@ func registerTableResolvers[T core.Model]() {
 				}
 			}
 			refreshWindow := resolveInfiniteRefreshWindow(ctx.Request, ctx.TableRequest.Page, ctx.TableRequest.PerPage, concreteTable.InfiniteScrollBool)
-			loadedFromPage := refreshWindow.FromPage
-			loadedThroughPage := refreshWindow.ThroughPage
-			loadingPreviousPage := ctx.Request.URL.Query().Get("infinite_direction") == "previous"
-			queryCtx := ctx
-			if refreshWindow.Active {
-				queryCtxCopy := *ctx
-				queryCtxCopy.PaginationWindow = &ctxdriver.PaginationWindow{
-					Offset: refreshWindow.Offset,
-					Limit:  refreshWindow.Limit,
-				}
-				queryCtx = &queryCtxCopy
-			}
-
-			query := buildDriverQuery(queryCtx, &concreteTable, visibleColumns)
+			isRowRoute := strings.HasSuffix(ctx.Request.URL.Path, "/table/row")
+			isLiveRefresh := isRowRoute && ctx.Request.URL.Query().Get("live_refresh") == "true"
+			query := buildDriverQuery(refreshWindow.queryContext(ctx), &concreteTable, visibleColumns)
 			page, err := d.Query(ctx.Request.Context(), query)
 			if err != nil {
 				return &TableInstance{}, err
 			}
 			// A page past the end (rows removed since the client last rendered,
 			// or a stale page restored from the URL / persisted state) falls back
-			// to the last page with rows. Infinite tables are excluded: an empty
-			// page past the end is their "no more rows" signal.
-			if lastPage := lastTablePage(page.Total, ctx.TableRequest.PerPage); !concreteTable.InfiniteScrollBool &&
-				len(page.Models) == 0 && ctx.TableRequest.Page > lastPage {
-				ctx.TableRequest.Page = lastPage
-				query = buildDriverQuery(ctx, &concreteTable, visibleColumns)
+			// to the last page with rows, and an infinite table's pages to the
+			// last pages. A request that only loads more rows into an infinite
+			// table stays empty: that tells the table where its rows end.
+			loadsRows := concreteTable.InfiniteScrollBool && isRowRoute && !isLiveRefresh
+			if lastPage := lastTablePage(page.Total, ctx.TableRequest.PerPage); !loadsRows && len(page.Models) == 0 &&
+				refreshWindow.pastEnd(ctx.TableRequest.Page, lastPage) {
+				if refreshWindow.Active {
+					refreshWindow = refreshWindow.endingAt(lastPage, ctx.TableRequest.PerPage)
+				} else {
+					ctx.TableRequest.Page = lastPage
+				}
+				query = buildDriverQuery(refreshWindow.queryContext(ctx), &concreteTable, visibleColumns)
 				page, err = d.Query(ctx.Request.Context(), query)
 				if err != nil {
 					return &TableInstance{}, err
 				}
 			}
+			loadedFromPage := refreshWindow.FromPage
+			loadedThroughPage := refreshWindow.ThroughPage
 			data, err := projectTableData(page, visibleColumns, ctx, d)
 			if err != nil {
 				return &TableInstance{}, err
@@ -217,9 +214,23 @@ func registerTableResolvers[T core.Model]() {
 				data.Limit = ctx.TableRequest.PerPage
 			}
 			tableAttributes := v.TableDefinition.AttributesMap.Get(&ctx.Table)
-			infiniteRowAttributes := v.TableDefinition.InfiniteRowAttributesMap.Get(&ctx.Table)
-
-			hasNextPage := data.Page*int64(ctx.TableRequest.PerPage) < data.Count
+			var infiniteRowAttributes templ.Attributes
+			// The rows before the first one rendered, which an infinite table
+			// counts its rows from.
+			rowOffset := 0
+			if concreteTable.InfiniteScrollBool {
+				infiniteRowAttributes = v.TableDefinition.InfiniteRowAttributesMap.Get(&ctx.Table)
+				rowOffset = refreshWindow.rowOffset(int(data.Page), ctx.TableRequest.PerPage)
+				if !refreshWindow.Active {
+					loadedFromPage = int(data.Page)
+					loadedThroughPage = int(data.Page)
+				}
+				// The table sizes the rows it hasn't loaded from the total,
+				// which can change between its requests.
+				if isRowRoute && ctx.Writer != nil {
+					ctx.Writer.Header().Set(InfiniteTotalHeader, strconv.FormatInt(data.Count, 10))
+				}
+			}
 
 			// Take the result data and instantiate columns for rendering
 			var rowInstances = make([]TableRowInstance, 0)
@@ -304,11 +315,13 @@ func registerTableResolvers[T core.Model]() {
 
 				// Create row instance
 				infinitePage := 0
+				rowNumber := 0
 				if concreteTable.InfiniteScrollBool {
 					infinitePage = int(data.Page)
 					if loadedThroughPage > 1 {
 						infinitePage = loadedFromPage + index/ctx.TableRequest.PerPage
 					}
+					rowNumber = rowOffset + index + 1
 				}
 				clickURL := concreteTable.ClickURLStr.Get(rowContext)
 				if concreteTable.ClickRecordPageTarget != nil {
@@ -347,10 +360,7 @@ func registerTableResolvers[T core.Model]() {
 					RowAttributes:             rowAttrs,
 					RowBackgroundColor:        rowBgColor,
 					InfinitePage:              infinitePage,
-					IsInfiniteTrigger:         concreteTable.InfiniteScrollBool && !loadingPreviousPage && hasNextPage && rowResult.ID == data.Rows[len(data.Rows)-1].ID,
-					InfiniteTriggerURL:        panelPath + resolvedTableSlug + "/table/row",
-					InfiniteTriggerNextPage:   int(data.Page + 1),
-					InfiniteRowAttributes:     infiniteRowAttributes,
+					RowNumber:                 rowNumber,
 				}
 				rowInstances = append(rowInstances, tr)
 			}
@@ -378,8 +388,11 @@ func registerTableResolvers[T core.Model]() {
 				HasLeftGroupedActionsColumn:   hasLeftGroupedActionsColumn,
 				HasRightRowActionsColumn:      hasRightRowActionsColumn,
 				LoadedThroughPage:             loadedThroughPage,
-				IsRowsOnlyRefresh:             strings.HasSuffix(ctx.Request.URL.Path, "/table/row"),
-				IsLiveRefresh:                 strings.HasSuffix(ctx.Request.URL.Path, "/table/row") && ctx.Request.URL.Query().Get("live_refresh") == "true",
+				LoadedFromPage:                loadedFromPage,
+				TotalRecords:                  data.Count,
+				InfiniteRowAttributes:         infiniteRowAttributes,
+				IsRowsOnlyRefresh:             isRowRoute,
+				IsLiveRefresh:                 isLiveRefresh,
 				TableRowInstances:             rowInstances,
 				TableFooter:                   *tableFooter,
 				Searchable:                    concreteTable.HasOneSearchableField(),
@@ -580,6 +593,50 @@ type infiniteRefreshWindow struct {
 	Limit       int
 }
 
+// InfiniteTotalHeader carries the number of rows in an infinite table's whole
+// result on the responses that load its rows.
+const InfiniteTotalHeader = "X-Iridium-Table-Total"
+
+// queryContext is ctx with the window's range when the window is active.
+func (w infiniteRefreshWindow) queryContext(ctx *ctxdriver.Column) *ctxdriver.Column {
+	if !w.Active {
+		return ctx
+	}
+	windowed := *ctx
+	windowed.PaginationWindow = &ctxdriver.PaginationWindow{Offset: w.Offset, Limit: w.Limit}
+	return &windowed
+}
+
+// pastEnd reports whether the window, or the page without one, starts after
+// lastPage.
+func (w infiniteRefreshWindow) pastEnd(page, lastPage int) bool {
+	if w.Active {
+		return w.FromPage > lastPage
+	}
+	return page > lastPage
+}
+
+// endingAt moves the window to end at lastPage, keeping its number of pages.
+func (w infiniteRefreshWindow) endingAt(lastPage, perPage int) infiniteRefreshWindow {
+	pages := w.ThroughPage - w.FromPage + 1
+	from := max(1, lastPage-pages+1)
+	return infiniteRefreshWindow{
+		Active:      true,
+		FromPage:    from,
+		ThroughPage: lastPage,
+		Offset:      (from - 1) * perPage,
+		Limit:       (lastPage - from + 1) * perPage,
+	}
+}
+
+// rowOffset is the number of rows before the first one rendered.
+func (w infiniteRefreshWindow) rowOffset(page, perPage int) int {
+	if w.Active {
+		return w.Offset
+	}
+	return max(0, page-1) * perPage
+}
+
 // infiniteInitialRows is the minimum number of rows rendered when an infinite
 // table loads from the top. The client sizes the table to at most 10 rows and
 // prefetches 320px ahead of the trigger row, so a single page of 10 would put
@@ -630,7 +687,9 @@ func resolveInfiniteRefreshWindow(r *http.Request, page int, perPage int, infini
 	}
 	fromPage = min(fromPage, throughPage)
 
-	maxPages := max(1, request.MaxPerPage/perPage)
+	// At least two pages, so a reader between two pages of the largest size
+	// has both.
+	maxPages := max(2, request.MaxPerPage/perPage)
 	if throughPage-fromPage+1 > maxPages {
 		fromPage = throughPage - maxPages + 1
 	}

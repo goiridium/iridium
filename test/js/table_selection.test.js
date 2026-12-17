@@ -213,7 +213,6 @@ test('deselecting one visible row clears the select all checkbox', () => {
 test('syncing rows preserves selections that are no longer rendered', () => {
     const table = createTable();
     table.selectedRows = ['1', '2', '4'];
-    table._infiniteObservers = [];
     table.tableRoot = {
         querySelectorAll(selector) {
             if (selector === 'tr[data-row-id]') {
@@ -238,7 +237,6 @@ test('row reconciliation restores replacement checkboxes from retained selection
     const unselectedControl = { checked: true };
     const table = createTable();
     table.selectedRows = ['1', '3'];
-    table._infiniteObservers = [];
     table.tableRoot = {
         querySelector: selector => selector === '[data-table-select-all]' ? selectAll : null,
         querySelectorAll(selector) {
@@ -508,52 +506,6 @@ test('page up and page down scroll an infinite table by its visible rows', () =>
             { top: 330, left: 0, behavior: 'smooth' },
             { top: -330, left: 0, behavior: 'auto' },
         ]);
-    } finally {
-        delete globalThis.document;
-    }
-});
-
-test('end reloads an infinite table at its last page when that page is not loaded', () => {
-    const table = createTable();
-    let reloads = 0;
-    table.isInfinite = true;
-    table.feId = 'records';
-    table.perPage = 10;
-    table.page = 1;
-    table.loadedThroughPage = 2;
-    table.$refs = { tableScrollWrapper: { scrollTo() { throw new Error('the last page is not loaded yet'); } } };
-    table.$nextTick = fn => fn();
-    table.triggerTableUpdate = () => { reloads++; };
-    globalThis.document = {
-        getElementById: id => id === 'table-content-records' ? { dataset: { totalRecords: '95' } } : null,
-    };
-
-    try {
-        table.scrollInfiniteTableToBottom();
-        assert.equal(table.page, 10);
-        assert.equal(reloads, 1);
-        assert.equal(table.scrollInfiniteToBottomAfterRefresh, true);
-    } finally {
-        delete globalThis.document;
-    }
-});
-
-test('end scrolls an infinite table that already holds its last page', () => {
-    const table = createTable();
-    const scrolls = [];
-    table.isInfinite = true;
-    table.feId = 'records';
-    table.perPage = 10;
-    table.loadedThroughPage = 3;
-    table.$refs = {
-        tableScrollWrapper: { scrollHeight: 900, scrollLeft: 0, scrollTo(options) { scrolls.push(options); } },
-    };
-    table.triggerTableUpdate = () => { throw new Error('the last page is already loaded'); };
-    globalThis.document = { getElementById: () => ({ dataset: { totalRecords: '25' } }) };
-
-    try {
-        table.scrollInfiniteTableToBottom();
-        assert.deepEqual(scrolls, [{ top: 900, left: 0, behavior: 'smooth' }]);
     } finally {
         delete globalThis.document;
     }
@@ -972,7 +924,6 @@ test('row sync clears a stale select all checkbox after table content refreshes'
     const selectAll = { checked: true, indeterminate: true };
     const table = createTable();
     table.selectedRows = [];
-    table._infiniteObservers = [];
     table.tableRoot = {
         querySelector: () => selectAll,
         querySelectorAll: () => [{ dataset: { rowId: '11' } }],

@@ -74,13 +74,57 @@ func TestTableOutOfRangePageWithNoRowsStaysEmpty(t *testing.T) {
 	}
 }
 
-// Infinite tables append pages; an empty page past the end is the normal
-// "no more rows" signal and must not be rewritten to the last page.
+// Infinite tables load pages as the reader scrolls; an empty response past
+// the end tells the table where its rows end, so it must not be rewritten to
+// the last page.
 func TestInfiniteTableRowAppendPastEndStaysEmpty(t *testing.T) {
-	instance := resolveOutOfRangeTable(t, 25, "/events/table/row?page=5&per_page=10", func(d *TableDefinition[tableDriverContextModel]) {
-		d.InfiniteScroll()
-	})
-	if got := len(instance.TableRowInstances); got != 0 {
-		t.Fatalf("rows = %d, want 0 for an append past the end", got)
+	for _, url := range []string{
+		"/events/table/row?page=5&per_page=10",
+		"/events/table/row?loaded_from_page=5&loaded_through_page=6&per_page=10",
+	} {
+		t.Run(url, func(t *testing.T) {
+			instance := resolveOutOfRangeTable(t, 25, url, func(d *TableDefinition[tableDriverContextModel]) {
+				d.InfiniteScroll()
+			})
+			if got := len(instance.TableRowInstances); got != 0 {
+				t.Fatalf("rows = %d, want 0 for an append past the end", got)
+			}
+		})
+	}
+}
+
+// An infinite table whose rows were removed while it showed the last of them
+// refreshes, reloads or reopens past the end. It gets the last pages that
+// exist, as many as it asked for, instead of an empty table.
+func TestInfiniteTableRefreshPastEndFallsBackToTheLastPages(t *testing.T) {
+	for _, tt := range []struct {
+		url       string
+		firstID   uint
+		rows      int
+		fromPage  int
+		rowNumber int
+	}{
+		{url: "/events/table/row?live_refresh=true&loaded_from_page=5&loaded_through_page=6&per_page=10", firstID: 11, rows: 15, fromPage: 2, rowNumber: 11},
+		{url: "/events/table/data?loaded_from_page=5&loaded_through_page=6&per_page=10", firstID: 11, rows: 15, fromPage: 2, rowNumber: 11},
+		{url: "/events?events_page=5&events_per_page=10", firstID: 21, rows: 5, fromPage: 3, rowNumber: 21},
+	} {
+		t.Run(tt.url, func(t *testing.T) {
+			instance := resolveOutOfRangeTable(t, 25, tt.url, func(d *TableDefinition[tableDriverContextModel]) {
+				d.InfiniteScroll()
+			})
+			if got := len(instance.TableRowInstances); got != tt.rows {
+				t.Fatalf("rows = %d, want %d", got, tt.rows)
+			}
+			first := instance.TableRowInstances[0]
+			if id := first.Model.(tableDriverContextModel).ID; id != tt.firstID {
+				t.Fatalf("first row ID = %d, want %d", id, tt.firstID)
+			}
+			if first.RowNumber != tt.rowNumber || first.InfinitePage != tt.fromPage {
+				t.Fatalf("first row is number %d on page %d, want %d on page %d", first.RowNumber, first.InfinitePage, tt.rowNumber, tt.fromPage)
+			}
+			if instance.LoadedFromPage != tt.fromPage || instance.LoadedThroughPage != 3 {
+				t.Fatalf("pages %d to %d, want %d to 3", instance.LoadedFromPage, instance.LoadedThroughPage, tt.fromPage)
+			}
+		})
 	}
 }

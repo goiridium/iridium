@@ -31,6 +31,7 @@ func TestResolveInfiniteRefreshWindow(t *testing.T) {
 		{name: "ignores the initial render of regular tables", path: "/events", perPage: 10, infinite: false, want: infiniteRefreshWindow{FromPage: 1, ThroughPage: 1}},
 		{name: "defaults invalid start to page one", path: "/events/table/data?loaded_from_page=invalid&loaded_through_page=4", perPage: 10, infinite: true, want: infiniteRefreshWindow{Active: true, FromPage: 1, ThroughPage: 4, Offset: 0, Limit: 40}},
 		{name: "clamps start to final page", path: "/events/table/data?loaded_from_page=12&loaded_through_page=10", perPage: 10, infinite: true, want: infiniteRefreshWindow{Active: true, FromPage: 10, ThroughPage: 10, Offset: 90, Limit: 10}},
+		{name: "keeps two pages of the largest size", path: "/events/table/row?loaded_from_page=3&loaded_through_page=4", perPage: request.MaxPerPage, infinite: true, want: infiniteRefreshWindow{Active: true, FromPage: 3, ThroughPage: 4, Offset: 2 * request.MaxPerPage, Limit: 2 * request.MaxPerPage}},
 	}
 
 	for _, tt := range tests {

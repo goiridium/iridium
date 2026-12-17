@@ -29,7 +29,6 @@ func (row *TableRow) selectBoxID() string {
 templ (row *TableRow) Component() {
     {{
         rowId := row.ID
-        infiniteUrl := templ.URL(row.InfiniteTriggerURL)
         // RowClickAttributes wins over ClickURL when both are set.
         hasClickAction := row.HasRowClickAction()
         hasClickURL := !hasClickAction && row.ClickURL != ""
@@ -83,13 +82,12 @@ templ (row *TableRow) Component() {
         if row.InfinitePage > 0 {
             data-infinite-page={ fmt.Sprint(row.InfinitePage) }
         }
-        { rowAttributes... }
-        if row.IsInfiniteTrigger {
-            data-infinite-trigger
-            data-next-page={ fmt.Sprint(row.InfiniteTriggerNextPage) }
-            data-infinite-url={ infiniteUrl }
-            { csp.WithHTMXNonce(ctx, row.InfiniteRowAttributes)... }
+        // The header is row 1 of an infinite table, so a screen reader
+        // can tell where a row is in the whole result.
+        if row.RowNumber > 0 {
+            aria-rowindex={ fmt.Sprint(row.RowNumber + 1) }
         }
+        { rowAttributes... }
         if row.IsSelectable {
             @mousedown="handleSelectableRowMouseDown"
             @mouseenter="handleDragEnterEvent"

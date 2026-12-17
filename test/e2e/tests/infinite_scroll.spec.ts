@@ -56,7 +56,7 @@ async function waitForAllSeededRows(page: Page) {
 test.describe('Infinite scroll - rendering', () => {
   test('renders the infinite table with rows', async ({ page }) => {
     await gotoInfiniteTable(page);
-    const rows = page.locator('table tbody tr');
+    const rows = page.locator('table tbody tr[data-row-id]');
     await expect(rows.first()).toBeVisible();
     const count = await rows.count();
     expect(count).toBeGreaterThan(0);
@@ -276,42 +276,6 @@ test.describe('Infinite scroll - sort + scroll', () => {
     ]);
   });
 
-  test('an aggressive upward flick reloads pages trimmed from the top', async ({ page }) => {
-    await page.goto(`${INFINITE_URL}?per_page=1`);
-    await page.waitForLoadState('load');
-    const content = page.locator('[id^="table-content-"]');
-    const wrapper = page.locator('.ir-table-scroll-wrapper');
-    const rows = page.locator('tbody tr[data-row-id]');
-
-    const initialThroughPage = Number(await content.getAttribute('data-loaded-through-page'));
-    let loadedThroughPage = initialThroughPage;
-    while (loadedThroughPage < 15) {
-      const previousThroughPage = loadedThroughPage;
-      await wrapper.evaluate(element => { element.scrollTop = element.scrollHeight; });
-      await expect.poll(async () =>
-        Number(await content.getAttribute('data-loaded-through-page')),
-      ).toBeGreaterThan(previousThroughPage);
-      loadedThroughPage = Number(await content.getAttribute('data-loaded-through-page'));
-    }
-    await expect(content).toHaveAttribute('data-loaded-from-page', '6');
-    const pageRequests: string[] = [];
-    page.on('request', request => {
-      if (!request.url().includes('/table/row')) return;
-      const params = new URL(request.url()).searchParams;
-      pageRequests.push(`${params.get('page')} ${params.get('infinite_direction') || 'next'}`);
-    });
-    await wrapper.evaluate(element => { element.scrollTop = 0; });
-
-    await expect(content).toHaveAttribute('data-loaded-from-page', '1');
-    await expect(rows.first()).toHaveAttribute('data-row-id', '1');
-    // Back at the top with a full window, the table must not start loading
-    // forward again (that trimmed page 1 and reloaded it, endlessly).
-    await page.waitForTimeout(500);
-    expect(pageRequests).toEqual(['5 previous', '4 previous', '3 previous', '2 previous', '1 previous']);
-    await expect(content).toHaveAttribute('data-loaded-from-page', '1');
-    await expect(content).toHaveAttribute('data-loaded-through-page', '10');
-  });
-
   test('page down and page up scroll the table by its visible rows', async ({ page }) => {
     await gotoInfiniteTable(page);
     const wrapper = page.locator('.ir-table-scroll-wrapper');
@@ -342,34 +306,10 @@ test.describe('Infinite scroll - sort + scroll', () => {
     await expect.poll(() => page.locator('.ir-table-scroll-wrapper').evaluate(element => element.scrollTop)).toBe(0);
   });
 
-  test('end loads the last page when the window has not reached it', async ({ page }) => {
-    // Forward loads are refused, so only End can bring in the last page.
-    await page.route('**/table/row?**', route => {
-      const url = new URL(route.request().url());
-      if (url.searchParams.get('infinite_direction') === 'previous') return route.continue();
-      return route.abort();
-    });
-    await page.goto(`${INFINITE_URL}?per_page=1`);
-    await page.waitForLoadState('load');
-    const content = page.locator('[id^="table-content-"]');
-    const rows = page.locator('tbody tr[data-row-id]');
-    await expect(rows.first()).toContainText('Auckland');
-    await expect(content).not.toHaveAttribute('data-loaded-through-page', '15');
-
-    const lastPage = page.waitForResponse(response =>
-      response.url().includes('table/data') && new URL(response.url()).searchParams.get('page') === '15',
-    );
-    await page.keyboard.press('End');
-    await lastPage;
-    await expect(content).toHaveAttribute('data-loaded-through-page', '15');
-    await expect(rows.last()).toContainText('Zurich');
-    await expect(rows.last()).toBeInViewport();
-  });
-
   test('page 2 loads after scrolling to the bottom', async ({ page }) => {
     await gotoInfiniteTable(page);
 
-    // Scroll to the bottom of the table to trigger the IntersectionObserver
+    // Scroll to the bottom of the page, which brings the next rows into reach
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(800);
 
@@ -571,11 +511,10 @@ test.describe('Infinite scroll - live refresh', () => {
     await expect(rows(page).first()).toBeInViewport({ ratio: 1 });
   });
 
-  test('back to top reaches the top when a live update lands on the way up', async ({ page }) => {
+  test('home reaches the top when a live update lands on the way up', async ({ page }) => {
     await openLiveTable(page, 'per_page=2', 15);
     await scrollArea(page).evaluate(area => { area.scrollTop = area.scrollHeight; });
-    const backToTop = page.getByRole('button', { name: 'Back to top of table' });
-    await expect(backToTop).toBeVisible();
+    await expect(rows(page).last()).toBeInViewport({ ratio: 1 });
     // Auckland stays in Edmonton, so the same rows come back.
     const release = await holdLiveUpdate(page, 'Edmonton');
 
@@ -592,12 +531,39 @@ test.describe('Infinite scroll - live refresh', () => {
         (window as any).swappedAt ??= area.scrollTop;
       });
     });
-    await backToTop.click();
+    await page.keyboard.press('Home');
 
     await page.waitForFunction(() => (window as any).swappedAt !== undefined);
     const swappedAt = await page.evaluate(() => (window as any).swappedAt as number);
     expect(swappedAt, 'the rows arrived after the table had reached the top').toBeGreaterThan(0);
     await expect.poll(async () => (await roomLeft(page)).above, { message: 'the table stopped short of the top' }).toBe(0);
     await expect(rows(page)).toHaveCount(15);
+  });
+
+  test('a live update the server fails to answer leaves the table hearing the next', async ({ page }) => {
+    await openKamloops(page);
+    let answered = 0;
+    await page.route(url => isLiveRefresh(url.href), async route => {
+      if (answered++ === 0) await route.fulfill({ status: 500, body: 'unavailable' });
+      else await route.continue();
+    });
+    const feid = await page.locator('[data-table-config]').first()
+      .evaluate(el => JSON.parse(el.getAttribute('data-table-config') || '{}').feid as string);
+    const moveAuckland = async () => {
+      const moved = await page.request.post(`/e2e/city-region?id=1&region=Kamloops&feid=${encodeURIComponent(feid)}`);
+      expect(moved.status()).toBe(204);
+    };
+
+    const failed = page.waitForResponse(response => isLiveRefresh(response.url()) && response.status() === 500);
+    await moveAuckland();
+    await failed;
+    await expect(rows(page)).toHaveCount(5);
+
+    // The next update reaches the table.
+    const refreshed = page.waitForResponse(response => isLiveRefresh(response.url()) && response.ok());
+    await moveAuckland();
+    await refreshed;
+    await expect(rows(page)).toHaveCount(6);
+    await expect(rows(page).first()).toContainText('Auckland');
   });
 });

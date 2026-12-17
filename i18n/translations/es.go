@@ -215,8 +215,6 @@ var Es = map[string]string{
 	"ui.table.clear_all_tooltip":        "Borra todos los filtros y búsquedas de la tabla",
 	"ui.table.search":                   "Buscar: {0}",
 	"ui.table.sorted_by":                "Ordenado por {0} ({1})",
-	"ui.table.back_to_top":              "Volver al principio de la tabla",
-	"ui.table.back_to_top_title":        "Volver arriba",
 	"ui.table.loading_rows":             "Cargando filas…",
 	"ui.table.resize":                   "Cambiar tamaño de tabla",
 	"ui.table.reorder":                  "Reordenar columna",

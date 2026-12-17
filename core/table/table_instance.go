@@ -70,6 +70,14 @@ type TableInstance struct {
 	// PersistClientState tells Alpine to save this table's state in localStorage.
 	PersistClientState bool
 	ViewHooks          map[TableViewHook][]templ.Component
+	// LoadedFromPage is the first page of an infinite table's result that
+	// the response renders; LoadedThroughPage above is the last.
+	LoadedFromPage int
+	// TotalRecords is the number of rows in the whole result.
+	TotalRecords int64
+	// InfiniteRowAttributes go on the elements an infinite table loads its
+	// rows through (TableDefinition.InfiniteRowAttributes).
+	InfiniteRowAttributes templ.Attributes
 }
 
 // DefaultPerPage is the page size the table uses when a request does not

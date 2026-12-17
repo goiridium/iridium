@@ -43,12 +43,12 @@ type TableRowInstance struct {
 	// via RowBackgroundColor / RowBackgroundColorFn. When non-empty,
 	// RowAttributesMerged automatically injects background-color and a
 	// contrasting text color (black or white) into the style attribute.
-	RowBackgroundColor      string
-	InfinitePage            int
-	IsInfiniteTrigger       bool
-	InfiniteTriggerURL      string
-	InfiniteTriggerNextPage int
-	InfiniteRowAttributes   templ.Attributes
+	RowBackgroundColor string
+	// InfinitePage is the page of an infinite table's result the row is on,
+	// and RowNumber the row's place in that result, counted from 1. Both are
+	// 0 in a paginated table.
+	InfinitePage int
+	RowNumber    int
 	// TableFEID is the front-end id of the table the row belongs to, so ids
 	// inside the row stay unique when two tables show the same record.
 	TableFEID string

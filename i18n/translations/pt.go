@@ -215,8 +215,6 @@ var Pt = map[string]string{
 	"ui.table.clear_all_tooltip":        "Limpa todos os filtros e pesquisas da tabela",
 	"ui.table.search":                   "Pesquisar: {0}",
 	"ui.table.sorted_by":                "Ordenado por {0} ({1})",
-	"ui.table.back_to_top":              "Voltar ao topo da tabela",
-	"ui.table.back_to_top_title":        "Voltar ao topo",
 	"ui.table.loading_rows":             "Carregando linhas…",
 	"ui.table.resize":                   "Redimensionar tabela",
 	"ui.table.reorder":                  "Reordenar coluna",

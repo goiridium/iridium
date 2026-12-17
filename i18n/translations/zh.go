@@ -215,8 +215,6 @@ var Zh = map[string]string{
 	"ui.table.clear_all_tooltip":        "清除所有表格筛选条件和搜索内容",
 	"ui.table.search":                   "搜索：{0}",
 	"ui.table.sorted_by":                "按 {0} 排序（{1}）",
-	"ui.table.back_to_top":              "返回表格顶部",
-	"ui.table.back_to_top_title":        "返回顶部",
 	"ui.table.loading_rows":             "正在加载行…",
 	"ui.table.resize":                   "调整表格大小",
 	"ui.table.reorder":                  "重新排列列",

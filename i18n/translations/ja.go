@@ -215,8 +215,6 @@ var Ja = map[string]string{
 	"ui.table.clear_all_tooltip":        "テーブルのフィルターと検索をすべてクリアします",
 	"ui.table.search":                   "検索: {0}",
 	"ui.table.sorted_by":                "{0}で並べ替え（{1}）",
-	"ui.table.back_to_top":              "テーブルの先頭に戻る",
-	"ui.table.back_to_top_title":        "先頭に戻る",
 	"ui.table.loading_rows":             "行を読み込み中…",
 	"ui.table.resize":                   "テーブルのサイズを変更",
 	"ui.table.reorder":                  "列を並べ替え",

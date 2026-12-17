@@ -14,6 +14,8 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"sync/atomic"
 	"testing/fstest"
 	"time"
@@ -133,6 +135,10 @@ func main() {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
+		if err := resources.ResetEntries(db); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
 		if logo := r.URL.Query().Get("logo"); logo != "" {
 			if err := db.Model(&resources.City{}).Where("id = ?", 1).Update("logo", logo).Error; err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -222,6 +228,44 @@ func main() {
 	mux.HandleFunc("POST /e2e/city-region", func(w http.ResponseWriter, r *http.Request) {
 		query := r.URL.Query()
 		if err := db.Model(&resources.City{}).Where("id = ?", query.Get("id")).Update("region", query.Get("region")).Error; err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if feID := query.Get("feid"); feID != "" {
+			sse.From(r.Context()).UpdateByFEID(feID)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	// Test-only helper: POST /e2e/entries?remove=11-15&feid=<table> removes
+	// the entries ranked 11 to 15, and ?insert-after=10&count=3 adds three
+	// after the tenth, as another user's edits would. It tells the live table
+	// over SSE; /e2e/reset seeds the entries again.
+	mux.HandleFunc("POST /e2e/entries", func(w http.ResponseWriter, r *http.Request) {
+		query := r.URL.Query()
+		var err error
+		if span := query.Get("remove"); span != "" {
+			from, through, found := strings.Cut(span, "-")
+			if !found {
+				through = from
+			}
+			first, errFrom := strconv.ParseFloat(from, 64)
+			last, errThrough := strconv.ParseFloat(through, 64)
+			if errFrom != nil || errThrough != nil {
+				http.Error(w, "remove takes a rank or a span of ranks", http.StatusBadRequest)
+				return
+			}
+			err = resources.RemoveEntries(db, first, last)
+		}
+		if after := query.Get("insert-after"); after != "" && err == nil {
+			rank, errRank := strconv.ParseFloat(after, 64)
+			count, errCount := strconv.Atoi(query.Get("count"))
+			if errRank != nil || errCount != nil || count < 1 {
+				http.Error(w, "insert-after takes a rank, and count a number", http.StatusBadRequest)
+				return
+			}
+			err = resources.InsertEntries(db, rank, count)
+		}
+		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
@@ -346,7 +390,7 @@ func newTestPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 		// The specs drive the traditional layout's top bar (collapser, theme and
 		// position switchers, bell); the modern style is covered by test/js.
 		SidebarStyle(panel.SidebarTraditional).
-		PanelItems(resources.NewCityResource(db), resources.NewVenueResource(), resources.NewRegionPage()).
+		PanelItems(resources.NewCityResource(db), resources.NewVenueResource(), resources.NewRegionPage(), resources.NewEntryResource(db)).
 		StandalonePages(resources.NewStandaloneContactPage()).
 		Middleware(
 			middleware.SecurityHeadersCSP,

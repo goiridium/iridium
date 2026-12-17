@@ -1,0 +1,664 @@
+import type { Request } from '@playwright/test';
+import { test, expect, Page } from '../fixtures';
+
+/**
+ * An infinite table's scrollbar covers every row of its result: a space
+ * above the loaded rows and one below stand in for the rest, and the rows
+ * wherever the reader stops load in one request. These tables have 3,000
+ * entries, ten to a page, and keep at most ten pages loaded.
+ *
+ * The scrollbar used to measure only the loaded rows. Its thumb shrank as rows
+ * loaded and moved back up while the reader scrolled down, and a drag to the
+ * bottom landed on row 30.
+ */
+
+const LONG = '/test/entry/long';
+const MIXED = '/test/entry/long-mixed';
+const HUGE = '/test/entry/huge';
+// The long table with a sortable, resizable Name column and selectable rows.
+const LONG_SELECT = '/test/entry/long-select';
+const ENTRIES = 3000;
+// Ten pages of ten rows, and the pages the reader needs beyond those.
+const MOST_ROWS = 120;
+
+// Chromium draws its scrollbars, so a spec can drag the thumb with the mouse.
+test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
+
+const scrollArea = (page: Page) => page.locator('.ir-table-scroll-wrapper');
+const rows = (page: Page) => page.locator('tbody.ir-table-body > tr[data-row-id]');
+
+type RowRequest = { from: number; through: number; done: boolean; failed: boolean };
+
+// Records the requests for rows (live refreshes aside): the pages each asked
+// for, and whether it is done.
+function watchRowRequests(page: Page) {
+  const requests: RowRequest[] = [];
+  const byRequest = new Map<Request, RowRequest>();
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (!url.pathname.endsWith('/table/row') || url.searchParams.get('live_refresh') === 'true') return;
+    const entry = {
+      from: Number(url.searchParams.get('loaded_from_page')),
+      through: Number(url.searchParams.get('loaded_through_page')),
+      done: false,
+      failed: false,
+    };
+    requests.push(entry);
+    byRequest.set(request, entry);
+  });
+  page.on('requestfinished', request => {
+    const entry = byRequest.get(request);
+    if (entry) entry.done = true;
+  });
+  page.on('requestfailed', request => {
+    const entry = byRequest.get(request);
+    if (entry) Object.assign(entry, { done: true, failed: true });
+  });
+  return requests;
+}
+
+// Waits until no rows are on their way and the table has stopped moving:
+// once the scrolling stops, it sizes its spaces exactly, which can move the
+// scroll position.
+async function settled(page: Page, requests: RowRequest[]) {
+  let last = '';
+  await expect.poll(async () => {
+    const now = await scrollArea(page).evaluate(area =>
+      [area.scrollTop, area.scrollHeight, area.querySelectorAll('tbody tr[data-row-id]').length].join(' '));
+    const still = now === last && requests.every(request => request.done);
+    last = now;
+    return still;
+  }, { intervals: [300] }).toBe(true);
+}
+
+async function openTable(page: Page, url: string) {
+  const requests = watchRowRequests(page);
+  await page.goto(url);
+  await expect(rows(page).first()).toBeVisible();
+  await expect(scrollArea(page)).toHaveAttribute('style', /height:/);
+  await settled(page, requests);
+  return requests;
+}
+
+const scrollMetrics = (page: Page) => scrollArea(page).evaluate(area => ({
+  top: area.scrollTop,
+  height: area.scrollHeight,
+  max: area.scrollHeight - area.clientHeight,
+}));
+
+// The first row in view below the header, and the last: the entry each
+// shows, and for the first how far its top is below the header, for the last
+// how far its bottom is above the bottom of the view.
+const rowsInView = (page: Page) => scrollArea(page).evaluate(area => {
+  const header = area.querySelector('thead')?.getBoundingClientRect().height ?? 0;
+  const top = area.getBoundingClientRect().top + area.clientTop + header;
+  const bottom = area.getBoundingClientRect().top + area.clientTop + area.clientHeight;
+  const loaded = Array.from(area.querySelectorAll<HTMLElement>('tbody tr[data-row-id]'));
+  const entry = (row: HTMLElement) => {
+    const name = row.querySelector('td[data-col-key="Name"]')?.textContent?.trim() ?? '';
+    const match = /^Entry (\d+)$/.exec(name);
+    return match ? Number(match[1]) : null;
+  };
+  const first = loaded.find(row => row.getBoundingClientRect().bottom > top + 0.5);
+  const last = [...loaded].reverse().find(row => row.getBoundingClientRect().top < bottom - 0.5);
+  return {
+    first: first ? { entry: entry(first), id: first.dataset.rowId!, offset: first.getBoundingClientRect().top - top, rowIndex: first.getAttribute('aria-rowindex') } : null,
+    last: last ? { entry: entry(last), gap: bottom - last.getBoundingClientRect().bottom } : null,
+    loaded: loaded.length,
+  };
+});
+
+// The entry a scroll position shows at the top of the view, in a table whose
+// rows are all as tall as its first.
+async function entryAt(page: Page, scrollTop: number) {
+  const height = await rows(page).first().evaluate(row => row.getBoundingClientRect().height);
+  return Math.floor(scrollTop / height) + 1;
+}
+
+// Drags the scrollbar's thumb to a share of its track, 0 the top and 1 the
+// bottom; a share past either end holds it at that end. It holds the thumb
+// there until the rows have loaded, and lets go. WebKit's overlay scrollbar
+// can't be held with the mouse, so there the drag moves the scroll position
+// over a few frames between a press and a release, as a drag of the thumb
+// does.
+async function dragThumb(page: Page, share: number, requests: RowRequest[]) {
+  const bar = await scrollArea(page).evaluate(area => {
+    const rect = area.getBoundingClientRect();
+    return {
+      width: area.offsetWidth - area.clientWidth - area.clientLeft * 2,
+      x: rect.right - area.clientLeft,
+      top: rect.top + area.clientTop,
+      track: area.clientHeight,
+      at: area.scrollTop / Math.max(1, area.scrollHeight - area.clientHeight),
+    };
+  });
+  if (bar.width > 0) {
+    // The thumb of so long a result is as short as a thumb gets: about 16px.
+    const thumb = 16;
+    const x = bar.x - bar.width / 2;
+    const y = (at: number) => bar.top + (bar.track - thumb) * at + thumb / 2;
+    await page.mouse.move(x, y(bar.at));
+    await page.mouse.down();
+    await page.mouse.move(x, y(share), { steps: 8 });
+    await settled(page, requests);
+    await page.mouse.up();
+  } else {
+    await scrollArea(page).evaluate(async (area, share) => {
+      const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+      area.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse', buttons: 1 }));
+      const from = area.scrollTop;
+      const to = Math.min(1, Math.max(0, share)) * (area.scrollHeight - area.clientHeight);
+      for (let step = 1; step <= 8; step++) {
+        area.scrollTop = from + (to - from) * step / 8;
+        await frame();
+      }
+    }, share);
+    await settled(page, requests);
+    await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'mouse' })));
+  }
+  await settled(page, requests);
+}
+
+type Frame = {
+  scrollTop: number;
+  byTable: number;
+  height: number;
+  tracked: string | null;
+  trackedTop: number | null;
+  next: string | null;
+  nextTop: number | null;
+  loaded: number;
+};
+
+// Records, on every frame, where the rows are below the header, so a spec can
+// tell whether they moved by more than the reader scrolled. A row that moved
+// and was put back a frame later still counts. The table moves the view
+// itself to keep a row in place, with scrollBy; those moves are counted
+// apart from the reader's.
+async function startRecordingFrames(page: Page) {
+  await scrollArea(page).evaluate(area => {
+    const frames: Frame[] = [];
+    const recorder = { frames, running: true };
+    (window as any).__frames = recorder;
+    let byTable = 0;
+    for (const name of ['scrollBy', 'scrollTo'] as const) {
+      const move = area[name].bind(area) as (...args: unknown[]) => void;
+      area[name] = ((...args: unknown[]) => {
+        const before = area.scrollTop;
+        move(...args);
+        byTable += area.scrollTop - before;
+      }) as typeof area.scrollBy;
+    }
+    let next: string | null = null;
+    const tick = () => {
+      if (!recorder.running) return;
+      const header = area.querySelector('thead')?.getBoundingClientRect().height ?? 0;
+      const top = area.getBoundingClientRect().top + area.clientTop + header;
+      const loaded = Array.from(area.querySelectorAll<HTMLElement>('tbody.ir-table-body > tr[data-row-id]'));
+      const tracked = next === null ? undefined : loaded.find(row => row.dataset.rowId === next);
+      const first = loaded.find(row => row.getBoundingClientRect().bottom > top + 0.5);
+      frames.push({
+        scrollTop: area.scrollTop,
+        byTable,
+        height: area.scrollHeight,
+        tracked: tracked ? next : null,
+        trackedTop: tracked ? tracked.getBoundingClientRect().top - top : null,
+        next: first?.dataset.rowId ?? null,
+        nextTop: first ? first.getBoundingClientRect().top - top : null,
+        loaded: loaded.length,
+      });
+      byTable = 0;
+      next = first?.dataset.rowId ?? null;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+// Stops recording, and returns the frames in which the rows moved by more
+// than the reader scrolled, and how far the scroll position moved in each.
+async function stopRecordingFrames(page: Page) {
+  const frames: Frame[] = await page.evaluate(() => {
+    const recorder = (window as any).__frames;
+    recorder.running = false;
+    return recorder.frames;
+  });
+  const jumps: { frame: number; by: number }[] = [];
+  const scrolled: number[] = [];
+  for (let i = 1; i < frames.length; i++) {
+    const before = frames[i - 1];
+    const after = frames[i];
+    scrolled.push(after.scrollTop - before.scrollTop);
+    if (after.tracked === null || after.tracked !== before.next || before.nextTop === null || after.trackedTop === null) continue;
+    // Scrolling down by d moves a row up by d: the two add up to nothing.
+    const byReader = after.scrollTop - before.scrollTop - after.byTable;
+    const by = (after.trackedTop - before.nextTop) + byReader;
+    if (Math.abs(by) > 1) jumps.push({ frame: i, by: Math.round(by * 10) / 10 });
+  }
+  return { frames, jumps, scrolled, tracked: frames.filter(frame => frame.tracked !== null).length };
+}
+
+// Turns the mouse wheel over the rows in steps.
+async function wheel(page: Page, delta: number, steps: number) {
+  await scrollArea(page).hover();
+  for (let step = 0; step < steps; step++) {
+    await page.mouse.wheel(0, delta);
+    await page.waitForTimeout(30);
+  }
+}
+
+test.describe('An infinite table whose scrollbar covers every row', () => {
+  test('the scrollbar is as long as every row, and keeps its length while rows load and are dropped', async ({ page }) => {
+    const requests = await openTable(page, LONG);
+    const rowHeight = await rows(page).first().evaluate(row => row.getBoundingClientRect().height);
+    const start = await scrollMetrics(page);
+    expect(start.height, 'the scroll height of every row').toBeGreaterThan(ENTRIES * rowHeight * 0.99);
+    expect(start.height).toBeLessThan(ENTRIES * rowHeight * 1.01 + 100);
+
+    // Five hundred rows down, past pages loaded and pages dropped.
+    await startRecordingFrames(page);
+    await wheel(page, 600, 32);
+    await settled(page, requests);
+    const { frames, jumps } = await stopRecordingFrames(page);
+
+    const heights = frames.map(frame => frame.height);
+    expect(Math.max(...heights) - Math.min(...heights), 'the scroll height changed').toBeLessThanOrEqual(2);
+    expect(jumps, 'rows moved by more than the reader scrolled').toEqual([]);
+    const view = await rowsInView(page);
+    expect(view.first!.entry).toBeGreaterThan(400);
+    expect(view.first!.entry).toBe(await entryAt(page, (await scrollMetrics(page)).top));
+    expect(Math.max(...frames.map(frame => frame.loaded)), 'rows kept').toBeLessThanOrEqual(MOST_ROWS);
+  });
+
+  test('a drag of the thumb goes straight to the rows it points at, and to either end', async ({ page }) => {
+    const requests = await openTable(page, LONG);
+
+    await dragThumb(page, 0.5, requests);
+    let metrics = await scrollMetrics(page);
+    let view = await rowsInView(page);
+    expect(metrics.top / metrics.max).toBeGreaterThan(0.4);
+    expect(metrics.top / metrics.max).toBeLessThan(0.6);
+    expect(view.first!.entry, 'the row the thumb points at').toBe(await entryAt(page, metrics.top));
+    // The rows there came in one request, not one for every page on the way.
+    expect(requests.filter(request => !request.failed)).toHaveLength(1);
+    expect(requests[0].from).toBeLessThanOrEqual(Math.ceil(view.first!.entry! / 10));
+    expect(requests[0].through).toBeGreaterThanOrEqual(Math.ceil(view.last!.entry! / 10));
+
+    await dragThumb(page, 1.2, requests);
+    metrics = await scrollMetrics(page);
+    view = await rowsInView(page);
+    expect(metrics.top).toBeGreaterThanOrEqual(metrics.max - 1);
+    expect(view.last!.entry).toBe(ENTRIES);
+    expect(Math.abs(view.last!.gap), 'the last row ends at the bottom of the view').toBeLessThanOrEqual(1);
+
+    await dragThumb(page, -0.2, requests);
+    metrics = await scrollMetrics(page);
+    view = await rowsInView(page);
+    expect(metrics.top).toBe(0);
+    expect(view.first!.entry).toBe(1);
+    expect(Math.abs(view.first!.offset)).toBeLessThanOrEqual(1);
+
+    // Back at the top, the table stops asking for rows.
+    const asked = requests.length;
+    await page.waitForTimeout(500);
+    expect(requests).toHaveLength(asked);
+    expect(view.loaded).toBeLessThanOrEqual(MOST_ROWS);
+  });
+
+  test('end, home and the page keys go straight there', async ({ page }) => {
+    const requests = await openTable(page, LONG);
+    const full = (await scrollMetrics(page)).height;
+
+    await page.keyboard.press('End');
+    await settled(page, requests);
+    let view = await rowsInView(page);
+    expect(view.last!.entry).toBe(ENTRIES);
+    expect(Math.abs(view.last!.gap)).toBeLessThanOrEqual(1);
+    expect((await scrollMetrics(page)).height, 'the scroll height of every row').toBeGreaterThan(full - 2);
+    expect(requests.filter(request => !request.failed)).toHaveLength(1);
+    expect(requests[0].through).toBe(ENTRIES / 10);
+
+    await page.keyboard.press('PageUp');
+    await settled(page, requests);
+    view = await rowsInView(page);
+    expect(view.last!.entry).toBeLessThan(ENTRIES - 5);
+    expect(view.last!.entry).toBeGreaterThan(ENTRIES - 15);
+
+    await page.keyboard.press('Home');
+    await settled(page, requests);
+    view = await rowsInView(page);
+    expect(view.first!.entry).toBe(1);
+    expect((await scrollMetrics(page)).top).toBe(0);
+
+    await page.keyboard.press('PageDown');
+    await settled(page, requests);
+    view = await rowsInView(page);
+    expect(view.first!.entry).toBeGreaterThan(5);
+    expect(view.first!.entry).toBeLessThan(15);
+  });
+
+  test('a click in the track goes to where it points', async ({ page }) => {
+    const requests = await openTable(page, LONG);
+    const bar = await scrollArea(page).evaluate(area => {
+      const rect = area.getBoundingClientRect();
+      return { width: area.offsetWidth - area.clientWidth - area.clientLeft * 2, x: rect.right - area.clientLeft, bottom: rect.top + area.clientTop + area.clientHeight };
+    });
+    test.skip(bar.width === 0, 'the scrollbar is an overlay a mouse cannot click');
+
+    // The track stands for every row, so a click in it leads anywhere in
+    // the result: on macOS straight to where it points, elsewhere a page on.
+    const rowHeight = await rows(page).first().evaluate(row => row.getBoundingClientRect().height);
+    expect((await scrollMetrics(page)).height).toBeGreaterThan(ENTRIES * rowHeight * 0.99);
+    await page.mouse.click(bar.x - bar.width / 2, bar.bottom - 40);
+    await settled(page, requests);
+    const metrics = await scrollMetrics(page);
+    const view = await rowsInView(page);
+    expect(metrics.top).toBeGreaterThan(0);
+    expect(view.first!.entry).toBe(await entryAt(page, metrics.top));
+  });
+
+  for (const [name, url] of [['all as tall as each other', LONG], ['of different heights', MIXED]]) {
+    test(`rows ${name} stay put while the reader scrolls up through rows loading above`, async ({ page }) => {
+      const requests = await openTable(page, url);
+      await dragThumb(page, 0.6, requests);
+      const start = await rowsInView(page);
+      expect(start.first!.entry).toBeGreaterThan(ENTRIES * 0.55);
+      expect(start.first!.entry).toBeLessThan(ENTRIES * 0.65);
+
+      await startRecordingFrames(page);
+      await wheel(page, -120, 40);
+      await settled(page, requests);
+      const { jumps, scrolled, tracked } = await stopRecordingFrames(page);
+
+      expect(tracked, 'frames with a row to follow').toBeGreaterThan(20);
+      expect(jumps, 'rows moved by more than the reader scrolled').toEqual([]);
+      const end = await rowsInView(page);
+      // 40 turns of 120px are about 130 rows, so rows loaded above many times.
+      expect(start.first!.entry! - end.first!.entry!).toBeGreaterThan(100);
+      if (url === LONG) {
+        // The thumb only moves up while the reader scrolls up.
+        expect(scrolled.filter(by => by > 0.5), 'the thumb moved down').toEqual([]);
+      }
+    });
+  }
+
+  test('rows of different heights reach the last row exactly', async ({ page }) => {
+    const requests = await openTable(page, MIXED);
+    await dragThumb(page, 1.2, requests);
+    const view = await rowsInView(page);
+    expect(view.last!.entry).toBe(ENTRIES);
+    expect(Math.abs(view.last!.gap), 'the last row ends at the bottom of the view').toBeLessThanOrEqual(1);
+    const metrics = await scrollMetrics(page);
+    expect(metrics.top).toBeGreaterThanOrEqual(metrics.max - 1);
+  });
+
+  test('placeholder lines show until the rows arrive, and a request the reader left behind is dropped', async ({ page }) => {
+    const requests = await openTable(page, LONG);
+    // The first jump's rows are held until the reader has moved on.
+    let releaseFirst!: () => void;
+    const firstHeld = new Promise<void>(resolve => { releaseFirst = resolve; });
+    let held = 0;
+    await page.route('**/table/row?**', async route => {
+      if (held++ === 0) {
+        await firstHeld;
+        // The reader moved on, so the table has dropped the request.
+        await route.continue().catch(() => {});
+        return;
+      }
+      await route.continue();
+    });
+
+    await scrollArea(page).evaluate(area => { area.scrollTop = (area.scrollHeight - area.clientHeight) * 0.3; });
+    await expect.poll(() => requests.length).toBe(1);
+    // The space stands in for the rows there, with lines where they will be.
+    const bar = page.locator('.ir-table-row-space:not([hidden]) .ir-table-row-space-bar').first();
+    await expect(bar).toBeInViewport();
+    expect((await rowsInView(page)).first, 'no row is in view').toBeNull();
+
+    await scrollArea(page).evaluate(area => { area.scrollTop = (area.scrollHeight - area.clientHeight) * 0.7; });
+    await expect.poll(() => requests.length).toBe(2);
+    await expect.poll(() => requests[0].failed, { message: 'the first request was dropped' }).toBe(true);
+    releaseFirst();
+    await settled(page, requests);
+
+    const metrics = await scrollMetrics(page);
+    const view = await rowsInView(page);
+    expect(view.first!.entry).toBe(await entryAt(page, metrics.top));
+    expect(view.first!.entry).toBeGreaterThan(ENTRIES * 0.65);
+    await expect(page.locator('.ir-toast, [role="alert"]').filter({ hasText: /error/i })).toHaveCount(0);
+  });
+
+  test('a screen reader hears where each row is in the whole result', async ({ page }) => {
+    const requests = await openTable(page, LONG);
+    await expect(page.locator('table.ir-table')).toHaveAttribute('aria-rowcount', String(ENTRIES + 1));
+    await expect(page.locator('thead tr').first()).toHaveAttribute('aria-rowindex', '1');
+    await dragThumb(page, 0.5, requests);
+    const view = await rowsInView(page);
+    // The header is the first row.
+    expect(view.first!.rowIndex).toBe(String(view.first!.entry! + 1));
+  });
+
+  test('a live update while the reader scrolls keeps the row they look at', async ({ page }) => {
+    const requests = await openTable(page, LONG);
+    await page.waitForFunction(() => {
+      const root = document.querySelector('[x-data="global_sse"]');
+      return root !== null && (window as any).Alpine?.$data?.(root)?.connected === true;
+    });
+    await dragThumb(page, 0.5, requests);
+    const start = await rowsInView(page);
+    const firstLoaded = Number(await rows(page).first().getAttribute('data-row-id'));
+    expect(firstLoaded).toBeLessThan(start.first!.entry! - 4);
+
+    // Three loaded rows above the reader go, as another user's edit would
+    // remove them. The rows reach the table once the reader has scrolled on.
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    const isLiveRefresh = (url: URL) => url.searchParams.get('live_refresh') === 'true';
+    await page.route(isLiveRefresh, async route => {
+      const response = await route.fetch();
+      await held;
+      await route.fulfill({ response });
+    });
+    const feid = await page.locator('[data-table-config]').first()
+      .evaluate(el => JSON.parse(el.getAttribute('data-table-config') || '{}').feid as string);
+    const asked = page.waitForRequest(request => isLiveRefresh(new URL(request.url())));
+    const removed = await page.request.post(`/e2e/entries?remove=${firstLoaded + 1}-${firstLoaded + 3}&feid=${encodeURIComponent(feid)}`);
+    expect(removed.status()).toBe(204);
+    await asked;
+
+    await startRecordingFrames(page);
+    await wheel(page, 120, 3);
+    release();
+    await expect(page.locator(`tbody tr[data-row-id="${firstLoaded + 1}"]`)).toHaveCount(0);
+    await settled(page, requests);
+    const { jumps } = await stopRecordingFrames(page);
+
+    expect(jumps, 'rows moved by more than the reader scrolled').toEqual([]);
+    await expect(page.locator('table.ir-table')).toHaveAttribute('aria-rowcount', String(ENTRIES - 3 + 1));
+    const metrics = await scrollMetrics(page);
+    const view = await rowsInView(page);
+    // The scrollbar covers the rows that are left.
+    expect(view.first!.entry! - 3).toBe(await entryAt(page, metrics.top));
+  });
+
+  test('a reader who goes everywhere keeps no more rows than the window', async ({ page }) => {
+    const requests = await openTable(page, LONG);
+    const elements = await page.evaluate(() => document.getElementsByTagName('*').length);
+    for (const share of [0.9, 0.1, 0.7, 0.3, 1.2, 0.5, -0.2]) {
+      await dragThumb(page, share, requests);
+      const metrics = await scrollMetrics(page);
+      const view = await rowsInView(page);
+      expect(view.first!.entry, `the rows at ${share}`).toBe(await entryAt(page, metrics.top));
+      // A drag goes about as far into the result as along the track.
+      const along = Math.min(1, Math.max(0, share));
+      expect(Math.abs(view.first!.entry! - along * ENTRIES), `the rows at ${share}`).toBeLessThan(ENTRIES * 0.05);
+      expect(view.loaded).toBeLessThanOrEqual(MOST_ROWS);
+    }
+    await wheel(page, 600, 30);
+    await settled(page, requests);
+    expect((await rowsInView(page)).loaded).toBeLessThanOrEqual(MOST_ROWS);
+    // As many elements as when the table opened, give or take the rows.
+    const now = await page.evaluate(() => document.getElementsByTagName('*').length);
+    expect(now - elements).toBeLessThan(MOST_ROWS * 8);
+  });
+
+  test('a result taller than a browser can draw still reaches its last row', async ({ page }) => {
+    const requests = await openTable(page, HUGE);
+    // Chromium and WebKit draw no more than about 33.5 million device pixels,
+    // and Firefox about 17.9 million CSS pixels, so the table keeps its
+    // spaces and rows under 16 million CSS pixels, fewer at a higher pixel
+    // ratio.
+    const { height, ratio } = await scrollArea(page).evaluate(area => ({ height: area.scrollHeight, ratio: window.devicePixelRatio }));
+    const tallest = 16_000_000 / Math.max(1, ratio);
+    expect(height).toBeLessThanOrEqual(tallest + 1_000);
+    expect(height).toBeGreaterThan(tallest * 0.95);
+
+    await dragThumb(page, 0.5, requests);
+    let view = await rowsInView(page);
+    expect(view.first!.entry).toBeGreaterThan(480_000);
+    expect(view.first!.entry).toBeLessThan(520_000);
+
+    await dragThumb(page, 1.2, requests);
+    view = await rowsInView(page);
+    expect(view.last!.entry).toBe(1_000_000);
+    expect(Math.abs(view.last!.gap)).toBeLessThanOrEqual(1);
+
+    // Scrolling up from the end loads rows above without moving the view.
+    await startRecordingFrames(page);
+    await wheel(page, -120, 20);
+    await settled(page, requests);
+    const { jumps } = await stopRecordingFrames(page);
+    expect(jumps).toEqual([]);
+
+    await page.keyboard.press('Home');
+    await settled(page, requests);
+    view = await rowsInView(page);
+    expect(view.first!.entry).toBe(1);
+  });
+});
+
+test.describe('An infinite table whose scrollbar covers every row, with the rest of the table', () => {
+  // The first row wholly in view below the header.
+  const firstWhollyInView = (page: Page) => scrollArea(page).evaluate(area => {
+    const header = area.querySelector('thead')?.getBoundingClientRect().height ?? 0;
+    const top = area.getBoundingClientRect().top + area.clientTop + header;
+    return Array.from(area.querySelectorAll<HTMLElement>('tbody.ir-table-body > tr[data-row-id]'))
+      .find(row => row.getBoundingClientRect().top >= top - 0.5)!.dataset.rowId!;
+  });
+
+  test('selected rows stay selected when their rows are dropped and load again', async ({ page }) => {
+    const requests = await openTable(page, LONG_SELECT);
+    const table = page.locator('[data-table-root]');
+    const selection = (id: string) => page.locator(`tbody.ir-table-body > tr[data-row-id="${id}"] [data-table-select-row]`);
+    const firstIds = await rows(page).evaluateAll(list => list.slice(0, 3).map(row => (row as HTMLElement).dataset.rowId!));
+    for (const id of firstIds) await selection(id).check();
+
+    await dragThumb(page, 0.5, requests);
+    expect((await rowsInView(page)).first!.entry).toBeGreaterThan(1000);
+    await selection(await firstWhollyInView(page)).check();
+    await expect(table.getByText('4 selected', { exact: true })).toBeVisible();
+
+    // The first rows were dropped for the ones in the middle, and come back.
+    await dragThumb(page, -0.2, requests);
+    expect((await rowsInView(page)).first!.entry).toBe(1);
+    for (const id of firstIds) await expect(selection(id)).toBeChecked();
+
+    const counted = page.waitForResponse(response =>
+      response.url().includes('/bulk-actions/count-selected') && response.ok());
+    await table.getByRole('button', { name: 'Count selected', exact: true }).click();
+    expect((await counted).headers()['x-iridium-e2e-selected-count']).toBe('4');
+  });
+
+  test('a sort after a jump starts the sorted rows at the top, and the scrollbar still covers every row', async ({ page }) => {
+    const requests = await openTable(page, LONG_SELECT);
+    await dragThumb(page, 0.5, requests);
+    const header = page.locator('th[data-col-key="Name"]');
+
+    for (const [direction, first] of [['asc', 1], ['desc', ENTRIES]] as const) {
+      const reloaded = page.waitForResponse(response => response.url().includes('/table/data') && response.ok());
+      await header.click();
+      await reloaded;
+      await settled(page, requests);
+      await expect(page).toHaveURL(new RegExp(`sort%5BName%5D=${direction}`));
+
+      const metrics = await scrollMetrics(page);
+      const view = await rowsInView(page);
+      expect(metrics.top).toBe(0);
+      expect(view.first!.entry, `sorted ${direction}`).toBe(first);
+      expect(view.first!.rowIndex).toBe('2');
+      const rowHeight = await rows(page).first().evaluate(row => row.getBoundingClientRect().height);
+      expect(metrics.height).toBeGreaterThan(ENTRIES * rowHeight * 0.99);
+    }
+  });
+
+  test('a column resized by hand keeps its width while rows load', async ({ page }) => {
+    const requests = await openTable(page, LONG_SELECT);
+    const name = page.locator('th[data-col-key="Name"]');
+    const before = (await name.boundingBox())!.width;
+    const divider = (await name.locator('.ir-table-col-resize-handle').boundingBox())!;
+    const y = divider.y + divider.height / 2;
+    const x = divider.x + divider.width / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 120, y, { steps: 6 });
+    await page.mouse.up();
+    const resized = (await name.boundingBox())!.width;
+    expect(resized).toBeGreaterThan(before + 60);
+
+    for (const share of [0.5, 1.2, 0.3]) {
+      await dragThumb(page, share, requests);
+      expect((await name.boundingBox())!.width, `after a drag to ${share}`).toBeCloseTo(resized, 0);
+    }
+  });
+
+  test('keyboard navigation walks on into rows that load as it goes', async ({ page }) => {
+    await openTable(page, LONG);
+    const active = () => page.evaluate(() => {
+      const name = document.activeElement?.querySelector?.('td[data-col-key="Name"]')?.textContent?.trim() ?? '';
+      return Number(/^Entry (\d+)$/.exec(name)?.[1] ?? 0);
+    });
+
+    // Three pages are loaded; the walk goes on into the fifth.
+    for (let entry = 1; entry <= 45; entry++) {
+      await page.keyboard.press('ArrowDown');
+      await expect.poll(active).toBe(entry);
+    }
+    await expect(page.locator('tbody.ir-table-body > tr[data-row-id]:focus')).toBeInViewport();
+    for (let entry = 44; entry >= 40; entry--) {
+      await page.keyboard.press('ArrowUp');
+      await expect.poll(active).toBe(entry);
+    }
+  });
+
+  test('right to left, the placeholder lines start at the right, and the rows load where the reader stops', async ({ page }) => {
+    const requests = await openTable(page, LONG);
+    await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    await page.route(url => url.pathname.endsWith('/table/row') && url.searchParams.get('live_refresh') !== 'true', async route => {
+      await held;
+      await route.continue();
+    });
+
+    await scrollArea(page).evaluate(area => { area.scrollTop = (area.scrollHeight - area.clientHeight) / 2; });
+    await expect.poll(() => requests.length).toBe(1);
+    // The Name column comes first, at the right; its line starts there.
+    const line = await scrollArea(page).evaluate(area => {
+      const view = area.getBoundingClientRect();
+      const cell = Array.from(area.querySelectorAll<HTMLElement>('.ir-table-row-space:not([hidden]) td'))
+        .find(td => td.querySelector('.ir-table-row-space-bar') !== null
+          && td.getBoundingClientRect().bottom > view.top && td.getBoundingClientRect().top < view.bottom)!;
+      const bar = cell.querySelector('.ir-table-row-space-bar')!.getBoundingClientRect();
+      const box = cell.getBoundingClientRect();
+      return { start: box.right - bar.right, end: bar.left - box.left, width: box.width, column: cell.cellIndex };
+    });
+    expect(line.column).toBe(0);
+    expect(line.start).toBeCloseTo(8, 0);
+    expect(line.end).toBeGreaterThan(line.width * 0.3);
+
+    release();
+    await settled(page, requests);
+    const metrics = await scrollMetrics(page);
+    expect((await rowsInView(page)).first!.entry).toBe(await entryAt(page, metrics.top));
+  });
+});

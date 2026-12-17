@@ -190,6 +190,22 @@ test('a swap that replaces the row or the menu closes it', () => {
     }
 });
 
+// An infinite table loads rows beside the ones it has, into the same tbody as
+// the row whose menu is open, without replacing it.
+test('rows added beside the row leave its menu open', () => {
+    for (const style of ['beforeend', 'afterbegin']) {
+        const { menu, row } = openRowMenu();
+
+        menu.closeWhenSwapReplacesMenu({ detail: { tasks: [{ target: element(row), swapSpec: { style } }], ctx: { target: element(row) } } });
+
+        assert.equal(menu.menuOpen, true, style);
+    }
+
+    const { menu, row } = openRowMenu();
+    menu.closeWhenSwapReplacesMenu({ detail: { tasks: [{ target: element(row), swapSpec: { style: 'innerHTML' } }] } });
+    assert.equal(menu.menuOpen, false, 'rows that replace the row close its menu');
+});
+
 test('a swap whose targets cannot be read still closes the row menu', () => {
     const { menu } = openRowMenu();
 

@@ -1,17 +1,15 @@
-import { test, expect, Locator, Page } from '../fixtures';
+import { test, expect, Page } from '../fixtures';
 
 /**
- * The size of an infinitely scrolling table, the handle that resizes it, its
- * back-to-top button and its loading message. In these tables only the smaller
- * cities have a button, which makes their rows taller, and the first city isn't
- * one of them.
+ * The size of an infinitely scrolling table, the handle that resizes it and its
+ * loading message. In these tables only the smaller cities have a button,
+ * which makes their rows taller, and the first city isn't one of them.
  *
  * The table was sized as if every row were as tall as the first. Its last row
  * was cut off by the table's edge, with nothing to show that the table
  * scrolled. The handle lay over the table's bottom corner, where it took the
- * clicks meant for the last row's button. The back-to-top button floated over
- * the rows and could take them too, always so at the end of the scroll in a
- * table with a bottom bar. The loading message covered that bar.
+ * clicks meant for the last row's button. The loading message covered the
+ * bottom bar.
  */
 
 const TABLE_URL = '/test/city/infinite-rows';
@@ -45,21 +43,6 @@ async function resizeBy(page: Page, distance: number) {
   await page.mouse.up();
   await expect.poll(() => tableHeight(page), 'the table follows the handle').toBeCloseTo(height, 0);
   return height;
-}
-
-// What lies over a button, inside its rounded corners, where a click would miss it.
-async function coveredBy(button: Locator) {
-  return button.evaluate(button => {
-    const { left, right, top, bottom } = button.getBoundingClientRect();
-    const others = new Set<string>();
-    for (let x = left + 4; x <= right - 4; x += 4) {
-      for (let y = top + 4; y <= bottom - 4; y += 4) {
-        const hit = document.elementFromPoint(x, y);
-        if (!button.contains(hit)) others.add((hit?.closest('[class]')?.getAttribute('class') ?? 'nothing').split(' ')[0]);
-      }
-    }
-    return [...others];
-  });
 }
 
 // Where the rows end, and how much of the table is out of sight below its edge.
@@ -129,34 +112,6 @@ test.describe('Infinite table resize handle', () => {
   }
 });
 
-test.describe("An infinite table's back-to-top button", () => {
-  for (const { name, url } of [
-    { name: 'the strip below the rows', url: TABLE_URL },
-    { name: 'the bottom bar', url: BOTTOM_BAR_URL },
-  ]) {
-    test(`is in ${name}, clear of the rows`, async ({ page }) => {
-      await gotoTable(page, url, 15);
-      const backToTop = page.getByRole('button', { name: 'Back to top of table' });
-      await expect(backToTop).toBeHidden();
-
-      // Short enough to scroll as far as the button needs to show.
-      const height = await resizeBy(page, -160);
-      await scrollToEnd(page);
-      await expect(backToTop).toBeVisible();
-      const rows = (await page.locator('.ir-table-scroll-wrapper').boundingBox())!;
-      const button = (await backToTop.boundingBox())!;
-      expect(button.y, 'the button is over the rows').toBeGreaterThanOrEqual(rows.y + rows.height);
-      expect(button.x + button.width, 'the button sticks out of the table').toBeLessThanOrEqual(rows.x + rows.width);
-      expect(await coveredBy(lastButton(page))).toEqual([]);
-
-      await backToTop.click();
-      await expect.poll(() => page.locator('.ir-table-scroll-wrapper').evaluate(wrapper => wrapper.scrollTop)).toBe(0);
-      await expect(backToTop).toBeHidden();
-      expect(await tableHeight(page), 'the click resized the table').toBeCloseTo(height, 0);
-    });
-  }
-});
-
 test.describe("An infinite table's loading message", () => {
   test('leaves the bottom bar clear', async ({ page }) => {
     // The next page never arrives, so the message stays.
@@ -187,19 +142,5 @@ test.describe('Infinite table resize handle on a touch screen', () => {
     expect(handle.height).toBeGreaterThanOrEqual(24);
     expect(handle.width).toBeGreaterThanOrEqual(24);
     expect(handle.width).toBeLessThan(table.width / 4);
-  });
-
-  test('the back-to-top button fits a finger and is clear of the handle', async ({ page }) => {
-    await gotoTable(page, TABLE_URL, 15);
-
-    await resizeBy(page, -160);
-    await scrollToEnd(page);
-    const backToTop = page.getByRole('button', { name: 'Back to top of table' });
-    await expect(backToTop).toBeVisible();
-    const button = (await backToTop.boundingBox())!;
-    const handle = (await page.getByRole('button', { name: 'Resize table' }).boundingBox())!;
-    expect(button.height).toBeGreaterThanOrEqual(24);
-    expect(button.width).toBeGreaterThanOrEqual(24);
-    expect(button.x, 'the button is over the handle').toBeGreaterThanOrEqual(handle.x + handle.width);
   });
 });

@@ -3,57 +3,6 @@ import assert from 'node:assert/strict';
 
 import createTable from '../../static/js/components/table.js';
 
-test('background refresh sends loaded depth and captures the viewport', async () => {
-    const previousHtmx = globalThis.htmx;
-    let request;
-    globalThis.htmx = {
-        ajax(method, url, options) {
-            request = { method, url, options };
-            return Promise.resolve();
-        },
-    };
-
-    try {
-        const table = createTable();
-        table.isInfinite = true;
-        table.feId = 'events';
-        table.basePath = '/events/';
-        table.infinitePageWindow = () => ({ from: 2, through: 4 });
-        table.$nextTick = callback => callback();
-        table.getServerParams = () => ({ per_page: 10 });
-        let captureOptions;
-        table.captureInfiniteViewport = options => {
-            captureOptions = options;
-            return { rowId: '42' };
-        };
-        let layoutFrozen = false;
-        table.freezeLiveColumnLayout = () => { layoutFrozen = true; };
-        table.syncRows = () => {};
-        table.applyColumnWidths = () => {};
-        table.updateInfiniteTableHeight = () => {};
-        table.reconcileTable = () => {};
-        table.flashLiveUpdateIndicator = () => {};
-
-        table.refreshInBackground();
-        await Promise.resolve();
-
-        assert.equal(request.url, '/events/table/row');
-        assert.equal(request.options.target, '#table-body-events');
-        assert.equal(request.options.source, '#table-body-events');
-        assert.equal(request.options.swap, 'outerMorph');
-        assert.equal(request.options.push, 'false');
-        assert.equal(request.options.values.live_refresh, 'true');
-        assert.equal(request.options.values.loaded_from_page, 2);
-        assert.equal(request.options.values.loaded_through_page, 4);
-        assert.equal(request.options.values.request_generation, 1);
-        assert.deepEqual(table.pendingViewportRestore, { rowId: '42' });
-        assert.deepEqual(captureOptions, { preserveTop: true });
-        assert.equal(layoutFrozen, true);
-    } finally {
-        globalThis.htmx = previousHtmx;
-    }
-});
-
 test('ordinary table updates replace the complete data region', async () => {
     const previousHtmx = globalThis.htmx;
     let request;
@@ -88,48 +37,6 @@ test('ordinary table updates replace the complete data region', async () => {
         assert.equal(request.options.values.live_refresh, undefined);
         assert.equal(table.loading, false);
         assert.equal(table.shouldShowSkeleton, false);
-    } finally {
-        globalThis.htmx = previousHtmx;
-    }
-});
-
-test('an infinite table reload invalidates its row observers before yielding', async () => {
-    const previousHtmx = globalThis.htmx;
-    let request;
-    let runUpdate;
-    let observerDisconnected = false;
-    globalThis.htmx = {
-        ajax(method, url, options) {
-            request = { method, url, options };
-            return Promise.resolve();
-        },
-    };
-
-    try {
-        const table = createTable();
-        table.isInfinite = true;
-        table.feId = 'events';
-        table.basePath = '/events/';
-        table._infiniteObservers = [{
-            disconnect() { observerDisconnected = true; },
-        }];
-        table.infiniteObservationQueued = true;
-        table.$nextTick = callback => { runUpdate = callback; };
-        table.getServerParams = () => ({ per_page: 10 });
-
-        table.triggerTableUpdate();
-
-        assert.equal(observerDisconnected, true);
-        assert.equal(table._infiniteObservers.length, 0);
-        assert.equal(table.infiniteObserverGeneration, 1);
-        assert.equal(table.infiniteObservationQueued, false);
-        assert.equal(request, undefined);
-
-        runUpdate();
-        await Promise.resolve();
-
-        assert.equal(request.url, '/events/table/data');
-        assert.equal(request.options.target, '#table-content-events');
     } finally {
         globalThis.htmx = previousHtmx;
     }
@@ -292,129 +199,6 @@ test('unrelated HTMX swaps do not stop an active infinite-row loader', () => {
     assert.equal(table.infiniteRequestInFlight, true);
 });
 
-test('infinite row requests use the sentinel as their HTMX source', async () => {
-    const previousHtmx = globalThis.htmx;
-    const previousObserver = globalThis.IntersectionObserver;
-    const previousDocument = globalThis.document;
-    let request;
-    let observeCallback;
-    let observerOptions;
-    let sentinel;
-    globalThis.htmx = {
-        ajax(method, url, options) {
-            request = { method, url, options };
-            return Promise.resolve();
-        },
-    };
-    globalThis.IntersectionObserver = class {
-        constructor(callback, options) {
-            observeCallback = callback;
-            observerOptions = options;
-        }
-        observe() {}
-        disconnect() {}
-    };
-    globalThis.document = { getElementById: () => null };
-
-    try {
-        sentinel = {
-            dataset: {},
-            setAttribute(name, value) { this.dataset[name] = value; },
-        };
-        const table = createTable();
-        table._infiniteObservers = [];
-        table.$refs = {};
-        table.getServerParams = () => ({ per_page: 25 });
-        table.$nextTick = callback => callback();
-        table.syncRows = () => {};
-        table.applyColumnWidths = () => {};
-        table.updateInfiniteTableHeight = () => {};
-
-        table.initInfiniteRow(sentinel, '25', 2, '/events/table/row');
-        assert.equal(observerOptions.rootMargin, '0px 0px 320px 0px');
-        assert.equal(observerOptions.threshold, 0);
-        observeCallback([{ isIntersecting: true }]);
-        await Promise.resolve();
-
-        assert.equal(request.options.source, sentinel);
-        assert.equal(request.options.target, sentinel);
-        assert.equal(request.options.swap, 'afterend');
-        assert.equal(request.options.push, 'false');
-        assert.equal(request.options.values, undefined);
-        assert.equal(table.loading, false);
-        assert.equal(table.loadingTimer, null);
-    } finally {
-        globalThis.htmx = previousHtmx;
-        globalThis.IntersectionObserver = previousObserver;
-        globalThis.document = previousDocument;
-    }
-});
-
-test('failed infinite row requests retry with bounded exponential backoff', async () => {
-    const previousHtmx = globalThis.htmx;
-    const previousObserver = globalThis.IntersectionObserver;
-    const previousWindow = globalThis.window;
-    let observeCallback;
-    let scheduled;
-    let requests = 0;
-    globalThis.htmx = {
-        values: () => ({}),
-        ajax() {
-            requests++;
-            return Promise.reject(new Error('server unavailable'));
-        },
-    };
-    globalThis.IntersectionObserver = class {
-        constructor(callback) { observeCallback = callback; }
-        observe() {}
-        disconnect() {}
-    };
-    globalThis.window = {
-        setTimeout(callback, delay) {
-            scheduled = { callback, delay };
-            return 1;
-        },
-        clearTimeout() {},
-    };
-
-    try {
-        const attributes = new Set();
-        const sentinel = {
-            dataset: {},
-            setAttribute(name) { attributes.add(name); },
-            removeAttribute(name) { attributes.delete(name); },
-        };
-        const table = createTable();
-        table.$refs = {};
-        table.getServerParams = () => ({});
-        let reconciles = 0;
-        table.reconcileTable = () => { reconciles++; };
-
-        table.initInfiniteRow(sentinel, '25', 2, '/events/table/row');
-        observeCallback([{ isIntersecting: true }]);
-        await new Promise(resolve => setImmediate(resolve));
-
-        assert.equal(requests, 1);
-        assert.equal(reconciles, 0);
-        assert.equal(attributes.has('data-infinite-triggered'), true);
-        assert.equal(scheduled.delay, 1000);
-
-        scheduled.callback();
-        assert.equal(reconciles, 1);
-        assert.equal(attributes.has('data-infinite-triggered'), false);
-
-        table.scheduleInfiniteRetry(sentinel, 'data-infinite-triggered');
-        assert.equal(scheduled.delay, 2000);
-        table.infiniteRetryAttempts = 10;
-        table.scheduleInfiniteRetry(sentinel, 'data-infinite-triggered');
-        assert.equal(scheduled.delay, 30000);
-    } finally {
-        globalThis.htmx = previousHtmx;
-        globalThis.IntersectionObserver = previousObserver;
-        globalThis.window = previousWindow;
-    }
-});
-
 test('live refresh waits for an active infinite page request', () => {
     const table = createTable();
     table.isInfinite = true;
@@ -427,419 +211,6 @@ test('live refresh waits for an active infinite page request', () => {
     assert.equal(refreshes, 0);
     assert.equal(table.backgroundRefreshInFlight, false);
     assert.equal(table.backgroundRefreshQueued, true);
-});
-
-test('infinite loading waits while a live refresh owns the table', () => {
-    const previousObserver = globalThis.IntersectionObserver;
-    let observeCallback;
-    let loadingStarts = 0;
-    globalThis.IntersectionObserver = class {
-        constructor(callback) { observeCallback = callback; }
-        observe() {}
-        disconnect() {}
-    };
-
-    try {
-        const table = createTable();
-        table.backgroundRefreshInFlight = true;
-        table.$refs = {};
-        table.$nextTick = callback => callback();
-        table.startLoading = () => { loadingStarts++; };
-        let reconciles = 0;
-        table.reconcileTable = () => { reconciles++; };
-        const sentinel = { dataset: {}, setAttribute() {} };
-
-        table.initInfiniteRow(sentinel, '10', 2, '/events/table/row');
-        observeCallback([{ isIntersecting: true }]);
-
-        assert.equal(loadingStarts, 0);
-        assert.equal(table.infiniteRequestInFlight, false);
-        assert.equal(table.infiniteObservationQueued, true);
-
-        table.backgroundRefreshInFlight = false;
-        table.resumeQueuedInfiniteObservation();
-        assert.equal(reconciles, 1);
-        assert.equal(table.infiniteObservationQueued, false);
-    } finally {
-        globalThis.IntersectionObserver = previousObserver;
-    }
-});
-
-test('backward infinite loading preserves a fast scroll that reaches the top before swap', async () => {
-    const previousHtmx = globalThis.htmx;
-    const previousObserver = globalThis.IntersectionObserver;
-    let observeCallback;
-    let resolveRequest;
-    const request = new Promise(resolve => { resolveRequest = resolve; });
-    let requestOptions;
-    globalThis.htmx = {
-        values: () => ({}),
-        ajax: (_method, _url, options) => {
-            requestOptions = options;
-            return request;
-        },
-    };
-    globalThis.IntersectionObserver = class {
-        constructor(callback) { observeCallback = callback; }
-        observe() {}
-        disconnect() {}
-    };
-
-    try {
-        const sentinel = { setAttribute() {} };
-        const table = createTable();
-        table.infiniteScrollDirection = 'previous';
-        table.$refs = {};
-        table.tableRoot = { querySelector: () => sentinel };
-        table.getServerParams = () => ({});
-        table.$nextTick = callback => callback();
-        table.trimInfiniteWindow = () => false;
-        table.rearmInfiniteNextBoundary = () => {};
-        table.reconcileTable = () => {};
-        let atTop = false;
-        const captureOptions = [];
-        table.captureInfiniteViewport = options => {
-            captureOptions.push(options);
-            return { rowId: 'first', atTop };
-        };
-        let restored;
-        table.restoreInfiniteViewportSnapshot = viewport => { restored = viewport; };
-
-        table.initInfinitePreviousRow(sentinel, 2, '/events/table/row');
-        observeCallback([{ isIntersecting: true }]);
-        assert.equal(table.pendingInfinitePreviousViewport.atTop, false);
-        assert.equal(requestOptions.push, 'false');
-
-        atTop = true;
-        table.handleTableBeforeSwap({
-            preventDefault() {},
-            detail: {
-                ctx: {
-                    target: sentinel,
-                    response: { headers: new Headers({ 'X-Iridium-Table-Generation': '1' }) },
-                },
-            },
-        });
-        resolveRequest();
-        await request;
-        await Promise.resolve();
-
-        assert.deepEqual(captureOptions, [{ preserveTop: true }, { preserveTop: true }]);
-        assert.deepEqual(restored, { rowId: 'first', atTop: true });
-        assert.equal(table.pendingInfinitePreviousViewport, null);
-    } finally {
-        globalThis.htmx = previousHtmx;
-        globalThis.IntersectionObserver = previousObserver;
-    }
-});
-
-// A scroll area of 40px rows below a 40px header. Its rows are where a browser
-// would draw them at the current scroll position, and it counts the times the
-// position is set.
-function scrollArea(rowIds, scrollTop) {
-    let top = scrollTop;
-    const wrapper = {
-        rowIds,
-        writes: 0,
-        get scrollTop() { return top; },
-        set scrollTop(value) { wrapper.writes++; top = value; },
-        scrollBy(_left, distance) { wrapper.writes++; top += distance; },
-        scrollLeft: 0,
-        getBoundingClientRect: () => ({ top: 0, bottom: 240 }),
-        querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 40 }) }),
-        querySelectorAll: () => wrapper.rowIds.map((rowId, index) => {
-            const rowTop = 40 + index * 40 - top;
-            return { dataset: { rowId }, getBoundingClientRect: () => ({ top: rowTop, bottom: rowTop + 40 }) };
-        }),
-    };
-    return wrapper;
-}
-
-// A live infinite table of 20 rows, scrolled to 200px and set up by init() as
-// on a page. Calls back once the table has asked for a live refresh, with the
-// table, its scroll area, and:
-//   beforeSwap(target): the event htmx sends just before it swaps target;
-//   swap(rowIds): the response's swap of the table body, as htmx makes it;
-//   tick(): runs what the table left for its next tick.
-function duringLiveRefresh(callback) {
-    const previousHtmx = globalThis.htmx;
-    const previousWindow = globalThis.window;
-    globalThis.htmx = { ajax: () => new Promise(() => {}) };
-    globalThis.window = {
-        location: { pathname: '/events', search: '' },
-        history: { replaceState() {} },
-        addEventListener() {},
-        removeEventListener() {},
-    };
-    try {
-        const listeners = {};
-        const table = createTable();
-        table.$el = {
-            dataset: { tableConfig: JSON.stringify({ feid: 'events', basePath: '/events', infinite: true, live: true }) },
-            addEventListener(name, handler) { listeners[name] = handler; },
-            querySelectorAll: () => [],
-        };
-        const wrapper = scrollArea(Array.from({ length: 20 }, (_, index) => `${index + 1}`), 200);
-        table.$refs = { tableScrollWrapper: wrapper };
-        table.$watch = () => {};
-        table.$nextTick = () => {};
-        table.infiniteTableHeight = 240;
-        table.freezeLiveColumnLayout = () => {};
-        table.init();
-
-        table.$nextTick = run => run();
-        table.handleLiveSync();
-        let ticks = [];
-        table.$nextTick = run => { ticks.push(run); };
-
-        const tableBody = { matches: selector => selector === '#table-body-events' };
-        const beforeSwap = target => listeners['htmx:before:swap']({ detail: { ctx: { target } }, preventDefault() {} });
-        const swap = rowIds => {
-            beforeSwap(tableBody);
-            wrapper.rowIds = rowIds;
-            listeners['htmx:after:settle']({ target: tableBody });
-        };
-        const tick = () => {
-            const due = ticks;
-            ticks = [];
-            due.forEach(run => run());
-        };
-        callback({ table, wrapper, beforeSwap, swap, tick });
-    } finally {
-        globalThis.htmx = previousHtmx;
-        globalThis.window = previousWindow;
-    }
-}
-
-test('a live refresh keeps the place the reader scrolled to while it was on its way', () => {
-    for (const scrolledTo of [530, 90]) {
-        duringLiveRefresh(({ wrapper, swap, tick }) => {
-            wrapper.scrollTop = scrolledTo;
-            // The refresh brings a row above the ones in view.
-            swap(['new', ...wrapper.rowIds]);
-            tick();
-
-            assert.equal(wrapper.scrollTop, scrolledTo + 40);
-        });
-    }
-});
-
-// A tick later, the browser could have painted the rows out of place, or
-// moved on with the reader's scrolling, which the restore would then undo.
-test('a live refresh puts the reader back in the task that swaps its rows', () => {
-    duringLiveRefresh(({ wrapper, swap }) => {
-        wrapper.scrollTop = 530;
-        swap(['new', ...wrapper.rowIds]);
-
-        assert.equal(wrapper.scrollTop, 570);
-    });
-});
-
-test('a reader who reaches the top while a live refresh is on its way stays there', () => {
-    duringLiveRefresh(({ wrapper, swap, tick }) => {
-        wrapper.scrollTop = 0;
-        swap(['new', ...wrapper.rowIds]);
-        tick();
-
-        assert.equal(wrapper.scrollTop, 0);
-    });
-});
-
-// Setting the position, even to the one it has, ends a smooth scroll the
-// reader started, such as the one back to the top.
-test('a live refresh that moves no rows leaves the scroll position alone', () => {
-    duringLiveRefresh(({ wrapper, swap, tick }) => {
-        wrapper.scrollTop = 530;
-        wrapper.writes = 0;
-        swap([...wrapper.rowIds]);
-        tick();
-
-        assert.equal(wrapper.writes, 0);
-        assert.equal(wrapper.scrollTop, 530);
-    });
-});
-
-test('only the swap of the live refresh itself notes the place again', () => {
-    duringLiveRefresh(({ table, wrapper, beforeSwap }) => {
-        const noted = table.pendingViewportRestore;
-        wrapper.scrollTop = 530;
-        // An inline edit swaps one of the cells.
-        beforeSwap({ matches: () => false });
-
-        assert.equal(table.pendingViewportRestore, noted);
-    });
-});
-
-test('forward prefetch stays idle while the user is scrolling towards retained rows', () => {
-    const previousHtmx = globalThis.htmx;
-    const previousObserver = globalThis.IntersectionObserver;
-    let observeCallback;
-    let requests = 0;
-    globalThis.htmx = {
-        values: () => ({}),
-        ajax() {
-            requests++;
-            return Promise.resolve();
-        },
-    };
-    globalThis.IntersectionObserver = class {
-        constructor(callback) { observeCallback = callback; }
-        observe() {}
-        disconnect() {}
-    };
-
-    try {
-        const table = createTable();
-        table.loadedFromPage = 6;
-        table.infiniteScrollDirection = 'previous';
-        table.$refs = {};
-        const sentinel = { setAttribute() {} };
-
-        table.initInfiniteRow(sentinel, '15', 16, '/events/table/row');
-        observeCallback([{ isIntersecting: true }]);
-
-        assert.equal(requests, 0);
-        assert.equal(table.infiniteRequestInFlight, false);
-    } finally {
-        globalThis.htmx = previousHtmx;
-        globalThis.IntersectionObserver = previousObserver;
-    }
-});
-
-// Back at page 1 with a full window, a forward load trimmed page 1 and the
-// upper boundary loaded it straight back, in an endless request loop.
-test('scrolling up at page 1 loads forward only while the window has room', () => {
-    const previousHtmx = globalThis.htmx;
-    const previousObserver = globalThis.IntersectionObserver;
-    let observeCallback;
-    const requested = [];
-    globalThis.htmx = {
-        values: () => ({}),
-        ajax(_method, url) {
-            requested.push(new URLSearchParams(url.split('?')[1]).get('page'));
-            return new Promise(() => {});
-        },
-    };
-    globalThis.IntersectionObserver = class {
-        constructor(callback) { observeCallback = callback; }
-        observe() {}
-        disconnect() {}
-    };
-
-    try {
-        const table = createTable();
-        table.loadedFromPage = 1;
-        table.infiniteScrollDirection = 'previous';
-        table.$refs = {};
-        table.getServerParams = () => ({});
-        table.startLoading = () => {};
-        let pages = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-        table.infinitePageWindow = () => ({ pages, from: pages[0], through: pages[pages.length - 1] });
-
-        table.initInfiniteRow({ setAttribute() {} }, '10', 11, '/events/table/row');
-        observeCallback([{ isIntersecting: true }]);
-        assert.deepEqual(requested, []);
-        assert.equal(table.infiniteRequestInFlight, false);
-
-        pages = [1, 2, 3];
-        table.initInfiniteRow({ setAttribute() {} }, '3', 4, '/events/table/row');
-        observeCallback([{ isIntersecting: true }]);
-        assert.deepEqual(requested, ['4']);
-
-        table.infiniteRequestInFlight = false;
-        table.infiniteScrollDirection = 'next';
-        pages = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-        table.initInfiniteRow({ setAttribute() {} }, '10', 11, '/events/table/row');
-        observeCallback([{ isIntersecting: true }]);
-        assert.deepEqual(requested, ['4', '11']);
-    } finally {
-        globalThis.htmx = previousHtmx;
-        globalThis.IntersectionObserver = previousObserver;
-    }
-});
-
-test('callbacks queued by a disconnected infinite observer are ignored', () => {
-    const previousHtmx = globalThis.htmx;
-    const previousObserver = globalThis.IntersectionObserver;
-    let observeCallback;
-    let requests = 0;
-    globalThis.htmx = {
-        values: () => ({}),
-        ajax() {
-            requests++;
-            return Promise.resolve();
-        },
-    };
-    globalThis.IntersectionObserver = class {
-        constructor(callback) { observeCallback = callback; }
-        observe() {}
-        disconnect() {}
-    };
-
-    try {
-        const table = createTable();
-        table.$refs = {};
-        const sentinel = { setAttribute() {} };
-
-        table.initInfiniteRow(sentinel, '10', 2, '/events/table/row');
-        table.disconnectInfiniteObservers();
-        observeCallback([{ isIntersecting: true }]);
-
-        assert.equal(requests, 0);
-        assert.equal(table.infiniteRequestInFlight, false);
-    } finally {
-        globalThis.htmx = previousHtmx;
-        globalThis.IntersectionObserver = previousObserver;
-    }
-});
-
-test('an upper boundary is rearmed when forward loading trims its previous page', () => {
-    const attributes = new Set(['data-infinite-previous-triggered']);
-    const firstRow = {
-        removeAttribute(name) { attributes.delete(name); },
-    };
-    const table = createTable();
-    table.loadedFromPage = 6;
-    table.infiniteRows = () => [firstRow];
-
-    table.rearmInfinitePreviousBoundary();
-
-    assert.equal(attributes.has('data-infinite-previous-triggered'), false);
-});
-
-test('changing scroll direction re-arms the matching infinite boundary', () => {
-    const table = createTable();
-    table.isInfinite = true;
-    table.infiniteLastScrollTop = 600;
-    table.infiniteScrollDirection = 'next';
-    table.$nextTick = callback => callback();
-    let reconciles = 0;
-    table.reconcileTable = () => { reconciles++; };
-    const wrapper = { scrollTop: 0, clientHeight: 400 };
-
-    table.handleInfiniteScroll({ currentTarget: wrapper });
-
-    assert.equal(table.infiniteScrollDirection, 'previous');
-    assert.equal(table.infiniteLastScrollTop, 0);
-    assert.equal(reconciles, 1);
-});
-
-test('scroll direction changes cannot re-arm rows during a table reload', () => {
-    const table = createTable();
-    table.isInfinite = true;
-    table.tableReloadInFlight = true;
-    table.infiniteLastScrollTop = 600;
-    table.infiniteScrollDirection = 'next';
-    table.$nextTick = callback => callback();
-    let reconciles = 0;
-    table.reconcileTable = () => { reconciles++; };
-
-    table.handleInfiniteScroll({
-        currentTarget: { scrollTop: 0, clientHeight: 400 },
-    });
-
-    assert.equal(table.infiniteScrollDirection, 'previous');
-    assert.equal(reconciles, 0);
 });
 
 test('older table responses are rejected before they can swap', () => {
@@ -914,20 +285,6 @@ test('single-sort mode keeps the first priority when existing state has multiple
     assert.equal(params.sort_order, 'StartsAt');
 });
 
-test('background refresh disconnects infinite observers before issuing', () => {
-    const table = createTable();
-    table.isInfinite = true;
-    table.liveRefreshThrottleMs = 0;
-    let disconnected = 0;
-    table._infiniteObservers = [{ disconnect() { disconnected++; } }];
-    table.triggerTableUpdate = () => {};
-
-    table.refreshInBackground();
-
-    assert.equal(disconnected, 1);
-    assert.deepEqual(table._infiniteObservers, []);
-});
-
 test('managed table settle ignores unrelated HTMX swaps', () => {
     const table = createTable();
     const managedTarget = {};
@@ -937,42 +294,6 @@ test('managed table settle ignores unrelated HTMX swaps', () => {
     assert.equal(table._managedTableSettleTarget, managedTarget);
     assert.equal(table.consumeManagedTableSettle(managedTarget), true);
     assert.equal(table._managedTableSettleTarget, null);
-});
-
-test('infinite scroll top control appears after scrolling and preserves horizontal position', () => {
-    const table = createTable();
-    const calls = [];
-    const wrapper = {
-        clientHeight: 400,
-        scrollTop: 250,
-        scrollLeft: 35,
-        scrollTo(options) { calls.push(options); },
-    };
-    table.isInfinite = true;
-    table.$refs = { tableScrollWrapper: wrapper };
-
-    table.handleInfiniteScroll({ currentTarget: wrapper });
-    assert.equal(table.infiniteCanScrollToTop, true);
-
-    table.scrollInfiniteTableToTop();
-    assert.deepEqual(calls, [{ top: 0, left: 35, behavior: 'smooth' }]);
-});
-
-test('infinite scroll top control reloads page one after the retained window advances', () => {
-    const table = createTable();
-    table.isInfinite = true;
-    table.loadedFromPage = 4;
-    table.page = 1;
-    table.$refs = { tableScrollWrapper: { scrollTop: 0, scrollLeft: 0, clientHeight: 400 } };
-    let refreshes = 0;
-    table.triggerTableUpdate = () => { refreshes++; };
-
-    table.updateInfiniteScrollTopVisibility();
-    table.scrollInfiniteTableToTop();
-
-    assert.equal(table.infiniteCanScrollToTop, true);
-    assert.equal(table.scrollInfiniteToTopAfterRefresh, true);
-    assert.equal(refreshes, 1);
 });
 
 test('automatic infinite table height remains stable after initial measurement', () => {
@@ -1327,160 +648,6 @@ test('live refresh bursts are throttled into one trailing request', () => {
     }
 });
 
-test('viewport restoration keeps the same row at the same visual offset', () => {
-    const oldAnchor = {
-        dataset: { rowId: '42' },
-        getBoundingClientRect: () => ({ top: 150, bottom: 194 }),
-    };
-    const oldWrapper = {
-        scrollTop: 320,
-        scrollLeft: 18,
-        getBoundingClientRect: () => ({ top: 100, bottom: 500 }),
-        querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 140 }) }),
-        querySelectorAll: () => [oldAnchor],
-    };
-
-    const table = createTable();
-    table.$refs = { tableScrollWrapper: oldWrapper };
-    const snapshot = table.captureInfiniteViewport();
-    assert.deepEqual(snapshot, {
-        rowId: '42',
-        rowOffset: 10,
-        scrollTop: 320,
-        scrollLeft: 18,
-        atTop: false,
-    });
-
-    const newAnchor = {
-        dataset: { rowId: '42' },
-        getBoundingClientRect: () => ({ top: 270, bottom: 314 }),
-    };
-    const newWrapper = {
-        scrollTop: 0,
-        scrollLeft: 0,
-        scrollHeight: 1200,
-        clientHeight: 400,
-        scrollBy(_left, distance) { this.scrollTop += distance; },
-        getBoundingClientRect: () => ({ top: 100, bottom: 500 }),
-        querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 140 }) }),
-        querySelectorAll: () => [newAnchor],
-    };
-    table.$refs = { tableScrollWrapper: newWrapper };
-    table.pendingViewportRestore = snapshot;
-
-    table.restoreInfiniteViewport();
-
-    assert.equal(newWrapper.scrollTop, 120);
-    assert.equal(newWrapper.scrollLeft, 18);
-    assert.equal(table.pendingViewportRestore, null);
-});
-
-test('live refresh keeps an infinite table exactly at the top', () => {
-    const oldRow = {
-        dataset: { rowId: 'first' },
-        getBoundingClientRect: () => ({ top: 140, bottom: 184 }),
-    };
-    const oldWrapper = {
-        scrollTop: 0,
-        scrollLeft: 7,
-        getBoundingClientRect: () => ({ top: 100, bottom: 500 }),
-        querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 140 }) }),
-        querySelectorAll: () => [oldRow],
-    };
-    const table = createTable();
-    table.$refs = { tableScrollWrapper: oldWrapper };
-    assert.equal(table.captureInfiniteViewport().atTop, false);
-    const snapshot = table.captureInfiniteViewport({ preserveTop: true });
-
-    const shiftedRow = {
-        dataset: { rowId: 'first' },
-        getBoundingClientRect: () => ({ top: 228, bottom: 272 }),
-    };
-    const newWrapper = {
-        scrollTop: 88,
-        scrollLeft: 0,
-        getBoundingClientRect: () => ({ top: 100, bottom: 500 }),
-        querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 140 }) }),
-        querySelectorAll: () => [shiftedRow],
-    };
-    table.$refs = { tableScrollWrapper: newWrapper };
-
-    table.restoreInfiniteViewportSnapshot(snapshot);
-
-    assert.equal(snapshot.atTop, true);
-    assert.equal(newWrapper.scrollTop, 0);
-    assert.equal(newWrapper.scrollLeft, 7);
-});
-
-test('viewport restoration safely clamps when the anchor row disappeared', () => {
-    const wrapper = {
-        scrollTop: 0,
-        scrollLeft: 0,
-        scrollHeight: 700,
-        clientHeight: 400,
-        querySelectorAll: () => [],
-    };
-    const table = createTable();
-    table.$refs = { tableScrollWrapper: wrapper };
-    table.pendingViewportRestore = {
-        rowId: 'removed',
-        rowOffset: 20,
-        scrollTop: 450,
-        scrollLeft: 12,
-    };
-
-    table.restoreInfiniteViewport();
-
-    assert.equal(wrapper.scrollTop, 300);
-    assert.equal(wrapper.scrollLeft, 12);
-});
-
-test('infinite tables retain only the configured page window', () => {
-    const previousDocument = globalThis.document;
-    let rows = [1, 2, 3].flatMap(page => [1, 2].map(index => ({
-        dataset: { rowId: `${page}-${index}`, infinitePage: String(page) },
-        remove() { rows = rows.filter(row => row !== this); },
-    })));
-    globalThis.document = { getElementById: () => null };
-
-    try {
-        const table = createTable();
-        table.feId = 'events';
-        table.infiniteWindowMaxPages = 2;
-        table.tableRoot = { querySelectorAll: () => rows };
-        table.captureInfiniteViewport = () => ({ rowId: '3-1' });
-        let restored;
-        table.restoreInfiniteViewportSnapshot = snapshot => { restored = snapshot; };
-
-        assert.equal(table.trimInfiniteWindow('start'), true);
-        assert.deepEqual(rows.map(row => row.dataset.infinitePage), ['2', '2', '3', '3']);
-        assert.equal(table.loadedFromPage, 2);
-        assert.equal(table.loadedThroughPage, 3);
-        assert.deepEqual(restored, { rowId: '3-1' });
-    } finally {
-        globalThis.document = previousDocument;
-    }
-});
-
-test('scrolling backwards rebuilds the forward sentinel at the retained boundary', () => {
-    const boundary = {
-        dataset: { rowId: '40', infinitePage: '4' },
-        setAttribute(name) { this.attributes.add(name); },
-        removeAttribute(name) { this.attributes.delete(name); },
-        attributes: new Set(['data-infinite-triggered']),
-    };
-    const table = createTable();
-    table.basePath = '/events/';
-    table.tableRoot = { querySelectorAll: () => [boundary] };
-
-    table.rearmInfiniteNextBoundary();
-
-    assert.equal(boundary.attributes.has('data-infinite-trigger'), true);
-    assert.equal(boundary.attributes.has('data-infinite-triggered'), false);
-    assert.equal(boundary.dataset.nextPage, '5');
-    assert.equal(boundary.dataset.infiniteUrl, '/events/table/row');
-});
-
 function initPersistedTable(persistedState) {
     const previousLocalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
     const previousWindow = globalThis.window;
@@ -1539,3 +706,708 @@ test('restoring persisted state that differs from the server render refetches ro
 
     assert.equal(updates, 1);
 });
+
+// Infinite rows //
+//
+// A fake infinite table, laid out as a browser would lay it out: a 40px
+// header, the space above the loaded rows, the rows (40px each unless heightOf
+// says otherwise) and the space below, in a scroll area 440px tall whose top
+// is 100px down the screen. Row n of the result has the id String(n), and
+// page p holds rows (p-1)*perPage+1 to p*perPage. The table is set up by
+// init() and the scroll area's x-init, as on a page; the test drives it with:
+//   scroll(top): the reader scrolls there, and a scroll event follows;
+//   answer(request, rows, {total, status, settled}): htmx's answer to a
+//     request, with the swap and its events in one task, which ends with
+//     settled();
+//   advance(ms), tick(): run the timers due, or what waits for the next tick.
+const HEADER = 40;
+const VIEW = 440;
+const AREA_TOP = 100;
+
+function infiniteTable({ total = 1000, perPage = 10, pages = [1, 2], heightOf = () => 40 } = {}) {
+    let top = 0;
+    let ticks = [];
+    const writes = [];
+    const requests = [];
+    const rootListeners = {};
+    const timers = new Map();
+    let nextTimer = 1;
+    const clock = { now: 1000 };
+    const observers = [];
+
+    const spaceHeight = space => (space.hidden ? 0 : Number.parseFloat(space.firstElementChild.style.height) || 0);
+    const rowHeight = row => heightOf(Number(row.dataset.rowId));
+    const rowsHeight = () => body.children.reduce((sum, row) => sum + rowHeight(row), 0);
+    const contentHeight = () => HEADER + spaceHeight(above) + rowsHeight() + spaceHeight(below);
+    const clamp = value => Math.max(0, Math.min(value, Math.max(0, contentHeight() - VIEW)));
+    const rect = (offset, height) => {
+        const rectTop = AREA_TOP + offset - wrapper.scrollTop;
+        return { top: rectTop, bottom: rectTop + height, height, left: 0, right: 800, width: 800 };
+    };
+
+    const row = (id, page) => {
+        const element = {
+            dataset: { rowId: String(id), infinitePage: String(page) },
+            hasAttribute: name => name === 'data-row-id' || name === 'data-infinite-page',
+            getBoundingClientRect() {
+                let offset = HEADER + spaceHeight(above);
+                for (const other of body.children) {
+                    if (other === element) return rect(offset, rowHeight(element));
+                    offset += rowHeight(other);
+                }
+                return { top: 0, bottom: 0, height: 0, left: 0, right: 0, width: 0 };
+            },
+            remove() {
+                const index = body.children.indexOf(element);
+                if (index >= 0) body.children.splice(index, 1);
+            },
+        };
+        return element;
+    };
+    const rowsOf = (from, through) => {
+        const rows = [];
+        for (let page = from; page <= through; page++) {
+            for (let n = (page - 1) * perPage + 1; n <= Math.min(page * perPage, total); n++) rows.push(row(n, page));
+        }
+        return rows;
+    };
+    const space = place => {
+        const element = {
+            dataset: { rowSpace: place },
+            hidden: true,
+            firstElementChild: { style: { height: '' } },
+            getBoundingClientRect() {
+                const offset = place === 'above' ? HEADER : HEADER + spaceHeight(above) + rowsHeight();
+                return rect(offset, spaceHeight(element));
+            },
+        };
+        return element;
+    };
+    const above = space('above');
+    const below = space('below');
+    const body = {
+        id: 'table-body-events',
+        children: rowsOf(pages[0], pages[1]),
+        matches: selector => selector === '#table-body-events',
+        getBoundingClientRect: () => rect(HEADER + spaceHeight(above), rowsHeight()),
+    };
+    const header = { getBoundingClientRect: () => ({ top: AREA_TOP, bottom: AREA_TOP + HEADER, height: HEADER }) };
+    const attributes = { 'aria-rowcount': String(total + 1) };
+    const tableElement = {
+        querySelector: selector => ({
+            thead: header,
+            'tbody[data-row-space="above"]': above,
+            'tbody.ir-table-body': body,
+            'tbody[data-row-space="below"]': below,
+        })[selector] ?? null,
+        getAttribute: name => attributes[name] ?? null,
+        setAttribute: (name, value) => { attributes[name] = String(value); },
+    };
+    const content = { dataset: { totalRecords: String(total) } };
+    const wrapper = {
+        clientHeight: VIEW,
+        clientTop: 0,
+        scrollLeft: 0,
+        isConnected: true,
+        style: { setProperty() {} },
+        get scrollTop() { top = clamp(top); return top; },
+        set scrollTop(value) { top = clamp(value); },
+        get scrollHeight() { return Math.max(VIEW, contentHeight()); },
+        scrollBy({ top: distance }) { writes.push({ by: distance }); top = clamp(top + distance); },
+        // A smooth scroll takes its time: the test moves the reader on.
+        scrollTo({ top: to, behavior }) {
+            writes.push({ to, behavior });
+            if (behavior !== 'smooth') top = clamp(to);
+        },
+        getClientRects: () => [{}],
+        getBoundingClientRect: () => ({ top: AREA_TOP, bottom: AREA_TOP + VIEW, height: VIEW, left: 0, right: 800, width: 800 }),
+        addEventListener() {},
+        removeEventListener() {},
+        querySelector: selector => (selector === 'table.ir-table' ? tableElement : null),
+        closest: selector => (selector === '[data-total-records]' ? content : null),
+    };
+
+    const previous = {
+        htmx: globalThis.htmx,
+        window: globalThis.window,
+        document: globalThis.document,
+        ResizeObserver: globalThis.ResizeObserver,
+        performance: Object.getOwnPropertyDescriptor(globalThis, 'performance'),
+    };
+    globalThis.htmx = {
+        ajax(method, url, options) {
+            let resolve;
+            const done = new Promise(settle => { resolve = settle; });
+            requests.push({ method, url, options, values: options.values, resolve });
+            return done;
+        },
+    };
+    globalThis.window = {
+        location: { pathname: '/events', search: '' },
+        history: { replaceState() {} },
+        devicePixelRatio: 1,
+        addEventListener() {},
+        removeEventListener() {},
+        setTimeout(callback, delay = 0) {
+            const id = nextTimer++;
+            timers.set(id, { callback, at: clock.now + delay });
+            return id;
+        },
+        clearTimeout(id) { timers.delete(id); },
+        setInterval: () => 0,
+        clearInterval() {},
+    };
+    globalThis.document = { getElementById: () => null, querySelectorAll: () => [] };
+    globalThis.ResizeObserver = class {
+        constructor(callback) {
+            this.callback = callback;
+            this.targets = [];
+            observers.push(this);
+        }
+        observe(target) { this.targets.push(target); }
+        disconnect() { this.targets = []; }
+    };
+    Object.defineProperty(globalThis, 'performance', { value: { now: () => clock.now }, configurable: true, writable: true });
+
+    const table = createTable();
+    table.$el = {
+        dataset: {
+            tableConfig: JSON.stringify({
+                feid: 'events', basePath: '/events', infinite: true, live: true, initialState: { perPage },
+            }),
+        },
+        addEventListener(name, handler) { (rootListeners[name] ??= []).push(handler); },
+        removeEventListener() {},
+        querySelectorAll: () => [],
+    };
+    table.$refs = { tableScrollWrapper: wrapper };
+    table.$watch = () => {};
+    table.$nextTick = () => {};
+    table.infiniteTableHeight = VIEW;
+    table.freezeLiveColumnLayout = () => {};
+    table.reconcileTable = () => {};
+    table.init();
+    table.$nextTick = run => { ticks.push(run); };
+    // The scroll area's x-init, then the first size the browser reports.
+    table.initInfiniteRows(wrapper);
+    const state = () => table.infiniteRowsState();
+    const resize = () => observers.filter(observer => observer.targets.includes(wrapper)).forEach(observer => observer.callback([]));
+    resize();
+
+    const emit = (name, event) => (rootListeners[name] ?? []).forEach(handler => handler(event));
+    const flush = () => new Promise(resolve => setImmediate(resolve));
+    const fake = {
+        table, wrapper, above, below, body, content, attributes, requests, writes, clock,
+        state, rowsOf, row,
+        scroll(position) {
+            wrapper.scrollTop = position;
+            clock.now += 16;
+            table.handleInfiniteScroll({ currentTarget: wrapper });
+        },
+        advance(ms) {
+            const until = clock.now + ms;
+            for (;;) {
+                const due = [...timers.entries()]
+                    .filter(([, timer]) => timer.at <= until)
+                    .sort((a, b) => a[1].at - b[1].at)[0];
+                if (!due) break;
+                timers.delete(due[0]);
+                clock.now = Math.max(clock.now, due[1].at);
+                due[1].callback();
+            }
+            clock.now = until;
+        },
+        tick() {
+            const due = ticks;
+            ticks = [];
+            due.forEach(run => run());
+        },
+        // Sends htmx's htmx:before:request for a request, whose fetch then
+        // waits for the test: fetch() returns what the table's fetch gives,
+        // and release() lets the response through.
+        beforeRequest(request) {
+            let release;
+            const answered = new Promise(resolve => { release = resolve; });
+            const ctx = {
+                sourceElement: typeof request.options.source === 'string' ? body : request.options.source,
+                fetch: (url, init) => new Promise((resolve, reject) => {
+                    init.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+                    answered.then(() => resolve(new Response('<tr></tr>', { status: 200 })));
+                }),
+            };
+            emit('htmx:before:request', { detail: { ctx } });
+            return { fetch: () => ctx.fetch(request.url, {}), release };
+        },
+        async answer(request, rows, { total: newTotal = Number(content.dataset.totalRecords), status = 200, settled } = {}) {
+            const { options } = request;
+            const target = typeof options.target === 'string' ? body : options.target;
+            if (status >= 200 && status < 300) {
+                let prevented = false;
+                const ctx = {
+                    sourceElement: typeof options.source === 'string' ? body : options.source,
+                    target,
+                    response: {
+                        status,
+                        headers: new Headers({
+                            'X-Iridium-Table-Total': String(newTotal),
+                            'X-Iridium-Table-Generation': String(options.values.request_generation),
+                        }),
+                    },
+                };
+                emit('htmx:before:swap', { detail: { ctx }, preventDefault() { prevented = true; } });
+                if (!prevented) {
+                    if (options.swap === 'beforeend') body.children.push(...rows);
+                    else if (options.swap === 'afterbegin') body.children.unshift(...rows);
+                    else body.children.splice(0, body.children.length, ...rows);
+                    emit('htmx:after:settle', { target });
+                    settled?.();
+                }
+            }
+            request.resolve();
+            await flush();
+        },
+        emit,
+        // The first row in view below the header, and its distance from there.
+        firstInView() {
+            const viewTop = AREA_TOP + HEADER;
+            const first = body.children.find(element => element.getBoundingClientRect().bottom > viewTop);
+            return first ? { id: first.dataset.rowId, offset: first.getBoundingClientRect().top - viewTop } : null;
+        },
+        loadedPages() {
+            return [...new Set(body.children.map(element => Number(element.dataset.infinitePage)))];
+        },
+        restore() {
+            table.teardownInfiniteRows();
+            globalThis.htmx = previous.htmx;
+            globalThis.window = previous.window;
+            globalThis.document = previous.document;
+            globalThis.ResizeObserver = previous.ResizeObserver;
+            Object.defineProperty(globalThis, 'performance', previous.performance);
+        },
+    };
+    return fake;
+}
+
+function withInfiniteTable(options, run) {
+    return async () => {
+        const fake = infiniteTable(options);
+        try {
+            await run(fake);
+        } finally {
+            fake.restore();
+        }
+    };
+}
+
+test('the spaces of an infinite table stand in for the rows that are not loaded', withInfiniteTable({}, fake => {
+    // 1000 rows of 40px below a 40px header; pages 1 and 2 are loaded.
+    assert.equal(fake.above.hidden, true);
+    assert.equal(fake.below.hidden, false);
+    assert.equal(fake.below.firstElementChild.style.height, `${98 * 400}px`);
+    assert.equal(fake.wrapper.scrollHeight, HEADER + 1000 * 40);
+    assert.equal(fake.attributes['aria-rowcount'], '1001');
+    // The rows in view, and those just below, are loaded already.
+    assert.equal(fake.requests.length, 0);
+}));
+
+test('a jump loads the rows where the reader stops in one request, once the scrolling slows', withInfiniteTable({}, async fake => {
+    fake.scroll(20000);
+    assert.equal(fake.requests.length, 0);
+
+    fake.advance(100);
+    assert.equal(fake.requests.length, 1);
+    const [request] = fake.requests;
+    assert.equal(request.url, '/events/table/row');
+    assert.equal(request.options.source, fake.below);
+    assert.equal(request.options.target, fake.body);
+    assert.equal(request.options.swap, 'innerHTML');
+    assert.equal(request.values.page, undefined);
+    assert.equal(request.values.loaded_from_page, 50);
+    assert.equal(request.values.loaded_through_page, 52);
+
+    await fake.answer(request, fake.rowsOf(50, 52));
+    assert.deepEqual(fake.firstInView(), { id: '501', offset: 0 });
+    assert.equal(fake.wrapper.scrollTop, 20000);
+    assert.equal(fake.wrapper.scrollHeight, HEADER + 1000 * 40);
+    assert.equal(fake.above.firstElementChild.style.height, `${49 * 400}px`);
+    assert.equal(fake.below.firstElementChild.style.height, `${48 * 400}px`);
+    assert.deepEqual(fake.writes, []);
+}));
+
+test('a link to a later page opens at its first row, and rows next to the loaded ones load at once', withInfiniteTable({ pages: [50, 52] }, async fake => {
+    assert.deepEqual(fake.firstInView(), { id: '491', offset: 0 });
+    assert.equal(fake.wrapper.scrollTop, 49 * 400);
+    // The page above is within reach of the view.
+    assert.equal(fake.requests.length, 1);
+    assert.equal(fake.requests[0].options.swap, 'afterbegin');
+    assert.equal(fake.requests[0].options.source, fake.above);
+    assert.equal(fake.requests[0].values.loaded_from_page, 49);
+    assert.equal(fake.requests[0].values.loaded_through_page, 49);
+
+    const writes = fake.writes.length;
+    await fake.answer(fake.requests[0], fake.rowsOf(49, 49));
+    assert.deepEqual(fake.firstInView(), { id: '491', offset: 0 });
+    assert.equal(fake.writes.length, writes);
+
+    fake.scroll(20500);
+    assert.equal(fake.requests.length, 2);
+    assert.equal(fake.requests[1].options.swap, 'beforeend');
+    assert.equal(fake.requests[1].options.source, fake.below);
+    assert.equal(fake.requests[1].values.loaded_from_page, 53);
+    assert.equal(fake.requests[1].values.loaded_through_page, 54);
+}));
+
+test('rows that load above the reader leave the row they look at where it is', async () => {
+    // Rows all 40px tall, and rows of which every third is twice as tall, so
+    // the pages above are estimated wrongly until they load.
+    for (const heightOf of [() => 40, n => (n % 3 === 0 ? 80 : 40)]) {
+        await withInfiniteTable({ pages: [50, 52], heightOf }, async fake => {
+            await fake.answer(fake.requests[0], fake.rowsOf(49, 49));
+            // Up to 100px below the top of the loaded rows, where the page
+            // above comes within reach.
+            const pageTop = fake.body.children[0].getBoundingClientRect().top;
+            fake.scroll(fake.wrapper.scrollTop + (pageTop - (AREA_TOP + HEADER)) + 100);
+            assert.equal(fake.requests.length, 2);
+            assert.equal(fake.requests[1].options.swap, 'afterbegin');
+            assert.equal(fake.requests[1].values.loaded_from_page, 48);
+            assert.equal(fake.requests[1].values.loaded_through_page, 48);
+            const scrollTop = fake.wrapper.scrollTop;
+            const length = fake.wrapper.scrollHeight;
+            const before = fake.firstInView();
+
+            await fake.answer(fake.requests[1], fake.rowsOf(48, 48));
+            assert.equal(fake.body.children[0].dataset.rowId, '471');
+            assert.deepEqual(fake.firstInView(), before);
+            assert.equal(fake.wrapper.scrollTop, scrollTop);
+            // While the reader scrolls, the scrollbar keeps its length.
+            assert.equal(fake.wrapper.scrollHeight, length);
+        })();
+    }
+});
+
+test('a request the reader left behind is cancelled and answers nothing', withInfiniteTable({}, async fake => {
+    fake.scroll(20000);
+    fake.advance(100);
+    const [request] = fake.requests;
+    const sent = fake.beforeRequest(request);
+    const response = sent.fetch();
+
+    // The reader drags on before the rows arrive.
+    fake.scroll(32000);
+    const answered = await response;
+    assert.equal(answered.status, 204);
+    assert.equal(await answered.text(), '');
+
+    await fake.answer(request, []);
+    assert.equal(fake.requests.length, 1);
+    fake.advance(100);
+    assert.equal(fake.requests.length, 2);
+    assert.equal(fake.requests[1].values.loaded_from_page, 80);
+    assert.equal(fake.requests[1].values.loaded_through_page, 82);
+    assert.equal(fake.table.infiniteRequestInFlight, true);
+}));
+
+test('a request still wanted passes its answer through', withInfiniteTable({}, async fake => {
+    fake.scroll(20000);
+    fake.advance(100);
+    const sent = fake.beforeRequest(fake.requests[0]);
+    const response = sent.fetch();
+    sent.release();
+
+    const answered = await response;
+    assert.equal(answered.status, 200);
+    assert.equal(await answered.text(), '<tr></tr>');
+}));
+
+test('rows that fail to load are tried again after a wait that doubles, up to 30 seconds', withInfiniteTable({}, async fake => {
+    fake.scroll(500);
+    assert.equal(fake.requests.length, 1);
+    assert.equal(fake.requests[0].values.loaded_from_page, 3);
+
+    await fake.answer(fake.requests[0], [], { status: 500 });
+    const failedAt = fake.clock.now;
+    // Scrolling on doesn't try again sooner.
+    fake.scroll(510);
+    fake.advance(failedAt + 999 - fake.clock.now);
+    assert.equal(fake.requests.length, 1);
+    fake.advance(1);
+    assert.equal(fake.requests.length, 2);
+    assert.equal(fake.requests[1].values.loaded_from_page, 3);
+
+    await fake.answer(fake.requests[1], [], { status: 500 });
+    fake.advance(1999);
+    assert.equal(fake.requests.length, 2);
+    fake.advance(1);
+    assert.equal(fake.requests.length, 3);
+
+    fake.state().retries = 10;
+    await fake.answer(fake.requests[2], [], { status: 500 });
+    fake.advance(29999);
+    assert.equal(fake.requests.length, 3);
+    fake.advance(1);
+    assert.equal(fake.requests.length, 4);
+
+    await fake.answer(fake.requests[3], fake.rowsOf(3, 4));
+    assert.equal(fake.state().retries, 0);
+    assert.deepEqual(fake.loadedPages(), [1, 2, 3, 4]);
+}));
+
+test('every response that loads rows says how many there are now', withInfiniteTable({}, async fake => {
+    fake.scroll(500);
+    await fake.answer(fake.requests[0], fake.rowsOf(3, 4), { total: 990 });
+
+    assert.equal(fake.content.dataset.totalRecords, '990');
+    assert.equal(fake.attributes['aria-rowcount'], '991');
+    // The scrollbar keeps its length while the reader scrolls, and takes the
+    // new one when they stop.
+    assert.equal(fake.wrapper.scrollHeight, HEADER + 1000 * 40);
+    fake.advance(150);
+    assert.equal(fake.wrapper.scrollHeight, HEADER + 990 * 40);
+}));
+
+test('a result that ends sooner than its total said stops there', withInfiniteTable({}, async fake => {
+    fake.scroll(500);
+    // The rows past page 2 are gone, though the total still counts them.
+    await fake.answer(fake.requests[0], []);
+
+    assert.equal(fake.content.dataset.totalRecords, '20');
+    assert.equal(fake.attributes['aria-rowcount'], '21');
+    assert.equal(fake.below.hidden, true);
+    assert.equal(fake.wrapper.scrollHeight, HEADER + 20 * 40);
+    fake.advance(1000);
+    assert.equal(fake.requests.length, 1);
+}));
+
+test('the window keeps the pages around the reader and drops the farthest', withInfiniteTable({ pages: [1, 10] }, async fake => {
+    fake.scroll(3700);
+    assert.equal(fake.requests.length, 1);
+    assert.equal(fake.requests[0].values.loaded_from_page, 11);
+    assert.equal(fake.requests[0].values.loaded_through_page, 12);
+    const before = fake.firstInView();
+
+    await fake.answer(fake.requests[0], fake.rowsOf(11, 12));
+    // Ten pages of ten rows at most: the two farthest above go.
+    assert.deepEqual(fake.loadedPages(), [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    assert.equal(fake.table.loadedFromPage, 3);
+    assert.equal(fake.table.loadedThroughPage, 12);
+    assert.deepEqual(fake.firstInView(), before);
+    assert.equal(fake.wrapper.scrollTop, 3700);
+    assert.equal(fake.wrapper.scrollHeight, HEADER + 1000 * 40);
+}));
+
+test('a reload cancels rows on their way and goes once they are gone', withInfiniteTable({}, async fake => {
+    fake.scroll(500);
+    const sent = fake.beforeRequest(fake.requests[0]);
+    const response = sent.fetch();
+
+    // A sort reloads the table.
+    fake.table.triggerTableUpdate();
+    assert.equal(fake.table.tableReloadQueued, true);
+    assert.equal((await response).status, 204);
+
+    await fake.answer(fake.requests[0], []);
+    fake.tick();
+    assert.equal(fake.requests.length, 2);
+    assert.equal(fake.requests[1].url, '/events/table/data');
+    assert.equal(fake.requests[1].options.target, '#table-content-events');
+}));
+
+test('rows wait while a live refresh owns the table, and load once it is done', withInfiniteTable({}, async fake => {
+    fake.table.handleLiveSync();
+    fake.tick();
+    assert.equal(fake.requests.length, 1);
+
+    fake.scroll(500);
+    assert.equal(fake.requests.length, 1);
+
+    await fake.answer(fake.requests[0], fake.rowsOf(1, 2));
+    assert.equal(fake.requests.length, 2);
+    assert.equal(fake.requests[1].url, '/events/table/row');
+    assert.equal(fake.requests[1].values.live_refresh, undefined);
+    assert.equal(fake.requests[1].values.loaded_from_page, 3);
+}));
+
+// Live refreshes //
+
+test('a live refresh asks for every loaded page again', withInfiniteTable({ pages: [1, 4] }, fake => {
+    fake.scroll(200);
+    fake.table.handleLiveSync();
+    fake.tick();
+
+    const [request] = fake.requests;
+    assert.equal(request.url, '/events/table/row');
+    assert.equal(request.options.target, '#table-body-events');
+    assert.equal(request.options.source, '#table-body-events');
+    assert.equal(request.options.swap, 'outerMorph');
+    assert.equal(request.options.push, 'false');
+    assert.equal(request.values.live_refresh, 'true');
+    assert.equal(request.values.loaded_from_page, 1);
+    assert.equal(request.values.loaded_through_page, 4);
+    assert.equal(fake.table.backgroundRefreshInFlight, true);
+}));
+
+// The place is noted again in the task that swaps the rows, and the reader
+// is put back there in that task: a tick later, the browser could have painted
+// the rows out of place, or moved on with the reader's scrolling, which
+// putting them back would undo.
+test('a live refresh keeps the place the reader scrolled to while it was on its way', async () => {
+    for (const scrolledTo of [530, 90]) {
+        await withInfiniteTable({ pages: [1, 4] }, async fake => {
+            fake.scroll(200);
+            fake.table.handleLiveSync();
+            fake.tick();
+            fake.scroll(scrolledTo);
+            const before = fake.firstInView();
+
+            // The refresh brings a row above the ones in view.
+            assert.equal(fake.requests.length, 1);
+            assert.equal(fake.requests[0].values.live_refresh, 'true');
+            await fake.answer(fake.requests[0], [fake.row('new', 1), ...fake.rowsOf(1, 4)]);
+
+            assert.equal(fake.wrapper.scrollTop, scrolledTo + 40);
+            assert.deepEqual(fake.firstInView(), before);
+        })();
+    }
+});
+
+test('a live refresh puts the reader back in the task that swaps its rows', withInfiniteTable({ pages: [1, 4] }, async fake => {
+    fake.scroll(200);
+    fake.table.handleLiveSync();
+    fake.tick();
+    fake.scroll(530);
+
+    let inTheSwap = null;
+    await fake.answer(fake.requests[0], [fake.row('new', 1), ...fake.rowsOf(1, 4)], {
+        settled: () => { inTheSwap = fake.wrapper.scrollTop; },
+    });
+
+    assert.equal(inTheSwap, 570);
+}));
+
+test('a reader who reaches the top while a live refresh is on its way stays there', withInfiniteTable({ pages: [1, 4] }, async fake => {
+    fake.scroll(200);
+    fake.table.handleLiveSync();
+    fake.tick();
+    fake.scroll(0);
+
+    assert.equal(fake.requests.length, 1);
+    await fake.answer(fake.requests[0], [fake.row('new', 1), ...fake.rowsOf(1, 4)]);
+
+    assert.equal(fake.wrapper.scrollTop, 0);
+    assert.deepEqual(fake.firstInView(), { id: 'new', offset: 0 });
+}));
+
+// Setting the position, even to the one it has, ends a smooth scroll the
+// reader started, such as Home's.
+test('a live refresh that moves no rows leaves the scroll position alone', withInfiniteTable({ pages: [1, 4] }, async fake => {
+    fake.scroll(530);
+    fake.table.handleLiveSync();
+    fake.tick();
+
+    assert.equal(fake.requests.length, 1);
+    assert.equal(fake.requests[0].values.live_refresh, 'true');
+    await fake.answer(fake.requests[0], fake.rowsOf(1, 4));
+
+    assert.deepEqual(fake.writes, []);
+    assert.equal(fake.wrapper.scrollTop, 530);
+}));
+
+test('only the swap of the table itself notes the place again', withInfiniteTable({ pages: [1, 4] }, fake => {
+    fake.scroll(200);
+    fake.table.handleLiveSync();
+    fake.tick();
+    const noted = fake.state().place;
+    fake.wrapper.scrollTop = 530;
+
+    // An inline edit swaps one of the cells.
+    fake.emit('htmx:before:swap', { detail: { ctx: { target: { matches: () => false } } }, preventDefault() {} });
+    assert.equal(fake.state().place, noted);
+
+    fake.emit('htmx:before:swap', { detail: { ctx: { target: fake.body } }, preventDefault() {} });
+    assert.notEqual(fake.state().place, noted);
+}));
+
+test('a live refresh answered with an error leaves the table loading rows and refreshing', withInfiniteTable({ pages: [1, 3] }, async fake => {
+    fake.scroll(200);
+    fake.table.handleLiveSync();
+    fake.tick();
+
+    await fake.answer(fake.requests[0], [], { status: 500 });
+    assert.equal(fake.table.backgroundRefreshInFlight, false);
+    assert.equal(fake.table._managedTableSettleTarget, null);
+
+    fake.scroll(900);
+    assert.equal(fake.requests.length, 2);
+    assert.equal(fake.requests[1].values.loaded_from_page, 4);
+    await fake.answer(fake.requests[1], fake.rowsOf(4, 5));
+
+    fake.table.liveRefreshThrottleMs = 0;
+    fake.table.handleLiveSync();
+    fake.tick();
+    assert.equal(fake.requests.length, 3);
+    assert.equal(fake.requests[2].values.live_refresh, 'true');
+}));
+
+// Keys //
+
+test('end goes straight to the last row, and loads it at once when it is not loaded', withInfiniteTable({}, async fake => {
+    assert.equal(fake.table.scrollInfiniteTableToEdge('end'), true);
+    assert.deepEqual(fake.writes, [{ to: HEADER + 1000 * 40 - VIEW, behavior: 'instant' }]);
+    assert.equal(fake.requests.length, 1);
+    assert.equal(fake.requests[0].options.swap, 'innerHTML');
+    assert.equal(fake.requests[0].values.loaded_from_page, 99);
+    assert.equal(fake.requests[0].values.loaded_through_page, 100);
+
+    await fake.answer(fake.requests[0], fake.rowsOf(99, 100));
+    const last = fake.body.children[fake.body.children.length - 1];
+    assert.equal(last.dataset.rowId, '1000');
+    assert.equal(last.getBoundingClientRect().bottom, AREA_TOP + VIEW);
+    assert.equal(fake.writes.length, 1);
+}));
+
+test('end scrolls smoothly to a last row that is loaded', withInfiniteTable({ total: 30, pages: [1, 3] }, fake => {
+    assert.equal(fake.table.scrollInfiniteTableToEdge('end'), true);
+    assert.deepEqual(fake.writes, [{ to: HEADER + 30 * 40 - VIEW, behavior: 'smooth' }]);
+    assert.equal(fake.requests.length, 0);
+}));
+
+test('home goes straight to the first row, and loads it at once when it is not loaded', withInfiniteTable({ pages: [50, 52] }, async fake => {
+    await fake.answer(fake.requests[0], fake.rowsOf(49, 49));
+    fake.writes.length = 0;
+
+    assert.equal(fake.table.scrollInfiniteTableToEdge('top'), true);
+    assert.deepEqual(fake.writes, [{ to: 0, behavior: 'instant' }]);
+    assert.equal(fake.requests.length, 2);
+    assert.equal(fake.requests[1].options.swap, 'innerHTML');
+    assert.equal(fake.requests[1].values.loaded_from_page, 1);
+    assert.equal(fake.requests[1].values.loaded_through_page, 2);
+
+    await fake.answer(fake.requests[1], fake.rowsOf(1, 2));
+    assert.equal(fake.wrapper.scrollTop, 0);
+    assert.deepEqual(fake.firstInView(), { id: '1', offset: 0 });
+    assert.equal(fake.above.hidden, true);
+}));
+
+test('home keeps going when a live refresh moves the rows on its way', withInfiniteTable({ pages: [1, 4] }, async fake => {
+    fake.scroll(600);
+    assert.equal(fake.table.scrollInfiniteTableToEdge('top'), true);
+    assert.deepEqual(fake.writes, [{ to: 0, behavior: 'smooth' }]);
+    // Part way there, a live refresh brings a row above the ones in view.
+    fake.scroll(400);
+    fake.table.handleLiveSync();
+    fake.tick();
+    assert.equal(fake.requests.length, 1);
+    await fake.answer(fake.requests[0], [fake.row('new', 1), ...fake.rowsOf(1, 4)]);
+
+    // Moving the rows back ended the smooth scroll, so it starts again.
+    assert.deepEqual(fake.writes.slice(1), [{ by: 40 }, { to: 0, behavior: 'smooth' }]);
+}));
+
+test('keyboard navigation starts at the rows wholly in view', withInfiniteTable({ pages: [1, 3] }, fake => {
+    // Row 6 is cut off by the header; rows 7 to 15 are wholly in view.
+    fake.scroll(210);
+    const rows = fake.body.children;
+
+    assert.equal(rows[fake.table.infiniteRowInView(rows, 1)].dataset.rowId, '7');
+    assert.equal(rows[fake.table.infiniteRowInView(rows, -1)].dataset.rowId, '15');
+}));

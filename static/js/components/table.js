@@ -6,6 +6,7 @@ import { shortcutTakesKey } from '../utils/shortcut.js';
 import { tableStateKey } from '../utils/table_state.js';
 import { checkHeldHeight, holdHeight, releaseHeight } from '../utils/held_height.js';
 import { restoreInlineEdit } from '../utils/inline_edit.js';
+import { createPageHeights, rowSpaceScale, steadyRowSpace, tallestRowSpace } from '../utils/row_spaces.js';
 
 /*
     Table.js is the core javascript logic required for rendering tables in Iridium.
@@ -93,7 +94,6 @@ export default () => ({
     pollTimer: null,
     isPolling: false,
     loading: false,
-    _infiniteObservers: [],
     loadingDelayMs: 500,
     loadingTimer: null,
     shouldShowSkeleton: false,
@@ -115,24 +115,20 @@ export default () => ({
     infiniteTableUserHeight: false,
     infiniteTableHeightMeasurementPending: false,
     infiniteTableMaxInitialRows: 10,
+    // An infinite table keeps at most this many pages, and no more rows than
+    // one response may hold, since a live refresh renders them all.
     infiniteWindowMaxPages: 10,
+    infiniteWindowMaxRows: 500,
     infinitePrefetchPx: 320,
+    // How long after the last scroll the reader counts as stopped.
+    infiniteRestMs: 150,
     loadedFromPage: 1,
     loadedThroughPage: 1,
     infiniteRequestInFlight: false,
-    infiniteScrollDirection: 'next',
-    infiniteLastScrollTop: null,
-    infiniteObservationQueued: false,
-    infiniteObserverGeneration: 0,
-    infiniteRetryTimer: null,
-    infiniteRetryAttempts: 0,
     infiniteRetryBaseDelayMs: 1000,
     infiniteRetryMaxDelayMs: 30000,
-    infiniteCanScrollToTop: false,
-    scrollInfiniteToTopAfterRefresh: false,
-    scrollInfiniteToBottomAfterRefresh: false,
-    pendingViewportRestore: null,
-    pendingInfinitePreviousViewport: null,
+    // The rows of an infinite table's scroll area (initInfiniteRows).
+    _infiniteRows: null,
     backgroundRefreshInFlight: false,
     backgroundRefreshQueued: false,
     backgroundRefreshTimer: null,
@@ -380,7 +376,12 @@ export default () => ({
     },
 
     handleTableBeforeRequest(event) {
-        if (this.isTableReloadTrigger(event.detail?.ctx?.sourceElement || event.detail?.elt)) this.startLoading();
+        const ctx = event.detail?.ctx;
+        if (this.isTableReloadTrigger(ctx?.sourceElement || event.detail?.elt)) this.startLoading();
+        const request = this.infiniteRowsState()?.request;
+        if (request && ctx && !request.ctx && ctx.sourceElement === request.source) {
+            this.makeInfiniteRequestCancellable(request, ctx);
+        }
     },
 
     handleTableAfterSwap(event) {
@@ -403,16 +404,18 @@ export default () => ({
         this.clearPendingRowSelection();
         this.clearPendingRowClick();
 
-        // The reader can scroll on while a live refresh or a page of earlier
-        // rows is on its way. Note their place again just before the swap, so
-        // the table doesn't go back to where it was when it sent the request.
-        if (
-            (this.pendingViewportRestore || this.pendingInfinitePreviousViewport) &&
-            this.isManagedTableTarget(ctx?.target)
-        ) {
-            const viewport = this.captureInfiniteViewport({ preserveTop: true });
-            if (viewport && this.pendingViewportRestore) this.pendingViewportRestore = viewport;
-            if (viewport && this.pendingInfinitePreviousViewport) this.pendingInfinitePreviousViewport = viewport;
+        // The reader can scroll on while rows or a live refresh are on their
+        // way. Note their place again just before the swap, so the table
+        // doesn't go back to where it was when it sent the request.
+        const infiniteState = this.infiniteRowsState();
+        if (infiniteState && this.isManagedTableTarget(ctx?.target)) {
+            const request = infiniteState.request;
+            if (request?.cancelled && ctx?.sourceElement === request.source) {
+                event.preventDefault();
+                return;
+            }
+            this.readInfiniteTotal(infiniteState, ctx);
+            this.noteInfinitePlace(infiniteState);
         }
 
         const rawGeneration = ctx?.response?.headers.get('X-Iridium-Table-Generation');
@@ -433,16 +436,19 @@ export default () => ({
 
     handleTableAfterSettle(event) {
         if (this.consumeManagedTableSettle(event.target)) {
-            // A live refresh puts the reader back in the task that swapped its
-            // rows. A tick later the browser could have painted them, or moved
-            // on with the reader's scrolling, which the restore would undo.
-            const restoredViewport = this.restoreInfiniteViewport();
-            this.$nextTick(() => {
-                if (restoredViewport) this.finishBackgroundRefresh();
-                this.finishInfiniteScrollToTop();
-                this.finishInfiniteScrollToBottom();
-                this.resumeQueuedBackgroundRefresh();
-            });
+            // Rows that loaded, and a live refresh, put the reader back in the
+            // task that swapped them in. A tick later the browser could have
+            // painted them, or moved on with the reader's scrolling, which
+            // putting them back would undo.
+            const state = this.infiniteRowsState();
+            const request = state?.request;
+            if (request && event.target === request.target) {
+                this.settleInfiniteRows(state, request);
+            } else if (state) {
+                this.reconcileTable();
+                this.trimInfiniteWindow(state);
+                this.placeInfiniteRows({ exact: !this.infiniteInteracting(state) });
+            }
             return;
         }
         this.syncRuntimeConfigFromDOM();
@@ -453,12 +459,11 @@ export default () => ({
         if (!this.isTableReloadTrigger(event.detail?.ctx?.sourceElement || event.detail?.elt)) return;
         this.stopLoading();
         this.pendingTableLayout = null;
-        this.pendingViewportRestore = null;
         this.finishBackgroundRefresh();
     },
 
     // Whether the table's own request swaps this element. A refresh names it by
-    // a selector, an infinite page by the row it loads beside.
+    // a selector, an infinite table's rows by the element they load into.
     isManagedTableTarget(target) {
         const managedTarget = this._managedTableSettleTarget;
         if (!managedTarget) return false;
@@ -499,7 +504,6 @@ export default () => ({
         if (this.pollTimer) window.clearInterval(this.pollTimer);
         if (this.backgroundRefreshTimer) window.clearTimeout(this.backgroundRefreshTimer);
         if (this.loadingTimer) window.clearTimeout(this.loadingTimer);
-        if (this.infiniteRetryTimer) window.clearTimeout(this.infiniteRetryTimer);
         if (this.liveUpdatePulseTimer) window.clearTimeout(this.liveUpdatePulseTimer);
         this.clearPendingRowSelection();
         this.clearPendingRowClick();
@@ -510,9 +514,7 @@ export default () => ({
         this._managedTableSettleTarget = null;
         this.pendingTableLayout = null;
         this.pendingLiveSelectionRowIds = null;
-        this.pendingInfinitePreviousViewport = null;
-        this.infiniteObservationQueued = false;
-        this.disconnectInfiniteObservers();
+        this.teardownInfiniteRows();
     },
 
 
@@ -670,27 +672,19 @@ export default () => ({
         if (nextInfinite === this.isInfinite) return;
 
         this.isInfinite = nextInfinite;
-        this.pendingViewportRestore = null;
-        this.pendingInfinitePreviousViewport = null;
         this.backgroundRefreshInFlight = false;
         this.backgroundRefreshQueued = false;
         this.tableReloadQueued = false;
         this.tableReloadInFlight = false;
         if (this.backgroundRefreshTimer) window.clearTimeout(this.backgroundRefreshTimer);
         this.backgroundRefreshTimer = null;
-        this._infiniteObservers.forEach(observer => observer.disconnect());
-        this._infiniteObservers = [];
+        // A table that is no longer infinite has no rows to keep; one that
+        // became infinite starts its own with its scroll area.
+        if (!nextInfinite) this.teardownInfiniteRows();
         this.loadedFromPage = 1;
         this.loadedThroughPage = 1;
         this.infiniteRequestInFlight = false;
-        this.infiniteScrollDirection = 'next';
-        this.infiniteLastScrollTop = null;
-        this.infiniteObservationQueued = false;
-        this.clearInfiniteRetry();
         this._managedTableSettleTarget = null;
-        this.infiniteCanScrollToTop = false;
-        this.scrollInfiniteToTopAfterRefresh = false;
-        this.scrollInfiniteToBottomAfterRefresh = false;
         this.infiniteTableHeight = null;
         this.infiniteTableUserHeight = false;
         this.infiniteTableHeightMeasurementPending = false;
@@ -817,15 +811,12 @@ export default () => ({
             this.backgroundRefreshInFlight
         )) {
             this.tableReloadQueued = true;
+            // The reload replaces the rows, so rows still on their way are
+            // no longer needed.
+            this.cancelInfiniteRequest(this.infiniteRowsState());
             return;
         }
-        if (!preserveViewport) {
-            this.tableReloadInFlight = true;
-            if (this.isInfinite) {
-                this.disconnectInfiniteObservers();
-                this.infiniteObservationQueued = false;
-            }
-        }
+        if (!preserveViewport) this.tableReloadInFlight = true;
         this.$nextTick(() => {
             // Live refreshes replace only tbody contents. Query changes still
             // refresh the complete data region so headers and table chrome can
@@ -839,25 +830,22 @@ export default () => ({
             const values = this.getServerParams();
             const generation = this.nextTableRequestGeneration();
             values.request_generation = generation;
-            let hasViewportSnapshot = false;
             if (liveRefresh) {
                 this.pendingTableLayout = null;
                 this.pendingLiveSelectionRowIds = this.renderedRowIds();
                 this.freezeLiveColumnLayout();
                 values.live_refresh = 'true';
                 if (this.isInfinite) {
-                    this.pendingViewportRestore = this.captureInfiniteViewport({ preserveTop: true });
-                    hasViewportSnapshot = this.pendingViewportRestore !== null;
+                    // A live refresh renders every loaded page again.
+                    const state = this.infiniteRowsState();
+                    if (state) this.noteInfinitePlace(state);
                     const pageWindow = this.infinitePageWindow();
                     values.loaded_from_page = pageWindow.from;
                     values.loaded_through_page = pageWindow.through;
-                } else {
-                    this.pendingViewportRestore = null;
                 }
             } else {
                 const layout = this.captureTableLayout();
                 this.pendingTableLayout = layout ? { ...layout, generation } : null;
-                this.pendingViewportRestore = null;
                 this.backgroundRefreshQueued = false;
                 // A shorter result must not shorten the page under the reader
                 // and pull them away from the table (held_height.js).
@@ -872,9 +860,12 @@ export default () => ({
                 push: 'false',
             }).then(() => {
                 this.stopLoading();
+                // An answer that wasn't swapped in, such as an error, has no
+                // settle to wait for.
+                const settled = this._managedTableSettleTarget !== target;
+                if (!settled) this._managedTableSettleTarget = null;
                 const rejected = this.consumeRejectedTableGeneration(generation);
                 if (rejected) {
-                    this.pendingViewportRestore = null;
                     if (liveRefresh) this.pendingLiveSelectionRowIds = null;
                     if (liveRefresh) this.finishBackgroundRefresh();
                     if (!liveRefresh) {
@@ -885,8 +876,6 @@ export default () => ({
                 }
                 this.$nextTick(() => {
                     this.reconcileTable();
-                    if (!liveRefresh) this.finishInfiniteScrollToTop();
-                    if (!liveRefresh) this.finishInfiniteScrollToBottom();
                     if (!liveRefresh) {
                         checkHeldHeight(this.tableRoot);
                         this.tableReloadInFlight = false;
@@ -896,16 +885,13 @@ export default () => ({
                 if (liveRefresh && this.pendingLiveSelectionRowIds !== null) {
                     this.pendingLiveSelectionRowIds = null;
                 }
-                if (liveRefresh) this.flashLiveUpdateIndicator();
-                if (liveRefresh && !hasViewportSnapshot) this.finishBackgroundRefresh();
+                if (liveRefresh && settled) this.flashLiveUpdateIndicator();
+                if (liveRefresh) this.finishBackgroundRefresh();
             }).catch(() => {
                 this._managedTableSettleTarget = null;
                 this.stopLoading();
                 if (this.pendingTableLayout?.generation === generation) this.pendingTableLayout = null;
-                this.pendingViewportRestore = null;
                 if (liveRefresh) this.pendingLiveSelectionRowIds = null;
-                this.scrollInfiniteToTopAfterRefresh = false;
-                this.scrollInfiniteToBottomAfterRefresh = false;
                 this.finishBackgroundRefresh();
                 if (!liveRefresh) {
                     checkHeldHeight(this.tableRoot);
@@ -952,7 +938,6 @@ export default () => ({
 
         this.backgroundRefreshInFlight = true;
         this.lastLiveRefreshAt = Date.now();
-        this.disconnectInfiniteObservers();
         this.triggerTableUpdate({ preserveViewport: true });
     },
 
@@ -1030,7 +1015,7 @@ export default () => ({
         this.backgroundRefreshInFlight = false;
         if (this.resumeQueuedTableReload()) return;
         if (!this.backgroundRefreshQueued) {
-            this.resumeQueuedInfiniteObservation();
+            this.loadInfiniteRows();
             return;
         }
 
@@ -1051,48 +1036,189 @@ export default () => ({
     },
 
     // Infinite Scroll //
+    //
+    // An infinite table keeps a window of pages loaded. A space above the
+    // loaded rows and one below stand in for the rest, so the scrollbar covers
+    // every row of the result: a page the reader has seen keeps its measured
+    // height, and one not seen yet is as tall as its rows at the average
+    // measured height (utils/row_spaces.js). Rows next to the window load as
+    // the reader nears them. After a jump, such as a drag of the scrollbar,
+    // the rows where the reader stops load in one request. Whatever loads,
+    // is dropped or is refreshed, the row the reader is looking at stays put.
+
+    // The state of the current scroll area. It is frozen, so Alpine keeps the
+    // elements, observers and timers in it as they are.
+    infiniteRowsState() {
+        return this._infiniteRows?.state ?? null;
+    },
+
+    // Starts the rows of a scroll area: on the first render, and again on
+    // each reload, which replaces the scroll area.
+    initInfiniteRows(wrapper) {
+        this.teardownInfiniteRows();
+        if (!wrapper) return;
+
+        const state = {
+            wrapper,
+            heights: createPageHeights(),
+            // Where the reader is: { kind: 'top' }, { kind: 'end' }, or
+            // { kind: 'row', rows, page, fraction }: the rows in view with
+            // their distance from its top, and the place in the result there.
+            place: null,
+            // 'top' or 'end' while Home or End scrolls there smoothly, and
+            // the scroll position it heads for.
+            heading: null,
+            headingTarget: null,
+            lastScrollTop: wrapper.scrollTop,
+            scrolledAt: 0,
+            mouseDown: false,
+            touching: false,
+            restTimer: null,
+            settleTimer: null,
+            settleFrom: null,
+            request: null,
+            retryTimer: null,
+            retries: 0,
+            failed: null,
+            width: null,
+            observer: null,
+            cleanup: [],
+            placed: false,
+            // The space heights last set, and the length of the spaces and
+            // rows together, which stays the same while the reader scrolls.
+            above: 0,
+            below: 0,
+            length: null,
+        };
+        this._infiniteRows = Object.freeze({ state });
+        this.setInfiniteTotal(state, this.renderedInfiniteTotal(wrapper));
+
+        const listen = (target, name, handler) => {
+            target.addEventListener(name, handler, { passive: true });
+            state.cleanup.push(() => target.removeEventListener(name, handler, { passive: true }));
+        };
+        const pressMouse = event => {
+            if (event.pointerType === 'touch') return;
+            state.mouseDown = true;
+            state.heading = null;
+        };
+        const releaseMouse = event => {
+            if (event.pointerType === 'touch' || !state.mouseDown) return;
+            if (event.type === 'pointermove' && event.buttons !== 0) return;
+            state.mouseDown = false;
+            this.scheduleInfiniteRest(state);
+        };
+        const touch = event => {
+            const touching = (event.touches?.length ?? 0) > 0;
+            if (touching) state.heading = null;
+            const released = state.touching && !touching;
+            state.touching = touching;
+            if (released) this.scheduleInfiniteRest(state);
+        };
+        listen(wrapper, 'pointerdown', pressMouse);
+        listen(window, 'pointerup', releaseMouse);
+        listen(window, 'pointercancel', releaseMouse);
+        // A drag of the scrollbar can end without a pointerup.
+        listen(window, 'pointermove', releaseMouse);
+        listen(wrapper, 'touchstart', touch);
+        listen(window, 'touchend', touch);
+        listen(window, 'touchcancel', touch);
+        listen(wrapper, 'wheel', () => { state.heading = null; });
+
+        // The first callback comes before the first paint, once the scroll
+        // area has its size; later ones follow a new size, or rows that grew
+        // or shrank after they arrived.
+        if (typeof ResizeObserver !== 'undefined') {
+            state.observer = new ResizeObserver(() => this.handleInfiniteResize(state));
+            state.observer.observe(wrapper, { box: 'border-box' });
+            const { body } = this.infiniteRowParts(state);
+            if (body) state.observer.observe(body);
+        }
+
+        // A link to a later page opens at its first row.
+        const rows = this.infiniteRowElements(state);
+        const firstPage = Number.parseInt(rows[0]?.dataset.infinitePage, 10);
+        state.place = firstPage > 1
+            ? { kind: 'row', rows: [{ row: rows[0], id: rows[0].dataset.rowId, offset: 0, prevId: null, nextId: rows[1]?.dataset.rowId ?? null }], page: firstPage, fraction: 0 }
+            : { kind: 'top' };
+    },
+
+    teardownInfiniteRows() {
+        const state = this.infiniteRowsState();
+        if (!state) return;
+        this._infiniteRows = null;
+        state.cleanup.forEach(remove => remove());
+        state.cleanup = [];
+        state.observer?.disconnect();
+        state.observer = null;
+        [state.restTimer, state.settleTimer, state.retryTimer].forEach(timer => {
+            if (timer) window.clearTimeout(timer);
+        });
+        this.cancelInfiniteRequest(state);
+    },
+
+    renderedInfiniteTotal(wrapper) {
+        const total = Number.parseInt(wrapper?.closest?.('[data-total-records]')?.dataset.totalRecords, 10);
+        return Number.isFinite(total) && total > 0 ? total : 0;
+    },
+
+    // The number of rows in the result, which every response that loads rows
+    // carries: it can change between requests.
+    setInfiniteTotal(state, total) {
+        state.heights.configure({ total, perPage: this.perPage });
+        const content = state.wrapper.closest?.('[data-total-records]');
+        if (content && content.dataset.totalRecords !== String(total)) content.dataset.totalRecords = String(total);
+        const table = state.wrapper.querySelector?.('table.ir-table');
+        if (table && table.getAttribute('aria-rowcount') !== String(total + 1)) {
+            table.setAttribute('aria-rowcount', String(total + 1));
+        }
+    },
+
+    readInfiniteTotal(state, ctx) {
+        const total = Number.parseInt(ctx?.response?.headers?.get?.('X-Iridium-Table-Total'), 10);
+        if (Number.isFinite(total) && total >= 0) this.setInfiniteTotal(state, total);
+    },
+
+    infiniteRowParts(state) {
+        const table = state.wrapper.querySelector?.('table.ir-table');
+        return {
+            table,
+            header: table?.querySelector('thead') ?? null,
+            above: table?.querySelector('tbody[data-row-space="above"]') ?? null,
+            body: table?.querySelector('tbody.ir-table-body') ?? null,
+            below: table?.querySelector('tbody[data-row-space="below"]') ?? null,
+        };
+    },
+
+    infiniteRowElements(state) {
+        const { body } = this.infiniteRowParts(state);
+        if (!body) return [];
+        return Array.from(body.children).filter(row =>
+            row.hasAttribute?.('data-row-id') && row.hasAttribute('data-infinite-page'));
+    },
+
+    // The loaded rows by page, in order: [{ page, first, last, count }].
+    infinitePageGroups(rows) {
+        const groups = [];
+        rows.forEach(row => {
+            const page = Number.parseInt(row.dataset.infinitePage, 10);
+            if (!Number.isFinite(page) || page < 1) return;
+            const group = groups[groups.length - 1];
+            if (group?.page === page) {
+                group.last = row;
+                group.count++;
+            } else {
+                groups.push({ page, first: row, last: row, count: 1 });
+            }
+        });
+        return groups;
+    },
 
     infiniteRows() {
+        const state = this.infiniteRowsState();
+        if (state) return this.infiniteRowElements(state);
         if (!this.tableRoot) return [];
         return Array.from(this.tableRoot.querySelectorAll('tbody tr[data-row-id][data-infinite-page]'));
-    },
-
-    disconnectInfiniteObservers() {
-        this.infiniteObserverGeneration++;
-        this._infiniteObservers.forEach(observer => observer.disconnect());
-        this._infiniteObservers = [];
-    },
-
-    resumeQueuedInfiniteObservation() {
-        if (
-            !this.infiniteObservationQueued ||
-            this.tableReloadInFlight ||
-            this.infiniteRequestInFlight ||
-            this.backgroundRefreshInFlight
-        ) return;
-        this.infiniteObservationQueued = false;
-        this.$nextTick(() => this.reconcileTable());
-    },
-
-    clearInfiniteRetry() {
-        if (this.infiniteRetryTimer) window.clearTimeout(this.infiniteRetryTimer);
-        this.infiniteRetryTimer = null;
-        this.infiniteRetryAttempts = 0;
-    },
-
-    scheduleInfiniteRetry(el, triggeredAttribute) {
-        if (this.infiniteRetryTimer) window.clearTimeout(this.infiniteRetryTimer);
-        this.infiniteRetryAttempts++;
-        const delay = Math.min(
-            this.infiniteRetryMaxDelayMs,
-            this.infiniteRetryBaseDelayMs * (2 ** (this.infiniteRetryAttempts - 1)),
-        );
-        this.infiniteRetryTimer = window.setTimeout(() => {
-            this.infiniteRetryTimer = null;
-            if (el.isConnected === false) return;
-            el.removeAttribute(triggeredAttribute);
-            this.reconcileTable();
-        }, delay);
     },
 
     infinitePageWindow() {
@@ -1107,11 +1233,6 @@ export default () => ({
         };
     },
 
-    // Once the window is full, each forward load trims its oldest page.
-    infiniteWindowFull() {
-        return this.infinitePageWindow().pages.length >= this.infiniteWindowMaxPages;
-    },
-
     syncInfinitePageState() {
         const pageWindow = this.infinitePageWindow();
         this.loadedFromPage = pageWindow.from;
@@ -1124,198 +1245,620 @@ export default () => ({
         return pageWindow;
     },
 
-    trimInfiniteWindow(removeFrom = 'start') {
-        const pageWindow = this.infinitePageWindow();
-        if (pageWindow.pages.length <= this.infiniteWindowMaxPages) {
-            this.syncInfinitePageState();
-            return false;
+    // The part of the scroll area the rows show in, below the sticky header,
+    // in client coordinates.
+    infiniteView(state) {
+        const { wrapper } = state;
+        const rect = wrapper.getBoundingClientRect();
+        const header = this.infiniteRowParts(state).header?.getBoundingClientRect().height || 0;
+        const top = rect.top + (wrapper.clientTop || 0) + header;
+        const bottom = rect.top + (wrapper.clientTop || 0) + wrapper.clientHeight;
+        return { top, bottom: Math.max(top, bottom), header };
+    },
+
+    infiniteSpaceHeight(space) {
+        if (!space || space.hidden) return 0;
+        return space.getBoundingClientRect().height;
+    },
+
+    setInfiniteSpace(space, height) {
+        const visible = height >= 0.5;
+        if (space.hidden === visible) space.hidden = !visible;
+        const row = space.firstElementChild;
+        if (row) row.style.height = visible ? height + 'px' : '';
+    },
+
+    infiniteInteracting(state) {
+        return state.mouseDown || state.touching || performance.now() - state.scrolledAt < this.infiniteRestMs;
+    },
+
+    // The offset in the whole result of a point on screen: a share of the
+    // pages a space stands for, or a place in a loaded page.
+    infiniteOffsetAt(state, clientY) {
+        const { heights } = state;
+        const { above, body, below } = this.infiniteRowParts(state);
+        const last = heights.lastPage();
+        const end = heights.top(last + 1);
+        const pages = this.infinitePageGroups(this.infiniteRowElements(state));
+        const share = (value, size) => (size > 0 ? Math.min(1, Math.max(0, value / size)) : 0);
+        if (!body) return 0;
+        const bodyRect = body.getBoundingClientRect();
+        if (pages.length === 0) {
+            return share(clientY - bodyRect.bottom, this.infiniteSpaceHeight(below)) * end;
+        }
+        const from = pages[0].page;
+        const through = pages[pages.length - 1].page;
+        if (clientY < bodyRect.top) {
+            const height = this.infiniteSpaceHeight(above);
+            return share(clientY - (bodyRect.top - height), height) * heights.top(from);
+        }
+        if (clientY >= bodyRect.bottom) {
+            const start = heights.top(through + 1);
+            return start + share(clientY - bodyRect.bottom, this.infiniteSpaceHeight(below)) * (end - start);
+        }
+        for (let i = 0; i < pages.length; i++) {
+            const top = pages[i].first.getBoundingClientRect().top;
+            const bottom = pages[i + 1] ? pages[i + 1].first.getBoundingClientRect().top : bodyRect.bottom;
+            if (clientY < bottom || i === pages.length - 1) {
+                return heights.top(pages[i].page) + share(clientY - top, bottom - top) * heights.height(pages[i].page);
+            }
+        }
+        return 0;
+    },
+
+    // The point on screen of an offset in the whole result: the inverse of
+    // infiniteOffsetAt.
+    infiniteClientY(state, offset) {
+        const { heights } = state;
+        const { above, body, below } = this.infiniteRowParts(state);
+        if (!body) return 0;
+        const bodyRect = body.getBoundingClientRect();
+        const end = heights.top(heights.lastPage() + 1);
+        const pages = this.infinitePageGroups(this.infiniteRowElements(state));
+        const share = (value, size) => (size > 0 ? Math.min(1, Math.max(0, value / size)) : 0);
+        if (pages.length === 0) return bodyRect.bottom + share(offset, end) * this.infiniteSpaceHeight(below);
+        const start = heights.top(pages[0].page);
+        if (offset < start) {
+            const height = this.infiniteSpaceHeight(above);
+            return bodyRect.top - height + share(offset, start) * height;
+        }
+        const after = heights.top(pages[pages.length - 1].page + 1);
+        if (offset >= after) {
+            return bodyRect.bottom + share(offset - after, end - after) * this.infiniteSpaceHeight(below);
+        }
+        const point = heights.at(offset);
+        return this.infinitePagePoint(pages, point) ?? bodyRect.top;
+    },
+
+    // Where a place in a loaded page is on screen, or null when the page
+    // isn't loaded.
+    infinitePagePoint(pages, place) {
+        const index = pages.findIndex(group => group.page === place.page);
+        if (index < 0) return null;
+        const top = pages[index].first.getBoundingClientRect().top;
+        const bottom = pages[index + 1]
+            ? pages[index + 1].first.getBoundingClientRect().top
+            : pages[index].last.getBoundingClientRect().bottom;
+        return top + (place.fraction || 0) * Math.max(0, bottom - top);
+    },
+
+    // Notes where the reader is, so the table can keep them there when rows
+    // load, are dropped or are refreshed.
+    noteInfinitePlace(state) {
+        const { wrapper } = state;
+        const scrollTop = wrapper.scrollTop;
+        if (scrollTop <= 1) {
+            state.place = { kind: 'top' };
+            return;
+        }
+        const rows = this.infiniteRowElements(state);
+        const pages = this.infinitePageGroups(rows);
+        const lastLoaded = pages.length > 0 && pages[pages.length - 1].page >= state.heights.lastPage();
+        if (!lastLoaded && scrollTop >= wrapper.scrollHeight - wrapper.clientHeight - 1) {
+            state.place = { kind: 'end' };
+            return;
         }
 
-        const viewport = removeFrom === 'start' ? this.captureInfiniteViewport() : null;
-        const excessPageCount = pageWindow.pages.length - this.infiniteWindowMaxPages;
-        const removedPages = removeFrom === 'end'
-            ? pageWindow.pages.slice(-excessPageCount)
-            : pageWindow.pages.slice(0, excessPageCount);
-        const removedPageSet = new Set(removedPages);
-        this.infiniteRows().forEach(row => {
-            const page = Number.parseInt(row.dataset.infinitePage, 10);
-            if (removedPageSet.has(page)) row.remove();
-        });
+        // The first row in view and the three after it: a live refresh can
+        // remove a row, or move it elsewhere. With no row in view, the
+        // nearest rows stand in.
+        const view = this.infiniteView(state);
+        let low = 0;
+        let high = rows.length;
+        while (low < high) {
+            const middle = (low + high) >> 1;
+            if (rows[middle].getBoundingClientRect().bottom > view.top) high = middle;
+            else low = middle + 1;
+        }
+        const picks = low < rows.length
+            ? [low, low + 1, low + 2, low + 3]
+            : [rows.length - 1, rows.length - 2, rows.length - 3, rows.length - 4];
+        const candidates = picks
+            .filter(index => index >= 0 && index < rows.length)
+            .map(index => ({
+                row: rows[index],
+                id: rows[index].dataset.rowId,
+                offset: rows[index].getBoundingClientRect().top - view.top,
+                prevId: rows[index - 1]?.dataset.rowId ?? null,
+                nextId: rows[index + 1]?.dataset.rowId ?? null,
+            }));
+        const point = state.heights.at(this.infiniteOffsetAt(state, view.top));
+        state.place = { kind: 'row', rows: candidates, page: point.page, fraction: point.fraction };
+    },
 
+    // The first noted row that is still there, in the same order among its
+    // old neighbours: a row a live refresh moved elsewhere would take the
+    // reader with it.
+    findInfiniteAnchor(place, rows) {
+        const indexes = new Map();
+        rows.forEach((row, index) => {
+            if (!indexes.has(row.dataset.rowId)) indexes.set(row.dataset.rowId, index);
+        });
+        for (const candidate of place.rows ?? []) {
+            let index = candidate.row?.dataset?.rowId === candidate.id ? rows.indexOf(candidate.row) : -1;
+            if (index < 0) index = indexes.get(candidate.id) ?? -1;
+            if (index < 0) continue;
+            const previous = candidate.prevId === null ? undefined : indexes.get(candidate.prevId);
+            const next = candidate.nextId === null ? undefined : indexes.get(candidate.nextId);
+            if (previous !== undefined && previous >= index) continue;
+            if (next !== undefined && next <= index) continue;
+            return { row: rows[index], offset: candidate.offset };
+        }
+        return null;
+    },
+
+    measureInfinitePages(state, pages) {
+        pages.forEach((group, index) => {
+            const top = group.first.getBoundingClientRect().top;
+            const next = pages[index + 1];
+            const bottom = next ? next.first.getBoundingClientRect().top : group.last.getBoundingClientRect().bottom;
+            state.heights.measure(group.page, bottom - top, group.count);
+        });
+    },
+
+    // Sizes the spaces for the pages they stand in for and puts the reader
+    // back where they were. While the reader scrolls, the spaces only take
+    // up what the rows gave or took, so the scrollbar keeps its length and
+    // the view needn't move; a space that strays too far from its size gets
+    // it back. Once the reader stops, the spaces get their exact sizes.
+    placeInfiniteRows({ exact = true } = {}) {
+        const state = this.infiniteRowsState();
+        if (!state) return;
+        const { wrapper, heights } = state;
+        const { above, body, below } = this.infiniteRowParts(state);
+        if (!above || !body || !below || !wrapper.isConnected || wrapper.getClientRects().length === 0) return;
+
+        const rows = this.infiniteRowElements(state);
+        const pages = this.infinitePageGroups(rows);
+        this.measureInfinitePages(state, pages);
+        const last = heights.lastPage();
+        const from = pages[0]?.page ?? 0;
+        const through = pages[pages.length - 1]?.page ?? 0;
+        const aboveFull = from ? heights.between(1, from - 1) : 0;
+        const belowFull = from ? heights.between(through + 1, last) : heights.between(1, last);
+        const view = this.infiniteView(state);
+        const rowsHeight = body.getBoundingClientRect().height;
+        const scale = rowSpaceScale(aboveFull + belowFull, rowsHeight + view.header, tallestRowSpace(window.devicePixelRatio || 1));
+        const targetAbove = aboveFull * scale;
+        const targetBelow = belowFull * scale;
+        const aboveNow = this.infiniteSpaceHeight(above);
+        const belowNow = this.infiniteSpaceHeight(below);
+
+        const place = state.place ?? { kind: 'top' };
+        const anchor = place.kind === 'row' ? this.findInfiniteAnchor(place, rows) : null;
+        const pointBefore = place.kind === 'row' && !anchor ? this.infinitePagePoint(pages, place) : null;
+        let nextAbove = targetAbove;
+        let nextBelow = targetBelow;
+        let strayed = true;
+        if (!exact && state.placed && state.length !== null) {
+            // How far the rows moved the place the reader looks at.
+            let moved = 0;
+            if (anchor) moved = anchor.row.getBoundingClientRect().top - view.top - anchor.offset;
+            else if (pointBefore !== null) moved = pointBefore - view.top;
+            let wantedAbove = aboveNow - moved;
+            if (place.kind === 'end') {
+                nextBelow = steadyRowSpace(belowNow, targetBelow);
+                wantedAbove = state.length - rowsHeight - nextBelow;
+                nextAbove = steadyRowSpace(wantedAbove, targetAbove);
+            } else {
+                nextAbove = steadyRowSpace(wantedAbove, targetAbove);
+                nextBelow = steadyRowSpace(state.length - nextAbove - rowsHeight, targetBelow);
+            }
+            strayed = Math.abs(nextAbove - wantedAbove) >= 0.5;
+        }
+        this.setInfiniteSpace(above, nextAbove);
+        this.setInfiniteSpace(below, nextBelow);
+        wrapper.style.setProperty('--ir-table-row-height', heights.rowHeight() + 'px');
+
+        let delta = 0;
+        if (place.kind === 'top') {
+            delta = -wrapper.scrollTop;
+        } else if (place.kind === 'end') {
+            delta = wrapper.scrollHeight - wrapper.clientHeight - wrapper.scrollTop;
+        } else if (anchor) {
+            delta = anchor.row.getBoundingClientRect().top - view.top - anchor.offset;
+        } else if (pointBefore !== null) {
+            delta = this.infinitePagePoint(pages, place) - view.top;
+        } else if (strayed) {
+            delta = this.infiniteClientY(state, heights.offset(place.page, place.fraction)) - view.top;
+        }
+        // Any write ends a smooth scroll, so the table only moves when the
+        // rows did. It moves by a distance: Safari, which scrolls apart from
+        // the page, then keeps what the reader scrolled meanwhile.
+        const moved = Math.abs(delta) >= 0.5;
+        if (moved) wrapper.scrollBy({ top: delta, left: 0, behavior: 'instant' });
+
+        state.above = nextAbove;
+        state.below = nextBelow;
+        state.length = nextAbove + rowsHeight + nextBelow;
+        state.placed = true;
+        state.lastScrollTop = wrapper.scrollTop;
+        if (state.heading) this.continueInfiniteHeading(state, moved);
+        this.noteInfinitePlace(state);
         this.syncInfinitePageState();
-        if (viewport) this.restoreInfiniteViewportSnapshot(viewport);
-        return true;
+    },
+
+    // Keeps Home's or End's smooth scroll going after the table moved the
+    // view, which stopped it, or after the last row moved.
+    continueInfiniteHeading(state, moved) {
+        const { wrapper } = state;
+        const target = state.heading === 'top' ? 0 : wrapper.scrollHeight - wrapper.clientHeight;
+        if (!moved && target === state.headingTarget) return;
+        state.headingTarget = target;
+        wrapper.scrollTo({ top: target, left: wrapper.scrollLeft, behavior: 'smooth' });
+    },
+
+    handleInfiniteResize(state) {
+        if (this.infiniteRowsState() !== state) return;
+        const { wrapper } = state;
+        if (!wrapper.isConnected || wrapper.getClientRects().length === 0) return;
+        // A narrower or wider table wraps its rows differently.
+        const width = wrapper.getBoundingClientRect().width;
+        if (state.width !== null && Math.abs(width - state.width) >= 1) state.heights.forget();
+        state.width = width;
+        this.placeInfiniteRows({ exact: !state.placed || !this.infiniteInteracting(state) });
+        this.loadInfiniteRows();
     },
 
     handleInfiniteScroll(event) {
-        const wrapper = event.currentTarget;
-        const previousDirection = this.infiniteScrollDirection;
-        if (this.infiniteLastScrollTop !== null) {
-            if (wrapper.scrollTop > this.infiniteLastScrollTop + 1) this.infiniteScrollDirection = 'next';
-            if (wrapper.scrollTop < this.infiniteLastScrollTop - 1) this.infiniteScrollDirection = 'previous';
+        const state = this.infiniteRowsState();
+        if (!state || (event?.currentTarget && event.currentTarget !== state.wrapper)) return;
+        const { wrapper } = state;
+        const scrollTop = wrapper.scrollTop;
+        if (state.heading === 'top' && (scrollTop <= 1 || scrollTop > state.lastScrollTop + 1)) state.heading = null;
+        if (state.heading === 'end' && (
+            scrollTop >= wrapper.scrollHeight - wrapper.clientHeight - 1 || scrollTop < state.lastScrollTop - 1
+        )) state.heading = null;
+        state.lastScrollTop = scrollTop;
+        state.scrolledAt = performance.now();
+        this.noteInfinitePlace(state);
+        this.scheduleInfiniteRest(state);
+        this.loadInfiniteRows();
+    },
+
+    scheduleInfiniteRest(state) {
+        if (state.restTimer) window.clearTimeout(state.restTimer);
+        state.restTimer = window.setTimeout(() => {
+            state.restTimer = null;
+            if (this.infiniteRowsState() !== state || this.infiniteInteracting(state)) return;
+            this.placeInfiniteRows({ exact: true });
+            this.loadInfiniteRows();
+        }, this.infiniteRestMs);
+    },
+
+    // The pages a stretch of the result needs, with some to spare on each
+    // side so rows are there before the reader reaches them.
+    infiniteNeed(state, range) {
+        const margin = this.infinitePrefetchPx;
+        const from = state.heights.at(range.top - margin).page;
+        const through = Math.max(from, state.heights.at(range.bottom + margin).page);
+        return { from, through };
+    },
+
+    // The stretch of the result in view.
+    infiniteViewRange(state) {
+        const view = this.infiniteView(state);
+        return { top: this.infiniteOffsetAt(state, view.top), bottom: this.infiniteOffsetAt(state, view.bottom) };
+    },
+
+    // The stretch of the result the reader was last noted at; while rows are
+    // being swapped, what is on screen says nothing of it.
+    infinitePlaceRange(state) {
+        const view = this.infiniteView(state);
+        const height = view.bottom - view.top;
+        const { heights, place } = state;
+        const end = heights.top(heights.lastPage() + 1);
+        if (!place || place.kind === 'top') return { top: 0, bottom: height };
+        if (place.kind === 'end') return { top: Math.max(0, end - height), bottom: end };
+        const top = heights.offset(place.page, place.fraction);
+        return { top, bottom: top + height };
+    },
+
+    // The most pages kept: as many as one response may hold, but never fewer
+    // than the reader needs in view.
+    infiniteWindowSize(need) {
+        const pages = Math.min(
+            this.infiniteWindowMaxPages,
+            Math.max(2, Math.floor(this.infiniteWindowMaxRows / Math.max(1, this.perPage))),
+        );
+        return Math.max(pages, need.through - need.from + 1);
+    },
+
+    // Drops the pages farthest from the reader beyond the window's size.
+    trimInfiniteWindow(state) {
+        const rows = this.infiniteRowElements(state);
+        const pages = this.infinitePageGroups(rows);
+        if (pages.length === 0) return false;
+        const need = this.infiniteNeed(state, this.infinitePlaceRange(state));
+        const size = this.infiniteWindowSize(need);
+        let first = 0;
+        let last = pages.length - 1;
+        while (last - first + 1 > size) {
+            const spareAbove = need.from - pages[first].page;
+            const spareBelow = pages[last].page - need.through;
+            if (spareAbove <= 0 && spareBelow <= 0) break;
+            if (spareAbove >= spareBelow) first++;
+            else last--;
         }
-        this.infiniteLastScrollTop = wrapper.scrollTop;
-        this.updateInfiniteScrollTopVisibility(wrapper);
-
-        if (
-            previousDirection !== this.infiniteScrollDirection &&
-            !this.tableReloadInFlight &&
-            !this.infiniteRequestInFlight &&
-            !this.backgroundRefreshInFlight
-        ) {
-            this.$nextTick(() => this.reconcileTable());
-        }
-    },
-
-    updateInfiniteScrollTopVisibility(wrapper = this.$refs.tableScrollWrapper) {
-        if (!this.isInfinite || !wrapper) {
-            this.infiniteCanScrollToTop = false;
-            return;
-        }
-
-        const threshold = Math.max(160, wrapper.clientHeight * 0.5);
-        const canScrollToTop = this.loadedFromPage > 1 || wrapper.scrollTop > threshold;
-        if (this.infiniteCanScrollToTop !== canScrollToTop) {
-            this.infiniteCanScrollToTop = canScrollToTop;
-        }
-    },
-
-    scrollInfiniteTableToTop() {
-        const wrapper = this.$refs.tableScrollWrapper;
-        if (!wrapper) return;
-
-        if (this.loadedFromPage > 1) {
-            this.scrollInfiniteToBottomAfterRefresh = false;
-            this.scrollInfiniteToTopAfterRefresh = true;
-            if (this.page === 1) {
-                this.triggerTableUpdate();
-                return;
-            }
-
-            this._suppressTableRefresh = true;
-            this.page = 1;
-            this.$nextTick(() => {
-                this._suppressTableRefresh = false;
-                this.triggerTableUpdate();
-            });
-            return;
-        }
-
-        wrapper.scrollTo({ top: 0, left: wrapper.scrollLeft, behavior: 'smooth' });
-    },
-
-    // The last page, from the record count the server rendered.
-    infiniteLastPage() {
-        const content = document.getElementById?.('table-content-' + this.feId);
-        const total = Number.parseInt(content?.dataset?.totalRecords, 10);
-        if (!Number.isFinite(total) || total <= 0 || this.perPage < 1) return 1;
-        return Math.max(1, Math.ceil(total / this.perPage));
-    },
-
-    // Scrolls to the last row. When the loaded window stops short of the last
-    // page, the table reloads at the last page and scrolls once it lands.
-    scrollInfiniteTableToBottom() {
-        const wrapper = this.$refs.tableScrollWrapper;
-        if (!wrapper) return;
-
-        const lastPage = this.infiniteLastPage();
-        if (this.loadedThroughPage < lastPage) {
-            this.scrollInfiniteToTopAfterRefresh = false;
-            this.scrollInfiniteToBottomAfterRefresh = true;
-            if (this.page === lastPage) {
-                this.triggerTableUpdate();
-                return;
-            }
-
-            this._suppressTableRefresh = true;
-            this.page = lastPage;
-            this.$nextTick(() => {
-                this._suppressTableRefresh = false;
-                this.triggerTableUpdate();
-            });
-            return;
-        }
-
-        wrapper.scrollTo({ top: wrapper.scrollHeight, left: wrapper.scrollLeft, behavior: 'smooth' });
-    },
-
-    finishInfiniteScrollToBottom() {
-        if (!this.scrollInfiniteToBottomAfterRefresh) return;
-        this.scrollInfiniteToBottomAfterRefresh = false;
-        const wrapper = this.$refs.tableScrollWrapper;
-        if (!wrapper) return;
-        wrapper.scrollTo({ top: wrapper.scrollHeight, left: wrapper.scrollLeft });
-        this.infiniteLastScrollTop = wrapper.scrollTop;
-        this.updateInfiniteScrollTopVisibility(wrapper);
-    },
-
-    finishInfiniteScrollToTop() {
-        if (!this.scrollInfiniteToTopAfterRefresh) return;
-        this.scrollInfiniteToTopAfterRefresh = false;
-        const wrapper = this.$refs.tableScrollWrapper;
-        if (!wrapper) return;
-        wrapper.scrollTo({ top: 0, left: wrapper.scrollLeft });
-        this.updateInfiniteScrollTopVisibility(wrapper);
-    },
-
-    captureInfiniteViewport({ preserveTop = false } = {}) {
-        const wrapper = this.$refs.tableScrollWrapper;
-        if (!wrapper) return null;
-
-        const wrapperRect = wrapper.getBoundingClientRect();
-        const header = wrapper.querySelector('thead');
-        const visibleTop = Math.max(wrapperRect.top, header?.getBoundingClientRect().bottom || wrapperRect.top);
-        const rows = Array.from(wrapper.querySelectorAll('tbody tr[data-row-id]'));
-        const anchor = rows.find(row => row.getBoundingClientRect().bottom > visibleTop);
-
-        return {
-            rowId: anchor?.dataset.rowId || '',
-            rowOffset: anchor ? anchor.getBoundingClientRect().top - visibleTop : 0,
-            scrollTop: wrapper.scrollTop,
-            scrollLeft: wrapper.scrollLeft,
-            atTop: preserveTop && wrapper.scrollTop <= 1,
-        };
-    },
-
-    restoreInfiniteViewport() {
-        const snapshot = this.pendingViewportRestore;
-        if (!snapshot) return false;
-        this.pendingViewportRestore = null;
-
-        this.restoreInfiniteViewportSnapshot(snapshot);
+        if (first === 0 && last === pages.length - 1) return false;
+        const kept = new Set(pages.slice(first, last + 1).map(group => group.page));
+        rows.forEach(row => {
+            if (!kept.has(Number.parseInt(row.dataset.infinitePage, 10))) row.remove();
+        });
         return true;
     },
 
-    // Setting a scroll position, even the one the table has, ends a smooth
-    // scroll such as the one back to the top, so the table only moves when
-    // the rows did. It moves by a distance: Safari, which scrolls apart from
-    // the page, then keeps what the reader scrolled meanwhile.
-    restoreInfiniteViewportSnapshot(snapshot) {
-        const wrapper = this.$refs.tableScrollWrapper;
-        if (!wrapper) return;
-        if (wrapper.scrollLeft !== snapshot.scrollLeft) wrapper.scrollLeft = snapshot.scrollLeft;
-        if (snapshot.atTop) {
-            if (wrapper.scrollTop !== 0) wrapper.scrollTop = 0;
-            this.infiniteLastScrollTop = wrapper.scrollTop;
+    // Loads the rows the reader needs: next to the loaded ones at once, and
+    // elsewhere once the scrolling slows down, so a drag across the result
+    // doesn't load every page on its way.
+    loadInfiniteRows({ now = false } = {}) {
+        const state = this.infiniteRowsState();
+        if (!state || !this.isInfinite || !state.placed) return;
+        if (this.tableReloadInFlight || this.tableReloadQueued || this.backgroundRefreshInFlight) return;
+        const { heights } = state;
+        // A new page size reloads the table.
+        if (heights.total() <= 0 || heights.perPage() !== this.perPage) return;
+
+        const need = this.infiniteNeed(state, this.infiniteViewRange(state));
+        const request = state.request;
+        if (request) {
+            if (request.through < need.from - 1 || request.from > need.through + 1) this.cancelInfiniteRequest(state);
             return;
         }
 
-        const anchor = Array.from(wrapper.querySelectorAll('tbody tr[data-row-id]'))
-            .find(row => row.dataset.rowId === snapshot.rowId);
-        if (anchor) {
-            const wrapperRect = wrapper.getBoundingClientRect();
-            const header = wrapper.querySelector('thead');
-            const visibleTop = Math.max(wrapperRect.top, header?.getBoundingClientRect().bottom || wrapperRect.top);
-            const moved = anchor.getBoundingClientRect().top - visibleTop - snapshot.rowOffset;
-            if (Math.abs(moved) >= 0.5) wrapper.scrollBy(0, moved);
-            this.infiniteLastScrollTop = wrapper.scrollTop;
+        const pages = this.infinitePageGroups(this.infiniteRowElements(state));
+        const loaded = pages.length > 0 ? { from: pages[0].page, through: pages[pages.length - 1].page } : null;
+        if (loaded && need.from >= loaded.from && need.through <= loaded.through) {
+            this.stopInfiniteSettling(state);
             return;
         }
 
-        const maxScrollTop = Math.max(0, wrapper.scrollHeight - wrapper.clientHeight);
-        const scrollTop = Math.min(snapshot.scrollTop, maxScrollTop);
-        if (wrapper.scrollTop !== scrollTop) wrapper.scrollTop = scrollTop;
-        this.infiniteLastScrollTop = wrapper.scrollTop;
+        const size = this.infiniteWindowSize(need);
+        let range;
+        if (loaded && need.through >= loaded.from - 1 && need.from <= loaded.through + 1) {
+            const wantsAbove = need.from < loaded.from;
+            const wantsBelow = need.through > loaded.through;
+            const view = this.infiniteView(state);
+            const viewInAbove = view.top < pages[0].first.getBoundingClientRect().top;
+            if (wantsAbove && (!wantsBelow || viewInAbove)) {
+                const through = loaded.from - 1;
+                range = { from: Math.max(need.from, through - size + 1), through, kind: 'above' };
+            } else {
+                const from = loaded.through + 1;
+                range = { from, through: Math.min(need.through, from + size - 1), kind: 'below' };
+            }
+        } else {
+            if (!now && !this.infiniteScrollingSlowed(state)) return;
+            range = { from: need.from, through: Math.min(need.through, need.from + size - 1), kind: 'jump' };
+        }
+        // A request that failed waits before it is tried again.
+        if (state.retryTimer && state.failed && range.from <= state.failed.through && range.through >= state.failed.from) return;
+        this.stopInfiniteSettling(state);
+        this.requestInfiniteRows(state, range);
+    },
+
+    // Whether the view moved less than half its height in the last 100ms.
+    // Until it does, the table checks again every 100ms.
+    infiniteScrollingSlowed(state) {
+        const { wrapper } = state;
+        const at = performance.now();
+        const from = state.settleFrom;
+        if (from && at - from.at >= 100) {
+            if (Math.abs(wrapper.scrollTop - from.top) < wrapper.clientHeight / 2) return true;
+            state.settleFrom = { top: wrapper.scrollTop, at };
+        } else if (!from) {
+            state.settleFrom = { top: wrapper.scrollTop, at };
+        }
+        if (!state.settleTimer) {
+            state.settleTimer = window.setTimeout(() => {
+                state.settleTimer = null;
+                if (this.infiniteRowsState() === state) this.loadInfiniteRows();
+            }, 100);
+        }
+        return false;
+    },
+
+    stopInfiniteSettling(state) {
+        if (state.settleTimer) window.clearTimeout(state.settleTimer);
+        state.settleTimer = null;
+        state.settleFrom = null;
+    },
+
+    // Asks for a range of pages: next to the loaded ones, it adds them above
+    // or below; elsewhere it replaces the loaded rows.
+    requestInfiniteRows(state, range) {
+        const { above, body, below } = this.infiniteRowParts(state);
+        const source = range.kind === 'above' ? above : below;
+        if (!body || !source) return;
+
+        const values = this.getServerParams();
+        delete values.page;
+        values.loaded_from_page = range.from;
+        values.loaded_through_page = range.through;
+        const generation = this.nextTableRequestGeneration();
+        values.request_generation = generation;
+
+        const request = { ...range, generation, source, target: body, cancelled: false, swapped: false, outcome: null, abort: null, ctx: null };
+        state.request = request;
+        this.infiniteRequestInFlight = true;
+        this.startLoading();
+        // Rows with other content mustn't move the columns.
+        this.freezeLiveColumnLayout();
+        this._managedTableSettleTarget = body;
+        const swap = range.kind === 'above' ? 'afterbegin' : range.kind === 'below' ? 'beforeend' : 'innerHTML';
+        const finish = () => this.finishInfiniteRequest(state, request);
+        htmx.ajax('get', this.basePath + 'table/row', {
+            source,
+            target: body,
+            swap,
+            values,
+            push: 'false',
+        }).then(finish, finish);
+    },
+
+    // A request the reader scrolled away from is cancelled. Its fetch is
+    // aborted and answers 204, which htmx swaps nothing for, so it reports
+    // no error.
+    makeInfiniteRequestCancellable(request, ctx) {
+        request.ctx = ctx;
+        const fetch = ctx.fetch;
+        ctx.fetch = async (url, init = {}) => {
+            const controller = new AbortController();
+            request.abort = () => controller.abort();
+            // A timeout aborts through htmx's own signal, and still reports.
+            const forward = () => controller.abort();
+            init.signal?.addEventListener?.('abort', forward, { once: true });
+            if (request.cancelled || init.signal?.aborted) controller.abort();
+            try {
+                const response = await fetch(url, { ...init, signal: controller.signal });
+                const text = await response.text();
+                if (request.cancelled) return new Response(null, { status: 204 });
+                const empty = [204, 205, 304].includes(response.status);
+                return new Response(empty ? null : text, {
+                    status: response.status,
+                    statusText: response.statusText,
+                    headers: response.headers,
+                });
+            } catch (error) {
+                if (request.cancelled) return new Response(null, { status: 204 });
+                throw error;
+            } finally {
+                init.signal?.removeEventListener?.('abort', forward);
+            }
+        };
+    },
+
+    cancelInfiniteRequest(state) {
+        const request = state?.request;
+        if (!request || request.cancelled) return;
+        request.cancelled = true;
+        request.abort?.();
+    },
+
+    // Runs in the task that swapped the rows in, before the browser paints
+    // them.
+    settleInfiniteRows(state, request) {
+        request.swapped = true;
+        const rows = this.infiniteRowElements(state);
+        const arrived = rows.filter(row => {
+            const page = Number.parseInt(row.dataset.infinitePage, 10);
+            return page >= request.from && page <= request.through;
+        });
+        if (arrived.length > 0) {
+            request.outcome = 'rows';
+        } else if (request.kind === 'above') {
+            request.outcome = 'none';
+        } else {
+            // No rows where the total promised some: the result ends sooner.
+            request.outcome = 'end';
+            const before = rows.filter(row => Number.parseInt(row.dataset.infinitePage, 10) === request.from - 1).length;
+            const total = before > 0 ? (request.from - 2) * this.perPage + before : (request.from - 1) * this.perPage;
+            this.setInfiniteTotal(state, Math.max(0, Math.min(state.heights.total(), total)));
+        }
+        this.reconcileTable();
+        this.trimInfiniteWindow(state);
+        this.placeInfiniteRows({ exact: !this.infiniteInteracting(state) });
+    },
+
+    finishInfiniteRequest(state, request) {
+        if (state.request === request) state.request = null;
+        if (this._managedTableSettleTarget === request.target) this._managedTableSettleTarget = null;
+        const current = this.infiniteRowsState();
+        this.infiniteRequestInFlight = Boolean(current?.request);
+        if (!this.infiniteRequestInFlight) this.stopLoading();
+        const rejected = this.consumeRejectedTableGeneration(request.generation);
+        if (current === state && !request.cancelled && !rejected) {
+            if (request.outcome === 'rows' || request.outcome === 'end') {
+                state.retries = 0;
+                state.failed = null;
+            } else {
+                this.retryInfiniteRows(state, request);
+            }
+        }
+
+        if (this.resumeQueuedTableReload()) return;
+        // A live refresh waiting for the rows goes next.
+        if (this.backgroundRefreshQueued && !this.backgroundRefreshTimer) {
+            this.backgroundRefreshQueued = false;
+            this.refreshInBackground();
+            if (this.backgroundRefreshInFlight) return;
+        }
+        this.loadInfiniteRows();
+    },
+
+    // Tries a failed request again after a wait that doubles each time, up
+    // to 30 seconds. Rows elsewhere load without waiting.
+    retryInfiniteRows(state, request) {
+        state.retries++;
+        state.failed = { from: request.from, through: request.through };
+        const delay = Math.min(
+            this.infiniteRetryMaxDelayMs,
+            this.infiniteRetryBaseDelayMs * (2 ** (state.retries - 1)),
+        );
+        if (state.retryTimer) window.clearTimeout(state.retryTimer);
+        state.retryTimer = window.setTimeout(() => {
+            state.retryTimer = null;
+            state.failed = null;
+            if (this.infiniteRowsState() === state) this.loadInfiniteRows({ now: true });
+        }, delay);
+    },
+
+    // Home and End go straight to the first or the last row: smoothly when
+    // its rows are loaded, and at once, loading them, when they aren't.
+    scrollInfiniteTableToEdge(edge) {
+        const state = this.infiniteRowsState();
+        if (!state) return false;
+        const { wrapper, heights } = state;
+        const pages = this.infinitePageGroups(this.infiniteRowElements(state));
+        const toTop = edge === 'top';
+        const loaded = toTop
+            ? pages[0]?.page === 1
+            : pages.length > 0 && pages[pages.length - 1].page >= heights.lastPage();
+        if (toTop && loaded && wrapper.scrollTop <= 0) return false;
+
+        const top = toTop ? 0 : wrapper.scrollHeight - wrapper.clientHeight;
+        state.heading = loaded ? edge : null;
+        state.headingTarget = loaded ? top : null;
+        wrapper.scrollTo({ top, left: wrapper.scrollLeft, behavior: loaded ? 'smooth' : 'instant' });
+        if (!loaded) {
+            this.noteInfinitePlace(state);
+            this.loadInfiniteRows({ now: true });
+        }
+        return true;
+    },
+
+    // The first row wholly in view, or the last for ArrowUp, where keyboard
+    // navigation starts.
+    infiniteRowInView(rows, direction) {
+        const state = this.infiniteRowsState();
+        if (!state) return -1;
+        const view = this.infiniteView(state);
+        const inView = rows.map((row, index) => ({ index, rect: row.getBoundingClientRect() }))
+            .filter(({ rect }) => rect.bottom > view.top && rect.top < view.bottom);
+        if (inView.length === 0) return -1;
+        const whole = inView.filter(({ rect }) => rect.top >= view.top - 0.5 && rect.bottom <= view.bottom + 0.5);
+        const choices = whole.length > 0 ? whole : inView;
+        return direction > 0 ? choices[0].index : choices[choices.length - 1].index;
     },
 
 
@@ -1414,18 +1957,13 @@ export default () => ({
 
     // Scrolls an infinite table for a page key. Returns whether it used the key.
     handleInfiniteScrollKeydown(event) {
-        const wrapper = this.$refs.tableScrollWrapper;
+        const state = this.infiniteRowsState();
+        const wrapper = state?.wrapper ?? this.$refs.tableScrollWrapper;
         if (!wrapper) return false;
 
-        if (event.key === 'Home') {
-            if (wrapper.scrollTop <= 0 && this.loadedFromPage <= 1) return false;
-            this.scrollInfiniteTableToTop();
-            return true;
-        }
-        if (event.key === 'End') {
-            this.scrollInfiniteTableToBottom();
-            return true;
-        }
+        if (event.key === 'Home') return this.scrollInfiniteTableToEdge('top');
+        if (event.key === 'End') return this.scrollInfiniteTableToEdge('end');
+        if (state) state.heading = null;
 
         // A page is the visible rows less one, so the last row stays in view.
         const header = wrapper.querySelector?.('thead');
@@ -1546,9 +2084,17 @@ export default () => ({
 
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             const direction = event.key === 'ArrowDown' ? 1 : -1;
+            // An infinite table starts at the rows in view: its first loaded
+            // row can be far above them.
+            const startIndex = this.isInfinite
+                ? this.infiniteRowInView(rows, direction)
+                : (direction > 0 ? 0 : rows.length - 1);
+            if (currentIndex < 0 && startIndex < 0) return;
             const nextIndex = currentIndex < 0
-                ? (direction > 0 ? 0 : rows.length - 1)
+                ? startIndex
                 : Math.min(rows.length - 1, Math.max(0, currentIndex + direction));
+            const state = this.infiniteRowsState();
+            if (state) state.heading = null;
             event.preventDefault();
             this.setActiveRow(rows[nextIndex], true);
             return;
@@ -2360,175 +2906,6 @@ export default () => ({
     // TABLE ROW //
 
 
-    // Infinite Row
-    initInfiniteRow(el, rowId, nextPage, infiniteUrl) {
-        this.addRowId(rowId);
-
-        if (!infiniteUrl) return;
-
-        const observerGeneration = this.infiniteObserverGeneration;
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    if (observerGeneration !== this.infiniteObserverGeneration) return;
-                    // Scrolling up, a forward load would trim the rows the user is
-                    // heading for and the upper boundary would load them straight
-                    // back, again and again. At page 1 it is safe only while the
-                    // window still has room.
-                    if (
-                        this.infiniteScrollDirection === 'previous' &&
-                        (this.loadedFromPage > 1 || this.infiniteWindowFull())
-                    ) return;
-                    if (this.tableReloadInFlight || this.infiniteRequestInFlight || this.backgroundRefreshInFlight) {
-                        this.infiniteObservationQueued = true;
-                        return;
-                    }
-                    observer.disconnect();
-                    const idx = this._infiniteObservers.indexOf(observer);
-                    if (idx > -1) this._infiniteObservers.splice(idx, 1);
-                    // Mark this row so syncRows won't re-observe it after append
-                    el.setAttribute('data-infinite-triggered', 'true');
-                    this.startLoading();
-                    this.infiniteRequestInFlight = true;
-                    const generation = this.nextTableRequestGeneration();
-                    const params = this.getServerParams();
-                    params.page = nextPage;
-                    params.request_generation = generation;
-                    const url = infiniteUrl + '?' + new URLSearchParams(params).toString();
-                    this._managedTableSettleTarget = el;
-                    htmx.ajax('GET', url, {
-                        target: el,
-                        source: el,
-                        swap: 'afterend',
-                        push: 'false',
-                    })
-                        .then(() => {
-                            this.clearInfiniteRetry();
-                            // Register the observer for the newly-appended trigger row
-                            // (if any) so that subsequent pages also load correctly.
-                            this.$nextTick(() => {
-                                this.trimInfiniteWindow('start');
-                                this.stopLoading();
-                                this.infiniteRequestInFlight = false;
-                                this.infiniteObservationQueued = false;
-                                this.rearmInfinitePreviousBoundary();
-                                this.reconcileTable();
-                                if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
-                            });
-                        })
-                        .catch(() => {
-                            this._managedTableSettleTarget = null;
-                            this.stopLoading();
-                            this.infiniteRequestInFlight = false;
-                            this.scheduleInfiniteRetry(el, 'data-infinite-triggered');
-                            this.resumeQueuedInfiniteObservation();
-                            if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
-                        });
-                }
-            });
-        }, {
-            root: this.$refs.tableScrollWrapper || null,
-            rootMargin: `0px 0px ${this.infinitePrefetchPx}px 0px`,
-            threshold: 0,
-        });
-
-        this._infiniteObservers.push(observer);
-        observer.observe(el);
-    },
-
-    initInfinitePreviousRow(el, previousPage, infiniteUrl) {
-        if (!infiniteUrl || previousPage < 1) return;
-
-        const observerGeneration = this.infiniteObserverGeneration;
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (!entry.isIntersecting || observerGeneration !== this.infiniteObserverGeneration) return;
-                if (this.infiniteScrollDirection !== 'previous') return;
-                if (this.tableReloadInFlight || this.infiniteRequestInFlight || this.backgroundRefreshInFlight) {
-                    this.infiniteObservationQueued = true;
-                    return;
-                }
-
-                observer.disconnect();
-                const idx = this._infiniteObservers.indexOf(observer);
-                if (idx > -1) this._infiniteObservers.splice(idx, 1);
-                el.setAttribute('data-infinite-previous-triggered', 'true');
-                this.pendingInfinitePreviousViewport = this.captureInfiniteViewport({ preserveTop: true });
-                const generation = this.nextTableRequestGeneration();
-                const params = this.getServerParams();
-                params.page = previousPage;
-                params.request_generation = generation;
-                params.infinite_direction = 'previous';
-                const url = infiniteUrl + '?' + new URLSearchParams(params).toString();
-                const valueSource = this.tableRoot.querySelector('[data-infinite-trigger]') || el;
-                this.startLoading();
-                this.infiniteRequestInFlight = true;
-
-                this._managedTableSettleTarget = el;
-                htmx.ajax('GET', url, {
-                    target: el,
-                    source: valueSource,
-                    swap: 'beforebegin',
-                    push: 'false',
-                })
-                    .then(() => {
-                        this.clearInfiniteRetry();
-                        this.$nextTick(() => {
-                            const viewport = this.pendingInfinitePreviousViewport;
-                            this.pendingInfinitePreviousViewport = null;
-                            if (viewport) this.restoreInfiniteViewportSnapshot(viewport);
-                            this.trimInfiniteWindow('end');
-                            this.rearmInfiniteNextBoundary();
-                            this.stopLoading();
-                            this.infiniteRequestInFlight = false;
-                            this.infiniteObservationQueued = false;
-                            this.reconcileTable();
-                            if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
-                        });
-                    })
-                    .catch(() => {
-                        this._managedTableSettleTarget = null;
-                        this.pendingInfinitePreviousViewport = null;
-                        this.stopLoading();
-                        this.infiniteRequestInFlight = false;
-                        this.scheduleInfiniteRetry(el, 'data-infinite-previous-triggered');
-                        this.resumeQueuedInfiniteObservation();
-                        if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
-                    });
-            });
-        }, {
-            root: this.$refs.tableScrollWrapper || null,
-            rootMargin: `${this.infinitePrefetchPx}px 0px 0px 0px`,
-            threshold: 0,
-        });
-
-        this._infiniteObservers.push(observer);
-        observer.observe(el);
-    },
-
-    rearmInfiniteNextBoundary() {
-        const pageWindow = this.infinitePageWindow();
-        const rows = this.infiniteRows().filter(row =>
-            Number.parseInt(row.dataset.infinitePage, 10) === pageWindow.through
-        );
-        const boundary = rows[rows.length - 1];
-        if (!boundary) return;
-
-        // A live refresh renders several pages in one response, so only its
-        // final row starts as a forward sentinel. Rebuild the sentinel when a
-        // newer page is trimmed while the user scrolls backwards.
-        boundary.setAttribute('data-infinite-trigger', '');
-        boundary.dataset.nextPage = String(pageWindow.through + 1);
-        boundary.dataset.infiniteUrl = this.basePath + 'table/row';
-        boundary.removeAttribute('data-infinite-triggered');
-    },
-
-    rearmInfinitePreviousBoundary() {
-        const firstRow = this.infiniteRows()[0];
-        if (!firstRow || this.loadedFromPage <= 1) return;
-        firstRow.removeAttribute('data-infinite-previous-triggered');
-    },
-
     // clickTableRow fires the row-click event that htmx listens on to perform
     // the row's click operation (navigation, etc.).
     clickTableRow(event) {
@@ -2724,13 +3101,10 @@ export default () => ({
         this.syncRows();
         this.applyColumnWidths();
         this.updateInfiniteTableHeight();
-        this.updateInfiniteScrollTopVisibility();
     },
 
     // scan DOM for all rows and register them (replaces per-row x-init)
     syncRows() {
-        // Disconnect all stale infinite scroll observers before re-registering
-        this.disconnectInfiniteObservers();
         this.refreshRowIds();
         if (this.activeRowId && !this.rowIds.includes(this.activeRowId)) {
             this.activeRowId = '';
@@ -2740,26 +3114,6 @@ export default () => ({
         // canonical selection state after every table reconciliation.
         this.syncSelectionControls();
 
-        if (this.isInfinite) {
-            this.syncInfinitePageState();
-            if (this.infiniteLastScrollTop === null) {
-                this.infiniteLastScrollTop = this.$refs.tableScrollWrapper?.scrollTop ?? 0;
-            }
-        }
-
-        // Init infinite scroll triggers - skip rows already triggered to avoid re-fetching
-        this.tableRoot.querySelectorAll('[data-infinite-trigger]:not([data-infinite-triggered])').forEach(el => {
-            const rowId = el.dataset.rowId;
-            const nextPage = parseInt(el.dataset.nextPage) || 1;
-            const infiniteUrl = el.dataset.infiniteUrl || '';
-            this.initInfiniteRow(el, rowId, nextPage, infiniteUrl);
-        });
-
-        if (this.isInfinite && this.loadedFromPage > 1) {
-            const firstRow = this.infiniteRows()[0];
-            if (firstRow && !firstRow.hasAttribute('data-infinite-previous-triggered')) {
-                this.initInfinitePreviousRow(firstRow, this.loadedFromPage - 1, this.basePath + 'table/row');
-            }
-        }
+        if (this.isInfinite) this.syncInfinitePageState();
     },
 });

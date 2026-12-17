@@ -215,8 +215,6 @@ var Fr = map[string]string{
 	"ui.table.clear_all_tooltip":        "Efface tous les filtres et recherches du tableau",
 	"ui.table.search":                   "Rechercher : {0}",
 	"ui.table.sorted_by":                "Trié par {0} ({1})",
-	"ui.table.back_to_top":              "Retour en haut du tableau",
-	"ui.table.back_to_top_title":        "Retour en haut",
 	"ui.table.loading_rows":             "Chargement des lignes…",
 	"ui.table.resize":                   "Redimensionner le tableau",
 	"ui.table.reorder":                  "Réorganiser la colonne",

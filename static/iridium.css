@@ -4592,23 +4592,57 @@ html[data-iridium-animation-mode="none"] {
     @apply pointer-events-none absolute bottom-3 left-1/2 z-20 -translate-x-1/2 flex items-center gap-2 rounded-full border border-border bg-background/95 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-md backdrop-blur-sm;
   }
 
-  /* Goes back to the first row, from below the rows: in the bottom bar, or at
-     the end of the resize strip. */
-  .ir-table-infinite-scroll-top {
-    @apply flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground;
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring;
+  /* An infinite table's spaces stand in for the rows it hasn't loaded, so its
+     scrollbar covers every row; table.js sizes them. Until the rows arrive,
+     each data column shows a line for every row, at the average row's
+     height. */
+  .ir-table-container .ir-table .ir-table-row-space > tr {
+    border-width: 0;
+    background-color: transparent;
+    transition: none;
   }
 
-  .ir-table-footer-right > .ir-table-infinite-scroll-top {
-    @apply me-1;
+  /* A row's border separates it from the first loaded row, which then is as
+     tall as the rows after it. */
+  .ir-table-container .ir-table [data-row-space="above"] > tr {
+    border-bottom-width: 1px;
   }
 
-  .ir-table-infinite-resize-strip > .ir-table-infinite-scroll-top {
-    @apply absolute inset-y-0 end-1 h-full w-8;
+  .ir-table-container .ir-table .ir-table-row-space > tr > td {
+    position: relative;
+    padding: 0;
+    border-width: 0;
+  }
 
-    svg {
-      @apply size-3;
-    }
+  .ir-table-row-space-bar {
+    position: absolute;
+    inset-block: 0;
+    inset-inline: 0.5rem 35%;
+    background-image: linear-gradient(
+      to bottom,
+      transparent calc(50% - 0.3125rem),
+      color-mix(in oklab, var(--foreground) 7%, transparent) calc(50% - 0.3125rem),
+      color-mix(in oklab, var(--foreground) 7%, transparent) calc(50% + 0.3125rem),
+      transparent calc(50% + 0.3125rem)
+    );
+    background-size: 100% var(--ir-table-row-height, 2.75rem);
+    background-repeat: repeat-y;
+  }
+
+  /* Numbers sit at the end of their column. */
+  [data-numeric] > .ir-table-row-space-bar {
+    inset-inline: 45% 0.5rem;
+  }
+
+  /* The rows start where the space above ends, so its lines line up from
+     its bottom edge. */
+  [data-row-space="above"] .ir-table-row-space-bar {
+    background-position: bottom;
+  }
+
+  /* The last loaded row keeps its border above the rows still to come. */
+  .ir-table .ir-table-body:has(+ .ir-table-row-space:not([hidden])) > tr:last-child {
+    border-bottom-width: 1px;
   }
 
   .ir-table-infinite-footer-resize-handle {
@@ -4676,9 +4710,9 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-table-container-infinite .ir-table-scroll-wrapper {
-    /* Iridium restores the visible row explicitly when it trims old pages.
-       Native scroll anchoring would apply a second correction and make the
-       sticky header and rows jump during fast infinite scrolling. */
+    /* Iridium keeps the row in view in place itself as rows load, drop and
+       refresh. Native scroll anchoring would apply a second correction and
+       make the sticky header and rows jump during fast scrolling. */
     overflow-anchor: none;
   }
 
@@ -6416,7 +6450,8 @@ html[data-iridium-animation-mode="none"] {
   [data-sidebar],
   .ir-nav-header,
   .ir-toast-container,
-  .ir-persisted-notifications-layer {
+  .ir-persisted-notifications-layer,
+  .ir-table-row-space {
     display: none !important;
   }
 }

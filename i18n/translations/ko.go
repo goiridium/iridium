@@ -215,8 +215,6 @@ var Ko = map[string]string{
 	"ui.table.clear_all_tooltip":        "모든 테이블 필터와 검색어를 지웁니다",
 	"ui.table.search":                   "검색: {0}",
 	"ui.table.sorted_by":                "{0}(으)로 정렬됨({1})",
-	"ui.table.back_to_top":              "테이블 맨 위로 돌아가기",
-	"ui.table.back_to_top_title":        "맨 위로",
 	"ui.table.loading_rows":             "행을 불러오는 중…",
 	"ui.table.resize":                   "테이블 크기 조정",
 	"ui.table.reorder":                  "열 순서 변경",

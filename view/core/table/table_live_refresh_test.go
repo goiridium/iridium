@@ -311,18 +311,67 @@ func TestRowsCanHaveIndependentSingleAndDoubleClickOperations(t *testing.T) {
 	}
 }
 
-func TestInfiniteTriggerRowRendersIncludedFormSelector(t *testing.T) {
-	row := &coretable.TableRowInstance{
-		ID:                "event-42",
-		IsInfiniteTrigger: true,
-		InfiniteRowAttributes: templ.Attributes{
-			"hx-include": "#csv-import-form",
-		},
+// An infinite table loads its rows through the spaces that stand in for the
+// rows it hasn't loaded, so they carry the attributes an app gives those
+// requests, such as a form whose values they include.
+func TestInfiniteRowSpacesCarryTheInfiniteRowAttributes(t *testing.T) {
+	instance := &coretable.TableInstance{
+		FEIDable:              id.StaticFEIDable("events"),
+		IsInfinitelyScrolling: true,
+		InfiniteRowAttributes: templ.Attributes{"hx-include": "#csv-import-form"},
 	}
-	markup := renderTableComponent(t, NewTableRow(row).Component())
+	content := renderTableComponent(t, NewTable(instance).TableContent())
 
-	if !strings.Contains(markup, `hx-include="#csv-import-form"`) {
-		t.Fatalf("expected included form selector on infinite trigger row, got %s", markup)
+	above := strings.Index(content, `data-row-space="above"`)
+	body := strings.Index(content, `id="table-body-events"`)
+	below := strings.Index(content, `data-row-space="below"`)
+	if above < 0 || body < 0 || below < 0 || !(above < body && body < below) {
+		t.Fatalf("expected a space above the rows and one below them, got %s", content)
+	}
+	if strings.Count(content, `hx-include="#csv-import-form"`) != 2 {
+		t.Fatalf("expected both spaces to carry the included form selector, got %s", content)
+	}
+	if strings.Count(content, `class="ir-table-row-space"`) != 2 || strings.Count(content, `aria-hidden="true" hidden`) < 2 {
+		t.Fatalf("expected the spaces hidden from screen readers and from view until sized, got %s", content)
+	}
+	if !strings.Contains(content, `x-init="initInfiniteRows($el)"`) {
+		t.Fatalf("expected the scroll area to start the table's rows, got %s", content)
+	}
+}
+
+func TestPaginatedTablesHaveNoRowSpaces(t *testing.T) {
+	instance := &coretable.TableInstance{FEIDable: id.StaticFEIDable("events"), TotalRecords: 2000}
+	content := renderTableComponent(t, NewTable(instance).TableContent())
+
+	if strings.Contains(content, `data-row-space`) || strings.Contains(content, `aria-rowcount`) ||
+		strings.Contains(content, `initInfiniteRows`) {
+		t.Fatalf("expected a paginated table to keep its plain markup, got %s", content)
+	}
+}
+
+// A screen reader hears how many rows the result has and where a row is in
+// it, though only some of them are loaded.
+func TestInfiniteTablesNumberTheirRowsForScreenReaders(t *testing.T) {
+	instance := &coretable.TableInstance{
+		FEIDable:              id.StaticFEIDable("events"),
+		IsInfinitelyScrolling: true,
+		TotalRecords:          2000,
+	}
+	content := renderTableComponent(t, NewTable(instance).TableContent())
+	if !strings.Contains(content, `aria-rowcount="2001"`) {
+		t.Fatalf("expected the header and every row of the result counted, got %s", content)
+	}
+	if !strings.Contains(content, `aria-rowindex="1"`) {
+		t.Fatalf("expected the header to be the first row, got %s", content)
+	}
+
+	row := renderTableComponent(t, NewTableRow(&coretable.TableRowInstance{ID: "event-42", RowNumber: 41}).Component())
+	if !strings.Contains(row, `aria-rowindex="42"`) {
+		t.Fatalf("expected the 41st row of the result to be the table's 42nd, got %s", row)
+	}
+	paginated := renderTableComponent(t, NewTableRow(&coretable.TableRowInstance{ID: "event-42"}).Component())
+	if strings.Contains(paginated, `aria-rowindex`) {
+		t.Fatalf("expected a paginated row without a row index, got %s", paginated)
 	}
 }
 

@@ -219,8 +219,6 @@ var En = map[string]string{
 	"ui.table.clear_all_tooltip":        "Clears all table filters and searches",
 	"ui.table.search":                   "Search: {0}",
 	"ui.table.sorted_by":                "Sorted by {0} ({1})",
-	"ui.table.back_to_top":              "Back to top of table",
-	"ui.table.back_to_top_title":        "Back to top",
 	"ui.table.loading_rows":             "Loading rows…",
 	"ui.table.resize":                   "Resize table",
 	"ui.table.reorder":                  "Reorder column",

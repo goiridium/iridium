@@ -76,10 +76,13 @@ func InitDB() *gorm.DB {
 		panic("e2e: failed to get sql.DB: " + err.Error())
 	}
 	sqlDB.SetMaxOpenConns(1)
-	if err := db.AutoMigrate(&City{}); err != nil {
+	if err := db.AutoMigrate(&City{}, &Entry{}); err != nil {
 		panic("e2e: failed to migrate: " + err.Error())
 	}
 	if err := SeedCities(db); err != nil {
+		panic("e2e: failed to seed: " + err.Error())
+	}
+	if err := SeedEntries(db); err != nil {
 		panic("e2e: failed to seed: " + err.Error())
 	}
 	return db

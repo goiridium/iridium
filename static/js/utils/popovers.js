@@ -77,13 +77,21 @@ export function closeAllPopovers(reason = 'global', exceptId = '', detail = {}) 
     }));
 }
 
+// Swap styles that add content beside what a target holds, and replace none
+// of it.
+const insertingSwaps = new Set(['beforebegin', 'afterbegin', 'beforeend', 'afterend', 'none']);
+
 // swapReplacesAny reports whether an htmx swap replaces any of the given
 // elements, such as a menu's trigger or its popover. Swaps elsewhere, like a
-// live widget's poll or the notification bell's count, don't. A swap whose
-// targets can't be read counts as replacing them.
+// live widget's poll or the notification bell's count, don't, and neither do
+// swaps that only add content, like the rows an infinite table loads beside
+// the row whose menu is open. A swap whose targets can't be read counts as
+// replacing them.
 export function swapReplacesAny(event, elements) {
     const detail = event?.detail ?? {};
-    const targets = (detail.tasks ?? []).map(task => task?.target).filter(Boolean);
+    const tasks = (detail.tasks ?? []).filter(task => !insertingSwaps.has(task?.swapSpec?.style));
+    if (detail.tasks?.length > 0 && tasks.length === 0) return false;
+    const targets = tasks.map(task => task?.target).filter(Boolean);
     if (targets.length === 0 && detail.ctx?.target) targets.push(detail.ctx.target);
     if (targets.length === 0) return true;
     const kept = elements.filter(Boolean);

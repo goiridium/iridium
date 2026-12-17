@@ -215,8 +215,6 @@ var Ar = map[string]string{
 	"ui.table.clear_all_tooltip":        "يمسح كل عوامل تصفية الجدول وعمليات البحث",
 	"ui.table.search":                   "بحث: {0}",
 	"ui.table.sorted_by":                "تم الترتيب حسب {0} ({1})",
-	"ui.table.back_to_top":              "العودة إلى أعلى الجدول",
-	"ui.table.back_to_top_title":        "العودة إلى الأعلى",
 	"ui.table.loading_rows":             "جارٍ تحميل الصفوف…",
 	"ui.table.resize":                   "تغيير حجم الجدول",
 	"ui.table.reorder":                  "إعادة ترتيب العمود",

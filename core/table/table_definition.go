@@ -442,13 +442,17 @@ func (rt *TableDefinition[T]) AttributesFn(fn func(ctx *ctxdriver.Table) (templ.
 	return rt
 }
 
-// InfiniteRowAttributes adds custom attributes to the row that requests the next infinite-scroll page.
+// InfiniteRowAttributes adds attributes to the elements an infinite table
+// loads its rows through: the spaces above and below its loaded rows, which
+// stand in for the rows not loaded. Every row request is sent from one of
+// them, so an attribute such as hx-include applies to each.
 func (rt *TableDefinition[T]) InfiniteRowAttributes(attributes templ.Attributes) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.InfiniteRowAttributesMap, attributes)
 	return rt
 }
 
-// InfiniteRowAttributesFn resolves custom infinite-scroll row attributes for the current table request.
+// InfiniteRowAttributesFn resolves the InfiniteRowAttributes for the current
+// table request.
 func (rt *TableDefinition[T]) InfiniteRowAttributesFn(fn func(ctx *ctxdriver.Table) (templ.Attributes, error)) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.InfiniteRowAttributesMap, fn)
 	return rt
@@ -584,14 +588,21 @@ func (rt *TableDefinition[T]) RowBackgroundColorFn(fn func(ctx *ctxtable.TableRo
 	return rt
 }
 
-// InfiniteScroll replaces traditional pagination controls with a bounded,
-// offset-paginated scrolling window. It is reliable for ordinary operational
-// and administration tables, and live updates make boundary inconsistencies
-// rare. The edge case occurs when page N has settled, a server-side change
-// shifts records ahead of its boundary, and page N+1 loads before the live
-// refresh begins; the shifted offset can repeat or skip one row. This is not a
-// point-in-time audit view, so exact traversal requires a snapshot or an
-// application-specific cursor workflow.
+// InfiniteScroll replaces the pagination controls with one scrolling list of
+// the whole result. Its scrollbar stands for every row: a drag, a click in the
+// track, Home, End and the page keys go straight to their place, and the rows
+// there load once the scrolling pauses, with placeholder lines until they
+// arrive. Only the pages around the reader stay loaded, so a long result stays
+// light however far it is scrolled.
+//
+// Pages are loaded by offset. That is reliable for ordinary operational and
+// administration tables, and live updates make boundary inconsistencies rare.
+// The edge case occurs when page N has loaded, a server-side change shifts
+// records ahead of its boundary, and page N+1 loads before the live refresh
+// begins; the shifted offset can repeat or skip one row. Rows removed or added
+// above the loaded pages move the rows a live refresh brings by as many. This
+// is not a point-in-time audit view, so exact traversal requires a snapshot or
+// an application-specific cursor workflow.
 func (rt *TableDefinition[T]) InfiniteScroll(on ...bool) *TableDefinition[T] {
 	tools.SetFieldValue(&rt.InfiniteScrollBool, len(on) == 0 || on[0])
 	return rt
