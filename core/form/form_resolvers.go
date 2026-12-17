@@ -184,6 +184,16 @@ func prepareActionFileReferences(ctx *ctxform.Erased, lifecycleManager *formLife
 		if value.IsInvalid() {
 			return nil, formstate.NewFailure(formstate.FailureInvalid)
 		}
+		node := lifecycleManager.FlatForm[path]
+		if node == nil {
+			node = lifecycleManager.FlatForm[statePath]
+		}
+		// The record keeps its files in a field the save doesn't write. The
+		// draft can still hold others: an upload that came before the change
+		// that hid or locked the field.
+		if node != nil && lifecycleManager.keepsRecordValue(node, resolved) && !lifecycleManager.inAddedRow(statePath) {
+			continue
+		}
 		kept := make(map[string]struct{}, len(value.Values()))
 		for _, fileID := range value.Values() {
 			kept[fileID] = struct{}{}
@@ -216,18 +226,6 @@ func prepareActionFileReferences(ctx *ctxform.Erased, lifecycleManager *formLife
 		if !value.IsPresent() || len(value.Values()) == 0 {
 			continue
 		}
-
-		node := lifecycleManager.FlatForm[path]
-		if node == nil {
-			node = lifecycleManager.FlatForm[statePath]
-		}
-		// A field the user may not change still carries the record's stored
-		// files, which are checked below like any other; it can never bring
-		// in a new upload.
-		locked := node == nil || !contractAcceptsPath(lifecycleManager.State, statePath) ||
-			effectiveFieldHidden(lifecycleManager, node, result) ||
-			effectiveFieldDisabled(lifecycleManager, node, result) ||
-			effectiveFieldReadOnly(lifecycleManager, node, result)
 
 		// The submitted files are looked up one at a time; a limit on the
 		// whole directory's size needs its listing.
@@ -276,7 +274,7 @@ func prepareActionFileReferences(ctx *ctxform.Erased, lifecycleManager *formLife
 			if fileReferenceOwnedByRecord(ctx, uploader.GetFormName(), fileID) {
 				continue
 			}
-			if locked {
+			if node == nil {
 				return nil, formstate.NewFailure(formstate.FailureInvalid)
 			}
 			if !temporaryLoaded {
@@ -316,8 +314,11 @@ func prepareActionFileReferences(ctx *ctxform.Erased, lifecycleManager *formLife
 
 		// Each upload was checked against the limits of the field and form
 		// it was sent to, and against the files of that moment; this field's
-		// limits for the submitted form and the files it saves decide.
-		if !locked {
+		// limits for the submitted form and the files it saves decide. The
+		// stored files of a field the user can't change stay as they are.
+		locked := node == nil || effectiveFieldHidden(lifecycleManager, node, result) ||
+			fieldLocked(lifecycleManager, node, result)
+		if node != nil && (!locked || len(claimed) > 0) {
 			fieldCtx, ok := lifecycleManager.createFieldLevelContext(node).(ctxrules.ICtxRule)
 			if !ok {
 				return nil, formstate.NewFailure(formstate.FailureInvalid)
@@ -720,7 +721,7 @@ func resolveFormRefresh(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, erro
 		return nil, err
 	}
 	candidateFEID := checkpointFEID(ctx, v)
-	candidateState, formDefinition, _, err := prepareStatefulSubmission(ctx, v, data, candidateFEID)
+	candidateState, formDefinition, _, err := prepareStatefulSubmission(ctx, v, data, candidateFEID, false)
 	if err != nil {
 		return nil, err
 	}
@@ -792,7 +793,7 @@ func resolveFormLive(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error) 
 	// FEID is never a substitute for route, session, user, or record
 	// authorization.
 	candidateFEID := checkpointFEID(ctx, v)
-	candidateState, formDefinition, changedPaths, err := prepareStatefulSubmission(ctx, v, data, candidateFEID)
+	candidateState, formDefinition, changedPaths, err := prepareStatefulSubmission(ctx, v, data, candidateFEID, false)
 	if err != nil {
 		return nil, err
 	}
@@ -835,19 +836,6 @@ func resolveFormLive(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error) 
 	for _, path := range changedPaths {
 		changedSet[path] = struct{}{}
 	}
-	if len(changedPaths) > 0 || len(data.Meta.Commands) > 0 {
-		// A repeater trigger changes its descendants, not the repeater
-		// path itself: dragging a card permutes the positional control
-		// names (Items[0].Name, Items[1].Name, …) in the submitted body.
-		// Those paths belong to the triggered repeater and must satisfy
-		// the live-field check. A structural command is itself the
-		// authoritative change when the positional values stay unchanged.
-		if !changedPathMatchesTrigger(changedFieldPath, changedSet) &&
-			!structuralCommandMatchesTrigger(changedFieldPath, data.Meta.Commands) {
-			diagnostic.rejection("live trigger", "trigger_does_not_match_changed_paths", formstate.NewFailure(formstate.FailureInvalid))
-			return nil, formstate.NewFailure(formstate.FailureInvalid)
-		}
-	}
 
 	lifecycleManager := newFormLifecycle(
 		formDefinition, ctx, options.NewCustomFieldValidation(append(changedPaths, data.Meta.Touched...)...), candidateState,
@@ -856,9 +844,6 @@ func resolveFormLive(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error) 
 		return resolveFormDefinitionReadOnly(ctx, v)
 	})
 	lifecycleManager.markStateCanonical()
-	if err := validateCurrentSubmissionPolicy(lifecycleManager, candidateState, changedPaths); err != nil {
-		return nil, err
-	}
 
 	liveTriggerPath := changedFieldPath
 	for _, item := range candidateState.SubmissionContract().Fields {
@@ -868,6 +853,10 @@ func resolveFormLive(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error) 
 		}
 	}
 	livePaths := make([]string, 0, len(changedPaths)+1)
+	// The named field may hold the value it had: a letter typed and deleted
+	// again before the request was sent. Its callback has nothing to do then,
+	// and the request brings what else changed.
+	//
 	// Structural repeater commands make the repeater itself the live
 	// trigger even when the submitted positional controls also changed.
 	// Those descendant paths are ordinary inputs and usually are not live;
@@ -955,7 +944,7 @@ func resolveFormAction(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error
 	// run. A definition callback may inspect state, but it must never be
 	// the first code to interpret untrusted request values.
 	candidateFEID := checkpointFEID(ctx, v)
-	candidateState, formDefinition, _, err := prepareStatefulSubmission(ctx, v, data, candidateFEID)
+	candidateState, formDefinition, _, err := prepareStatefulSubmission(ctx, v, data, candidateFEID, true)
 	if err != nil {
 		return nil, err
 	}

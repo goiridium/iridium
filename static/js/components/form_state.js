@@ -30,12 +30,30 @@ function controlsFor(form) {
     return Array.from(form?.querySelectorAll?.('input[name], select[name], textarea[name]') || []);
 }
 
-function usableControl(control) {
-    if (!control?.name || internalNames.has(control.name) || structuralBookkeepingControl(control) || control.disabled) return false;
+function valueControl(control) {
+    if (!control?.name || internalNames.has(control.name) || structuralBookkeepingControl(control)) return false;
     const tag = String(control.tagName || '').toLowerCase();
     const type = String(control.type || '').toLowerCase();
     return ['input', 'select', 'textarea'].includes(tag) &&
         !['button', 'submit', 'reset', 'image', 'file'].includes(type);
+}
+
+// The options of a disabled radio field are disabled by their fieldset, not
+// by an attribute of their own.
+function disabledControl(control) {
+    return Boolean(control.disabled || control.matches?.(':disabled'));
+}
+
+function usableControl(control) {
+    return valueControl(control) && !disabledControl(control);
+}
+
+// A control whose value the server refuses to change. The inputs that hold a
+// widget's value have no attribute that says so: their field carries the mark.
+const lockedField = '.ir-field-wrapper[data-disabled], .ir-field-wrapper[data-readonly], [data-picker-readonly]';
+
+function lockedControl(control) {
+    return disabledControl(control) || Boolean(control.readOnly || control.closest?.(lockedField));
 }
 
 function controlPath(control) {
@@ -176,12 +194,15 @@ export function buildFormMeta(form, touched = [], commands = []) {
 }
 
 function appendCompleteControl(formData, control) {
-    if (!control?.name || control.disabled || structuralBookkeepingControl(control)) return;
+    if (!control?.name || disabledControl(control) || structuralBookkeepingControl(control)) return;
     const name = String(control.name);
     const tag = String(control.tagName || '').toLowerCase();
     const type = String(control.type || '').toLowerCase();
     if (!['input', 'select', 'textarea'].includes(tag)) return;
     if (internalNames.has(name) || ['button', 'submit', 'reset', 'image'].includes(type)) return;
+    // The server holds no value for a password, so one typed before the field
+    // became read-only would look like a change to it.
+    if (control.dataset?.iridiumUnretained !== undefined && lockedControl(control)) return;
 
     if (type === 'file') {
         Array.from(control.files || []).forEach(file => formData.append(name, file, file.name));
@@ -227,6 +248,53 @@ export function queueFormStateCommand(form, command) {
     };
     form.__iridiumFormStateCommands.push(queued);
     return queued;
+}
+
+function lockedControls(form) {
+    const locked = new Map();
+    controlsFor(form).forEach(control => {
+        if (!valueControl(control) || !lockedControl(control)) return;
+        const key = controlStateKey(form, control);
+        if (!locked.has(key)) locked.set(key, []);
+        locked.get(key).push(control);
+    });
+    return locked;
+}
+
+// What a rendered form holds in its locked controls.
+export function lockedValues(form) {
+    const values = new Map();
+    lockedControls(form).forEach((controls, key) => {
+        values.set(key, controls.map(control => ({
+            value: control.value,
+            checked: control.checked,
+            selected: Array.from(control.options || [], option => option.selected),
+        })));
+    });
+    return values;
+}
+
+// The server refuses a changed value in a locked field. An edit made while
+// the request that locked the field was running is dropped, and the field
+// shows what the response holds.
+function dropLockedEdits(form, rendered, pending) {
+    lockedControls(form).forEach((controls, key) => {
+        pending.delete(key);
+        // Inputs a widget makes have no counterpart in the response: the
+        // widget takes over the response's state itself.
+        const values = rendered?.get(key) || [];
+        if (values.length !== controls.length) return;
+        controls.forEach((control, index) => {
+            if (control.dataset?.iridiumUnretained !== undefined) return;
+            const { value, checked, selected } = values[index];
+            if (selected.length) {
+                Array.from(control.options || []).forEach((option, at) => { option.selected = Boolean(selected[at]); });
+                return;
+            }
+            control.value = value;
+            control.checked = checked;
+        });
+    });
 }
 
 function cloneSnapshot(snapshot) {
@@ -509,6 +577,7 @@ function responseState(responseText) {
         draftID: responseForm?.dataset?.iridiumStateDraft || carrier?.dataset?.iridiumStateDraft || '',
         dirty: (responseForm?.dataset?.iridiumStateDirty || carrier?.dataset?.iridiumStateDirty) === 'true',
         snapshot: responseForm ? snapshotFormState(responseForm) : null,
+        locked: responseForm ? lockedValues(responseForm) : null,
     };
 }
 
@@ -806,6 +875,7 @@ export function createFormStateCoordinator(form) {
             // response checkpoint is handed back to the coordinator. Restore
             // the accepted server projection first, then put newer local edits
             // back on top of it.
+            if (afterSwap) dropLockedEdits(form, request.accepted.locked, request.pendingSnapshot);
             applySnapshotValues(form, request.accepted?.snapshot);
             const unapplied = applySnapshotValues(form, request.pendingSnapshot);
             if (unapplied.size) {
@@ -873,6 +943,7 @@ export function createFormStateCoordinator(form) {
             next.pendingIntent = this.pendingIntent;
             next.touchedStable = new Set(this.touchedStable);
             next.form.__iridiumFormStateTouchedStable = next.touchedStable;
+            dropLockedEdits(replacement, request.accepted.locked, request.pendingSnapshot);
             applySnapshotValues(replacement, request.accepted?.snapshot);
             next.unappliedPending = applySnapshotValues(replacement, request.pendingSnapshot);
             next.settledRestoration = {
@@ -970,9 +1041,9 @@ export function createFormStateCoordinator(form) {
                 this.emitRecovery('pending form request is unavailable', null);
                 return;
             }
-            // The server rejects a live request whose field did not change.
             // The response being dispatched after may already have settled
-            // the value that queued this intent, so only send real changes.
+            // the value that queued this intent: a live request with nothing
+            // new to say is not sent.
             if (intent.kind !== 'submit' && source.dataset?.iridiumLiveField &&
                 !form.__iridiumFormStateCommands?.length &&
                 snapshotsEqual(snapshotFormState(form), this.acceptedSnapshot)) {

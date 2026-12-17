@@ -32,8 +32,8 @@ test('edit made during a locked live switch request survives and the form stays 
   await page.locator('input[name="Name"]').fill('Typed during flight');
   await waitForIdle(page);
 
-  // A plain field needs no live request of its own; replaying the switch's
-  // trigger would be rejected by the server. The edit must survive the morph.
+  // A plain field needs no live request of its own. The edit must survive the
+  // morph.
   expect(requests.filter(request => request.url.includes('/form/live'))).toHaveLength(1);
   await expect(page.locator('input[name="Name"]')).toHaveValue('Typed during flight');
 
@@ -164,6 +164,61 @@ test('rapid typing in a live input converges on the final value', async ({ page 
   const last = requests.filter(request => request.url.includes('/form/live')).at(-1)!;
   expect(multipartValue(last.body, 'Population')).toEqual(['12345']);
 });
+
+test('a live field changed and changed back does not disturb the form', async ({ page }) => {
+  await gotoLive(page, 0);
+  const requests = formRequests(page);
+
+  await page.locator('input[name="Name"]').fill('Typed before');
+  const population = page.locator('input[name="Population"]');
+  await population.press('End');
+  await population.press('4');
+  await population.press('Backspace');
+  await waitForIdle(page);
+
+  // The request brings the name and a population that holds its old value.
+  const live = requests.filter(request => request.url.includes('/form/live'));
+  expect(live).toHaveLength(1);
+  expect(multipartValue(live[0].body, 'Name')).toEqual(['Typed before']);
+  await expect(page.locator('.ir-toast-message')).toHaveCount(0);
+  await expect(page.locator('input[name="Name"]')).toHaveValue('Typed before');
+});
+
+// The answer makes the fields read-only or disabled while they hold an edit it
+// doesn't know. The edit was put back and sent, and the server refused it as a
+// change to a locked field, with every request after that.
+for (const state of ['readonly', 'disabled']) {
+  test(`an edit made while a request makes its field ${state} is dropped`, async ({ page }) => {
+    await gotoForm(page, '/test/city/locking');
+    await delayFormRoutes(page);
+    const choose = (name: string, value: string) => page.locator(`label:has(input[name="${name}"][value="${value}"])`).click();
+    const name = page.locator('input[name="Name"]');
+    const featured = page.locator('input[name="Featured"][role="switch"]');
+    const round = page.locator('input[name="Description"][value="round"]');
+    const size = page.locator('.ir-field-wrapper:has([name="Notes"]) .ir-select-trigger');
+
+    await choose('Region', state);
+    await name.fill('Typed meanwhile');
+    await featured.click();
+    await choose('Description', 'square');
+    await size.click();
+    await page.getByRole('option', { name: 'Large' }).click();
+    await waitForIdle(page);
+
+    const expectRendered = async () => {
+      await expect(name).toHaveValue('Harbour');
+      await expect(featured).toBeChecked();
+      await expect(round).toBeChecked();
+      await expect(size).toHaveText('Small');
+    };
+    await expectRendered();
+
+    await choose('Region', 'open');
+    await waitForIdle(page);
+    await expectRendered();
+    await expect(name).toBeEditable();
+  });
+}
 
 test('two live fields changed back to back both reach the server', async ({ page }) => {
   await gotoLive(page);

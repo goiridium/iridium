@@ -185,7 +185,7 @@ func (r *Repeater) Component() templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if r.ReorderableBool && !r.DisabledBool {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, " x-sort=\"syncOrder\" x-sort:config=\"{ handle: '[data-repeater-handle]', animation: 160, forceFallback: true, fallbackOnBody: true, fallbackTolerance: 4 }\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, " x-sort=\"syncOrder\" x-sort:config=\"{ handle: '[data-repeater-handle]', animation: 160, forceFallback: true, fallbackOnBody: true, fallbackTolerance: 4, dragClass: 'ir-form' }\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

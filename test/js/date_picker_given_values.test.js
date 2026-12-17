@@ -27,7 +27,7 @@ async function setupPicker(config, defaultDate) {
     globalThis.window = {
         flatpickr: (_input, options) => {
             hooks = options;
-            return { setDate() {}, destroy() {} };
+            return { isOpen: true, setDate() {}, destroy() {} };
         },
     };
     await picker.setup();
@@ -77,6 +77,6 @@ test('a refresh brings the server\'s new values', async () => {
     const { picker, submits } = await setupPicker({}, '2026-06-15T10:15:42.345');
     picker.syncReadOnlyLock = () => {};
 
-    picker.applyServerState(JSON.stringify({ enableTime: true }), JSON.stringify('2026-06-15T10:15:07.890'), undefined);
+    picker.applyServerState(JSON.stringify({ locale: 'en', enableTime: true }), JSON.stringify('2026-06-15T10:15:07.890'), undefined);
     assert.deepEqual(submits(), ['2026-06-15T10:15:07.890']);
 });

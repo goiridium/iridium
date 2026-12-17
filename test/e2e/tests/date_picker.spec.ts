@@ -1,4 +1,5 @@
 import { test, expect, Page } from '../fixtures';
+import { delayFormRoutes, gotoForm, waitForIdle } from '../support/live_form';
 
 const READ_ONLY_PICKER_URL = '/test/city/read-only-picker';
 const OCCURRENCES = ['2026-09-22T09:30:00.000', '2026-09-24T09:30:00.000'];
@@ -147,4 +148,248 @@ test.describe('Date range picker', () => {
       await expect(display).not.toHaveValue('');
     });
   }
+});
+
+const pickerOf = (page: Page, name: string) => page.locator(`[x-data="global_date_picker"]:has([data-name="${name}"])`);
+const boxOf = (page: Page, name: string) => page.locator(`input[data-name="${name}"]`);
+const openCalendar = (page: Page) => page.locator('.flatpickr-calendar.open');
+const sentDates = (page: Page, name: string) =>
+  page.locator(`input[type="hidden"][name="${name}"]`).evaluateAll(inputs => inputs.map(input => (input as HTMLInputElement).value));
+
+// Does something that sends a live request, and waits for its answer.
+async function liveUpdate(page: Page, act: () => Promise<unknown>) {
+  const live = page.waitForResponse(response => response.url().includes('/form/live'));
+  await act();
+  expect((await live).status()).toBe(200);
+  await waitForIdle(page, 'form', 0);
+}
+
+const chooseSeason = (page: Page, season: string) =>
+  liveUpdate(page, () => page.locator(`label:has(input[name="Region"][value="${season}"])`).click());
+
+test.describe('Date pickers after a live update', () => {
+  test.beforeEach(({ page }) => gotoForm(page, '/test/city/live-dates'));
+
+  // flatpickr reads its settings once, so the calendar kept the limits it
+  // was loaded with.
+  test('changed limits change the days on offer', async ({ page }) => {
+    const day = (number: number) => openCalendar(page).locator(`.flatpickr-day[aria-label="June ${number}, 2026"]`);
+    const offers = async (offered: number[], refused: number[]) => {
+      await boxOf(page, 'Founded').click();
+      await expect(day(15)).toHaveClass(/selected/);
+      for (const number of offered) await expect(day(number)).not.toHaveClass(/flatpickr-disabled/);
+      for (const number of refused) await expect(day(number)).toHaveClass(/flatpickr-disabled/);
+      await page.keyboard.press('Escape');
+    };
+
+    await offers([9, 10, 20, 21], []);
+    await chooseSeason(page, 'summer');
+    await offers([10, 20], [9, 21]);
+    await chooseSeason(page, 'any');
+    await offers([9, 10, 20, 21], []);
+  });
+
+  // The morph took off the readonly that flatpickr had put on the input.
+  test('nothing can be typed into the box', async ({ page }) => {
+    await liveUpdate(page, () => page.locator('input[name="Name"]').fill('Harbour'));
+    const box = boxOf(page, 'Founded');
+    await box.focus();
+    await page.keyboard.type('hello');
+    await expect(box).toHaveValue('2026-06-15');
+    await expect(box).toHaveAttribute('readonly');
+  });
+
+  // flatpickr drops a date outside the limits, so the box was empty while
+  // the form went on sending the date.
+  test('a stored date outside the limits is shown', async ({ page }) => {
+    const box = boxOf(page, 'Inspected');
+    await expect(box).toHaveValue('2026-06-25');
+    await liveUpdate(page, () => page.locator('input[name="Name"]').fill('Harbour'));
+    await expect(box).toHaveValue('2026-06-25');
+    expect(await sentDates(page, 'Inspected')).toEqual(['2026-06-25T00:00:00.000']);
+
+    await box.click();
+    await openCalendar(page).locator('.flatpickr-day[aria-label="June 12, 2026"]').click();
+    await expect(box).toHaveValue('2026-06-12');
+  });
+
+  // The server's date was set again, which took the calendar back to its month.
+  test('an open calendar stays at the month the user went to', async ({ page }) => {
+    await delayFormRoutes(page, 600, '**/form/live**');
+    const live = page.waitForResponse(response => response.url().includes('/form/live'));
+    await page.locator('input[name="Name"]').fill('Harbour');
+    await boxOf(page, 'Founded').click();
+    await openCalendar(page).locator('.flatpickr-next-month').click();
+    const month = openCalendar(page).locator('.flatpickr-monthDropdown-months');
+    await expect(month).toHaveValue('6');
+    expect((await live).status()).toBe(200);
+    await waitForIdle(page, 'form', 0);
+    await expect(month).toHaveValue('6');
+  });
+
+  // A day chosen in it was shown in the disabled box, and never sent.
+  test('the calendar of a picker that the answer disables closes', async ({ page }) => {
+    await boxOf(page, 'Founded').click();
+    await expect(openCalendar(page)).toBeVisible();
+    // The season was chosen just before the calendar was opened.
+    await liveUpdate(page, () => page.locator('input[name="Region"][value="closed"]').evaluate(radio => {
+      (radio as HTMLInputElement).checked = true;
+      radio.dispatchEvent(new Event('change', { bubbles: true }));
+    }));
+    await expect(boxOf(page, 'Founded')).toBeDisabled();
+    await expect(openCalendar(page)).toHaveCount(0);
+  });
+
+  // flatpickr keeps these beside the input, where the morph removed them.
+  test('an inline calendar stays and can be used', async ({ page }) => {
+    const calendar = pickerOf(page, 'Festival').locator('.flatpickr-calendar.inline');
+    await expect(calendar).toBeVisible();
+    await liveUpdate(page, () => page.locator('input[name="Name"]').fill('Harbour'));
+    await expect(calendar).toBeVisible();
+    await calendar.locator('.flatpickr-day[aria-label="June 18, 2026"]').click();
+    expect(await sentDates(page, 'Festival')).toEqual(['2026-06-18T00:00:00.000']);
+  });
+
+  test('an altInput stays, with its label, and opens the calendar', async ({ page }) => {
+    const box = page.getByLabel('Anniversary');
+    await expect(box).toHaveValue('June 15, 2026');
+    await liveUpdate(page, () => page.locator('input[name="Name"]').fill('Harbour'));
+    await expect(box).toHaveValue('June 15, 2026');
+    await expect(pickerOf(page, 'Anniversary').locator('input:not([type="hidden"])')).toHaveCount(1);
+
+    await box.click();
+    await openCalendar(page).locator('.flatpickr-day[aria-label="June 18, 2026"]').click();
+    await expect(box).toHaveValue('June 18, 2026');
+    await pickerOf(page, 'Anniversary').locator('label').click();
+    await expect(openCalendar(page)).toBeVisible();
+  });
+});
+
+// Closing the clock put its own time, noon, in the empty box.
+test('a time that is cleared stays cleared', async ({ page }) => {
+  await gotoForm(page, '/test/city/phone-dates');
+  const box = boxOf(page, 'Closing');
+  await expect(box).toHaveValue('14:15');
+  await box.click();
+  await expect(openCalendar(page).locator('.flatpickr-hour')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Backspace');
+  await expect(box).toHaveValue('');
+  await liveUpdate(page, () => page.keyboard.press('Escape'));
+  await expect(page.locator('input[name="Description"]')).toHaveValue('nothing');
+  await expect(box).toHaveValue('');
+  expect(await sentDates(page, 'Closing')).toEqual(['']);
+});
+
+test.describe('Typed dates', () => {
+  const leavings = {
+    Tab: (page: Page) => page.keyboard.press('Tab'),
+    Enter: (page: Page) => page.keyboard.press('Enter'),
+    'a click on another field': (page: Page) => page.locator('input[name="Description"]').click(),
+    'Escape and Tab': async (page: Page) => {
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Tab');
+    },
+  };
+
+  for (const [leaving, leave] of Object.entries(leavings)) {
+    for (const [what, name, text] of [['date', 'Founded', '2026-12-24'], ['time', 'Closing', '07:05'], ['cleared time', 'Closing', '']]) {
+      // The box was read without a live request. A time was replaced by the
+      // one in the clock below the box.
+      test(`a ${what} is sent when the box is left by ${leaving}`, async ({ page }) => {
+        await gotoForm(page, '/test/city/typed-dates');
+        const box = boxOf(page, name);
+        await box.click();
+        await expect(openCalendar(page)).toBeVisible();
+        await box.fill(text);
+        await liveUpdate(page, () => leave(page));
+        await expect(page.locator('input[name="Description"]')).toHaveValue(text || 'nothing');
+        await expect(box).toHaveValue(text);
+        await expect(openCalendar(page)).toHaveCount(0);
+      });
+    }
+  }
+
+  // The answer to another field's request set the picker's old date again.
+  test('a date being typed survives a live update', async ({ page }) => {
+    await gotoForm(page, '/test/city/typed-dates');
+    await delayFormRoutes(page, 600, '**/form/live**');
+    const live = page.waitForResponse(response => response.url().includes('/form/live'));
+    await boxOf(page, 'Closing').fill('07:05');
+    const box = boxOf(page, 'Founded');
+    await box.focus();
+    await page.keyboard.type('2026-1');
+    expect((await live).status()).toBe(200);
+    await waitForIdle(page, 'form', 0);
+    await expect(box).toBeFocused();
+    await page.keyboard.type('2-24');
+    await expect(box).toHaveValue('2026-12-24');
+  });
+});
+
+// The box was emptied, and nothing was sent.
+test('a range that is cleared is sent', async ({ page }) => {
+  await gotoForm(page, '/test/city/live-range');
+  const box = boxOf(page, 'Period');
+  const heard = page.locator('input[name="Description"]');
+  await box.click();
+  const days = openCalendar(page).locator('.flatpickr-day:not(.prevMonthDay):not(.nextMonthDay)');
+  await days.nth(9).click();
+  await days.nth(12).click();
+  await liveUpdate(page, () => page.keyboard.press('Escape'));
+  await expect(heard).toHaveValue(/^\d{4}-\d\d-10,\d{4}-\d\d-13$/);
+
+  await box.click();
+  await expect(openCalendar(page)).toBeVisible();
+  await page.keyboard.press('Backspace');
+  await liveUpdate(page, () => page.keyboard.press('Escape'));
+  await expect(heard).toHaveValue('');
+  await expect(box).toHaveValue('');
+});
+
+test.describe("A phone's own date picker", () => {
+  test.use({
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+    hasTouch: true,
+    viewport: { width: 393, height: 727 },
+  });
+
+  // The morph took the phone's input away and showed the one it replaces.
+  test('stays through a live update', async ({ page }) => {
+    await gotoForm(page, '/test/city/live-dates');
+    const picker = pickerOf(page, 'Opening');
+    const phone = picker.locator('input[type="datetime-local"]');
+    await expect(phone).not.toHaveValue('');
+    const shown = await phone.inputValue();
+    const element = await phone.elementHandle();
+
+    await liveUpdate(page, () => page.locator('input[name="Name"]').fill('Harbour'));
+    await expect(picker.locator('input:not([type="hidden"])')).toHaveCount(1);
+    await expect(phone).toHaveValue(shown);
+    expect(await element?.evaluate(input => input.isConnected)).toBe(true);
+
+    await phone.fill('2026-06-18T09:45');
+    expect(await sentDates(page, 'Opening')).toEqual(['2026-06-18T09:45:00.000']);
+    await chooseSeason(page, 'closed');
+    await expect(phone).toBeDisabled();
+  });
+
+  // The time was replaced by noon, the one in a clock the phone never shows.
+  test('a time chosen in it is sent', async ({ page }) => {
+    await gotoForm(page, '/test/city/phone-dates');
+    const phone = pickerOf(page, 'Closing').locator('input[type="time"]');
+    await expect(phone).toHaveValue(/^14:15/);
+    await liveUpdate(page, () => phone.fill('07:30'));
+    await expect(page.locator('input[name="Description"]')).toHaveValue('07:30');
+    await expect(phone).toHaveValue(/^07:30/);
+  });
+
+  test("has the field's label and shows its error", async ({ page }) => {
+    await gotoForm(page, '/test/city/phone-dates');
+    const phone = page.getByLabel('Founded');
+    await expect(phone).toHaveAttribute('type', 'date');
+    await page.locator('form button[type="submit"]').click();
+    await expect(phone).toHaveAttribute('aria-invalid', 'true');
+    await expect(phone).toHaveAccessibleDescription(/required/i);
+  });
 });

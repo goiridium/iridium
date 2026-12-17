@@ -359,8 +359,6 @@ func highestStateIndex[T core.Model](ctx *ctxform.FormSubmit[T], name string) in
 // repeater; the children's parent is the card. Path computation is
 // fully automatic from there.
 func (rg *RepeaterResolvable[T]) buildCardForIndex(i int, itemID string) *RepeaterCardResolvable[T] {
-	cardName := fmt.Sprintf("[%d]", i)
-
 	// Copy each user-defined field - fresh copies whose path caches are
 	// empty (see BaseFieldResolvable.Copy), so they re-derive paths from
 	// the new tree position they're about to be planted in.
@@ -378,24 +376,8 @@ func (rg *RepeaterResolvable[T]) buildCardForIndex(i int, itemID string) *Repeat
 		newFields = append(newFields, newField)
 	}
 
-	rcr := NewRepeaterCard[T](cardName)
+	rcr := newRow[T](rg.FieldNode(), rg.Name, i, itemID)
 	rcr.SchemaColumnsArr = rg.SchemaColumnsArr
-	// SetCardPosition stamps both Index/RepeaterNameStr AND the data
-	// segment "<RepeaterName>[<Index>]" - the latter is what the path
-	// walk reads when descendants ask for their data path.
-	rcr.SetCardPosition(rg.Name, i)
-	rcr.SetCardItemID(itemID)
-	rcr.ReorderableBool = rg.ReorderableBool
-	rcr.DeletableBool = rg.DeletableBool
-	rcr.DuplicableBool = rg.DuplicableBool
-	rcr.CollapsibleBool = rg.CollapsibleBool
-	rcr.DisabledBool = rg.DisabledBool
-	// Plant the card under the repeater BEFORE attaching its schema -
-	// children setting their ParentLayout to the card will then see a
-	// card that already knows its position in the tree, so any lazy
-	// path computation that the schema's mutations trigger reads the
-	// correct ancestry from the start.
-	rcr.FieldNode().SetParent(rg.FieldNode())
 	rcr.Schema(newFields...)
 	return rcr
 }

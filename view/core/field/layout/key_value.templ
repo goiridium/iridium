@@ -92,7 +92,7 @@ templ (r *KeyValue) Component() {
 						class="ir-key-value-rows"
 						if r.canReorder() {
 							x-sort="syncOrder"
-							x-sort:config="{ handle: '[data-repeater-handle]', animation: 160, forceFallback: true, fallbackOnBody: true, fallbackTolerance: 4 }"
+							x-sort:config="{ handle: '[data-repeater-handle]', animation: 160, forceFallback: true, fallbackOnBody: true, fallbackTolerance: 4, dragClass: 'ir-form' }"
 						}
 					>
 						for _, row := range rows {

@@ -238,7 +238,8 @@ test('a morph can make a picker read-only and editable again', () => {
     picker.$refs = { input: { disabled: false, dataset: { name: 'Occurrences' } } };
     picker.$el = { querySelectorAll: () => inputs, appendChild: el => appended.push(el) };
     picker.fp = { setDate() {}, innerContainer: fakeContainer(), timeContainer: fakeContainer() };
-    const config = JSON.stringify({ mode: 'multiple', enableTime: true });
+    picker._config = { mode: 'multiple', enableTime: true };
+    const config = JSON.stringify(picker._config);
     const value = JSON.stringify(SERVER_VALUES);
 
     picker.applyServerState(config, value, '');

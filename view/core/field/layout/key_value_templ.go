@@ -258,7 +258,7 @@ func (r *KeyValue) Component() templ.Component {
 						return templ_7745c5c3_Err
 					}
 					if r.canReorder() {
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, " x-sort=\"syncOrder\" x-sort:config=\"{ handle: '[data-repeater-handle]', animation: 160, forceFallback: true, fallbackOnBody: true, fallbackTolerance: 4 }\"")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, " x-sort=\"syncOrder\" x-sort:config=\"{ handle: '[data-repeater-handle]', animation: 160, forceFallback: true, fallbackOnBody: true, fallbackTolerance: 4, dragClass: 'ir-form' }\"")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}

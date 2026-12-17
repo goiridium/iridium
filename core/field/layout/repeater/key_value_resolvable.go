@@ -301,15 +301,7 @@ func (kv *KeyValueResolvable[T]) buildRow(i int, itemID string) *RepeaterCardRes
 		fields[j] = f
 	}
 
-	row := NewRepeaterCard[T](fmt.Sprintf("[%d]", i))
-	row.SetCardPosition(kv.Name, i)
-	row.SetCardItemID(itemID)
-	row.ReorderableBool = kv.ReorderableBool
-	row.DeletableBool = kv.DeletableBool
-	row.DisabledBool = kv.DisabledBool
-	// Plant the row before attaching its inputs, so they derive their paths
-	// from a row that knows its place.
-	row.FieldNode().SetParent(kv.FieldNode())
+	row := newRow[T](kv.FieldNode(), kv.Name, i, itemID)
 	row.Schema(fields...)
 	return row
 }

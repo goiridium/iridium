@@ -58,7 +58,7 @@ templ (r *Repeater) Component() {
               class="ir-repeater-container"
               if r.ReorderableBool && !r.DisabledBool {
                  x-sort="syncOrder"
-                 x-sort:config="{ handle: '[data-repeater-handle]', animation: 160, forceFallback: true, fallbackOnBody: true, fallbackTolerance: 4 }"
+                 x-sort:config="{ handle: '[data-repeater-handle]', animation: 160, forceFallback: true, fallbackOnBody: true, fallbackTolerance: 4, dragClass: 'ir-form' }"
               }
            >
               for _, card := range r.Fields {

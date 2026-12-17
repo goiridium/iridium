@@ -1,4 +1,6 @@
+import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
+import { gotoForm, waitForIdle } from '../support/live_form';
 
 /**
  * A live update that turns on a field's controls morphs the field in place.
@@ -67,4 +69,47 @@ test.describe('Live controls', () => {
     await expect(password).toHaveValue('s3cret');
     expect(await password.getAttribute('value')).toBeNull();
   });
+
+  // A disabled select is rendered without the placeholder's x-if template.
+  // The morph then matched the label's template with the placeholder's, so
+  // the box went blank and stayed blank once the select was enabled again.
+  test('selects keep their labels when a live update disables and enables them', async ({ page }) => {
+    await gotoForm(page, '/test/city/locking');
+    const size = page.locator('.ir-field-wrapper:has([name="Notes"]) .ir-select-trigger');
+    const sizes = page.locator('.ir-field-wrapper:has([name="Tags"]) .ir-select-trigger');
+    await expect(size).toHaveText('Small');
+
+    for (const state of ['disabled', 'open', 'readonly', 'disabled', 'open']) {
+      await chooseState(page, state);
+      await expect(size).toHaveText('Small');
+      await expect(sizes.locator('[data-select-badge]')).toHaveText(['Small', 'Large']);
+      // Only an open select offers to remove a choice.
+      await expect(sizes.locator('[data-select-clear-item]')).toHaveCount(state === 'open' ? 2 : 0);
+    }
+
+    await size.click();
+    await page.getByRole('option', { name: 'Large' }).click();
+    await expect(size).toHaveText('Large');
+  });
+
+  // The form still sent the password, and the server refused it as a change
+  // to a read-only field, with every request after that.
+  test('a password typed before its field became read-only does not stop the form', async ({ page }) => {
+    await gotoForm(page, '/test/city/locking');
+    const password = page.locator('input[name="DataFile"]');
+    await password.fill('s3cret');
+    await chooseState(page, 'readonly');
+    await expect(password).toHaveAttribute('readonly');
+    await chooseState(page, 'open');
+    await expect(password).not.toHaveAttribute('readonly');
+    await expect(password).toHaveValue('s3cret');
+  });
 });
+
+// Chooses what the other fields are, and waits for the answer.
+async function chooseState(page: Page, state: string) {
+  const live = page.waitForResponse(response => response.url().includes('/form/live'));
+  await page.locator(`label:has(input[name="Region"][value="${state}"])`).click();
+  expect((await live).status()).toBe(200);
+  await waitForIdle(page, 'form', 0);
+}

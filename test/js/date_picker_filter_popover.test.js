@@ -4,19 +4,7 @@ import assert from 'node:assert/strict';
 import {
     date_picker,
     resolveDatePickerReadyDates,
-    shouldTriggerDatePickerFinalization,
 } from '../../static/js/components/date_picker.js';
-
-test('untouched empty pickers do not emit live finalization, but explicit clears do', () => {
-    assert.equal(shouldTriggerDatePickerFinalization(false, false, []), false);
-    assert.equal(shouldTriggerDatePickerFinalization(false, true, []), true);
-});
-
-test('range pickers only finalize after a changed complete range', () => {
-    assert.equal(shouldTriggerDatePickerFinalization(true, false, []), false);
-    assert.equal(shouldTriggerDatePickerFinalization(true, true, []), false);
-    assert.equal(shouldTriggerDatePickerFinalization(true, true, [new Date(), new Date()]), true);
-});
 
 test('picker readiness preserves server defaults when flatpickr reports no selection', () => {
     const fallback = new Date('2026-09-21T09:00:00');
@@ -74,6 +62,7 @@ test('only table filter pickers clear their selection when a filter is removed',
 
 test('applyServerState reconciles server state without firing a change event', () => {
     const picker = date_picker();
+    picker._config = { mode: 'single', enableTime: false };
     let setDateArgs;
     picker.fp = {
         setDate(dates, triggerChange) {

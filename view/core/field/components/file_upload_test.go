@@ -41,11 +41,32 @@ func TestFileUploadRendersLiveAttributes(t *testing.T) {
 		t.Fatalf("expected a global file uploader root, got %s", markup)
 	}
 	rootEnd := strings.Index(markup[rootStart:], ">")
-	if rootEnd < 0 || strings.Contains(markup[rootStart:rootStart+rootEnd], `hx-preserve`) {
+	if rootEnd < 0 || strings.Contains(markup[rootStart:rootStart+rootEnd], `hx-morph-skip`) {
 		t.Fatalf("expected the live uploader root to remain morphable, got %s", markup)
 	}
-	if strings.Count(markup, `hx-preserve="true"`) != 1 {
-		t.Fatalf("expected one preserved FilePond runtime boundary, got %s", markup)
+	if strings.Count(markup, `hx-morph-skip="true"`) != 1 {
+		t.Fatalf("expected a morph to skip only the box FilePond builds, got %s", markup)
+	}
+	// hx-preserve finds its element by id anywhere in the page, so it would take
+	// the box out of another form that has this field too.
+	if strings.Contains(markup, `hx-preserve`) {
+		t.Fatalf("expected the uploader not to use hx-preserve, got %s", markup)
+	}
+}
+
+// A limit under 0.005 MB was rounded to 0.00MB, which refuses every file.
+func TestFileUploadSendsItsSizeLimitToTheByte(t *testing.T) {
+	uploader := &FileUpload{FileUploadConcrete: &fields.FileUploadConcrete{
+		BaseFormFieldConcrete:    field.NewBaseFormFieldConcrete("note"),
+		FileUploadConfigConcrete: &nested.FileUploadConfigConcrete{MaxFileSizeBytesInt: 4000},
+	}}
+
+	var output bytes.Buffer
+	if err := fileUploadInner(uploader).Render(context.Background(), &output); err != nil {
+		t.Fatalf("render file uploader: %v", err)
+	}
+	if markup := output.String(); !strings.Contains(markup, `data-max-file-size="4000B"`) {
+		t.Fatalf("expected a limit of 4000 bytes, got %s", markup)
 	}
 }
 

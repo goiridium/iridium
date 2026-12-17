@@ -59,6 +59,7 @@ import { shakeElement } from './utils/shake.js';
 import { afterShown } from './utils/shown.js';
 import { registerBadgePulse } from './utils/badge_pulse.js';
 import { registerAlpineMorphMatching, registerHtmxAlpineProcessing } from './utils/htmx_alpine.js';
+import { prepareDragCopies } from './utils/drag_copy.js';
 import { ignoreCancelledTransitions } from './utils/alpine_transitions.js';
 import { registerStableRefs } from './utils/alpine_refs.js';
 import { registerLiveRequestCoordinator } from './utils/live_request.js';
@@ -128,8 +129,15 @@ function registerServerStateReconciliation() {
             const data = el._x_dataStack?.[0];
             if (!data) return;
             if (hasPendingLocalEdit(el)) {
-                // A morph can replace select inputs while Alpine keeps its keys.
-                if (el.getAttribute('x-data') === 'global_select') data.syncHiddenInputs?.();
+                // A morph can replace select inputs while Alpine keeps its
+                // keys, and rename them when their repeater row moved.
+                if (el.getAttribute('x-data') === 'global_select') {
+                    data.applyServerName?.(JSON.parse(el.dataset.selectConfig || '{}'));
+                    data.syncHiddenInputs?.();
+                }
+                if (el.getAttribute('x-data') === 'global_date_picker') {
+                    data.applyServerState?.(el.dataset.pickerConfig, null, el.dataset.pickerReadonly, { edited: true });
+                }
                 return;
             }
             serverStateReconcilers[el.getAttribute('x-data')](el, data);
@@ -150,6 +158,7 @@ export function init(Alpine, htmx) {
     Alpine.plugin(collapse)
     Alpine.plugin(focus)
     Alpine.plugin(sort)
+    prepareDragCopies();
     registerStableRefs(Alpine);
     // On the Alpine the entry starts: the CSP entry's is not alpinejs's.
     registerShortcutDirective(Alpine);

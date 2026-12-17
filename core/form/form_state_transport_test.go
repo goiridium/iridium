@@ -342,33 +342,6 @@ func TestStructuralCommandsRejectForgedIdentityOrCapability(t *testing.T) {
 	}
 }
 
-func TestChangedPathMatchesTriggerIncludesRepeaterDescendants(t *testing.T) {
-	tests := []struct {
-		name    string
-		trigger string
-		changed []string
-		want    bool
-	}{
-		{"exact trigger path", "name", []string{"name"}, true},
-		{"unrelated field", "name", []string{"age"}, false},
-		{"empty changes", "name", nil, false},
-		{"repeater reorder permutes descendants", "items", []string{"items[0].name", "items[1].name"}, true},
-		{"repeater add touches a descendant", "items", []string{"items[1].count"}, true},
-		{"similar sibling repeater is unrelated", "items", []string{"itemsMeta[0].name"}, false},
-	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			changed := make(map[string]struct{}, len(test.changed))
-			for _, path := range test.changed {
-				changed[path] = struct{}{}
-			}
-			if got := changedPathMatchesTrigger(test.trigger, changed); got != test.want {
-				t.Fatalf("changedPathMatchesTrigger(%q, %v) = %v, want %v", test.trigger, test.changed, got, test.want)
-			}
-		})
-	}
-}
-
 func TestStructuralCommandMatchesTrigger(t *testing.T) {
 	command := func(commandType formstate.StructuralCommandType, path string) formstate.StructuralCommand {
 		return formstate.StructuralCommand{Type: commandType, Path: path}

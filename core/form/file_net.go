@@ -222,7 +222,12 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased, 
 			w.WriteHeader(http.StatusOK)
 			return
 		}
-		// A pending upload of this draft is removed at once.
+		// A pending upload of this draft is removed at once, unless another
+		// row holds it too.
+		if draftHoldsFileElsewhere(restoredState, fieldPath, fileUID) {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
 		if err := concreteFileUploader.Driver.Revert(r.Context(), fileUID, targetedPath, restoredState.Identity().DraftID); err != nil {
 			report.Errorf(r, "file revert failed: %w", err)
 			http.Error(w, i18n.T(ctx.Typed, "errors.internal"), http.StatusInternalServerError)

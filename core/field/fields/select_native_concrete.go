@@ -25,6 +25,10 @@ func NewSelectNativeConcrete(name string) *SelectNativeConcrete {
 	}
 }
 
+func (i *SelectNativeConcrete) GetName() string {
+	return i.DataPathStr
+}
+
 func (i *SelectNativeConcrete) Options(options []collections.Pair[string, string]) *SelectNativeConcrete {
 	i.OptionsArr = collections.NewOrderedMapFromPairs(options)
 	return i

@@ -85,9 +85,19 @@ templ Label(field ViewFormField) {
     }
 }
 
+// isReadOnly reports whether a field is read-only. Layouts and display fields
+// have no such state.
+func isReadOnly(field ViewFormField) bool {
+    readOnly, ok := field.(interface{ IsReadOnly() bool })
+    return ok && readOnly.IsReadOnly()
+}
+
+// FieldWrapper marks a locked field with data-disabled or data-readonly. The
+// inputs a widget submits don't always carry the attribute themselves, and
+// the form's script must know which fields it can't change.
 templ FieldWrapper(field ViewFormField) {
     if field.IsInline() {
-        <div class="ir-field-wrapper" data-disabled?={ field.IsDisabled() }>
+        <div class="ir-field-wrapper" data-disabled?={ field.IsDisabled() } data-readonly?={ isReadOnly(field) }>
             if field.GetDescription() != "" {
                 @LabelDescription(field.GetDescription())
             }
@@ -97,7 +107,7 @@ templ FieldWrapper(field ViewFormField) {
             </div>
         </div>
     } else {
-        <div class="ir-field-wrapper" data-disabled?={ field.IsDisabled() }>
+        <div class="ir-field-wrapper" data-disabled?={ field.IsDisabled() } data-readonly?={ isReadOnly(field) }>
             @Label(field)
             { children... }
         </div>

@@ -87,6 +87,20 @@ test('applyServerConfig does not suppress live search when initialising', () => 
     assert.equal(component._suppressNextLiveSearch, false);
 });
 
+// A live update locked the select while its list was open: the list stayed
+// open, and nothing in it could be chosen.
+test('applyServerConfig closes the list of a select the server locks', () => {
+    for (const lock of ['disabled', 'readOnly']) {
+        const component = select();
+        component.notifySelectClosed = () => {};
+        component.open = true;
+
+        component.applyServerConfig(JSON.stringify({ keys: ['draft'], values: ['Draft'], [lock]: true }));
+
+        assert.equal(component.open, false, lock);
+    }
+});
+
 test('a non-nullable single select cannot deselect its current option', () => {
     const component = select();
     component.keys = ['draft'];

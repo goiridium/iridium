@@ -631,10 +631,7 @@ func (flm *formLifecycle) currentFormModel() (any, error) {
 	allowedFields := collections.SetOf[string]()
 	for path, node := range flm.FlatForm {
 		concrete, exists := flm.currentResults.FieldsMap[path]
-		if !exists || concrete == nil || concrete.HasFailedValidation() ||
-			effectiveFieldHidden(flm, node, flm.currentResults) ||
-			effectiveFieldDisabled(flm, node, flm.currentResults) ||
-			(effectiveFieldReadOnly(flm, node, flm.currentResults) && !concrete.IsDehydrated()) {
+		if !exists || concrete == nil || concrete.HasFailedValidation() || flm.keepsRecordValue(node, concrete) {
 			continue
 		}
 		allowedFields.Add(path)
@@ -2149,6 +2146,35 @@ func (flm *formLifecycle) savedFromDraft(path string) bool {
 		if path == collection.Path || strings.HasPrefix(path, collection.Path+"[") {
 			return true
 		}
+	}
+	return false
+}
+
+// keepsRecordValue reports whether a save leaves the field's value in the
+// record as it is: the field is hidden, disabled, or read-only without
+// Dehydrated. A repeater row added in the draft has no record value to keep
+// and is saved whole all the same (see inAddedRow).
+func (flm *formLifecycle) keepsRecordValue(node *FormNode, concrete field.IField) bool {
+	return effectiveFieldHidden(flm, node, flm.currentResults) ||
+		effectiveFieldDisabled(flm, node, flm.currentResults) ||
+		(effectiveFieldReadOnly(flm, node, flm.currentResults) && !concrete.IsDehydrated())
+}
+
+// inAddedRow reports whether path lies in a repeater row that was added in
+// the draft, rather than loaded from the record.
+func (flm *formLifecycle) inAddedRow(path string) bool {
+	for _, collection := range flm.State.Collections() {
+		rest, found := strings.CutPrefix(path, collection.Path+"[")
+		if !found {
+			continue
+		}
+		indexText, _, _ := strings.Cut(rest, "]")
+		index, err := strconv.Atoi(indexText)
+		if err != nil || index < 0 || index >= len(collection.ItemIDs) {
+			continue
+		}
+		_, stored := flm.State.ItemOrigin(collection.ItemIDs[index])
+		return !stored
 	}
 	return false
 }

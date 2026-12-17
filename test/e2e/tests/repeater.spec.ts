@@ -1,4 +1,6 @@
-import { test, expect, Page } from '../fixtures';
+import { test, expect, Locator, Page, e2eFilesRoot, e2eTempPath } from '../fixtures';
+import * as fs from 'fs';
+import * as path from 'path';
 
 /**
  * Repeater E2E tests - covers structural commands (add/remove/duplicate/
@@ -249,4 +251,216 @@ test('a form saved after adding a row with the button saves again', async ({ pag
         expect((await submitForm(page)).status()).toBe(200);
     }
     await expect(page.getByText(/can no longer be continued/i)).toHaveCount(0);
+});
+
+/** "Edit tracks" has the rows Ann, Bob and Cy, each with one of every field. */
+test.describe('rows with every field', () => {
+    const rows = (page: Page) => page.locator('[data-repeater-name="Tracks"] [data-repeater-card]');
+    const cell = (row: Locator, field: string) => row.locator(`[data-field-key="${field}"]`);
+    const toggle = (row: Locator) => row.locator('[data-repeater-toggle]');
+    /** Picks an option in a row's select, clicking beside the chosen badges. */
+    // The list of the select chosen in before can still be fading out.
+    async function choose(row: Locator, field: string, option: string) {
+        const trigger = cell(row, field).locator('.ir-select-trigger');
+        await trigger.click({ position: { x: 4, y: 4 } });
+        const list = row.page().locator(`[id="${await trigger.getAttribute('aria-controls')}"]`);
+        await list.getByRole('option', { name: option }).click();
+        await row.page().keyboard.press('Escape');
+        await expect(list).toBeHidden();
+    }
+    const storedTracks = async (page: Page) => (await (await page.request.get('/e2e/album')).json()).Tracks;
+
+    async function gotoTracks(page: Page) {
+        await page.goto('/test/album/1/tracks');
+        // The upload fields load last: each row then shows its stored file.
+        await expect(rows(page).locator('.filepond--item[data-filepond-item-state="idle"]')).toHaveCount(3, { timeout: 10_000 });
+        const ids = await rows(page).evaluateAll(cards => cards.map(card => card.getAttribute('data-repeater-item-id')));
+        const [ann, bob, cy] = ids.map(id => page.locator(`[data-repeater-name="Tracks"] [data-repeater-item-id="${id}"]`));
+        return { ann, bob, cy };
+    }
+
+    /** Holds the requests to a route until release() is called. */
+    async function hold(page: Page, route: string) {
+        let release = () => {};
+        const released = new Promise<void>(resolve => { release = resolve; });
+        await page.route(route, async request => {
+            await released;
+            await request.continue();
+        });
+        return release;
+    }
+
+    async function save(page: Page) {
+        expect((await submitForm(page)).status()).toBe(200);
+        return storedTracks(page);
+    }
+
+    /** The name a stored sheet was uploaded with. */
+    function sheetName(id: string) {
+        return fs.readdirSync(path.join(e2eFilesRoot(), 'storage', 'albums')).find(name => name.startsWith(id))?.slice(id.length + 1);
+    }
+
+    // Alpine started the copy's components again and the form's styles didn't
+    // reach it: a select's value showed twice, and a slider lost its look.
+    test('the copy of a row that follows the pointer looks like the row', async ({ page }) => {
+        const { ann } = await gotoTracks(page);
+        await cell(ann, 'Key').locator('select').selectOption('a');
+        const handle = (await ann.locator('[data-repeater-handle]').boundingBox())!;
+        await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(handle.x + handle.width / 2 + 8, handle.y + handle.height / 2 + 8, { steps: 4 });
+        await expect(page.locator('.sortable-fallback')).toBeVisible();
+
+        const differences = await ann.evaluate(async row => {
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            const look = (root: Element) => Array.from(root.querySelectorAll('*'), element => {
+                const { display, fontSize, appearance } = getComputedStyle(element);
+                const { offsetWidth, offsetHeight, value } = element as HTMLInputElement;
+                return `${element.tagName} ${offsetWidth}x${offsetHeight} ${display} ${fontSize} ${appearance} ${value}`;
+            });
+            const shown = look(row);
+            const copied = look(document.querySelector('.sortable-fallback')!);
+            return shown.length === copied.length
+                ? shown.flatMap((element, index) => (element === copied[index] ? [] : [`${element} -> ${copied[index]}`]))
+                : [`${shown.length} elements, ${copied.length} in the copy`];
+        });
+        await page.mouse.up();
+        expect(differences).toEqual([]);
+    });
+
+    // A row's ids and names hold its position. When a row was removed, added or
+    // moved, every row after it was given the elements of the row that used to
+    // be in its place: its collapsed state, the focus in it and its uploads.
+    test('a collapsed row stays the collapsed one', async ({ page }) => {
+        const { ann, bob, cy } = await gotoTracks(page);
+        await toggle(bob).click();
+
+        await ann.locator('[data-repeater-duplicate]').click();
+        await expect(rows(page)).toHaveCount(4);
+        const states = () => rows(page).locator('[data-repeater-toggle]')
+            .evaluateAll(toggles => toggles.map(button => button.getAttribute('aria-expanded')));
+        expect(await states()).toEqual(['true', 'true', 'false', 'true']);
+
+        await ann.locator('[data-repeater-remove]').click();
+        await expect(rows(page)).toHaveCount(3);
+        await expect(toggle(bob)).toHaveAttribute('aria-expanded', 'false');
+        await expect(toggle(cy)).toHaveAttribute('aria-expanded', 'true');
+        expect(await states()).toEqual(['true', 'false', 'true']);
+    });
+
+    test('a dragged row takes its open or collapsed state with it', async ({ page }) => {
+        const { ann, bob, cy } = await gotoTracks(page);
+        for (const row of [ann, bob]) {
+            await toggle(row).click();
+            await expect(cell(row, 'Name')).toBeHidden();
+        }
+
+        const live = page.waitForResponse(r => r.url().includes(LIVE_ROUTE_SUFFIX) && r.request().method() === 'POST');
+        const from = (await cy.locator('[data-repeater-handle]').boundingBox())!;
+        const to = (await ann.boundingBox())!;
+        await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(to.x + 40, to.y + 4, { steps: 25 });
+        await page.mouse.up();
+        expect((await live).status()).toBe(200);
+
+        await expect(cell(cy, 'Name').locator('input')).toHaveAttribute('name', 'Tracks[0].Name');
+        await expect(toggle(cy)).toHaveAttribute('aria-expanded', 'true');
+        await expect(toggle(ann)).toHaveAttribute('aria-expanded', 'false');
+        await expect(toggle(bob)).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    test('typing in a row goes on while one above it is removed', async ({ page }) => {
+        const { ann, cy } = await gotoTracks(page);
+        const answer = await hold(page, '**/form/live**');
+        await ann.locator('[data-repeater-remove]').click();
+        const name = cell(cy, 'Name').locator('input');
+        await name.fill('Cyn');
+        answer();
+        await expect(rows(page)).toHaveCount(2);
+
+        await page.keyboard.type('thia');
+        await expect(name).toBeFocused();
+        await expect(name).toHaveValue('Cynthia');
+        expect((await save(page)).map((track: { Name: string }) => track.Name)).toEqual(['Bob', 'Cynthia']);
+    });
+
+    for (const [command, names] of Object.entries({ remove: ['Bob', 'Cy'], duplicate: ['Ann', 'Ann', 'Bob', 'Cy'] })) {
+        test(`a file still uploading stays in its row through a ${command} above it`, async ({ page }) => {
+            const { ann, bob } = await gotoTracks(page);
+            const upload = await hold(page, '**/form/upload**');
+            const file = e2eTempPath('bob-new.txt');
+            fs.writeFileSync(file, 'new');
+            const sent = page.waitForRequest(r => r.url().includes('/form/upload') && r.method() === 'POST');
+            await cell(bob, 'Sheet').locator('.filepond--browser').setInputFiles(file);
+            await sent;
+
+            await ann.locator(`[data-repeater-${command}]`).click();
+            await expect(rows(page)).toHaveCount(names.length);
+            upload();
+            await expect(page.locator('.filepond--item[data-filepond-item-state="processing-complete"]')).toHaveCount(1, { timeout: 10_000 });
+            await expect(cell(bob, 'Sheet').locator('.filepond--file-info-main', { hasText: 'bob-new.txt' })).toBeVisible();
+
+            const tracks = await save(page);
+            expect(tracks.map((track: { Name: string }) => track.Name)).toEqual(names);
+            expect(tracks.map((track: { Sheet: string }) => sheetName(track.Sheet)))
+                .toEqual(names.map(name => (name === 'Bob' ? 'bob-new.txt' : `${name}.txt`)));
+        });
+    }
+
+    test('what is chosen in a row while one above it is removed is saved there', async ({ page }) => {
+        const before = await storedTracks(page);
+        const { ann, bob } = await gotoTracks(page);
+        const answer = await hold(page, '**/form/live**');
+        await ann.locator('[data-repeater-remove]').click();
+        await cell(bob, 'Mood').locator('input[value="c"]').check();
+        await choose(bob, 'Genre', 'Alpha');
+        await choose(bob, 'Tags', 'Alpha');
+        await cell(bob, 'Key').locator('select').selectOption('b');
+        await cell(bob, 'Volume').locator('input').fill('77');
+        await cell(bob, 'Live').locator('input[type="checkbox"]').uncheck({ force: true });
+        answer();
+        await expect(rows(page)).toHaveCount(2);
+
+        const tracks = await save(page);
+        expect(tracks).toHaveLength(2);
+        expect(tracks[0]).toMatchObject({
+            Name: 'Bob', Mood: 'c', Genre: 'a', Tags: ['b', 'c', 'a'], Key: 'b', Volume: 77, Live: false, Sheet: before[1].Sheet,
+        });
+        expect(tracks[1]).toMatchObject({ ...before[2], Recorded: expect.anything() });
+    });
+
+    test('what is chosen in a row after one above it is removed is saved there', async ({ page }) => {
+        const { ann, bob, cy } = await gotoTracks(page);
+        await ann.locator('[data-repeater-remove]').click();
+        await expect(rows(page)).toHaveCount(2);
+        await choose(cy, 'Tags', 'Beta');
+        const file = e2eTempPath('cy-new.txt');
+        fs.writeFileSync(file, 'new');
+        await cell(cy, 'Sheet').locator('.filepond--browser').setInputFiles(file);
+        await expect(cell(cy, 'Sheet').locator('.filepond--item[data-filepond-item-state="processing-complete"]')).toHaveCount(1, { timeout: 10_000 });
+        await expect(cell(bob, 'Sheet').locator('.filepond--file-info-main')).toHaveText('Bob.txt');
+
+        const tracks = await save(page);
+        expect(tracks.map((track: { Sheet: string }) => sheetName(track.Sheet))).toEqual(['Bob.txt', 'cy-new.txt']);
+        expect(tracks.map((track: { Tags: string[] }) => track.Tags)).toEqual([['b', 'c'], ['c', 'a', 'b']]);
+    });
+
+    // The copy had the row's new sheet, but its box was empty. Undoing the
+    // upload in the row deleted it for both, and the save was refused.
+    test('a row and its copy each have a new file of their own', async ({ page }) => {
+        const { ann } = await gotoTracks(page);
+        const file = e2eTempPath('ann-new.txt');
+        fs.writeFileSync(file, 'new');
+        await cell(ann, 'Sheet').locator('.filepond--browser').setInputFiles(file);
+        await expect(cell(ann, 'Sheet').locator('.filepond--item[data-filepond-item-state="processing-complete"]')).toHaveCount(1, { timeout: 10_000 });
+        await ann.locator('[data-repeater-duplicate]').click();
+        await expect(rows(page)).toHaveCount(4);
+        await expect(cell(rows(page).nth(1), 'Sheet').locator('.filepond--file-info-main')).toHaveText(['ann-new.txt'], { timeout: 10_000 });
+
+        await cell(ann, 'Sheet').locator('.filepond--action-revert-item-processing').click();
+        await expect(cell(ann, 'Sheet').locator('.filepond--file-info-main')).toHaveText(['Ann.txt']);
+        const tracks = await save(page);
+        expect(tracks.map((track: { Sheet: string }) => sheetName(track.Sheet))).toEqual(['Ann.txt', 'ann-new.txt', 'Bob.txt', 'Cy.txt']);
+    });
 });

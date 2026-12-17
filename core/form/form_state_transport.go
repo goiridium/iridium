@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/goiridium/iridium/config"
@@ -22,6 +23,7 @@ import (
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/fieldutil"
+	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/internal/recordlookup"
@@ -293,8 +295,9 @@ func restoreFormState(ctx *ctxform.Erased, v *formHandle, data *helpers.FormData
 // prepareStatefulSubmission is shared by refresh, live, and action requests.
 // It opens the authenticated checkpoint, decodes the complete control set,
 // re-checks the current definition, and applies explicitly ordered structural
-// commands before any lifecycle hooks run.
-func prepareStatefulSubmission(ctx *ctxform.Erased, v *formHandle, data *helpers.FormData, feid string) (*formstate.State, *anyFormDefinition, []string, error) {
+// commands before any lifecycle hooks run. saves is true for an action, which
+// may store what is submitted; the others only render the form again.
+func prepareStatefulSubmission(ctx *ctxform.Erased, v *formHandle, data *helpers.FormData, feid string, saves bool) (*formstate.State, *anyFormDefinition, []string, error) {
 	restoredState, err := restoreFormState(ctx, v, data, feid)
 	if err != nil {
 		formStateDiagnosticFor(ctx, v, nil, data.Meta.Commands).rejection("restore checkpoint", "checkpoint_restore", err)
@@ -328,7 +331,11 @@ func prepareStatefulSubmission(ctx *ctxform.Erased, v *formHandle, data *helpers
 		}
 	}
 	diagnostic := formStateDiagnosticFor(ctx, v, candidateState, data.Meta.Commands)
-	changedPaths, err := prepareCompleteSubmission(definition, ctx, candidateState, data.Values, data.Meta, diagnostic)
+	var wasEditable func(string) bool
+	if !saves {
+		wasEditable = editableIn(definition, ctx, restoredState)
+	}
+	changedPaths, err := prepareCompleteSubmission(definition, ctx, candidateState, data.Values, data.Meta, wasEditable, diagnostic)
 	if err != nil {
 		diagnostic.rejection("complete submission", "complete_submission", err)
 		return nil, nil, nil, err
@@ -339,7 +346,7 @@ func prepareStatefulSubmission(ctx *ctxform.Erased, v *formHandle, data *helpers
 		return nil, nil, nil, err
 	}
 	policyLifecycle := newReadOnlyLifecycleManager(definition, ctx, options.NewIgnoreAllFieldValidation(), candidateState)
-	if err := validateCurrentSubmissionPolicy(policyLifecycle, candidateState, changedPaths); err != nil {
+	if err := validateCurrentSubmissionPolicy(policyLifecycle, candidateState, changedPaths, wasEditable); err != nil {
 		diagnostic.rejection("submission policy", "submission_policy", err)
 		return nil, nil, nil, err
 	}
@@ -516,7 +523,7 @@ func applyCompleteSubmission(limits formstate.Limits, state *formstate.State, su
 			diagnostic.fieldRejection("complete submission", "changed_non_editable", formstate.NewFailure(formstate.FailureInvalid), item)
 			return nil, formstate.NewFailure(formstate.FailureInvalid)
 		}
-		if err := state.SetPresent(item.Path, values); err != nil {
+		if err := state.SetPresent(item.Path, heldValues(item, values)); err != nil {
 			return nil, formstate.NewFailure(formstate.FailureInvalid)
 		}
 		changed = append(changed, item.Path)
@@ -549,6 +556,19 @@ func shownBrowserValues(item formstate.FieldContract, values []string) []string 
 		return values
 	}
 	return normalizeLineBreaks(values)
+}
+
+// severalFilesParameter marks an upload field that holds several files.
+const severalFilesParameter = "several_files"
+
+// heldValues returns what the draft keeps of a field's submitted values. An
+// uploader the user emptied sends one empty value: a field for several files
+// then holds none, not one without an ID.
+func heldValues(item formstate.FieldContract, values []string) []string {
+	if item.Parameters[severalFilesParameter] != "true" {
+		return values
+	}
+	return nonEmptyBrowserValues(values)
 }
 
 func normalizeLineBreaks(values []string) []string {
@@ -854,27 +874,8 @@ func statePathForControl(state *formstate.State, control string) (string, bool) 
 	return "", false
 }
 
-// changedPathMatchesTrigger reports whether the changed paths of a live
-// request include the triggered field's own path or one of its repeater
-// descendants. Structural requests (add/remove/duplicate/reorder) permute
-// the positional paths inside the triggered repeater, so the trigger path
-// itself never appears among the changed paths.
-func changedPathMatchesTrigger(triggerPath string, changed map[string]struct{}) bool {
-	if triggerPath == "" {
-		return false
-	}
-	if _, ok := changed[triggerPath]; ok {
-		return true
-	}
-	prefix := triggerPath + "["
-	for path := range changed {
-		if strings.HasPrefix(path, prefix) {
-			return true
-		}
-	}
-	return false
-}
-
+// structuralCommandMatchesTrigger reports whether a command changes the rows
+// of the triggered repeater.
 func structuralCommandMatchesTrigger(triggerPath string, commands []formstate.StructuralCommand) bool {
 	if triggerPath == "" {
 		return false
@@ -1000,6 +1001,17 @@ func fileReferenceBelongsToField(ctx context.Context, uploader *fields.FileUploa
 	return exists
 }
 
+// draftHoldsFileElsewhere reports whether a field of the draft other than the
+// one at path holds fileID: the copy of a duplicated row does.
+func draftHoldsFileElsewhere(state *formstate.State, path, fileID string) bool {
+	for held, value := range state.View().Values() {
+		if held != path && slices.Contains(value.Values(), fileID) {
+			return true
+		}
+	}
+	return false
+}
+
 // fileReferenceInStorage reports whether fileID is a stored file of the field
 // at path.
 func fileReferenceInStorage(ctx context.Context, uploader *fields.FileUploadConcrete, fileID, path string) bool {
@@ -1076,7 +1088,12 @@ func rowAgnosticPath(path string) string {
 // definition before mutation hooks run. A field may become hidden as a result
 // of another accepted edit, so absence is retained; a current disabled or
 // read-only field, however, cannot consume a browser replacement.
-func validateCurrentSubmissionPolicy(lifecycle *formLifecycle, state *formstate.State, paths []string) error {
+//
+// wasEditable reports whether the user could change a field until this
+// request's own changes locked it, and is nil for a request that saves. Where
+// it is true the draft keeps the change, as it keeps one an earlier request
+// brought; a save still stores nothing from a locked field.
+func validateCurrentSubmissionPolicy(lifecycle *formLifecycle, state *formstate.State, paths []string, wasEditable func(string) bool) error {
 	if lifecycle == nil || state == nil || len(paths) == 0 {
 		return nil
 	}
@@ -1089,19 +1106,39 @@ func validateCurrentSubmissionPolicy(lifecycle *formLifecycle, state *formstate.
 		if !exists || concrete == nil {
 			continue
 		}
-		node := lifecycle.FlatForm[path]
-		if effectiveFieldDisabled(lifecycle, node, result) || effectiveFieldReadOnly(lifecycle, node, result) {
+		if fieldLocked(lifecycle, lifecycle.FlatForm[path], result) && (wasEditable == nil || !wasEditable(path)) {
 			return formstate.NewFailure(formstate.FailureInvalid)
 		}
 	}
 	return nil
 }
 
+// editableIn returns a function that reports whether the user may change the
+// field at a path while the form holds state. The form is resolved on the
+// first call, which most requests never make.
+func editableIn(definition *anyFormDefinition, ctx *ctxform.Erased, state *formstate.State) func(string) bool {
+	resolve := sync.OnceValues(func() (*formLifecycle, *field.FormResolutionResult) {
+		lifecycle := newReadOnlyLifecycleManager(definition, ctx, options.NewIgnoreAllFieldValidation(), state)
+		return lifecycle, lifecycle.resolveFormReadOnly()
+	})
+	return func(path string) bool {
+		lifecycle, result := resolve()
+		node := lifecycle.FlatForm[path]
+		return node != nil && result.FieldsMap[path] != nil && !fieldLocked(lifecycle, node, result)
+	}
+}
+
+// fieldLocked reports whether the field, or a layout around it, is disabled
+// or read-only.
+func fieldLocked(lifecycle *formLifecycle, node *FormNode, result *field.FormResolutionResult) bool {
+	return effectiveFieldDisabled(lifecycle, node, result) || effectiveFieldReadOnly(lifecycle, node, result)
+}
+
 // prepareCompleteSubmission is the single browser-to-draft boundary. It
 // compares every submitted control with the authenticated previous-render
 // fingerprint, preserves canonical state for unchanged controls, and only
 // sends changed controls through their browser codec.
-func prepareCompleteSubmission(definition *anyFormDefinition, ctx *ctxform.Erased, state *formstate.State, values url.Values, meta formstate.SubmissionMeta, diagnostics ...formStateDiagnostic) ([]string, error) {
+func prepareCompleteSubmission(definition *anyFormDefinition, ctx *ctxform.Erased, state *formstate.State, values url.Values, meta formstate.SubmissionMeta, wasEditable func(string) bool, diagnostics ...formStateDiagnostic) ([]string, error) {
 	if definition == nil || ctx == nil || state == nil {
 		return nil, formstate.NewFailure(formstate.FailureInvalid)
 	}
@@ -1122,7 +1159,7 @@ func prepareCompleteSubmission(definition *anyFormDefinition, ctx *ctxform.Erase
 	}
 	lifecycle := newReadOnlyLifecycleManager(definition, ctx, options.NewIgnoreAllFieldValidation(), state)
 	lifecycle.setCodecParameters(codecParameters)
-	if err := validateCurrentSubmissionPolicy(lifecycle, state, changed); err != nil {
+	if err := validateCurrentSubmissionPolicy(lifecycle, state, changed, wasEditable); err != nil {
 		return nil, err
 	}
 	if err := lifecycle.CanonicalizeBrowserState(changed); err != nil {
@@ -1339,6 +1376,9 @@ func (flm *formLifecycle) buildStateContract(result *field.FormResolutionResult)
 		case *fields.FileUploadConcrete:
 			parameters["missing"] = "retain"
 			parameters["multiple"] = strconv.FormatBool(typed.MultipleBool)
+			if typed.MultipleBool {
+				parameters[severalFilesParameter] = "true"
+			}
 		case *fields.TextAreaConcrete:
 			parameters[lineBreaksParameter] = "lf"
 		case *fields.ColorConcrete:
@@ -1435,6 +1475,12 @@ func (flm *formLifecycle) browserValuesForContract(path string, node *FormNode, 
 		return firstBrowserValue(values), nil
 	case *fields.SelectNativeConcrete:
 		return nativeSelectBrowserValues(typed, values), nil
+	case *fields.FileUploadConcrete:
+		// The uploader sends one input per file.
+		if files := nonEmptyBrowserValues(values); typed.MultipleBool && len(files) > 0 {
+			return files, nil
+		}
+		return firstBrowserValue(values), nil
 	case *fields.TextAreaConcrete:
 		return normalizeLineBreaks(firstBrowserValue(values)), nil
 	case *fields.RangeConcrete:
@@ -1605,6 +1651,39 @@ func addStateToken(concrete *FormConcrete, token string, state *formstate.State)
 	return concrete
 }
 
+// describePendingUploads gives the upload fields about to render the details
+// of the files that only the draft holds, so a box the browser builds anew
+// (its field was hidden, its row duplicated) lists them.
+func describePendingUploads(ctx *ctxform.Erased, lifecycle *formLifecycle, result *field.FormResolutionResult) error {
+	for _, resolved := range result.FieldsMap {
+		uploader, ok := resolved.(*fields.FileUploadConcrete)
+		if !ok || uploader == nil || uploader.Driver == nil {
+			continue
+		}
+		uploader.PendingFiles = nil
+		var unstored []string
+		for _, id := range uploader.GetValue() {
+			if _, stored := uploader.InitialFiles[id]; id != "" && !stored {
+				unstored = append(unstored, id)
+			}
+		}
+		if len(unstored) == 0 {
+			continue
+		}
+		waiting, err := uploader.Driver.ListTempFiles(requestContext(ctx.Base), uploader.PathStr, lifecycle.State.Identity().DraftID)
+		if err != nil {
+			return err
+		}
+		uploader.PendingFiles = make(map[string]*files.FileReadData, len(unstored))
+		for _, id := range unstored {
+			if file, ok := waiting[id]; ok {
+				uploader.PendingFiles[id] = file
+			}
+		}
+	}
+	return nil
+}
+
 func attachFormState(ctx *ctxform.Erased, v *formHandle, lifecycle *formLifecycle, result *field.FormResolutionResult, feid string, concrete *FormConcrete, preserveContract bool, acknowledgedValues url.Values) (*FormConcrete, error) {
 	if lifecycle == nil || result == nil {
 		return nil, errors.New("form state lifecycle is unavailable")
@@ -1627,6 +1706,12 @@ func attachFormState(ctx *ctxform.Erased, v *formHandle, lifecycle *formLifecycl
 	token, err := finalizeFormState(ctx, lifecycle, result, formID, routeFamily, feid, preserveContract, acknowledgedValues)
 	if err != nil {
 		return nil, err
+	}
+	// A response that keeps the form as it is renders no fields.
+	if !preserveContract {
+		if err := describePendingUploads(ctx, lifecycle, result); err != nil {
+			return nil, err
+		}
 	}
 	return addStateToken(concrete, token, lifecycle.State), nil
 }

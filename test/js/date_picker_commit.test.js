@@ -1,0 +1,198 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { date_picker } from '../../static/js/components/date_picker.js';
+
+const day = number => new Date(2026, 5, number);
+const clock = (hours, minutes) => new Date(2026, 5, 15, hours, minutes);
+
+// setupPicker runs setup() against a stand-in flatpickr. The test changes the
+// dates and the calendar as flatpickr would; `sent` lists what each live
+// request carried, and `box` is the input.
+async function setupPicker(t, config, { dates = [], fp: given = {} } = {}) {
+    const previousWindow = globalThis.window;
+    t.after(() => { globalThis.window = previousWindow; });
+    let fp;
+    globalThis.window = {
+        flatpickr: (_input, options) => {
+            fp = {
+                config: options,
+                isOpen: false,
+                selectedDates: [].concat(options.defaultDate ?? []),
+                setDate(list) { this.selectedDates = [].concat(list); },
+                formatDate: date => `${date.getHours()}:${date.getMinutes()}`,
+                destroy() {},
+                ...given,
+            };
+            options.onReady(fp.selectedDates);
+            return fp;
+        },
+        dispatchEvent() {},
+    };
+
+    const box = { disabled: false, value: '', dataset: { name: 'At' }, dispatchEvent() {} };
+    const sent = [];
+    const picker = date_picker();
+    picker._config = { mode: 'single', locale: 'en', ...config };
+    picker._defaultDate = dates.map(date => picker.dateText.call({ ...picker, _config: config }, date));
+    picker.$refs = { input: box };
+    picker.$el = { closest: () => null, querySelectorAll: () => [], appendChild() {} };
+    picker.updateHiddenInputs = list => { picker.held = list; };
+    picker.dispatchChange = list => sent.push(list);
+    picker.triggerHtmx = () => {};
+    picker.triggerTouched = () => {};
+    picker.notifyNestedPopoverClosed = () => {};
+    await picker.setup();
+
+    const change = list => {
+        fp.selectedDates = list;
+        fp.config.onValueUpdate(list);
+        fp.config.onChange(list);
+    };
+    return {
+        picker, box, sent, change,
+        // A change of settings makes a new one.
+        get fp() { return fp; },
+        open() { fp.isOpen = true; },
+        close() { fp.isOpen = false; fp.config.onClose(fp.selectedDates); },
+    };
+}
+
+test('a picker that is opened and closed sends nothing, and one that is cleared does', async t => {
+    for (const mode of ['single', 'multiple', 'range']) {
+        const empty = await setupPicker(t, { mode });
+        empty.open();
+        empty.close();
+        assert.deepEqual(empty.sent, [], `${mode}, empty`);
+
+        const filled = await setupPicker(t, { mode }, { dates: [day(3), day(9)].slice(0, mode === 'single' ? 1 : 2) });
+        filled.open();
+        filled.close();
+        assert.deepEqual(filled.sent, [], `${mode}, filled`);
+
+        filled.open();
+        filled.change([]);
+        assert.deepEqual(filled.sent, [], `${mode}, still open`);
+        filled.close();
+        assert.deepEqual(filled.sent, [[]], `${mode}, cleared`);
+    }
+});
+
+test('a range is sent once, when the calendar closes', async t => {
+    const { sent, change, open, close } = await setupPicker(t, { mode: 'range' });
+    open();
+    change([day(3)]);
+    change([day(3), day(9)]);
+    assert.deepEqual(sent, []);
+    close();
+    assert.deepEqual(sent, [[day(3), day(9)]]);
+});
+
+// flatpickr reads the box when it loses the focus, after the calendar closed.
+test('a date typed into the box is sent once', async t => {
+    const { sent, change, open, close } = await setupPicker(t, { allowInput: true }, { dates: [day(3)] });
+    open();
+    close();
+    change([day(9)]);
+    assert.deepEqual(sent, [[day(9)]]);
+
+    // Enter reads the box before it closes the calendar.
+    open();
+    change([day(10)]);
+    close();
+    assert.deepEqual(sent, [[day(9)], [day(10)]]);
+});
+
+test('an inline calendar, which never closes, sends a date as it is chosen', async t => {
+    const single = await setupPicker(t, { inline: true }, { fp: { isOpen: true } });
+    single.change([day(3)]);
+    assert.deepEqual(single.sent, [[day(3)]]);
+
+    const range = await setupPicker(t, { inline: true, mode: 'range' }, { fp: { isOpen: true } });
+    range.change([day(3)]);
+    assert.deepEqual(range.sent, []);
+    range.change([day(3), day(9)]);
+    assert.deepEqual(range.sent, [[day(3), day(9)]]);
+});
+
+const timeOnly = { enableTime: true, noCalendar: true };
+const controls = { hourElement: { value: '02' }, minuteElement: { value: '15' }, amPM: { textContent: 'PM' } };
+
+test("the clock's time doesn't replace one that was cleared, typed or chosen on a phone", async t => {
+    const cleared = await setupPicker(t, timeOnly, { dates: [clock(14, 15)], fp: controls });
+    cleared.open();
+    cleared.change([]);
+    cleared.close();
+    assert.deepEqual(cleared.picker.held, []);
+
+    // The box holds a time flatpickr hasn't read yet.
+    const typed = await setupPicker(t, { ...timeOnly, allowInput: true }, { dates: [clock(14, 15)], fp: controls });
+    typed.open();
+    typed.box.value = '7:5';
+    let reset = 0;
+    typed.fp.setDate = () => { reset++; };
+    typed.close();
+    assert.equal(reset, 0);
+
+    const phone = await setupPicker(t, timeOnly, { dates: [clock(14, 15)], fp: { ...controls, isMobile: true } });
+    phone.change([clock(7, 30)]);
+    phone.close();
+    assert.deepEqual(phone.picker.held, [clock(7, 30)]);
+    assert.deepEqual(phone.sent, [[clock(7, 30)]]);
+});
+
+test("the clock's halves are read in the picker's language", () => {
+    for (const halves of [['AM', 'PM'], ['ص', 'م'], ['오전', '오후']]) {
+        const read = (hour, half) => {
+            const picker = date_picker();
+            picker._config = timeOnly;
+            picker.fp = {
+                hourElement: { value: hour },
+                minuteElement: { value: '15' },
+                amPM: { textContent: half },
+                l10n: { amPM: halves },
+            };
+            return picker.dateFromTimeControls().getHours();
+        };
+        assert.deepEqual(
+            [read('02', halves[0]), read('12', halves[0]), read('02', halves[1]), read('12', halves[1])],
+            [2, 0, 14, 12],
+            halves.join(),
+        );
+    }
+});
+
+// A live request can change a picker's settings while the user picks a date
+// in it. The date was sent back as the server's old one, or the settings
+// never arrived.
+test('a picker changed since the request was sent takes new settings and keeps its date', async t => {
+    const form = await setupPicker(t, {}, { dates: [day(3)] });
+    form.open();
+    form.change([day(9)]);
+    form.fp.currentYear = 2026;
+    form.fp.currentMonth = 6;
+    const replaced = form.fp;
+    let shownMonth;
+    const { flatpickr } = globalThis.window;
+    globalThis.window.flatpickr = (input, options) => Object.assign(flatpickr(input, options), {
+        open() { this.isOpen = true; },
+        jumpToDate(date) { shownMonth = date.getMonth(); },
+    });
+
+    const settings = JSON.stringify({ mode: 'single', locale: 'en', maxDate: '2026-06-20' });
+    form.picker.applyServerState(settings, null, undefined, { edited: true });
+    assert.notEqual(form.fp, replaced);
+    assert.equal(form.fp.config.maxDate, '2026-06-20');
+    assert.deepEqual(form.fp.selectedDates, [day(9)]);
+    assert.equal(form.fp.isOpen, true);
+    assert.equal(shownMonth, 6);
+    assert.deepEqual(form.sent, []);
+
+    form.close();
+    assert.deepEqual(form.sent, [[day(9)]]);
+
+    // The same settings again leave flatpickr as it is.
+    const kept = form.fp;
+    form.picker.applyServerState(settings, JSON.stringify('2026-06-09T00:00:00.000'), undefined);
+    assert.equal(form.fp, kept);
+});

@@ -1,4 +1,5 @@
 import { onHtmxEvent } from './htmx_events.js';
+import { followRepeaterRows, isOtherRow } from './repeater_rows.js';
 
 const hasAlpineData = node => typeof node?.hasAttribute === 'function' && node.hasAttribute('x-data');
 
@@ -27,16 +28,21 @@ const templateChildren = node => Array.from(node?.children || [])
 const sameTemplate = (a, b) => ['x-for', 'x-if', ':key']
     .every(name => a.getAttribute(name) === b.getAttribute(name));
 
+// The server can leave a template out of one render (a disabled select has no
+// placeholder), so templates pair up in order by what they render from.
 export function carryTemplateRenders(oldNode, newNode) {
     if (oldNode?.tagName === 'TEMPLATE') return;
     const oldTemplates = templateChildren(oldNode);
     if (!oldTemplates.some(template => template._x_lastRenderedEl)) return;
     const newTemplates = templateChildren(newNode);
-    if (newTemplates.length !== oldTemplates.length) return;
-    oldTemplates.forEach((template, index) => {
+    let paired = 0;
+    oldTemplates.forEach(template => {
+        const index = newTemplates.findIndex((candidate, at) => at >= paired && sameTemplate(template, candidate));
+        if (index < 0) return;
+        paired = index + 1;
         const counterpart = newTemplates[index];
         const markup = counterpart.content?.firstElementChild;
-        if (!markup || !sameTemplate(template, counterpart)) return;
+        if (!markup) return;
         let after = counterpart;
         for (let count = renderedBy(template); count > 0; count--) {
             const copy = markup.cloneNode(true);
@@ -46,13 +52,31 @@ export function carryTemplateRenders(oldNode, newNode) {
     });
 }
 
+// On a phone, and for its altInput, flatpickr hides the picker's input and
+// puts one of its own beside it. The server's markup has neither change, so
+// the morph would take that input away, with the phone's date wheel open in
+// it, and show the other.
+export function carryDateInput(oldNode, newNode) {
+    for (const input of Array.from(oldNode?.children || [])) {
+        const { mobileInput, altInput } = input._flatpickr || {};
+        const own = [altInput, mobileInput].filter(part => part?.parentNode === oldNode);
+        const counterpart = own.length > 0 && Array.from(newNode?.children || []).find(child => child.id === input.id);
+        if (!counterpart) continue;
+        counterpart.setAttribute('type', 'hidden');
+        counterpart.setAttribute('value', input.value);
+        own.forEach(part => newNode.insertBefore(part.cloneNode(false), counterpart.nextSibling));
+    }
+}
+
 // htmx's morph keeps an old element whenever a new one has the same tag, and
 // copies the new attributes onto it. An element that gains x-data that way
 // (a table's empty-state row turning into the first row of results) was set
 // up by Alpine without it, so Alpine never creates its data, and its new
 // children evaluate their expressions in the enclosing component. An element
 // that has x-data and one that doesn't are never matched: the new one is
-// inserted and Alpine sets it up from scratch.
+// inserted and Alpine sets it up from scratch. The same goes for two
+// templates with another x-if or x-for: Alpine would go on rendering the old
+// one's expression.
 //
 // htmx also keeps an old element that has the new one's id without asking
 // isSoftMatch. In that case a copy of the new element goes in before the old
@@ -66,8 +90,16 @@ export function registerAlpineMorphMatching(htmx, schedule = callback => queueMi
             if (typeof isSoftMatch !== 'function') return;
             api.isSoftMatch = (oldNode, newNode) => {
                 if (hasAlpineData(oldNode) !== hasAlpineData(newNode)) return false;
+                if (oldNode.tagName === 'TEMPLATE' && newNode.tagName === 'TEMPLATE' && !sameTemplate(oldNode, newNode)) return false;
+                if (isOtherRow(oldNode, newNode)) return false;
                 return isSoftMatch(oldNode, newNode);
             };
+        },
+        htmx_before_swap: (_element, detail) => {
+            for (const { target, fragment, swapSpec } of detail?.tasks || []) {
+                if (!/Morph$/.test(swapSpec?.style || '')) continue;
+                followRepeaterRows(typeof target === 'string' ? globalThis.document.querySelector(target) : target, fragment);
+            }
         },
         htmx_before_morph_node: (_element, detail) => {
             const oldNode = detail?.oldNode;
@@ -75,6 +107,7 @@ export function registerAlpineMorphMatching(htmx, schedule = callback => queueMi
             if (!oldNode?.parentNode || typeof newNode?.cloneNode !== 'function' ||
                 hasAlpineData(oldNode) === hasAlpineData(newNode)) {
                 carryTemplateRenders(oldNode, newNode);
+                carryDateInput(oldNode, newNode);
                 return undefined;
             }
             oldNode.parentNode.insertBefore(newNode.cloneNode(true), oldNode);
@@ -134,12 +167,6 @@ export function registerHtmxAlpineProcessing(Alpine, htmx, documentRef = globalT
         // current form. Destroy the outgoing Alpine tree before the new one
         // initialises so the two never share refs or listeners.
         // Form and table requests target their own roots and are unaffected.
-        // Page-local preserved runtimes must be released as well. FilePond
-        // restores its native input during Alpine teardown; preserving that
-        // restored node would carry a dead uploader into the replacement page.
-        target.querySelectorAll?.('[hx-preserve]').forEach(element => {
-            element.removeAttribute('hx-preserve');
-        });
         Alpine.destroyTree?.(target);
     };
 

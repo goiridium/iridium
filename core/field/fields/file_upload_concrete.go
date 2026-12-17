@@ -29,8 +29,12 @@ type FileUploadConcrete struct {
 	// MaxParallelUploadsInt is how many files upload at once; 0 is FilePond's
 	// default.
 	MaxParallelUploadsInt int
-	InitialFiles          map[string]*files.FileReadData
-	Driver                files.FilePondDriver
+	// InitialFiles describes the stored files the field holds, by ID.
+	InitialFiles map[string]*files.FileReadData
+	// PendingFiles describes the uploads the field holds that no save has
+	// stored yet, by ID.
+	PendingFiles map[string]*files.FileReadData
+	Driver       files.FilePondDriver
 	// FileRulesArr are the developer's own rules (FileRules), checked with
 	// the built-in limits on every upload.
 	FileRulesArr []*rules.FileRule

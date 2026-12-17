@@ -20,6 +20,7 @@ import (
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/page/pages"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/table"
@@ -146,6 +147,7 @@ func NewCityResource(db *gorm.DB) resource.IResource[City] {
 			newChartPage(source),
 			newCreatePage(source),
 			newEditPage(source),
+			newUploadModalPage(source),
 			newViewPage(source),
 			newInfiniteListPage(source),
 			newInfiniteActionsPage(source),
@@ -153,6 +155,7 @@ func NewCityResource(db *gorm.DB) resource.IResource[City] {
 			newInfiniteRowsPage(source),
 			newInfiniteRowsBarPage(source),
 			newClearablePage(source),
+			newLockingPage(source),
 			newLayoutPage(source),
 			newQuietFormPage(source),
 			newRepeaterPage(source),
@@ -163,6 +166,9 @@ func NewCityResource(db *gorm.DB) resource.IResource[City] {
 			newLivePage(source),
 			newLivePasswordPage(source),
 			newLiveRangePage(source),
+			newLiveDatesPage(source),
+			newTypedDatesPage(source),
+			newPhoneDatesPage(source),
 			newWizardPage(source),
 			newErrorsPage(source),
 			newInlineEditPage(source),
@@ -382,6 +388,18 @@ func newEditPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 			return "Editing #" + strconv.Itoa(int(ctx.Model.ID)) + " City", nil
 		}).
 		Description("Edit a city")
+}
+
+// newUploadModalPage edits a city under an action that adds another in a
+// modal, so the page's form and the modal's have the same upload fields.
+func newUploadModalPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormRecordPage[City]("upload-modal", "{id}/upload-modal", getCityForm(driver)).
+		Title("Uploads under a modal").
+		HeaderActions(
+			page.NewHeaderRecordAction[City]("add").
+				Label("Add city").
+				ModalForm(getCityForm(driver).Operation(enum.FormOperationCreate.String())),
+		)
 }
 
 // newQuietFormPage renders the city form with unsaved-change protection

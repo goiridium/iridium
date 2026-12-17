@@ -38,16 +38,9 @@ test('reprocesses swapped content after Alpine has evaluated dynamic htmx attrib
 test('destroys the outgoing page tree before panel content navigation swaps', () => {
     const listeners = new Map();
     const destroyed = [];
-    const preserveRemovals = [];
-    const preservedRuntime = {
-        removeAttribute(name) { preserveRemovals.push(name); },
-    };
     const content = {
         isConnected: true,
         matches(selector) { return selector === '[data-content]'; },
-        querySelectorAll(selector) {
-            return selector === '[hx-preserve]' ? [preservedRuntime] : [];
-        },
     };
     const form = {
         isConnected: true,
@@ -72,7 +65,6 @@ test('destroys the outgoing page tree before panel content navigation swaps', ()
     beforeSwap({ detail: { ctx: { target: form } }, target: form });
 
     assert.deepEqual(destroyed, [content]);
-    assert.deepEqual(preserveRemovals, ['hx-preserve']);
     unregister();
 });
 
@@ -84,7 +76,7 @@ test('keeps the Alpine tree alive when content is morphed in place', () => {
         id: 'content',
         isConnected: true,
         matches(selector) { return selector === '[data-content]'; },
-        querySelectorAll(selector) { return selector === '[hx-preserve]' ? [] : [textInput]; },
+        querySelectorAll() { return [textInput]; },
     };
     const documentRef = {
         body: {
@@ -314,8 +306,39 @@ test('templates that rendered nothing, or that the server changed, get no copies
     );
     carryTemplateRenders(oldNode, changed);
     assert.deepEqual(tags(changed), ['TEMPLATE', 'TEMPLATE']);
+});
 
-    const fewer = fakeElement('UL').append(fakeTemplate({ 'x-for': 'item in items' }, fakeElement('LI')));
-    carryTemplateRenders(oldNode, fewer);
-    assert.deepEqual(tags(fewer), ['TEMPLATE']);
+// A disabled select is rendered without its placeholder's template. The
+// value's template was then the first of one instead of the second of two, so
+// the label it had rendered was removed.
+test('a template the server adds or leaves out does not cost the others what they rendered', () => {
+    const value = () => fakeTemplate({ 'x-if': 'values.length > 0' }, fakeElement('SPAN'));
+    const placeholder = () => fakeTemplate({ 'x-if': 'values.length === 0' }, fakeElement('EM'));
+    const showing = (...templates) => {
+        const label = fakeElement('SPAN');
+        const node = fakeElement('DIV').append(...templates, label);
+        templates[templates.length - 1]._x_lastRenderedEl = label;
+        return node;
+    };
+
+    const disabled = fakeElement('DIV').append(value());
+    carryTemplateRenders(showing(placeholder(), value()), disabled);
+    assert.deepEqual(tags(disabled), ['TEMPLATE', 'SPAN']);
+
+    const enabled = fakeElement('DIV').append(placeholder(), value());
+    carryTemplateRenders(showing(value()), enabled);
+    assert.deepEqual(tags(enabled), ['TEMPLATE', 'TEMPLATE', 'SPAN']);
+});
+
+// htmx would turn the one into the other, while Alpine goes on rendering the
+// expression the kept template came with.
+test('templates with another x-if or x-for are never morphed into each other', () => {
+    const api = { isSoftMatch: (oldNode, newNode) => oldNode.tagName === newNode.tagName };
+    registerAlpineMorphMatching({ registerExtension: (_name, extension) => extension.init(api) });
+    const template = attributes => Object.assign(fakeTemplate(attributes, fakeElement('SPAN')), { hasAttribute: name => name in attributes });
+
+    assert.equal(api.isSoftMatch(template({ 'x-if': 'open' }), template({ 'x-if': 'open' })), true);
+    assert.equal(api.isSoftMatch(template({ 'x-if': 'open' }), template({ 'x-if': '!open' })), false);
+    assert.equal(api.isSoftMatch(template({ 'x-if': 'open' }), template({ 'x-for': 'item in items' })), false);
+    assert.equal(api.isSoftMatch(template({ 'x-for': 'a in b', ':key': 'a' }), template({ 'x-for': 'a in b', ':key': 'a.id' })), false);
 });

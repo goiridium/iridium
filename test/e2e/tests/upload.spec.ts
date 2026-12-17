@@ -95,7 +95,7 @@ async function openCityWithStoredLogo(page: Page, label: string) {
   return { fileUid, storedPath, storageDir };
 }
 
-async function saveCityForm(page: Page) {
+async function saveForm(page: Page) {
   const saved = page.waitForResponse(r => r.url().includes('/form/action') && r.request().method() === 'POST');
   await page.locator('button[type="submit"]').first().click();
   expect((await saved).status()).toBe(200);
@@ -289,6 +289,25 @@ test.describe('File upload - client-side validation', () => {
     expect(errorCount + (itemCount === 0 ? 1 : 0)).toBeGreaterThanOrEqual(1);
   });
 
+  // The message said 5.2 MB, in thousands of bytes.
+  test('a file over the size limit is told the limit in the same terms as on the server', async ({ page }) => {
+    await gotoCreateForm(page);
+    const logo = logoUpload(page);
+    await logo.locator('.filepond--browser').setInputFiles(makeTempFile('over.png', 'x'.repeat(5 * 1024 * 1024 + 1)));
+    await expect(logo.locator('.filepond--file-status-sub')).toHaveText('Maximum file size is 5 MB');
+  });
+
+  // The messages were "Expects  or .csv" and "Expects  or
+  // application/x-iridium-allowed-extension".
+  test('a file of the wrong type is told which types the field takes', async ({ page }) => {
+    await gotoCreateForm(page);
+    const file = makeTempFile('wrong.txt', 'text');
+    await csvUpload(page).locator('.filepond--browser').setInputFiles(file);
+    await expect(csvUpload(page).locator('.filepond--file-status-sub')).toHaveText('Expects .csv');
+    await logoUpload(page).locator('.filepond--browser').setInputFiles(file);
+    await expect(logoUpload(page).locator('.filepond--file-status-sub')).toHaveText('Expects image/jpeg, image/png or image/gif');
+  });
+
   test('CSV-only uploader exposes its extension to Chrome and FilePond', async ({ page }) => {
     await gotoCreateForm(page);
 
@@ -335,8 +354,8 @@ test.describe('File upload - field configuration', () => {
 
     const container = page.locator('[x-data="global_file_upload"]').first();
     const maxSize = await container.getAttribute('data-max-file-size');
-    // City Logo field: MaxSizeBytes(5*1024*1024) → "5.00MB"
-    expect(maxSize).toBe('5.00MB');
+    // City Logo field: MaxSizeBytes(5*1024*1024)
+    expect(maxSize).toBe('5242880B');
   });
 
   test('upload container has correct accepted types', async ({ page }) => {
@@ -386,7 +405,7 @@ test.describe('File upload - field configuration', () => {
 });
 
 // -----------------------------------------------------------------------
-// Backend desync after server-side deletion (hx-preserve bug)
+// Backend desync after server-side deletion
 // -----------------------------------------------------------------------
 //
 // Regression test: FilePond must reflect files the backend still has on disk
@@ -473,7 +492,7 @@ test.describe('File upload - stored files', () => {
     // The server refuses this one: its content is not an image.
     await logoUpload(page).locator('.filepond--browser').setInputFiles(makeTempFile(`not-an-image-${crypto.randomUUID()}.png`, 'plain text'));
     await expect(logoUpload(page).locator('.filepond--item[data-filepond-item-state="processing-error"]')).toHaveCount(1, { timeout: 10_000 });
-    await saveCityForm(page);
+    await saveForm(page);
     expect(await reopenedLogoIds(page)).toEqual([fileUid]);
     expect(fs.existsSync(storedPath)).toBe(true);
   });
@@ -487,7 +506,7 @@ test.describe('File upload - stored files', () => {
     await expect(logoUpload(page).locator('.filepond--item')).toHaveCount(0);
     await logoUpload(page).locator('.filepond--browser').setInputFiles(makeTempFile(`not-an-image-${crypto.randomUUID()}.png`, 'plain text'));
     await expect(logoUpload(page).locator('.filepond--item[data-filepond-item-state="processing-error"]')).toHaveCount(1, { timeout: 10_000 });
-    await saveCityForm(page);
+    await saveForm(page);
 
     expect(await reopenedLogoIds(page)).toEqual([]);
     await expect.poll(() => fs.existsSync(storedPath)).toBe(false);
@@ -506,7 +525,7 @@ test.describe('File upload - stored files', () => {
     await refused.locator('.filepond--action-remove-item').click();
     await expect(refused).toHaveCount(0);
     await expect(logoUpload(page).locator('.filepond--item')).toHaveCount(1);
-    await saveCityForm(page);
+    await saveForm(page);
     expect(await reopenedLogoIds(page)).toEqual([fileUid]);
     expect(fs.existsSync(storedPath)).toBe(true);
   });
@@ -567,7 +586,7 @@ test.describe('File upload - stored files', () => {
     await logoUpload(page).locator('.filepond--browser').setInputFiles(makeTempPng(`replacement-${crypto.randomUUID()}.png`));
     await expect(logoUpload(page).locator('.filepond--item[data-filepond-item-state="processing-complete"]')).toHaveCount(1, { timeout: 10_000 });
     await expect(logoUpload(page).locator('.filepond--item')).toHaveCount(1);
-    await saveCityForm(page);
+    await saveForm(page);
 
     const ids = await reopenedLogoIds(page);
     expect(ids).toHaveLength(1);
@@ -575,6 +594,70 @@ test.describe('File upload - stored files', () => {
     expect(fs.readdirSync(storageDir).some(name => name.startsWith(ids[0]))).toBe(true);
     await expect.poll(() => fs.existsSync(storedPath)).toBe(false);
   });
+
+  // FilePond forgets a file that is replaced while it uploads, without
+  // stopping its request, and the save waited for that upload without end.
+  test('a second logo picked while the first uploads takes its place', async ({ page }) => {
+    const { storageDir } = await openCityWithStoredLogo(page, 'picked-twice');
+    const uploads = await holdUploads(page);
+    for (const [picked, name] of [[1, 'first-pick.png'], [2, 'second-pick.png']] as const) {
+      await logoUpload(page).locator('.filepond--browser').setInputFiles(makeTempPng(name));
+      await expect.poll(() => uploads.sent(), { timeout: 10_000 }).toBe(picked);
+    }
+    const saved = waitForSave(page);
+    await page.locator('button[type="submit"]').first().click();
+    uploads.release();
+
+    expect((await saved).status()).toBe(200);
+    const [id] = await reopenedLogoIds(page);
+    expect(fs.readdirSync(storageDir).filter(name => name.startsWith(id))).toEqual([`${id}_second-pick.png`]);
+  });
+
+  // The answer to another field's live request still had the stored logo.
+  // Shown again, it took the place of the new one, which was lost.
+  test('a live update leaves a new logo that is still uploading', async ({ page }) => {
+    const { storageDir } = await openCityWithStoredLogo(page, 'live-update');
+    const uploads = await holdUploads(page);
+    await logoUpload(page).locator('.filepond--browser').setInputFiles(makeTempPng('new-logo.png'));
+    await expect.poll(() => uploads.sent(), { timeout: 10_000 }).toBe(1);
+
+    const revision = () => page.locator('form[data-iridium-state-revision]').first().getAttribute('data-iridium-state-revision');
+    const before = await revision();
+    await page.locator('input[name="Population"]').fill('4321');
+    await expect.poll(revision).not.toBe(before);
+    await page.waitForTimeout(300);
+    uploads.release();
+    await expect(logoUpload(page).locator('.filepond--item[data-filepond-item-state="processing-complete"]')).toHaveCount(1, { timeout: 10_000 });
+    await saveForm(page);
+
+    const [id] = await reopenedLogoIds(page);
+    expect(fs.readdirSync(storageDir).filter(name => name.startsWith(id))).toEqual([`${id}_new-logo.png`]);
+  });
+
+  // Undoing an upload deletes it, but the form had its id from a live request
+  // and kept it: the save was refused. The stored logo stayed away too, though
+  // it comes back in a form without live fields.
+  for (const stored of [true, false]) {
+    test(`undoing a new logo the form has ${stored ? 'brings the stored one back' : 'leaves the field empty'}`, async ({ page }) => {
+      const { fileUid, storedPath } = await openCityWithStoredLogo(page, 'stored-logo');
+      const city = stored ? 1 : 2;
+      await page.goto(`/test/city/${city}/edit`);
+      await expect(logoUpload(page).locator('.filepond--item')).toHaveCount(stored ? 1 : 0, { timeout: 10_000 });
+      await logoUpload(page).locator('.filepond--browser').setInputFiles(makeTempPng('wrong-logo.png'));
+      await expect(logoUpload(page).locator('.filepond--item[data-filepond-item-state="processing-complete"]')).toHaveCount(1, { timeout: 10_000 });
+      const held = async () => JSON.parse(await logoUpload(page).getAttribute('data-current-files') || '[]').filter(Boolean);
+      await page.locator('input[name="Population"]').fill('4321');
+      await expect.poll(async () => (await held()).filter((id: string) => id !== fileUid)).toHaveLength(1);
+
+      await logoUpload(page).locator('.filepond--action-revert-item-processing').click();
+      await expect(logoUpload(page).locator('.filepond--file-info-main')).toHaveText(stored ? ['stored-logo.png'] : []);
+      await saveForm(page);
+      await page.goto(`/test/city/${city}/edit`);
+      await expect(logoUpload(page).locator('.filepond--root')).toBeVisible();
+      expect(await held()).toEqual(stored ? [fileUid] : []);
+      expect(fs.existsSync(storedPath)).toBe(true);
+    });
+  }
 
   // A stored file deleted on disk while the form showed it could not be
   // removed: the removal answered 400 and the save kept the reference.
@@ -584,7 +667,7 @@ test.describe('File upload - stored files', () => {
 
     await logoUpload(page).locator('.filepond--action-remove-item').click();
     await expect(logoUpload(page).locator('.filepond--item')).toHaveCount(0);
-    await saveCityForm(page);
+    await saveForm(page);
     expect(await reopenedLogoIds(page)).not.toContain(fileUid);
   });
 });
@@ -670,5 +753,165 @@ test.describe('File upload - backend desync after server-side deletion', () => {
     await page.goto('/test/city/1/edit');
     await expect(page.locator('input[name="Name"]')).toHaveValue('Renamed after deletion');
     expect(await logoUpload(page).getAttribute('data-current-files')).toContain(fileUid);
+  });
+});
+
+// -----------------------------------------------------------------------
+// Forms that have the same upload field
+// -----------------------------------------------------------------------
+//
+// htmx found the preserved box by its id, which comes from the field's name,
+// and moved it into whatever had that field next: a modal took the page's
+// boxes, with their files, and the next page was left a bare file input.
+test.describe('File upload - the same field in two forms', () => {
+  test('a modal leaves the page its upload boxes', async ({ page }) => {
+    const { fileUid } = await openCityWithStoredLogo(page, 'behind-modal');
+    await page.goto('/test/city/1/upload-modal');
+    const onPage = page.locator('[data-content] [x-data="global_file_upload"][data-name="Logo"]');
+    const inModal = page.locator('#modal-content [x-data="global_file_upload"][data-name="Logo"]');
+    await expect(onPage.locator('.filepond--item')).toHaveCount(1, { timeout: 10_000 });
+
+    await page.getByRole('button', { name: 'Add city' }).click();
+    await expect(inModal.locator('.filepond--root')).toBeVisible();
+    await expect(inModal.locator('.filepond--item')).toHaveCount(0);
+    await expect(onPage.locator('.filepond--item')).toHaveCount(1);
+
+    await page.keyboard.press('Escape');
+    await expect(inModal).toHaveCount(0);
+    await expect(onPage.locator('input[type="hidden"][name="Logo"]')).toHaveValue(fileUid);
+    await expect(onPage.locator('.filepond--browser')).toBeAttached();
+  });
+
+  test('the next page builds its own upload box', async ({ page }) => {
+    await gotoCreateForm(page);
+    for (const next of ['/test/city/quiet', '/test/city/create']) {
+      await page.locator(`[data-sidebar] a[href="${next}"]`).first().click();
+      await expect(page).toHaveURL(next);
+      await expect(logoUpload(page).locator('.filepond--browser')).toBeAttached();
+      await expect(csvUpload(page).locator('.filepond--browser')).toBeAttached();
+    }
+    // The new box uploads.
+    await logoUpload(page).locator('.filepond--browser').setInputFiles(makeTempPng('after-navigation.png'));
+    await expect(logoUpload(page).locator('.filepond--item')).toHaveAttribute('data-filepond-item-state', 'processing-complete', { timeout: 10_000 });
+  });
+});
+
+// -----------------------------------------------------------------------
+// The field's label
+// -----------------------------------------------------------------------
+
+// The label points at FilePond's input, which the server doesn't know: every
+// live update took that away.
+test('the label still opens the file picker after a live update', async ({ page }) => {
+  await page.goto('/test/album/1/tracks');
+  const sheets = page.locator('[x-data="global_file_upload"][data-name$=".Sheet"]');
+  await expect(sheets.locator('.filepond--browser')).toHaveCount(3, { timeout: 10_000 });
+  await page.getByRole('button', { name: 'Add item' }).click();
+  await expect(sheets.locator('.filepond--browser')).toHaveCount(4);
+
+  const picker = page.waitForEvent('filechooser');
+  await page.locator('[id="Tracks_1_Sheet-label"]').click();
+  expect(await (await picker).element().evaluate(input => input.closest<HTMLElement>('[data-name]')!.dataset.name)).toBe('Tracks[1].Sheet');
+});
+
+// -----------------------------------------------------------------------
+// A field that holds several files
+// -----------------------------------------------------------------------
+
+test.describe('File upload - several files in one field', () => {
+  const photos = (page: Page) => page.locator('[x-data="global_file_upload"][data-name="Photos"]');
+  const storedAlbum = async (page: Page) => (await page.request.get('/e2e/album')).json();
+
+  /** The names of the photos shown, from top to bottom. */
+  const shownPhotos = (page: Page) => photos(page).locator('.filepond--item').evaluateAll(items => items
+    .map(item => ({ name: item.querySelector('.filepond--file-info-main')?.textContent, top: item.getBoundingClientRect().top }))
+    .sort((a, b) => a.top - b.top)
+    .map(({ name }) => name));
+
+  // FilePond lists none of the files then, and nothing said why.
+  test('more files than the field takes are refused with a message', async ({ page }) => {
+    await page.goto('/test/album/1/edit');
+    const items = photos(page).locator('.filepond--item');
+    await expect(items).toHaveCount(3, { timeout: 10_000 });
+
+    const extra = ['one', 'two', 'three'].map(name => makeTempPng(`${name}.png`));
+    await photos(page).locator('.filepond--browser').setInputFiles(extra);
+    await expect(page.locator('.ir-toast-message')).toHaveText('Too many files');
+    await expect(page.locator('.ir-toast-description')).toHaveText('Maximum number of files: 5');
+    await expect(items).toHaveCount(3);
+
+    await photos(page).locator('.filepond--browser').setInputFiles(extra.slice(1));
+    await expect(items).toHaveCount(5);
+  });
+
+  // The form remembered the first file only, took the others for a change to
+  // a field nobody may change, and refused every request.
+  test('a read-only field with several files does not block the form', async ({ page }) => {
+    const { Photos: before } = await storedAlbum(page);
+    await page.goto('/test/album/1/locked');
+    await expect(photos(page).locator('.filepond--item')).toHaveCount(3, { timeout: 10_000 });
+
+    const live = page.waitForResponse(r => r.url().includes('/form/live') && r.request().method() === 'POST');
+    await page.getByLabel('Title').fill('Renamed');
+    expect((await live).status()).toBe(200);
+    await saveForm(page);
+    expect(await storedAlbum(page)).toMatchObject({ Title: 'Renamed', Photos: before });
+  });
+
+  // The server described stored files only. A box built anew left the new
+  // ones out, and the next save dropped them.
+  test('a new file is still there when its field was hidden', async ({ page }) => {
+    const stored = ['cover.txt', 'back.txt', 'side.txt'];
+    await page.goto('/test/album/1/optional');
+    await expect.poll(() => shownPhotos(page), { timeout: 10_000 }).toEqual(stored);
+    await photos(page).locator('.filepond--browser').setInputFiles(makeTempFile('new.txt', 'new'));
+    await expect(photos(page).locator('.filepond--item[data-filepond-item-state="processing-complete"]')).toHaveCount(1, { timeout: 10_000 });
+
+    await page.getByLabel('Title').fill('No photos');
+    await expect(photos(page)).toHaveCount(0);
+    await page.getByLabel('Title').fill('Photos after all');
+    await expect.poll(() => shownPhotos(page), { timeout: 10_000 }).toEqual(['new.txt', ...stored]);
+    await saveForm(page);
+    expect((await storedAlbum(page)).Photos).toHaveLength(4);
+    await page.reload();
+    await expect.poll(() => shownPhotos(page), { timeout: 10_000 }).toEqual(['new.txt', ...stored]);
+  });
+
+  // FilePond kept the limits the page had loaded with: it refused files the
+  // server had come to take. Unlocking the field lost the picker's filter.
+  test('the box takes what the field takes after a live update', async ({ page }) => {
+    await page.goto('/test/album/1/picky');
+    await expect(photos(page).locator('.filepond--item')).toHaveCount(3, { timeout: 10_000 });
+    const picker = photos(page).locator('.filepond--browser');
+    const told = photos(page).locator('.filepond--file-status-sub');
+    const note = makeTempFile('note.txt', 'a note');
+    await expect(picker).toHaveAttribute('accept', '.png');
+
+    await page.getByLabel('Title').fill('Notes');
+    await expect(picker).toHaveAttribute('accept', '.txt');
+    await picker.setInputFiles(note);
+    await expect(photos(page).locator('.filepond--item[data-filepond-item-state="processing-complete"]')).toHaveCount(1, { timeout: 10_000 });
+
+    await page.getByLabel('Title').fill('Locked');
+    await expect(picker).toHaveCount(0);
+    await page.getByLabel('Title').fill('Pictures');
+    await expect(picker).toHaveAttribute('accept', '.png');
+    await picker.setInputFiles(note);
+    await expect(told.filter({ hasText: 'Expects .png' })).toBeVisible();
+  });
+
+  // The box listed the stored files by their random ids, not in the record's
+  // order, and the next save stored them that way.
+  test('stored files keep their order when the form is saved', async ({ page }) => {
+    const { Photos: before } = await storedAlbum(page);
+    const order = ['cover.txt', 'back.txt', 'side.txt'];
+    await page.goto('/test/album/1/edit');
+    await expect.poll(() => shownPhotos(page), { timeout: 10_000 }).toEqual(order);
+
+    await page.getByLabel('Title').fill('Remastered');
+    await saveForm(page);
+    expect(await storedAlbum(page)).toMatchObject({ Title: 'Remastered', Photos: before });
+    await page.reload();
+    await expect.poll(() => shownPhotos(page), { timeout: 10_000 }).toEqual(order);
   });
 });

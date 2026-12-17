@@ -4,7 +4,6 @@ import "github.com/goiridium/iridium/core/field/fields"
 import "encoding/json"
 import "strings"
 import "fmt"
-import "github.com/goiridium/iridium/view/core/field/components/util"
 import blockfields "github.com/goiridium/iridium/view/blocks/fields"
 import "github.com/goiridium/iridium/core/security/csp"
 
@@ -35,6 +34,11 @@ templ fileUploadInner(fp *FileUpload) {
    jsonBytes, _ := json.Marshal(fp.InitialFiles)
    jsonString := string(jsonBytes)
    if jsonString == "" { jsonString = "[]" }
+   pendingFiles := ""
+   if len(fp.PendingFiles) > 0 {
+       pendingBytes, _ := json.Marshal(fp.PendingFiles)
+       pendingFiles = string(pendingBytes)
+   }
    currentValueBytes, _ := json.Marshal(fp.GetValue())
    currentValueString := string(currentValueBytes)
    if currentValueString == "" || currentValueString == "null" { currentValueString = "[]" }
@@ -72,10 +76,10 @@ templ fileUploadInner(fp *FileUpload) {
    }
    blockedExtsJSON, _ := json.Marshal(fp.BlockedExtensionsArr)
 
-   // Calculate max file size in MB for FilePond
-   maxFileSizeMB := ""
+   // The limit to the byte: in rounded megabytes, a small one is 0.
+   maxFileSize := ""
    if fp.MaxFileSizeBytesInt > 0 {
-       maxFileSizeMB = fmt.Sprintf("%.2fMB", float64(fp.MaxFileSizeBytesInt)/(1024*1024))
+       maxFileSize = fmt.Sprintf("%dB", fp.MaxFileSizeBytesInt)
    }
    name := strings.Replace(fp.DataPathStr, "+", "_", -1)
 
@@ -90,7 +94,7 @@ templ fileUploadInner(fp *FileUpload) {
    }
 }}
     <div
-        id={ util.HashString( fp.DataPathStr + "-upload-container") }
+        id={ fp.GetID() + "-upload-container" }
 		name={ name }
         x-data="global_file_upload"
         data-name={ fp.DataPathStr }
@@ -99,8 +103,8 @@ templ fileUploadInner(fp *FileUpload) {
         if fp.MaxParallelUploadsInt > 0 {
             data-max-parallel-uploads={ fmt.Sprintf("%d", fp.MaxParallelUploadsInt) }
         }
-        if maxFileSizeMB != "" {
-            data-max-file-size={ maxFileSizeMB }
+        if maxFileSize != "" {
+            data-max-file-size={ maxFileSize }
         }
         if fp.MaxFilenameLengthInt > 0 {
             data-max-filename-length={ fmt.Sprintf("%d", fp.MaxFilenameLengthInt) }
@@ -109,6 +113,9 @@ templ fileUploadInner(fp *FileUpload) {
         data-allowed-extensions={ string(allowedExtensionsJSON) }
         data-blocked-extensions={ string(blockedExtsJSON) }
         data-initial-files={ jsonString }
+        if pendingFiles != "" {
+            data-pending-files={ pendingFiles }
+        }
         data-current-files={ currentValueString }
         data-draggable={ fmt.Sprintf("%t", fp.DraggableBool) }
         data-capture={ fmt.Sprintf("%t", fp.CaptureBool) }
@@ -121,7 +128,9 @@ templ fileUploadInner(fp *FileUpload) {
 		{ csp.HTMXNonceAttrs(ctx)... }
 		{ csp.WithHTMXNonce(ctx, fp.AttributesMap)... }
     >
-        <div id={ util.HashString(fp.DataPathStr + "-upload-pond") } hx-preserve="true">
+        // A morph leaves what FilePond built alone. hx-preserve would move it by
+        // id, into a modal or the next page when their form has this field too.
+        <div id={ fp.GetID() + "-upload-pond" } hx-morph-skip="true">
             <input
                 type="file"
                 class="filepond"

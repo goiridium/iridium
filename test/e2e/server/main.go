@@ -75,6 +75,10 @@ func main() {
 	// logs a console error, which the specs that collect console errors see.
 	asset.Favicon(fstest.MapFS{"favicon.svg": &fstest.MapFile{Data: []byte(e2eFavicon)}}, "favicon.svg")
 
+	if err := resources.SeedAlbums(testFilesRoot); err != nil {
+		log.Fatal(err)
+	}
+
 	persistedRecords := make([]*notification.Record, 0)
 	persistedCentre := notification.NewPersistedCentre(slicestore.New(&persistedRecords, nil), func() *notification.Record {
 		return &notification.Record{}
@@ -124,14 +128,18 @@ func main() {
 	// Reads the ir-anon-id session cookie and dispatches an SSE notification to
 	// that anonymous session so Playwright can verify the toast UI.
 	mux.HandleFunc("POST /e2e/notify", handleTestNotify)
-	// Test-only helper: POST /e2e/reset restores the seeded cities and clears
-	// persisted notifications. The Playwright fixture calls it before every
-	// test so no spec depends on what an earlier one changed. ?logo=<file id>
+	// Test-only helper: POST /e2e/reset restores the seeded cities and album
+	// and clears persisted notifications. The Playwright fixture calls it before
+	// every test so no spec depends on what an earlier one changed. ?logo=<file id>
 	// also points city 1's Logo at a stored file the test has written, and
 	// ?founded= and ?inspected= (RFC 3339 times) set city 1's Founded and
 	// Inspected.
 	mux.HandleFunc("POST /e2e/reset", func(w http.ResponseWriter, r *http.Request) {
 		if err := resources.SeedCities(db); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if err := resources.SeedAlbums(testFilesRoot); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
@@ -182,6 +190,11 @@ func main() {
 			"founded":   city.Founded.UTC().Format(time.RFC3339Nano),
 			"inspected": city.Inspected.UTC().Format(time.RFC3339Nano),
 		})
+	})
+	// Test-only helper: GET /e2e/album answers the album as stored.
+	mux.HandleFunc("GET /e2e/album", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(resources.StoredAlbum())
 	})
 	// Test-only helper: POST /e2e/notification-position?position=bottom sets
 	// the app's default toast position until the next /e2e/reset, as an
@@ -390,7 +403,7 @@ func newTestPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 		// The specs drive the traditional layout's top bar (collapser, theme and
 		// position switchers, bell); the modern style is covered by test/js.
 		SidebarStyle(panel.SidebarTraditional).
-		PanelItems(resources.NewCityResource(db), resources.NewVenueResource(), resources.NewRegionPage(), resources.NewEntryResource(db)).
+		PanelItems(resources.NewCityResource(db), resources.NewVenueResource(), resources.NewAlbumResource(), resources.NewRegionPage(), resources.NewEntryResource(db)).
 		StandalonePages(resources.NewStandaloneContactPage()).
 		Middleware(
 			middleware.SecurityHeadersCSP,

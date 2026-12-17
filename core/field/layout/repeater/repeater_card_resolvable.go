@@ -49,6 +49,26 @@ func NewRepeaterCard[T any](name string) *RepeaterCardResolvable[T] {
 	}
 }
 
+// newRow builds the card of the row at index of the repeater (or key-value
+// field) at parent. The repeater decides what may be done with its rows: its
+// callbacks read other fields from the repeater's place in the form, not from
+// inside a row. So the card allows everything, and RepeaterConcrete.SetFields
+// narrows that to the repeater's answers.
+//
+// The card is planted under the repeater before its schema is attached: the
+// fields then derive their paths from a card that knows its place.
+func newRow[T any](parent *field.FieldNode, repeaterName string, index int, itemID string) *RepeaterCardResolvable[T] {
+	card := NewRepeaterCard[T](fmt.Sprintf("[%d]", index))
+	card.SetCardPosition(repeaterName, index)
+	card.SetCardItemID(itemID)
+	tools.SetFieldValue(&card.ReorderableBool, true)
+	tools.SetFieldValue(&card.DeletableBool, true)
+	tools.SetFieldValue(&card.DuplicableBool, true)
+	tools.SetFieldValue(&card.CollapsibleBool, true)
+	card.FieldNode().SetParent(parent)
+	return card
+}
+
 func (rcr *RepeaterCardResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	return &RepeaterCardResolvable[T]{
 		BaseFormFieldLayoutResolvable: rcr.BaseFormFieldLayoutResolvable.Copy(),

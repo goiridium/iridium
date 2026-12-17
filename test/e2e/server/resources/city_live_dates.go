@@ -1,0 +1,155 @@
+package resources
+
+import (
+	"time"
+
+	"github.com/goiridium/iridium/core/collections"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	"github.com/goiridium/iridium/core/field/fields"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/page/pages"
+)
+
+// newLiveDatesPage is a form of date pickers beside live fields, for the
+// specs about what a live update does to a picker. It is left out of the
+// sidebar.
+func newLiveDatesPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("live-dates", "live-dates", getLiveDatesForm(driver)).
+		Title("Live dates").
+		Description("Date pickers beside live fields").
+		NavHidden()
+}
+
+func getLiveDatesForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
+	chosen := func(ctx *ctxform.Field[City], season string) (bool, error) {
+		value, err := ctx.GetRawAs[string]("Region")
+		return value == season, err
+	}
+	june := func(day int) time.Time { return time.Date(2026, time.June, day, 0, 0, 0, 0, time.UTC) }
+	// Only summer has a limit.
+	limit := func(day int) func(ctx *ctxform.Field[City]) (*time.Time, error) {
+		return func(ctx *ctxform.Field[City]) (*time.Time, error) {
+			summer, err := chosen(ctx, "summer")
+			if err != nil || !summer {
+				return nil, err
+			}
+			bound := june(day)
+			return &bound, nil
+		}
+	}
+	return form.New[City](driver).
+		Schema(
+			fields.NewRadio[City]("Region").
+				Label("Season").
+				Options([]collections.Pair[string, string]{
+					{Key: "any", Value: "Any"},
+					{Key: "summer", Value: "Summer"},
+					{Key: "closed", Value: "Closed"},
+				}).
+				DefaultValue("any").
+				Live(),
+			fields.NewInput[City]("Name").
+				Live(),
+			// Its limits follow the season, and it is disabled in the last.
+			fields.NewTime[City]("Founded").
+				DefaultValue(june(15)).
+				MinDateFn(limit(10)).
+				MaxDateFn(limit(20)).
+				DisabledFn(func(ctx *ctxform.Field[City]) (bool, error) {
+					return chosen(ctx, "closed")
+				}),
+			// Its value is outside its limits.
+			fields.NewTime[City]("Inspected").
+				DefaultValue(june(25)).
+				MinDate(june(10)).
+				MaxDate(june(20)),
+			fields.NewTime[City]("Opening").
+				Label("The phone's own picker").
+				DefaultValue(june(15)).
+				ShowTime().
+				NativeMobile().
+				DisabledFn(func(ctx *ctxform.Field[City]) (bool, error) {
+					return chosen(ctx, "closed")
+				}),
+			// An inline calendar, which flatpickr keeps beside the input.
+			fields.NewTime[City]("Festival").
+				DefaultValue(june(15)).
+				CustomConfig(map[string]any{"inline": true}),
+			// An altInput, a second input that flatpickr keeps beside the first.
+			fields.NewTime[City]("Anniversary").
+				DefaultValue(june(15)).
+				CustomConfig(map[string]any{"altInput": true, "altFormat": "F j, Y"}),
+		).
+		Action(func(ctx *ctxform.FormSubmit[City]) error {
+			return nil
+		})
+}
+
+// newTypedDatesPage is a form of live date pickers that take typed dates, and
+// newPhoneDatesPage one of pickers that use the phone's own. Both show what
+// the server heard last in "Description".
+func newTypedDatesPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("typed-dates", "typed-dates", getTypedDatesForm(driver)).
+		Title("Typed dates").
+		Description("Date pickers that take typed dates").
+		NavHidden()
+}
+
+func newPhoneDatesPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("phone-dates", "phone-dates", getPhoneDatesForm(driver)).
+		Title("Phone dates").
+		Description("Date pickers that use the phone's own").
+		NavHidden()
+}
+
+func heard(layout string) func(state time.Time, ctx *ctxform.Field[City]) (time.Time, error) {
+	return func(state time.Time, ctx *ctxform.Field[City]) (time.Time, error) {
+		text := "nothing"
+		if !state.IsZero() {
+			text = state.Format(layout)
+		}
+		return state, ctx.Set("Description", text)
+	}
+}
+
+var quarterPastTwo = time.Date(0, time.January, 1, 14, 15, 0, 0, time.UTC)
+
+func getTypedDatesForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
+	return form.New[City](driver).
+		Schema(
+			fields.NewTime[City]("Founded").
+				AllowInput().
+				Live().
+				AfterStateUpdated(heard(time.DateOnly)),
+			fields.NewTime[City]("Closing").
+				HideCalendar().
+				AllowInput().
+				DefaultValue(quarterPastTwo).
+				Live().
+				AfterStateUpdated(heard("15:04")),
+			fields.NewInput[City]("Description"),
+		).
+		Action(func(ctx *ctxform.FormSubmit[City]) error {
+			return nil
+		})
+}
+
+func getPhoneDatesForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
+	return form.New[City](driver).
+		Schema(
+			fields.NewTime[City]("Founded").
+				NativeMobile().
+				Required(),
+			fields.NewTime[City]("Closing").
+				HideCalendar().
+				NativeMobile().
+				DefaultValue(quarterPastTwo).
+				Live().
+				AfterStateUpdated(heard("15:04")),
+			fields.NewInput[City]("Description"),
+		).
+		Action(func(ctx *ctxform.FormSubmit[City]) error {
+			return nil
+		})
+}

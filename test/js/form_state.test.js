@@ -7,6 +7,7 @@ import {
     controlStateKey,
     createFormStateCoordinator,
     hasPendingLocalEdit,
+    lockedValues,
     registerFormStateCoordinator,
     snapshotFormState,
     snapshotsEqual,
@@ -242,6 +243,69 @@ test('accepted server values survive morphing while newer edits remain local', (
     coordinator.finishAccepted(request, { target: form }, false);
 
     assert.equal(name.value, 'local edit');
+    coordinator.destroy();
+});
+
+// The edit was put back into the field and sent with the next request, which
+// the server refused, like every request after it.
+test('an edit to a field the response locked gives way to the response', () => {
+    const inReadOnlyField = { closest: selector => (selector.includes('[data-readonly]') ? {} : null) };
+    const inDisabledFieldset = { matches: selector => selector === ':disabled' };
+    const rendered = ({ name, on, shape, size, day }) => [
+        input('_iridium_state', 'token', { type: 'hidden' }),
+        input('Name', name, { readOnly: true }),
+        input('On', 'true', { type: 'checkbox', checked: on, disabled: true }),
+        input('On', String(on), { type: 'hidden', ...inReadOnlyField }),
+        input('Shape', 'round', { type: 'radio', checked: shape === 'round', ...inDisabledFieldset }),
+        input('Shape', 'square', { type: 'radio', checked: shape === 'square', ...inDisabledFieldset }),
+        {
+            name: 'Size', tagName: 'SELECT', type: 'select-one', disabled: true, dataset: {},
+            options: ['small', 'large'].map(value => ({ value, selected: value === size })),
+        },
+        input('Day', day, { type: 'hidden', ...inReadOnlyField }),
+        input('Free', 'typed', {}),
+    ];
+    const controls = rendered({ name: 'typed', on: true, shape: 'square', size: 'large', day: '2020-03-06' });
+    const form = formWith(...controls);
+    const coordinator = createFormStateCoordinator(form);
+    const request = coordinator.prepareRequest(new FormData(), null, 'live');
+    const response = formWith(...rendered({ name: 'stored', on: false, shape: 'round', size: 'small', day: '2020-03-05' }));
+
+    request.accepted = { snapshot: snapshotFormState(response), locked: lockedValues(response) };
+    request.pendingSnapshot = new Map([
+        ['Name', ['typed']], ['On', ['true']], ['Shape', ['square']], ['Size', ['large']], ['Day', ['2020-03-06']],
+        ['Free', ['typed later']],
+    ]);
+    coordinator.finishAccepted(request, { target: form }, true);
+
+    const [, name, checkbox, hidden, round, square, size, day, free] = controls;
+    assert.equal(name.value, 'stored');
+    assert.equal(checkbox.checked, false);
+    assert.equal(hidden.value, 'false');
+    assert.deepEqual([round.checked, square.checked], [true, false]);
+    assert.deepEqual(size.options.map(option => option.selected), [true, false]);
+    assert.equal(day.value, '2020-03-05');
+    assert.equal(free.value, 'typed later', 'an edit to a field that is still open stays');
+    assert.deepEqual([...coordinator.settledRestoration.pending.keys()], ['Free']);
+    coordinator.destroy();
+});
+
+test('controls the server would refuse are not sent', () => {
+    const form = formWith(
+        input('_iridium_state', 'token', { type: 'hidden' }),
+        // A radio option is disabled by its fieldset.
+        input('Shape', 'round', { type: 'radio', checked: true, matches: selector => selector === ':disabled' }),
+        // The server renders no password, so a typed one differs from it.
+        input('Password', 's3cret', { type: 'password', readOnly: true, dataset: { iridiumUnretained: '' } }),
+        input('Name', 'stored', { readOnly: true }),
+    );
+    const coordinator = createFormStateCoordinator(form);
+    const body = new FormData();
+    coordinator.prepareRequest(body, null, 'live');
+
+    assert.equal(body.get('Shape'), null);
+    assert.equal(body.get('Password'), null);
+    assert.equal(body.get('Name'), 'stored');
     coordinator.destroy();
 });
 

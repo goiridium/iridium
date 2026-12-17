@@ -84,14 +84,13 @@ export const select = () => ({
         }
         if (keysChanged) this.keys = nextKeys;
 
-        this.id = config.id || '';
+        this.applyServerName(config);
         this.values = nextValues;
         this.optionKeys = Array.isArray(config.optionKeys) ? config.optionKeys : [];
         this.optionValues = Array.isArray(config.optionValues) ? config.optionValues : [];
         this.disabledKeys = Array.isArray(config.disabledKeys) ? config.disabledKeys : [];
         this.multiple = config.multiple || false;
         this.readOnly = config.readOnly || false;
-        this.name = config.name || '';
         this.searchable = config.searchable || false;
         this.searchingRemote = config.searchingRemote || false;
         this.nullableSingle = config.nullableSingle !== undefined ? config.nullableSingle : true;
@@ -102,8 +101,17 @@ export const select = () => ({
             this.remoteSearchDebounceMs = config.remoteSearchDebounceMs;
         }
         this.syncHiddenInputs();
+        if (this.disabled || this.readOnly) this.closeDropdown();
 
         return true;
+    },
+
+    // applyServerName takes the id and name alone. They change when the
+    // select's repeater row moves, also while the select holds a choice the
+    // server doesn't have yet.
+    applyServerName({ id, name } = {}) {
+        this.id = id || '';
+        this.name = name || '';
     },
 
     // syncHiddenInputs projects keys into the repeated hidden inputs that sit

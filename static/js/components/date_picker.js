@@ -23,11 +23,6 @@ export function loadFlatpickr(load = () => import('flatpickr').then(module => mo
     return flatpickrLoading;
 }
 
-export function shouldTriggerDatePickerFinalization(isRange, selectionChanged, selectedDates) {
-    if (!selectionChanged) return false;
-    return !isRange || (Array.isArray(selectedDates) && selectedDates.length === 2);
-}
-
 export function resolveDatePickerReadyDates(selectedDates, fallbackDates, visibleTimeDate = null) {
     if (Array.isArray(selectedDates) && selectedDates.length > 0) return selectedDates;
     if (fallbackDates !== null && fallbackDates !== undefined) {
@@ -49,19 +44,24 @@ export const date_picker = () => ({
     inputElement: null,
     popoverId: '',
     _popoverCloseAllHandler: null,
+    _labelHandler: null,
     _pointerDistanceCloser: null,
     _config: {},
     _defaultDate: null,
     _given: [],
     _destroyed: false,
-    _selectionChanged: false,
+    // The dates the server knows: those it gave and those it was told of.
+    _known: '',
+    _cleared: false,
     _externalClearHandler: null,
 
     // applyServerState reconciles this component with the server-rendered
     // picker config after a morph. It updates the selected dates and hidden
     // inputs in place without firing a change event or re-triggering the live
-    // request (so server-driven clears don't bounce back).
-    applyServerState(rawConfig, rawDefault, rawReadOnly) {
+    // request (so server-driven clears don't bounce back). A picker the user
+    // changed since the request was sent is `edited`: it takes the new
+    // settings and keeps its dates.
+    applyServerState(rawConfig, rawDefault, rawReadOnly, { edited = false } = {}) {
         let config;
         try {
             config = typeof rawConfig === 'string' ? JSON.parse(rawConfig) : rawConfig;
@@ -70,30 +70,96 @@ export const date_picker = () => ({
         }
         if (!config || typeof config !== 'object') return false;
 
+        const reconfigured = JSON.stringify(config) !== JSON.stringify(this._config);
         this._config = config;
-        try {
-            this._defaultDate = typeof rawDefault === 'string'
-                ? JSON.parse(rawDefault)
-                : rawDefault;
-        } catch {
-            this._defaultDate = rawDefault;
-        }
-
-        this.isMultiple = config.mode === 'multiple';
-        this.isRange = config.mode === 'range';
-        this.isMultipleOrRange = this.isMultiple || this.isRange;
+        this.readMode();
         this.readOnly = rawReadOnly !== undefined;
 
-        this.rememberGiven();
-        const dates = this.serverDates();
-
-        if (this.fp?.setDate) {
-            this.fp.setDate(dates, false);
+        if (!edited) {
+            try {
+                this._defaultDate = typeof rawDefault === 'string'
+                    ? JSON.parse(rawDefault)
+                    : rawDefault;
+            } catch {
+                this._defaultDate = rawDefault;
+            }
+            this.rememberGiven();
         }
-        this.updateHiddenInputs(dates);
+        this.closeIfDisabled();
+        const dates = edited ? [...(this.fp?.selectedDates || [])] : this.serverDates();
+
+        // flatpickr reads its settings once.
+        if (this.fp && (reconfigured || this.lostParts())) this.rebuild(dates);
+        else if (!edited && this.fp && !this.shows(dates)) this.select(dates);
+        this.markInput();
+        if (!edited) {
+            this.updateHiddenInputs(dates);
+            this._known = this.datesText(dates);
+        }
+        this.syncOwnInput();
         this.syncReadOnlyLock();
 
         return true;
+    },
+
+    readMode() {
+        this.isMultiple = this._config.mode === 'multiple';
+        this.isRange = this._config.mode === 'range';
+        this.isMultipleOrRange = this.isMultiple || this.isRange;
+    },
+
+    // A calendar left open on a picker the response disabled would still take
+    // a choice, which the form doesn't send.
+    closeIfDisabled() {
+        if (this.inputElement?.disabled) this.closePicker();
+    },
+
+    // lostParts reports whether a morph removed something flatpickr keeps
+    // beside the input: its altInput, or a calendar that is inline or static.
+    lostParts() {
+        const { mobileInput, altInput, calendarContainer } = this.fp;
+        return [mobileInput, altInput, calendarContainer].some(part => part?.isConnected === false);
+    },
+
+    // A morph takes off what flatpickr put on the input, and without its
+    // readonly anything could be typed into the box.
+    markInput() {
+        if (!this.fp || this._config.allowInput) return;
+        this.inputElement?.classList?.add('flatpickr-input');
+        this.inputElement?.setAttribute?.('readonly', 'readonly');
+    },
+
+    // rebuild sets flatpickr up again with the current settings, showing
+    // dates. A calendar the user has open stays open at its month.
+    rebuild(dates) {
+        const { isOpen, currentYear, currentMonth, config } = this.fp;
+        this.build(window.flatpickr, config.locale, dates);
+        if (!isOpen && !this._config.inline) return;
+        this.fp.jumpToDate(new Date(currentYear, currentMonth, 1));
+        this.fp.open();
+    },
+
+    // shows reports whether the picker has these dates already. Setting them
+    // again would take an open calendar back to its month and clear a date
+    // that is being typed.
+    shows(dates) {
+        return this.datesText(this.fp.selectedDates || []) === this.datesText(dates);
+    },
+
+    // datesText is what the picker shows of some dates, to compare them by.
+    datesText(dates) {
+        return dates.map(date => this.shownPart(this.dateText(date))).join();
+    },
+
+    // select shows the server's dates. flatpickr refuses one outside the
+    // limits, as it should when it is typed, but a stored one is still the
+    // field's value and an empty box would hide it.
+    select(dates) {
+        const settings = this.fp.config || {};
+        const { allowInvalidPreload } = settings;
+        settings.allowInvalidPreload = true;
+        this.fp.setDate?.(dates, false);
+        settings.allowInvalidPreload = allowInvalidPreload;
     },
 
     async init() {
@@ -117,81 +183,102 @@ export const date_picker = () => ({
     },
 
     async setup() {
-        const config = this._config;
-        const defaultDate = this._defaultDate;
-
-        this.isMultiple = config.mode === 'multiple';
-        this.isRange = config.mode === 'range';
-        this.isMultipleOrRange = this.isMultiple || this.isRange;
-
+        this.readMode();
         this.rememberGiven();
-        this.handleInitialValue(defaultDate);
+        this.handleInitialValue(this._defaultDate);
 
         const inputEl = this.$refs.input;
         if (!inputEl) return;
         this.inputElement = inputEl;
 
-        if (this.fp) this.fp.destroy();
-
-        const [locale, flatpickr] = await Promise.all([config.locale || loadDatePickerLocale(), loadFlatpickr()]);
+        const [locale, flatpickr] = await Promise.all([this._config.locale || loadDatePickerLocale(), loadFlatpickr()]);
         if (this._destroyed) return;
 
-        this.fp = flatpickr(inputEl, {
-            ...config,
-            locale,
-            defaultDate: this.transformDefaultDate(defaultDate),
+        // A live update can have changed the settings while flatpickr loaded.
+        const defaultDate = this._defaultDate;
+        this.build(flatpickr, locale, this.transformDefaultDate(defaultDate), (selectedDates) => {
+            const defaultDates = this.transformDefaultDate(defaultDate);
+            const hasServerDefault = Array.isArray(defaultDate)
+                ? defaultDate.some(value => String(value ?? '').trim() !== '')
+                : String(defaultDate ?? '').trim() !== '';
+            const visibleTimeDate = hasServerDefault && this.isTimeOnlyPicker()
+                ? this.dateFromTimeControls()
+                : null;
+            const dates = resolveDatePickerReadyDates(selectedDates, defaultDates, visibleTimeDate);
+            this.updateHiddenInputs(dates);
+            this._known = this.datesText(dates);
+        });
+
+        this.watchTableFilterClear(inputEl);
+    },
+
+    build(flatpickr, locale, dates, onReady = () => {}) {
+        this.fp?.destroy();
+        this.fp = null;
+        this.fp = flatpickr(this.inputElement, {
+            ...this._config,
+            locale: this._config.locale || locale,
+            defaultDate: dates,
             closeOnSelect: !this.isMultipleOrRange,
             clickOpens: false,
-            // Flatpickr closes a single-date picker before it fires onChange,
-            // so onValueUpdate is the only hook that runs ahead of onClose.
+            // Flatpickr reports a step of its clock to onChange a moment
+            // later, which can be after it closed.
             onValueUpdate: () => {
-                this._selectionChanged = true;
+                this._cleared = false;
             },
             onChange: (selectedDates) => {
                 if (this.readOnly) {
                     this.restoreServerSelection(selectedDates);
                     return;
                 }
-                this._selectionChanged = true;
+                this._cleared = selectedDates.length === 0;
                 this.forgetChanged(selectedDates);
                 this.updateHiddenInputs(selectedDates);
+                if (!this.isChoosing(selectedDates)) this.finalize(selectedDates);
             },
-            onReady: (selectedDates) => {
-                this._selectionChanged = false;
-                const defaultDates = this.transformDefaultDate(defaultDate);
-                const hasServerDefault = Array.isArray(defaultDate)
-                    ? defaultDate.some(value => String(value ?? '').trim() !== '')
-                    : String(defaultDate ?? '').trim() !== '';
-                const visibleTimeDate = hasServerDefault && this.isTimeOnlyPicker()
-                    ? this.dateFromTimeControls()
-                    : null;
-                this.updateHiddenInputs(resolveDatePickerReadyDates(selectedDates, defaultDates, visibleTimeDate));
-            },
+            onReady,
             onClose: (selectedDates) => {
                 this._pointerDistanceCloser?.stop();
                 if (this.readOnly) {
                     // Browsing a read-only calendar is not an edit: there is
                     // nothing to commit, broadcast or mark as touched.
-                    this._selectionChanged = false;
                     this.notifyNestedPopoverClosed();
                     return;
                 }
-                const finalizedDates = this.finalizeSelectedDates(selectedDates);
-                this.updateHiddenInputs(finalizedDates);
-                if (shouldTriggerDatePickerFinalization(this.isRange, this._selectionChanged, finalizedDates)) {
-                    this.dispatchChange(finalizedDates);
-                    this.triggerHtmx();
-                }
-                this._selectionChanged = false;
+                this.finalize(selectedDates);
                 this.triggerTouched();
                 this.notifyNestedPopoverClosed();
             }
         });
 
-        this.syncMobileInputIconSpacing();
+        const given = [].concat(dates ?? []);
+        if (this.fp.selectedDates?.length < given.length) this.select(given);
+        this.fp.altInput?.addEventListener('click', () => this.openPicker());
+        this.fp.altInput?.addEventListener('keydown', event => this.handleInputKeydown(event));
+        this.syncOwnInput();
         this.syncReadOnlyLock();
+    },
 
-        this.watchTableFilterClear(inputEl);
+    // isChoosing reports whether a change is one step of a choice that closing
+    // the calendar completes. A date typed into the box is read when the box
+    // loses the focus, after the calendar closed. An inline calendar never
+    // closes: its range is complete with its second day.
+    isChoosing(selectedDates) {
+        if (this._config.inline) return this.isRange && selectedDates.length === 1;
+        return Boolean(this.fp?.isOpen);
+    },
+
+    // finalize tells the form, or the table, about a choice the server doesn't
+    // know yet.
+    finalize(selectedDates) {
+        if (this.inputElement?.disabled) return;
+        const dates = this.finalizeSelectedDates(selectedDates);
+        this.updateHiddenInputs(dates);
+        const chosen = this.datesText(dates);
+        if (chosen === this._known) return;
+        this._known = chosen;
+        this.dispatchChange(dates);
+        this.triggerHtmx();
     },
 
     watchTableFilterClear(inputEl) {
@@ -208,20 +295,49 @@ export const date_picker = () => ({
             if ((val === undefined || val === '' || val === null) && this.fp?.selectedDates?.length > 0) {
                 this.fp.clear(false);
                 this.updateHiddenInputs([]);
+                this._known = '';
             }
         });
     },
 
-    syncMobileInputIconSpacing() {
-        const mobileInput = this.fp?.mobileInput;
-        if (!mobileInput || !this.inputElement) return;
+    // ownInput is the input flatpickr puts beside ours, which it hides, for
+    // altInput and for a phone's own date picker.
+    ownInput() {
+        return this.fp?.mobileInput || this.fp?.altInput;
+    },
 
-        if (this.inputElement.dataset.iconLeft !== undefined) {
-            mobileInput.dataset.iconLeft = '';
+    // syncOwnInput gives that input the field's name and error, which only
+    // ours has.
+    syncOwnInput() {
+        const own = this.ownInput();
+        if (!own || !this.inputElement) return;
+        this.syncMobileInputIconSpacing();
+        for (const { name } of [...own.attributes]) {
+            if (name.startsWith('aria-')) own.removeAttribute(name);
         }
-        if (this.inputElement.dataset.iconRight !== undefined) {
-            mobileInput.dataset.iconRight = '';
+        for (const { name, value } of this.inputElement.attributes) {
+            if (name.startsWith('aria-')) own.setAttribute(name, value);
         }
+        const label = [...this.$el.querySelectorAll('label')].find(label => label.htmlFor === this.inputElement.id);
+        if (label && !own.hasAttribute('aria-label')) own.setAttribute('aria-labelledby', label.id);
+    },
+
+    syncMobileInputIconSpacing() {
+        const own = this.ownInput();
+        if (!own || !this.inputElement) return;
+
+        for (const side of ['iconLeft', 'iconRight']) {
+            if (this.inputElement.dataset[side] !== undefined) own.dataset[side] = '';
+            else delete own.dataset[side];
+        }
+    },
+
+    // openFromLabel opens the picker when its label is clicked. The browser
+    // does it by itself unless our input is hidden.
+    openFromLabel(event) {
+        const label = event.target?.closest?.('label');
+        if (event.defaultPrevented || !label || label.htmlFor !== this.inputElement?.id) return;
+        if (this.ownInput()) this.openPicker();
     },
 
     // A read-only picker still opens so its calendar can be browsed, month and
@@ -231,7 +347,10 @@ export const date_picker = () => ({
         [this.fp?.innerContainer, this.fp?.timeContainer].forEach(container => {
             container?.toggleAttribute('inert', this.readOnly);
         });
-        if (this.fp?.mobileInput) this.fp.mobileInput.readOnly = this.readOnly;
+        const own = this.ownInput();
+        if (!own) return;
+        own.readOnly = this.readOnly || (own === this.fp.altInput && !this._config.allowInput);
+        own.disabled = Boolean(this.inputElement?.disabled);
     },
 
     // serverDates is the selection the server rendered, as picker dates.
@@ -247,18 +366,31 @@ export const date_picker = () => ({
         const serverDates = this.serverDates();
         const unchanged = selectedDates.length === serverDates.length &&
             selectedDates.every((date, index) => date.getTime() === serverDates[index].getTime());
-        if (!unchanged) this.fp?.setDate(serverDates, false);
+        if (!unchanged && this.fp) this.select(serverDates);
     },
 
     openPicker() {
         if (this.inputElement?.disabled || !this.fp) return;
-        if (!this.fp.isOpen) this._selectionChanged = false;
+        if (!this.fp.isOpen) this._cleared = false;
         announcePopoverOpen({ id: this.popoverId, type: 'date-picker', origin: this.$el });
         window.dispatchEvent(new CustomEvent('modalfilter', { detail: { id: this.popoverId } }));
         this.$nextTick(() => {
-            if (!this.fp?.isOpen) this.fp?.open();
+            if (this.fp && !this.fp.isOpen) {
+                this.showAllowedMonth();
+                this.fp.open();
+            }
             this._pointerDistanceCloser?.start();
         });
+    },
+
+    // The calendar opens at the selected date, where no day can be picked if
+    // that date lies outside the limits: show the nearest month with one.
+    showAllowedMonth() {
+        const { minDate, maxDate } = this.fp.config || {};
+        const [selected] = this.fp.selectedDates || [];
+        if (!selected) return;
+        if (minDate && selected < minDate) this.fp.jumpToDate(minDate);
+        else if (maxDate && selected > maxDate) this.fp.jumpToDate(maxDate);
     },
 
     closePicker() {
@@ -275,7 +407,7 @@ export const date_picker = () => ({
     // The root listens in the capture phase, so a read-only picker stops those
     // keys before flatpickr's own listener sees them.
     guardReadOnlyKeydown(event) {
-        if (!this.readOnly || event.target !== this.$refs.input) return;
+        if (!this.readOnly || event.target !== (this.ownInput() || this.$refs.input)) return;
         if (event.key !== 'Backspace' && event.key !== 'Delete') return;
         event.preventDefault();
         event.stopPropagation();
@@ -293,6 +425,8 @@ export const date_picker = () => ({
         }
         if (event.key === 'Enter' || event.key === 'ArrowDown') {
             event.preventDefault();
+            // On Enter flatpickr reads a typed date and closes.
+            if (event.key === 'Enter' && this._config.allowInput) return;
             this.openPicker();
         }
     },
@@ -300,7 +434,7 @@ export const date_picker = () => ({
     setupPopoverListeners() {
         this.popoverId = `date-picker:${Math.random().toString(36).slice(2)}`;
         this._pointerDistanceCloser = createPopoverPointerDistanceCloser({
-            getAnchor: () => this.inputElement,
+            getAnchor: () => this.ownInput() || this.inputElement,
             getPopover: () => this.fp?.calendarContainer,
             isOpen: () => Boolean(this.fp?.isOpen),
             close: () => this.closePicker(),
@@ -312,6 +446,8 @@ export const date_picker = () => ({
         };
 
         window.addEventListener('iridium:popover-close-all', this._popoverCloseAllHandler);
+        this._labelHandler = event => this.openFromLabel(event);
+        this.$el.addEventListener('click', this._labelHandler);
     },
 
     destroy() {
@@ -322,6 +458,7 @@ export const date_picker = () => ({
         if (this._externalClearHandler) {
             window.removeEventListener(TABLE_FILTER_CLEAR, this._externalClearHandler);
         }
+        if (this._labelHandler) this.$el?.removeEventListener('click', this._labelHandler);
         this._pointerDistanceCloser?.stop();
         this.fp?.destroy();
         this.fp = null;
@@ -337,6 +474,7 @@ export const date_picker = () => ({
             if (isTableFilterClearFor(e, this.$el, input.dataset.name) && this.fp) {
                 this.fp.clear(false);
                 this.updateHiddenInputs([]);
+                this._known = '';
             }
         };
         window.addEventListener(TABLE_FILTER_CLEAR, this._externalClearHandler);
@@ -351,7 +489,7 @@ export const date_picker = () => ({
             this.fp?.setDate(range, false);
             return range;
         }
-        if (!this.isTimeOnlyPicker()) return selectedDates || [];
+        if (!this.isTimeOnlyPicker() || !this.timeIsInControls()) return selectedDates || [];
 
         const date = this.dateFromTimeControls(selectedDates?.[0]);
         if (!date) return selectedDates || [];
@@ -360,6 +498,12 @@ export const date_picker = () => ({
         // Commit that visible time on close without emitting Flatpickr's change event.
         this.fp?.setDate(date, false);
         return [date];
+    },
+
+    // The time controls don't hold a time that was cleared, one typed into the
+    // box, or one chosen in a phone's own picker.
+    timeIsInControls() {
+        return !this._cleared && !this._config.allowInput && !this.fp?.isMobile;
     },
 
     isTimeOnlyPicker() {
@@ -390,9 +534,11 @@ export const date_picker = () => ({
             : 0;
 
         if (!this._config.time_24hr && amPmElement) {
-            const meridiem = String(amPmElement.textContent || amPmElement.value || '').toUpperCase();
-            if (meridiem === 'PM' && hour < 12) hour += 12;
-            if (meridiem === 'AM' && hour === 12) hour = 0;
+            // The clock names its halves in the picker's language.
+            const [morning, afternoon] = this.fp.l10n?.amPM || ['AM', 'PM'];
+            const half = amPmElement.textContent;
+            if (half === afternoon && hour < 12) hour += 12;
+            if (half === morning && hour === 12) hour = 0;
         }
 
         date.setHours(hour, minute, second, 0);

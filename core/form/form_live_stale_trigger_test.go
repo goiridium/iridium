@@ -89,3 +89,19 @@ func TestLiveRequestFromFieldThatIsNoLongerLiveRerenders(t *testing.T) {
 		t.Fatalf("eligible live trigger: status %d, callbacks %d", eligible.Code, callbacks)
 	}
 }
+
+// Someone types a title, then a letter in the live phase field, and deletes
+// the letter before the request is sent. The request names a field that holds
+// its old value, and brings the title. It was refused: "This form can no
+// longer be continued."
+func TestALiveRequestWhoseFieldIsBackAtItsOldValueIsAccepted(t *testing.T) {
+	mux, _ := lockingForm(t, func(f *lockingInput) *lockingInput { return f })
+	page, cookies := fillForm(t, mux, "/locking/1/form")
+	response := changeFields(t, mux, page, cookies, "Phase", url.Values{"Title": {"typed"}})
+	if response.Code != http.StatusOK {
+		t.Fatalf("status %d, body %q", response.Code, firstBodyLine(response.Body.String()))
+	}
+	if got := browserValues(t, response.Body.String()); got.Get("Title") != "typed" || got.Get("Phase") != "open" {
+		t.Fatalf("the form now holds title %q and phase %q, want the typed title and the old phase", got.Get("Title"), got.Get("Phase"))
+	}
+}

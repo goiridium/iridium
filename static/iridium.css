@@ -1173,8 +1173,10 @@ html[data-iridium-animation-mode="none"] {
       @apply shadow-lg ring-1 ring-border;
     }
 
+    /* The copy that follows the pointer is on the body. It has the form's
+       class, for its fields to look the same there, but not its layout. */
     &.sortable-fallback {
-      @apply opacity-95 shadow-2xl ring-2 ring-primary;
+      @apply block opacity-95 shadow-2xl ring-2 ring-primary;
       transition: none !important;
       pointer-events: none;
       transform: rotate(1deg);
@@ -1264,7 +1266,7 @@ html[data-iridium-animation-mode="none"] {
 
     /* Sortable moves the dragged row's copy to the body, out of the table. */
     &.sortable-fallback {
-      @apply rounded-md border opacity-95 shadow-2xl ring-2 ring-primary;
+      @apply gap-0 rounded-md border opacity-95 shadow-2xl ring-2 ring-primary;
       transition: none !important;
       pointer-events: none;
       z-index: 100000;
