@@ -432,51 +432,71 @@ templ (c *Table) TableContent() {
 			@c.BulkActionSection()
 		}
 		<div class="ir-table-content-wrapper">
-			<div
-				class="ir-table-scroll-wrapper"
-				if c.IsInfinitelyScrolling {
-					x-ref="tableScrollWrapper"
-					:style="infiniteScrollStyle()"
-					x-on:scroll.passive="handleInfiniteScroll($event)"
-				}
-			>
-				<table class="ir-table">
-					<colgroup>
-						if c.HasSelectionColumn() {
-							<col class="ir-table-utility-column"/>
-						}
-						if c.HasLeftGroupedActions() {
-							<col class="ir-table-utility-column ir-table-grouped-actions-column"/>
-						}
-						for _, column := range c.Columns {
-							if c.IsColumnVisible(column.GetKey()) {
-								<col
-									data-col-key={ column.GetKey() }
-									if column.GetMaxTextWidth() > 0 {
-										data-max-text-width
-									}
-								/>
+			<div class="ir-table-scroll-area">
+				<div
+					class="ir-table-scroll-wrapper"
+					if c.IsInfinitelyScrolling {
+						x-ref="tableScrollWrapper"
+						:style="infiniteScrollStyle()"
+						x-on:scroll.passive="handleInfiniteScroll($event)"
+					}
+				>
+					<table class="ir-table">
+						<colgroup>
+							if c.HasSelectionColumn() {
+								<col class="ir-table-utility-column"/>
 							}
-						}
-						<col class="ir-table-spacer-column"/>
-						if c.HasRightRowActions() {
-							<col class="ir-table-actions-column"/>
-						}
-					</colgroup>
-					@c.TableHeader()
-					// Keep the current rows mounted while a paginated request is in flight.
-					@c.TableBody()
-				</table>
-				if c.IsInfinitelyScrolling == false {
+							if c.HasLeftGroupedActions() {
+								<col class="ir-table-utility-column ir-table-grouped-actions-column"/>
+							}
+							for _, column := range c.Columns {
+								if c.IsColumnVisible(column.GetKey()) {
+									<col
+										data-col-key={ column.GetKey() }
+										if column.GetMaxTextWidth() > 0 {
+											data-max-text-width
+										}
+									/>
+								}
+							}
+							<col class="ir-table-spacer-column"/>
+							if c.HasRightRowActions() {
+								<col class="ir-table-actions-column"/>
+							}
+						</colgroup>
+						@c.TableHeader()
+						// Keep the current rows mounted while a paginated request is in flight.
+						@c.TableBody()
+					</table>
+					if c.IsInfinitelyScrolling == false {
+						<div
+							x-show="shouldShowSkeleton"
+							x-transition:enter="transition ease-out duration-150"
+							x-transition:enter-start="opacity-0"
+							x-transition:enter-end="opacity-100"
+							x-transition:leave="transition ease-in duration-100"
+							x-transition:leave-start="opacity-100"
+							x-transition:leave-end="opacity-0"
+							class="ir-table-loading-overlay"
+							role="status"
+							aria-live="polite"
+							x-cloak
+						>
+							@icons.LoaderCircle.Attributes(templ.Attributes{"class": "animate-spin"}).Component()
+							<span>{ i18n.T(ctx, "ui.table.loading_rows") }</span>
+						</div>
+					}
+				</div>
+				if c.IsInfinitelyScrolling {
 					<div
-						x-show="shouldShowSkeleton"
+						x-show="infiniteRequestInFlight && loading"
 						x-transition:enter="transition ease-out duration-150"
-						x-transition:enter-start="opacity-0"
-						x-transition:enter-end="opacity-100"
+						x-transition:enter-start="opacity-0 translate-y-1"
+						x-transition:enter-end="opacity-100 translate-y-0"
 						x-transition:leave="transition ease-in duration-100"
-						x-transition:leave-start="opacity-100"
-						x-transition:leave-end="opacity-0"
-						class="ir-table-loading-overlay"
+						x-transition:leave-start="opacity-100 translate-y-0"
+						x-transition:leave-end="opacity-0 translate-y-1"
+						class="ir-table-infinite-loading"
 						role="status"
 						aria-live="polite"
 						x-cloak
@@ -487,39 +507,6 @@ templ (c *Table) TableContent() {
 				}
 			</div>
 			if c.IsInfinitelyScrolling {
-				<button
-					type="button"
-					x-show="infiniteCanScrollToTop"
-					x-transition:enter="transition ease-out duration-150"
-					x-transition:enter-start="opacity-0 translate-y-1"
-					x-transition:enter-end="opacity-100 translate-y-0"
-					x-transition:leave="transition ease-in duration-100"
-					x-transition:leave-start="opacity-100 translate-y-0"
-					x-transition:leave-end="opacity-0 translate-y-1"
-					class="ir-table-infinite-scroll-top"
-					x-on:click="scrollInfiniteTableToTop()"
-					aria-label={ i18n.T(ctx, "ui.table.back_to_top") }
-					title={ i18n.T(ctx, "ui.table.back_to_top_title") }
-					x-cloak
-				>
-					@icons.ChevronUp.Size("sm").Component()
-				</button>
-				<div
-					x-show="infiniteRequestInFlight && loading"
-					x-transition:enter="transition ease-out duration-150"
-					x-transition:enter-start="opacity-0 translate-y-1"
-					x-transition:enter-end="opacity-100 translate-y-0"
-					x-transition:leave="transition ease-in duration-100"
-					x-transition:leave-start="opacity-100 translate-y-0"
-					x-transition:leave-end="opacity-0 translate-y-1"
-					class="ir-table-infinite-loading"
-					role="status"
-					aria-live="polite"
-					x-cloak
-				>
-					@icons.LoaderCircle.Attributes(templ.Attributes{"class": "animate-spin"}).Component()
-					<span>{ i18n.T(ctx, "ui.table.loading_rows") }</span>
-				</div>
 				if c.HasInfiniteScrollingBottomBar {
 					@c.InfiniteScrollingBottomBar(false)
 				} else {
@@ -532,6 +519,7 @@ templ (c *Table) TableContent() {
 						>
 							@icons.GripHorizontal.Size("sm").Component()
 						</button>
+						@c.InfiniteScrollTopButton()
 					</div>
 				}
 			}
@@ -541,6 +529,28 @@ templ (c *Table) TableContent() {
 			@component
 		}
 	</div>
+}
+
+// InfiniteScrollTopButton goes back to an infinite table's first row. It is in
+// the resize strip or the bottom bar, where it can't cover a row's actions.
+templ (c *Table) InfiniteScrollTopButton() {
+	<button
+		type="button"
+		x-show="infiniteCanScrollToTop"
+		x-transition:enter="transition-opacity ease-out duration-150"
+		x-transition:enter-start="opacity-0"
+		x-transition:enter-end="opacity-100"
+		x-transition:leave="transition-opacity ease-in duration-100"
+		x-transition:leave-start="opacity-100"
+		x-transition:leave-end="opacity-0"
+		class="ir-table-infinite-scroll-top"
+		x-on:click="scrollInfiniteTableToTop()"
+		aria-label={ i18n.T(ctx, "ui.table.back_to_top") }
+		title={ i18n.T(ctx, "ui.table.back_to_top_title") }
+		x-cloak
+	>
+		@icons.ArrowUpToLine.Size("sm").Component()
+	</button>
 }
 
 templ (c *Table) InfiniteScrollingBottomBar(oob bool) {
@@ -570,6 +580,7 @@ templ (c *Table) InfiniteScrollingBottomBar(oob bool) {
 			for _, component := range c.ViewHooks[table.HookFooterEnd] {
 				@component
 			}
+			@c.InfiniteScrollTopButton()
 			<button
 				type="button"
 				class="ir-table-infinite-footer-resize-handle"
