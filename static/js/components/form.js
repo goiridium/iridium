@@ -398,9 +398,12 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
         // A submit is in flight: the save handler itself broadcasts
         // record-change/record-invalid/record-delete events as it works, and
         // the SSE stream can deliver them before the submit's 200 response
-        // arrives. The response re-renders or closes the form anyway, so any
-        // advisory landing in that window is a false echo of our own save.
-        if (this._submitInFlight) return;
+        // arrives. The response re-renders or closes the form anyway, so an
+        // advisory landing in that window that could be our own save's echo is
+        // dropped. One stamped by another copy of the form is someone else's
+        // save crossing ours, and still warns.
+        const fromAnotherForm = Boolean(detail.originInstance) && detail.originInstance !== recordChange.instanceId;
+        if (this._submitInFlight && !fromAnotherForm) return;
         if (!detail.allRecords && String(detail.recordId ?? '') !== String(recordChange.recordId ?? '')) return;
         if (detail.originInstance && detail.originInstance === recordChange.instanceId) return;
 
