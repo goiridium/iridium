@@ -1062,10 +1062,13 @@ func resolveFormAction(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error
 	if lifecycleManager.definition != nil {
 		formDefinition = lifecycleManager.definition
 	}
+	// The action may have resolved the fields again, so bind their spans to
+	// the grid for every form this response renders, including one that
+	// stays after the save.
+	for _, resolvedField := range results.Fields {
+		fieldutil.ConstrainColumnSpans(formDefinition.GridColumnsMap, resolvedField)
+	}
 	if halted || !results.AllValidationPassed {
-		for _, resolvedField := range results.Fields {
-			fieldutil.ConstrainColumnSpans(formDefinition.GridColumnsMap, resolvedField)
-		}
 		actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx.Custom)
 		if err != nil {
 			return nil, err
