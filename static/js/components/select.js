@@ -34,7 +34,11 @@ export const select = () => ({
     nullableSingle: true,
     maxCount: 0,
     tableFilter: false,
-    disabled: false,
+    // Whether the field is disabled. It isn't called disabled because each
+    // option has a disabled of its own: Alpine looks a name up on the option
+    // before its select, so the select's methods an option calls would read
+    // the option's.
+    fieldDisabled: false,
     // How long a remote search waits after the last keystroke, from the
     // field's RemoteSearchDebounce (or the app's InputDebounceMs).
     remoteSearchDebounceMs: 300,
@@ -96,12 +100,12 @@ export const select = () => ({
         this.nullableSingle = config.nullableSingle !== undefined ? config.nullableSingle : true;
         this.maxCount = Number.isInteger(config.maxCount) ? config.maxCount : 0;
         this.tableFilter = config.tableFilter || false;
-        this.disabled = config.disabled || false;
+        this.fieldDisabled = config.disabled || false;
         if (Number.isInteger(config.remoteSearchDebounceMs) && config.remoteSearchDebounceMs >= 0) {
             this.remoteSearchDebounceMs = config.remoteSearchDebounceMs;
         }
         this.syncHiddenInputs();
-        if (this.disabled || this.readOnly) this.closeDropdown();
+        if (this.fieldDisabled || this.readOnly) this.closeDropdown();
 
         return true;
     },
@@ -221,7 +225,7 @@ export const select = () => ({
     },
 
     selectOption(key, value, options = {}) {
-        if (this.disabled || this.readOnly || this.liveInteractionLocked() || this.optionDisabled(key)) return;
+        if (this.fieldDisabled || this.readOnly || this.liveInteractionLocked() || this.optionDisabled(key)) return;
         if (this.optionSelected(key)) {
             if (this.multiple || this.nullableSingle) {
                 this.removeOption(key);
@@ -282,7 +286,7 @@ export const select = () => ({
         return this.optionKeys.every((k, i) => this.optionHidden(k, this.optionValues[i]));
     },
     removeOption(key) {
-        if (this.disabled || this.readOnly || this.liveInteractionLocked()) return;
+        if (this.fieldDisabled || this.readOnly || this.liveInteractionLocked()) return;
         const index = this.keys.indexOf(key);
         if (index > -1) {
             this.keys.splice(index, 1);
@@ -290,7 +294,7 @@ export const select = () => ({
         }
     },
     removeAllOptions() {
-        if (this.disabled || this.readOnly || this.liveInteractionLocked()) return;
+        if (this.fieldDisabled || this.readOnly || this.liveInteractionLocked()) return;
         if (this.keys.length === 0 && this.values.length === 0) return;
         this.keys = [];
         this.values = [];
@@ -333,11 +337,11 @@ export const select = () => ({
     },
 
     toggleOpen() {
-        if (this.disabled || this.readOnly || this.liveInteractionLocked()) return;
+        if (this.fieldDisabled || this.readOnly || this.liveInteractionLocked()) return;
         this.open ? this.closeDropdown() : this.openDropdown();
     },
     openDropdown() {
-        if (this.disabled || this.readOnly || this.liveInteractionLocked()) return;
+        if (this.fieldDisabled || this.readOnly || this.liveInteractionLocked()) return;
         if (this.open) return;
         const requestId = ++this.openRequestId;
         this._opening = true;

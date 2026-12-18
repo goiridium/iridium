@@ -249,6 +249,50 @@ for (const state of ['readonly', 'disabled']) {
   });
 }
 
+// The answer locks the select while its list is open. The list closes, but
+// stays on screen while it fades out, and a click on an option in that time
+// must not choose it.
+for (const [state, configKey] of [['readonly', 'readOnly'], ['disabled', 'disabled']]) {
+  test(`an option clicked as a request makes its select ${state} is not chosen`, async ({ page }) => {
+    await gotoForm(page, '/test/city/locking');
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/form/live**', async route => {
+      await held;
+      await route.continue();
+    });
+    const size = page.locator('.ir-field-wrapper:has([name="Notes"]) .ir-select-trigger');
+
+    await page.locator(`label:has(input[name="Region"][value="${state}"])`).click();
+    await size.click();
+    await expect(page.getByRole('option', { name: 'Large' })).toBeVisible();
+
+    // Once the answer that locks the select has settled, click Large while
+    // the list is still on screen.
+    await page.evaluate(configKey => {
+      const onSettle = () => {
+        const select = document.querySelector('[x-data="global_select"]:has(input[name="Notes"])');
+        if (!JSON.parse(select?.getAttribute('data-select-config') || '{}')[configKey]) return;
+        document.removeEventListener('htmx:after:settle', onSettle, true);
+        setTimeout(() => {
+          const large = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'))
+            .find(option => option.textContent?.trim() === 'Large' && option.getClientRects().length > 0);
+          large?.click();
+          (window as any).__clickedLarge = Boolean(large);
+        }, 0);
+      };
+      document.addEventListener('htmx:after:settle', onSettle, true);
+    }, configKey);
+    release();
+    await page.waitForFunction(() => (window as any).__clickedLarge !== undefined);
+    expect(await page.evaluate(() => (window as any).__clickedLarge)).toBe(true);
+    await waitForIdle(page);
+
+    await expect(size).toHaveText('Small');
+    await expect(page.locator('input[name="Notes"]')).toHaveValue('small');
+  });
+}
+
 test('two live fields changed back to back both reach the server', async ({ page }) => {
   await gotoLive(page);
   const requests = formRequests(page);

@@ -4,6 +4,19 @@ import assert from 'node:assert/strict';
 import { select } from '../../static/js/components/select.js';
 import createSelectOption from '../../static/js/components/select_option.js';
 
+// The scope Alpine gives an option's handlers: a name is looked up on the
+// option before its select, and a method runs with that scope as this.
+function optionScope(option, component) {
+    const objects = [option, component];
+    return new Proxy({}, {
+        get: (_, name, scope) => Reflect.get(objects.find(object => name in object) ?? {}, name, scope),
+        set: (_, name, value) => {
+            (objects.find(object => Object.hasOwn(object, name)) ?? component)[name] = value;
+            return true;
+        },
+    });
+}
+
 test('client-rendered select options accept their Alpine loop values', () => {
     const option = createSelectOption('scheduled', 'Scheduled');
     option.$el = { dataset: {} };
@@ -47,4 +60,27 @@ test('a select search is matched without the spaces around it', () => {
     assert.equal(component.optionHidden('a', 'Alpha'), true);
     component.search = '   ';
     assert.equal(component.optionHidden('a', 'Alpha'), false, 'a search of only spaces hides nothing');
+});
+
+// A live answer can lock a select while its list is still on screen. The
+// option's own disabled says only whether that option can be chosen, so it
+// must not hide the field's.
+test('an option of a disabled or read-only select is not chosen', () => {
+    for (const lock of ['disabled', 'readOnly']) {
+        for (const [key, label] of [['large', 'Large'], ['small', 'Small']]) {
+            const component = select();
+            component.applyServerConfig({
+                keys: ['small'],
+                values: ['Small'],
+                optionKeys: ['small', 'large'],
+                optionValues: ['Small', 'Large'],
+                [lock]: true,
+            });
+            const option = createSelectOption(key, label);
+
+            option.select.call(optionScope(option, component));
+
+            assert.deepEqual(component.keys, ['small'], `${lock}: ${label}`);
+        }
+    }
 });
