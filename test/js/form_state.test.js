@@ -1001,3 +1001,145 @@ test('a save waiting for an upload marks the form while it waits', async () => {
         coordinator.destroy();
     }
 });
+
+// A form on a page of its own, driven by the events htmx sends. A save is
+// answered with `draft`; swapIn morphs the form into that draft's, which
+// changes the markup (the defaults) and leaves what the user typed.
+function formPage(t, ...controls) {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const form = formWith(state, ...controls);
+    const events = [];
+    Object.assign(form, { tagName: 'FORM', id: 'city-form', dispatchEvent: event => events.push(event.type) });
+    form.dataset.iridiumStateDraft = 'first-draft';
+
+    const { document: previousDocument, requestAnimationFrame: previousFrame, DOMParser: previousParser } = globalThis;
+    t.after(() => Object.assign(globalThis, {
+        document: previousDocument, requestAnimationFrame: previousFrame, DOMParser: previousParser,
+    }));
+    const body = new EventTarget();
+    globalThis.document = Object.assign(new EventTarget(), {
+        body,
+        querySelectorAll: selector => (selector === 'form' ? [form] : []),
+    });
+    globalThis.requestAnimationFrame = () => {};
+    registerFormStateCoordinator();
+    const dispatch = (type, ctx) => body.dispatchEvent(Object.assign(new Event(type), { detail: { ctx } }));
+
+    return {
+        form,
+        events,
+        save({ draft, revision, headers = {} }) {
+            const token = input('_iridium_state', 'next-token', { type: 'hidden' });
+            const answer = formWith(token);
+            token.closest = () => answer;
+            answer.id = form.id;
+            answer.dataset = { iridiumStateRevision: revision, iridiumStateDraft: draft, iridiumStateDirty: 'false' };
+            globalThis.DOMParser = class {
+                parseFromString() { return { querySelectorAll: () => [token], querySelector: () => null }; }
+            };
+            const ctx = {
+                sourceElement: form,
+                sourceEvent: { type: 'submit' },
+                request: { form, body: new FormData(), method: 'POST', headers: {} },
+                target: form,
+                response: { status: 200, headers: new Headers(headers) },
+                text: 'the form',
+            };
+            dispatch('htmx:before:request', ctx);
+            dispatch('htmx:after:request', ctx);
+        },
+        swapIn(draft) {
+            state.value = 'fresh-token';
+            form.dataset.iridiumStateDraft = draft;
+            form.dataset.iridiumStateRevision = '1';
+            dispatch('htmx:after:swap', { target: form });
+        },
+    };
+}
+
+// The save's own answer, when the page then reloads.
+const reloads = { draft: 'first-draft', revision: '8', headers: { 'HX-Location': '/cities/create' } };
+// The save's answer when it is the fresh form itself.
+const freshForm = { draft: 'fresh-draft', revision: '1' };
+
+// A create form that stays on its page is morphed into a blank one. It kept
+// what the user had typed, so a second submit created the record again.
+for (const [title, answer] of [['reloaded with its page', reloads], ['answered by the save', freshForm]]) {
+    test(`a fresh form ${title} shows the values the server rendered`, t => {
+        const name = input('Name', 'Moncton', { defaultValue: '' });
+        const population = input('Population', '79000', { type: 'number', defaultValue: '1' });
+        const description = input('Description', 'On the bend', { tagName: 'TEXTAREA', type: 'textarea', defaultValue: '' });
+        const password = input('Password', 's3cret', { type: 'password', defaultValue: '', dataset: { iridiumUnretained: '' } });
+        const reason = input('Reason', 'typed before it was disabled', { defaultValue: '', disabled: true });
+        const featured = input('Featured', 'true', { type: 'checkbox', checked: true, defaultChecked: false });
+        const round = input('Shape', 'round', { type: 'radio', checked: false, defaultChecked: true });
+        const square = input('Shape', 'square', { type: 'radio', checked: true, defaultChecked: false });
+        const region = input('Region', 'kamloops', {
+            tagName: 'SELECT', type: 'select-one',
+            options: [{ value: 'calgary', selected: false, defaultSelected: true }, { value: 'kamloops', selected: true, defaultSelected: false }],
+        });
+        const page = formPage(t, name, population, description, password, reason, featured, round, square, region);
+
+        page.save(answer);
+        page.swapIn('fresh-draft');
+
+        assert.deepEqual(
+            [name, population, description, password, reason].map(control => control.value),
+            ['', '1', '', '', ''],
+        );
+        assert.deepEqual([featured, round, square].map(control => control.checked), [false, true, false]);
+        assert.deepEqual(region.options.map(option => option.selected), [true, false]);
+        assert.equal(page.events.at(-1), 'iridium:form-saved', 'nothing in the form is unsaved');
+        assert.equal(page.events.includes('iridium:form-state-recovery-required'), false);
+        assert.equal(page.form.dataset.iridiumStateSubmitting, undefined);
+    });
+}
+
+test('a fresh form keeps what the user typed after the save', t => {
+    const name = input('Name', 'Moncton', { defaultValue: '' });
+    const population = input('Population', '79000', { defaultValue: '' });
+    const page = formPage(t, name, population);
+
+    page.save(reloads);
+    const coordinator = page.form.__iridiumFormStateCoordinator;
+    name.value = 'Gander';
+    coordinator.noteLocalEdit({ target: name, type: 'input' });
+    // Sent as the field loses focus, for typing that the save took.
+    coordinator.noteLocalEdit({ target: population, type: 'change' });
+    page.swapIn('fresh-draft');
+
+    assert.equal(name.value, 'Gander');
+    assert.equal(population.value, '');
+    assert.deepEqual(page.events, ['iridium:form-saved'], 'only the save itself: the new name is unsaved');
+});
+
+test('a form reloaded by something else on its page keeps what the user typed', t => {
+    const name = input('Name', 'Moncton', { defaultValue: '' });
+    const page = formPage(t, name);
+    createFormStateCoordinator(page.form);
+
+    page.swapIn('fresh-draft');
+
+    assert.equal(name.value, 'Moncton');
+});
+
+// With the fields touched before the save, a refresh of the blank form would
+// report each required one as missing.
+test('a fresh form forgets the fields touched before the save', t => {
+    const name = input('Name', 'Moncton', { defaultValue: '' });
+    const page = formPage(t, name);
+    page.form.__iridiumFormStateTouched = new Set(['Name']);
+    const touched = () => {
+        const body = new FormData();
+        const coordinator = createFormStateCoordinator(page.form);
+        coordinator.prepareRequest(body, null, 'live');
+        coordinator.active = null;
+        return JSON.parse(body.get('_iridium_meta')).touched;
+    };
+    assert.deepEqual(touched(), ['Name']);
+
+    page.save(reloads);
+    page.swapIn('fresh-draft');
+
+    assert.deepEqual(touched(), []);
+});

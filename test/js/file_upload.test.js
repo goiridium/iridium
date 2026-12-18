@@ -998,6 +998,27 @@ test('a server clear retains new and processing uploads that have not been ackno
     assert.deepEqual(files, [newUpload, processing]);
 });
 
+// A create form that stays on its page comes back blank after a save. The pond
+// kept the saved file, and the next save was refused for sending it again.
+test('a file the save took leaves the pond once the server does not list it', async () => {
+    let files = [{ id: 'saved', origin: 1, source: 'saved.csv', serverId: 'saved-id' }];
+    const component = fileUpload();
+    component.$root = { dataset: { currentFiles: '[]', initialFiles: '{}' } };
+    component._serverFileIds = new Set();
+    component.pond = {
+        getFiles: () => files,
+        removeFile: async id => { files = files.filter(file => file.id !== id); },
+        addFile: () => assert.fail('no stored files were returned'),
+    };
+    component.leaveUploadsToServer();
+    const later = { id: 'later', origin: 1, source: 'later.csv', serverId: 'later-id' };
+    files = [...files, later];
+
+    await component.syncFromServer();
+
+    assert.deepEqual(files, [later]);
+});
+
 // syncFromServer catches addFile's failures, so the calls are recorded rather
 // than failed from inside it.
 test('stored-file metadata cannot restore an ID cleared from canonical form state', async () => {

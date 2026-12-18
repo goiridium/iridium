@@ -370,7 +370,8 @@ func (fd *FormDefinitionResolvable[T]) DisableSuccessNotification(on ...bool) *F
 }
 
 // DisableReloadAfterSubmit keeps the submitted form response in place after a
-// successful action. Redirects always take precedence over the default reload.
+// successful action. A form that created a record comes back as a fresh create
+// form. Redirects always take precedence over the default reload.
 func (fd *FormDefinitionResolvable[T]) DisableReloadAfterSubmit(on ...bool) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.ReloadAfterSubmitBool, len(on) > 0 && !on[0])
 	return fd
@@ -386,7 +387,8 @@ func (fd *FormDefinitionResolvable[T]) ReloadModalParentAfterSubmit(on ...bool) 
 
 // RerenderAfterSubmit keeps the submitted form state in the response after a
 // successful action instead of issuing a full-page reload. This is useful for
-// server-rendered previews or summaries that are part of the form itself.
+// server-rendered previews or summaries that are part of the form itself. A
+// form that created a record comes back as a fresh create form.
 func (fd *FormDefinitionResolvable[T]) RerenderAfterSubmit(on ...bool) *FormDefinitionResolvable[T] {
 	tools.SetFieldValue(&fd.RerenderAfterSubmitBool, len(on) == 0 || on[0])
 	return fd

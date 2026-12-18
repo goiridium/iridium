@@ -1,3 +1,4 @@
+import { onHtmxEvent } from '../utils/htmx_events.js';
 import { appendFormConfirmation } from './form.js';
 
 // The server remains the authority for form state. This coordinator only
@@ -508,6 +509,19 @@ function applySnapshotValues(form, snapshot) {
     return unapplied;
 }
 
+// Puts the value in the control's markup, the one the server rendered, in
+// place of the one the user typed or chose.
+function showRenderedValue(control) {
+    const type = String(control.type || '').toLowerCase();
+    if (type === 'checkbox' || type === 'radio') {
+        control.checked = control.defaultChecked;
+    } else if (String(control.tagName || '').toLowerCase() === 'select') {
+        Array.from(control.options || []).forEach(option => { option.selected = option.defaultSelected; });
+    } else if (control.value !== control.defaultValue) {
+        control.value = control.defaultValue;
+    }
+}
+
 export function beginFormStateUpload(form) {
     if (!form) return () => {};
     form.__iridiumPendingUploads ||= new Set();
@@ -607,6 +621,9 @@ export function createFormStateCoordinator(form) {
         active: null,
         requests: new Map(),
         settledRestoration: null,
+        // The state keys of the fields edited since the last save; null
+        // before one. See showFreshForm.
+        editedSinceSave: null,
         listeners: [],
 
         prepareRequest(formData, ctx, kind = requestKind(ctx, form)) {
@@ -686,6 +703,9 @@ export function createFormStateCoordinator(form) {
                 this.touchedStable.add(key);
                 form.__iridiumFormStateTouchedStable = this.touchedStable;
                 if (this.settledRestoration) this.settledRestoration.edited.add(key);
+                // Only on input: a change event can come after a save, for
+                // typing that the save took.
+                if (event.type === 'input') this.editedSinceSave?.add(key);
             }
             // Edits are not requests. A live control's own HTMX trigger is
             // held by onConfigRequest while another request runs; any other
@@ -709,6 +729,37 @@ export function createFormStateCoordinator(form) {
         unlockRequest(request) {
             request?.lockedControls?.forEach(control => { control.disabled = false; });
             if (form.dataset) delete form.dataset.iridiumStateSubmitting;
+        },
+
+        // Ends a settled request: unlocks the form and lets the next one run.
+        releaseRequest(request) {
+            request.completed = true;
+            this.unlockRequest(request);
+            if (this.active === request) this.active = null;
+            for (const [ctx, current] of this.requests) {
+                if (current === request) this.requests.delete(ctx);
+            }
+        },
+
+        // A saved form that stays on its page is morphed into a new draft,
+        // and a morph changes a control's markup, not what the user typed in
+        // it. The save took those values: show the new draft's, except in a
+        // field the user has edited since. A form given a new draft without
+        // a save (an action reloaded the page) keeps what the user typed.
+        showFreshForm() {
+            const edited = this.editedSinceSave;
+            if (!edited) return;
+            const { draftID } = renderedFormCheckpoint(form);
+            if (!draftID || draftID === this.draftID) return;
+            this.editedSinceSave = null;
+            controlsFor(form).forEach(control => {
+                if (valueControl(control) && !edited.has(controlStateKey(form, control))) showRenderedValue(control);
+            });
+            // Those were touched in the saved draft and are blank here. A
+            // request that edits no field would name them, and the server
+            // would report the required ones.
+            delete form.__iridiumFormStateTouched;
+            if (!edited.size) form.dispatchEvent?.(new CustomEvent('iridium:form-saved'));
         },
 
         reconcileRenderedCheckpoint() {
@@ -789,6 +840,18 @@ export function createFormStateCoordinator(form) {
             return true;
         },
 
+        // A submit answered with a new draft of the form saved the one it
+        // sent: the response is the fresh form, which takes over once it is
+        // swapped in.
+        acceptFreshDraft(responseText, request) {
+            const fresh = request.kind === 'submit' ? responseState(responseText) : null;
+            if (!fresh?.draftID || !this.draftID || fresh.draftID === this.draftID) return false;
+            if (fresh.formID && form.id && fresh.formID !== form.id) return false;
+            this.editedSinceSave = new Set();
+            this.releaseRequest(request);
+            return true;
+        },
+
         installAccepted(responseText, ctx) {
             if (!this.acceptResponse(responseText, ctx)) return false;
             const request = (ctx && this.requests.get(ctx)) || null;
@@ -842,12 +905,7 @@ export function createFormStateCoordinator(form) {
                     ...(form.__iridiumFormStateCommands || []),
                 ];
             }
-            request.completed = true;
-            this.unlockRequest(request);
-            if (this.active === request) this.active = null;
-            for (const [ctx, current] of this.requests) {
-                if (current === request) this.requests.delete(ctx);
-            }
+            this.releaseRequest(request);
             this.emitRecovery(reason, request);
             // Edits queued while this request was in flight were never sent.
             // Dispatch them once the failed request has fully released, so a
@@ -904,12 +962,7 @@ export function createFormStateCoordinator(form) {
                 if (typeof requestAnimationFrame === 'function') requestAnimationFrame(restore);
                 else setTimeout(restore, 0);
             }
-            request.completed = true;
-            this.unlockRequest(request);
-            if (this.active === request) this.active = null;
-            for (const [currentCtx, current] of this.requests) {
-                if (current === request) this.requests.delete(currentCtx);
-            }
+            this.releaseRequest(request);
             if (request.commands.length) {
                 const remaining = commandsAfterAccepted(form.__iridiumFormStateCommands, request);
                 if (remaining.length) form.__iridiumFormStateCommands = remaining;
@@ -1113,15 +1166,19 @@ export function createFormStateCoordinator(form) {
             const request = ctx && this.requests.get(ctx);
             if (!request || request.completed) return;
             const status = Number(ctx?.response?.status || 0);
-            const acceptedStatus = (status >= 200 && status < 400) || status === 422;
+            const successful = status >= 200 && status < 400;
+            const acceptedStatus = successful || status === 422;
             if (!acceptedStatus || !this.acceptResponse(ctx?.text || '', ctx)) {
+                if (successful && this.acceptFreshDraft(ctx?.text || '', request)) return;
                 this.finishFailure(request, status ? `request failed with status ${status}` : 'checkpoint acknowledgement was missing', {
                     retryCommands: commandsWorthRetrying(status),
                 });
                 return;
             }
-            if (!request.waitingForSwap && request.kind === 'submit' &&
-                !request.accepted.dirty && !request.pendingSnapshot.size) {
+            const saved = successful && request.kind === 'submit' && !request.accepted.dirty;
+            // A submit locks the form's controls: edits come after this.
+            if (saved) this.editedSinceSave = new Set();
+            if (!request.waitingForSwap && saved && !request.pendingSnapshot.size) {
                 form.dispatchEvent?.(new CustomEvent('iridium:form-saved'));
             }
             if (!request.waitingForSwap) this.finishAccepted(request, ctx, false);
@@ -1271,6 +1328,13 @@ export function registerFormStateCoordinator() {
             if (!stateRequestForContext(ctx, form)) return;
             createFormStateCoordinator(form)?.[handler](event);
         });
+    });
+
+    // Registered before the pass that has components read their server state:
+    // some read it from their input's value.
+    onHtmxEvent('htmx:after:swap', () => {
+        globalThis.document.querySelectorAll?.('form')
+            .forEach(candidate => candidate.__iridiumFormStateCoordinator?.showFreshForm());
     });
 
     // A registered request remembers its coordinator. The morph can detach
