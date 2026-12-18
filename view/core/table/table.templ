@@ -673,6 +673,9 @@ templ (c *Table) TableHeader() {
 						if column.IsNumeric() {
 							data-numeric
 						}
+						if c.ariaSort(column.GetKey()) != "" {
+							aria-sort={ c.ariaSort(column.GetKey()) }
+						}
 						x-sort:item
 					>
 						// The whole header sorts, not only its label: a column that shares
@@ -686,7 +689,9 @@ templ (c *Table) TableHeader() {
 							}
 						>
 							if column.IsSortable() {
-								<div class="ir-table-header-sort-icon">
+								// A button, so the sort can be reached and changed from the
+								// keyboard; its click reaches the handler above.
+								<button type="button" class="ir-table-header-sort-icon" data-focus-key={ "sort-" + column.GetKey() }>
 									if column.GetTooltip() != "" {
 										@blocks.TeleportedTooltipTarget(column.GetTooltip(), "ir-table-header-tooltip") {
 											<span>{ column.GetLabel() }</span>
@@ -707,7 +712,7 @@ templ (c *Table) TableHeader() {
 											@icons.ChevronUp.Component()
 										</span>
 									</span>
-								</div>
+								</button>
 							} else {
 								if column.GetTooltip() != "" {
 									@blocks.TeleportedTooltipTarget(column.GetTooltip(), "ir-table-header-tooltip") {
@@ -1027,6 +1032,34 @@ func (c *Table) getTableStyles() string {
 // sortIndicatorState is a column's sort as the request has it: "asc", "desc"
 // or "none". Alpine binds the same state, so the indicator is right before
 // Alpine starts and doesn't animate when a reload replaces the header.
+// The aria-sort of a column's header: only the column the rows are sorted by
+// first has one, as a screen reader announces one sort. A sort on a column
+// that can't be sorted is ignored, as it is when the rows are fetched.
+func (c *Table) ariaSort(key string) string {
+	for _, tableSort := range c.TableRequest.Sort {
+		if tableSort.Direction != "asc" && tableSort.Direction != "desc" || !c.isSortableColumn(tableSort.Column) {
+			continue
+		}
+		if tableSort.Column != key {
+			return ""
+		}
+		if tableSort.Direction == "asc" {
+			return "ascending"
+		}
+		return "descending"
+	}
+	return ""
+}
+
+func (c *Table) isSortableColumn(key string) bool {
+	for _, column := range c.Columns {
+		if column.GetKey() == key {
+			return column.IsSortable()
+		}
+	}
+	return false
+}
+
 func (c *Table) sortIndicatorState(key string) string {
 	for _, tableSort := range c.TableRequest.Sort {
 		if tableSort.Column == key && (tableSort.Direction == "asc" || tableSort.Direction == "desc") {

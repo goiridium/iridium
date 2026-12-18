@@ -5076,8 +5076,15 @@ html[data-iridium-animation-mode="none"] {
     @apply cursor-pointer;
   }
 
+  /* A button, reset to read as the header's label. The header crops what
+     overflows the label, so the focus ring goes round the header cell, as a
+     keyboard-active row's goes round the row. */
   .ir-table-header-sort-icon {
-    @apply flex items-center justify-start gap-1;
+    @apply flex items-center justify-start gap-1 cursor-pointer text-start focus-visible:outline-none;
+  }
+
+  .ir-table-header-cell:has(> .ir-table-header-cell-inner > .ir-table-header-sort-icon:focus-visible) {
+    @apply outline-2 -outline-offset-2 outline-ring;
   }
 
   /* Sort indicator: two-way chevrons on an unsorted column, and one chevron

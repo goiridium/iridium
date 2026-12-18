@@ -77,3 +77,32 @@ test('one chevron turns to show the sort direction', async ({ page }) => {
   await sort.click();
   await expect.poll(state).toEqual({ sort: 'none', both: 1, arrow: 0, rotate: 'none' });
 });
+
+// A sortable header was a div with a click handler, so the keyboard couldn't
+// reach it, and nothing told a screen reader how the rows were sorted.
+test('a column sorts from the keyboard and says how the rows are sorted', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await page.goto('/test/city');
+  const header = page.locator('th', { hasText: 'Name' });
+  const focused = () => page.evaluate(() => {
+    const active = document.activeElement as HTMLElement | null;
+    return active?.closest('th') ? active.getAttribute('data-focus-key') ?? active.tagName : active?.tagName;
+  });
+
+  await expect(header).not.toHaveAttribute('aria-sort');
+  // Tab from the search box reaches the header before the rows.
+  await page.locator('input[data-table-search]').focus();
+  for (let tab = 0; tab < 20 && await focused() !== 'sort-Name'; tab++) await page.keyboard.press('Tab');
+  expect(await focused()).toBe('sort-Name');
+  await expect(header.getByRole('button', { name: 'Name' })).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await expect(header).toHaveAttribute('aria-sort', 'ascending');
+  await expect.poll(focused).toBe('sort-Name');
+  await page.keyboard.press('Space');
+  await expect(header).toHaveAttribute('aria-sort', 'descending');
+  await expect.poll(focused).toBe('sort-Name');
+  await page.keyboard.press('Enter');
+  await expect(header).not.toHaveAttribute('aria-sort');
+  await expect.poll(focused).toBe('sort-Name');
+});
