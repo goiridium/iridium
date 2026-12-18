@@ -70,8 +70,10 @@ func escapeLike(value string) string {
 	return likeEscaper.Replace(value)
 }
 
-// holdsText reports whether a model field is Go text, so its column needs no
-// cast before LOWER and LIKE. A column without a model field is cast.
+// holdsText reports whether a model field is text in the database, so its
+// column needs no cast before LOWER and LIKE: Go text that no type tag makes
+// another type of column. A string tagged type:uuid is a uuid column, which
+// Postgres has no LOWER for. A column without a model field is cast.
 func holdsText(field *schema.Field) bool {
 	if field == nil {
 		return false
@@ -80,7 +82,7 @@ func holdsText(field *schema.Field) bool {
 	if typ.Kind() == reflect.Pointer {
 		typ = typ.Elem()
 	}
-	return typ.Kind() == reflect.String
+	return typ.Kind() == reflect.String && field.DataType == schema.String
 }
 
 // textType is the type a column is cast to for the default search, in the
