@@ -124,12 +124,25 @@ func NumberBetween(min, max float64) *Rule {
 					return NewValidationError(Message(ctx, "validation.numeric"))
 				}
 				if n < min || n > max {
-					return NewValidationError(Message(ctx, "validation.between_number", fmtFloat(min), fmtFloat(max)))
+					return NewValidationError(numberRangeMessage(ctx, min, max))
 				}
 			}
 			return nil
 		},
 	}
+}
+
+// numberRangeMessage names only the bounds a range has. A bound at the edge
+// of float64's range is none: an input with only a minimum has the largest
+// float as its maximum, which a message spelled out in 309 digits.
+func numberRangeMessage(ctx ctxrules.ICtxRule, min, max float64) string {
+	switch {
+	case max >= math.MaxFloat64 && min > -math.MaxFloat64:
+		return Message(ctx, "validation.greater_than_or_equal", fmtFloat(min))
+	case min <= -math.MaxFloat64 && max < math.MaxFloat64:
+		return Message(ctx, "validation.less_than_or_equal", fmtFloat(max))
+	}
+	return Message(ctx, "validation.between_number", fmtFloat(min), fmtFloat(max))
 }
 
 // NumberBetweenFn is the dynamic variant of NumberBetween; resolves min and max per request.

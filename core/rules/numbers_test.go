@@ -1,7 +1,10 @@
 package rules
 
 import (
+	"math"
 	"testing"
+
+	"github.com/goiridium/iridium/i18n"
 )
 
 func TestNumericBasics(t *testing.T) {
@@ -283,4 +286,20 @@ func TestNumberRulesRejectHexadecimalFloats(t *testing.T) {
 			}
 		}
 	}
+}
+
+// An input with only a minimum checks against the largest float as its
+// maximum, and the message named it: "Must be between 1 and 1797693...",
+// 309 digits long.
+func TestNumberBetweenNamesOnlyTheBoundsItHas(t *testing.T) {
+	ctx := NewFieldContext()
+
+	err := NumberBetween(1, math.MaxFloat64).ValidationCallback(ctx, []string{"0"})
+	assertRuleMessage(t, err, i18n.T("validation.greater_than_or_equal", "1"))
+
+	err = NumberBetween(-math.MaxFloat64, 10).ValidationCallback(ctx, []string{"11"})
+	assertRuleMessage(t, err, i18n.T("validation.less_than_or_equal", "10"))
+
+	err = NumberBetween(1, 10).ValidationCallback(ctx, []string{"11"})
+	assertRuleMessage(t, err, i18n.T("validation.between_number", "1", "10"))
 }
