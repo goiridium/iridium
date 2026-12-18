@@ -140,11 +140,13 @@ func (tr *TableRowInstance) RowAttributesMergedWithClick(includeClick bool) temp
 	// Auto-inject background-color, and a contrasting text colour for an opaque
 	// hex background, BEFORE consumer attributes so the consumer can still
 	// override the style if they want. A translucent or non-hex background
-	// keeps the theme's text colour, which follows light and dark mode.
+	// keeps the theme's text colour, which follows light and dark mode. The
+	// text colour is also passed on as --ir-row-foreground, for link buttons
+	// and outline badges, whose theme colour could be the row's.
 	if tr.RowBackgroundColor != "" {
 		style := "background-color: " + tr.RowBackgroundColor + ";"
 		if textColor, ok := tools.OpaqueContrastTextColor(tr.RowBackgroundColor); ok {
-			style += " color: " + textColor + ";"
+			style += " color: " + textColor + "; --ir-row-foreground: " + textColor + ";"
 		}
 		out["style"] = style
 		out["data-row-colored"] = true

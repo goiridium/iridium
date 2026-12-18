@@ -5412,6 +5412,19 @@ html[data-iridium-animation-mode="none"] {
     }
   }
 
+  /* Link buttons and outline badges have no surface of their own, so on a
+     row that sets its own text colour they use it: the theme's link or text
+     colour could be the row's own colour. */
+  .ir-table-row[data-row-colored] {
+    :is(.ir-btn-link, .ir-btn-sm-link, .ir-btn-lg-link, .ir-btn-icon-link, .ir-btn-sm-icon-link, .ir-btn-lg-icon-link) {
+      color: var(--ir-row-foreground, var(--primary));
+    }
+
+    .ir-badge-outline {
+      color: var(--ir-row-foreground, var(--foreground));
+    }
+  }
+
   .dark .ir-table-row[data-row-colored] {
     .ir-select-trigger,
     input[type="checkbox"]:not([role="switch"]):not(:checked) {
