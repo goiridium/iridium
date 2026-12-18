@@ -904,6 +904,10 @@ function infiniteTable({ total = 1000, perPage = 10, pages = [1, 2], heightOf = 
             clock.now += 16;
             table.handleInfiniteScroll({ currentTarget: wrapper });
         },
+        // The reader stops: the pause the table waits for after a scroll passes.
+        rest() {
+            fake.advance(table.infiniteRestMs);
+        },
         advance(ms) {
             const until = clock.now + ms;
             for (;;) {
@@ -1228,9 +1232,45 @@ test('rows wait while a live refresh owns the table, and load once it is done', 
 }));
 
 // Live refreshes //
+//
+// A live update waits while the reader scrolls, so these send it once they
+// have stopped, and scroll while it is on its way.
+
+// The table asks for one thing at a time, and a live refresh asks for every
+// loaded page again: sent while the reader scrolls, it held back the rows they
+// scrolled into, for as long as it took to answer.
+test('a live update waits while the reader scrolls, and the rows they scroll into load first', withInfiniteTable({}, async fake => {
+    // Pages 1 and 2 are loaded. Page 3 loads as the reader scrolls towards
+    // it, and a live update arrives meanwhile.
+    fake.scroll(300);
+    assert.equal(fake.requests.length, 1);
+    fake.table.handleLiveSync();
+    await fake.answer(fake.requests[0], fake.rowsOf(3, 3));
+    fake.tick();
+
+    // The reader scrolls on: page 4 loads, and the refresh waits.
+    fake.scroll(700);
+    fake.tick();
+    assert.equal(fake.requests.length, 2);
+    assert.equal(fake.requests[1].values.live_refresh, undefined);
+    assert.equal(fake.requests[1].values.loaded_from_page, 4);
+    await fake.answer(fake.requests[1], fake.rowsOf(4, 4));
+    fake.tick();
+    assert.equal(fake.requests.length, 2);
+
+    // Once they stop, it goes, for every page loaded.
+    fake.rest();
+    fake.tick();
+    fake.tick();
+    assert.equal(fake.requests.length, 3);
+    assert.equal(fake.requests[2].values.live_refresh, 'true');
+    assert.equal(fake.requests[2].values.loaded_from_page, 1);
+    assert.equal(fake.requests[2].values.loaded_through_page, 4);
+}));
 
 test('a live refresh asks for every loaded page again', withInfiniteTable({ pages: [1, 4] }, fake => {
     fake.scroll(200);
+    fake.rest();
     fake.table.handleLiveSync();
     fake.tick();
 
@@ -1254,6 +1294,7 @@ test('a live refresh keeps the place the reader scrolled to while it was on its 
     for (const scrolledTo of [530, 90]) {
         await withInfiniteTable({ pages: [1, 4] }, async fake => {
             fake.scroll(200);
+            fake.rest();
             fake.table.handleLiveSync();
             fake.tick();
             fake.scroll(scrolledTo);
@@ -1272,6 +1313,7 @@ test('a live refresh keeps the place the reader scrolled to while it was on its 
 
 test('a live refresh puts the reader back in the task that swaps its rows', withInfiniteTable({ pages: [1, 4] }, async fake => {
     fake.scroll(200);
+    fake.rest();
     fake.table.handleLiveSync();
     fake.tick();
     fake.scroll(530);
@@ -1286,6 +1328,7 @@ test('a live refresh puts the reader back in the task that swaps its rows', with
 
 test('a reader who reaches the top while a live refresh is on its way stays there', withInfiniteTable({ pages: [1, 4] }, async fake => {
     fake.scroll(200);
+    fake.rest();
     fake.table.handleLiveSync();
     fake.tick();
     fake.scroll(0);
@@ -1301,6 +1344,7 @@ test('a reader who reaches the top while a live refresh is on its way stays ther
 // reader started, such as Home's.
 test('a live refresh that moves no rows leaves the scroll position alone', withInfiniteTable({ pages: [1, 4] }, async fake => {
     fake.scroll(530);
+    fake.rest();
     fake.table.handleLiveSync();
     fake.tick();
 
@@ -1314,6 +1358,7 @@ test('a live refresh that moves no rows leaves the scroll position alone', withI
 
 test('only the swap of the table itself notes the place again', withInfiniteTable({ pages: [1, 4] }, fake => {
     fake.scroll(200);
+    fake.rest();
     fake.table.handleLiveSync();
     fake.tick();
     const noted = fake.state().place;
@@ -1329,6 +1374,7 @@ test('only the swap of the table itself notes the place again', withInfiniteTabl
 
 test('a live refresh answered with an error leaves the table loading rows and refreshing', withInfiniteTable({ pages: [1, 3] }, async fake => {
     fake.scroll(200);
+    fake.rest();
     fake.table.handleLiveSync();
     fake.tick();
 
@@ -1342,6 +1388,7 @@ test('a live refresh answered with an error leaves the table loading rows and re
     await fake.answer(fake.requests[1], fake.rowsOf(4, 5));
 
     fake.table.liveRefreshThrottleMs = 0;
+    fake.rest();
     fake.table.handleLiveSync();
     fake.tick();
     assert.equal(fake.requests.length, 3);
@@ -1390,13 +1437,15 @@ test('home goes straight to the first row, and loads it at once when it is not l
 
 test('home keeps going when a live refresh moves the rows on its way', withInfiniteTable({ pages: [1, 4] }, async fake => {
     fake.scroll(600);
-    assert.equal(fake.table.scrollInfiniteTableToEdge('top'), true);
-    assert.deepEqual(fake.writes, [{ to: 0, behavior: 'smooth' }]);
-    // Part way there, a live refresh brings a row above the ones in view.
-    fake.scroll(400);
+    fake.rest();
+    // A live refresh is on its way when the reader presses Home.
     fake.table.handleLiveSync();
     fake.tick();
     assert.equal(fake.requests.length, 1);
+    assert.equal(fake.table.scrollInfiniteTableToEdge('top'), true);
+    assert.deepEqual(fake.writes, [{ to: 0, behavior: 'smooth' }]);
+    // Part way there, it brings a row above the ones in view.
+    fake.scroll(400);
     await fake.answer(fake.requests[0], [fake.row('new', 1), ...fake.rowsOf(1, 4)]);
 
     // Moving the rows back ended the smooth scroll, so it starts again.

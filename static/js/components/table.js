@@ -1126,6 +1126,10 @@ export default () => ({
             this.backgroundRefreshQueued = true;
             return;
         }
+        if (this.liveRefreshWaitsForReader()) {
+            this.backgroundRefreshQueued = true;
+            return;
+        }
 
         const elapsed = Date.now() - this.lastLiveRefreshAt;
         const wait = Math.max(0, this.liveRefreshThrottleMs - elapsed);
@@ -1220,7 +1224,9 @@ export default () => ({
         if (!this.backgroundRefreshInFlight) return;
         this.backgroundRefreshInFlight = false;
         if (this.resumeQueuedTableReload()) return;
-        if (!this.backgroundRefreshQueued) {
+        // Another refresh waits for a reader who is scrolling: the rows they
+        // need go first.
+        if (!this.backgroundRefreshQueued || this.liveRefreshWaitsForReader()) {
             this.loadInfiniteRows();
             return;
         }
@@ -1476,6 +1482,16 @@ export default () => ({
 
     infiniteInteracting(state) {
         return state.mouseDown || state.touching || performance.now() - state.scrolledAt < this.infiniteRestMs;
+    },
+
+    // A live refresh asks for every loaded page again, and the table asks for
+    // one thing at a time, so while the reader scrolls it would hold back the
+    // rows they scroll into. It waits for the rest after their last scroll, or
+    // after they let go of the mouse or the screen, which sends it.
+    liveRefreshWaitsForReader() {
+        if (!this.isInfinite) return false;
+        const state = this.infiniteRowsState();
+        return Boolean(state && (state.restTimer || state.mouseDown || state.touching));
     },
 
     // The offset in the whole result of a point on screen: a share of the
@@ -1746,9 +1762,14 @@ export default () => ({
         if (state.restTimer) window.clearTimeout(state.restTimer);
         state.restTimer = window.setTimeout(() => {
             state.restTimer = null;
-            if (this.infiniteRowsState() !== state || this.infiniteInteracting(state)) return;
+            // Every scroll puts this off again, so the reader has stopped. One
+            // who still holds the mouse or the screen gets another rest when
+            // they let go.
+            if (this.infiniteRowsState() !== state || state.mouseDown || state.touching) return;
             this.placeInfiniteRows({ exact: true });
             this.loadInfiniteRows();
+            // A live refresh that waited for the reader goes after their rows.
+            this.resumeQueuedBackgroundRefresh();
         }, this.infiniteRestMs);
     },
 
@@ -2003,7 +2024,8 @@ export default () => ({
         }
 
         if (this.resumeQueuedTableReload()) return;
-        // A live refresh waiting for the rows goes next.
+        // A live refresh waiting for the rows goes next, unless the reader is
+        // scrolling: then it waits until they stop.
         if (this.backgroundRefreshQueued && !this.backgroundRefreshTimer) {
             this.backgroundRefreshQueued = false;
             this.refreshInBackground();
