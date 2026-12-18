@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -115,6 +116,11 @@ func (v Value) clone() Value {
 	v.values = cloneStrings(v.values)
 	v.raw = cloneStrings(v.raw)
 	return v
+}
+
+func (v Value) equal(other Value) bool {
+	return v.kind == other.kind && v.message == other.message &&
+		slices.Equal(v.values, other.values) && slices.Equal(v.raw, other.raw)
 }
 
 // Identity binds a state instance to the authenticated form lifecycle. FEID
@@ -491,6 +497,8 @@ type State struct {
 	contract   SubmissionContract
 	advisory   Advisory
 	generation uint64
+	// deferred holds the paths DeferReset marked for ApplyDeferredResets.
+	deferred map[string]struct{}
 }
 
 func New() *State {
@@ -560,6 +568,12 @@ func (s *State) clone() *State {
 	for path := range s.touched {
 		copyState.touched[path] = struct{}{}
 	}
+	for path := range s.deferred {
+		if copyState.deferred == nil {
+			copyState.deferred = make(map[string]struct{}, len(s.deferred))
+		}
+		copyState.deferred[path] = struct{}{}
+	}
 	return copyState
 }
 
@@ -593,6 +607,7 @@ func (s *State) Set(path string, value Value) error {
 		s.values = make(map[string]Value)
 	}
 	s.values[path] = value.clone()
+	delete(s.deferred, path)
 	s.bump()
 	return nil
 }
@@ -621,11 +636,50 @@ func (s *State) Reset(path string) error {
 	if err := validatePath(path, 0); err != nil {
 		return err
 	}
+	delete(s.deferred, path)
 	if _, ok := s.values[path]; ok {
 		delete(s.values, path)
 		s.bump()
 	}
 	return nil
+}
+
+// DeferReset marks a value for ApplyDeferredResets to reset. Until then it
+// stays readable, and a write to its path (Set, Reset, Initialize, or Replace
+// with another value) cancels the reset.
+func (s *State) DeferReset(path string) error {
+	if err := validatePath(path, 0); err != nil {
+		return err
+	}
+	if _, ok := s.values[path]; !ok {
+		return nil
+	}
+	if s.deferred == nil {
+		s.deferred = make(map[string]struct{})
+	}
+	s.deferred[path] = struct{}{}
+	return nil
+}
+
+// ApplyDeferredResets resets every value DeferReset marked and returns their
+// paths, sorted.
+func (s *State) ApplyDeferredResets() []string {
+	if s == nil || len(s.deferred) == 0 {
+		return nil
+	}
+	var paths []string
+	for path := range s.deferred {
+		if _, ok := s.values[path]; ok {
+			delete(s.values, path)
+			paths = append(paths, path)
+		}
+	}
+	s.deferred = nil
+	if len(paths) > 0 {
+		sort.Strings(paths)
+		s.bump()
+	}
+	return paths
 }
 
 // SetCollection replaces the server-owned item identity/order for one
@@ -958,6 +1012,9 @@ func indexOfItem(itemIDs []string, itemID string) int {
 }
 
 func (s *State) rewriteCollectionState(path string, indexMap map[int]int) {
+	// A deferred reset names its value by index: apply it before the indexes
+	// move, as an immediate reset would have been.
+	s.ApplyDeferredResets()
 	values := make(map[string]Value, len(s.values))
 	for key, value := range s.values {
 		newKey, keep, matched := rewriteCollectionIndexMap(key, path, indexMap)
@@ -1063,14 +1120,16 @@ func collectionIndexInPath(key, path string) (int, int, int, bool) {
 	return 0, end + 1, index, true
 }
 
-// Initialize sets a field only when its entry is absent. The boolean reports
-// whether initialization happened.
+// Initialize sets a field only when its entry is absent, or due to be reset
+// (DeferReset). The boolean reports whether initialization happened.
 func (s *State) Initialize(path string, value Value) (bool, error) {
 	if err := validatePath(path, 0); err != nil {
 		return false, err
 	}
 	if _, exists := s.values[path]; exists {
-		return false, nil
+		if _, deferred := s.deferred[path]; !deferred {
+			return false, nil
+		}
 	}
 	if value.kind == KindMissing {
 		return false, errors.New("missing value cannot be stored")
@@ -1079,6 +1138,7 @@ func (s *State) Initialize(path string, value Value) (bool, error) {
 		s.values = make(map[string]Value)
 	}
 	s.values[path] = value.clone()
+	delete(s.deferred, path)
 	if s.baseline.IsSet() {
 		if s.baseline.fieldDigests == nil {
 			s.baseline.fieldDigests = make(map[string]string)
@@ -1104,6 +1164,12 @@ func (s *State) Replace(values map[string]Value) error {
 			return errors.New("missing value cannot be stored")
 		}
 		newValues[path] = value.clone()
+	}
+	// A value passed through unchanged keeps its deferred reset.
+	for path := range s.deferred {
+		if value, ok := newValues[path]; !ok || !value.equal(s.values[path]) {
+			delete(s.deferred, path)
+		}
 	}
 	s.values = newValues
 	s.bump()

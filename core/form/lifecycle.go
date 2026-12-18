@@ -125,6 +125,8 @@ type formLifecycle struct {
 	// submitting is set while a submit runs, so a Halt's toast can say the
 	// action failed; a live update, load or upload runs no action.
 	submitting bool
+	// actionRunning is set while the form's Action runs; see runAction.
+	actionRunning bool
 
 	preparedResults    *field.FormResolutionResult
 	preparedTouched    collections.Set[string]
@@ -970,7 +972,8 @@ func modelHasID(model any) bool {
 // reconcileSavedModel replaces the persisted portion of the draft with the
 // model returned by the driver. Drivers may normalise values, assign IDs, or
 // apply database defaults; the clean baseline must represent that result, not
-// the pre-save browser proposal.
+// the pre-save browser proposal. A field the saved model has no value for is
+// reset, so the next lifecycle fills it again from the record or its default.
 func (flm *formLifecycle) reconcileSavedModel(model any) error {
 	if flm == nil || flm.State == nil || flm.currentResults == nil || model == nil {
 		return errors.New("saved form state cannot be reconciled")
@@ -995,10 +998,8 @@ func (flm *formLifecycle) reconcileSavedModel(model any) error {
 	for path, node := range allowed {
 		values, exists := savedValues[path]
 		if !exists {
-			if _, hadValue := flm.State.Get(path); hadValue {
-				if err := flm.State.Reset(path); err != nil {
-					return err
-				}
+			if err := flm.resetUnsaved(path); err != nil {
+				return err
 			}
 			continue
 		}
@@ -1026,6 +1027,49 @@ func (flm *formLifecycle) reconcileSavedModel(model any) error {
 	// record and would report the completed save as a failed submission.
 	flm.ValidationOptions = options.NewIgnoreAllFieldValidation()
 	return flm.syncDisplayValues()
+}
+
+// resetUnsaved resets a field the saved model has no value for. While the
+// form's Action runs, a field the model has no field for (a select of related
+// IDs, say) keeps the user's value until the Action returns, so the Action can
+// still read it after saving.
+func (flm *formLifecycle) resetUnsaved(path string) error {
+	if _, hadValue := flm.State.Get(path); !hadValue {
+		return nil
+	}
+	if flm.actionRunning {
+		if _, onModel := fieldutil.ModelFieldType(flm.FormCtx.ModelType, path); !onModel {
+			return flm.State.DeferReset(path)
+		}
+	}
+	return flm.State.Reset(path)
+}
+
+// runAction runs the form's Action, then resets what a save inside it left
+// for later (resetUnsaved), so the form shown after it is the same as for a
+// save outside an Action.
+func (flm *formLifecycle) runAction() error {
+	flm.actionRunning = true
+	err := flm.FormHooks.Action(flm.FormCtx.Typed)
+	flm.actionRunning = false
+	reset := flm.State.ApplyDeferredResets()
+	if len(reset) == 0 {
+		return err
+	}
+	// The values shown were taken while the fields still had theirs. With no
+	// such projection, FormValues reads the state, which no longer has them.
+	shown := flm.FormCtx.FormValues()
+	pruned := false
+	for _, path := range reset {
+		if _, ok := shown[path]; ok {
+			delete(shown, path)
+			pruned = true
+		}
+	}
+	if pruned {
+		flm.FormCtx.SetFormValuesOverride(shown)
+	}
+	return err
 }
 
 // rebaseRecordItemIDs points every repeater row of a saved model at the
@@ -1355,7 +1399,7 @@ func (flm *formLifecycle) runPreparedActionLifecycle() (*field.FormResolutionRes
 	}
 
 	if flm.FormHooks.Action != nil {
-		if err := flm.FormHooks.Action(flm.FormCtx.Typed); err != nil {
+		if err := flm.runAction(); err != nil {
 			flm.undoActionPreparation()
 			return actionFailure(results, err)
 		}

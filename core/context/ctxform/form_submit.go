@@ -475,6 +475,9 @@ func (fs *FormSubmit[M]) FormModel() (*M, error) {
 
 // Save persists the current form model and caches the authoritative model
 // returned by the driver. Record-backed forms update; recordless forms create.
+// The draft then holds what was stored. In the form's Action, a field the
+// model has no field for (a select of related IDs, say) keeps the user's value
+// until the Action returns, so the Action can store it apart from the model.
 // When the record no longer exists (another person deleted it, or it left the
 // driver's scope, after the request loaded it), the error still wraps
 // driver.ErrNotFound and answers the request with 404, as a request for a
