@@ -1,8 +1,9 @@
 import { test, expect, Page } from '../fixtures';
 
 /**
- * A table with a select filter above it (test/e2e/server/resources/city_select_filters.go):
- * fifteen cities, five in each of Edmonton, Kamloops and Red Deer.
+ * A table with a search and a searchable select filter above it
+ * (test/e2e/server/resources/city_select_filters.go): fifteen cities, five in
+ * each of Edmonton, Kamloops and Red Deer.
  */
 
 // Records the query of every request for the table's rows, and how many are
@@ -41,5 +42,38 @@ test.describe('Table filter requests', () => {
     expect(rows.inFlight()).toBe(0);
     expect(rows.requests).toHaveLength(1);
     expect(rows.requests[0].get('filter[Region]')).toBe('Red Deer');
+  });
+
+  // A select filter calls the table from inside the select, where the
+  // select's own search box stood in for the table's search: the rows came
+  // back without the table's search, and with whatever was typed in the
+  // select's box.
+  test('a select filter keeps the table\'s search', async ({ page }) => {
+    await page.goto('/test/city/select-filters');
+    await page.locator('[data-table-search]').first().fill('an');
+    await expect(page.locator('tbody tr')).toHaveCount(4);
+    const rows = watchRowRequests(page);
+
+    await page.locator('.ir-select-trigger').first().click();
+    await page.getByRole('option', { name: 'Red Deer' }).click();
+
+    await expect(page.locator('tbody tr')).toHaveText([/Frankfurt/, /Istanbul/]);
+    await expect.poll(() => rows.inFlight()).toBe(0);
+    expect(rows.requests.map(query => query.get('search'))).toEqual(['an']);
+  });
+
+  test('typing in a select filter\'s search box doesn\'t search the table', async ({ page }) => {
+    await page.goto('/test/city/select-filters');
+    await expect(page.locator('tbody tr')).toHaveCount(5);
+    const rows = watchRowRequests(page);
+
+    await page.locator('.ir-select-trigger').first().click();
+    await page.locator('[data-popover] input[id$="-search"]').fill('Kam');
+    await page.getByRole('option', { name: 'Kamloops' }).click();
+
+    await expect(page.locator('tbody tr')).toHaveText([/Montreal/, /Ottawa/, /Toronto/, /Vancouver/, /Zurich/]);
+    await expect.poll(() => rows.inFlight()).toBe(0);
+    expect(rows.requests.map(query => query.get('search'))).toEqual([null]);
+    await expect(page.locator('[data-table-search]').first()).toHaveValue('');
   });
 });

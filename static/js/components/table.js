@@ -162,6 +162,7 @@ export default () => ({
     _columnPadding: {},
 
     init() {
+        this.pinMethodsToTable();
         this.tableRoot = this.$el;
         const raw = this.$el.dataset.tableConfig;
         if (raw) {
@@ -658,6 +659,21 @@ export default () => ({
                 const n = parseInt(w);
                 if (k && !Number.isNaN(n)) this.columnWidths[k] = n;
             });
+        }
+    },
+
+    // A component inside the table, such as a select filter, calls the table's
+    // methods from its own expressions, where `this` puts that component's
+    // state in front of the table's: a select's search box stood in for the
+    // table's search. The methods run on the table's own state instead.
+    pinMethodsToTable() {
+        const own = this.$el?._x_dataStack?.[0];
+        if (!own) return;
+        const table = this;
+        for (const key of Object.keys(own)) {
+            if (key === 'init' || key === 'destroy') continue;
+            const method = Object.getOwnPropertyDescriptor(own, key)?.value;
+            if (typeof method === 'function') own[key] = (...args) => method.apply(table, args);
         }
     },
 
