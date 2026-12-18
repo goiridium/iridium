@@ -461,6 +461,46 @@ function responseNeedsSwap(ctx) {
 	return reswap !== 'none';
 }
 
+// Where a caret belongs once a value is replaced: text the two values share
+// before it keeps its offset, text they share after it keeps its distance from
+// the end, and anything else puts it after the text that changed.
+export function caretAfterChange(before, after, offset) {
+    if (before === after) return offset;
+    let prefix = 0;
+    while (prefix < before.length && prefix < after.length && before[prefix] === after[prefix]) prefix++;
+    if (offset <= prefix) return offset;
+    let suffix = 0;
+    while (suffix < before.length - prefix && suffix < after.length - prefix &&
+        before[before.length - 1 - suffix] === after[after.length - 1 - suffix]) suffix++;
+    if (before.length - offset <= suffix) return after.length - (before.length - offset);
+    return after.length - suffix;
+}
+
+// Writing a control's value moves its caret to the end when the value changes,
+// so a hook that rewrites a field (upper case, say) sent the rest of a word
+// typed in the middle of it to the end. The field being typed in keeps its caret.
+function keepingCaret(form, write) {
+    const active = globalThis.document?.activeElement;
+    if (!active || !controlsFor(form).includes(active)) return write();
+    let before, start, end;
+    try {
+        before = String(active.value ?? '');
+        start = active.selectionStart;
+        end = active.selectionEnd;
+    } catch (_) {
+        return write();
+    }
+    if (start == null || end == null) return write();
+    const result = write();
+    const after = String(active.value ?? '');
+    const nextStart = caretAfterChange(before, after, start);
+    const nextEnd = caretAfterChange(before, after, end);
+    if (active.selectionStart !== nextStart || active.selectionEnd !== nextEnd) {
+        try { active.setSelectionRange(nextStart, nextEnd, active.selectionDirection); } catch (_) {}
+    }
+    return result;
+}
+
 function applySnapshotValues(form, snapshot) {
     if (!form || !snapshot) return new Map(snapshotEntries(snapshot));
     const unapplied = new Map();
@@ -806,7 +846,7 @@ export function createFormStateCoordinator(form) {
         recoverPendingState() {
             const recovery = form.__iridiumFormStateRecovery;
             if (!recovery?.snapshot) return true;
-            const remaining = applySnapshotValues(form, recovery.snapshot);
+            const remaining = keepingCaret(form, () => applySnapshotValues(form, recovery.snapshot));
             if (remaining.size) {
                 recovery.snapshot = remaining;
                 if (form.dataset) form.dataset.iridiumStateRecovery = 'true';
@@ -875,9 +915,11 @@ export function createFormStateCoordinator(form) {
             // response checkpoint is handed back to the coordinator. Restore
             // the accepted server projection first, then put newer local edits
             // back on top of it.
-            if (afterSwap) dropLockedEdits(form, request.accepted.locked, request.pendingSnapshot);
-            applySnapshotValues(form, request.accepted?.snapshot);
-            const unapplied = applySnapshotValues(form, request.pendingSnapshot);
+            const unapplied = keepingCaret(form, () => {
+                if (afterSwap) dropLockedEdits(form, request.accepted.locked, request.pendingSnapshot);
+                applySnapshotValues(form, request.accepted?.snapshot);
+                return applySnapshotValues(form, request.pendingSnapshot);
+            });
             if (unapplied.size) {
                 form.__iridiumFormStateRecovery = {
                     snapshot: unapplied,
@@ -943,9 +985,11 @@ export function createFormStateCoordinator(form) {
             next.pendingIntent = this.pendingIntent;
             next.touchedStable = new Set(this.touchedStable);
             next.form.__iridiumFormStateTouchedStable = next.touchedStable;
-            dropLockedEdits(replacement, request.accepted.locked, request.pendingSnapshot);
-            applySnapshotValues(replacement, request.accepted?.snapshot);
-            next.unappliedPending = applySnapshotValues(replacement, request.pendingSnapshot);
+            next.unappliedPending = keepingCaret(replacement, () => {
+                dropLockedEdits(replacement, request.accepted.locked, request.pendingSnapshot);
+                applySnapshotValues(replacement, request.accepted?.snapshot);
+                return applySnapshotValues(replacement, request.pendingSnapshot);
+            });
             next.settledRestoration = {
                 accepted: cloneSnapshot(request.accepted?.snapshot),
                 pending: cloneSnapshot(request.pendingSnapshot),
@@ -987,7 +1031,7 @@ export function createFormStateCoordinator(form) {
                 if (!restoration.edited.has(key)) protectedSnapshot.set(key, values);
             }
 
-            const unapplied = applySnapshotValues(form, protectedSnapshot);
+            const unapplied = keepingCaret(form, () => applySnapshotValues(form, protectedSnapshot));
             if (unapplied.size) {
                 form.__iridiumFormStateRecovery = {
                     snapshot: unapplied,

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
     beginFormStateUpload,
     buildFormMeta,
+    caretAfterChange,
     controlStateKey,
     createFormStateCoordinator,
     hasPendingLocalEdit,
@@ -307,6 +308,85 @@ test('controls the server would refuse are not sent', () => {
     assert.equal(body.get('Password'), null);
     assert.equal(body.get('Name'), 'stored');
     coordinator.destroy();
+});
+
+// A text box that moves its caret to the end when its value changes, as
+// browsers do.
+function typedInput(name, value, caret) {
+    let current = value;
+    const box = input(name, value, { selectionStart: caret, selectionEnd: caret, selectionDirection: 'none' });
+    Object.defineProperty(box, 'value', {
+        get: () => current,
+        set: next => {
+            next = String(next);
+            if (next === current) return;
+            current = next;
+            box.selectionStart = next.length;
+            box.selectionEnd = next.length;
+        },
+    });
+    box.setSelectionRange = (start, end) => {
+        box.selectionStart = start;
+        box.selectionEnd = end;
+    };
+    return box;
+}
+
+function withActiveElement(element, run) {
+    const previousDocument = globalThis.document;
+    globalThis.document = { activeElement: element };
+    try {
+        run();
+    } finally {
+        if (previousDocument === undefined) delete globalThis.document;
+        else globalThis.document = previousDocument;
+    }
+}
+
+test('a server value written into the field being typed in keeps its caret', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const plate = typedInput('Plate', 'ABc 123', 3);
+    const form = formWith(state, plate);
+    withActiveElement(plate, () => {
+        const coordinator = createFormStateCoordinator(form);
+        const request = coordinator.prepareRequest(new FormData(), null, 'live');
+        request.accepted = { snapshot: new Map([['Plate', ['ABC 123']]]) };
+        request.pendingSnapshot = new Map();
+        coordinator.finishAccepted(request, { target: form }, false);
+
+        assert.equal(plate.value, 'ABC 123');
+        assert.deepEqual([plate.selectionStart, plate.selectionEnd], [3, 3]);
+        coordinator.destroy();
+    });
+});
+
+test('a newer edit put back over the server value keeps its caret', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const plate = typedInput('Plate', 'ABcd 123', 4);
+    const form = formWith(state, plate);
+    withActiveElement(plate, () => {
+        const coordinator = createFormStateCoordinator(form);
+        const request = coordinator.prepareRequest(new FormData(), null, 'live');
+        request.accepted = { snapshot: new Map([['Plate', ['ABC 123']]]) };
+        request.pendingSnapshot = new Map([['Plate', ['ABcd 123']]]);
+        coordinator.finishAccepted(request, { target: form }, false);
+
+        assert.equal(plate.value, 'ABcd 123');
+        assert.deepEqual([plate.selectionStart, plate.selectionEnd], [4, 4]);
+        coordinator.destroy();
+    });
+});
+
+test('a caret follows the text around it when a value is rewritten', () => {
+    // Upper case in the middle: the text after the caret is unchanged.
+    assert.equal(caretAfterChange('ABc 123', 'ABC 123', 3), 3);
+    // Formatting a phone number typed to the end keeps the caret at the end.
+    assert.equal(caretAfterChange('5551234567', '(555) 123-4567', 10), 14);
+    // Before the first change, the offset holds.
+    assert.equal(caretAfterChange('hello world', 'hello-world', 2), 2);
+    // Inside the changed text, the caret goes after it.
+    assert.equal(caretAfterChange('My New  Page!!', 'my-new-page', 5), 11);
+    assert.equal(caretAfterChange('same', 'same', 2), 2);
 });
 
 test('accepted server values restore when no newer edit exists', () => {
