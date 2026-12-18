@@ -4967,7 +4967,8 @@ html[data-iridium-animation-mode="none"] {
     @apply border-info/70 bg-info/50;
   }
 
-  .ir-table-live-update-toggle[data-live-enabled="false"] .ir-table-live-update-dot {
+  /* Paused. Alpine removes data-live-enabled when it is false. */
+  .ir-table-live-update-toggle:not([data-live-enabled="true"]) .ir-table-live-update-dot {
     @apply bg-transparent;
   }
 

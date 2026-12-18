@@ -653,3 +653,25 @@ test.describe('Table - row menu submenus', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('Table - live toggle', () => {
+  // Alpine removes data-live-enabled when updates are paused, and the rule
+  // that hollowed a paused dot matched data-live-enabled="false", so a
+  // paused dot kept a grey fill.
+  test('a paused dot is hollow, and fills again when resumed', async ({ page }) => {
+    await page.goto('/test/city/paged-actions');
+    const toggle = page.locator('.ir-table-live-update-toggle');
+    const fill = () => toggle.locator('.ir-table-live-update-dot').evaluate(dot => getComputedStyle(dot).backgroundColor);
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    const live = await fill();
+    expect(live).not.toBe('rgba(0, 0, 0, 0)');
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(fill).toBe('rgba(0, 0, 0, 0)');
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(fill).toBe(live);
+  });
+});
