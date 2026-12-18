@@ -5,6 +5,7 @@ import { createFilePond, createFileTypeValidation, filterFileInput, loadFilePond
 import { snapshotFormState } from '../../static/js/components/form_state.js';
 import { registerI18n } from '../../static/js/utils/i18n.js';
 import fileUpload from '../../static/js/components/file_upload.js';
+import { registerLiveRequestCoordinator } from '../../static/js/utils/live_request.js';
 
 function uploadInputs(ids) {
     const inputs = [];
@@ -748,6 +749,48 @@ test('server reconciliation removes stale stored files without touching temporar
     assert.equal(added[0].source, 'new-id');
     assert.equal(added[0].options.type, 'local');
     assert.equal(added[0].options.metadata.url, '/upload?id=new-id');
+});
+
+// A live upload field refuses a live request while its last one is under way.
+// A file that finished uploading then (dropped on the box, say) never told the
+// server, whose draft went on without it. Its notice now waits its turn.
+test('a finished upload tells the server once the field\'s live request has settled', () => {
+    const listeners = new Map();
+    const documentRef = {
+        addEventListener: (name, listener) => listeners.set(name, listener),
+        removeEventListener: name => listeners.delete(name),
+    };
+    const coordinator = registerLiveRequestCoordinator(documentRef);
+    const source = {
+        dataset: { iridiumLiveField: 'Logo', iridiumLivePolicy: 'lock' },
+        isConnected: true,
+        closest: selector => (selector === 'form' ? null : selector.includes('data-iridium-live-field') ? source : null),
+        matches: selector => selector === '[data-iridium-live-field]',
+    };
+    const notices = [];
+    const component = fileUpload();
+    component.$root = Object.assign(source, { dispatchEvent: event => notices.push(event.type) });
+    component.pond = { status: 1 };
+    const frames = [];
+    const previousWindow = globalThis.window;
+    globalThis.window = { requestAnimationFrame: callback => frames.push(callback) };
+    const paint = (count = 6) => { for (let i = 0; i < count && frames.length; i++) frames.shift()(); };
+    try {
+        const request = {};
+        listeners.get('htmx:before:request')({ detail: { ctx: { sourceElement: source, request } }, preventDefault() {} });
+        assert.equal(coordinator.isPending(source), true);
+
+        component.notifyLiveChangeAfterPaint();
+        paint();
+        assert.deepEqual(notices, [], 'no notice while the field\'s request is under way');
+
+        listeners.get('htmx:finally:request')({ detail: { ctx: { sourceElement: source, request } } });
+        paint();
+        assert.deepEqual(notices, ['iridium:file-upload-complete']);
+    } finally {
+        globalThis.window = previousWindow;
+        coordinator.destroy();
+    }
 });
 
 // An upload that a save has stored stayed listed as an upload, which offers

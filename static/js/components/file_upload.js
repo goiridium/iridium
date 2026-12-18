@@ -1,5 +1,6 @@
 import { onHtmxEvent } from '../utils/htmx_events.js';
 import { loadFilePondLocale, t } from '../utils/i18n.js';
+import { isLiveRequestPending, liveRequestSource } from '../utils/live_request.js';
 import { beginFormStateUpload } from './form_state.js';
 
 // FilePond is loaded the first time a page has an upload field, not with
@@ -962,7 +963,9 @@ export default () => ({
     notifyLiveChangeAfterPaint() {
         const notifyWhenReady = () => {
             if (!this.pond) return;
-            if (this.pond.status === pondBusyStatus) {
+            // The field refuses a live request while its last one is under
+            // way, and the server would never hear of this file: wait for it.
+            if (this.pond.status === pondBusyStatus || isLiveRequestPending(liveRequestSource(this.$root))) {
                 window.requestAnimationFrame(notifyWhenReady);
                 return;
             }
