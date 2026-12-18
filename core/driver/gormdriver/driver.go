@@ -369,9 +369,7 @@ func (d *GormDriver[T]) FindByID(ctx context.Context, id string, relations ...st
 	}
 	var result T
 	query := d.scopedQuery(ctx, &result, relations)
-	tableName := d.schemaTableName()
-	pkColumn := d.primaryKeyColumn()
-	err := query.Where(fmt.Sprintf("%s.%s = ?", tableName, pkColumn), id).First(&result).Error
+	err := query.Where(d.keyIs(id)).First(&result).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, fmt.Errorf("item with ID %s %w: %w", id, driver.ErrNotFound, err)
 	}
@@ -393,7 +391,7 @@ func (d *GormDriver[T]) FindByIDs(ctx context.Context, ids []string, relations .
 	}
 	var rows []T
 	query := d.scopedQuery(ctx, new(T), relations)
-	err := query.Where(fmt.Sprintf("%s.%s IN ?", d.schemaTableName(), d.primaryKeyColumn()), ids).Find(&rows).Error
+	err := query.Where(d.keyIn(ids)).Find(&rows).Error
 	if err != nil {
 		return nil, err
 	}
@@ -542,8 +540,6 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 	if err := contextErr(ctx); err != nil {
 		return nil, err
 	}
-	tableName := d.schemaTableName()
-	pkColumn := d.primaryKeyColumn()
 	idFieldName := core.GetIDFieldName[T]()
 	relations := driver.RelationsOf(ctx)
 	var owned []*schema.Relationship
@@ -577,7 +573,7 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 				for _, rel := range owned {
 					load = load.Preload(rel.Name)
 				}
-				if err := load.Where(fmt.Sprintf("%s.%s = ?", tableName, pkColumn), id).Take(&stored).Error; err != nil {
+				if err := load.Where(d.keyIs(id)).Take(&stored).Error; err != nil {
 					if errors.Is(err, gorm.ErrRecordNotFound) {
 						return fmt.Errorf("update: record with id %s %w in driver scope", id, driver.ErrNotFound)
 					}
@@ -589,7 +585,7 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 			if idFieldName != "" {
 				result = result.Omit(idFieldName)
 			}
-			result = result.Where(fmt.Sprintf("%s.%s = ?", tableName, pkColumn), id).Updates(&cpy)
+			result = result.Where(d.keyIs(id)).Updates(&cpy)
 			if result.Error != nil {
 				return result.Error
 			}
@@ -619,7 +615,7 @@ func (d *GormDriver[T]) Update(ctx context.Context, v ...*T) ([]*T, error) {
 	var zero T
 	reloadQuery := d.scopedQuery(ctx, &zero, relations)
 	var reloaded []T
-	if err := reloadQuery.Where(fmt.Sprintf("%s.%s IN ?", tableName, pkColumn), ids).Find(&reloaded).Error; err != nil {
+	if err := reloadQuery.Where(d.keyIn(ids)).Find(&reloaded).Error; err != nil {
 		return nil, err
 	}
 
@@ -650,8 +646,6 @@ func (d *GormDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 	if err := contextErr(ctx); err != nil {
 		return nil, err
 	}
-	tableName := d.schemaTableName()
-	pkColumn := d.primaryKeyColumn()
 
 	var zero T
 	globalQuery := d.globalQuery()
@@ -694,7 +688,7 @@ func (d *GormDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 	reloadQuery := d.db.WithContext(ctx).Model(&reloadZero)
 	reloadQuery = d.applyScope(reloadQuery)
 	var reloaded []T
-	if err := reloadQuery.Where(fmt.Sprintf("%s.%s IN ?", tableName, pkColumn), ids).Find(&reloaded).Error; err != nil {
+	if err := reloadQuery.Where(d.keyIn(ids)).Find(&reloaded).Error; err != nil {
 		return nil, err
 	}
 
@@ -963,6 +957,27 @@ func cloneQueryMap[K comparable, V any](source map[K]V) map[K]V {
 	return result
 }
 
+// keyIs matches the record whose primary key is id, and keyIn those whose key
+// is among ids. GORM writes the key's column and table, quoted as the
+// database needs, so a table named with a word SQL reserves (group, as GORM's
+// singular naming names a Group model's table) or with capitals (which
+// Postgres folds to lower case unless quoted) is found.
+func (d *GormDriver[T]) keyIs(id string) clause.Expression {
+	return clause.Eq{Column: d.keyColumn(), Value: id}
+}
+
+func (d *GormDriver[T]) keyIn(ids []string) clause.Expression {
+	values := make([]any, len(ids))
+	for i, id := range ids {
+		values[i] = id
+	}
+	return clause.IN{Column: d.keyColumn(), Values: values}
+}
+
+func (d *GormDriver[T]) keyColumn() clause.Column {
+	return clause.Column{Table: clause.CurrentTable, Name: d.primaryKeyColumn()}
+}
+
 func (d *GormDriver[T]) primaryKeyColumn() string {
 	if key := d.primaryKeyField(); key != nil {
 		return key.DBName
@@ -979,18 +994,6 @@ func (d *GormDriver[T]) primaryKeyField() *schema.Field {
 		return statement.Schema.PrioritizedPrimaryField
 	}
 	return nil
-}
-
-// schemaTableName returns the model's resolved database table name, honoring
-// TableName() methods and gorm:"table:..." tags via GORM's schema parser.
-// Falls back to the naming strategy when the schema can't be parsed.
-func (d *GormDriver[T]) schemaTableName() string {
-	var zero T
-	statement := &gorm.Statement{DB: d.db}
-	if err := statement.Parse(&zero); err == nil && statement.Schema != nil && statement.Schema.Table != "" {
-		return statement.Schema.Table
-	}
-	return d.db.NamingStrategy.TableName(reflect.TypeOf(zero).Name())
 }
 
 func (d *GormDriver[T]) getNestedFieldValue(modelValue reflect.Value, colName string) reflect.Value {
