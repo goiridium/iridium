@@ -807,6 +807,11 @@ export function createFormStateCoordinator(form) {
         // it. The save took those values: show the new draft's, except in a
         // field the user has edited since. A form given a new draft without
         // a save (an action reloaded the page) keeps what the user typed.
+        //
+        // A create form's new draft is a fresh form for the next record. A
+        // morph keeps what a layout remembers too, such as a wizard's step,
+        // so iridium:form-fresh tells the layouts to start over. Not while
+        // the user is typing in the form: that keeps them where they are.
         showFreshForm() {
             const edited = this.editedSinceSave;
             if (!edited) return;
@@ -820,7 +825,9 @@ export function createFormStateCoordinator(form) {
             // request that edits no field would name them, and the server
             // would report the required ones.
             delete form.__iridiumFormStateTouched;
-            if (!edited.size) form.dispatchEvent?.(new CustomEvent('iridium:form-saved'));
+            if (edited.size) return;
+            form.dispatchEvent?.(new CustomEvent('iridium:form-saved'));
+            if (form.dataset?.iridiumStateCreates === 'true') form.dispatchEvent?.(new CustomEvent('iridium:form-fresh'));
         },
 
         reconcileRenderedCheckpoint() {

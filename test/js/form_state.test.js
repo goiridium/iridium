@@ -1153,10 +1153,12 @@ function formPage(t, ...controls) {
             dispatch('htmx:before:request', ctx);
             dispatch('htmx:after:request', ctx);
         },
-        swapIn(draft) {
+        // `creates` marks the draft of a create form, as the server does.
+        swapIn(draft, { creates = false } = {}) {
             state.value = 'fresh-token';
             form.dataset.iridiumStateDraft = draft;
             form.dataset.iridiumStateRevision = '1';
+            form.dataset.iridiumStateCreates = String(creates);
             dispatch('htmx:after:swap', { target: form });
         },
     };
@@ -1247,4 +1249,53 @@ test('a fresh form forgets the fields touched before the save', t => {
     page.swapIn('fresh-draft');
 
     assert.deepEqual(touched(), []);
+});
+
+// A morph keeps what a layout remembers, so a wizard stayed on the step that
+// saved, its last, and the next record started there.
+for (const [title, answer] of [['reloaded with its page', reloads], ['answered by the save', freshForm]]) {
+    test(`a fresh create form ${title} tells its layouts to start over`, t => {
+        const name = input('Name', 'Moncton', { defaultValue: '' });
+        const page = formPage(t, name);
+
+        page.save(answer);
+        page.swapIn('fresh-draft', { creates: true });
+
+        assert.deepEqual(page.events.slice(-2), ['iridium:form-saved', 'iridium:form-fresh']);
+        assert.equal(page.events.filter(type => type === 'iridium:form-fresh').length, 1);
+    });
+}
+
+test('an edit form reloaded after its save leaves its layouts where they are', t => {
+    const name = input('Name', 'Moncton', { defaultValue: 'Moncton' });
+    const page = formPage(t, name);
+
+    page.save(reloads);
+    page.swapIn('fresh-draft');
+
+    assert.equal(page.events.at(-1), 'iridium:form-saved');
+    assert.equal(page.events.includes('iridium:form-fresh'), false);
+});
+
+test('a fresh create form typed in after the save leaves its layouts where they are', t => {
+    const name = input('Name', 'Moncton', { defaultValue: '' });
+    const page = formPage(t, name);
+
+    page.save(reloads);
+    name.value = 'Gander';
+    page.form.__iridiumFormStateCoordinator.noteLocalEdit({ target: name, type: 'input' });
+    page.swapIn('fresh-draft', { creates: true });
+
+    assert.equal(name.value, 'Gander');
+    assert.equal(page.events.includes('iridium:form-fresh'), false);
+});
+
+test('a create form given a new draft without a save leaves its layouts where they are', t => {
+    const name = input('Name', 'Moncton', { defaultValue: '' });
+    const page = formPage(t, name);
+    createFormStateCoordinator(page.form);
+
+    page.swapIn('fresh-draft', { creates: true });
+
+    assert.deepEqual(page.events, []);
 });

@@ -81,6 +81,7 @@ templ (cf *Form) Component() {
 	      data-iridium-state-revision={ fmt.Sprint(cf.StateRevision) }
 	      data-iridium-state-draft={ cf.StateDraftIDStr }
 	      data-iridium-state-dirty={ fmt.Sprintf("%t", cf.StateDirtyBool) }
+	      data-iridium-state-creates={ fmt.Sprintf("%t", cf.StateCreatesBool) }
       if cf.CardBool {
         data-form-card-surface
       }

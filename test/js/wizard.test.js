@@ -205,3 +205,48 @@ test("a wizard whose first step is disabled starts on the first open one", () =>
   assert.equal(wizard.active, 1);
   assert.equal(wizard.hasBack(), false);
 });
+
+// A wizard in a form: the form is an event target, as in the page.
+function wizardInForm(root) {
+  const form = new EventTarget();
+  root.closest = (selector) => (selector === "form" ? form : null);
+  return form;
+}
+
+// A create form that stays on its page after a save is morphed into a fresh
+// one, and the morph keeps the component's state: the next record started on
+// the step that saved, the last, with the steps before it behind it.
+test("a fresh create form starts on its first step, with none reached beyond it", () => {
+  const wizard = createWizard({ stepCount: 3 });
+  wizard.$root = stepsWithDisabled([], 3);
+  const form = wizardInForm(wizard.$root);
+  wizard.init();
+  wizard.next();
+  wizard.next();
+  assert.equal(wizard.active, 2);
+
+  form.dispatchEvent(new Event("iridium:form-fresh"));
+  assert.equal(wizard.active, 0);
+  assert.equal(wizard.furthest, 0);
+  assert.equal(wizard.activeKey, "step0");
+  assert.equal(wizard.markerLocked(2), "true", "a guided wizard's steps ahead are locked again");
+  assert.equal(wizard.onLastStep(), false, "Submit is hidden");
+
+  wizard.destroy();
+  wizard.next();
+  form.dispatchEvent(new Event("iridium:form-fresh"));
+  assert.equal(wizard.active, 1, "a destroyed wizard no longer listens");
+});
+
+test("a fresh create form whose first step is disabled starts on the first open one", () => {
+  const wizard = createWizard({ stepCount: 3 });
+  wizard.$root = stepsWithDisabled([0], 3);
+  const form = wizardInForm(wizard.$root);
+  wizard.init();
+  wizard.next();
+  assert.equal(wizard.active, 2);
+
+  form.dispatchEvent(new Event("iridium:form-fresh"));
+  assert.equal(wizard.active, 1);
+  assert.equal(wizard.furthest, 1);
+});

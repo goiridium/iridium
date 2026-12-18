@@ -1738,8 +1738,10 @@ func addStateToken(concrete *FormConcrete, token string, state *formstate.State)
 	concrete.StateTokenStr = token
 	if state != nil {
 		concrete.StateRevision = state.Metadata().Revision
-		concrete.StateDraftIDStr = state.Identity().DraftID
+		identity := state.Identity()
+		concrete.StateDraftIDStr = identity.DraftID
 		concrete.StateDirtyBool = state.IsDirty()
+		concrete.StateCreatesBool = identity.Operation == enum.FormOperationCreate.String() && identity.RecordID == ""
 	}
 	return concrete
 }
