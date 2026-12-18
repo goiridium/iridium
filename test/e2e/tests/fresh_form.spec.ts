@@ -369,6 +369,7 @@ test.describe('What the user types is kept', () => {
     await expect(form).toHaveAttribute('data-iridium-form-dirty', 'true');
     await save(page, form);
     expect(await createdName(page, FIRST_CREATED + 1)).toBe('Gander');
+    expect(await page.evaluate(() => (window as any).__iridiumErrors)).toEqual([]);
   });
 
   test('by a live refresh of the fresh form', async ({ page }) => {
@@ -405,5 +406,56 @@ test.describe('What the user types is kept', () => {
     await waitForNewDraft(form, draft);
     await page.waitForTimeout(300);
     await expect(name).toHaveValue('Moncton');
+  });
+});
+
+// The page reload that follows a save brings the fresh draft. A request made
+// before it was in went out for the draft the save used up, and the server
+// refused it: "This form can no longer be continued".
+test.describe('A request made while the fresh form loads', () => {
+  test('waits for it, and the next city saves', async ({ page }) => {
+    const url = '/test/city/create-another';
+    await open(page, url);
+    const form = contentForm(page);
+    const name = form.locator('input[name="Name"]');
+    const population = form.locator('input[name="Population"]');
+    await name.fill('Moncton');
+
+    const live: number[] = [];
+    page.on('response', response => {
+      if (response.url().includes('/form/live')) live.push(response.status());
+    });
+    let release = () => {};
+    const released = new Promise<void>(resolve => { release = resolve; });
+    await page.route(`**${url}`, async route => {
+      await released;
+      await route.continue();
+    });
+    const draft = await form.getAttribute('data-iridium-state-draft');
+    const reload = page.waitForRequest(request => new URL(request.url()).pathname === url);
+    await form.locator('button[type="submit"]').click();
+    await reload;
+    // A live field, typed in before the fresh form is in. Its request is
+    // made once the field's delay has passed.
+    await page.evaluate(() => {
+      document.body.addEventListener('htmx:config:request', (event: any) => {
+        if (event.detail?.ctx?.sourceElement?.name === 'Population') (window as any).__populationRequested = true;
+      });
+    });
+    await population.fill('9000');
+    await page.waitForFunction(() => (window as any).__populationRequested);
+    release();
+
+    await waitForNewDraft(form, draft);
+    // Sent once the fresh form is in, for its draft.
+    await expect.poll(() => live).toEqual([200]);
+    await expect(population).toHaveValue('9000');
+    await expect(name).toHaveValue('');
+    expect(await createdName(page)).toBe('Moncton');
+
+    await name.fill('Gander');
+    await save(page, form);
+    expect(await createdName(page, FIRST_CREATED + 1)).toBe('Gander');
+    expect(await page.evaluate(() => (window as any).__iridiumErrors)).toEqual([]);
   });
 });

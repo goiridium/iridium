@@ -17,13 +17,14 @@ import (
 // getCreateAnotherForm creates a city and stays on its page, for the spec
 // that checks such a form is fresh after a save. It has one field of each
 // kind whose value the browser or an Alpine component holds. A few start with
-// a default, so a fresh form is more than blank fields.
+// a default, so a fresh form is more than blank fields. Population is live,
+// for a request made while the fresh form loads.
 func getCreateAnotherForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
 	return form.New[City](driver).
 		WarnOnUnsavedChanges().
 		Schema(
 			fields.NewInput[City]("Name").Required().Clearable(),
-			fields.NewInput[City]("Population").Number(),
+			fields.NewInput[City]("Population").Number().Live(),
 			fields.NewTextArea[City]("Description"),
 			fields.NewInput[City]("Notes").Label("Password").Password(),
 			fields.NewSelect[City]("Region").

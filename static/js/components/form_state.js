@@ -404,9 +404,13 @@ function formForContext(ctx) {
         (ctx?.target?.matches?.('form') ? ctx.target : null);
 }
 
+function requestMethod(ctx) {
+    return String(ctx?.request?.method || '').toUpperCase();
+}
+
 function stateRequestForContext(ctx, form) {
     if (!form || !formStateToken(form)) return false;
-    const method = String(ctx?.request?.method || '').toUpperCase();
+    const method = requestMethod(ctx);
     if (method === 'GET' || method === 'HEAD' || method === 'DELETE') return false;
 
     const source = ctx?.sourceElement;
@@ -673,6 +677,9 @@ export function createFormStateCoordinator(form) {
         // The state keys of the fields edited since the last save; null
         // before one. See showFreshForm.
         editedSinceSave: null,
+        // Set while a saved form waits for the page reload that brings its
+        // fresh draft. See awaitFreshDraft.
+        freshDraftWait: null,
         listeners: [],
 
         prepareRequest(formData, ctx, kind = requestKind(ctx, form)) {
@@ -754,7 +761,10 @@ export function createFormStateCoordinator(form) {
                 if (this.settledRestoration) this.settledRestoration.edited.add(key);
                 // Only on input: a change event can come after a save, for
                 // typing that the save took.
-                if (event.type === 'input') this.editedSinceSave?.add(key);
+                if (event.type === 'input') {
+                    this.editedSinceSave?.add(key);
+                    this.freshDraftWait?.edited.add(key);
+                }
             }
             // Edits are not requests. A live control's own HTMX trigger is
             // held by onConfigRequest while another request runs; any other
@@ -830,12 +840,82 @@ export function createFormStateCoordinator(form) {
             if (form.dataset?.iridiumStateCreates === 'true') form.dispatchEvent?.(new CustomEvent('iridium:form-fresh'));
         },
 
+        // A save answered with HX-Location used up the form's draft: the
+        // server refuses its token from then on. The page reload that follows
+        // brings the fresh draft, and until it is in, each request for the
+        // form waits for it. A request queued during the save is dropped:
+        // the save sent what it was for.
+        awaitFreshDraft(save) {
+            this.stopWaitingForFreshDraft();
+            if (!globalThis.document?.body?.addEventListener) return;
+            this.pendingIntent = null;
+            // edited holds the state keys of the fields typed in meanwhile.
+            const wait = { save, draftID: this.draftID, reload: null, edited: new Set() };
+            // htmx starts the reload as it reads the save's response, before
+            // the save's request ends: a GET whose target holds the form.
+            const stopStarted = onHtmxEvent('htmx:config:request', event => {
+                const ctx = event.detail?.ctx;
+                if (requestMethod(ctx) !== 'GET' || !ctx.target?.contains?.(form)) return;
+                wait.reload = ctx;
+                stopStarted();
+            });
+            const stopFinished = onHtmxEvent('htmx:finally:request', event => {
+                const ctx = event.detail?.ctx;
+                if (ctx === save) {
+                    stopStarted();
+                    // Nothing reloads the form, so no fresh draft is coming.
+                    if (!wait.reload) this.stopWaitingForFreshDraft(true);
+                    return;
+                }
+                if (ctx !== wait.reload) return;
+                // A new draft is taken over by reconcileRenderedCheckpoint.
+                // Without one (the reload failed), the held request is sent,
+                // and the server says why the form cannot continue.
+                if (!connected(form)) this.stopWaitingForFreshDraft();
+                else if (renderedFormCheckpoint(form).draftID === wait.draftID) this.stopWaitingForFreshDraft(true);
+            });
+            wait.stop = () => {
+                stopStarted();
+                stopFinished();
+            };
+            this.freshDraftWait = wait;
+        },
+
+        // Lets the form's requests through again; with send, the one held
+        // for the fresh draft as well.
+        stopWaitingForFreshDraft(send = false) {
+            const wait = this.freshDraftWait;
+            if (!wait) return;
+            this.freshDraftWait = null;
+            wait.stop();
+            if (send) this.schedulePendingFlush();
+        },
+
+        // The fresh draft lacks what the user typed while it loaded, which
+        // the form kept (showFreshForm): those fields are unsaved and touched
+        // in it, and the request held for the fresh draft is sent to carry
+        // them. With nothing typed, that request was for the saved draft (a
+        // second click on Submit), so it is dropped.
+        resumeAfterFreshDraft(wait, held) {
+            this.stopWaitingForFreshDraft();
+            wait.edited.forEach(key => this.acceptedSnapshot.delete(key));
+            this.touchedStable = new Set(wait.edited);
+            form.__iridiumFormStateTouchedStable = this.touchedStable;
+            if (!held || !wait.edited.size) return;
+            this.pendingIntent = held;
+            this.schedulePendingFlush();
+        },
+
         reconcileRenderedCheckpoint() {
             if (this.active || this.requests.size) return false;
             const checkpoint = renderedFormCheckpoint(form);
             const draftChanged = Boolean(checkpoint.draftID && checkpoint.draftID !== this.draftID);
             const revisionAdvanced = checkpoint.revision > this.acceptedRevision;
             if (!checkpoint.token || (!draftChanged && !revisionAdvanced)) return false;
+            // Only the fresh draft ends the wait for it.
+            const wait = this.freshDraftWait;
+            if (wait && !draftChanged) return false;
+            const held = this.pendingIntent;
 
             // A successful form action can reload its page through HTMX while
             // morphing preserves the original form node. The server-rendered
@@ -853,6 +933,7 @@ export function createFormStateCoordinator(form) {
             delete form.__iridiumFormStateCommands;
             delete form.__iridiumFormStateRecovery;
             if (form.dataset) delete form.dataset.iridiumStateRecovery;
+            if (wait) this.resumeAfterFreshDraft(wait, held);
             return true;
         },
 
@@ -1126,7 +1207,7 @@ export function createFormStateCoordinator(form) {
         },
 
         dispatchPending() {
-            if (this.active || this.pendingDispatch || !this.pendingIntent) return;
+            if (this.active || this.pendingDispatch || this.freshDraftWait || !this.pendingIntent) return;
             const intent = this.pendingIntent;
             this.submitAwaitingUploads = intent.kind === 'submit';
             this.pendingIntent = null;
@@ -1208,7 +1289,7 @@ export function createFormStateCoordinator(form) {
             const ctx = event.detail?.ctx;
             const intent = requestIntent(ctx, form);
             const uploading = intent.kind === 'submit' && (form.__iridiumPendingUploads?.size || 0) > 0;
-            if (!this.active && !uploading) return;
+            if (!this.active && !uploading && !this.freshDraftWait) return;
             event.preventDefault?.();
             this.queueIntent(intent);
             if (!this.active) this.dispatchPending();
@@ -1221,7 +1302,7 @@ export function createFormStateCoordinator(form) {
             if (event.defaultPrevented) return;
             const ctx = event.detail?.ctx;
             const intent = requestIntent(ctx, form);
-            if (this.active) {
+            if (this.active || this.freshDraftWait) {
                 event.preventDefault?.();
                 this.queueIntent(intent);
                 return;
@@ -1250,6 +1331,7 @@ export function createFormStateCoordinator(form) {
             const saved = successful && request.kind === 'submit' && !request.accepted.dirty;
             // A submit locks the form's controls: edits come after this.
             if (saved) this.editedSinceSave = new Set();
+            if (saved && ctx?.response?.headers?.get?.('HX-Location')) this.awaitFreshDraft(ctx);
             if (!request.waitingForSwap && saved && !request.pendingSnapshot.size) {
                 form.dispatchEvent?.(new CustomEvent('iridium:form-saved'));
             }
@@ -1296,6 +1378,7 @@ export function createFormStateCoordinator(form) {
         },
 
         destroy() {
+            this.stopWaitingForFreshDraft();
             this.requests.clear();
             this.active = null;
             this.pendingIntent = null;

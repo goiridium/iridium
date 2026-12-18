@@ -1129,10 +1129,22 @@ function formPage(t, ...controls) {
     globalThis.requestAnimationFrame = () => {};
     registerFormStateCoordinator();
     const dispatch = (type, ctx) => body.dispatchEvent(Object.assign(new Event(type), { detail: { ctx } }));
+    let saving = null;
 
     return {
         form,
         events,
+        // htmx starts the page reload as it reads the save's answer, before
+        // the save's own request ends.
+        reload({ holdsForm = true } = {}) {
+            const reload = { request: { method: 'GET' }, target: { contains: element => holdsForm && element === form } };
+            dispatch('htmx:config:request', reload);
+            dispatch('htmx:finally:request', saving);
+            return reload;
+        },
+        finish(ctx) {
+            dispatch('htmx:finally:request', ctx);
+        },
         save({ draft, revision, headers = {} }) {
             const token = input('_iridium_state', 'next-token', { type: 'hidden' });
             const answer = formWith(token);
@@ -1150,6 +1162,7 @@ function formPage(t, ...controls) {
                 response: { status: 200, headers: new Headers(headers) },
                 text: 'the form',
             };
+            saving = ctx;
             dispatch('htmx:before:request', ctx);
             dispatch('htmx:after:request', ctx);
         },
@@ -1298,4 +1311,90 @@ test('a create form given a new draft without a save leaves its layouts where th
     page.swapIn('fresh-draft', { creates: true });
 
     assert.deepEqual(page.events, []);
+});
+
+// The page reload that follows a save brings the fresh draft. A request made
+// before it was in went out for the draft the save used up, and the server
+// refused it: "This form can no longer be continued".
+function whileFreshFormLoads(t) {
+    const name = input('Name', 'Moncton', { defaultValue: '' });
+    const population = input('Population', '79000', { defaultValue: '', dataset: { iridiumLiveField: 'Population' } });
+    const page = formPage(t, name, population);
+    page.save(reloads);
+    const reload = page.reload();
+    const coordinator = page.form.__iridiumFormStateCoordinator;
+    const sent = [];
+    coordinator.dispatchIntent = intent => sent.push(intent);
+    return { ...page, name, population, reload, coordinator, sent };
+}
+
+const settled = () => new Promise(resolve => setImmediate(resolve));
+
+test('a live edit made while the fresh form loads is sent once it is in', async t => {
+    const page = whileFreshFormLoads(t);
+    page.population.value = '9000';
+    page.coordinator.noteLocalEdit({ target: page.population, type: 'input' });
+    const live = requestEvent(liveContext(page.population, page.form));
+    page.coordinator.onConfigRequest(live);
+    assert.equal(live.defaultPrevented, true, 'not sent for the used-up draft');
+
+    page.swapIn('fresh-draft');
+    page.finish(page.reload);
+    assert.deepEqual(page.sent, []);
+    // The settle pass, once Alpine has hydrated the fresh form.
+    createFormStateCoordinator(page.form);
+    await settled();
+
+    assert.deepEqual(page.sent.map(intent => intent.field), ['Population']);
+    assert.deepEqual([page.name.value, page.population.value], ['', '9000']);
+    // The fresh draft has none of it: Population is unsaved and touched.
+    assert.equal(page.coordinator.acceptedSnapshot.has('Population'), false);
+    assert.deepEqual([...page.coordinator.touchedStable], ['Population']);
+});
+
+// A second click on Submit, before the fresh form showed the first had saved.
+test('a submit made while the fresh form loads, with nothing typed, is dropped', async t => {
+    const page = whileFreshFormLoads(t);
+    const again = requestEvent({
+        sourceElement: page.form,
+        sourceEvent: { type: 'submit' },
+        request: { body: new FormData(), method: 'POST', headers: {} },
+        target: page.form,
+    });
+    page.coordinator.onConfigRequest(again);
+    assert.equal(again.defaultPrevented, true);
+
+    page.swapIn('fresh-draft');
+    page.finish(page.reload);
+    createFormStateCoordinator(page.form);
+    await settled();
+
+    assert.deepEqual(page.sent, []);
+    assert.equal(page.form.dataset.iridiumStateSubmitQueued, undefined);
+});
+
+test('a request held for a reload that brings no fresh form is sent', async t => {
+    const page = whileFreshFormLoads(t);
+    page.population.value = '9000';
+    const live = requestEvent(liveContext(page.population, page.form));
+    page.coordinator.onConfigRequest(live);
+    assert.equal(live.defaultPrevented, true);
+
+    // The reload failed: the server answers why the form cannot continue.
+    page.finish(page.reload);
+    await settled();
+
+    assert.deepEqual(page.sent.map(intent => intent.field), ['Population']);
+    assert.equal(page.coordinator.freshDraftWait, null);
+});
+
+test('a form its page reload does not hold sends its requests at once', t => {
+    const population = input('Population', '79000', { defaultValue: '', dataset: { iridiumLiveField: 'Population' } });
+    const page = formPage(t, population);
+    page.save(reloads);
+    page.reload({ holdsForm: false });
+
+    const live = requestEvent(liveContext(population, page.form));
+    page.form.__iridiumFormStateCoordinator.onConfigRequest(live);
+    assert.equal(live.defaultPrevented, false);
 });
