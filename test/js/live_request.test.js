@@ -120,6 +120,49 @@ test('locked live controls reject edits until the request finally settles', () =
     coordinator.destroy();
 });
 
+// A live upload field is locked while its request is under way, but its file
+// dialog can have opened before that. Files chosen in it were refused, and
+// FilePond never saw them: they were lost without a word.
+test('a locked upload field still takes the files chosen in its dialog', () => {
+    const documentRef = createDocument();
+    const sources = { current: [] };
+    const form = createForm(sources);
+    const root = createRoot();
+    const source = createSource(form, root, 'Logo');
+    sources.current = [source];
+    const coordinator = createLiveRequestCoordinator(documentRef);
+    coordinator.init();
+    documentRef.listener('htmx:before:request')({
+        detail: { ctx: { sourceElement: source, request: {} } },
+        preventDefault() {},
+    });
+    assert.equal(coordinator.isPending(source), true);
+
+    const fileInput = { type: 'file', closest: selector => source.closest(selector) };
+    const event = type => ({
+        type,
+        target: fileInput,
+        prevented: false,
+        propagationStopped: false,
+        preventDefault() { this.prevented = true; },
+        stopPropagation() { this.propagationStopped = true; },
+    });
+    for (const type of ['input', 'change']) {
+        const chosen = event(type);
+        documentRef.listener(type)(chosen);
+        assert.equal(chosen.prevented, false, `${type} is refused`);
+        assert.equal(chosen.propagationStopped, false, `${type} is stopped`);
+    }
+
+    // The dialog itself still can't be opened until the request settles.
+    const click = event('click');
+    documentRef.listener('click')(click);
+    assert.equal(click.prevented, true);
+    assert.equal(click.propagationStopped, true);
+
+    coordinator.destroy();
+});
+
 test('replace-policy live fields are not interaction locked', () => {
     const documentRef = createDocument();
     const sources = { current: [] };
