@@ -189,6 +189,22 @@ func TestNewTableRequest_Search(t *testing.T) {
 		}
 	})
 
+	// Text pasted into the search box often carries spaces around it, and
+	// " Ada " found nothing where "Ada" matched; a search of only spaces
+	// emptied the table.
+	t.Run("search matched without the spaces around it", func(t *testing.T) {
+		t.Parallel()
+		for raw, want := range map[string]string{"+Ada+": "Ada", "%09Ada+Lovelace%20": "Ada Lovelace", "+++": ""} {
+			r := httptest.NewRequest("GET", "/table?search="+raw, nil)
+			if got := request.NewTableRequest(r).Search; got != want {
+				t.Errorf("search=%s: got %q, want %q", raw, got, want)
+			}
+		}
+		if got := request.NormalizeTableRequest(request.TableRequest{Search: " Ada "}).Search; got != "Ada" {
+			t.Errorf("a saved state's search: got %q, want %q", got, "Ada")
+		}
+	})
+
 	t.Run("search clamped at MaxLength", func(t *testing.T) {
 		t.Parallel()
 		long := strings.Repeat("a", request.MaxLength+50)

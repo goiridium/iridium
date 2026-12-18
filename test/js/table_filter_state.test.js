@@ -115,6 +115,21 @@ test('a saved sort on a column that is not sortable is not restored', () => {
     }
 });
 
+// The server searches without the spaces around a search, so a search of
+// only spaces filters nothing and showed a blank "Search:" chip.
+test('a search of only spaces is no active filter', () => {
+    const table = createTable();
+    table.showSortLabels = false;
+
+    table.search = '   ';
+    assert.equal(table.hasActiveFilters(), false);
+    assert.equal(table.activeSearch(), '');
+
+    table.search = ' Ada ';
+    assert.equal(table.hasActiveFilters(), true);
+    assert.equal(table.activeSearch(), 'Ada');
+});
+
 test('active sorting labels can be disabled explicitly', () => {
     const table = createTable();
     table.showSortLabels = false;

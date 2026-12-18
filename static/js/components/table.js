@@ -1908,6 +1908,9 @@ export default () => ({
     },
 
     setSearch(v) { this.search = v; this.page = 1; },
+    // The search the server applies: it drops the spaces around it, so one of
+    // only spaces is no search and gets no chip.
+    activeSearch() { return String(this.search ?? '').trim(); },
     setPage(v) { this.page = Math.max(1, v); },
     setPerPage(v) { this.perPage = this.normalisePerPage(v, this.perPage); this.page = 1; },
 
@@ -2417,7 +2420,7 @@ export default () => ({
     },
     hasActiveFilters() {
         return this.visibleFilterKeys().length > 0
-            || !!this.search
+            || !!this.activeSearch()
             || (this.showSortLabels && this.activeSortEntries().length > 0);
     },
     // Active sort chips for the active-filters bar. Each entry carries the

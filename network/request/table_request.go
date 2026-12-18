@@ -264,7 +264,7 @@ func BoundTableRequest(tr TableRequest) TableRequest {
 	} else if tr.PerPage > MaxPerPage {
 		tr.PerPage = MaxPerPage
 	}
-	tr.Search = clamp(tr.Search)
+	tr.Search = clamp(strings.TrimSpace(tr.Search))
 	if tr.Filters == nil {
 		tr.Filters = make([]TableFilter, 0)
 	}
@@ -393,8 +393,9 @@ func parseTableRequest(query url.Values, prefix string) TableRequest {
 		}
 	}
 
-	// Parse search
-	tr.Search = clamp(query.Get(prefix + "search"))
+	// Parse search. It's matched without the spaces around it, which pasted
+	// text often carries: " Ada " finds Ada, and a search of only spaces is none.
+	tr.Search = clamp(strings.TrimSpace(query.Get(prefix + "search")))
 
 	// Parse hidden columns. We must distinguish "parameter absent" (initial
 	// load -> use per-column defaults) from "parameter present but empty"
