@@ -115,11 +115,13 @@ func newModelCodec(loc *time.Location) *modelCodec {
 		if t.IsZero() {
 			return ""
 		}
-		// Database time-only values commonly use year zero as a placeholder.
-		// Preserve their clock components rather than shifting them across a
-		// calendar boundary with a historical timezone offset.
-		if t.Year() <= 0 {
-			return t.Format(globals.DateTimeLocalMilli)
+		// A time of day is kept on 0000-01-01 in UTC, so its clock is read in
+		// UTC, never in the app's zone, whose offset that far back is local
+		// mean time (Toronto's is -5:17:32). A driver may hand it back in
+		// another zone (Postgres's, in the server's), which would move the
+		// clock it holds there, even onto another year.
+		if utc := t.UTC(); utc.Year() <= 0 {
+			return utc.Format(globals.DateTimeLocalMilli)
 		}
 		// The wall clock in the app's location.
 		return t.In(loc).Format(globals.DateTimeLocalMilli)
@@ -232,7 +234,7 @@ func exactTimes(loc *time.Location, model any, path string, values []string) []s
 	exact := slices.Clone(values)
 	for i, t := range times {
 		// Without a date (year 0) there is no instant to tell apart.
-		if t == nil || t.Year() <= 0 {
+		if t == nil || t.UTC().Year() <= 0 {
 			continue
 		}
 		local := t.In(loc)
