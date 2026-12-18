@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import createTable from '../../static/js/components/table.js';
+import { tableStateKey } from '../../static/js/utils/table_state.js';
 
 test('table filters retain and clear multiple selected values', () => {
     const table = createTable();
@@ -83,6 +84,35 @@ test('active sorting is surfaced by default, even without filters or search', ()
 
     assert.equal(table.hasActiveFilters(), true);
     assert.deepEqual(table.activeSortEntries().map(entry => entry.col), ['Name']);
+});
+
+// A saved state can name a column that isn't sortable, one that was before
+// an app changed it, say. The server sorts only by sortable columns, so
+// restoring that sort would show a chip for a sort that isn't applied.
+test('a saved sort on a column that is not sortable is not restored', () => {
+    const previousStorage = globalThis.localStorage;
+    const saved = new Map([[tableStateKey('people'), JSON.stringify({
+        version: 1,
+        state: { page: 1, perPage: 10, sorts: { Avatar: 'asc', Name: 'desc' } },
+    })]]);
+    globalThis.localStorage = {
+        getItem: key => saved.get(key) ?? null,
+        setItem: (key, value) => saved.set(key, String(value)),
+        removeItem: key => saved.delete(key),
+    };
+    try {
+        const table = createTable();
+        table.feId = 'people';
+        table.columnLabels = { Avatar: 'Avatar', Name: 'Name' };
+        table.sortableColumns = ['Name'];
+        table.allToggleableColumnKeys = [];
+
+        assert.equal(table.restoreStateFromLocalStorage(), true);
+        assert.deepEqual(table.sorts, { Name: 'desc' });
+        assert.deepEqual(table.activeSortEntries().map(entry => entry.col), ['Name']);
+    } finally {
+        globalThis.localStorage = previousStorage;
+    }
 });
 
 test('active sorting labels can be disabled explicitly', () => {

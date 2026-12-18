@@ -57,6 +57,7 @@ templ (c *Table) Component() {
 			MultiSort            bool                         `json:"multiSort"`
 			HideLivePulse        bool                         `json:"hideLivePulse,omitempty"`
 			ColumnLabels         map[string]string            `json:"columnLabels"`
+			SortableColumns      []string                     `json:"sortableColumns"`
 			FilterKeys           []string                     `json:"filterKeys"`
 			ModalFilterKeys      []string                     `json:"modalFilterKeys"`
 			DragSelectRows       bool                         `json:"dragSelectRows"`
@@ -105,6 +106,7 @@ templ (c *Table) Component() {
 			MultiSort:            c.MultiSort,
 			HideLivePulse:        c.HideLivePulse,
 			ColumnLabels:         c.ColumnLabels(),
+			SortableColumns:      sortableColumnList(c.Columns),
 			FilterKeys: func() []string {
 				keys := make([]string, 0, len(c.Filters))
 				for _, tableFilter := range c.Filters {

@@ -73,6 +73,8 @@ export default () => ({
     // columnLabels: { [colKey]: label } — used to render readable active-sort
     // chips ("Sorted by Name") rather than the raw column key.
     columnLabels: {},
+    // sortableColumns: [colKey] — the columns a saved state may sort by.
+    sortableColumns: [],
     // multiSort: when false, selecting a column replaces the existing sort.
     multiSort: true,
     // livePulse: when false, a live refresh leaves the indicator still.
@@ -178,6 +180,9 @@ export default () => ({
                 this.multiSort = config.multiSort ?? true;
                 this.livePulse = !config.hideLivePulse;
                 this.columnLabels = config.columnLabels ?? {};
+                this.sortableColumns = Array.isArray(config.sortableColumns)
+                    ? config.sortableColumns
+                    : Object.keys(this.columnLabels);
                 this.filterKeys = config.filterKeys ?? [];
                 this.modalFilterKeys = config.modalFilterKeys ?? [];
                 this.persistLocal = config.persistLocal ?? false;
@@ -597,7 +602,10 @@ export default () => ({
             this.filters = cleanMap(state.filters, allowedFilters, value =>
                 (typeof value === 'string' && value !== '')
                 || (Array.isArray(value) && value.length > 0 && value.every(item => typeof item === 'string' && item !== '')));
-            this.sorts = cleanMap(state.sorts, allowedColumns, value => value === 'asc' || value === 'desc');
+            // The server sorts only by sortable columns, so a saved sort on any
+            // other (one that was sortable once, say) would show a chip for a
+            // sort that isn't applied.
+            this.sorts = cleanMap(state.sorts, new Set(this.sortableColumns), value => value === 'asc' || value === 'desc');
             this.enforceSortMode();
             this.hiddenColumns = cleanColumns(state.hiddenColumns)
                 .filter(key => this.allToggleableColumnKeys.includes(key));
