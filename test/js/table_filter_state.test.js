@@ -32,6 +32,46 @@ test('table filters retain and clear multiple selected values', () => {
     assert.equal(refreshes, 3);
 });
 
+// A select dispatches its change event from a nextTick callback, and Alpine
+// runs the nextTick callbacks queued meanwhile in the same loop, so the hold
+// on the watchers was lifted before the filters watcher ran, a few microtasks
+// later: every select filter asked the server for its rows twice.
+test('a filter set in a nextTick callback asks for the rows once', async () => {
+    const table = createTable();
+    let requests = 0;
+    const ticks = [];
+    table.$nextTick = callback => ticks.push(callback);
+    table.updateBrowserURL = () => {};
+    table.triggerTableUpdate = () => { requests++; };
+    let filters = {};
+    Object.defineProperty(table, 'filters', {
+        configurable: true,
+        get: () => filters,
+        set: value => {
+            filters = value;
+            // The filters watcher as init attaches it. Alpine runs its effect
+            // in a microtask, and the callback in the next one.
+            queueMicrotask(() => queueMicrotask(() => {
+                if (table._suppressTableRefresh) return;
+                table.sweepEmptyFilters();
+                table.updateAndRefresh();
+            }));
+        },
+    });
+
+    ticks.push(() => table.setFilter('Country', 'JP'));
+    while (ticks.length) ticks.shift()();
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    assert.deepEqual(table.filters, { Country: 'JP' });
+    assert.equal(requests, 1);
+
+    table.setFilter('Country', 'BR');
+    while (ticks.length) ticks.shift()();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(requests, 2);
+});
+
 // The server keeps a disabled filter to its default, so a field broadcasting a
 // value for it changed the chip ("Country: Japan") and not the rows (Canada's).
 test('a disabled filter keeps its value when something sets it', () => {

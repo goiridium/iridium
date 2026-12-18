@@ -153,6 +153,8 @@ export default () => ({
     _windowListeners: [],
     _rootListeners: [],
     _suppressTableRefresh: false,
+    // The server state the last state change asked for (see updateAndRefresh).
+    _refreshedStateKey: null,
     _managedTableSettleTarget: null,
     pendingTableLayout: null,
     _widthObserver: null,
@@ -660,6 +662,14 @@ export default () => ({
     },
 
     updateAndRefresh() {
+        // A change can reach here twice: from the code that made it, and from
+        // the watcher on the state it changed, which Alpine runs a few
+        // microtasks later. A select's change comes from a nextTick callback,
+        // so the hold mutateAndRefresh puts on the watchers was lifted by then.
+        // The second call finds nothing new to fetch.
+        const stateKey = this.serverStateKey();
+        if (stateKey === this._refreshedStateKey) return;
+        this._refreshedStateKey = stateKey;
         this.updateBrowserURL();
         this.triggerTableUpdate();
     },

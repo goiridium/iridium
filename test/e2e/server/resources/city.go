@@ -174,6 +174,7 @@ func NewCityResource(db *gorm.DB) resource.IResource[City] {
 			newInlineEditPage(source),
 			newColourPage(source),
 			newRowColoursPage(source),
+			newSelectFiltersPage(source),
 			newWidgetsPage(source),
 			newSingleLineSelectPage(source),
 			newKeyboardSelectPage(source),
