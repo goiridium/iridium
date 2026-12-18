@@ -2,6 +2,7 @@ package table
 
 import (
 	"reflect"
+	"slices"
 
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
@@ -41,13 +42,15 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxdriver.Column, definition 
 	}
 	state = request.NormalizeTableRequest(state)
 	ctx.TableRequest = state
-	state = lockDisabledFilters(ctx, definition, state)
+	resolvedFilters := definition.ResolveFilters(ctx).Values()
+	state = lockDisabledFilters(resolvedFilters, state)
 	if definition.OnTableRequestFn != nil {
 		// The hook is app code: bound what it returns, but keep every filter
 		// it and the disabled-filter lock set.
 		state = request.BoundTableRequest(definition.OnTableRequestFn(&ctx.Table, state))
 	}
 	state = limitTableSorts(state, definition.MultiSortBool.Get(&ctx.Table))
+	state = dropUnofferedFilterValues(resolvedFilters, state)
 	ctx.TableRequest = state
 
 	if persist && incomingIsExplicit && (persistedState == nil || !sameTableState(*persistedState, state)) {
@@ -66,9 +69,9 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxdriver.Column, definition 
 // value when it has none. The user can't change a disabled filter, so a value
 // for it can only come from an edited URL or a crafted request, and a disabled
 // filter is how a table keeps a user to one scope.
-func lockDisabledFilters[T core.Model](ctx *ctxdriver.Column, definition *TableDefinition[T], state request.TableRequest) request.TableRequest {
+func lockDisabledFilters[T core.Model](resolved []filters.ITableFilter[T], state request.TableRequest) request.TableRequest {
 	var locked []request.TableFilter
-	for _, f := range definition.ResolveFilters(ctx).Values() {
+	for _, f := range resolved {
 		if isDisabledFilter(f) {
 			values := disabledFilterValues(f)
 			locked = append(locked, request.TableFilter{
@@ -99,6 +102,34 @@ func lockDisabledFilters[T core.Model](ctx *ctxdriver.Column, definition *TableD
 		}
 	}
 	state.Filters = filters
+	return state
+}
+
+// dropUnofferedFilterValues removes the values a select or tab filter doesn't
+// offer this request, and a filter left with none, as the query does. A link
+// or a stored state naming one would otherwise show it chosen, in the
+// filter and its chip, over rows it doesn't filter.
+func dropUnofferedFilterValues[T core.Model](resolved []filters.ITableFilter[T], state request.TableRequest) request.TableRequest {
+	offered := make(map[string]filters.IOfferedValues, len(resolved))
+	for _, f := range resolved {
+		if o, ok := any(f).(filters.IOfferedValues); ok && !isDisabledFilter(f) {
+			offered[f.GetKey()] = o
+		}
+	}
+	if len(offered) == 0 {
+		return state
+	}
+	kept := make([]request.TableFilter, 0, len(state.Filters))
+	for _, f := range state.Filters {
+		if o, ok := offered[f.Name]; ok {
+			f.Values = slices.DeleteFunc(slices.Clone(f.Values), func(value string) bool { return !o.Offers(value) })
+			if len(f.Values) == 0 {
+				continue
+			}
+		}
+		kept = append(kept, f)
+	}
+	state.Filters = kept
 	return state
 }
 
