@@ -603,6 +603,34 @@ test('a field that only blocks extensions does not filter the file picker', () =
     assert.equal(options.allowSyncAcceptAttribute, false);
 });
 
+// FilePond's locales name no size units, so a refused file read "Maximum file
+// size is 100 bytes" in the middle of a Japanese sentence, and "KB" in French,
+// which writes "Ko".
+test('an upload field writes sizes in the units of the panel language', () => {
+    const catalogue = messages => ({ getElementById: () => ({ getAttribute: name => name === 'data-messages' ? JSON.stringify(messages) : null }) });
+    const created = () => {
+        let options;
+        createFilePond({ getAttribute: () => null, removeAttribute: () => {} }, {}, { create: (_input, given) => { options = given; return { element: {} }; } });
+        return options;
+    };
+    registerI18n(catalogue({ 'ui.size.bytes': '%s octets', 'ui.size.kilobytes': '%s Ko', 'ui.size.megabytes': '%s Mo', 'ui.size.gigabytes': '%s Go' }));
+    try {
+        const options = created();
+        assert.equal(options.labelFileSizeBytes, 'octets');
+        assert.equal(options.labelFileSizeKilobytes, 'Ko');
+        assert.equal(options.labelFileSizeMegabytes, 'Mo');
+        assert.equal(options.labelFileSizeGigabytes, 'Go');
+
+        registerI18n(catalogue({ 'ui.size.bytes': '{0}バイト' }));
+        assert.equal(created().labelFileSizeBytes, 'バイト');
+        // A unit without the number's place, or none at all, leaves FilePond's.
+        registerI18n(catalogue({ 'ui.size.bytes': 'octets' }));
+        assert.equal(created().labelFileSizeBytes, undefined);
+    } finally {
+        registerI18n(catalogue({}));
+    }
+});
+
 function uploadRoot(dataset) {
     const attributes = new Map();
     const input = {

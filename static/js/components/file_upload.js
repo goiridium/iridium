@@ -30,7 +30,26 @@ export function createFilePond(input, options, filePond) {
     // the picker by the type the extension check stands for, which matches no
     // file: filterFileInput does it instead.
     input.removeAttribute('accept');
-    return filePond.create(input, { ...options, allowSyncAcceptAttribute: false });
+    return filePond.create(input, { ...fileSizeLabels(), ...options, allowSyncAcceptAttribute: false });
+}
+
+// FilePond's locales name no size units, so it wrote English ones in every
+// language ("100 bytes" in a Japanese sentence, "KB" for French "Ko"). The
+// catalogue has them, with the number as %s or {0}: FilePond puts the number
+// first itself.
+function fileSizeLabels() {
+    const unit = key => {
+        const template = t(key);
+        if (template === key || !/%s|\{0\}/.test(template)) return '';
+        return template.replace(/%s|\{0\}/, '').trim();
+    };
+    const labels = {
+        labelFileSizeBytes: unit('ui.size.bytes'),
+        labelFileSizeKilobytes: unit('ui.size.kilobytes'),
+        labelFileSizeMegabytes: unit('ui.size.megabytes'),
+        labelFileSizeGigabytes: unit('ui.size.gigabytes'),
+    };
+    return Object.fromEntries(Object.entries(labels).filter(([, label]) => label));
 }
 
 export function parseFileSize(value) {
