@@ -26,11 +26,11 @@ templ (p *Paginator) Component() {
 					if p.HasPrevious {
 						// Absolute page numbers: the server may have moved an out-of-range
 						// page back to the last page, so the client's page can be stale.
-						<button @click={ "setPage(" + strconv.FormatInt(p.CurrentPage-1, 10) + ")" } data-page={ strconv.FormatInt(p.CurrentPage-1, 10) } class="ir-paginator-btn paginator-btn-prev" aria-label={ i18n.T(ctx, "ui.pagination.previous") }>
+						<button @click={ "setPage(" + strconv.FormatInt(p.CurrentPage-1, 10) + ")" } data-page={ strconv.FormatInt(p.CurrentPage-1, 10) } data-focus-key="page-previous" class="ir-paginator-btn paginator-btn-prev" aria-label={ i18n.T(ctx, "ui.pagination.previous") }>
 						    @icons.ChevronLeft.Component()
 						</button>
 					} else {
-						<button class="ir-paginator-btn paginator-btn-prev ir-paginator-btn-disabled" disabled aria-label={ i18n.T(ctx, "ui.pagination.previous") }>
+						<button data-focus-key="page-previous" class="ir-paginator-btn paginator-btn-prev ir-paginator-btn-disabled" disabled aria-label={ i18n.T(ctx, "ui.pagination.previous") }>
 						    @icons.ChevronLeft.Component()
 						</button>
 					}
@@ -45,20 +45,21 @@ templ (p *Paginator) Component() {
                                     @icons.Ellipsis.Component()
                                 </div>
                             } else if pageLink.IsCurrent {
-                                <span class="ir-paginator-page-current">{ strconv.Itoa(int(pageLink.Page)) }</span>
+                                // The page the reader opened takes focus when its button is gone.
+                                <span data-focus-key={ "page-" + strconv.Itoa(int(pageLink.Page)) } tabindex="-1" aria-current="page" class="ir-paginator-page-current">{ strconv.Itoa(int(pageLink.Page)) }</span>
                             } else {
-                                <button @click={ "setPage(" + strconv.Itoa(int(pageLink.Page)) + ")" } class="ir-paginator-page-btn">{ strconv.Itoa(int(pageLink.Page)) }</button>
+                                <button @click={ "setPage(" + strconv.Itoa(int(pageLink.Page)) + ")" } data-focus-key={ "page-" + strconv.Itoa(int(pageLink.Page)) } class="ir-paginator-page-btn">{ strconv.Itoa(int(pageLink.Page)) }</button>
                             }
                         </li>
                     }
                 }
 				<li>
 					if p.HasNext {
-						<button @click={ "setPage(" + strconv.FormatInt(p.CurrentPage+1, 10) + ")" } data-page={ strconv.FormatInt(p.CurrentPage+1, 10) } class="ir-paginator-btn paginator-btn-next" aria-label={ i18n.T(ctx, "ui.pagination.next") }>
+						<button @click={ "setPage(" + strconv.FormatInt(p.CurrentPage+1, 10) + ")" } data-page={ strconv.FormatInt(p.CurrentPage+1, 10) } data-focus-key="page-next" class="ir-paginator-btn paginator-btn-next" aria-label={ i18n.T(ctx, "ui.pagination.next") }>
 						    @icons.ChevronRight.Component()
 						</button>
 					} else {
-						<button class="ir-paginator-btn paginator-btn-next ir-paginator-btn-disabled" disabled aria-label={ i18n.T(ctx, "ui.pagination.next") }>
+						<button data-focus-key="page-next" class="ir-paginator-btn paginator-btn-next ir-paginator-btn-disabled" disabled aria-label={ i18n.T(ctx, "ui.pagination.next") }>
 						    @icons.ChevronRight.Component()
 						</button>
 					}

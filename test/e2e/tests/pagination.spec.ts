@@ -240,6 +240,49 @@ test.describe('Pagination - keyboard', () => {
     await pressForPage(page, 'Home', '1');
     await expect(firstRow).toContainText('Auckland');
   });
+
+  // A page change replaces the pager with the rest of the table's content, so
+  // focus fell to the page's body and a keyboard user started again from the
+  // top. The control pressed keeps it, or the current page when it's gone.
+  const focusKey = (page: Page) => page.evaluate(() => {
+    const active = document.activeElement as HTMLElement | null;
+    return active?.dataset.focusKey ?? active?.tagName;
+  });
+
+  test('the pager keeps focus when it changes the page', async ({ page }) => {
+    // Room for the page numbers, which the pager shows from 480 pixels.
+    await page.setViewportSize({ width: 2000, height: 900 });
+    await page.goto('/test/city?per_page=1');
+    await page.waitForLoadState('load');
+
+    await page.locator('[data-focus-key="page-next"]').focus();
+    await pressForPage(page, 'Enter', '2');
+    await expect.poll(() => focusKey(page)).toBe('page-next');
+
+    const third = page.locator('[data-focus-key="page-3"]');
+    await expect(third).toBeVisible();
+    await third.focus();
+    await pressForPage(page, 'Enter', '3');
+    await expect.poll(() => focusKey(page)).toBe('page-3');
+    await expect(third).toHaveAttribute('aria-current', 'page');
+
+    // Next is disabled on the last page.
+    await page.locator('[data-focus-key="page-next"]').focus();
+    await pressForPage(page, 'End', '15');
+    await expect.poll(() => focusKey(page)).toBe('page-15');
+  });
+
+  test('a pager too narrow for its page numbers keeps focus on the last page', async ({ page }) => {
+    await page.goto('/test/city?per_page=1');
+    await page.waitForLoadState('load');
+    // The page's CSP refuses a style element; a style set from script is fine.
+    await page.locator('[data-table-root]').evaluate(table => { (table as HTMLElement).style.maxWidth = '640px'; });
+    await expect(page.locator('[data-focus-key="page-1"]')).toBeHidden();
+
+    await page.locator('[data-focus-key="page-next"]').focus();
+    await pressForPage(page, 'End', '15');
+    await expect.poll(() => focusKey(page)).toBe('page-previous');
+  });
 });
 
 // -----------------------------------------------------------------------

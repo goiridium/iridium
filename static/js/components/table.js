@@ -29,6 +29,45 @@ import { createPageHeights, rowSpaceScale, steadyRowSpace, tallestRowSpace } fro
     Persisted tables store their state in localStorage under their stable feId.
  */
 
+// What a control in a table's content is called across a reload: its
+// data-focus-key (the pager's buttons and pages), or else its id.
+function tableFocusKey(element) {
+    const keyed = element.closest?.('[data-focus-key]');
+    if (keyed) return keyed.dataset.focusKey;
+    return element.id ? '#' + element.id : null;
+}
+
+// Where the caret was in a text control, to put it back after a reload.
+function textSelection(element) {
+    try {
+        if (typeof element.selectionStart === 'number') return { start: element.selectionStart, end: element.selectionEnd };
+    } catch { /* inputs without a caret throw */ }
+    return {};
+}
+
+// The control in a table's new content that takes focus: the one with the same
+// key, or, for a pager button that is gone or disabled (the number of the page
+// it opened, or Next on the last page), the current page, or else another of
+// the pager's buttons: a narrow pager hides its page numbers.
+function tableFocusTarget(content, key) {
+    if (!content) return null;
+    const found = key.startsWith('#')
+        ? content.querySelector('#' + CSS.escape(key.slice(1)))
+        : content.querySelector(`[data-focus-key="${CSS.escape(key)}"]`);
+    if (canTakeFocus(found)) return found;
+    if (!key.startsWith('page-')) return null;
+    const current = content.querySelector('[data-focus-key][aria-current="page"]');
+    if (canTakeFocus(current)) return current;
+    return [...content.querySelectorAll('[data-focus-key^="page-"]')].find(canTakeFocus) || null;
+}
+
+// focus() does nothing to a disabled or hidden element.
+function canTakeFocus(element) {
+    if (!element || element.disabled) return false;
+    if (typeof element.checkVisibility === 'function') return element.checkVisibility();
+    return element.getClientRects().length > 0;
+}
+
 export default () => ({
     // State
     selectedRows: [],
@@ -157,6 +196,8 @@ export default () => ({
     _refreshedStateKey: null,
     _managedTableSettleTarget: null,
     pendingTableLayout: null,
+    // The control that had focus when a reload began (releaseTableFocus).
+    pendingTableFocus: null,
     _widthObserver: null,
     _observedTableWidth: null,
     _columnPadding: {},
@@ -402,6 +443,7 @@ export default () => ({
             this.stopLoading();
             this.applyColumnWidths();
             this.pendingTableLayout = null;
+            this.restoreTableFocus();
         }
         if (target?.id === `table-body-${this.feId}`) {
             this.reconcileLiveSelection();
@@ -432,7 +474,10 @@ export default () => ({
 
         const rawGeneration = ctx?.response?.headers.get('X-Iridium-Table-Generation');
         const generation = Number.parseInt(rawGeneration, 10);
-        if (!Number.isFinite(generation) || generation < 1) return;
+        if (!Number.isFinite(generation) || generation < 1) {
+            this.releaseTableFocus(ctx?.target);
+            return;
+        }
 
         if (generation < this.tableRequestGeneration) {
             event.preventDefault();
@@ -443,6 +488,33 @@ export default () => ({
 
         if (ctx?.target?.id === `table-content-${this.feId}`) {
             this.applyPendingTableLayoutToSwap(event.detail?.tasks, generation);
+        }
+        this.releaseTableFocus(ctx?.target);
+    },
+
+    // A reload replaces the table's content, and with it the pager button the
+    // reader pressed: focus fell to the page's body, and removing the focused
+    // element made the browser restyle the page with both tables in it. The
+    // control lets go of focus before the swap, and its counterpart in the new
+    // content takes it after (restoreTableFocus).
+    releaseTableFocus(target) {
+        if (typeof target === 'string') target = document.querySelector(target);
+        if (target?.id !== `table-content-${this.feId}`) return;
+        const active = document.activeElement;
+        if (!active || active === document.body || !target.contains(active)) return;
+        this.pendingTableFocus = { key: tableFocusKey(active), ...textSelection(active) };
+        active.blur();
+    },
+
+    restoreTableFocus() {
+        const pending = this.pendingTableFocus;
+        this.pendingTableFocus = null;
+        if (!pending?.key) return;
+        const next = tableFocusTarget(document.getElementById(`table-content-${this.feId}`), pending.key);
+        if (!next) return;
+        next.focus({ preventScroll: true });
+        if (pending.start != null) {
+            try { next.setSelectionRange(pending.start, pending.end); } catch { /* not a text control */ }
         }
     },
 
