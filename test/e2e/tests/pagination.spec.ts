@@ -272,6 +272,38 @@ test.describe('Pagination - keyboard', () => {
     await expect.poll(() => focusKey(page)).toBe('page-15');
   });
 
+  // The pager's controls drew no focus ring, so a keyboard user couldn't see
+  // which one Enter would press.
+  test('the pager shows which of its controls has focus', async ({ page }) => {
+    await page.setViewportSize({ width: 2000, height: 900 });
+    await page.goto('/test/city?per_page=1');
+    await page.waitForLoadState('load');
+    // What is drawn: an outline's width counts only when it has a style.
+    const look = (key: string) => page.locator(`[data-focus-key="${key}"]`).evaluate(control => {
+      const style = getComputedStyle(control);
+      const outline = style.outlineStyle === 'none' ? 'no outline' : `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor}`;
+      return `${outline}, shadow ${style.boxShadow}`;
+    });
+    const tabTo = async (key: string) => {
+      await page.locator('input[data-table-search]').focus();
+      for (let i = 0; i < 60 && await focusKey(page) !== key; i++) await page.keyboard.press('Tab');
+      expect(await focusKey(page)).toBe(key);
+    };
+
+    for (const key of ['page-2', 'page-next']) {
+      const unfocused = await look(key);
+      await tabTo(key);
+      await expect.poll(() => look(key)).not.toBe(unfocused);
+    }
+
+    // The current page, which takes focus when its number is pressed.
+    const current = await look('page-1');
+    await tabTo('page-2');
+    await pressForPage(page, 'Enter', '2');
+    await expect.poll(() => focusKey(page)).toBe('page-2');
+    await expect.poll(() => look('page-2')).not.toBe(current);
+  });
+
   test('a pager too narrow for its page numbers keeps focus on the last page', async ({ page }) => {
     await page.goto('/test/city?per_page=1');
     await page.waitForLoadState('load');

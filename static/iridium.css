@@ -5552,8 +5552,10 @@ html[data-iridium-animation-mode="none"] {
     @apply flex max-w-full flex-row items-center gap-1;
   }
 
+  /* outline-none takes the base focus ring away, so the pager's controls draw
+     the ring Iridium's buttons do. */
   .ir-paginator-btn {
-    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-[background-color,color,border-color,opacity] disabled:pointer-events-none disabled:opacity-50 shrink-0 outline-none rounded-md gap-2 h-9 px-4 py-2;
+    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-[background-color,color,border-color,box-shadow,opacity] disabled:pointer-events-none disabled:opacity-50 shrink-0 outline-none focus-visible:ring-ring/50 focus-visible:ring-[3px] rounded-md gap-2 h-9 px-4 py-2;
     &:hover:not(:disabled),
     &[aria-pressed="true"] {
       @apply bg-accent text-accent-foreground dark:bg-accent/50;
@@ -5588,11 +5590,11 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-paginator-page-current {
-    @apply inline-flex cursor-not-allowed items-center justify-center whitespace-nowrap text-sm font-medium transition-[background-color,color,border-color,box-shadow,opacity] shrink-0 outline-none rounded-md h-9 min-w-9 px-2 text-center border bg-background shadow-xs dark:bg-input/30 dark:border-input;
+    @apply inline-flex cursor-not-allowed items-center justify-center whitespace-nowrap text-sm font-medium transition-[background-color,color,border-color,box-shadow,opacity] shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] rounded-md h-9 min-w-9 px-2 text-center border bg-background shadow-xs dark:bg-input/30 dark:border-input;
   }
 
   .ir-paginator-page-btn {
-    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-[background-color,color,border-color,opacity] disabled:pointer-events-none disabled:opacity-50 shrink-0 outline-none cursor-pointer rounded-md h-9 min-w-9 px-2;
+    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-[background-color,color,border-color,box-shadow,opacity] disabled:pointer-events-none disabled:opacity-50 shrink-0 outline-none focus-visible:ring-ring/50 focus-visible:ring-[3px] cursor-pointer rounded-md h-9 min-w-9 px-2;
     &:hover,
     &[aria-pressed="true"] {
       @apply bg-accent text-accent-foreground dark:bg-accent/50;
