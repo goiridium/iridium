@@ -388,6 +388,7 @@ export default () => ({
     // Releases the upload a pick or drop stands for until FilePond lists it.
     _expectedUpload: null,
     _removeExpectListeners: null,
+    _removeSavedListener: null,
 
     beginUpload(form) {
         const release = beginFormStateUpload(form);
@@ -503,6 +504,10 @@ export default () => ({
             root.removeEventListener('change', expectPicked, true);
             root.removeEventListener('drop', expectDropped, true);
         };
+
+        const leaveToServer = () => this.leaveUploadsToServer();
+        parentForm?.addEventListener('iridium:form-saved', leaveToServer);
+        this._removeSavedListener = () => parentForm?.removeEventListener('iridium:form-saved', leaveToServer);
 
         const [locale, FilePond] = await Promise.all([loadFilePondLocale(), loadFilePond()]);
         if (this._destroyed) return;
@@ -798,6 +803,16 @@ export default () => ({
         this._syncServerFileInputs();
     },
 
+    // A save takes the uploads the form holds, so from then on the pond keeps
+    // only those the server lists. A fresh create form lists none, and the
+    // server refuses an earlier draft's upload from it.
+    leaveUploadsToServer() {
+        for (const file of this.pond?.getFiles?.() || []) {
+            const id = fileId(file);
+            if (id) this._serverFileIds.add(String(id));
+        }
+    },
+
     async syncFromServer() {
         if (!this.pond || this._destroyed) return;
 
@@ -991,6 +1006,8 @@ export default () => ({
         this.settleExpectedUpload();
         this._removeExpectListeners?.();
         this._removeExpectListeners = null;
+        this._removeSavedListener?.();
+        this._removeSavedListener = null;
         this._completedUploads?.clear();
         this._serverRemovedFileIds?.clear();
         this._clearedIds?.clear();

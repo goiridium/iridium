@@ -111,6 +111,7 @@ const serverStateReconcilers = {
     global_file_upload: (el, data) => data.syncFromServer?.(),
     global_range: (el, data) => data.syncFromDOM?.(),
     global_color: (el, data) => data.syncFromDOM?.(),
+    global_input: (el, data) => data.syncValue?.(),
 };
 const serverStateSelector = Object.keys(serverStateReconcilers).map(name => `[x-data="${name}"]`).join(', ');
 
