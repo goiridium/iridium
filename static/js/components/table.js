@@ -7,6 +7,10 @@ import { tableStateKey } from '../utils/table_state.js';
 import { checkHeldHeight, holdHeight, releaseHeight } from '../utils/held_height.js';
 import { restoreInlineEdit } from '../utils/inline_edit.js';
 import { createPageHeights, rowSpaceScale, steadyRowSpace, tallestRowSpace } from '../utils/row_spaces.js';
+import { motionMode } from '../utils/motion.js';
+
+// The class, and its animation, of a row a live update added (iridium.css).
+const ADDED_ROW_CLASS = 'ir-table-row-added';
 
 // withAMPM writes each time in text, 14:30 or 14:30:15, as a picker's clock
 // with AM and PM shows it: 2:30 PM.
@@ -199,6 +203,12 @@ export default () => ({
     liveUpdatePulse: false,
     liveUpdatePulseTimer: null,
     pendingLiveSelectionRowIds: null,
+    // The rows a live update added, by id, with when it added them. They are
+    // highlighted for addedRowHighlightMs, as long as their fade in
+    // iridium.css.
+    addedRowHighlightMs: 1500,
+    _addedRows: null,
+    _addedRowsTimer: null,
     _configObserver: null,
     _windowListeners: [],
     _rootListeners: [],
@@ -467,9 +477,14 @@ export default () => ({
             this.applyColumnWidths();
             this.pendingTableLayout = null;
             this.restoreTableFocus();
+            // The reader's sort, filter, search or page brought these rows.
+            this.forgetAddedRows();
         }
         if (target?.id === `table-body-${this.feId}`) {
+            // Only a live refresh notes the rows it started from.
+            const previousRows = this.pendingLiveSelectionRowIds;
             this.reconcileLiveSelection();
+            if (previousRows !== null) this.highlightAddedRows(previousRows);
         }
     },
 
@@ -645,6 +660,7 @@ export default () => ({
         if (this.backgroundRefreshTimer) window.clearTimeout(this.backgroundRefreshTimer);
         if (this.loadingTimer) window.clearTimeout(this.loadingTimer);
         if (this.liveUpdatePulseTimer) window.clearTimeout(this.liveUpdatePulseTimer);
+        this.forgetAddedRows();
         this.clearPendingRowSelection();
         this.clearPendingRowClick();
         this._configObserver?.disconnect();
@@ -1217,6 +1233,72 @@ export default () => ({
                 this.liveUpdatePulse = false;
                 this.liveUpdatePulseTimer = null;
             }, 900);
+        });
+    },
+
+    // Added rows //
+    //
+    // A live update highlights the rows it adds for a moment, so the reader
+    // sees why the rows below them moved. The class's animation fades a row
+    // from a tint to its own background, so its size never changes
+    // (iridium.css). Rows the reader brings by scrolling, sorting, filtering,
+    // searching or paging are not added.
+    //
+    // The morph gives every row the class the server rendered, and can give
+    // an element another row. After each live update, the rows still fading
+    // get the class again, each from where its fade had got to.
+
+    highlightAddedRows(previousRowIds) {
+        // The highlight is a fade, so with motion turned down or off there
+        // is none.
+        if (motionMode() !== 'full') {
+            this.forgetAddedRows();
+            return;
+        }
+        const now = performance.now();
+        const shown = new Set(previousRowIds);
+        const added = new Map();
+        const rows = this.renderedRowElements();
+        rows.forEach(row => {
+            const id = row.dataset?.rowId;
+            const since = shown.has(id) ? this._addedRows?.get(id) : now;
+            if (since !== undefined && now - since < this.addedRowHighlightMs) added.set(id, since);
+        });
+
+        if (this._addedRowsTimer) window.clearTimeout(this._addedRowsTimer);
+        this._addedRowsTimer = null;
+        this._addedRows = added.size > 0 ? added : null;
+        const fading = rows.filter(row => added.has(row.dataset?.rowId));
+        this.removeAddedRowClass(rows);
+        if (fading.length === 0) return;
+
+        // A class taken off and put back in one go would leave the element's
+        // animation where it was, so the browser notes it gone first.
+        fading.forEach(row => row.getAnimations?.());
+        fading.forEach(row => row.classList?.add(ADDED_ROW_CLASS));
+        fading.forEach(row => {
+            const elapsed = now - added.get(row.dataset.rowId);
+            row.getAnimations?.().forEach(animation => {
+                if (animation.animationName === ADDED_ROW_CLASS) animation.currentTime = elapsed;
+            });
+        });
+        const ends = Math.max(...added.values()) + this.addedRowHighlightMs;
+        this._addedRowsTimer = window.setTimeout(() => this.forgetAddedRows(), ends - now);
+    },
+
+    forgetAddedRows() {
+        if (this._addedRowsTimer) window.clearTimeout(this._addedRowsTimer);
+        this._addedRowsTimer = null;
+        if (!this._addedRows) return;
+        this._addedRows = null;
+        this.removeAddedRowClass(this.renderedRowElements());
+    },
+
+    // Removing a class the row doesn't have would still write its class
+    // attribute, which every mutation observer hears about.
+    removeAddedRowClass(rows) {
+        rows.forEach(row => {
+            if (row.classList?.contains(ADDED_ROW_CLASS)) row.classList.remove(ADDED_ROW_CLASS);
         });
     },
 

@@ -5505,6 +5505,23 @@ html[data-iridium-animation-mode="none"] {
     @apply cursor-pointer;
   }
 
+  /* A row a live update added. It starts tinted and fades to its own
+     background, which may be its row colour or a hover, so the reader sees
+     why the rows below it moved. Only its colour changes: an infinite table
+     keeps the reader's row in place by the rows' heights. table.js gives the
+     class only while motion is at its full setting, and takes it off after
+     the fade's 1.5s. */
+  .ir-table tbody tr.ir-table-row-added {
+    animation: ir-table-row-added 1500ms ease-in-out;
+  }
+
+  @keyframes ir-table-row-added {
+    0%,
+    20% {
+      background-color: color-mix(in oklab, var(--color-info) 16%, transparent);
+    }
+  }
+
   .ir-table-row-checkbox-cell {
     @apply w-12 p-0;
   }
