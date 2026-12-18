@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { dispatchGlobalFieldBroadcast } from '../../static/js/components/field_broadcast.js';
+import { dispatchGlobalFieldBroadcast, registerFieldBroadcasts } from '../../static/js/components/field_broadcast.js';
 
 test('multiple select broadcasts every selected value', () => {
     const previousWindow = globalThis.window;
@@ -88,5 +88,33 @@ test('a radio group broadcasts its checked option, and a checkbox list every che
         ]);
     } finally {
         globalThis.window = previousWindow;
+    }
+});
+
+// A date range broadcast three times: its first day alone, then the box's
+// text ("2026-12-03 to 2026-12-09"), then the picker's own two dates, and a
+// table with a date filter asked for its rows each time.
+test('a date picker input is broadcast by the picker alone, not by its change events', () => {
+    const previousWindow = globalThis.window;
+    const previousDocument = globalThis.document;
+    const sent = [];
+    let onChange;
+    globalThis.window = { dispatchEvent: event => sent.push(event.detail) };
+    globalThis.document = { addEventListener: (type, listener) => { if (type === 'change') onChange = listener; } };
+
+    try {
+        registerFieldBroadcasts();
+        const picker = {
+            name: '', value: '2026-12-03 to 2026-12-09', dataset: { name: 'Window' }, _flatpickr: {}, closest: () => null,
+        };
+        const city = { name: 'City', value: 'Paris', dataset: {}, closest: () => null };
+
+        onChange({ target: { closest: () => picker } });
+        onChange({ target: { closest: () => city } });
+
+        assert.deepEqual(sent.map(detail => detail.name), ['City']);
+    } finally {
+        globalThis.window = previousWindow;
+        globalThis.document = previousDocument;
     }
 });

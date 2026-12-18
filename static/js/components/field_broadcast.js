@@ -47,6 +47,10 @@ export function registerFieldBroadcasts() {
     document.addEventListener('change', (event) => {
         const el = event.target?.closest?.('[data-broadcast="true"]');
         if (!el) return;
+        // A date picker broadcasts on its own once the dates are chosen. Its
+        // input's change events come mid-choice (a range's first day) and
+        // carry the text the box shows, which no date filter reads.
+        if (el._flatpickr) return;
         dispatchGlobalFieldBroadcast(el);
     });
 }
