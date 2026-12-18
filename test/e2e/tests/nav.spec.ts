@@ -685,3 +685,49 @@ test.describe('Navigation - route values in sidebar links', () => {
     await expect(regionLink(page)).toHaveCount(0);
   });
 });
+
+test.describe('Navigation - group chevrons', () => {
+  // The turn of a group's chevron, as its ::after draws it.
+  function chevronTurn(page: Page, group: string) {
+    return page.locator(group).first().evaluate(item => {
+      const chevron = item.querySelector(':scope > [data-sidebar-link] > [data-chevron-toggle], :scope > button > [data-chevron-toggle]')!;
+      const style = getComputedStyle(chevron, '::after');
+      return `${style.rotate} ${style.transform}`;
+    });
+  }
+
+  // Alpine removes data-expanded when a group closes, and the rule that
+  // turned a closed group's chevron matched data-expanded="false", so a
+  // closed group's chevron pointed down like an open one's.
+  test("a closed group's chevron points to the side, and an open one's down", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('navLayout:/test', JSON.stringify({ sideBarInitSide: 'left', lastDesktopState: 'full' }));
+    });
+    await page.goto('/test/city/create');
+    const open = '[data-sidebar] [data-menu-url="/test/city"] > [data-sidebar-item]';
+    const closed = '[data-sidebar] [data-menu-url="/test/city/flyout-fixture"] > [data-sidebar-item]';
+    await expect(page.locator(open)).toHaveAttribute('data-expanded', 'true');
+    await expect(page.locator(closed)).not.toHaveAttribute('data-expanded', 'true');
+
+    await expect.poll(() => chevronTurn(page, open)).toBe('none none');
+    await expect.poll(() => chevronTurn(page, closed)).toBe('-90deg none');
+
+    await page.locator(closed).locator('> [data-sidebar-link] > [data-chevron-toggle]').click();
+    await expect(page.locator(closed)).toHaveAttribute('data-expanded', 'true');
+    await expect.poll(() => chevronTurn(page, closed)).toBe('none none');
+  });
+
+  // A flyout turns its own chevrons; the sidebar's rule mustn't turn them
+  // a second time.
+  test("a flyout's chevrons turn once", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('navLayout:/test', JSON.stringify({ sideBarInitSide: 'left', lastDesktopState: 'mini' }));
+    });
+    await page.goto('/test/city');
+    await page.locator('[data-sidebar] [data-menu-url="/test/city"] > [data-sidebar-item]').hover();
+    const flyout = page.locator('[data-flyout][data-menu-owner="/test/city"]');
+    await expect(flyout).toHaveAttribute('data-flyout-positioned', 'true');
+    const nested = '[data-flyout][data-menu-owner="/test/city"] [data-menu-url="/test/city/flyout-fixture"] > [data-sidebar-item]';
+    await expect.poll(() => chevronTurn(page, nested)).toBe('none matrix(0, -1, 1, 0, 0, 0)');
+  });
+});

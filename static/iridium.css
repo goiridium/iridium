@@ -3450,9 +3450,17 @@ html[data-iridium-animation-mode="none"] {
     mask-position: center;
   }
 
-  /* Collapsed → chevron points right; expanded → points down. */
-  [data-sidebar-collapsible][data-expanded="false"] [data-chevron-toggle]::after {
+  /* Collapsed → chevron points right (left in right-to-left); expanded →
+     points down. Alpine removes data-expanded when it is false, so a group
+     counts as collapsed until it says "true". Only the sidebar's own groups:
+     a flyout turns its chevrons itself, and the top bar's always point down
+     (both rules come later, at the same specificity). */
+  :where([data-sidebar]) [data-sidebar-collapsible]:not([data-expanded="true"]) [data-chevron-toggle]::after {
     @apply -rotate-90;
+  }
+
+  :where(html[dir="rtl"] [data-sidebar]) [data-sidebar-collapsible]:not([data-expanded="true"]) [data-chevron-toggle]::after {
+    @apply rotate-90;
   }
 
   [data-sidebar-sublist] {
