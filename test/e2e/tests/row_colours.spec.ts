@@ -54,4 +54,27 @@ test.describe('Row colours', () => {
       await expect(calgary.locator('.ir-badge-outline')).toHaveCSS('color', await resolvedColour(page, 'var(--foreground)'));
     });
   }
+
+  // In the dark theme, outline and destructive buttons and the destructive,
+  // success and info badges are translucent, so on a coloured row they took
+  // on its colour: a destructive button on a light row looked pale and
+  // disabled, and white text on a pale badge could not be read. They keep
+  // an opaque base, as the row's select and checkbox do.
+  test('translucent buttons and badges keep an opaque base on a coloured row in the dark theme', async ({ page }) => {
+    await gotoRowColours(page, 'dark');
+    const card = await page.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.style.backgroundColor = 'var(--card)';
+      document.body.append(probe);
+      const colour = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return colour;
+    });
+    const selectors = ['.ir-btn-outline', '.ir-btn-destructive', '.ir-badge-destructive', '.ir-badge-success', '.ir-badge-info'];
+    for (const name of ['Auckland', 'Berlin', 'Calgary']) {
+      for (const selector of selectors) {
+        await expect(row(page, name).locator(selector).first(), `${selector} on ${name}`).toHaveCSS('background-color', card);
+      }
+    }
+  });
 });

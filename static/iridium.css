@@ -5439,6 +5439,44 @@ html[data-iridium-animation-mode="none"] {
       background-size: 1rem, 100% 100%;
       background-repeat: no-repeat;
     }
+
+    /* Outline and destructive buttons and the destructive, success and info
+       badges are translucent in the dark theme too, so they get the same
+       opaque base under their usual colour. */
+    :is(.ir-btn-outline, .ir-btn-sm-outline, .ir-btn-lg-outline, .ir-btn-icon-outline, .ir-btn-sm-icon-outline, .ir-btn-lg-icon-outline) {
+      background-color: var(--card);
+      background-image: linear-gradient(var(--ir-row-control-tint) 0 0);
+
+      &:hover,
+      &[aria-pressed="true"] {
+        background-image: linear-gradient(color-mix(in oklab, var(--accent) 50%, transparent) 0 0);
+      }
+    }
+
+    :is(.ir-btn-destructive, .ir-btn-sm-destructive, .ir-btn-lg-destructive, .ir-btn-icon-destructive, .ir-btn-sm-icon-destructive, .ir-btn-lg-icon-destructive) {
+      background-color: var(--card);
+      background-image: linear-gradient(color-mix(in oklab, var(--destructive) 60%, transparent) 0 0);
+
+      &:hover,
+      &[aria-pressed="true"] {
+        background-image: linear-gradient(color-mix(in oklab, var(--destructive) 50%, transparent) 0 0);
+      }
+    }
+
+    .ir-badge-destructive {
+      background-color: var(--card);
+      background-image: linear-gradient(color-mix(in oklab, var(--destructive) 60%, transparent) 0 0);
+    }
+
+    .ir-badge-success {
+      background-color: var(--card);
+      background-image: linear-gradient(color-mix(in oklab, var(--success) 60%, transparent) 0 0);
+    }
+
+    .ir-badge-info {
+      background-color: var(--card);
+      background-image: linear-gradient(color-mix(in oklab, var(--info) 60%, transparent) 0 0);
+    }
   }
 
   .ir-table-row-actions-cell {
