@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"html"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -108,6 +109,38 @@ func TestDisabledFilterIsSeededAsRequired(t *testing.T) {
 	}
 	if got, ok := config.InitialState.Filters["Status"].([]any); !ok || len(got) != 1 || got[0] != "shipped" {
 		t.Errorf("initial Status filter = %#v, want [shipped]", config.InitialState.Filters["Status"])
+	}
+}
+
+// A field that broadcasts, or an app's script, set a disabled filter in the
+// browser, whose chip then named a value the server never applied. The
+// browser is told which filters are disabled, with a default or without.
+func TestDisabledFiltersAreListedForTheBrowser(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		status *filters.SelectFilterResolvable[renderedTableModel]
+		want   []string
+	}{
+		{"with a default", filters.NewSelect[renderedTableModel]("Status").Disabled().DefaultValue("shipped"), []string{"Status"}},
+		{"without a default", filters.NewSelect[renderedTableModel]("Status").Disabled(), []string{"Status"}},
+		{"enabled", filters.NewSelect[renderedTableModel]("Status"), []string{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			body := responseBody(t, serveTable(t, disabledFilterTable(tc.status), "/events/table"))
+			match := regexp.MustCompile(`data-table-config="([^"]*)"`).FindStringSubmatch(body)
+			if match == nil {
+				t.Fatal("the table rendered no config")
+			}
+			var config struct {
+				DisabledFilters []string `json:"disabledFilters"`
+			}
+			if err := json.Unmarshal([]byte(html.UnescapeString(match[1])), &config); err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(config.DisabledFilters, tc.want) {
+				t.Errorf("disabledFilters = %#v, want %#v", config.DisabledFilters, tc.want)
+			}
+		})
 	}
 }
 

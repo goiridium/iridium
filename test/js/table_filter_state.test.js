@@ -32,6 +32,25 @@ test('table filters retain and clear multiple selected values', () => {
     assert.equal(refreshes, 3);
 });
 
+// The server keeps a disabled filter to its default, so a field broadcasting a
+// value for it changed the chip ("Country: Japan") and not the rows (Canada's).
+test('a disabled filter keeps its value when something sets it', () => {
+    const table = createTable();
+    let refreshes = 0;
+    table.$nextTick = callback => callback();
+    table.updateAndRefresh = () => { refreshes++; };
+    table.disabledFilters = ['Country'];
+    table.filters = { Country: 'CA' };
+
+    table.setFilter('Country', 'JP');
+    assert.deepEqual(table.filters, { Country: 'CA' });
+    assert.equal(refreshes, 0);
+
+    table.setFilter('Status', 'active');
+    assert.deepEqual(table.filters, { Country: 'CA', Status: 'active' });
+    assert.equal(refreshes, 1);
+});
+
 test('active filter labels include every selected option', () => {
     const table = createTable();
     table.filterLabels = {

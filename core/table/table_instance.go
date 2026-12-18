@@ -276,6 +276,19 @@ func (tc *TableInstance) RequiredFilterDefaults() map[string]string {
 	return out
 }
 
+// DisabledFilterKeys lists the filters disabled for this request. The server
+// keeps each to its default whatever the browser sends (see
+// lockDisabledFilters), so the browser leaves them as they are too.
+func (tc *TableInstance) DisabledFilterKeys() []string {
+	keys := []string{}
+	for _, f := range tc.Filters {
+		if isDisabledFilter(f) {
+			keys = append(keys, f.GetKey())
+		}
+	}
+	return keys
+}
+
 // DefaultFilters returns, per filter key, the value that filter applies on the
 // initial render when the request specifies none (tab default, single default
 // value, or required default): a string, or a list of strings for a multiple

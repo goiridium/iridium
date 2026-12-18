@@ -56,6 +56,9 @@ export default () => ({
     // requiredFilters: { [filterKey]: defaultValue } — non-dismissable filters.
     // Clearing one re-applies its default rather than removing it.
     requiredFilters: {},
+    // disabledFilters: the filters the server keeps to their defaults. Nothing
+    // in the browser changes them: a chip would show a filter that isn't applied.
+    disabledFilters: [],
     // defaultFilters: { [filterKey]: defaultValue } — every filter that carries
     // a first-render default (tab default, single default, required default),
     // a list for a multiple filter.
@@ -174,6 +177,7 @@ export default () => ({
                 this.filterLabels = config.filterLabels ?? {};
                 this.filterNames = config.filterNames ?? {};
                 this.requiredFilters = config.requiredFilters ?? {};
+                this.disabledFilters = config.disabledFilters ?? [];
                 this.defaultFilters = config.defaultFilters ?? {};
                 this.hiddenActiveFilters = config.hiddenActiveFilters ?? [];
                 this.showSortLabels = config.showSortLabels ?? true;
@@ -2139,6 +2143,9 @@ export default () => ({
     },
 
     setFilter(col, value) {
+        // A field that broadcasts, or an app's script, can name a disabled
+        // filter; the user can't change one either.
+        if (this.disabledFilters.includes(col)) return;
         value = Array.isArray(value) ? [...value] : value;
         const current = this.filters[col] ?? '';
         const hasValue = Array.isArray(value) ? value.length > 0 : !!value;

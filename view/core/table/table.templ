@@ -51,6 +51,7 @@ templ (c *Table) Component() {
 			FilterLabels         map[string]map[string]string `json:"filterLabels"`
 			FilterNames          map[string]string            `json:"filterNames"`
 			RequiredFilters      map[string]string            `json:"requiredFilters"`
+			DisabledFilters      []string                     `json:"disabledFilters"`
 			DefaultFilters       map[string]any               `json:"defaultFilters"`
 			HiddenActiveFilters  []string                     `json:"hiddenActiveFilters"`
 			ShowSortLabels       bool                         `json:"showSortLabels"`
@@ -100,6 +101,7 @@ templ (c *Table) Component() {
 			FilterLabels:         c.FilterValueLabels(),
 			FilterNames:          filterNames(c.Filters),
 			RequiredFilters:      c.RequiredFilterDefaults(),
+			DisabledFilters:      c.DisabledFilterKeys(),
 			DefaultFilters:       c.DefaultFilters(),
 			HiddenActiveFilters:  c.HiddenActiveFilterKeys(),
 			ShowSortLabels:       c.ShowSortLabels,
