@@ -3889,7 +3889,9 @@ html[data-iridium-animation-mode="none"] {
     pointer-events: none;
     background-color: transparent;
 
-    &[data-toast-active="false"] {
+    /* Not even an expanded stack while its last toasts leave. Alpine removes
+       data-toast-active when it is false. */
+    &:not([data-toast-active="true"]) {
       pointer-events: none !important;
     }
 
