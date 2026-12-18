@@ -198,6 +198,7 @@ var Ko = map[string]string{
 	"ui.select.clear_all":               "모든 선택 지우기",
 	"ui.select.clear":                   "선택 지우기",
 	"ui.select.date_placeholder":        "날짜 선택...",
+	"ui.select.date_week":               "주",
 	"ui.input.hide":                     "값 숨기기",
 	"ui.input.show":                     "값 표시",
 	"ui.input.clear":                    "값 지우기",

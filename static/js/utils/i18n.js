@@ -238,8 +238,17 @@ export function loadFilePondLocale(locale = activeLocale) {
     return loadLocale(filePondLocaleLoaders, locale);
 }
 
-export function loadDatePickerLocale(locale = activeLocale) {
-    return loadLocale(flatpickrLocaleLoaders, locale);
+export async function loadDatePickerLocale(locale = activeLocale) {
+    return withWeekHeading(await loadLocale(flatpickrLocaleLoaders, locale));
+}
+
+// Several of flatpickr's locales leave the week-number column's heading as
+// its English "Wk"; the catalogue names it for those. A locale's own heading
+// stays, so traditional Chinese keeps 週.
+function withWeekHeading(locale) {
+    if (locale.weekAbbreviation && locale.weekAbbreviation !== 'Wk') return locale;
+    const heading = t('ui.select.date_week');
+    return heading === 'ui.select.date_week' ? locale : { ...locale, weekAbbreviation: heading };
 }
 
 export function t(key, ...values) {

@@ -85,6 +85,24 @@ test('Arabic date picker uses the installed Flatpickr locale', async () => {
     assert.equal(locale.months.longhand[0], 'يناير');
 });
 
+// Japanese, Korean, Spanish, Portuguese and Arabic flatpickr locales leave
+// the week-number column headed "Wk", in English.
+test('the date picker heads its week numbers in the panel language', async () => {
+    registerI18n({ documentElement: { lang: 'ja' }, ...translationsMeta({ 'ui.select.date_week': '週' }) });
+    assert.equal((await loadDatePickerLocale('ja')).weekAbbreviation, '週');
+
+    registerI18n({ documentElement: { lang: 'ar' }, ...translationsMeta({ 'ui.select.date_week': 'أسبوع' }) });
+    assert.equal((await loadDatePickerLocale('ar')).weekAbbreviation, 'أسبوع');
+
+    // A locale with a heading of its own keeps it.
+    registerI18n({ documentElement: { lang: 'zh-tw' }, ...translationsMeta({ 'ui.select.date_week': '周' }) });
+    assert.equal((await loadDatePickerLocale('zh-tw')).weekAbbreviation, '週');
+
+    // A catalogue without the key leaves flatpickr's.
+    registerI18n({ documentElement: { lang: 'ja' }, ...translationsMeta({}) });
+    assert.equal((await loadDatePickerLocale('ja')).weekAbbreviation, undefined);
+});
+
 test('FilePond loads only the requested locale preset', async () => {
     const locale = await loadFilePondLocale('ar-SA');
 

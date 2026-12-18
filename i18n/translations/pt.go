@@ -198,6 +198,7 @@ var Pt = map[string]string{
 	"ui.select.clear_all":               "Limpar todas as seleções",
 	"ui.select.clear":                   "Limpar seleção",
 	"ui.select.date_placeholder":        "Selecionar data...",
+	"ui.select.date_week":               "Sem",
 	"ui.input.hide":                     "Ocultar valor",
 	"ui.input.show":                     "Mostrar valor",
 	"ui.input.clear":                    "Limpar valor",

@@ -198,6 +198,7 @@ var Fr = map[string]string{
 	"ui.select.clear_all":               "Effacer toutes les sélections",
 	"ui.select.clear":                   "Effacer la sélection",
 	"ui.select.date_placeholder":        "Sélectionner une date...",
+	"ui.select.date_week":               "Sem",
 	"ui.input.hide":                     "Masquer la valeur",
 	"ui.input.show":                     "Afficher la valeur",
 	"ui.input.clear":                    "Effacer la valeur",

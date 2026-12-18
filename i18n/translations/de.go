@@ -198,6 +198,7 @@ var De = map[string]string{
 	"ui.select.clear_all":               "Alle Auswahlen löschen",
 	"ui.select.clear":                   "Auswahl löschen",
 	"ui.select.date_placeholder":        "Datum auswählen...",
+	"ui.select.date_week":               "KW",
 	"ui.input.hide":                     "Wert ausblenden",
 	"ui.input.show":                     "Wert anzeigen",
 	"ui.input.clear":                    "Wert löschen",

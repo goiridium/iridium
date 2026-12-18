@@ -202,6 +202,7 @@ var En = map[string]string{
 	"ui.select.clear_all":               "Clear all selections",
 	"ui.select.clear":                   "Clear selection",
 	"ui.select.date_placeholder":        "Select date...",
+	"ui.select.date_week":               "Wk",
 	"ui.input.hide":                     "Hide value",
 	"ui.input.show":                     "Show value",
 	"ui.input.clear":                    "Clear value",

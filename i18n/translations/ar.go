@@ -198,6 +198,7 @@ var Ar = map[string]string{
 	"ui.select.clear_all":               "مسح كل الاختيارات",
 	"ui.select.clear":                   "مسح الاختيار",
 	"ui.select.date_placeholder":        "اختر تاريخًا...",
+	"ui.select.date_week":               "أسبوع",
 	"ui.input.hide":                     "إخفاء القيمة",
 	"ui.input.show":                     "إظهار القيمة",
 	"ui.input.clear":                    "مسح القيمة",

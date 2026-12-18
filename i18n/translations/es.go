@@ -198,6 +198,7 @@ var Es = map[string]string{
 	"ui.select.clear_all":               "Borrar todas las selecciones",
 	"ui.select.clear":                   "Borrar selección",
 	"ui.select.date_placeholder":        "Seleccionar fecha...",
+	"ui.select.date_week":               "Sem",
 	"ui.input.hide":                     "Ocultar valor",
 	"ui.input.show":                     "Mostrar valor",
 	"ui.input.clear":                    "Limpiar valor",

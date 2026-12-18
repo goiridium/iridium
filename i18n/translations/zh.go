@@ -198,6 +198,7 @@ var Zh = map[string]string{
 	"ui.select.clear_all":               "清除所有选择",
 	"ui.select.clear":                   "清除选择",
 	"ui.select.date_placeholder":        "选择日期...",
+	"ui.select.date_week":               "周",
 	"ui.input.hide":                     "隐藏值",
 	"ui.input.show":                     "显示值",
 	"ui.input.clear":                    "清除值",

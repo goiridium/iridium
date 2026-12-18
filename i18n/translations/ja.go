@@ -198,6 +198,7 @@ var Ja = map[string]string{
 	"ui.select.clear_all":               "すべての選択をクリア",
 	"ui.select.clear":                   "選択をクリア",
 	"ui.select.date_placeholder":        "日付を選択...",
+	"ui.select.date_week":               "週",
 	"ui.input.hide":                     "値を隠す",
 	"ui.input.show":                     "値を表示",
 	"ui.input.clear":                    "値をクリア",
