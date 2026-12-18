@@ -837,6 +837,24 @@ export default () => ({
             }
         }));
 
+        // An upload a save has stored is one of the field's stored files now.
+        // Left as an upload, it offered to be undone: that took the file out
+        // of the box while the record kept it, even in a field whose stored
+        // files can't be deleted, and the next save was refused.
+        const saved = this.pond.getFiles().filter(file => file.origin !== localFileOrigin && isStored(file));
+        for (const file of saved) {
+            const id = String(fileId(file));
+            const index = this.pond.getFiles().findIndex(listed => listed.id === file.id);
+            this._serverRemovedFileIds.add(file.id);
+            try {
+                await this.pond.removeFile(file.id, { remove: false, revert: false });
+                await this.pond.addFile(id, { ...localFileOptions(this.$root.dataset.endpoint || '', id, serverFiles[id]), index });
+            } catch (_) {
+                this._serverRemovedFileIds.delete(file.id);
+                // FilePond reports load failures through its own error state.
+            }
+        }
+
         const shown = this.pond.getFiles();
         const currentIds = new Set(shown.map(fileId).filter(Boolean).map(String));
         // A new file takes the stored one's place in a field for one file. The

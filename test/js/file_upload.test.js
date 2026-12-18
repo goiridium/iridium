@@ -750,6 +750,57 @@ test('server reconciliation removes stale stored files without touching temporar
     assert.equal(added[0].options.metadata.url, '/upload?id=new-id');
 });
 
+// An upload that a save has stored stayed listed as an upload, which offers
+// to be undone. Undoing it took the file out of the box while the record
+// kept it, even in a field whose stored files can't be deleted, and the next
+// save was refused. Once stored, it is listed as a stored file, in its place.
+test('server reconciliation lists an upload the save stored as a stored file', async () => {
+    let files = [
+        { id: 'kept-item', origin: 3, source: 'kept-id' },
+        { id: 'new-item', origin: 1, serverId: 'new-id' },
+        { id: 'waiting-item', origin: 1, serverId: null },
+    ];
+    const removed = [];
+    const added = [];
+    const component = fileUpload();
+    component.$root = {
+        dataset: {
+            endpoint: '/upload',
+            allowMultiple: 'true',
+            currentFiles: JSON.stringify(['kept-id', 'new-id']),
+            initialFiles: JSON.stringify({ 'kept-id': { Name: 'kept.png', Size: 10 }, 'new-id': { Name: 'new.txt', Size: 3 } }),
+        },
+    };
+    component.pond = {
+        getFiles: () => files,
+        removeFile: async (id, options) => {
+            removed.push({ id, options });
+            const file = files.find(item => item.id === id);
+            files = files.filter(item => item.id !== id);
+            component.handleRemoveFile(null, file);
+        },
+        addFile: async (source, options) => {
+            added.push({ source, options });
+            files.splice(options.index, 0, { id: `${source}-stored`, origin: 3, source });
+        },
+    };
+    component.notifyLiveChangeAfterPaint = () => assert.fail('reconciling with the server is not a user edit');
+
+    await component.syncFromServer();
+
+    assert.deepEqual(removed, [{ id: 'new-item', options: { remove: false, revert: false } }]);
+    assert.equal(added.length, 1);
+    assert.equal(added[0].source, 'new-id');
+    assert.equal(added[0].options.type, 'local');
+    assert.equal(added[0].options.file.name, 'new.txt');
+    assert.equal(added[0].options.index, 1);
+    assert.deepEqual(files.map(file => file.id), ['kept-item', 'new-id-stored', 'waiting-item']);
+
+    // Stored now, it is not swapped again.
+    await component.syncFromServer();
+    assert.equal(added.length, 1);
+});
+
 // A field for one file shows a new file in the stored one's place, and the
 // server sends the stored one until it has the new one. Adding it back
 // dropped the new file, also while it was still uploading.
