@@ -58,6 +58,37 @@ func TestLimit(t *testing.T) {
 	}
 }
 
+// A character can take several code points: an accent written apart from its
+// letter, a skin tone, emoji joined into one, a flag's two letters, a Korean
+// syllable in its parts. Limit counts and cuts whole characters; cutting by
+// code point showed a different one, or a stray accent or letter.
+func TestLimitKeepsCharactersWhole(t *testing.T) {
+	for _, c := range []struct {
+		name, value string
+		n           int
+		want        string
+	}{
+		{"an accent written apart", "Cafe\u0301 Cre\u0300me", 5, "Cafe\u0301…"},
+		{"a skin tone", "👍🏽👍🏿👋🏻 hi", 2, "👍🏽…"},
+		{"joined emoji", "👩\u200D👩\u200D👧\u200D👦 family", 3, "👩\u200D👩\u200D👧\u200D👦…"},
+		{"the rainbow flag", "🏳\uFE0F\u200D🌈🏳\uFE0F\u200D⚧\uFE0F flags", 3, "🏳\uFE0F\u200D🌈🏳\uFE0F\u200D⚧\uFE0F…"},
+		{"flags", "🇨🇦🇧🇷🇯🇵🇩🇪", 2, "🇨🇦…"},
+		{"flags after a letter", "a🇨🇦🇧🇷🇯🇵", 3, "a🇨🇦…"},
+		{"Korean syllables in parts", "\u1112\u1161\u11AB\u1100\u1173\u11AF \u1112\u1161\u11AB", 2, "\u1112\u1161\u11AB…"},
+		{"a Devanagari consonant cluster", "नमस्ते दुनिया", 4, "नमस्ते…"},
+		{"a Thai vowel mark", "สวัสดีครับ", 3, "สวั…"},
+		{"many marks on one letter", "Z\u0336\u0321\u031B\u0324algo", 3, "Z\u0336\u0321\u031B\u0324a…"},
+	} {
+		if got, cut := Limit(c.value, c.n); got != c.want || !cut {
+			t.Errorf("%s: Limit(%d) = %q, %t; want %q", c.name, c.n, got, cut, c.want)
+		}
+	}
+	// A value of n characters is whole, however many code points they take.
+	if got, cut := Limit("👩\u200D👩\u200D👧\u200D👦🇨🇦", 2); cut {
+		t.Errorf("two characters cut to fit two: %q", got)
+	}
+}
+
 // A date is stored at midnight UTC; form state holds it as wall-clock time in
 // the app's zone, the evening before in Toronto. Date shows the stored date.
 func TestDateShowsAStoredDateOnItsDay(t *testing.T) {
