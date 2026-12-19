@@ -327,6 +327,30 @@ test.describe('Typed dates', () => {
   });
 });
 
+test.describe('Dates shown day first', () => {
+  test.beforeEach(({ page }) => gotoForm(page, '/test/city/day-first-dates'));
+
+  // flatpickr read the limits, which the server writes as 2026-06-10, in the
+  // display format, d/m/Y, as 20 June: no other day was on offer, and a date
+  // typed in the limits was dropped.
+  test('a picker keeps its limits, and a date in them can be picked or typed', async ({ page }) => {
+    const day = (number: number) => openCalendar(page).locator(`.flatpickr-day[aria-label="June ${number}, 2026"]`);
+    await boxOf(page, 'Founded').click();
+    await expect(day(15)).toHaveClass(/selected/);
+    for (const number of [10, 16, 20]) await expect(day(number)).not.toHaveClass(/flatpickr-disabled/);
+    for (const number of [9, 21]) await expect(day(number)).toHaveClass(/flatpickr-disabled/);
+    await liveUpdate(page, () => day(12).click());
+    await expect(page.locator('input[name="Description"]')).toHaveValue('2026-06-12');
+
+    const box = boxOf(page, 'Founded');
+    await box.click();
+    await box.fill('16/06/2026');
+    await liveUpdate(page, () => page.keyboard.press('Tab'));
+    await expect(page.locator('input[name="Description"]')).toHaveValue('2026-06-16');
+    await expect(box).toHaveValue('16/06/2026');
+  });
+});
+
 // The box was emptied, and nothing was sent.
 test('a range that is cleared is sent', async ({ page }) => {
   await gotoForm(page, '/test/city/live-range');

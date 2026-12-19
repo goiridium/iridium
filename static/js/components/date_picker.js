@@ -6,6 +6,34 @@ import { TABLE_FILTER_CLEAR, isTableFilterClearFor } from '../utils/table_filter
 // A date as the server writes it: a wall clock, with no zone.
 const SERVER_DATE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?$/;
 
+// A limit or an allowed day as the server writes it: 2026-06-10, or with its
+// wall clock, 2026-06-10 09:30 or 2026-06-10 09:30:15.
+const SERVER_LIMIT = /^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2})(?::(\d{2}))?)?$/;
+
+// pickerLimits gives flatpickr a picker's limits and allowed days as dates.
+// It reads a limit given as text in the picker's display format, and the
+// server writes them in its own: shown d/m/Y, 2026-06-10 was read as 20 June,
+// and a picker limited to 10 to 20 June offered no day at all.
+export function pickerLimits(config) {
+    const read = value => {
+        const match = typeof value === 'string' ? SERVER_LIMIT.exec(value) : null;
+        if (!match) return value;
+        const [year, month, day, hours = 0, minutes = 0, seconds = 0] = match.slice(1).map(part => part === undefined ? undefined : Number(part));
+        return new Date(year, month - 1, day, hours, minutes, seconds);
+    };
+    const rule = value => value && typeof value === 'object' && !(value instanceof Date)
+        ? { ...value, from: read(value.from), to: read(value.to) }
+        : read(value);
+    const limits = { ...config };
+    for (const key of ['minDate', 'maxDate']) {
+        if (key in limits) limits[key] = read(limits[key]);
+    }
+    for (const key of ['enable', 'disable']) {
+        if (Array.isArray(limits[key])) limits[key] = limits[key].map(rule);
+    }
+    return limits;
+}
+
 // flatpickr is loaded the first time a page has a date picker, not with every
 // page. It stays on window.flatpickr, where an app may already have put its
 // own copy.
@@ -216,7 +244,7 @@ export const date_picker = () => ({
         this.fp?.destroy();
         this.fp = null;
         this.fp = flatpickr(this.inputElement, {
-            ...this._config,
+            ...pickerLimits(this._config),
             locale: this._config.locale || locale,
             defaultDate: dates,
             closeOnSelect: !this.isMultipleOrRange,

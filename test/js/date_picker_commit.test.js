@@ -182,7 +182,7 @@ test('a picker changed since the request was sent takes new settings and keeps i
     const settings = JSON.stringify({ mode: 'single', locale: 'en', maxDate: '2026-06-20' });
     form.picker.applyServerState(settings, null, undefined, { edited: true });
     assert.notEqual(form.fp, replaced);
-    assert.equal(form.fp.config.maxDate, '2026-06-20');
+    assert.deepEqual(form.fp.config.maxDate, new Date(2026, 5, 20));
     assert.deepEqual(form.fp.selectedDates, [day(9)]);
     assert.equal(form.fp.isOpen, true);
     assert.equal(shownMonth, 6);
@@ -195,4 +195,19 @@ test('a picker changed since the request was sent takes new settings and keeps i
     const kept = form.fp;
     form.picker.applyServerState(settings, JSON.stringify('2026-06-09T00:00:00.000'), undefined);
     assert.equal(form.fp, kept);
+});
+
+// flatpickr reads limits given as text in the display format, and the server
+// writes them as 2026-06-10: shown d/m/Y, that was 20 June.
+test("a picker's limits and allowed days reach flatpickr as dates", async t => {
+    const { fp } = await setupPicker(t, {
+        dateFormat: 'd/m/Y H:i',
+        enableTime: true,
+        minDate: '2026-06-10',
+        maxDate: '2026-06-20 09:30',
+        enable: ['2026-06-12', { from: '2026-06-14', to: '2026-06-16 18:00:30' }],
+    });
+    assert.deepEqual(fp.config.minDate, new Date(2026, 5, 10));
+    assert.deepEqual(fp.config.maxDate, new Date(2026, 5, 20, 9, 30));
+    assert.deepEqual(fp.config.enable, [new Date(2026, 5, 12), { from: new Date(2026, 5, 14), to: new Date(2026, 5, 16, 18, 0, 30) }]);
 });

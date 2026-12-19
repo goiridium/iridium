@@ -96,6 +96,15 @@ func newTypedDatesPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 		NavHidden()
 }
 
+// newDayFirstDatesPage is a form of date pickers that take typed dates shown
+// day first, one of them between limits.
+func newDayFirstDatesPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	return pages.NewPanelFormPage[City]("day-first-dates", "day-first-dates", getDayFirstDatesForm(driver)).
+		Title("Day first dates").
+		Description("Date pickers that show the day first").
+		NavHidden()
+}
+
 func newPhoneDatesPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 	return pages.NewPanelFormPage[City]("phone-dates", "phone-dates", getPhoneDatesForm(driver)).
 		Title("Phone dates").
@@ -128,6 +137,29 @@ func getTypedDatesForm(driver *gormdriver.GormDriver[City]) *form.FormDefinition
 				DefaultValue(quarterPastTwo).
 				Live().
 				AfterStateUpdated(heard("15:04")),
+			fields.NewInput[City]("Description"),
+		).
+		Action(func(ctx *ctxform.FormSubmit[City]) error {
+			return nil
+		})
+}
+
+func getDayFirstDatesForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
+	june := func(day int) time.Time { return time.Date(2026, time.June, day, 0, 0, 0, 0, time.UTC) }
+	return form.New[City](driver).
+		Schema(
+			fields.NewTime[City]("Founded").
+				DisplayFormat("d/m/Y").
+				AllowInput().
+				DefaultValue(june(15)).
+				MinDate(june(10)).
+				MaxDate(june(20)).
+				Live().
+				AfterStateUpdated(heard(time.DateOnly)),
+			fields.NewTime[City]("Inspected").
+				DisplayFormat("d/m/Y").
+				AllowInput().
+				DefaultValue(june(15)),
 			fields.NewInput[City]("Description"),
 		).
 		Action(func(ctx *ctxform.FormSubmit[City]) error {
