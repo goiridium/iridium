@@ -1049,7 +1049,8 @@ html[data-iridium-animation-mode="none"] {
 /* Badge */
 @layer components {
   /* A badge used as a button draws the ring Iridium's buttons do, without the
-     base focus outline around it. */
+     base focus outline around it. Forced colours drop the ring, so there it
+     keeps an outline (outline-hidden). */
   .ir-badge,
   .ir-badge-primary,
   .ir-badge-secondary,
@@ -1058,7 +1059,7 @@ html[data-iridium-animation-mode="none"] {
   .ir-badge-success,
   .ir-badge-warning,
   .ir-badge-info {
-    @apply inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden;
+    @apply inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none outline-hidden focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden;
   }
   .ir-badge,
   .ir-badge-primary {

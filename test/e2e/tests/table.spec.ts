@@ -176,6 +176,24 @@ test.describe('Table - text filter', () => {
     });
     expect(look).toEqual({ focusVisible: true, outline: 'none', ring: true });
   });
+
+  // In forced colours, as Windows high contrast uses, the browser drops every
+  // shadow, so a chip that drew only its ring showed no focus there.
+  test('a focused filter chip shows its focus in forced colours', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await gotoTable(page);
+    const filtered = page.waitForResponse(r => /filter%5BRegion%5D=Kamloops|filter\[Region\]=Kamloops/.test(r.url()));
+    await page.locator('input[name="Region"]').fill('Kamloops');
+    await filtered;
+    const chip = page.locator('.ir-active-filter-badge[data-filter-key="Region"]');
+    await chip.focus();
+    const outline = await chip.evaluate(element => {
+      const style = getComputedStyle(element);
+      return { focusVisible: element.matches(':focus-visible'), style: style.outlineStyle, width: style.outlineWidth, offset: style.outlineOffset };
+    });
+    expect(outline).toEqual({ focusVisible: true, style: 'solid', width: '2px', offset: '2px' });
+    await expect.poll(() => ringCutBy(chip, 4)).toEqual([]);
+  });
 });
 
 test.describe('Table - column widths', () => {
