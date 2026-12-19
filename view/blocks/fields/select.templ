@@ -78,6 +78,7 @@ templ (s *Select) Component() {
                     if s.IsSearchingRemote() {
                         <span
                             id={ id + "-search-relay" }
+                            x-ref="searchRelay"
                             aria-hidden="true"
                             style="display:none"
                             hx-post={ s.GetRemoteSearchURL() }

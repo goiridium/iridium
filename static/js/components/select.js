@@ -315,7 +315,10 @@ export const select = () => ({
         clearTimeout(this._remoteTimer);
         this._remoteTimer = setTimeout(() => {
             const eventName = 'iridium-search-' + this.id;
-            const relay = document.getElementById(`${this.id}-search-relay`);
+            // The select's own relay: a select of the same name in another
+            // form on the page (a modal's, beside the page's own) has one
+            // with the same id, and searched through the first one's form.
+            const relay = this.$refs?.searchRelay;
             if (relay && globalThis.htmx?.trigger) {
                 // Dispatch through HTMX so custom triggers continue to work
                 // across the htmx 4 event boundary and still receive the
