@@ -114,7 +114,7 @@ var En = map[string]string{
 	"errors.too_many_attempts":             "Too many attempts. Please try again later.",
 	"errors.method_not_allowed":            "Method not allowed",
 	"errors.request_too_large":             "Request is too large",
-	"errors.csrf_invalid":                  "Invalid CSRF token",
+	"errors.csrf_invalid":                  "This page is out of date. Reload it to continue.",
 	"errors.file_path_invalid":             "Invalid file path",
 	"errors.file_id_missing":               "File ID is missing",
 	"errors.streaming_unsupported":         "Streaming is unsupported",

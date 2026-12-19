@@ -112,7 +112,7 @@ var Zh = map[string]string{
 	"errors.too_many_attempts":             "尝试次数过多，请稍后再试。",
 	"errors.method_not_allowed":            "不允许使用此方法",
 	"errors.request_too_large":             "请求过大",
-	"errors.csrf_invalid":                  "CSRF 令牌无效",
+	"errors.csrf_invalid":                  "此页面已过时。请重新加载后继续。",
 	"errors.file_path_invalid":             "文件路径无效",
 	"errors.file_id_missing":               "缺少文件 ID",
 	"errors.streaming_unsupported":         "不支持流式传输",

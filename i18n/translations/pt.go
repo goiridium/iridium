@@ -112,7 +112,7 @@ var Pt = map[string]string{
 	"errors.too_many_attempts":             "Tentativas demais. Tente novamente mais tarde.",
 	"errors.method_not_allowed":            "Método não permitido",
 	"errors.request_too_large":             "A solicitação é grande demais",
-	"errors.csrf_invalid":                  "Token CSRF inválido",
+	"errors.csrf_invalid":                  "Esta página está desatualizada. Recarregue-a para continuar.",
 	"errors.file_path_invalid":             "Caminho de arquivo inválido",
 	"errors.file_id_missing":               "O ID do arquivo está ausente",
 	"errors.streaming_unsupported":         "O streaming não é compatível",

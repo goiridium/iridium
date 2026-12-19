@@ -112,7 +112,7 @@ var Ar = map[string]string{
 	"errors.too_many_attempts":             "محاولات كثيرة جدًا. يرجى المحاولة مرة أخرى لاحقًا.",
 	"errors.method_not_allowed":            "الطريقة غير مسموح بها",
 	"errors.request_too_large":             "الطلب كبير جدًا",
-	"errors.csrf_invalid":                  "رمز CSRF غير صالح",
+	"errors.csrf_invalid":                  "هذه الصفحة لم تعد محدّثة. أعد تحميلها للمتابعة.",
 	"errors.file_path_invalid":             "مسار الملف غير صالح",
 	"errors.file_id_missing":               "معرّف الملف مفقود",
 	"errors.streaming_unsupported":         "البث غير مدعوم",

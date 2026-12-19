@@ -576,3 +576,22 @@ test.describe('Form - edit page', () => {
     expect(hxPost).toMatch(LIVE_ROUTE_SUFFIX);
   });
 });
+
+// ── A page that is out of date ────────────────────────────────────────────────
+
+// A page that outlived a sign-in, a sign-out or its session holds a token the
+// server no longer takes. Its save was refused with "Invalid CSRF token",
+// which tells the user nothing they can act on.
+test.describe('Form - a page that is out of date', () => {
+  test('a save the token check refuses says to reload the page', async ({ page }) => {
+    await gotoEdit(page);
+    await page.evaluate(() => { (window as any).Alpine.store('security').csrf = 'out-of-date'; });
+
+    const refused = page.waitForResponse(r => r.url().includes(ACTION_ROUTE_SUFFIX) && r.request().method() === 'POST');
+    await page.locator('button[type="submit"]').first().click();
+    expect((await refused).status()).toBe(403);
+
+    await expect(page.locator('.ir-toast-item').filter({ hasText: /reload/i })).toHaveCount(1);
+    await expect(page.locator('.ir-toast-item')).not.toContainText('CSRF');
+  });
+});

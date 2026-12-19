@@ -112,7 +112,7 @@ var De = map[string]string{
 	"errors.too_many_attempts":             "Zu viele Versuche. Bitte versuchen Sie es später erneut.",
 	"errors.method_not_allowed":            "Methode nicht erlaubt",
 	"errors.request_too_large":             "Die Anfrage ist zu groß",
-	"errors.csrf_invalid":                  "Ungültiges CSRF-Token",
+	"errors.csrf_invalid":                  "Diese Seite ist nicht mehr aktuell. Laden Sie sie neu, um fortzufahren.",
 	"errors.file_path_invalid":             "Ungültiger Dateipfad",
 	"errors.file_id_missing":               "Datei-ID fehlt",
 	"errors.streaming_unsupported":         "Streaming wird nicht unterstützt",
