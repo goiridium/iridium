@@ -109,7 +109,8 @@ func RegisterCSSVariables(vars map[string]string) {
 }
 
 // Favicon registers a favicon served from fsys at path. It is served at
-// /favicon.ico (the browser default) and linked in <head>.
+// /favicon.ico (the browser default) and linked in <head>. Register it
+// before the app serves: without one, Iridium leaves /favicon.ico to the app.
 func Favicon(fsys fs.FS, p string) {
 	reg.mu.Lock()
 	defer reg.mu.Unlock()
@@ -360,18 +361,23 @@ func writeAttrs(b *strings.Builder, attrs map[string]string) {
 // Called by Iridium during route setup; consumers don't call it.
 func RegisterRoutes(mux wrapper.Registrar) {
 	mux.HandleFunc(servePrefix, serveAsset)
-	mux.HandleFunc(faviconRoute, serveFavicon)
 
 	// Mount each arbitrary file (asset.File) at its own explicit URL. Done here
 	// (route-setup time) because the URL is consumer-chosen rather than under a
 	// fixed prefix. The handler reads the asset's options per request, under
 	// the registry lock, so later ContentType/Header calls are picked up.
 	reg.mu.RLock()
+	// A favicon from a file is served at the browser's default URL. Without
+	// one the URL is the app's, which may serve its own there.
+	faviconFile := reg.favicon != nil && reg.favicon.fsys != nil
 	files := make([]*FileAsset, 0, len(reg.files))
 	for _, fa := range reg.files {
 		files = append(files, fa)
 	}
 	reg.mu.RUnlock()
+	if faviconFile {
+		mux.HandleFunc(faviconRoute, serveFavicon)
+	}
 	for _, fa := range files {
 		fa := fa
 		mux.HandleFunc(fa.url, func(w http.ResponseWriter, r *http.Request) {
