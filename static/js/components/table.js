@@ -898,10 +898,11 @@ export default () => ({
         const sortOrder = Object.entries(sorts).filter(([, value]) => value).map(([key]) => key);
         if (sortOrder.length > 0) urlParams.set(this.paramKey('sort_order'), sortOrder.join(','));
 
-        // Persist column visibility so a reload / shared link keeps the user's
-        // chosen columns. Only written once the user has hidden something — an
-        // empty selection falls back to the per-column defaults on next load.
-        if (this.hiddenColumns.length > 0)
+        // Keep the columns the user chose so a reload or a shared link shows
+        // them. An empty list is a choice too (a column hidden by default was
+        // shown), which the server reads as every column shown; columns as the
+        // table sets them by default are left out, so its defaults apply.
+        if (!this.isColumnVisibilityDefault())
             urlParams.set(this.paramKey('hidden_cols'), this.hiddenColumns.join(','));
 
         // Persist column order and any resized widths.
