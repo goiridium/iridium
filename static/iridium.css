@@ -5206,9 +5206,11 @@ html[data-iridium-animation-mode="none"] {
   }
 
   /* The paginator sizes itself to this cell, not to the whole footer: the
-     cell is what it actually gets once the total and the select are placed. */
+     cell is what it actually gets once the total and the select are placed.
+     The cell hides what overflows it, so its padding, which the negative
+     margin takes back, leaves room for a focused control's 3px ring. */
   .ir-table-footer-right {
-    @apply flex flex-1 basis-0 min-w-20 items-center justify-end overflow-hidden;
+    @apply flex flex-1 basis-0 min-w-[calc(5rem+6px)] items-center justify-end overflow-hidden -m-[3px] p-[3px];
     container: table-paginator / inline-size;
   }
 

@@ -304,6 +304,32 @@ test.describe('Pagination - keyboard', () => {
     await expect.poll(() => look('page-2')).not.toBe(current);
   });
 
+  // The footer cell the pager sits in hides what overflows it and was as tall
+  // as the pager's buttons, so it cut a focused control's ring off on three
+  // sides.
+  test("the pager's focus ring has room to be seen", async ({ page }) => {
+    await page.setViewportSize({ width: 2000, height: 900 });
+    await page.goto('/test/city?per_page=1');
+    await page.waitForLoadState('load');
+    for (const key of ['page-1', 'page-2', 'page-next']) {
+      // The ancestors that clip what is drawn within 3px, the ring's width,
+      // of the control.
+      const cutBy = await page.locator(`[data-focus-key="${key}"]`).evaluate(control => {
+        const ring = 3, box = control.getBoundingClientRect(), cut: string[] = [];
+        for (let el = control.parentElement; el; el = el.parentElement) {
+          const style = getComputedStyle(el);
+          if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
+          const outer = el.getBoundingClientRect();
+          const left = outer.left + el.clientLeft, top = outer.top + el.clientTop;
+          const right = left + el.clientWidth, bottom = top + el.clientHeight;
+          if (box.left - ring < left - 0.5 || box.top - ring < top - 0.5 || box.right + ring > right + 0.5 || box.bottom + ring > bottom + 0.5) cut.push(el.className);
+        }
+        return cut;
+      });
+      expect(cutBy, key).toEqual([]);
+    }
+  });
+
   test('a pager too narrow for its page numbers keeps focus on the last page', async ({ page }) => {
     await page.goto('/test/city?per_page=1');
     await page.waitForLoadState('load');
