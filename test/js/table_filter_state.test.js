@@ -208,6 +208,37 @@ test('a saved filter value the table no longer offers is not restored', () => {
     }
 });
 
+// A saved state can set a filter the app has since disabled, which the server
+// keeps to its own value whatever a request says. Restoring it showed a chip
+// that couldn't be dismissed, "Status: Terminated", over rows that were all
+// Active.
+test('a saved value for a disabled filter is not restored', () => {
+    const previousStorage = globalThis.localStorage;
+    const saved = new Map([[tableStateKey('people'), JSON.stringify({
+        version: 1,
+        state: { page: 1, perPage: 10, filters: { Status: 'terminated', Region: 'north', City: 'Lyon' } },
+    })]]);
+    globalThis.localStorage = {
+        getItem: key => saved.get(key) ?? null,
+        setItem: (key, value) => saved.set(key, String(value)),
+        removeItem: key => saved.delete(key),
+    };
+    try {
+        const table = createTable();
+        table.feId = 'people';
+        table.filterKeys = ['Status', 'Region', 'City'];
+        // Status is locked to Active; Region is locked to no value.
+        table.disabledFilters = ['Status', 'Region'];
+        table.filters = { Status: 'active' };
+        table.allToggleableColumnKeys = [];
+
+        assert.equal(table.restoreStateFromLocalStorage(), true);
+        assert.deepEqual(table.filters, { Status: 'active', City: 'Lyon' });
+    } finally {
+        globalThis.localStorage = previousStorage;
+    }
+});
+
 // The server searches without the spaces around a search, so a search of
 // only spaces filters nothing and showed a blank "Search:" chip.
 test('a search of only spaces is no active filter', () => {

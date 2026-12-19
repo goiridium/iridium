@@ -732,6 +732,12 @@ export default () => ({
                 if (kept.length === 0) delete filters[key];
                 else filters[key] = Array.isArray(value) ? kept : kept[0];
             });
+            // The server keeps a disabled filter to its own value, so the one
+            // the page was rendered with stays.
+            this.disabledFilters.forEach(key => {
+                if (Object.hasOwn(this.filters, key)) filters[key] = this.filters[key];
+                else delete filters[key];
+            });
             this.filters = filters;
             // The server sorts only by sortable columns, so a saved sort on any
             // other (one that was sortable once, say) would show a chip for a
