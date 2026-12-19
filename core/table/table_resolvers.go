@@ -470,6 +470,12 @@ func buildDriverQuery[T core.Model](ctx *ctxdriver.Column, table *TableConcrete[
 			continue
 		}
 		values := requested.GetAll()
+		// A text filter matches what was typed without the spaces around it.
+		if normalized, ok := any(resolved).(filters.INormalizedValues); ok {
+			if values = normalizeFilterValues(normalized, values); len(values) == 0 {
+				continue
+			}
+		}
 		// A select or tab filter passes on only the options it offers this
 		// request. A disabled filter's values are the server's own.
 		if offered, ok := any(resolved).(filters.IOfferedValues); ok && !isDisabledFilter(resolved) {

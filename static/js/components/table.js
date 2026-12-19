@@ -2542,6 +2542,12 @@ export default () => ({
     isEmptyFilterValue(value) {
         return value === '' || value == null || (Array.isArray(value) && value.length === 0);
     },
+    // The server matches a typed value without the spaces around it, so one of
+    // only spaces filters nothing and gets no chip. It stays in state: the box
+    // keeps what was typed.
+    isUnsetFilterValue(value) {
+        return this.isEmptyFilterValue(value) || (typeof value === 'string' && value.trim() === '');
+    },
     // Removes empty filter values from state. They arrive from the URL, local
     // storage, or an x-model an app puts on a filter (which bypasses
     // setFilter's empty-value handling), so sweep them before anything reads
@@ -2568,7 +2574,7 @@ export default () => ({
     // hidden/self-managed ones like sticky tab filters and any empty values).
     visibleFilterKeys() {
         return Object.keys(this.filters).filter(k => !this.isFilterHiddenFromActive(k))
-            .filter(k => !this.isEmptyFilterValue(this.filters[k]));
+            .filter(k => !this.isUnsetFilterValue(this.filters[k]));
     },
     hasActiveFilters() {
         return this.visibleFilterKeys().length > 0
@@ -2615,7 +2621,7 @@ export default () => ({
             // Filters with their own control (sticky tab filters, etc.) are not
             // shown as chips here, and empty values are not filters.
             .filter(([key]) => !this.isFilterHiddenFromActive(key))
-            .filter(([, value]) => !this.isEmptyFilterValue(value))
+            .filter(([, value]) => !this.isUnsetFilterValue(value))
             .map(([key, value]) => ({
                 key,
                 name: this.filterNames[key] || key,

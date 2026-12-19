@@ -28,6 +28,12 @@ type TextFilterConcrete[T core.Model] struct {
 	DebounceMsInt uint
 }
 
+// NormalizeValue drops the spaces around a typed value, which pasted text
+// often carries and the values it should match don't.
+func (tfc *TextFilterConcrete[T]) NormalizeValue(value string) string {
+	return strings.TrimSpace(value)
+}
+
 func NewTextFilterConcrete[T core.Model](name string) *TextFilterConcrete[T] {
 	concrete := &TextFilterConcrete[T]{
 		UniversalFilter: NewUniversalFilter[T](name),

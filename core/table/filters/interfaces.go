@@ -39,6 +39,13 @@ type IOfferedValues interface {
 	Offers(value string) bool
 }
 
+// INormalizedValues is an optional capability of filters a person types a
+// value into (text): NormalizeValue returns the value the driver gets for one
+// a request sent. A value it makes empty never reaches the driver.
+type INormalizedValues interface {
+	NormalizeValue(value string) string
+}
+
 // IRequiredFilter is an optional capability for "non-dismissable" filters: ones
 // the user must always have applied (e.g. a tab filter with a default that
 // should never be cleared away to an unfiltered state). When the user tries to

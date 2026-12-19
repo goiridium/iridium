@@ -192,6 +192,20 @@ test('a search of only spaces is no active filter', () => {
     assert.equal(table.activeSearch(), 'Ada');
 });
 
+// The server matches a text filter without the spaces around its value, so a
+// value of only spaces filters nothing and showed a blank "City:" chip.
+test('a text filter of only spaces is no active filter', () => {
+    const table = createTable();
+    table.showSortLabels = false;
+
+    table.filters = { City: '   ' };
+    assert.equal(table.hasActiveFilters(), false);
+    assert.deepEqual(table.activeFilterEntries(), []);
+
+    table.filters = { City: ' Calgary ' };
+    assert.equal(table.activeFilterCount(), 1);
+});
+
 test('active sorting labels can be disabled explicitly', () => {
     const table = createTable();
     table.showSortLabels = false;

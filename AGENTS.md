@@ -392,7 +392,8 @@ wraps its handler in `app.Middleware`.
   teamID) })`. Give every table, form and action of the model the scoped driver. A scoped `Update`, `Delete` or
   `Upsert` refuses records outside the scope; a scoped `Create`, `Update` or `Upsert` leaves associations out unless you
   call `WithAssociations()`.
-- **Filters match exactly** by default. For partial matching, a range or a relation, register the driver's own:
+- **Filters match exactly** by default, a text filter's value without the spaces around it. For partial matching, a
+  range or a relation, register the driver's own:
   `WithFilter("Name", ...)` (a `*gorm.DB` query, or a `func(*T, driver.Filter) bool` on a slice driver).
 - A model implementing `core.IDAware` (`GetID() string`, `SetID(string)`) skips reflection for IDs.
 

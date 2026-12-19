@@ -135,6 +135,18 @@ func dropUnofferedFilterValues[T core.Model](resolved []filters.ITableFilter[T],
 
 // isDisabledFilter reports whether a resolved filter is disabled for this
 // request.
+// normalizeFilterValues returns the values a filter's driver gets: each as
+// the filter normalizes it, leaving out those it makes empty.
+func normalizeFilterValues(f filters.INormalizedValues, values []string) []string {
+	out := make([]string, 0, len(values))
+	for _, value := range values {
+		if value = f.NormalizeValue(value); value != "" {
+			out = append(out, value)
+		}
+	}
+	return out
+}
+
 func isDisabledFilter(f filters.ITableFilterView) bool {
 	d, ok := any(f).(interface{ IsDisabled() bool })
 	return ok && d.IsDisabled()
