@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/drivertest"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 )
@@ -134,5 +135,56 @@ func TestGormDriver_ListPreloadsNestedRelationships(t *testing.T) {
 	}
 	if res.Count != 1 || res.Rows[0].Model.Customer.Company.Name != "Analytical" {
 		t.Fatalf("rows = %+v, want the order with its customer's company", res.Rows)
+	}
+}
+
+type orderedEntry struct {
+	Code     string `gorm:"primaryKey"`
+	LedgerID uint
+}
+
+type orderedLedger struct {
+	ID      uint
+	Entries []orderedEntry `gorm:"foreignKey:LedgerID"`
+}
+
+// A list relationship was preloaded with no ORDER BY, so its rows came in the
+// order the database held them. Postgres moves a row it rewrites, so after a
+// save a form's repeater listed a record's lines in a new order. They now
+// come in the order of their key, as a table's rows do. SQLite holds these
+// entries as they were written, b before a.
+func TestGormDriver_PreloadsListsInKeyOrder(t *testing.T) {
+	db := newSQLiteDB(t, &orderedLedger{}, &orderedEntry{})
+	ledger := orderedLedger{}
+	if err := db.Create(&ledger).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, code := range []string{"b", "a"} {
+		if err := db.Create(&orderedEntry{Code: code, LedgerID: ledger.ID}).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	codes := func(entries []orderedEntry) string {
+		var s string
+		for _, e := range entries {
+			s += e.Code
+		}
+		return s
+	}
+
+	d := gormdriver.New[orderedLedger](db)
+	found, err := d.FindByID(context.Background(), strconv.Itoa(int(ledger.ID)), "Entries")
+	if err != nil {
+		t.Fatalf("FindByID: %v", err)
+	}
+	if got := codes(found.Entries); got != "ab" {
+		t.Fatalf("FindByID's entries = %q, want them in key order, \"ab\"", got)
+	}
+	page, err := d.Query(context.Background(), driver.Query{Fields: []driver.Field{{Name: "Entries.Code"}}, Limit: 10})
+	if err != nil {
+		t.Fatalf("Query: %v", err)
+	}
+	if len(page.Models) != 1 || codes(page.Models[0].Entries) != "ab" {
+		t.Fatalf("Query's entries = %+v, want them in key order", page.Models)
 	}
 }

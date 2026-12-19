@@ -486,7 +486,7 @@ func (d *GormDriver[T]) scopedQuery(ctx context.Context, model *T, relations []s
 			if !isRelationshipPath(querySchema(query), rel) {
 				continue
 			}
-			query = query.Preload(rel)
+			query = preloadInKeyOrder(query, rel)
 		}
 	}
 	return query
@@ -506,6 +506,33 @@ func isRelationshipPath(s *schema.Schema, path string) bool {
 		s = relationship.FieldSchema
 	}
 	return true
+}
+
+// preloadInKeyOrder preloads the relationship at path, a list's rows in the
+// order of their primary key. Without an ORDER BY a database returns them as
+// it holds them, and Postgres moves a row it rewrites, so a form's repeater
+// would list a record's lines in a new order after each save.
+func preloadInKeyOrder(query *gorm.DB, path string) *gorm.DB {
+	var relationship *schema.Relationship
+	s := querySchema(query)
+	for name := range strings.SplitSeq(path, ".") {
+		if s == nil {
+			return query.Preload(path)
+		}
+		r, ok := s.Relationships.Relations[name]
+		if !ok {
+			return query.Preload(path)
+		}
+		relationship, s = r, r.FieldSchema
+	}
+	if relationship == nil || (relationship.Type != schema.HasMany && relationship.Type != schema.Many2Many) ||
+		relationship.FieldSchema == nil || relationship.FieldSchema.PrioritizedPrimaryField == nil {
+		return query.Preload(path)
+	}
+	key := relationship.FieldSchema.PrioritizedPrimaryField.DBName
+	return query.Preload(path, func(db *gorm.DB) *gorm.DB {
+		return db.Order(clause.OrderByColumn{Column: clause.Column{Table: clause.CurrentTable, Name: key}})
+	})
 }
 
 // relationshipPrefix returns the relationships a dotted field passes through:
@@ -868,7 +895,7 @@ func (d *GormDriver[T]) query(ctx context.Context, request driver.Query) (*drive
 		}
 
 		if !isPreloaded && !isJoined {
-			query = query.Preload(rel)
+			query = preloadInKeyOrder(query, rel)
 		}
 	}
 
