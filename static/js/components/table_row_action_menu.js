@@ -1,6 +1,7 @@
 import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
 import { announcePopoverOpen, closeAllPopovers, createPopoverPointerDistanceCloser, isDifferentPopover, swapReplacesAny } from '../utils/popovers.js';
 import { motionIsDisabled } from '../utils/motion.js';
+import { focusMenuItem, handleMenuKeydown, menuTrigger, openingKey } from '../utils/menu_keys.js';
 
 const ROW_MENU_LEAVE_DURATION = 100;
 
@@ -21,17 +22,49 @@ export default () => ({
     openRequestId: 0,
     renderTimer: null,
 
+    // A click from the keyboard (Enter or Space on the trigger) opens the
+    // menu at its first item.
     toggleAnchoredRowMenu(event) {
         const anchor = event.currentTarget;
-        if (this.menuOpen && this.menuMode === 'anchored' && this.menuAnchor === anchor) {
+        if (this.anchoredMenuOpen() && this.menuAnchor === anchor) {
             this.closeRowActionMenu();
             return;
         }
+        this.openAnchoredRowMenu(anchor, event.detail === 0 ? 'first' : '');
+    },
 
+    openAnchoredRowMenu(anchor, focusItem = '') {
         this.menuAnchor = anchor;
         this.menuPlacement = this.normalizedPlacement(anchor.dataset.menuPosition);
         this.menuOffset = Number.parseInt(anchor.dataset.menuOffset, 10) || 0;
-        this.openRowActionMenu('anchored');
+        const requestId = this.openRowActionMenu('anchored');
+        if (focusItem) {
+            this.$nextTick(() => focusMenuItem(() => this.$refs.rowActionMenu, focusItem,
+                () => this.isCurrentOpenRequest(requestId, 'anchored')));
+        }
+    },
+
+    // Whether the menu is open from its trigger, which says so.
+    anchoredMenuOpen() {
+        return this.menuOpen && this.menuMode === 'anchored';
+    },
+
+    // The arrow keys on the trigger open the menu at its first or last item.
+    onRowMenuTriggerKeydown(event) {
+        const item = openingKey(event);
+        if (!item) return;
+        event.preventDefault();
+        const anchor = event.currentTarget;
+        if (this.anchoredMenuOpen() && this.menuAnchor === anchor) {
+            focusMenuItem(() => this.$refs.rowActionMenu, item, () => this.anchoredMenuOpen());
+        } else {
+            this.openAnchoredRowMenu(anchor, item);
+        }
+    },
+
+    onRowMenuKeydown(event) {
+        handleMenuKeydown(event, this.$refs.rowActionMenu, menuTrigger(this.menuAnchor),
+            () => this.closeRowActionMenu(false));
     },
 
     openRowContextMenu(event) {
@@ -71,17 +104,23 @@ export default () => ({
             else this.startContextPositioning();
             this.watchPointerForMenuClose();
         });
+        return requestId;
     },
 
     isCurrentOpenRequest(requestId, mode) {
         return requestId === this.openRequestId && this.menuOpen && this.menuMode === mode;
     },
 
-    closeRowActionMenu() {
+    // A menu that closes with focus inside it gives focus back to its
+    // trigger, unless the focus is about to go elsewhere.
+    closeRowActionMenu(returnFocus = true) {
+        const hadFocus = Boolean(this.$refs?.rowActionMenu?.contains?.(globalThis.document?.activeElement));
+        const trigger = menuTrigger(this.menuAnchor);
         this.openRequestId++;
         this.menuOpen = false;
         this.menuMode = '';
         this.menuAnchor = null;
+        if (hadFocus && returnFocus) trigger?.focus();
         this.stopWatchingPointerForMenuClose();
         this.stopPositioning?.();
         this.stopPositioning = null;

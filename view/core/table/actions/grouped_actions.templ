@@ -25,6 +25,7 @@ templ (rga *RowGroupedActions) Component() {
     <div class="ir-menu">
         <div
             @click.stop="toggleAnchoredRowMenu($event)"
+            @keydown="onRowMenuTriggerKeydown($event)"
             data-menu-position={ rga.Menu.GetPosition() }
             data-menu-offset={ strconv.Itoa(rga.Menu.GetOffsetPx()) }
         >
@@ -33,17 +34,20 @@ templ (rga *RowGroupedActions) Component() {
     </div>
 }
 
-// trigger is the button that opens the menu. Its default shows only an icon,
-// so it is named here, unless the app gave it a label or a name.
+// trigger is the button that opens the menu, and says that it does and
+// whether the menu is open. Its default shows only an icon, so it is named
+// here, unless the app gave it a label or a name.
 func (rga *RowGroupedActions) trigger(ctx context.Context) *blocks.ButtonConcrete {
     trigger := rga.Trigger
-    if trigger.LabelStr != "" || trigger.TooltipStr != "" || viewblocks.HasName(trigger.AttributesMap) {
-        return &trigger
-    }
+    named := trigger.LabelStr != "" || trigger.TooltipStr != "" || viewblocks.HasName(trigger.AttributesMap)
     trigger.AttributesMap = maps.Clone(trigger.AttributesMap)
     if trigger.AttributesMap == nil {
-        trigger.AttributesMap = make(map[string]any, 1)
+        trigger.AttributesMap = make(map[string]any, 3)
     }
-    trigger.AttributesMap["aria-label"] = i18n.T(ctx, "ui.table.row_actions")
+    trigger.AttributesMap["aria-haspopup"] = "menu"
+    trigger.AttributesMap[":aria-expanded"] = "anchoredMenuOpen()"
+    if !named {
+        trigger.AttributesMap["aria-label"] = i18n.T(ctx, "ui.table.row_actions")
+    }
     return &trigger
 }

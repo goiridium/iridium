@@ -53,7 +53,7 @@ templ (m *Menu) Menu() {
 		@htmx:before:swap.window="closeWhenSwapReplacesMenu($event)"
 		class="ir-menu"
 	>
-	    <div @click.stop="toggleMenu" x-ref="button">
+	    <div @click.stop="toggleMenu($event)" @keydown="onTriggerKeydown($event)" x-ref="button">
 	        {children...}
 	    </div>
 		<template x-if="menuRendered">
@@ -67,6 +67,7 @@ templ (m *Menu) Menu() {
 					x-transition:leave-start="opacity-100 scale-100 translate-y-0"
 					x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
 					@click.away="closeMenu"
+					@keydown="onMenuKeydown($event)"
 					@htmx:after:request="handleActionRequestFinished($event)"
 					@iridium:confirmation-cancelled.window="handleConfirmationCancelled($event)"
 					x-ref="menuPopover"
@@ -94,7 +95,7 @@ templ (m *Menu) Menu() {
 templ (m *Menu) UserMenuComponent() {
      @m.Menu(){
         // Named by its text, which the collapsed sidebar and the top bar hide.
-        <button class="ir-menu-button" aria-label={ strings.TrimSpace(m.label(ctx) + " " + m.GetDescription()) }>
+        <button class="ir-menu-button" aria-label={ strings.TrimSpace(m.label(ctx) + " " + m.GetDescription()) } aria-haspopup="menu" :aria-expanded="dropdownOpen">
             if m.hasAvatarImage() {
                 <img src={ blocks.ImageSrc(m.GetAvatar()) } class="ir-menu-button-avatar" alt=""/>
             } else {

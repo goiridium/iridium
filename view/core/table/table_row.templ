@@ -180,6 +180,7 @@ templ (row *TableRow) TableRowContent() {
             <template x-teleport="body">
                 <div
                     @click.away="closeRowActionMenu"
+                    @keydown="onRowMenuKeydown($event)"
                     @iridium:popover-opened.window="closeWhenAnotherPopoverOpens($event)"
                     @iridium:popover-close-all.window="closeWhenAnotherPopoverOpens($event)"
                     @htmx:before:swap.window="closeWhenSwapReplacesMenu($event)"
