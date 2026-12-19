@@ -44,12 +44,17 @@ export function shortcutMatches(event, config, applePlatform) {
     );
 }
 
+// Keys a shortcut names in words, as the browser reports them. Every other
+// key is named as the browser names it (Enter, ArrowUp, F2).
+const KEY_NAMES = new Map([['space', ' '], ['plus', '+']]);
+
 // Alt (Option on a Mac) and Shift change the character a key types: Option+1
 // is ¡, Option+S is ß and Shift+1 is !. With either modifier a letter or digit
 // also matches by the key pressed (event.code); every other key matches the
 // character it types.
 export function shortcutKeyMatches(event, config) {
-    const key = config.key.toLowerCase();
+    const named = config.key.toLowerCase();
+    const key = KEY_NAMES.get(named) ?? named;
     if (String(event.key || '').toLowerCase() === key) return true;
     if (!config.alt && !config.shift) return false;
     if (/^[a-z]$/.test(key)) return event.code === `Key${key.toUpperCase()}`;

@@ -28,7 +28,9 @@ type Shortcut struct {
 }
 
 // NewShortcut creates a shortcut from a string like "Ctrl+K" or "Cmd+Shift+P".
-// Cmd, Command, Mod, and Primary use the platform's primary modifier. A
+// Cmd, Command, Mod, and Primary use the platform's primary modifier. The key
+// is a character or a key's name as browsers give it (Enter, ArrowUp, F2);
+// Space and Plus name those two keys, as does a trailing "++" for Plus. A
 // modifier it doesn't know ("Crtl+S") is left out, and a shortcut without a
 // key ("Ctrl+") never matches: both are logged once as a warning.
 func NewShortcut(shortcut string) *Shortcut {
@@ -37,6 +39,11 @@ func NewShortcut(shortcut string) *Shortcut {
 		return s
 	}
 	parts := strings.Split(strings.ToLower(shortcut), "+")
+	// The plus key can't follow a "+" without being split on, so "Ctrl++"
+	// (or "+" alone) ends in two empty parts.
+	if n := len(parts); n >= 2 && strings.TrimSpace(parts[n-1]) == "" && strings.TrimSpace(parts[n-2]) == "" {
+		parts = append(parts[:n-2], "+")
+	}
 
 	for i, part := range parts {
 		part = strings.TrimSpace(part)

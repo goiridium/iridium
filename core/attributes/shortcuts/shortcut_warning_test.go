@@ -61,6 +61,7 @@ func TestNewShortcutWarnsOnceAboutWhatItCannotUse(t *testing.T) {
 			}
 			NewShortcut("Alt+Shift+")
 			NewShortcut("Ctrl+Shift+J")
+			NewShortcut("Ctrl++")
 			NewShortcut("")
 		}()
 	}

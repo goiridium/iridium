@@ -248,6 +248,23 @@ test('shortcuts still fire outside fields, and with Ctrl, Cmd or Alt inside them
     }
 });
 
+// The space bar reports its key as " " and plus as "+", so the names Space
+// and Plus never matched, and neither key could be bound at all.
+test('Space and Plus are bound by their names', () => {
+    for (const [name, dataset, event] of [
+        ['Ctrl+Space', { shortcutKey: 'SPACE', shortcutCtrl: 'true' }, { key: ' ', code: 'Space', ctrlKey: true, target: pageBody }],
+        ['Ctrl+Plus', { shortcutKey: 'PLUS', shortcutCtrl: 'true' }, { key: '+', code: 'Equal', ctrlKey: true, shiftKey: true, target: pageBody }],
+        ['Ctrl++', { shortcutKey: '+', shortcutCtrl: 'true' }, { key: '+', code: 'Equal', ctrlKey: true, shiftKey: true, target: pageBody }],
+    ]) {
+        const shortcut = mountShortcut(dataset);
+        try {
+            assert.equal(shortcut.press(event).clicked, true, `${name} did not click the button`);
+        } finally {
+            shortcut.restore();
+        }
+    }
+});
+
 test('copying with Ctrl+C on the page leaves a button with the shortcut C alone', () => {
     const shortcut = mountShortcut({ shortcutKey: 'C' });
     try {

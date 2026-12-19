@@ -148,6 +148,26 @@ func TestNewShortcut(t *testing.T) {
 			wantCtrl: true,
 			wantKey:  "ARROWDOWN",
 		},
+		// The plus key can't be written after a "+" it would split on, so a
+		// trailing "++" names it.
+		{
+			name:     "Plus written as itself",
+			input:    "Ctrl++",
+			wantCtrl: true,
+			wantKey:  "+",
+		},
+		{
+			name:      "Plus written as itself, with two modifiers",
+			input:     "Ctrl+Shift++",
+			wantCtrl:  true,
+			wantShift: true,
+			wantKey:   "+",
+		},
+		{
+			name:    "Plus alone",
+			input:   "+",
+			wantKey: "+",
+		},
 	}
 
 	for _, tt := range tests {
