@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/views/defaults"
@@ -14,7 +15,10 @@ import (
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
-var emailInput = regexp.MustCompile(`<input[^>]*name="Email"[^>]*>`)
+var (
+	emailInput    = regexp.MustCompile(`<input[^>]*name="Email"[^>]*>`)
+	passwordInput = regexp.MustCompile(`<input[^>]*name="Password"[^>]*>`)
+)
 
 // The generated ViewPage disabled the form definition it was given. Passing
 // one form to several helpers is natural (ViewPage(f), then EditPage(f) and
@@ -55,6 +59,34 @@ func TestPageHelpersLeaveTheFormTheyAreGivenUnchanged(t *testing.T) {
 // debounce raced the live request into "This form can no longer be
 // continued". The email field gains nothing from being live.
 func TestTheLoginPagesEmailIsNotLive(t *testing.T) {
+	input := emailInput.FindString(loginPage(t))
+	if input == "" {
+		t.Fatal("the login page has no Email input")
+	}
+	if regexp.MustCompile(`data-iridium-live-field|hx-trigger`).MatchString(input) {
+		t.Errorf("the login page's email field is live: %s", input)
+	}
+}
+
+// The login page's fields asked the browser not to fill them in, which keeps
+// a browser's saved address out of the email field, and is a password
+// manager's cue to leave the page alone.
+func TestTheLoginPageLetsTheBrowserFillItIn(t *testing.T) {
+	body := loginPage(t)
+	for name, pattern := range map[string]*regexp.Regexp{"Email": emailInput, "Password": passwordInput} {
+		input := pattern.FindString(body)
+		if input == "" {
+			t.Fatalf("the login page has no %s input", name)
+		}
+		if strings.Contains(input, `autocomplete="off"`) {
+			t.Errorf("the login page's %s field turns autocomplete off: %s", name, input)
+		}
+	}
+}
+
+// loginPage is the HTML of the example login page.
+func loginPage(t *testing.T) string {
+	t.Helper()
 	defaults.RegisterDefaultViews()
 	previousConfig := apptest.Config()
 	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
@@ -69,11 +101,8 @@ func TestTheLoginPagesEmailIsNotLive(t *testing.T) {
 	login.RegisterRoutes(wrapper.NewGeneralMux(mux))
 	response := httptest.NewRecorder()
 	mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, login.GetRoutePattern(), nil))
-	input := emailInput.FindString(response.Body.String())
-	if response.Code != http.StatusOK || input == "" {
-		t.Fatalf("login page: status %d, Email input %q", response.Code, input)
+	if response.Code != http.StatusOK {
+		t.Fatalf("login page: status %d", response.Code)
 	}
-	if regexp.MustCompile(`data-iridium-live-field|hx-trigger`).MatchString(input) {
-		t.Errorf("the login page's email field is live: %s", input)
-	}
+	return response.Body.String()
 }

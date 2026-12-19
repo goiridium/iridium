@@ -37,12 +37,15 @@ func UserLoginPage() page.IPage {
 func GetLoginForm() *form.FormDefinitionResolvable[User] {
 	return Form().
 		Schema(
+			// Browsers and password managers fill a login form in.
 			FormInput("Email").
 				HideRequired().
-				Email(),
+				Email().
+				Autocomplete(),
 			FormInput("Password").
 				HideRequired().
-				Password(),
+				Password().
+				Autocomplete(),
 		).
 		DisableSuccessNotification().
 		Action(func(ctx *ctxform.FormSubmit[User]) error {
