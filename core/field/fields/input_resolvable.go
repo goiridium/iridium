@@ -188,7 +188,8 @@ func (ir *InputResolvable[T]) NumericStepFn(step func(ctx *ctxform.Field[T]) (fl
 	return ir
 }
 
-// Autocomplete includes the html 'autocomplete' attribute to the input element.
+// Autocomplete turns the browser's autofill on (autocomplete="on") or off. An autocomplete
+// of your own in Attributes, such as new-password or one-time-code, takes its place.
 func (ir *InputResolvable[T]) Autocomplete(on ...bool) *InputResolvable[T] {
 	tools.SetFieldValue(&ir.AutocompleteBool, len(on) == 0 || on[0])
 	return ir

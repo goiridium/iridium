@@ -111,3 +111,32 @@ func TestAnAppsClassJoinsTheInputsOwn(t *testing.T) {
 		t.Fatalf("the input's class attributes are %q, want one holding ir-input and app-field: %s", classes, tag)
 	}
 }
+
+// The input wrote autocomplete="on" or "off" ahead of the app's attributes,
+// and the browser keeps the first: a sign-up form's new-password or a code's
+// one-time-code was ignored. The app's own autocomplete is the only one.
+func TestAnAppsAutocompleteIsTheInputsOwn(t *testing.T) {
+	for _, on := range []bool{false, true} {
+		input := fields.NewInputConcrete("Password").Password().Autocomplete(on)
+		input.AttributesMap = templ.Attributes{"autocomplete": "new-password"}
+
+		var out bytes.Buffer
+		if err := blockfields.NewInput(input).Component().Render(context.Background(), &out); err != nil {
+			t.Fatalf("render: %v", err)
+		}
+		tag := regexp.MustCompile(`<input[^>]*name="Password"[^>]*>`).FindString(out.String())
+		values := regexp.MustCompile(`\sautocomplete="([^"]*)"`).FindAllStringSubmatch(tag, -1)
+		if len(values) != 1 || values[0][1] != "new-password" {
+			t.Fatalf("with Autocomplete(%t), the input's autocomplete attributes are %q, want only new-password: %s", on, values, tag)
+		}
+	}
+
+	input := fields.NewInputConcrete("Name")
+	var out bytes.Buffer
+	if err := blockfields.NewInput(input).Component().Render(context.Background(), &out); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	if !strings.Contains(out.String(), `autocomplete="off"`) {
+		t.Fatalf("an input without an autocomplete of the app's still turns it off: %s", out.String())
+	}
+}

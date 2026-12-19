@@ -118,7 +118,8 @@ func (i *InputConcrete) NumericStep(step float64) *InputConcrete {
 	return i
 }
 
-// Autocomplete includes the html 'autocomplete' attribute to the input element.
+// Autocomplete turns the browser's autofill on (autocomplete="on") or off. An autocomplete
+// of your own in Attributes, such as new-password or one-time-code, takes its place.
 func (i *InputConcrete) Autocomplete(on ...bool) *InputConcrete {
 	i.AutocompleteBool = len(on) == 0 || on[0]
 	return i
