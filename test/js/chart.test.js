@@ -161,6 +161,25 @@ test('a slice for a negative value is labelled with its share of the slices draw
     assert.deepEqual(labels, ['66.7%', '22.2%', '11.1%']);
 });
 
+// A polar area's slices span the same angle and differ in length: a small
+// value's slice is short, and its label spilled out of it onto the card,
+// white on white. A pie's thin slice spilled its label onto its neighbours.
+test('a slice too small for its label is left blank', () => {
+    const third = turn(1 / 3);
+    const polar = chart('polarArea', [{ name: 'Devices', data: [55, 35, 10] }], ['Mobile', 'Desktop', 'Tablet']);
+    assert.deepEqual(drawShares(polar, [arc(0, third, 105), arc(third, 2 * third, 67), arc(2 * third, 3 * third, 19)]), ['55.0%', '35.0%']);
+    // Chart.js starts a pie at the top, where a thin slice's label lies across it.
+    const top = -Math.PI / 2;
+    const pie = chart('pie', [{ name: 'Visits', data: [95, 5] }], ['Direct', 'Email']);
+    assert.deepEqual(drawShares(pie, [arc(top, top + turn(0.95)), arc(top + turn(0.95), top + turn(1))]), ['95.0%']);
+    // A tenth of a small pie holds its label, as it did.
+    const small = chart('pie', [{ name: 'Devices', data: [55, 35, 10] }], ['Mobile', 'Desktop', 'Tablet']);
+    assert.deepEqual(drawShares(small, [arc(top, top + turn(0.55), 100), arc(top + turn(0.55), top + turn(0.9), 100), arc(top + turn(0.9), top + turn(1), 100)]), ['55.0%', '35.0%', '10.0%']);
+    // A donut's ring holds a wide slice's label.
+    const donut = chart('donut', [{ name: 'Visits', data: [60, 40] }], ['Direct', 'Email']);
+    assert.deepEqual(drawShares(donut, [arc(0, turn(0.6), 120, 60), arc(turn(0.6), turn(1), 120, 60)]), ['60.0%', '40.0%']);
+});
+
 // Types Iridium doesn't draw (ApexCharts drew any of its own) become an area
 // chart with a warning, once per type, rather than a blank card.
 test('an unsupported chart type draws an area chart and warns once', () => {

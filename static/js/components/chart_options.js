@@ -69,8 +69,26 @@ const verticalGradient = (colour, stops, alpha) => (context) => {
     return gradient;
 };
 
+// holds reports whether an arc has room for a label of this width and height
+// at its middle, where the label is written: within the slice's thickness and
+// between its two edges, give or take the border between slices.
+const holds = (arc, width, height) => {
+    const { startAngle, endAngle, innerRadius, outerRadius } = arc.getProps(['startAngle', 'endAngle', 'innerRadius', 'outerRadius']);
+    const border = 2;
+    const middle = (startAngle + endAngle) / 2;
+    const through = (width / 2) * Math.abs(Math.cos(middle)) + (height / 2) * Math.abs(Math.sin(middle));
+    if (through > (outerRadius - innerRadius) / 2 + border) return false;
+    const half = (endAngle - startAngle) / 2;
+    if (half >= Math.PI / 2) return true;
+    // How far the label reaches towards an edge, against the distance to it.
+    const reach = (edge) => (width / 2) * Math.abs(Math.sin(edge)) + (height / 2) * Math.abs(Math.cos(edge));
+    const room = ((innerRadius + outerRadius) / 2) * Math.sin(half) + border;
+    return reach(startAngle) <= room && reach(endAngle) <= room;
+};
+
 // sliceShares writes each slice's share of the whole on it, as the chart's
-// labels; slices too thin to hold the text are left blank.
+// labels. A slice too small to hold its label, thin or short (a polar area's
+// slices differ in length), is left blank.
 const sliceShares = (textColour) => ({
     id: 'iridiumSliceShares',
     afterDatasetsDraw(chart) {
@@ -90,9 +108,11 @@ const sliceShares = (textColour) => ({
             ctx.font = `600 12px ${chart.options.font?.family ?? 'sans-serif'}`;
             meta.data.forEach((arc, index) => {
                 const share = values[index] / total;
-                if (share < 0.04) return;
+                if (share <= 0) return;
+                const label = `${(share * 100).toFixed(1)}%`;
+                if (!holds(arc, ctx.measureText(label).width, 12)) return;
                 const { x, y } = arc.tooltipPosition();
-                ctx.fillText(`${(share * 100).toFixed(1)}%`, x, y);
+                ctx.fillText(label, x, y);
             });
             ctx.restore();
         });
