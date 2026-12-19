@@ -35,8 +35,31 @@ test('non-Apple shortcut labels use readable modifier names', () => {
         shortcutShift: 'true',
     });
 
-    assert.equal(shortcutDisplay(config, false), 'Win+Alt+Shift+DELETE');
-    assert.equal(shortcutDisplay(config, true), '⌘⌥⇧DELETE');
+    assert.equal(shortcutDisplay(config, false), 'Win+Alt+Shift+Delete');
+    assert.equal(shortcutDisplay(config, true), '⌘⌥⇧Delete');
+});
+
+// A key the browser names in words was printed in capitals: "⌃SPACE",
+// "Ctrl+ARROWUP", "⌘ENTER". The server sends the key in capitals.
+test('hints name keys as a keyboard does', () => {
+    for (const [dataset, apple, want] of [
+        [{ shortcutKey: 'SPACE', shortcutCtrl: 'true' }, false, 'Ctrl+Space'],
+        [{ shortcutKey: 'SPACE', shortcutCtrl: 'true' }, true, '⌃Space'],
+        [{ shortcutKey: 'ARROWUP', shortcutCtrl: 'true' }, false, 'Ctrl+↑'],
+        [{ shortcutKey: 'ARROWLEFT', shortcutAlt: 'true' }, true, '⌥←'],
+        [{ shortcutKey: 'ENTER', shortcutPrimary: 'true' }, true, '⌘Enter'],
+        [{ shortcutKey: 'PLUS', shortcutCtrl: 'true' }, false, 'Ctrl++'],
+        [{ shortcutKey: '+', shortcutCtrl: 'true' }, false, 'Ctrl++'],
+        [{ shortcutKey: 'PAGEDOWN' }, false, 'Page Down'],
+        [{ shortcutKey: 'ESCAPE' }, false, 'Esc'],
+        [{ shortcutKey: 'TAB', shortcutAlt: 'true' }, true, '⌥Tab'],
+        [{ shortcutKey: 'F5', shortcutShift: 'true' }, false, 'Shift+F5'],
+        [{ shortcutKey: 'PAUSE' }, false, 'Pause'],
+        [{ shortcutKey: '?', shortcutShift: 'true' }, true, '⇧?'],
+        [{ shortcutKey: 'g' }, false, 'G'],
+    ]) {
+        assert.equal(shortcutDisplay(shortcutConfig(dataset), apple), want, `${dataset.shortcutKey}`);
+    }
 });
 
 test('primary shortcuts match Meta on Apple and Control elsewhere', () => {

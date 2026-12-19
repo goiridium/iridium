@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"unicode/utf8"
 
 	"github.com/goiridium/iridium/core/logger"
 )
@@ -134,9 +135,43 @@ func (s *Shortcut) ToDisplayString(platform Platform) string {
 		}
 	}
 
-	parts = append(parts, s.Key)
+	parts = append(parts, displayKey(s.Key))
 
 	return strings.Join(parts, "")
+}
+
+// keyLabels are how a hint shows the keys the browser names in words. The
+// script's shortcutDisplay keeps the same list.
+var keyLabels = map[string]string{
+	"ARROWUP":    "↑",
+	"ARROWDOWN":  "↓",
+	"ARROWLEFT":  "←",
+	"ARROWRIGHT": "→",
+	"SPACE":      "Space",
+	"PLUS":       "+",
+	"ESCAPE":     "Esc",
+	"ENTER":      "Enter",
+	"TAB":        "Tab",
+	"BACKSPACE":  "Backspace",
+	"DELETE":     "Delete",
+	"INSERT":     "Insert",
+	"HOME":       "Home",
+	"END":        "End",
+	"PAGEUP":     "Page Up",
+	"PAGEDOWN":   "Page Down",
+}
+
+// displayKey shows a character in capitals and a key named in words as a
+// keyboard labels it: Space, Enter, ↑, F5.
+func displayKey(key string) string {
+	if label, ok := keyLabels[strings.ToUpper(key)]; ok {
+		return label
+	}
+	if utf8.RuneCountInString(key) <= 1 {
+		return strings.ToUpper(key)
+	}
+	_, size := utf8.DecodeRuneInString(key)
+	return strings.ToUpper(key[:size]) + strings.ToLower(key[size:])
 }
 
 func (s *Shortcut) ToAlpineDirective() string {

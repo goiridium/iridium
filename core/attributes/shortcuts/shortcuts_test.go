@@ -246,7 +246,7 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 				Alt:  true,
 				Key:  "DELETE",
 			},
-			want: "Ctrl+Alt+DELETE",
+			want: "Ctrl+Alt+Delete",
 		},
 		{
 			name: "all explicit modifiers on Apple",
@@ -278,14 +278,14 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 				Key: "TAB",
 			},
 			platform: PlatformApple,
-			want:     "⌥TAB",
+			want:     "⌥Tab",
 		},
 		{
 			name: "Just a key",
 			shortcut: &Shortcut{
 				Key: "ESCAPE",
 			},
-			want: "ESCAPE",
+			want: "Esc",
 		},
 		{
 			name: "Ctrl and Shift on Apple",
@@ -306,6 +306,35 @@ func TestShortcut_ToDisplayString(t *testing.T) {
 				t.Errorf("ToDisplayString() = %q, want %q", got, tt.want)
 			}
 		})
+	}
+}
+
+// A key the browser names in words was printed in capitals: "⌃SPACE",
+// "Ctrl+ARROWUP", "⌘ENTER".
+func TestShortcut_ToDisplayStringNamesKeysAsAKeyboardDoes(t *testing.T) {
+	tests := []struct {
+		shortcut string
+		platform Platform
+		want     string
+	}{
+		{"Ctrl+Space", PlatformOther, "Ctrl+Space"},
+		{"Ctrl+Space", PlatformApple, "⌃Space"},
+		{"Ctrl+ArrowUp", PlatformOther, "Ctrl+↑"},
+		{"Alt+ArrowLeft", PlatformApple, "⌥←"},
+		{"Cmd+Enter", PlatformApple, "⌘Enter"},
+		{"Ctrl+Plus", PlatformOther, "Ctrl++"},
+		{"Ctrl++", PlatformOther, "Ctrl++"},
+		{"PageDown", PlatformOther, "Page Down"},
+		{"Delete", PlatformOther, "Delete"},
+		{"Shift+F5", PlatformOther, "Shift+F5"},
+		{"Pause", PlatformOther, "Pause"},
+		{"Shift+?", PlatformApple, "⇧?"},
+		{"g", PlatformOther, "G"},
+	}
+	for _, tt := range tests {
+		if got := NewShortcut(tt.shortcut).ToDisplayString(tt.platform); got != tt.want {
+			t.Errorf("%q on %s = %q, want %q", tt.shortcut, tt.platform, got, tt.want)
+		}
 	}
 }
 

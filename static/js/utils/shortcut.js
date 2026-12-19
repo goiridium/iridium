@@ -22,9 +22,28 @@ export function shortcutDisplay(config, applePlatform) {
     if (config.ctrl) parts.push(applePlatform ? '⌃' : 'Ctrl+');
     if (config.alt) parts.push(applePlatform ? '⌥' : 'Alt+');
     if (config.shift) parts.push(applePlatform ? '⇧' : 'Shift+');
-    parts.push(config.key.toUpperCase());
+    parts.push(displayKey(config.key));
 
     return parts.join('');
+}
+
+// How a hint shows the keys the browser names in words; the Go shortcuts
+// package keeps the same list.
+const KEY_LABELS = new Map([
+    ['arrowup', '↑'], ['arrowdown', '↓'], ['arrowleft', '←'], ['arrowright', '→'],
+    ['space', 'Space'], ['plus', '+'], ['escape', 'Esc'], ['enter', 'Enter'], ['tab', 'Tab'],
+    ['backspace', 'Backspace'], ['delete', 'Delete'], ['insert', 'Insert'], ['home', 'Home'],
+    ['end', 'End'], ['pageup', 'Page Up'], ['pagedown', 'Page Down'],
+]);
+
+// A character in capitals, and a key named in words as a keyboard labels it:
+// Space, Enter, ↑, F5.
+function displayKey(key) {
+    const label = KEY_LABELS.get(key.toLowerCase());
+    if (label) return label;
+    const [first = '', ...rest] = Array.from(key);
+    if (rest.length === 0) return first.toUpperCase();
+    return first.toUpperCase() + rest.join('').toLowerCase();
 }
 
 // Ctrl, Cmd and Alt must be exactly the ones the shortcut names, so a plain
