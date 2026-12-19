@@ -1,6 +1,7 @@
 import { onHtmxEvent } from '../utils/htmx_events.js';
 import { loadFilePondLocale, t } from '../utils/i18n.js';
 import { isLiveRequestPending, liveRequestSource } from '../utils/live_request.js';
+import { isShown } from '../utils/shown.js';
 import { beginFormStateUpload } from './form_state.js';
 
 // FilePond is loaded the first time a page has an upload field, not with
@@ -378,11 +379,36 @@ export function fileUploadLockOptions(locked, draggable, deletable = true) {
         disabled: locked,
         allowBrowse: !locked,
         allowDrop: !locked && draggable,
-        allowPaste: !locked,
         allowRemove: !locked && deletable,
         allowRevert: !locked,
         allowReplace: !locked && deletable,
     };
+}
+
+// pasteTarget is the upload field a pasted file is for: the one the focus is
+// in, or else the only one in view that takes files, and while a modal is
+// open only the modal's own count. Text pasted into a box is the box's.
+// FilePond's own paste went to every upload field on the page, one in a
+// closed tab or behind the modal included, so it is off (see init).
+export function pasteTarget(documentRef = globalThis.document) {
+    const fields = Array.from(documentRef?.querySelectorAll?.('[x-data="global_file_upload"]') || []);
+    const active = documentRef?.activeElement;
+    const focused = fields.find(field => field.contains(active));
+    if (focused) return focused.dataset.locked === 'true' ? null : focused;
+    if (active?.isContentEditable || /^(INPUT|TEXTAREA)$/.test(active?.tagName || '')) return null;
+    const modal = Array.from(documentRef.querySelectorAll('[aria-modal="true"]')).filter(isShown).at(-1);
+    const open = fields.filter(field => field.dataset.locked !== 'true' && isShown(field) && (!modal || modal.contains(field)));
+    return open.length === 1 ? open[0] : null;
+}
+
+// pastedFiles lists the files a paste carries.
+export function pastedFiles(data) {
+    const files = Array.from(data?.files || []);
+    if (files.length) return files;
+    return Array.from(data?.items || [])
+        .filter(item => item.kind === 'file')
+        .map(item => item.getAsFile())
+        .filter(Boolean);
 }
 
 // How many files upload at once, from the field's data-max-parallel-uploads.
@@ -420,6 +446,7 @@ export default () => ({
     // Releases the upload a pick or drop stands for until FilePond lists it.
     _expectedUpload: null,
     _removeExpectListeners: null,
+    _removePasteListener: null,
     _removeSavedListener: null,
 
     beginUpload(form) {
@@ -536,6 +563,17 @@ export default () => ({
             root.removeEventListener('change', expectPicked, true);
             root.removeEventListener('drop', expectDropped, true);
         };
+        // A pasted file goes to one field (see pasteTarget), and like a
+        // dropped one it counts as an upload before FilePond lists it.
+        const takePaste = event => {
+            if (this._destroyed || this._locked || !this.pond || pasteTarget(root.ownerDocument) !== root) return;
+            const files = pastedFiles(event.clipboardData);
+            if (!files.length) return;
+            this.expectUpload(parentForm);
+            this.pond.addFiles(files).catch(() => {});
+        };
+        root.ownerDocument?.addEventListener('paste', takePaste);
+        this._removePasteListener = () => root.ownerDocument?.removeEventListener('paste', takePaste);
 
         const leaveToServer = () => this.leaveUploadsToServer();
         parentForm?.addEventListener('iridium:form-saved', leaveToServer);
@@ -557,6 +595,7 @@ export default () => ({
             ...limitOptions(root, label),
             ...fileUploadLockOptions(this._locked, root.dataset.draggable === 'true', this._deletable),
             ...parallelUploadOptions(root.dataset.maxParallelUploads),
+            allowPaste: false,
         };
 
         // Load existing files
@@ -1039,6 +1078,8 @@ export default () => ({
         this.settleExpectedUpload();
         this._removeExpectListeners?.();
         this._removeExpectListeners = null;
+        this._removePasteListener?.();
+        this._removePasteListener = null;
         this._removeSavedListener?.();
         this._removeSavedListener = null;
         this._completedUploads?.clear();

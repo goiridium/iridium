@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createFilePond, createFileTypeValidation, filterFileInput, loadFilePond, fileUploadLockOptions, labelFileInput, parallelUploadOptions, parseFileSize, redirectedElsewhere, syncServerFileInputs } from '../../static/js/components/file_upload.js';
+import { createFilePond, createFileTypeValidation, filterFileInput, loadFilePond, fileUploadLockOptions, labelFileInput, parallelUploadOptions, parseFileSize, pastedFiles, pasteTarget, redirectedElsewhere, syncServerFileInputs } from '../../static/js/components/file_upload.js';
 import { snapshotFormState } from '../../static/js/components/form_state.js';
 import { registerI18n } from '../../static/js/utils/i18n.js';
 import fileUpload from '../../static/js/components/file_upload.js';
@@ -489,15 +489,65 @@ test('the drop label of a disabled upload names no missing input', () => {
 test('a locked upload field takes no new files and removes none', () => {
     const locked = fileUploadLockOptions(true, true);
     assert.equal(locked.disabled, true);
-    for (const option of ['allowBrowse', 'allowDrop', 'allowPaste', 'allowRemove', 'allowRevert', 'allowReplace']) {
+    for (const option of ['allowBrowse', 'allowDrop', 'allowRemove', 'allowRevert', 'allowReplace']) {
         assert.equal(locked[option], false, option);
     }
     const editable = fileUploadLockOptions(false, true);
     assert.equal(editable.disabled, false);
-    for (const option of ['allowBrowse', 'allowDrop', 'allowPaste', 'allowRemove', 'allowRevert', 'allowReplace']) {
+    for (const option of ['allowBrowse', 'allowDrop', 'allowRemove', 'allowRevert', 'allowReplace']) {
         assert.equal(editable[option], true, option);
     }
     assert.equal(fileUploadLockOptions(false, false).allowDrop, false);
+});
+
+// A page of upload fields for pasteTarget: each field's file input, a text
+// box, and an open modal holding the fields marked inModal.
+function pastePage(fields, { focus = null, modal = false } = {}) {
+    const body = { tagName: 'BODY' };
+    const roots = fields.map(({ name, shown = true, locked = false, inModal = false }) => {
+        const root = { name, inModal, dataset: { locked: String(locked) }, checkVisibility: () => shown };
+        root.input = { tagName: 'INPUT', type: 'file', root };
+        root.contains = el => el === root || el?.root === root;
+        return root;
+    });
+    const modals = modal ? [{ checkVisibility: () => true, contains: el => el?.inModal === true }] : [];
+    const activeElement = focus === 'text box' ? { tagName: 'INPUT', type: 'text' } : roots.find(root => root.name === focus)?.input ?? body;
+    const doc = { body, activeElement, querySelectorAll: selector => (selector === '[aria-modal="true"]' ? modals : roots) };
+    return { doc, roots };
+}
+
+// FilePond gave a pasted file to every upload field on the page.
+test('a pasted file goes to the upload field the focus is in, and only to it', () => {
+    const { doc, roots } = pastePage([{ name: 'Logo' }, { name: 'Sheet' }], { focus: 'Sheet' });
+    assert.equal(pasteTarget(doc), roots[1]);
+});
+
+test('with the focus on the page, a pasted file goes to the only upload field in view that takes files', () => {
+    const one = pastePage([{ name: 'Logo' }]);
+    assert.equal(pasteTarget(one.doc), one.roots[0]);
+    const closedTab = pastePage([{ name: 'Logo' }, { name: 'In a closed tab', shown: false }]);
+    assert.equal(pasteTarget(closedTab.doc), closedTab.roots[0]);
+    const readOnly = pastePage([{ name: 'Logo' }, { name: 'Read-only', locked: true }]);
+    assert.equal(pasteTarget(readOnly.doc), readOnly.roots[0]);
+    assert.equal(pasteTarget(pastePage([{ name: 'Logo' }, { name: 'Sheet' }]).doc), null, 'two in view: which one was meant is not known');
+});
+
+test('while a modal is open, only its own upload field takes a pasted file', () => {
+    const page = pastePage([{ name: 'Behind' }, { name: 'In the modal', inModal: true }], { modal: true });
+    assert.equal(pasteTarget(page.doc), page.roots[1]);
+    assert.equal(pasteTarget(pastePage([{ name: 'Behind' }], { modal: true }).doc), null);
+});
+
+test('a file pasted in a text box or a locked upload field goes to no upload field', () => {
+    assert.equal(pasteTarget(pastePage([{ name: 'Logo' }], { focus: 'text box' }).doc), null);
+    assert.equal(pasteTarget(pastePage([{ name: 'Logo', locked: true }, { name: 'Sheet' }], { focus: 'Logo' }).doc), null);
+});
+
+test('pastedFiles lists the files a paste carries', () => {
+    const file = { name: 'screenshot.png' };
+    assert.deepEqual(pastedFiles({ files: [file] }), [file]);
+    assert.deepEqual(pastedFiles({ files: [], items: [{ kind: 'string' }, { kind: 'file', getAsFile: () => file }] }), [file]);
+    assert.deepEqual(pastedFiles(null), []);
 });
 
 test('a later render that locks or unlocks the field updates the pond', () => {
@@ -538,7 +588,7 @@ test('FilePond takes the name a field has after its repeater row moved', () => {
 test('a field that is not deletable takes new files but removes and replaces no stored ones', () => {
     const options = fileUploadLockOptions(false, true, false);
     assert.equal(options.disabled, false);
-    for (const option of ['allowBrowse', 'allowDrop', 'allowPaste', 'allowRevert']) {
+    for (const option of ['allowBrowse', 'allowDrop', 'allowRevert']) {
         assert.equal(options[option], true, option);
     }
     assert.equal(options.allowRemove, false);

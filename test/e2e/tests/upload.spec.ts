@@ -187,6 +187,41 @@ test.describe('File upload - file selection', () => {
 // Server-side upload (integration)
 // -----------------------------------------------------------------------
 
+// FilePond gave a pasted file to every upload field on the page. Logo and
+// DataFile sit side by side on the city form: a picture pasted into Logo
+// landed in DataFile too, which refused it, and a field out of view (in a
+// closed tab, say) took it unseen.
+test.describe('File upload - pasting a file', () => {
+  const pastePicture = (page: Page) => page.evaluate(() => {
+    const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='), c => c.charCodeAt(0));
+    const data = new DataTransfer();
+    data.items.add(new File([png], 'screenshot.png', { type: 'image/png' }));
+    (document.activeElement ?? document.body).dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+
+  test('a picture pasted into one upload field goes to that field only', async ({ page }) => {
+    await gotoCreateForm(page);
+    await expect(csvUpload(page).locator('.filepond--root')).toBeVisible();
+    await logoUpload(page).locator('.filepond--browser').focus();
+    await pastePicture(page);
+    await expect(logoUpload(page).locator('.filepond--item')).toHaveCount(1);
+    await expect(logoUpload(page).locator('.filepond--item')).toHaveAttribute('data-filepond-item-state', 'processing-complete', { timeout: 10_000 });
+    await expect(csvUpload(page).locator('.filepond--item')).toHaveCount(0);
+  });
+
+  test('an upload field out of view takes no pasted file, and the only one in view does', async ({ page }) => {
+    await gotoCreateForm(page);
+    await expect(csvUpload(page).locator('.filepond--root')).toBeVisible();
+    // As a closed tab hides the fields in it.
+    await csvUpload(page).evaluate(el => { (el as HTMLElement).style.display = 'none'; });
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await pastePicture(page);
+    await expect(logoUpload(page).locator('.filepond--item')).toHaveCount(1);
+    await expect(logoUpload(page).locator('.filepond--item')).toHaveAttribute('data-filepond-item-state', 'processing-complete', { timeout: 10_000 });
+    await expect(csvUpload(page).locator('.filepond--item')).toHaveCount(0);
+  });
+});
+
 test.describe('File upload - server upload', () => {
   test('uploading a valid file returns a UUID and marks processing complete', async ({ page }) => {
     await gotoCreateForm(page);
