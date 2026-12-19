@@ -91,3 +91,48 @@ func TestGormDriver_ListPreloadsOnlyRelationships(t *testing.T) {
 		t.Fatalf("rows = %+v, want Grace with her city", res.Rows)
 	}
 }
+
+type preloadCompany struct {
+	ID   uint
+	Name string
+}
+
+type preloadCustomer struct {
+	ID        uint
+	Name      string
+	CompanyID uint
+	Company   preloadCompany
+}
+
+type preloadOrder struct {
+	ID         uint
+	Number     int
+	CustomerID uint
+	Customer   preloadCustomer
+}
+
+// A column two relationships deep ("Customer.Company.Name") had only the first
+// preloaded, so it showed empty.
+func TestGormDriver_ListPreloadsNestedRelationships(t *testing.T) {
+	db := newSQLiteDB(t, &preloadCompany{}, &preloadCustomer{}, &preloadOrder{})
+	order := preloadOrder{Number: 1, Customer: preloadCustomer{Name: "Ada", Company: preloadCompany{Name: "Analytical"}}}
+	if err := db.Create(&order).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	d := gormdriver.New[preloadOrder](db)
+	res, err := drivertest.ListQuery(d,
+		drivertest.Cols[preloadOrder](
+			drivertest.Col[preloadOrder]("Number"),
+			drivertest.Col[preloadOrder]("Customer.Company.Name"),
+		),
+		nil,
+		drivertest.DefaultCtx(),
+	)
+	if err != nil {
+		t.Fatalf("ListQuery: %v", err)
+	}
+	if res.Count != 1 || res.Rows[0].Model.Customer.Company.Name != "Analytical" {
+		t.Fatalf("rows = %+v, want the order with its customer's company", res.Rows)
+	}
+}

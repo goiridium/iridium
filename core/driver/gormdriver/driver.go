@@ -508,6 +508,29 @@ func isRelationshipPath(s *schema.Schema, path string) bool {
 	return true
 }
 
+// relationshipPrefix returns the relationships a dotted field passes through:
+// "Customer.Company" for "Customer.Company.Name", "Lines" for "Lines[0].Note",
+// and "" for a field of an embedded or serialized struct ("Address.City"),
+// which GORM refuses to preload.
+func relationshipPrefix(s *schema.Schema, path string) string {
+	var names []string
+	for name := range strings.SplitSeq(path, ".") {
+		if i := strings.Index(name, "["); i != -1 {
+			name = name[:i]
+		}
+		if s == nil {
+			break
+		}
+		relationship, ok := s.Relationships.Relations[name]
+		if !ok {
+			break
+		}
+		names = append(names, name)
+		s = relationship.FieldSchema
+	}
+	return strings.Join(names, ".")
+}
+
 func (d *GormDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 	if err := contextErr(ctx); err != nil {
 		return nil, err
@@ -824,15 +847,7 @@ func (d *GormDriver[T]) query(ctx context.Context, request driver.Query) (*drive
 	for _, field := range request.Fields {
 		relationship := field.Relationship
 		if relationship == "" && strings.Contains(field.Name, ".") {
-			relationship = strings.Split(field.Name, ".")[0]
-			if i := strings.Index(relationship, "["); i != -1 {
-				relationship = relationship[:i]
-			}
-			// A field of an embedded or serialized struct ("Address.City")
-			// is no relationship, and GORM refuses to preload one.
-			if !isRelationshipPath(querySchema(query), relationship) {
-				relationship = ""
-			}
+			relationship = relationshipPrefix(querySchema(query), field.Name)
 		}
 		if relationship != "" {
 			relations[relationship] = struct{}{}
@@ -841,9 +856,12 @@ func (d *GormDriver[T]) query(ctx context.Context, request driver.Query) (*drive
 
 	for rel := range relations {
 		_, isPreloaded := query.Statement.Preloads[rel]
+		// A path through a relationship the global query joins is left to the
+		// join: preloading it would load the joined one a second time.
+		first, _, _ := strings.Cut(rel, ".")
 		var isJoined bool
 		for _, i := range query.Statement.Joins {
-			if i.Name == rel {
+			if i.Name == rel || i.Name == first {
 				isJoined = true
 				break
 			}
