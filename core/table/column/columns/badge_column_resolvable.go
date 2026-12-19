@@ -102,7 +102,7 @@ func (tcr *BadgeColumnResolvable[T]) StateFnAs[S column.StateValue](fn func(valu
 
 // Relationship names a relation this column reads, so the driver loads it with the rows (the GORM driver preloads
 // it). Use it when the key isn't a path through the relation, as for a CustomColumn showing the relation's fields
-// from its StateFn; a dotted key ("Region.Name") already loads its first part.
+// from its StateFn; a dotted key ("Customer.Company.Name") already loads each relation it passes through.
 func (tcr *BadgeColumnResolvable[T]) Relationship(name string) *BadgeColumnResolvable[T] {
 	tcr.RelationshipNameStr = name
 	return tcr
