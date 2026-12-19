@@ -78,7 +78,9 @@ const sliceShares = (textColour) => ({
         chart.data.datasets.forEach((dataset, datasetIndex) => {
             const meta = chart.getDatasetMeta(datasetIndex);
             if (meta.hidden) return;
-            const values = dataset.data.map((value, index) => (chart.getDataVisibility(index) ? Number(value) || 0 : 0));
+            // Chart.js draws a negative value's slice at its size, so a share
+            // is of the sizes.
+            const values = dataset.data.map((value, index) => (chart.getDataVisibility(index) ? Math.abs(Number(value)) || 0 : 0));
             const total = values.reduce((sum, value) => sum + value, 0);
             if (total <= 0) return;
             ctx.save();

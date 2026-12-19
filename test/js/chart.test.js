@@ -124,6 +124,43 @@ test('pie and donut charts label their slices in the theme colours', () => {
     assert.deepEqual(chart('pie', [5, 7]).data.datasets[0].data, [5, 7]);
 });
 
+// drawShares runs the slice label plugin over arcs, as Chart.js does once it
+// has drawn them, and returns the labels it wrote.
+const drawShares = (config, arcs) => {
+    const written = [];
+    const ctx = {
+        save() {},
+        restore() {},
+        measureText: (text) => ({ width: 6 * text.length }),
+        fillText: (text) => written.push(text),
+    };
+    config.plugins[0].afterDatasetsDraw({
+        ctx,
+        data: config.data,
+        options: config.options,
+        getDatasetMeta: () => ({ hidden: false, data: arcs }),
+        getDataVisibility: () => true,
+    });
+    return written;
+};
+
+// arc stands in for a Chart.js arc: a slice from one angle to another, in
+// radians, of a pie of radius 120 unless another is given.
+const arc = (startAngle, endAngle, outerRadius = 120, innerRadius = 0) => ({
+    getProps: () => ({ startAngle, endAngle, innerRadius, outerRadius }),
+    tooltipPosition: () => ({ x: 0, y: 0 }),
+});
+
+const turn = (share) => share * 2 * Math.PI;
+
+// Chart.js draws a negative value's slice at its size, but the labels were
+// shares of the signed total: 120% on one slice, none on the negative one.
+test('a slice for a negative value is labelled with its share of the slices drawn', () => {
+    const config = chart('pie', [{ name: 'Change', data: [30, -10, 5] }], ['Up', 'Down', 'Flat']);
+    const labels = drawShares(config, [arc(0, turn(30 / 45)), arc(turn(30 / 45), turn(40 / 45)), arc(turn(40 / 45), turn(1))]);
+    assert.deepEqual(labels, ['66.7%', '22.2%', '11.1%']);
+});
+
 // Types Iridium doesn't draw (ApexCharts drew any of its own) become an area
 // chart with a warning, once per type, rather than a blank card.
 test('an unsupported chart type draws an area chart and warns once', () => {
