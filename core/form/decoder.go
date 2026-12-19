@@ -2,12 +2,16 @@ package form
 
 import (
 	"context"
+	"database/sql"
+	sqldriver "database/sql/driver"
 	"fmt"
+	"maps"
 	"net/url"
 	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -181,6 +185,8 @@ func newModelCodec(loc *time.Location) *modelCodec {
 // is read as a wall-clock time in the TimeZone of ctx's app.
 func FormValuesToType[T core.Model](ctx context.Context, values url.Values) (*T, error) {
 	var typ T
+	values = maps.Clone(values)
+	valuesAsNulls(reflect.TypeFor[T](), values)
 	err := codecFor(config.From(ctx).GetLocation()).decoder.Decode(&typ, values)
 	return &typ, err
 }
@@ -203,6 +209,7 @@ func parseModelToValues(loc *time.Location, model any) (url.Values, error) {
 		return nil, err
 	}
 	foldScalarLists(reflect.TypeOf(model).Elem(), values)
+	nullsAsValues(reflect.TypeOf(model).Elem(), values)
 	return values, nil
 }
 
@@ -227,6 +234,16 @@ func exactTimes(loc *time.Location, model any, path string, values []string) []s
 		}
 	case []*time.Time:
 		times = typed
+	case sql.NullTime:
+		times = []*time.Time{nil}
+		if typed.Valid {
+			times[0] = &typed.Time
+		}
+	case *sql.NullTime:
+		times = []*time.Time{nil}
+		if typed != nil && typed.Valid {
+			times[0] = &typed.Time
+		}
 	}
 	if len(times) != len(values) {
 		return values
@@ -256,8 +273,86 @@ func exactTimes(loc *time.Location, model any, path string, values []string) []s
 // FormValuesToType does, its times in loc, and returns a pointer to it.
 func formValuesToModel(loc *time.Location, t reflect.Type, values url.Values) (any, error) {
 	model := reflect.New(t).Interface()
+	values = maps.Clone(values)
+	valuesAsNulls(t, values)
 	err := codecFor(loc).decoder.Decode(model, values)
 	return model, err
+}
+
+var valuerType = reflect.TypeFor[sqldriver.Valuer]()
+
+// nullValueField returns the name of the field holding the value of t, when t
+// is one of database/sql's null types (sql.NullString, sql.NullTime,
+// sql.Null[T], ...): a struct of that value and a Valid flag, which writes
+// itself to the database.
+func nullValueField(t reflect.Type) (string, bool) {
+	for t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	if t.Kind() != reflect.Struct || t.NumField() != 2 {
+		return "", false
+	}
+	if !t.Implements(valuerType) && !reflect.PointerTo(t).Implements(valuerType) {
+		return "", false
+	}
+	if valid, ok := t.FieldByName("Valid"); !ok || valid.Type.Kind() != reflect.Bool {
+		return "", false
+	}
+	for i := range t.NumField() {
+		if f := t.Field(i); f.Name != "Valid" && f.IsExported() && !f.Anonymous {
+			return f.Name, true
+		}
+	}
+	return "", false
+}
+
+// nullsAsValues gives each null value (sql.NullString, ...) a key of its own,
+// which is what its field reads: its value, or nothing when it isn't valid.
+// The encoder writes only its parts (Nickname.String, Nickname.Valid), which
+// stay for a field that names one of them.
+func nullsAsValues(model reflect.Type, values url.Values) {
+	for _, key := range slices.Collect(maps.Keys(values)) {
+		path, ok := strings.CutSuffix(key, ".Valid")
+		if !ok {
+			continue
+		}
+		t, ok := fieldutil.ModelFieldType(model, path)
+		if !ok {
+			continue
+		}
+		name, ok := nullValueField(t)
+		if !ok {
+			continue
+		}
+		if valid := values[key]; len(valid) == 1 && valid[0] == "true" {
+			values[path] = slices.Clone(values[path+"."+name])
+		} else {
+			values[path] = []string{""}
+		}
+	}
+}
+
+// valuesAsNulls reads a null value's own key, which its field writes, into
+// its parts for the decoder: the value, valid unless it is empty. The key
+// wins over parts beside it, which hold the record's value before the edit.
+func valuesAsNulls(model reflect.Type, values url.Values) {
+	for _, key := range slices.Collect(maps.Keys(values)) {
+		t, ok := fieldutil.ModelFieldType(model, key)
+		if !ok {
+			continue
+		}
+		name, ok := nullValueField(t)
+		if !ok {
+			continue
+		}
+		value := ""
+		if vals := values[key]; len(vals) > 0 {
+			value = vals[0]
+		}
+		delete(values, key)
+		values[key+"."+name] = []string{value}
+		values[key+".Valid"] = []string{strconv.FormatBool(value != "")}
+	}
 }
 
 // appLocation is the TimeZone of the app ctx's request belongs to, which
