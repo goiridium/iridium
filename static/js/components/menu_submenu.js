@@ -153,12 +153,14 @@ export default () => ({
             return;
         }
         // Only keys from inside this panel get here: a nested submenu stops
-        // the ones it handles.
+        // the ones it handles. Escape has closed the whole menu by now and
+        // given focus to its trigger, so the focus stays there.
         if (event.key === closeKey || event.key === 'Escape') {
             event.preventDefault();
             event.stopPropagation();
+            const hadFocus = this.$el.contains(document.activeElement);
             this.hide();
-            this.trigger()?.focus();
+            if (hadFocus) this.trigger()?.focus();
             return;
         }
         // $focus picks the item; focusing it here, not in $focus's deferred

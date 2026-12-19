@@ -81,3 +81,19 @@ test('the user menu opens from the keyboard at its first item', async ({ page })
   await expect(trigger).toBeFocused();
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
 });
+
+test('Escape in a submenu closes the menu and gives focus back to its trigger', async ({ page }) => {
+  const trigger = await rowMenuTrigger(page);
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  const menu = page.locator('.ir-table-context-menu');
+  await expect(menu.getByRole('button', { name: 'Pin', exact: true })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(menu.getByRole('button', { name: 'Set status' })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(menu.getByRole('button', { name: 'Draft' })).toBeFocused();
+
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});
