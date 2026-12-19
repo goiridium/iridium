@@ -829,6 +829,14 @@ func (flm *formLifecycle) currentFormModel() (any, error) {
 				}
 			}
 		}
+		// A key that only GetID reads, with no SetID or field named ID to
+		// put the record's key back in, is whatever the form's fields hold:
+		// refuse a save that would write it over the record it now names.
+		if record != nil {
+			if id, now := core.GetIDOf(record), core.GetIDOf(model); id != "" && now != id {
+				return nil, fmt.Errorf("form: the save of record %q would move it to %q: %T reads its key with GetID and has no SetID to keep it, so implement core.IDAware or lock the key's field", id, now, model)
+			}
+		}
 	}
 	return model, nil
 }

@@ -32,6 +32,15 @@ type codedModel struct {
 func (m *codedModel) GetID() string   { return m.Code }
 func (m *codedModel) SetID(id string) { m.Code = id }
 
+// keyedByGetID is keyed by a code that only GetID reads: it has no SetID and
+// no field named ID, so a save can't be given the record's key.
+type keyedByGetID struct {
+	Code string
+	Name string
+}
+
+func (m keyedByGetID) GetID() string { return m.Code }
+
 // An edit form saves into the record its route names. A form field on the ID
 // (a tagged ID, or a key the create form lets users choose) sent another
 // record's ID in the body, and that ID won: the save overwrote the other
@@ -59,6 +68,26 @@ func TestEditFormSavesIntoTheRouteRecord(t *testing.T) {
 		}
 		if code != http.StatusOK || rows[0] != (codedModel{Code: "de", Name: "changed"}) {
 			t.Fatalf("editing de: status %d, rows %+v, want de saved with the new name", code, rows)
+		}
+	})
+	// Without SetID the record's key can't be put back, so a save that
+	// changes it is refused rather than written over the record it names.
+	t.Run("key through GetID alone", func(t *testing.T) {
+		rows := []keyedByGetID{{Code: "de", Name: "Germany"}, {Code: "fr", Name: "France"}}
+		code := saveWithSubmittedID(t, &rows, "de", "de", "Code",
+			fields.NewInput[keyedByGetID]("Code"),
+			fields.NewInput[keyedByGetID]("Name"))
+		if code != http.StatusOK || rows[0] != (keyedByGetID{Code: "de", Name: "changed"}) {
+			t.Fatalf("editing de's name: status %d, rows %+v, want de saved with the new name", code, rows)
+		}
+		code = saveWithSubmittedID(t, &rows, "de", "fr", "Code",
+			fields.NewInput[keyedByGetID]("Code"),
+			fields.NewInput[keyedByGetID]("Name"))
+		if rows[1] != (keyedByGetID{Code: "fr", Name: "France"}) {
+			t.Fatalf("editing de changed fr: %+v (status %d)", rows, code)
+		}
+		if code == http.StatusOK || rows[0] != (keyedByGetID{Code: "de", Name: "changed"}) {
+			t.Fatalf("moving de to fr's code: status %d, rows %+v, want the save refused", code, rows)
 		}
 	})
 }
