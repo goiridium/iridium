@@ -291,6 +291,64 @@ test('a modal form remains guarded after a live select response', () => {
     }
 });
 
+// Back left a modal open over the page it reached. With unsaved changes in
+// its form, the reader was asked before that page was loaded, and isn't asked
+// again as the modal closes.
+test('Back or Forward closes an open modal without asking about its form again', () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    const previousCustomEvent = globalThis.CustomEvent;
+    const swapHandlers = [];
+    const events = [];
+    const form = { dataset: { iridiumUnsavedChanges: 'true', iridiumFormDirty: 'true' } };
+    const content = {
+        id: 'modal-content',
+        dataset: {},
+        querySelectorAll() { return [form]; },
+        replaceChildren() {},
+    };
+    const listen = (name, handler) => { if (name === 'htmx:after:swap') swapHandlers.push(handler); };
+    globalThis.CustomEvent = class {
+        constructor(type, init) {
+            this.type = type;
+            this.detail = init?.detail;
+        }
+    };
+    globalThis.window = {
+        addEventListener() {},
+        removeEventListener() {},
+        dispatchEvent() {},
+        matchMedia: () => ({ matches: true }),
+    };
+    globalThis.document = {
+        body: { addEventListener: listen, removeEventListener() {} },
+        addEventListener() {},
+        removeEventListener() {},
+        getElementById(id) { return id === 'modal-content' ? content : null; },
+        dispatchEvent(event) { events.push(event); },
+    };
+
+    try {
+        const modal = createModal();
+        modal.init();
+        modal.open = true;
+        const page = { id: 'content' };
+        const swap = headers => swapHandlers.forEach(handler => handler({ detail: { ctx: { target: page, request: { headers } } } }));
+
+        swap({});
+        assert.equal(modal.open, true, 'a swap of the page behind closed the modal');
+
+        swap({ 'HX-History-Restore-Request': 'true' });
+        assert.equal(modal.open, false);
+        assert.deepEqual(events.map(event => event.type), []);
+        modal.destroy();
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});
+
 // A field's tooltip opens in the document body, so a click on it landed
 // outside the dialog and closed the modal.
 test('a click on a tooltip leaves the modal open', () => {

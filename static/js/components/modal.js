@@ -3,6 +3,7 @@ import { motionIsDisabled } from '../utils/motion.js';
 import { onHtmxEvent } from '../utils/htmx_events.js';
 import { createPressOrigin } from '../utils/press_origin.js';
 import { afterShown, isShown } from '../utils/shown.js';
+import { isHistoryRestore } from '../utils/history_return.js';
 import {
     UNSAVED_CHANGES_REQUEST_EVENT,
     getDirtyForms,
@@ -55,6 +56,13 @@ export default () => ({
         document.body.addEventListener('iridium:modal-close', this._modalCloseHandler);
 
         this._afterSwapHandler = (event) => {
+            // Back or Forward replaced the page the modal was opened on, so
+            // the modal goes with it. A form in it with unsaved changes was
+            // asked about before the page was loaded.
+            if (isHistoryRestore(event.detail?.ctx)) {
+                if (this.open) this.close({ skipUnsaved: true });
+                return;
+            }
             const target = event.detail?.ctx?.target || event.detail?.target;
             if (target?.id !== 'modal-content') return;
             if (target.dataset) delete target.dataset.iridiumModalClosing;

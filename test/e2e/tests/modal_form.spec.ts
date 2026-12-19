@@ -50,6 +50,25 @@ test.describe('Modal forms', () => {
     }
   });
 
+  // Back replaced the page under an open modal and left the modal open over
+  // the page Back reached.
+  test('Back closes a modal with the page it was opened on', async ({ page }) => {
+    await page.goto('/test/city');
+    await page.locator('[data-sidebar] a[href="/test/city/modal"]').first().click();
+    await expect(page).toHaveURL(/\/test\/city\/modal$/);
+    await page.waitForSelector('table tbody tr', { state: 'visible' });
+    await page.locator('table tbody tr').first().click();
+    const modal = page.locator('#global-modal');
+    await expect(modal).toHaveClass(/pointer-events-auto/);
+    await expect(modal.locator('input[name="Name"]')).toBeVisible();
+
+    await page.evaluate(() => history.back());
+    await expect(page).toHaveURL(/\/test\/city$/);
+    await expect(page.getByRole('heading', { name: 'Cities', exact: true })).toBeVisible();
+    await expect(modal).not.toHaveClass(/pointer-events-auto/);
+    await expect(modal.locator('input[name="Name"]')).toHaveCount(0);
+  });
+
   // The dialog had no name, so a screen reader announced only "dialog".
   test('a modal is named by its title', async ({ page }) => {
     await gotoModalTable(page);
