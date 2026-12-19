@@ -472,6 +472,10 @@ func (fs *FormSubmit[M]) FormModel() (*M, error) {
 
 // Save persists the current form model and caches the authoritative model
 // returned by the driver. Record-backed forms update; recordless forms create.
+// When the record no longer exists (another person deleted it, or it left the
+// driver's scope, after the request loaded it), the error still wraps
+// driver.ErrNotFound and answers the request with 404, as a request for a
+// record that's gone does.
 func (fs *FormSubmit[M]) Save() (*M, error) {
 	if fs.Driver == nil {
 		return nil, errors.New("cannot save a form without a driver")
@@ -486,6 +490,9 @@ func (fs *FormSubmit[M]) Save() (*M, error) {
 		// The relationships the form loaded are the ones its fields edit; a
 		// driver that stores them apart from the record saves them too.
 		saved, err = fs.Driver.Update(driver.WithRelations(fs.requestContext(), fs.recordRelationships...), model)
+		if errors.Is(err, driver.ErrNotFound) {
+			err = recordGone{err}
+		}
 	} else {
 		saved, err = fs.Driver.Create(fs.requestContext(), model)
 	}
@@ -519,6 +526,14 @@ func (fs *FormSubmit[M]) Save() (*M, error) {
 	}
 	return saved[0], nil
 }
+
+// recordGone is an update whose record was gone by the time it was written:
+// a 404, not a server failure.
+type recordGone struct{ err error }
+
+func (e recordGone) Error() string   { return "save: the record no longer exists: " + e.err.Error() }
+func (e recordGone) Unwrap() error   { return e.err }
+func (e recordGone) HTTPStatus() int { return http.StatusNotFound }
 
 func (fs *FormSubmit[M]) requestContext() stdcontext.Context {
 	if fs.Request == nil {

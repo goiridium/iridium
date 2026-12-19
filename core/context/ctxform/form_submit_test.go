@@ -3,10 +3,12 @@ package ctxform
 import (
 	"context"
 	"errors"
+	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/formstate"
 )
 
@@ -298,6 +300,36 @@ func TestFormSubmitSaveCachesAuthoritativeRecord(t *testing.T) {
 	}
 	if record != saved {
 		t.Fatal("expected Save to replace the request record cache")
+	}
+}
+
+// Another person can delete a record after a save's request loaded it and
+// before the save writes it. The driver's not-found error went back as it
+// was, so the person was told of a server failure (500), logged as one, where
+// a request for a record that's already gone is answered with 404.
+func TestFormSubmitSaveOfARecordGoneSinceItsLoadAnswers404(t *testing.T) {
+	rows := []formSubmitTestModel{{ID: 7, Name: "old"}}
+	dr := slicedriver.New(&rows, nil)
+	ctx := NewFormSubmitContextWithTargetID(
+		httptest.NewRequest("POST", "/records/7/edit", nil),
+		httptest.NewRecorder(),
+		&formSubmitTestModel{ID: 7, Name: "old"},
+		"edit",
+		"7",
+		dr,
+	)
+	ctx.SetFormModelResolver(func() (*formSubmitTestModel, error) {
+		return &formSubmitTestModel{ID: 7, Name: "new"}, nil
+	})
+	rows = rows[:0]
+
+	_, err := ctx.Save()
+	if !errors.Is(err, driver.ErrNotFound) {
+		t.Fatalf("Save() = %v, want an error wrapping driver.ErrNotFound", err)
+	}
+	var declared interface{ HTTPStatus() int }
+	if !errors.As(err, &declared) || declared.HTTPStatus() != http.StatusNotFound {
+		t.Fatalf("Save() = %v, which doesn't answer 404", err)
 	}
 }
 
