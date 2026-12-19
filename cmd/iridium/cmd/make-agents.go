@@ -37,7 +37,8 @@ An AGENTS.md or CLAUDE.md that already exists is kept: the guide goes into
 iridium_agents.md or iridium_claude.md beside it instead, with a warning, since
 agents only read those once the existing file points at them. --force overwrites
 AGENTS.md and CLAUDE.md instead; rerun with it after upgrading Iridium to refresh
-the guide.`,
+the guide. A CLAUDE.md that links to AGENTS.md, or AGENTS.md to it, is left as it
+is, since it already reads as the guide.`,
 	Args: cobra.MaximumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		path := "."
@@ -107,6 +108,12 @@ func writeAgentFiles(out io.Writer, dir string, force bool) error {
 		fmt.Fprintf(out, "⚠️  AGENTS.md already exists, so the Iridium guide is in %s. Agents may not pick it up:\n"+
 			"   add a line to AGENTS.md telling them to read %s.\n", agentsName, agentsName)
 	}
+	// A CLAUDE.md linked to the guide's file, either way round, already reads
+	// as the guide; writing it would put an import of itself over the guide.
+	if sameFile(filepath.Join(dir, "CLAUDE.md"), filepath.Join(dir, agentsName)) {
+		fmt.Fprintf(out, "CLAUDE.md is %s, through a link; left it as it is\n", agentsName)
+		return nil
+	}
 
 	theirClaude, hasClaude, err := existing("CLAUDE.md")
 	if err != nil {
@@ -129,6 +136,14 @@ func writeAgentFiles(out io.Writer, dir string, force bool) error {
 	fmt.Fprintf(out, "⚠️  CLAUDE.md already exists, so Claude Code may not pick up the Iridium guide:\n"+
 		"   add the line \"@%s\" to CLAUDE.md (iridium_claude.md shows it).\n", agentsName)
 	return nil
+}
+
+// sameFile reports whether a and b name one file, as when one links to the
+// other.
+func sameFile(a, b string) bool {
+	infoA, errA := os.Stat(a)
+	infoB, errB := os.Stat(b)
+	return errA == nil && errB == nil && os.SameFile(infoA, infoB)
 }
 
 func writeAgentFile(out io.Writer, dir, name, content string) error {

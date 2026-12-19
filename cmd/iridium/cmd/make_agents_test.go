@@ -127,6 +127,38 @@ func TestMakeAgentsNewClaudeImportsTheAppsAgentsFile(t *testing.T) {
 	}
 }
 
+// Many repositories make CLAUDE.md a link to AGENTS.md, or the other way
+// round. --force wrote the guide, then wrote CLAUDE.md through the link, over
+// it: the one file left held only "@AGENTS.md", importing itself, and both
+// were reported written. The guide stays, and the link with it.
+func TestMakeAgentsForceKeepsTheGuideWhenClaudeLinksToAgents(t *testing.T) {
+	for name, link := range map[string][2]string{
+		"CLAUDE.md links to AGENTS.md": {"AGENTS.md", "CLAUDE.md"},
+		"AGENTS.md links to CLAUDE.md": {"CLAUDE.md", "AGENTS.md"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			target, linked := link[0], link[1]
+			writeFile(t, filepath.Join(dir, target), "Our rules.\n")
+			if err := os.Symlink(target, filepath.Join(dir, linked)); err != nil {
+				t.Skipf("can't make a link here: %v", err)
+			}
+			resetFlag(t, MakeAgentsCmd.Flags(), "force", "false")
+			if err := executeCmd(t, MakeAgentsCmd, dir, "--force"); err != nil {
+				t.Fatal(err)
+			}
+			for _, file := range []string{"AGENTS.md", "CLAUDE.md"} {
+				if got := readFile(t, filepath.Join(dir, file)); !strings.HasSuffix(got, iridium.AgentsGuide) {
+					t.Errorf("%s reads %.80q, want the guide", file, got)
+				}
+			}
+			if info, err := os.Lstat(filepath.Join(dir, linked)); err != nil || info.Mode()&os.ModeSymlink == 0 {
+				t.Errorf("%s is no longer a link: %v", linked, err)
+			}
+		})
+	}
+}
+
 // A CLAUDE.md that already imports the guide needs no iridium_claude.md.
 func TestMakeAgentsLeavesAClaudeFileThatImportsTheGuide(t *testing.T) {
 	dir := t.TempDir()
