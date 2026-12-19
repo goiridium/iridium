@@ -261,6 +261,16 @@ func (d formStateDiagnostic) rejection(stage, reason string, err error) {
 	)
 }
 
+// controlRejection is rejection for an input the browser posted, which it
+// names: the input of the app's own markup that the form didn't render.
+func (d formStateDiagnostic) controlRejection(stage, reason, control string, err error) {
+	logger.Debug(
+		"form state rejected request=%s form=%s route=%s operation=%s stage=%s revision=%d commands=%s reason=%s control=%s error=%T",
+		d.requestID, d.formID, d.routeFamily, d.operation, diagnosticFormValue(stage), d.revision,
+		d.commands, diagnosticFormValue(reason), diagnosticFormValue(control), err,
+	)
+}
+
 func (d formStateDiagnostic) fieldRejection(stage, reason string, err error, item formstate.FieldContract) {
 	logger.Debug(
 		"form state rejected request=%s form=%s route=%s operation=%s stage=%s revision=%d commands=%s reason=%s path=%s control=%s omission=%s missing=%s error=%T",
@@ -472,7 +482,7 @@ func applyCompleteSubmission(limits formstate.Limits, state *formstate.State, su
 	}
 	for key := range submitted {
 		if _, ok := byControl[key]; !ok && !isFrameworkSubmissionControl(key) {
-			diagnostic.rejection("complete submission", "undeclared_control", formstate.NewFailure(formstate.FailureInvalid))
+			diagnostic.controlRejection("complete submission", "undeclared_control", key, formstate.NewFailure(formstate.FailureInvalid))
 			return nil, formstate.NewFailure(formstate.FailureInvalid)
 		}
 	}
