@@ -239,6 +239,59 @@ test('a saved value for a disabled filter is not restored', () => {
     }
 });
 
+// The table saves its state on every visit, its hidden columns included, so
+// the columns a table hid by default then were restored as the user's
+// choice: a column the app added since, hidden by default, showed for
+// everyone who had opened the table before, as did one whose default the app
+// changed to hidden.
+test('a saved state keeps the columns the user showed or hid, and the rest follow the defaults', () => {
+    const previousStorage = globalThis.localStorage;
+    const saved = new Map();
+    globalThis.localStorage = {
+        getItem: key => saved.get(key) ?? null,
+        setItem: (key, value) => saved.set(key, String(value)),
+        removeItem: key => saved.delete(key),
+    };
+    const mount = () => {
+        const table = createTable();
+        table.feId = 'people';
+        table.persistLocal = true;
+        table.columnLabels = { Name: 'Name', Country: 'Country', Phone: 'Phone', Email: 'Email', Notes: 'Notes', Fax: 'Fax' };
+        // Country and Phone are new. Notes was shown by default, Fax hidden.
+        table.allToggleableColumnKeys = ['Country', 'Phone', 'Email', 'Notes', 'Fax'];
+        table.defaultHiddenColumns = ['Country', 'Notes', 'Fax'];
+        return table;
+    };
+    try {
+        // The user hid Email and showed Fax.
+        saved.set(tableStateKey('people'), JSON.stringify({
+            version: 1,
+            state: { page: 1, perPage: 10, hiddenColumns: ['Email'], defaultHiddenColumns: ['Fax'] },
+        }));
+        let table = mount();
+        assert.equal(table.restoreStateFromLocalStorage(), true);
+        assert.deepEqual(table.hiddenColumns, ['Country', 'Email', 'Notes']);
+
+        table.persistStateToLocalStorage();
+        const { state } = JSON.parse(saved.get(tableStateKey('people')));
+        assert.deepEqual(state.defaultHiddenColumns, ['Country', 'Notes', 'Fax']);
+        table = mount();
+        assert.equal(table.restoreStateFromLocalStorage(), true);
+        assert.deepEqual(table.hiddenColumns, ['Country', 'Email', 'Notes']);
+
+        // A state saved without its defaults keeps the columns it hid.
+        saved.set(tableStateKey('people'), JSON.stringify({
+            version: 1,
+            state: { page: 1, perPage: 10, hiddenColumns: ['Email'] },
+        }));
+        table = mount();
+        assert.equal(table.restoreStateFromLocalStorage(), true);
+        assert.deepEqual(table.hiddenColumns, ['Country', 'Email', 'Notes', 'Fax']);
+    } finally {
+        globalThis.localStorage = previousStorage;
+    }
+});
+
 // The server searches without the spaces around a search, so a search of
 // only spaces filters nothing and showed a blank "Search:" chip.
 test('a search of only spaces is no active filter', () => {

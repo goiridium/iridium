@@ -680,6 +680,9 @@ export default () => ({
             filters: this.filters,
             sorts: this.sortStateForCurrentMode(),
             hiddenColumns: this.hiddenColumns,
+            // The defaults the hidden columns were chosen against, so a restore
+            // can tell the user's choices from the table's defaults.
+            defaultHiddenColumns: this.defaultHiddenColumns,
             columnOrder: this.columnOrder,
             columnWidths: this.columnWidths,
             infiniteTableHeight: this.isInfinite && this.infiniteTableUserHeight
@@ -744,8 +747,20 @@ export default () => ({
             // sort that isn't applied.
             this.sorts = cleanMap(state.sorts, new Set(this.sortableColumns), value => value === 'asc' || value === 'desc');
             this.enforceSortMode();
-            this.hiddenColumns = cleanColumns(state.hiddenColumns)
-                .filter(key => this.allToggleableColumnKeys.includes(key));
+            // A column the user showed or hid against the defaults of the time
+            // keeps that choice. Any other follows the table's default now, so
+            // a column added since, or one whose default changed, shows as the
+            // app sets it. A state saved without its defaults keeps the columns
+            // it hid and hides those the table hides by default.
+            const savedHidden = new Set(cleanColumns(state.hiddenColumns));
+            const savedDefaults = Array.isArray(state.defaultHiddenColumns)
+                ? new Set(cleanColumns(state.defaultHiddenColumns))
+                : null;
+            this.hiddenColumns = this.allToggleableColumnKeys.filter(key => {
+                const hiddenByDefault = this.defaultHiddenColumns.includes(key);
+                if (!savedDefaults) return savedHidden.has(key) || hiddenByDefault;
+                return savedHidden.has(key) === savedDefaults.has(key) ? hiddenByDefault : savedHidden.has(key);
+            });
             this.columnOrder = cleanColumns(state.columnOrder);
             this.columnWidths = Object.fromEntries(Object.entries(state.columnWidths || {})
                 .filter(([key, width]) => allowedColumns.has(key) && Number.isFinite(Number(width)))
