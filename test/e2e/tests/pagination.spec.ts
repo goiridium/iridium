@@ -347,4 +347,32 @@ test.describe('Pagination - URL state', () => {
     await page.waitForLoadState('load');
     await expect(page.locator('table')).toBeVisible();
   });
+
+  // A page the server refused, as it does once the user loses access, left
+  // the table holding it: the address named page 2 over page 1's rows, and
+  // Next, which asks for page 2 again, sent nothing.
+  test('a page the server refuses can be asked for again', async ({ page }) => {
+    await gotoTable(page);
+    const table = page.locator('[data-table-root]');
+    const firstRow = () => table.locator('tbody tr').first().innerText();
+    const onPageTwo = () => /[?&]([\w-]+_)?page=2(&|$)/.test(page.url());
+    const pageOne = await firstRow();
+
+    let refuse = true;
+    await page.route('**/table/data**', route => refuse ? route.fulfill({ status: 403, body: 'Access denied' }) : route.continue());
+    await Promise.all([
+      page.waitForResponse(response => response.url().includes('table/data') && response.status() === 403),
+      table.getByRole('button', { name: 'Next', exact: true }).click(),
+    ]);
+    await expect.poll(onPageTwo).toBe(false);
+    expect(await firstRow()).toBe(pageOne);
+
+    refuse = false;
+    await Promise.all([
+      page.waitForResponse(response => response.url().includes('table/data') && response.status() === 200, { timeout: 5_000 }),
+      table.getByRole('button', { name: 'Next', exact: true }).click(),
+    ]);
+    await expect.poll(firstRow).not.toBe(pageOne);
+    await expect.poll(onPageTwo).toBe(true);
+  });
 });

@@ -194,6 +194,11 @@ export default () => ({
     _suppressTableRefresh: false,
     // The server state the last state change asked for (see updateAndRefresh).
     _refreshedStateKey: null,
+    // The state the table's content was rendered for, which a reload that
+    // fails goes back to (restoreShownState), and whether the reload in flight
+    // failed.
+    _shownState: null,
+    _tableReloadFailed: false,
     _managedTableSettleTarget: null,
     pendingTableLayout: null,
     // The control that had focus when a reload began (releaseTableFocus).
@@ -340,6 +345,9 @@ export default () => ({
             this.updateBrowserURL();
             if (this.serverStateKey() !== renderedQuery) this.triggerTableUpdate();
         }
+        // A state restored from storage that the server didn't render is shown
+        // only once its reload is answered.
+        this._shownState = restoredLocalState && this.serverStateKey() !== renderedQuery ? null : this.tableStateSnapshot();
 
         // Allow sse events (or any client side event) to force refresh the table.
         this.$nextTick(() => {
@@ -540,10 +548,43 @@ export default () => ({
     },
 
     handleTableResponseError(event) {
-        if (!this.isTableReloadTrigger(event.detail?.ctx?.sourceElement || event.detail?.elt)) return;
+        const source = event.detail?.ctx?.sourceElement || event.detail?.elt;
+        if (!this.isTableReloadTrigger(source)) return;
+        if (source?.id === `table-content-${this.feId}`) this._tableReloadFailed = true;
         this.stopLoading();
         this.pendingTableLayout = null;
         this.finishBackgroundRefresh();
+    },
+
+    tableStateSnapshot() {
+        const { search, page, perPage, filters, sorts, hiddenColumns, columnOrder } = this;
+        return JSON.parse(JSON.stringify({ search, page, perPage, filters, sorts, hiddenColumns, columnOrder }));
+    },
+
+    // A reload the server refused, or that failed, leaves the content as it
+    // was, so the table's state goes back to the state the content was
+    // rendered for: the address then says what is shown, and the same change
+    // can be made again. Text the reader is typing in the search box stays
+    // theirs; only the failed state is forgotten, so their next change is sent.
+    restoreShownState() {
+        const shown = this._shownState;
+        const searchInput = this.tableSearchInput();
+        if (!shown || (searchInput && document.activeElement === searchInput)) {
+            this._refreshedStateKey = null;
+            return;
+        }
+        this._suppressTableRefresh = true;
+        const state = JSON.parse(JSON.stringify(shown));
+        this.search = state.search;
+        this.page = state.page;
+        this.perPage = state.perPage;
+        this.filters = state.filters;
+        this.sorts = state.sorts;
+        this.hiddenColumns = state.hiddenColumns;
+        this.columnOrder = state.columnOrder;
+        this._refreshedStateKey = this.serverStateKey();
+        this.updateBrowserURL();
+        this.$nextTick(() => { this._suppressTableRefresh = false; });
     },
 
     // Whether the table's own request swaps this element. A refresh names it by
@@ -940,6 +981,8 @@ export default () => ({
             const values = this.getServerParams();
             const generation = this.nextTableRequestGeneration();
             values.request_generation = generation;
+            const requested = liveRefresh ? null : this.tableStateSnapshot();
+            if (!liveRefresh) this._tableReloadFailed = false;
             if (liveRefresh) {
                 this.pendingTableLayout = null;
                 this.pendingLiveSelectionRowIds = this.renderedRowIds();
@@ -984,11 +1027,14 @@ export default () => ({
                     }
                     return;
                 }
+                const failed = !liveRefresh && this._tableReloadFailed;
                 this.$nextTick(() => {
                     this.reconcileTable();
                     if (!liveRefresh) {
                         checkHeldHeight(this.tableRoot);
                         this.tableReloadInFlight = false;
+                        if (!failed) this._shownState = requested;
+                        else if (!this.tableReloadQueued) this.restoreShownState();
                         if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
                     }
                 });
@@ -1006,6 +1052,7 @@ export default () => ({
                 if (!liveRefresh) {
                     checkHeldHeight(this.tableRoot);
                     this.tableReloadInFlight = false;
+                    if (!this.tableReloadQueued) this.restoreShownState();
                     if (!this.resumeQueuedTableReload()) this.resumeQueuedBackgroundRefresh();
                 }
                 if (liveRefresh || this.isInfinite) this.$nextTick(() => this.reconcileTable());
