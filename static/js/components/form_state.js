@@ -761,6 +761,10 @@ export function createFormStateCoordinator(form) {
                 const type = String(control.type || '').toLowerCase();
                 return usableControl(control) || ['submit', 'button'].includes(type);
             });
+            // A control loses focus when it is disabled. The one that had it
+            // takes it back when the request ends (unlockRequest).
+            const focused = globalThis.document?.activeElement;
+            if (request.lockedControls.includes(focused)) request.focusedControl = focused;
             request.lockedControls.forEach(control => { control.disabled = true; });
             if (form.dataset) form.dataset.iridiumStateSubmitting = 'true';
             this.clearQueuedSubmit();
@@ -769,6 +773,14 @@ export function createFormStateCoordinator(form) {
         unlockRequest(request) {
             request?.lockedControls?.forEach(control => { control.disabled = false; });
             if (form.dataset) delete form.dataset.iridiumStateSubmitting;
+            // Unless something took focus meanwhile, such as the page's heading
+            // after a save or the first field a save refused.
+            const focused = request?.focusedControl;
+            if (request) request.focusedControl = null;
+            const active = globalThis.document?.activeElement;
+            if (focused?.isConnected && !focused.disabled && (!active || active === globalThis.document.body)) {
+                focused.focus?.({ preventScroll: true });
+            }
         },
 
         // Ends a settled request: unlocks the form and lets the next one run.

@@ -594,4 +594,20 @@ test.describe('Form - a page that is out of date', () => {
     await expect(page.locator('.ir-toast-item').filter({ hasText: /reload/i })).toHaveCount(1);
     await expect(page.locator('.ir-toast-item')).not.toContainText('CSRF');
   });
+
+  // A form's controls are disabled while it saves, and a disabled control
+  // loses focus: after a save the server refused, focus was left on the page's
+  // body, and a keyboard user started again from the top of the page.
+  test('a refused save leaves focus in the field the user saved from', async ({ page }) => {
+    await gotoEdit(page);
+    await page.evaluate(() => { (window as any).Alpine.store('security').csrf = 'out-of-date'; });
+
+    const name = page.locator('input[name="Name"]');
+    const refused = page.waitForResponse(r => r.url().includes(ACTION_ROUTE_SUFFIX) && r.request().method() === 'POST');
+    await name.press('Enter');
+    expect((await refused).status()).toBe(403);
+
+    await expect(name).toBeEnabled();
+    await expect(name).toBeFocused();
+  });
 });
