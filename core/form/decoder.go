@@ -30,19 +30,27 @@ type modelCodec struct {
 	decoder *form.Decoder
 }
 
-// codecs keeps a modelCodec for each location asked for (codecFor): one per
-// app's TimeZone.
+// codecs keeps a modelCodec for each location asked for (codecFor), one per
+// app's TimeZone, in each generation of the text types known (text_types.go).
 var codecs sync.Map
 
-// codecFor returns the modelCodec that writes times in loc.
-func codecFor(loc *time.Location) *modelCodec {
+type codecKey struct {
+	loc        *time.Location
+	generation uint64
+}
+
+// codecFor returns the modelCodec that writes times in loc and knows the text
+// types of model, the type of the model it will write or read.
+func codecFor(loc *time.Location, model reflect.Type) *modelCodec {
 	if loc == nil {
 		loc = time.Local
 	}
-	if codec, ok := codecs.Load(loc); ok {
+	learnTextTypes(model)
+	key := codecKey{loc: loc, generation: textGeneration.Load()}
+	if codec, ok := codecs.Load(key); ok {
 		return codec.(*modelCodec)
 	}
-	codec, _ := codecs.LoadOrStore(loc, newModelCodec(loc))
+	codec, _ := codecs.LoadOrStore(key, newModelCodec(loc))
 	return codec.(*modelCodec)
 }
 
@@ -178,6 +186,7 @@ func newModelCodec(loc *time.Location) *modelCodec {
 		}
 		return results, nil
 	}, []*time.Time{})
+	registerTextTypes(encoder, decoder, knownTextTypesNow())
 	return &modelCodec{encoder: encoder, decoder: decoder}
 }
 
@@ -187,7 +196,7 @@ func FormValuesToType[T core.Model](ctx context.Context, values url.Values) (*T,
 	var typ T
 	values = maps.Clone(values)
 	valuesAsNulls(reflect.TypeFor[T](), values)
-	err := codecFor(config.From(ctx).GetLocation()).decoder.Decode(&typ, values)
+	err := codecFor(config.From(ctx).GetLocation(), reflect.TypeFor[T]()).decoder.Decode(&typ, values)
 	return &typ, err
 }
 
@@ -204,7 +213,7 @@ func ParseTypeToValues[T core.Model](ctx context.Context, typ *T) (url.Values, e
 // parseModelToValues encodes model, a pointer to a model, as
 // ParseTypeToValues does, its times in loc.
 func parseModelToValues(loc *time.Location, model any) (url.Values, error) {
-	values, err := codecFor(loc).encoder.Encode(model)
+	values, err := codecFor(loc, reflect.TypeOf(model).Elem()).encoder.Encode(model)
 	if err != nil {
 		return nil, err
 	}
@@ -275,7 +284,7 @@ func formValuesToModel(loc *time.Location, t reflect.Type, values url.Values) (a
 	model := reflect.New(t).Interface()
 	values = maps.Clone(values)
 	valuesAsNulls(t, values)
-	err := codecFor(loc).decoder.Decode(model, values)
+	err := codecFor(loc, t).decoder.Decode(model, values)
 	return model, err
 }
 
