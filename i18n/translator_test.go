@@ -3,6 +3,7 @@ package i18n
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"reflect"
 	"regexp"
 	"strings"
@@ -222,6 +223,37 @@ func TestClientLocalesListsTheCatalogue(t *testing.T) {
 	GlobalTranslator = NewTranslator("it", "en", catalog)
 	if got, want := ClientLocales(), "en it"; got != want {
 		t.Fatalf("app catalogue: ClientLocales() = %q, want %q", got, want)
+	}
+}
+
+// Language tags are written fr-CA and read without regard to case, but a
+// request's locale is lower case: an app's catalogue spelled the usual way
+// must still be the one its readers get.
+func TestACatalogueLocaleIsChosenHoweverItIsSpelled(t *testing.T) {
+	previous := currentTranslator()
+	t.Cleanup(func() { SetTranslator(previous) })
+
+	canadian := maps.Clone(translations.Fr)
+	canadian["ui.actions.submit"] = "Soumettre"
+	SetTranslator(NewTranslator("en", "en", Catalog{"en": translations.En, "fr": translations.Fr, "fr-CA": canadian}))
+
+	for _, requested := range []string{"fr-CA", "fr_CA", "fr-ca"} {
+		ctx := context.WithValue(context.Background(), ctxkeys.Locale, requested)
+		if got := Locale(ctx); got != "fr-ca" {
+			t.Errorf("Locale(%q) = %q, want fr-ca", requested, got)
+		}
+		if got := T(ctx, "ui.actions.submit"); got != "Soumettre" {
+			t.Errorf("T(%q, ui.actions.submit) = %q, want the app's Soumettre", requested, got)
+		}
+	}
+	if got := ClientLocales(); !strings.Contains(" "+got+" ", " fr-ca ") {
+		t.Errorf("ClientLocales() = %q, want fr-ca among them", got)
+	}
+
+	// An entry already spelled as requests are wins over one that isn't.
+	SetTranslator(NewTranslator("en", "en", Catalog{"en": translations.En, "fr-CA": {"ui.actions.submit": "Soumettre"}, "fr-ca": {"ui.actions.submit": "Envoyer"}}))
+	if got := T(context.WithValue(context.Background(), ctxkeys.Locale, "fr-CA"), "ui.actions.submit"); got != "Envoyer" {
+		t.Errorf("with fr-CA and fr-ca entries, T = %q, want fr-ca's Envoyer", got)
 	}
 }
 
