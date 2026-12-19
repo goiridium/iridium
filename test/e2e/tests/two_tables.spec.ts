@@ -21,3 +21,17 @@ test('no two controls on the page share an id', async ({ page }) => {
   });
   expect(repeated).toEqual([]);
 });
+
+test('the Filters and Columns buttons say whether their panels are open', async ({ page }) => {
+  const west = page.locator('[data-table-root]').nth(1);
+  for (const name of ['Filters', 'Toggle columns']) {
+    // Found by its label, not its role: an open panel makes the rest of the
+    // page inert, the button with it.
+    const button = west.locator(`button[aria-label="${name}"]`);
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await button.click();
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape');
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+  }
+});

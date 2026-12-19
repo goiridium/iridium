@@ -760,6 +760,7 @@ templ (c *Table) FilterPopover() {
 				@click="togglePopover('table-filter')"
 				class="ir-filter-popover-trigger"
 				aria-label={ i18n.T(ctx, "ui.table.filters") }
+				:aria-expanded="popoverOpen"
 			>
 				@icons.Funnel.Component()
 				<span
@@ -820,6 +821,7 @@ templ (c *Table) ColumnVisibilityPopover() {
 				@click="togglePopover('column-visibility')"
 				class="ir-filter-popover-trigger"
 				aria-label={ i18n.T(ctx, "ui.table.toggle_columns") }
+				:aria-expanded="popoverOpen"
 			>
 				@icons.Columns3.Component()
 			</button>

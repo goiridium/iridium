@@ -10,15 +10,15 @@ import (
 	"github.com/goiridium/iridium/core/widget/tablewidget"
 )
 
-// newTwoTablesPage shows two tables of cities with the same filter, search
-// and page-size select, for the specs that check each table's controls are
-// its own.
+// newTwoTablesPage shows two tables of cities with the same filters, search,
+// columns popover and page-size select, for the specs that check each
+// table's controls are its own.
 func newTwoTablesPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 	cities := func(id string) *table.TableDefinition[City] {
 		return table.New[City](driver).ID(id).
 			Columns(
 				columns.NewText[City]("Name").Searchable(),
-				columns.NewText[City]("Region"),
+				columns.NewText[City]("Region").Toggleable(),
 			).
 			Filters(
 				filters.NewSelect[City]("Region").Options([]collections.Pair[string, string]{
@@ -26,6 +26,7 @@ func newTwoTablesPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 					{Key: "Kamloops", Value: "Kamloops"},
 					{Key: "Red Deer", Value: "Red Deer"},
 				}).AboveTable(),
+				filters.NewText[City]("Name"),
 			).
 			PerPage(5)
 	}
