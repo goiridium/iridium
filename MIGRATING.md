@@ -273,6 +273,7 @@ These stop an app from compiling or starting, or change a default every app hits
 
 ## Forms and fields (74)
 
+- [ ] Builders that take a model field's name (form fields, display fields, `FormRepeater`, `FormKeyValue`, columns, filters, `DefaultSort`) take any string type, so they also take a `ref.Ref`; their constructors gain a type parameter for it (`fields.NewInput[T, K ref.Key]`), as do the generated aliases (`FormInput[K ref.Key]`). **Migration:** None for calls; a constructor or alias used as a function value names the key type: `fields.NewInput[Order, string]`, `FormInput[string]`.
 - [ ] `WizardResolvable.Schema` panics at boot on a child that is not a wizard step (FM17). **Migration:** Wrap the fields in a `WizardStep(...)`; they were never rendered before. (Round 1)
 - [ ] Removed `GetGridClasses`/`GetSpanClasses` from `CardConcrete` and `FieldSetConcrete` (FM18). **Migration:** Use `fieldUtil.BuildGridColsClass` / `fieldUtil.BuildColumnSpanAttrs`. (Round 1)
 - [ ] An upload field's `FileRules` now apply: an upload that breaks them is refused (400). **Migration:** Check the rules on existing upload fields and drop any that were never meant to refuse. (Section 1)

@@ -18,6 +18,7 @@ import (
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/types"
@@ -30,7 +31,8 @@ type SelectResolvable[T core.Model] struct {
 	*bfield.SelectBlockResolvable[*ctxform.Field[T]]
 }
 
-func NewSelect[T core.Model](name string) *SelectResolvable[T] {
+func NewSelect[T core.Model, K ref.Key](key K) *SelectResolvable[T] {
+	name := string(key)
 	registerSelectResolvers[T]()
 	sr := &SelectResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),

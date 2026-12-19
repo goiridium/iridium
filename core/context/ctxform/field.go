@@ -35,6 +35,11 @@ type Field[M core.Model] struct {
 	// PathOfFn finds a field by its data path (see PathOf).
 	PathOfFn func(dataPath string) (string, error)
 
+	// PathOfRefFn finds a field by a ref's data path, from the form's model
+	// or, for a ref on a repeater's row type, from this field's row (see
+	// GetRef).
+	PathOfRefFn func(owner reflect.Type, dataPath string) (string, error)
+
 	// GetArrFn retrieves an array of strings for multi-value form fields.
 	GetArrFn func(path string, validate bool) ([]string, error)
 

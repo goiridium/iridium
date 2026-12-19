@@ -6,6 +6,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/table/column/columns/config"
 	"github.com/goiridium/iridium/core/tools"
@@ -17,7 +18,8 @@ type BadgeColumnResolvable[T core.Model] struct {
 	BadgeColumnCellResolvable[T]
 }
 
-func NewBadge[T core.Model](name string) *BadgeColumnResolvable[T] {
+func NewBadge[T core.Model, K ref.Key](key K) *BadgeColumnResolvable[T] {
+	name := string(key)
 	RegisterBadgeColumnResolvers[T]()
 	return &BadgeColumnResolvable[T]{
 		ColumnResolvable: *column.NewColumnResolvable[T](name),

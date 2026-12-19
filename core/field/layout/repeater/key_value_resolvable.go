@@ -12,6 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
@@ -49,7 +50,8 @@ type KeyValueResolvable[T core.Model] struct {
 	valueField *fields.InputResolvable[T]
 }
 
-func NewKeyValue[T core.Model](name string) *KeyValueResolvable[T] {
+func NewKeyValue[T core.Model, K ref.Key](key K) *KeyValueResolvable[T] {
+	name := string(key)
 	RegisterKeyValueResolvers[T]()
 	kv := &KeyValueResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),

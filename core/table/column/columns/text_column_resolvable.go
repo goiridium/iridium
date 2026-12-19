@@ -5,6 +5,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
@@ -15,7 +16,8 @@ type TextColumnResolvable[T core.Model] struct {
 	TextColumnCellResolvable[T]
 }
 
-func NewText[T core.Model](name string) *TextColumnResolvable[T] {
+func NewText[T core.Model, K ref.Key](key K) *TextColumnResolvable[T] {
+	name := string(key)
 	RegisterTextColumnResolvers[T]()
 	return &TextColumnResolvable[T]{
 		ColumnResolvable: *column.NewColumnResolvable[T](name),

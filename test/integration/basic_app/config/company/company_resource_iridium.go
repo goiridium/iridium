@@ -18,6 +18,7 @@ import (
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/page/pages"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
@@ -49,54 +50,54 @@ func Form(d ...driver.IDriver[Company]) *form.FormDefinitionResolvable[Company] 
 // Form Fields //
 
 // FormInput is a single line text-input.
-func FormInput(name string) *fields.InputResolvable[Company] {
+func FormInput[K ref.Key](name K) *fields.InputResolvable[Company] {
 	return fields.NewInput[Company](name)
 }
 
 // FormRadio renders a group of radio buttons backed by .Options(...).
-func FormRadio(name string) *fields.RadioResolvable[Company] {
+func FormRadio[K ref.Key](name K) *fields.RadioResolvable[Company] {
 	return fields.NewRadio[Company](name)
 }
 
 // FormSelect is a dropdown with optional search and remote loading.
-func FormSelect(name string) *fields.SelectResolvable[Company] {
+func FormSelect[K ref.Key](name K) *fields.SelectResolvable[Company] {
 	return fields.NewSelect[Company](name)
 }
 
 // FormTextArea is a multi-line text input.
-func FormTextArea(name string) *fields.TextAreaResolvable[Company] {
+func FormTextArea[K ref.Key](name K) *fields.TextAreaResolvable[Company] {
 	return fields.NewTextArea[Company](name)
 }
 
 // FormSwitch is a boolean toggle. Can be turned into a Checkbox as well through its configuration.
-func FormSwitch(name string) *fields.SwitchResolvable[Company] {
+func FormSwitch[K ref.Key](name K) *fields.SwitchResolvable[Company] {
 	return fields.NewSwitch[Company](name)
 }
 
 // FormColorPicker displays a native colour selector on the form.
-func FormColorPicker(name string) *fields.ColorResolvable[Company] {
+func FormColorPicker[K ref.Key](name K) *fields.ColorResolvable[Company] {
 	return fields.NewColor[Company](name)
 }
 
 // FormTime is a date/time picker.
-func FormTime(name string) *fields.TimeResolvable[Company] {
+func FormTime[K ref.Key](name K) *fields.TimeResolvable[Company] {
 	return fields.NewTime[Company](name)
 }
 
 // FormRange is a numeric slider.
-func FormRange(name string) *fields.RangeResolvable[Company] {
+func FormRange[K ref.Key](name K) *fields.RangeResolvable[Company] {
 	return fields.NewRange[Company](name)
 }
 
 // FormFileUpload is a FilePond-backed uploader. Pass one or more
 // FilePondDriver instances to control where uploads land (filesystem,
 // S3, custom).
-func FormFileUpload(name string, drivers ...files.FilePondDriver) *fields.FileUploadResolvable[Company] {
+func FormFileUpload[K ref.Key](name K, drivers ...files.FilePondDriver) *fields.FileUploadResolvable[Company] {
 	return fields.NewFileUpload[Company](name, drivers...)
 }
 
 // FormCustom allows for a custom templ component to be rendered apart of a form.
-func FormCustom(name string) *fields.CustomResolvable[Company] {
+func FormCustom[K ref.Key](name K) *fields.CustomResolvable[Company] {
 	return fields.NewCustom[Company](name)
 }
 
@@ -104,38 +105,38 @@ func FormCustom(name string) *fields.CustomResolvable[Company] {
 // a form's schema like fields; a view page is a form of display fields.
 
 // DisplayText shows a value as text: numbers, money, dates, links, lists.
-func DisplayText(name string) *display.TextResolvable[Company] {
+func DisplayText[K ref.Key](name K) *display.TextResolvable[Company] {
 	return display.NewText[Company](name)
 }
 
 // DisplayBadge shows each value as a badge whose style can follow the value.
-func DisplayBadge(name string) *display.BadgeResolvable[Company] {
+func DisplayBadge[K ref.Key](name K) *display.BadgeResolvable[Company] {
 	return display.NewBadge[Company](name)
 }
 
 // DisplayIcon shows each value as an icon; a bool shows as a check or a cross.
-func DisplayIcon(name string) *display.IconResolvable[Company] {
+func DisplayIcon[K ref.Key](name K) *display.IconResolvable[Company] {
 	return display.NewIcon[Company](name)
 }
 
 // DisplayImage shows each value as an image.
-func DisplayImage(name string) *display.ImageResolvable[Company] {
+func DisplayImage[K ref.Key](name K) *display.ImageResolvable[Company] {
 	return display.NewImage[Company](name)
 }
 
 // DisplayColor shows each value as a colour swatch beside its text.
-func DisplayColor(name string) *display.ColorResolvable[Company] {
+func DisplayColor[K ref.Key](name K) *display.ColorResolvable[Company] {
 	return display.NewColor[Company](name)
 }
 
 // DisplayKeyValue shows a []Pair field as a table of keys and values.
-func DisplayKeyValue(name string) *display.KeyValueResolvable[Company] {
+func DisplayKeyValue[K ref.Key](name K) *display.KeyValueResolvable[Company] {
 	return display.NewKeyValue[Company](name)
 }
 
 // DisplayRepeater shows each item of a slice field with the display fields
 // in its .Schema().
-func DisplayRepeater(name string) *display.RepeaterResolvable[Company] {
+func DisplayRepeater[K ref.Key](name K) *display.RepeaterResolvable[Company] {
 	return display.NewRepeater[Company](name)
 }
 
@@ -162,7 +163,7 @@ func FormFieldSet(name string) *layout.FieldSetResolvable[Company] {
 // arrays should also use .FixedCount() to lock the UI to the model's length.
 // Supports add / delete / reorder server-side; see the repeater
 // package for full configuration.
-func FormRepeater(name string) *repeater.RepeaterResolvable[Company] {
+func FormRepeater[K ref.Key](name K) *repeater.RepeaterResolvable[Company] {
 	return repeater.NewRepeater[Company](name)
 }
 
@@ -170,7 +171,7 @@ func FormRepeater(name string) *repeater.RepeaterResolvable[Company] {
 // inputs, saved into a []Pair on the model (GORM's json serializer stores it
 // in one column). Rows can be added and deleted; .Reorderable() lets the user
 // drag them. Every row needs a key, and keys must be distinct.
-func FormKeyValue(name string) *repeater.KeyValueResolvable[Company] {
+func FormKeyValue[K ref.Key](name K) *repeater.KeyValueResolvable[Company] {
 	return repeater.NewKeyValue[Company](name)
 }
 
@@ -220,35 +221,35 @@ func Table(d ...driver.IDriver[Company]) *table.TableDefinition[Company] {
 // Columns
 
 // TextColumn will render a new text column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
-func TextColumn(name string) *columns.TextColumnResolvable[Company] {
+func TextColumn[K ref.Key](name K) *columns.TextColumnResolvable[Company] {
 	return columns.NewText[Company](name)
 }
 
 // BadgeColumn will render a new badge column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
-func BadgeColumn(name string) *columns.BadgeColumnResolvable[Company] {
+func BadgeColumn[K ref.Key](name K) *columns.BadgeColumnResolvable[Company] {
 	return columns.NewBadge[Company](name)
 }
 
 // ImageColumn will render a new image column in your table. It will retrieve the associated field in your chosen struct by your provided name to insert into it's href tag.
 // Be sure to make sure your application is serving that image content to have it be displayed properly.
-func ImageColumn(name string) *columns.ImageColumnResolvable[Company] {
+func ImageColumn[K ref.Key](name K) *columns.ImageColumnResolvable[Company] {
 	return columns.NewImage[Company](name)
 }
 
 // IconColumn will render a new icon column in your table.
 // IconColumn requires you to use the Icon/IconFn callbacks to set the icon based on your row's data.
 // We do not pull data from your associated struct here.
-func IconColumn(name string) *columns.IconColumnResolvable[Company] {
+func IconColumn[K ref.Key](name K) *columns.IconColumnResolvable[Company] {
 	return columns.NewIcon[Company](name)
 }
 
 // CustomColumn accepts a templ component to render in a new column apart of your table.
-func CustomColumn(name string) *columns.CustomColumnResolvable[Company] {
+func CustomColumn[K ref.Key](name K) *columns.CustomColumnResolvable[Company] {
 	return columns.NewCustom[Company](name)
 }
 
 // SelectColumn renders an inline editable select that validates with the same rules as a form select.
-func SelectColumn(name string) *columns.SelectColumnResolvable[Company] {
+func SelectColumn[K ref.Key](name K) *columns.SelectColumnResolvable[Company] {
 	return columns.NewSelect[Company](name)
 }
 
@@ -291,28 +292,28 @@ func HeaderAction(name string) *tableactions.HeaderAction[Company] {
 // translates their names and values into its own query operations.
 
 // TextFilter is a free-form text input that updates the table query as it changes.
-func TextFilter(name string) *filters.TextFilterResolvable[Company] {
+func TextFilter[K ref.Key](name K) *filters.TextFilterResolvable[Company] {
 	return filters.NewText[Company](name)
 }
 
 // TimeFilter is a date / date-time picker.
-func TimeFilter(name string) *filters.TimeFilterResolvable[Company] {
+func TimeFilter[K ref.Key](name K) *filters.TimeFilterResolvable[Company] {
 	return filters.NewTime[Company](name)
 }
 
 // TabFilter is a row of mutually-exclusive tab buttons.
 // Usually place .AboveTable().
-func TabFilter(name string) *filters.TabFilterResolvable[Company] {
+func TabFilter[K ref.Key](name K) *filters.TabFilterResolvable[Company] {
 	return filters.NewTab[Company](name)
 }
 
 // SwitchFilter is a single boolean toggle filter.
-func SwitchFilter(name string) *filters.SwitchFilterResolvable[Company] {
+func SwitchFilter[K ref.Key](name K) *filters.SwitchFilterResolvable[Company] {
 	return filters.NewSwitch[Company](name)
 }
 
 // SelectFilter is a dropdown; single or multi-select via .Multiple().
-func SelectFilter(name string) *filters.SelectFilterResolvable[Company] {
+func SelectFilter[K ref.Key](name K) *filters.SelectFilterResolvable[Company] {
 	return filters.NewSelect[Company](name)
 }
 

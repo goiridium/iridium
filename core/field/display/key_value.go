@@ -8,6 +8,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -23,7 +24,8 @@ type KeyValueResolvable[T core.Model] struct {
 
 // NewKeyValue returns a display field showing the model's field
 // name as key-value pairs.
-func NewKeyValue[T core.Model](name string) *KeyValueResolvable[T] {
+func NewKeyValue[T core.Model, K ref.Key](key K) *KeyValueResolvable[T] {
+	name := string(key)
 	return &KeyValueResolvable[T]{kv: repeater.NewKeyValue[T](name).Disabled().Deletable(false)}
 }
 

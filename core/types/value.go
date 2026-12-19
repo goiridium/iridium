@@ -43,6 +43,12 @@ type Value interface {
 
 // ToStringArr accepts ANY supported Value (scalar or slice) and returns it as a slice of strings.
 func ToStringArr[V Value](val V) []string {
+	return ToStringArrAny(val)
+}
+
+// ToStringArrAny is ToStringArr for a value whose type is only known at run
+// time; val must hold one of Value's types.
+func ToStringArrAny(val any) []string {
 	rv := reflect.ValueOf(val)
 	if !rv.IsValid() {
 		return []string{}

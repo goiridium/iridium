@@ -6,6 +6,7 @@ import (
 	"github.com/goiridium/iridium/core/attributes/shortcuts"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/table/filters/config"
 	"github.com/goiridium/iridium/core/tools"
 )
@@ -29,7 +30,8 @@ type TabFilterResolvable[T core.Model] struct {
 	labelShown bool
 }
 
-func NewTab[T core.Model](name string) *TabFilterResolvable[T] {
+func NewTab[T core.Model, K ref.Key](key K) *TabFilterResolvable[T] {
+	name := string(key)
 	RegisterTabFilterView[T]()
 	return &TabFilterResolvable[T]{
 		UniversalFilterResolvable: NewUniversalFilterResolvable[T](name),

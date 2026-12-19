@@ -10,6 +10,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fieldutil"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/types"
@@ -21,7 +22,8 @@ type TextAreaResolvable[T core.Model] struct {
 	*bfield.TextAreaBlockResolvable[*ctxform.Field[T]]
 }
 
-func NewTextArea[T core.Model](name string) *TextAreaResolvable[T] {
+func NewTextArea[T core.Model, K ref.Key](key K) *TextAreaResolvable[T] {
+	name := string(key)
 	registerTextArea[T]()
 	return &TextAreaResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),

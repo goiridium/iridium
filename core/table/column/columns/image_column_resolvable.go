@@ -5,6 +5,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
@@ -15,7 +16,8 @@ type ImageColumnResolvable[T core.Model] struct {
 	ImageColumnCellResolvable[T]
 }
 
-func NewImage[T core.Model](name string) *ImageColumnResolvable[T] {
+func NewImage[T core.Model, K ref.Key](key K) *ImageColumnResolvable[T] {
+	name := string(key)
 	RegisterImageColumnResolvers[T]()
 	return &ImageColumnResolvable[T]{
 		ColumnResolvable: *column.NewColumnResolvable[T](name),

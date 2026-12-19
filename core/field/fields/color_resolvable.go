@@ -10,6 +10,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fieldutil"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/types"
@@ -21,7 +22,8 @@ type ColorResolvable[T core.Model] struct {
 	*bfield.ColorBlockResolvable[*ctxform.Field[T]]
 }
 
-func NewColor[T core.Model](name string) *ColorResolvable[T] {
+func NewColor[T core.Model, K ref.Key](key K) *ColorResolvable[T] {
+	name := string(key)
 	registerColorResolvers[T]()
 	return &ColorResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),

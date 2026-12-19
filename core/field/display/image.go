@@ -7,6 +7,7 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -27,7 +28,8 @@ type ImageResolvable[T core.Model] struct {
 
 // NewImage returns a display field showing the model's field name
 // as images.
-func NewImage[T core.Model](name string) *ImageResolvable[T] {
+func NewImage[T core.Model, K ref.Key](key K) *ImageResolvable[T] {
+	name := string(key)
 	return &ImageResolvable[T]{base: newBase[T](name)}
 }
 

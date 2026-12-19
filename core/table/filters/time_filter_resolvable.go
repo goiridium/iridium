@@ -13,6 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/driver"
 	config2 "github.com/goiridium/iridium/core/field/fields/config"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/table/filters/config"
 	"github.com/goiridium/iridium/core/tools"
 )
@@ -30,7 +31,8 @@ type TimeFilterResolvable[T core.Model] struct {
 	whitelistDates tools.Resolvable[*ctxdriver.Column, []time.Time]
 }
 
-func NewTime[T core.Model](name string) *TimeFilterResolvable[T] {
+func NewTime[T core.Model, K ref.Key](key K) *TimeFilterResolvable[T] {
+	name := string(key)
 	return &TimeFilterResolvable[T]{
 		UniversalFilterResolvable: NewUniversalFilterResolvable[T](name),
 		FilterFieldResolvable:     NewFilterFieldResolvable(name),

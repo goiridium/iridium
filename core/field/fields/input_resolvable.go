@@ -8,6 +8,7 @@ import (
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field/fieldutil"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/types"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
@@ -34,7 +35,8 @@ type InputResolvable[T core.Model] struct {
 	numberState numberState
 }
 
-func NewInput[T core.Model](name string) *InputResolvable[T] {
+func NewInput[T core.Model, K ref.Key](key K) *InputResolvable[T] {
+	name := string(key)
 	registerInput[T]()
 	return &InputResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),

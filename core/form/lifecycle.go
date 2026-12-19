@@ -1760,6 +1760,46 @@ func (flm *formLifecycle) ResolveTargetNoValidation(name string) (field.IField, 
 
 // createFieldLevelContext builds the context a callback of the field at node
 // receives: the field's typed *ctxform.Field[M].
+// pathOf returns the path from node to the field whose value is at dataPath
+// in the model (see ctxform.Field.PathOf).
+func (flm *formLifecycle) pathOf(node *FormNode, dataPath string) (string, error) {
+	target, ok := flm.FlatForm[dataPath]
+	// A presentational layout (a grid, a section) holds no value and is keyed
+	// by its tree path, which can look like a data path at the top of a form.
+	if !ok || target.ResolvableField == nil ||
+		target.ResolvableField.Node().IsLayout() && !target.ResolvableField.Node().IsDataShaping() {
+		return "", fmt.Errorf("no field at data path %q: %w", dataPath, ctxform.ErrNoField)
+	}
+	return node.pathTo(target), nil
+}
+
+// pathOfRef returns the path from node to the field a ref names: a ref on
+// the form's model from the form's root, and a ref on a repeater's row type
+// from the row node sits in (see ctxform.Field.GetRef).
+func (flm *formLifecycle) pathOfRef(node *FormNode, owner reflect.Type, dataPath string) (string, error) {
+	model := flm.FormCtx.ModelType
+	if owner == model {
+		return flm.pathOf(node, dataPath)
+	}
+	own := node.FullPath
+	if node.ResolvableField != nil {
+		own = node.ResolvableField.Node().DataPath()
+	}
+	end := strings.LastIndexByte(own, ']')
+	if end < 0 {
+		return "", fmt.Errorf("a ref on %s names %q from a repeater's row, and %q is in none", owner, dataPath, own)
+	}
+	row := own[:end+1]
+	elem, ok := fieldutil.ModelFieldType(model, row)
+	for ok && elem.Kind() == reflect.Pointer {
+		elem = elem.Elem()
+	}
+	if !ok || elem != owner {
+		return "", fmt.Errorf("a ref on %s names %q from a repeater's row, and the row %q holds %v", owner, dataPath, row, elem)
+	}
+	return flm.pathOf(node, row+"."+dataPath)
+}
+
 func (flm *formLifecycle) createFieldLevelContext(node *FormNode) any {
 	fieldCtx, _ := flm.newFieldContext(node, false)
 	return fieldCtx
@@ -1896,15 +1936,10 @@ func (flm *formLifecycle) newFieldContext(node *FormNode, formatState bool) (any
 		},
 		GetArrFn: getArrFn,
 		PathOfFn: func(dataPath string) (string, error) {
-			target, ok := flm.FlatForm[dataPath]
-			// A presentational layout (a grid, a section) holds no value and
-			// is keyed by its tree path, which can look like a data path at
-			// the top of a form.
-			if !ok || target.ResolvableField == nil ||
-				target.ResolvableField.Node().IsLayout() && !target.ResolvableField.Node().IsDataShaping() {
-				return "", fmt.Errorf("no field at data path %q: %w", dataPath, ctxform.ErrNoField)
-			}
-			return node.pathTo(target), nil
+			return flm.pathOf(node, dataPath)
+		},
+		PathOfRefFn: func(owner reflect.Type, dataPath string) (string, error) {
+			return flm.pathOfRef(node, owner, dataPath)
 		},
 		LabelFn: func(path string) (string, bool) {
 			targetNode, err := node.GetNode(path)

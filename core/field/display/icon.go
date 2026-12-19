@@ -13,6 +13,7 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/registry"
@@ -45,7 +46,8 @@ type IconResolvable[T core.Model] struct {
 
 // NewIcon returns a display field showing the model's field name
 // as icons.
-func NewIcon[T core.Model](name string) *IconResolvable[T] {
+func NewIcon[T core.Model, K ref.Key](key K) *IconResolvable[T] {
+	name := string(key)
 	return &IconResolvable[T]{base: newBase[T](name)}
 }
 

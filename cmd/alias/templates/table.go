@@ -1,6 +1,7 @@
 package templates
 
 var TableAliasImportTemplate = []string{
+	"github.com/goiridium/iridium/core/ref",
 	"github.com/goiridium/iridium/core/table",
 	"github.com/goiridium/iridium/core/table/column/columns",
 	"github.com/goiridium/iridium/core/table/tableactions",
@@ -33,35 +34,35 @@ func Table(d ...driver.IDriver[{{.QualifiedTypeName}}]) *table.TableDefinition[{
 // Columns
 
 // TextColumn will render a new text column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
-func TextColumn(name string) *columns.TextColumnResolvable[{{.QualifiedTypeName}}] {
+func TextColumn[K ref.Key](name K) *columns.TextColumnResolvable[{{.QualifiedTypeName}}] {
 	return columns.NewText[{{.QualifiedTypeName}}](name)
 }
 
 // BadgeColumn will render a new badge column in your table. It will retrieve the associated field in your chosen struct by your provided name to populate its data.
-func BadgeColumn(name string) *columns.BadgeColumnResolvable[{{.QualifiedTypeName}}] {
+func BadgeColumn[K ref.Key](name K) *columns.BadgeColumnResolvable[{{.QualifiedTypeName}}] {
 	return columns.NewBadge[{{.QualifiedTypeName}}](name)
 }
 
 // ImageColumn will render a new image column in your table. It will retrieve the associated field in your chosen struct by your provided name to insert into it's href tag.
 // Be sure to make sure your application is serving that image content to have it be displayed properly.
-func ImageColumn(name string) *columns.ImageColumnResolvable[{{.QualifiedTypeName}}] {
+func ImageColumn[K ref.Key](name K) *columns.ImageColumnResolvable[{{.QualifiedTypeName}}] {
 	return columns.NewImage[{{.QualifiedTypeName}}](name)
 }
 
 // IconColumn will render a new icon column in your table.
 // IconColumn requires you to use the Icon/IconFn callbacks to set the icon based on your row's data.
 // We do not pull data from your associated struct here.
-func IconColumn(name string) *columns.IconColumnResolvable[{{.QualifiedTypeName}}] {
+func IconColumn[K ref.Key](name K) *columns.IconColumnResolvable[{{.QualifiedTypeName}}] {
 	return columns.NewIcon[{{.QualifiedTypeName}}](name)
 }
 
 // CustomColumn accepts a templ component to render in a new column apart of your table.
-func CustomColumn(name string) *columns.CustomColumnResolvable[{{.QualifiedTypeName}}] {
+func CustomColumn[K ref.Key](name K) *columns.CustomColumnResolvable[{{.QualifiedTypeName}}] {
 	return columns.NewCustom[{{.QualifiedTypeName}}](name)
 }
 
 // SelectColumn renders an inline editable select that validates with the same rules as a form select.
-func SelectColumn(name string) *columns.SelectColumnResolvable[{{.QualifiedTypeName}}] {
+func SelectColumn[K ref.Key](name K) *columns.SelectColumnResolvable[{{.QualifiedTypeName}}] {
 	return columns.NewSelect[{{.QualifiedTypeName}}](name)
 }
 

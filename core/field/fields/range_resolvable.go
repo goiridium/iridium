@@ -10,6 +10,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fieldutil"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/types"
@@ -21,7 +22,8 @@ type RangeResolvable[T core.Model] struct {
 	*bfield.RangeBlockResolvable[*ctxform.Field[T]]
 }
 
-func NewRange[T core.Model](name string) *RangeResolvable[T] {
+func NewRange[T core.Model, K ref.Key](key K) *RangeResolvable[T] {
+	name := string(key)
 	registerRangeResolvers[T]()
 	rr := &RangeResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),

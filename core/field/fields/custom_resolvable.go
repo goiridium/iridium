@@ -9,6 +9,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fieldutil"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
@@ -20,7 +21,8 @@ type CustomResolvable[T core.Model] struct {
 	ClearsWhenOmittedBool bool
 }
 
-func NewCustom[T core.Model](name string) *CustomResolvable[T] {
+func NewCustom[T core.Model, K ref.Key](key K) *CustomResolvable[T] {
+	name := string(key)
 	RegisterCustomResolvers[T]()
 	return &CustomResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),

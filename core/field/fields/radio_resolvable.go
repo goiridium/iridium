@@ -7,6 +7,7 @@ import (
 	"github.com/goiridium/iridium/core/blocks/bfield"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field/fieldutil"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/types"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
@@ -23,7 +24,8 @@ type RadioResolvable[T core.Model] struct {
 	*bfield.RadioBlockResolvable[*ctxform.Field[T]]
 }
 
-func NewRadio[T core.Model](name string) *RadioResolvable[T] {
+func NewRadio[T core.Model, K ref.Key](key K) *RadioResolvable[T] {
+	name := string(key)
 	registerRadio[T]()
 	return &RadioResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),

@@ -17,6 +17,7 @@ import (
 	"github.com/goiridium/iridium/core/field/fields/config"
 	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/globals"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/types"
@@ -35,7 +36,8 @@ type TimeResolvable[T core.Model] struct {
 	*bfield.TimeBlockResolvable[*ctxform.Field[T]]
 }
 
-func NewTime[T core.Model](name string) *TimeResolvable[T] {
+func NewTime[T core.Model, K ref.Key](key K) *TimeResolvable[T] {
+	name := string(key)
 	reg[T]()
 	dtr := &TimeResolvable[T]{
 		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),

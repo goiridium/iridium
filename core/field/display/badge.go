@@ -10,6 +10,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/internal/format"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/table/column/columns/config"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
@@ -42,7 +43,8 @@ type BadgeResolvable[T core.Model] struct {
 
 // NewBadge returns a display field showing the model's field name
 // as badges.
-func NewBadge[T core.Model](name string) *BadgeResolvable[T] {
+func NewBadge[T core.Model, K ref.Key](key K) *BadgeResolvable[T] {
+	name := string(key)
 	return &BadgeResolvable[T]{base: newBase[T](name)}
 }
 

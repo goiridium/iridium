@@ -10,6 +10,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	config2 "github.com/goiridium/iridium/core/field/fields/config"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/table/filters/config"
 	"github.com/goiridium/iridium/core/tools"
 )
@@ -30,7 +31,8 @@ type TextFilterResolvable[T core.Model] struct {
 	debounceSet   bool
 }
 
-func NewText[T core.Model](name string) *TextFilterResolvable[T] {
+func NewText[T core.Model, K ref.Key](key K) *TextFilterResolvable[T] {
+	name := string(key)
 	resolvable := &TextFilterResolvable[T]{
 		UniversalFilterResolvable: NewUniversalFilterResolvable[T](name),
 		FilterFieldResolvable:     NewFilterFieldResolvable(name),

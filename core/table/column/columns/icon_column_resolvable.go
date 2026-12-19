@@ -6,6 +6,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
@@ -16,7 +17,8 @@ type IconColumnResolvable[T core.Model] struct {
 	IconColumnCellResolvable[T]
 }
 
-func NewIcon[T core.Model](name string) *IconColumnResolvable[T] {
+func NewIcon[T core.Model, K ref.Key](key K) *IconColumnResolvable[T] {
+	name := string(key)
 	RegisterIconColumnResolvers[T]()
 	return &IconColumnResolvable[T]{
 		ColumnResolvable: *column.NewColumnResolvable[T](name),

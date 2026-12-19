@@ -15,6 +15,7 @@ import (
 	"github.com/goiridium/iridium/core/form/formconfig"
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -41,7 +42,8 @@ type RepeaterResolvable[T core.Model] struct {
 	originalFieldsArr []field.IFormFieldResolvable[T]
 }
 
-func NewRepeater[T core.Model](name string) *RepeaterResolvable[T] {
+func NewRepeater[T core.Model, K ref.Key](key K) *RepeaterResolvable[T] {
+	name := string(key)
 	RegisterRepeaterResolvers[T]()
 	rr := &RepeaterResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),

@@ -1,0 +1,254 @@
+package form_test
+
+import (
+	"errors"
+	"fmt"
+	"net/http/httptest"
+	"net/url"
+	"reflect"
+	"testing"
+
+	"github.com/goiridium/iridium/bootstrap/batch"
+	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/driver/slicedriver"
+	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/field/fields"
+	"github.com/goiridium/iridium/core/field/layout"
+	"github.com/goiridium/iridium/core/field/layout/repeater"
+	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/form/options"
+	"github.com/goiridium/iridium/core/ref"
+)
+
+type refStatus string
+
+type refLine struct {
+	Name string
+	Qty  int
+}
+
+type refOrder struct {
+	ID       uint
+	Customer string
+	Age      int
+	Status   refStatus
+	Trigger  string
+	Lines    []refLine
+}
+
+func (o refOrder) GetID() uint { return o.ID }
+
+// The refs a form over refOrder names its fields with: the order's own, and
+// those of a line, which a repeater's row fields are named relative to.
+var (
+	refCustomer = ref.Of(func(o *refOrder) *string { return &o.Customer })
+	refAge      = ref.Of(func(o *refOrder) *int { return &o.Age })
+	refStatusOf = ref.Of(func(o *refOrder) *refStatus { return &o.Status })
+	refTrigger  = ref.Of(func(o *refOrder) *string { return &o.Trigger })
+	refLines    = ref.Of(func(o *refOrder) *[]refLine { return &o.Lines })
+	refLineName = ref.Of(func(l *refLine) *string { return &l.Name })
+	refLineQty  = ref.Of(func(l *refLine) *int { return &l.Qty })
+)
+
+// refForm is a form named only with refs, its fields each in a layout, so a
+// field's form path ("../Who/Age") differs from its data path ("Age").
+func refForm(store *slicedriver.SliceDriver[refOrder], trigger func(ctx *ctxform.Field[refOrder]), row func(ctx *ctxform.Field[refOrder])) *form.FormDefinitionResolvable[refOrder] {
+	return form.New[refOrder](store).
+		Schema(
+			layout.NewFieldSet[refOrder]("Who").Schema(
+				fields.NewInput[refOrder](refCustomer),
+				fields.NewInput[refOrder](refAge).Integer(),
+				fields.NewInput[refOrder](refStatusOf),
+			),
+			repeater.NewRepeater[refOrder](refLines).Schema(
+				layout.NewGrid[refOrder]("Line").Schema(
+					fields.NewInput[refOrder](refLineName),
+					fields.NewInput[refOrder](refLineQty).Integer().Live().
+						AfterStateUpdated(func(state string, ctx *ctxform.Field[refOrder]) (string, error) {
+							row(ctx)
+							return state, nil
+						}),
+				),
+			),
+			layout.NewFieldSet[refOrder]("Actions").Schema(
+				fields.NewInput[refOrder](refTrigger).Live().
+					AfterStateUpdated(func(state string, ctx *ctxform.Field[refOrder]) (string, error) {
+						trigger(ctx)
+						return state, nil
+					}),
+			),
+		)
+}
+
+func refData() url.Values {
+	return url.Values{
+		"Customer":      {"Ada"},
+		"Age":           {"36"},
+		"Status":        {"open"},
+		"Lines[0].Name": {"Bolt"},
+		"Lines[0].Qty":  {"4"},
+		"Lines[1].Name": {"Nut"},
+		"Lines[1].Qty":  {"9"},
+		"Trigger":       {"go"},
+	}
+}
+
+func runRefLive(t *testing.T, target string, trigger func(ctx *ctxform.Field[refOrder]), row func(ctx *ctxform.Field[refOrder])) {
+	t.Helper()
+	batch.RegisterUserType[refOrder]()
+	rows := []refOrder{}
+	store := slicedriver.New(&rows, nil)
+	ctx := ctxform.NewFormSubmitContext[refOrder](
+		httptest.NewRequest("GET", "/", nil), httptest.NewRecorder(),
+		&refOrder{}, enum.FormOperationCreate, store,
+	)
+	ran := map[string]bool{}
+	definition := refForm(store,
+		func(ctx *ctxform.Field[refOrder]) { ran["Trigger"] = true; trigger(ctx) },
+		func(ctx *ctxform.Field[refOrder]) { ran["row"] = true; row(ctx) },
+	)
+	manager := newLifecycleManager[refOrder](definition.Resolve(ctx), refData(), ctx, options.NewIgnoreAllFieldValidation())
+	if _, err := manager.RunLiveLifecycle(target); err != nil {
+		t.Fatal(err)
+	}
+	if want := map[bool]string{true: "Trigger", false: "row"}[target == "Trigger"]; !ran[want] {
+		t.Fatalf("the %s callback didn't run for a change to %s", want, target)
+	}
+}
+
+// readBack reads the field at dataPath as it stands after a SetRef.
+func readBack(ctx *ctxform.Field[refOrder], dataPath string) string {
+	path, err := ctx.PathOf(dataPath)
+	if err != nil {
+		return err.Error()
+	}
+	value, err := ctx.GetRaw(path)
+	if err != nil {
+		return err.Error()
+	}
+	return value
+}
+
+// A ref names a field wherever its layouts put it, and reads and writes it
+// as the field's own Go type: an int, and a named string type, with no
+// GetAs type argument to keep in step with the model.
+func TestGetRefReadsAndWritesFieldsAsTheirOwnType(t *testing.T) {
+	var failure error
+	fail := func(err error) { failure = errors.Join(failure, err) }
+	runRefLive(t, "Trigger", func(ctx *ctxform.Field[refOrder]) {
+		customer, err := ctx.GetRef(refCustomer)
+		if err != nil || customer != "Ada" {
+			fail(fmt.Errorf("GetRef(Customer) = %q, %v", customer, err))
+		}
+		var age int // GetRef's result is the field's type: this assignment compiles
+		age, err = ctx.GetRef(refAge)
+		if err != nil || age != 36 {
+			fail(fmt.Errorf("GetRef(Age) = %d, %v", age, err))
+		}
+		var status refStatus
+		status, err = ctx.GetRef(refStatusOf)
+		if err != nil || status != "open" {
+			fail(fmt.Errorf("GetRef(Status) = %q, %v", status, err))
+		}
+		// A row's field from the root takes the row: Index builds its data path.
+		qty, err := ctx.GetRef(ref.Index(refLines, 1, refLineQty))
+		if err != nil || qty != 9 {
+			fail(fmt.Errorf("GetRef(Lines[1].Qty) = %d, %v", qty, err))
+		}
+		if err := ctx.SetRef(refAge, 40); err != nil {
+			fail(err)
+		}
+		if err := ctx.SetRef(refStatusOf, refStatus("closed")); err != nil {
+			fail(err)
+		}
+		if err := ctx.SetRef(ref.Index(refLines, 0, refLineName), "Screw"); err != nil {
+			fail(err)
+		}
+		for path, want := range map[string]string{"Age": "40", "Status": "closed", "Lines[0].Name": "Screw", "Lines[1].Name": "Nut"} {
+			if got := readBack(ctx, path); got != want {
+				fail(fmt.Errorf("%s = %q after SetRef, want %q", path, got, want))
+			}
+		}
+	}, func(*ctxform.Field[refOrder]) {})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+}
+
+// A ref on a repeater's row type names a field of the row the asking field
+// sits in, as the row's fields are named in its Schema.
+func TestGetRefOnARowTypeReadsTheAskingFieldsRow(t *testing.T) {
+	var failure error
+	fail := func(err error) { failure = errors.Join(failure, err) }
+	runRefLive(t, "Lines[1].Qty", func(*ctxform.Field[refOrder]) {}, func(ctx *ctxform.Field[refOrder]) {
+		name, err := ctx.GetRef(refLineName)
+		if err != nil || name != "Nut" {
+			fail(fmt.Errorf("GetRef(Name) from row 1 = %q, %v", name, err))
+		}
+		// The order's own refs still reach the root from inside a row.
+		if customer, err := ctx.GetRef(refCustomer); err != nil || customer != "Ada" {
+			fail(fmt.Errorf("GetRef(Customer) from a row = %q, %v", customer, err))
+		}
+		if err := ctx.SetRef(refLineName, "Washer"); err != nil {
+			fail(err)
+		}
+		if got := readBack(ctx, "Lines[1].Name"); got != "Washer" {
+			fail(fmt.Errorf("Lines[1].Name = %q, want Washer", got))
+		}
+		if got := readBack(ctx, "Lines[0].Name"); got != "Bolt" {
+			fail(fmt.Errorf("Lines[0].Name = %q, want Bolt: SetRef reached another row", got))
+		}
+	})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+}
+
+// A ref on a row type from a field in no row, or on a type that is neither
+// the form's model nor the asking field's row, is an error, not a read of
+// some other field.
+func TestGetRefRefusesARefFromTheWrongPlace(t *testing.T) {
+	type stranger struct{ Name string }
+	strangerName := ref.Of(func(s *stranger) *string { return &s.Name })
+	var failure error
+	runRefLive(t, "Trigger", func(ctx *ctxform.Field[refOrder]) {
+		if got, err := ctx.GetRef(refLineName); err == nil {
+			failure = errors.Join(failure, fmt.Errorf("a row ref from outside a row read %q", got))
+		}
+	}, func(*ctxform.Field[refOrder]) {})
+	runRefLive(t, "Lines[0].Qty", func(*ctxform.Field[refOrder]) {}, func(ctx *ctxform.Field[refOrder]) {
+		if got, err := ctx.GetRef(strangerName); err == nil {
+			failure = errors.Join(failure, fmt.Errorf("a ref on another type read %q", got))
+		}
+	})
+	if failure != nil {
+		t.Fatal(failure)
+	}
+}
+
+// A form named with refs saves as one named with strings: the repeater's
+// rows and the enum land in the model.
+func TestFormNamedWithRefsSaves(t *testing.T) {
+	batch.RegisterUserType[refOrder]()
+	rows := []refOrder{}
+	store := slicedriver.New(&rows, nil)
+	var saved *refOrder
+	definition := refForm(store, func(*ctxform.Field[refOrder]) {}, func(*ctxform.Field[refOrder]) {}).
+		Action(func(ctx *ctxform.FormSubmit[refOrder]) error {
+			model, err := ctx.FormModel()
+			saved = model
+			return err
+		})
+	ctx := ctxform.NewFormSubmitContext[refOrder](
+		httptest.NewRequest("POST", "/", nil), httptest.NewRecorder(),
+		&refOrder{}, enum.FormOperationCreate, store,
+	)
+	manager := newLifecycleManager[refOrder](definition.Resolve(ctx), refData(), ctx, options.NewIncludeAllFieldValidation())
+	if _, err := manager.RunActionLifecycle(); err != nil {
+		t.Fatal(err)
+	}
+	want := refOrder{Customer: "Ada", Age: 36, Status: "open", Trigger: "go", Lines: []refLine{{"Bolt", 4}, {"Nut", 9}}}
+	if saved == nil || !reflect.DeepEqual(*saved, want) {
+		t.Fatalf("saved %+v, want %+v", saved, want)
+	}
+}

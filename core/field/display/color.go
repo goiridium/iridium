@@ -9,6 +9,7 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -22,7 +23,8 @@ type ColorResolvable[T core.Model] struct {
 
 // NewColor returns a display field showing the model's field name
 // as colour swatches.
-func NewColor[T core.Model](name string) *ColorResolvable[T] {
+func NewColor[T core.Model, K ref.Key](key K) *ColorResolvable[T] {
+	name := string(key)
 	return &ColorResolvable[T]{base: newBase[T](name)}
 }
 

@@ -18,6 +18,7 @@ import (
 	"github.com/goiridium/iridium/core/iridium/id"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/net"
+	"github.com/goiridium/iridium/core/ref"
 	coreRoutes "github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/table/config"
 	"github.com/goiridium/iridium/core/table/filters"
@@ -281,9 +282,10 @@ func (rt *TableDefinition[T]) ActiveSortingLabelsFn(fn func(ctx *ctxdriver.Table
 // DefaultSort orders the rows by a model field while the user has not sorted
 // by a column, for example DefaultSort("CreatedAt", driver.Descending) for the
 // newest first. The field need not be a column. Call it again to add a
-// tie-breaker; a sort the user picks replaces them all.
-func (rt *TableDefinition[T]) DefaultSort(field string, direction driver.Direction) *TableDefinition[T] {
-	rt.Sort = append(rt.Sort, Sort{Column: field, Direction: enum.SortIconDirection(direction)})
+// tie-breaker; a sort the user picks replaces them all. field is a string or
+// a ref.Ref to the model's field.
+func (rt *TableDefinition[T]) DefaultSort[K ref.Key](field K, direction driver.Direction) *TableDefinition[T] {
+	rt.Sort = append(rt.Sort, Sort{Column: string(field), Direction: enum.SortIconDirection(direction)})
 	return rt
 }
 

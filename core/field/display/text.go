@@ -11,6 +11,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/internal/format"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/registry"
@@ -40,7 +41,8 @@ type TextResolvable[T core.Model] struct {
 
 // NewText returns a display field showing the model's field name
 // as text.
-func NewText[T core.Model](name string) *TextResolvable[T] {
+func NewText[T core.Model, K ref.Key](key K) *TextResolvable[T] {
+	name := string(key)
 	return &TextResolvable[T]{base: newBase[T](name)}
 }
 

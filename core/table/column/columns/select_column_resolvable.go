@@ -24,6 +24,7 @@ import (
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/internal/recordlookup"
 	coreNet "github.com/goiridium/iridium/core/net"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/table/column"
@@ -49,7 +50,8 @@ type SelectColumnResolvable[T core.Model] struct {
 // without UpdateUsing every cell is read-only. The default authorization asks
 // the model's "update" gate or policy, so a model with neither also needs
 // AuthorizeUsing.
-func NewSelect[T core.Model](name string) *SelectColumnResolvable[T] {
+func NewSelect[T core.Model, K ref.Key](key K) *SelectColumnResolvable[T] {
+	name := string(key)
 	RegisterSelectColumnResolvers[T]()
 	return &SelectColumnResolvable[T]{
 		ColumnResolvable: *column.NewColumnResolvable[T](name),

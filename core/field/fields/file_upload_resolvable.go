@@ -14,6 +14,7 @@ import (
 	"github.com/goiridium/iridium/core/field/fields/nested"
 	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/files"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/core/types"
@@ -47,7 +48,8 @@ type FileUploadResolvable[T core.Model] struct {
 // files with the local uploader on the configured storage paths, read when the
 // field is used, so a field built before the app's config is set (a package
 // variable, say) still uses its paths.
-func NewFileUpload[T core.Model](name string, drivers ...files.FilePondDriver) *FileUploadResolvable[T] {
+func NewFileUpload[T core.Model, K ref.Key](key K, drivers ...files.FilePondDriver) *FileUploadResolvable[T] {
+	name := string(key)
 	registerFileUploadResolvers[T]()
 	var driver files.FilePondDriver
 	if len(drivers) > 0 {

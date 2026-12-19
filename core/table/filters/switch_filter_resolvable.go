@@ -4,6 +4,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/table/filters/config"
 	"github.com/goiridium/iridium/core/tools"
 )
@@ -16,7 +17,8 @@ type SwitchFilterResolvable[T core.Model] struct {
 	CheckboxBool tools.Resolvable[*ctxdriver.Column, bool]
 }
 
-func NewSwitch[T core.Model](name string) *SwitchFilterResolvable[T] {
+func NewSwitch[T core.Model, K ref.Key](key K) *SwitchFilterResolvable[T] {
+	name := string(key)
 	return &SwitchFilterResolvable[T]{
 		UniversalFilterResolvable: NewUniversalFilterResolvable[T](name),
 		FilterFieldResolvable:     NewFilterFieldResolvable(name),

@@ -6,6 +6,7 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/table/filters/config"
 	"github.com/goiridium/iridium/core/tools"
 )
@@ -30,7 +31,8 @@ type SelectFilterResolvable[T core.Model] struct {
 	DisabledKeys     tools.Resolvable[*ctxdriver.Column, []string]
 }
 
-func NewSelect[T core.Model](name string) *SelectFilterResolvable[T] {
+func NewSelect[T core.Model, K ref.Key](key K) *SelectFilterResolvable[T] {
+	name := string(key)
 	return &SelectFilterResolvable[T]{
 		UniversalFilterResolvable: NewUniversalFilterResolvable[T](name),
 		FilterFieldResolvable:     NewFilterFieldResolvable(name),
