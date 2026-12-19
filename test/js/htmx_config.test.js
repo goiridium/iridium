@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { configureHtmx } from '../../static/js/utils/htmx_config.js';
+import { configureHtmx, keepHistoryForUnswappedErrors } from '../../static/js/utils/htmx_config.js';
 
 test('disables settle transitions so swaps never borrow the outgoing attributes', () => {
     // A settle delay makes htmx copy the previous same-id element's attributes
@@ -22,6 +22,27 @@ test('keeps validation responses swappable and follows the preload flag', () => 
 
     configureHtmx(htmx, { dataset: {} });
     assert.equal(htmx.config.preload.autoBoost, false);
+});
+
+test('an error htmx does not swap leaves the address alone', () => {
+    const listeners = {};
+    const documentRef = { addEventListener: (name, handler) => { listeners[name] = handler; } };
+    const htmx = { config: { noSwap: [204, 304, 403, '5xx'] } };
+    assert.equal(keepHistoryForUnswappedErrors(htmx, documentRef), true);
+
+    const kept = status => {
+        let prevented = false;
+        listeners['htmx:before:history:update']({ detail: { response: { status } }, preventDefault: () => { prevented = true; } });
+        return prevented;
+    };
+    assert.equal(kept(403), true);
+    assert.equal(kept(503), true);
+    // A validation answer is swapped, and so is any status an app took out
+    // of noSwap; a 204 may carry HX-Push-Url on purpose.
+    assert.equal(kept(422), false);
+    assert.equal(kept(404), false);
+    assert.equal(kept(204), false);
+    assert.equal(kept(200), false);
 });
 
 // A minimal element for a browser without relaxed DOM name validation:

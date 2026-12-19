@@ -39,6 +39,31 @@ test.describe('Navigation - active link', () => {
     }
   });
 
+  // htmx pushes a boosted link's address before it swaps the answer, and it
+  // pushed one it does not swap as well: after a page the server refused, the
+  // address and the sidebar named that page while the old one stayed on screen.
+  test('a page the server refuses leaves the address and the sidebar as they were', async ({ page }) => {
+    await page.goto('/test/city');
+    const create = page.locator('[data-sidebar] [data-sidebar-sublist] a[data-sidebar-link][href="/test/city/create"]');
+    await expect(create).toBeVisible();
+    const current = () => page.locator('[data-sidebar] [aria-current="page"]').evaluateAll(links => links.map(link => link.getAttribute('href')));
+    const before = await current();
+    expect(before).not.toContain('/test/city/create');
+
+    await page.route('**/test/city/create', route => route.fulfill({ status: 403, contentType: 'text/html', body: '<p>Access denied</p>' }));
+    const swapped = page.evaluate(() => new Promise<void>(resolve => {
+      document.addEventListener('htmx:finally:swap', (event: any) => {
+        if (String(event.detail?.ctx?.request?.action || '').includes('/test/city/create')) resolve();
+      });
+    }));
+    await create.click();
+    await swapped;
+
+    await expect(page.locator('.ir-toast-item')).toHaveCount(1);
+    expect(new URL(page.url()).pathname).toBe('/test/city');
+    expect(await current()).toEqual(before);
+  });
+
   test('sidebar parent group does not incorrectly highlight on expansion', async ({ page }) => {
     await gotoApp(page);
 
