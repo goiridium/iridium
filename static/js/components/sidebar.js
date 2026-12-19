@@ -72,6 +72,8 @@ export default () => ({
     _focusInHandler: null,
     _focusOutHandler: null,
     _resizeHandler: null,
+    _topBar: null,
+    _topBarObserver: null,
     _swipeStart: null,
     _touchStartHandler: null,
     _touchEndHandler: null,
@@ -106,6 +108,13 @@ export default () => ({
             this.recomputeLayout();
         };
         window.addEventListener('resize', this._resizeHandler, { passive: true });
+        // A field scrolled to stops below the top bar (scroll-padding-top in
+        // the stylesheet), however many lines the bar's actions wrap onto.
+        this._topBar = this.$el?.querySelector?.('[data-main] > .ir-nav-header');
+        if (this._topBar && typeof ResizeObserver === 'function') {
+            this._topBarObserver = new ResizeObserver(() => this.trackTopBarHeight());
+            this._topBarObserver.observe(this._topBar);
+        }
         this.topBarPointerMoveHandler = event => {
             this.handleTopBarPointerMove(event);
             this.handleSidebarRevealPointerMove(event);
@@ -158,6 +167,11 @@ export default () => ({
 
     get pageClass() {
         return this.loaded ? 'page-loaded' : '';
+    },
+
+    trackTopBarHeight() {
+        if (!this._topBar) return;
+        document.documentElement.style.setProperty('--ir-nav-header-height', this._topBar.offsetHeight + 'px');
     },
 
     get showSidebarHeader() {
@@ -496,6 +510,8 @@ export default () => ({
     destroy() {
         if (this._resizeTimer) clearTimeout(this._resizeTimer);
         this._resizeTimer = null;
+        this._topBarObserver?.disconnect();
+        this._topBarObserver = null;
         this.cancelSidebarPeekOpen();
         this.cancelSidebarPeekClose();
         if (this._edgeHoldTimer) clearTimeout(this._edgeHoldTimer);

@@ -75,6 +75,33 @@ test.describe('A refused save', () => {
     expect(label.y).toBeGreaterThanOrEqual(bar.y + bar.height);
   });
 
+  // A top bar whose actions wrap onto more lines (many actions, a phone, a
+  // longer translation) was taller than the room the page left for it, so
+  // the refused field ended up behind it again.
+  test('scrolls the field the browser refuses clear of a top bar that wraps', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 400 });
+    await gotoErrors(page);
+    await page.evaluate(() => {
+      const actions = document.querySelector('.ir-nav-header-right')!;
+      for (let i = 1; i <= 8; i++) {
+        const action = document.createElement('button');
+        action.type = 'button';
+        action.textContent = `A header action with a long label, number ${i}`;
+        action.style.whiteSpace = 'nowrap';
+        action.style.padding = '0.5rem 1rem';
+        actions.prepend(action);
+      }
+    });
+    const bar = page.locator('.ir-nav-header');
+    await expect.poll(async () => (await bar.boundingBox())!.height).toBeGreaterThan(100);
+
+    await submit(page);
+    await expect(page.locator('input[name="Name"]')).toBeFocused();
+    const box = (await bar.boundingBox())!;
+    const label = (await page.locator('label[for="Name"]').boundingBox())!;
+    expect(label.y).toBeGreaterThanOrEqual(box.y + box.height);
+  });
+
   // The browser keeps the text being typed clear of the space the page reserves
   // for its bar. Reserving more than the bar moved the page under a user who
   // typed into a field that was already on screen.

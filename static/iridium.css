@@ -2653,10 +2653,12 @@ html[data-iridium-animation-mode="none"] {
   /* A field scrolled to (one the browser refused, or focused with Shift+Tab)
      stops below the sticky top bar rather than behind it. No more than the
      bar's height: with more, typing into a field just below the bar would move
-     the page. On an iOS phone the document is what scrolls. */
+     the page. The sidebar measures the bar, which is taller when its actions
+     wrap; the fallback is one line. On an iOS phone the document is what
+     scrolls. */
   [data-main]:has(> .ir-nav-header:not([hidden])),
   html:has([data-main] > .ir-nav-header:not([hidden])) {
-    scroll-padding-top: 3.5rem;
+    scroll-padding-top: var(--ir-nav-header-height, 3.5rem);
   }
   /* A refused field shows its label too. */
   .ir-form :is(:user-invalid, [aria-invalid="true"]) {
