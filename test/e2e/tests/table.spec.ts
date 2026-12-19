@@ -160,6 +160,22 @@ test.describe('Table - text filter', () => {
     // outline, 2px wide and 2px out. The bar clips the chips while it opens.
     await expect.poll(() => ringCutBy(chip, 4)).toEqual([]);
   });
+
+  // A chip drew Iridium's base focus outline around its own ring: two
+  // indicators, where a button draws only the ring.
+  test('a focused filter chip draws one focus ring, as a button does', async ({ page }) => {
+    await gotoTable(page);
+    const filtered = page.waitForResponse(r => /filter%5BRegion%5D=Kamloops|filter\[Region\]=Kamloops/.test(r.url()));
+    await page.locator('input[name="Region"]').fill('Kamloops');
+    await filtered;
+    const chip = page.locator('.ir-active-filter-badge[data-filter-key="Region"]');
+    await chip.focus();
+    const look = await chip.evaluate(element => {
+      const style = getComputedStyle(element);
+      return { focusVisible: element.matches(':focus-visible'), outline: style.outlineStyle, ring: /0px 0px 0px 3px/.test(style.boxShadow) };
+    });
+    expect(look).toEqual({ focusVisible: true, outline: 'none', ring: true });
+  });
 });
 
 test.describe('Table - column widths', () => {
