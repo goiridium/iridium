@@ -721,7 +721,7 @@ func resolveFormRefresh(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, erro
 		return nil, err
 	}
 	candidateFEID := checkpointFEID(ctx, v)
-	candidateState, formDefinition, _, err := prepareStatefulSubmission(ctx, v, data, candidateFEID, false)
+	candidateState, formDefinition, changedPaths, err := prepareStatefulSubmission(ctx, v, data, candidateFEID, false)
 	if err != nil {
 		return nil, err
 	}
@@ -731,8 +731,10 @@ func resolveFormRefresh(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, erro
 	}
 	// A form that became disabled while open (the record was locked
 	// meanwhile) re-renders disabled; its fields refuse further edits.
+	// The fields the user changed or touched are validated, as a live update
+	// validates them, so a refresh keeps the errors a refused save showed.
 	lifecycleManager := newFormLifecycle(
-		formDefinition, ctx, options.NewIgnoreAllFieldValidation(), candidateState,
+		formDefinition, ctx, options.NewCustomFieldValidation(append(changedPaths, data.Meta.Touched...)...), candidateState,
 	)
 	lifecycleManager.setDefinitionResolver(func() *anyFormDefinition {
 		return resolveFormDefinitionReadOnly(ctx, v)
