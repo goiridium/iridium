@@ -207,6 +207,10 @@ test('a shortcut without Ctrl, Cmd or Alt leaves keys typed into a field alone',
         ['a letter typed into a select', { shortcutKey: 'A' }, { key: 'a', target: { tagName: 'SELECT' } }],
         ['a letter typed into a rich text editor', { shortcutKey: 'B' }, { key: 'b', target: { tagName: 'DIV', isContentEditable: true } }],
         ['a letter typed into a field inside a shadow root', { shortcutKey: 'D' }, { key: 'd', target: { tagName: 'X-EDITOR' }, composedPath: () => [textInput] }],
+        ['Enter pressed on a checkbox', { shortcutKey: 'Enter' }, { key: 'Enter', target: { tagName: 'INPUT', type: 'checkbox' } }],
+        ['an arrow pressed on a radio', { shortcutKey: 'ArrowDown' }, { key: 'ArrowDown', target: { tagName: 'INPUT', type: 'radio' } }],
+        ['an arrow pressed on a slider', { shortcutKey: 'ArrowRight' }, { key: 'ArrowRight', target: { tagName: 'INPUT', type: 'range' } }],
+        ['Home pressed on a slider', { shortcutKey: 'Home' }, { key: 'Home', target: { tagName: 'INPUT', type: 'range' } }],
     ]) {
         const shortcut = mountShortcut(dataset);
         try {
@@ -226,6 +230,12 @@ test('shortcuts still fire outside fields, and with Ctrl, Cmd or Alt inside them
         ['D pressed on a submit input', { shortcutKey: 'D' }, { key: 'd', target: { tagName: 'INPUT', type: 'submit' } }],
         ['Ctrl+K pressed in a text input', { shortcutKey: 'K', shortcutPrimary: 'true' }, { key: 'k', ctrlKey: true, target: textInput }],
         ['Alt+N pressed in a textarea', { shortcutKey: 'N', shortcutAlt: 'true' }, { key: 'n', altKey: true, target: { tagName: 'TEXTAREA' } }],
+        ['Shift+A pressed on a ticked checkbox', { shortcutKey: 'A', shortcutShift: 'true' }, { key: 'A', shiftKey: true, target: { tagName: 'INPUT', type: 'checkbox' } }],
+        ['N pressed on a radio', { shortcutKey: 'N' }, { key: 'n', target: { tagName: 'INPUT', type: 'radio' } }],
+        ['N pressed on a slider', { shortcutKey: 'N' }, { key: 'n', target: { tagName: 'INPUT', type: 'range' } }],
+        ['N pressed on a colour input', { shortcutKey: 'N' }, { key: 'n', target: { tagName: 'INPUT', type: 'color' } }],
+        ['N pressed on a file input', { shortcutKey: 'N' }, { key: 'n', target: { tagName: 'INPUT', type: 'file' } }],
+        ['Delete pressed on a checkbox', { shortcutKey: 'Delete' }, { key: 'Delete', target: { tagName: 'INPUT', type: 'checkbox' } }],
     ]) {
         const shortcut = mountShortcut(dataset);
         try {

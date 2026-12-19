@@ -2,7 +2,8 @@ import { test, expect, Page } from '../fixtures';
 
 /**
  * Keyboard shortcut E2E tests on /test/city/shortcuts: a header action with the
- * shortcut N and a row action with the shortcut E, next to the table search.
+ * shortcut N, a bulk action with Shift+A and a row action with the shortcut E,
+ * next to the table search.
  * Each action answers with an X-Iridium-E2E-Shortcut header naming itself.
  */
 
@@ -48,6 +49,24 @@ test.describe('Keyboard shortcuts', () => {
       page.keyboard.press('n'),
     ]);
     expect(ran).toEqual(['new']);
+  });
+
+  // Ticking a row leaves focus on its box, and a shortcut without Ctrl, Cmd or
+  // Alt took the box for a field being typed in: the bulk action's key did
+  // nothing until a click elsewhere.
+  test("a bulk action's shortcut runs with focus on the boxes just ticked", async ({ page }) => {
+    const ran = recordShortcutActions(page);
+    await gotoShortcuts(page);
+    const boxes = page.locator('table tbody tr input[type="checkbox"]');
+    for (const box of [boxes.nth(0), boxes.nth(1)]) {
+      await box.focus();
+      await page.keyboard.press('Space');
+      await expect(box).toBeChecked();
+    }
+    await expect(boxes.nth(1)).toBeFocused();
+
+    await page.keyboard.press('Shift+A');
+    await expect.poll(() => ran).toEqual(['archive-2']);
   });
 
   test('a shortcut ignores Ctrl it does not name', async ({ page }) => {

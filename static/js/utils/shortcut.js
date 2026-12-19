@@ -71,27 +71,37 @@ export function elementShortcutMatches(el, event, navigatorRef = globalThis.navi
 }
 
 // Whether the shortcut of the x-shortcut element el takes this key press: it
-// matches, the element is active, the key was not typed into a field (unless
-// the shortcut has Ctrl, Cmd or Alt), no modal covers the element, and a row
-// action is on the focused row.
+// matches, the element is active, the key doesn't belong to the field it was
+// pressed in (unless the shortcut has Ctrl, Cmd or Alt), no modal covers the
+// element, and a row action is on the focused row.
 export function shortcutTakesKey(el, event, navigatorRef = globalThis.navigator) {
     if (!elementShortcutMatches(el, event, navigatorRef)) return false;
-    if (!hasCommandModifier(shortcutConfig(el.dataset)) && isTypingTarget(keyEventTarget(event))) return false;
+    if (!hasCommandModifier(shortcutConfig(el.dataset)) && keyBelongsToField(keyEventTarget(event), event.key)) return false;
     return !isBehindOpenModal(el) && !isOnAnotherRow(el);
 }
 
 // Input types that take no typing; every other input type is a text field.
 const BUTTON_INPUT_TYPES = new Set(['button', 'submit', 'reset', 'image']);
 
+// Input types that take no typing but use a few keys: Space ticks a box,
+// Enter sends its form, and the arrows, Home, End, Page Up and Page Down move
+// a slider or a radio.
+const CONTROL_INPUT_TYPES = new Set(['checkbox', 'radio', 'range', 'color', 'file']);
+const CONTROL_KEYS = new Set([' ', 'Enter', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown']);
+
 // A key pressed in a field belongs to the field: a plain `D` or `Delete` is
-// typing there, not a command.
-export function isTypingTarget(target) {
+// typing there, not a command. A checkbox, a radio, a slider, a colour or a
+// file input keeps only the keys it uses, so ticking rows and pressing a bulk
+// action's key runs the action.
+export function keyBelongsToField(target, key) {
     if (!target || typeof target !== 'object') return false;
     if (target.isContentEditable) return true;
     const tag = String(target.tagName || '').toUpperCase();
     if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
     if (tag !== 'INPUT') return false;
-    return !BUTTON_INPUT_TYPES.has(String(target.type || '').toLowerCase());
+    const type = String(target.type || '').toLowerCase();
+    if (CONTROL_INPUT_TYPES.has(type)) return CONTROL_KEYS.has(key);
+    return !BUTTON_INPUT_TYPES.has(type);
 }
 
 // Ctrl, Cmd and Alt turn a key into a command that types nothing, so those

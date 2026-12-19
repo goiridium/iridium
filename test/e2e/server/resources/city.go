@@ -256,6 +256,15 @@ func getCityShortcutTable(driver *gormdriver.GormDriver[City]) *table.TableDefin
 					Schema(fields.NewInput[City]("Notes")).
 					Action(func(ctx *ctxform.FormSubmit[City]) error { return nil })),
 		).
+		BulkActions(
+			tableactions.NewBulkAction[City]("shortcut-archive").
+				Label("Archive").
+				Shortcut("Shift+A").
+				Callback(func(ctx *ctxtable.TableBulkAction[City]) error {
+					ctx.GetWriter().Header().Set("X-Iridium-E2E-Shortcut", "archive-"+strconv.Itoa(len(ctx.Models)))
+					return nil
+				}),
+		).
 		RowActions(
 			tableactions.NewRowAction[City]("shortcut-edit").
 				Label("Edit").

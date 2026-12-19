@@ -368,8 +368,8 @@ func (b *Button) Element() templ.Component {
 // directive (see static/js/utils/shortcut.js) registers a window keydown
 // listener that clicks this element on a match — and is a no-op when the
 // element is disabled or not visible, when a modal it is not in is open, and,
-// for a shortcut without Ctrl, Cmd or Alt, when the key was pressed in a
-// field. Returns nil (no attributes) when no
+// for a shortcut without Ctrl, Cmd or Alt, when the key was typed into a field
+// or is one a checkbox, radio or slider uses. Returns nil (no attributes) when no
 // shortcut is set. Note: a hidden button is never rendered (Component returns
 // early), so its directive never attaches and the shortcut can't fire.
 func (b *Button) ShortcutAttrs() templ.Attributes {
