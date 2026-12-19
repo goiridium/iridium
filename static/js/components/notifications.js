@@ -190,20 +190,37 @@ export default () => {
         this.position = newPosition;
 
         const timeout = detail.timeout ?? 5000;
+        const toast = {
+            id: detail.id || 'toast-' + Date.now() + '-' + Math.random().toString(16).slice(2),
+            html: detail.html,
+            message: detail.message,
+            description: detail.description,
+            timeout,
+            remainingTimeout: timeout,
+            dismissable: detail.dismissable !== undefined ? detail.dismissable : true,
+            mustBeDismissed: detail.mustBeDismissed || false,
+            type: detail.type || 'default',
+            padHtml: detail.padHtml !== undefined ? detail.padHtml : true,
+            position: newPosition,
+        };
+
+        // A toast with the id of one on screen takes its place, so a failure
+        // that repeats (a polled table while offline) keeps one toast up
+        // rather than adding another each time.
+        const shown = detail.id ? this.toasts.find(t => t.id === detail.id) : null;
+        if (shown?.isRemoving) {
+            // Two toasts can't share an id: this one waits for the other to go.
+            setTimeout(() => this.showToast(event), motionDuration(TOAST_EXIT_DURATION));
+            return;
+        }
+        if (shown) {
+            this.reflow(() => Object.assign(shown, toast));
+            this.startToastTimer(shown);
+            return;
+        }
+
         this.reflow(() => {
-            this.toasts.unshift({
-                id: detail.id || 'toast-' + Date.now() + '-' + Math.random().toString(16).slice(2),
-                html: detail.html,
-                message: detail.message,
-                description: detail.description,
-                timeout,
-                remainingTimeout: timeout,
-                dismissable: detail.dismissable !== undefined ? detail.dismissable : true,
-                mustBeDismissed: detail.mustBeDismissed || false,
-                type: detail.type || 'default',
-                padHtml: detail.padHtml !== undefined ? detail.padHtml : true,
-                position: newPosition,
-            });
+            this.toasts.unshift(toast);
         }, { stagger: this.expanded });
     },
 

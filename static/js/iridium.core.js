@@ -66,7 +66,7 @@ import { registerLiveRequestCoordinator } from './utils/live_request.js';
 import { configureHtmx } from './utils/htmx_config.js';
 import { registerEarlyHistoryRestore } from './utils/history_restore.js';
 import { renderSafeHtml } from './utils/safe_html.js';
-import { errorResponseDescription } from './utils/request_errors.js';
+import { errorResponseDescription, NETWORK_ERROR_TOAST_ID, requestErrorToastID } from './utils/request_errors.js';
 import { onHtmxEvent } from './utils/htmx_events.js';
 import { registerTabStrips } from './utils/tab_strips.js';
 import { registerLazyCharts } from './utils/lazy_charts.js';
@@ -282,6 +282,7 @@ export function init(Alpine, htmx) {
         // Dispatch event notification window
         window.dispatchEvent(new CustomEvent('notify', {
             detail: {
+                id: requestErrorToastID(ctx?.response?.status, errorMessage),
                 type: 'error',
                 description: errorMessage,
                 message: t('ui.request.error'),
@@ -292,6 +293,7 @@ export function init(Alpine, htmx) {
     onHtmxEvent('htmx:error', function() {
         window.dispatchEvent(new CustomEvent('notify', {
             detail: {
+                id: NETWORK_ERROR_TOAST_ID,
                 type: 'error',
                 description: t('ui.request.network_error'),
                 message: t('ui.request.failed'),

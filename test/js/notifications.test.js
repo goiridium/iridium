@@ -457,6 +457,73 @@ test('toasts without a position of their own appear at the app default', () => {
     assert.equal(centre.position, 'bottom', 'a toast without a position takes the stack back');
 });
 
+// A polled table that lost its connection added a toast for each failed
+// poll: the corner filled with the same error and the live region announced
+// it every two seconds. A toast with the id of one on screen updates it and
+// starts its time again.
+test('a toast with the id of one on screen takes its place', () => {
+    const previousSetTimeout = globalThis.setTimeout;
+    const previousClearTimeout = globalThis.clearTimeout;
+    const scheduled = [];
+    globalThis.setTimeout = (callback, delay) => {
+        const timer = { callback, delay };
+        scheduled.push(timer);
+        return timer;
+    };
+    globalThis.clearTimeout = () => {};
+
+    try {
+        const centre = notifications();
+        centre.reflow = mutate => mutate();
+        const show = detail => centre.showToast({ stopPropagation() {}, detail });
+
+        show({ id: 'ir-request-network-error', message: 'Request failed', description: 'Network error.' });
+        const toast = centre.toasts[0];
+        centre.startToastTimer(toast);
+        toast.remainingTimeout = 1_200;
+
+        show({ id: 'ir-request-network-error', message: 'Request failed', description: 'Still no network.' });
+        assert.equal(centre.toasts.length, 1);
+        assert.equal(centre.toasts[0], toast);
+        assert.equal(toast.description, 'Still no network.');
+        assert.equal(toast.remainingTimeout, 5_000);
+        assert.equal(scheduled.at(-1).delay, 5_000, 'its time starts again');
+
+        show({ message: 'Saved' });
+        show({ message: 'Saved' });
+        assert.equal(centre.toasts.length, 3, 'toasts without an id of their own still stack');
+    } finally {
+        globalThis.setTimeout = previousSetTimeout;
+        globalThis.clearTimeout = previousClearTimeout;
+    }
+});
+
+// The stack removes a leaving toast by its id once it has faded: a new toast
+// with that id, added meanwhile, went with it.
+test('a toast whose id belongs to one leaving waits for it to go', () => {
+    const previousSetTimeout = globalThis.setTimeout;
+    const scheduled = [];
+    globalThis.setTimeout = (callback, delay) => {
+        scheduled.push({ callback, delay });
+        return scheduled.length;
+    };
+
+    try {
+        const centre = notifications();
+        centre.reflow = mutate => mutate();
+        centre.toasts = [{ id: 'ir-request-network-error', message: 'Request failed', isRemoving: true }];
+        centre.showToast({ stopPropagation() {}, detail: { id: 'ir-request-network-error', message: 'Request failed' } });
+        assert.equal(centre.toasts.length, 1, 'nothing is added beside the leaving toast');
+
+        centre.toasts = [];
+        scheduled.at(-1).callback();
+        assert.equal(centre.toasts.length, 1);
+        assert.equal(centre.toasts[0].isRemoving, undefined);
+    } finally {
+        globalThis.setTimeout = previousSetTimeout;
+    }
+});
+
 test('without a configured position toasts appear top-right', () => {
     const centre = notifications();
     centre.$el = { dataset: {} };

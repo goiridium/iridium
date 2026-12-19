@@ -12,3 +12,15 @@ export function errorResponseDescription(ctx, fallback) {
     if (text === '' || text.length > MAX_ERROR_DESCRIPTION_LENGTH) return fallback;
     return text;
 }
+
+// The id of the toast a failed request shows, from what it reports: the same
+// failure again (a polled table whose server is down) updates that toast
+// rather than adding another.
+export function requestErrorToastID(status, description) {
+    let hash = 0;
+    for (const char of String(description ?? '')) hash = (Math.imul(hash, 31) + char.codePointAt(0)) | 0;
+    return `ir-request-error-${status || 0}-${(hash >>> 0).toString(36)}`;
+}
+
+// A request that never reached the server; see requestErrorToastID.
+export const NETWORK_ERROR_TOAST_ID = 'ir-request-network-error';
