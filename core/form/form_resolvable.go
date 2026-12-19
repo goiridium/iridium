@@ -126,6 +126,11 @@ func handleOf[T core.Model](v *FormResolvable[T]) *formHandle {
 				return err
 			}
 			fs.Driver = d
+			// A form with FillModel takes its record from it, as it does
+			// when it renders and saves.
+			if v.FormDefinition.FormHooksArr.FillModel != nil {
+				return nil
+			}
 			if fs.TargetID == "" {
 				fs.SetRecord(nil)
 				return nil
