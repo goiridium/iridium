@@ -185,7 +185,10 @@ export default () => ({
             middleware: [
                 offset(this.menuOffset),
                 flip({ padding: 8 }),
-                shift({ padding: 8 }),
+                // A menu taller than the room on either side of its trigger
+                // moves up or down to fit whole, over the trigger if it must,
+                // as one opened at the pointer does.
+                shift({ padding: 8, crossAxis: true }),
             ],
         });
         if (!this.menuOpen || this.menuMode !== 'anchored') return;

@@ -415,6 +415,40 @@ test.describe('Table - row actions menu', () => {
     expect(errors).toEqual([]);
   });
 
+  // Opened from its trigger, a menu taller than the room above and below the
+  // trigger took the side that ran over least and started above the window
+  // (a short window, a phone on its side, 400% zoom), its first items out
+  // of reach.
+  test('a long menu opened from its trigger stays in the window', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 420 });
+    const errors = await gotoRowMenu(page);
+    const menu = page.locator('.ir-table-context-menu');
+    const panel = menu.locator('.ir-menu-panel');
+    await page.evaluate(() => {
+      new MutationObserver(() => {
+        const items = document.querySelector('.ir-table-context-menu .ir-menu-panel');
+        if (!items || items.querySelector('[data-test-filler]')) return;
+        const first = items.querySelector('.ir-menu-submenu')!;
+        for (let i = 0; i < 12; i++) {
+          const filler = first.cloneNode(true) as HTMLElement;
+          filler.dataset.testFiller = String(i);
+          items.prepend(filler);
+        }
+      }).observe(document.body, { childList: true });
+    });
+    const trigger = page.locator('table tbody tr').nth(2).locator('[data-menu-position]');
+    await trigger.scrollIntoViewIfNeeded();
+    await trigger.click();
+    await expect(menu).toBeVisible();
+    await expect(menu.locator('[data-test-filler]')).toHaveCount(12);
+
+    await expect.poll(async () => {
+      const box = (await panel.boundingBox())!;
+      return box.y >= 0 && box.y + box.height <= page.viewportSize()!.height;
+    }).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
   // Any htmx swap on the page used to close the menu. A stored notification
   // arriving over SSE refreshes the bell's count with a swap, which closed a
   // context menu the user was reading.
