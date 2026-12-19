@@ -177,6 +177,37 @@ test('a saved sort on a column that is not sortable is not restored', () => {
     }
 });
 
+// A saved state can name a value a select or tab filter no longer offers (an
+// option the app removed, say). The server applies only the values a filter
+// offers, so restoring it showed a chip, "Status: terminated", over rows the
+// filter didn't narrow.
+test('a saved filter value the table no longer offers is not restored', () => {
+    const previousStorage = globalThis.localStorage;
+    const saved = new Map([[tableStateKey('people'), JSON.stringify({
+        version: 1,
+        state: { page: 1, perPage: 10, filters: { Status: 'terminated', Country: ['GB', 'BR'], Stage: ['done'], Active: 'true' } },
+    })]]);
+    globalThis.localStorage = {
+        getItem: key => saved.get(key) ?? null,
+        setItem: (key, value) => saved.set(key, String(value)),
+        removeItem: key => saved.delete(key),
+    };
+    try {
+        const table = createTable();
+        table.feId = 'people';
+        table.filterKeys = ['Status', 'Country', 'Stage', 'Active'];
+        // Stage's options are all disabled; Active, a switch, has none.
+        table.filterLabels = { Status: { active: 'Active', away: 'Away' }, Country: { CA: 'Canada', BR: 'Brazil' }, Stage: {} };
+        table.allToggleableColumnKeys = [];
+
+        assert.equal(table.restoreStateFromLocalStorage(), true);
+        assert.deepEqual(table.filters, { Country: ['BR'], Active: 'true' });
+        assert.deepEqual(table.activeFilterEntries().map(entry => entry.label), ['Brazil', 'true']);
+    } finally {
+        globalThis.localStorage = previousStorage;
+    }
+});
+
 // The server searches without the spaces around a search, so a search of
 // only spaces filters nothing and showed a blank "Search:" chip.
 test('a search of only spaces is no active filter', () => {

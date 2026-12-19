@@ -719,9 +719,20 @@ export default () => ({
             // Empty-string / empty-array filter values are "no filter" and are
             // never restored (a prior session's stray blank text filter would
             // otherwise re-surface as a blank chip on every load).
-            this.filters = cleanMap(state.filters, allowedFilters, value =>
+            const filters = cleanMap(state.filters, allowedFilters, value =>
                 (typeof value === 'string' && value !== '')
                 || (Array.isArray(value) && value.length > 0 && value.every(item => typeof item === 'string' && item !== '')));
+            // The server applies only the values a select or tab filter
+            // offers (filterLabels lists them), so a value saved before the
+            // app dropped it would show a chip over rows it doesn't filter.
+            Object.entries(filters).forEach(([key, value]) => {
+                const offered = this.filterLabels[key];
+                if (!offered) return;
+                const kept = (Array.isArray(value) ? value : [value]).filter(item => Object.hasOwn(offered, item));
+                if (kept.length === 0) delete filters[key];
+                else filters[key] = Array.isArray(value) ? kept : kept[0];
+            });
+            this.filters = filters;
             // The server sorts only by sortable columns, so a saved sort on any
             // other (one that was sortable once, say) would show a chip for a
             // sort that isn't applied.

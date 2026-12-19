@@ -130,3 +130,54 @@ func TestFilterValuesOutsideTheOfferedOptionsAreNotShownChosen(t *testing.T) {
 		})
 	}
 }
+
+// The browser restores a saved state only with the values the table's config
+// labels, so the labels name just the values each filter offers: a disabled
+// option, which a request can't apply, has none.
+func TestTheTableConfigLabelsOnlyTheFilterValuesOffered(t *testing.T) {
+	both := []collections.Pair[string, string]{{Key: "shipped", Value: "Shipped"}, {Key: "pending", Value: "Pending"}}
+	for name, tc := range map[string]struct {
+		status filters.ITableFilterResolvable[renderedTableModel]
+		want   map[string]string // nil for no labels at all
+	}{
+		"a select's disabled option": {
+			status: filters.NewSelect[renderedTableModel]("Status").Options(both).DisabledOptions([]string{"pending"}),
+			want:   map[string]string{"shipped": "Shipped"},
+		},
+		"a select whose options are all disabled": {
+			status: filters.NewSelect[renderedTableModel]("Status").Options(both).DisabledOptions([]string{"shipped", "pending"}),
+			want:   map[string]string{},
+		},
+		"a tab filter's tabs": {
+			status: filters.NewTab[renderedTableModel]("Status").Tabs(both),
+			want:   map[string]string{"shipped": "Shipped", "pending": "Pending"},
+		},
+		// A select without options offers any value.
+		"a hidden select filter without options": {
+			status: filters.NewSelect[renderedTableModel]("Status").Hidden(),
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var rows []renderedTableModel
+			definition := table.New[renderedTableModel](slicedriver.New(&rows, nil)).
+				ID("events").
+				Columns(columns.NewText[renderedTableModel]("Status")).
+				Filters(tc.status)
+			body := responseBody(t, serveTable(t, definition, "/events/table"))
+
+			match := regexp.MustCompile(`data-table-config="([^"]*)"`).FindStringSubmatch(body)
+			if match == nil {
+				t.Fatal("the table rendered no config")
+			}
+			var config struct {
+				FilterLabels map[string]map[string]string `json:"filterLabels"`
+			}
+			if err := json.Unmarshal([]byte(html.UnescapeString(match[1])), &config); err != nil {
+				t.Fatal(err)
+			}
+			if got := config.FilterLabels["Status"]; !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("Status labels %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}

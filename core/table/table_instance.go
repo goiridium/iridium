@@ -1,6 +1,8 @@
 package table
 
 import (
+	"maps"
+
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/core/action/actions"
@@ -241,17 +243,24 @@ func (tc *TableInstance) ColumnLabels() map[string]string {
 }
 
 // FilterValueLabels returns, per filter key, a map of stored-value -> display
-// label for option-based filters (select, tab). The client uses it to render
-// the chosen label rather than the raw value in the
-// active-filters bar. Filters without labels are omitted.
+// label for the values each option-based filter (select, tab) offers this
+// request. The client uses it to render the chosen label rather than the raw
+// value in the active-filters bar, and to restore a saved state only with
+// values the server applies. Filters without options are omitted; a filter
+// whose options are all disabled maps to no labels.
 func (tc *TableInstance) FilterValueLabels() map[string]map[string]string {
 	out := make(map[string]map[string]string)
 	for _, f := range tc.Filters {
 		if labeller, ok := f.(filters.IFilterLabels); ok {
 			labels := labeller.GetValueLabels()
-			if len(labels) > 0 {
-				out[f.GetKey()] = labels
+			if len(labels) == 0 {
+				continue
 			}
+			// A disabled filter's values are the server's own.
+			if offered, ok := f.(filters.IOfferedValues); ok && !isDisabledFilter(f) {
+				maps.DeleteFunc(labels, func(value, _ string) bool { return !offered.Offers(value) })
+			}
+			out[f.GetKey()] = labels
 		}
 	}
 	return out
