@@ -140,10 +140,10 @@ test.describe('Navigation - active link', () => {
     await page.locator('input[name="Region"]').click();
     await page.keyboard.press('Escape');
     // Closing the page-size select.
-    await page.locator('#pagination-trigger').click();
-    await expect(page.locator('#pagination-trigger')).toHaveAttribute('aria-expanded', 'true');
+    await page.locator('.ir-table-footer [role="combobox"]').click();
+    await expect(page.locator('.ir-table-footer [role="combobox"]')).toHaveAttribute('aria-expanded', 'true');
     await page.keyboard.press('Escape');
-    await expect(page.locator('#pagination-trigger')).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.ir-table-footer [role="combobox"]')).toHaveAttribute('aria-expanded', 'false');
     await page.waitForTimeout(300);
     await expect(sidebar).toHaveAttribute('data-sidebar-state', 'full');
     expect(await savedLayout()).toBe(layoutBefore);

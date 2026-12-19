@@ -2,6 +2,7 @@ package table
 
 import "github.com/goiridium/iridium/core/table"
 import "github.com/goiridium/iridium/core/field/fields"
+import "github.com/goiridium/iridium/core/field/fieldutil"
 import "fmt"
 import "context"
 import "github.com/goiridium/iridium/i18n"
@@ -35,7 +36,7 @@ templ (f *Footer) Component() {
             for _, component := range f.ViewHooks[table.HookFooterCentre] {
                 @component
             }
-            @fields.NewSelectConcrete("pagination").
+            @perPageSelect(f.TableFEID).
                 Options(paginationOptions.Items()).
                 DefaultValue(firstOption).
                 Attributes(map[string]any{
@@ -52,6 +53,16 @@ templ (f *Footer) Component() {
             @f.Paginator.Component()
         </div>
     </div>
+}
+
+// perPageSelect is the footer's page-size select. Its id is its table's own,
+// so two tables on one page don't share one.
+func perPageSelect(tableFEID string) *fields.SelectConcrete {
+	perPage := fields.NewSelectConcrete("pagination")
+	if tableFEID != "" {
+		perPage.IDStr = fieldutil.SanitizeNameToID("pagination-" + tableFEID)
+	}
+	return perPage
 }
 
 // totalRecordsLabel is the footer's record count, singular for one record.

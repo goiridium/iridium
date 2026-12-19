@@ -6,6 +6,7 @@ import "github.com/goiridium/iridium/core/table"
 import "strconv"
 import "github.com/goiridium/iridium/core/table/filters"
 import tablecolumn "github.com/goiridium/iridium/core/table/column"
+import "github.com/goiridium/iridium/core/field/fieldutil"
 import "encoding/json"
 import "github.com/goiridium/iridium/core/context/ctxkeys"
 import "github.com/goiridium/iridium/i18n"
@@ -316,7 +317,7 @@ templ (c *Table) TopBar() {
 						}
 					}}
 					<div class="ir-table-search">
-						@fields.NewInputConcrete("Search").Placeholder(i18n.T(ctx, "ui.actions.search")).
+						@searchInput(c.GetFEID()).Placeholder(i18n.T(ctx, "ui.actions.search")).
 							PrefixIcon(icons.Search).
 							Inline().
 							Clearable().
@@ -1036,6 +1037,15 @@ func (c *Table) getTableStyles() string {
 // The aria-sort of a column's header: only the column the rows are sorted by
 // first has one, as a screen reader announces one sort. A sort on a column
 // that can't be sorted is ignored, as it is when the rows are fetched.
+// searchInput is the table's search box. Its id is its table's own, so two
+// tables on one page don't share one, nor a table and a form field named
+// Search.
+func searchInput(tableFEID string) *fields.InputConcrete {
+	input := fields.NewInputConcrete("Search")
+	input.IDStr = fieldutil.SanitizeNameToID(tableFEID + "-search")
+	return input
+}
+
 // headerLabelID is the id of a column's label in the header, which names the
 // controls in the column's cells.
 func headerLabelID(tableFEID, key string) string {

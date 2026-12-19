@@ -57,7 +57,7 @@ test('a refused edit in a native select puts the stored value back', async ({ pa
 test('the selects in a table say what they choose', async ({ page }) => {
   await expect(trigger(page, 'Auckland')).toHaveAccessibleName('Region');
   await expect(cell(page, 'Auckland', 'Notes').locator('select')).toHaveAccessibleName('Notes');
-  await expect(page.locator('#pagination-trigger')).toHaveAccessibleName('Rows per page');
+  await expect(page.locator('.ir-table-footer [role="combobox"]')).toHaveAccessibleName('Rows per page');
 
   const saved = page.waitForResponse(response => response.url().includes('/inline/') && response.ok());
   await choose(page, 'Auckland', 'Kamloops');

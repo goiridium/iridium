@@ -11,6 +11,7 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/goiridium/iridium/core/table"
 import "github.com/goiridium/iridium/core/field/fields"
+import "github.com/goiridium/iridium/core/field/fieldutil"
 import "fmt"
 import "context"
 import "github.com/goiridium/iridium/i18n"
@@ -62,7 +63,7 @@ func (f *Footer) Component() templ.Component {
 			var templ_7745c5c3_Var2 string
 			templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(totalRecordsLabel(ctx, f.LeftText))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_footer.templ`, Line: 30, Col: 58}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_footer.templ`, Line: 31, Col: 58}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 			if templ_7745c5c3_Err != nil {
@@ -83,7 +84,7 @@ func (f *Footer) Component() templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = fields.NewSelectConcrete("pagination").
+		templ_7745c5c3_Err = perPageSelect(f.TableFEID).
 			Options(paginationOptions.Items()).
 			DefaultValue(firstOption).
 			Attributes(map[string]any{
@@ -114,6 +115,16 @@ func (f *Footer) Component() templ.Component {
 		}
 		return nil
 	})
+}
+
+// perPageSelect is the footer's page-size select. Its id is its table's own,
+// so two tables on one page don't share one.
+func perPageSelect(tableFEID string) *fields.SelectConcrete {
+	perPage := fields.NewSelectConcrete("pagination")
+	if tableFEID != "" {
+		perPage.IDStr = fieldutil.SanitizeNameToID("pagination-" + tableFEID)
+	}
+	return perPage
 }
 
 // totalRecordsLabel is the footer's record count, singular for one record.

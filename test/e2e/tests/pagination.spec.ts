@@ -22,8 +22,8 @@ test.describe('Pagination - per-page selector', () => {
   test('per-page selector is present on the table page', async ({ page }) => {
     await gotoTable(page);
 
-    // The per-page select uses id="pagination" (from data-select-config)
-    const paginationContainer = page.locator('#pagination-container, [data-select-config*="pagination"]');
+    // The per-page select is the footer's select.
+    const paginationContainer = page.locator('.ir-table-footer .ir-select');
     await expect(paginationContainer.first()).toBeAttached();
   });
 
@@ -31,7 +31,7 @@ test.describe('Pagination - per-page selector', () => {
     await gotoTable(page);
 
     // The global_select renders the current value; default per-page is 10
-    const paginationEl = page.locator('#pagination-container');
+    const paginationEl = page.locator('.ir-table-footer .ir-select');
     await expect(paginationEl).toContainText('10');
   });
 
@@ -39,7 +39,7 @@ test.describe('Pagination - per-page selector', () => {
     await gotoTable(page);
 
     // The data-select-config attribute encodes the available options
-    const config = await page.locator('#pagination-container').getAttribute('data-select-config');
+    const config = await page.locator('.ir-table-footer .ir-select').getAttribute('data-select-config');
     expect(config).not.toBeNull();
     expect(config).toContain('25');
     expect(config).toContain('50');
@@ -52,7 +52,7 @@ test.describe('Pagination - per-page selector', () => {
     await page.waitForFunction(() => (window as any).Alpine !== undefined, undefined, { timeout: 5_000 }).catch(() => {});
 
     // Open the per-page select by clicking the container
-    const paginationEl = page.locator('#pagination-container');
+    const paginationEl = page.locator('.ir-table-footer .ir-select');
 
     // Listen for the HTMX table data request triggered by per-page change
     const requestPromise = page.waitForRequest(
@@ -63,7 +63,7 @@ test.describe('Pagination - per-page selector', () => {
     // Use Alpine's $store or programmatically change the per-page value
     // Since global_select is an Alpine component, simulate selecting 25 via evaluate
     await page.evaluate(() => {
-      const el = document.querySelector('#pagination-container') as HTMLElement;
+      const el = document.querySelector('.ir-table-footer .ir-select') as HTMLElement;
       if (!el) return;
       // Dispatch a custom event that the select uses internally to signal a value change
       // (global_select listens for 'select-value-change' or similar)

@@ -4,6 +4,7 @@ import (
 	"maps"
 
 	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/tools"
 )
 
@@ -49,7 +50,7 @@ func (ff *FilterFieldResolvable) Resolve(ctx *ctxdriver.Column) *FilterField {
 		label = ff.NameStr
 	}
 	return &FilterField{
-		ID:                 ff.ID,
+		ID:                 filterFieldID(ff.ID, ff.NameStr, ctx),
 		NameStr:            ff.NameStr,
 		ValueArr:           []string{},
 		DefaultValueArr:    ff.DefaultValueArr.Get(ctx),
@@ -64,6 +65,16 @@ func (ff *FilterFieldResolvable) Resolve(ctx *ctxdriver.Column) *FilterField {
 		ValidationMessages: []string{},
 		HiddenBool:         ff.HiddenBool.Get(ctx),
 	}
+}
+
+// filterFieldID is the filter's id within its table. Two tables on one page
+// often share a filter, and a select finds its label by id, so a click on one
+// table's label reached the other table's select.
+func filterFieldID(id, name string, ctx *ctxdriver.Column) string {
+	if ctx == nil || ctx.TableFEID == "" || id != "filter-"+name {
+		return id
+	}
+	return fieldutil.SanitizeNameToID("filter-" + ctx.TableFEID + "-" + name)
 }
 
 // Clone returns a shallow copy suitable for reuse across requests.

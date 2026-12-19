@@ -15,6 +15,9 @@ type TableFooterConcrete struct {
 	LeftText  string // Generally just the count of records
 	Paginator PaginationConcrete
 	ViewHooks map[TableViewHook][]templ.Component
+	// TableFEID is the id of the footer's table, which its controls' ids
+	// include so two tables on one page don't share them.
+	TableFEID string
 }
 
 func NewTableFooterConcrete(request *request.TableRequest, total int64, perPageOptions []uint, paginationStyle config.PaginationStyle) *TableFooterConcrete {
