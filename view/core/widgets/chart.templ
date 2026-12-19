@@ -1,7 +1,6 @@
 package widgets
 
 import (
-    "encoding/json"
     "fmt"
     "log"
     "math"
@@ -57,13 +56,13 @@ templ (c *Chart) Component() {
             title = i18n.T(ctx, "ui.chart.default_title")
         }
 
-        categoriesJSON, err := json.Marshal(categories)
+        categoriesJSON, err := chartJSON(categories)
         if err != nil {
             log.Printf("Error marshalling categories: %v", err)
             categoriesJSON = []byte("[]")
         }
 
-        seriesJSON, err := json.Marshal(series)
+        seriesJSON, err := chartJSON(series)
         if err != nil {
             log.Printf("Error marshalling series: %v", err)
             seriesJSON = []byte("[]")
