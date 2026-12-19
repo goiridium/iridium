@@ -64,6 +64,31 @@ test.describe('Navigation - active link', () => {
     expect(await current()).toEqual(before);
   });
 
+  // htmx announces the swap of an answer it won't swap, and the page left on
+  // screen lost its components: its table no longer filtered, its charts
+  // went blank and its selects no longer opened.
+  test('a page the server refuses leaves the page on screen working', async ({ page }) => {
+    await page.goto('/test/city');
+    const create = page.locator('[data-sidebar] [data-sidebar-sublist] a[data-sidebar-link][href="/test/city/create"]');
+    await expect(create).toBeVisible();
+
+    await page.route('**/test/city/create', route => route.fulfill({ status: 500, contentType: 'text/html', body: '<p>Something went wrong</p>' }));
+    const swapped = page.evaluate(() => new Promise<void>(resolve => {
+      document.addEventListener('htmx:finally:swap', (event: any) => {
+        if (String(event.detail?.ctx?.request?.action || '').includes('/test/city/create')) resolve();
+      });
+    }));
+    await create.click();
+    await swapped;
+    await expect(page.locator('.ir-toast-item')).toHaveCount(1);
+
+    const filtered = page.waitForResponse(r => /filter%5BRegion%5D=Kamloops|filter\[Region\]=Kamloops/.test(r.url()));
+    await page.locator('input[name="Region"]').fill('Kamloops');
+    await filtered;
+    await expect(page.locator('table tbody')).toContainText('Toronto');
+    await expect(page.locator('table tbody')).not.toContainText('Auckland');
+  });
+
   test('sidebar parent group does not incorrectly highlight on expansion', async ({ page }) => {
     await gotoApp(page);
 
