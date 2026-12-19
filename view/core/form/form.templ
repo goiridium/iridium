@@ -63,9 +63,13 @@ templ (cf *Form) Component() {
             formClass += " ir-form-card"
         }
     }}
+    // htmx posts the form. The browser submits it itself before the scripts
+    // run, or without them: a GET would put every field, a password among
+    // them, in the address, the history and the server's logs.
     <form
       id={feID}
       class={formClass}
+      method="post"
       hx-post={ panelPath + cf.ActionRouteStr + feidQuery }
       hx-target:inherited="this"
       hx-swap:inherited="outerMorph"
