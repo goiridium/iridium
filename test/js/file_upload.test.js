@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createFilePond, createFileTypeValidation, filterFileInput, loadFilePond, fileUploadLockOptions, labelFileInput, parallelUploadOptions, parseFileSize, syncServerFileInputs } from '../../static/js/components/file_upload.js';
+import { createFilePond, createFileTypeValidation, filterFileInput, loadFilePond, fileUploadLockOptions, labelFileInput, parallelUploadOptions, parseFileSize, redirectedElsewhere, syncServerFileInputs } from '../../static/js/components/file_upload.js';
 import { snapshotFormState } from '../../static/js/components/form_state.js';
 import { registerI18n } from '../../static/js/utils/i18n.js';
 import fileUpload from '../../static/js/components/file_upload.js';
@@ -1170,4 +1170,13 @@ test('FilePond is loaded once, and again after a failed load', async () => {
     assert.equal(await loadFilePond(working), pond);
     assert.equal(await loadFilePond(working), pond);
     assert.equal(loads, 2);
+});
+
+test('an answer from the page a redirect led to is not the upload route\'s', () => {
+    const page = 'https://app.test/admin/cities/create';
+    assert.equal(redirectedElsewhere('https://app.test/admin/login?return=%2Fadmin', '/admin/cities/create/form/upload', page), true);
+    assert.equal(redirectedElsewhere('https://app.test/admin/cities/create/form/upload', '/admin/cities/create/form/upload', page), false);
+    assert.equal(redirectedElsewhere('https://app.test/admin/cities/create/form/upload?id=1', '/admin/cities/create/form/upload', page), false);
+    // A request that failed has no response URL.
+    assert.equal(redirectedElsewhere('', '/admin/cities/create/form/upload', page), false);
 });

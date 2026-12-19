@@ -216,6 +216,19 @@ function csrfToken() {
     }
 }
 
+// A request the server redirected, as it does a guest's to the login page, is
+// answered by the page it was sent to, not by the upload route. The browser
+// follows the redirect without saying so: XMLHttpRequest's responseURL is
+// where it ended up.
+export function redirectedElsewhere(responseURL, endpoint, base = globalThis.location?.href) {
+    if (!responseURL) return false;
+    try {
+        return new URL(responseURL).pathname !== new URL(endpoint, base).pathname;
+    } catch (_) {
+        return false;
+    }
+}
+
 function formStateToken(form) {
     const input = form?.querySelector?.('input[name="_iridium_state"]');
     if (input?.value) return input.value;
@@ -588,12 +601,13 @@ export default () => ({
                     if (newToken) {
                         try { window.Alpine.store('security').csrf = newToken; } catch(_) {}
                     }
-                    if (request.status >= 200 && request.status < 300) {
+                    const redirected = redirectedElsewhere(request.responseURL, config.endpoint);
+                    if (!redirected && request.status >= 200 && request.status < 300) {
                         serverID = request.responseText;
                         this._completedUploads.set(serverID, releaseUpload);
                         load(request.responseText);
                     } else {
-                        error(request.responseText || label('labelFileProcessingError'));
+                        error((!redirected && request.responseText) || label('labelFileProcessingError'));
                         releaseUpload();
                     }
                 };
@@ -649,7 +663,7 @@ export default () => ({
 					.then(res => {
 						const responseToken = res.headers.get('X-CSRF-Token');
 						if (responseToken) try { window.Alpine.store('security').csrf = responseToken; } catch(_) {}
-							if (res.ok) load();
+							if (res.ok && !res.redirected) load();
 							else error(t('ui.file.server_error'));
 						})
 						.catch(() => error(t('ui.file.network_error')))
@@ -717,7 +731,7 @@ export default () => ({
                     signal: signal
                 })
                     .then(res => {
-                        if (!res.ok) {
+                        if (!res.ok || res.redirected) {
                             error(t('ui.file.server_error'));
                             return null;
                         }

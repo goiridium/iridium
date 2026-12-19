@@ -243,6 +243,40 @@ test.describe('File upload - server upload', () => {
       });
     }
   });
+
+  // A guest's request is redirected to the login page, and the browser follows
+  // the redirect without telling the uploader. The page's 200 was taken for
+  // the route's answer: an upload showed as complete with the login page's
+  // HTML as its id, and a stored file showed as removed with nothing removed.
+  async function redirectUploads(page: Page, which: 'upload' | 'delete') {
+    await page.route('**/form/upload**', route => {
+      const request = route.request();
+      const deleting = request.url().includes('_method=DELETE');
+      if (request.method() !== 'POST' || deleting !== (which === 'delete')) return route.continue();
+      return route.fulfill({ status: 303, headers: { location: CREATE_URL } });
+    });
+  }
+
+  test('an upload the server redirects elsewhere is not taken as uploaded', async ({ page }) => {
+    await gotoCreateForm(page);
+    await redirectUploads(page, 'upload');
+    await setFilePondFiles(page, [makeTempPng('redirected.png')]);
+
+    await expect(logoUpload(page).locator('.filepond--item')).toHaveAttribute('data-filepond-item-state', 'processing-error', { timeout: 10_000 });
+    await expect(logoUpload(page).locator('.filepond--file-status-main')).not.toContainText('<');
+    expect(await logoUpload(page).locator('input[type="hidden"]').evaluateAll(inputs => inputs.map(input => (input as HTMLInputElement).value).filter(Boolean))).toEqual([]);
+  });
+
+  test('a removal the server redirects elsewhere keeps the stored file', async ({ page }) => {
+    const { fileUid } = await openCityWithStoredLogo(page, 'redirected');
+    await redirectUploads(page, 'delete');
+    await logoUpload(page).locator('.filepond--action-remove-item').click();
+
+    const item = logoUpload(page).locator('.filepond--item');
+    await expect(item.locator('.filepond--file-status-main')).toHaveText(/./, { timeout: 10_000 });
+    await expect(item).toHaveCount(1);
+    expect(await logoUpload(page).locator('input[type="hidden"]').evaluateAll(inputs => inputs.map(input => (input as HTMLInputElement).value))).toContain(fileUid);
+  });
 });
 
 // -----------------------------------------------------------------------
