@@ -49,6 +49,19 @@ func TestAFormWidgetsSurfaceHasRoomAroundItsForm(t *testing.T) {
 	}
 }
 
+// The widget grid stretches its cells to the row, but a chart's card kept
+// the height of its content: in a row of charts, one without a description
+// ended above the others.
+func TestACardFillsItsCellOfTheWidgetGrid(t *testing.T) {
+	css, err := FS.ReadFile("assets/css/iridium.css")
+	if err != nil {
+		t.Fatalf("read embedded stylesheet: %v", err)
+	}
+	if !regexp.MustCompile(`\.ir-panel-page-widgets-grid>\*>\.ir-card\{height:100%\}`).Match(css) {
+		t.Fatal("a card in the widget grid must fill its cell")
+	}
+}
+
 func TestTopNavigationChevronsReflectFlyoutDirection(t *testing.T) {
 	css, err := FS.ReadFile("assets/css/iridium.css")
 	if err != nil {
