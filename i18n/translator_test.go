@@ -257,6 +257,33 @@ func TestACatalogueLocaleIsChosenHoweverItIsSpelled(t *testing.T) {
 	}
 }
 
+// A regional entry holds what differs from its language's. A key it lacks
+// comes from the language, then from the fallback, in the browser's strings
+// and an app's own text as on the server.
+func TestARegionalCatalogueFallsBackToItsLanguage(t *testing.T) {
+	previous := currentTranslator()
+	t.Cleanup(func() { SetTranslator(previous) })
+
+	french := maps.Clone(translations.Fr)
+	french["Customer"] = "Client"
+	SetTranslator(NewTranslator("en", "en", Catalog{"en": translations.En, "fr": french, "fr-ca": {"ui.actions.submit": "Soumettre"}}))
+	ctx := context.WithValue(context.Background(), ctxkeys.Locale, "fr-CA")
+
+	if got := T(ctx, "ui.actions.cancel"); got != "Annuler" {
+		t.Errorf("T(ui.actions.cancel) = %q, want French", got)
+	}
+	client := ClientCatalog(ctx)
+	if got := client["ui.actions.submit"]; got != "Soumettre" {
+		t.Errorf("browser's ui.actions.submit = %q, want the regional Soumettre", got)
+	}
+	if got := client["ui.actions.cancel"]; got != "Annuler" {
+		t.Errorf("browser's ui.actions.cancel = %q, want French", got)
+	}
+	if got := Text(ctx, "Customer"); got != "Client" {
+		t.Errorf("Text(Customer) = %q, want French", got)
+	}
+}
+
 func BenchmarkClientCatalogJSON(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {

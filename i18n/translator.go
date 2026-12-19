@@ -182,7 +182,11 @@ func ClientCatalog(contexts ...stdcontext.Context) map[string]string {
 	}
 	translator := translatorFor(ctx)
 	copyClientMessages(result, localeCatalog(translator.Catalog, translator.FallbackLocal))
-	copyClientMessages(result, localeCatalog(translator.Catalog, translator.Locale))
+	// A regional entry may hold only what differs from its language's: the
+	// language's messages go first, and the regional ones over them.
+	for _, candidate := range slices.Backward(localeCandidates(translator.Locale)) {
+		copyClientMessages(result, translator.Catalog[candidate])
+	}
 	return result
 }
 

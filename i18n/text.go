@@ -51,9 +51,11 @@ func staticText(ctx stdcontext.Context, s string) (string, bool) {
 	if translator == nil {
 		return s, false
 	}
-	locale := Locale(ctx)
-	for _, candidate := range []string{locale, translator.FallbackLocal} {
-		if translated, ok := localeCatalog(translator.Catalog, candidate)[s]; ok && translated != "" {
+	// The reader's locale, then its language (a regional entry may hold only
+	// what differs), then the fallback.
+	candidates := append(localeCandidates(Locale(ctx)), localeCandidates(translator.FallbackLocal)...)
+	for _, candidate := range candidates {
+		if translated, ok := translator.Catalog[candidate][s]; ok && translated != "" {
 			return translated, translated != s
 		}
 	}
