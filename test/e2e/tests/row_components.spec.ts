@@ -125,9 +125,13 @@ test('a first-row action\'s tooltip shows above the table header', async ({ page
   const header = (await page.locator('thead th').first().boundingBox())!;
   const box = (await tooltip.boundingBox())!;
   expect(box.y).toBeLessThan(header.y + header.height);
-  const onTop = await tooltip.evaluate(el => {
+  const onTop = await tooltip.evaluate((el: HTMLElement) => {
+    // The pointer passes through a tooltip, so hit testing finds it only
+    // while it is made to take the pointer.
+    el.style.pointerEvents = 'auto';
     const r = el.getBoundingClientRect();
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + 4);
+    el.style.pointerEvents = '';
     return !!hit && el.contains(hit);
   });
   expect(onTop).toBe(true);

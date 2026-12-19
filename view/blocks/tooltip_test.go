@@ -41,6 +41,17 @@ func TestTooltipTimingAndPlacement(t *testing.T) {
 			want:      []string{`x-if="rendered"`, `x-anchor.fixed.top.shift.offset.8`, `:style="tooltipStyle()"`},
 		},
 		{
+			// The pointer passes through every other tooltip.
+			name:      "an info tooltip is one the pointer can rest on",
+			component: FieldTooltip("Field help"),
+			want:      []string{`data-tooltip-hoverable="true"`},
+		},
+		{
+			name:      "a menu item's tooltip lets the pointer through",
+			component: MenuTooltipTarget("Menu help", "menu-tooltip"),
+			dontWant:  []string{`data-tooltip-hoverable`},
+		},
+		{
 			// Fixed, a tooltip inside a table opens away from its trigger.
 			name:      "a tooltip beside its trigger in the page isn't fixed",
 			component: TooltipTarget("Filter help", "filter-tooltip"),

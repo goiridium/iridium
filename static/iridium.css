@@ -750,9 +750,11 @@ html[data-iridium-animation-mode="none"] {
   }
 
   /* Never wider than a phone's screen, less a margin. It waits at the top left
-     until it is placed beside its trigger. */
+     until it is placed beside its trigger. The pointer passes through it: one
+     placed in its trigger, as a menu item's is, would otherwise keep the
+     trigger hovered, and itself open, over what the pointer was making for. */
   .ir-tooltip {
-    @apply absolute top-0 left-0 z-50 w-max rounded-md bg-foreground px-3 py-1.5 text-xs text-background shadow-md;
+    @apply pointer-events-none absolute top-0 left-0 z-50 w-max rounded-md bg-foreground px-3 py-1.5 text-xs text-background shadow-md;
     max-width: min(20rem, calc(100vw - 1rem));
   }
 
@@ -764,6 +766,11 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-tooltip[data-state="closed"] {
     @apply pointer-events-none scale-95 opacity-0 duration-150 ease-in;
+  }
+
+  /* An info tooltip stays open while the pointer is over it, to be read. */
+  .ir-tooltip[data-tooltip-hoverable][data-state="open"] {
+    @apply pointer-events-auto;
   }
 
   .ir-action-tooltip-wrapper {

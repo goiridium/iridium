@@ -151,9 +151,14 @@ async function expectInsideWindow(page: Page, tooltip: ReturnType<Page['locator'
   await expect.poll(async () => {
     const box = await tooltip.boundingBox();
     if (!box || box.x < 0 || box.y < 0 || box.x + box.width > width || box.y + box.height > height) return false;
-    return tooltip.evaluate((el) => {
+    return tooltip.evaluate((el: HTMLElement) => {
+      // The pointer passes through a tooltip, so hit testing finds it only
+      // while it is made to take the pointer.
+      el.style.pointerEvents = 'auto';
       const rect = el.getBoundingClientRect();
-      return el.contains(document.elementFromPoint(rect.right - 4, rect.bottom - 4));
+      const onTop = el.contains(document.elementFromPoint(rect.right - 4, rect.bottom - 4));
+      el.style.pointerEvents = '';
+      return onTop;
     });
   }).toBe(true);
 }
@@ -171,6 +176,26 @@ test.describe('Tooltips in a menu', () => {
     await page.setViewportSize({ width: 320, height: 256 });
     const tooltip = await hoverMenuItem(page, 'Share');
     await expectInsideWindow(page, tooltip);
+  });
+
+  // A menu item's tooltip covers the items beside it. A quick move onto one
+  // landed on the tooltip, which kept its own item hovered and itself open,
+  // so the item beneath couldn't be reached.
+  test("a quick move reaches the item a menu item's tooltip covers", async ({ page }) => {
+    const tooltip = await hoverMenuItem(page, 'Share');
+    const tip = (await tooltip.boundingBox())!;
+    let covered: { name: string; x: number; y: number } | null = null;
+    for (const name of ['Pin', 'Archive']) {
+      const box = (await page.locator('.ir-table-context-menu').getByRole('menuitem', { name, exact: true }).boundingBox())!;
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+      if (x > tip.x && x < tip.x + tip.width && y > tip.y && y < tip.y + tip.height) covered = { name, x, y };
+    }
+    expect(covered, "Share's tooltip covers Pin or Archive").not.toBeNull();
+    // One move, as a quick one is.
+    await page.mouse.move(covered!.x, covered!.y);
+    await expect(tooltip).toBeHidden();
+    const reached = page.locator('.ir-menu-action-tooltip-wrapper', { has: page.getByRole('menuitem', { name: covered!.name, exact: true }) });
+    await expect(reached.locator('.ir-tooltip')).toBeVisible();
   });
 
   test("a menu item's tooltip closes with its menu", async ({ page }) => {
