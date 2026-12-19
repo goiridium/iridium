@@ -147,6 +147,37 @@ test.describe('unsaved changes', () => {
     expect(await beforeUnloadPrompted(page)).toBe(true);
   });
 
+  // Leave, then Stay at "Leave site?": the page carries on as it was. Its live
+  // stream had been closed as the browser asked, and nothing opened it again,
+  // so the page heard of no more changes.
+  test('staying at "Leave site?" keeps the live stream open', async ({ page }) => {
+    await page.goto('/test/city/1/edit');
+    const streamOpen = () => page.evaluate(() => {
+      const root = document.querySelector('[x-data="global_sse"]');
+      return (window as any).Alpine?.$data?.(root)?.source?.readyState === 1;
+    });
+    await expect.poll(streamOpen).toBe(true);
+    const name = page.locator('#content form input[name="Name"]');
+    await name.click();
+    await page.keyboard.type(' edited');
+    await expect(page.locator('#content form')).toHaveAttribute('data-iridium-form-dirty', 'true');
+
+    let asked = false;
+    page.once('dialog', (dialog) => {
+      asked = dialog.type() === 'beforeunload';
+      void dialog.dismiss();
+    });
+    await page.evaluate(() => {
+      const link = Object.assign(document.createElement('a'), { id: 'e2e-away', href: 'https://example.invalid/', textContent: 'Away' });
+      link.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:2147483647;';
+      document.body.append(link);
+    });
+    await page.locator('#e2e-away').click();
+    await expect.poll(() => asked).toBe(true);
+    await expect(page).toHaveURL(/\/test\/city\/1\/edit$/);
+    expect(await streamOpen()).toBe(true);
+  });
+
   test('an opted-out form never warns on navigation', async ({ page }) => {
     await page.goto('/test/city/quiet');
     const form = page.locator('#content form');

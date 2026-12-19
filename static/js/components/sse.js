@@ -34,7 +34,8 @@ export default () => ({
     startupTimeout: null,
     startupIdleCallback: null,
     pageLoadHandler: null,
-    beforeUnloadHandler: null,
+    pageHideHandler: null,
+    pageShowHandler: null,
     destroyed: false,
     connected: false,
     networkFailureToastId: null,
@@ -59,8 +60,15 @@ export default () => ({
             try { this.endpoint = JSON.parse(raw); } catch { this.endpoint = raw; }
         }
         if (!this.endpoint) return;
-        this.beforeUnloadHandler = () => this.disconnect();
-        window.addEventListener('beforeunload', this.beforeUnloadHandler);
+        // A page that leaves is hidden, and pauses its stream as a hidden tab
+        // does; pagehide covers a browser that doesn't say so. Not
+        // beforeunload: the person can still stay ("Leave site?"), and the
+        // stream would stay closed. A page the browser kept, shown again with
+        // Back, reconnects and catches up.
+        this.pageHideHandler = () => this.pause();
+        window.addEventListener('pagehide', this.pageHideHandler);
+        this.pageShowHandler = event => { if (event?.persisted) this.handleVisibilityChange(); };
+        window.addEventListener('pageshow', this.pageShowHandler);
         this.visibilityHandler = () => this.handleVisibilityChange();
         globalThis.document?.addEventListener?.('visibilitychange', this.visibilityHandler);
         this.onlineHandler = () => this.handleOnline();
@@ -71,9 +79,7 @@ export default () => ({
     handleVisibilityChange() {
         if (this.destroyed) return;
         if (isHidden()) {
-            if (!this.source && !this.reconnectTimeout) return;
-            this.disconnect();
-            this.pausedWhileHidden = true;
+            this.pause();
             return;
         }
         if (!this.pausedWhileHidden) return;
@@ -82,6 +88,13 @@ export default () => ({
         this.reconnectAttempts = 0;
         this.resyncOnOpen = true;
         this.connect();
+    },
+
+    // Closes the stream until the page is shown again.
+    pause() {
+        if (this.destroyed || (!this.source && !this.reconnectTimeout)) return;
+        this.disconnect();
+        this.pausedWhileHidden = true;
     },
 
     // After the retries gave up, coming back online tries again.
@@ -328,7 +341,8 @@ export default () => ({
     destroy() {
         this.destroyed = true;
         if (this.pageLoadHandler) window.removeEventListener('load', this.pageLoadHandler);
-        if (this.beforeUnloadHandler) window.removeEventListener('beforeunload', this.beforeUnloadHandler);
+        if (this.pageHideHandler) window.removeEventListener('pagehide', this.pageHideHandler);
+        if (this.pageShowHandler) window.removeEventListener('pageshow', this.pageShowHandler);
         if (this.visibilityHandler) globalThis.document?.removeEventListener?.('visibilitychange', this.visibilityHandler);
         if (this.onlineHandler) window.removeEventListener('online', this.onlineHandler);
         this.visibilityHandler = null;
@@ -338,7 +352,8 @@ export default () => ({
             window.cancelIdleCallback(this.startupIdleCallback);
         }
         this.pageLoadHandler = null;
-        this.beforeUnloadHandler = null;
+        this.pageHideHandler = null;
+        this.pageShowHandler = null;
         this.startupTimeout = null;
         this.startupIdleCallback = null;
         this.disconnect();
