@@ -288,6 +288,8 @@ var En = map[string]string{
 	"ui.example.welcome_back":           "Welcome back",
 	"ui.example.sign_in_subtitle":       "Sign in to continue to your dashboard",
 	"ui.example.login":                  "Log in",
+	"ui.example.email":                  "Email",
+	"ui.example.password":               "Password",
 	"ui.example.reset_password":         "Reset your password",
 	"ui.example.no_account":             "Don’t have an account?",
 	"ui.example.sign_up":                "Sign up",

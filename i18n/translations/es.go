@@ -284,6 +284,8 @@ var Es = map[string]string{
 	"ui.example.welcome_back":           "Bienvenido de nuevo",
 	"ui.example.sign_in_subtitle":       "Inicie sesión para continuar a su panel",
 	"ui.example.login":                  "Iniciar sesión",
+	"ui.example.email":                  "Correo electrónico",
+	"ui.example.password":               "Contraseña",
 	"ui.example.reset_password":         "Restablecer contraseña",
 	"ui.example.no_account":             "¿No tiene una cuenta?",
 	"ui.example.sign_up":                "Registrarse",

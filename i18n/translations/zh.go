@@ -284,6 +284,8 @@ var Zh = map[string]string{
 	"ui.example.welcome_back":           "欢迎回来",
 	"ui.example.sign_in_subtitle":       "登录您的帐户以继续",
 	"ui.example.login":                  "登录",
+	"ui.example.email":                  "电子邮箱",
+	"ui.example.password":               "密码",
 	"ui.example.reset_password":         "重置密码？",
 	"ui.example.no_account":             "还没有帐户？",
 	"ui.example.sign_up":                "注册",

@@ -284,6 +284,8 @@ var Ja = map[string]string{
 	"ui.example.welcome_back":           "おかえりなさい",
 	"ui.example.sign_in_subtitle":       "ダッシュボードを続けるにはログインしてください",
 	"ui.example.login":                  "ログイン",
+	"ui.example.email":                  "メールアドレス",
+	"ui.example.password":               "パスワード",
 	"ui.example.reset_password":         "パスワードをリセット",
 	"ui.example.no_account":             "アカウントをお持ちでないですか？",
 	"ui.example.sign_up":                "登録",

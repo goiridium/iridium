@@ -284,6 +284,8 @@ var De = map[string]string{
 	"ui.example.welcome_back":           "Willkommen zurück",
 	"ui.example.sign_in_subtitle":       "Melden Sie sich an, um zu Ihrem Dashboard zu gelangen",
 	"ui.example.login":                  "Anmelden",
+	"ui.example.email":                  "E-Mail",
+	"ui.example.password":               "Passwort",
 	"ui.example.reset_password":         "Passwort zurücksetzen",
 	"ui.example.no_account":             "Sie haben noch kein Konto?",
 	"ui.example.sign_up":                "Registrieren",

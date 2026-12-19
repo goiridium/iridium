@@ -284,6 +284,8 @@ var Ko = map[string]string{
 	"ui.example.welcome_back":           "다시 오신 것을 환영합니다",
 	"ui.example.sign_in_subtitle":       "계정에 로그인하여 계속하세요",
 	"ui.example.login":                  "로그인",
+	"ui.example.email":                  "이메일",
+	"ui.example.password":               "비밀번호",
 	"ui.example.reset_password":         "비밀번호를 재설정하시겠습니까?",
 	"ui.example.no_account":             "계정이 없으신가요?",
 	"ui.example.sign_up":                "가입",

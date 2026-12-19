@@ -284,6 +284,8 @@ var Ar = map[string]string{
 	"ui.example.welcome_back":           "مرحبًا بعودتك",
 	"ui.example.sign_in_subtitle":       "سجّل الدخول إلى حسابك للمتابعة",
 	"ui.example.login":                  "تسجيل الدخول",
+	"ui.example.email":                  "البريد الإلكتروني",
+	"ui.example.password":               "كلمة المرور",
 	"ui.example.reset_password":         "إعادة تعيين كلمة المرور؟",
 	"ui.example.no_account":             "ليس لديك حساب؟",
 	"ui.example.sign_up":                "إنشاء حساب",

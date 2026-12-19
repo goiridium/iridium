@@ -284,6 +284,8 @@ var Pt = map[string]string{
 	"ui.example.welcome_back":           "Bem-vindo de volta",
 	"ui.example.sign_in_subtitle":       "Entre para continuar para o seu painel",
 	"ui.example.login":                  "Entrar",
+	"ui.example.email":                  "E-mail",
+	"ui.example.password":               "Senha",
 	"ui.example.reset_password":         "Redefinir sua senha",
 	"ui.example.no_account":             "Ainda não tem uma conta?",
 	"ui.example.sign_up":                "Cadastrar-se",

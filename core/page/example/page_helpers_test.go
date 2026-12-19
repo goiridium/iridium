@@ -84,13 +84,39 @@ func TestTheLoginPageLetsTheBrowserFillItIn(t *testing.T) {
 	}
 }
 
+// The login page's heading, subtitle and button are in the app's language,
+// and its two labels were the fields' names, in English.
+func TestTheLoginPagesLabelsAreInTheAppsLanguage(t *testing.T) {
+	page := loginPageIn(t, "de")
+	for _, label := range []*regexp.Regexp{
+		regexp.MustCompile(`<label[^>]*for="Email"[^>]*><span class="ir-field-label-inner">E-Mail\s*<`),
+		regexp.MustCompile(`<label[^>]*for="Password"[^>]*><span class="ir-field-label-inner">Passwort\s*<`),
+	} {
+		if !label.MatchString(page) {
+			t.Errorf("no label matches %s in: %s", label, labelsOf(page))
+		}
+	}
+}
+
+// labelsOf lists a page's labels, to say what a test found instead.
+func labelsOf(page string) []string {
+	return regexp.MustCompile(`<label[^>]*>.*?</label>`).FindAllString(page, -1)
+}
+
 // loginPage is the HTML of the example login page.
 func loginPage(t *testing.T) string {
+	t.Helper()
+	return loginPageIn(t, "en")
+}
+
+// loginPageIn renders the login page in an app whose language is locale.
+func loginPageIn(t *testing.T, locale string) string {
 	t.Helper()
 	defaults.RegisterDefaultViews()
 	previousConfig := apptest.Config()
 	t.Cleanup(func() { apptest.SetConfig(previousConfig) })
 	cfg := config.New()
+	cfg.AppLocale = locale
 	cfg.AppKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x11}, 32))
 	cfg.AppEncryptionKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x22}, 32))
 	apptest.SetConfig(cfg)

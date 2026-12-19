@@ -284,6 +284,8 @@ var Fr = map[string]string{
 	"ui.example.welcome_back":           "Bon retour",
 	"ui.example.sign_in_subtitle":       "Connectez-vous pour accéder à votre tableau de bord",
 	"ui.example.login":                  "Se connecter",
+	"ui.example.email":                  "Adresse e-mail",
+	"ui.example.password":               "Mot de passe",
 	"ui.example.reset_password":         "Réinitialiser votre mot de passe",
 	"ui.example.no_account":             "Vous n’avez pas de compte ?",
 	"ui.example.sign_up":                "S’inscrire",

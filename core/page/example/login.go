@@ -39,10 +39,12 @@ func GetLoginForm() *form.FormDefinitionResolvable[User] {
 		Schema(
 			// Browsers and password managers fill a login form in.
 			FormInput("Email").
+				LabelFn(translatedLabel("ui.example.email")).
 				HideRequired().
 				Email().
 				Autocomplete(),
 			FormInput("Password").
+				LabelFn(translatedLabel("ui.example.password")).
 				HideRequired().
 				Password().
 				Autocomplete(),
@@ -81,4 +83,12 @@ func GetLoginForm() *form.FormDefinitionResolvable[User] {
 			return nil
 		}).
 		HideFooter()
+}
+
+// translatedLabel labels a field in the request's language; a label set at
+// startup would be in one language for every user.
+func translatedLabel(key string) func(*ctxform.Field[User]) (string, error) {
+	return func(ctx *ctxform.Field[User]) (string, error) {
+		return i18n.T(ctx, key), nil
+	}
 }
