@@ -137,6 +137,27 @@ test.describe('Select - single line', () => {
     await expect(trigger.locator('[data-select-badge]').last()).toContainText('Border town');
     await expect.poll(() => row.evaluate(el => Math.round(el.scrollWidth - el.clientWidth - el.scrollLeft))).toBeLessThanOrEqual(1);
   });
+
+  // In a window shorter than the list (a phone on its side, 400% zoom) the
+  // dropdown, capped to the window, cut its list off: scrolled to its end,
+  // the list's last options stayed hidden below the dropdown's edge.
+  test('in a short window the list scrolls to its last option', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 256 });
+    await page.goto(URL);
+    await page.waitForLoadState('load');
+    await page.locator('#Tags-trigger [data-select-actions] > svg').click();
+    const popover = page.locator('#Tags-popover');
+    await expect(popover).toBeVisible();
+
+    const hiddenBelow = await popover.evaluate(dropdown => {
+      const list = dropdown.querySelector('[role="listbox"]')!;
+      list.scrollTop = list.scrollHeight;
+      const options = list.querySelectorAll('[role="option"]');
+      const last = options[options.length - 1].getBoundingClientRect();
+      return Math.round(last.bottom - dropdown.getBoundingClientRect().bottom);
+    });
+    expect(hiddenBelow).toBeLessThanOrEqual(0);
+  });
 });
 
 // -----------------------------------------------------------------------
