@@ -324,7 +324,9 @@ func registerTableResolvers[T core.Model]() {
 					rowNumber = rowOffset + index + 1
 				}
 				clickURL := concreteTable.ClickURLStr.Get(rowContext)
-				if concreteTable.ClickRecordPageTarget != nil {
+				// A record without a key, such as a uuid key nothing filled
+				// in, has no record page to link to.
+				if concreteTable.ClickRecordPageTarget != nil && rowResult.ID != "" {
 					clickURL, err = concreteTable.ClickRecordPageTarget.URL(
 						ctx.Request,
 						coreRoutes.Set(concreteTable.ClickRecordPageTarget.GetRecordParam(), rowResult.ID),
