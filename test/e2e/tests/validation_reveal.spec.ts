@@ -124,3 +124,25 @@ test.describe('A refused save', () => {
     expect((await name.boundingBox())!.y).toBe(before);
   });
 });
+
+test.describe('A field with several errors', () => {
+  // The list of a field's errors was 384px wide, wider than a phone held
+  // upright or a window zoomed to 400%, so its end was off the screen.
+  test('lists them inside a narrow window', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.goto('/test/city/many-errors');
+    await page.locator('input[name="Name"]').fill('ab1');
+    await skipBrowserChecks(page);
+    await submit(page);
+    const summary = page.locator('.ir-validation-multiple-summary');
+    await expect(summary).toBeVisible();
+    await summary.hover();
+    const list = page.locator('.ir-validation-popover');
+    await expect(list).toBeVisible();
+    await expect(list).toContainText('Must be uppercase');
+    await expect.poll(async () => {
+      const box = await list.boundingBox();
+      return !!box && box.x >= 0 && box.x + box.width <= 360;
+    }).toBe(true);
+  });
+});

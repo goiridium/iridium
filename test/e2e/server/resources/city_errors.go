@@ -7,6 +7,7 @@ import (
 	"github.com/goiridium/iridium/core/field/layout/tabs"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/pages"
+	"github.com/goiridium/iridium/core/rules"
 )
 
 // newErrorsPage is a form whose required fields sit in different tabs, so a
@@ -23,5 +24,16 @@ func newErrorsPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 		Action(func(*ctxform.FormSubmit[City]) error { return nil })
 	return pages.NewPanelFormPage[City]("errors", "errors", city).
 		Title("Errors in tabs").
+		NavHidden()
+}
+
+// newManyErrorsPage is a form with a field that "ab1" breaks three rules of,
+// so a refused save lists its errors.
+func newManyErrorsPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
+	city := form.New[City](driver).
+		Schema(fields.NewInput[City]("Name").Rules(rules.Alpha(), rules.Uppercase(), rules.StartsWith("IR"))).
+		Action(func(*ctxform.FormSubmit[City]) error { return nil })
+	return pages.NewPanelFormPage[City]("many-errors", "many-errors", city).
+		Title("Many errors").
 		NavHidden()
 }

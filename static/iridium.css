@@ -804,8 +804,10 @@ html[data-iridium-animation-mode="none"] {
     @apply border border-validation-error/30 bg-validation-error/10 text-validation-error rounded-full px-1.5 py-0.5 text-[10px] cursor-help transition-transform hover:scale-110 active:scale-95 hover:bg-validation-error/20 inline-flex items-center justify-center font-medium;
   }
 
+  /* Narrower on a phone or at high zoom, to stay inside the window. */
   .ir-validation-popover {
     @apply w-96 z-50;
+    max-width: calc(100vw - 1rem);
   }
 
   .ir-validation-popover-content {

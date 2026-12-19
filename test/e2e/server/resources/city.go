@@ -175,6 +175,7 @@ func NewCityResource(db *gorm.DB) resource.IResource[City] {
 			newPhoneDatesPage(source),
 			newWizardPage(source),
 			newErrorsPage(source),
+			newManyErrorsPage(source),
 			newInlineEditPage(source),
 			newColourPage(source),
 			newRowColoursPage(source),
