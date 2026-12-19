@@ -5019,9 +5019,11 @@ html[data-iridium-animation-mode="none"] {
   }
 
   /* The chip list takes the remaining width and scrolls horizontally when there
-     are more active filters than fit, while the label and "Clear all" stay put. */
+     are more active filters than fit, while the label and "Clear all" stay put.
+     Scrolling clips what is drawn outside the list, so its padding, which the
+     negative margin takes back, leaves room for a focused chip's ring. */
   .ir-active-filters-list {
-    @apply flex items-center gap-2 flex-nowrap overflow-x-auto flex-1 min-w-0;
+    @apply flex items-center gap-2 flex-nowrap overflow-x-auto flex-1 min-w-0 -m-1 p-1;
     scrollbar-width: thin;
   }
 

@@ -1,4 +1,5 @@
 import { test, expect, Page } from '../fixtures';
+import { ringCutBy } from '../support/focus_ring';
 
 /**
  * Pagination E2E tests - verifies per-page selector and pagination controls.
@@ -312,21 +313,7 @@ test.describe('Pagination - keyboard', () => {
     await page.goto('/test/city?per_page=1');
     await page.waitForLoadState('load');
     for (const key of ['page-1', 'page-2', 'page-next']) {
-      // The ancestors that clip what is drawn within 3px, the ring's width,
-      // of the control.
-      const cutBy = await page.locator(`[data-focus-key="${key}"]`).evaluate(control => {
-        const ring = 3, box = control.getBoundingClientRect(), cut: string[] = [];
-        for (let el = control.parentElement; el; el = el.parentElement) {
-          const style = getComputedStyle(el);
-          if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
-          const outer = el.getBoundingClientRect();
-          const left = outer.left + el.clientLeft, top = outer.top + el.clientTop;
-          const right = left + el.clientWidth, bottom = top + el.clientHeight;
-          if (box.left - ring < left - 0.5 || box.top - ring < top - 0.5 || box.right + ring > right + 0.5 || box.bottom + ring > bottom + 0.5) cut.push(el.className);
-        }
-        return cut;
-      });
-      expect(cutBy, key).toEqual([]);
+      expect(await ringCutBy(page.locator(`[data-focus-key="${key}"]`), 3), key).toEqual([]);
     }
   });
 

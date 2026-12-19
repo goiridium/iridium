@@ -1,4 +1,5 @@
 import { test, expect, Locator, Page } from '../fixtures';
+import { ringCutBy } from '../support/focus_ring';
 
 /**
  * Table E2E tests - verifies rendering, sorting, searching, and navigation
@@ -143,6 +144,21 @@ test.describe('Table - text filter', () => {
     await expect(page.locator('table tbody')).toContainText('Auckland');
     await page.waitForTimeout(600);
     expect(errors).toEqual([]);
+  });
+
+  // The chip list scrolls sideways, so it clips what is drawn outside it, and
+  // it was as tall as its chips: a focused chip's ring was cut off above, below
+  // and at the list's start.
+  test("a focused filter chip's ring has room to be seen", async ({ page }) => {
+    await gotoTable(page);
+    const filtered = page.waitForResponse(r => /filter%5BRegion%5D=Kamloops|filter\[Region\]=Kamloops/.test(r.url()));
+    await page.locator('input[name="Region"]').fill('Kamloops');
+    await filtered;
+    const chip = page.locator('.ir-active-filter-badge[data-filter-key="Region"]');
+    await expect(chip).toBeVisible();
+    // A focused chip draws its 3px ring and, around it, the base focus
+    // outline, 2px wide and 2px out. The bar clips the chips while it opens.
+    await expect.poll(() => ringCutBy(chip, 4)).toEqual([]);
   });
 });
 
