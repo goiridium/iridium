@@ -4,6 +4,7 @@ import (
 	"context"
 	sqldriver "database/sql/driver"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"math/big"
 	"net/http"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/core"
 	irdriver "github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
@@ -193,20 +195,30 @@ func TestFormKeepsAndSavesTextTypes(t *testing.T) {
 	}
 }
 
-// editPricedLamp loads the lamp's edit form, returns what its fields show, and
-// saves values into it when given some, of which the user touched those named.
+// editPricedLamp is editRecord on the lamp's name, SKU and price, for a save
+// that must succeed.
 func editPricedLamp(t *testing.T, d irdriver.IDriver[pricedLamp], values url.Values, touched ...string) map[string]string {
 	t.Helper()
+	shown, status := editRecord(t, d, []string{"Name", "SKU", "Price"}, values, touched...)
+	if values != nil && status != http.StatusOK {
+		t.Fatalf("save: status %d", status)
+	}
+	return shown
+}
+
+// editRecord loads the edit form of record 1, with an input for each field
+// named, and returns what its fields show. Given values, it saves them, of
+// which the user touched those named, and returns the save's status too.
+func editRecord[T core.Model](t *testing.T, d irdriver.IDriver[T], names []string, values url.Values, touched ...string) (map[string]string, int) {
+	t.Helper()
 	configureStatefulForms(t)
-	batch.RegisterUserType[pricedLamp]()
+	batch.RegisterUserType[T]()
 	viewdefaults.RegisterDefaultViews()
-	definition := form.New[pricedLamp](d).ID("lamp").Operation("edit").Schema(
-		[]field.IFormFieldResolvable[pricedLamp]{
-			fields.NewInput[pricedLamp]("Name"),
-			fields.NewInput[pricedLamp]("SKU"),
-			fields.NewInput[pricedLamp]("Price"),
-		}...,
-	)
+	inputs := make([]field.IFormFieldResolvable[T], len(names))
+	for i, name := range names {
+		inputs[i] = fields.NewInput[T](name)
+	}
+	definition := form.New[T](d).ID("lamp").Operation("edit").Schema(inputs...)
 	resolvable := form.NewFormResolvable("lamp/{id}", definition)
 	mux := http.NewServeMux()
 	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
@@ -219,15 +231,156 @@ func editPricedLamp(t *testing.T, d irdriver.IDriver[pricedLamp], values url.Val
 			shown[f.GetFormName()] = value[0]
 		}
 	}
-	if values != nil {
-		request := statefulFormRequest[pricedLamp](t, http.MethodPost, "/lamp/1/form/action?feid=lamp", checkpoint, cookies, "", values, touched, nil)
-		request.Header.Set("HX-Request", "true")
-		request.Header.Set("HX-Current-URL", "/lamp/1/edit")
-		response := httptest.NewRecorder()
-		mux.ServeHTTP(response, request)
-		if response.Code != http.StatusOK {
-			t.Fatalf("save: status %d, body %q", response.Code, firstBodyLine(response.Body.String()))
-		}
+	if values == nil {
+		return shown, 0
 	}
-	return shown
+	request := statefulFormRequest[T](t, http.MethodPost, "/lamp/1/form/action?feid=lamp", checkpoint, cookies, "", values, touched, nil)
+	request.Header.Set("HX-Request", "true")
+	request.Header.Set("HX-Current-URL", "/lamp/1/edit")
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, request)
+	return shown, response.Code
+}
+
+// jsonDoc is shaped like gorm.io/datatypes' JSON: raw JSON in a byte slice,
+// with JSON methods and no text ones.
+type jsonDoc json.RawMessage
+
+func (j jsonDoc) MarshalJSON() ([]byte, error) { return json.RawMessage(j).MarshalJSON() }
+
+func (j *jsonDoc) UnmarshalJSON(b []byte) error {
+	*j = append((*j)[:0], b...)
+	return nil
+}
+
+func (j jsonDoc) Value() (sqldriver.Value, error) {
+	if len(j) == 0 {
+		return nil, nil
+	}
+	return string(j), nil
+}
+
+func (j *jsonDoc) Scan(src any) error {
+	switch v := src.(type) {
+	case nil:
+		*j = nil
+	case string:
+		*j = jsonDoc(v)
+	case []byte:
+		*j = append((*j)[:0], v...)
+	default:
+		return fmt.Errorf("can't scan %T as JSON", src)
+	}
+	return nil
+}
+
+// jsonSheet is shaped like gorm.io/datatypes' JSONType: a struct the codec
+// can't see into, holding a value that writes itself as JSON.
+type jsonSheet struct {
+	data map[string]int
+}
+
+func (s jsonSheet) MarshalJSON() ([]byte, error) { return json.Marshal(s.data) }
+
+func (s *jsonSheet) UnmarshalJSON(b []byte) error { return json.Unmarshal(b, &s.data) }
+
+// A value that writes itself as a JSON document, which the codec can't see
+// into, was written as what reflection found inside it: a document as one
+// number for each of its bytes. Each is now its JSON text, one value; a
+// document with nothing in it is no value, not "null"; and text that isn't
+// JSON is refused, as encoding/json refuses it.
+func TestJSONDocumentsAreTheirJSON(t *testing.T) {
+	type model struct {
+		Specs jsonDoc
+		Empty jsonDoc
+		Raw   json.RawMessage
+		Sheet jsonSheet
+	}
+	ctx := context.Background()
+	values, err := form.ParseTypeToValues(ctx, &model{Specs: jsonDoc(`{"watts": 9}`), Raw: json.RawMessage(`[1,2]`), Sheet: jsonSheet{data: map[string]int{"rows": 2}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := url.Values{"Specs": {`{"watts": 9}`}, "Empty": {""}, "Raw": {"[1,2]"}, "Sheet": {`{"rows":2}`}}
+	if !reflect.DeepEqual(values, want) {
+		t.Fatalf("written %v\nwant %v", values, want)
+	}
+
+	decoded, err := form.FormValuesToType[model](ctx, url.Values{"Specs": {`{"watts": 12}`}, "Empty": {""}, "Raw": {"[3]"}, "Sheet": {`{"rows":4}`}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(decoded.Specs) != `{"watts": 12}` || decoded.Empty != nil || string(decoded.Raw) != "[3]" || decoded.Sheet.data["rows"] != 4 {
+		t.Fatalf("read %+v", decoded)
+	}
+	if _, err := form.FormValuesToType[model](ctx, url.Values{"Specs": {`{"watts": 12`}}); err == nil {
+		t.Fatal("read text that isn't JSON into a document")
+	}
+}
+
+type specSheet struct {
+	ID    uint
+	Name  string
+	Specs jsonDoc
+	Notes jsonDoc
+}
+
+func (m specSheet) GetID() string { return strconv.FormatUint(uint64(m.ID), 10) }
+
+// A form on a JSON document showed its first byte, and every save failed,
+// even one that left the document alone: the form held a value for each byte.
+func TestFormKeepsAndSavesJSONDocuments(t *testing.T) {
+	stored := specSheet{ID: 1, Name: "Lamp", Specs: jsonDoc(`{"watts": 9}`)}
+	rows := []specSheet{stored}
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.AutoMigrate(&specSheet{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&stored).Error; err != nil {
+		t.Fatal(err)
+	}
+	stores := map[string]struct {
+		driver irdriver.IDriver[specSheet]
+		read   func() specSheet
+	}{
+		"slice driver": {slicedriver.New(&rows, nil), func() specSheet { return rows[0] }},
+		"GORM driver with SQLite": {gormdriver.New[specSheet](db), func() specSheet {
+			var row specSheet
+			if err := db.First(&row, 1).Error; err != nil {
+				t.Fatal(err)
+			}
+			return row
+		}},
+	}
+	names := []string{"Name", "Specs", "Notes"}
+	for name, store := range stores {
+		t.Run(name, func(t *testing.T) {
+			shown, _ := editRecord(t, store.driver, names, nil)
+			if shown["Specs"] != `{"watts": 9}` || shown["Notes"] != "" {
+				t.Fatalf("the form shows %v, want the document and no notes", shown)
+			}
+			// The browser sends the fields the user left alone as they were shown.
+			if _, status := editRecord(t, store.driver, names, url.Values{"Name": {"Desk lamp"}, "Specs": {shown["Specs"]}, "Notes": {""}}, "Name"); status != http.StatusOK {
+				t.Fatalf("a save of the name answered %d", status)
+			}
+			if saved := store.read(); saved.Name != "Desk lamp" || string(saved.Specs) != `{"watts": 9}` || saved.Notes != nil {
+				t.Fatalf("saved %q %q %q, want the new name, the document unchanged and no notes", saved.Name, saved.Specs, saved.Notes)
+			}
+			if _, status := editRecord(t, store.driver, names, url.Values{"Name": {"Desk lamp"}, "Specs": {`{"watts": 12}`}, "Notes": {""}}, "Specs"); status != http.StatusOK {
+				t.Fatalf("a save of a new document answered %d", status)
+			}
+			if saved := store.read(); string(saved.Specs) != `{"watts": 12}` {
+				t.Fatalf("saved %q, want the new document", saved.Specs)
+			}
+			if _, status := editRecord(t, store.driver, names, url.Values{"Name": {"Desk lamp"}, "Specs": {`{"watts": `}, "Notes": {""}}, "Specs"); status == http.StatusOK {
+				t.Fatal("a save of text that isn't JSON succeeded")
+			}
+			if saved := store.read(); string(saved.Specs) != `{"watts": 12}` {
+				t.Fatalf("after a refused save the document is %q", saved.Specs)
+			}
+		})
+	}
 }
