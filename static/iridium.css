@@ -1560,6 +1560,10 @@ html[data-iridium-animation-mode="none"] {
 
       > header {
         @apply flex flex-col gap-2 text-center sm:text-start;
+        /* Taller than the screen, the title and message scroll and the
+           buttons stay in view. The padding, which the margin takes back,
+           keeps an accent above a capital inside the scrolling box. */
+        @apply min-h-0 overflow-y-auto py-1 -my-1;
 
         > h2 {
           @apply text-foreground text-lg leading-none font-semibold;

@@ -595,6 +595,36 @@ test.describe('Notifications - toast actions', () => {
     expect(probes).toEqual([]);
   });
 
+  // On a short screen (a phone on its side, 400% zoom) a long message pushed
+  // the buttons below the screen, and the card didn't scroll.
+  test('a confirmation taller than the screen keeps its buttons in view', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 256 });
+    await gotoAndWaitForAlpine(page);
+    const message = 'This removes every record in every table, and the files they hold. '.repeat(6).trim();
+    await page.evaluate(message => {
+      window.dispatchEvent(new CustomEvent('notify', {
+        detail: {
+          id: 'toast-tall-confirmation',
+          timeoutMs: 30000,
+          html: `<button hx-post="/e2e/notify?toast-probe=tall" hx-swap="none" hx-confirm="${message}" hx-confirm-title="Delete everything?">Delete all</button>`,
+        },
+      }));
+    }, message);
+    await page.locator('.ir-toast-item').getByRole('button', { name: 'Delete all' }).click();
+
+    const dialog = page.locator('dialog[open]');
+    await expect(dialog).toContainText('Delete everything?');
+    for (const name of ['Continue', 'Cancel']) {
+      const reachable = await dialog.getByRole('button', { name, exact: true }).evaluate(button => {
+        const box = button.getBoundingClientRect();
+        const y = box.top + box.height / 2;
+        return y < innerHeight && button.contains(document.elementFromPoint(box.left + box.width / 2, y));
+      });
+      expect(reachable, `${name} is on the screen`).toBe(true);
+    }
+    expect(await dialog.locator('#confirm-title').evaluate(title => title.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0);
+  });
+
   // The dialog opened on Cancel, so Enter cancelled.
   test('a confirmation opens on its proceed button, so Enter confirms', async ({ page }) => {
     await gotoAndWaitForAlpine(page);
