@@ -421,8 +421,10 @@ html[data-iridium-animation-mode="none"] {
     @apply bg-card text-card-foreground rounded-xl border border-border/70 px-6 py-6 shadow-sm transition-shadow hover:shadow-md;
   }
 
+  /* The card a form widget draws around its form, with the room inside it
+     that a form's own card has. */
   [data-form-widget-surface] {
-    @apply bg-card text-card-foreground rounded-xl border shadow-sm;
+    @apply bg-card text-card-foreground rounded-xl border px-6 py-6 shadow-sm;
   }
 
   [data-form-footer] {
