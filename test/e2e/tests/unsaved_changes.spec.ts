@@ -40,6 +40,32 @@ async function beforeUnloadPrompted(page: Page) {
 
 const unsavedDialog = (page: Page) => page.locator('dialog[open]').filter({ hasText: 'unsaved changes' });
 
+// Back from an edited record, then Cancel: the record and its edit stay on
+// screen, so the address must stay on it too. Back still asks after that.
+async function cancelledBackKeepsTheAddress(page: Page) {
+  await page.goto('/test/city/1/edit');
+  await navigateInPanel(page, '/test/city/2/edit');
+  const form = page.locator('#content form');
+  const name = form.locator('input[name="Name"]');
+  await expect(name).toHaveValue('Berlin');
+  await name.fill('Berlin edited');
+  await expect(form).toHaveAttribute('data-iridium-form-dirty', 'true');
+
+  await page.evaluate(() => history.back());
+  await unsavedDialog(page).getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(page).toHaveURL(/\/test\/city\/2\/edit$/);
+  await expect(name).toHaveValue('Berlin edited');
+  // Returning to the record's entry neither loads it again nor asks again.
+  await page.waitForTimeout(500);
+  await expect(unsavedDialog(page)).toHaveCount(0);
+  await expect(name).toHaveValue('Berlin edited');
+
+  await page.evaluate(() => history.back());
+  await unsavedDialog(page).getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page).toHaveURL(/\/test\/city\/1\/edit$/);
+  await expect(name).toHaveValue('Auckland');
+}
+
 test.describe('unsaved changes', () => {
   test('navigating between records of the same form does not report unsaved changes', async ({ page }) => {
     await page.goto('/test/city/1/edit');
@@ -151,5 +177,36 @@ test.describe('unsaved changes', () => {
     await page.goto('/test/city/quiet');
     await page.locator('#content form input[name="Name"]').fill('Edited but opted out');
     expect(await beforeUnloadPrompted(page)).toBe(false);
+  });
+
+  test('cancelling Back keeps the address of the record left on screen', async ({ page }) => {
+    await cancelledBackKeepsTheAddress(page);
+  });
+
+  test('cancelling Forward keeps the address of the record left on screen', async ({ page }) => {
+    await page.goto('/test/city/1/edit');
+    await navigateInPanel(page, '/test/city/2/edit');
+    await page.evaluate(() => history.back());
+    await expect(page).toHaveURL(/\/test\/city\/1\/edit$/);
+    const name = page.locator('#content form input[name="Name"]');
+    await expect(name).toHaveValue('Auckland');
+    await name.fill('Auckland edited');
+
+    await page.evaluate(() => history.forward());
+    await unsavedDialog(page).getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(page).toHaveURL(/\/test\/city\/1\/edit$/);
+    await page.waitForTimeout(500);
+    await expect(unsavedDialog(page)).toHaveCount(0);
+    await expect(name).toHaveValue('Auckland edited');
+  });
+});
+
+// htmx restores pages on popstate instead of through the Navigation API when
+// the browser says it is Firefox.
+test.describe('unsaved changes, with pages restored on popstate', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:147.0) Gecko/20100101 Firefox/147.0' });
+
+  test('cancelling Back keeps the address of the record left on screen', async ({ page }) => {
+    await cancelledBackKeepsTheAddress(page);
   });
 });

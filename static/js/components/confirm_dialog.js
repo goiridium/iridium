@@ -9,6 +9,7 @@ import {
 } from './form.js';
 import { t } from '../utils/i18n.js';
 import { createPressOrigin } from '../utils/press_origin.js';
+import { createHistoryReturn, isHistoryRestore } from '../utils/history_return.js';
 
 // A record advisory's URL arrives in the server's SSE payload. Follow it only
 // to a page of this site: never a javascript: URL or another origin.
@@ -37,6 +38,10 @@ export default () => ({
     confirmationKind: null,
     queuedRecordAdvisory: null,
     dialog: null,
+    _historyReturn: null,
+    // The history entry to go back to if this confirmation, for a page Back
+    // or Forward reached, is cancelled.
+    _returnEntry: null,
     _dialogCancelHandler: null,
     _dialogClickHandler: null,
     _dialogKeydownHandler: null,
@@ -95,9 +100,18 @@ export default () => ({
             this.customCallback = null
             this.confirmationElement = e.detail?.ctx?.sourceElement
             this.confirmationKind = confirmation.kind || 'htmx'
+            // Back and Forward have moved the address already. A second one
+            // while the dialog asks keeps the first one's way back.
+            if (!isHistoryRestore(e.detail?.ctx)) {
+                this._returnEntry = null
+            } else if (!this._returnEntry) {
+                this._returnEntry = this._historyReturn?.entryLeft() ?? null
+            }
             this.dialog.showModal()
         };
         document.addEventListener('htmx:confirm', this._htmxConfirmHandler)
+        this._historyReturn = createHistoryReturn()
+        this._historyReturn.start()
 
         this._navigationGuardHandler = (e) => {
             const ctx = e.detail?.ctx;
@@ -188,6 +202,8 @@ export default () => ({
         }
         this._pressOrigin?.stop();
         this._pressOrigin = null;
+        this._historyReturn?.stop();
+        this._historyReturn = null;
         if (this._htmxConfirmHandler) {
             document.removeEventListener('htmx:confirm', this._htmxConfirmHandler);
             this._htmxConfirmHandler = null;
@@ -399,6 +415,7 @@ export default () => ({
         const customCallback = this.customCallback
         const dropRequest = this.dropRequest
         const confirmationElement = this.confirmationElement
+        const returnEntry = this._returnEntry
         this.dialog.close()
         this.clearPendingConfirmation()
         if (customCallback) {
@@ -406,6 +423,8 @@ export default () => ({
         }
         if (dropRequest) {
             dropRequest()
+            // The page Back or Forward was leaving stays: so does its address.
+            if (returnEntry) this._historyReturn?.returnTo(returnEntry)
         }
         if (confirmationElement) {
             window.dispatchEvent(new CustomEvent(CONFIRMATION_CANCELLED_EVENT, {
@@ -418,6 +437,7 @@ export default () => ({
     clearPendingConfirmation() {
         this.issueRequest = null
         this.dropRequest = null
+        this._returnEntry = null
         this.customCallback = null
         this.confirmationElement = null
         this.confirmationKind = null
