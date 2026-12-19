@@ -5,6 +5,7 @@ import "github.com/goiridium/iridium/core/field/fields"
 import "github.com/goiridium/iridium/core/table"
 import "strconv"
 import "github.com/goiridium/iridium/core/table/filters"
+import tablecolumn "github.com/goiridium/iridium/core/table/column"
 import "encoding/json"
 import "github.com/goiridium/iridium/core/context/ctxkeys"
 import "github.com/goiridium/iridium/i18n"
@@ -694,10 +695,10 @@ templ (c *Table) TableHeader() {
 								<button type="button" class="ir-table-header-sort-icon" data-focus-key={ "sort-" + column.GetKey() }>
 									if column.GetTooltip() != "" {
 										@blocks.TeleportedTooltipTarget(column.GetTooltip(), "ir-table-header-tooltip") {
-											<span>{ column.GetLabel() }</span>
+											<span id={ headerLabelID(c.GetFEID(), column.GetKey()) }>{ column.GetLabel() }</span>
 										}
 									} else {
-										{ column.GetLabel() }
+										<span id={ headerLabelID(c.GetFEID(), column.GetKey()) }>{ column.GetLabel() }</span>
 									}
 									<span
 										class="ir-table-sort-indicator"
@@ -716,10 +717,10 @@ templ (c *Table) TableHeader() {
 							} else {
 								if column.GetTooltip() != "" {
 									@blocks.TeleportedTooltipTarget(column.GetTooltip(), "ir-table-header-tooltip") {
-										<span>{ column.GetLabel() }</span>
+										<span id={ headerLabelID(c.GetFEID(), column.GetKey()) }>{ column.GetLabel() }</span>
 									}
 								} else {
-									<span>{ column.GetLabel() }</span>
+									<span id={ headerLabelID(c.GetFEID(), column.GetKey()) }>{ column.GetLabel() }</span>
 								}
 							}
 							if c.Reorderable {
@@ -1035,6 +1036,12 @@ func (c *Table) getTableStyles() string {
 // The aria-sort of a column's header: only the column the rows are sorted by
 // first has one, as a screen reader announces one sort. A sort on a column
 // that can't be sorted is ignored, as it is when the rows are fetched.
+// headerLabelID is the id of a column's label in the header, which names the
+// controls in the column's cells.
+func headerLabelID(tableFEID, key string) string {
+	return tablecolumn.HeaderLabelID(tableFEID, key)
+}
+
 func (c *Table) ariaSort(key string) string {
 	for _, tableSort := range c.TableRequest.Sort {
 		if tableSort.Direction != "asc" && tableSort.Direction != "desc" || !c.isSortableColumn(tableSort.Column) {

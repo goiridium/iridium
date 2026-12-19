@@ -311,6 +311,12 @@ func (s *SelectColumnResolvable[T]) resolveField(ctx *ctxform.Field[T], model *T
 	tools.SetFieldValue(&copyField.DescriptionStr, "")
 	tools.SetFieldValue(&copyField.TooltipStr, "")
 
+	// The cell shows no label, so the column's header names it.
+	named := templ.Attributes(tools.MergeMaps(copyField.AttributesMap.Get(ctx), templ.Attributes{
+		"aria-labelledby": column.HeaderLabelID(tableFEID, s.GetKey()),
+	}))
+	tools.SetFieldValue(&copyField.AttributesMap, named)
+
 	inlineCtx := newInlineEditContext(ctx.Request, ctx.Writer, model, ctx.Driver, s.GetKey(), state, tableRequest)
 	canEdit := editable && updateRoute != "" && s.UpdateFn != nil && s.AuthorizeFn != nil && s.AuthorizeFn(inlineCtx)
 	if !canEdit {

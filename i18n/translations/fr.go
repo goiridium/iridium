@@ -234,6 +234,7 @@ var Fr = map[string]string{
 	"ui.table.bulk_rows_skipped":        "Plus disponibles : %d. L’action a été appliquée au reste de la sélection.",
 	"ui.table.selected_count":           "{0} sélectionné(s)",
 	"ui.table.row_actions":              "Actions de la ligne",
+	"ui.table.per_page":                 "Lignes par page",
 	"ui.table.select_row":               "Sélectionner la ligne",
 	"ui.table.select_visible_rows":      "Sélectionner les lignes visibles",
 	"ui.table.ascending":                "croissant",

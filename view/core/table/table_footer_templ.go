@@ -87,7 +87,8 @@ func (f *Footer) Component() templ.Component {
 			Options(paginationOptions.Items()).
 			DefaultValue(firstOption).
 			Attributes(map[string]any{
-				"x-init": "bindPagination()",
+				"x-init":     "bindPagination()",
+				"aria-label": i18n.T(ctx, "ui.table.per_page"),
 			}).
 			Component().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {

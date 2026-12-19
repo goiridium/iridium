@@ -234,6 +234,7 @@ var De = map[string]string{
 	"ui.table.bulk_rows_skipped":        "Nicht mehr verfügbar: %d. Die Aktion wurde für die restliche Auswahl ausgeführt.",
 	"ui.table.selected_count":           "{0} ausgewählt",
 	"ui.table.row_actions":              "Zeilenaktionen",
+	"ui.table.per_page":                 "Zeilen pro Seite",
 	"ui.table.select_row":               "Zeile auswählen",
 	"ui.table.select_visible_rows":      "Sichtbare Zeilen auswählen",
 	"ui.table.ascending":                "aufsteigend",

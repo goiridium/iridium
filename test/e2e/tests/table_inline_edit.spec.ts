@@ -49,3 +49,19 @@ test('a refused edit in a native select puts the stored value back', async ({ pa
   await expect(page.getByText('Request error')).toBeVisible();
   await expect(select).toHaveValue('Red Deer');
 });
+
+// A select in a cell shows no label, and had no name: a screen reader read
+// "combobox, Edmonton" without saying what it chooses. The column's header
+// names it, also once a save has drawn the cell again, and the table's
+// per-page select is named as well.
+test('the selects in a table say what they choose', async ({ page }) => {
+  await expect(trigger(page, 'Auckland')).toHaveAccessibleName('Region');
+  await expect(cell(page, 'Auckland', 'Notes').locator('select')).toHaveAccessibleName('Notes');
+  await expect(page.locator('#pagination-trigger')).toHaveAccessibleName('Rows per page');
+
+  const saved = page.waitForResponse(response => response.url().includes('/inline/') && response.ok());
+  await choose(page, 'Auckland', 'Kamloops');
+  await saved;
+  await expect(trigger(page, 'Auckland')).toContainText('Kamloops');
+  await expect(trigger(page, 'Auckland')).toHaveAccessibleName('Region');
+});

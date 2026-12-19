@@ -234,6 +234,7 @@ var Ja = map[string]string{
 	"ui.table.bulk_rows_skipped":        "利用できなくなった行: %d件。残りの選択行に対して操作を実行しました。",
 	"ui.table.selected_count":           "{0}件選択中",
 	"ui.table.row_actions":              "行の操作",
+	"ui.table.per_page":                 "1ページあたりの行数",
 	"ui.table.select_row":               "行を選択",
 	"ui.table.select_visible_rows":      "表示中の行を選択",
 	"ui.table.ascending":                "昇順",
