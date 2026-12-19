@@ -69,3 +69,21 @@ test('a table with no column hidden by default keeps a hidden one in the URL, an
         mounted.restore();
     }
 });
+
+// Every request carried the hidden columns, so a state the server stores
+// (LoadTableStateUsing) kept the columns the table hid by default then as the
+// user's choice, and a column an app added later, hidden by default, showed.
+test('a request carries the hidden columns only when they differ from the defaults', () => {
+    const mounted = mountTable({ hiddenColumns: ['country'], defaultHiddenColKeys: ['country'] });
+    try {
+        assert.equal(Object.hasOwn(mounted.table.getServerParams(), 'hidden_cols'), false);
+
+        mounted.table.hiddenColumns = [];
+        assert.equal(mounted.table.getServerParams().hidden_cols, '');
+
+        mounted.table.hiddenColumns = ['country', 'email'];
+        assert.equal(mounted.table.getServerParams().hidden_cols, 'country,email');
+    } finally {
+        mounted.restore();
+    }
+});

@@ -959,10 +959,11 @@ export default () => ({
         Object.entries(sorts).forEach(([k, v]) => v && (p[`sort[${k}]`] = v));
         const sortOrder = Object.entries(sorts).filter(([, value]) => value).map(([key]) => key);
         if (sortOrder.length > 0) p.sort_order = sortOrder.join(',');
-        // Always send hidden_cols (even empty) so the server treats the client's
-        // column-visibility selection as authoritative rather than re-applying
-        // the per-column defaults.
-        p.hidden_cols = this.hiddenColumns.join(',');
+        // Sent when the columns differ from the table's defaults, even empty
+        // (every column shown), so the server keeps the user's choice rather
+        // than the defaults. Columns as the table sets them by default are left
+        // out, so a state the server stores follows the table's defaults later.
+        if (!this.isColumnVisibilityDefault()) p.hidden_cols = this.hiddenColumns.join(',');
         // Column order is resolved server-side (col_order); widths are client-only.
         if (this.columnOrder.length > 0) p.col_order = this.columnOrder.join(',');
         return p;
