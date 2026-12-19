@@ -206,6 +206,33 @@ The alias generator writes short, typed helpers for one struct into its package:
    prune:aliases`. If an `undefined:` error then names a helper (`FormSelect`), run `go generate` to restore them
    all, write the code, and prune again. Never write a missing helper by hand.
 
+### Field refs
+
+Every builder that names a model field takes a string or a `ref.Ref` (`core/ref`), a typed reference to the
+field: a renamed or retyped field then fails to compile, not at start-up.
+
+- **Generate them:** add `-refs` to the alias line (`//go:generate go run github.com/goiridium/iridium/cmd/alias
+  -type=Order -source=models/order.go -refs`). It writes `F<Path>` per field: `FReference`, `FCustomerName` for
+  `Customer.Name`, and for a repeater's rows `FLinesName`, named on the row's type as the repeater's `Schema` names
+  them. It reads only the model's source file: fields of an embedded struct or a struct declared in another file
+  (a `gorm.Model`'s `ID`) get no ref of their own; use `ref.Of` for those.
+- **Or write one:** `ref.Of(func(o *Order) *string { return &o.Customer.Name })` is `"Customer.Name"`, typed
+  `ref.Ref[Order, string]`. It reaches through structs and pointers to structs, never a slice's row.
+- **Use them** where a field's name goes:
+
+  ```go
+  Form(d).Schema(
+  	FormInput(FReference).Required(),
+  	FormRepeater(FLines).Schema(FormInput(FLinesName), FormInput(FLinesQty).Integer()),
+  )
+  Table(d).Columns(TextColumn(FCustomerName).Sortable()).DefaultSort(FCreatedAt, driver.Descending)
+  ```
+- **Typed reads and writes:** `ctx.GetRef(FTotal)` returns the field's own type (a `float64`, or an enum such as
+  `Status`), and `ctx.SetRef(FStatus, StatusOpen)` refuses at compile time a value of another type. A ref on the
+  form's model finds its field wherever the layouts put it; a row ref (`FLinesName`) reads the row the asking field
+  sits in; `ref.Index(FLines, 1, FLinesQty)` names row 1's from anywhere.
+- A ref is the Go field's name. A field renamed with a `form` tag is named by its tag in a form.
+
 ### Configuration
 
 `config.New()` gives the defaults. The settings an app usually touches:

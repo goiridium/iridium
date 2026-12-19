@@ -1,0 +1,173 @@
+package main
+
+import (
+	"fmt"
+	"go/ast"
+	"strings"
+)
+
+// refsImport is the package the generated refs are built with.
+const refsImport = "github.com/goiridium/iridium/core/ref"
+
+// maxRefDepth bounds how many structs deep the generated refs reach.
+const maxRefDepth = 3
+
+// refsGenerator writes the F refs: one variable per field of the model that
+// names it without a string, typed by the compiler from the field's address
+// (ref.Addr), so the generator never spells a field's type. It reads the
+// struct from the source file alone, so it reaches the structs declared
+// there: a field whose type is declared elsewhere (an embedded gorm.Model, a
+// struct in another file) gets a ref of its own but none for its fields.
+type refsGenerator struct {
+	structs map[string]*ast.StructType
+	qualify func(typeName string) string
+	taken   map[string]bool
+
+	probes []string // "refsOrder = ref.Probe[models.Order]()"
+	probed map[string]string
+	refs   []string // "FTotal = ref.Addr(refsOrder, &refsOrder.Total)"
+	names  map[string]string
+}
+
+func generateRefs(file *ast.File, typeName string, qualify func(string) string, taken map[string]bool) (string, error) {
+	g := &refsGenerator{
+		structs: map[string]*ast.StructType{},
+		qualify: qualify,
+		taken:   taken,
+		probed:  map[string]string{},
+		names:   map[string]string{},
+	}
+	for _, decl := range file.Decls {
+		if gen, ok := decl.(*ast.GenDecl); ok {
+			for _, spec := range gen.Specs {
+				if ts, ok := spec.(*ast.TypeSpec); ok && ts.TypeParams == nil {
+					if st, ok := ts.Type.(*ast.StructType); ok {
+						g.structs[ts.Name.Name] = st
+					}
+				}
+			}
+		}
+	}
+	probe, err := g.probe(typeName)
+	if err != nil {
+		return "", err
+	}
+	if err := g.walk(typeName, "", probe, probe, 0, map[string]bool{typeName: true}); err != nil {
+		return "", err
+	}
+
+	var w strings.Builder
+	w.WriteString("/*########*/\n/*# Refs #*/\n/*########*/\n")
+	fmt.Fprintf(&w, "// The F refs name %s's fields without strings, each typed with its field's\n", typeName)
+	w.WriteString("// Go type: FormInput(FName), TextColumn(FCustomerName), ctx.GetRef(FTotal).\n")
+	w.WriteString("// A repeater's row fields are named on the row's type, as its Schema names\n")
+	w.WriteString("// them: FLinesName is the Name of a row of Lines.\n\n")
+	// One declaration each, so prune:aliases keeps only the refs an app uses
+	// and the probes they read.
+	for _, p := range g.probes {
+		w.WriteString("var " + p + "\n")
+	}
+	w.WriteString("\n")
+	for _, r := range g.refs {
+		w.WriteString("var " + r + "\n")
+	}
+	return w.String(), nil
+}
+
+// probe returns the variable holding ref.Probe for the struct typeName.
+func (g *refsGenerator) probe(typeName string) (string, error) {
+	if name, ok := g.probed[typeName]; ok {
+		return name, nil
+	}
+	name := "refs" + typeName
+	if g.taken[name] {
+		return "", fmt.Errorf("refs: the package already declares %s", name)
+	}
+	g.probed[typeName] = name
+	g.probes = append(g.probes, fmt.Sprintf("%s = ref.Probe[%s]()", name, g.qualify(typeName)))
+	return name, nil
+}
+
+// walk adds a ref for each exported field of the struct typeName, reached
+// from the probe as expr, named F + prefix + the field's name.
+func (g *refsGenerator) walk(typeName, prefix, probe, expr string, depth int, onPath map[string]bool) error {
+	st := g.structs[typeName]
+	for _, field := range st.Fields.List {
+		inner, row := structOf(field.Type)
+		if len(field.Names) == 0 {
+			// An embedded struct's fields are promoted: reached and named
+			// without the embedded struct's name.
+			if _, ok := g.structs[inner]; ok && !row && !onPath[inner] {
+				onPath[inner] = true
+				if err := g.walk(inner, prefix, probe, expr, depth, onPath); err != nil {
+					return err
+				}
+				delete(onPath, inner)
+			}
+			continue
+		}
+		for _, n := range field.Names {
+			if !ast.IsExported(n.Name) {
+				continue
+			}
+			name := prefix + n.Name
+			path := expr + "." + n.Name
+			if err := g.add(name, fmt.Sprintf("ref.Addr(%s, &%s)", probe, path)); err != nil {
+				return err
+			}
+			if _, ok := g.structs[inner]; !ok || onPath[inner] || depth+1 >= maxRefDepth {
+				continue
+			}
+			onPath[inner] = true
+			var err error
+			if row {
+				// A row's fields are named on the row's type, from its own probe.
+				var rowProbe string
+				if rowProbe, err = g.probe(inner); err == nil {
+					err = g.walk(inner, name, rowProbe, rowProbe, depth+1, onPath)
+				}
+			} else {
+				err = g.walk(inner, name, probe, path, depth+1, onPath)
+			}
+			delete(onPath, inner)
+			if err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (g *refsGenerator) add(name, value string) error {
+	v := "F" + name
+	if other, ok := g.names[v]; ok {
+		return fmt.Errorf("refs: %s names both %s and %s; rename one of the fields", v, other, value)
+	}
+	if g.taken[v] {
+		return fmt.Errorf("refs: the package already declares %s", v)
+	}
+	g.names[v] = value
+	g.refs = append(g.refs, v+" = "+value)
+	return nil
+}
+
+// structOf returns the name of the struct a field's type is, through a
+// pointer, and for a slice or array of it, that it names a repeater's rows.
+func structOf(expr ast.Expr) (name string, row bool) {
+	for {
+		switch t := expr.(type) {
+		case *ast.StarExpr:
+			expr = t.X
+		case *ast.ArrayType:
+			if row {
+				return "", false
+			}
+			row = true
+			expr = t.Elt
+		case *ast.Ident:
+			return t.Name, row
+		default:
+			return "", false
+		}
+	}
+}

@@ -72,7 +72,7 @@ func TestEachTemplateCompilesOnItsOwn(t *testing.T) {
 		t.Helper()
 		model := filepath.Join(pkg, "model.go")
 		writeTestFile(t, model, "package "+pkg+"\n\ntype Thing struct {\n\tID   uint\n\tName string\n}\n")
-		if err := processFile(model, "Thing", "", selection, group); err != nil {
+		if err := processFile(model, "Thing", "", selection, group, false); err != nil {
 			t.Fatalf("generating %s: %v", pkg, err)
 		}
 	}
@@ -129,7 +129,7 @@ func TestTheFormAliasesIncludeTheWizard(t *testing.T) {
 	dir := t.TempDir()
 	model := filepath.Join(dir, "model.go")
 	writeTestFile(t, model, "package things\n\ntype Thing struct {\n\tID   uint\n\tName string\n}\n")
-	if err := processFile(model, "Thing", "", "form", ""); err != nil {
+	if err := processFile(model, "Thing", "", "form", "", false); err != nil {
 		t.Fatalf("generating the form aliases: %v", err)
 	}
 	generated, err := os.ReadFile(filepath.Join(dir, "model_iridium.go"))
@@ -153,7 +153,7 @@ func TestListPageIsServedAtItsResourcesPath(t *testing.T) {
 	dir := t.TempDir()
 	model := filepath.Join(dir, "model.go")
 	writeTestFile(t, model, "package things\n\ntype Thing struct {\n\tID   uint\n\tName string\n}\n")
-	if err := processFile(model, "Thing", "", "page", ""); err != nil {
+	if err := processFile(model, "Thing", "", "page", "", false); err != nil {
 		t.Fatalf("generating the page aliases: %v", err)
 	}
 	generated, err := os.ReadFile(filepath.Join(dir, "model_iridium.go"))
@@ -192,14 +192,14 @@ func TestGeneratedImportsAvoidTheAppsNames(t *testing.T) {
 	writeTestFile(t, filepath.Join("pages", "book.go"), "package pages\n\ntype Book struct {\n\tID    uint\n\tTitle string\n}\n")
 	shelf := filepath.Join("shelf", "book.go")
 	writeTestFile(t, shelf, "package shelf\n")
-	if err := processFile(shelf, "Book", "pages/book.go", "", "resource"); err != nil {
+	if err := processFile(shelf, "Book", "pages/book.go", "", "resource", false); err != nil {
 		t.Fatal(err)
 	}
 	// a package that declares columns at package level
 	writeTestFile(t, filepath.Join("listing", "vars.go"), "package listing\n\nvar columns = 3\n\nfunc Columns() int { return columns }\n")
 	listing := filepath.Join("listing", "thing.go")
 	writeTestFile(t, listing, "package listing\n\ntype Thing struct {\n\tID   uint\n\tName string\n}\n")
-	if err := processFile(listing, "Thing", "", "", "resource"); err != nil {
+	if err := processFile(listing, "Thing", "", "", "resource", false); err != nil {
 		t.Fatal(err)
 	}
 
