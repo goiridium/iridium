@@ -2,9 +2,14 @@ package gormdriver_test
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"strconv"
+	"strings"
 	"testing"
+	"time"
+
+	"gorm.io/gorm"
 
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
@@ -220,5 +225,89 @@ func TestUpdateDeletesEveryRowOfANilList(t *testing.T) {
 	}
 	if got := stored(); len(got.Lines) != 0 || got.Profile == nil {
 		t.Fatalf("lines %+v profile %+v; want no lines and the profile kept", got.Lines, got.Profile)
+	}
+}
+
+type timedSlot struct {
+	ID        uint `gorm:"primarykey"`
+	RotaID    uint
+	Note      string
+	Starts    time.Time
+	Ends      *time.Time
+	Checked   sql.NullTime
+	UpdatedAt time.Time
+}
+
+type timedRota struct {
+	ID    uint `gorm:"primarykey"`
+	Name  string
+	Slots []timedSlot `gorm:"foreignKey:RotaID"`
+}
+
+// A form decodes a time in the app's zone, and a database driver can read one
+// back in another: SQLite in the offset it was written with, Postgres in the
+// process's zone. Update compared a related row's columns with DeepEqual, so
+// the same instant in another zone was a change: a save of the record's name
+// rewrote every line that holds a time, and moved its UpdatedAt.
+func TestUpdateLeavesARowWhoseTimesAreTheSameInstants(t *testing.T) {
+	ctx := context.Background()
+	db := newSQLiteDB(t, &timedRota{}, &timedSlot{})
+	toronto := time.FixedZone("EST", -5*3600)
+	starts := time.Date(2026, 11, 1, 19, 0, 0, 0, toronto)
+	ends := starts.Add(time.Hour)
+	updated := time.Date(2026, 11, 2, 9, 0, 0, 0, toronto)
+	rota := timedRota{ID: 1, Name: "Nights", Slots: []timedSlot{
+		{ID: 1, Note: "first", Starts: starts, Ends: &ends, Checked: sql.NullTime{Time: starts, Valid: true}, UpdatedAt: updated},
+	}}
+	if err := db.Create(&rota).Error; err != nil {
+		t.Fatal(err)
+	}
+	var writes []string
+	if err := db.Callback().Update().Before("gorm:update").Register("test:slot_writes", func(tx *gorm.DB) {
+		if tx.Statement.Table == "timed_slots" {
+			writes = append(writes, strings.Join(tx.Statement.Selects, ","))
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	d := gormdriver.New[timedRota](db)
+	inUTC := func(rota *timedRota) {
+		slot := &rota.Slots[0]
+		ends := slot.Ends.UTC()
+		slot.Starts, slot.Ends, slot.Checked.Time = slot.Starts.UTC(), &ends, slot.Checked.Time.UTC()
+	}
+
+	found, err := d.FindByID(ctx, "1", "Slots")
+	if err != nil {
+		t.Fatal(err)
+	}
+	inUTC(found)
+	found.Name = "Late nights"
+	if _, err := d.Update(driver.WithRelations(ctx, "Slots"), found); err != nil {
+		t.Fatal(err)
+	}
+	var slot timedSlot
+	if err := db.First(&slot, 1).Error; err != nil {
+		t.Fatal(err)
+	}
+	if len(writes) != 0 || !slot.UpdatedAt.Equal(updated) {
+		t.Fatalf("a save of the name wrote the untouched slot's columns %q, its UpdatedAt %v, want no write", writes, slot.UpdatedAt)
+	}
+
+	// A time that is a different instant is still a change.
+	found, err = d.FindByID(ctx, "1", "Slots")
+	if err != nil {
+		t.Fatal(err)
+	}
+	inUTC(found)
+	found.Slots[0].Starts = found.Slots[0].Starts.Add(30 * time.Minute)
+	if _, err := d.Update(driver.WithRelations(ctx, "Slots"), found); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.First(&slot, 1).Error; err != nil {
+		t.Fatal(err)
+	}
+	if len(writes) != 1 || writes[0] != "starts" || !slot.Starts.Equal(starts.Add(30*time.Minute)) {
+		t.Fatalf("a moved start wrote the columns %q and stored %v, want starts alone, %v", writes, slot.Starts, starts.Add(30*time.Minute))
 	}
 }

@@ -2,9 +2,11 @@ package gormdriver
 
 import (
 	"context"
+	sqldriver "database/sql/driver"
 	"fmt"
 	"reflect"
 	"strings"
+	"time"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -198,7 +200,7 @@ func updateRow(tx *gorm.DB, s *schema.Schema, row, before reflect.Value, conditi
 		}
 		now, _ := field.ValueOf(ctx, row)
 		was, _ := field.ValueOf(ctx, before)
-		if !reflect.DeepEqual(now, was) {
+		if !sameColumnValue(now, was) {
 			changed = append(changed, field.DBName)
 		}
 	}
@@ -217,6 +219,44 @@ func updateRow(tx *gorm.DB, s *schema.Schema, row, before reflect.Value, conditi
 		return fmt.Errorf("row %s %w", rowKey(ctx, s, row), driver.ErrNotFound)
 	}
 	return nil
+}
+
+// sameColumnValue reports whether now and was write the same value to a
+// column. A time is the instant it names: a form decodes one in the app's
+// zone, and a database driver reads it back in another, which is no change.
+// A value that writes itself (sql.NullTime) is compared by what it writes.
+func sameColumnValue(now, was any) bool {
+	if reflect.DeepEqual(now, was) {
+		return true
+	}
+	if a, ok := now.(sqldriver.Valuer); ok {
+		if b, ok := was.(sqldriver.Valuer); ok {
+			x, errA := a.Value()
+			y, errB := b.Value()
+			if errA != nil || errB != nil {
+				return false
+			}
+			if reflect.DeepEqual(x, y) {
+				return true
+			}
+			now, was = x, y
+		}
+	}
+	a, okA := instantOf(now)
+	b, okB := instantOf(was)
+	return okA && okB && a.Equal(b)
+}
+
+func instantOf(v any) (time.Time, bool) {
+	switch t := v.(type) {
+	case time.Time:
+		return t, true
+	case *time.Time:
+		if t != nil {
+			return *t, true
+		}
+	}
+	return time.Time{}, false
 }
 
 // setOwner points row's foreign key at the record item.
