@@ -198,10 +198,14 @@ templ (row *TableRow) TableRowContent() {
                     :data-menu-mode="menuMode"
                     :style="menuPositionStyle()"
                 >
-                    <div class="ir-menu-panel">
+                    <div class="ir-menu-panel" role="menu"
                         if row.GroupedActions.Menu.GetTitle() != "" {
-                            <div class="ir-menu-group-title">{ row.GroupedActions.Menu.GetTitle() }</div>
-                            <div class="ir-menu-separator"></div>
+                            aria-label={ row.GroupedActions.Menu.GetTitle() }
+                        }
+                    >
+                        if row.GroupedActions.Menu.GetTitle() != "" {
+                            <div class="ir-menu-group-title" aria-hidden="true">{ row.GroupedActions.Menu.GetTitle() }</div>
+                            <div class="ir-menu-separator" role="separator"></div>
                         }
                         @layout.MenuItems(row.GroupedActions.Menu.GetMenuGroups(), row.GroupedActions.Menu.ShouldShowGroupNames())
                     </div>

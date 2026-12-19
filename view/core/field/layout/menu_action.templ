@@ -46,11 +46,12 @@ templ (ma *MenuAction) Component() {
 }
 
 // A menu item shows its action's style as data-style (a destructive item is
-// coloured as a danger), and a link action is a link.
+// coloured as a danger), and a link action is a link. Either is a menuitem.
 templ (ma *MenuAction) MenuButton() {
 	{{ itemClass, itemAttrs := blocks.MergeClass("ir-menu-item", ma.GetAttributes()) }}
 	if ma.IsHTMLLink() {
 		<a class={ itemClass }
+		    role="menuitem"
 		    if ma.GetStyle() != "" {
 		        data-style={ string(ma.GetStyle()) }
 		    }
@@ -67,6 +68,7 @@ templ (ma *MenuAction) MenuButton() {
 		</a>
 	} else {
 		<button class={ itemClass }
+		    role="menuitem"
 		    name={ ma.GetName() }
 		    if ma.GetStyle() != "" {
 		        data-style={ string(ma.GetStyle()) }
@@ -117,6 +119,7 @@ templ (ma *MenuAction) SubmenuTrigger() {
 templ (ma *MenuAction) submenuTriggerButton() {
 	{{ itemClass, itemAttrs := blocks.MergeClass("ir-menu-item ir-menu-submenu-trigger", ma.GetAttributes()) }}
 	<button type="button" class={ itemClass }
+	    role="menuitem"
 	    name={ ma.GetName() }
 	    data-submenu-trigger
 	    aria-haspopup="menu"

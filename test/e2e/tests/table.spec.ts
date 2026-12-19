@@ -404,7 +404,7 @@ test.describe('Table - row actions menu', () => {
       return box.y >= 0 && box.y + box.height <= page.viewportSize()!.height;
     };
     await expect.poll(inWindow).toBe(true);
-    const last = menu.getByRole('button', { name: 'Danger zone' }).or(menu.getByRole('button', { name: 'Set status' })).last();
+    const last = menu.getByRole('menuitem', { name: 'Danger zone' }).or(menu.getByRole('menuitem', { name: 'Set status' })).last();
     await panel.hover();
     await page.mouse.wheel(0, 5000);
     await expect(last).toBeInViewport({ ratio: 1 });
@@ -482,7 +482,7 @@ test.describe('Table - row menu submenus', () => {
   // Opens Set status from the keyboard, which doesn't wait for the menu to
   // settle as a pointer would, and checks the menu was still animating in.
   async function openStatusWhileMenuAnimates(page: Page, menu: Locator) {
-    await menu.getByRole('button', { name: 'Set status' }).focus();
+    await menu.getByRole('menuitem', { name: 'Set status' }).focus();
     await page.keyboard.press('ArrowRight');
     const status = submenuOf(page, 'Set status');
     await expect(status).toBeVisible();
@@ -503,7 +503,7 @@ test.describe('Table - row menu submenus', () => {
     await row.locator('td', { hasText: 'Berlin' }).click({ button: 'right', position: { x: 10, y: 5 } });
     const menu = page.locator('.ir-table-context-menu');
     await expect(menu).toBeVisible();
-    await menu.getByRole('button', { name: 'Set status' }).hover();
+    await menu.getByRole('menuitem', { name: 'Set status' }).hover();
     const status = submenuOf(page, 'Set status');
     await expect(status).toBeVisible();
 
@@ -514,7 +514,7 @@ test.describe('Table - row menu submenus', () => {
     await expect(status.locator('[data-submenu-back]').first()).toBeHidden();
 
     const ran = page.waitForResponse(r => r.url().includes('/menu-actions/status/menu-actions/live'));
-    await status.getByRole('button', { name: 'Live' }).click();
+    await status.getByRole('menuitem', { name: 'Live' }).click();
     const headers = await (await ran).allHeaders();
     expect(headers['x-iridium-e2e-menu-item']).toBe('status/live');
     expect(headers['x-iridium-e2e-pinned']).toBe(rowId);
@@ -540,7 +540,7 @@ test.describe('Table - row menu submenus', () => {
     const status = await openStatusWhileMenuAnimates(page, menu);
 
     const menuBox = (await menu.locator('.ir-menu-panel').boundingBox())!;
-    const triggerBox = (await menu.getByRole('button', { name: 'Set status' }).boundingBox())!;
+    const triggerBox = (await menu.getByRole('menuitem', { name: 'Set status' }).boundingBox())!;
     const statusBox = (await status.boundingBox())!;
     expect(statusBox.x).toBeGreaterThanOrEqual(menuBox.x + menuBox.width - 1);
     expect(statusBox.x).toBeLessThanOrEqual(menuBox.x + menuBox.width + 16);
@@ -568,17 +568,17 @@ test.describe('Table - row menu submenus', () => {
 
   test('crossing another item on the way into a submenu keeps it open', async ({ page }) => {
     const { errors, menu } = await openRowMenu(page, 1);
-    await menu.getByRole('button', { name: 'Set status' }).hover();
+    await menu.getByRole('menuitem', { name: 'Set status' }).hover();
     const status = submenuOf(page, 'Set status');
     await expect(status).toBeVisible();
     // Brush the next item, then reach the submenu before the close delay.
-    await menu.getByRole('button', { name: 'Pin', exact: true }).hover();
-    await status.getByRole('button', { name: 'Draft' }).hover();
+    await menu.getByRole('menuitem', { name: 'Pin', exact: true }).hover();
+    await status.getByRole('menuitem', { name: 'Draft' }).hover();
     await page.waitForTimeout(400);
     await expect(status).toBeVisible();
 
     // Resting on another item closes it.
-    await menu.getByRole('button', { name: 'Pin', exact: true }).hover();
+    await menu.getByRole('menuitem', { name: 'Pin', exact: true }).hover();
     await expect(status).toBeHidden();
     await expect(menu).toBeVisible();
     expect(errors).toEqual([]);
@@ -586,27 +586,27 @@ test.describe('Table - row menu submenus', () => {
 
   test('nested submenus work from the keyboard', async ({ page }) => {
     const { errors, menu } = await openRowMenu(page, 1);
-    const trigger = menu.getByRole('button', { name: 'Set status' });
+    const trigger = menu.getByRole('menuitem', { name: 'Set status' });
     await trigger.focus();
     await page.keyboard.press('ArrowRight');
     const status = submenuOf(page, 'Set status');
     await expect(status).toBeVisible();
     await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    await expect(status.getByRole('button', { name: 'Draft' })).toBeFocused();
+    await expect(status.getByRole('menuitem', { name: 'Draft' })).toBeFocused();
 
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
-    await expect(status.getByRole('button', { name: 'More' })).toBeFocused();
+    await expect(status.getByRole('menuitem', { name: 'More' })).toBeFocused();
     await page.keyboard.press('Enter');
     const more = submenuOf(page, 'More');
-    await expect(more.getByRole('button', { name: 'Archived' })).toBeFocused();
+    await expect(more.getByRole('menuitem', { name: 'Archived' })).toBeFocused();
 
     // Left goes back a level and leaves the outer submenu open.
     await page.keyboard.press('ArrowLeft');
     await expect(more).toBeHidden();
-    await expect(status.getByRole('button', { name: 'More' })).toBeFocused();
+    await expect(status.getByRole('menuitem', { name: 'More' })).toBeFocused();
     await page.keyboard.press('ArrowRight');
-    await expect(more.getByRole('button', { name: 'Archived' })).toBeFocused();
+    await expect(more.getByRole('menuitem', { name: 'Archived' })).toBeFocused();
     const ran = page.waitForResponse(r => r.url().includes('/menu-actions/more/menu-actions/archived'));
     await page.keyboard.press('Enter');
     expect((await (await ran).allHeaders())['x-iridium-e2e-menu-item']).toBe('status/more/archived');
@@ -629,7 +629,7 @@ test.describe('Table - row menu submenus', () => {
       root.style.left = `${width - root.offsetWidth - 8}px`;
     }, viewport.width);
 
-    await menu.getByRole('button', { name: 'Set status' }).hover();
+    await menu.getByRole('menuitem', { name: 'Set status' }).hover();
     const status = submenuOf(page, 'Set status');
     await expect(status).toBeVisible();
     const menuBox = (await menu.locator('.ir-menu-panel').boundingBox())!;
@@ -641,7 +641,7 @@ test.describe('Table - row menu submenus', () => {
   test('a trigger whose Can refuses the row is not shown', async ({ page }) => {
     const first = await openRowMenu(page, 0);
     test.skip(first.rowId !== '1', 'the first row is not city 1');
-    await expect(first.menu.getByRole('button', { name: 'Danger zone' })).toBeVisible();
+    await expect(first.menu.getByRole('menuitem', { name: 'Danger zone' })).toBeVisible();
 
     // A closed menu fades out where it was before it goes. Playwright's retry
     // could scroll the next trigger out from under it and open the next menu
@@ -651,15 +651,15 @@ test.describe('Table - row menu submenus', () => {
     const second = page.locator('table tbody tr').nth(1);
     await second.locator('[data-menu-position]').click();
     const menu = page.locator('.ir-table-context-menu');
-    await expect(menu.getByRole('button', { name: 'Set status' })).toBeVisible();
-    await expect(menu.getByRole('button', { name: 'Danger zone' })).toHaveCount(0);
+    await expect(menu.getByRole('menuitem', { name: 'Set status' })).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: 'Danger zone' })).toHaveCount(0);
   });
 
   test('on a phone a submenu replaces the menu, with a row back', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 740 });
     const { errors, menu } = await openRowMenu(page, 1);
     const panel = menu.locator('.ir-menu-panel');
-    await menu.getByRole('button', { name: 'Set status' }).click();
+    await menu.getByRole('menuitem', { name: 'Set status' }).click();
     const status = submenuOf(page, 'Set status');
     await expect(status).toBeVisible();
     await expect(panel).toHaveCSS('visibility', 'hidden');
@@ -683,7 +683,7 @@ test.describe('Table - row menu submenus', () => {
   test('on a phone a submenu stays open when the mouse leaves it', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 740 });
     const { errors, menu } = await openRowMenu(page, 1);
-    await menu.getByRole('button', { name: 'Set status' }).click();
+    await menu.getByRole('menuitem', { name: 'Set status' }).click();
     const status = submenuOf(page, 'Set status');
     await expect(status).toBeVisible();
 

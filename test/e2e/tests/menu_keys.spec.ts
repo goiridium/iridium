@@ -5,6 +5,28 @@ import { test, expect, Page } from '../fixtures';
 // item, the arrows, Home and End move between its items, Escape gives focus
 // back to the trigger and Tab moves on from the trigger.
 
+// The triggers say they open a menu, so each menu says it is one and its items
+// say they are its items. A screen reader passes the arrow keys to a menu, and
+// kept them for itself in what it read as a list of buttons.
+test('a row menu, its submenus and the user menu are menus of menu items', async ({ page }) => {
+  const trigger = await rowMenuTrigger(page);
+  await trigger.click();
+  const rowMenu = page.locator('.ir-table-context-menu');
+  const panel = rowMenu.getByRole('menu').first();
+  await expect(panel.getByRole('menuitem', { name: 'Pin', exact: true })).toBeVisible();
+  await expect(rowMenu.locator('.ir-menu-item:not([role="menuitem"])')).toHaveCount(0);
+  await expect(rowMenu.locator('.ir-menu-separator:not([role="separator"])')).toHaveCount(0);
+
+  const setStatus = panel.getByRole('menuitem', { name: 'Set status' });
+  await expect(setStatus).toHaveAttribute('aria-haspopup', 'menu');
+  await setStatus.click();
+  await expect(rowMenu.getByRole('menu', { name: 'Set status' }).getByRole('menuitem', { name: 'Draft' })).toBeVisible();
+
+  await page.goto('/modern/city');
+  await page.locator('.ir-menu-button').first().click();
+  await expect(page.locator('.ir-menu-popover').getByRole('menu').getByRole('menuitem', { name: 'Profile' })).toBeVisible();
+});
+
 async function rowMenuTrigger(page: Page) {
   await page.goto('/test/city/row-menu');
   await page.waitForSelector('table tbody tr', { state: 'visible' });
@@ -21,19 +43,19 @@ test('a row menu opens from the keyboard at its first item and moves between its
   await trigger.focus();
   await page.keyboard.press('Enter');
   const menu = page.locator('.ir-table-context-menu');
-  await expect(menu.getByRole('button', { name: 'Pin', exact: true })).toBeFocused();
+  await expect(menu.getByRole('menuitem', { name: 'Pin', exact: true })).toBeFocused();
   await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 
   await page.keyboard.press('ArrowDown');
-  await expect(menu.getByRole('button', { name: 'Set status' })).toBeFocused();
+  await expect(menu.getByRole('menuitem', { name: 'Set status' })).toBeFocused();
   await page.keyboard.press('End');
-  await expect(menu.getByRole('button', { name: 'Danger zone' })).toBeFocused();
+  await expect(menu.getByRole('menuitem', { name: 'Danger zone' })).toBeFocused();
   await page.keyboard.press('ArrowDown');
-  await expect(menu.getByRole('button', { name: 'Pin', exact: true })).toBeFocused();
+  await expect(menu.getByRole('menuitem', { name: 'Pin', exact: true })).toBeFocused();
   await page.keyboard.press('ArrowUp');
-  await expect(menu.getByRole('button', { name: 'Danger zone' })).toBeFocused();
+  await expect(menu.getByRole('menuitem', { name: 'Danger zone' })).toBeFocused();
   await page.keyboard.press('Home');
-  await expect(menu.getByRole('button', { name: 'Pin', exact: true })).toBeFocused();
+  await expect(menu.getByRole('menuitem', { name: 'Pin', exact: true })).toBeFocused();
 
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
@@ -51,14 +73,14 @@ test('the up arrow opens a row menu at its last item, and Tab leaves it as if it
   await trigger.focus();
   await page.keyboard.press('ArrowUp');
   const menu = page.locator('.ir-table-context-menu');
-  await expect(menu.getByRole('button', { name: 'Danger zone' })).toBeFocused();
+  await expect(menu.getByRole('menuitem', { name: 'Danger zone' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(menu).toHaveCount(0);
   await expect(page.locator('[data-e2e-after-trigger]')).toBeFocused();
 
   await trigger.focus();
   await page.keyboard.press('ArrowDown');
-  await expect(page.locator('.ir-table-context-menu').getByRole('button', { name: 'Pin', exact: true })).toBeFocused();
+  await expect(page.locator('.ir-table-context-menu').getByRole('menuitem', { name: 'Pin', exact: true })).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(page.locator('.ir-table-context-menu')).toHaveCount(0);
   await expect(trigger).toBeFocused();
@@ -73,7 +95,7 @@ test('the user menu opens from the keyboard at its first item', async ({ page })
   await trigger.focus();
   await page.keyboard.press('Enter');
   const menu = page.locator('.ir-menu-popover');
-  await expect(menu.getByRole('button', { name: 'Profile' })).toBeFocused();
+  await expect(menu.getByRole('menuitem', { name: 'Profile' })).toBeFocused();
   await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 
   await page.keyboard.press('Escape');
@@ -87,11 +109,11 @@ test('Escape in a submenu closes the menu and gives focus back to its trigger', 
   await trigger.focus();
   await page.keyboard.press('Enter');
   const menu = page.locator('.ir-table-context-menu');
-  await expect(menu.getByRole('button', { name: 'Pin', exact: true })).toBeFocused();
+  await expect(menu.getByRole('menuitem', { name: 'Pin', exact: true })).toBeFocused();
   await page.keyboard.press('ArrowDown');
-  await expect(menu.getByRole('button', { name: 'Set status' })).toBeFocused();
+  await expect(menu.getByRole('menuitem', { name: 'Set status' })).toBeFocused();
   await page.keyboard.press('ArrowRight');
-  await expect(menu.getByRole('button', { name: 'Draft' })).toBeFocused();
+  await expect(menu.getByRole('menuitem', { name: 'Draft' })).toBeFocused();
 
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
