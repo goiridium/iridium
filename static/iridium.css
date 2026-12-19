@@ -756,8 +756,8 @@ html[data-iridium-animation-mode="none"] {
     max-width: min(20rem, calc(100vw - 1rem));
   }
 
-  /* A tooltip opened in <body> stays laid out while it fades in and out, and
-     scrolls when it is taller than the room beside its trigger. */
+  /* A tooltip opened in <body> or in a menu stays laid out while it fades in
+     and out, and scrolls when it is taller than the room beside its trigger. */
   .ir-tooltip[data-state] {
     @apply overflow-y-auto overscroll-contain transition-[opacity,scale] duration-200 ease-out;
   }

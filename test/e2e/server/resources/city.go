@@ -139,6 +139,7 @@ func NewCityResource(db *gorm.DB) resource.IResource[City] {
 			newListPage(source),
 			newModalListPage(source),
 			newModalTooltipPage(source),
+			newMenuTooltipPage(source),
 			newShortcutsPage(source),
 			newRowMenuPage(source),
 			newColumnWidthsPage(source),

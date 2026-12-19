@@ -37,7 +37,7 @@ templ (ma *MenuAction) Component() {
     }
 
 	if ma.GetTooltip() != "" {
-		@blocks.TooltipTarget(ma.GetTooltip(), "ir-action-tooltip-wrapper ir-menu-action-tooltip-wrapper") {
+		@blocks.MenuTooltipTarget(ma.GetTooltip(), "ir-action-tooltip-wrapper ir-menu-action-tooltip-wrapper") {
 			@ma.MenuButton()
 		}
 	} else {
@@ -108,7 +108,7 @@ templ (ma *MenuAction) SubmenuTrigger() {
 		{{ return }}
 	}
 	if ma.GetTooltip() != "" {
-		@blocks.TooltipTarget(ma.GetTooltip(), "ir-action-tooltip-wrapper ir-menu-action-tooltip-wrapper") {
+		@blocks.MenuTooltipTarget(ma.GetTooltip(), "ir-action-tooltip-wrapper ir-menu-action-tooltip-wrapper") {
 			@ma.submenuTriggerButton()
 		}
 	} else {
