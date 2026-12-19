@@ -515,6 +515,35 @@ test.describe('Navigation - live refresh', () => {
     await expect(page).toHaveURL(/\/test\/city$/);
     await expect(sidebar).toHaveAttribute('data-sidebar-state', 'hidden');
   });
+
+  // The closed drawer stays in the page, slid out of view. Tab went through
+  // each of its links, unseen, before reaching the page (at 400% zoom too).
+  test('the closed phone drawer is out of the tab order', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/test/city/paged-actions');
+    await page.waitForFunction(() => (window as any).Alpine !== undefined && (window as any).htmx !== undefined);
+    const sidebar = page.locator('[data-sidebar]');
+    await expect(sidebar).toHaveAttribute('data-sidebar-state', 'hidden');
+    const focusInDrawer = () => page.evaluate(() => Boolean(document.activeElement?.closest('[data-sidebar]')));
+
+    await page.keyboard.press('Tab');
+    expect(await focusInDrawer()).toBe(false);
+
+    // Open, its links take focus.
+    await page.getByRole('button', { name: 'Collapse or expand the sidebar' }).filter({ visible: true }).first().click();
+    await expect(sidebar).toHaveAttribute('data-sidebar-state', 'full');
+    const link = sidebar.locator('a[href="/test/city"]').first();
+    await link.focus();
+    await expect(link).toBeFocused();
+
+    // Closed again, once it has slid out they don't.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Escape');
+    await expect(sidebar).toHaveAttribute('data-sidebar-state', 'hidden');
+    await page.waitForTimeout(300);
+    await page.keyboard.press('Tab');
+    expect(await focusInDrawer()).toBe(false);
+  });
 });
 
 // -----------------------------------------------------------------------

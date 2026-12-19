@@ -2672,12 +2672,8 @@ html[data-iridium-animation-mode="none"] {
       }
       /* Safari leaves a flat strip above its toolbar while any fixed element
          reaches the bottom of the screen, even one slid off it or with
-         nothing to show. So the closed drawer, and the notification centre's
-         layers, are hidden once their closing animation ends. */
-      html .page-loaded [data-sidebar][data-sidebar-state="hidden"] nav {
-        visibility: hidden;
-        transition: width 200ms linear, transform 200ms linear, visibility 0s linear 200ms;
-      }
+         nothing to show. So the notification centre's layers, like the closed
+         drawer, are hidden once their closing animation ends. */
       /* The open drawer is fixed, so a vertical drag on it that has nothing
          to scroll (a short menu, the empty space below it) would scroll the
          page behind. The notification centre does the same with x-trap. */
@@ -3280,12 +3276,20 @@ html[data-iridium-animation-mode="none"] {
        SIDEBAR STATES - HIDDEN
        ==================== */
 
+  /* The closed sidebar stays in the page, slid out of view. Hidden once it
+     has slid out, its links leave the Tab order, as aria-hidden keeps them
+     from screen readers. */
   [data-sidebar][data-sidebar-state="hidden"] nav {
     margin-right: 0;
     transform: translateX(calc(-100% - 0.375rem));
     border-radius: 0;
     box-shadow: none;
     z-index: 100;
+    visibility: hidden;
+  }
+
+  .page-loaded [data-sidebar][data-sidebar-state="hidden"] nav {
+    transition: width 200ms linear, transform 200ms linear, visibility 0s linear 200ms;
   }
 
   [data-sidebar][data-side="right"][data-sidebar-state="hidden"] nav {
