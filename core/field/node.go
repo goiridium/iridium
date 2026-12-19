@@ -141,9 +141,11 @@ func (n *FieldNode) FormIdentifier() string {
 
 // Relationships returns the names of the relationships the field needs an
 // edit form to load. When a Relationship struct is set on the field, its
-// Name is used directly. As a backward-compatible fallback, dotted field
-// names such as "Car[0].Make" are parsed to extract the relationship name
-// ("Car"). A layout needs those of its fields.
+// Name is used directly. Otherwise a dotted field name names each
+// relationship it may pass through: "Customer.Company.Name" names "Customer"
+// and "Customer.Company", "Car[0].Make" names "Car". A driver loads those it
+// knows as relationships; "Address" of "Address.City" may be an embedded
+// struct. A layout needs those of its fields.
 func (n *FieldNode) Relationships() map[string]any {
 	if n.relationships != nil {
 		return n.relationships(n)
@@ -156,19 +158,16 @@ func (n *FieldNode) Relationships() map[string]any {
 		return out
 	}
 
-	// Fallback: parse relationship from dotted field name.
-	if !strings.Contains(n.Name, ".") {
-		return out
+	parts := strings.Split(n.Name, ".")
+	for i := range parts {
+		// Strip array index: Car[0] → Car
+		if j := strings.Index(parts[i], "["); j != -1 {
+			parts[i] = parts[i][:j]
+		}
 	}
-
-	first := strings.Split(n.Name, ".")[0]
-
-	// Strip array index: Car[0] → Car
-	if i := strings.Index(first, "["); i != -1 {
-		first = first[:i]
+	for i := 1; i < len(parts); i++ {
+		out[strings.Join(parts[:i], ".")] = nil
 	}
-
-	out[first] = nil
 	return out
 }
 
