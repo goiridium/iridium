@@ -280,6 +280,7 @@ var Ja = map[string]string{
 	"ui.example.description":            "IridiumはGoで管理パネルを簡単に構築できるよう設計されています。リソース、テーブル、フォームなどの構築を始めるにはドキュメントをご覧ください。",
 	"ui.example.read_docs":              "ドキュメントを読む",
 	"ui.example.github":                 "GitHub",
+	"ui.example.star":                   "GitHub でスターを付ける",
 	"ui.example.customize":              "このダッシュボードページはカスタマイズできます。詳しくはドキュメントをご覧ください。",
 	"ui.example.welcome_back":           "おかえりなさい",
 	"ui.example.sign_in_subtitle":       "ダッシュボードを続けるにはログインしてください",

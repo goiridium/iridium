@@ -280,6 +280,7 @@ var Es = map[string]string{
 	"ui.example.description":            "Iridium está diseñado para facilitar la creación de paneles de administración en Go. Consulte nuestra documentación para empezar a crear recursos, tablas, formularios y mucho más.",
 	"ui.example.read_docs":              "Leer la documentación",
 	"ui.example.github":                 "GitHub",
+	"ui.example.star":                   "Dar una estrella en GitHub",
 	"ui.example.customize":              "Esta página del panel se puede personalizar. Consulte la documentación para obtener más información.",
 	"ui.example.welcome_back":           "Bienvenido de nuevo",
 	"ui.example.sign_in_subtitle":       "Inicie sesión para continuar a su panel",

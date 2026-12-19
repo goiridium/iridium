@@ -280,6 +280,7 @@ var Zh = map[string]string{
 	"ui.example.description":            "面向现代 Go Web 应用的管理面板框架。",
 	"ui.example.read_docs":              "阅读文档",
 	"ui.example.github":                 "在 GitHub 上查看",
+	"ui.example.star":                   "在 GitHub 上标星",
 	"ui.example.customize":              "自定义您的应用",
 	"ui.example.welcome_back":           "欢迎回来",
 	"ui.example.sign_in_subtitle":       "登录您的帐户以继续",

@@ -280,6 +280,7 @@ var Ar = map[string]string{
 	"ui.example.description":            "إطار لوحة إدارة لتطبيقات الويب الحديثة المبنية باستخدام Go.",
 	"ui.example.read_docs":              "قراءة الوثائق",
 	"ui.example.github":                 "عرض على GitHub",
+	"ui.example.star":                   "أضف نجمة على GitHub",
 	"ui.example.customize":              "خصّص تطبيقك",
 	"ui.example.welcome_back":           "مرحبًا بعودتك",
 	"ui.example.sign_in_subtitle":       "سجّل الدخول إلى حسابك للمتابعة",

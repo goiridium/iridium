@@ -280,6 +280,7 @@ var Pt = map[string]string{
 	"ui.example.description":            "O Iridium foi criado para facilitar a construção de painéis administrativos em Go. Consulte nossa documentação para começar a criar recursos, tabelas, formulários e muito mais.",
 	"ui.example.read_docs":              "Ler a documentação",
 	"ui.example.github":                 "GitHub",
+	"ui.example.star":                   "Dar uma estrela no GitHub",
 	"ui.example.customize":              "Esta página do painel pode ser personalizada. Consulte a documentação para obter detalhes.",
 	"ui.example.welcome_back":           "Bem-vindo de volta",
 	"ui.example.sign_in_subtitle":       "Entre para continuar para o seu painel",

@@ -25,7 +25,7 @@ templ Dashboard() {
 				{ i18n.T(ctx, "ui.example.description") }
 			</p>
 
-			<div class="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8">
+			<div class="flex flex-col flex-wrap sm:flex-row items-center justify-center gap-4 mt-8">
 				<a
 					href="https://docs.goiridium.dev"
 					target="_blank"
@@ -45,6 +45,17 @@ templ Dashboard() {
 					{ i18n.T(ctx, "ui.example.github") }
 					<div class="ml-2">
                         @icons.GitBranch.Component()
+					</div>
+				</a>
+
+				<a
+					href="https://github.com/goiridium/iridium"
+					target="_blank"
+					class="inline-flex items-center justify-center rounded-md border border-input bg-background px-8 py-3 text-sm font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+				>
+					{ i18n.T(ctx, "ui.example.star") }
+					<div class="ml-2">
+						@icons.Star.Component()
 					</div>
 				</a>
 			</div>

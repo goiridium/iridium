@@ -280,6 +280,7 @@ var Ko = map[string]string{
 	"ui.example.description":            "현대적인 Go 웹 애플리케이션을 위한 관리자 패널 프레임워크입니다.",
 	"ui.example.read_docs":              "문서 읽기",
 	"ui.example.github":                 "GitHub에서 보기",
+	"ui.example.star":                   "GitHub에서 스타 주기",
 	"ui.example.customize":              "애플리케이션을 맞춤 설정하세요",
 	"ui.example.welcome_back":           "다시 오신 것을 환영합니다",
 	"ui.example.sign_in_subtitle":       "계정에 로그인하여 계속하세요",
