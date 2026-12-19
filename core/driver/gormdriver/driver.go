@@ -828,6 +828,11 @@ func (d *GormDriver[T]) query(ctx context.Context, request driver.Query) (*drive
 			if i := strings.Index(relationship, "["); i != -1 {
 				relationship = relationship[:i]
 			}
+			// A field of an embedded or serialized struct ("Address.City")
+			// is no relationship, and GORM refuses to preload one.
+			if !isRelationshipPath(querySchema(query), relationship) {
+				relationship = ""
+			}
 		}
 		if relationship != "" {
 			relations[relationship] = struct{}{}

@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/goiridium/iridium/core/driver/drivertest"
 	"github.com/goiridium/iridium/core/driver/gormdriver"
 )
 
@@ -51,5 +52,42 @@ func TestGormDriver_PreloadsOnlyRelationships(t *testing.T) {
 	}
 	if len(found.Tags) != 2 {
 		t.Fatalf("tags = %v, want the serialized slice", found.Tags)
+	}
+}
+
+type preloadAddress struct {
+	City    string
+	Country string
+}
+
+type preloadPerson struct {
+	ID      uint
+	Name    string
+	Address preloadAddress `gorm:"embedded;embeddedPrefix:address_"`
+}
+
+// A column on an embedded struct's field ("Address.City") names no
+// relationship: its first segment was preloaded as one, and GORM's refusal
+// failed the whole table.
+func TestGormDriver_ListPreloadsOnlyRelationships(t *testing.T) {
+	db := newSQLiteDB(t, &preloadPerson{})
+	if err := db.Create(&preloadPerson{Name: "Grace", Address: preloadAddress{City: "Arlington"}}).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	d := gormdriver.New[preloadPerson](db)
+	res, err := drivertest.ListQuery(d,
+		drivertest.Cols[preloadPerson](
+			drivertest.Col[preloadPerson]("Name"),
+			drivertest.Col[preloadPerson]("Address.City"),
+		),
+		nil,
+		drivertest.DefaultCtx(),
+	)
+	if err != nil {
+		t.Fatalf("ListQuery: %v", err)
+	}
+	if res.Count != 1 || res.Rows[0].Model.Address.City != "Arlington" {
+		t.Fatalf("rows = %+v, want Grace with her city", res.Rows)
 	}
 }
