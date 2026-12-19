@@ -544,6 +544,23 @@ test.describe('Navigation - live refresh', () => {
     await page.keyboard.press('Tab');
     expect(await focusInDrawer()).toBe(false);
   });
+
+  // Escape closed the open drawer only with focus on the page: with focus on
+  // one of its links, the key did nothing.
+  test('Escape closes the open phone drawer from one of its links', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/test/city/paged-actions');
+    await page.waitForFunction(() => (window as any).Alpine !== undefined && (window as any).htmx !== undefined);
+    const sidebar = page.locator('[data-sidebar]');
+    await page.getByRole('button', { name: 'Collapse or expand the sidebar' }).filter({ visible: true }).first().click();
+    await expect(sidebar).toHaveAttribute('data-sidebar-state', 'full');
+
+    const link = sidebar.locator('a[href="/test/city"]').first();
+    await link.focus();
+    await expect(link).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(sidebar).toHaveAttribute('data-sidebar-state', 'hidden');
+  });
 });
 
 // -----------------------------------------------------------------------

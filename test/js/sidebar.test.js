@@ -755,6 +755,31 @@ test('Escape resizes the sidebar only when nothing else used it', async () => {
     }
 });
 
+// The key's handler is on the sidebar's own element (the aside), so $el is
+// the sidebar itself, which querySelector can't find: Escape with focus on
+// one of its links did nothing.
+test('Escape resizes the sidebar from a link in it, the sidebar handling the key', async () => {
+    const previousDocument = globalThis.document;
+    try {
+        const link = { id: 'nav-link' };
+        globalThis.document = escapeDocument({ focused: link });
+        const sidebar = createSidebar();
+        const aside = {
+            closest: selector => (selector === '[data-sidebar]' ? aside : null),
+            querySelector: () => null,
+            contains: element => element === link,
+        };
+        sidebar.$el = aside;
+        sidebar.toggles = 0;
+        sidebar.toggleDesktopLeftSize = () => { sidebar.toggles++; };
+        sidebar.handleEscape({});
+        await afterDispatch();
+        assert.equal(sidebar.toggles, 1);
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});
+
 // Every htmx swap saved the current layout, so a user who never touched the
 // switcher had the panel's navigation style saved and kept it after the app
 // changed NavStyle. Only an explicit choice is saved.

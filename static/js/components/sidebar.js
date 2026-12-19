@@ -1078,7 +1078,8 @@ export default () => ({
     handleEscape(event) {
         if (event?.defaultPrevented || document.querySelector('dialog[open]')) return;
         const focused = document.activeElement;
-        const sidebar = this.$el?.querySelector?.('[data-sidebar]');
+        // The sidebar's own element handles the key, so $el is the sidebar.
+        const sidebar = this.$el?.closest?.('[data-sidebar]') ?? this.$el?.querySelector?.('[data-sidebar]');
         const focusElsewhere = focused && focused !== document.body && focused !== document.documentElement &&
             !sidebar?.contains?.(focused);
         if (focusElsewhere) return;
