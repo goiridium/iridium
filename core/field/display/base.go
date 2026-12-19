@@ -58,8 +58,9 @@ func (b base[T]) copy() base[T] {
 func (b *base[T]) resolve(ctx *ctxform.Field[T], view func(f Field, ctx *ctxform.Field[T]) (templ.Component, error)) field.IField {
 	resolved := b.custom.Resolve(ctx)
 	cc, ok := resolved.(*fields.CustomConcrete)
-	if !ok {
-		// An app's resolver override returned another field: render it.
+	if !ok || cc == nil {
+		// An app's resolver override returned another field: render it. Or
+		// the resolver failed, which the form answers for.
 		return resolved
 	}
 	cc.TemplComponent = templ.ComponentFunc(func(renderCtx stdcontext.Context, w io.Writer) error {

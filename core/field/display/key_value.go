@@ -56,7 +56,9 @@ func (d *KeyValueResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 func (d *KeyValueResolvable[T]) Resolve(ctx *ctxform.Field[T]) field.IField {
 	resolved := d.kv.Resolve(ctx)
 	kv, ok := resolved.(*repeater.KeyValueConcrete)
-	if !ok {
+	if !ok || kv == nil {
+		// Another field from an app's override, or none: its resolver
+		// failed, which the form answers for.
 		return resolved
 	}
 	return &KeyValueConcrete{KeyValueConcrete: kv, PlaceholderStr: d.placeholder.Get(ctx)}

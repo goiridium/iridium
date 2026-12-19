@@ -159,6 +159,25 @@ func MapFn[Context, A, B any](fn func(Context) (A, error), convert func(A) B) fu
 	}
 }
 
+// NoConcrete reports whether concrete, what a Must resolution answered, is
+// nothing: nil, or a nil pointer. The registry's Must functions answer that
+// when the resolver fails, and log its error.
+func NoConcrete(concrete any) bool {
+	if concrete == nil {
+		return true
+	}
+	value := reflect.ValueOf(concrete)
+	return value.Kind() == reflect.Pointer && value.IsNil()
+}
+
+// ResolverFailed fails ctx's request for the component named what, whose
+// resolver failed (NoConcrete), as a callback's error does (callbackerr):
+// the code that resolved it goes on without it, and the request is answered
+// with an error.
+func ResolverFailed(ctx ctxbase.CustomContext, what string) {
+	callbackerr.Fail(ctxbase.RequestContext(ctx), fmt.Errorf("%s: its resolver failed", what))
+}
+
 // CallbackSkipped reports whether a callback already failed ctx's request,
 // so code that runs a callback itself can skip it: nothing it returns would
 // be shown or acted on.

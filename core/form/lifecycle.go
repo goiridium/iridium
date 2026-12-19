@@ -1726,6 +1726,9 @@ func (flm *formLifecycle) ResolveTarget(name string) (field.IField, error) {
 
 	fctx := flm.createFieldLevelContext(targetedFieldNode)
 	resolved, failedValidation := targetedFieldNode.Resolve(fctx)
+	if resolved == nil {
+		return nil, fmt.Errorf("field %s did not resolve", name)
+	}
 	if failedValidation {
 		return nil, &FieldValidationError{
 			Field:    name,
@@ -1763,6 +1766,9 @@ func (flm *formLifecycle) ResolveTargetNoValidation(name string) (field.IField, 
 
 	fctx := flm.createFieldLevelContext(targetedFieldNode)
 	resolved, _ := targetedFieldNode.Resolve(fctx)
+	if resolved == nil {
+		return nil, fmt.Errorf("field %s did not resolve", name)
+	}
 	return resolved, nil
 }
 
@@ -2084,6 +2090,10 @@ func (flm *formLifecycle) resolveNodes(nodes []*FormNode, fieldsMap *map[string]
 		resolvedNode, failedValidation := node.Resolve(fctx)
 		if hooks.WillValidateBool {
 			flm.activeValidations.Delete(node.FullPath)
+		}
+		if resolvedNode == nil {
+			// Its resolver failed, which fails the request: go on without it.
+			continue
 		}
 		if hooks.FormatStateBool {
 			formatFn := node.ResolvableField.FormatStateUsing()

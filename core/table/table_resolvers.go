@@ -24,6 +24,7 @@ import (
 	"github.com/goiridium/iridium/core/table/config"
 	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/core/table/tableactions"
+	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/request"
 )
@@ -827,7 +828,13 @@ func (rt *TableResolvable[T]) ResolveColumns(ctx *ctxdriver.Column) *collections
 		if pair.Value.ShouldHide(ctx) {
 			continue
 		}
-		columns.Set(pair.Key, pair.Value.Resolve(ctx))
+		resolved := pair.Value.Resolve(ctx)
+		if tools.NoConcrete(resolved) {
+			// Its resolver failed, which fails the request: go on without it.
+			tools.ResolverFailed(ctx, "column "+pair.Key)
+			continue
+		}
+		columns.Set(pair.Key, resolved)
 	}
 	return columns
 }

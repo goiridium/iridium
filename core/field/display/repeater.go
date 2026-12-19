@@ -57,7 +57,9 @@ func (d *RepeaterResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 func (d *RepeaterResolvable[T]) Resolve(ctx *ctxform.Field[T]) field.IField {
 	resolved := d.r.Resolve(ctx)
 	r, ok := resolved.(*repeater.RepeaterConcrete)
-	if !ok {
+	if !ok || r == nil {
+		// Another field from an app's override, or none: its resolver
+		// failed, which the form answers for.
 		return resolved
 	}
 	return &RepeaterConcrete{RepeaterConcrete: r, PlaceholderStr: d.placeholder.Get(ctx)}
