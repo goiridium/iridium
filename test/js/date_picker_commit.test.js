@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { date_picker } from '../../static/js/components/date_picker.js';
+import { date_picker, typedAsShown } from '../../static/js/components/date_picker.js';
 
 const day = number => new Date(2026, 5, number);
 const clock = (hours, minutes) => new Date(2026, 5, 15, hours, minutes);
@@ -210,4 +210,17 @@ test("a picker's limits and allowed days reach flatpickr as dates", async t => {
     assert.deepEqual(fp.config.minDate, new Date(2026, 5, 10));
     assert.deepEqual(fp.config.maxDate, new Date(2026, 5, 20, 9, 30));
     assert.deepEqual(fp.config.enable, [new Date(2026, 5, 12), { from: new Date(2026, 5, 14), to: new Date(2026, 5, 16, 18, 0, 30) }]);
+});
+
+// flatpickr rolls a day or month that doesn't exist over into another date,
+// and reads text that fits only the start of its format from that start.
+test('typed text is read only as the date it says', () => {
+    assert.equal(typedAsShown('15/06/2026', '15/06/2026'), true);
+    assert.equal(typedAsShown('5/6/2026', '05/06/2026'), true);
+    assert.equal(typedAsShown('15.06.2026 10:30', '15/06/2026 10:30'), true);
+    assert.equal(typedAsShown('15/06/2026', '15/06/2026 00:00'), true, 'a day typed into a box with a time');
+    assert.equal(typedAsShown('15/06', '15/06/2026'), true, 'the year left out');
+    assert.equal(typedAsShown('06/15/2026', '06/03/2027'), false, 'a month that rolled over');
+    assert.equal(typedAsShown('2026-06-15', '20/06/2026'), false, 'text that fits the format only at its start');
+    assert.equal(typedAsShown('25:70', '02:10'), false, 'a time that rolled over');
 });

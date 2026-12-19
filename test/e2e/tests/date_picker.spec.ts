@@ -349,6 +349,49 @@ test.describe('Dates shown day first', () => {
     await expect(page.locator('input[name="Description"]')).toHaveValue('2026-06-16');
     await expect(box).toHaveValue('16/06/2026');
   });
+
+  // flatpickr read 06/15/2026 day first as 6 March 2027, and emptied the box,
+  // clearing the date it held, for text it couldn't read or a day outside the
+  // limits.
+  const leavings = {
+    Tab: (page: Page) => page.keyboard.press('Tab'),
+    Enter: (page: Page) => page.keyboard.press('Enter'),
+  };
+  for (const [leaving, leave] of Object.entries(leavings)) {
+    for (const [what, name, text] of [
+      ['a date typed month first', 'Inspected', '06/15/2026'],
+      ['text that is not a date', 'Founded', 'next week'],
+      ['a day outside the limits', 'Founded', '25/06/2026'],
+    ]) {
+      test(`${what}, then ${leaving}, leaves the date as it was`, async ({ page }) => {
+        const box = boxOf(page, name);
+        await box.click();
+        await box.fill(text);
+        await leave(page);
+        await expect(box).toHaveValue('15/06/2026');
+        expect(await sentDates(page, name)).toEqual(['2026-06-15T00:00:00.000']);
+        await expect(page.locator('input[name="Description"]')).toHaveValue('');
+      });
+    }
+  }
+
+  test('a time typed on a 24-hour clock is taken by a box that shows a 12-hour one', async ({ page }) => {
+    const box = boxOf(page, 'Closing');
+    await box.click();
+    await box.fill('16/06/2026 14:30');
+    await page.keyboard.press('Tab');
+    await expect(box).toHaveValue('16/06/2026 2:30 PM');
+    expect(await sentDates(page, 'Closing')).toEqual(['2026-06-16T14:30:00.000']);
+  });
+
+  test('an emptied box still clears the date', async ({ page }) => {
+    const box = boxOf(page, 'Founded');
+    await box.click();
+    await box.fill('');
+    await liveUpdate(page, () => page.keyboard.press('Tab'));
+    await expect(page.locator('input[name="Description"]')).toHaveValue('nothing');
+    await expect(box).toHaveValue('');
+  });
 });
 
 // The box was emptied, and nothing was sent.

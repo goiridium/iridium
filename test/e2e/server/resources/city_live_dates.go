@@ -97,7 +97,7 @@ func newTypedDatesPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 }
 
 // newDayFirstDatesPage is a form of date pickers that take typed dates shown
-// day first, one of them between limits.
+// day first, one of them between limits and one with a time on a 12-hour clock.
 func newDayFirstDatesPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 	return pages.NewPanelFormPage[City]("day-first-dates", "day-first-dates", getDayFirstDatesForm(driver)).
 		Title("Day first dates").
@@ -160,6 +160,10 @@ func getDayFirstDatesForm(driver *gormdriver.GormDriver[City]) *form.FormDefinit
 				DisplayFormat("d/m/Y").
 				AllowInput().
 				DefaultValue(june(15)),
+			fields.NewTime[City]("Closing").
+				ShowTime().
+				DisplayFormat("d/m/Y h:i K").
+				AllowInput(),
 			fields.NewInput[City]("Description"),
 		).
 		Action(func(ctx *ctxform.FormSubmit[City]) error {

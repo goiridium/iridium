@@ -34,6 +34,21 @@ export function pickerLimits(config) {
     return limits;
 }
 
+// The numbers in some text, in order: 15/06/2026 10:30 has 15, 6, 2026, 10, 30.
+const numbersIn = text => (String(text).match(/\d+/g) || []).map(Number);
+
+// typedAsShown reports whether text typed into a picker says the date it was
+// read as, which shows as `shown`. flatpickr reads typed text leniently: a
+// day or month that doesn't exist rolls over (06/15/2026, shown day first,
+// was 6 March 2027), and text that fits only the start of the format is read
+// from that start (2026-06-15 shown day first was 20 June). Each number typed
+// must be the date's own, in its place; one the text leaves out (the year, a
+// time) or goes on past is not compared.
+export function typedAsShown(typed, shown) {
+    const read = numbersIn(shown);
+    return numbersIn(typed).every((number, index) => index >= read.length || read[index] === number);
+}
+
 // flatpickr is loaded the first time a page has a date picker, not with every
 // page. It stays on window.flatpickr, where an app may already have put its
 // own copy.
@@ -82,6 +97,7 @@ export const date_picker = () => ({
     _known: '',
     _cleared: false,
     _externalClearHandler: null,
+    _typedHandler: null,
 
     // applyServerState reconciles this component with the server-rendered
     // picker config after a morph. It updates the selected dates and hidden
@@ -459,6 +475,45 @@ export const date_picker = () => ({
         }
     },
 
+    // keepUnreadDates runs before flatpickr reads what was typed, when the box
+    // is left or Enter is pressed (both listen on the box; this on the root,
+    // in the capture phase). flatpickr empties the box, and clears the field,
+    // for text it can't read or a date the field doesn't offer, and reads some
+    // text as another date (typedAsShown). Such text puts back the dates the
+    // box showed. An empty box still clears the field.
+    keepUnreadDates(event) {
+        const fp = this.fp;
+        const box = fp?._input;
+        if (!box || event.target !== box || !this._config.allowInput || this.readOnly || fp.isMobile) return;
+        if (event.type === 'keydown' && event.key !== 'Enter') return;
+        // A click in the calendar takes the focus there; flatpickr waits too.
+        if (event.type === 'blur' && fp.calendarContainer?.contains(event.relatedTarget)) return;
+        const text = box.value.trim();
+        if (text === '' || this.readsTyped(text)) return;
+        if (event.type === 'keydown') {
+            event.preventDefault();
+            event.stopPropagation();
+            this.closePicker();
+        }
+        this.select(fp.selectedDates);
+    },
+
+    // readsTyped reports whether flatpickr reads text typed into the box as
+    // dates the field offers, each as the box would show it, or with its time
+    // on a 24-hour clock: 14:30 typed into a box that shows 02:30 PM is read
+    // right.
+    readsTyped(text) {
+        const fp = this.fp;
+        const format = fp._input === fp.altInput ? fp.config.altFormat : fp.config.dateFormat;
+        const parts = this.isRange ? text.split(fp.l10n.rangeSeparator)
+            : this.isMultiple ? text.split(fp.config.conjunction) : [text];
+        return parts.every(part => {
+            const date = fp.parseDate(part.trim(), format);
+            return date instanceof Date && fp.isEnabled(date, false)
+                && [format, format.replace(/[hG]/g, 'H')].some(shown => typedAsShown(part, fp.formatDate(date, shown)));
+        });
+    },
+
     setupPopoverListeners() {
         this.popoverId = `date-picker:${Math.random().toString(36).slice(2)}`;
         this._pointerDistanceCloser = createPopoverPointerDistanceCloser({
@@ -476,6 +531,9 @@ export const date_picker = () => ({
         window.addEventListener('iridium:popover-close-all', this._popoverCloseAllHandler);
         this._labelHandler = event => this.openFromLabel(event);
         this.$el.addEventListener('click', this._labelHandler);
+        this._typedHandler = event => this.keepUnreadDates(event);
+        this.$el.addEventListener('blur', this._typedHandler, true);
+        this.$el.addEventListener('keydown', this._typedHandler, true);
     },
 
     destroy() {
@@ -487,6 +545,10 @@ export const date_picker = () => ({
             window.removeEventListener(TABLE_FILTER_CLEAR, this._externalClearHandler);
         }
         if (this._labelHandler) this.$el?.removeEventListener('click', this._labelHandler);
+        if (this._typedHandler) {
+            this.$el?.removeEventListener('blur', this._typedHandler, true);
+            this.$el?.removeEventListener('keydown', this._typedHandler, true);
+        }
         this._pointerDistanceCloser?.stop();
         this.fp?.destroy();
         this.fp = null;
