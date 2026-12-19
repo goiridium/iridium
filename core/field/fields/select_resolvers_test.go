@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"io"
 	"mime/multipart"
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"testing"
@@ -35,6 +36,21 @@ func TestSelectSearchValueReadsQueryAndFormSearches(t *testing.T) {
 		}
 		if got != "Ada" {
 			t.Fatalf("selectSearchValue = %q, want Ada", got)
+		}
+	})
+
+	// Pasted text often carries spaces around it, which no option has.
+	t.Run("spaces around a search are dropped", func(t *testing.T) {
+		body := httptest.NewRequest("POST", "/search", bytes.NewBufferString(url.Values{"q": {" Ada "}}.Encode()))
+		body.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		for _, request := range []*http.Request{httptest.NewRequest("GET", "/search?q="+url.QueryEscape(" Ada \t"), nil), body} {
+			got, err := selectSearchValue(request)
+			if err != nil {
+				t.Fatalf("selectSearchValue returned an error: %v", err)
+			}
+			if got != "Ada" {
+				t.Fatalf("selectSearchValue = %q, want Ada", got)
+			}
 		}
 	})
 

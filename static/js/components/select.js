@@ -271,9 +271,11 @@ export const select = () => ({
     optionDisabled(key) {
         return this.disabledKeys.includes(key);
     },
+    // A search is matched without the spaces around it, which pasted text
+    // often carries; one of only spaces hides nothing.
     optionHidden(key, value) {
-        return !value ||
-            !(value.toLowerCase().includes(this.search.toLowerCase()) || this.search == '') ;
+        const search = String(this.search ?? '').trim().toLowerCase();
+        return !value || (search !== '' && !value.toLowerCase().includes(search));
     },
     get allHidden() {
         if (this.searchingRemote) return false;

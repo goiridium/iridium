@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { select } from '../../static/js/components/select.js';
 import createSelectOption from '../../static/js/components/select_option.js';
 
 test('client-rendered select options accept their Alpine loop values', () => {
@@ -35,4 +36,15 @@ test('disabled select options do not invoke the parent selection handler', () =>
     option.select();
 
     assert.equal(selected, false);
+});
+
+// Pasted text often carries spaces around it: " Beta " hid every option, and a
+// search of only spaces hid all but the options with a space in them.
+test('a select search is matched without the spaces around it', () => {
+    const component = select();
+    component.search = ' Beta ';
+    assert.equal(component.optionHidden('b', 'Beta'), false);
+    assert.equal(component.optionHidden('a', 'Alpha'), true);
+    component.search = '   ';
+    assert.equal(component.optionHidden('a', 'Alpha'), false, 'a search of only spaces hides nothing');
 });

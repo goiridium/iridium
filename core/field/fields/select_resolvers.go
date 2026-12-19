@@ -241,14 +241,15 @@ func resolveSelect[C selectContext](ctx C, requestContext ctxbase.Context, baseF
 }
 
 func selectSearchValue(r *http.Request) (string, error) {
-	if search := r.URL.Query().Get("q"); search != "" {
+	// Pasted text often carries spaces around it, which no option has.
+	if search := strings.TrimSpace(r.URL.Query().Get("q")); search != "" {
 		return search, nil
 	}
 
 	if err := helpers.ParseRequestForm(r); err != nil {
 		return "", err
 	}
-	return r.PostForm.Get("q"), nil
+	return strings.TrimSpace(r.PostForm.Get("q")), nil
 }
 
 func getAlpineOptions[C selectContext](currentKeys, defaultKeys []string,
