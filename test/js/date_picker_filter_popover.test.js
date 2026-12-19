@@ -122,6 +122,41 @@ test('date picker waits for the filter focus trap before opening', () => {
     }
 });
 
+test('a picker closed before its tick stays closed', () => {
+    const previousWindow = globalThis.window;
+    const previousCustomEvent = globalThis.CustomEvent;
+    let nextTick;
+    let opened = 0;
+
+    globalThis.CustomEvent = class {
+        constructor(type, options = {}) {
+            this.type = type;
+            this.detail = options.detail;
+        }
+    };
+    globalThis.window = { dispatchEvent() {} };
+
+    try {
+        const picker = date_picker();
+        picker.popoverId = 'date-picker:test';
+        picker.$el = {};
+        picker.$nextTick = callback => { nextTick = callback; };
+        picker.fp = { isOpen: false, open() { opened++; } };
+
+        picker.openPicker();
+        picker.closePicker();
+        nextTick();
+        assert.equal(opened, 0);
+
+        picker.openPicker();
+        nextTick();
+        assert.equal(opened, 1);
+    } finally {
+        globalThis.window = previousWindow;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});
+
 test('date picker releases the filter popover after closing', () => {
     const previousWindow = globalThis.window;
     const previousCustomEvent = globalThis.CustomEvent;

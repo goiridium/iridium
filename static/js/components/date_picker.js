@@ -86,6 +86,7 @@ export const date_picker = () => ({
     readOnly: false,
     inputElement: null,
     popoverId: '',
+    openRequestId: 0,
     _popoverCloseAllHandler: null,
     _labelHandler: null,
     _pointerDistanceCloser: null,
@@ -418,7 +419,9 @@ export const date_picker = () => ({
         if (!this.fp.isOpen) this._cleared = false;
         announcePopoverOpen({ id: this.popoverId, type: 'date-picker', origin: this.$el });
         window.dispatchEvent(new CustomEvent('modalfilter', { detail: { id: this.popoverId } }));
+        const requestId = ++this.openRequestId;
         this.$nextTick(() => {
+            if (requestId !== this.openRequestId) return;
             if (this.fp && !this.fp.isOpen) {
                 this.showAllowedMonth();
                 this.fp.open();
@@ -437,7 +440,11 @@ export const date_picker = () => ({
         else if (maxDate && selected > maxDate) this.fp.jumpToDate(maxDate);
     },
 
+    // closePicker also cancels an open still waiting for its tick: Tab pressed
+    // right after a click found nothing to close, and the calendar then opened
+    // under the next field.
     closePicker() {
+        this.openRequestId++;
         this._pointerDistanceCloser?.stop();
         if (!this.fp?.isOpen) return;
         this.fp.close();

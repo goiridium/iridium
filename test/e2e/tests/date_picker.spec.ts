@@ -310,6 +310,21 @@ test.describe('Typed dates', () => {
     }
   }
 
+  // The calendar opens a tick after the click. Tab pressed before that found
+  // nothing to close, and the calendar then opened under the next field.
+  test('a box left before its calendar opens leaves it closed', async ({ page }) => {
+    await gotoForm(page, '/test/city/typed-dates');
+    await boxOf(page, 'Founded').evaluate(async box => {
+      (box as HTMLInputElement).focus();
+      (box as HTMLInputElement).click();
+      box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+      (document.querySelector('input[name="Description"]') as HTMLInputElement).focus();
+      await new Promise(resolve => setTimeout(resolve, 100));
+    });
+    await expect(page.locator('input[name="Description"]')).toBeFocused();
+    await expect(openCalendar(page)).toHaveCount(0);
+  });
+
   // The answer to another field's request set the picker's old date again.
   test('a date being typed survives a live update', async ({ page }) => {
     await gotoForm(page, '/test/city/typed-dates');
