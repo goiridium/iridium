@@ -41,13 +41,13 @@ func TestAccepted(t *testing.T) {
 	cb := Accepted()
 
 	// Should pass - "yes" is accepted
-	err := cb.Validate(NewFieldContext(), []string{"yes"})
+	err := cb.Validate(NewFieldContext().Rule(), []string{"yes"})
 	if err != nil {
 		t.Fatal("expected accepted")
 	}
 
 	// Should fail - "no" is not accepted
-	err = cb.Validate(NewFieldContext(), []string{"no"})
+	err = cb.Validate(NewFieldContext().Rule(), []string{"no"})
 	if err == nil {
 		t.Fatal("expected not accepted")
 	}
@@ -56,11 +56,11 @@ func TestAccepted(t *testing.T) {
 func TestBooleanRule(t *testing.T) {
 	cb := Boolean()
 
-	if err := cb.Validate(NewFieldContext(), []string{"true", "0", "OFF"}); err != nil {
+	if err := cb.Validate(NewFieldContext().Rule(), []string{"true", "0", "OFF"}); err != nil {
 		t.Fatal("expected pass")
 	}
 
-	if err := cb.Validate(NewFieldContext(), []string{"yep"}); err == nil {
+	if err := cb.Validate(NewFieldContext().Rule(), []string{"yep"}); err == nil {
 		t.Fatal("expected fail")
 	}
 }
@@ -68,11 +68,11 @@ func TestBooleanRule(t *testing.T) {
 func TestDeclined(t *testing.T) {
 	cb := Declined()
 
-	if err := cb.Validate(NewFieldContext(), []string{"no"}); err != nil {
+	if err := cb.Validate(NewFieldContext().Rule(), []string{"no"}); err != nil {
 		t.Fatal("expected pass")
 	}
 
-	if err := cb.Validate(NewFieldContext(), []string{"yes"}); err == nil {
+	if err := cb.Validate(NewFieldContext().Rule(), []string{"yes"}); err == nil {
 		t.Fatal("expected fail")
 	}
 }
@@ -83,23 +83,23 @@ func TestDeclined(t *testing.T) {
 func TestAcceptedAndDeclinedRefuseAnEmptyValue(t *testing.T) {
 	for name, rule := range map[string]*Rule{"Accepted": Accepted(), "Declined": Declined()} {
 		for _, value := range [][]string{nil, {}, {""}, {"  "}} {
-			if err := rule.Validate(NewFieldContext(), value); err == nil {
+			if err := rule.Validate(NewFieldContext().Rule(), value); err == nil {
 				t.Errorf("%s accepted %q", name, value)
 			}
 		}
 	}
 	for _, value := range []string{"yes", "on", "true", "1", " YES "} {
-		if err := Accepted().Validate(NewFieldContext(), []string{value}); err != nil {
+		if err := Accepted().Validate(NewFieldContext().Rule(), []string{value}); err != nil {
 			t.Errorf("Accepted refused %q: %v", value, err)
 		}
 	}
 	for _, value := range []string{"no", "off", "false", "0"} {
-		if err := Declined().Validate(NewFieldContext(), []string{value}); err != nil {
+		if err := Declined().Validate(NewFieldContext().Rule(), []string{value}); err != nil {
 			t.Errorf("Declined refused %q: %v", value, err)
 		}
 	}
 	// A condition that is off still skips the rule.
-	if err := AcceptedFn(func(ctxrules.ICtxRule) bool { return false }).Validate(NewFieldContext(), nil); err != nil {
+	if err := AcceptedFn(func(ctxrules.ICtxRule) bool { return false }).Validate(NewFieldContext().Rule(), nil); err != nil {
 		t.Errorf("AcceptedFn with its condition off refused an empty value: %v", err)
 	}
 }

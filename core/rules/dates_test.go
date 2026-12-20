@@ -18,15 +18,15 @@ func TestDateTime(t *testing.T) {
 	ctx := NewFieldContext()
 	rule := DateTime()
 
-	if err := rule.ValidationCallback(ctx, []string{"2024-05-01"}); err == nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"2024-05-01"}); err == nil {
 		t.Error("expected fail with only date")
 	}
 
-	if err := rule.ValidationCallback(ctx, []string{"2024-05-01T10:00:00.000"}); err != nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"2024-05-01T10:00:00.000"}); err != nil {
 		t.Error("expected pass with RFC format in simple Date rule")
 	}
 
-	if err := rule.ValidationCallback(ctx, []string{""}); err != nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{""}); err != nil {
 		t.Error("expected pass with empty values")
 	}
 }
@@ -35,15 +35,15 @@ func TestDate(t *testing.T) {
 	ctx := NewFieldContext()
 	rule := Date()
 
-	if err := rule.ValidationCallback(ctx, []string{"2024-05-01"}); err != nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"2024-05-01"}); err != nil {
 		t.Error("expected pass with valid date")
 	}
 
-	if err := rule.ValidationCallback(ctx, []string{"2024-05-01T10:00:00"}); err == nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"2024-05-01T10:00:00"}); err == nil {
 		t.Error("expected fail with RFC format in simple Date rule")
 	}
 
-	if err := rule.ValidationCallback(ctx, []string{""}); err != nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{""}); err != nil {
 		t.Error("expected pass with empty values")
 	}
 }
@@ -52,23 +52,23 @@ func TestTime(t *testing.T) {
 	ctx := NewFieldContext()
 	rule := Time()
 
-	if err := rule.ValidationCallback(ctx, []string{"2024-05-01"}); err == nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"2024-05-01"}); err == nil {
 		t.Error("expected fail")
 	}
 
-	if err := rule.ValidationCallback(ctx, []string{"2024-05-01T10:00:00"}); err == nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"2024-05-01T10:00:00"}); err == nil {
 		t.Error("expected fail")
 	}
 
-	if err := rule.ValidationCallback(ctx, []string{"10:00:05"}); err != nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"10:00:05"}); err != nil {
 		t.Error("expected pass with empty values")
 	}
 
-	if err := rule.ValidationCallback(ctx, []string{"10:00:05.123"}); err != nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"10:00:05.123"}); err != nil {
 		t.Error("expected pass with empty values")
 	}
 
-	if err := rule.ValidationCallback(ctx, []string{""}); err != nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{""}); err != nil {
 		t.Error("expected pass with empty values")
 	}
 }
@@ -79,12 +79,12 @@ func TestDateAfter(t *testing.T) {
 	rule := TimeAfter(date)
 
 	// Should pass - date is after
-	if err := rule.ValidationCallback(ctx, []string{"2024-05-02T00:00:00.000"}); err != nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"2024-05-02T00:00:00.000"}); err != nil {
 		t.Error("expected pass when date is after")
 	}
 
 	// Should fail - date is equal (strictly after)
-	if err := rule.ValidationCallback(ctx, []string{"2024-05-01T00:00:00.000"}); err == nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"2024-05-01T00:00:00.000"}); err == nil {
 		t.Error("expected fail when date is equal")
 	}
 }
@@ -95,19 +95,19 @@ func TestDateAfterOrEqual(t *testing.T) {
 	rule := TimeAfterOrEqual(date)
 
 	// Should pass - date is after
-	if err := rule.ValidationCallback(ctx, []string{"2024-05-02T00:00:00.000"}); err != nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"2024-05-02T00:00:00.000"}); err != nil {
 		t.Error("expected pass")
 	}
-	if err := rule.ValidationCallback(ctx, []string{"2024-05-01T00:00:00.000"}); err != nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"2024-05-01T00:00:00.000"}); err != nil {
 		t.Error("expected pass")
 	}
 
 	// Should fail - date is before
-	if err := rule.ValidationCallback(ctx, []string{"2024-04-01T00:00:00.000"}); err == nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"2024-04-01T00:00:00.000"}); err == nil {
 		t.Error("expected fail")
 	}
 
-	if err := rule.ValidationCallback(ctx, []string{""}); err != nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{""}); err != nil {
 		t.Error("expected fail")
 	}
 }
@@ -118,21 +118,21 @@ func TestDateBefore(t *testing.T) {
 	rule := TimeBeforeOrEqual(date)
 
 	// Should fail - equal
-	if err := rule.ValidationCallback(ctx, []string{"2024-05-01T00:00:00.000"}); err != nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"2024-05-01T00:00:00.000"}); err != nil {
 		t.Error("expected pass when date is equal")
 	}
 
 	// Should fail - after
-	if err := rule.ValidationCallback(ctx, []string{"2024-05-02T00:00:00.000"}); err == nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"2024-05-02T00:00:00.000"}); err == nil {
 		t.Error("expected fail when date is after max")
 	}
 
 	// Should pass - before
-	if err := rule.ValidationCallback(ctx, []string{"2024-01-02T00:00:00.000"}); err != nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"2024-01-02T00:00:00.000"}); err != nil {
 		t.Error("expected fail when date is after max")
 	}
 
-	if err := rule.ValidationCallback(ctx, []string{""}); err != nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{""}); err != nil {
 		t.Error("expected fail when date is after max")
 	}
 }
@@ -143,12 +143,12 @@ func TestDateBeforeOrEqual(t *testing.T) {
 	rule := TimeBeforeOrEqual(date)
 
 	// Should pass - equal
-	if err := rule.ValidationCallback(ctx, []string{"2024-05-01T00:00:00.000"}); err != nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"2024-05-01T00:00:00.000"}); err != nil {
 		t.Error("expected pass when date is equal")
 	}
 
 	// Should fail - after
-	if err := rule.ValidationCallback(ctx, []string{"2024-05-02T00:00:00.000"}); err == nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"2024-05-02T00:00:00.000"}); err == nil {
 		t.Error("expected fail when date is after max")
 	}
 }
@@ -158,19 +158,19 @@ func TestDateEquals(t *testing.T) {
 	date := p(globals.DateTimeLocalMilli, "2024-05-01T00:00:00.000")
 	rule := TimeBeforeOrEqual(date)
 
-	if err := rule.Validate(ctx, []string{"2024-05-01T00:00:00.000"}); err != nil {
+	if err := rule.Validate(ctx.Rule(), []string{"2024-05-01T00:00:00.000"}); err != nil {
 		t.Error("expected pass when date is equal")
 	}
 
-	if err := rule.Validate(ctx, []string{"2025-05-01T00:00:00.000"}); err == nil {
+	if err := rule.Validate(ctx.Rule(), []string{"2025-05-01T00:00:00.000"}); err == nil {
 		t.Error("expected fail when date is after max")
 	}
 
-	if err := rule.Validate(ctx, []string{"2025-01-01T00:00:00.000"}); err == nil {
+	if err := rule.Validate(ctx.Rule(), []string{"2025-01-01T00:00:00.000"}); err == nil {
 		t.Error("expected fail when date is before max")
 	}
 
-	if err := rule.Validate(ctx, []string{""}); err != nil {
+	if err := rule.Validate(ctx.Rule(), []string{""}); err != nil {
 		t.Error("expected pass when date is empty")
 	}
 
@@ -183,13 +183,13 @@ func TestTimeInDates(t *testing.T) {
 		p(globals.DateTimeLocalMilli, "2024-05-03T00:00:00.000"),
 	})
 
-	if err := rule.ValidationCallback(ctx, []string{"2024-05-01T21:00:00.000"}); err != nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"2024-05-01T21:00:00.000"}); err != nil {
 		t.Error("expected pass when value lands on an allowed date")
 	}
-	if err := rule.ValidationCallback(ctx, []string{"2024-05-02T00:00:00.000"}); err == nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"2024-05-02T00:00:00.000"}); err == nil {
 		t.Error("expected fail when value lands outside allowed dates")
 	}
-	if err := rule.ValidationCallback(ctx, []string{""}); err != nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{""}); err != nil {
 		t.Error("expected pass with empty values")
 	}
 }
@@ -200,11 +200,11 @@ func TestIncrements(t *testing.T) {
 	t.Run("HourIncrement", func(t *testing.T) {
 		rule := HourIncrement(2)
 		// 10:00 is divisible by 2
-		if err := rule.ValidationCallback(ctx, []string{"2024-01-01T10:00:00.000"}); err != nil {
+		if err := rule.ValidationCallback(ctx.Rule(), []string{"2024-01-01T10:00:00.000"}); err != nil {
 			t.Error("expected pass for hour 10 with increment 2")
 		}
 		// 11:00 is not
-		if err := rule.ValidationCallback(ctx, []string{"2024-01-01T11:00:00.000"}); err == nil {
+		if err := rule.ValidationCallback(ctx.Rule(), []string{"2024-01-01T11:00:00.000"}); err == nil {
 			t.Error("expected fail for hour 11 with increment 2")
 		}
 	})
@@ -212,7 +212,7 @@ func TestIncrements(t *testing.T) {
 	t.Run("MinuteIncrement", func(t *testing.T) {
 		rule := MinuteIncrement(15)
 		// 10:45 is divisible by 15
-		if err := rule.ValidationCallback(ctx, []string{"2024-01-01T10:45:00.000"}); err != nil {
+		if err := rule.ValidationCallback(ctx.Rule(), []string{"2024-01-01T10:45:00.000"}); err != nil {
 			t.Error("expected pass for 45 mins with increment 15")
 		}
 	})
@@ -246,14 +246,14 @@ func TestRuleMessagesSpellTheirArguments(t *testing.T) {
 		value string
 		want  string
 	}{
-		"Digits(3)":             {Digits(3), NewFieldContext(), "12", "Must be exactly 3 digits"},
-		"TimeAfter":             {TimeAfter(bound), torontoField, early, "Must be after 2026-03-01 09:30"},
-		"TimeAfterOrEqual":      {TimeAfterOrEqual(bound), torontoField, early, "Must be after or equal to 2026-03-01 09:30"},
-		"TimeBefore":            {TimeBefore(bound), torontoField, late, "Must be before 2026-03-01 09:30"},
-		"TimeBeforeOrEqual":     {TimeBeforeOrEqual(bound), torontoField, late, "Must be before or equal to 2026-03-01 09:30"},
-		"TimeEquals":            {TimeEquals(bound), torontoField, late, "Must equal 2026-03-01 09:30"},
-		"a date without a time": {TimeAfter(time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)), NewFieldContext(), early, "Must be after 2026-03-01"},
-		"a bound with seconds":  {TimeBefore(time.Date(2026, 3, 1, 9, 30, 15, 0, time.UTC)), NewFieldContext(), late, "Must be before 2026-03-01 09:30:15"},
+		"Digits(3)":             {Digits(3), NewFieldContext().Rule(), "12", "Must be exactly 3 digits"},
+		"TimeAfter":             {TimeAfter(bound), torontoField.Rule(), early, "Must be after 2026-03-01 09:30"},
+		"TimeAfterOrEqual":      {TimeAfterOrEqual(bound), torontoField.Rule(), early, "Must be after or equal to 2026-03-01 09:30"},
+		"TimeBefore":            {TimeBefore(bound), torontoField.Rule(), late, "Must be before 2026-03-01 09:30"},
+		"TimeBeforeOrEqual":     {TimeBeforeOrEqual(bound), torontoField.Rule(), late, "Must be before or equal to 2026-03-01 09:30"},
+		"TimeEquals":            {TimeEquals(bound), torontoField.Rule(), late, "Must equal 2026-03-01 09:30"},
+		"a date without a time": {TimeAfter(time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)), NewFieldContext().Rule(), early, "Must be after 2026-03-01"},
+		"a bound with seconds":  {TimeBefore(time.Date(2026, 3, 1, 9, 30, 15, 0, time.UTC)), NewFieldContext().Rule(), late, "Must be before 2026-03-01 09:30:15"},
 	} {
 		err := tc.rule.ValidationCallback(tc.ctx, []string{tc.value})
 		if err == nil {

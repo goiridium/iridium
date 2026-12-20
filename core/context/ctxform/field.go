@@ -8,6 +8,7 @@ import (
 
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxrules"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/types"
 )
 
@@ -151,7 +152,7 @@ func (ctx *Field[M]) setTyped(target string, value any, state []string) error {
 			state = serialized
 		}
 	}
-	return ctx.SetArr(target, state)
+	return ctx.setArr(target, state)
 }
 
 // Fail marks the current field's validation as failed and attaches msg as a
@@ -187,11 +188,23 @@ var errDetachedField = errors.New("field context is not attached to a form lifec
 // Get returns the value of the field at target after validating it; a value
 // the field refuses is an error. A field already being resolved, such as the
 // one whose callback is asking, answers with its current value.
-func (ctx *Field[M]) Get(target string) (string, error) {
+//
+// target is a path in the form, relative to the layout this field sits in
+// ("../Details/LastName"), or a ref.Ref to a model field, found wherever the
+// form's layouts put it (see GetRef). Every accessor below takes either.
+func (ctx *Field[M]) Get[K ref.Key](target K) (string, error) {
+	path, err := ctx.pathOfKey(string(target), ownerOf(target))
+	if err != nil {
+		return "", err
+	}
+	return ctx.get(path, true)
+}
+
+func (ctx *Field[M]) get(path string, validate bool) (string, error) {
 	if ctx.GetFn == nil {
 		return "", errDetachedField
 	}
-	return ctx.GetFn(target, true)
+	return ctx.GetFn(path, validate)
 }
 
 // ErrNoField is wrapped by the error of a Get, a Set or a PathOf that names
@@ -215,18 +228,34 @@ var ErrNoField = ctxrules.ErrNoField
 //
 // The error wraps ErrNoField when the form has no field there, a row that
 // doesn't exist included. Unlike a path to Get that leads nowhere, that is
-// an answer, not a mistake: PathOf doesn't assert. It answers
-// ctxrules.IPathFinder, so a rule reaches it.
-func (ctx *Field[M]) PathOf(dataPath string) (string, error) {
+// an answer, not a mistake: PathOf doesn't assert. A ref.Ref is found as
+// GetRef finds it. A ctxrules helper reaches it through Rule:
+// ctxrules.PathOf(ctx.Rule(), "Items[1].Name").
+func (ctx *Field[M]) PathOf[K ref.Key](dataPath K) (string, error) {
+	if owner := ownerOf(dataPath); owner != nil {
+		return ctx.pathOfRef(owner, string(dataPath))
+	}
+	return ctx.pathOf(string(dataPath))
+}
+
+func (ctx *Field[M]) pathOf(dataPath string) (string, error) {
 	if ctx.PathOfFn == nil {
 		return "", errDetachedField
 	}
 	return ctx.PathOfFn(dataPath)
 }
 
-// FieldLabel returns the label of the field at path (see
-// ctxrules.IFieldLabeler).
-func (ctx *Field[M]) FieldLabel(path string) (string, bool) {
+// FieldLabel returns the label of the field at path, for a message that
+// names it (see ctxrules.IFieldLabeler, which Rule answers).
+func (ctx *Field[M]) FieldLabel[K ref.Key](path K) (string, bool) {
+	target, err := ctx.pathOfKey(string(path), ownerOf(path))
+	if err != nil {
+		return "", false
+	}
+	return ctx.fieldLabel(target)
+}
+
+func (ctx *Field[M]) fieldLabel(path string) (string, bool) {
 	if ctx.LabelFn == nil {
 		return "", false
 	}
@@ -253,37 +282,51 @@ func (f *fieldExtras) ValidationMessage(key string) (string, bool) {
 }
 
 // GetArr is Get for every value of the field at target.
-func (ctx *Field[M]) GetArr(target string) ([]string, error) {
+func (ctx *Field[M]) GetArr[K ref.Key](target K) ([]string, error) {
+	path, err := ctx.pathOfKey(string(target), ownerOf(target))
+	if err != nil {
+		return nil, err
+	}
+	return ctx.getArr(path, true)
+}
+
+func (ctx *Field[M]) getArr(path string, validate bool) ([]string, error) {
 	if ctx.GetArrFn == nil {
 		return nil, errDetachedField
 	}
-	return ctx.GetArrFn(target, true)
+	return ctx.GetArrFn(path, validate)
 }
 
 // GetRaw returns the value of the field at target without validating it. A
 // field already being resolved, such as the one whose callback is asking,
 // answers with its current value.
-func (ctx *Field[M]) GetRaw(target string) (string, error) {
-	if ctx.GetFn == nil {
-		return "", errDetachedField
+func (ctx *Field[M]) GetRaw[K ref.Key](target K) (string, error) {
+	path, err := ctx.pathOfKey(string(target), ownerOf(target))
+	if err != nil {
+		return "", err
 	}
-	return ctx.GetFn(target, false)
+	return ctx.get(path, false)
 }
 
 // GetRawArr is GetRaw for every value of the field at target.
-func (ctx *Field[M]) GetRawArr(target string) ([]string, error) {
-	if ctx.GetArrFn == nil {
-		return nil, errDetachedField
+func (ctx *Field[M]) GetRawArr[K ref.Key](target K) ([]string, error) {
+	path, err := ctx.pathOfKey(string(target), ownerOf(target))
+	if err != nil {
+		return nil, err
 	}
-	return ctx.GetArrFn(target, false)
+	return ctx.getArr(path, false)
 }
 
 // GetAs is Get read as a V: ctx.GetAs[int]("Age"). The field at target reads
 // its state as it writes it, so a time field gives a time in its own zone.
 // A []string gives every value of the field, as GetArr does.
-func (ctx *Field[M]) GetAs[V types.Value](target string) (V, error) {
+func (ctx *Field[M]) GetAs[V types.Value, K ref.Key](key K) (V, error) {
 	var zero V
-	state, err := ctx.GetArr(target)
+	target, err := ctx.pathOfKey(string(key), ownerOf(key))
+	if err != nil {
+		return zero, err
+	}
+	state, err := ctx.getArr(target, true)
 	if err != nil {
 		return zero, err
 	}
@@ -301,9 +344,13 @@ func (ctx *Field[M]) GetAs[V types.Value](target string) (V, error) {
 
 // GetRawAs is GetRaw read as a V: the value of the field at target, without
 // validating it.
-func (ctx *Field[M]) GetRawAs[V types.Value](target string) (V, error) {
+func (ctx *Field[M]) GetRawAs[V types.Value, K ref.Key](key K) (V, error) {
 	var zero V
-	state, err := ctx.GetRawArr(target)
+	target, err := ctx.pathOfKey(string(key), ownerOf(key))
+	if err != nil {
+		return zero, err
+	}
+	state, err := ctx.getArr(target, false)
 	if err != nil {
 		return zero, err
 	}
@@ -314,10 +361,18 @@ func (ctx *Field[M]) GetRawAs[V types.Value](target string) (V, error) {
 // struct by reflection: ctx.GetValue("Age", reflect.TypeFor[int]()) reads
 // what ctx.GetAs[int]("Age") reads, validated, and decoded by the field at
 // target (a time in its own zone). typ is one of types.Value's types, or one
-// the target's own decoding takes; another is an error. It answers
-// ctxrules.IValueReader, so a rule reaches it.
-func (ctx *Field[M]) GetValue(target string, typ reflect.Type) (any, error) {
-	state, err := ctx.GetArr(target)
+// the target's own decoding takes; another is an error. A rule reaches it
+// through Rule, which answers ctxrules.IValueReader.
+func (ctx *Field[M]) GetValue[K ref.Key](key K, typ reflect.Type) (any, error) {
+	target, err := ctx.pathOfKey(string(key), ownerOf(key))
+	if err != nil {
+		return nil, err
+	}
+	return ctx.getValue(target, typ)
+}
+
+func (ctx *Field[M]) getValue(target string, typ reflect.Type) (any, error) {
+	state, err := ctx.getArr(target, true)
 	if err != nil {
 		return nil, err
 	}
@@ -344,7 +399,11 @@ func (ctx *Field[M]) GetValue(target string, typ reflect.Type) (any, error) {
 // its model field would refuse on save, or that a time field can't read. Set
 // runs the target's AfterStateUpdated but not its rules: they run when the
 // form is validated.
-func (ctx *Field[M]) Set[V types.Value](target string, value V) error {
+func (ctx *Field[M]) Set[V types.Value, K ref.Key](key K, value V) error {
+	target, err := ctx.pathOfKey(string(key), ownerOf(key))
+	if err != nil {
+		return err
+	}
 	if text, ok := any(value).(string); ok {
 		if ctx.SetFn == nil {
 			return errDetachedField
@@ -355,7 +414,15 @@ func (ctx *Field[M]) Set[V types.Value](target string, value V) error {
 }
 
 // SetArr is Set for every value of the field at target.
-func (ctx *Field[M]) SetArr(target string, value []string) error {
+func (ctx *Field[M]) SetArr[K ref.Key](key K, value []string) error {
+	target, err := ctx.pathOfKey(string(key), ownerOf(key))
+	if err != nil {
+		return err
+	}
+	return ctx.setArr(target, value)
+}
+
+func (ctx *Field[M]) setArr(target string, value []string) error {
 	if ctx.SetArrFn == nil {
 		return errDetachedField
 	}

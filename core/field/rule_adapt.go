@@ -18,11 +18,11 @@ import (
 // with the error before anything is saved.
 //
 // The cast is safe by construction: during validation the engine always passes
-// the field's own *ctxform.Field[T] as the ICtxRule (see RunFieldValidation and
-// CustomRule[M].Validate, which performs the same cast).
+// the field's own *ctxform.Field[T], through its Rule(), as the ICtxRule (see
+// RunFieldValidation and CustomRule[M].Validate, which unwraps it the same way).
 func AdaptRuleCtx[T core.Model, R any](setter string, fn func(ctx *ctxform.Field[T]) (R, error)) func(ctxrules.ICtxRule) R {
 	return func(ctx ctxrules.ICtxRule) R {
-		fieldCtx := ctx.(*ctxform.Field[T])
+		fieldCtx := ctxform.MustFieldFrom[T](ctx)
 		var zero R
 		if tools.CallbackSkipped(fieldCtx) {
 			return zero
@@ -44,7 +44,7 @@ func AdaptRuleCtx[T core.Model, R any](setter string, fn func(ctx *ctxform.Field
 // and the request fails as with AdaptRuleCtx.
 func AdaptRuleArgs2[T core.Model, A any](setter string, fn func(ctx *ctxform.Field[T]) (A, bool, error)) func(ctxrules.ICtxRule) (A, bool) {
 	return func(ctx ctxrules.ICtxRule) (A, bool) {
-		fieldCtx := ctx.(*ctxform.Field[T])
+		fieldCtx := ctxform.MustFieldFrom[T](ctx)
 		var zero A
 		if tools.CallbackSkipped(fieldCtx) {
 			return zero, false
@@ -60,7 +60,7 @@ func AdaptRuleArgs2[T core.Model, A any](setter string, fn func(ctx *ctxform.Fie
 
 func AdaptRuleArgs3[T core.Model, A, B any](setter string, fn func(ctx *ctxform.Field[T]) (A, B, bool, error)) func(ctxrules.ICtxRule) (A, B, bool) {
 	return func(ctx ctxrules.ICtxRule) (A, B, bool) {
-		fieldCtx := ctx.(*ctxform.Field[T])
+		fieldCtx := ctxform.MustFieldFrom[T](ctx)
 		var zeroA A
 		var zeroB B
 		if tools.CallbackSkipped(fieldCtx) {

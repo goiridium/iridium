@@ -15,7 +15,6 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxform"
-	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/fieldutil"
@@ -1662,7 +1661,11 @@ func (flm *formLifecycle) RunFileUploadLifecycle(fileUploader *fields.FileUpload
 	if setter, ok := fctx.(interface{ SetValidationMessages(map[string]string) }); ok {
 		setter.SetValidationMessages(fileUploader.ValidationMessagesMap)
 	}
-	passed, err := fileUploader.Validate(fctx.(ctxrules.ICtxRule), metaFiles, owner)
+	ruleCtx, ok := ctxform.RuleOf(fctx)
+	if !ok {
+		return "", errors.New("file upload field has no rule context")
+	}
+	passed, err := fileUploader.Validate(ruleCtx, metaFiles, owner)
 	if err != nil {
 		return "", err
 	}

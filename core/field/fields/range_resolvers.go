@@ -35,7 +35,7 @@ func resolveRange[C fieldContext](ctx C, base *field.BaseFormFieldConcrete, bloc
 			StepFloat: block.StepVal.Get(ctx),
 		},
 	}
-	concreteRange.Validate(ctx, concreteRange.ValueArr, rules, concreteRange.GenerateImplicitRules())
+	concreteRange.Validate(ctx.Rule(), concreteRange.ValueArr, rules, concreteRange.GenerateImplicitRules())
 
 	if !concreteRange.DisabledBool && !concreteRange.ReadOnlyBool {
 		var err error

@@ -35,7 +35,7 @@ func resolveColor[C fieldContext](ctx C, base *field.BaseFormFieldConcrete, bloc
 		BaseFormFieldConcrete: base,
 		ColorBlock:            &bfield.ColorBlock{},
 	}
-	concreteColor.Validate(ctx, concreteColor.ValueArr, rules, concreteColor.GenerateImplicitRules())
+	concreteColor.Validate(ctx.Rule(), concreteColor.ValueArr, rules, concreteColor.GenerateImplicitRules())
 
 	if !concreteColor.DisabledBool && !concreteColor.ReadOnlyBool {
 		var err error

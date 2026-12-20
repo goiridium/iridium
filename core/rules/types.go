@@ -81,9 +81,14 @@ func (cr *CustomRule[M]) Validate(ctx ctxrules.ICtxRule, value []string) error {
 	// form over M. Anything else is a mistake in the form's definition: it
 	// stops the request where internal asserts are on, and otherwise fails
 	// the field without telling the user more.
-	fieldCtx, ok := ctx.(*ctxform.Field[M])
+	fieldCtx, ok := ctxform.FieldFrom[M](ctx)
 	if !ok {
-		logger.Assert("custom rule for %s ran with a %T context; attach it to a field of a form over %[1]s", reflect.TypeFor[M](), ctx)
+		// Name the field context inside a rule's, which says which model.
+		got := any(ctx)
+		if rule, isRule := ctx.(*ctxform.RuleContext); isRule && rule != nil {
+			got = rule.Field()
+		}
+		logger.Assert("custom rule for %s ran with a %T context; attach it to a field of a form over %[1]s", reflect.TypeFor[M](), got)
 		return NewValidationError(Message(ctx, "validation.general"))
 	}
 	if cr.ValueValidationCallback != nil {

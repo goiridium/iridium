@@ -14,7 +14,6 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
-	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field"
@@ -119,7 +118,7 @@ func checkPromotedStorage(flm *formLifecycle, planned []actionFilePromotion, sto
 			directory = append(directory, file)
 		}
 		directory = append(directory, incoming[item.path]...)
-		ruleCtx, ok := flm.createFieldLevelContext(item.node).(ctxrules.ICtxRule)
+		ruleCtx, ok := ctxform.RuleOf(flm.createFieldLevelContext(item.node))
 		if !ok {
 			return errors.New("file upload field has no rule context")
 		}
@@ -319,7 +318,7 @@ func prepareActionFileReferences(ctx *ctxform.Erased, lifecycleManager *formLife
 		locked := node == nil || effectiveFieldHidden(lifecycleManager, node, result) ||
 			fieldLocked(lifecycleManager, node, result)
 		if node != nil && (!locked || len(claimed) > 0) {
-			fieldCtx, ok := lifecycleManager.createFieldLevelContext(node).(ctxrules.ICtxRule)
+			fieldCtx, ok := ctxform.RuleOf(lifecycleManager.createFieldLevelContext(node))
 			if !ok {
 				return nil, formstate.NewFailure(formstate.FailureInvalid)
 			}

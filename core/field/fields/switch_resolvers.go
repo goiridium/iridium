@@ -44,7 +44,7 @@ func resolveSwitch[C fieldContext](ctx C, base *field.BaseFormFieldConcrete, blo
 	// the rule and the decoder see exactly one string.
 	switchConcrete.ValueArr = normalizeCheckboxValue(switchConcrete.ValueArr)
 
-	switchConcrete.Validate(ctx, switchConcrete.ValueArr, rules, switchConcrete.GenerateImplicitRules())
+	switchConcrete.Validate(ctx.Rule(), switchConcrete.ValueArr, rules, switchConcrete.GenerateImplicitRules())
 	if !switchConcrete.DisabledBool && !switchConcrete.ReadOnlyBool {
 		var err error
 		switchConcrete.AttributesMap, err = attributes.GenerateLiveToggleFieldAttributes(switchConcrete.BaseFormFieldConcrete, ctx)

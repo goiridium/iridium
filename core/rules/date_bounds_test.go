@@ -34,14 +34,14 @@ func TestDateRulesCompareTheBoundAsTheFieldHoldsIt(t *testing.T) {
 		"TimeBeforeOrEqual": TimeBeforeOrEqual(newYear),
 		"TimeEquals":        TimeEquals(newYear),
 	} {
-		if err := rule.ValidationCallback(dateOnly, []string{"2026-01-01"}); err != nil {
+		if err := rule.ValidationCallback(dateOnly.Rule(), []string{"2026-01-01"}); err != nil {
 			t.Errorf("%s refused the bound's own date: %v", name, err)
 		}
 	}
-	if err := TimeAfterOrEqual(newYear).ValidationCallback(dateOnly, []string{"2025-12-31"}); err == nil {
+	if err := TimeAfterOrEqual(newYear).ValidationCallback(dateOnly.Rule(), []string{"2025-12-31"}); err == nil {
 		t.Error("TimeAfterOrEqual accepted the day before")
 	}
-	if err := TimeAfter(newYear).ValidationCallback(dateOnly, []string{"2026-01-01"}); err == nil {
+	if err := TimeAfter(newYear).ValidationCallback(dateOnly.Rule(), []string{"2026-01-01"}); err == nil {
 		t.Error("TimeAfter accepted the bound's own date")
 	}
 }
@@ -75,7 +75,7 @@ func TestTimeAcceptsAClock(t *testing.T) {
 		{plain, "25:00", false},
 		{plain, "soon", false},
 	} {
-		err := Time().ValidationCallback(tc.ctx, []string{tc.value})
+		err := Time().ValidationCallback(tc.ctx.Rule(), []string{tc.value})
 		if (err == nil) != tc.valid {
 			t.Errorf("Time() on %q: error %v, want valid %t", tc.value, err, tc.valid)
 		}

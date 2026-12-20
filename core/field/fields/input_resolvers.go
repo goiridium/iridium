@@ -10,7 +10,6 @@ import (
 	"github.com/goiridium/iridium/core/blocks/bfield/constants"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxform"
-	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/attributes"
 	"github.com/goiridium/iridium/core/field/fields/config"
@@ -39,8 +38,9 @@ func registerInputResolver[T core.Model]() {
 // fieldContext is a field's context, *ctxform.Field[T], as the code every
 // model shares uses it.
 type fieldContext interface {
-	ctxrules.ICtxRule
 	ctxbase.CustomContext
+	// Rule is the field's context as its rules receive it.
+	Rule() *ctxform.RuleContext
 }
 
 func resolveInput[C fieldContext](ctx C, base *field.BaseFormFieldConcrete, block *bfield.InputBlockResolvable[C],
@@ -80,7 +80,7 @@ func resolveInput[C fieldContext](ctx C, base *field.BaseFormFieldConcrete, bloc
 			inputConcrete.NumericStepFlt = 1
 		}
 	}
-	inputConcrete.Validate(ctx, inputConcrete.ValueArr, rules, inputConcrete.GenerateImplicitRules())
+	inputConcrete.Validate(ctx.Rule(), inputConcrete.ValueArr, rules, inputConcrete.GenerateImplicitRules())
 
 	if !inputConcrete.DisabledBool && !inputConcrete.ReadOnlyBool {
 		var err error

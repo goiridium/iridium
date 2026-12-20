@@ -43,7 +43,7 @@ func resolveRadio[C fieldContext](ctx C, base *field.BaseFormFieldConcrete, bloc
 			MultipleBool:        block.MultipleBool.Get(ctx),
 		},
 	}
-	radioConcrete.Validate(ctx, radioConcrete.ValueArr, rules, radioConcrete.GenerateImplicitRules())
+	radioConcrete.Validate(ctx.Rule(), radioConcrete.ValueArr, rules, radioConcrete.GenerateImplicitRules())
 
 	if !radioConcrete.DisabledBool && !radioConcrete.ReadOnlyBool {
 		var err error

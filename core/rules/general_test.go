@@ -14,25 +14,25 @@ func TestSingle(t *testing.T) {
 	rule := Single()
 
 	t.Run("Two values provided", func(t *testing.T) {
-		if err := rule.ValidationCallback(ctx, []string{"a", "b"}); err == nil {
+		if err := rule.ValidationCallback(ctx.Rule(), []string{"a", "b"}); err == nil {
 			t.Fatal("expected fail")
 		}
 	})
 
 	t.Run("One empty value provided", func(t *testing.T) {
-		if err := rule.ValidationCallback(ctx, []string{""}); err != nil {
+		if err := rule.ValidationCallback(ctx.Rule(), []string{""}); err != nil {
 			t.Fatal("expected pass")
 		}
 	})
 
 	t.Run("Many empties and a single non-empty", func(t *testing.T) {
-		if err := rule.ValidationCallback(ctx, []string{"", "", "a"}); err == nil {
+		if err := rule.ValidationCallback(ctx.Rule(), []string{"", "", "a"}); err == nil {
 			t.Fatal("expected fail")
 		}
 	})
 
 	t.Run("A single value", func(t *testing.T) {
-		if err := rule.ValidationCallback(ctx, []string{"a"}); err != nil {
+		if err := rule.ValidationCallback(ctx.Rule(), []string{"a"}); err != nil {
 			t.Fatal("expected pass")
 		}
 	})
@@ -43,19 +43,19 @@ func TestRequired(t *testing.T) {
 	cb := Required()
 
 	t.Run("Value is set", func(t *testing.T) {
-		if err := cb.ValidationCallback(ctx, []string{"a"}); err != nil {
+		if err := cb.ValidationCallback(ctx.Rule(), []string{"a"}); err != nil {
 			t.Fatal("expected pass")
 		}
 	})
 
 	t.Run("Value array is many empty", func(t *testing.T) {
-		if err := cb.ValidationCallback(ctx, make([]string, 5)); err == nil {
+		if err := cb.ValidationCallback(ctx.Rule(), make([]string, 5)); err == nil {
 			t.Fatal("expected fail")
 		}
 	})
 
 	t.Run("Value array is a single empty", func(t *testing.T) {
-		if err := cb.Validate(ctx, []string{""}); err == nil {
+		if err := cb.Validate(ctx.Rule(), []string{""}); err == nil {
 			t.Fatal("expected fail")
 		}
 	})
@@ -63,7 +63,7 @@ func TestRequired(t *testing.T) {
 	t.Run("Value array is a single non-empty, rest are empties", func(t *testing.T) {
 		x := make([]string, 5)
 		x[3] = "a"
-		if err := cb.Validate(ctx, x); err == nil {
+		if err := cb.Validate(ctx.Rule(), x); err == nil {
 			t.Fatal("expected fail")
 		}
 	})
@@ -74,20 +74,20 @@ func TestProhibited(t *testing.T) {
 	rule := Prohibited()
 
 	t.Run("Length is empty", func(t *testing.T) {
-		if err := rule.Validate(ctx, []string{}); err != nil {
+		if err := rule.Validate(ctx.Rule(), []string{}); err != nil {
 			t.Fatal("expected fail")
 		}
 	})
 
 	t.Run("All empty values", func(t *testing.T) {
 		x := make([]string, 5)
-		if err := rule.Validate(ctx, x); err != nil {
+		if err := rule.Validate(ctx.Rule(), x); err != nil {
 			t.Fatal("expected fail")
 		}
 	})
 
 	t.Run("Non-empty values", func(t *testing.T) {
-		if err := rule.Validate(ctx, []string{"a"}); err == nil {
+		if err := rule.Validate(ctx.Rule(), []string{"a"}); err == nil {
 			t.Fatal("expected fail")
 		}
 	})
@@ -96,7 +96,7 @@ func TestProhibited(t *testing.T) {
 		x := make([]string, 5)
 		x[1] = "a"
 		x[4] = "a"
-		if err := rule.Validate(ctx, x); err == nil {
+		if err := rule.Validate(ctx.Rule(), x); err == nil {
 			t.Fatal("expected fail")
 		}
 	})
@@ -109,25 +109,25 @@ func TestProhibits(t *testing.T) {
 	})
 
 	t.Run("Other field is empty, current field has value", func(t *testing.T) {
-		if err := Prohibits("empty").Validate(ctx, []string{"a"}); err != nil {
+		if err := Prohibits("empty").Validate(ctx.Rule(), []string{"a"}); err != nil {
 			t.Fatal("expected fail")
 		}
 	})
 
 	t.Run("Other field is empty, current field has no value", func(t *testing.T) {
-		if err := Prohibits("empty").Validate(ctx, []string{""}); err != nil {
+		if err := Prohibits("empty").Validate(ctx.Rule(), []string{""}); err != nil {
 			t.Fatal("expected fail")
 		}
 	})
 
 	t.Run("Other field is NOT empty, current field has no value", func(t *testing.T) {
-		if err := Prohibits("filled").Validate(ctx, []string{""}); err != nil {
+		if err := Prohibits("filled").Validate(ctx.Rule(), []string{""}); err != nil {
 			t.Fatal("expected fail")
 		}
 	})
 
 	t.Run("Other field is NOT empty, current field has value", func(t *testing.T) {
-		if err := Prohibits("filled").Validate(ctx, []string{"a"}); err == nil {
+		if err := Prohibits("filled").Validate(ctx.Rule(), []string{"a"}); err == nil {
 			t.Fatal("expected pass")
 		}
 	})
@@ -171,13 +171,13 @@ func TestInFn(t *testing.T) {
 	ctx := NewFieldContext()
 	rule := InFn(func(ctxrules.ICtxRule) ([]string, bool) { return []string{"red", "blue"}, true })
 
-	if err := rule.ValidationCallback(ctx, []string{"red"}); err != nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"red"}); err != nil {
 		t.Error("expected allowed value to pass")
 	}
-	if err := rule.ValidationCallback(ctx, []string{"green"}); err == nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"green"}); err == nil {
 		t.Error("expected disallowed value to fail")
 	}
-	if err := rule.ValidationCallback(ctx, []string{""}); err != nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{""}); err != nil {
 		t.Error("empty values should be skipped")
 	}
 }
@@ -186,7 +186,7 @@ func TestInFn_RunFalseSkips(t *testing.T) {
 	ctx := NewFieldContext()
 	// run=false must skip the rule entirely, even for a value that would fail.
 	rule := InFn(func(ctxrules.ICtxRule) ([]string, bool) { return []string{"red"}, false })
-	if err := rule.ValidationCallback(ctx, []string{"green"}); err != nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"green"}); err != nil {
 		t.Error("run=false should skip the rule (value passes)")
 	}
 }
@@ -195,10 +195,10 @@ func TestNotInFn(t *testing.T) {
 	ctx := NewFieldContext()
 	rule := NotInFn(func(ctxrules.ICtxRule) ([]string, bool) { return []string{"admin", "root"}, true })
 
-	if err := rule.ValidationCallback(ctx, []string{"alice"}); err != nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"alice"}); err != nil {
 		t.Error("expected non-disallowed value to pass")
 	}
-	if err := rule.ValidationCallback(ctx, []string{"root"}); err == nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"root"}); err == nil {
 		t.Error("expected disallowed value to fail")
 	} else if len(err.Error()) == 0 {
 		t.Error("expected a validation message on failure")
@@ -210,11 +210,11 @@ func TestInFn_DynamicallyResolvesEachCall(t *testing.T) {
 	allowed := []string{"a"}
 	rule := InFn(func(ctxrules.ICtxRule) ([]string, bool) { return allowed, true })
 
-	if err := rule.ValidationCallback(ctx, []string{"b"}); err == nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"b"}); err == nil {
 		t.Error("'b' should fail while only 'a' is allowed")
 	}
 	allowed = []string{"a", "b"}
-	if err := rule.ValidationCallback(ctx, []string{"b"}); err != nil {
+	if err := rule.ValidationCallback(ctx.Rule(), []string{"b"}); err != nil {
 		t.Error("'b' should pass after the allowed set changed")
 	}
 }
@@ -253,13 +253,13 @@ func TestExactLength(t *testing.T) {
 	rule := ExactLength(2)
 
 	t.Run("Matches length or all values", func(t *testing.T) {
-		if err := rule.ValidationCallback(ctx, []string{"ab", "bb"}); err != nil {
+		if err := rule.ValidationCallback(ctx.Rule(), []string{"ab", "bb"}); err != nil {
 			t.Fatal("Expected pass")
 		}
 	})
 
 	t.Run("One value does not match", func(t *testing.T) {
-		if err := rule.ValidationCallback(ctx, []string{"ab", "bbv"}); err == nil {
+		if err := rule.ValidationCallback(ctx.Rule(), []string{"ab", "bbv"}); err == nil {
 			t.Fatal("Expected fail")
 		}
 	})
@@ -271,7 +271,7 @@ func TestExactLength(t *testing.T) {
 	})
 
 	t.Run("Empty values are ignored", func(t *testing.T) {
-		if err := rule.Validate(ctx, []string{}); err != nil {
+		if err := rule.Validate(ctx.Rule(), []string{}); err != nil {
 			t.Fatal("Expected pass")
 		}
 	})
@@ -297,7 +297,7 @@ func TestLengthAndCountRulesCountWhitespace(t *testing.T) {
 		"ArrayCountBetween(0, 5): 10 blanks":     {ArrayCountBetween(0, 5), blanks},
 		"ArrayMinCount(3): one entry, two empty": {ArrayMinCount(3), []string{"a", "", ""}},
 	} {
-		if err := tc.rule.ValidationCallback(ctx, tc.value); err == nil {
+		if err := tc.rule.ValidationCallback(ctx.Rule(), tc.value); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
 	}
@@ -312,7 +312,7 @@ func TestLengthAndCountRulesCountWhitespace(t *testing.T) {
 		"MaxLength(5): five spaces":         {MaxLength(5), []string{"     "}},
 		"ArrayMaxCount(2): empty sentinels": {ArrayMaxCount(2), []string{"a", "", "", ""}},
 	} {
-		if err := tc.rule.ValidationCallback(ctx, tc.value); err != nil {
+		if err := tc.rule.ValidationCallback(ctx.Rule(), tc.value); err != nil {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
@@ -332,11 +332,11 @@ func TestArrayMinimumsCountOnlyFilledEntries(t *testing.T) {
 		"ArrayCountBetween(2, 5): two blanks":        {ArrayCountBetween(2, 5), []string{" ", "\t"}},
 		"ArrayCountBetween(0, 2): three blank lines": {ArrayCountBetween(0, 2), []string{"\n", "\n", "\n"}},
 	} {
-		if err := tc.rule.ValidationCallback(ctx, tc.value); err == nil {
+		if err := tc.rule.ValidationCallback(ctx.Rule(), tc.value); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
 	}
-	if err := ArrayCountBetween(2, 3).ValidationCallback(ctx, []string{"a", " b ", "", " "}); err != nil {
+	if err := ArrayCountBetween(2, 3).ValidationCallback(ctx.Rule(), []string{"a", " b ", "", " "}); err != nil {
 		t.Errorf("ArrayCountBetween(2, 3) with two entries, a blank and an empty one: %v", err)
 	}
 }
@@ -382,7 +382,7 @@ func TestBail(t *testing.T) {
 		out = ""
 		expectedOut := "aa"
 
-		if err := Bail(ruleOne, ruleTwo).Validate(&ctxform.Field[string]{}, []string{"a"}); err != nil {
+		if err := Bail(ruleOne, ruleTwo).Validate((&ctxform.Field[string]{}).Rule(), []string{"a"}); err != nil {
 			t.Fatal("expected pass in bail command")
 		}
 		if out != expectedOut {
@@ -393,7 +393,7 @@ func TestBail(t *testing.T) {
 		out = ""
 		expectedOut := "a"
 
-		if err := Bail(ruleOne, ruleThree, ruleTwo).Validate(&ctxform.Field[string]{}, []string{"a"}); err == nil {
+		if err := Bail(ruleOne, ruleThree, ruleTwo).Validate((&ctxform.Field[string]{}).Rule(), []string{"a"}); err == nil {
 			t.Fatal("expected failure in bail command")
 		}
 		if out != expectedOut {
@@ -401,7 +401,7 @@ func TestBail(t *testing.T) {
 		}
 	})
 	t.Run("Empty bail command", func(t *testing.T) {
-		if err := Bail().Validate(&ctxform.Field[string]{}, []string{"a"}); err != nil {
+		if err := Bail().Validate((&ctxform.Field[string]{}).Rule(), []string{"a"}); err != nil {
 			t.Fatal("expected pass")
 		}
 	})
@@ -413,7 +413,7 @@ func TestIs(t *testing.T) {
 	t.Run("Lengths are different", func(t *testing.T) {
 		x := make([]string, 1)
 		y := make([]string, 2)
-		if err := Is(x).Validate(ctx, y); err == nil {
+		if err := Is(x).Validate(ctx.Rule(), y); err == nil {
 			t.Fatal("expected fail")
 		}
 	})
@@ -421,7 +421,7 @@ func TestIs(t *testing.T) {
 	t.Run("Values are not identical", func(t *testing.T) {
 		x := []string{"a"}
 		y := []string{"a", "c"}
-		if err := Is(x).Validate(ctx, y); err == nil {
+		if err := Is(x).Validate(ctx.Rule(), y); err == nil {
 			t.Fatal("expected fail")
 		}
 	})
@@ -429,7 +429,7 @@ func TestIs(t *testing.T) {
 	t.Run("Values are identical", func(t *testing.T) {
 		x := []string{"a"}
 		y := []string{"a"}
-		if err := Is(x).Validate(ctx, y); err != nil {
+		if err := Is(x).Validate(ctx.Rule(), y); err != nil {
 			t.Fatal("expected pass")
 		}
 	})

@@ -37,8 +37,8 @@ func TestSizeLimitsAreReadable(t *testing.T) {
 		for index, limit := range []int64{5 << 20, 1536 << 10, 500} {
 			big := []FileRuleData{testFile{size: limit + 1}}
 			for _, err := range []error{
-				MaxFileSize(limit).ValidationCallback(ctx, big),
-				MaxDirSizeBytes(limit).ValidationCallback(ctx, big),
+				MaxFileSize(limit).ValidationCallback(ctx.Rule(), big),
+				MaxDirSizeBytes(limit).ValidationCallback(ctx.Rule(), big),
 			} {
 				if err == nil || !strings.Contains(err.Error(), want[index]) || strings.Contains(err.Error(), "%!") {
 					t.Errorf("%s, limit %d: %v; want it to name %q", locale, limit, err, want[index])
@@ -60,15 +60,15 @@ func TestSameAndProhibitsNameTheOtherFieldByItsLabel(t *testing.T) {
 		return "", false
 	}
 	for name, err := range map[string]error{
-		"Same":      Same("Password").ValidationCallback(ctx, []string{"other"}),
-		"Prohibits": Prohibits("Password").ValidationCallback(ctx, []string{"set"}),
+		"Same":      Same("Password").ValidationCallback(ctx.Rule(), []string{"other"}),
+		"Prohibits": Prohibits("Password").ValidationCallback(ctx.Rule(), []string{"set"}),
 	} {
 		if err == nil || !strings.Contains(err.Error(), "Mot de passe") {
 			t.Errorf("%s: %v; want the other field's label", name, err)
 		}
 	}
 	unlabelled := NewFieldContextWithData(map[string][]string{"Password": {"secret"}})
-	if err := Same("Password").ValidationCallback(unlabelled, []string{"other"}); err == nil || !strings.Contains(err.Error(), "Password") {
+	if err := Same("Password").ValidationCallback(unlabelled.Rule(), []string{"other"}); err == nil || !strings.Contains(err.Error(), "Password") {
 		t.Errorf("without labels: %v; want the path", err)
 	}
 }

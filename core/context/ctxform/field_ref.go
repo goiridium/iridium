@@ -16,7 +16,9 @@ import (
 // A ref on the form's model names a field from the form's root, wherever
 // its layouts put it. A ref on a repeater's row type names a field of the
 // row this field sits in. A named type over a string, number or bool (an
-// enum such as `type Status string`) is read as that type.
+// enum such as `type Status string`) is read as that type. Get, GetAs, Set
+// and the other accessors find a ref the same way, but read and write text
+// or the type they are given.
 func (ctx *Field[M]) GetRef[R any, V any](r ref.Ref[R, V]) (V, error) {
 	var zero V
 	path, err := ctx.pathOfRef(reflect.TypeFor[R](), string(r))
@@ -25,7 +27,7 @@ func (ctx *Field[M]) GetRef[R any, V any](r ref.Ref[R, V]) (V, error) {
 	}
 	typ := reflect.TypeFor[V]()
 	read := basicType(typ)
-	value, err := ctx.GetValue(path, read)
+	value, err := ctx.getValue(path, read)
 	if err != nil {
 		return zero, err
 	}
@@ -54,6 +56,29 @@ func (ctx *Field[M]) SetRef[R any, V any](r ref.Ref[R, V], value V) error {
 		return ctx.SetFn(path, text)
 	}
 	return ctx.setTyped(path, rv.Interface(), types.ToStringArrAny(rv.Interface()))
+}
+
+// owned is a ref.Ref, which names the type its path starts from.
+type owned interface {
+	Owner() reflect.Type
+}
+
+// ownerOf returns the type a ref.Ref's path starts from, or nil for a path
+// in the form given as a string.
+func ownerOf[K ref.Key](key K) reflect.Type {
+	if r, ok := any(key).(owned); ok {
+		return r.Owner()
+	}
+	return nil
+}
+
+// pathOfKey returns the path in the form of the field a key names: a path
+// given as a string as it is, and a ref's found from its owner.
+func (ctx *Field[M]) pathOfKey(path string, owner reflect.Type) (string, error) {
+	if owner == nil {
+		return path, nil
+	}
+	return ctx.pathOfRef(owner, path)
 }
 
 func (ctx *Field[M]) pathOfRef(owner reflect.Type, dataPath string) (string, error) {

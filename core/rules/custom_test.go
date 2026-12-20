@@ -35,10 +35,10 @@ func TestCustomRuleOnAnotherModelFailsTheFieldWithoutPanicking(t *testing.T) {
 		rule IRule
 		ctx  ctxrules.ICtxRule
 	}{
-		"a rule for another model":             {other, NewFieldContext()},
-		"inside Bail":                          {Bail(other), NewFieldContext()},
+		"a rule for another model":             {other, NewFieldContext().Rule()},
+		"inside Bail":                          {Bail(other), NewFieldContext().Rule()},
 		"a context that is not a form field's": {other, nil},
-		"no callback":                          {&CustomRule[TestStruct]{}, NewFieldContext()},
+		"no callback":                          {&CustomRule[TestStruct]{}, NewFieldContext().Rule()},
 	} {
 		err, panicked := validateRecovering(tc.rule, tc.ctx, []string{"x"})
 		if panicked != nil {
@@ -56,7 +56,7 @@ func TestCustomRuleOnAnotherModelFailsTheFieldWithoutPanicking(t *testing.T) {
 	// With internal asserts on (development) the mistake stops the request
 	// with a message naming the model.
 	logger.SetAsserts(true)
-	_, panicked := validateRecovering(other, NewFieldContext(), []string{"x"})
+	_, panicked := validateRecovering(other, NewFieldContext().Rule(), []string{"x"})
 	if message := fmt.Sprint(panicked); panicked == nil || !strings.Contains(message, "otherTestModel") || !strings.Contains(message, "TestStruct") {
 		t.Fatalf("with asserts on: panic %q, want one naming both models", message)
 	}

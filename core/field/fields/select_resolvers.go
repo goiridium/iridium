@@ -13,7 +13,6 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxform"
-	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/field"
 	attributes2 "github.com/goiridium/iridium/core/field/attributes"
 	"github.com/goiridium/iridium/core/logger"
@@ -51,7 +50,7 @@ func registerSelectResolver[T core.Model]() {
 					PlaceholderStr:        v.PlaceholderStr.Get(ctx),
 				},
 			}
-			snc.Validate(ctx, snc.ValueArr, v.UserDefinedRules.GetRules(), snc.GenerateImplicitRules())
+			snc.Validate(ctx.Rule(), snc.ValueArr, v.UserDefinedRules.GetRules(), snc.GenerateImplicitRules())
 
 			if !snc.DisabledBool && !snc.ReadOnlyBool {
 				var err error
@@ -113,10 +112,10 @@ func registerSelectResolver[T core.Model]() {
 // selectContext is a select's field context, *ctxform.Field[T], as the code
 // every model shares uses it.
 type selectContext interface {
-	ctxrules.ICtxRule
 	ctxbase.CustomContext
+	// Rule is the field's context as its rules receive it.
+	Rule() *ctxform.RuleContext
 	CanMutateState() bool
-	SetArr(path string, value []string) error
 }
 
 // selectParts are the parts of a select the code every model shares reads.
@@ -190,7 +189,7 @@ func resolveSelect[C selectContext](ctx C, requestContext ctxbase.Context, baseF
 			if ctx.CanMutateState() {
 				// "." is this field in the form tree; its data path
 				// ("Lines[0].Status" inside a repeater) is not a tree path.
-				if err := ctx.SetArr(".", filtered); err != nil {
+				if err := ctx.Rule().SetArr(".", filtered); err != nil {
 					return nil, err
 				}
 			}
@@ -225,7 +224,7 @@ func resolveSelect[C selectContext](ctx C, requestContext ctxbase.Context, baseF
 	// Add options implicit rule based on select type (fixed content, or searching)
 
 	// Run validation & update concrete form
-	sc.Validate(ctx, sc.ValueArr, s.rules, sc.GenerateImplicitRules())
+	sc.Validate(ctx.Rule(), sc.ValueArr, s.rules, sc.GenerateImplicitRules())
 
 	// Generate the alpine keys and labels.
 	var liveAttrs templ.Attributes

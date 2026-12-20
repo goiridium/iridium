@@ -39,7 +39,7 @@ func TestGetValueReadsWhatGetAsReads(t *testing.T) {
 
 	var failure error
 	read = func(ctx *ctxform.Field[TestForm]) error {
-		age, err := ctxrules.Value(ctx, "Age", reflect.TypeFor[int]())
+		age, err := ctxrules.Value(ctx.Rule(), "Age", reflect.TypeFor[int]())
 		if err != nil || age != 7 {
 			failure = errors.Join(failure, errors.New("Age"), err)
 		}
@@ -47,11 +47,11 @@ func TestGetValueReadsWhatGetAsReads(t *testing.T) {
 		if err != nil || typed != age {
 			failure = errors.Join(failure, errors.New("Age differs from GetAs"), err)
 		}
-		start, err := ctxrules.Value(ctx, "StartTime", reflect.TypeFor[time.Time]())
+		start, err := ctxrules.Value(ctx.Rule(), "StartTime", reflect.TypeFor[time.Time]())
 		if at, ok := start.(time.Time); err != nil || !ok || !at.Equal(time.Date(2026, 1, 15, 10, 30, 0, 0, toronto)) || at.Location().String() != "America/Toronto" {
 			failure = errors.Join(failure, errors.New("StartTime"), err)
 		}
-		if _, err := ctxrules.Value(ctx, "Age", reflect.TypeFor[struct{}]()); err == nil {
+		if _, err := ctxrules.Value(ctx.Rule(), "Age", reflect.TypeFor[struct{}]()); err == nil {
 			failure = errors.Join(failure, errors.New("a struct type read without an error"))
 		}
 		return nil

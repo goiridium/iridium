@@ -326,7 +326,7 @@ func validateServerRules(input *InputResolvable[inputResolvableModel], value str
 		serverRules = append(serverRules, rule)
 	}
 	for _, rule := range serverRules {
-		if err := rule.Validate(ctx, []string{value}); err != nil {
+		if err := rule.Validate(ctx.Rule(), []string{value}); err != nil {
 			return err
 		}
 	}

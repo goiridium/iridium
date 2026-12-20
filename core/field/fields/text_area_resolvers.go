@@ -39,7 +39,7 @@ func resolveTextArea[C fieldContext](ctx C, base *field.BaseFormFieldConcrete, b
 			RowsInt:           block.RowsInt.Get(ctx),
 		},
 	}
-	textAreaConcrete.Validate(ctx, textAreaConcrete.ValueArr, rules, textAreaConcrete.GenerateImplicitRules())
+	textAreaConcrete.Validate(ctx.Rule(), textAreaConcrete.ValueArr, rules, textAreaConcrete.GenerateImplicitRules())
 
 	if !textAreaConcrete.DisabledBool && !textAreaConcrete.ReadOnlyBool {
 		var err error

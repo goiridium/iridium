@@ -58,7 +58,7 @@ func resolveTime[C fieldContext](ctx C, base *field.BaseFormFieldConcrete, block
 			AppLocationPtr:     ctxbase.ConfigFor(ctx).GetLocation(),
 		},
 	}
-	dateTimeConcrete.Validate(ctx, dateTimeConcrete.ValueArr, rules, dateTimeConcrete.GenerateImplicitRules())
+	dateTimeConcrete.Validate(ctx.Rule(), dateTimeConcrete.ValueArr, rules, dateTimeConcrete.GenerateImplicitRules())
 
 	if !dateTimeConcrete.DisabledBool && !dateTimeConcrete.ReadOnlyBool {
 		var err error

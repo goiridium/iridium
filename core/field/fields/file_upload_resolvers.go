@@ -55,7 +55,7 @@ func registerFileUploadResolver[T core.Model]() {
 			// The field's own rules (Required, Rules, ValidateFn) check the
 			// referenced files like any other field's value; the upload route
 			// checks each new file with the file rules.
-			fup.BaseFormFieldConcrete.Validate(ctx, fup.ValueArr, v.UserDefinedRules.GetRules(), fup.GenerateImplicitRules())
+			fup.BaseFormFieldConcrete.Validate(ctx.Rule(), fup.ValueArr, v.UserDefinedRules.GetRules(), fup.GenerateImplicitRules())
 			if !fup.DisabledBool && !fup.ReadOnlyBool {
 				var err error
 				fup.AttributesMap, err = attributes.GenerateLiveToggleFieldAttributes(fup.BaseFormFieldConcrete, ctx)
@@ -70,7 +70,7 @@ func registerFileUploadResolver[T core.Model]() {
 			// Only the files this field's value references. The storage
 			// directory is shared by every record, so listing it wholesale
 			// would show other records' (and other users') uploads.
-			stored, err := files.StoredFiles(ctxrules.Context(ctx), fup.Driver, fup.PathStr, fup.GetValue()...)
+			stored, err := files.StoredFiles(ctxrules.Context(ctx.Rule()), fup.Driver, fup.PathStr, fup.GetValue()...)
 			if err != nil {
 				return nil, err
 			}

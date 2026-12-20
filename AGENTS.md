@@ -231,6 +231,9 @@ field: a renamed or retyped field then fails to compile, not at start-up.
   `Status`), and `ctx.SetRef(FStatus, StatusOpen)` refuses at compile time a value of another type. A ref on the
   form's model finds its field wherever the layouts put it; a row ref (`FLinesName`) reads the row the asking field
   sits in; `ref.Index(FLines, 1, FLinesQty)` names row 1's from anywhere.
+- `ctx.Get`, `GetAs`, `Set`, `PathOf` and `FieldLabel` take a ref wherever they take a path, found the same way:
+  `ctx.Get(FLinesName)`, `ctx.Set(FTotal, 12.5)`. A string is still a form path (`ctx.Get("../Note")`), which also
+  names a field no model field backs.
 - A ref is the Go field's name. A field renamed with a `form` tag is named by its tag in a form.
 
 ### Configuration
@@ -539,6 +542,9 @@ Form(d).
   asks for the path with `ctx.PathOf("Items[1].Name")` (in a rule, `ctxrules.PathOf(ctx, ...)`), which skips the
   grids, sections and tabs between. When the form has no field there, the error wraps `ctxform.ErrNoField`; test it
   with `errors.Is`, never the message.
+- **Rule helpers from a field callback**: `ctxrules` helpers and a rule's `Validate` take a rule's context, which a
+  field's context gives with `ctx.Rule()`: `ctxrules.PathOf(ctx.Rule(), "Items[1].Name")`. A custom rule that needs
+  the field's context back calls `ctxform.FieldFrom[Order](ctx)`.
 - **Typed callbacks** (`DefaultValue`, `AfterStateUpdated`, `FormatStateUsing`, `MutateStateBeforeFill`,
   `MutateStateBeforeValidation`) read the state as the field's own type (`string`, `bool` for a switch,
   `time.Time`, `float64` for a range); each has an `As` twin that reads the type its callback names. `Schema`

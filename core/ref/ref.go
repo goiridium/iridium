@@ -37,6 +37,12 @@ func (r Ref[T, V]) String() string {
 	return string(r)
 }
 
+// Owner returns T, the type the path starts from: the form's model, or the
+// row type of a repeater whose fields the ref names.
+func (r Ref[T, V]) Owner() reflect.Type {
+	return reflect.TypeFor[T]()
+}
+
 // Key is what a builder takes as a field's name: a string or a Ref.
 type Key interface {
 	~string

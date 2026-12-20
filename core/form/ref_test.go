@@ -10,6 +10,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fields"
@@ -250,5 +251,75 @@ func TestFormNamedWithRefsSaves(t *testing.T) {
 	want := refOrder{Customer: "Ada", Age: 36, Status: "open", Trigger: "go", Lines: []refLine{{"Bolt", 4}, {"Nut", 9}}}
 	if saved == nil || !reflect.DeepEqual(*saved, want) {
 		t.Fatalf("saved %+v, want %+v", saved, want)
+	}
+}
+
+// Get, GetAs, Set, PathOf and FieldLabel take a ref as well as a form path:
+// a ref is found wherever the layouts put its field, a string is still read
+// relative to the asking field's layout, and both name the same field.
+func TestAccessorsTakeRefsOrFormPaths(t *testing.T) {
+	var failure error
+	fail := func(err error) { failure = errors.Join(failure, err) }
+	runRefLive(t, "Trigger", func(ctx *ctxform.Field[refOrder]) {
+		if got, err := ctx.Get(refCustomer); err != nil || got != "Ada" {
+			fail(fmt.Errorf("Get(refCustomer) = %q, %v", got, err))
+		}
+		// A string is a path from the Actions fieldset, not a data path.
+		if got, err := ctx.Get("../Who/Customer"); err != nil || got != "Ada" {
+			fail(fmt.Errorf(`Get("../Who/Customer") = %q, %v`, got, err))
+		}
+		if got, err := ctx.GetAs[int](refAge); err != nil || got != 36 {
+			fail(fmt.Errorf("GetAs[int](refAge) = %d, %v", got, err))
+		}
+		if got, err := ctx.GetAs[int](ref.Index(refLines, 1, refLineQty)); err != nil || got != 9 {
+			fail(fmt.Errorf("GetAs[int](Lines[1].Qty) = %d, %v", got, err))
+		}
+		byRef, err := ctx.PathOf(refAge)
+		byData, err2 := ctx.PathOf("Age")
+		if err != nil || err2 != nil || byRef != byData || byRef != "../Who/Age" {
+			fail(fmt.Errorf("PathOf(refAge) = %q, %v; PathOf(\"Age\") = %q, %v", byRef, err, byData, err2))
+		}
+		if label, ok := ctx.FieldLabel(refAge); !ok || label == "" {
+			fail(fmt.Errorf("FieldLabel(refAge) = %q, %v", label, ok))
+		}
+		if err := ctx.Set(refAge, 41); err != nil {
+			fail(err)
+		}
+		if got := readBack(ctx, "Age"); got != "41" {
+			fail(fmt.Errorf("Age = %q after Set(refAge, 41)", got))
+		}
+		// A rule's helpers take the field's context through Rule.
+		path, err := ctxrules.PathOf(ctx.Rule(), "Lines[0].Qty")
+		if err != nil {
+			fail(err)
+		} else if got, err := ctxrules.Value(ctx.Rule(), path, reflect.TypeFor[int]()); err != nil || got != 4 {
+			fail(fmt.Errorf("ctxrules.Value(Lines[0].Qty) = %v, %v", got, err))
+		}
+		if back, ok := ctxform.FieldFrom[refOrder](ctx.Rule()); !ok || back != ctx {
+			fail(errors.New("FieldFrom didn't give back the field the rule's context was made from"))
+		}
+		if _, ok := ctxform.FieldFrom[refLine](ctx.Rule()); ok {
+			fail(errors.New("FieldFrom gave a field of a form over another model"))
+		}
+	}, func(*ctxform.Field[refOrder]) {})
+	runRefLive(t, "Lines[1].Qty", func(*ctxform.Field[refOrder]) {}, func(ctx *ctxform.Field[refOrder]) {
+		if got, err := ctx.Get(refLineName); err != nil || got != "Nut" {
+			fail(fmt.Errorf("Get(refLineName) from row 1 = %q, %v", got, err))
+		}
+		if got, err := ctx.Get("Name"); err != nil || got != "Nut" {
+			fail(fmt.Errorf(`Get("Name") from row 1 = %q, %v`, got, err))
+		}
+		if err := ctx.Set(refLineName, "Washer"); err != nil {
+			fail(err)
+		}
+		if got := readBack(ctx, "Lines[1].Name"); got != "Washer" {
+			fail(fmt.Errorf("Lines[1].Name = %q after Set(refLineName)", got))
+		}
+		if got := readBack(ctx, "Lines[0].Name"); got != "Bolt" {
+			fail(fmt.Errorf("Lines[0].Name = %q: Set(refLineName) reached another row", got))
+		}
+	})
+	if failure != nil {
+		t.Fatal(failure)
 	}
 }

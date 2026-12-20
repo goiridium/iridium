@@ -29,14 +29,14 @@ func TestFieldValidationMessagesReplaceTheCatalogues(t *testing.T) {
 		if c.name == "plain" {
 			value = nil
 		}
-		err := c.rule.Validate(ctx, value)
+		err := c.rule.Validate(ctx.Rule(), value)
 		if err == nil || err.Error() != c.want {
 			t.Errorf("%s: got %v, want %q", c.name, err, c.want)
 		}
 	}
 
 	// MinLength isn't listed: the catalogue's message stands.
-	if err := MinLength(9).Validate(ctx, []string{"abcd"}); err == nil || err.Error() != "Minimum length is 9 characters" {
+	if err := MinLength(9).Validate(ctx.Rule(), []string{"abcd"}); err == nil || err.Error() != "Minimum length is 9 characters" {
 		t.Errorf("unlisted key: got %v, want the catalogue's message", err)
 	}
 }
@@ -46,7 +46,7 @@ func TestFieldValidationMessagesReplaceTheCatalogues(t *testing.T) {
 func TestEmptyValidationMessagesKeepTheCatalogues(t *testing.T) {
 	ctx := NewFieldContext()
 	ctx.SetValidationMessages(map[string]string{"validation.required": "  "})
-	if err := Required().Validate(ctx, nil); err == nil || err.Error() != "This field is required" {
+	if err := Required().Validate(ctx.Rule(), nil); err == nil || err.Error() != "This field is required" {
 		t.Errorf("blank message: got %v, want the catalogue's message", err)
 	}
 	if got := Message(NewFieldContext(), "validation.required"); got != "This field is required" {

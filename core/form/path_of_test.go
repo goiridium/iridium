@@ -117,12 +117,12 @@ func TestPathOfFindsAFieldByItsDataPathThroughLayouts(t *testing.T) {
 		}
 
 		// A rule reaches it through ctxrules, and reads typed values.
-		path, err := ctxrules.PathOf(ctx, "Lines[1].Qty")
+		path, err := ctxrules.PathOf(ctx.Rule(), "Lines[1].Qty")
 		if err != nil {
 			fail(err)
 			return
 		}
-		if qty, err := ctxrules.Value(ctx, path, reflect.TypeFor[int]()); err != nil || qty != 9 {
+		if qty, err := ctxrules.Value(ctx.Rule(), path, reflect.TypeFor[int]()); err != nil || qty != 9 {
 			fail(errors.New("Value(Lines[1].Qty) is not 9"))
 		}
 		if err := ctx.Set(path, 12); err != nil {
