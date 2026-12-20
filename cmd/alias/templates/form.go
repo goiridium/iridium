@@ -35,54 +35,54 @@ func Form(d ...driver.IDriver[{{.QualifiedTypeName}}]) *form.FormDefinitionResol
 // Form Fields //
 
 // FormInput is a single line text-input.
-func FormInput[K ref.Key](name K) *fields.InputResolvable[{{.QualifiedTypeName}}] {
+func FormInput[K {{.Key}}](name K) *fields.InputResolvable[{{.QualifiedTypeName}}] {
 	return fields.NewInput[{{.QualifiedTypeName}}](name)
 }
 
 // FormRadio renders a group of radio buttons backed by .Options(...).
-func FormRadio[K ref.Key](name K) *fields.RadioResolvable[{{.QualifiedTypeName}}] {
+func FormRadio[K {{.Key}}](name K) *fields.RadioResolvable[{{.QualifiedTypeName}}] {
 	return fields.NewRadio[{{.QualifiedTypeName}}](name)
 }
 
 // FormSelect is a dropdown with optional search and remote loading.
-func FormSelect[K ref.Key](name K) *fields.SelectResolvable[{{.QualifiedTypeName}}] {
+func FormSelect[K {{.Key}}](name K) *fields.SelectResolvable[{{.QualifiedTypeName}}] {
 	return fields.NewSelect[{{.QualifiedTypeName}}](name)
 }
 
 // FormTextArea is a multi-line text input. 
-func FormTextArea[K ref.Key](name K) *fields.TextAreaResolvable[{{.QualifiedTypeName}}] {
+func FormTextArea[K {{.Key}}](name K) *fields.TextAreaResolvable[{{.QualifiedTypeName}}] {
 	return fields.NewTextArea[{{.QualifiedTypeName}}](name)
 }
 
 // FormSwitch is a boolean toggle. Can be turned into a Checkbox as well through its configuration.
-func FormSwitch[K ref.Key](name K) *fields.SwitchResolvable[{{.QualifiedTypeName}}] {
+func FormSwitch[K {{.BoolKey}}](name K) *fields.SwitchResolvable[{{.QualifiedTypeName}}] {
 	return fields.NewSwitch[{{.QualifiedTypeName}}](name)
 }
 
 // FormColorPicker displays a native colour selector on the form. 
-func FormColorPicker[K ref.Key](name K) *fields.ColorResolvable[{{.QualifiedTypeName}}] {
+func FormColorPicker[K {{.Key}}](name K) *fields.ColorResolvable[{{.QualifiedTypeName}}] {
 	return fields.NewColor[{{.QualifiedTypeName}}](name)
 }
 
 // FormTime is a date/time picker.
-func FormTime[K ref.Key](name K) *fields.TimeResolvable[{{.QualifiedTypeName}}] {
+func FormTime[K {{.Key}}](name K) *fields.TimeResolvable[{{.QualifiedTypeName}}] {
 	return fields.NewTime[{{.QualifiedTypeName}}](name)
 }
 
 // FormRange is a numeric slider.
-func FormRange[K ref.Key](name K) *fields.RangeResolvable[{{.QualifiedTypeName}}] {
+func FormRange[K {{.Key}}](name K) *fields.RangeResolvable[{{.QualifiedTypeName}}] {
 	return fields.NewRange[{{.QualifiedTypeName}}](name)
 }
 
 // FormFileUpload is a FilePond-backed uploader. Pass one or more
 // FilePondDriver instances to control where uploads land (filesystem,
 // S3, custom).
-func FormFileUpload[K ref.Key](name K, drivers ...files.FilePondDriver) *fields.FileUploadResolvable[{{.QualifiedTypeName}}] {
+func FormFileUpload[K {{.Key}}](name K, drivers ...files.FilePondDriver) *fields.FileUploadResolvable[{{.QualifiedTypeName}}] {
 	return fields.NewFileUpload[{{.QualifiedTypeName}}](name, drivers...)
 }
 
 // FormCustom allows for a custom templ component to be rendered apart of a form.
-func FormCustom[K ref.Key](name K) *fields.CustomResolvable[{{.QualifiedTypeName}}] {
+func FormCustom[K {{.Key}}](name K) *fields.CustomResolvable[{{.QualifiedTypeName}}] {
 	return fields.NewCustom[{{.QualifiedTypeName}}](name)
 }
 
@@ -90,38 +90,38 @@ func FormCustom[K ref.Key](name K) *fields.CustomResolvable[{{.QualifiedTypeName
 // a form's schema like fields; a view page is a form of display fields.
 
 // DisplayText shows a value as text: numbers, money, dates, links, lists.
-func DisplayText[K ref.Key](name K) *display.TextResolvable[{{.QualifiedTypeName}}] {
+func DisplayText[K {{.Key}}](name K) *display.TextResolvable[{{.QualifiedTypeName}}] {
 	return display.NewText[{{.QualifiedTypeName}}](name)
 }
 
 // DisplayBadge shows each value as a badge whose style can follow the value.
-func DisplayBadge[K ref.Key](name K) *display.BadgeResolvable[{{.QualifiedTypeName}}] {
+func DisplayBadge[K {{.Key}}](name K) *display.BadgeResolvable[{{.QualifiedTypeName}}] {
 	return display.NewBadge[{{.QualifiedTypeName}}](name)
 }
 
 // DisplayIcon shows each value as an icon; a bool shows as a check or a cross.
-func DisplayIcon[K ref.Key](name K) *display.IconResolvable[{{.QualifiedTypeName}}] {
+func DisplayIcon[K {{.Key}}](name K) *display.IconResolvable[{{.QualifiedTypeName}}] {
 	return display.NewIcon[{{.QualifiedTypeName}}](name)
 }
 
 // DisplayImage shows each value as an image.
-func DisplayImage[K ref.Key](name K) *display.ImageResolvable[{{.QualifiedTypeName}}] {
+func DisplayImage[K {{.Key}}](name K) *display.ImageResolvable[{{.QualifiedTypeName}}] {
 	return display.NewImage[{{.QualifiedTypeName}}](name)
 }
 
 // DisplayColor shows each value as a colour swatch beside its text.
-func DisplayColor[K ref.Key](name K) *display.ColorResolvable[{{.QualifiedTypeName}}] {
+func DisplayColor[K {{.Key}}](name K) *display.ColorResolvable[{{.QualifiedTypeName}}] {
 	return display.NewColor[{{.QualifiedTypeName}}](name)
 }
 
 // DisplayKeyValue shows a []Pair field as a table of keys and values.
-func DisplayKeyValue[K ref.Key](name K) *display.KeyValueResolvable[{{.QualifiedTypeName}}] {
+func DisplayKeyValue[K {{.Key}}](name K) *display.KeyValueResolvable[{{.QualifiedTypeName}}] {
 	return display.NewKeyValue[{{.QualifiedTypeName}}](name)
 }
 
 // DisplayRepeater shows each item of a slice field with the display fields
 // in its .Schema().
-func DisplayRepeater[K ref.Key](name K) *display.RepeaterResolvable[{{.QualifiedTypeName}}] {
+func DisplayRepeater[K {{.Key}}](name K) *display.RepeaterResolvable[{{.QualifiedTypeName}}] {
 	return display.NewRepeater[{{.QualifiedTypeName}}](name)
 }
 
@@ -148,7 +148,7 @@ func FormFieldSet(name string) *layout.FieldSetResolvable[{{.QualifiedTypeName}}
 // arrays should also use .FixedCount() to lock the UI to the model's length.
 // Supports add / delete / reorder server-side; see the repeater
 // package for full configuration.
-func FormRepeater[K ref.Key](name K) *repeater.RepeaterResolvable[{{.QualifiedTypeName}}] {
+func FormRepeater[K {{.Key}}](name K) *repeater.RepeaterResolvable[{{.QualifiedTypeName}}] {
 	return repeater.NewRepeater[{{.QualifiedTypeName}}](name)
 }
 
@@ -156,7 +156,7 @@ func FormRepeater[K ref.Key](name K) *repeater.RepeaterResolvable[{{.QualifiedTy
 // inputs, saved into a []Pair on the model (GORM's json serializer stores it
 // in one column). Rows can be added and deleted; .Reorderable() lets the user
 // drag them. Every row needs a key, and keys must be distinct.
-func FormKeyValue[K ref.Key](name K) *repeater.KeyValueResolvable[{{.QualifiedTypeName}}] {
+func FormKeyValue[K {{.Key}}](name K) *repeater.KeyValueResolvable[{{.QualifiedTypeName}}] {
 	return repeater.NewKeyValue[{{.QualifiedTypeName}}](name)
 }
 

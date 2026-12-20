@@ -14,14 +14,18 @@ const maxRefDepth = 3
 
 // refsGenerator writes the F refs: one variable per field of the model that
 // names it without a string, typed by the compiler from the field's address
-// (ref.Addr), so the generator never spells a field's type. It reads the
-// struct from the source file alone, so it reaches the structs declared
-// there: a field whose type is declared elsewhere (an embedded gorm.Model, a
-// struct in another file) gets a ref of its own but none for its fields.
+// (ref.Addr). It reads the struct from the source file alone, so it reaches
+// the structs declared there: a field whose type is declared elsewhere (an
+// embedded gorm.Model, a struct in another file) gets a ref of its own but
+// none for its fields. It also notes each ref's owner and spelled type, for
+// the keys the aliases take (keys.go).
 type refsGenerator struct {
 	structs map[string]*ast.StructType
 	qualify func(typeName string) string
 	taken   map[string]bool
+	speller *typeSpeller
+	keys    keyTypes
+	owner   map[string]string // probe variable -> the type it probes, qualified
 
 	probes []string // "refsOrder = ref.Probe[models.Order]()"
 	probed map[string]string
@@ -29,11 +33,15 @@ type refsGenerator struct {
 	names  map[string]string
 }
 
-func generateRefs(file *ast.File, typeName string, qualify func(string) string, taken map[string]bool) (string, error) {
+// generateRefs returns the refs section for typeName, and the keys the
+// aliases take (see writeKeys).
+func generateRefs(file *ast.File, typeName string, qualify func(string) string, taken map[string]bool, speller *typeSpeller) (code, key, boolKey string, err error) {
 	g := &refsGenerator{
 		structs: map[string]*ast.StructType{},
 		qualify: qualify,
 		taken:   taken,
+		speller: speller,
+		owner:   map[string]string{},
 		probed:  map[string]string{},
 		names:   map[string]string{},
 	}
@@ -50,10 +58,10 @@ func generateRefs(file *ast.File, typeName string, qualify func(string) string, 
 	}
 	probe, err := g.probe(typeName)
 	if err != nil {
-		return "", err
+		return "", "", "", err
 	}
 	if err := g.walk(typeName, "", probe, probe, 0, map[string]bool{typeName: true}); err != nil {
-		return "", err
+		return "", "", "", err
 	}
 
 	var w strings.Builder
@@ -71,7 +79,10 @@ func generateRefs(file *ast.File, typeName string, qualify func(string) string, 
 	for _, r := range g.refs {
 		w.WriteString("var " + r + "\n")
 	}
-	return w.String(), nil
+	if key, boolKey, err = writeKeys(&w, typeName, &g.keys, speller, taken); err != nil {
+		return "", "", "", err
+	}
+	return w.String(), key, boolKey, nil
 }
 
 // probe returns the variable holding ref.Probe for the struct typeName.
@@ -85,6 +96,12 @@ func (g *refsGenerator) probe(typeName string) (string, error) {
 	}
 	g.probed[typeName] = name
 	g.probes = append(g.probes, fmt.Sprintf("%s = ref.Probe[%s]()", name, g.qualify(typeName)))
+	if g.speller.samePackage || ast.IsExported(typeName) {
+		g.owner[name] = g.qualify(typeName)
+		g.keys.addOwner(g.qualify(typeName))
+	} else if g.keys.unspelled == "" {
+		g.keys.unspelled = typeName
+	}
 	return name, nil
 }
 
@@ -114,6 +131,11 @@ func (g *refsGenerator) walk(typeName, prefix, probe, expr string, depth int, on
 			path := expr + "." + n.Name
 			if err := g.add(name, fmt.Sprintf("ref.Addr(%s, &%s)", probe, path)); err != nil {
 				return err
+			}
+			if spelled, ok := g.speller.spell(field.Type); ok {
+				g.keys.addValue(g.owner[probe], spelled, g.speller.isBool(field.Type))
+			} else if g.keys.unspelled == "" {
+				g.keys.unspelled = typeName + "." + n.Name
 			}
 			if _, ok := g.structs[inner]; !ok || onPath[inner] || depth+1 >= maxRefDepth {
 				continue

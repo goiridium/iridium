@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -31,9 +32,18 @@ func TestRefsNameTheModelsFields(t *testing.T) {
 
 	writeTestFile(t, filepath.Join("models", "order.go"), `package models
 
-import "time"
+import (
+	"database/sql"
+	"time"
+
+	"gorm.io/gorm"
+)
 
 type Status string
+
+type Paid bool
+
+type Money = float64
 
 type Base struct {
 	ID        uint
@@ -48,8 +58,10 @@ type Customer struct {
 }
 
 type Line struct {
-	Name string
-	Qty  int
+	Name  string
+	Qty   int
+	Price Money
+	Gift  bool
 }
 
 type Order struct {
@@ -57,6 +69,10 @@ type Order struct {
 	Reference string
 	Total     float64
 	Status    Status
+	Paid      Paid
+	Rush      *bool
+	Deleted   gorm.DeletedAt
+	Points    sql.Null[int]
 	Customer  *Customer
 	Lines     []Line
 	note      string
@@ -71,7 +87,12 @@ func form() *OrderForm {
 	return Form().Schema(
 		FormInput(FReference),
 		FormInput("Total"),
-		FormRepeater(FLines).Schema(FormInput(FLinesName), FormInput(FLinesQty)),
+		FormInput(FPoints),
+		FormSwitch(FPaid),
+		FormSwitch(FRush),
+		FormSwitch("Confirm"),
+		DisplayText(FDeleted),
+		FormRepeater(FLines).Schema(FormInput(FLinesName), FormInput(FLinesQty), FormSwitch(FLinesGift)),
 	)
 }
 
@@ -116,10 +137,86 @@ func TestRefs(t *testing.T) {
 	if err := processFile(orders, "Order", "models/order.go", "", "resource", true); err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.Command("go", "test", "./...")
-	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOSUMDB=off")
-	if out, err := cmd.CombinedOutput(); err != nil {
+	goCmd := func(args ...string) ([]byte, error) {
+		cmd := exec.Command("go", args...)
+		cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOSUMDB=off")
+		return cmd.CombinedOutput()
+	}
+	if out, err := goCmd("test", "./..."); err != nil {
 		generated, _ := os.ReadFile(filepath.Join("orders", "order_iridium.go"))
 		t.Fatalf("the generated refs don't work: %v\n%s\n%s", err, out, generated)
+	}
+
+	// The aliases' keys refuse, when the app is compiled, a ref on another
+	// model and a switch's ref to a field that isn't a bool.
+	writeTestFile(t, filepath.Join("customers", "customer.go"), `package customers
+
+import "github.com/goiridium/iridium/core/ref"
+
+type Company struct{ Name string }
+
+var FCompanyName = ref.Of(func(c *Company) *string { return &c.Name })
+`)
+	for call, want := range map[string]string{
+		"FormInput(customers.FCompanyName)":          "ref.Ref[customers.Company, string] does not satisfy OrderKey",
+		"TextColumn(customers.FCompanyName)":         "ref.Ref[customers.Company, string] does not satisfy OrderKey",
+		"FormSwitch(FTotal)":                         "ref.Ref[models.Order, float64] does not satisfy OrderBoolKey",
+		"FormSwitch(FLinesQty)":                      "ref.Ref[models.Line, int] does not satisfy OrderBoolKey",
+		"FormInput(customers.FCompanyName.String())": "",
+	} {
+		writeTestFile(t, filepath.Join("orders", "check.go"), "package orders\n\nimport \"example.com/app/customers\"\n\n"+
+			"var _ = customers.FCompanyName\n\nfunc check() { _ = "+call+" }\n")
+		out, err := goCmd("vet", "./orders")
+		if want == "" {
+			if err != nil {
+				t.Errorf("%s doesn't compile: %s", call, out)
+			}
+		} else if err == nil || !strings.Contains(string(out), want) {
+			t.Errorf("%s: want a compile error saying %q, got %v:\n%s", call, want, err, out)
+		}
+	}
+	if err := os.Remove(filepath.Join("orders", "check.go")); err != nil {
+		t.Fatal(err)
+	}
+
+	// A field of a type the generated file can't name (unexported, in the
+	// model's package) leaves the aliases taking any string type, and the
+	// imports spelled before it was found unused.
+	writeTestFile(t, filepath.Join("models", "ledger.go"), `package models
+
+import "time"
+
+type kind string
+
+type Ledger struct {
+	At   time.Time
+	Kind kind
+}
+`)
+	writeTestFile(t, filepath.Join("ledgers", "ledger.go"), "package ledgers\n\nfunc form() { Form().Schema(FormSwitch(FAt), FormInput(FKind)) }\n")
+	if err := processFile(filepath.Join("ledgers", "ledger.go"), "Ledger", "models/ledger.go", "", "resource", true); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := goCmd("vet", "./ledgers"); err != nil {
+		generated, _ := os.ReadFile(filepath.Join("ledgers", "ledger_iridium.go"))
+		t.Fatalf("refs on a model with a field of an unexported type don't compile: %v\n%s\n%s", err, out, generated)
+	}
+}
+
+// A field's type from another package is spelled with the name its import
+// most likely declares, which the generated file then imports it by.
+func TestGuessPackageName(t *testing.T) {
+	for path, want := range map[string]string{
+		"time":                        "time",
+		"database/sql":                "sql",
+		"gorm.io/gorm":                "gorm",
+		"gopkg.in/yaml.v3":            "yaml",
+		"github.com/jackc/pgx/v5":     "pgx",
+		"github.com/mattn/go-sqlite3": "sqlite3",
+		"github.com/acme/money-go":    "money",
+	} {
+		if got := guessPackageName(path); got != want {
+			t.Errorf("guessPackageName(%q) = %q, want %q", path, got, want)
+		}
 	}
 }

@@ -227,6 +227,10 @@ field: a renamed or retyped field then fails to compile, not at start-up.
   )
   Table(d).Columns(TextColumn(FCustomerName).Sortable()).DefaultSort(FCreatedAt, driver.Descending)
   ```
+- **Checked when compiled:** with `-refs`, the aliases take a string or a ref on the model or one of its row types
+  (the generated `OrderKey`), so `FormInput(customers.FCompanyName)` fails to compile, and `FormSwitch` takes only a
+  ref to a `bool` (`OrderBoolKey`). A string is never checked by the compiler; the form checks it when it is built.
+  A ref made with `ref.Of` on a field of a type the generator didn't see passes as `r.String()`.
 - **Typed reads and writes:** `ctx.GetRef(FTotal)` returns the field's own type (a `float64`, or an enum such as
   `Status`), and `ctx.SetRef(FStatus, StatusOpen)` refuses at compile time a value of another type. A ref on the
   form's model finds its field wherever the layouts put it; a row ref (`FLinesName`) reads the row the asking field
