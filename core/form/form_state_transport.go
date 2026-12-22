@@ -11,7 +11,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/goiridium/iridium/config"
@@ -354,7 +353,7 @@ func prepareStatefulSubmission(ctx *ctxform.Erased, v *formHandle, data *helpers
 	diagnostic := formStateDiagnosticFor(ctx, v, candidateState, data.Meta.Commands)
 	var wasEditable func(string) bool
 	if !saves {
-		wasEditable = editableIn(definition, ctx, restoredState)
+		wasEditable = restored.editable
 	}
 	changedPaths, err := prepareCompleteSubmission(definition, ctx, candidateState, data.Values, data.Meta, wasEditable, diagnostic)
 	if err != nil {
@@ -371,7 +370,7 @@ func prepareStatefulSubmission(ctx *ctxform.Erased, v *formHandle, data *helpers
 		diagnostic.rejection("submission policy", "submission_policy", err)
 		return nil, nil, nil, err
 	}
-	copies, err := validateCurrentStructuralPolicy(definition, ctx, candidateState, data.Meta.Commands)
+	copies, err := validateCurrentStructuralPolicy(candidate, candidateState, data.Meta.Commands)
 	if err != nil {
 		diagnostic.rejection("structural policy", "structural_policy", err)
 		return nil, nil, nil, err
@@ -704,12 +703,25 @@ func copiedRowPaths(preflight *formLifecycle, result *field.FormResolutionResult
 	return copied
 }
 
-func validateCurrentStructuralPolicy(definition *anyFormDefinition, ctx *ctxform.Erased, state *formstate.State, commands []formstate.StructuralCommand) (duplicateCopies, error) {
-	if definition == nil || ctx == nil || state == nil || len(commands) == 0 {
+// repeaterPaths returns the paths of the repeaters whose rows the commands
+// change.
+func (flm *formLifecycle) repeaterPaths(commands []formstate.StructuralCommand) []string {
+	var paths []string
+	for path, node := range flm.FlatForm {
+		if node.isRepeater() && slices.ContainsFunc(commands, func(command formstate.StructuralCommand) bool {
+			return command.Path == node.Name
+		}) {
+			paths = append(paths, path)
+		}
+	}
+	return paths
+}
+
+func validateCurrentStructuralPolicy(preflight *formLifecycle, state *formstate.State, commands []formstate.StructuralCommand) (duplicateCopies, error) {
+	if preflight == nil || state == nil || len(commands) == 0 {
 		return nil, nil
 	}
-	preflight := newReadOnlyLifecycleManager(definition, ctx, options.NewIgnoreAllFieldValidation(), state)
-	result := preflight.resolveFormReadOnly()
+	result := preflight.resolveOnly(preflight.repeaterPaths(commands)...)
 	copies := make(duplicateCopies)
 	// Each command is held to the bounds the form has now, counting the rows
 	// the request's earlier commands added or removed.
@@ -1175,7 +1187,7 @@ func validateCurrentSubmissionPolicy(lifecycle *formLifecycle, state *formstate.
 	if lifecycle == nil || state == nil || len(paths) == 0 {
 		return nil
 	}
-	result := lifecycle.resolveFormReadOnly()
+	result := lifecycle.resolveOnly(paths...)
 	for _, path := range paths {
 		if !contractContainsPath(state, path) {
 			return formstate.NewFailure(formstate.FailureInvalid)
@@ -1191,19 +1203,10 @@ func validateCurrentSubmissionPolicy(lifecycle *formLifecycle, state *formstate.
 	return nil
 }
 
-// editableIn returns a function that reports whether the user may change the
-// field at a path while the form holds state. The form is resolved on the
-// first call, which most requests never make.
-func editableIn(definition *anyFormDefinition, ctx *ctxform.Erased, state *formstate.State) func(string) bool {
-	resolve := sync.OnceValues(func() (*formLifecycle, *field.FormResolutionResult) {
-		lifecycle := newReadOnlyLifecycleManager(definition, ctx, options.NewIgnoreAllFieldValidation(), state)
-		return lifecycle, lifecycle.resolveFormReadOnly()
-	})
-	return func(path string) bool {
-		lifecycle, result := resolve()
-		node := lifecycle.FlatForm[path]
-		return node != nil && result.FieldsMap[path] != nil && !fieldLocked(lifecycle, node, result)
-	}
+// editable reports whether the user may change the field at path.
+func (flm *formLifecycle) editable(path string) bool {
+	result := flm.resolveOnly(path)
+	return result.FieldsMap[path] != nil && !fieldLocked(flm, flm.FlatForm[path], result)
 }
 
 // fieldLocked reports whether the field, or a layout around it, is disabled

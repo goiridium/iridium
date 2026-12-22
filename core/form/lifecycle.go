@@ -2068,15 +2068,43 @@ func (flm *formLifecycle) resolveForm() *field.FormResolutionResult {
 }
 
 func (flm *formLifecycle) resolveFormReadOnly() *field.FormResolutionResult {
+	var result *field.FormResolutionResult
+	flm.withStateReadOnly(func() { result = flm.resolveForm() })
+	return result
+}
+
+// resolveOnly resolves the fields at paths and the layouts around them, for a
+// check that asks about no others, such as whether each can be changed. It
+// writes nothing, and the lifecycle's last resolution of the whole form stays
+// what it was.
+func (flm *formLifecycle) resolveOnly(paths ...string) *field.FormResolutionResult {
+	result := &field.FormResolutionResult{FieldsMap: make(map[string]field.IField)}
+	flm.withStateReadOnly(func() {
+		for _, path := range paths {
+			if node := flm.FlatForm[path]; node != nil && result.FieldsMap[path] == nil {
+				flm.resolveNodes([]*FormNode{node}, &result.FieldsMap, &result.AllValidationPassed, false)
+			}
+		}
+		for _, path := range paths {
+			for node := flm.FlatForm[path]; node != nil; node = node.ParentNode {
+				if node.ResolvableField == nil || result.FieldsMap[node.FullPath] != nil {
+					continue
+				}
+				if layout, _ := node.Resolve(flm.createFieldLevelContext(node)); layout != nil {
+					result.FieldsMap[node.FullPath] = layout
+				}
+			}
+		}
+	})
+	flm.lockStoredRowKeys(result)
+	return result
+}
+
+func (flm *formLifecycle) withStateReadOnly(fn func()) {
 	previous := flm.resolutionReadOnly
 	flm.resolutionReadOnly = true
 	defer func() { flm.resolutionReadOnly = previous }()
-
-	var result *field.FormResolutionResult
-	flm.FormCtx.WithStateReadOnly(func() {
-		result = flm.resolveForm()
-	})
-	return result
+	flm.FormCtx.WithStateReadOnly(fn)
 }
 
 // resolveNodes handles the recursive step for any slice of fields. locked
