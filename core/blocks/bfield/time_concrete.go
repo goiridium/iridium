@@ -216,6 +216,13 @@ func (dtb *TimeBlock) setTimeFormat(configMap map[string]any) {
 	configMap["valueFormat"] = sent
 }
 
+// ShowsAMPM reports whether the box shows its time with AM and PM although a
+// table filter sends it as 14:30 (see setTimeFormat).
+func (dtb *TimeBlock) ShowsAMPM() bool {
+	_, differs := dtb.GetCustomConfig()["valueFormat"]
+	return differs
+}
+
 func (dtb *TimeBlock) GetPrefixIcon() *icon.Icon {
 	return dtb.PrefixIconObj
 }

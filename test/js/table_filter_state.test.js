@@ -103,6 +103,23 @@ test('active filter labels include every selected option', () => {
     assert.equal(table.filterDisplayValue('Status', ['draft', 'published']), 'Draft, Published');
 });
 
+// A picker with AM and PM shows 2:30 PM, and its filter's value has the time as
+// 14:30, which the chip showed.
+test('the chip of a time filter shows the clock its box shows', () => {
+    const table = createTable();
+    table.ampmFilters = ['At'];
+    const chips = value => { table.filters = { At: value, Text: value }; return table.activeFilterEntries().map(entry => entry.label); };
+
+    assert.deepEqual(chips('2026-06-15 14:30'), ['2026-06-15 2:30 PM', '2026-06-15 14:30']);
+    assert.deepEqual(chips('00:05:09'), ['12:05:09 AM', '00:05:09']);
+    assert.deepEqual(chips('12:00'), ['12:00 PM', '12:00']);
+    assert.equal(chips(['2026-06-15 09:00', '2026-06-16 23:59'])[0], '2026-06-15 9:00 AM, 2026-06-16 11:59 PM');
+    assert.equal(chips('2026-06-15')[0], '2026-06-15');
+
+    table.ampm = ['午前', '午後'];
+    assert.equal(chips('14:30')[0], '2:30 午後');
+});
+
 // Chips showed the filter's key; the table config now names each filter.
 test('active filter chips are named by the filter label', () => {
     const table = createTable();

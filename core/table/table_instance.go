@@ -266,6 +266,18 @@ func (tc *TableInstance) FilterValueLabels() map[string]map[string]string {
 	return out
 }
 
+// AMPMFilterKeys lists the time filters whose box shows AM and PM, so the
+// client writes the times of their chips the same way.
+func (tc *TableInstance) AMPMFilterKeys() []string {
+	var keys []string
+	for _, f := range tc.Filters {
+		if clock, ok := f.(filters.IClockFilter); ok && clock.ShowsAMPM() {
+			keys = append(keys, f.GetKey())
+		}
+	}
+	return keys
+}
+
 // RequiredFilterDefaults returns, per required (non-dismissable) filter key, the
 // default value the client should fall back to instead of removing the filter.
 // Filters that report IsFilterRequired() are included, and disabled filters

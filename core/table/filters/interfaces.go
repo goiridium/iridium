@@ -33,6 +33,13 @@ type IFilterLabels interface {
 	GetValueLabels() map[string]string
 }
 
+// IClockFilter is an optional capability of time filters: ShowsAMPM reports
+// whether the filter's box shows its time as 2:30 PM. The value has it as
+// 14:30 all the same, so the "Active Filters" bar writes it as the box does.
+type IClockFilter interface {
+	ShowsAMPM() bool
+}
+
 // IOfferedValues is an optional capability of option-based filters (select,
 // tab): Offers reports whether value is one of the options the filter offers
 // this request. A requested value it doesn't offer never reaches the driver.

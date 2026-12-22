@@ -51,6 +51,7 @@ templ (c *Table) Component() {
 			AllToggleableColKeys []string                     `json:"allToggleableColKeys"`
 			DefaultHiddenColKeys []string                     `json:"defaultHiddenColKeys"`
 			FilterLabels         map[string]map[string]string `json:"filterLabels"`
+			AMPMFilters          []string                     `json:"ampmFilters,omitempty"`
 			FilterNames          map[string]string            `json:"filterNames"`
 			RequiredFilters      map[string]string            `json:"requiredFilters"`
 			DisabledFilters      []string                     `json:"disabledFilters"`
@@ -101,6 +102,7 @@ templ (c *Table) Component() {
 			AllToggleableColKeys: c.GetAllToggleableColumnKeys(),
 			DefaultHiddenColKeys: c.GetDefaultHiddenColumnKeys(),
 			FilterLabels:         c.FilterValueLabels(),
+			AMPMFilters:          c.AMPMFilterKeys(),
 			FilterNames:          filterNames(c.Filters),
 			RequiredFilters:      c.RequiredFilterDefaults(),
 			DisabledFilters:      c.DisabledFilterKeys(),

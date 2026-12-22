@@ -1,5 +1,5 @@
 import { deserializeFieldValue, fieldValuesEqual, readFieldValuePayload, serializeFieldValue } from '../utils/field_values.js';
-import { formatCount, t } from '../utils/i18n.js';
+import { formatCount, loadDatePickerLocale, t } from '../utils/i18n.js';
 import { copyToClipboard } from '../utils/clipboard.js';
 import { dispatchTableFilterClear } from '../utils/table_filter_events.js';
 import { shortcutTakesKey } from '../utils/shortcut.js';
@@ -7,6 +7,13 @@ import { tableStateKey } from '../utils/table_state.js';
 import { checkHeldHeight, holdHeight, releaseHeight } from '../utils/held_height.js';
 import { restoreInlineEdit } from '../utils/inline_edit.js';
 import { createPageHeights, rowSpaceScale, steadyRowSpace, tallestRowSpace } from '../utils/row_spaces.js';
+
+// withAMPM writes each time in text, 14:30 or 14:30:15, as a picker's clock
+// with AM and PM shows it: 2:30 PM.
+function withAMPM(text, [am, pm]) {
+    return String(text).replace(/\b([01]\d|2[0-3]):([0-5]\d(?::[0-5]\d)?)\b/g,
+        (_, hour, rest) => `${hour % 12 || 12}:${rest} ${hour < 12 ? am : pm}`);
+}
 
 /*
     Table.js is the core javascript logic required for rendering tables in Iridium.
@@ -90,6 +97,10 @@ export default () => ({
     // filterLabels: { [filterKey]: { [storedValue]: displayLabel } } — lets the
     // active-filters bar show the chosen label instead of the raw value.
     filterLabels: {},
+    // ampmFilters: [filterKey] - time filters whose box shows AM and PM, while
+    // their values have the time as 14:30. ampm names the halves of the day.
+    ampmFilters: [],
+    ampm: ['AM', 'PM'],
     // filterNames: { [filterKey]: label } names each active-filter chip.
     filterNames: {},
     // requiredFilters: { [filterKey]: defaultValue } — non-dismissable filters.
@@ -224,6 +235,7 @@ export default () => ({
                 this.defaultHiddenColumns = [...(config.defaultHiddenColKeys ?? [])];
                 this.hiddenColumns = [...this.defaultHiddenColumns];
                 this.filterLabels = config.filterLabels ?? {};
+                this.ampmFilters = config.ampmFilters ?? [];
                 this.filterNames = config.filterNames ?? {};
                 this.requiredFilters = config.requiredFilters ?? {};
                 this.disabledFilters = config.disabledFilters ?? [];
@@ -261,6 +273,9 @@ export default () => ({
         }
 
         if (!this.basePath.endsWith('/')) this.basePath += '/';
+        if (this.ampmFilters.length > 0) {
+            loadDatePickerLocale().then(({ amPM }) => { this.ampm = amPM ?? this.ampm; });
+        }
 
         if (typeof MutationObserver !== 'undefined') {
             this._configObserver = new MutationObserver(() => this.syncRuntimeConfigFromDOM());
@@ -2644,11 +2659,8 @@ export default () => ({
             value = deserializeFieldValue(value, true);
         }
         const labels = this.filterLabels[key];
-        if (Array.isArray(value)) {
-            return value.map(item => labels?.[item] ?? item).join(', ');
-        }
-        if (labels && labels[value] !== undefined) return labels[value];
-        return value;
+        const text = item => labels?.[item] ?? (this.ampmFilters.includes(key) ? withAMPM(item, this.ampm) : item);
+        return Array.isArray(value) ? value.map(text).join(', ') : text(value);
     },
     isFilterRequired(key) {
         return Object.prototype.hasOwnProperty.call(this.requiredFilters, key);
