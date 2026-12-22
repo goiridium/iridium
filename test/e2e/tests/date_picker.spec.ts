@@ -536,6 +536,20 @@ test.describe('Clearing a date', () => {
     await expect(boxOf(page, 'Festival')).toHaveValue('');
   });
 
+  // The room kept for the button cut the day off the date.
+  test('a narrow box shows its whole date beside the button', async ({ page }) => {
+    await page.setViewportSize({ width: 200, height: 900 });
+    await gotoForm(page, '/test/city/live-dates');
+    const box = boxOf(page, 'Founded');
+    await expect(box).toHaveValue('2026-06-15');
+    await expect(clearOf(page, 'Founded')).toBeInViewport({ ratio: 1 });
+    expect(await box.evaluate(input => input.scrollWidth - input.clientWidth)).toBe(0);
+
+    await clearOf(page, 'Founded').click();
+    await expect(box).toHaveValue('');
+    await expect(pickerOf(page, 'Founded').locator('.ir-input-icon')).toBeInViewport({ ratio: 1 });
+  });
+
   test('a field that must have a date, or is locked, has no button', async ({ page }) => {
     await gotoForm(page, '/test/city/phone-dates');
     const required = boxOf(page, 'Founded');
