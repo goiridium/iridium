@@ -8,11 +8,10 @@ import (
 	"testing"
 )
 
-// -refs names a model's fields with typed refs: nested structs, a pointer to
-// a struct, a repeater's rows on their own type, and an embedded struct's
-// promoted fields. The app's code below uses them with the aliases, and its
-// test checks their paths and, by assigning them, their types.
-func TestRefsNameTheModelsFields(t *testing.T) {
+// refsApp makes an app's module in a temporary directory, which the test then
+// runs in, and returns what runs the go command there.
+func refsApp(t *testing.T) func(args ...string) ([]byte, error) {
+	t.Helper()
 	if testing.Short() {
 		t.Skip("builds generated code")
 	}
@@ -29,7 +28,108 @@ func TestRefsNameTheModelsFields(t *testing.T) {
 		"require github.com/goiridium/iridium v0.0.0\n\nreplace github.com/goiridium/iridium => "+root+"\n")
 	writeTestFile(t, filepath.Join(dir, "go.sum"), string(sums))
 	t.Chdir(dir)
+	return func(args ...string) ([]byte, error) {
+		cmd := exec.Command("go", args...)
+		cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOSUMDB=off")
+		return cmd.CombinedOutput()
+	}
+}
 
+// generateOrder generates orders/order_iridium.go for models.Order beside
+// use, the app's own code, compiles both, and returns what it generated.
+func generateOrder(t *testing.T, goCmd func(args ...string) ([]byte, error), use string) string {
+	t.Helper()
+	file := filepath.Join("orders", "order.go")
+	writeTestFile(t, file, "package orders\n\n"+use)
+	if err := processFile(file, "Order", "models/order.go", "", "resource", true); err != nil {
+		t.Fatal(err)
+	}
+	generated, err := os.ReadFile(filepath.Join("orders", "order_iridium.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out, err := goCmd("vet", "./orders"); err != nil {
+		_, refs, _ := strings.Cut(string(generated), "/*# Refs #*/")
+		t.Fatalf("the generated code doesn't compile: %v\n%s\n%s", err, out, refs)
+	}
+	return string(generated)
+}
+
+// A key is a union of types, which can't list one twice, and an alias is the
+// type it stands for. One declared in another file of the model's package, or
+// in a package the model imports, was listed by its own name beside the type:
+// "overlapping terms". One that stands for a type the app can't import keeps
+// its name.
+func TestRefsListATypeOnceHoweverItIsNamed(t *testing.T) {
+	goCmd := refsApp(t)
+	writeTestFile(t, filepath.Join("models", "order.go"), `package models
+
+import (
+	"example.com/app/lib"
+	"example.com/app/units"
+)
+
+type Order struct {
+	ID     uint
+	Total  float64
+	Price  Money
+	Weight units.Weight
+	Made   *Moment
+	Rush   Flag
+	Gift   units.Flag
+	Secret lib.Secret
+}
+`)
+	writeTestFile(t, filepath.Join("models", "types.go"), `package models
+
+import clock "time"
+
+type Money = float64
+
+type Moment = clock.Time
+
+type Flag bool
+`)
+	writeTestFile(t, filepath.Join("units", "units.go"), `package units
+
+type Weight = float64
+
+type Flag bool
+`)
+	writeTestFile(t, filepath.Join("lib", "lib.go"), `package lib
+
+import "example.com/app/lib/internal/secret"
+
+type Secret = secret.Text
+`)
+	writeTestFile(t, filepath.Join("lib", "internal", "secret", "secret.go"), "package secret\n\ntype Text string\n")
+	generateOrder(t, goCmd, `
+import (
+	"time"
+
+	"example.com/app/lib"
+	"example.com/app/models"
+	"github.com/goiridium/iridium/core/ref"
+)
+
+var (
+	_ ref.Ref[models.Order, float64]    = FPrice
+	_ ref.Ref[models.Order, *time.Time] = FMade
+	_ ref.Ref[models.Order, lib.Secret] = FSecret
+)
+
+func form() {
+	Form().Schema(FormInput(FPrice), FormInput(FWeight), FormTime(FMade), FormSwitch(FRush), FormSwitch(FGift), FormInput(FSecret))
+}
+`)
+}
+
+// -refs names a model's fields with typed refs: nested structs, a pointer to
+// a struct, a repeater's rows on their own type, and an embedded struct's
+// promoted fields. The app's code below uses them with the aliases, and its
+// test checks their paths and, by assigning them, their types.
+func TestRefsNameTheModelsFields(t *testing.T) {
+	goCmd := refsApp(t)
 	writeTestFile(t, filepath.Join("models", "order.go"), `package models
 
 import (
@@ -136,11 +236,6 @@ func TestRefs(t *testing.T) {
 `)
 	if err := processFile(orders, "Order", "models/order.go", "", "resource", true); err != nil {
 		t.Fatal(err)
-	}
-	goCmd := func(args ...string) ([]byte, error) {
-		cmd := exec.Command("go", args...)
-		cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOSUMDB=off")
-		return cmd.CombinedOutput()
 	}
 	if out, err := goCmd("test", "./..."); err != nil {
 		generated, _ := os.ReadFile(filepath.Join("orders", "order_iridium.go"))

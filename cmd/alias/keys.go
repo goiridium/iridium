@@ -6,7 +6,6 @@ import (
 	"go/token"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 )
 
@@ -18,8 +17,9 @@ import (
 // another model, or a switch's ref to a field that isn't a bool. A string is
 // never checked by the compiler: the form checks it when it is built.
 //
-// A union lists types, so the generator spells the field types it reads in
-// the model's file, and adds the basic types a field the generator can't see
+// A union lists types, each once, so the generator spells the field types it
+// reads in the model's file, an alias as the type it stands for, and adds the
+// basic types a field the generator can't see
 // (an embedded gorm.Model's CreatedAt) is likely to have.
 
 // basicKeyTypes are the value types every owner's refs may have, besides the
@@ -75,12 +75,8 @@ func (k *keyTypes) addValue(owner, spelled string, isBool bool) {
 // typeSpeller spells a field's type from the model's file as the generated
 // file must write it.
 type typeSpeller struct {
-	file *ast.File
-	// local are the types the model's file declares: an alias's target, or
-	// nil for a defined type. underlying holds a defined type's underlying
-	// type when it is an identifier (type Status string).
-	local      map[string]ast.Expr
-	underlying map[string]string
+	*packageReader
+	model scope // the model's file
 	// samePackage is whether the generated file is in the model's package,
 	// where an unexported type can be named.
 	samePackage bool
@@ -88,83 +84,73 @@ type typeSpeller struct {
 	// importAs returns the name the generated file imports path as, adding
 	// the import if it has none.
 	importAs func(path, name string) string
-	// dotImport is whether the file imports a package with ".", whose types
-	// an identifier may name.
-	dotImport bool
+	// output is the import path of the generated file's package.
+	output string
 }
 
-func newTypeSpeller(file *ast.File, samePackage bool, qualify func(string) string, importAs func(path, name string) string) *typeSpeller {
-	s := &typeSpeller{
-		file:        file,
-		local:       map[string]ast.Expr{},
-		underlying:  map[string]string{},
-		samePackage: samePackage,
-		qualify:     qualify,
-		importAs:    importAs,
-	}
-	for _, decl := range file.Decls {
-		gen, ok := decl.(*ast.GenDecl)
-		if !ok || gen.Tok != token.TYPE {
-			continue
-		}
-		for _, spec := range gen.Specs {
-			ts := spec.(*ast.TypeSpec)
-			if ts.Assign.IsValid() && ts.TypeParams == nil {
-				s.local[ts.Name.Name] = ts.Type
-				continue
-			}
-			s.local[ts.Name.Name] = nil
-			if ident, ok := ts.Type.(*ast.Ident); ok {
-				s.underlying[ts.Name.Name] = ident.Name
-			}
-		}
-	}
-	for _, imp := range file.Imports {
-		if imp.Name != nil && imp.Name.Name == "." {
-			s.dotImport = true
-		}
-	}
-	return s
-}
-
-// spell returns how the generated file writes expr, or false when it can't:
-// a type it can't reach (unexported in another package), or one it can't be
-// sure of.
+// spell returns how the generated file writes expr, a type in the model's
+// file, or false when it can't: a type it can't reach (unexported in another
+// package), or one it can't be sure of.
 func (s *typeSpeller) spell(expr ast.Expr) (string, bool) {
-	return s.spellDepth(expr, 0)
+	// Spell it once without importing anything: a type that can't be spelled
+	// would leave the imports of the parts that can, unused.
+	importAs := s.importAs
+	s.importAs = func(_, name string) string { return name }
+	_, ok := s.spellDepth(expr, s.model, 0)
+	s.importAs = importAs
+	if !ok {
+		return "", false
+	}
+	return s.spellDepth(expr, s.model, 0)
 }
 
-func (s *typeSpeller) spellDepth(expr ast.Expr, depth int) (string, bool) {
+// spellDeclared spells a declared type: an alias as the type it stands for,
+// since a union that listed both would repeat a type, which doesn't compile.
+func (s *typeSpeller) spellDeclared(d typeDecl, depth int) (string, bool) {
+	if d.isAlias() {
+		if spelled, ok := s.spellDepth(d.spec.Type, d.in, depth+1); ok {
+			return spelled, true
+		}
+	}
+	name, pkg := d.spec.Name.Name, d.in.pkg
+	if pkg == s.model.pkg {
+		return s.qualify(name), s.samePackage || ast.IsExported(name)
+	}
+	if !ast.IsExported(name) || !s.canImport(pkg.path) {
+		return "", false
+	}
+	return s.importAs(pkg.path, pkg.name) + "." + name, true
+}
+
+// canImport reports whether the generated file may import path: an internal
+// package only from beneath its parent.
+func (s *typeSpeller) canImport(path string) bool {
+	elements := strings.Split(path, "/")
+	for i := len(elements) - 1; i >= 0; i-- {
+		if elements[i] == "internal" {
+			parent := strings.Join(elements[:i], "/")
+			return parent != "" && (s.output == parent || strings.HasPrefix(s.output, parent+"/"))
+		}
+	}
+	return true
+}
+
+func (s *typeSpeller) spellDepth(expr ast.Expr, in scope, depth int) (string, bool) {
 	if depth > 16 {
 		return "", false
 	}
 	switch t := expr.(type) {
 	case *ast.Ident:
-		if target, ok := s.local[t.Name]; ok {
-			if target != nil {
-				// An alias is the type it stands for: listing both would
-				// repeat a type.
-				return s.spellDepth(target, depth+1)
-			}
-			if !s.samePackage && !ast.IsExported(t.Name) {
-				return "", false
-			}
-			return s.qualify(t.Name), true
+		if d, ok := s.declaration(t, in); ok {
+			return s.spellDeclared(d, depth)
 		}
-		if spelled, ok := universeTypes[t.Name]; ok {
-			return spelled, true
-		}
-		// A type declared in another file of the model's package, unless a
-		// dot import could have brought it.
-		if s.dotImport || (!s.samePackage && !ast.IsExported(t.Name)) {
-			return "", false
-		}
-		return s.qualify(t.Name), true
+		spelled, ok := universeTypes[t.Name]
+		return spelled, ok
 	case *ast.StarExpr:
-		elem, ok := s.spellDepth(t.X, depth+1)
+		elem, ok := s.spellDepth(t.X, in, depth+1)
 		return "*" + elem, ok
 	case *ast.ArrayType:
-		elem, ok := s.spellDepth(t.Elt, depth+1)
+		elem, ok := s.spellDepth(t.Elt, in, depth+1)
 		if !ok {
 			return "", false
 		}
@@ -176,26 +162,29 @@ func (s *typeSpeller) spellDepth(expr ast.Expr, depth int) (string, bool) {
 		}
 		return "", false
 	case *ast.MapType:
-		key, ok := s.spellDepth(t.Key, depth+1)
+		key, ok := s.spellDepth(t.Key, in, depth+1)
 		if !ok {
 			return "", false
 		}
-		value, ok := s.spellDepth(t.Value, depth+1)
+		value, ok := s.spellDepth(t.Value, in, depth+1)
 		return "map[" + key + "]" + value, ok
 	case *ast.SelectorExpr:
+		if d, ok := s.declaration(t, in); ok {
+			return s.spellDeclared(d, depth)
+		}
 		pkg, ok := t.X.(*ast.Ident)
 		if !ok {
 			return "", false
 		}
-		path, ok := s.importPath(pkg.Name)
-		if !ok {
+		path, ok := s.importPath(in.file, pkg.Name)
+		if !ok || !s.canImport(path) {
 			return "", false
 		}
 		return s.importAs(path, pkg.Name) + "." + t.Sel.Name, true
 	case *ast.IndexExpr:
-		return s.spellGeneric(t.X, []ast.Expr{t.Index}, depth)
+		return s.spellGeneric(t.X, []ast.Expr{t.Index}, in, depth)
 	case *ast.IndexListExpr:
-		return s.spellGeneric(t.X, t.Indices, depth)
+		return s.spellGeneric(t.X, t.Indices, in, depth)
 	case *ast.InterfaceType:
 		if len(t.Methods.List) == 0 {
 			return "any", true
@@ -204,38 +193,18 @@ func (s *typeSpeller) spellDepth(expr ast.Expr, depth int) (string, bool) {
 	return "", false
 }
 
-func (s *typeSpeller) spellGeneric(base ast.Expr, args []ast.Expr, depth int) (string, bool) {
-	spelled, ok := s.spellDepth(base, depth+1)
+func (s *typeSpeller) spellGeneric(base ast.Expr, args []ast.Expr, in scope, depth int) (string, bool) {
+	spelled, ok := s.spellDepth(base, in, depth+1)
 	if !ok {
 		return "", false
 	}
 	parts := make([]string, len(args))
 	for i, arg := range args {
-		if parts[i], ok = s.spellDepth(arg, depth+1); !ok {
+		if parts[i], ok = s.spellDepth(arg, in, depth+1); !ok {
 			return "", false
 		}
 	}
 	return spelled + "[" + strings.Join(parts, ", ") + "]", true
-}
-
-// importPath finds the import the model's file names name.
-func (s *typeSpeller) importPath(name string) (string, bool) {
-	for _, imp := range s.file.Imports {
-		path, err := strconv.Unquote(imp.Path.Value)
-		if err != nil {
-			continue
-		}
-		if imp.Name != nil {
-			if imp.Name.Name == name {
-				return path, true
-			}
-			continue
-		}
-		if guessPackageName(path) == name {
-			return path, true
-		}
-	}
-	return "", false
 }
 
 var versionElement = regexp.MustCompile(`^v[0-9]+$`)
@@ -256,32 +225,20 @@ func guessPackageName(path string) string {
 	return strings.ReplaceAll(name, "-", "_")
 }
 
-// isBool reports whether expr is a bool, or a type over one, through a
-// pointer.
+// isBool reports whether expr, a type in the model's file, is a bool or a
+// type over one, through a pointer.
 func (s *typeSpeller) isBool(expr ast.Expr) bool {
 	if star, ok := expr.(*ast.StarExpr); ok {
 		expr = star.X
 	}
-	ident, ok := expr.(*ast.Ident)
-	if !ok {
-		return false
-	}
-	for range 8 {
-		if ident.Name == "bool" {
-			return true
-		}
-		if target, ok := s.local[ident.Name]; ok && target != nil {
-			if next, ok := target.(*ast.Ident); ok {
-				ident = next
-				continue
-			}
-			return false
-		}
-		under, ok := s.underlying[ident.Name]
+	in := s.model
+	for range 16 {
+		d, ok := s.declaration(expr, in)
 		if !ok {
-			return false
+			ident, ok := expr.(*ast.Ident)
+			return ok && ident.Name == "bool"
 		}
-		ident = &ast.Ident{Name: under}
+		expr, in = d.spec.Type, d.in
 	}
 	return false
 }

@@ -261,7 +261,28 @@ func processFile(filename, typeName, sourceFile, templatesSelection, group strin
 			}
 			return candidate
 		}
-		speller := newTypeSpeller(node, isSamePackage, qualify, importAs)
+		sourceDir, err := filepath.Abs(filepath.Dir(checkFile))
+		if err != nil {
+			return fmt.Errorf("failed to get abs path of source: %v", err)
+		}
+		outputDir, err := filepath.Abs(filepath.Dir(filename))
+		if err != nil {
+			return fmt.Errorf("failed to get abs path of output: %v", err)
+		}
+		outputImport, err := packagePath(outputDir, projectRoot)
+		if err != nil {
+			return fmt.Errorf("failed to get output package info: %v", err)
+		}
+		model := readPackage(sourceDir, sourcePackageImport)
+		model.add(node)
+		speller := &typeSpeller{
+			packageReader: &packageReader{dir: sourceDir, read: map[string]*sourcePackage{}},
+			model:         scope{pkg: model, file: node},
+			samePackage:   isSamePackage,
+			qualify:       qualify,
+			importAs:      importAs,
+			output:        outputImport,
+		}
 		if refs, keys.Key, keys.BoolKey, err = generateRefs(node, typeName, qualify, taken, speller); err != nil {
 			return err
 		}
@@ -370,10 +391,11 @@ func findProjectRoot() (string, error) {
 	}
 }
 
-func getPackageInfo(filename, projectRoot string) (importPath, packageName string, err error) {
+// packagePath returns the import path of the package in dir.
+func packagePath(dir, projectRoot string) (string, error) {
 	goModContent, err := os.ReadFile(filepath.Join(projectRoot, "go.mod"))
 	if err != nil {
-		return "", "", err
+		return "", err
 	}
 
 	lines := strings.Split(string(goModContent), "\n")
@@ -387,21 +409,26 @@ func getPackageInfo(filename, projectRoot string) (importPath, packageName strin
 	}
 
 	if moduleName == "" {
-		return "", "", fmt.Errorf("module name not found in go.mod")
+		return "", fmt.Errorf("module name not found in go.mod")
 	}
 
-	fileDir := filepath.Dir(filename)
-	relPath, err := filepath.Rel(projectRoot, fileDir)
+	relPath, err := filepath.Rel(projectRoot, dir)
 	if err != nil {
-		return "", "", err
+		return "", err
 	}
 
 	relPath = filepath.ToSlash(relPath)
 
 	if relPath == "." {
-		importPath = moduleName
-	} else {
-		importPath = moduleName + "/" + relPath
+		return moduleName, nil
+	}
+	return moduleName + "/" + relPath, nil
+}
+
+func getPackageInfo(filename, projectRoot string) (importPath, packageName string, err error) {
+	importPath, err = packagePath(filepath.Dir(filename), projectRoot)
+	if err != nil {
+		return "", "", err
 	}
 
 	content, err := os.ReadFile(filename)
