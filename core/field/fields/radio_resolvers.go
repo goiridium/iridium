@@ -33,6 +33,9 @@ func registerRadioResolver[T core.Model]() {
 }
 
 func resolveRadio[C fieldContext](ctx C, base *field.BaseFormFieldConcrete, block *bfield.RadioBlockResolvable[C], rules []rules.IRule) (*RadioConcrete, error) {
+	if onlyChecked(ctx) {
+		return &RadioConcrete{BaseFormFieldConcrete: base, RadioBlock: bfield.NewRadioBlock()}, nil
+	}
 	radioConcrete := &RadioConcrete{
 		BaseFormFieldConcrete: base,
 		RadioBlock: &bfield.RadioBlock{

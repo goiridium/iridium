@@ -1306,3 +1306,32 @@ another kind: 200
 		})
 	}
 }
+
+// A search asks about its own field. Another field whose callback fails, or
+// the select's first options that can't be had, don't stop it.
+func TestASearchNeedsOnlyItsOwnField(t *testing.T) {
+	down := false
+	a := use(t, "edit", func(def *form.FormDefinitionResolvable[trip]) {
+		def.Schema(
+			fields.NewInput[trip]("Name").HiddenFn(func(tripField) (bool, error) {
+				if down {
+					return false, errors.New("the names can't be read")
+				}
+				return false, nil
+			}),
+			fields.NewSelect[trip]("City").Searchable().SearchResultsUsing(func(ctx *ctxform.SelectSearch) ([]tripPair, error) {
+				if down && ctx.Search == "" {
+					return nil, errors.New("too many cities to list")
+				}
+				return []tripPair{{Key: "tor", Value: "Toronto"}}, nil
+			}),
+		)
+	})
+	down = true
+	if response := a.search("City", "tor"); response.Code != http.StatusOK || !strings.Contains(response.Body.String(), "Toronto") {
+		t.Errorf("the search answered %d: %s", response.Code, response.Body)
+	}
+	if response := a.search("City", ""); response.Code != http.StatusInternalServerError {
+		t.Errorf("a search that fails answered %d", response.Code)
+	}
+}

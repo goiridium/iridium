@@ -81,9 +81,9 @@ func runSelectSearch(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased
 		writeFormError(r, w, formstate.NewFailure(formstate.FailureInvalid))
 		return
 	}
-	resolvedFields := lifecycleManager.resolveFormReadOnly()
-	// A callback that failed while the form resolved (a field's HiddenFn,
-	// say) left a zero value: nothing is decided from it.
+	resolvedFields := lifecycleManager.resolveOnly(fieldNode.FullPath)
+	// A callback that failed while the field resolved (its HiddenFn, say)
+	// left a zero value: nothing is decided from it.
 	if err := callbackerr.Err(r.Context()); err != nil {
 		failFormCallback(r, w, "select search resolve", err)
 		return

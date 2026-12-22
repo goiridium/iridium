@@ -41,6 +41,15 @@ func registerInputResolver[T core.Model]() {
 type fieldContext interface {
 	ctxrules.ICtxRule
 	ctxbase.CustomContext
+	CanMutateState() bool
+}
+
+// onlyChecked reports whether a field resolves for a check of the form, which
+// asks whether it is shown and can be changed, and neither renders it nor
+// validates it. It then leaves out what it would look up to be shown: its
+// options, a select's first search, its stored files.
+func onlyChecked(ctx fieldContext) bool {
+	return !ctx.CanMutateState() && !ctx.WillValidate()
 }
 
 func resolveInput[C fieldContext](ctx C, base *field.BaseFormFieldConcrete, block *bfield.InputBlockResolvable[C],

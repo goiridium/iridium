@@ -13,7 +13,6 @@ import (
 	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxform"
-	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/field"
 	attributes2 "github.com/goiridium/iridium/core/field/attributes"
 	"github.com/goiridium/iridium/core/logger"
@@ -44,8 +43,12 @@ func registerSelectResolver[T core.Model]() {
 	// native select
 	registry.RegisterContextResolver[*SelectResolvable[T], *SelectNativeConcrete, *ctxform.Field[T]](
 		resolvers.SelectNativeResolver, func(ctx *ctxform.Field[T], v *SelectResolvable[T]) (*SelectNativeConcrete, error) {
+			base := v.BaseFormFieldResolvable.Resolve(ctx)
+			if onlyChecked(ctx) {
+				return &SelectNativeConcrete{BaseFormFieldConcrete: base, SelectNativeBlock: bfield.NewSelectNativeBlock()}, nil
+			}
 			snc := &SelectNativeConcrete{
-				BaseFormFieldConcrete: v.BaseFormFieldResolvable.Resolve(ctx),
+				BaseFormFieldConcrete: base,
 				SelectNativeBlock: &bfield.SelectNativeBlock{
 					OptionsArr:            collections.OrEmpty(v.OptionsArr.Get(ctx)),
 					DisabledOptionKeysArr: v.DisabledOptionKeysArr.Get(ctx),
@@ -114,9 +117,7 @@ func registerSelectResolver[T core.Model]() {
 // selectContext is a select's field context, *ctxform.Field[T], as the code
 // every model shares uses it.
 type selectContext interface {
-	ctxrules.ICtxRule
-	ctxbase.CustomContext
-	CanMutateState() bool
+	fieldContext
 	SetArr(path string, value []string) error
 }
 
@@ -138,6 +139,13 @@ func (s *SelectResolvable[T]) parts() selectParts[*ctxform.Field[T]] {
 }
 
 func resolveSelect[C selectContext](ctx C, requestContext ctxbase.Context, baseField *field.BaseFormFieldConcrete, s selectParts[C]) (*SelectConcrete, error) {
+	if onlyChecked(ctx) {
+		if !s.block.SearchesRemoteBool {
+			baseField.ValueArr = compactSelectValues(baseField.ValueArr)
+		}
+		return &SelectConcrete{BaseFormFieldConcrete: baseField, SelectBlock: bfield.NewSelectBlock()}, nil
+	}
+
 	var options collections.IOrderedMap[string, string]
 	var err error
 
