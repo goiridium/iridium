@@ -653,6 +653,15 @@ test('a field that only blocks extensions does not filter the file picker', () =
     assert.equal(options.allowSyncAcceptAttribute, false);
 });
 
+// FilePond showed every upload as under way for 0.75 to 1.5 s, though the
+// server had long answered: a save waited for it, and twenty small files took
+// more than twenty seconds.
+test('an upload is done when the server has answered', () => {
+    let options;
+    createFilePond({ getAttribute: () => null, removeAttribute: () => {} }, {}, { create: (_input, given) => { options = given; return { element: {} }; } });
+    assert.equal(options.allowMinimumUploadDuration, false);
+});
+
 // FilePond's locales name no size units, so a refused file read "Maximum file
 // size is 100 bytes" in the middle of a Japanese sentence, and "KB" in French,
 // which writes "Ko".

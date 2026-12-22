@@ -31,7 +31,14 @@ export function createFilePond(input, options, filePond) {
     // the picker by the type the extension check stands for, which matches no
     // file: filterFileInput does it instead.
     input.removeAttribute('accept');
-    return filePond.create(input, { ...fileSizeLabels(), ...options, allowSyncAcceptAttribute: false });
+    return filePond.create(input, {
+        ...fileSizeLabels(),
+        // FilePond holds a finished upload back for up to 1.5 s, for its
+        // progress to be seen, and the form can't be saved meanwhile.
+        allowMinimumUploadDuration: false,
+        ...options,
+        allowSyncAcceptAttribute: false,
+    });
 }
 
 // FilePond's locales name no size units, so it wrote English ones in every
