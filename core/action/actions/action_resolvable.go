@@ -510,7 +510,8 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) RequiresConfirmat
 	return mar
 }
 
-// ConfirmationMessage defines the message/description of a confirmation modal when using RequiresConfirmation
+// ConfirmationMessage defines the message/description of a confirmation modal when using RequiresConfirmation.
+// Without one, a bulk action's says how many rows are selected.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationMessage(message string) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	tools.SetFieldValue(&mar.ButtonObj.ConfirmationMessageStr, message)
 	return mar
@@ -522,7 +523,8 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationMessa
 	return mar
 }
 
-// ConfirmationTitle defines the title of a confirmation modal when using RequiresConfirmation
+// ConfirmationTitle defines the title of a confirmation modal when using RequiresConfirmation.
+// Without one, it asks the action's label: "Delete?".
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationTitle(title string) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	tools.SetFieldValue(&mar.ButtonObj.ConfirmationTitleStr, title)
 	return mar
@@ -531,6 +533,19 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationTitle
 // ConfirmationTitleFn is a callback alias for ConfirmationTitle
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationTitleFn(title func(ctx ButtonContext) (string, error)) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	tools.SetFieldValue(&mar.ButtonObj.ConfirmationTitleStr, title)
+	return mar
+}
+
+// ConfirmationButtonLabel sets the label of a confirmation modal's confirm button when using RequiresConfirmation.
+// Without one, it is the action's label.
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationButtonLabel(label string) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.ConfirmationButtonLabelStr, label)
+	return mar
+}
+
+// ConfirmationButtonLabelFn is a callback alias for ConfirmationButtonLabel
+func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ConfirmationButtonLabelFn(label func(ctx ButtonContext) (string, error)) *ActionResolvable[RoutingContext, ButtonContext, T] {
+	tools.SetFieldValue(&mar.ButtonObj.ConfirmationButtonLabelStr, label)
 	return mar
 }
 

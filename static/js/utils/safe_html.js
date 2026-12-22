@@ -12,6 +12,7 @@ export const TOAST_HTMX_ATTRIBUTES = new Set([
     'hx-target',
     'hx-confirm',
     'hx-confirm-title',
+    'hx-confirm-button',
     'hx-nonce',
 ]);
 
@@ -19,7 +20,7 @@ export const TOAST_HTMX_ATTRIBUTES = new Set([
 // values, which dropped any text with a colon after its first word, such as
 // "Warning: ...". Text written as script is removed afterwards instead. The
 // URL rules still apply to hx-post, where they refuse js: and javascript:.
-const TOAST_TEXT_ATTRIBUTES = ['hx-confirm', 'hx-confirm-title'];
+const TOAST_TEXT_ATTRIBUTES = ['hx-confirm', 'hx-confirm-title', 'hx-confirm-button'];
 
 export function sanitizeToastHtml(html, purifier = DOMPurify) {
     return purifier.sanitize(html, {

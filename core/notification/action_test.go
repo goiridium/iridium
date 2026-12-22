@@ -372,6 +372,26 @@ func TestTemporaryNotificationActionDefersOnlyMissingPanelPaths(t *testing.T) {
 	}
 }
 
+// The confirmation of a notification's action names it, as any action's does.
+func TestANotificationActionsConfirmationNamesIt(t *testing.T) {
+	configureNotificationActionSigning(t)
+	resetNotificationActionRegistry(t)
+	undo := func(*ctxnotification.Action[notificationActionPayload]) error { return nil }
+	recipient := notificationActionUser{id: "9"}
+	ctx := ctxbase.NewContext(authenticatedActionRequest(http.MethodGet, "/", recipient), httptest.NewRecorder())
+	command := GenerateNotifyCmdWithContext(&ctx, New("Archived").Actions(
+		Invoke(Register(NewAction("undo", undo).Label("Undo").RequiresConfirmation()), notificationActionPayload{}),
+	))
+	document, err := goquery.NewDocumentFromReader(strings.NewReader(command.HTML))
+	if err != nil {
+		t.Fatal(err)
+	}
+	button := document.Find("button[hx-post]")
+	if title, confirm := button.AttrOr("hx-confirm-title", ""), button.AttrOr("hx-confirm-button", ""); title != "Undo?" || confirm != "Undo" {
+		t.Errorf("the dialog asks %q with a %q button, want Undo? and Undo", title, confirm)
+	}
+}
+
 func TestTemporaryNotificationActionRejectsExpiredAndTamperedTokens(t *testing.T) {
 	configureNotificationActionSigning(t)
 

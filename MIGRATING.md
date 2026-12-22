@@ -207,7 +207,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `core/widget/table` is now `core/widget/tablewidget`, `package tablewidget` (WG21). **Migration:** Change the import to `github.com/goiridium/iridium/core/widget/tablewidget`, drop the `widgetTable` alias and write `tablewidget.`; run `go generate` so generated alias files import the new path. (Owner request)
 - [ ] `core/widget/form` is now `core/widget/formwidget`, `package formwidget` (WG22). **Migration:** Change the import to `github.com/goiridium/iridium/core/widget/formwidget`, drop the `formWidget` alias and write `formwidget.`. (Owner request)
 
-## Actions (17)
+## Actions (18)
 
 - [ ] An action's `Hidden`/`HiddenFn`/`Disabled`/`DisabledFn` now refuse its routes (callback, modal form and the form's field actions) with 403 for the requests they apply to, and `Can` now guards the modal form's routes too (owner decision Q5). **Migration:** None unless something posted to a hidden or disabled action on purpose (a script, or a shortcut on a hidden button): keep the action visible and guard it with `Can`, or give that logic its own route. (Section 2)
 - [ ] A bulk action's callback route answers 400 (`errors.bad_request`) when the request selects no row. **Migration:** None; the table only offers bulk actions for a selection. (Section 2)
@@ -226,6 +226,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `SetRoutePrefix` is removed from `ActionResolvable` and `MenuActionResolvable` (AC20). **Migration:** Nothing in Iridium called it; give the prefix when the action is built. (Owner request)
 - [ ] The actions', menu actions', buttons' and filters' `Attributes` take a `templ.Attributes` and their `AttributesFn` callbacks return one; the button's `SetAttributes` is renamed `Attributes` (AC21). **Migration:** Calls passing a map literal or a `map[string]any` compile unchanged. Change an `AttributesFn` callback's return type from `map[string]any` to `templ.Attributes`, and rename `SetAttributes(` to `Attributes(`. (Owner request)
 - [ ] Action menus are menus to a screen reader: the user menu's, a row's and a submenu's panel has `role="menu"`, each item `role="menuitem"` and each separator `role="separator"`, and a group whose name shows is a `role="group"` named by it. A menu with a title is named by it, and a submenu by its trigger's label. **Migration:** In the app's tests, find a menu's items by the `menuitem` role, not `button` (`getByRole('menuitem', { name: 'Delete' })`). An override of the menu action view (`views.MenuAction`) gives its item `role="menuitem"`.
+- [ ] A confirmation names its action. Its title asks the action's label ("Delete?", where it was "Please confirm"), its button says the label (where it was "Continue"), and a bulk action's message counts the rows it acts on ("This applies to 3 selected rows."). An icon without a label goes by its tooltip. **Migration:** Texts set with `ConfirmationTitle` and `ConfirmationMessage` stay as they are, but their dialog's button now says the action's label too: `ConfirmationButtonLabel` sets another. The title's form is `ui.confirm.title_action` in the catalogue. A browser test that presses "Continue" presses the action's label instead.
 
 ## Tables, filters and columns (21)
 

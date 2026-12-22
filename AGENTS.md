@@ -433,6 +433,8 @@ Table(d).
   routes, not only its button. `URL` / `URLFn` makes an action a link (`OpenInNewTab()`). An action's, button's or
   menu's `XFn` callback returns an error after its value (`HiddenFn(func(ctx *ctxaction.Action) (bool, error))`);
   one that fails, `HiddenFn` and `DisabledFn` included, fails the request, and the action's routes refuse.
+- `RequiresConfirmation()` asks before an action runs, by its label ("Refund?", with a "Refund" button; a bulk action
+  counts its rows). `ConfirmationTitle`, `ConfirmationMessage` and `ConfirmationButtonLabel` set the words.
 - A menu action can open a submenu: `MenuAction("status").Submenu(MenuAction("draft").Callback(...), ...)`. A
   trigger with a `Callback`, `URL` or `ModalForm` panics.
 - Order: `DefaultSort("CreatedAt", driver.Descending)` orders rows until the user sorts by a column; the field need

@@ -60,14 +60,14 @@ func registerNotificationActionResolvers[T any]() {
 					return nil, err
 				}
 				button := concrete.ButtonObj
-				generated := attributes.ActionAttributes(
+				generated := attributes.WithConfirmationButton(attributes.ActionAttributes(
 					slug,
 					button.RequiresConfirmationBool,
 					button.ConfirmationMessageStr,
 					button.ConfirmationTitleStr,
 					ctx.PanelPath(),
 					ctx.GetRequest().Context(),
-				)
+				), button.ConfirmationButtonLabelStr)
 				merged := make(templ.Attributes, len(button.AttributesMap)+len(generated))
 				maps.Copy(merged, button.AttributesMap)
 				maps.Copy(merged, generated)

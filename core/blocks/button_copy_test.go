@@ -15,21 +15,22 @@ import (
 // copy; set a new field below and Copy is checked for it too.
 func TestButtonConcreteCopyKeepsEveryField(t *testing.T) {
 	original := &ButtonConcrete{
-		NameStr:                  "export",
-		LabelStr:                 "Export",
-		TooltipStr:               "Export the records",
-		StyleStr:                 config.ButtonStyleOutline,
-		SizeStr:                  config.ButtonSizeLarge,
-		DisabledBool:             true,
-		HiddenBool:               true,
-		IconObj:                  &icon.Icon{},
-		ShortcutObj:              shortcuts.NewShortcut("Ctrl+E"),
-		HideShortcutBool:         true,
-		RequiresConfirmationBool: true,
-		ConfirmationMessageStr:   "Export everything?",
-		ConfirmationTitleStr:     "Export",
-		IsHTMLLinkBool:           true,
-		AttributesMap:            templ.Attributes{"href": "/export"},
+		NameStr:                    "export",
+		LabelStr:                   "Export",
+		TooltipStr:                 "Export the records",
+		StyleStr:                   config.ButtonStyleOutline,
+		SizeStr:                    config.ButtonSizeLarge,
+		DisabledBool:               true,
+		HiddenBool:                 true,
+		IconObj:                    &icon.Icon{},
+		ShortcutObj:                shortcuts.NewShortcut("Ctrl+E"),
+		HideShortcutBool:           true,
+		RequiresConfirmationBool:   true,
+		ConfirmationMessageStr:     "Export everything?",
+		ConfirmationTitleStr:       "Export",
+		ConfirmationButtonLabelStr: "Export it",
+		IsHTMLLinkBool:             true,
+		AttributesMap:              templ.Attributes{"href": "/export"},
 	}
 	fields := reflect.ValueOf(original).Elem()
 	for i := range fields.NumField() {

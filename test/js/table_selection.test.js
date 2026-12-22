@@ -972,3 +972,15 @@ test('the bulk bar writes its count for the language of the page', t => {
     assert.equal(table.selectedRowCountLabel(), '1.234 ausgewählt');
     assert.equal(table.selectedRowCount, 1234);
 });
+
+test('a bulk confirmation counts the selected rows', t => {
+    const table = createTable();
+    translatePage(t, 'de', {
+        'ui.confirm.selected_rows': 'Dies gilt für {0} ausgewählte Zeilen.',
+        'ui.confirm.selected_rows_one': 'Dies gilt für 1 ausgewählte Zeile.',
+    });
+    table.selectedRows = Array.from({ length: 1234 }, (_, index) => String(index));
+    assert.equal(table.selectedRowsConfirmation(), 'Dies gilt für 1.234 ausgewählte Zeilen.');
+    table.selectedRows = ['7'];
+    assert.equal(table.selectedRowsConfirmation(), 'Dies gilt für 1 ausgewählte Zeile.');
+});

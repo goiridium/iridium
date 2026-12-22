@@ -20,7 +20,7 @@ test('the sanitizer adds only the htmx attributes toast actions use', () => {
     sanitizeToastHtml('<button hx-post="/a">A</button>', purifier);
     const allowed = purifier.calls[0].config.ADD_ATTR;
 
-    for (const name of ['hx-post', 'hx-swap', 'hx-push-url', 'hx-target', 'hx-confirm', 'hx-confirm-title', 'hx-nonce']) {
+    for (const name of ['hx-post', 'hx-swap', 'hx-push-url', 'hx-target', 'hx-confirm', 'hx-confirm-title', 'hx-confirm-button', 'hx-nonce']) {
         assert.equal(allowed(name), true, name);
     }
     // Script, requests without a click, evaluated values.
@@ -30,7 +30,7 @@ test('the sanitizer adds only the htmx attributes toast actions use', () => {
 
     // Confirmation text skips DOMPurify's URL value check; hx-post keeps it,
     // which refuses js: and javascript: actions.
-    assert.deepEqual(purifier.calls[0].config.ADD_URI_SAFE_ATTR, ['hx-confirm', 'hx-confirm-title']);
+    assert.deepEqual(purifier.calls[0].config.ADD_URI_SAFE_ATTR, ['hx-confirm', 'hx-confirm-title', 'hx-confirm-button']);
 });
 
 function fakeElement(attributes = {}, children = []) {
@@ -61,7 +61,7 @@ test('htmx attributes written as data- attributes are removed', () => {
 test('confirmation text written as script is removed', () => {
     const scripted = ['js:(window.x = 1, false)', 'JavaScript:alert(1)', ' \t js:alert(1)', '\x01js:alert(1)'];
     for (const value of scripted) {
-        const button = fakeElement({ 'hx-post': '/ok', 'hx-confirm': value, 'hx-confirm-title': value });
+        const button = fakeElement({ 'hx-post': '/ok', 'hx-confirm': value, 'hx-confirm-title': value, 'hx-confirm-button': value });
         removeUnsafeHtmxAttributes(fakeElement({}, [button]));
         assert.deepEqual(button.attributes.map(attribute => attribute.name), ['hx-post'], JSON.stringify(value));
     }

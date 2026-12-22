@@ -55,6 +55,15 @@ func WithRowIndex(attr map[string]any, index int) map[string]any {
 	return attr
 }
 
+// WithConfirmationButton labels the confirm button of the dialog attr's
+// action opens, if it opens one.
+func WithConfirmationButton(attr map[string]any, label string) map[string]any {
+	if _, asks := attr["hx-confirm"]; asks && label != "" {
+		attr["hx-confirm-button"] = label
+	}
+	return attr
+}
+
 func contextFor(contexts []stdcontext.Context) stdcontext.Context {
 	if len(contexts) == 0 {
 		return nil

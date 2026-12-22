@@ -93,7 +93,7 @@ export default () => ({
             this.title = confirmation.title || t('ui.confirm.title')
             this.message = confirmation.message
             this.cancelLabel = t('ui.actions.cancel')
-            this.proceedLabel = t('ui.actions.continue')
+            this.proceedLabel = confirmation.button || t('ui.actions.continue')
             this.singleOption = false
             this.issueRequest = e.detail.issueRequest
             this.dropRequest = e.detail.dropRequest
@@ -353,6 +353,7 @@ export default () => ({
                     ? `${question}\n\n${unsavedMessage}`
                     : unsavedMessage,
                 title: element.getAttribute?.('hx-confirm-title') || t('ui.form.unsaved_changes_title'),
+                button: element.getAttribute?.('hx-confirm-button'),
                 kind: 'unsaved-changes',
             }
         }
@@ -361,6 +362,7 @@ export default () => ({
             return {
                 message: question,
                 title: element?.getAttribute?.('hx-confirm-title'),
+                button: element?.getAttribute?.('hx-confirm-button'),
             }
         }
 

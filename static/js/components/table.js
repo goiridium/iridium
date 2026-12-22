@@ -2524,6 +2524,11 @@ export default () => ({
     selectedRowCountLabel() {
         return t('ui.table.selected_count', formatCount(this.selectedRowCount));
     },
+    // The message of a bulk action's confirmation that has none of its own.
+    selectedRowsConfirmation() {
+        if (this.selectedRowCount === 1) return t('ui.confirm.selected_rows_one');
+        return t('ui.confirm.selected_rows', formatCount(this.selectedRowCount));
+    },
 
     isSuccessfulHtmxRequest(event) {
         const status = event.detail?.ctx?.response?.status || 0;

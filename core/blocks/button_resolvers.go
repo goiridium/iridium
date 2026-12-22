@@ -5,6 +5,7 @@ import (
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxaction"
 	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/i18n"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
@@ -47,21 +48,44 @@ func registerLegacyButtonResolvers[T core.Model]() {
 }
 
 func resolveButton[Context ctxbase.CustomContext](ctx Context, v *ButtonResolvable[Context]) *ButtonConcrete {
-	return &ButtonConcrete{
-		NameStr:                  v.NameStr,
-		LabelStr:                 v.LabelStr.Get(ctx),
-		TooltipStr:               v.TooltipStr.Get(ctx),
-		StyleStr:                 v.StyleStr.Get(ctx),
-		SizeStr:                  v.SizeStr.Get(ctx),
-		IconObj:                  v.IconObj.Get(ctx),
-		DisabledBool:             v.DisabledBool.Get(ctx),
-		HiddenBool:               v.HiddenBool.Get(ctx),
-		ShortcutObj:              v.ShortcutObj.Get(ctx),
-		HideShortcutBool:         v.HideShortcutBool.Get(ctx),
-		RequiresConfirmationBool: v.RequiresConfirmationBool.Get(ctx),
-		ConfirmationMessageStr:   v.ConfirmationMessageStr.Get(ctx),
-		ConfirmationTitleStr:     v.ConfirmationTitleStr.Get(ctx),
-		IsHTMLLinkBool:           v.IsHTMLLinkBool.Get(ctx),
-		AttributesMap:            v.AttributesMap.Get(ctx),
+	button := &ButtonConcrete{
+		NameStr:                    v.NameStr,
+		LabelStr:                   v.LabelStr.Get(ctx),
+		TooltipStr:                 v.TooltipStr.Get(ctx),
+		StyleStr:                   v.StyleStr.Get(ctx),
+		SizeStr:                    v.SizeStr.Get(ctx),
+		IconObj:                    v.IconObj.Get(ctx),
+		DisabledBool:               v.DisabledBool.Get(ctx),
+		HiddenBool:                 v.HiddenBool.Get(ctx),
+		ShortcutObj:                v.ShortcutObj.Get(ctx),
+		HideShortcutBool:           v.HideShortcutBool.Get(ctx),
+		RequiresConfirmationBool:   v.RequiresConfirmationBool.Get(ctx),
+		ConfirmationMessageStr:     v.ConfirmationMessageStr.Get(ctx),
+		ConfirmationTitleStr:       v.ConfirmationTitleStr.Get(ctx),
+		ConfirmationButtonLabelStr: v.ConfirmationButtonLabelStr.Get(ctx),
+		IsHTMLLinkBool:             v.IsHTMLLinkBool.Get(ctx),
+		AttributesMap:              v.AttributesMap.Get(ctx),
+	}
+	nameConfirmation(ctx, button)
+	return button
+}
+
+// nameConfirmation gives a button that asks before it runs the title and the
+// confirm button's label the app didn't set. Both name the button, "Delete?"
+// and "Delete", by its label or, for an icon without one, by its tooltip. A
+// button with neither keeps the dialog's own words.
+func nameConfirmation(ctx ctxbase.CustomContext, button *ButtonConcrete) {
+	name := button.LabelStr
+	if name == "" {
+		name = button.TooltipStr
+	}
+	if !button.RequiresConfirmationBool || name == "" {
+		return
+	}
+	if button.ConfirmationTitleStr == "" {
+		button.ConfirmationTitleStr = i18n.T(ctx, "ui.confirm.title_action", name)
+	}
+	if button.ConfirmationButtonLabelStr == "" {
+		button.ConfirmationButtonLabelStr = name
 	}
 }

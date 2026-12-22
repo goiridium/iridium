@@ -237,6 +237,42 @@ test('a dirty form keeps a navigation confirmation and the unsaved warning', () 
     }
 });
 
+test('the confirm button says what the action does', () => {
+    const previousDocument = globalThis.document;
+    const listeners = new Map();
+    globalThis.document = {
+        addEventListener(name, callback) { listeners.set(name, callback); },
+        querySelectorAll() { return []; },
+    };
+    try {
+        const confirm = createConfirmDialog();
+        confirm.$refs = { dialog: { addEventListener() {}, showModal() {} } };
+        confirm.init();
+        const ask = attributes => {
+            listeners.get('htmx:confirm')({
+                preventDefault() {},
+                detail: {
+                    ctx: {
+                        confirm: 'Are you sure?',
+                        sourceElement: {
+                            tagName: 'BUTTON',
+                            closest() { return null; },
+                            getAttribute(name) { return attributes[name] ?? null; },
+                            matches() { return false; },
+                        },
+                    },
+                },
+            });
+            return [confirm.title, confirm.proceedLabel];
+        };
+
+        assert.deepEqual(ask({ 'hx-confirm-title': 'Delete?', 'hx-confirm-button': 'Delete' }), ['Delete?', 'Delete']);
+        assert.deepEqual(ask({}), ['Please confirm', 'Continue']);
+    } finally {
+        globalThis.document = previousDocument;
+    }
+});
+
 test('an action confirmation resumes HTMX before closing its dialog', () => {
     const origin = { isConnected: true };
     let requests = 0;

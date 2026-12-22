@@ -11,7 +11,8 @@ templ ConfirmDialog() {
 				<footer class="flex justify-end space-x-2">
 					<button type="button" class="ir-btn-outline" @click.stop="cancel" x-text="cancelLabel" x-show="!singleOption"></button>
 					// The dialog opens on the proceed button, so Enter confirms.
-					<button type="button" class="ir-btn-primary" @click.stop="proceed" x-text="proceedLabel" autofocus></button>
+					// It says the action's label, which wraps when it's long.
+					<button type="button" class="ir-btn-primary h-auto min-h-9 shrink whitespace-normal" @click.stop="proceed" x-text="proceedLabel" autofocus></button>
 				</footer>
 			</article>
 		</dialog>

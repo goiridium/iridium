@@ -468,6 +468,7 @@ func registerConcreteResolver[RoutingContext ctxbase.CustomContext, ButtonContex
 				} else {
 					att = attrStrat(ctx, slug, ctx.PanelPath(), ac, ar)
 				}
+				att = attributes.WithConfirmationButton(att, ac.ButtonObj.ConfirmationButtonLabelStr)
 			}
 
 			ac.ButtonObj.AttributesMap = withAppAttributes(att, ac.ButtonObj.AttributesMap)
