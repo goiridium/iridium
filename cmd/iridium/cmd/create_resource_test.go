@@ -126,6 +126,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -134,6 +135,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/iridium"
 	"github.com/goiridium/iridium/core/panel"
+	"github.com/goiridium/iridium/network/middleware"
 )
 
 func TestGeneratedResources(t *testing.T) {
@@ -145,7 +147,7 @@ func TestGeneratedResources(t *testing.T) {
 	admin := panel.New(mux).ID("admin").Path("admin").PanelItems(
 		user_resource.New(),
 		order_resource.New(),
-	)
+	).PanelMiddleware(middleware.Spa) // puts the sidebar around each page
 	app, err := iridium.NewApp(cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -182,6 +184,9 @@ func TestGeneratedResources(t *testing.T) {
 	mux.ServeHTTP(list, httptest.NewRequest(http.MethodGet, "/admin/user", nil))
 	if !strings.Contains(list.Body.String(), ` + "`" + `hx-get="/admin/user/1/view"` + "`" + `) {
 		t.Errorf("a row does not open its view page:\n%s", list.Body.String())
+	}
+	if !regexp.MustCompile(` + "`" + `aria-label="User"[^>]*>\s*<svg` + "`" + `).MatchString(list.Body.String()) {
+		t.Errorf("the resource has no icon in the sidebar:\n%s", list.Body.String())
 	}
 	if !strings.Contains(body, "/admin/user/1/view/header-actions/edit") {
 		t.Errorf("the view page has no Edit button:\n%s", body)

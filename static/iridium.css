@@ -3029,17 +3029,6 @@ html[data-iridium-animation-mode="none"] {
     flex-shrink: 0;
   }
 
-  /* An entry without an icon keeps its row, with a dot on the icon column. */
-  [data-app][data-sidebar-style="modern"] [data-sidebar][data-sidebar-state="mini"] [data-sidebar-item]:not(:has(svg)) {
-    display: block;
-  }
-
-  [data-app][data-sidebar-style="modern"] [data-sidebar][data-sidebar-state="mini"] [data-sidebar-link]:not(:has(svg))::before {
-    content: "";
-    @apply size-4 shrink-0 opacity-60;
-    background: radial-gradient(circle, currentColor 0 1.5px, transparent 2px);
-  }
-
   /* A group's heading keeps its row: its text fades in and out, and the rail
      shows a short rule in its place. */
   [data-app][data-sidebar-style="modern"] [data-sidebar][data-side="left"] [data-sidebar-group-label] {
@@ -3299,8 +3288,25 @@ html[data-iridium-animation-mode="none"] {
     @apply mx-auto size-8 justify-center p-0;
   }
 
-  [data-sidebar][data-sidebar-state="mini"] [data-sidebar-item]:not(:has(svg)) {
-    display: none;
+  /* An entry without an icon shows its name's first letter in the icon's
+     place, and keeps it, as an icon stays, while the sidebar widens. The
+     browser picks the letter out of the label, so an accented letter or a
+     joined emoji stays whole. The label is as wide as the rail's entry, for
+     letters and emoji wider than an icon. */
+  [data-sidebar][data-side="left"]:is([data-sidebar-state="mini"], [data-sidebar-resizing]) [data-sidebar-link]:not(:has(svg)) [data-sidebar-label] {
+    display: block;
+    /* Over a group button's own flex-1 and text-left. */
+    flex: none !important;
+    text-align: center !important;
+    width: 2rem;
+    margin-inline: -0.5rem;
+    overflow: visible;
+    font-size: 0;
+    animation: none;
+  }
+
+  [data-sidebar][data-side="left"]:is([data-sidebar-state="mini"], [data-sidebar-resizing]) [data-sidebar-link]:not(:has(svg)) [data-sidebar-label]::first-letter {
+    @apply text-sm font-medium uppercase;
   }
 
   [data-sidebar][data-sidebar-state="mini"] [data-has-chevron]::after {
@@ -3600,8 +3606,8 @@ html[data-iridium-animation-mode="none"] {
 
   /* Flyout content adjustments. The flyout is the expanded view for a collapsed
      (mini) sidebar, so inside it we always show full text + icons — the mini
-     collapse rules (hidden labels, hidden icon-less items, centered links) must
-     NOT apply to flyout descendants. */
+     collapse rules (hidden labels, centered links) must NOT apply to flyout
+     descendants. */
   [data-flyout][data-sidebar-state="mini"] [data-sidebar-label] {
     display: inline;
     white-space: nowrap;
@@ -3616,12 +3622,6 @@ html[data-iridium-animation-mode="none"] {
     justify-content: flex-start;
     text-align: start;
     gap: 0.5rem;
-  }
-
-  /* Undo the mini rule that hides items without an icon, so every sub-page is
-     listed in the flyout regardless of whether it has an icon. */
-  [data-flyout][data-sidebar-state="mini"] [data-sidebar-item] {
-    display: block;
   }
 
   /* Re-show chevrons/labels for any nested groups rendered inside the flyout. */

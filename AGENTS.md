@@ -247,7 +247,8 @@ wraps its handler in `app.Middleware`.
 
 - **Panels:** `panel.New(mux).ID("admin").Path("admin")` serves under `/admin`; `Path("")` panics. The sidebar is
   the modern style by default (collapsed until hovered); `SidebarStyle(panel.SidebarTraditional)` keeps it beside
-  the content with a top bar. `NavTopTitle`, `NavTopDescription` and `ThemePath` brand it.
+  the content with a top bar. While collapsed it shows only icons, so give each entry a `NavIcon`: one without shows
+  its name's first letter. `NavTopTitle`, `NavTopDescription` and `ThemePath` brand it.
 - **Pages** (`PanelItems(...)`, aliases in brackets):
   - a table: `PanelTablePage(name, table)`, at `<name>` beneath its parent; a resource's list is
     `ListPage(table)`, at the resource's own path (`/admin/order`);

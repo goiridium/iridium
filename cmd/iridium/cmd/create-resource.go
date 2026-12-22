@@ -30,7 +30,7 @@ var resourceNamePattern = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 // model package with one of these names is imported under another name.
 var templateIdentifiers = map[string]bool{
 	"ctxpanel": true, "driver": true, "slicedriver": true, "records": true,
-	"ctxform": true, "enum": true, "form": true,
+	"ctxform": true, "enum": true, "form": true, "icons": true,
 	"panel": true, "resource": true, "table": true,
 }
 
@@ -265,6 +265,7 @@ const resourceTemplate = `//go:generate go run github.com/goiridium/iridium/cmd/
 package {{.Package}}
 
 import (
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 
 	{{.ModelImport}}
@@ -318,6 +319,10 @@ func New() {{.ModelName}}Resource {
 		)
 
 	return Resource("{{.TitleName}}").
+		// Its icon in the sidebar: any of lucide.dev/icons, by its Go name
+		// ("circle-user" is icons.CircleUser). Without one, the collapsed
+		// sidebar shows the name's first letter.
+		NavIcon(icons.Layers).
 		Pages(
 			// The list page shows the table; clicking a row opens the view page.
 			ListPage(ListTable().ClickRecordPage(view)),

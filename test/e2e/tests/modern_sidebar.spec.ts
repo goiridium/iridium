@@ -131,13 +131,17 @@ test.describe('Modern sidebar', () => {
   // and dropped the group headings, and the mark and the user button had
   // other places in it, so everything slid and jumped as the sidebar opened
   // and closed. The title also came back beside the mark while it narrowed.
+  // An entry without an icon has its first letter in the icon's place.
   test('nothing in the rail moves while the sidebar opens and closes', async ({ page }) => {
     await gotoModern(page);
     await page.evaluate(() => {
       const w = window as any;
+      document.querySelector('[data-sidebar-section] [data-sidebar-list]')!.insertAdjacentHTML('beforeend',
+        '<li data-sidebar-item data-letter><a data-sidebar-link class="flex items-center"><span data-sidebar-label>Reports</span></a></li>');
       const tracked: Record<string, string> = {
         mark: '.ir-nav-top-icon-box',
         entry: '[data-sidebar-section] [data-sidebar-link] svg',
+        letter: '[data-letter] [data-sidebar-label]',
         avatar: '[data-sidebar-footer] footer .ir-menu-button-avatar',
         pin: '[data-sidebar-pin]',
       };
@@ -145,11 +149,14 @@ test.describe('Modern sidebar', () => {
       w.__titleWhileCollapsed = 0;
       w.__watching = true;
       const watch = () => {
+        const aside = document.querySelector('[data-sidebar]') as HTMLElement;
+        const labelled = aside.dataset.sidebarState === 'full' && !aside.hasAttribute('data-sidebar-resizing');
         for (const name of Object.keys(tracked)) {
+          // Once its label is back, the letter is part of it.
+          if (name === 'letter' && labelled) continue;
           const r = document.querySelector(tracked[name])!.getBoundingClientRect();
           (w.__places[name] ||= new Set()).add(`${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}`);
         }
-        const aside = document.querySelector('[data-sidebar]') as HTMLElement;
         const title = document.querySelector('.ir-nav-top-title') as HTMLElement;
         if (aside.dataset.sidebarState === 'mini' && title.getBoundingClientRect().width > 0 &&
             parseFloat(getComputedStyle(title).opacity) > 0) {
