@@ -165,6 +165,23 @@ test('rapid typing in a live input converges on the final value', async ({ page 
   expect(multipartValue(last.body, 'Population')).toEqual(['12345']);
 });
 
+// The server keeps a text input's value without the spaces around it, and its
+// answer to "Ada " took the space from the box.
+test('a space typed after a word is still there for the next word', async ({ page }) => {
+  await delayFormRoutes(page);
+  await gotoForm(page, '/test/city/colour');
+  const requests = formRequests(page);
+  const name = page.locator('input[name="Name"]');
+
+  await name.pressSequentially('Ada ');
+  await waitForIdle(page);
+  expect(requests.length).toBeGreaterThan(0);
+  await name.pressSequentially('Lovelace');
+  await waitForIdle(page);
+
+  await expect(name).toHaveValue('Ada Lovelace');
+});
+
 test('a live field changed and changed back does not disturb the form', async ({ page }) => {
   await gotoLive(page, 0);
   const requests = formRequests(page);

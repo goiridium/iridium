@@ -377,6 +377,31 @@ test('a newer edit put back over the server value keeps its caret', () => {
     });
 });
 
+// The server keeps a text input's value without the spaces around it. Its
+// answer to "Ada " took the space from the box, and "Lovelace" then made
+// "AdaLovelace".
+test('the space after a word stays in the box being typed in', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const name = typedInput('Name', 'Ada ', 4);
+    const form = formWith(state, name);
+    const answered = () => {
+        const coordinator = createFormStateCoordinator(form);
+        const request = coordinator.prepareRequest(new FormData(), null, 'live');
+        request.accepted = { snapshot: new Map([['Name', ['Ada']]]) };
+        request.pendingSnapshot = new Map();
+        coordinator.finishAccepted(request, { target: form }, true);
+        coordinator.restoreAfterSettle();
+        coordinator.destroy();
+    };
+
+    withActiveElement(name, answered);
+    assert.equal(name.value, 'Ada ');
+    assert.deepEqual([name.selectionStart, name.selectionEnd], [4, 4]);
+
+    withActiveElement(null, answered);
+    assert.equal(name.value, 'Ada', 'a box left alone shows what is saved');
+});
+
 test('a caret follows the text around it when a value is rewritten', () => {
     // Upper case in the middle: the text after the caret is unchanged.
     assert.equal(caretAfterChange('ABc 123', 'ABC 123', 3), 3);

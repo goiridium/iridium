@@ -23,6 +23,8 @@ type InputConcrete struct {
 	IntegerBool bool
 	// PatternRule is the server rule mirroring PatternStr.
 	PatternRule rules.IRule
+	// KeepSpacesBool saves the spaces around the text as typed.
+	KeepSpacesBool bool
 }
 
 func NewInputConcrete(name string) *InputConcrete {
@@ -85,6 +87,19 @@ func (i *InputConcrete) RetainsState() bool {
 func (i *InputConcrete) VisualPassword(on ...bool) *InputConcrete {
 	i.VisualPasswordBool = len(on) == 0 || on[0]
 	return i
+}
+
+// KeepSpaces saves the spaces around the text as they were typed. By default
+// a text input drops them.
+func (i *InputConcrete) KeepSpaces(on ...bool) *InputConcrete {
+	i.KeepSpacesBool = len(on) == 0 || on[0]
+	return i
+}
+
+// KeepsSpaces reports whether the field saves the spaces around its text.
+// Text that is masked keeps them, as nobody could see them go.
+func (i *InputConcrete) KeepsSpaces() bool {
+	return i.KeepSpacesBool || i.VisualPasswordBool || i.GetType() == config.PasswordInputType.String()
 }
 
 // Text set the html input type to 'text'. This is the default input type.

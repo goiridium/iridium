@@ -32,6 +32,8 @@ type InputResolvable[T core.Model] struct {
 	// numberState is the number the field's state must read as; see
 	// setNumberState.
 	numberState numberState
+	// KeepSpacesBool saves the spaces around the text as typed.
+	KeepSpacesBool tools.Resolvable[*ctxform.Field[T], bool]
 }
 
 func NewInput[T core.Model](name string) *InputResolvable[T] {
@@ -89,6 +91,22 @@ func (ir *InputResolvable[T]) VisualPassword(on ...bool) *InputResolvable[T] {
 // current request.
 func (ir *InputResolvable[T]) VisualPasswordFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *InputResolvable[T] {
 	tools.SetFieldValue(&ir.VisualPasswordBool, fn)
+	return ir
+}
+
+// KeepSpaces saves the spaces around the text as they were typed. By default
+// a text input drops them, before its rules run: Required refuses a box of
+// spaces, and MinLength counts what is saved. A password's always stay
+// (Password, VisualPassword), as do a TextArea's, and those of a stored value
+// the user leaves alone.
+func (ir *InputResolvable[T]) KeepSpaces(on ...bool) *InputResolvable[T] {
+	tools.SetFieldValue(&ir.KeepSpacesBool, len(on) == 0 || on[0])
+	return ir
+}
+
+// KeepSpacesFn is the per-request variant of KeepSpaces.
+func (ir *InputResolvable[T]) KeepSpacesFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *InputResolvable[T] {
+	tools.SetFieldValue(&ir.KeepSpacesBool, fn)
 	return ir
 }
 
@@ -432,6 +450,7 @@ func (ir *InputResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		patternRule:             ir.patternRule,
 		integerBool:             ir.integerBool,
 		numberState:             ir.numberState,
+		KeepSpacesBool:          ir.KeepSpacesBool,
 	}
 }
 

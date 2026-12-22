@@ -525,9 +525,14 @@ func applyCompleteSubmission(limits formstate.Limits, state *formstate.State, su
 			continue
 		}
 		values = shownBrowserValues(item, values)
-		fingerprint := formstate.BrowserFingerprint(values)
-		if fingerprint == item.BrowserFingerprint || fingerprint == item.AcceptedBrowserFingerprint {
+		if browserShowed(item, values) {
 			continue
+		}
+		// A space typed around the value the field already has is no change.
+		if item.Parameters[trimParameter] == "true" {
+			if values = trimmedValues(values); browserShowed(item, values) {
+				continue
+			}
 		}
 		if item.Omission != formstate.OmissionAccept {
 			diagnostic.fieldRejection("complete submission", "changed_non_editable", formstate.NewFailure(formstate.FailureInvalid), item)
@@ -566,6 +571,25 @@ func shownBrowserValues(item formstate.FieldContract, values []string) []string 
 		return values
 	}
 	return normalizeLineBreaks(values)
+}
+
+// browserShowed reports whether the values are the ones the browser was given
+// for the field, or sent for it last.
+func browserShowed(item formstate.FieldContract, values []string) bool {
+	fingerprint := formstate.BrowserFingerprint(values)
+	return fingerprint == item.BrowserFingerprint || fingerprint == item.AcceptedBrowserFingerprint
+}
+
+// trimParameter marks a text input, which holds what is typed without the
+// spaces around it. A value the user leaves alone keeps its own.
+const trimParameter = "trim"
+
+func trimmedValues(values []string) []string {
+	trimmed := make([]string, len(values))
+	for index, value := range values {
+		trimmed[index] = strings.TrimSpace(value)
+	}
+	return trimmed
 }
 
 // severalFilesParameter marks an upload field that holds several files.
@@ -1391,6 +1415,10 @@ func (flm *formLifecycle) buildStateContract(result *field.FormResolutionResult)
 			}
 		case *fields.TextAreaConcrete:
 			parameters[lineBreaksParameter] = "lf"
+		case *fields.InputConcrete:
+			if !typed.KeepsSpaces() {
+				parameters[trimParameter] = "true"
+			}
 		case *fields.ColorConcrete:
 			// An empty colour's input has no name (a colour input always
 			// holds a colour), so it sends nothing: an empty submission.

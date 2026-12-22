@@ -31,7 +31,7 @@ func registerInputResolver[T core.Model]() {
 		resolvers.InputResolver,
 		func(ctx *ctxform.Field[T], i *InputResolvable[T]) (*InputConcrete, error) {
 			return resolveInput(ctx, i.BaseFormFieldResolvable.Resolve(ctx), i.InputBlockResolvable,
-				i.UserDefinedRules.GetRules(), i.patternRule, i.integerBool, reflect.TypeFor[T]())
+				i.UserDefinedRules.GetRules(), i.patternRule, i.integerBool, i.KeepSpacesBool.Get(ctx), reflect.TypeFor[T]())
 		},
 	)
 }
@@ -44,7 +44,7 @@ type fieldContext interface {
 }
 
 func resolveInput[C fieldContext](ctx C, base *field.BaseFormFieldConcrete, block *bfield.InputBlockResolvable[C],
-	rules []rules.IRule, patternRule *rules.Rule, integer bool, model reflect.Type) (*InputConcrete, error) {
+	rules []rules.IRule, patternRule *rules.Rule, integer, keepSpaces bool, model reflect.Type) (*InputConcrete, error) {
 	inputConcrete := &InputConcrete{
 		BaseFormFieldConcrete: base,
 		TextInputBlock: &bfield.TextInputBlock{
@@ -65,7 +65,8 @@ func resolveInput[C fieldContext](ctx C, base *field.BaseFormFieldConcrete, bloc
 			MinLengthInt:       block.MinLengthInt.Get(ctx),
 			PatternStr:         block.PatternStr.Get(ctx),
 		},
-		IntegerBool: integer,
+		IntegerBool:    integer,
+		KeepSpacesBool: keepSpaces,
 	}
 	if patternRule != nil {
 		inputConcrete.PatternRule = patternRule

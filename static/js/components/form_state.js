@@ -502,6 +502,14 @@ function keepingCaret(form, write) {
     return result;
 }
 
+// A text input is saved without the spaces around its text. The box being
+// typed in keeps them: the space between two words comes last for a moment.
+function typingAround(control, value) {
+    return control === globalThis.document?.activeElement &&
+        String(control.tagName || '').toLowerCase() === 'input' &&
+        String(control.value ?? '').trim() === value;
+}
+
 function applySnapshotValues(form, snapshot) {
     if (!form || !snapshot) return new Map(snapshotEntries(snapshot));
     const unapplied = new Map();
@@ -542,7 +550,8 @@ function applySnapshotValues(form, snapshot) {
             });
         } else {
             controls.forEach((control, index) => {
-                control.value = String(values[index] ?? '');
+                const value = String(values[index] ?? '');
+                if (!typingAround(control, value)) control.value = value;
             });
         }
     }
