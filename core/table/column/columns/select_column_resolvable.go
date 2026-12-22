@@ -223,11 +223,13 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 		return
 	}
 
-	mutated, err := s.SelectField.MutateStateBeforeValidateFn(state, fieldCtx)
-	if err != nil {
-		report.Failed(r, "inline select validation", err)
-		i18n.Error(r.Context(), w, "errors.inline_validate", http.StatusUnprocessableEntity)
-		return
+	mutated := state
+	if mutate := s.SelectField.MutateStateBeforeValidateFn; mutate != nil {
+		if mutated, err = mutate(state, fieldCtx); err != nil {
+			report.Failed(r, "inline select validation", err)
+			i18n.Error(r.Context(), w, "errors.inline_validate", http.StatusUnprocessableEntity)
+			return
+		}
 	}
 	if err := fieldCtx.SetArr(s.GetKey(), mutated); err != nil {
 		i18n.Error(r.Context(), w, "errors.inline_validate", http.StatusUnprocessableEntity)
@@ -243,11 +245,13 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 		return
 	}
 
-	updated, err := s.SelectField.AfterStateUpdatedFn(mutated, fieldCtx)
-	if err != nil {
-		report.Failed(r, "inline select update", err)
-		i18n.Error(r.Context(), w, "errors.inline_update", http.StatusUnprocessableEntity)
-		return
+	updated := mutated
+	if update := s.SelectField.AfterStateUpdatedFn; update != nil {
+		if updated, err = update(mutated, fieldCtx); err != nil {
+			report.Failed(r, "inline select update", err)
+			i18n.Error(r.Context(), w, "errors.inline_update", http.StatusUnprocessableEntity)
+			return
+		}
 	}
 	if len(updated) == 0 {
 		updated = []string{""}

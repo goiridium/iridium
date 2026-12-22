@@ -1335,3 +1335,28 @@ func TestASearchNeedsOnlyItsOwnField(t *testing.T) {
 		t.Errorf("a search that fails answered %d", response.Code)
 	}
 }
+
+// A live field without a hook of its own doesn't stop another's: what it
+// holds may be refused, and the hook still runs.
+func TestAFieldWithoutAHookLeavesTheOthersTheirs(t *testing.T) {
+	a := use(t, "edit", func(def *form.FormDefinitionResolvable[trip]) {
+		def.Schema(
+			fields.NewInput[trip]("Name").Live().AfterStateUpdated(func(state string, ctx tripField) (string, error) {
+				return state, ctx.Set("Budget", "for "+state)
+			}),
+			fields.NewInput[trip]("Budget"),
+			fields.NewInput[trip]("Reason").Required().Live(),
+		)
+	})
+	a.note("both changed, the one without a hook emptied last", a.post("/form/live", change("Name", "Gala", "Reason", "")))
+	a.want(`
+open: 200
+  Name = Visit
+  Budget = 100
+  Reason = a client
+both changed, the one without a hook emptied last: 422
+  Name = Gala
+  Budget = for Gala
+  Reason = ! This field is required
+`)
+}
