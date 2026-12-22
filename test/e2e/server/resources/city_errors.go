@@ -11,14 +11,15 @@ import (
 )
 
 // newErrorsPage is a form whose required fields sit in different tabs, so a
-// refused save has to open one to show what is wrong.
+// refused save has to open one to show what is wrong. Its Description, in the
+// third, sends live updates.
 func newErrorsPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 	city := form.New[City](driver).
 		Schema(
 			tabs.NewTabContainer[City]("Sections").Schema(
 				tabs.NewTab[City]("Basics").Schema(fields.NewInput[City]("Name").Required()),
 				tabs.NewTab[City]("Location").Schema(fields.NewInput[City]("Region").Required()),
-				tabs.NewTab[City]("Notes").Schema(fields.NewInput[City]("Description")),
+				tabs.NewTab[City]("Notes").Schema(fields.NewInput[City]("Description").Live()),
 			),
 		).
 		Action(func(*ctxform.FormSubmit[City]) error { return nil })

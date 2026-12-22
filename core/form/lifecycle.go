@@ -1259,7 +1259,6 @@ func (flm *formLifecycle) runActionLifecycle(runAction bool) (*field.FormResolut
 	flm.preparedResults = results
 	flm.preparedTouched = touched
 	if !runAction {
-		results.TouchedFields = touched
 		return results, nil
 	}
 	return flm.runPreparedActionLifecycle()
@@ -1382,9 +1381,6 @@ func (flm *formLifecycle) runPreparedActionLifecycle() (*field.FormResolutionRes
 			successNotification.Send(flm.FormCtx.Custom)
 		}
 	}
-
-	// Attach a list of all fields, so that all are marked touched, and hence all must be validated now.
-	results.TouchedFields = flm.preparedTouched
 
 	return results, nil
 }

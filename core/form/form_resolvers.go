@@ -9,7 +9,6 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
-	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/context/ctxform"
@@ -747,7 +746,6 @@ func resolveFormRefresh(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, erro
 		return nil, err
 	}
 	results := lifecycleManager.resolveForm()
-	results.TouchedFields = collections.SetOf[string](data.Meta.Touched...)
 	if !results.AllValidationPassed {
 		markValidationResponse(ctx)
 	}
@@ -770,7 +768,6 @@ func resolveFormRefresh(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, erro
 		GridColumnsMap:           formDefinition.GridColumnsMap,
 		DisabledBool:             formDefinition.DisabledBool,
 		CardBool:                 formDefinition.CardBool,
-		TouchedFields:            data.Meta.Touched,
 		HideFooterBool:           formDefinition.HideFooterBool,
 		ModalHeaderObj:           v.modalHeaderFor(ctx.Base.Request),
 		SubmitLabelStr:           v.resolveSubmitLabelFor(ctx.Base.Request, formDefinition.SubmitLabelStr),
@@ -899,9 +896,6 @@ func resolveFormLive(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error) 
 		fieldutil.ConstrainColumnSpans(formDefinition.GridColumnsMap, field)
 	}
 
-	// Combine the user's touched fields and any touched fields from the resolution set
-	touched := results.TouchedFields.Union(collections.SetOf[string](data.Meta.Touched...))
-
 	if !results.AllValidationPassed {
 		markValidationResponse(ctx)
 	}
@@ -916,7 +910,6 @@ func resolveFormLive(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error) 
 		GridColumnsMap:           formDefinition.GridColumnsMap,
 		DisabledBool:             formDefinition.DisabledBool,
 		CardBool:                 formDefinition.CardBool,
-		TouchedFields:            touched.ToSlice(),
 		HideFooterBool:           formDefinition.HideFooterBool,
 		ModalHeaderObj:           v.modalHeaderFor(ctx.Base.Request),
 		SubmitLabelStr:           v.resolveSubmitLabelFor(ctx.Base.Request, formDefinition.SubmitLabelStr),
@@ -998,6 +991,7 @@ func resolveFormAction(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error
 	}
 
 	if halted || !results.AllValidationPassed {
+		results.TouchedFields = checkedFields(lifecycleManager, results)
 		actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx.Custom)
 		if err != nil {
 			return nil, err
@@ -1016,7 +1010,6 @@ func resolveFormAction(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error
 			GridColumnsMap:           formDefinition.GridColumnsMap,
 			DisabledBool:             formDefinition.DisabledBool,
 			CardBool:                 formDefinition.CardBool,
-			TouchedFields:            data.Meta.Touched,
 			HideFooterBool:           formDefinition.HideFooterBool,
 			ModalHeaderObj:           v.modalHeaderFor(ctx.Base.Request),
 			SubmitLabelStr:           v.resolveSubmitLabelFor(ctx.Base.Request, formDefinition.SubmitLabelStr),
@@ -1071,6 +1064,7 @@ func resolveFormAction(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error
 		fieldutil.ConstrainColumnSpans(formDefinition.GridColumnsMap, resolvedField)
 	}
 	if halted || !results.AllValidationPassed {
+		results.TouchedFields = checkedFields(lifecycleManager, results)
 		actionRoute, liveRoute, dataRoute, err := v.ResolveSlugs(ctx.Custom)
 		if err != nil {
 			return nil, err
@@ -1086,7 +1080,6 @@ func resolveFormAction(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error
 			GridColumnsMap:           formDefinition.GridColumnsMap,
 			DisabledBool:             formDefinition.DisabledBool,
 			CardBool:                 formDefinition.CardBool,
-			TouchedFields:            results.TouchedFields.ToSlice(),
 			HideFooterBool:           formDefinition.HideFooterBool,
 			ModalHeaderObj:           v.modalHeaderFor(ctx.Base.Request),
 			SubmitLabelStr:           v.resolveSubmitLabelFor(ctx.Base.Request, formDefinition.SubmitLabelStr),
@@ -1137,7 +1130,6 @@ func resolveFormAction(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error
 			GridColumnsMap:           formDefinition.GridColumnsMap,
 			DisabledBool:             formDefinition.DisabledBool,
 			CardBool:                 formDefinition.CardBool,
-			TouchedFields:            results.TouchedFields.ToSlice(),
 			HideFooterBool:           formDefinition.HideFooterBool,
 			ModalHeaderObj:           v.modalHeaderFor(ctx.Base.Request),
 			SubmitLabelStr:           v.resolveSubmitLabelFor(ctx.Base.Request, formDefinition.SubmitLabelStr),

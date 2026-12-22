@@ -1124,6 +1124,15 @@ func (s *State) Touch(path string) error {
 	return nil
 }
 
+// ClearTouched forgets which fields were touched.
+func (s *State) ClearTouched() {
+	if len(s.touched) == 0 {
+		return
+	}
+	s.touched = nil
+	s.bump()
+}
+
 func (s *State) IsTouched(path string) bool {
 	_, ok := s.touched[path]
 	return ok

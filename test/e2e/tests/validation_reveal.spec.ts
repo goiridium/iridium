@@ -63,6 +63,45 @@ test.describe('A refused save', () => {
     await expect(page.locator('input[name="Name"]')).toBeFocused();
   });
 
+  // A live update checked the fields the user had edited, so the errors a
+  // refused save showed on the others went with the first letter typed
+  // anywhere, though nothing had been fixed.
+  test('keeps its errors through live updates until they are fixed', async ({ page }) => {
+    const messages = page.locator('.ir-validation-message');
+    const describe = async (text: string) => {
+      const live = page.waitForResponse(response => response.url().includes('/form/live'));
+      await page.locator('input[name="Description"]').fill(text);
+      await live;
+      await expect(page.locator('#content form')).toHaveAttribute('data-iridium-state-dirty', 'true');
+      await page.waitForTimeout(200);
+    };
+    const region = async (value: string) => {
+      await tab(page, 'Location').click();
+      await page.locator('input[name="Region"]').fill(value);
+      await tab(page, 'Notes').click();
+    };
+
+    await gotoErrors(page);
+    await tab(page, 'Notes').click();
+    await describe('before any save');
+    await expect(messages).toHaveCount(0);
+
+    await skipBrowserChecks(page);
+    await submit(page);
+    await expect(messages).toHaveCount(2);
+
+    await tab(page, 'Notes').click();
+    await describe('after it');
+    await expect(messages).toHaveCount(2);
+    // They were there already, so the tab being typed in stays open.
+    await expect(tab(page, 'Notes')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('input[name="Description"]')).toBeFocused();
+
+    await region('Alberta');
+    await describe('with a region');
+    await expect(messages).toHaveCount(1);
+  });
+
   // The page scrolls under the top bar, and the browser scrolls a field only
   // just into view: the field it refused ended up behind the bar.
   test('scrolls the field the browser refuses clear of the top bar', async ({ page }) => {

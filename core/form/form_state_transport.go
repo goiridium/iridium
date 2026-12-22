@@ -17,6 +17,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/blocks/bfield"
+	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
@@ -89,6 +90,7 @@ func finalizeFormState(ctx *ctxform.Erased, lifecycle *formLifecycle, fields *fi
 	// clean against the retained projection.
 	if ctx.StateCleanRequested() {
 		lifecycle.State.SetBaselineFromCurrent(nil)
+		lifecycle.State.ClearTouched()
 	}
 	for _, path := range fields.TouchedFields.ToSlice() {
 		if err := lifecycle.State.Touch(path); err != nil {
@@ -379,7 +381,9 @@ func prepareStatefulSubmission(ctx *ctxform.Erased, v *formHandle, data *helpers
 		return nil, nil, nil, err
 	}
 	changedPaths = candidateState.RebaseCollectionPaths(changedPaths, previousCollections)
-	data.Meta.Touched = candidateState.RebaseCollectionPaths(data.Meta.Touched, previousCollections)
+	// The browser names the fields the user edited. The draft also knows those
+	// a refused save marked, and the commands moved the marks with their rows.
+	data.Meta.Touched = candidateState.TouchedPaths()
 	definition = resolveFormDefinitionReadOnly(ctx, v)
 	return candidateState, definition, changedPaths, nil
 }
@@ -1233,6 +1237,21 @@ func effectiveFieldReadOnly(lifecycle *formLifecycle, node *FormNode, result *fi
 	return effectiveFieldConcrete(lifecycle, node, result, func(concrete field.IField) bool { return concrete.IsReadOnly() })
 }
 
+// checkedFields returns the fields a save checks: those the form shows. A save
+// that is refused marks them as touched, so every request after it checks them
+// too and an error stays until it is fixed. A field shown later, or in a row
+// added later, starts untouched.
+func checkedFields(lifecycle *formLifecycle, result *field.FormResolutionResult) collections.Set[string] {
+	checked := collections.SetOf[string]()
+	for path, concrete := range result.FieldsMap {
+		if _, isLayout := concrete.(field.IFormLayout); isLayout || effectiveFieldHidden(lifecycle, lifecycle.FlatForm[path], result) {
+			continue
+		}
+		checked.Add(path)
+	}
+	return checked
+}
+
 // SetStateContract stores only the metadata needed to validate the next
 // complete browser submission. Layout-only nodes do not own a browser control and are not
 // added as writable field contracts.
@@ -1725,7 +1744,9 @@ func attachFormState(ctx *ctxform.Erased, v *formHandle, lifecycle *formLifecycl
 	// Hooks are allowed to derive state after the first resolution. Ensure the
 	// final HTML and the sealed contract describe that same generation.
 	if lifecycle.State.Generation() != lifecycle.resolvedGeneration {
+		touched := result.TouchedFields
 		result = lifecycle.resolveForm()
+		result.TouchedFields = touched
 		if concrete != nil {
 			concrete.FieldsArr = result.Fields
 		}
@@ -1743,6 +1764,7 @@ func attachFormState(ctx *ctxform.Erased, v *formHandle, lifecycle *formLifecycl
 	}
 	// A response that keeps the form as it is renders no fields.
 	if !preserveContract {
+		concrete.TouchedFields = lifecycle.State.TouchedPaths()
 		if err := describePendingUploads(ctx, lifecycle, result); err != nil {
 			return nil, err
 		}
