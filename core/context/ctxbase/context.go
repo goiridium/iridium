@@ -3,6 +3,7 @@ package ctxbase
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -268,7 +269,22 @@ func AddTrigger(h http.Header, key string, value any) {
 	if value == nil {
 		value = map[string]any{}
 	}
+	triggers := triggersIn(h)
+	triggers[key] = value
+	setTriggers(h, triggers)
+}
 
+// MergeTriggers adds the client events in the HX-Trigger header of from to
+// those in h's.
+func MergeTriggers(h, from http.Header) {
+	triggers := triggersIn(h)
+	maps.Copy(triggers, triggersIn(from))
+	setTriggers(h, triggers)
+}
+
+// triggersIn returns the client events in h's HX-Trigger header with their
+// details.
+func triggersIn(h http.Header) map[string]any {
 	var triggers map[string]any
 
 	if existing := h.Get("HX-Trigger"); existing != "" {
@@ -287,9 +303,10 @@ func AddTrigger(h http.Header, key string, value any) {
 	if triggers == nil {
 		triggers = make(map[string]any)
 	}
+	return triggers
+}
 
-	triggers[key] = value
-
+func setTriggers(h http.Header, triggers map[string]any) {
 	data, err := json.Marshal(triggers)
 	if err != nil {
 		return

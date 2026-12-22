@@ -235,7 +235,7 @@ func TestAPageItsBrowserLeftIsNotAFailure(t *testing.T) {
 		stats.New("quebec").Stats(stats.NewStat("").DescriptionFn(func(*ctxwidget.Widget) (string, error) {
 			loaded = true
 			return "42", nil
-		}))), getReports().WithContext(ctx))
+		}))).WidgetsOneAtATime(), getReports().WithContext(ctx))
 	if len(reported) != 0 {
 		t.Errorf("the reporter was told of a page its browser left: %v", reported)
 	}

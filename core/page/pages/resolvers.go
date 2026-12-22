@@ -221,12 +221,13 @@ func resolvePanelPage[Context ctxbase.CustomContext](ctx Context, v *PanelPageRe
 	)
 }
 
-// resolvePageWidgets resolves a page's widgets for this request.
-func resolvePageWidgets[Context ctxbase.CustomContext](ctx Context, widgets []widget.IWidgetResolvable) ([]widget.IWidgetConcrete, error) {
-	if len(widgets) == 0 {
-		return nil, nil
+// resolvePageWidgets resolves the widgets in a page's header and footer for
+// this request.
+func resolvePageWidgets[Context ctxbase.CustomContext](ctx Context, v *PanelPageResolvable[Context]) (header, footer []widget.IWidgetConcrete, err error) {
+	if len(v.HeaderWidgetsArr)+len(v.FooterWidgetsArr) == 0 {
+		return nil, nil, nil
 	}
-	return widget.ResolveForPage(ctx.GetWriter(), ctx.GetRequest(), widgets)
+	return widget.ResolveForPage(ctx.GetWriter(), ctx.GetRequest(), v.WidgetsOneAtATimeBool, v.HeaderWidgetsArr, v.FooterWidgetsArr)
 }
 
 // contentSize is a page's own content size, or else the DefaultScreenSize of
@@ -246,11 +247,7 @@ func resolveBasePanelPage[Context ctxbase.CustomContext](ctx Context, v *PanelPa
 		}
 	}
 
-	headerWidgets, err := resolvePageWidgets(ctx, v.HeaderWidgetsArr)
-	if err != nil {
-		return nil, err
-	}
-	footerWidgets, err := resolvePageWidgets(ctx, v.FooterWidgetsArr)
+	headerWidgets, footerWidgets, err := resolvePageWidgets(ctx, v)
 	if err != nil {
 		return nil, err
 	}

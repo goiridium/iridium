@@ -7,19 +7,36 @@ import (
 	"io"
 	"net/http"
 	"runtime/debug"
+	"slices"
+	"sync"
 
 	"github.com/a-h/templ"
 	"github.com/gorilla/sessions"
 
 	"github.com/goiridium/iridium/core/callbackerr"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/logger"
-	coreNet "github.com/goiridium/iridium/core/net"
 	"github.com/goiridium/iridium/core/report"
 )
 
-// ResolveForPage resolves a page's widgets for the request r, in their order
-// on the page. One hidden from the request is left out before its content (a
-// table's rows, a form's record) is loaded.
+// widgetsAtOnce is how many of a page's widgets resolve at the same time: all
+// of a usual dashboard's, without a long page taking the app's whole pool of
+// database connections.
+const widgetsAtOnce = 8
+
+// ResolveForPage resolves the widgets of a page, those in its header and those
+// in its footer, for the request r, and returns them in their order on the
+// page. One hidden from the request is left out before its content (a table's
+// rows, a form's record) is loaded.
+//
+// The widgets resolve at the same time, so a page takes as long as its slowest
+// widget, not as all of them. Each has a request of its own, whose cookie
+// sessions are its own too, and a response of its own, which joins the page's
+// in the widgets' order once all have resolved. What else a request carries, a
+// database transaction in its context say, their callbacks share: with
+// oneAtATime they resolve in turn, each seeing what the one before it did to
+// the request and the response. So do the widgets of a request with a body,
+// which can be read only once.
 //
 // A widget answers for its own failures. When a callback of its returns an
 // error or panics, as it resolves or later as it renders, the error is
@@ -31,27 +48,84 @@ import (
 //
 // The error is that of a request which ended before its widgets were
 // resolved: its client left, or its time ran out.
-func ResolveForPage(w http.ResponseWriter, r *http.Request, widgets []IWidgetResolvable) ([]IWidgetConcrete, error) {
-	resolved := make([]IWidgetConcrete, 0, len(widgets))
-	// The widgets share the request's cookie sessions, and what the first to
-	// read its body made of it, though each has its own copy of the request.
+func ResolveForPage(w http.ResponseWriter, r *http.Request, oneAtATime bool, header, footer []IWidgetResolvable) (headerWidgets, footerWidgets []IWidgetConcrete, err error) {
+	// A callback of the page itself failed it: its widgets won't be shown.
+	if callbackerr.Failed(r.Context()) {
+		return nil, nil, nil
+	}
+	widgets := slices.Concat(header, footer)
+	var places []*pageWidget
+	if oneAtATime || len(widgets) < 2 || hasBody(r) {
+		places = resolveInTurn(w, r, widgets)
+	} else {
+		places = resolveTogether(w, r, widgets)
+	}
+	if err := r.Context().Err(); err != nil {
+		return nil, nil, err
+	}
+	for i, place := range places {
+		if place.placed == nil {
+			continue
+		}
+		if i < len(header) {
+			headerWidgets = append(headerWidgets, place.placed)
+		} else {
+			footerWidgets = append(footerWidgets, place.placed)
+		}
+	}
+	return headerWidgets, footerWidgets, nil
+}
+
+// resolveInTurn resolves widgets one after another, until r ends.
+func resolveInTurn(w http.ResponseWriter, r *http.Request, widgets []IWidgetResolvable) []*pageWidget {
+	places := make([]*pageWidget, 0, len(widgets))
+	// They share the request's cookie sessions, and what the first to read its
+	// body made of it, though each has its own copy of the request.
 	sessions.GetRegistry(r)
 	for _, wid := range widgets {
 		if r.Context().Err() != nil {
 			break
 		}
-		// A callback of the page itself failed it: its widgets won't be shown.
-		if callbackerr.Failed(r.Context()) {
-			return nil, nil
-		}
-		place := &pageWidget{widget: wid, page: r, request: callbackerr.Part(r)}
-		if concrete := place.resolve(w); concrete != nil {
-			resolved = append(resolved, concrete)
-		}
+		place := newPageWidget(w, r, r, wid)
+		place.resolve()
+		place.settle()
 		r.Form, r.PostForm, r.MultipartForm = place.request.Form, place.request.PostForm, place.request.MultipartForm
+		places = append(places, place)
 	}
-	return resolved, r.Context().Err()
+	return places
 }
+
+// resolveTogether resolves widgets at the same time, up to widgetsAtOnce of
+// them, until r ends. It returns once every one it began is done: none may use
+// the request after the page has answered it.
+func resolveTogether(w http.ResponseWriter, r *http.Request, widgets []IWidgetResolvable) []*pageWidget {
+	own := ctxbase.OwnRequests(w, r)
+	places := make([]*pageWidget, len(widgets))
+	for i, wid := range widgets {
+		places[i] = newPageWidget(w, r, own(), wid)
+	}
+	begun := 0
+	slots := make(chan struct{}, widgetsAtOnce)
+	var running sync.WaitGroup
+	for _, place := range places {
+		slots <- struct{}{}
+		if r.Context().Err() != nil {
+			break
+		}
+		begun++
+		running.Go(func() {
+			defer func() { <-slots }()
+			place.resolve()
+		})
+	}
+	running.Wait()
+	for _, place := range places[:begun] {
+		place.settle()
+	}
+	return places[:begun]
+}
+
+func hasBody(r *http.Request) bool { return r.Body != nil && r.Body != http.NoBody }
 
 // pageWidget is a widget in its place on a page, for one request.
 type pageWidget struct {
@@ -59,54 +133,81 @@ type pageWidget struct {
 	// page is the page's request, and request the widget's own, which records
 	// its failures apart (callbackerr.Part).
 	page, request *http.Request
+	response      *widgetResponse
+
+	// What resolve left for settle: the widget, unless it is hidden, and what
+	// failed.
+	concrete IWidgetConcrete
+	hidden   bool
+	err      error
+	// aborted is set by a callback that aborted the response, with
+	// panic(http.ErrAbortHandler).
+	aborted bool
+	// placed is what the page shows, nil for nothing.
+	placed IWidgetConcrete
 }
 
-// resolve returns the widget resolved, an unavailable one in its place when it
-// failed, or nil to leave it out.
-func (p *pageWidget) resolve(w http.ResponseWriter) IWidgetConcrete {
-	var concrete IWidgetConcrete
-	visible := false
-	before := w.Header().Clone()
-	err := p.attempt(func() error {
-		if hideable, ok := p.widget.(hiddenForRequest); ok && hideable.HiddenFor(w, p.request) {
+func newPageWidget(w http.ResponseWriter, page, request *http.Request, wid IWidgetResolvable) *pageWidget {
+	return &pageWidget{widget: wid, page: page, request: callbackerr.Part(request), response: newWidgetResponse(w)}
+}
+
+// resolve resolves the widget. It may run beside the page's other widgets, on
+// a goroutine of its own, where a panic would end the process: everything it
+// does is inside attempt, and the rest is settle's.
+func (p *pageWidget) resolve() {
+	// Until its HiddenFn has said otherwise.
+	p.hidden = true
+	// Unless attempt returns: a callback may end the goroutine it runs on
+	// (runtime.Goexit), as a test's FailNow does.
+	p.err = errGoroutineEnded
+	p.err = p.attempt(func() error {
+		if hideable, ok := p.widget.(hiddenForRequest); ok && hideable.HiddenFor(p.response, p.request) {
 			return nil
 		}
-		visible = true
-		concrete = p.widget.ResolveViaRequest(p.request, w)
+		p.hidden = false
+		p.concrete = p.widget.ResolveViaRequest(p.request, p.response)
 		return nil
 	})
-	if err != nil {
-		// What the widget asked of the browser (a redirect, a toast) goes with
-		// it, as a failed page's does, and what was there before stays.
-		header := w.Header()
-		coreNet.DropHandlerHeaders(header)
-		for key, values := range before {
-			if _, kept := header[key]; !kept {
-				header[key] = values
-			}
-		}
-		p.report(err)
-	}
-	if !visible || forbidden(err) {
-		return nil
-	}
-	if err != nil || isNil(concrete) {
-		return p.unavailable(concrete)
-	}
-	if hidden, ok := concrete.(interface{ IsHidden() bool }); ok && hidden.IsHidden() {
-		return nil
-	}
-	return &placedWidget{IWidgetConcrete: concrete, place: p}
 }
+
+// settle puts the resolved widget on the page, on the page's own goroutine:
+// its response joins the page's, a failure is reported, and placed is set to
+// the widget, to an unavailable one in the place of one that failed, or to nil
+// to leave it out.
+func (p *pageWidget) settle() {
+	if p.aborted {
+		panic(http.ErrAbortHandler)
+	}
+	if p.err != nil {
+		p.response.drop()
+		p.report(p.err)
+	} else {
+		p.response.join()
+	}
+	if p.hidden || forbidden(p.err) {
+		return
+	}
+	if p.err != nil || isNil(p.concrete) {
+		p.placed = p.unavailable(p.concrete)
+		return
+	}
+	if hidden, ok := p.concrete.(interface{ IsHidden() bool }); ok && hidden.IsHidden() {
+		return
+	}
+	p.placed = &placedWidget{IWidgetConcrete: p.concrete, place: p}
+}
+
+var errGoroutineEnded = errors.New("a callback ended its goroutine")
 
 // attempt runs fn, part of the widget's work, and returns what failed: the
 // first error a callback returned, a panic, or fn's own error.
 func (p *pageWidget) attempt(fn func() error) (err error) {
 	defer func() {
-		if value := recover(); value != nil {
-			if value == http.ErrAbortHandler {
-				panic(value)
-			}
+		switch value := recover(); value {
+		case nil:
+		case http.ErrAbortHandler:
+			p.aborted, err = true, http.ErrAbortHandler
+		default:
 			// A callback's error leaves a zero value, which the code after it
 			// may panic on: keep both.
 			err = errors.Join(callbackerr.Err(p.request.Context()), &report.Panic{Value: value, Stack: debug.Stack()})
@@ -154,6 +255,9 @@ func (w *placedWidget) Component() templ.Component {
 		})
 		if err == nil {
 			return nil
+		}
+		if w.place.aborted {
+			panic(http.ErrAbortHandler)
 		}
 		if ctx.Err() != nil {
 			return ctx.Err()

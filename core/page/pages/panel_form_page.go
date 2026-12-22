@@ -195,6 +195,16 @@ func (cpp *PanelFormPage[T]) FooterWidgets(widgets ...widget.IWidgetResolvable) 
 	return cpp
 }
 
+// WidgetsOneAtATime loads the page's widgets in turn, in their order on the
+// page. Without it they load at the same time, so that the page takes as long
+// as its slowest widget: use it when their callbacks share something of the
+// request that only one of them may use at once, such as a database
+// transaction or a cache without a lock.
+func (cpp *PanelFormPage[T]) WidgetsOneAtATime(on ...bool) *PanelFormPage[T] {
+	cpp.PanelPageResolvable.WidgetsOneAtATimeBool = len(on) == 0 || on[0]
+	return cpp
+}
+
 // HeaderActions accepts a list of actions to be displayed on the right side of the header of the page.
 func (cpp *PanelFormPage[T]) HeaderActions(headerActions ...actions.IActionResolvable[T]) *PanelFormPage[T] {
 	cpp.PanelPageResolvable.HeaderActionsArr = make([]actions.IHeaderAction, 0, len(headerActions))

@@ -1,8 +1,12 @@
 package ctxbase
 
 import (
+	"context"
 	"net/http"
+	"slices"
 	"strings"
+	"sync"
+	"time"
 	"uuid"
 
 	"github.com/goiridium/iridium/core/auth/guard"
@@ -118,6 +122,9 @@ func (a *Context) GetFormBindingID() string {
 	if a == nil || a.Request == nil || a.Writer == nil {
 		return ""
 	}
+	if shared, ok := a.Request.Context().Value(sharedBinding{}).(func() string); ok {
+		return shared()
+	}
 	cfg := a.Config()
 	store, name := cfg.CookieStore(), cfg.CSRFCookieName()
 	// The store keeps one session for the request, the one the CSRF
@@ -141,6 +148,62 @@ func (a *Context) GetFormBindingID() string {
 		return ""
 	}
 	return bindingID
+}
+
+// sharedBinding is the context key of the form binding the copies of a request
+// share (OwnRequests), a func() string.
+type sharedBinding struct{}
+
+// OwnRequests is for work of the request r that several goroutines do at the
+// same time: it returns what makes each of them a copy of r. A copy parses its
+// own form values, and a cookie session read through it (config CookieStore)
+// is its own: the sessions library keeps a request's in a map without a lock.
+// It reads its sessions from the cookies the browser would send next, r's and
+// those set on the response w so far.
+//
+// Make every copy before the work begins. The forms among it share one
+// binding (GetFormBindingID), and a browser that has none is given it on w.
+func OwnRequests(w http.ResponseWriter, r *http.Request) func() *http.Request {
+	// The binding's session is r's. The library gives a request its sessions
+	// when first asked for one, by writing to it: now, before others read it.
+	sessions.GetRegistry(r)
+	ctx := context.WithValue(withoutSessions{r.Context()}, sharedBinding{}, sync.OnceValue(func() string {
+		c := NewContext(r, w)
+		return c.GetFormBindingID()
+	}))
+	set := (&http.Response{Header: w.Header()}).Cookies()
+	cookies := r.Cookies()
+	for _, c := range set {
+		cookies = slices.DeleteFunc(cookies, func(sent *http.Cookie) bool { return sent.Name == c.Name })
+		if c.MaxAge >= 0 && (c.Expires.IsZero() || c.Expires.After(time.Now())) {
+			cookies = append(cookies, c)
+		}
+	}
+	return func() *http.Request {
+		own := r.Clone(ctx)
+		if len(set) > 0 {
+			own.Header.Del("Cookie")
+			for _, c := range cookies {
+				own.AddCookie(c)
+			}
+		}
+		// It keeps its sessions in its context, so a copy made of it later, or
+		// code given only the context, has the same ones.
+		sessions.GetRegistry(own)
+		return own
+	}
+}
+
+// withoutSessions is a request's context without the sessions the sessions
+// library keeps there, under a key it doesn't export.
+type withoutSessions struct{ context.Context }
+
+func (c withoutSessions) Value(key any) any {
+	value := c.Context.Value(key)
+	if _, ok := value.(*sessions.Registry); ok {
+		return nil
+	}
+	return value
 }
 
 // DestroyAnonSession expires the browser's anonymous ID; the next request

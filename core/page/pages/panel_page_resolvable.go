@@ -50,6 +50,10 @@ type PanelPageResolvable[PageContext ctxbase.CustomContext] struct {
 	SubPages            []IPanelPage
 	NestedPageGroups    []NestedPageGroup
 
+	// WidgetsOneAtATimeBool resolves the widgets in turn, rather than at the
+	// same time.
+	WidgetsOneAtATimeBool bool
+
 	// carrierRoutes and widgetSlugs keep the routes the page was built with,
 	// so compiling and registering it again (in a second panel) starts from
 	// them instead of nesting them twice.

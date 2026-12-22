@@ -714,6 +714,10 @@ app.Broker().RecordChanged("order", orderID)     // warn open forms editing that
   instead when its `HiddenFn` or `VisibleFn` failed, or the error declares 401 or 403. Its own routes (a table's data,
   a form's submit) answer with the error. What must stop the whole page, such as a record that isn't there, is the
   page's to check: in its `Authorize` (`auth.DenyAsNotFound()`), or its driver.
+- A page loads its widgets at the same time, up to eight at once, so it takes as long as its slowest. Two widgets'
+  callbacks can run at the same moment: put a lock around what they share, such as a map in the request's context or
+  in a variable (Go ends the process when two write to it at once), and don't give them one database transaction.
+  `WidgetsOneAtATime()` on the page loads them in turn instead.
 - A chart takes `ChartData(map[string]any{"categories": ..., "series": []map[string]any{{"name": ..., "data":
   ...}}})` and a `ChartType` of `area` (default), `line`, `bar`, `pie`, `donut`, `polarArea` or `radar`. One without a
   value in its series shows "No data to show" in place of the chart; give it zeros for a flat line.
