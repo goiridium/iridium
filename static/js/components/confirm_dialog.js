@@ -6,6 +6,7 @@ import {
     UNSAVED_CHANGES_REQUEST_EVENT,
     findUnsavedFormForRequest,
     isFormDirty,
+    leaveWithoutSaving,
 } from './form.js';
 import { t } from '../utils/i18n.js';
 import { createPressOrigin } from '../utils/press_origin.js';
@@ -24,6 +25,9 @@ function sameSitePageURL(url) {
         return null;
     }
 }
+
+// The requests someone agreed to leave a changed form for.
+const agreedRequests = new WeakSet();
 
 export default () => ({
     title: t('ui.confirm.title'),
@@ -48,6 +52,7 @@ export default () => ({
     _pressOrigin: null,
     _htmxConfirmHandler: null,
     _navigationGuardHandler: null,
+    _fullLoadHandler: null,
     _unsavedChangesHandler: null,
     _formConfirmationHandler: null,
     _recordChangeHandler: null,
@@ -95,7 +100,11 @@ export default () => ({
             this.cancelLabel = t('ui.actions.cancel')
             this.proceedLabel = confirmation.button || t('ui.actions.continue')
             this.singleOption = false
-            this.issueRequest = e.detail.issueRequest
+            const { ctx, issueRequest } = e.detail
+            this.issueRequest = () => {
+                if (ctx && confirmation.kind === 'unsaved-changes') agreedRequests.add(ctx)
+                issueRequest()
+            }
             this.dropRequest = e.detail.dropRequest
             this.customCallback = null
             this.confirmationElement = e.detail?.ctx?.sourceElement
@@ -122,6 +131,15 @@ export default () => ({
             }
         };
         document.addEventListener('htmx:config:request', this._navigationGuardHandler)
+
+        // The answer can be a full page load, as it is for another panel's
+        // page. The browser would ask what has just been answered here.
+        this._fullLoadHandler = (e) => {
+            const ctx = e.detail?.ctx;
+            if (!agreedRequests.has(ctx)) return;
+            if (ctx.hx?.redirect || ctx.hx?.refresh === 'true') leaveWithoutSaving();
+        };
+        document.addEventListener('htmx:after:request', this._fullLoadHandler)
 
         this._unsavedChangesHandler = (e) => {
             const form = e.detail?.form
@@ -211,6 +229,10 @@ export default () => ({
         if (this._navigationGuardHandler) {
             document.removeEventListener('htmx:config:request', this._navigationGuardHandler);
             this._navigationGuardHandler = null;
+        }
+        if (this._fullLoadHandler) {
+            document.removeEventListener('htmx:after:request', this._fullLoadHandler);
+            this._fullLoadHandler = null;
         }
         if (this._formConfirmationHandler) {
             document.removeEventListener('iridium:form-confirmation', this._formConfirmationHandler);

@@ -1,9 +1,10 @@
 import { test, expect, type Page } from '../fixtures';
 
-// Navigates the way a boosted sidebar link does: an innerHTML swap of #content.
-// The E2E server runs in CSP mode, so the link borrows the page's hx-nonce;
-// without it htmx ignores the link and the browser does a full page load.
-async function navigateInPanel(page: Page, url: string) {
+// Follows a link the way a boosted sidebar one works: an innerHTML swap of
+// #content. The E2E server runs in CSP mode, so the link borrows the page's
+// hx-nonce; without it htmx ignores the link and the browser does a full page
+// load.
+async function followPanelLink(page: Page, url: string) {
   await page.evaluate((href) => {
     (window as any).__e2eSameDocument = true;
     document.getElementById('e2e-nav')?.remove();
@@ -21,6 +22,10 @@ async function navigateInPanel(page: Page, url: string) {
     (window as any).htmx.process(link);
   }, url);
   await page.locator('#e2e-nav').click();
+}
+
+async function navigateInPanel(page: Page, url: string) {
+  await followPanelLink(page, url);
   await expect(page).toHaveURL(new RegExp(`${url}$`));
   // A full page load would reset window state and skip the swap under test.
   expect(await page.evaluate(() => (window as any).__e2eSameDocument === true)).toBe(true);
@@ -123,6 +128,25 @@ test.describe('unsaved changes', () => {
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(page).toHaveURL(/\/test\/city\/2\/edit$/);
     await expect(form.locator('input[name="Name"]')).toHaveValue('Berlin edited');
+  });
+
+  // Another panel's page loads in full, and the browser asks about that too.
+  test('leaving for another panel asks about unsaved changes once', async ({ page }) => {
+    await page.goto('/test/city/1/edit');
+    const form = page.locator('#content form');
+    await form.locator('input[name="Name"]').click();
+    await page.keyboard.type(' edited');
+    await expect(form).toHaveAttribute('data-iridium-form-dirty', 'true');
+
+    const askedByTheBrowser: string[] = [];
+    page.on('dialog', (dialog) => {
+      askedByTheBrowser.push(dialog.type());
+      void dialog.accept();
+    });
+    await followPanelLink(page, '/modern/city');
+    await unsavedDialog(page).getByRole('button', { name: 'Continue', exact: true }).click();
+    await expect(page).toHaveURL(/\/modern\/city$/);
+    expect(askedByTheBrowser).toEqual([]);
   });
 
   test('a saved record can be left without an unsaved changes warning', async ({ page }) => {

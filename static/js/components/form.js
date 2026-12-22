@@ -80,6 +80,18 @@ export function getDirtyForms(root = globalThis.document) {
     return forms;
 }
 
+// Set from when someone agrees to leave their changes until the page unloads.
+let leaving = false;
+
+// Keeps the browser from asking about unsaved changes for the page load that
+// follows. Only that one: the page stays if it is a download, say.
+export function leaveWithoutSaving() {
+    leaving = true;
+    globalThis.window?.addEventListener?.('beforeunload', () => {
+        setTimeout(() => { leaving = false; });
+    }, { once: true });
+}
+
 function requestTargetSelector(element) {
     return element?.getAttribute?.('hx-target') || element?.closest?.('[hx-target]')?.getAttribute?.('hx-target') || '';
 }
@@ -356,7 +368,7 @@ export default (touchedFields = [], recordChange = {}, warnOnUnsavedChanges = fa
             this.$el.addEventListener('reset', this._resetHandler);
 
             this._beforeUnloadHandler = event => {
-                if (!this.isDirty()) return;
+                if (leaving || !this.isDirty()) return;
                 event.preventDefault();
                 event.returnValue = '';
             };

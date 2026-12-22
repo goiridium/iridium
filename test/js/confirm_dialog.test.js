@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import createConfirmDialog from '../../static/js/components/confirm_dialog.js';
+import createForm from '../../static/js/components/form.js';
 import { registerI18n } from '../../static/js/utils/i18n.js';
 
 registerI18n({
@@ -203,6 +204,63 @@ test('a dirty form guards an HTMX navigation link', () => {
         assert.equal(event.detail.ctx.confirm, null);
     } finally {
         globalThis.document = previousDocument;
+    }
+});
+
+// The browser asked about unsaved changes as well when the page agreed to
+// loaded in full, as another panel's does.
+test('a page load someone agreed to is not asked about again', async () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    const previousCustomEvent = globalThis.CustomEvent;
+    globalThis.CustomEvent = Event;
+    const documentRef = new EventTarget();
+    documentRef.querySelectorAll = () => [form];
+    globalThis.document = documentRef;
+    globalThis.window = new EventTarget();
+    const form = {
+        dataset: { iridiumUnsavedChanges: 'true' },
+        elements: [],
+        addEventListener() {},
+        dispatchEvent() {},
+    };
+    const component = createForm([], {}, true);
+    component.$el = form;
+    component.init();
+    await Promise.resolve();
+    component.unsavedChangesDirty = true;
+    form.dataset.iridiumFormDirty = 'true';
+
+    const confirm = createConfirmDialog();
+    confirm.$refs = { dialog: { addEventListener() {}, close() {}, showModal() {} } };
+    confirm.init();
+    const send = (name, detail) => documentRef.dispatchEvent(Object.assign(new Event(name, { cancelable: true }), { detail }));
+    const leave = (hx) => {
+        const link = { tagName: 'A', closest: () => null, getAttribute: () => null };
+        const ctx = { sourceElement: link, target: { id: 'content' } };
+        send('htmx:config:request', { ctx });
+        send('htmx:confirm', { ctx, issueRequest() {} });
+        confirm.proceed();
+        ctx.hx = hx;
+        send('htmx:after:request', { ctx });
+    };
+    const browserAsks = () => !globalThis.window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+
+    try {
+        assert.equal(browserAsks(), true, 'closing the tab');
+        for (const hx of [{ redirect: '/other' }, { refresh: 'true' }]) {
+            leave(hx);
+            assert.equal(browserAsks(), false, 'the page load agreed to');
+            // It was a download, so the page is still there.
+            await new Promise(resolve => setTimeout(resolve));
+            assert.equal(browserAsks(), true, 'closing the tab after it');
+        }
+        leave({});
+        assert.equal(browserAsks(), true, 'an answer that is swapped in');
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
+        globalThis.CustomEvent = previousCustomEvent;
     }
 });
 
