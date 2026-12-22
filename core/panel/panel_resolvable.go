@@ -76,6 +76,7 @@ type Panel struct {
 	routeObserver          func(string)
 	appContext             func(context.Context) context.Context
 	muxStack               *wrapper.PanelMuxStack
+	routeMux               wrapper.IMux
 	LoginMux               wrapper.IMux
 	UserMenuObj            *menu.MenuResolvable[*ctxpanel.PanelMenu, any]
 	HeaderActionsArr       []*actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any]
@@ -596,23 +597,30 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 	base.Handle(a.path+"/{path...}", mountHandler)
 	base.Handle(a.path, mountHandler)
 
-	rootMux := wrapper.NewGeneralMux(subMux).ObserveRoutes(a.path, a.routeObserver).WithMiddleware(a.middleware...)
-	panelMux := rootMux.WithMiddleware(a.panelMiddleware...)
-	authMux := panelMux.WithMiddleware(a.authMiddleware...)
-
-	a.muxStack = &wrapper.PanelMuxStack{Root: rootMux, Panel: panelMux, Auth: authMux}
+	a.routeMux = wrapper.NewGeneralMux(subMux).ObserveRoutes(a.path, a.routeObserver)
+	a.muxStack = a.muxTiers()
 	return a.muxStack
 }
 
+// muxTiers returns the panel's tiers of middleware on its routes, with first
+// ahead of the panel's and the auth middleware. Each ends in the one that
+// writes a response's toasts, which goes beneath Compression.
+func (a *Panel) muxTiers(first ...func(http.Handler) http.Handler) *wrapper.PanelMuxStack {
+	root := a.routeMux.WithMiddleware(a.middleware...).WithMiddleware(first...)
+	panel := root.WithMiddleware(a.panelMiddleware...)
+	auth := panel.WithMiddleware(a.authMiddleware...)
+	return &wrapper.PanelMuxStack{
+		Root:  root.WithMiddleware(notification.InResponse),
+		Panel: panel.WithMiddleware(notification.InResponse),
+		Auth:  auth.WithMiddleware(notification.InResponse),
+	}
+}
+
 func (a *Panel) registerPages() {
-	stack := a.generateStack()
+	a.generateStack()
 	// The same tiers, with every request marked as a standalone page first,
 	// so panel middleware (Spa) can tell it renders a document of its own.
-	standalone := &wrapper.PanelMuxStack{
-		Root:  stack.Root.WithMiddleware(page.MarkStandalone),
-		Panel: stack.Root.WithMiddleware(append([]func(http.Handler) http.Handler{page.MarkStandalone}, a.panelMiddleware...)...),
-		Auth:  stack.Root.WithMiddleware(append(append([]func(http.Handler) http.Handler{page.MarkStandalone}, a.panelMiddleware...), a.authMiddleware...)...),
-	}
+	standalone := a.muxTiers(page.MarkStandalone)
 	for _, p := range a.pages {
 		p.RegisterRoutes(standalone.MuxFor(p))
 	}

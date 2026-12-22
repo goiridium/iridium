@@ -663,12 +663,13 @@ notification.New("Order refunded").Success().Description("The customer has been 
 notification.New("Export ready").Info().SendTo(ctx, users...)
 ```
 
-`Send(ctx)` reaches the current user or browser; `SendTo(ctx, users...)` reaches signed-in users, from anywhere:
-background code passes `app.Context(ctx)`, which carries the app's settings (the default position, the key action
-buttons are signed with) and its broker. For a notification centre that keeps them, give the app a store with
-`PersistedNotifications(...)` and call `Persist(ctx, recipients...)` with the request's context, or `app.Context(ctx)`
-in a job, so the recipients' open pages show it. A user model implementing `user.NotificationPositionProvider`
-chooses where that user's toasts appear.
+`Send(ctx)` reaches the current user or browser: the response carries the toast to the page that asked, whatever the
+state of its event stream, and the stream takes it to the user's other pages. `SendTo(ctx, users...)` reaches
+signed-in users over the stream, from anywhere: background code passes `app.Context(ctx)`, which carries the app's
+settings (the default position, the key action buttons are signed with) and its broker. For a notification centre that
+keeps them, give the app a store with `PersistedNotifications(...)` and call `Persist(ctx, recipients...)` with the
+request's context, or `app.Context(ctx)` in a job, so the recipients' open pages show it. A user model implementing
+`user.NotificationPositionProvider` chooses where that user's toasts appear.
 
 ### Live updates from background code
 

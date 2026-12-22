@@ -1,4 +1,5 @@
 import { t } from '../utils/i18n.js';
+import { showServerToast } from '../utils/server_toasts.js';
 
 // The broker sends this in place of events it could not deliver.
 export const RESYNC_EVENT = 'iridium-resync';
@@ -243,18 +244,7 @@ export default () => ({
                 this.connect();
                 break;
             case 'notify':
-                window.dispatchEvent(new CustomEvent('toast-show', {
-                    detail: {
-						id: payload.id,
-                        position: payload.position,
-                        html: payload.html,
-                        timeout: payload.timeoutMs || 5000,
-                        dismissable: payload.dismissable ,
-                        mustBeDismissed: payload.mustBeDismissed ,
-                        padHtml: payload.padHtml,
-                        type: payload.type
-                    }
-                }));
+                showServerToast(payload);
                 break;
             case 'notify-default-position':
                 window.dispatchEvent(new CustomEvent('toast-default-position', {

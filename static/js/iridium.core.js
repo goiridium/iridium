@@ -69,6 +69,7 @@ import { registerBuildCheck } from './utils/build.js';
 import { renderSafeHtml } from './utils/safe_html.js';
 import { errorResponseDescription, NETWORK_ERROR_TOAST_ID, requestErrorToastID } from './utils/request_errors.js';
 import { onHtmxEvent } from './utils/htmx_events.js';
+import { registerResponseToasts } from './utils/server_toasts.js';
 import { registerTabStrips } from './utils/tab_strips.js';
 import { registerLazyCharts } from './utils/lazy_charts.js';
 import { statCount } from './components/stat_count.js';
@@ -187,6 +188,7 @@ export function init(Alpine, htmx) {
     registerFieldBroadcasts();
     registerLiveRequestCoordinator();
     registerFormStateCoordinator();
+    registerResponseToasts();
     registerGlobalPopoverCloseEvents();
     registerLoadingBar();
     registerBadgePulse();

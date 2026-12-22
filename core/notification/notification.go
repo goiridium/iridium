@@ -53,7 +53,9 @@ func New(title string) *Notification {
 }
 
 // Send sends this notification to the current request's account, or to its
-// browser when nobody is signed in.
+// browser when nobody is signed in, wherever they have the app open. The
+// response to an htmx request carries it too (InResponse), so the page that
+// asked shows it even while its notification stream is down.
 func (n *Notification) Send(ctx ctxbase.CustomContext) {
 	notify(ctx, n)
 }
@@ -146,8 +148,9 @@ func isNilRecipient(recipient user.IUser) bool {
 }
 
 func notify(ctx ctxbase.CustomContext, notification *Notification) {
-	broker := sse.From(ctxbase.RequestContext(ctx))
-	if broker == nil {
+	request := ctxbase.RequestContext(ctx)
+	broker, response := sse.From(request), responseToastsFrom(request)
+	if broker == nil && response == nil {
 		return
 	}
 
@@ -160,6 +163,7 @@ func notify(ctx ctxbase.CustomContext, notification *Notification) {
 		sessionID = ctx.AnonSession()
 	}
 	cmd := generateNotifyCmd(nil, ctx, account, notification, sessionID)
+	response.add(cmd)
 
 	if signedIn {
 		broker.SendToUser(account.GetID(), "notify", cmd)
