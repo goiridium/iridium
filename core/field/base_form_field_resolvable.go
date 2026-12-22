@@ -25,7 +25,8 @@ type BaseFormFieldResolvable[T core.Model] struct {
 // NewBaseFormFieldResolvable returns the base of a form field named key, a
 // string or a ref.Ref to its model field.
 func NewBaseFormFieldResolvable[T core.Model, K ref.Key](key K) *BaseFormFieldResolvable[T] {
-	name := string(key)
+	owner := refkey.Owner(key)
+	name := refkey.FormPath(owner, string(key))
 	RegisterBaseFormField[T]()
 	bf := &BaseFormFieldResolvable[T]{
 		BaseFieldResolvable: NewBaseFieldResolvable[T](name),
@@ -33,7 +34,9 @@ func NewBaseFormFieldResolvable[T core.Model, K ref.Key](key K) *BaseFormFieldRe
 		ActionRouting:       *actions.NewActionRouting[*ctxform.Field[T]](name),
 	}
 	bf.SlugResolver = routes.DefaultSlugResolver(name)
-	bf.owner = refkey.Owner(key)
+	if owner != nil {
+		bf.owner, bf.goPath = owner, string(key)
+	}
 	bf.adopt()
 	return bf
 }

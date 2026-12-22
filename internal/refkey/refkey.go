@@ -5,6 +5,7 @@ package refkey
 import (
 	"fmt"
 	"reflect"
+	"strings"
 
 	"github.com/goiridium/iridium/core/ref"
 )
@@ -16,6 +17,45 @@ func Owner[K ref.Key](key K) reflect.Type {
 		return r.Owner()
 	}
 	return nil
+}
+
+// FormPath returns the form path of the field at path, Go field names from
+// owner: a form names a field by its `form` tag when it has one. A nil
+// owner's path is a form path already.
+func FormPath(owner reflect.Type, path string) string {
+	if owner == nil {
+		return path
+	}
+	parts := strings.Split(path, ".")
+	for i, part := range parts {
+		name, rows, indexed := strings.Cut(part, "[")
+		for owner.Kind() == reflect.Pointer {
+			owner = owner.Elem()
+		}
+		if owner.Kind() != reflect.Struct {
+			break
+		}
+		field, ok := owner.FieldByName(name)
+		if !ok {
+			break
+		}
+		if tag, _, _ := strings.Cut(field.Tag.Get("form"), ","); tag != "" && tag != "-" {
+			parts[i] = tag
+			if indexed {
+				parts[i] += "[" + rows
+			}
+		}
+		if owner = field.Type; indexed {
+			for owner.Kind() == reflect.Pointer {
+				owner = owner.Elem()
+			}
+			if owner.Kind() != reflect.Slice && owner.Kind() != reflect.Array {
+				break
+			}
+			owner = owner.Elem()
+		}
+	}
+	return strings.Join(parts, ".")
 }
 
 // NameOn returns the name key gives, for what ("table column"), a part of a

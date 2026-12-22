@@ -76,7 +76,7 @@ func rowRelationships(n *field.FieldNode) map[string]any {
 	out := make(map[string]any)
 	own := n.RelationshipObj.Name
 	if own == "" {
-		own = relationshipPath(n.Name)
+		own = relationshipPath(n.ModelPath())
 	}
 	if own == "" {
 		return out

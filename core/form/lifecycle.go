@@ -24,6 +24,7 @@ import (
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/refkey"
 )
 
 // MAX_SET_CHAIN_DEPTH is the maximum number of AfterStateUpdated callbacks that can be chained together.
@@ -1761,8 +1762,6 @@ func (flm *formLifecycle) ResolveTargetNoValidation(name string) (field.IField, 
 	return resolved, nil
 }
 
-// createFieldLevelContext builds the context a callback of the field at node
-// receives: the field's typed *ctxform.Field[M].
 // pathOf returns the path from node to the field whose value is at dataPath
 // in the model (see ctxform.Field.PathOf).
 func (flm *formLifecycle) pathOf(node *FormNode, dataPath string) (string, error) {
@@ -1778,9 +1777,11 @@ func (flm *formLifecycle) pathOf(node *FormNode, dataPath string) (string, error
 
 // pathOfRef returns the path from node to the field a ref names: a ref on
 // the form's model from the form's root, and a ref on a repeater's row type
-// from the row node sits in (see ctxform.Field.Get).
+// from the row node sits in (see ctxform.Field.Get). dataPath is in Go field
+// names.
 func (flm *formLifecycle) pathOfRef(node *FormNode, owner reflect.Type, dataPath string) (string, error) {
 	model := flm.FormCtx.ModelType
+	dataPath = refkey.FormPath(owner, dataPath)
 	if owner == model {
 		return flm.pathOf(node, dataPath)
 	}
@@ -1803,6 +1804,8 @@ func (flm *formLifecycle) pathOfRef(node *FormNode, owner reflect.Type, dataPath
 	return flm.pathOf(node, row+"."+dataPath)
 }
 
+// createFieldLevelContext builds the context a callback of the field at node
+// receives: the field's typed *ctxform.Field[M].
 func (flm *formLifecycle) createFieldLevelContext(node *FormNode) any {
 	fieldCtx, _ := flm.newFieldContext(node, false)
 	return fieldCtx

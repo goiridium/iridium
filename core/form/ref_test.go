@@ -410,6 +410,113 @@ func TestSchemaTakesAnyRefInRowsOfNoModelField(t *testing.T) {
 	)
 }
 
+// Fields with a form tag //
+
+type refTaggedLine struct {
+	SKU string `form:"sku_code"`
+	Qty int    `form:"qty"`
+}
+
+type refOwner struct{ Email string }
+
+type refAccount struct {
+	ID    uint
+	Email string          `form:"email_address"`
+	Lines []refTaggedLine `form:"tagged_lines"`
+	Owner *refOwner       `form:"owned_by"`
+}
+
+func (a refAccount) GetID() uint { return a.ID }
+
+// A form names a field by its form tag and a ref holds Go field names, so a
+// field built with a ref to a tagged one was a field of its own: it showed
+// nothing and saved nothing. A ref names the tagged field, in a repeater's
+// rows, and in Get, Set and PathOf too.
+func TestARefNamesAFieldWithAFormTag(t *testing.T) {
+	batch.RegisterUserType[refAccount]()
+	email := ref.Of(func(a *refAccount) *string { return &a.Email })
+	lines := ref.Of(func(a *refAccount) *[]refTaggedLine { return &a.Lines })
+	sku := ref.Of(func(l *refTaggedLine) *string { return &l.SKU })
+	qty := ref.Of(func(l *refTaggedLine) *int { return &l.Qty })
+
+	var ran bool
+	store := slicedriver.New(&[]refAccount{}, nil)
+	definition := form.New[refAccount](store).Schema(
+		fields.NewInput[refAccount](email),
+		repeater.NewRepeater[refAccount](lines).Schema(
+			fields.NewInput[refAccount](sku),
+			fields.NewInput[refAccount](qty).Integer().Live().
+				AfterStateUpdated(func(state string, ctx *ctxform.Field[refAccount]) (string, error) {
+					ran = true
+					if got, err := ctx.Get(email); err != nil || got != "ada@example.com" {
+						t.Errorf("Get(Email) = %q, %v", got, err)
+					}
+					if got, err := ctx.Get(sku); err != nil || got != "B-2" {
+						t.Errorf("Get(SKU) = %q, %v, want the row's", got, err)
+					}
+					if got, err := ctx.Get(ref.Index(lines, 0, sku)); err != nil || got != "A-1" {
+						t.Errorf("Get(Lines[0].SKU) = %q, %v", got, err)
+					}
+					if path, err := ctx.PathOf(email); err != nil || path != "../../email_address" {
+						t.Errorf("PathOf(Email) = %q, %v", path, err)
+					}
+					if err := ctx.Set(sku, "B-3"); err != nil {
+						t.Errorf("Set(SKU) = %v", err)
+					}
+					return state, nil
+				}),
+		),
+	)
+	data := url.Values{
+		"email_address":            {"ada@example.com"},
+		"tagged_lines[0].sku_code": {"A-1"}, "tagged_lines[0].qty": {"4"},
+		"tagged_lines[1].sku_code": {"B-2"}, "tagged_lines[1].qty": {"9"},
+	}
+	ctx := ctxform.NewFormSubmitContext[refAccount](
+		httptest.NewRequest("GET", "/", nil), httptest.NewRecorder(),
+		&refAccount{}, enum.FormOperationCreate, store,
+	)
+	manager := newLifecycleManager[refAccount](definition.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+	if _, err := manager.RunLiveLifecycle("tagged_lines[1].qty"); err != nil {
+		t.Fatal(err)
+	}
+	if !ran {
+		t.Fatal("the row's callback didn't run")
+	}
+
+	var saved *refAccount
+	definition.Action(func(ctx *ctxform.FormSubmit[refAccount]) error {
+		model, err := ctx.FormModel()
+		saved = model
+		return err
+	})
+	ctx = ctxform.NewFormSubmitContext[refAccount](
+		httptest.NewRequest("POST", "/", nil), httptest.NewRecorder(),
+		&refAccount{}, enum.FormOperationCreate, store,
+	)
+	manager = newLifecycleManager[refAccount](definition.Resolve(ctx), data, ctx, options.NewIncludeAllFieldValidation())
+	if _, err := manager.RunActionLifecycle(); err != nil {
+		t.Fatal(err)
+	}
+	want := refAccount{Email: "ada@example.com", Lines: []refTaggedLine{{"A-1", 4}, {"B-2", 9}}}
+	if saved == nil || !reflect.DeepEqual(*saved, want) {
+		t.Errorf("saved %+v, want %+v", saved, want)
+	}
+}
+
+// A driver loads relationships by their Go names, not by their form tags.
+func TestARefToATaggedRelationshipLoadsItByItsGoName(t *testing.T) {
+	definition := form.New[refAccount](nil).Schema(
+		fields.NewInput[refAccount](ref.Of(func(a *refAccount) *string { return &a.Owner.Email })),
+		repeater.NewRepeater[refAccount](ref.Of(func(a *refAccount) *[]refTaggedLine { return &a.Lines })).Schema(
+			fields.NewInput[refAccount](ref.Of(func(l *refTaggedLine) *string { return &l.SKU })),
+		),
+	)
+	if want := map[string]any{"Owner": nil, "Lines": nil}; !reflect.DeepEqual(definition.FieldRelationships, want) {
+		t.Errorf("relationships = %v, want %v", definition.FieldRelationships, want)
+	}
+}
+
 // Kinds of value //
 
 // refMood has a String method that isn't its value, as an enum's label is.

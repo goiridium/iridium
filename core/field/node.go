@@ -36,9 +36,11 @@ type fieldNode struct {
 	// SlugResolver builds the routes of the form the field is in.
 	SlugResolver routes.SlugResolver
 
-	// owner is the type the field's name is a path from, when a ref.Ref names
-	// it (see CheckRefs), or nil.
-	owner reflect.Type
+	// owner and goPath are the type and the path of the ref.Ref that names the
+	// field, if one does. Name is that path as the form spells it, by its
+	// fields' `form` tags.
+	owner  reflect.Type
+	goPath string
 	// parent is the layout the field is placed in.
 	parent *FieldNode
 	// children are the fields a layout passes its form route to: the fields
@@ -162,11 +164,12 @@ func (n *FieldNode) Relationships() map[string]any {
 	}
 
 	// Fallback: parse relationship from dotted field name.
-	if !strings.Contains(n.Name, ".") {
+	path := n.ModelPath()
+	if !strings.Contains(path, ".") {
 		return out
 	}
 
-	first := strings.Split(n.Name, ".")[0]
+	first := strings.Split(path, ".")[0]
 
 	// Strip array index: Car[0] → Car
 	if i := strings.Index(first, "["); i != -1 {
@@ -175,6 +178,16 @@ func (n *FieldNode) Relationships() map[string]any {
 
 	out[first] = nil
 	return out
+}
+
+// ModelPath returns the path of the field in its model by Go field names,
+// which a driver knows relationships by: that of the ref.Ref that names the
+// field, or without one the field's name.
+func (n *FieldNode) ModelPath() string {
+	if n.goPath != "" {
+		return n.goPath
+	}
+	return n.Name
 }
 
 // SetRelationships makes fn give the relationships the field needs, in place
@@ -309,6 +322,7 @@ func copyFieldNode(n *fieldNode) fieldNode {
 		IDStr:           n.IDStr,
 		Name:            n.Name,
 		owner:           n.owner,
+		goPath:          n.goPath,
 		DataSegmentStr:  n.DataSegmentStr,
 		SlugResolver:    n.SlugResolver,
 		layout:          n.layout,

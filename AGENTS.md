@@ -238,7 +238,9 @@ field: a renamed or retyped field then fails to compile, not at start-up.
   anywhere.
 - **Text of another type:** a field whose Go type isn't a string, number, bool or time (a `decimal.Decimal`) is read
   and written as text with `ref.As[string](FPrice)`.
-- A ref is the Go field's name. A field renamed with a `form` tag is named by its tag in a form.
+- **Where a ref goes:** a ref on the form's model names its fields, and one on a repeater's row type the fields in that
+  repeater's `Schema`; a table's columns, filters and `DefaultSort` take refs on its own model. Anywhere else the app
+  panics when the form or table is built. A ref finds a field renamed with a `form` tag; a string names it by its tag.
 
 ### Configuration
 
