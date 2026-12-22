@@ -119,12 +119,12 @@ func (g *refsGenerator) promotion(typeName string) promotion {
 func (g *refsGenerator) walk(typeName, prefix, probe, expr string, depth int, onPath map[string]bool, promoted promotion) error {
 	st := g.structs[typeName]
 	for _, field := range st.Fields.List {
-		inner, row := structOf(field.Type)
+		inner, row := g.structOf(field.Type)
 		if len(field.Names) == 0 {
 			// An embedded struct's fields are promoted: reached and named
 			// without the embedded struct's name.
 			_, pointer := field.Type.(*ast.StarExpr)
-			if pointer && !ast.IsExported(inner) {
+			if pointer && !ast.IsExported(baseTypeName(field.Type)) {
 				// Nothing can allocate an embedded pointer of an unexported
 				// type, so the probe holds nil there.
 				continue
@@ -196,8 +196,10 @@ func (g *refsGenerator) add(name, value string) error {
 
 // structOf returns the name of the struct a field's type is, through a
 // pointer, and for a slice or array of it, that it names a repeater's rows.
-func structOf(expr ast.Expr) (name string, row bool) {
-	for {
+// It reads a slice type the model's package names (type Lines []Line), and an
+// alias, as what they are declared as.
+func (g *refsGenerator) structOf(expr ast.Expr) (name string, row bool) {
+	for range 16 {
 		switch t := expr.(type) {
 		case *ast.StarExpr:
 			expr = t.X
@@ -208,9 +210,19 @@ func structOf(expr ast.Expr) (name string, row bool) {
 			row = true
 			expr = t.Elt
 		case *ast.Ident:
-			return t.Name, row
+			d, ok := g.speller.model.pkg.types[t.Name]
+			if !ok {
+				return t.Name, row
+			}
+			_, isStruct := d.spec.Type.(*ast.StructType)
+			_, isList := d.spec.Type.(*ast.ArrayType)
+			if isStruct || !isList && !d.isAlias() {
+				return t.Name, row
+			}
+			expr = d.spec.Type
 		default:
 			return "", false
 		}
 	}
+	return "", false
 }

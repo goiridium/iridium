@@ -81,7 +81,7 @@ func (p *sourcePackage) add(file *ast.File) {
 			}
 		case *ast.FuncDecl:
 			if d.Recv != nil && len(d.Recv.List) == 1 {
-				if on := typeName(d.Recv.List[0].Type); on != "" {
+				if on := baseTypeName(d.Recv.List[0].Type); on != "" {
 					p.methods[on] = append(p.methods[on], d.Name.Name)
 				}
 			}
@@ -89,20 +89,20 @@ func (p *sourcePackage) add(file *ast.File) {
 	}
 }
 
-// typeName returns the name of the type expr names, through a pointer and
+// baseTypeName returns the name of the type expr names, through a pointer and
 // without its package and arguments: what an embedded field is called.
-func typeName(expr ast.Expr) string {
+func baseTypeName(expr ast.Expr) string {
 	switch t := expr.(type) {
 	case *ast.Ident:
 		return t.Name
 	case *ast.StarExpr:
-		return typeName(t.X)
+		return baseTypeName(t.X)
 	case *ast.SelectorExpr:
 		return t.Sel.Name
 	case *ast.IndexExpr:
-		return typeName(t.X)
+		return baseTypeName(t.X)
 	case *ast.IndexListExpr:
-		return typeName(t.X)
+		return baseTypeName(t.X)
 	}
 	return ""
 }
@@ -229,7 +229,7 @@ func (r *packageReader) selectors(d typeDecl) map[string]int {
 				if len(field.Names) > 0 {
 					continue
 				}
-				names[typeName(field.Type)] += e.times
+				names[baseTypeName(field.Type)] += e.times
 				if inner, ok := r.embedded(field.Type, in); ok && !seen[inner.spec] {
 					next[inner.spec] = embedded{inner, next[inner.spec].times + e.times}
 				}

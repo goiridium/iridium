@@ -401,6 +401,45 @@ func form() {
 	}
 }
 
+// Rows held in a slice type of the model's own, or named by an alias, got no
+// refs for their fields.
+func TestRefsNameTheRowsOfANamedSlice(t *testing.T) {
+	goCmd := refsApp(t)
+	writeTestFile(t, filepath.Join("models", "order.go"), `package models
+
+type Line struct {
+	Name string
+	Qty  int
+}
+
+type Fee struct{ Amount float64 }
+
+type Order struct {
+	ID    uint
+	Lines Lines
+	Fees  []*Charge
+}
+`)
+	writeTestFile(t, filepath.Join("models", "types.go"), "package models\n\ntype Lines []*Line\n\ntype Charge = Fee\n")
+	generateOrder(t, goCmd, `
+import (
+	"example.com/app/models"
+	"github.com/goiridium/iridium/core/ref"
+)
+
+var (
+	_ ref.Ref[models.Order, models.Lines] = FLines
+	_ ref.Ref[models.Line, int]           = FLinesQty
+	_ ref.Ref[models.Fee, float64]        = FFeesAmount
+	_ ref.Ref[models.Order, int]          = ref.Index(FLines, 1, FLinesQty)
+)
+
+func form() {
+	Form().Schema(FormRepeater(FLines).Schema(FormInput(FLinesName), FormInput(FLinesQty)), FormRepeater(FFees).Schema(FormInput(FFeesAmount)))
+}
+`)
+}
+
 // A field's type from another package is spelled with the name its import
 // most likely declares, which the generated file then imports it by.
 func TestGuessPackageName(t *testing.T) {
