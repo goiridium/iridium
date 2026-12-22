@@ -1,6 +1,7 @@
 package ref_test
 
 import (
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -147,6 +148,74 @@ func TestOfRefusesAHiddenField(t *testing.T) {
 			}()
 			t.Errorf("Of = %q, want a panic", fn())
 		})
+	}
+}
+
+// Eight models that all point at each other, as belongs-to relations do.
+type (
+	linkA struct {
+		Name string
+		links
+	}
+	linkB struct {
+		Name string
+		links
+	}
+	linkC struct {
+		Name string
+		links
+	}
+	linkD struct {
+		Name string
+		links
+	}
+	linkE struct {
+		Name string
+		links
+	}
+	linkF struct {
+		Name string
+		links
+	}
+	linkG struct {
+		Name string
+		links
+	}
+	linkH struct {
+		Name string
+		links
+	}
+	links struct {
+		A *linkA
+		B *linkB
+		C *linkC
+		D *linkD
+		E *linkE
+		F *linkF
+		G *linkG
+		H *linkH
+	}
+)
+
+// The first ref on a model allocated every model reachable from it, by every
+// way there is to reach it: half a second and over 100 MB at start-up for
+// models as linked as these. A ref allocates as deep as it reaches.
+func TestOfAllocatesOnlyAsDeepAsTheSelectorReaches(t *testing.T) {
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	for want, got := range map[string]string{
+		"Name":       ref.Of(func(a *linkA) *string { return &a.Name }).String(),
+		"B.Name":     ref.Of(func(a *linkA) *string { return &a.B.Name }).String(),
+		"B.C.D.Name": ref.Of(func(a *linkA) *string { return &a.B.C.D.Name }).String(),
+		"H.G":        ref.Of(func(a *linkA) **linkG { return &a.H.G }).String(),
+	} {
+		if got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+	runtime.ReadMemStats(&after)
+	if allocated := (after.TotalAlloc - before.TotalAlloc) >> 20; allocated > 8 {
+		t.Errorf("four refs allocated %d MB", allocated)
 	}
 }
 

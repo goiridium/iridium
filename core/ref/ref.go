@@ -22,8 +22,10 @@ package ref
 import (
 	"fmt"
 	"reflect"
+	"runtime"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"unsafe"
 )
@@ -89,9 +91,10 @@ type Key interface {
 	~string
 }
 
-// Of returns the Ref to the field whose address sel returns. sel is called
-// once, on a probe value of T, and must only take the address of a field of
-// its argument, reaching through structs and pointers to structs:
+// Of returns the Ref to the field whose address sel returns. sel is called on
+// a probe value of T, and again for each pointer it reaches through. It must
+// only take the address of a field of its argument, reaching through structs
+// and pointers to structs:
 //
 //	ref.Of(func(o *Order) *string { return &o.Customer.Name }) // "Customer.Name"
 //
@@ -133,23 +136,29 @@ func Index[A any, E any, C any](a Ref[A, []E], i int, b Ref[E, C]) Ref[A, C] {
 
 // Probe //
 
-// maxDepth bounds how many pointers deep a probe allocates. A pointer to a
+// maxDepth bounds how many pointers deep a selector reaches. A pointer to a
 // struct type already being allocated above it (a recursive type) is left
 // nil, so a Ref reaches one level of a type's own pointer.
 const maxDepth = 8
+
+// generatedDepth is how many pointers deep the fields generated code gives
+// Addr are: the generator's maxRefDepth (cmd/alias), less the model itself.
+const generatedDepth = 2
 
 type slot struct {
 	addr uintptr
 	typ  reflect.Type
 }
 
-// probe is a value of a model type with every reachable pointer to a struct
-// allocated, and the path of every field by its address and type. Go's
-// collector never moves a heap object, so the addresses hold while the probe
-// is kept.
+// probe is a value of a model type with its pointers to structs allocated, a
+// number of them deep, and the path of every field by its address and type.
+// Go's collector never moves a heap object, so the addresses hold while the
+// probe is kept.
 type probe struct {
 	root  any
 	paths map[slot]string
+	// cut is whether a pointer was left nil for being too deep.
+	cut bool
 	// ambiguous holds the slots two fields share, such as a zero-sized field
 	// and the one after it.
 	ambiguous map[slot]bool
@@ -159,20 +168,28 @@ type probe struct {
 	hidden map[slot]string
 }
 
-var probes sync.Map // reflect.Type -> *probe
+type probeKey struct {
+	typ   reflect.Type
+	depth int
+}
 
-func probeFor[T any]() *probe {
-	t := reflect.TypeFor[T]()
-	if p, ok := probes.Load(t); ok {
+var probes sync.Map // probeKey -> *probe
+
+// probeOf returns the probe of t whose pointers are allocated depth deep.
+// Models point at each other, so each level allocates every model again for
+// each way to reach it: a selector is given no more levels than it needs.
+func probeOf(t reflect.Type, depth int) *probe {
+	key := probeKey{typ: t, depth: depth}
+	if p, ok := probes.Load(key); ok {
 		return p.(*probe)
 	}
 	root := reflect.New(t)
 	p := &probe{root: root.Interface(), paths: map[slot]string{}, ambiguous: map[slot]bool{}, hidden: map[slot]string{}}
 	p.record(root.Elem(), "")
 	if root.Elem().Kind() == reflect.Struct {
-		p.walk(root.Elem(), place{base: t}, map[reflect.Type]bool{}, 0)
+		p.walk(root.Elem(), place{base: t}, map[reflect.Type]bool{}, depth)
 	}
-	actual, _ := probes.LoadOrStore(t, p)
+	actual, _ := probes.LoadOrStore(key, p)
 	return actual.(*probe)
 }
 
@@ -199,6 +216,8 @@ type place struct {
 	hidden   bool
 }
 
+// walk records the fields of the struct v, allocating pointers to structs
+// depth deep. An embedded pointer isn't counted: its fields are the struct's.
 func (p *probe) walk(v reflect.Value, at place, onPath map[reflect.Type]bool, depth int) {
 	t := v.Type()
 	for i := range t.NumField() {
@@ -242,13 +261,21 @@ func (p *probe) walk(v reflect.Value, at place, onPath map[reflect.Type]bool, de
 			p.walk(fv, inner, onPath, depth)
 		case isPointer:
 			elem := f.Type.Elem()
-			if onPath[elem] || depth >= maxDepth || !fv.CanSet() {
+			if onPath[elem] || !fv.CanSet() {
+				continue
+			}
+			left := depth
+			if !f.Anonymous {
+				left--
+			}
+			if left < 0 {
+				p.cut = true
 				continue
 			}
 			fv.Set(reflect.New(elem))
 			record(fv.Elem())
 			onPath[elem] = true
-			p.walk(fv.Elem(), inner, onPath, depth+1)
+			p.walk(fv.Elem(), inner, onPath, left)
 			delete(onPath, elem)
 		}
 	}
@@ -261,26 +288,42 @@ func join(prefix, name string) string {
 	return prefix + "." + name
 }
 
-func resolve[T any, V any](sel func(*T) *V) (path string, err error) {
+func resolve[T any, V any](sel func(*T) *V) (string, error) {
+	model := reflect.TypeFor[T]()
 	if sel == nil {
-		return "", fmt.Errorf("ref.Of[%s]: nil selector", reflect.TypeFor[T]())
+		return "", fmt.Errorf("ref.Of[%s]: nil selector", model)
 	}
-	p := probeFor[T]()
-	var target *V
-	func() {
-		defer func() {
-			if r := recover(); r != nil {
-				err = fmt.Errorf("ref.Of[%s]: the selector panicked (%v); it may only take the address of a field, "+
-					"reaching through structs and pointers to structs, never a slice's row (name a repeater's "+
-					"fields with refs on its row type) or a recursive type's own pointer", reflect.TypeFor[T](), r)
+	return find(model, reflect.TypeFor[V](), func(root any) unsafe.Pointer {
+		return unsafe.Pointer(sel(root.(*T)))
+	})
+}
+
+// find returns the path of the field sel selects, giving it a probe one
+// pointer deeper while it reaches one that isn't allocated.
+func find(model, typ reflect.Type, sel func(root any) unsafe.Pointer) (string, error) {
+	for depth := 0; ; depth++ {
+		p := probeOf(model, depth)
+		target, failure := call(sel, p.root)
+		deeper := p.cut && depth < maxDepth
+		if failure != nil {
+			if err, ok := failure.(runtime.Error); ok && deeper && strings.Contains(err.Error(), "nil pointer") {
+				continue
 			}
-		}()
-		target = sel(p.root.(*T))
-	}()
-	if err != nil {
-		return "", err
+			return "", fmt.Errorf("ref.Of[%s]: the selector panicked (%v); it may only take the address of a field, "+
+				"reaching through structs and pointers to structs, never a slice's row (name a repeater's "+
+				"fields with refs on its row type) or a recursive type's own pointer", model, failure)
+		}
+		if target == nil && deeper {
+			continue
+		}
+		return p.lookup(model, target, typ)
 	}
-	return p.lookup(reflect.TypeFor[T](), unsafe.Pointer(target), reflect.TypeFor[V]())
+}
+
+// call returns what sel returns, or what it panicked with.
+func call(sel func(root any) unsafe.Pointer, root any) (target unsafe.Pointer, failure any) {
+	defer func() { failure = recover() }()
+	return sel(root), nil
 }
 
 func (p *probe) lookup(model reflect.Type, target unsafe.Pointer, typ reflect.Type) (string, error) {
@@ -303,21 +346,21 @@ func (p *probe) lookup(model reflect.Type, target unsafe.Pointer, typ reflect.Ty
 }
 
 // Probe returns the value of T that Addr reads field addresses from: a T
-// whose pointers to structs are allocated. It is shared, so never write to
+// whose pointers to structs are allocated, two deep. It is shared, so never write to
 // it. Code generated to name a model's fields uses it with Addr, which lets
 // the compiler infer each field's type:
 //
 //	var order = ref.Probe[Order]()
 //	var FTotal = ref.Addr(order, &order.Total) // a Ref[Order, float64]
 func Probe[T any]() *T {
-	return probeFor[T]().root.(*T)
+	return probeOf(reflect.TypeFor[T](), generatedDepth).root.(*T)
 }
 
 // Addr returns the Ref to the field of root at field. root must be the
 // value Probe[T] returns, and field the address of one of its fields; Addr
 // panics otherwise.
 func Addr[T any, V any](root *T, field *V) Ref[T, V] {
-	p := probeFor[T]()
+	p := probeOf(reflect.TypeFor[T](), generatedDepth)
 	if root != p.root.(*T) {
 		panic(fmt.Errorf("ref.Addr[%s]: root is not ref.Probe[%s]()", reflect.TypeFor[T](), reflect.TypeFor[T]()))
 	}
