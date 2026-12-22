@@ -17,6 +17,7 @@ import (
 	"strings"
 	"text/template"
 
+	"github.com/goiridium/iridium/internal/words"
 	"github.com/spf13/cobra"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
@@ -33,7 +34,7 @@ var templateIdentifiers = map[string]bool{
 	"ctxpanel": true, "driver": true, "slicedriver": true, "records": true,
 	"ctxform": true, "enum": true, "form": true, "icons": true,
 	"panel": true, "resource": true, "table": true, "ctxbase": true,
-	"ctxtable": true, "pages": true, "open": true,
+	"ctxtable": true, "notification": true, "pages": true, "open": true,
 	"edit": true, "view": true, "list": true, "create": true,
 }
 
@@ -121,6 +122,7 @@ init (default ./iridium).`,
 			"ModelImport": importSpec,
 			"Model":       qualifier + "." + modelName,
 			"TitleName":   cases.Title(language.English).String(strings.ReplaceAll(resourceName, "_", " ")),
+			"ModelWords":  words.Sentence(modelName),
 		}
 		for _, file := range files {
 			path := filepath.Join(resourceDir, file.name)
@@ -270,8 +272,10 @@ package {{.Package}}
 import (
 	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
 	"github.com/goiridium/iridium/core/context/ctxtable"
+	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/page/pages"
 
 	{{.ModelImport}}
@@ -309,7 +313,10 @@ func Details() *{{.ModelName}}Form {
 // records. Its Create button opens the create page, and clicking a row opens
 // that record's edit page. Add it to a panel with PanelItems.
 func New() {{.ModelName}}Resource {
-	edit := EditPage(RecordForm())
+	// Saving the edit form says so and stays on the page.
+	editForm := RecordForm().
+		SuccessNotification(notification.New("Saved").Success())
+	edit := EditPage(editForm)
 
 	view := ViewPage(Details()).
 		HeaderActions(
@@ -330,7 +337,15 @@ func New() {{.ModelName}}Resource {
 		)
 	list := ListPage(table)
 
-	create := CreatePage(RecordForm())
+	// Saving a new record says so and goes back to the list, which shows it.
+	// To add many in a row, delete AfterAction (and the ctxform import): the
+	// page then stays open, with an empty form.
+	createForm := RecordForm().
+		SuccessNotification(notification.New("{{.ModelWords}} created").Success()).
+		AfterAction(func(ctx *ctxform.FormSubmit[{{.Model}}]) error {
+			return open(&ctx.Context, list)
+		})
+	create := CreatePage(createForm)
 	list.HeaderActions(
 		Action("Create").Callback(func(ctx *ctxpanel.PanelPage) error {
 			return open(&ctx.Context, create)

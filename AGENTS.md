@@ -172,7 +172,7 @@ func NewAdminPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
   `New`, `Driver`, `ListTable`, `RecordForm` and `Details`; every table, form and page gets its driver from
   `Driver()` (in `driver.go`, which returns one shared driver: change it there to store the records elsewhere). Its
   sidebar entry opens the list, where a row opens its edit page and buttons (`open(ctx, page)`) lead to the others,
-  which `NavHidden` keeps out of the sidebar.
+  which `NavHidden` keeps out of the sidebar. A save says so in a toast; a new record's goes back to the list.
 - Build tables and forms in functions, never as shared package variables: an action's routes are tied to the
   table or page it is registered with, so each page gets its own definition.
 
@@ -541,7 +541,8 @@ Form(d).
 - **Time fields** hold a date (midnight UTC), a date and time (`ShowTime`) or a time of day
   (`ShowTime().HideCalendar()`); see [Time](https://docs.goiridium.dev/v1/docs/forms/components/fields/time).
 - **Options**: `WarnOnUnsavedChanges`, `RerenderAfterSubmit`, `RequiresConfirmation`, `SubmitLabel`,
-  `DisableSuccessNotification`. After a save: `ctx.Redirect(url)`, `ctx.HardRedirect(url)` or `ctx.Reload()`.
+  `SuccessNotification`, `DisableSuccessNotification`. After a save, in `AfterAction`: `ctx.Redirect(url)`,
+  `ctx.HardRedirect(url)` or `ctx.Reload()`.
 
 #### Forms without a database
 

@@ -119,27 +119,36 @@ func TestMakeResourceDoesNotOverwriteWithoutForce(t *testing.T) {
 }
 
 // A harness for generated resources: it mounts them in a panel, each over the
-// slice driver its driver.go writes, loads each of their pages and clicks the
-// buttons between them.
+// slice driver its driver.go writes, loads each of their pages, clicks the
+// buttons between them and saves their forms.
 const resourceHarness = `package harness_test
 
 import (
+	"bufio"
+	"context"
+	"html"
+	"io"
 	"net/http"
+	"net/http/cookiejar"
 	"net/http/httptest"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"example.com/app/iridium/resources/order_resource"
 	"example.com/app/iridium/resources/user_resource"
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/iridium"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/network/middleware"
+	"github.com/goiridium/iridium/network/routes"
 )
 
-func newApp(t *testing.T) *http.ServeMux {
+func newApp(t *testing.T) (*iridium.IridiumApp, *http.ServeMux) {
 	t.Helper()
 	cfg := config.New()
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
@@ -155,11 +164,11 @@ func newApp(t *testing.T) *http.ServeMux {
 		t.Fatal(err)
 	}
 	app.RegisterPanels(admin).Initialize(mux)
-	return mux
+	return app, mux
 }
 
 func TestGeneratedPages(t *testing.T) {
-	mux := newApp(t)
+	_, mux := newApp(t)
 	send := func(method, path string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
 		mux.ServeHTTP(rec, httptest.NewRequest(method, path, nil))
@@ -222,6 +231,135 @@ func TestGeneratedPages(t *testing.T) {
 		t.Errorf("the empty table does not say how to add a record:\n%s", empty)
 	}
 }
+
+// Saving a create form said nothing and left it there, empty. A save says so in
+// a toast, once, and a new record's goes back to the list, which shows it; an
+// edit's stays on its page. A refused save does neither.
+func TestSaves(t *testing.T) {
+	app, mux := newApp(t)
+	server := httptest.NewServer(mux)
+	t.Cleanup(server.Close)
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	browser := &http.Client{Jar: jar}
+	toasts := openStream(t, app, browser, server.URL)
+
+	for _, save := range []struct{ page, name, toast, then string }{
+		{page: "/admin/user/create"}, // a name is required
+		{page: "/admin/user/create", name: "Grace", toast: "User created", then: "/admin/user"},
+		{page: "/admin/user/1/edit", name: "Ada L.", toast: "Saved", then: "/admin/user/1/edit"},
+	} {
+		response, body := submit(t, browser, server.URL, save.page, save.name)
+		location := response.Header.Get("HX-Location")
+		if save.then == "" {
+			if location != "" || !strings.Contains(body, "name=\"Name\" ") {
+				t.Errorf("a refused save on %s does not stay on the form, but goes to %q:\n%s", save.page, location, body)
+			}
+			continue
+		}
+		if !strings.Contains(location, save.then+"\"") {
+			t.Errorf("saving %q on %s goes to %q, want %q", save.name, save.page, location, save.then)
+		}
+		if _, page := load(t, browser, server.URL+save.then); !strings.Contains(page, save.name) {
+			t.Errorf("%s does not show %q once it is saved:\n%s", save.then, save.name, page)
+		}
+		select {
+		case toast := <-toasts:
+			if !strings.Contains(toast, save.toast) {
+				t.Errorf("saving %q on %s says %s, want %q", save.name, save.page, toast, save.toast)
+			}
+		case <-time.After(5 * time.Second):
+			t.Errorf("saving %q on %s says nothing, want %q", save.name, save.page, save.toast)
+		}
+	}
+	select {
+	case toast := <-toasts:
+		t.Errorf("a save says more than once that it was saved: %s", toast)
+	case <-time.After(100 * time.Millisecond):
+	}
+}
+
+// openStream opens the event stream a page listens on, and returns its toasts.
+func openStream(t *testing.T, app *iridium.IridiumApp, browser *http.Client, server string) <-chan string {
+	t.Helper()
+	ctx, stop := context.WithCancel(context.Background())
+	t.Cleanup(stop)
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, server+"/admin"+routes.SSERoute, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	request.Header.Set("Accept", "text/event-stream")
+	response, err := browser.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ready, toasts := make(chan struct{}, 100), make(chan string, 100)
+	go func() {
+		defer response.Body.Close()
+		for lines := bufio.NewScanner(response.Body); lines.Scan(); {
+			switch line := lines.Text(); {
+			case strings.Contains(line, "\"notify\""):
+				toasts <- line
+			case strings.Contains(line, "harness-ready"):
+				ready <- struct{}{}
+			}
+		}
+	}()
+	// The stream gets events once a broadcast has reached it.
+	for {
+		app.Broker().Broadcast("harness-ready", nil)
+		select {
+		case <-ready:
+			return toasts
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
+}
+
+// submit loads a page and posts its form with a name, as a browser does.
+func submit(t *testing.T, browser *http.Client, server, page, name string) (*http.Response, string) {
+	t.Helper()
+	_, body := load(t, browser, server+page)
+	action := regexp.MustCompile("hx-post=\"([^\"]*/form/action[^\"]*)\"").FindStringSubmatch(body)
+	state := regexp.MustCompile("name=\"" + form.StateFieldName + "\" value=\"([^\"]*)\"").FindStringSubmatch(body)
+	if action == nil || state == nil {
+		t.Fatalf("%s has no form to submit:\n%s", page, body)
+	}
+	values := url.Values{form.StateFieldName: {state[1]}, "Name": {name}}
+	request, err := http.NewRequest(http.MethodPost, server+html.UnescapeString(action[1]), strings.NewReader(values.Encode()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	request.Header.Set("HX-Request", "true")
+	request.Header.Set("HX-Current-URL", server+page)
+	return answer(t, browser, request)
+}
+
+func load(t *testing.T, browser *http.Client, address string) (*http.Response, string) {
+	t.Helper()
+	request, err := http.NewRequest(http.MethodGet, address, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return answer(t, browser, request)
+}
+
+func answer(t *testing.T, browser *http.Client, request *http.Request) (*http.Response, string) {
+	t.Helper()
+	response, err := browser.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	body, err := io.ReadAll(response.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return response, string(body)
+}
 `
 
 // make:resource must write a resource that compiles against the current API
@@ -238,14 +376,17 @@ func TestMakeResourceBuildsAndServesTheResource(t *testing.T) {
 	if err := executeMakeResource(t, "Order", filepath.Join("store", "form", "order.go")); err != nil {
 		t.Fatal(err)
 	}
-	// Seed each resource's records and fill the user's table and Details, as
-	// a developer would.
+	// Seed each resource's records and fill the user's table and forms, as a
+	// developer would.
 	fill(t, filepath.Join(dir, "iridium", "resources", "user_resource", "driver.go"),
 		"var records []models.User", `var records = []models.User{{ID: 1, Name: "Ada", Email: "ada@example.com"}}`)
 	fill(t, filepath.Join(dir, "iridium", "resources", "order_resource", "driver.go"),
 		"var records []model.Order", "var records = []model.Order{{ID: 1, Total: 12}}")
 	fill(t, filepath.Join(dir, "iridium", "resources", "user_resource", "resource.go"),
 		"Columns()", "Columns(TextColumn(\"Name\").Searchable())")
+	fill(t, filepath.Join(dir, "iridium", "resources", "user_resource", "resource.go"),
+		"func RecordForm() *UserForm {\n\treturn Form(Driver()).\n\t\tSchema()",
+		"func RecordForm() *UserForm {\n\treturn Form(Driver()).\n\t\tSchema(FormInput(\"Name\").Required())")
 	fill(t, filepath.Join(dir, "iridium", "resources", "user_resource", "resource.go"),
 		"func Details() *UserForm {\n\treturn Form(Driver()).\n\t\tSchema()",
 		"func Details() *UserForm {\n\treturn Form(Driver()).\n\t\tSchema(DisplayText(\"Name\"))")
