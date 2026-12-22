@@ -39,6 +39,25 @@ test.describe('Navigation - active link', () => {
     }
   });
 
+  // Venue's list is its only entry in the sidebar, so on its record pages
+  // nothing there said where the page belongs.
+  test("a resource's only entry stays marked on its record pages", async ({ page }) => {
+    await page.goto('/test/venue');
+    const entry = page.locator('[data-sidebar] a[data-sidebar-link][href="/test/venue"]').first();
+    const background = () => entry.evaluate(link => getComputedStyle(link).backgroundColor);
+    await expect(entry).toHaveAttribute('aria-current', 'page');
+    const marked = await background();
+
+    await page.goto('/test/venue/1/edit');
+    await expect(entry).toHaveAttribute('aria-current', 'true');
+    expect(await background()).toBe(marked);
+
+    await page.goto('/test/city');
+    await expect(entry).toBeVisible();
+    await expect(entry).not.toHaveAttribute('aria-current');
+    expect(await background()).not.toBe(marked);
+  });
+
   // htmx pushes a boosted link's address before it swaps the answer, and it
   // pushed one it does not swap as well: after a page the server refused, the
   // address and the sidebar named that page while the old one stayed on screen.

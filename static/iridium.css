@@ -3498,8 +3498,8 @@ html[data-iridium-animation-mode="none"] {
     z-index: 1;
   }
 
-  [data-sidebar-link][aria-current="page"],
-  [data-sidebar-link]:has(> a[aria-current="page"]) {
+  [data-sidebar-link][aria-current],
+  [data-sidebar-link]:has(> a[aria-current]) {
     @apply font-medium text-sidebar-primary;
     background-color: color-mix(in oklab, var(--sidebar-primary) 10%, var(--sidebar));
   }

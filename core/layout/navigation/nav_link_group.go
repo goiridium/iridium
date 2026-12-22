@@ -28,7 +28,8 @@ type NavLinkGroup struct {
 	SubGroups []*NavLinkGroup
 	// BranchPrefix is the URL every page of a resource lives under: the
 	// group is the current branch on any of them, its record pages (which
-	// aren't in the sidebar) included.
+	// aren't in the sidebar) included. It is empty for a resource at the
+	// panel's root, which every other page is under too.
 	BranchPrefix string
 	// routeParams names the route values the subtree's visible links are
 	// filled from, including links left out because the request had none.
@@ -155,7 +156,8 @@ func buildNavLinkGroup(prefix string, navEle pages.IPanelNavElement, depth int, 
 	}
 
 	branchPrefix := ""
-	if isResource {
+	// Every page of the panel is under a resource at its root.
+	if isResource && strings.Trim(navEle.GetSlug(), "/") != "" {
 		branchPrefix = routes.Join(prefix, navEle.GetSlug())
 	}
 	return &NavLinkGroup{

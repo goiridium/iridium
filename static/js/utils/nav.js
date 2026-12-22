@@ -106,7 +106,7 @@ export function registerNavStore(Alpine) {
                 if (!sidebar) return;
                 const section = sidebar.querySelector('[data-sidebar-section]');
                 if (!section) return;
-                const active = section.querySelector('[aria-current="page"]');
+                const active = section.querySelector('[aria-current="page"]') || section.querySelector('[aria-current]');
                 if (!active) return;
                 const target = active.closest('[data-sidebar-link]') || active;
 

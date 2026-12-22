@@ -74,3 +74,18 @@ func TestAResourceGroupKnowsItsBranch(t *testing.T) {
 		t.Fatalf("the resource group's branch is %q, want /admin/cities", navBar.Links[0].BranchPrefix)
 	}
 }
+
+// Every page of the panel is under a resource at its root, which was open on
+// all of them.
+func TestAResourceAtThePanelsRootIsNotTheBranchOfEveryPage(t *testing.T) {
+	pages.RegisterNavResolvers()
+	cities := resource.New[struct{}]("Cities").Slug("").Pages(pages.NewCustomPanelPage("List", "/"))
+	for _, page := range cities.GetSubPages() {
+		page.CompileRoute(cities.GetSlug())
+	}
+	ctx := ctxpanel.NewPanelPageContext(httptest.NewRequest("GET", "/admin/orders", nil), httptest.NewRecorder())
+	navBar := NewNavBarWithContext("/admin", []pages.IPanelNavElement{cities}, ctx, nil, nil, nil, nil, NavTopMenu{}, nil)
+	if len(navBar.Links) != 1 || navBar.Links[0].BranchPrefix != "" {
+		t.Fatalf("the root resource's branch is %q, want none", navBar.Links[0].BranchPrefix)
+	}
+}

@@ -9,9 +9,12 @@ export default () => ({
     },
 
     // Computed: is this link the current page? Bound to :aria-current, so it
-    // updates reactively when the nav store's path changes.
+    // updates reactively when the nav store's path changes. A resource with
+    // one entry in the sidebar is current on its other pages too, such as its
+    // create and record pages. isActiveBranch is nav_item's, around the link.
     get currentPage() {
-        return Alpine.store('nav').isCurrentPath(this.url) ? 'page' : null;
+        if (Alpine.store('nav').isCurrentPath(this.url)) return 'page';
+        return this.isActiveBranch?.() ? 'true' : null;
     },
 
     handlePointerEnter() {
