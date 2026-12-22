@@ -31,7 +31,7 @@ go get -tool github.com/goiridium/iridium/cmd/iridium
 | Command | What it does |
 |---|---|
 | `iridium init [path]` | Writes `<path>/panels/admin_panel.go` (default path `./iridium`): the admin panel, its middleware, login page and user menu. With `--agents` (the default) it also writes AGENTS.md and CLAUDE.md at the Go module's root, as `make:agents` does |
-| `iridium make:resource Model [ModelPath] [Package]` | Scaffolds list, view, create and edit pages for a model in `<dir>/resources/<package>_resource`, with a `driver.go` keeping the records in memory behind one slice driver; `--dir` is the path given to `init` (default `./iridium`). The model's file (`./models/<model>.go` by default) gives its import path. The table's columns and the forms' fields come out empty for you to fill in. `--force` overwrites |
+| `iridium make:resource Model [ModelPath] [Package]` | Scaffolds a resource for a model in `<dir>/resources/<package>_resource`: a list page, its one entry in the sidebar, whose rows and buttons open the edit, view and create pages, and a `driver.go` keeping the records in memory behind one slice driver; `--dir` is the path given to `init` (default `./iridium`). The model's file (`./models/<model>.go` by default) gives its import path. The table's columns and the forms' fields come out empty for you to fill in. `--force` overwrites |
 | `iridium make:agents [path]` | Writes this guide for the installed version as AGENTS.md, and a CLAUDE.md importing it, at the module's root. An existing AGENTS.md or CLAUDE.md is kept, and the guide goes into `iridium_agents.md` or `iridium_claude.md` beside it; `--force` overwrites them, except a CLAUDE.md that links to AGENTS.md, which already reads as the guide |
 | `go generate ./...` | Writes each package's alias file (`*_iridium.go`) from its `go:generate` line; see [Generated aliases](#generated-aliases) |
 | `iridium prune:aliases ./...` | Strips the alias helpers nothing uses, so packages compile several times faster. `--dry-run` lists them first |
@@ -171,7 +171,8 @@ func NewAdminPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
   them). Don't name a function after a generated type (`OrderForm`, `OrderTable`). A `make:resource` package uses
   `New`, `Driver`, `ListTable`, `RecordForm` and `Details`; every table, form and page gets its driver from
   `Driver()` (in `driver.go`, which returns one shared driver: change it there to store the records elsewhere). Its
-  rows open the view page, whose Edit button opens the edit page.
+  sidebar entry opens the list, where a row opens its edit page and buttons (`open(ctx, page)`) lead to the others,
+  which `NavHidden` keeps out of the sidebar.
 - Build tables and forms in functions, never as shared package variables: an action's routes are tied to the
   table or page it is registered with, so each page gets its own definition.
 

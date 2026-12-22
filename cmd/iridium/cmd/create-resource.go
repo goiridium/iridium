@@ -26,12 +26,15 @@ import (
 // the resources directory and a conventional Go package name.
 var resourceNamePattern = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
-// templateIdentifiers are the package names the resource templates use; a
-// model package with one of these names is imported under another name.
+// templateIdentifiers are the names the resource templates use, for packages,
+// functions and variables; a model package with one of these names is imported
+// under another name.
 var templateIdentifiers = map[string]bool{
 	"ctxpanel": true, "driver": true, "slicedriver": true, "records": true,
 	"ctxform": true, "enum": true, "form": true, "icons": true,
-	"panel": true, "resource": true, "table": true,
+	"panel": true, "resource": true, "table": true, "ctxbase": true,
+	"ctxtable": true, "pages": true, "open": true,
+	"edit": true, "view": true, "list": true, "create": true,
 }
 
 var CreateResourceCmd = &cobra.Command{
@@ -266,7 +269,10 @@ package {{.Package}}
 
 import (
 	"github.com/goiridium/iridium-icons/icon/icons"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxpanel"
+	"github.com/goiridium/iridium/core/context/ctxtable"
+	"github.com/goiridium/iridium/core/page/pages"
 
 	{{.ModelImport}}
 )
@@ -280,7 +286,8 @@ import (
 // example TextColumn("Name").
 func ListTable() *{{.ModelName}}Table {
 	return Table(Driver()).
-		Columns()
+		Columns().
+		EmptyMessage("No records found. Use Create to add one.")
 }
 
 // RecordForm is used by the create and edit pages. Add a field for each
@@ -298,37 +305,56 @@ func Details() *{{.ModelName}}Form {
 		Schema()
 }
 
-// New is the {{.TitleName}} resource: a table of the records, and pages to
-// view, create and edit one. Add it to a panel with PanelItems.
+// New is the {{.TitleName}} resource: one page in the sidebar, which lists the
+// records. Its Create button opens the create page, and clicking a row opens
+// that record's edit page. Add it to a panel with PanelItems.
 func New() {{.ModelName}}Resource {
-	// The edit page saves the form; the view page shows Details, with an
-	// Edit button that opens the edit page.
 	edit := EditPage(RecordForm())
+
 	view := ViewPage(Details()).
 		HeaderActions(
 			RecordAction("Edit").Callback(func(ctx *ctxpanel.PanelPageRecord[{{.Model}}]) error {
-				// {id} comes from the current request: on .../7/view
-				// this is .../7/edit.
-				url, err := edit.URL(ctx.Request)
-				if err != nil {
-					return err
-				}
-				ctx.Redirect(url)
-				return nil
+				return open(&ctx.Context, edit)
 			}),
 		)
+
+	table := ListTable().
+		ClickRecordPage(edit).
+		RowActions(
+			RowAction("View").Outline().Callback(func(ctx *ctxtable.TableRowAction[{{.Model}}]) error {
+				return open(&ctx.Context, view)
+			}),
+			RowAction("Edit").Outline().Callback(func(ctx *ctxtable.TableRowAction[{{.Model}}]) error {
+				return open(&ctx.Context, edit)
+			}),
+		)
+	list := ListPage(table)
+
+	create := CreatePage(RecordForm())
+	list.HeaderActions(
+		Action("Create").Callback(func(ctx *ctxpanel.PanelPage) error {
+			return open(&ctx.Context, create)
+		}),
+	)
 
 	return Resource("{{.TitleName}}").
 		// Its icon in the sidebar: any of lucide.dev/icons, by its Go name
 		// ("circle-user" is icons.CircleUser). Without one, the collapsed
 		// sidebar shows the name's first letter.
 		NavIcon(icons.Layers).
-		Pages(
-			// The list page shows the table; clicking a row opens the view page.
-			ListPage(ListTable().ClickRecordPage(view)),
-			CreatePage(RecordForm()),
-			view,
-			edit,
-		)
+		// One entry in the sidebar, which opens the list: NavHidden keeps the
+		// pages from being listed beneath it.
+		Pages(list.NavHidden(), create.NavHidden(), view, edit)
+}
+
+// open goes to one of the resource's pages. A record page's {id} comes from
+// the current request: on .../7/view, edit is .../7/edit.
+func open(ctx *ctxbase.Context, page pages.IPanelPage) error {
+	url, err := page.URL(ctx.Request)
+	if err != nil {
+		return err
+	}
+	ctx.Redirect(url)
+	return nil
 }
 `

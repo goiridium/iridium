@@ -119,14 +119,15 @@ func TestMakeResourceDoesNotOverwriteWithoutForce(t *testing.T) {
 }
 
 // A harness for generated resources: it mounts them in a panel, each over the
-// slice driver its driver.go writes, and loads each of their pages.
+// slice driver its driver.go writes, loads each of their pages and clicks the
+// buttons between them.
 const resourceHarness = `package harness_test
 
 import (
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -138,7 +139,8 @@ import (
 	"github.com/goiridium/iridium/network/middleware"
 )
 
-func TestGeneratedResources(t *testing.T) {
+func newApp(t *testing.T) *http.ServeMux {
+	t.Helper()
 	cfg := config.New()
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
@@ -153,48 +155,71 @@ func TestGeneratedResources(t *testing.T) {
 		t.Fatal(err)
 	}
 	app.RegisterPanels(admin).Initialize(mux)
+	return mux
+}
 
+func TestGeneratedPages(t *testing.T) {
+	mux := newApp(t)
+	send := func(method, path string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(method, path, nil))
+		return rec
+	}
+	pages := map[string]string{}
 	for _, path := range []string{
 		"/admin/user", "/admin/user/create", "/admin/user/1/view", "/admin/user/1/edit",
 		"/admin/order", "/admin/order/create", "/admin/order/1/view", "/admin/order/1/edit",
 	} {
-		rec := httptest.NewRecorder()
-		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		rec := send(http.MethodGet, path)
 		if rec.Code != http.StatusOK {
 			t.Errorf("GET %s = %d, want 200:\n%s", path, rec.Code, rec.Body.String())
 		}
+		pages[path] = rec.Body.String()
 	}
 
 	// The test added a display field for Name to the user's Details: the
 	// view page shows the value, with no input or submit button.
-	view := httptest.NewRecorder()
-	mux.ServeHTTP(view, httptest.NewRequest(http.MethodGet, "/admin/user/1/view", nil))
-	body := view.Body.String()
-	if !strings.Contains(body, "ir-display") || !strings.Contains(body, "Ada") {
-		t.Errorf("the view page does not show the Name display field:\n%s", body)
+	view := pages["/admin/user/1/view"]
+	if !strings.Contains(view, "ir-display") || !strings.Contains(view, "Ada") {
+		t.Errorf("the view page does not show the Name display field:\n%s", view)
 	}
-	if strings.Contains(body, ` + "`" + `name="Name"` + "`" + `) || strings.Contains(body, ` + "`" + `type="submit"` + "`" + `) {
-		t.Errorf("the view page renders an input or a submit button:\n%s", body)
+	if strings.Contains(view, "name=\"Name\"") || strings.Contains(view, "type=\"submit\"") {
+		t.Errorf("the view page renders an input or a submit button:\n%s", view)
 	}
 
-	// The scaffold left its pages unlinked: nothing in the UI opened the view
-	// or edit page. A row opens its view page, whose Edit button opens the
-	// edit page.
-	list := httptest.NewRecorder()
-	mux.ServeHTTP(list, httptest.NewRequest(http.MethodGet, "/admin/user", nil))
-	if !strings.Contains(list.Body.String(), ` + "`" + `hx-get="/admin/user/1/view"` + "`" + `) {
-		t.Errorf("a row does not open its view page:\n%s", list.Body.String())
+	// The resource is one entry in the sidebar, with an icon: its list. Its
+	// List and Create pages were entries beneath it, which the collapsed
+	// sidebar hides, and nothing else led to the create page.
+	list := pages["/admin/user"]
+	if !regexp.MustCompile("aria-label=\"User\"[^>]*>\\s*<svg").MatchString(list) {
+		t.Errorf("the resource has no icon in the sidebar:\n%s", list)
 	}
-	if !regexp.MustCompile(` + "`" + `aria-label="User"[^>]*>\s*<svg` + "`" + `).MatchString(list.Body.String()) {
-		t.Errorf("the resource has no icon in the sidebar:\n%s", list.Body.String())
+	if strings.Contains(list, "href=\"/admin/user/create\"") || strings.Contains(list, "data-has-chevron") {
+		t.Errorf("the sidebar lists the resource's pages beneath it:\n%s", list)
 	}
-	if !strings.Contains(body, "/admin/user/1/view/header-actions/edit") {
-		t.Errorf("the view page has no Edit button:\n%s", body)
+
+	// The other pages are a click away: on a row, or on a button.
+	if !strings.Contains(list, "hx-get=\"/admin/user/1/edit\"") {
+		t.Errorf("a row does not open its edit page:\n%s", list)
 	}
-	edit := httptest.NewRecorder()
-	mux.ServeHTTP(edit, httptest.NewRequest(http.MethodPost, "/admin/user/1/view/header-actions/edit", nil))
-	if !strings.Contains(fmt.Sprint(edit.Header()), "/admin/user/1/edit") {
-		t.Errorf("Edit does not open the edit page: %d %v\n%s", edit.Code, edit.Header(), edit.Body.String())
+	for _, button := range []struct{ page, action, opens string }{
+		{"/admin/user", "/admin/user/header-actions/create", "/admin/user/create"},
+		{"/admin/user", "/admin/user/actions/table/actions/1/view", "/admin/user/1/view"},
+		{"/admin/user", "/admin/user/actions/table/actions/1/edit", "/admin/user/1/edit"},
+		{"/admin/user/1/view", "/admin/user/1/view/header-actions/edit", "/admin/user/1/edit"},
+	} {
+		if !strings.Contains(pages[button.page], button.action) {
+			t.Errorf("%s has no button for %s:\n%s", button.page, button.action, pages[button.page])
+		}
+		rec := send(http.MethodPost, button.action)
+		if !strings.Contains(rec.Header().Get("HX-Location"), strconv.Quote(button.opens)) {
+			t.Errorf("%s does not open %s: %d %v\n%s", button.action, button.opens, rec.Code, rec.Header(), rec.Body.String())
+		}
+	}
+
+	// A table with nothing to show says how to add a record.
+	if empty := send(http.MethodGet, "/admin/user?search=nobody").Body.String(); !strings.Contains(empty, "Use Create to add one.") {
+		t.Errorf("the empty table does not say how to add a record:\n%s", empty)
 	}
 }
 `
@@ -213,12 +238,14 @@ func TestMakeResourceBuildsAndServesTheResource(t *testing.T) {
 	if err := executeMakeResource(t, "Order", filepath.Join("store", "form", "order.go")); err != nil {
 		t.Fatal(err)
 	}
-	// Seed each resource's records and fill the user's Details, as a
-	// developer would.
+	// Seed each resource's records and fill the user's table and Details, as
+	// a developer would.
 	fill(t, filepath.Join(dir, "iridium", "resources", "user_resource", "driver.go"),
 		"var records []models.User", `var records = []models.User{{ID: 1, Name: "Ada", Email: "ada@example.com"}}`)
 	fill(t, filepath.Join(dir, "iridium", "resources", "order_resource", "driver.go"),
 		"var records []model.Order", "var records = []model.Order{{ID: 1, Total: 12}}")
+	fill(t, filepath.Join(dir, "iridium", "resources", "user_resource", "resource.go"),
+		"Columns()", "Columns(TextColumn(\"Name\").Searchable())")
 	fill(t, filepath.Join(dir, "iridium", "resources", "user_resource", "resource.go"),
 		"func Details() *UserForm {\n\treturn Form(Driver()).\n\t\tSchema()",
 		"func Details() *UserForm {\n\treturn Form(Driver()).\n\t\tSchema(DisplayText(\"Name\"))")
