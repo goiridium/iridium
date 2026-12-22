@@ -1,5 +1,5 @@
 import { deserializeFieldValue, fieldValuesEqual, readFieldValuePayload, serializeFieldValue } from '../utils/field_values.js';
-import { t } from '../utils/i18n.js';
+import { formatCount, t } from '../utils/i18n.js';
 import { copyToClipboard } from '../utils/clipboard.js';
 import { dispatchTableFilterClear } from '../utils/table_filter_events.js';
 import { shortcutTakesKey } from '../utils/shortcut.js';
@@ -2522,7 +2522,7 @@ export default () => ({
     // The CSP build can't reach globals such as Object from a view.
     get hasNoColumnWidths() { return Object.keys(this.columnWidths).length === 0; },
     selectedRowCountLabel() {
-        return t('ui.table.selected_count', this.selectedRowCount);
+        return t('ui.table.selected_count', formatCount(this.selectedRowCount));
     },
 
     isSuccessfulHtmxRequest(event) {

@@ -160,7 +160,8 @@ These were each a real bug at some point.
   audits, finding IDs, reviews or prompts in code comments.
 - **Section headers in code:** a single line, `// Name //`.
 - **Commit messages:** say what changed and why, and name the failure the test reproduces.
-- **Every user-facing string** goes through `i18n`.
+- **Every user-facing string** goes through `i18n`, and a count in one through `internal/count` (`formatCount` in
+  the browser).
 
 ## Known open items
 

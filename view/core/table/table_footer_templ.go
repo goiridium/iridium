@@ -9,12 +9,15 @@ package table
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
+import "github.com/goiridium/iridium/core/collections"
 import "github.com/goiridium/iridium/core/table"
 import "github.com/goiridium/iridium/core/field/fields"
 import "github.com/goiridium/iridium/core/field/fieldutil"
 import "fmt"
 import "context"
+import "strconv"
 import "github.com/goiridium/iridium/i18n"
+import "github.com/goiridium/iridium/internal/count"
 
 type Footer struct {
 	*table.TableFooterConcrete
@@ -43,7 +46,6 @@ func (f *Footer) Component() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		paginationOptions := f.Paginator.GetPaginationOptions()
 		firstOption := fmt.Sprintf("%d", f.Paginator.PerPage)
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"ir-table-footer\"><div class=\"ir-table-footer-info\">")
 		if templ_7745c5c3_Err != nil {
@@ -61,9 +63,9 @@ func (f *Footer) Component() templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var2 string
-			templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(totalRecordsLabel(ctx, f.LeftText))
+			templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(totalRecordsLabel(ctx, f.Paginator.TotalRecords, f.LeftText))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_footer.templ`, Line: 31, Col: 58}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/table_footer.templ`, Line: 33, Col: 84}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 			if templ_7745c5c3_Err != nil {
@@ -85,7 +87,7 @@ func (f *Footer) Component() templ.Component {
 			}
 		}
 		templ_7745c5c3_Err = perPageSelect(f.TableFEID).
-			Options(paginationOptions.Items()).
+			Options(perPageOptions(ctx, f.Paginator.PerPageOptions)).
 			DefaultValue(firstOption).
 			Attributes(map[string]any{
 				"x-init":     "bindPagination()",
@@ -127,12 +129,22 @@ func perPageSelect(tableFEID string) *fields.SelectConcrete {
 	return perPage
 }
 
-// totalRecordsLabel is the footer's record count, singular for one record.
-func totalRecordsLabel(ctx context.Context, total string) string {
-	if total == "1" {
+// perPageOptions are the page sizes to choose from.
+func perPageOptions(ctx context.Context, sizes []uint) []collections.Pair[string, string] {
+	options := make([]collections.Pair[string, string], 0, len(sizes))
+	for _, size := range sizes {
+		options = append(options, collections.Option(strconv.FormatUint(uint64(size), 10), count.Text(ctx, int64(size))))
+	}
+	return options
+}
+
+// totalRecordsLabel is the footer's record count, with text the total as the
+// page writes it. One record has a message of its own.
+func totalRecordsLabel(ctx context.Context, total int64, text string) string {
+	if total == 1 {
 		return i18n.T(ctx, "ui.table.total_records_one")
 	}
-	return i18n.T(ctx, "ui.table.total_records", total)
+	return i18n.T(ctx, "ui.table.total_records", text)
 }
 
 var _ = templruntime.GeneratedTemplate

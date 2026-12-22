@@ -369,7 +369,7 @@ func registerTableResolvers[T core.Model]() {
 			}
 
 			viewHooks := v.TableDefinition.resolveViewHooks(ctx)
-			tableFooter := NewTableFooterConcrete(&ctx.TableRequest, data.Count, concreteTable.PaginationPerPageArr, concreteTable.PaginationStyleStr)
+			tableFooter := NewTableFooterConcrete(ctx.GetRequest().Context(), &ctx.TableRequest, data.Count, concreteTable.PaginationPerPageArr, concreteTable.PaginationStyleStr)
 			tableFooter.ViewHooks = viewHooks
 			tableFooter.TableFEID = feID
 

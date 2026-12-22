@@ -254,3 +254,14 @@ function withWeekHeading(locale) {
 export function t(key, ...values) {
     return activeTranslator.t(key, ...values);
 }
+
+// Writes a count as the server writes the page's: always grouped ("1.234" in
+// Spanish too), and in Arabic with Arabic digits, which not every browser
+// uses for it.
+export function formatCount(count, locale = activeLocale) {
+    try {
+        return new Intl.NumberFormat(locale === 'ar' ? 'ar-u-nu-arab' : locale, { useGrouping: true }).format(count);
+    } catch {
+        return String(count);
+    }
+}

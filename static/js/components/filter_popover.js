@@ -1,3 +1,4 @@
+import { formatCount } from '../utils/i18n.js';
 import { announcePopoverOpen, createPopoverPointerDistanceCloser } from '../utils/popovers.js';
 
 export default () => ({
@@ -23,6 +24,10 @@ export default () => ({
 
     popoverActiveFilterCount() {
         return this.modalFilterKeys.filter(key => !!this.filters[key]).length;
+    },
+
+    popoverActiveFilterCountLabel() {
+        return formatCount(this.popoverActiveFilterCount());
     },
 
     resetFilters() {

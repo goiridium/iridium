@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createTranslator, getLocale, loadDatePickerLocale, loadFilePondLocale, registerI18n, setLocale } from '../../static/js/utils/i18n.js';
+import { createTranslator, formatCount, getLocale, loadDatePickerLocale, loadFilePondLocale, registerI18n, setLocale } from '../../static/js/utils/i18n.js';
 
 // The page's translations meta: its catalogue and, when given, its locales.
 function translationsMeta(messages, locales) {
@@ -150,4 +150,18 @@ test('every library locale loader resolves to a locale', async () => {
         assert.equal(typeof upload.labelIdle, 'string', `${tag} upload locale`);
     }
     registerI18n({ documentElement: { lang: 'en' }, ...translationsMeta({}) });
+});
+
+// The server's texts are in internal/count's test.
+test('a count is written as the server writes the counts of the page', () => {
+    const plain = text => text.replace(/[\u00a0\u202f]/g, ' ');
+    for (const [locale, want] of Object.entries({
+        en: '1,234,567', fr: '1 234 567', de: '1.234.567', es: '1.234.567', pt: '1.234.567', 'pt-br': '1.234.567',
+        ja: '1,234,567', ko: '1,234,567', zh: '1,234,567', 'zh-tw': '1,234,567', ar: '١٬٢٣٤٬٥٦٧',
+    })) {
+        assert.equal(plain(formatCount(1234567, locale)), want, locale);
+    }
+    assert.equal(formatCount(1234, 'es'), '1.234');
+    assert.equal(formatCount(7, 'ar'), '٧');
+    assert.equal(formatCount(1234, 'not a locale'), '1234');
 });

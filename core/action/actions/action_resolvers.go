@@ -23,6 +23,7 @@ import (
 	"github.com/goiridium/iridium/core/internal/recordlookup"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/count"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/request"
 )
@@ -335,7 +336,7 @@ func registerTableBulkAction[T core.Model]() {
 				bulkCtx.Trigger("notify", map[string]any{
 					"type":        "warning",
 					"message":     i18n.T(r.Context(), "ui.table.bulk_rows_skipped_title"),
-					"description": i18n.T(r.Context(), "ui.table.bulk_rows_skipped", skipped),
+					"description": i18n.T(r.Context(), "ui.table.bulk_rows_skipped", count.Arg(r.Context(), int64(skipped))),
 				})
 			}
 			return bulkCtx, nil

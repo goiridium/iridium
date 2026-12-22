@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"github.com/goiridium/iridium/core/context/ctxrules"
-	"github.com/goiridium/iridium/core/internal/format"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/count"
 )
 
 // maxListItemsInMessage caps how many entries of a list-based rule (In, NotIn,
@@ -22,7 +22,7 @@ func summarizeList(ctx ctxrules.ICtxRule, items []string) string {
 		return strings.Join(items, ", ")
 	}
 	shown := strings.Join(items[:maxListItemsInMessage], ", ")
-	more := format.Number(strconv.Itoa(len(items)-maxListItemsInMessage), i18n.Locale(ctxrules.Context(ctx)))
+	more := count.Text(ctxrules.Context(ctx), int64(len(items)-maxListItemsInMessage))
 	return i18n.T(ctx, "validation.list_more", shown, more)
 }
 

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import createTable from '../../static/js/components/table.js';
 import createRowCheck from '../../static/js/components/table_row_check.js';
+import { registerI18n } from '../../static/js/utils/i18n.js';
 
 test('row checkboxes follow the current records after a bulk delete refresh reuses their nodes', () => {
     const table = createTable();
@@ -949,4 +950,25 @@ test('failed bulk actions keep selected rows selected', () => {
     });
 
     assert.deepEqual(table.selectedRows, ['1', '2']);
+});
+
+// translatePage registers a page in lang with messages, until the test ends.
+function translatePage(t, lang, messages) {
+    const register = (language, catalogue) => registerI18n({
+        documentElement: { lang: language },
+        getElementById: () => ({ getAttribute: name => (name === 'data-messages' ? JSON.stringify(catalogue) : null) }),
+    });
+    t.after(() => register('en', {}));
+    register(lang, messages);
+}
+
+test('the bulk bar writes its count for the language of the page', t => {
+    const table = createTable();
+    table.selectedRows = Array.from({ length: 1234 }, (_, index) => String(index));
+
+    translatePage(t, 'en', { 'ui.table.selected_count': '{0} selected' });
+    assert.equal(table.selectedRowCountLabel(), '1,234 selected');
+    translatePage(t, 'de', { 'ui.table.selected_count': '{0} ausgewählt' });
+    assert.equal(table.selectedRowCountLabel(), '1.234 ausgewählt');
+    assert.equal(table.selectedRowCount, 1234);
 });

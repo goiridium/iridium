@@ -1,8 +1,13 @@
 package format
 
 import (
+	"context"
+	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/goiridium/iridium/core/context/ctxkeys"
+	"github.com/goiridium/iridium/internal/count"
 )
 
 func TestNumber(t *testing.T) {
@@ -86,4 +91,17 @@ func digitValue(r rune) int {
 		return int(r - '۰')
 	}
 	return -1
+}
+
+// A table's total and page numbers are written by internal/count, beside
+// number columns written by Number.
+func TestCountsReadAsNumbersDo(t *testing.T) {
+	for _, locale := range []string{"en", "fr", "es", "de", "pt", "pt-br", "ja", "ko", "zh", "zh-tw", "ar"} {
+		ctx := context.WithValue(context.Background(), ctxkeys.Locale, locale)
+		for _, n := range []int64{0, 7, 1234, 1234567} {
+			if got, want := count.Text(ctx, n), Number(strconv.FormatInt(n, 10), locale); got != want {
+				t.Errorf("%s: the count reads %q, the number %q", locale, got, want)
+			}
+		}
+	}
 }

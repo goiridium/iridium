@@ -5,6 +5,7 @@ import "github.com/goiridium/iridium/core/table"
 import "github.com/goiridium/iridium/core/table/config"
 import	"github.com/goiridium/iridium-icons/icon/icons"
 import "github.com/goiridium/iridium/i18n"
+import "github.com/goiridium/iridium/internal/count"
 
 
 type Paginator struct {
@@ -46,9 +47,9 @@ templ (p *Paginator) Component() {
                                 </div>
                             } else if pageLink.IsCurrent {
                                 // The page the reader opened takes focus when its button is gone.
-                                <span data-focus-key={ "page-" + strconv.Itoa(int(pageLink.Page)) } tabindex="-1" aria-current="page" class="ir-paginator-page-current">{ strconv.Itoa(int(pageLink.Page)) }</span>
+                                <span data-focus-key={ "page-" + strconv.Itoa(int(pageLink.Page)) } tabindex="-1" aria-current="page" class="ir-paginator-page-current">{ count.Text(ctx, pageLink.Page) }</span>
                             } else {
-                                <button @click={ "setPage(" + strconv.Itoa(int(pageLink.Page)) + ")" } data-focus-key={ "page-" + strconv.Itoa(int(pageLink.Page)) } class="ir-paginator-page-btn">{ strconv.Itoa(int(pageLink.Page)) }</button>
+                                <button @click={ "setPage(" + strconv.Itoa(int(pageLink.Page)) + ")" } data-focus-key={ "page-" + strconv.Itoa(int(pageLink.Page)) } class="ir-paginator-page-btn">{ count.Text(ctx, pageLink.Page) }</button>
                             }
                         </li>
                     }

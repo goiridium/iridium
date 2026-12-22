@@ -117,7 +117,7 @@ func TestLiveToggleAloneLeavesNoTopBar(t *testing.T) {
 		t.Fatalf("the live toggle is in both the title header and the footer: %s", markup)
 	}
 
-	untitled := &coretable.TableInstance{FEIDable: id.StaticFEIDable("events"), IsLive: true, TableFooter: coretable.TableFooterConcrete{LeftText: "3"}}
+	untitled := &coretable.TableInstance{FEIDable: id.StaticFEIDable("events"), IsLive: true, TotalRecords: 3, TableFooter: coretable.TableFooterConcrete{LeftText: "3"}}
 	if markup := renderTableComponent(t, NewTable(untitled).TopBar()); strings.Contains(markup, `class="ir-table-topbar"`) {
 		t.Fatalf("a top bar holding only the live toggle was rendered: %s", markup)
 	}

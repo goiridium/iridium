@@ -1,11 +1,14 @@
 package table
 
+import "github.com/goiridium/iridium/core/collections"
 import "github.com/goiridium/iridium/core/table"
 import "github.com/goiridium/iridium/core/field/fields"
 import "github.com/goiridium/iridium/core/field/fieldutil"
 import "fmt"
 import "context"
+import "strconv"
 import "github.com/goiridium/iridium/i18n"
+import "github.com/goiridium/iridium/internal/count"
 
 type Footer struct {
     *table.TableFooterConcrete
@@ -19,7 +22,6 @@ func NewTableFooter(u *table.TableFooterConcrete) *Footer {
 
 templ (f *Footer) Component() {
     {{
-        paginationOptions := f.Paginator.GetPaginationOptions()
         firstOption := fmt.Sprintf("%d", f.Paginator.PerPage)
     }}
     <div class="ir-table-footer">
@@ -28,7 +30,7 @@ templ (f *Footer) Component() {
                 @component
             }
             if f.LeftText != "" {
-                <span>{ totalRecordsLabel(ctx, f.LeftText) }</span>
+                <span>{ totalRecordsLabel(ctx, f.Paginator.TotalRecords, f.LeftText) }</span>
             }
         </div>
 
@@ -37,7 +39,7 @@ templ (f *Footer) Component() {
                 @component
             }
             @perPageSelect(f.TableFEID).
-                Options(paginationOptions.Items()).
+                Options(perPageOptions(ctx, f.Paginator.PerPageOptions)).
                 DefaultValue(firstOption).
                 Attributes(map[string]any{
                     "x-init":     "bindPagination()",
@@ -65,10 +67,20 @@ func perPageSelect(tableFEID string) *fields.SelectConcrete {
 	return perPage
 }
 
-// totalRecordsLabel is the footer's record count, singular for one record.
-func totalRecordsLabel(ctx context.Context, total string) string {
-	if total == "1" {
+// perPageOptions are the page sizes to choose from.
+func perPageOptions(ctx context.Context, sizes []uint) []collections.Pair[string, string] {
+	options := make([]collections.Pair[string, string], 0, len(sizes))
+	for _, size := range sizes {
+		options = append(options, collections.Option(strconv.FormatUint(uint64(size), 10), count.Text(ctx, int64(size))))
+	}
+	return options
+}
+
+// totalRecordsLabel is the footer's record count, with text the total as the
+// page writes it. One record has a message of its own.
+func totalRecordsLabel(ctx context.Context, total int64, text string) string {
+	if total == 1 {
 		return i18n.T(ctx, "ui.table.total_records_one")
 	}
-	return i18n.T(ctx, "ui.table.total_records", total)
+	return i18n.T(ctx, "ui.table.total_records", text)
 }

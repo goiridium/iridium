@@ -425,7 +425,7 @@ templ (c *Table) TableContent() {
 	<div
 		id={ "table-content-" + c.GetFEID() }
 		class={ c.getTableStyles() }
-		data-total-records={ c.TableFooter.LeftText }
+		data-total-records={ strconv.FormatInt(c.TotalRecords, 10) }
 		if c.IsInfinitelyScrolling {
 			data-loaded-from-page={ strconv.Itoa(max(1, c.LoadedFromPage)) }
 			data-loaded-through-page={ strconv.Itoa(max(1, c.LoadedThroughPage)) }
@@ -603,7 +603,7 @@ templ (c *Table) InfiniteScrollingBottomBar(oob bool) {
 			for _, component := range c.ViewHooks[table.HookFooterStart] {
 				@component
 			}
-			{ totalRecordsLabel(ctx, c.TableFooter.LeftText) }
+			{ totalRecordsLabel(ctx, c.TotalRecords, c.TableFooter.LeftText) }
 		</div>
 		<div class="ir-table-footer-center">
 			for _, component := range c.ViewHooks[table.HookFooterCentre] {
@@ -765,7 +765,7 @@ templ (c *Table) FilterPopover() {
 				@icons.Funnel.Component()
 				<span
 					x-show="popoverActiveFilterCount() > 0"
-					x-text="popoverActiveFilterCount()"
+					x-text="popoverActiveFilterCountLabel()"
 					class="ir-filter-popover-badge"
 					x-cloak
 					x-transition.opacity
