@@ -75,19 +75,18 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased, 
 	// authenticated. The upload field and its storage path are current
 	// server policy, never client-selected data.
 	formDefinition := resolveFormDefinitionReadOnly(ctx, v)
-	if err := validateCurrentStateSchema(formDefinition, ctx, restoredState); err != nil {
+	fieldPath, ok := statePathForControl(restoredState, uploadFieldName)
+	lifecycleManager := newFormLifecycle(
+		formDefinition, ctx, options.NewCustomFieldValidation(fieldPath), restoredState,
+	)
+	if err := lifecycleManager.validateStateSchema(); err != nil {
 		writeFormError(r, w, err)
 		return
 	}
-	fieldPath, ok := statePathForControl(restoredState, uploadFieldName)
 	if !ok || !contractContainsPath(restoredState, fieldPath) {
 		writeFormError(r, w, formstate.NewFailure(formstate.FailureInvalid))
 		return
 	}
-
-	lifecycleManager := newFormLifecycle(
-		formDefinition, ctx, options.NewCustomFieldValidation(fieldPath), restoredState,
-	)
 
 	// Resolve concrete file uploader
 	concreteFieldName := fieldPath

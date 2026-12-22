@@ -47,6 +47,14 @@ func (fn *FormNode) Resolve(fieldCtx any) (field.IField, bool) {
 	return resolved, resolved.HasFailedValidation()
 }
 
+// isRepeater reports whether the node's field is a layout of rows, as a
+// repeater or a key-value list is: each row adds a segment to the data paths
+// beneath it ("Lines[0]"), and the layout itself adds none.
+func (fn *FormNode) isRepeater() bool {
+	place := fn.ResolvableField.Node()
+	return place.IsDataShaping() && place.DataSegmentStr == ""
+}
+
 // GetNode returns the actual node for more complex operations
 func (fn *FormNode) GetNode(path string) (*FormNode, error) {
 	node, err := fn.navigateTree(path)

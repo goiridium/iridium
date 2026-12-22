@@ -62,7 +62,8 @@ func runSelectSearch(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased
 	}
 
 	formDefinition := resolveFormDefinitionReadOnly(ctx, v)
-	if err := validateCurrentStateSchema(formDefinition, ctx, restoredState); err != nil {
+	lifecycleManager := newFormLifecycle(formDefinition, ctx, options.NewIgnoreAllFieldValidation(), restoredState)
+	if err := lifecycleManager.validateStateSchema(); err != nil {
 		writeFormError(r, w, err)
 		return
 	}
@@ -72,9 +73,6 @@ func runSelectSearch(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased
 		return
 	}
 
-	lifecycleManager := newFormLifecycle(
-		formDefinition, ctx, options.NewCustomFieldValidation(fieldPath), restoredState,
-	)
 	fieldNode := lifecycleManager.FlatForm[fieldPath]
 	if fieldNode == nil {
 		fieldNode = lifecycleManager.FlatForm[control]

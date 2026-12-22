@@ -167,23 +167,23 @@ request                                    Form Layout MaxCount Hidden Disabled 
 page: create                                  4      2       10      2        2        2       2       2            2      0
 page: edit                                    4      2       10      2        2        2       0       2            2      0
 page: view                                    4      2       10      2        0        2       0       2            2      0
-live: a field changed                         5      5       17      6        7       10       0       5            5      0
-live: its AfterStateUpdated sets another      5      5       17      5        5        5       0       6            5      0
-live: a repeater row added                    5      4       18      4        4        4       0       4            4      0
-refresh: nothing changed                      3      3       11      3        3        3       0       3            3      0
-refresh: a field changed                      3      5       13      5        5        5       0       5            5      0
-remote search                                 1      2        5      2        2        2       0       2            2      1
-upload                                        1      2        5      2        2        2       0       2            2      0
-upload removed                                1      2        5      2        2        2       0       2            2      0
-save: refused                                 5      5       17      5        5        7       0       5            5      0
-save                                          6      6       20      6        6        8       0       6            6      0
-save: the form stays                          6      6       20      6        6        8       0       6            6      0
-save: a record created                        6      6       20      6        6        8       5       6            6      0
+live: a field changed                         5      3       14      4        5        8       0       3            3      0
+live: its AfterStateUpdated sets another      5      3       14      3        3        3       0       4            3      0
+live: a repeater row added                    5      2       15      2        2        2       0       2            2      0
+refresh: nothing changed                      3      1        8      1        1        1       0       1            1      0
+refresh: a field changed                      3      3       10      3        3        3       0       3            3      0
+remote search                                 1      1        3      1        1        1       0       1            1      1
+upload                                        1      1        3      1        1        1       0       1            1      0
+upload removed                                1      1        3      1        1        1       0       1            1      0
+save: refused                                 5      3       14      3        3        5       0       3            3      0
+save                                          6      4       17      4        4        6       0       4            4      0
+save: the form stays                          6      4       17      4        4        6       0       4            4      0
+save: a record created                        6      4       17      4        4        6       3       4            4      0
 modal: opened                                 4      2       10      2        2        2       0       2            2      0
-modal: a field changed                        5      5       17      6        7       10       0       5            5      0
-modal: saved                                  6      6       20      6        6        8       0       6            6      0
+modal: a field changed                        5      3       14      4        5        8       0       3            3      0
+modal: saved                                  6      4       17      4        4        6       0       4            4      0
 wizard: opened                                4      2        0      2        0        0       0       4            0      0
-wizard: a field shows the next step           5      5        0      5        0        0       0      11            0      0
+wizard: a field shows the next step           5      3        0      3        0        0       0       7            0      0
 `
 	ran := callbackRuns{}
 	mux := serveCountedForms(t, ran)

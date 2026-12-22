@@ -337,7 +337,8 @@ func prepareStatefulSubmission(ctx *ctxform.Erased, v *formHandle, data *helpers
 		return nil, nil, nil, err
 	}
 	definition := resolveFormDefinitionReadOnly(ctx, v)
-	if err := validateCurrentStateSchema(definition, ctx, restoredState); err != nil {
+	restored := newReadOnlyLifecycleManager(definition, ctx, options.NewIgnoreAllFieldValidation(), restoredState)
+	if err := restored.validateStateSchema(); err != nil {
 		formStateDiagnosticFor(ctx, v, restoredState, data.Meta.Commands).rejection("initial schema", "schema_validation", err)
 		return nil, nil, nil, err
 	}
@@ -361,12 +362,12 @@ func prepareStatefulSubmission(ctx *ctxform.Erased, v *formHandle, data *helpers
 		return nil, nil, nil, err
 	}
 	definition = resolveFormDefinitionReadOnly(ctx, v)
-	if err := validateCurrentStateSchema(definition, ctx, candidateState); err != nil {
+	candidate := newReadOnlyLifecycleManager(definition, ctx, options.NewIgnoreAllFieldValidation(), candidateState)
+	if err := candidate.validateStateSchema(); err != nil {
 		diagnostic.rejection("updated schema", "schema_validation", err)
 		return nil, nil, nil, err
 	}
-	policyLifecycle := newReadOnlyLifecycleManager(definition, ctx, options.NewIgnoreAllFieldValidation(), candidateState)
-	if err := validateCurrentSubmissionPolicy(policyLifecycle, candidateState, changedPaths, wasEditable); err != nil {
+	if err := validateCurrentSubmissionPolicy(candidate, candidateState, changedPaths, wasEditable); err != nil {
 		diagnostic.rejection("submission policy", "submission_policy", err)
 		return nil, nil, nil, err
 	}
@@ -959,24 +960,60 @@ func contractContainsPath(state *formstate.State, path string) bool {
 	return false
 }
 
-func validateCurrentStateSchema(definition *anyFormDefinition, ctx *ctxform.Erased, state *formstate.State) error {
-	if definition == nil || ctx == nil || state == nil {
+// validateStateSchema checks that the form, as the request defines it now,
+// still has the fields the draft was sealed for, each with the codec that
+// wrote its state. The form's tree tells, so no field is resolved for it.
+func (flm *formLifecycle) validateStateSchema() error {
+	if operation := flm.State.Identity().Operation; operation != "" && flm.definition.OperationStr != operation {
 		return formstate.NewFailure(formstate.FailureInvalid)
 	}
-	if operation := state.Identity().Operation; operation != "" && definition.OperationStr != operation {
-		return formstate.NewFailure(formstate.FailureInvalid)
-	}
-	previous := state.SubmissionContract()
-	// Contract construction may initialise repeater identities. Build it on an
-	// isolated candidate so schema validation cannot mutate the accepted draft.
-	preflightState := state.Clone()
-	lifecycle := newReadOnlyLifecycleManager(definition, ctx, options.NewIgnoreAllFieldValidation(), preflightState)
-	result := lifecycle.resolveFormReadOnly()
-	current, err := lifecycle.buildStateContract(result)
+	current, err := flm.declaredContract()
 	if err != nil {
 		return err
 	}
-	return validateStateSchemaCompatibilityWithDormant(previous, current, lifecycle.dormantStatePaths)
+	return validateStateSchemaCompatibilityWithDormant(flm.State.SubmissionContract(), current, flm.dormantStatePaths)
+}
+
+// declaredContract is the part of the state contract that does not depend on
+// how the fields resolve: the paths that hold state, and the codec of each.
+func (flm *formLifecycle) declaredContract() (formstate.SubmissionContract, error) {
+	contract := formstate.SubmissionContract{
+		SchemaVersion:            formstate.SubmissionContractVersion,
+		ApplicationSchemaVersion: flm.stateSchemaVersion,
+	}
+	for path, node := range flm.FlatForm {
+		if node.isRepeater() {
+			// The repeater has a card for each row, and maybe more to reach
+			// its minimum.
+			if rows, exists := flm.State.Collection(node.Name); exists && rows.Len() != node.SubFields.Len() {
+				return contract, formstate.NewFailure(formstate.FailureInvalid)
+			}
+			contract.Fields = append(contract.Fields, formstate.FieldContract{Path: node.Name, Codec: "repeater/v1", CodecVersion: "1"})
+			continue
+		}
+		if node.ResolvableField.Node().IsLayout() {
+			continue
+		}
+		codec, version, err := stateCodecName(node)
+		if err != nil {
+			return contract, err
+		}
+		contract.Fields = append(contract.Fields, formstate.FieldContract{Path: path, Codec: codec, CodecVersion: version})
+	}
+	return contract, nil
+}
+
+// stateCodecName returns the name and version of the codec that writes the
+// state of the field at node.
+func stateCodecName(node *FormNode) (name, version string, err error) {
+	name, version = "string", "1"
+	if descriptor, ok := node.ResolvableField.Typed().(field.IFieldStateDescriptor); ok {
+		name, version = descriptor.StateCodecID(), descriptor.StateCodecVersion()
+	}
+	if name == "" || version == "" {
+		return "", "", formstate.NewFailure(formstate.FailureConfiguration)
+	}
+	return name, version, nil
 }
 
 func validateStateSchemaCompatibility(previous, current formstate.SubmissionContract) error {
@@ -1391,14 +1428,9 @@ func (flm *formLifecycle) buildStateContract(result *field.FormResolutionResult)
 		case effectiveHidden:
 			omission = formstate.OmissionRetain
 		}
-		codecName := "string"
-		codecVersion := "1"
-		if descriptor, ok := node.ResolvableField.Typed().(field.IFieldStateDescriptor); ok {
-			codecName = descriptor.StateCodecID()
-			codecVersion = descriptor.StateCodecVersion()
-		}
-		if codecName == "" || codecVersion == "" {
-			return formstate.SubmissionContract{}, formstate.NewFailure(formstate.FailureConfiguration)
+		codecName, codecVersion, err := stateCodecName(node)
+		if err != nil {
+			return formstate.SubmissionContract{}, err
 		}
 		parameters := map[string]string{}
 		if fieldParameters, ok := node.ResolvableField.StateCodecParameters(func() any { return flm.createFieldLevelContext(node) }); ok {
