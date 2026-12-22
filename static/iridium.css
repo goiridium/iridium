@@ -467,6 +467,11 @@ html[data-iridium-animation-mode="none"] {
     @apply min-h-dvh flex flex-col items-center justify-center bg-gradient-to-br from-background to-muted/20 p-4 gap-6;
   }
 
+  /* It fills the window, with a padding of its own. */
+  [data-content]:has(> [data-login-container]) {
+    @apply p-0;
+  }
+
   [data-login-brand] {
     @apply flex items-center justify-center gap-3 text-foreground;
   }

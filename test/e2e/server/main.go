@@ -26,6 +26,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 	iridiumconfig "github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/asset"
+	"github.com/goiridium/iridium/core/auth/guard"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
@@ -34,6 +35,7 @@ import (
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/notification/slicestore"
+	"github.com/goiridium/iridium/core/page/example"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/network/middleware"
 	"github.com/goiridium/iridium/network/sse"
@@ -404,7 +406,7 @@ func newTestPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 		// position switchers, bell); the modern style is covered by test/js.
 		SidebarStyle(panel.SidebarTraditional).
 		PanelItems(resources.NewCityResource(db), resources.NewVenueResource(), resources.NewAlbumResource(), resources.NewRegionPage(), resources.NewEntryResource(db)).
-		StandalonePages(resources.NewStandaloneContactPage()).
+		StandalonePages(resources.NewStandaloneContactPage(), example.UserLoginPage()).
 		Middleware(
 			middleware.SecurityHeadersCSP,
 			// Match production panels so concurrent and queued requests are
@@ -454,6 +456,11 @@ type e2eGuard struct{}
 func (e2eGuard) User(*http.Request) (user.IUser, error) { return e2eUser{id: "1"}, nil }
 
 func (e2eGuard) LoginURL(_ *http.Request, panelPath, _ string) string { return panelPath }
+
+// Login refuses every password: the server has no accounts.
+func (e2eGuard) Login(http.ResponseWriter, *http.Request, string, string) (user.IUser, error) {
+	return nil, guard.ErrInvalidCredentials
+}
 
 func (e2eGuard) Logout(_ http.ResponseWriter, _ *http.Request, panelPath string) (string, error) {
 	return panelPath, nil

@@ -32,6 +32,9 @@ func UserLoginPage() page.IPage {
 		})
 }
 
+// loginRefused is sent to the page when a sign-in is refused.
+const loginRefused = "login-refused"
+
 // GetLoginForm is the login form: it signs the user in, or says why it
 // couldn't.
 func GetLoginForm() *form.FormDefinitionResolvable[User] {
@@ -47,9 +50,13 @@ func GetLoginForm() *form.FormDefinitionResolvable[User] {
 				LabelFn(translatedLabel("ui.example.password")).
 				HideRequired().
 				Password().
-				Autocomplete(),
+				Autocomplete().
+				// A refused password is cleared, ready to be typed again.
+				Attributes(templ.Attributes{"x-on:" + loginRefused + ".window": "clear"}),
 		).
 		DisableSuccessNotification().
+		// A refused sign-in keeps the form, with the email typed in it.
+		RerenderAfterSubmit().
 		Action(func(ctx *ctxform.FormSubmit[User]) error {
 			model, modelErr := ctx.FormModel()
 			if modelErr != nil {
@@ -62,12 +69,14 @@ func GetLoginForm() *form.FormDefinitionResolvable[User] {
 				notification.New(i18n.T(ctx, "errors.too_many_attempts")).
 					Danger().
 					Send(ctx)
+				ctx.Trigger(loginRefused, nil)
 				return nil
 			case errors.Is(err, ctxbase.ErrInvalidCredentials):
 				notification.New(i18n.T(ctx, "ui.example.login_failed")).
 					Danger().
 					Description(i18n.T(ctx, "ui.example.try_again")).
 					Send(ctx)
+				ctx.Trigger(loginRefused, nil)
 				return nil
 			case err != nil:
 				// The app's users couldn't be looked up, or its guard

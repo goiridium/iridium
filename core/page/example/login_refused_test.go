@@ -49,3 +49,26 @@ func TestARefusedSignInSaysSoInItsResponse(t *testing.T) {
 		}
 	}
 }
+
+// A refused sign-in reloaded #content, which the page's own view didn't have:
+// htmx warned of a missing target at every wrong password, and the password
+// stayed in its box. A reload would lose the email too, so the form comes
+// back in the response instead, with the email in it and never the password,
+// and the page is told to clear that.
+func TestARefusedSignInKeepsItsForm(t *testing.T) {
+	h := newLoginHarness(t, "kept", config.LoginThrottle{})
+	if page := h.get("203.0.113.12:4100"); !strings.Contains(page.Body.String(), `id="content"`) {
+		t.Error("the login page has no #content for a reload to replace")
+	}
+
+	response := h.signIn("203.0.113.12:4100", "ada@example.com", "guess")
+	if location := response.Header().Get("HX-Location"); location != "" {
+		t.Errorf("a refused sign-in reloads the page (HX-Location %s)", location)
+	}
+	if body := response.Body.String(); !strings.Contains(body, `value="ada@example.com"`) || strings.Contains(body, "guess") {
+		t.Errorf("the response should hold the form with its email and no password: %s", body)
+	}
+	if trigger := response.Header().Get("HX-Trigger"); !strings.Contains(trigger, loginRefused) {
+		t.Errorf("HX-Trigger %q doesn't tell the page to clear the password", trigger)
+	}
+}

@@ -1,11 +1,8 @@
 package example
 
-import "encoding/json"
 import "github.com/goiridium/iridium/view/root"
 import "github.com/goiridium/iridium/core/form"
-import "github.com/goiridium/iridium/core/context/ctxkeys"
 import "github.com/goiridium/iridium/config"
-import "github.com/goiridium/iridium/network/routes"
 import "github.com/goiridium/iridium/i18n"
 
 
@@ -21,33 +18,29 @@ func NewLogin(page *form.FormConcrete) *Login {
 
 templ (cf *Login) Component() {
     @root.Root() {
-        {{
-            var panelPath string
-            if v, ok := ctx.Value(ctxkeys.PanelPath).(string); ok {
-                panelPath = v
-            }
-            sseRoute, _ := json.Marshal(panelPath + routes.SSERoute)
-        }}
-        <div data-login-container x-data="global_sse" data-sse-route={ string(sseRoute) }>
-            <div data-login-brand>
-                @config.From(ctx).AppIcon.Component()
-                <span>{config.From(ctx).AppName}</span>
-            </div>
-
-            <div data-login-card>
-                <div data-login-header>
-                    <h1 data-login-title>{ i18n.T(ctx, "ui.example.welcome_back") }</h1>
-                    <p data-login-subtitle>{ i18n.T(ctx, "ui.example.sign_in_subtitle") }</p>
+        // Gives the page its panel's notification stream, and the #content a
+        // reload replaces.
+        @root.StandaloneShell() {
+            <div data-login-container>
+                <div data-login-brand>
+                    @config.From(ctx).AppIcon.Component()
+                    <span>{config.From(ctx).AppName}</span>
                 </div>
 
-                <div data-login-form>
-                    @cf.FormConcrete.Component()
-                   <button class="ir-btn-primary" type="submit" form={cf.FormConcrete.GetFEID()}>
-                       { i18n.T(ctx, "ui.example.login") }
-                   </button>
+                <div data-login-card>
+                    <div data-login-header>
+                        <h1 data-login-title>{ i18n.T(ctx, "ui.example.welcome_back") }</h1>
+                        <p data-login-subtitle>{ i18n.T(ctx, "ui.example.sign_in_subtitle") }</p>
+                    </div>
+
+                    <div data-login-form>
+                        @cf.FormConcrete.Component()
+                       <button class="ir-btn-primary" type="submit" form={cf.FormConcrete.GetFEID()}>
+                           { i18n.T(ctx, "ui.example.login") }
+                       </button>
+                    </div>
                 </div>
             </div>
-        </div>
+        }
     }
 }
-
