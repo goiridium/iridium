@@ -3,10 +3,12 @@ package formworkflows_test
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
@@ -114,8 +116,8 @@ func (f *openForm) post(route string, changes url.Values, commands ...formstate.
 	}
 	meta := formstate.SubmissionMeta{Version: formstate.SubmissionMetaProtocolVersion, Commands: commands}
 	trigger := ""
-	for name, items := range changes {
-		values[name] = items
+	for _, name := range slices.Sorted(maps.Keys(changes)) {
+		values[name] = changes[name]
 		meta.Touched = append(meta.Touched, name)
 		trigger = name
 	}
