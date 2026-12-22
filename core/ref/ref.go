@@ -22,6 +22,7 @@ package ref
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"strconv"
 	"sync"
 	"unsafe"
@@ -95,9 +96,10 @@ type Key interface {
 //	ref.Of(func(o *Order) *string { return &o.Customer.Name }) // "Customer.Name"
 //
 // A field of an embedded struct is named as Go promotes it, without the
-// embedded struct's name. sel can't index a slice: name a repeater's fields
-// with refs on its row's type. Of panics when sel does anything else, since a
-// Ref is built with the code that uses it.
+// embedded struct's name, so one that an outer field of the same name hides
+// can't be named. sel can't index a slice: name a repeater's fields with refs
+// on its row's type. Of panics when sel does anything else, since a Ref is
+// built with the code that uses it.
 func Of[T any, V any](sel func(*T) *V) Ref[T, V] {
 	path, err := resolve(sel)
 	if err != nil {
@@ -151,6 +153,10 @@ type probe struct {
 	// ambiguous holds the slots two fields share, such as a zero-sized field
 	// and the one after it.
 	ambiguous map[slot]bool
+	// hidden holds the fields of embedded structs that Go doesn't promote,
+	// since an outer field has their name, by how Go reaches them
+	// ("Base.ID"). Their path would name the outer field.
+	hidden map[slot]string
 }
 
 var probes sync.Map // reflect.Type -> *probe
@@ -161,10 +167,10 @@ func probeFor[T any]() *probe {
 		return p.(*probe)
 	}
 	root := reflect.New(t)
-	p := &probe{root: root.Interface(), paths: map[slot]string{}, ambiguous: map[slot]bool{}}
+	p := &probe{root: root.Interface(), paths: map[slot]string{}, ambiguous: map[slot]bool{}, hidden: map[slot]string{}}
 	p.record(root.Elem(), "")
 	if root.Elem().Kind() == reflect.Struct {
-		p.walk(root.Elem(), "", map[reflect.Type]bool{}, 0)
+		p.walk(root.Elem(), place{base: t}, map[reflect.Type]bool{}, 0)
 	}
 	actual, _ := probes.LoadOrStore(t, p)
 	return actual.(*probe)
@@ -179,7 +185,21 @@ func (p *probe) record(v reflect.Value, path string) {
 	p.paths[key] = path
 }
 
-func (p *probe) walk(v reflect.Value, prefix string, onPath map[reflect.Type]bool, depth int) {
+// place is where a struct sits in the model.
+type place struct {
+	// prefix is the path its fields' names follow.
+	prefix string
+	// base is the struct whose fields the prefix is followed by, and index
+	// this struct's place in it: base itself, or a struct embedded in it.
+	base  reflect.Type
+	index []int
+	// selector is how Go reaches the struct, embedded structs named, and
+	// hidden whether some field on the way is hidden.
+	selector string
+	hidden   bool
+}
+
+func (p *probe) walk(v reflect.Value, at place, onPath map[reflect.Type]bool, depth int) {
 	t := v.Type()
 	for i := range t.NumField() {
 		f := t.Field(i)
@@ -187,29 +207,46 @@ func (p *probe) walk(v reflect.Value, prefix string, onPath map[reflect.Type]boo
 			continue
 		}
 		fv := v.Field(i)
-		path := join(prefix, f.Name)
-		// An embedded struct's fields are promoted: they keep the prefix of
-		// the struct that embeds it.
-		inner := path
-		if f.Anonymous {
-			inner = prefix
+		path := join(at.prefix, f.Name)
+		index := append(slices.Clone(at.index), i)
+		promoted, ok := at.base.FieldByName(f.Name)
+		inner := place{
+			prefix:   path,
+			base:     f.Type,
+			selector: join(at.selector, f.Name),
+			hidden:   at.hidden || !ok || !slices.Equal(promoted.Index, index),
 		}
-		if f.IsExported() {
-			p.record(fv, path)
+		record := func(v reflect.Value) {
+			switch {
+			case !f.IsExported():
+			case inner.hidden:
+				p.hidden[slot{addr: v.Addr().Pointer(), typ: v.Type()}] = inner.selector
+			default:
+				p.record(v, path)
+			}
+		}
+		record(fv)
+		isPointer := f.Type.Kind() == reflect.Pointer && f.Type.Elem().Kind() == reflect.Struct
+		if isPointer {
+			inner.base = f.Type.Elem()
+		}
+		if f.Anonymous {
+			// An embedded struct's fields are promoted: they keep the prefix
+			// of the struct that embeds it, and each is hidden, or not, by
+			// its own name.
+			inner.prefix, inner.base, inner.index, inner.hidden = at.prefix, at.base, index, at.hidden
 		}
 		switch {
 		case f.Type.Kind() == reflect.Struct:
 			// A struct can't hold itself by value, so only pointers recurse.
 			p.walk(fv, inner, onPath, depth)
-		case f.Type.Kind() == reflect.Pointer && f.Type.Elem().Kind() == reflect.Struct:
+		case isPointer:
 			elem := f.Type.Elem()
 			if onPath[elem] || depth >= maxDepth || !fv.CanSet() {
 				continue
 			}
 			fv.Set(reflect.New(elem))
-			if f.IsExported() {
-				p.record(fv.Elem(), path)
-			}
+			record(fv.Elem())
 			onPath[elem] = true
 			p.walk(fv.Elem(), inner, onPath, depth+1)
 			delete(onPath, elem)
@@ -253,6 +290,9 @@ func (p *probe) lookup(model reflect.Type, target unsafe.Pointer, typ reflect.Ty
 	key := slot{addr: uintptr(target), typ: typ}
 	if p.ambiguous[key] {
 		return "", fmt.Errorf("ref.Of[%s]: two fields of type %s share the selected address", model, typ)
+	}
+	if selector, ok := p.hidden[key]; ok {
+		return "", fmt.Errorf("ref.Of[%s]: another field hides %s, so its path would name that one; rename one of them", model, selector)
 	}
 	path, ok := p.paths[key]
 	if !ok {

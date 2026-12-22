@@ -102,6 +102,54 @@ func TestOfRefusesWhatIsNotAField(t *testing.T) {
 	}
 }
 
+type stamps struct {
+	ID    uint
+	Place address
+	Note  string
+}
+
+// shadowing has a field of its own for two of its embedded struct's names.
+type shadowing struct {
+	stamps
+	ID    string
+	Place string
+}
+
+type nested struct {
+	Inner shadowing
+}
+
+// A field of an embedded struct that an outer field hides was named by the
+// outer field's path: a ref to one field read and wrote another, typed as
+// the one it didn't reach.
+func TestOfRefusesAHiddenField(t *testing.T) {
+	for want, got := range map[string]string{
+		"ID":         ref.Of(func(s *shadowing) *string { return &s.ID }).String(),
+		"Note":       ref.Of(func(s *shadowing) *string { return &s.Note }).String(),
+		"Inner.ID":   ref.Of(func(n *nested) *string { return &n.Inner.ID }).String(),
+		"Inner.Note": ref.Of(func(n *nested) *string { return &n.Inner.Note }).String(),
+	} {
+		if got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+	for want, fn := range map[string]func() string{
+		"stamps.ID":         func() string { return ref.Of(func(s *shadowing) *uint { return &s.stamps.ID }).String() },
+		"stamps.Place.City": func() string { return ref.Of(func(s *shadowing) *string { return &s.stamps.Place.City }).String() },
+		"Inner.stamps.ID":   func() string { return ref.Of(func(n *nested) *uint { return &n.Inner.stamps.ID }).String() },
+	} {
+		t.Run(want, func(t *testing.T) {
+			defer func() {
+				err, _ := recover().(error)
+				if err == nil || !strings.Contains(err.Error(), "hides "+want) {
+					t.Errorf("Of panicked with %v, want it to name %s", err, want)
+				}
+			}()
+			t.Errorf("Of = %q, want a panic", fn())
+		})
+	}
+}
+
 func TestJoinAndIndex(t *testing.T) {
 	billing := ref.Of(func(o *order) *customer { return &o.Billing })
 	city := ref.Of(func(c *customer) *string { return &c.Address.City })
