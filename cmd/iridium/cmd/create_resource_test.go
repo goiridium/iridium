@@ -88,6 +88,32 @@ type User struct {
 }
 `
 
+// The scaffold's own text has the model's name in words, with initialisms kept
+// whole, and so has the resource's title when it's given no name.
+func TestMakeResourceNamesTheModelInWords(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	writeFile(t, filepath.Join(dir, "go.mod"), "module example.com/app\n\ngo 1.27.2\n")
+	writeFile(t, filepath.Join(dir, "models", "api_key.go"), "package models\n\ntype APIKey struct{ ID uint }\n")
+	if err := executeMakeResource(t, "APIKey", filepath.Join("models", "api_key.go")); err != nil {
+		t.Fatal(err)
+	}
+	generated, err := os.ReadFile(filepath.Join(dir, "iridium", "resources", "apikey_resource", "resource.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range []string{
+		`Resource("API Key")`,
+		`Title("API Key")`, `Description("Every API key.")`, `Description("View API key details.")`,
+		`Title("Create API Key")`, `Description("Add a new API key.")`, `notification.New("API key created")`,
+		`Title("Edit API Key")`, `Description("Edit this API key.")`,
+	} {
+		if !strings.Contains(string(generated), line) {
+			t.Errorf("resource.go has no %s:\n%s", line, generated)
+		}
+	}
+}
+
 // --driver takes the drivers make:resource can write, and an error for any
 // other names them.
 func TestMakeResourceRefusesAnUnknownDriver(t *testing.T) {
@@ -235,6 +261,18 @@ func TestGeneratedPages(t *testing.T) {
 	}
 	if strings.Contains(view, "name=\"Name\"") || strings.Contains(view, "type=\"submit\"") {
 		t.Errorf("the view page renders an input or a submit button:\n%s", view)
+	}
+
+	// The pages' titles and descriptions are in words. They had the type's
+	// name as the code has it: "Create BlogPost".
+	for path, title := range map[string]string{
+		"/admin/blog-posts": "Blog Posts", "/admin/blog-posts/create": "Create Blog Post",
+		"/admin/blog-posts/1/view": "Blog Post", "/admin/blog-posts/1/edit": "Edit Blog Post",
+	} {
+		header := regexp.MustCompile("(?s)<header class=\"ir-panel-page-header\".*?</header>").FindString(pages[path])
+		if !strings.Contains(header, ">"+title+"<") || strings.Contains(header, "BlogPost") {
+			t.Errorf("%s is not titled %q, in words:\n%s", path, title, header)
+		}
 	}
 
 	// The resource is one entry in the sidebar, with an icon: its list. Its

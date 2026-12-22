@@ -71,9 +71,11 @@ The resource keeps its records in memory while the app runs. With
 			modelPath = args[1]
 		}
 
-		resourceName := strings.ToLower(modelName)
+		// The resource's title is its name in words, or else the model's.
+		resourceName, title := strings.ToLower(modelName), words.Title(modelName)
 		if len(args) > 2 {
 			resourceName = args[2]
+			title = cases.Title(language.English).String(strings.ReplaceAll(resourceName, "_", " "))
 		}
 		if !resourceNamePattern.MatchString(resourceName) {
 			return fmt.Errorf("resource name %q names a package: use lower-case letters, digits and underscores, starting with a letter", resourceName)
@@ -141,8 +143,11 @@ The resource keeps its records in memory while the app runs. With
 			"Source":      source,
 			"ModelImport": importSpec,
 			"Model":       qualifier + "." + modelName,
-			"TitleName":   cases.Title(language.English).String(strings.ReplaceAll(resourceName, "_", " ")),
+			"TitleName":   title,
+			"ModelTitle":  words.Title(modelName),
 			"ModelWords":  words.Sentence(modelName),
+			// Within a sentence: "blog post", "API key".
+			"ModelNoun":   strings.TrimPrefix(words.Sentence("a_"+modelName), "A "),
 			"DriverParam": driver.param,
 			"DriverArg":   driver.arg,
 		}
@@ -362,9 +367,13 @@ func New({{.DriverParam}}) {{.ModelName}}Resource {
 	// Saving the edit form says so and stays on the page.
 	editForm := RecordForm({{.DriverArg}}).
 		SuccessNotification(notification.New("Saved").Success())
-	edit := EditPage(editForm)
+	edit := EditPage(editForm).
+		Title("Edit {{.ModelTitle}}").
+		Description("Edit this {{.ModelNoun}}.")
 
 	view := ViewPage(Details({{.DriverArg}})).
+		Title("{{.ModelTitle}}").
+		Description("View {{.ModelNoun}} details.").
 		HeaderActions(
 			RecordAction("Edit").Callback(func(ctx *ctxpanel.PanelPageRecord[{{.Model}}]) error {
 				return open(&ctx.Context, edit)
@@ -381,7 +390,9 @@ func New({{.DriverParam}}) {{.ModelName}}Resource {
 				return open(&ctx.Context, edit)
 			}),
 		)
-	list := ListPage(table)
+	list := ListPage(table).
+		Title("{{.TitleName}}").
+		Description("Every {{.ModelNoun}}.")
 
 	// Saving a new record says so and goes back to the list, which shows it.
 	// To add many in a row, delete AfterAction (and the ctxform import): the
@@ -391,7 +402,9 @@ func New({{.DriverParam}}) {{.ModelName}}Resource {
 		AfterAction(func(ctx *ctxform.FormSubmit[{{.Model}}]) error {
 			return open(&ctx.Context, list)
 		})
-	create := CreatePage(createForm)
+	create := CreatePage(createForm).
+		Title("Create {{.ModelTitle}}").
+		Description("Add a new {{.ModelNoun}}.")
 	list.HeaderActions(
 		Action("Create").Callback(func(ctx *ctxpanel.PanelPage) error {
 			return open(&ctx.Context, create)
