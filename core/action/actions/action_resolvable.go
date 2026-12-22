@@ -666,8 +666,14 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalFull() *Acti
 // record with that ID. A form for another model has to set its Operation:
 // "create" to add a new record, "edit" when both structs are the same record.
 // Without one the app doesn't start.
+//
+// The ids of the form's fields start with the action's slug
+// ("edit-FirstName"), so they differ from those of a form on the page behind.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) ModalForm(definition net.ModalFormDefinition) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	f := definition.NewModalFormRegisterable()
+	if form, ok := f.(interface{ SharePage(string) }); ok {
+		form.SharePage(mar.GetSlug())
+	}
 
 	// Capture the action's slug so the resolver can build a correct
 	// modal request URL even if the user didn't also call Callback(). Without

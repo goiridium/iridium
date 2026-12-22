@@ -183,6 +183,7 @@ func NewCityResource(db *gorm.DB) resource.IResource[City] {
 			newSelectFiltersPage(source),
 			newTwoTablesPage(source),
 			newConfirmationsPage(source),
+			newTwoFormsPage(source),
 			newWidgetsPage(source),
 			newSingleLineSelectPage(source),
 			newKeyboardSelectPage(source),

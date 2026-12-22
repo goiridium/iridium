@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"reflect"
 	"strings"
+	"unicode"
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
@@ -28,8 +29,11 @@ import (
 // its model.
 type FormResolvableBase struct {
 	*id.FEIDable
-	Slug                   string
-	RecordParamStr         string
+	Slug           string
+	RecordParamStr string
+	// FieldIDPrefixStr starts the ids of the form's fields ("edit-"); see
+	// SharePage. It is empty for a page's own form.
+	FieldIDPrefixStr       string
 	FormRoute              string
 	LiveRoute              string
 	ActionRoute            string
@@ -238,6 +242,21 @@ func (cf *FormResolvable[T]) LoadsRecordByDefault() (model reflect.Type, param s
 // backing record.
 func (cf *FormResolvableBase) SetRecordParam(name string) {
 	cf.RecordParamStr = name
+}
+
+// SharePage gives the form ids of its own on a page that has another form,
+// maybe one of the same definition: its fields' ids, and every id made from
+// them, start with slug ("edit-FirstName"), and an element id the app didn't
+// choose is drawn again. A form widget and a modal's form do it with their
+// slugs; a page's own form keeps the plain ids.
+func (cf *FormResolvableBase) SharePage(slug string) {
+	cf.FieldIDPrefixStr = strings.Map(func(r rune) rune {
+		if r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r) {
+			return r
+		}
+		return '-'
+	}, strings.Trim(slug, "/")) + "-"
+	cf.FEIDable.Redraw()
 }
 
 // SlugResolver will apply the callback to resolve the slug. It apply its to all fields as well since they need to be

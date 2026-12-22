@@ -496,6 +496,7 @@ func newFormSubmitContext[T core.Model](
 
 	ctx := ctxform.NewFormSubmitContextWithTargetID[T](r, w, model, op, targetID, dr, relationships...)
 	ctx.RecordParamStr = v.RecordParamStr
+	ctx.FieldIDPrefixStr = v.FieldIDPrefixStr
 	*ctxform.Erase(ctx).CreatesRecord = creates
 	ctx.SetState(formstate.NewWithIdentity(formstate.Identity{Operation: op, RecordID: targetID}))
 	if fillModel != nil {

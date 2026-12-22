@@ -104,16 +104,16 @@ templ (tc *TabContainer) Component() {
         </div>
 }
 
-// domID is the id of one of this container's elements: its tree path,
-// unique within its form (each repeater row has its own, where names
-// repeat), then the parts, each made safe for an id. data-tab-id keeps the
-// tab's id as JSON for the scripts.
+// domID is the id of one of this container's elements: the form's prefix, the
+// container's tree path, unique within the form (each repeater row has its own,
+// where names repeat), then the parts, each made safe for an id. data-tab-id
+// keeps the tab's id as JSON for the scripts.
 func (tc *TabContainer) domID(parts ...string) string {
     base := tc.GetTreePath()
     if base == "" {
         base = tc.GetID()
     }
-    ids := []string{fieldutil.SanitizeNameToID(base)}
+    ids := []string{tc.IDPrefixStr + fieldutil.SanitizeNameToID(base)}
     for _, part := range parts {
         ids = append(ids, fieldutil.SanitizeNameToID(part))
     }

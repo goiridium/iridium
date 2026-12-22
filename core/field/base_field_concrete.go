@@ -10,8 +10,11 @@ import (
 // BaseFieldConcrete is the resolved form-field handed to views.
 // It is embedded inside of other more refined form fields like inputs, switches, etc.
 type BaseFieldConcrete struct {
-	IDStr   string
-	NameStr string
+	IDStr string
+	// IDPrefixStr is what IDStr starts with in a form that shares its page with
+	// another ("edit-"), for the ids a layout makes from something else.
+	IDPrefixStr string
+	NameStr     string
 	// DataPathStr gorilla-shaped, used as the HTML <input name=…>
 	//     attribute and the value-lookup key during fill. Presentational
 	//      layouts (tabs, fieldset, card, wizard, grid) DON'T contribute.

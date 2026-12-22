@@ -75,10 +75,15 @@ type FEIDable struct {
 	// would discard the prefix and SSE UpdateByFEIDPrefix("events") could no
 	// longer target every instance. See ResolveFEID.
 	Prefix string
+
+	// random marks a static id with a random part, which Redraw draws again.
+	random bool
 }
 
 func NewFEIDable() *FEIDable {
-	return StaticFEIDable(GetRandCmpID())
+	f := StaticFEIDable(GetRandCmpID())
+	f.random = true
+	return f
 }
 
 // StaticFEIDable builds a FEIDable with a fixed front-end id. Use it when
@@ -90,6 +95,7 @@ func StaticFEIDable(feID string) *FEIDable {
 // SetFEID sets a static front-end id.
 func (f *FEIDable) SetFEID(feID string) {
 	f.FEID = tools.Resolvable[*ctxbase.Context, string]{StaticValue: feID, IsStatic: true}
+	f.random = false
 }
 
 // SetFEIDFn sets a resolver that computes the front-end id per request from the
@@ -107,6 +113,15 @@ func (f *FEIDable) SetFEIDFn(fn func(ctx *ctxbase.Context) (string, error)) {
 func (f *FEIDable) SetFEIDPrefix(prefix string) {
 	f.Prefix = prefix
 	f.SetFEID(PrefixedCmpID(prefix))
+	f.random = true
+}
+
+// Redraw draws the random part of the id again, for a copy of a component that
+// may be on a page with the original. An id the app chose stays.
+func (f *FEIDable) Redraw() {
+	if f.random {
+		f.FEID.StaticValue = PrefixedCmpID(f.Prefix)
+	}
 }
 
 // GetFEID returns the static front-end id. Prefer ResolveFEID in request-scoped

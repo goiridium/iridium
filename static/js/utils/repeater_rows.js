@@ -34,13 +34,12 @@ function namedElements(row) {
     return elements;
 }
 
-// rowID is an id in the row at one position, as it is at another. A layout's
-// id starts with those of the layouts around the repeater.
+// rowID is an id in the row at one position, as it is at another. Before the
+// row's part comes the prefix of a modal's form or a form widget (edit-), and
+// in a layout's id those of the layouts around the repeater.
 export function rowID(id, repeaterName, from, to) {
     const name = repeaterName.replace(/[^a-zA-Z0-9_-]+/g, '_');
-    const row = `${name}_${from}_`;
-    const start = `_${id}`.indexOf(`_${row}`);
-    return start < 0 ? id : `${id.slice(0, start)}${name}_${to}_${id.slice(start + row.length)}`;
+    return id.replace(new RegExp(`(^|[_-])${name}_${from}_`), (_, before) => `${before}${name}_${to}_`);
 }
 
 // rowName is a control's name in the row at one position, as it is at another.

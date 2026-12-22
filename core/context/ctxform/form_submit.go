@@ -26,7 +26,10 @@ type FormSubmit[M core.Model] struct {
 	Operation      string
 	TargetID       string
 	RecordParamStr string
-	Driver         driver.IDriver[M]
+	// FieldIDPrefixStr starts the ids of the form's fields ("edit-") when the
+	// form shares its page with another.
+	FieldIDPrefixStr string
+	Driver           driver.IDriver[M]
 	// SubmitState is the request's draft.
 	SubmitState
 

@@ -75,6 +75,8 @@ templ (s *Select) Component() {
                     @s.HiddenInput()
                     @s.SelectButton()
 
+                    // An id may start with a digit (a modal's starts with its action's
+                    // slug), which a "#" selector can't name.
                     if s.IsSearchingRemote() {
                         <span
                             id={ id + "-search-relay" }
@@ -83,9 +85,9 @@ templ (s *Select) Component() {
                             style="display:none"
                             hx-post={ s.GetRemoteSearchURL() }
                             hx-trigger={ fmt.Sprintf("iridium-search-%s", id) }
-                            hx-include={ "#" + id + "-search, closest form" }
+                            hx-include={ fmt.Sprintf("[id='%s-search'], closest form", id) }
                             hx-swap="innerHTML"
-                            hx-target={ "#" + id + "-listbox" }
+                            hx-target={ fmt.Sprintf("[id='%s-listbox']", id) }
                             hx-push-url="false"
                             { csp.HTMXNonceAttrs(ctx)... }
                         ></span>
