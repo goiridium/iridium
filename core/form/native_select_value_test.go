@@ -87,7 +87,8 @@ func readNativeSelect(t *testing.T, markup string, pick string, picked bool) nat
 // option while the server kept the stored value: picking that option stored
 // nothing, a retired value could only be replaced by another option, and the
 // select showed a country the record did not have. The markup and the
-// server's idea of what the browser submits now agree.
+// server's idea of what the browser submits now agree, and a retired value
+// has an option of its own, so the others, the empty one too, replace it.
 func TestNativeSelectSubmitsWhatItShows(t *testing.T) {
 	type configure func(*fields.SelectResolvable[nativeCountryModel]) *fields.SelectResolvable[nativeCountryModel]
 	required := func(s *fields.SelectResolvable[nativeCountryModel]) *fields.SelectResolvable[nativeCountryModel] {
@@ -107,7 +108,9 @@ func TestNativeSelectSubmitsWhatItShows(t *testing.T) {
 	}{
 		"empty, untouched":                       {stored: "", wantShown: "Choose a country", wantCode: http.StatusOK, want: ""},
 		"empty, pick the first option":           {stored: "", pick: "ca", picked: true, wantShown: "Canada", wantCode: http.StatusOK, want: "ca"},
-		"retired, untouched":                     {stored: "yu", wantShown: "Choose a country", wantCode: http.StatusUnprocessableEntity, want: "yu"},
+		"retired, untouched":                     {stored: "yu", wantShown: "No longer available", wantCode: http.StatusUnprocessableEntity, want: "yu"},
+		"retired, cleared":                       {stored: "yu", pick: "", picked: true, wantShown: "Choose a country", wantCode: http.StatusOK, want: ""},
+		"required, retired, untouched":           {configure: required, stored: "yu", wantShown: "No longer available", wantCode: http.StatusUnprocessableEntity, want: "yu"},
 		"retired, pick the first option":         {stored: "yu", pick: "ca", picked: true, wantShown: "Canada", wantCode: http.StatusOK, want: "ca"},
 		"stored, untouched":                      {stored: "fr", wantShown: "France", wantCode: http.StatusOK, want: "fr"},
 		"stored, pick the first option":          {stored: "fr", pick: "ca", picked: true, wantShown: "Canada", wantCode: http.StatusOK, want: "ca"},

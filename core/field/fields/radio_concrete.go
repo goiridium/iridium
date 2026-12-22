@@ -72,7 +72,7 @@ func (cr *RadioConcrete) GenerateImplicitRules() []rules.IRule {
 	if !cr.MultipleBool {
 		outRules = append(outRules, rules.Single())
 	}
-	outRules = append(outRules, rules.In(cr.OptionsMap.Keys()))
+	outRules = append(outRules, optionsRule(cr.DataPathStr, cr.OptionsMap, nil))
 
 	return outRules
 }

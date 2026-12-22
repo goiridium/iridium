@@ -54,7 +54,10 @@ var En = map[string]string{
 	"validation.greater_than":               "Must be greater than %s",
 	"validation.greater_than_or_equal":      "Must be at least %s",
 	"validation.hour_increment":             "Hours must be in increments of %d",
-	"validation.in":                         "All values must be one of: %s",
+	"validation.in":                         "Must be one of: %s",
+	"validation.in_all":                     "All values must be one of: %s",
+	"validation.in_one":                     "Must be %s",
+	"validation.list_more":                  "%s … (+%s more)",
 	"validation.integer":                    "Must be an integer",
 	"validation.invalid_value":              "Please enter a valid value",
 	"validation.ip_address":                 "Invalid IP address",
@@ -68,7 +71,10 @@ var En = map[string]string{
 	"validation.missing":                    "This field must be missing",
 	"validation.minute_increment":           "Minutes must be in increments of %d",
 	"validation.multiple_of":                "Must be a multiple of %s",
-	"validation.not_in":                     "All values cannot be one of: %s",
+	"validation.not_in":                     "Can't be one of: %s",
+	"validation.not_in_all":                 "All values cannot be one of: %s",
+	"validation.not_in_one":                 "Can't be %s",
+	"validation.option_unavailable":         "This option is no longer available. Choose another.",
 	"validation.numeric":                    "All values must contain only numbers",
 	"validation.prohibited":                 "This field is prohibited",
 	"validation.prohibits":                  "This field prohibits %s",
@@ -141,6 +147,7 @@ var En = map[string]string{
 	/* Fields */
 	"fields.select.placeholder": "Make a selection",
 	"fields.select.no_options":  "No results found",
+	"fields.select.unavailable": "No longer available",
 
 	/* Shared UI */
 	"ui.errors.rendering":               "We encountered an error rendering this component.",

@@ -1,6 +1,9 @@
 package fields
 
+import "context"
+
 import "github.com/goiridium/iridium/core/security/csp"
+import "github.com/goiridium/iridium/i18n"
 import "github.com/goiridium/iridium/view/blocks"
 
 import "github.com/goiridium/iridium/core/blocks/bfield"
@@ -19,7 +22,6 @@ func NewSelectNative(u bfield.ISelectNativeBlock) *SelectNative {
 templ (s *SelectNative) Component() {
     {{
         currentValue := s.GetSingleValue()
-        known := s.HasOption(currentValue)
     	}}
     	 @FieldWrapper(s) {
             if s.IsReadOnly() {
@@ -32,7 +34,7 @@ templ (s *SelectNative) Component() {
                     readonly
                     class={ inputClass }
                     id={ s.GetID() }
-                    value={ s.optionText(currentValue) }
+                    value={ s.optionText(ctx, currentValue) }
                     disabled?={ s.IsDisabled() }
                     {csp.WithHTMXNonce(ctx, withValidationAttrs(s, inputAttrs))...}
                 />
@@ -46,12 +48,16 @@ templ (s *SelectNative) Component() {
                     required?={ s.IsRequired() }
                     {csp.WithHTMXNonce(ctx, withValidationAttrs(s, selectAttrs))...}
                 >
+                    if currentValue != "" && !s.HasOption(currentValue) {
+                        // Still submitted, so that the save refuses it.
+                        <option value={ currentValue } selected>{ s.optionText(ctx, currentValue) }</option>
+                    }
                     if s.ShowsEmptyOption(currentValue, s.IsRequired()) {
-                        <option value="" selected?={ !known }>{ s.GetPlaceholder() }</option>
+                        <option value="" selected?={ currentValue == "" }>{ s.GetPlaceholder() }</option>
                     }
                     for _, pair := range s.GetOptions().Items() {
                         <option value={ pair.Key }
-                            selected?={ currentValue == pair.Key || (!known && pair.Key == "") }
+                            selected?={ currentValue == pair.Key }
 							disabled?={s.IsOptionDisabled(pair.Key)}
                         >
                             { pair.Value }
@@ -62,11 +68,11 @@ templ (s *SelectNative) Component() {
         }
 }
 
-// optionText is the text of the option with the given key, or the key itself
-// when it is no longer among the options.
-func (s *SelectNative) optionText(key string) string {
-    if text, ok := s.GetOptions().Get(key); ok {
+// optionText is the text of the option with the given key. A key that is no
+// longer an option isn't shown.
+func (s *SelectNative) optionText(ctx context.Context, key string) string {
+    if text, ok := s.GetOptions().Get(key); ok || key == "" {
         return text
     }
-    return key
+    return i18n.T(ctx, "fields.select.unavailable")
 }

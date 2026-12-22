@@ -154,10 +154,10 @@ func (i *SelectConcrete) GenerateImplicitRules() []rules.IRule {
 	// keys OptionLabelFromValue knows, so the options rule rejects any other
 	// key. ValidateKey replaces that rule with the developer's own check.
 	if !i.SearchesRemoteBool || !i.HasCustomKeyValidation {
-		outRules = append(outRules, rules.In(i.OptionsMap.Keys()))
+		outRules = append(outRules, optionsRule(i.DataPathStr, i.OptionsMap, i.DisabledOptionKeysArr))
 	}
 	if len(i.DisabledOptionKeysArr) > 0 {
-		outRules = append(outRules, rules.NotIn(i.DisabledOptionKeysArr))
+		outRules = append(outRules, disabledOptionsRule(i.OptionsMap, i.DisabledOptionKeysArr))
 	}
 
 	if i.MultipleBool {

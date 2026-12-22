@@ -1151,6 +1151,16 @@ func (s *State) IsDirty() bool {
 	return s.View().Dirty()
 }
 
+// IsUnchanged reports whether path still holds its value in the baseline.
+func (s *State) IsUnchanged(path string) bool {
+	if s == nil {
+		return false
+	}
+	value, held := s.values[path]
+	digest, known := s.baseline.fieldDigests[path]
+	return held && known && digest == valueDigest(path, value)
+}
+
 func (s *State) Identity() Identity {
 	if s == nil {
 		return Identity{}

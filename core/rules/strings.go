@@ -240,7 +240,7 @@ func StartsWith(prefixes ...string) *Rule {
 					}
 				}
 				if !matched {
-					return NewValidationError(Message(ctx, "validation.starts_with", summarizeList(prefixes)))
+					return NewValidationError(Message(ctx, "validation.starts_with", summarizeList(ctx, prefixes)))
 				}
 			}
 			return nil
@@ -309,7 +309,7 @@ func EndsWith(suffixes ...string) *Rule {
 					}
 				}
 				if !matched {
-					return NewValidationError(Message(ctx, "validation.ends_with", summarizeList(suffixes)))
+					return NewValidationError(Message(ctx, "validation.ends_with", summarizeList(ctx, suffixes)))
 				}
 			}
 			return nil
@@ -462,9 +462,14 @@ func isAbsoluteURL(s string, schemes map[string]bool) bool {
 	return schemes[strings.ToLower(u.Scheme)]
 }
 
-// In fails if any non-empty value is not in the allowed set.
-func In(allowed []string) *Rule {
+// In fails if any non-empty value is not in the allowed set. The message lists
+// labels, the words the user knows the allowed values by, or the values
+// themselves when it is given none.
+func In(allowed []string, labels ...string) *Rule {
 	set := collections.SetOf[string](allowed...)
+	if len(labels) == 0 {
+		labels = allowed
+	}
 	return &Rule{
 		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, v := range value {
@@ -472,7 +477,7 @@ func In(allowed []string) *Rule {
 					continue
 				}
 				if !set.Contains(v) {
-					return NewValidationError(Message(ctx, "validation.in", summarizeList(allowed)))
+					return NewValidationError(listMessage(ctx, "validation.in", labels, len(value) > 1))
 				}
 			}
 			return nil
@@ -490,23 +495,19 @@ func InFn(fn func(ctx ctxrules.ICtxRule) (allowed []string, run bool)) *Rule {
 			if !run {
 				return nil
 			}
-			set := collections.SetOf[string](allowed...)
-			for _, v := range value {
-				if v == "" {
-					continue
-				}
-				if !set.Contains(v) {
-					return NewValidationError(Message(ctx, "validation.in", summarizeList(allowed)))
-				}
-			}
-			return nil
+			return In(allowed).ValidationCallback(ctx, value)
 		},
 	}
 }
 
-// NotIn fails if any non-empty value appears in the disallowed set.
-func NotIn(disallowed []string) *Rule {
+// NotIn fails if any non-empty value appears in the disallowed set. The
+// message lists labels, the words the user knows the disallowed values by, or
+// the values themselves when it is given none.
+func NotIn(disallowed []string, labels ...string) *Rule {
 	set := collections.SetOf[string](disallowed...)
+	if len(labels) == 0 {
+		labels = disallowed
+	}
 	return &Rule{
 		ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
 			for _, v := range value {
@@ -514,7 +515,7 @@ func NotIn(disallowed []string) *Rule {
 					continue
 				}
 				if set.Contains(v) {
-					return NewValidationError(Message(ctx, "validation.not_in", summarizeList(disallowed)))
+					return NewValidationError(listMessage(ctx, "validation.not_in", labels, len(value) > 1))
 				}
 			}
 			return nil
@@ -531,16 +532,7 @@ func NotInFn(fn func(ctx ctxrules.ICtxRule) (disallowed []string, run bool)) *Ru
 			if !run {
 				return nil
 			}
-			set := collections.SetOf[string](disallowed...)
-			for _, v := range value {
-				if v == "" {
-					continue
-				}
-				if set.Contains(v) {
-					return NewValidationError(Message(ctx, "validation.not_in", summarizeList(disallowed)))
-				}
-			}
-			return nil
+			return NotIn(disallowed).ValidationCallback(ctx, value)
 		},
 	}
 }
