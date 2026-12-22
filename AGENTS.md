@@ -209,13 +209,14 @@ The alias generator writes short, typed helpers for one struct into its package:
 ### Field refs
 
 Every builder that names a model field takes a string or a `ref.Ref` (`core/ref`), a typed reference to the
-field: a renamed or retyped field then fails to compile, not at start-up.
+field: code that names a renamed or retyped field then fails to compile.
 
 - **Generate them:** add `-refs` to the alias line (`//go:generate go run github.com/goiridium/iridium/cmd/alias
   -type=Order -source=models/order.go -refs`). It writes `F<Path>` per field: `FReference`, `FCustomerName` for
   `Customer.Name`, and for a repeater's rows `FLinesName`, named on the row's type as the repeater's `Schema` names
   them. It reads only the model's source file: fields of an embedded struct or a struct declared in another file
-  (a `gorm.Model`'s `ID`) get no ref of their own; use `ref.Of` for those.
+  (a `gorm.Model`'s `ID`) get no ref of their own; use `ref.Of` for those. A field whose type the aliases' package
+  can't name (unexported, a func) is read as text.
 - **Or write one:** `ref.Of(func(o *Order) *string { return &o.Customer.Name })` is `"Customer.Name"`, typed
   `ref.Ref[Order, string]`. It reaches through structs and pointers to structs, never a slice's row.
 - **Use them** where a field's name goes:
@@ -229,8 +230,9 @@ field: a renamed or retyped field then fails to compile, not at start-up.
   ```
 - **Checked when compiled:** with `-refs`, the aliases take a string or a ref on the model or one of its row types
   (the generated `OrderKey`), so `FormInput(customers.FCompanyName)` fails to compile, and `FormSwitch` takes only a
-  ref to a `bool` (`OrderBoolKey`). A string is never checked by the compiler; the form checks it when it is built.
-  A ref made with `ref.Of` on a field of a type the generator didn't see passes as `r.String()`.
+  ref to a `bool` (`OrderBoolKey`). Nothing checks a string: `FormInput("Nmae")` is a field of its own, which the
+  model doesn't have, so its value is never saved. A ref made with `ref.Of` on a field of a type the generator
+  didn't see passes as `ref.As[string](r)`.
 - **Typed reads and writes:** in a form callback, `ctx.Get(FTotal)` returns the field's own type (a `float64`, an
   enum such as `Status`, or a slice or pointer of one), and `ctx.Set(FStatus, StatusOpen)` refuses at compile time a
   value of another type. A ref on the form's model finds its field wherever the layouts put it; a row ref

@@ -14,8 +14,9 @@ import (
 // The aliases that name a field take a key: a string, or a ref. With refs,
 // the generator writes the key as a union of string and every ref type the
 // form's model and its row types can have, so the compiler refuses a ref on
-// another model, or a switch's ref to a field that isn't a bool. A string is
-// never checked by the compiler: the form checks it when it is built.
+// another model, or a switch's ref to a field that isn't a bool. Nothing
+// checks a string: one that names no field of the model is a field of its own,
+// whose value isn't saved.
 //
 // A union lists types, each once, so the generator spells the field types it
 // reads in the model's file, an alias as the type it stands for, and adds the
@@ -289,11 +290,11 @@ func writeKeys(w *strings.Builder, typeName string, k *keyTypes, speller *typeSp
 		}
 		return b.String()
 	}
-	fmt.Fprintf(w, "\n// %s is what the aliases take to name a field: a string, which the\n", key)
-	w.WriteString("// form or table checks when it is built, or a ref, which the compiler\n")
-	w.WriteString("// checks is on one of these types, and of a type its fields have:\n")
-	fmt.Fprintf(w, "// %s. A ref made with ref.Of on a field of a type not\n", strings.Join(k.owners, ", "))
-	w.WriteString("// listed passes as its String().\n")
+	fmt.Fprintf(w, "\n// %s is what the aliases take to name a field: a string, which nothing\n", key)
+	w.WriteString("// checks, or a ref, which the compiler checks is on one of these types, and\n")
+	fmt.Fprintf(w, "// of a type its fields have: %s.\n", strings.Join(k.owners, ", "))
+	w.WriteString("// A ref made with ref.Of on a field of a type not listed passes as text, with\n")
+	w.WriteString("// ref.As[string].\n")
 	fmt.Fprintf(w, "type %s interface {\n\t%s\n}\n", key, union(k.values, basics))
 	fmt.Fprintf(w, "\n// %s is %s for a switch: a ref must name a bool.\n", boolKey, key)
 	fmt.Fprintf(w, "type %s interface {\n\t%s\n}\n", boolKey, union(k.bools, []string{"bool", "*bool"}))

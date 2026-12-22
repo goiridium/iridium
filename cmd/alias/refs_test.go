@@ -328,14 +328,15 @@ type Company struct{ Name string }
 var FCompanyName = ref.Of(func(c *Company) *string { return &c.Name })
 `)
 	for call, want := range map[string]string{
-		"FormInput(customers.FCompanyName)":          "ref.Ref[customers.Company, string] does not satisfy OrderKey",
-		"TextColumn(customers.FCompanyName)":         "ref.Ref[customers.Company, string] does not satisfy OrderKey",
-		"FormSwitch(FTotal)":                         "ref.Ref[models.Order, float64] does not satisfy OrderBoolKey",
-		"FormSwitch(FLinesQty)":                      "ref.Ref[models.Line, int] does not satisfy OrderBoolKey",
-		"FormInput(customers.FCompanyName.String())": "",
+		"FormInput(customers.FCompanyName)":  "ref.Ref[customers.Company, string] does not satisfy OrderKey",
+		"TextColumn(customers.FCompanyName)": "ref.Ref[customers.Company, string] does not satisfy OrderKey",
+		"FormSwitch(FTotal)":                 "ref.Ref[models.Order, float64] does not satisfy OrderBoolKey",
+		"FormSwitch(FLinesQty)":              "ref.Ref[models.Line, int] does not satisfy OrderBoolKey",
+		"FormInput(ref.As[string](extra))":   "",
 	} {
-		writeTestFile(t, filepath.Join("orders", "check.go"), "package orders\n\nimport \"example.com/app/customers\"\n\n"+
-			"var _ = customers.FCompanyName\n\nfunc check() { _ = "+call+" }\n")
+		writeTestFile(t, filepath.Join("orders", "check.go"), "package orders\n\nimport (\n\t\"example.com/app/customers\"\n\t\"example.com/app/models\"\n"+
+			"\t\"github.com/goiridium/iridium/core/ref\"\n)\n\nvar _ = customers.FCompanyName\n\n"+
+			"var extra = ref.Of(func(o *models.Order) *models.Customer { return o.Customer })\n\nfunc check() { _ = "+call+" }\n")
 		out, err := goCmd("vet", "./orders")
 		if want == "" {
 			if err != nil {

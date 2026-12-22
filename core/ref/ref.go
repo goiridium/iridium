@@ -1,11 +1,11 @@
 // Package ref names a model's fields without strings. A Ref is the path to a
 // field ("Reference", "Customer.Name") together with the type of the model it
-// starts from and the type of the value it reaches, so a renamed or retyped
-// field fails to compile instead of failing at start-up, and code that reads
-// the field through it gets the value as its own type.
+// starts from and the type of the value it reaches, so code that names a
+// field since renamed fails to compile, where a string would name nothing, and
+// code that reads the field through it gets the value as its own type.
 //
 // A Ref is a string underneath, and every builder that takes a field's name
-// takes any string type (Key), so a Ref and a plain string are interchangeable:
+// takes any string type (Key), a Ref or a plain string:
 //
 //	reference := ref.Of(func(o *Order) *string { return &o.Reference })
 //	FormInput(reference)   // the same field as FormInput("Reference")
