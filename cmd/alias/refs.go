@@ -12,14 +12,14 @@ const refsImport = "github.com/goiridium/iridium/core/ref"
 // maxRefDepth bounds how many structs deep the generated refs reach.
 const maxRefDepth = 3
 
-// refsGenerator writes the F refs: one variable per field of the model that
-// names it without a string, typed by the compiler from the field's address
+// refsGenerator writes the f refs: one variable per field of the model that
+// names it without a string, private to the package they are generated in, typed by the compiler from the field's address
 // (ref.Addr). It reads the struct from the source file alone, so it reaches
 // the structs declared there: a field whose type is declared elsewhere (an
 // embedded gorm.Model, a struct in another file) gets a ref of its own but
 // none for its fields. A field whose type the generated file can't write (an
-// unexported one, a func) is read as text, with ref.As. It also notes each ref's owner and spelled type, for
-// the keys the aliases take (keys.go).
+// unexported one, a func) is read as text, with ref.As. It also notes each
+// ref's owner and spelled type, for the keys the aliases take (keys.go).
 type refsGenerator struct {
 	structs map[string]*ast.StructType
 	qualify func(typeName string) string
@@ -30,7 +30,7 @@ type refsGenerator struct {
 
 	probes []string // "refsOrder = ref.Probe[models.Order]()"
 	probed map[string]string
-	refs   []string // "FTotal = ref.Addr(refsOrder, &refsOrder.Total)"
+	refs   []string // "fTotal = ref.Addr(refsOrder, &refsOrder.Total)"
 	names  map[string]string
 }
 
@@ -67,10 +67,10 @@ func generateRefs(file *ast.File, typeName string, qualify func(string) string, 
 
 	var w strings.Builder
 	w.WriteString("/*########*/\n/*# Refs #*/\n/*########*/\n")
-	fmt.Fprintf(&w, "// The F refs name %s's fields without strings, each typed with its field's\n", typeName)
-	w.WriteString("// Go type: FormInput(FName), TextColumn(FCustomerName), ctx.Get(FTotal).\n")
+	fmt.Fprintf(&w, "// The f refs name %s's fields without strings, each typed with its field's\n", typeName)
+	w.WriteString("// Go type: FormInput(fName), TextColumn(fCustomerName), ctx.Get(fTotal).\n")
 	w.WriteString("// A repeater's row fields are named on the row's type, as its Schema names\n")
-	w.WriteString("// them: FLinesName is the Name of a row of Lines.\n\n")
+	w.WriteString("// them: fLinesName is the Name of a row of Lines.\n\n")
 	// One declaration each, so prune:aliases keeps only the refs an app uses
 	// and the probes they read.
 	for _, p := range g.probes {
@@ -113,7 +113,7 @@ func (g *refsGenerator) promotion(typeName string) promotion {
 }
 
 // walk adds a ref for each exported field of the struct typeName, reached
-// from the probe as expr, named F + prefix + the field's name. It leaves out
+// from the probe as expr, named f + prefix + the field's name. It leaves out
 // an embedded struct's field that expr.Name doesn't select, one an outer
 // field or method hides: a ref's path can't name it either.
 func (g *refsGenerator) walk(typeName, prefix, probe, expr string, depth int, onPath map[string]bool, promoted promotion) error {
@@ -182,7 +182,7 @@ func (g *refsGenerator) walk(typeName, prefix, probe, expr string, depth int, on
 }
 
 func (g *refsGenerator) add(name, value string) error {
-	v := "F" + name
+	v := "f" + name
 	if other, ok := g.names[v]; ok {
 		return fmt.Errorf("refs: %s names both %s and %s; rename one of the fields", v, other, value)
 	}

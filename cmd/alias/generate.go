@@ -26,7 +26,7 @@ func main() {
 	var sourceFile = flag.String("source", "", "the file declaring the type, relative to the module root (default: the file generated for)")
 	var templatesFlag = flag.String("templates", "", "comma-separated templates to generate instead of a group: "+strings.Join(sortedKeys(templates.AllTemplates), ", "))
 	var groupFlag = flag.String("group", "", "the template group to generate: "+strings.Join(sortedKeys(templates.TemplateGroups), ", ")+" (default resource)")
-	var refsFlag = flag.Bool("refs", false, "also generate F refs naming the type's fields (FName); the aliases then refuse, when compiled, a ref on another model or a switch's ref to a non-bool, and still take strings")
+	var refsFlag = flag.Bool("refs", false, "also generate refs naming the type's fields (fName); the aliases then refuse, when compiled, a ref on another model or a switch's ref to a non-bool, and still take strings")
 	flag.Parse()
 
 	if *typeName == "" {

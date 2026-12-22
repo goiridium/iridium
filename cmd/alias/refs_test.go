@@ -4,6 +4,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -116,20 +118,20 @@ import (
 )
 
 var (
-	_ ref.Ref[models.Order, float64]    = FPrice
-	_ ref.Ref[models.Order, *time.Time] = FMade
-	_ ref.Ref[models.Order, lib.Secret] = FSecret
+	_ ref.Ref[models.Order, float64]    = fPrice
+	_ ref.Ref[models.Order, *time.Time] = fMade
+	_ ref.Ref[models.Order, lib.Secret] = fSecret
 )
 
 func form() {
-	Form().Schema(FormInput(FPrice), FormInput(FWeight), FormTime(FMade), FormSwitch(FRush), FormSwitch(FGift), FormInput(FSecret))
+	Form().Schema(FormInput(fPrice), FormInput(fWeight), FormTime(fMade), FormSwitch(fRush), FormSwitch(fGift), FormInput(fSecret))
 }
 `)
 }
 
 // An outer field or method hides an embedded struct's field of its name, and
 // two structs embedded side by side hide each other's: o.Name isn't theirs.
-// The generator took both for FName and stopped, or wrote an address the
+// The generator took both for fName and stopped, or wrote an address the
 // compiler refuses.
 func TestRefsLeaveOutFieldsAnOuterOneHides(t *testing.T) {
 	goCmd := refsApp(t)
@@ -180,15 +182,15 @@ import (
 )
 
 var (
-	_ ref.Ref[models.Order, string] = FName
-	_ ref.Ref[models.Order, string] = FNote
-	_ ref.Ref[models.Order, string] = FStreet
-	_ ref.Ref[models.Order, string] = FBy
-	_ ref.Ref[models.Line, int]     = FLinesLabel
-	_ ref.Ref[models.Line, uint]    = FLinesID
+	_ ref.Ref[models.Order, string] = fName
+	_ ref.Ref[models.Order, string] = fNote
+	_ ref.Ref[models.Order, string] = fStreet
+	_ ref.Ref[models.Order, string] = fBy
+	_ ref.Ref[models.Line, int]     = fLinesLabel
+	_ ref.Ref[models.Line, uint]    = fLinesID
 )
 `)
-	for _, hidden := range []string{"FLabel ", "FCity ", "FID ", "FCode "} {
+	for _, hidden := range []string{"fLabel ", "fCity ", "fID ", "fCode "} {
 		if strings.Contains(generated, "var "+hidden) {
 			t.Errorf("there is a ref %s, to a field that is hidden", hidden)
 		}
@@ -260,19 +262,19 @@ import "github.com/goiridium/iridium/core/driver"
 
 func form() *OrderForm {
 	return Form().Schema(
-		FormInput(FReference),
+		FormInput(fReference),
 		FormInput("Total"),
-		FormInput(FPoints),
-		FormSwitch(FPaid),
-		FormSwitch(FRush),
+		FormInput(fPoints),
+		FormSwitch(fPaid),
+		FormSwitch(fRush),
 		FormSwitch("Confirm"),
-		DisplayText(FDeleted),
-		FormRepeater(FLines).Schema(FormInput(FLinesName), FormInput(FLinesQty), FormSwitch(FLinesGift)),
+		DisplayText(fDeleted),
+		FormRepeater(fLines).Schema(FormInput(fLinesName), FormInput(fLinesQty), FormSwitch(fLinesGift)),
 	)
 }
 
 func table() *OrderTable {
-	return Table().Columns(TextColumn(FCustomerName), TextColumn(FCustomerAddressCity)).DefaultSort(FCreatedAt, driver.Descending)
+	return Table().Columns(TextColumn(fCustomerName), TextColumn(fCustomerAddressCity)).DefaultSort(fCreatedAt, driver.Descending)
 }
 `)
 	writeTestFile(t, filepath.Join("orders", "order_test.go"), `package orders
@@ -287,19 +289,19 @@ import (
 
 func TestRefs(t *testing.T) {
 	var (
-		_ ref.Ref[models.Order, float64]       = FTotal
-		_ ref.Ref[models.Order, models.Status] = FStatus
-		_ ref.Ref[models.Order, time.Time]     = FCreatedAt
-		_ ref.Ref[models.Order, *models.Customer] = FCustomer
-		_ ref.Ref[models.Line, int]            = FLinesQty
+		_ ref.Ref[models.Order, float64]       = fTotal
+		_ ref.Ref[models.Order, models.Status] = fStatus
+		_ ref.Ref[models.Order, time.Time]     = fCreatedAt
+		_ ref.Ref[models.Order, *models.Customer] = fCustomer
+		_ ref.Ref[models.Line, int]            = fLinesQty
 	)
 	for got, want := range map[string]string{
-		FID.String():                   "ID",
-		FCreatedAt.String():            "CreatedAt",
-		FCustomerName.String():         "Customer.Name",
-		FCustomerAddressCity.String():  "Customer.Address.City",
-		FLines.String():                "Lines",
-		FLinesName.String():            "Name",
+		fID.String():                   "ID",
+		fCreatedAt.String():            "CreatedAt",
+		fCustomerName.String():         "Customer.Name",
+		fCustomerAddressCity.String():  "Customer.Address.City",
+		fLines.String():                "Lines",
+		fLinesName.String():            "Name",
 	} {
 		if got != want {
 			t.Errorf("got %q, want %q", got, want)
@@ -311,6 +313,12 @@ func TestRefs(t *testing.T) {
 `)
 	if err := processFile(orders, "Order", "models/order.go", "", "resource", true); err != nil {
 		t.Fatal(err)
+	}
+	// The refs and the keys are for the package they are generated in.
+	if private, err := os.ReadFile(filepath.Join("orders", "order_iridium.go")); err != nil {
+		t.Fatal(err)
+	} else if exported := regexp.MustCompile(`(?m)^(var [A-Z]\w*|type \w*Key\b) `).FindAllString(string(private), -1); !slices.Equal(exported, []string{"type orderKey ", "type orderBoolKey "}) {
+		t.Errorf("generated %q, want no exported ref or key", exported)
 	}
 	if out, err := goCmd("test", "./..."); err != nil {
 		generated, _ := os.ReadFile(filepath.Join("orders", "order_iridium.go"))
@@ -328,10 +336,10 @@ type Company struct{ Name string }
 var FCompanyName = ref.Of(func(c *Company) *string { return &c.Name })
 `)
 	for call, want := range map[string]string{
-		"FormInput(customers.FCompanyName)":  "ref.Ref[customers.Company, string] does not satisfy OrderKey",
-		"TextColumn(customers.FCompanyName)": "ref.Ref[customers.Company, string] does not satisfy OrderKey",
-		"FormSwitch(FTotal)":                 "ref.Ref[models.Order, float64] does not satisfy OrderBoolKey",
-		"FormSwitch(FLinesQty)":              "ref.Ref[models.Line, int] does not satisfy OrderBoolKey",
+		"FormInput(customers.FCompanyName)":  "ref.Ref[customers.Company, string] does not satisfy orderKey",
+		"TextColumn(customers.FCompanyName)": "ref.Ref[customers.Company, string] does not satisfy orderKey",
+		"FormSwitch(fTotal)":                 "ref.Ref[models.Order, float64] does not satisfy orderBoolKey",
+		"FormSwitch(fLinesQty)":              "ref.Ref[models.Line, int] does not satisfy orderBoolKey",
 		"FormInput(ref.As[string](extra))":   "",
 	} {
 		writeTestFile(t, filepath.Join("orders", "check.go"), "package orders\n\nimport (\n\t\"example.com/app/customers\"\n\t\"example.com/app/models\"\n"+
@@ -387,17 +395,17 @@ type company struct{ Name string }
 var companyName = ref.Of(func(c *company) *string { return &c.Name })
 
 var (
-	_ ref.Ref[models.Order, string]   = FKind
-	_ ref.Ref[models.Order, []string] = FKinds
+	_ ref.Ref[models.Order, string]   = fKind
+	_ ref.Ref[models.Order, []string] = fKinds
 )
 
 func form() {
-	Form().Schema(FormInput(FHook), FormInput(FKind), FormSelect(FKinds), FormSwitch(FRush), FormRepeater(FLines))
+	Form().Schema(FormInput(fHook), FormInput(fKind), FormSelect(fKinds), FormSwitch(fRush), FormRepeater(fLines))
 }
 `
 	generateOrder(t, goCmd, use)
 	writeTestFile(t, filepath.Join("orders", "check.go"), "package orders\n\nfunc check() { FormInput(companyName) }\n")
-	if out, err := goCmd("vet", "./orders"); err == nil || !strings.Contains(string(out), "does not satisfy OrderKey") {
+	if out, err := goCmd("vet", "./orders"); err == nil || !strings.Contains(string(out), "does not satisfy orderKey") {
 		t.Errorf("another model's ref compiled: %v\n%s", err, out)
 	}
 }
@@ -429,16 +437,26 @@ import (
 )
 
 var (
-	_ ref.Ref[models.Order, models.Lines] = FLines
-	_ ref.Ref[models.Line, int]           = FLinesQty
-	_ ref.Ref[models.Fee, float64]        = FFeesAmount
-	_ ref.Ref[models.Order, int]          = ref.Index(FLines, 1, FLinesQty)
+	_ ref.Ref[models.Order, models.Lines] = fLines
+	_ ref.Ref[models.Line, int]           = fLinesQty
+	_ ref.Ref[models.Fee, float64]        = fFeesAmount
+	_ ref.Ref[models.Order, int]          = ref.Index(fLines, 1, fLinesQty)
 )
 
 func form() {
-	Form().Schema(FormRepeater(FLines).Schema(FormInput(FLinesName), FormInput(FLinesQty)), FormRepeater(FFees).Schema(FormInput(FFeesAmount)))
+	Form().Schema(FormRepeater(fLines).Schema(FormInput(fLinesName), FormInput(fLinesQty)), FormRepeater(fFees).Schema(FormInput(fFeesAmount)))
 }
 `)
+}
+
+func TestUnexportedNames(t *testing.T) {
+	for name, want := range map[string]string{
+		"Order": "order", "OrderLine": "orderLine", "SKU": "sku", "APIKey": "apiKey", "A": "a", "order": "order", "V2": "v2",
+	} {
+		if got := unexported(name); got != want {
+			t.Errorf("unexported(%s) = %s, want %s", name, got, want)
+		}
+	}
 }
 
 // A field's type from another package is spelled with the name its import

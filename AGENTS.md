@@ -212,34 +212,35 @@ Every builder that names a model field takes a string or a `ref.Ref` (`core/ref`
 field: code that names a renamed or retyped field then fails to compile.
 
 - **Generate them:** add `-refs` to the alias line (`//go:generate go run github.com/goiridium/iridium/cmd/alias
-  -type=Order -source=models/order.go -refs`). It writes `F<Path>` per field: `FReference`, `FCustomerName` for
-  `Customer.Name`, and for a repeater's rows `FLinesName`, named on the row's type as the repeater's `Schema` names
+  -type=Order -source=models/order.go -refs`). It writes `f<Path>` per field: `fReference`, `fCustomerName` for
+  `Customer.Name`, and for a repeater's rows `fLinesName`, named on the row's type as the repeater's `Schema` names
   them. It reads only the model's source file: fields of an embedded struct or a struct declared in another file
   (a `gorm.Model`'s `ID`) get no ref of their own; use `ref.Of` for those. A field whose type the aliases' package
-  can't name (unexported, a func) is read as text.
+  can't name (unexported, a func) is read as text. The refs are private to the package: another package over the
+  same model generates its own, and a test that uses them is in the package (`package orders`, not `orders_test`).
 - **Or write one:** `ref.Of(func(o *Order) *string { return &o.Customer.Name })` is `"Customer.Name"`, typed
   `ref.Ref[Order, string]`. It reaches through structs and pointers to structs, never a slice's row.
 - **Use them** where a field's name goes:
 
   ```go
   Form(d).Schema(
-  	FormInput(FReference).Required(),
-  	FormRepeater(FLines).Schema(FormInput(FLinesName), FormInput(FLinesQty).Integer()),
+  	FormInput(fReference).Required(),
+  	FormRepeater(fLines).Schema(FormInput(fLinesName), FormInput(fLinesQty).Integer()),
   )
-  Table(d).Columns(TextColumn(FCustomerName).Sortable()).DefaultSort(FCreatedAt, driver.Descending)
+  Table(d).Columns(TextColumn(fCustomerName).Sortable()).DefaultSort(fCreatedAt, driver.Descending)
   ```
 - **Checked when compiled:** with `-refs`, the aliases take a string or a ref on the model or one of its row types
-  (the generated `OrderKey`), so `FormInput(customers.FCompanyName)` fails to compile, and `FormSwitch` takes only a
-  ref to a `bool` (`OrderBoolKey`). Nothing checks a string: `FormInput("Nmae")` is a field of its own, which the
+  (the generated `orderKey`), so a ref on another model fails to compile, and `FormSwitch` takes only a ref to a
+  `bool` (`orderBoolKey`). Nothing checks a string: `FormInput("Nmae")` is a field of its own, which the
   model doesn't have, so its value is never saved. A ref made with `ref.Of` on a field of a type the generator
   didn't see passes as `ref.As[string](r)`.
-- **Typed reads and writes:** in a form callback, `ctx.Get(FTotal)` returns the field's own type (a `float64`, an
-  enum such as `Status`, or a slice or pointer of one), and `ctx.Set(FStatus, StatusOpen)` refuses at compile time a
+- **Typed reads and writes:** in a form callback, `ctx.Get(fTotal)` returns the field's own type (a `float64`, an
+  enum such as `Status`, or a slice or pointer of one), and `ctx.Set(fStatus, StatusOpen)` refuses at compile time a
   value of another type. A ref on the form's model finds its field wherever the layouts put it; a row ref
-  (`FLinesName`) reads the row the asking field sits in; `ref.Index(FLines, 1, FLinesQty)` names row 1's from
+  (`fLinesName`) reads the row the asking field sits in; `ref.Index(fLines, 1, fLinesQty)` names row 1's from
   anywhere.
 - **Text of another type:** a field whose Go type isn't a string, number, bool or time (a `decimal.Decimal`) is read
-  and written as text with `ref.As[string](FPrice)`.
+  and written as text with `ref.As[string](fPrice)`.
 - **Where a ref goes:** a ref on the form's model names its fields, and one on a repeater's row type the fields in that
   repeater's `Schema`; a table's columns, filters and `DefaultSort` take refs on its own model. Anywhere else the app
   panics when the form or table is built. A ref finds a field renamed with a `form` tag; a string names it by its tag.
@@ -544,14 +545,14 @@ Form(d).
   the form with a message instead.
 - **Live fields**: `Live()` (with `Debounce`) or `LiveOnBlur()` re-resolves the form on change. In callbacks read
   another field and change it from `AfterStateUpdated`, by ref or by path:
-  - `ctx.Get(FTotal)` and `ctx.Set(FTotal, 9.5)` take a ref, which knows the value's type (see
+  - `ctx.Get(fTotal)` and `ctx.Set(fTotal, 9.5)` take a ref, which knows the value's type (see
     [Field refs](#field-refs));
   - `ctx.GetAs[int]("Guests")` and `ctx.SetAs("Guests", 4)` take a path as a string, and you name the type to read:
     use them for a field no model field backs.
 
   Setting refuses a value the target can't hold. An empty field reads as the type's zero value; read a pointer
   (`GetAs[*int]`) to tell it from a zero. Reading validates the field and is an error when its value is refused;
-  `ctx.Raw().Get(FTotal)` and `ctx.Raw().GetAs[int]("Guests")` don't.
+  `ctx.Raw().Get(fTotal)` and `ctx.Raw().GetAs[int]("Guests")` don't.
 - **Paths**: a path is relative to the layout the field sits in: a layout's name steps into it and `..` steps
   out (`"../Details/LastName"`). A ref needs none of that: it finds its field wherever the layouts put it. Code that
   has a model field's path only as a string asks for the form's with `ctx.PathOf("Items[1].Name")` (in a rule,

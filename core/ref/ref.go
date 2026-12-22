@@ -301,7 +301,7 @@ func (p *probe) lookup(model reflect.Type, target unsafe.Pointer, typ reflect.Ty
 // the compiler infer each field's type:
 //
 //	var order = ref.Probe[Order]()
-//	var FTotal = ref.Addr(order, &order.Total) // a Ref[Order, float64]
+//	var fTotal = ref.Addr(order, &order.Total) // a Ref[Order, float64]
 func Probe[T any]() *T {
 	return probeOf(reflect.TypeFor[T](), generatedDepth).root.(*T)
 }

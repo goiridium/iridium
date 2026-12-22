@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 )
 
 // Typed keys //
@@ -261,10 +262,23 @@ func (s *typeSpeller) isBool(expr ast.Expr) bool {
 	return false
 }
 
+// unexported returns name as Go writes it unexported: Order is order, SKU sku
+// and APIKey apiKey.
+func unexported(name string) string {
+	runes := []rune(name)
+	for i, r := range runes {
+		if !unicode.IsUpper(r) || i > 0 && i+1 < len(runes) && unicode.IsLower(runes[i+1]) {
+			break
+		}
+		runes[i] = unicode.ToLower(r)
+	}
+	return string(runes)
+}
+
 // writeKeys writes the key unions for typeName, and returns their names: the
 // key every alias that names a field takes, and a switch's.
 func writeKeys(w *strings.Builder, typeName string, k *keyTypes, speller *typeSpeller, taken map[string]bool) (key, boolKey string, err error) {
-	key, boolKey = typeName+"Key", typeName+"BoolKey"
+	key, boolKey = unexported(typeName)+"Key", unexported(typeName)+"BoolKey"
 	for _, name := range []string{key, boolKey} {
 		if taken[name] {
 			return "", "", fmt.Errorf("refs: the package already declares %s", name)

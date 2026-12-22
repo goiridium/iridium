@@ -12,7 +12,7 @@ import (
 // Get returns the value of the field key names, as the field's own type,
 // after validating it: a value the field refuses is an error.
 //
-//	total, err := ctx.Get(FTotal)
+//	total, err := ctx.Get(fTotal)
 //
 // A ref on the form's model names a field from the form's root, wherever its
 // layouts put it. A ref on a repeater's row type names a field of the row
@@ -41,7 +41,7 @@ func (ctx *Field[M]) GetAs[V any](path string) (V, error) {
 }
 
 // Set sets the value of the field key names, found as Get finds it:
-// ctx.Set(FStartsAt, time.Now()). A value is written as the field writes its
+// ctx.Set(fStartsAt, time.Now()). A value is written as the field writes its
 // own: a time field writes a time as a wall clock in its own zone (as a date
 // on a date-only field). A string is written as the browser sends it.
 //
@@ -62,7 +62,7 @@ func (ctx *Field[M]) SetAs[V any](path string, value V) error {
 }
 
 // Raw returns this context with a Get and a GetAs that don't validate the
-// value they read: ctx.Raw().Get(FTotal).
+// value they read: ctx.Raw().Get(fTotal).
 func (ctx *Field[M]) Raw() *Field[M] {
 	raw := *ctx
 	raw.raw = true
