@@ -114,6 +114,8 @@ export const date_picker = () => ({
     _defaultDate: null,
     _given: [],
     _destroyed: false,
+    // Whether the box holds a date, which shows its clear button.
+    hasDates: false,
     // The dates the server knows: those it gave and those it was told of.
     _known: '',
     _cleared: false,
@@ -318,6 +320,7 @@ export const date_picker = () => ({
 
         const given = [].concat(dates ?? []);
         if (this.fp.selectedDates?.length < given.length) this.select(given);
+        this.noteDates();
         this.fp.altInput?.addEventListener('click', () => this.openPicker());
         this.fp.altInput?.addEventListener('keydown', event => this.handleInputKeydown(event));
         this.syncOwnInput();
@@ -391,7 +394,7 @@ export const date_picker = () => ({
         const own = this.ownInput();
         if (!own || !this.inputElement) return;
 
-        for (const side of ['iconLeft', 'iconRight']) {
+        for (const side of ['iconLeft', 'iconRight', 'iconRightDouble']) {
             if (this.inputElement.dataset[side] !== undefined) own.dataset[side] = '';
             else delete own.dataset[side];
         }
@@ -470,6 +473,21 @@ export const date_picker = () => ({
         this.fp.close();
     },
 
+    noteDates() {
+        this.hasDates = this.fp?.selectedDates?.length > 0;
+    },
+
+    // clear empties the field, for its clear button and for Backspace or
+    // Delete on a box that takes no typing.
+    clear() {
+        if (!this.fp || this.readOnly || this.inputElement?.disabled) return;
+        this.fp.clear();
+        this.closePicker();
+        this.triggerTouched();
+        // The focus would open a phone's own picker again.
+        if (!this.fp.isMobile) (this.ownInput() || this.inputElement).focus();
+    },
+
     notifyNestedPopoverClosed() {
         window.dispatchEvent(new CustomEvent('modalfilter-close', { detail: { id: this.popoverId } }));
     },
@@ -499,7 +517,16 @@ export const date_picker = () => ({
             // On Enter flatpickr reads a typed date and closes.
             if (event.key === 'Enter' && this._config.allowInput) return;
             this.openPicker();
+            return;
         }
+        // In a box that takes typing these keys edit the text. With its
+        // calendar open flatpickr clears a picker on them itself.
+        if (event.key !== 'Backspace' && event.key !== 'Delete') return;
+        if (!this.fp || this.fp.isOpen || this._config.allowInput) return;
+        // Backspace in a box that can't be edited goes back a page in some
+        // browsers.
+        event.preventDefault();
+        if (this.$refs.clear && this.hasDates) this.clear();
     },
 
     // keepUnreadDates runs before flatpickr reads what was typed, when the box
@@ -892,6 +919,7 @@ export const date_picker = () => ({
     },
 
     updateHiddenInputs(selectedDates) {
+        this.noteDates();
         const container = this.$el;
         if (!container || !this.$refs.input) return;
 

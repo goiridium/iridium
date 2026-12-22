@@ -20,6 +20,14 @@ async function setupPicker(t, config, { dates = [], fp: given = {} } = {}) {
                 isOpen: false,
                 selectedDates: [].concat(options.defaultDate ?? []),
                 setDate(list) { this.selectedDates = [].concat(list); },
+                clear() {
+                    this.selectedDates = [];
+                    options.onChange([]);
+                },
+                close() {
+                    this.isOpen = false;
+                    options.onClose(this.selectedDates);
+                },
                 formatDate: date => `${date.getHours()}:${date.getMinutes()}`,
                 destroy() {},
                 ...given,
@@ -30,14 +38,17 @@ async function setupPicker(t, config, { dates = [], fp: given = {} } = {}) {
         dispatchEvent() {},
     };
 
-    const box = { disabled: false, value: '', dataset: { name: 'At' }, dispatchEvent() {} };
+    const box = { disabled: false, value: '', dataset: { name: 'At' }, dispatchEvent() {}, focus() {} };
     const sent = [];
     const picker = date_picker();
     picker._config = { mode: 'single', locale: 'en', ...config };
     picker._defaultDate = dates.map(date => picker.dateText.call({ ...picker, _config: config }, date));
     picker.$refs = { input: box };
     picker.$el = { closest: () => null, querySelectorAll: () => [], appendChild() {} };
-    picker.updateHiddenInputs = list => { picker.held = list; };
+    picker.updateHiddenInputs = list => {
+        picker.held = list;
+        picker.noteDates();
+    };
     picker.dispatchChange = list => sent.push(list);
     picker.triggerHtmx = () => {};
     picker.triggerTouched = () => {};
@@ -75,6 +86,42 @@ test('a picker that is opened and closed sends nothing, and one that is cleared 
         assert.deepEqual(filled.sent, [], `${mode}, still open`);
         filled.close();
         assert.deepEqual(filled.sent, [[]], `${mode}, cleared`);
+    }
+});
+
+// A date could be taken away only with Backspace or Delete, and only while its
+// calendar was open.
+test('a picker is cleared by its button, and by Backspace or Delete on its box', async t => {
+    const press = key => picker => picker.handleInputKeydown({ key, preventDefault() {} });
+    for (const [how, clear] of [['the button', picker => picker.clear()], ['Backspace', press('Backspace')], ['Delete', press('Delete')]]) {
+        for (const [mode, dates] of [['single', [day(3)]], ['multiple', [day(3), day(9)]], ['range', [day(3), day(9)]]]) {
+            const { picker, sent, change } = await setupPicker(t, { mode }, { dates });
+            picker.$refs.clear = {};
+            assert.equal(picker.hasDates, true);
+            clear(picker);
+            assert.deepEqual([sent, picker.held, picker.hasDates], [[[]], [], false], `${mode}, ${how}`);
+
+            // Picking again undoes it.
+            change(dates);
+            assert.deepEqual([sent.at(-1), picker.held, picker.hasDates], [dates, dates, true], `${mode}, ${how}, picked again`);
+        }
+    }
+
+    const open = await setupPicker(t, {}, { dates: [day(3)] });
+    open.open();
+    open.change([day(9)]);
+    open.picker.clear();
+    assert.deepEqual([open.sent, open.fp.isOpen], [[[]], false], 'its calendar open');
+});
+
+// Backspace in a box that can't be edited goes back a page in some browsers.
+test('Backspace and Delete leave a date that has to stay, and edit the text of a box that takes typing', async t => {
+    for (const [config, refs, prevented] of [[{}, {}, 2], [{ allowInput: true }, { clear: {} }, 0]]) {
+        const { picker, sent } = await setupPicker(t, config, { dates: [day(3)] });
+        Object.assign(picker.$refs, refs);
+        const preventDefault = t.mock.fn();
+        for (const key of ['Backspace', 'Delete']) picker.handleInputKeydown({ key, preventDefault });
+        assert.deepEqual([sent, picker.hasDates, preventDefault.mock.callCount()], [[], true, prevented]);
     }
 });
 

@@ -8,6 +8,7 @@ import (
     "github.com/goiridium/iridium/core/blocks/bfield"
     "encoding/json"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium-icons/icon/icons"
 )
 
 type Time struct {
@@ -61,6 +62,7 @@ templ (dt *Time) Component() {
         if len(submissionValues) == 0 {
             submissionValues = []string{""}
         }
+        clearable := !dt.IsRequired() && !dt.IsDisabled() && !dt.IsReadOnly()
     }}
 
 
@@ -92,7 +94,8 @@ templ (dt *Time) Component() {
                     data-name={ dt.GetName() }
                     placeholder={ i18n.T(ctx, "ui.select.date_placeholder") }
                     data-icon-left?={dt.GetPrefixIcon() != nil}
-                    data-icon-right?={dt.GetPostfixIcon() != nil}
+                    data-icon-right?={dt.GetPostfixIcon() != nil || clearable}
+                    data-icon-right-double?={dt.GetPostfixIcon() != nil && clearable}
                     class={ inputClass }
                     autocomplete="off"
                     @keydown="handleInputKeydown"
@@ -105,6 +108,23 @@ templ (dt *Time) Component() {
                         data-clickable?={len(dt.GetPostfixIcon().AttributesMap) != 0}>
                         @dt.GetPostfixIcon().Component()
                     </div>
+                }
+                if clearable {
+                    <button
+                        type="button"
+                        class="ir-input-clear"
+                        data-icon-right?={dt.GetPostfixIcon() == nil}
+                        data-icon-shift?={dt.GetPostfixIcon() != nil}
+                        data-input-clear
+                        x-ref="clear"
+                        x-show="hasDates"
+                        x-cloak
+                        x-transition.opacity
+                        @click.stop="clear"
+                        aria-label={ i18n.T(ctx, "ui.actions.clear") }
+                    >
+                        @icons.X.Component()
+                    </button>
                 }
             </div>
         }

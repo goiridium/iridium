@@ -138,6 +138,11 @@ html[dir="rtl"] .text-right {
     left: 0.5rem;
   }
 
+  html[dir="rtl"] .ir-form input[data-icon-right]::-webkit-calendar-picker-indicator,
+  html[dir="rtl"] .ir-input[data-icon-right]::-webkit-calendar-picker-indicator {
+    left: 2.5rem;
+  }
+
   html[dir="rtl"] .ir-form select,
   html[dir="rtl"] select.ir-select,
   html[dir="rtl"] select.select {
@@ -1702,6 +1707,9 @@ html[data-iridium-animation-mode="none"] {
       opacity: 0.5;
       cursor: pointer;
     }
+    &[data-icon-right]::-webkit-calendar-picker-indicator {
+      right: 2.5rem;
+    }
   }
 
   /* Input icons */
@@ -1764,6 +1772,26 @@ html[data-iridium-animation-mode="none"] {
 
     svg {
       @apply size-4;
+    }
+  }
+
+  /* An inline calendar stands beside its box, or below it where the two don't
+     fit. What is at the box's end follows the box, not the row. */
+  .ir-input-wrapper:has(> .flatpickr-calendar.inline) {
+    @apply flex-wrap items-start;
+
+    > .ir-input {
+      flex: 1 1 10rem;
+    }
+    > .flatpickr-calendar {
+      order: 1;
+    }
+    > :is(.ir-input-icon, .ir-input-clear) {
+      @apply bottom-auto h-9;
+    }
+    > :is(.ir-input-icon[data-icon-right], .ir-input-clear) {
+      position: relative;
+      margin-inline-start: -2.25rem;
     }
   }
 

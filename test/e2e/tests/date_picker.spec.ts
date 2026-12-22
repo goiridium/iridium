@@ -452,6 +452,109 @@ test('a range that is cleared is sent', async ({ page }) => {
   await expect(box).toHaveValue('');
 });
 
+// flatpickr clears on Backspace only while its calendar is open, and nothing
+// on the box said that a chosen date could be taken away.
+test.describe('Clearing a date', () => {
+  const clearOf = (page: Page, name: string) => pickerOf(page, name).getByRole('button', { name: 'Clear' });
+  const heard = (page: Page) => page.locator('input[name="Description"]');
+
+  test('its button or a key empties the field, and the save stores no date', async ({ page }) => {
+    const stored = '2026-09-22T13:05:00Z';
+    const reset = await page.request.post(`/e2e/reset?founded=${stored}&inspected=${stored}`);
+    expect(reset.status()).toBe(204);
+    await gotoForm(page, '/test/city/1/dates');
+
+    await clearOf(page, 'Founded').click();
+    await expect(boxOf(page, 'Founded')).toHaveValue('');
+    await expect(boxOf(page, 'Founded')).toBeFocused();
+    await expect(clearOf(page, 'Founded')).toBeHidden();
+    await expect(openCalendar(page)).toBeHidden();
+
+    await expect(clearOf(page, 'Inspected')).toBeVisible();
+    await boxOf(page, 'Inspected').focus();
+    await page.keyboard.press('Backspace');
+    await expect(boxOf(page, 'Inspected')).toHaveValue('');
+
+    const save = page.waitForResponse(response => response.url().includes('/form/action'));
+    await page.locator('form button[type="submit"]').click();
+    expect((await save).status()).toBe(200);
+    const city = await (await page.request.get('/e2e/city?id=1')).json();
+    expect(city).toMatchObject({ founded: '0001-01-01T00:00:00Z', inspected: '0001-01-01T00:00:00Z' });
+  });
+
+  test('a range is cleared, and can be picked again', async ({ page }) => {
+    await gotoForm(page, '/test/city/live-range');
+    const box = boxOf(page, 'Period');
+    const days = openCalendar(page).locator('.flatpickr-day:not(.prevMonthDay):not(.nextMonthDay)');
+    const pick = async (first: number, last: number) => {
+      await box.click();
+      await days.nth(first).click();
+      await days.nth(last).click();
+      await liveUpdate(page, () => page.keyboard.press('Escape'));
+    };
+    await expect(clearOf(page, 'Period')).toBeHidden();
+    await pick(9, 12);
+    await expect(heard(page)).toHaveValue(/^\d{4}-\d\d-10,\d{4}-\d\d-13$/);
+    await liveUpdate(page, () => clearOf(page, 'Period').click());
+    await expect(heard(page)).toHaveValue('');
+    await expect(box).toHaveValue('');
+
+    await pick(4, 5);
+    await expect(heard(page)).toHaveValue(/^\d{4}-\d\d-05,\d{4}-\d\d-06$/);
+    await liveUpdate(page, () => page.keyboard.press('Delete'));
+    await expect(heard(page)).toHaveValue('');
+  });
+
+  test('Backspace edits the text of a box that takes typing', async ({ page }) => {
+    await gotoForm(page, '/test/city/typed-dates');
+    const box = boxOf(page, 'Closing');
+    await expect(box).toHaveValue('2:15 PM');
+    await box.focus();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Backspace');
+    await expect(box).toHaveValue('2:15 P');
+    await liveUpdate(page, () => clearOf(page, 'Closing').click());
+    await expect(box).toHaveValue('');
+    await expect(heard(page)).toHaveValue('nothing');
+  });
+
+  // flatpickr puts an inline calendar in the box's row, after the box.
+  test('its button is in the box of an inline calendar', async ({ page }) => {
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 1200 });
+      await gotoForm(page, '/test/city/live-dates');
+      const field = pickerOf(page, 'Festival');
+      const box = (await boxOf(page, 'Festival').boundingBox())!;
+      const button = (await clearOf(page, 'Festival').boundingBox())!;
+      const calendar = (await field.locator('.flatpickr-calendar').boundingBox())!;
+      expect(button.y).toBeCloseTo(box.y, 0);
+      expect(button.x + button.width).toBeCloseTo(box.x + box.width, 0);
+      expect(box.width).toBeGreaterThan(150);
+      expect(calendar.x + calendar.width).toBeLessThanOrEqual(width);
+    }
+    await clearOf(page, 'Festival').click();
+    await expect(boxOf(page, 'Festival')).toHaveValue('');
+  });
+
+  test('a field that must have a date, or is locked, has no button', async ({ page }) => {
+    await gotoForm(page, '/test/city/phone-dates');
+    const required = boxOf(page, 'Founded');
+    await required.click();
+    await openCalendar(page).locator('.flatpickr-day.today').click();
+    await expect(required).not.toHaveValue('');
+    await expect(clearOf(page, 'Founded')).toHaveCount(0);
+
+    await gotoForm(page, '/test/city/live-dates');
+    await expect(clearOf(page, 'Founded')).toBeVisible();
+    await chooseSeason(page, 'closed');
+    await expect(clearOf(page, 'Founded')).toHaveCount(0);
+    await chooseSeason(page, 'any');
+    await clearOf(page, 'Founded').click();
+    await expect(boxOf(page, 'Founded')).toHaveValue('');
+    expect(await sentDates(page, 'Founded')).toEqual(['']);
+  });
+});
+
 test.describe("A phone's own date picker", () => {
   test.use({
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
@@ -487,6 +590,15 @@ test.describe("A phone's own date picker", () => {
     await liveUpdate(page, () => phone.fill('07:30'));
     await expect(page.locator('input[name="Description"]')).toHaveValue('07:30');
     await expect(phone).toHaveValue(/^07:30/);
+  });
+
+  test('a time chosen in it is cleared by its button', async ({ page }) => {
+    await gotoForm(page, '/test/city/phone-dates');
+    const picker = pickerOf(page, 'Closing');
+    await expect(picker.locator('input[type="time"]')).toHaveValue(/^14:15/);
+    await liveUpdate(page, () => picker.getByRole('button', { name: 'Clear' }).click());
+    await expect(picker.locator('input[type="time"]')).toHaveValue('');
+    await expect(page.locator('input[name="Description"]')).toHaveValue('nothing');
   });
 
   test("has the field's label and shows its error", async ({ page }) => {

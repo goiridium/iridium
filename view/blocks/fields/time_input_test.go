@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/goiridium/iridium-icons/icon/icons"
 	"github.com/goiridium/iridium/core/field/fields"
 	blockfields "github.com/goiridium/iridium/view/blocks/fields"
 )
@@ -66,5 +67,41 @@ func TestTimeInputMarksAReadOnlyPickerOnItsRoot(t *testing.T) {
 	}
 	if root := pickerRoot(false); strings.Contains(root, ` data-picker-readonly`) {
 		t.Fatalf("expected an editable picker to leave its root unmarked, got %s", root)
+	}
+}
+
+// A date field whose value may be empty has a button that empties it, in the
+// place a postfix icon leaves it.
+func TestATimeInputThatMayBeEmptyHasAClearButton(t *testing.T) {
+	for name, test := range map[string]struct {
+		configure func(*fields.TimeConcrete)
+		clears    bool
+		// What the box keeps free at its end.
+		space string
+	}{
+		"an optional field":   {func(*fields.TimeConcrete) {}, true, "data-icon-right"},
+		"with a postfix icon": {func(f *fields.TimeConcrete) { f.PostfixIcon(icons.Clock) }, true, "data-icon-right-double"},
+		"a required field":    {func(f *fields.TimeConcrete) { f.RequiredBool = true }, false, ""},
+		"a disabled field":    {func(f *fields.TimeConcrete) { f.DisabledBool = true }, false, ""},
+		"a read-only field":   {func(f *fields.TimeConcrete) { f.ReadOnlyBool = true }, false, ""},
+	} {
+		timeField := fields.NewTimeConcrete("Founded")
+		test.configure(timeField)
+		var html bytes.Buffer
+		if err := blockfields.NewTime(timeField).Component().Render(context.Background(), &html); err != nil {
+			t.Fatalf("%s: render: %v", name, err)
+		}
+		rendered := html.String()
+		_, button, clears := strings.Cut(rendered, "data-input-clear")
+		if clears != test.clears {
+			t.Errorf("%s: has a clear button: %v, want %v", name, clears, test.clears)
+		}
+		if button, _, _ = strings.Cut(button, ">"); clears && !strings.Contains(button, `aria-label="Clear"`) {
+			t.Errorf("%s: the clear button isn't named: %s", name, button)
+		}
+		_, box, _ := strings.Cut(rendered, `x-ref="input"`)
+		if box, _, _ = strings.Cut(box, ">"); !strings.Contains(box, test.space) || test.space == "" && strings.Contains(box, "data-icon-right") {
+			t.Errorf("%s: the box keeps %q free, got %s", name, test.space, box)
+		}
 	}
 }
