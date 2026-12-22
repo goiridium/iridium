@@ -24,6 +24,7 @@ import (
 	"github.com/a-h/templ"
 
 	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
@@ -43,6 +44,7 @@ type base[T core.Model] struct {
 	// stateSetter names the setter state was given to, for its error.
 	stateSetter string
 	format      func(value string, ctx *ctxform.Field[T]) (string, error)
+	options     tools.Resolvable[*ctxform.Field[T], collections.IOrderedMap[string, string]]
 	placeholder tools.Resolvable[*ctxform.Field[T], string]
 	copyable    tools.Resolvable[*ctxform.Field[T], bool]
 }
@@ -101,14 +103,20 @@ func (b *base[T]) field(ctx *ctxform.Field[T], cc *fields.CustomConcrete) (Field
 		}
 		raw = state
 	}
-	labels := format.Labels{BoolBool: b.state == nil && fieldutil.HoldsBool(reflect.TypeFor[T](), cc.DataPathStr)}
+	labels := format.Labels{
+		OptionsMap: b.options.Get(ctx),
+		BoolBool:   b.state == nil && fieldutil.HoldsBool(reflect.TypeFor[T](), cc.DataPathStr),
+	}
+	if len(raw) == 0 {
+		raw = []string{""} // Shown only when an option labels it.
+	}
 	values := make([]Value, 0, len(raw))
 	for _, value := range raw {
-		if strings.TrimSpace(value) == "" {
-			continue
-		}
 		text, labelled := labels.Label(ctxbase.RequestContext(ctx), value)
 		if !labelled {
+			if strings.TrimSpace(value) == "" {
+				continue
+			}
 			text = value
 		}
 		if b.format != nil {
@@ -130,6 +138,16 @@ func (b *base[T]) field(ctx *ctxform.Field[T], cc *fields.CustomConcrete) (Field
 		return Field{}, errSkipped
 	}
 	return shown, nil
+}
+
+func (b *base[T]) setOptions(options []collections.Pair[string, string]) {
+	tools.SetFieldValue(&b.options, collections.IOrderedMap[string, string](collections.NewOrderedMapFromPairs(options)))
+}
+
+func (b *base[T]) setOptionsFn(fn func(ctx *ctxform.Field[T]) ([]collections.Pair[string, string], error)) {
+	tools.SetFieldCallback(&b.options, "OptionsFn", tools.MapFn(fn, func(options []collections.Pair[string, string]) collections.IOrderedMap[string, string] {
+		return collections.NewOrderedMapFromPairs(options)
+	}))
 }
 
 // errSkipped stops the render of a display field once a callback has failed

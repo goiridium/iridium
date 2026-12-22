@@ -3,6 +3,7 @@ package format
 import (
 	"context"
 
+	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/i18n"
 )
 
@@ -18,14 +19,21 @@ func Bool(ctx context.Context, on bool) string {
 // The value itself, which callbacks, filters and forms use, stays as it is
 // stored.
 type Labels struct {
+	// OptionsMap holds the labels of the values that have one, by value.
+	OptionsMap collections.IOrderedMap[string, string]
 	// BoolBool shows a stored "true" or "false" as the word in the reader's
 	// language. It is set for a model's bool, unless the app maps the value.
 	BoolBool bool
 }
 
-// Label returns the text shown for value in the request's language, and false
-// for a value shown as it is.
+// Label returns the text shown for value, the label of its option or the word
+// for a bool in the request's language, and false for a value shown as it is.
 func (l Labels) Label(ctx context.Context, value string) (string, bool) {
+	if l.OptionsMap != nil {
+		if label, ok := l.OptionsMap.Get(value); ok {
+			return label, true
+		}
+	}
 	if l.BoolBool && (value == "true" || value == "false") {
 		return Bool(ctx, value == "true"), true
 	}

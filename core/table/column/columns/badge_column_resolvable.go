@@ -5,6 +5,7 @@ import (
 	"github.com/goiridium/iridium-icons/icon"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/table/column/columns/config"
@@ -15,6 +16,7 @@ import (
 type BadgeColumnResolvable[T core.Model] struct {
 	column.ColumnResolvable[T]
 	BadgeColumnCellResolvable[T]
+	OptionsMap tools.Resolvable[*ctxdriver.Column, collections.IOrderedMap[string, string]]
 }
 
 func NewBadge[T core.Model](name string) *BadgeColumnResolvable[T] {
@@ -25,6 +27,22 @@ func NewBadge[T core.Model](name string) *BadgeColumnResolvable[T] {
 }
 
 // Local
+
+// Options shows the label of the option whose key is the cell's value, for a
+// column that stores a key: the options its select field or filter offers. A
+// value that isn't among them is shown as it is. Callbacks, such as VariantFn
+// and CustomColorFn, sorting and searching keep the stored value; a StateFn's
+// answer is looked up too.
+func (bcr *BadgeColumnResolvable[T]) Options(options []collections.Pair[string, string]) *BadgeColumnResolvable[T] {
+	setOptions(&bcr.OptionsMap, options)
+	return bcr
+}
+
+// OptionsFn is the per-request variant of Options.
+func (bcr *BadgeColumnResolvable[T]) OptionsFn(fn func(ctx *ctxdriver.Column) ([]collections.Pair[string, string], error)) *BadgeColumnResolvable[T] {
+	setOptionsFn(&bcr.OptionsMap, fn)
+	return bcr
+}
 
 func (bcr *BadgeColumnResolvable[T]) PrefixIcon(i *icon.Icon) *BadgeColumnResolvable[T] {
 	tools.SetFieldValue(&bcr.PrefixIconObj, i)

@@ -37,11 +37,11 @@ type TextCell struct {
 	TextColumnCellConcrete
 }
 
-// DisplayValue returns the cell text as the column formats it: the word for a
-// model's bool in the request's language, a date (Date, DateTime), an amount
-// of money (Money) or, on a Numeric column, a number with the request locale's
-// separators; then Prefix and Suffix around it, and Limit's cut. An empty
-// value shows the column's Placeholder.
+// DisplayValue returns the cell text as the column formats it: the label of
+// an option (Options), the word for a model's bool in the request's language,
+// a date (Date, DateTime), an amount of money (Money) or, on a Numeric column,
+// a number with the request locale's separators; then Prefix and Suffix around
+// it, and Limit's cut. An empty value shows the column's Placeholder.
 func (t *TextCell) DisplayValue(ctx stdcontext.Context) string {
 	text, _ := displayValue(t.ValueStr, t.NumericBool, t.Format, ctx)
 	return text
@@ -62,13 +62,12 @@ func (t *TextCell) FullValue(ctx stdcontext.Context) string {
 // displayValue returns a cell's text as shown, and the whole text when Limit
 // cut it.
 func displayValue(value string, numeric bool, f TextFormat, ctx stdcontext.Context) (text, full string) {
-	if value == "" {
-		return f.PlaceholderStr, ""
-	}
 	label, labelled := f.Label(ctx, value)
 	switch {
 	case labelled:
 		value = label
+	case value == "":
+		return f.PlaceholderStr, ""
 	case f.DateLayout != "" && f.DateOnlyBool:
 		value = format.Date(value, f.DateLayout, config.From(ctx).GetLocation())
 	case f.DateLayout != "":

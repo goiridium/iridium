@@ -8,6 +8,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/internal/format"
@@ -72,6 +73,21 @@ func (d *TextResolvable[T]) Resolve(ctx *ctxform.Field[T]) field.IField {
 		}
 		return concrete.Component(), nil
 	})
+}
+
+// Options shows the label of the option whose key is the value, for a field
+// that stores a key: the options its select offers. A value that isn't among
+// them is shown as it is. URLFn still gets the stored value, FormatFn's text
+// wins over a label, and a StateFn's answer is looked up too.
+func (d *TextResolvable[T]) Options(options []collections.Pair[string, string]) *TextResolvable[T] {
+	d.setOptions(options)
+	return d
+}
+
+// OptionsFn is the callback variant of Options.
+func (d *TextResolvable[T]) OptionsFn(options func(ctx *ctxform.Field[T]) ([]collections.Pair[string, string], error)) *TextResolvable[T] {
+	d.setOptionsFn(options)
+	return d
 }
 
 // Numeric groups a plain decimal value with the reader's locale separators

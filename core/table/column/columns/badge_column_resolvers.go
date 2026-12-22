@@ -1,13 +1,10 @@
 package columns
 
 import (
-	"reflect"
-
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
-	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
@@ -26,7 +23,7 @@ func registerBadgeColumnResolvers[T core.Model]() {
 				ColumnConcrete:            *v.ColumnResolvable.Resolve(ctx),
 				BadgeColumnCellResolvable: v.BadgeColumnCellResolvable,
 			}
-			concrete.labels.BoolBool = v.StateCallbackFn == nil && fieldutil.HoldsBool(reflect.TypeFor[T](), v.Key)
+			concrete.labels = resolveLabels(ctx, &v.ColumnResolvable, &v.OptionsMap)
 			return concrete, nil
 		},
 	)

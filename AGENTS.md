@@ -405,7 +405,7 @@ Table(d).
 	Columns(
 		TextColumn("Reference").Sortable().Searchable(),
 		TextColumn("Total").Sortable().Numeric(),
-		BadgeColumn("Status"),
+		BadgeColumn("Status").Options(statusOptions),
 	).
 	Filters(SelectFilter("Status").Options(statusOptions)).
 	HeaderActions(HeaderAction("export").Label("Export").Callback(export)).
@@ -424,7 +424,8 @@ Table(d).
 - A model's bool shows as "true" or "false" in the reader's language, in columns and display fields, unless a
   `StateFn` or `FormatFn` maps it; callbacks get `"true"` and `"false"`. For a tick, use an icon column or `DisplayIcon`.
 - **Enums:** a named string type (`type Genre string`) works as a string in fields, filters and columns. A select
-  takes its options as `Pair`s; a column or display field shows the stored value, so map it to a label in `StateFn`.
+  takes its options as `Pair`s; give a text or badge column, or a display text or badge, the same `Options` and it
+  shows the stored key's label. Its callbacks (`VariantFn`, `CustomColorFn`) still get the key.
 - Filters: text, select, switch, tab, time. A **disabled** filter ignores request values; a **hidden** one still
   takes them.
 - Actions: header, row, bulk and grouped (a row menu), running a `Callback` or opening a
@@ -610,7 +611,7 @@ tabs lay them out. A view page is a form of display fields:
 details := Form(d).Schema(
 	FormCard("Summary").SchemaColumnsFixed(3).Schema(
 		DisplayText("Reference").Copyable(),
-		DisplayBadge("Status").
+		DisplayBadge("Status").Options(statusOptions).
 			VariantFn(func(status string, _ FieldContext) (display.BadgeVariant, error) {
 				if status == "cancelled" {
 					return display.BadgeDestructive, nil

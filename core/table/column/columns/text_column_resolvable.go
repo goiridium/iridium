@@ -4,6 +4,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/tools"
@@ -13,6 +14,7 @@ import (
 type TextColumnResolvable[T core.Model] struct {
 	column.ColumnResolvable[T]
 	TextColumnCellResolvable[T]
+	OptionsMap tools.Resolvable[*ctxdriver.Column, collections.IOrderedMap[string, string]]
 }
 
 func NewText[T core.Model](name string) *TextColumnResolvable[T] {
@@ -26,6 +28,21 @@ func (tcr *TextColumnResolvable[T]) Resolve(ctx *ctxdriver.Column) column.IColum
 	return registry.MustResolveConcreteWithContext[*TextColumnResolvable[T], *TextColumnConcrete[T], *ctxdriver.Column](
 		ctx, resolvers.TextColumnResolver, tcr,
 	)
+}
+
+// Options shows the label of the option whose key is the cell's value, for a
+// column that stores a key: the options its select field or filter offers. A
+// value that isn't among them is shown as it is. Callbacks, sorting and
+// searching keep the stored value; a StateFn's answer is looked up too.
+func (tcr *TextColumnResolvable[T]) Options(options []collections.Pair[string, string]) *TextColumnResolvable[T] {
+	setOptions(&tcr.OptionsMap, options)
+	return tcr
+}
+
+// OptionsFn is the per-request variant of Options.
+func (tcr *TextColumnResolvable[T]) OptionsFn(fn func(ctx *ctxdriver.Column) ([]collections.Pair[string, string], error)) *TextColumnResolvable[T] {
+	setOptionsFn(&tcr.OptionsMap, fn)
+	return tcr
 }
 
 // Default layouts of Date and DateTime, as a display text field's.

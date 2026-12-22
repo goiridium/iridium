@@ -7,6 +7,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/collections"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/internal/format"
@@ -82,6 +83,22 @@ func (d *BadgeResolvable[T]) Resolve(ctx *ctxform.Field[T]) field.IField {
 		}
 		return concrete.Component(), nil
 	})
+}
+
+// Options shows the label of the option whose key is the value, for a field
+// that stores a key: the options its select offers. A value that isn't among
+// them is shown as it is. VariantFn, ColorFn and IconFn still get the stored
+// value, FormatFn's text wins over a label, and a StateFn's answer is looked
+// up too.
+func (d *BadgeResolvable[T]) Options(options []collections.Pair[string, string]) *BadgeResolvable[T] {
+	d.setOptions(options)
+	return d
+}
+
+// OptionsFn is the callback variant of Options.
+func (d *BadgeResolvable[T]) OptionsFn(options func(ctx *ctxform.Field[T]) ([]collections.Pair[string, string], error)) *BadgeResolvable[T] {
+	d.setOptionsFn(options)
+	return d
 }
 
 // Variant sets every badge's built-in style (BadgePrimary without one).
