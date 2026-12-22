@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { date_picker, typedAsShown } from '../../static/js/components/date_picker.js';
+import { date_picker, typedAsShown, typedIn24Hours } from '../../static/js/components/date_picker.js';
 
 const day = number => new Date(2026, 5, number);
 const clock = (hours, minutes) => new Date(2026, 5, 15, hours, minutes);
@@ -223,4 +223,25 @@ test('typed text is read only as the date it says', () => {
     assert.equal(typedAsShown('06/15/2026', '06/03/2027'), false, 'a month that rolled over');
     assert.equal(typedAsShown('2026-06-15', '20/06/2026'), false, 'text that fits the format only at its start');
     assert.equal(typedAsShown('25:70', '02:10'), false, 'a time that rolled over');
+});
+
+// flatpickr drops the pm of a time typed into a box that shows a 24-hour clock:
+// 2:30 pm was saved as 02:30, and 2pm as 02:00 in either box.
+test('a time typed with AM or PM is read on the 24-hour clock', () => {
+    const reads = (typed, want, halves) => assert.equal(typedIn24Hours(typed, halves), want, typed);
+    for (const typed of ['2:30 PM', '2:30pm', '02:30 p.m.', '2.30 Pm', '14:30 pm']) reads(typed, '14:30');
+    reads('2:30 am', '02:30');
+    reads('2pm', '14:00');
+    reads('12 am', '00:00');
+    reads('12:05 PM', '12:05');
+    reads('2:30:15 pm', '14:30:15');
+    reads('2026-06-15 2:30 pm', '2026-06-15 14:30');
+    reads('15.06.2026 2 pm', '15.06.2026 14:00');
+    reads('02:30 午後', '14:30', ['午前', '午後']);
+    reads('2:30 م', '14:30', ['ص', 'م']);
+    // Not times, or not where the half is read.
+    for (const typed of ['14:30 AM', '25 pm', 'PM 2:30', '2026-06-15T2pm']) reads(typed, null);
+    reads('2026-06-15 午前 9:05', null, ['午前', '午後']);
+    // "am" is German for "on the".
+    for (const typed of ['14:30', '2026-06-15 14:30', 'am 15.06.2026 14:30', '3 pmx', '']) reads(typed, typed);
 });

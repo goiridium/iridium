@@ -102,8 +102,33 @@ func TestTimeBlockHideCalendarEnablesTimeOnlyPicker(t *testing.T) {
 	if config["noCalendar"] != true {
 		t.Fatalf("noCalendar: got %v want true", config["noCalendar"])
 	}
-	if config["dateFormat"] != "H:i" {
-		t.Fatalf("dateFormat: got %v want H:i", config["dateFormat"])
+}
+
+// The box of a picker with a time showed 14:30 beside a clock that said
+// 02:30 PM. It shows what the clock does; what a table filter sends keeps the
+// 24-hour clock.
+func TestATimePickersBoxShowsTheClockItsPickerDoes(t *testing.T) {
+	for name, test := range map[string]struct {
+		configure   func(*TimeBlock)
+		shown, sent any
+	}{
+		"a time":                   {func(b *TimeBlock) { b.HideCalendarBool = true }, "h:i K", "H:i"},
+		"a time with seconds":      {func(b *TimeBlock) { b.HideCalendarBool, b.HasSecondsBool = true, true }, "h:i:S K", "H:i:S"},
+		"a date and time":          {func(b *TimeBlock) { b.HasTimeBool = true }, "Y-m-d h:i K", "Y-m-d H:i"},
+		"its seconds":              {func(b *TimeBlock) { b.HasTimeBool, b.HasSecondsBool = true, true }, "Y-m-d h:i:S K", "Y-m-d H:i:S"},
+		"a 24-hour time":           {func(b *TimeBlock) { b.HideCalendarBool, b.Time24HrBool = true, true }, "H:i", nil},
+		"a date and 24-hour time":  {func(b *TimeBlock) { b.HasTimeBool, b.Time24HrBool = true, true }, "Y-m-d H:i", nil},
+		"a 24-hour clock set raw":  {func(b *TimeBlock) { b.HideCalendarBool, b.CustomConfigMap = true, map[string]any{"time_24hr": true} }, "H:i", nil},
+		"a format of the app's":    {func(b *TimeBlock) { b.HideCalendarBool, b.DisplayFormatStr = true, "H\\h i" }, "H\\h i", nil},
+		"a format of its own, raw": {func(b *TimeBlock) { b.HasTimeBool, b.CustomConfigMap = true, map[string]any{"dateFormat": "d/m/Y H:i"} }, "d/m/Y H:i", nil},
+		"a date":                   {func(*TimeBlock) {}, nil, nil},
+	} {
+		block := NewTimeBlock()
+		test.configure(block)
+		config := block.GetCustomConfig()
+		if config["dateFormat"] != test.shown || config["valueFormat"] != test.sent {
+			t.Errorf("%s: shows %v and sends %v, want %v and %v", name, config["dateFormat"], config["valueFormat"], test.shown, test.sent)
+		}
 	}
 }
 

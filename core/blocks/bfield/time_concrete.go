@@ -117,28 +117,16 @@ func (dtb *TimeBlock) GetCustomConfig() map[string]any {
 		configMap["mode"] = "single"
 	}
 
-	// Set date format. Hiding the calendar makes this a time-only picker even
-	// when the caller did not also opt into the date-and-time mode.
-	if dtb.HasTimeBool || dtb.HideCalendarBool {
+	// Hiding the calendar makes this a time-only picker even when the caller
+	// did not also opt into the date-and-time mode.
+	hasTime := dtb.HasTimeBool || dtb.HideCalendarBool
+	if hasTime {
 		configMap["enableTime"] = true
 		if dtb.Time24HrBool {
 			configMap["time_24hr"] = true
 		}
-
-		if dtb.HideCalendarBool {
-			if dtb.HasSecondsBool {
-				configMap["enableSeconds"] = true
-				configMap["dateFormat"] = "H:i:S"
-			} else {
-				configMap["dateFormat"] = "H:i"
-			}
-		} else {
-			if dtb.HasSecondsBool {
-				configMap["enableSeconds"] = true
-				configMap["dateFormat"] = "Y-m-d H:i:S"
-			} else {
-				configMap["dateFormat"] = "Y-m-d H:i"
-			}
+		if dtb.HasSecondsBool {
+			configMap["enableSeconds"] = true
 		}
 	}
 
@@ -200,9 +188,32 @@ func (dtb *TimeBlock) GetCustomConfig() map[string]any {
 	// Final override if user specified their own display format
 	if dtb.DisplayFormatStr != "" {
 		configMap["dateFormat"] = dtb.DisplayFormatStr
+	} else if _, own := dtb.CustomConfigMap["dateFormat"]; hasTime && !own {
+		dtb.setTimeFormat(configMap)
 	}
 
 	return configMap
+}
+
+// setTimeFormat sets what the box of a picker with a time shows: the time as
+// the picker's own clock has it, with AM or PM unless that is a 24-hour one,
+// which the raw options can choose too. A table filter and a broadcast send
+// the box's text, and theirs keeps the 24-hour clock: valueFormat, an option
+// of Iridium's date picker rather than flatpickr's.
+func (dtb *TimeBlock) setTimeFormat(configMap map[string]any) {
+	shown, sent := "h:i K", "H:i"
+	if dtb.HasSecondsBool {
+		shown, sent = "h:i:S K", "H:i:S"
+	}
+	if !dtb.HideCalendarBool {
+		shown, sent = "Y-m-d "+shown, "Y-m-d "+sent
+	}
+	if configMap["time_24hr"] == true {
+		configMap["dateFormat"] = sent
+		return
+	}
+	configMap["dateFormat"] = shown
+	configMap["valueFormat"] = sent
 }
 
 func (dtb *TimeBlock) GetPrefixIcon() *icon.Icon {

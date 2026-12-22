@@ -401,3 +401,24 @@ test('a range picker broadcasts its two dates as a list', () => {
     assert.deepEqual(broadcast.detail.values, ['2026-01-01', '2026-01-31']);
     assert.equal(broadcast.detail.multiple, true);
 });
+
+// The box shows 2:30 PM beside a 12-hour clock. A table filter's query, the
+// link to it and a field that listens keep the text they had: 14:30.
+test('what a picker with a 12-hour clock broadcasts stays on the 24-hour one', () => {
+    const sent = (config, box, dates) => {
+        const picker = date_picker();
+        const events = [];
+        picker.isRange = picker.isMultipleOrRange = config.mode === 'range';
+        picker._config = config;
+        picker.fp = { formatDate: (date, format) => `${format} ${date.getHours()}` };
+        picker.$refs = { input: { value: box, dataset: { name: 'At', tableFilterBroadcast: 'true' }, dispatchEvent: event => events.push(event) } };
+        picker.dispatchChange(dates);
+        return events[0].detail.values;
+    };
+    const at = hours => new Date(2026, 5, 15, hours, 30);
+    const twelve = { mode: 'single', dateFormat: 'h:i K', valueFormat: 'H:i' };
+    assert.deepEqual(sent(twelve, '2:30 PM', [at(14)]), ['H:i 14']);
+    assert.deepEqual(sent(twelve, '', []), []);
+    assert.deepEqual(sent({ ...twelve, mode: 'range' }, '2:30 PM to 5:30 PM', [at(14), at(17)]), ['H:i 14', 'H:i 17']);
+    assert.deepEqual(sent({ mode: 'single', dateFormat: 'H:i' }, '14:30', [at(14)]), ['14:30']);
+});

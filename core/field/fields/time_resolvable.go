@@ -611,6 +611,8 @@ func (i *TimeResolvable[T]) CustomConfigFn(fn func(fieldContext *ctxform.Field[T
 	return i
 }
 
+// DisplayFormat sets the text the box shows, in flatpickr's tokens ("D, M j, Y"). Without one a date is
+// 2026-06-15, and a time follows the picker's clock: 2:30 PM, or 14:30 with Time24Hr.
 func (i *TimeResolvable[T]) DisplayFormat(format string) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.DisplayFormatStr, format)
 	return i
@@ -621,6 +623,7 @@ func (i *TimeResolvable[T]) DisplayFormatFn(fn func(fieldContext *ctxform.Field[
 	return i
 }
 
+// Time24Hr gives the picker a 24-hour clock, and shows its time as 14:30 in the box instead of 2:30 PM.
 func (i *TimeResolvable[T]) Time24Hr(on ...bool) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.Time24HrBool, len(on) == 0 || on[0])
 	return i

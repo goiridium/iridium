@@ -269,7 +269,7 @@ test.describe('Date pickers after a live update', () => {
 test('a time that is cleared stays cleared', async ({ page }) => {
   await gotoForm(page, '/test/city/phone-dates');
   const box = boxOf(page, 'Closing');
-  await expect(box).toHaveValue('14:15');
+  await expect(box).toHaveValue('2:15 PM');
   await box.click();
   await expect(openCalendar(page).locator('.flatpickr-hour')).toBeFocused();
   await page.keyboard.press('Shift+Tab');
@@ -293,7 +293,11 @@ test.describe('Typed dates', () => {
   };
 
   for (const [leaving, leave] of Object.entries(leavings)) {
-    for (const [what, name, text] of [['date', 'Founded', '2026-12-24'], ['time', 'Closing', '07:05'], ['cleared time', 'Closing', '']]) {
+    for (const [what, name, text, shown = text] of [
+      ['date', 'Founded', '2026-12-24'],
+      ['time', 'Closing', '07:05', '7:05 AM'],
+      ['cleared time', 'Closing', ''],
+    ]) {
       // The box was read without a live request. A time was replaced by the
       // one in the clock below the box.
       test(`a ${what} is sent when the box is left by ${leaving}`, async ({ page }) => {
@@ -304,10 +308,29 @@ test.describe('Typed dates', () => {
         await box.fill(text);
         await liveUpdate(page, () => leave(page));
         await expect(page.locator('input[name="Description"]')).toHaveValue(text || 'nothing');
-        await expect(box).toHaveValue(text);
+        await expect(box).toHaveValue(shown);
         await expect(openCalendar(page)).toHaveCount(0);
       });
     }
+  }
+
+  // The box follows the picker's clock, and takes either. The pm typed into
+  // one that shows 14:30 was dropped: 2:30 pm was saved as 02:30.
+  for (const [name, text, shown] of [
+    ['Closing', '14:30', '2:30 PM'],
+    ['Closing', '2:30 pm', '2:30 PM'],
+    ['Opening', '14:30', '14:30'],
+    ['Opening', '2:30 pm', '14:30'],
+  ]) {
+    test(`${text} typed into ${name} is shown as ${shown}`, async ({ page }) => {
+      await gotoForm(page, '/test/city/typed-dates');
+      const box = boxOf(page, name);
+      await box.click();
+      await box.fill(text);
+      await liveUpdate(page, () => page.keyboard.press('Tab'));
+      await expect(page.locator('input[name="Description"]')).toHaveValue('14:30');
+      await expect(box).toHaveValue(shown);
+    });
   }
 
   // The calendar opens a tick after the click. Tab pressed before that found

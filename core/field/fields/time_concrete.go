@@ -76,13 +76,14 @@ func (i *TimeConcrete) CustomConfig(config map[string]any) *TimeConcrete {
 	return i
 }
 
-// DisplayFormat overrides the picker's display date format.
+// DisplayFormat sets the text the box shows, in flatpickr's tokens ("D, M j, Y"). Without one a date is
+// 2026-06-15, and a time follows the picker's clock: 2:30 PM, or 14:30 with Time24Hr.
 func (i *TimeConcrete) DisplayFormat(format string) *TimeConcrete {
 	i.DisplayFormatStr = format
 	return i
 }
 
-// Time24Hr forces the picker to use 24 hour time.
+// Time24Hr gives the picker a 24-hour clock, and shows its time as 14:30 in the box instead of 2:30 PM.
 func (i *TimeConcrete) Time24Hr(on ...bool) *TimeConcrete {
 	i.Time24HrBool = len(on) == 0 || on[0]
 	return i

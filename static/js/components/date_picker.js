@@ -49,6 +49,26 @@ export function typedAsShown(typed, shown) {
     return numbersIn(typed).every((number, index) => index >= read.length || read[index] === number);
 }
 
+// typedIn24Hours writes a time typed with AM or PM after it on the 24-hour
+// clock, so one format reads both: 2:30 pm and 2pm are 14:30 and 14:00. Text
+// with neither stays as it is. It is null for a time no clock shows (14:30 AM)
+// and for an AM or PM anywhere else, which would be dropped.
+export function typedIn24Hours(text, [am, pm] = ['AM', 'PM']) {
+    const literal = name => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const half = `(?:(?<am>a\\.?m\\.?|${literal(am)})|(?<pm>p\\.?m\\.?|${literal(pm)}))(?![a-z])`;
+    const time = '(?<hours>\\d{1,2})(?:[:.](?<minutes>\\d{2}))?(?:[:.](?<seconds>\\d{2}))?';
+    const match = new RegExp(`(?<before>^|\\s)${time}\\s*${half}`, 'i').exec(text);
+    if (!match) {
+        const dropped = new RegExp(`\\d\\s*${half}`, 'i').test(text) || text.includes(am) || text.includes(pm);
+        return dropped ? null : text;
+    }
+    const { before, am: morning, hours, minutes = '00', seconds } = match.groups;
+    if (Number(hours) > (morning ? 12 : 23)) return null;
+    const hour = Number(hours) > 12 ? Number(hours) : Number(hours) % 12 + (morning ? 0 : 12);
+    const clock = [String(hour).padStart(2, '0'), minutes, seconds].filter(part => part !== undefined).join(':');
+    return text.slice(0, match.index) + before + clock + text.slice(match.index + match[0].length);
+}
+
 // flatpickr is loaded the first time a page has a date picker, not with every
 // page. It stays on window.flatpickr, where an app may already have put its
 // own copy.
@@ -496,7 +516,12 @@ export const date_picker = () => ({
         // A click in the calendar takes the focus there; flatpickr waits too.
         if (event.type === 'blur' && fp.calendarContainer?.contains(event.relatedTarget)) return;
         const text = box.value.trim();
-        if (text === '' || this.readsTyped(text)) return;
+        if (text === '') return;
+        const read = this.readTyped(text);
+        if (read !== null) {
+            if (read !== text) box.value = read;
+            return;
+        }
         if (event.type === 'keydown') {
             event.preventDefault();
             event.stopPropagation();
@@ -505,20 +530,26 @@ export const date_picker = () => ({
         this.select(fp.selectedDates);
     },
 
-    // readsTyped reports whether flatpickr reads text typed into the box as
-    // dates the field offers, each as the box would show it, or with its time
-    // on a 24-hour clock: 14:30 typed into a box that shows 02:30 PM is read
-    // right.
-    readsTyped(text) {
+    // readTyped returns text typed into the box for flatpickr to read, or null
+    // when that wouldn't be dates the field offers, each as it was typed. A
+    // time is read on either clock, whichever the box shows: flatpickr takes
+    // 14:30 in a box that shows 2:30 PM, but drops the pm of 2:30 pm in one
+    // that shows 14:30, so that is written as the box would show it.
+    readTyped(text) {
         const fp = this.fp;
         const format = fp._input === fp.altInput ? fp.config.altFormat : fp.config.dateFormat;
-        const parts = this.isRange ? text.split(fp.l10n.rangeSeparator)
-            : this.isMultiple ? text.split(fp.config.conjunction) : [text];
-        return parts.every(part => {
-            const date = fp.parseDate(part.trim(), format);
-            return date instanceof Date && fp.isEnabled(date, false)
-                && [format, format.replace(/[hG]/g, 'H')].some(shown => typedAsShown(part, fp.formatDate(date, shown)));
+        const clockFormat = format.replace(/[hG]/g, 'H').replace(/\s*K\s*/, ' ').trim();
+        const hasTime = clockFormat.includes('H');
+        const separator = this.isRange ? fp.l10n.rangeSeparator : fp.config.conjunction;
+        const parts = this.isMultipleOrRange ? text.split(separator) : [text];
+        const read = parts.map(part => {
+            const typed = hasTime ? typedIn24Hours(part.trim(), fp.l10n.amPM) : part.trim();
+            const date = typed && fp.parseDate(typed, clockFormat);
+            if (!(date instanceof Date) || !fp.isEnabled(date, false)) return null;
+            if (!typedAsShown(typed, fp.formatDate(date, clockFormat))) return null;
+            return typed === part.trim() ? part : fp.formatDate(date, format);
         });
+        return read.includes(null) ? null : read.join(separator);
     },
 
     setupPopoverListeners() {
@@ -650,15 +681,17 @@ export const date_picker = () => ({
 
     dispatchChange(selectedDates) {
         const inputEl = this.$refs.input;
-        const value = selectedDates.length > 0 ? inputEl.value : '';
+        // valueFormat is set when the box shows a 12-hour clock.
+        const { valueFormat, dateFormat = 'Y-m-d' } = this._config;
+        const text = date => this.fp?.formatDate
+            ? this.fp.formatDate(date, valueFormat || dateFormat)
+            : date.toISOString();
+        const value = selectedDates.length === 0 ? ''
+            : valueFormat ? text(selectedDates[0]) : inputEl.value;
         // Several dates, or a range's two, go out as a list: the input joins
         // a range with the locale's word for "to", which the server can't
         // split reliably.
-        const broadcastValue = this.isMultipleOrRange
-            ? selectedDates.map(date => this.fp?.formatDate
-                ? this.fp.formatDate(date, this._config.dateFormat || 'Y-m-d')
-                : date.toISOString())
-            : value;
+        const broadcastValue = this.isMultipleOrRange ? selectedDates.map(text) : value;
         const detail = {
             ...createFieldValuePayload(inputEl.dataset.name, broadcastValue, this.isMultipleOrRange),
             dates: selectedDates,

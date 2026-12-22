@@ -50,11 +50,14 @@ func (dtf *TimeFilterConcrete[T]) CustomConfig(config map[string]any) *TimeFilte
 	return dtf
 }
 
+// DisplayFormat sets the text the box shows, as a time field's does. A filter sends that text to its query;
+// without a format of its own it sends 2026-06-15 14:30, on a 24-hour clock whatever the box shows.
 func (dtf *TimeFilterConcrete[T]) DisplayFormat(format string) *TimeFilterConcrete[T] {
 	dtf.DisplayFormatStr = format
 	return dtf
 }
 
+// Time24Hr gives the picker a 24-hour clock, and shows its time as 14:30 in the box instead of 2:30 PM.
 func (dtf *TimeFilterConcrete[T]) Time24Hr(on ...bool) *TimeFilterConcrete[T] {
 	dtf.Time24HrBool = len(on) == 0 || on[0]
 	return dtf

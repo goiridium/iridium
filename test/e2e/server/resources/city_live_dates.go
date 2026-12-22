@@ -86,9 +86,10 @@ func getLiveDatesForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionR
 		})
 }
 
-// newTypedDatesPage is a form of live date pickers that take typed dates, and
-// newPhoneDatesPage one of pickers that use the phone's own. Both show what
-// the server heard last in "Description".
+// newTypedDatesPage is a form of live date pickers that take typed dates, one
+// with a 12-hour clock and one with a 24-hour one, and newPhoneDatesPage one of
+// pickers that use the phone's own. Both show what the server heard last in
+// "Description".
 func newTypedDatesPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 	return pages.NewPanelFormPage[City]("typed-dates", "typed-dates", getTypedDatesForm(driver)).
 		Title("Typed dates").
@@ -135,6 +136,12 @@ func getTypedDatesForm(driver *gormdriver.GormDriver[City]) *form.FormDefinition
 				HideCalendar().
 				AllowInput().
 				DefaultValue(quarterPastTwo).
+				Live().
+				AfterStateUpdated(heard("15:04")),
+			fields.NewTime[City]("Opening").
+				HideCalendar().
+				Time24Hr().
+				AllowInput().
 				Live().
 				AfterStateUpdated(heard("15:04")),
 			fields.NewInput[City]("Description"),
