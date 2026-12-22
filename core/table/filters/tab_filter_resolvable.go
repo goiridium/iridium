@@ -9,6 +9,7 @@ import (
 	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/table/filters/config"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/refkey"
 )
 
 // TabFilterResolvable is the resolvable form of a tab filter. Its tab list and
@@ -31,7 +32,7 @@ type TabFilterResolvable[T core.Model] struct {
 }
 
 func NewTab[T core.Model, K ref.Key](key K) *TabFilterResolvable[T] {
-	name := string(key)
+	name := refkey.NameOn[T]("table filter", key)
 	RegisterTabFilterView[T]()
 	return &TabFilterResolvable[T]{
 		UniversalFilterResolvable: NewUniversalFilterResolvable[T](name),

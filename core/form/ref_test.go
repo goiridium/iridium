@@ -16,6 +16,8 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/core/field"
+	"github.com/goiridium/iridium/core/field/display"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
@@ -327,6 +329,85 @@ func TestAccessorsTakeRefsAndFormPaths(t *testing.T) {
 	if failure != nil {
 		t.Fatal(failure)
 	}
+}
+
+// mustPanic runs build and returns what it panicked with, failing the test
+// when it didn't panic.
+func mustPanic(t *testing.T, build func()) (message string) {
+	t.Helper()
+	defer func() {
+		r := recover()
+		if r == nil {
+			t.Error("the form was built")
+		}
+		message = fmt.Sprint(r)
+	}()
+	build()
+	return ""
+}
+
+// A ref on a repeater's row type given to a field outside its rows named
+// whichever field of the form's model had the same name, so a line's Name
+// saved into the order's. Schema refuses it, and a ref on the form's model
+// in a repeater's rows, or on another model.
+func TestSchemaRefusesARefOnATypeTheFieldDoesntSitIn(t *testing.T) {
+	type stranger struct{ Customer string }
+	strangers := ref.Of(func(s *stranger) *string { return &s.Customer })
+	input := func(name ref.Ref[refLine, string]) *fields.InputResolvable[refOrder] {
+		return fields.NewInput[refOrder](name)
+	}
+	for name, c := range map[string]struct {
+		schema func() field.IFormFieldResolvable[refOrder]
+		want   []string
+	}{
+		"a row's ref at the root": {
+			func() field.IFormFieldResolvable[refOrder] { return input(refLineName) },
+			[]string{`"Name"`, "form_test.refLine", "form_test.refOrder"},
+		},
+		"a row's ref in a layout": {
+			func() field.IFormFieldResolvable[refOrder] {
+				return layout.NewFieldSet[refOrder]("Who").Schema(layout.NewGrid[refOrder]("Grid").Schema(input(refLineName)))
+			},
+			[]string{`"Name"`, "form_test.refLine", "form_test.refOrder"},
+		},
+		"a row's ref in a display field": {
+			func() field.IFormFieldResolvable[refOrder] { return display.NewText[refOrder](refLineName) },
+			[]string{`"Name"`, "form_test.refLine", "form_test.refOrder"},
+		},
+		"the model's ref in a row": {
+			func() field.IFormFieldResolvable[refOrder] {
+				return repeater.NewRepeater[refOrder](refLines).Schema(fields.NewInput[refOrder](refCustomer))
+			},
+			[]string{`"Customer"`, "form_test.refOrder", "form_test.refLine"},
+		},
+		"the model's ref in a row of a repeater named by a string": {
+			func() field.IFormFieldResolvable[refOrder] {
+				return repeater.NewRepeater[refOrder]("Lines").Schema(layout.NewGrid[refOrder]("Line").Schema(fields.NewInput[refOrder](refCustomer)))
+			},
+			[]string{`"Customer"`, "form_test.refOrder", "form_test.refLine"},
+		},
+		"another model's ref": {
+			func() field.IFormFieldResolvable[refOrder] { return fields.NewInput[refOrder](strangers) },
+			[]string{`"Customer"`, "form_test.stranger", "form_test.refOrder"},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			message := mustPanic(t, func() { form.New[refOrder](nil).Schema(c.schema()) })
+			for _, want := range c.want {
+				if !strings.Contains(message, want) {
+					t.Errorf("Schema panicked with %q, want it to name %s", message, want)
+				}
+			}
+		})
+	}
+}
+
+// A repeater with no model field of its name is one the app fills itself:
+// its rows' type isn't known, so refs on any type name its fields.
+func TestSchemaTakesAnyRefInRowsOfNoModelField(t *testing.T) {
+	form.New[refOrder](nil).Schema(
+		repeater.NewRepeater[refOrder]("Extras").Schema(fields.NewInput[refOrder](refLineName)),
+	)
 }
 
 // Kinds of value //

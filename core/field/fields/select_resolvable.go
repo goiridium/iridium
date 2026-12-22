@@ -32,10 +32,9 @@ type SelectResolvable[T core.Model] struct {
 }
 
 func NewSelect[T core.Model, K ref.Key](key K) *SelectResolvable[T] {
-	name := string(key)
 	registerSelectResolvers[T]()
 	sr := &SelectResolvable[T]{
-		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
+		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](key),
 		SelectBlockResolvable:   bfield.NewSelectBlockResolvable[*ctxform.Field[T]](),
 	}
 	return sr

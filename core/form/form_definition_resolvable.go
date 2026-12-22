@@ -2,6 +2,7 @@ package form
 
 import (
 	"maps"
+	"reflect"
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
@@ -71,6 +72,7 @@ func (fd *FormDefinitionResolvable[T]) Schema(fields ...field.IFormFieldResolvab
 	// callback first runs.
 	for _, f := range fields {
 		f.FieldNode().CheckStateTypes(fieldutil.ModelFieldType)
+		f.FieldNode().CheckRefs(reflect.TypeFor[T](), fieldutil.ModelFieldType)
 	}
 	fd.setSchemaResolvers()
 

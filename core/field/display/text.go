@@ -42,8 +42,7 @@ type TextResolvable[T core.Model] struct {
 // NewText returns a display field showing the model's field name
 // as text.
 func NewText[T core.Model, K ref.Key](key K) *TextResolvable[T] {
-	name := string(key)
-	return &TextResolvable[T]{base: newBase[T](name)}
+	return &TextResolvable[T]{base: newBase[T](key)}
 }
 
 // Resolve resolves the field; its text is rendered through the DisplayText

@@ -7,6 +7,7 @@ import (
 	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/table/filters/config"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/refkey"
 )
 
 // SwitchFilterResolvable is the resolvable form of a switch/checkbox filter.
@@ -18,7 +19,7 @@ type SwitchFilterResolvable[T core.Model] struct {
 }
 
 func NewSwitch[T core.Model, K ref.Key](key K) *SwitchFilterResolvable[T] {
-	name := string(key)
+	name := refkey.NameOn[T]("table filter", key)
 	return &SwitchFilterResolvable[T]{
 		UniversalFilterResolvable: NewUniversalFilterResolvable[T](name),
 		FilterFieldResolvable:     NewFilterFieldResolvable(name),

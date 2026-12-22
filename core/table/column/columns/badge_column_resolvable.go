@@ -10,6 +10,7 @@ import (
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/table/column/columns/config"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/refkey"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
@@ -19,7 +20,7 @@ type BadgeColumnResolvable[T core.Model] struct {
 }
 
 func NewBadge[T core.Model, K ref.Key](key K) *BadgeColumnResolvable[T] {
-	name := string(key)
+	name := refkey.NameOn[T]("table column", key)
 	RegisterBadgeColumnResolvers[T]()
 	return &BadgeColumnResolvable[T]{
 		ColumnResolvable: *column.NewColumnResolvable[T](name),

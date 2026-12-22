@@ -10,6 +10,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/types"
+	"github.com/goiridium/iridium/internal/refkey"
 )
 
 // Field contains the underlying context of your form as it progresses through its lifecycle.
@@ -196,7 +197,7 @@ var ErrNoField = ctxrules.ErrNoField
 // Get finds it. A ctxrules helper reaches it through Rule:
 // ctxrules.PathOf(ctx.Rule(), "Items[1].Name").
 func (ctx *Field[M]) PathOf[K ref.Key](dataPath K) (string, error) {
-	if owner := ownerOf(dataPath); owner != nil {
+	if owner := refkey.Owner(dataPath); owner != nil {
 		return ctx.pathOfRef(owner, string(dataPath))
 	}
 	return ctx.pathOf(string(dataPath))
@@ -212,7 +213,7 @@ func (ctx *Field[M]) pathOf(dataPath string) (string, error) {
 // FieldLabel returns the label of the field at path, for a message that
 // names it (see ctxrules.IFieldLabeler, which Rule answers).
 func (ctx *Field[M]) FieldLabel[K ref.Key](path K) (string, bool) {
-	target, err := ctx.pathOfKey(string(path), ownerOf(path))
+	target, err := ctx.pathOfKey(string(path), refkey.Owner(path))
 	if err != nil {
 		return "", false
 	}

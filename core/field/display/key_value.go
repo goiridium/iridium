@@ -25,8 +25,7 @@ type KeyValueResolvable[T core.Model] struct {
 // NewKeyValue returns a display field showing the model's field
 // name as key-value pairs.
 func NewKeyValue[T core.Model, K ref.Key](key K) *KeyValueResolvable[T] {
-	name := string(key)
-	return &KeyValueResolvable[T]{kv: repeater.NewKeyValue[T](name).Disabled().Deletable(false)}
+	return &KeyValueResolvable[T]{kv: repeater.NewKeyValue[T](key).Disabled().Deletable(false)}
 }
 
 // Form field //

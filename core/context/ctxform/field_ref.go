@@ -143,15 +143,6 @@ func (ctx *Field[M]) setArr(path string, value []string) error {
 	return ctx.SetArrFn(path, value)
 }
 
-// ownerOf returns the type a ref.Ref's path starts from, or nil for a path
-// given as a string or a ref.Path.
-func ownerOf[K ref.Key](key K) reflect.Type {
-	if r, ok := any(key).(interface{ Owner() reflect.Type }); ok {
-		return r.Owner()
-	}
-	return nil
-}
-
 // pathOfKey returns the path in the form of the field a key names: a form
 // path as it is, and a ref's found from its owner.
 func (ctx *Field[M]) pathOfKey(path string, owner reflect.Type) (string, error) {

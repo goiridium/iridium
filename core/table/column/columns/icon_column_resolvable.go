@@ -9,6 +9,7 @@ import (
 	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/refkey"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
@@ -18,7 +19,7 @@ type IconColumnResolvable[T core.Model] struct {
 }
 
 func NewIcon[T core.Model, K ref.Key](key K) *IconColumnResolvable[T] {
-	name := string(key)
+	name := refkey.NameOn[T]("table column", key)
 	RegisterIconColumnResolvers[T]()
 	return &IconColumnResolvable[T]{
 		ColumnResolvable: *column.NewColumnResolvable[T](name),

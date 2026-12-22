@@ -29,8 +29,7 @@ type ImageResolvable[T core.Model] struct {
 // NewImage returns a display field showing the model's field name
 // as images.
 func NewImage[T core.Model, K ref.Key](key K) *ImageResolvable[T] {
-	name := string(key)
-	return &ImageResolvable[T]{base: newBase[T](name)}
+	return &ImageResolvable[T]{base: newBase[T](key)}
 }
 
 // Resolve resolves the field; its images are rendered through the

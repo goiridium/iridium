@@ -22,10 +22,9 @@ type CustomResolvable[T core.Model] struct {
 }
 
 func NewCustom[T core.Model, K ref.Key](key K) *CustomResolvable[T] {
-	name := string(key)
 	RegisterCustomResolvers[T]()
 	return &CustomResolvable[T]{
-		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
+		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](key),
 	}
 }
 

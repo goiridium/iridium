@@ -24,8 +24,7 @@ type ColorResolvable[T core.Model] struct {
 // NewColor returns a display field showing the model's field name
 // as colour swatches.
 func NewColor[T core.Model, K ref.Key](key K) *ColorResolvable[T] {
-	name := string(key)
-	return &ColorResolvable[T]{base: newBase[T](name)}
+	return &ColorResolvable[T]{base: newBase[T](key)}
 }
 
 // Resolve resolves the field; its swatches are rendered through the

@@ -43,10 +43,9 @@ type RepeaterResolvable[T core.Model] struct {
 }
 
 func NewRepeater[T core.Model, K ref.Key](key K) *RepeaterResolvable[T] {
-	name := string(key)
 	RegisterRepeaterResolvers[T]()
 	rr := &RepeaterResolvable[T]{
-		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
+		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](key),
 		MaxCardCount:                  tools.Resolvable[*ctxform.FormSubmit[T], int]{StaticValue: 100, IsStatic: true},
 		MinCardCount:                  tools.Resolvable[*ctxform.FormSubmit[T], int]{StaticValue: 0, IsStatic: true},
 	}

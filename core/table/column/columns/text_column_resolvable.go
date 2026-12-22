@@ -8,6 +8,7 @@ import (
 	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/refkey"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
@@ -17,7 +18,7 @@ type TextColumnResolvable[T core.Model] struct {
 }
 
 func NewText[T core.Model, K ref.Key](key K) *TextColumnResolvable[T] {
-	name := string(key)
+	name := refkey.NameOn[T]("table column", key)
 	RegisterTextColumnResolvers[T]()
 	return &TextColumnResolvable[T]{
 		ColumnResolvable: *column.NewColumnResolvable[T](name),

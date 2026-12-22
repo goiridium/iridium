@@ -1,6 +1,8 @@
 package field
 
 import (
+	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -34,6 +36,9 @@ type fieldNode struct {
 	// SlugResolver builds the routes of the form the field is in.
 	SlugResolver routes.SlugResolver
 
+	// owner is the type the field's name is a path from, when a ref.Ref names
+	// it (see CheckRefs), or nil.
+	owner reflect.Type
 	// parent is the layout the field is placed in.
 	parent *FieldNode
 	// children are the fields a layout passes its form route to: the fields
@@ -244,6 +249,44 @@ func (n *FieldNode) SetDataShaping() {
 	n.dataShaping = true
 }
 
+// CheckRefs panics when the field, or one beneath it, is named by a ref on a
+// type whose fields it doesn't sit among: a ref on a repeater's row type
+// outside its rows, or on another model. The ref's path would name whichever
+// field has the same name there, so a line's Name would save into the
+// order's. among is the type whose fields n sits among, the form's model at
+// its root, and column looks up a type's field by its form name.
+func (n *FieldNode) CheckRefs(among reflect.Type, column func(model reflect.Type, name string) (reflect.Type, bool)) {
+	if n.owner != nil && among != nil && n.owner != among {
+		panic(fmt.Sprintf(
+			"form field %q is named by a ref on %s, but it sits among the fields of %s. Name a repeater's fields with "+
+				"refs on its row type, in its Schema, and the form's other fields with refs on its model.",
+			n.Name, n.owner, among,
+		))
+	}
+	if n.dataShaping && among != nil {
+		among = rowType(among, n.Name, column)
+	}
+	for _, child := range n.children {
+		child.CheckRefs(among, column)
+	}
+}
+
+// rowType returns the type of the rows of model's field name, or nil when it
+// has no such field, or one without rows: a repeater the app fills itself.
+func rowType(model reflect.Type, name string, column func(model reflect.Type, name string) (reflect.Type, bool)) reflect.Type {
+	t, ok := column(model, name)
+	for ok && t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	if !ok || (t.Kind() != reflect.Slice && t.Kind() != reflect.Array) {
+		return nil
+	}
+	for t = t.Elem(); t.Kind() == reflect.Pointer; {
+		t = t.Elem()
+	}
+	return t
+}
+
 // copyFieldNode returns the parts of a node a copy of its field keeps: its name,
 // segment, relationship and form route. The copy is placed somewhere new, so
 // its paths, parent and children are its own, and its field sets base and
@@ -265,6 +308,7 @@ func copyFieldNode(n *fieldNode) fieldNode {
 		RelationshipObj: n.RelationshipObj,
 		IDStr:           n.IDStr,
 		Name:            n.Name,
+		owner:           n.owner,
 		DataSegmentStr:  n.DataSegmentStr,
 		SlugResolver:    n.SlugResolver,
 		layout:          n.layout,

@@ -49,7 +49,6 @@ type FileUploadResolvable[T core.Model] struct {
 // field is used, so a field built before the app's config is set (a package
 // variable, say) still uses its paths.
 func NewFileUpload[T core.Model, K ref.Key](key K, drivers ...files.FilePondDriver) *FileUploadResolvable[T] {
-	name := string(key)
 	registerFileUploadResolvers[T]()
 	var driver files.FilePondDriver
 	if len(drivers) > 0 {
@@ -57,7 +56,7 @@ func NewFileUpload[T core.Model, K ref.Key](key K, drivers ...files.FilePondDriv
 	}
 
 	u := &FileUploadResolvable[T]{
-		BaseFormFieldResolvable:    field.NewBaseFormFieldResolvable[T](name),
+		BaseFormFieldResolvable:    field.NewBaseFormFieldResolvable[T](key),
 		FileUploadConfigResolvable: nested.NewFileUploadConfigResolvable[T](),
 		DeletableBool:              tools.Resolvable[*ctxform.Field[T], bool]{StaticValue: true, IsStatic: true},
 		FilePondDriver:             driver,

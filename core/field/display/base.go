@@ -26,6 +26,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
 )
@@ -43,8 +44,8 @@ type base[T core.Model] struct {
 	copyable    tools.Resolvable[*ctxform.Field[T], bool]
 }
 
-func newBase[T core.Model](name string) base[T] {
-	return base[T]{custom: fields.NewCustom[T](name).ReadOnly()}
+func newBase[T core.Model, K ref.Key](key K) base[T] {
+	return base[T]{custom: fields.NewCustom[T](key).ReadOnly()}
 }
 
 func (b base[T]) copy() base[T] {

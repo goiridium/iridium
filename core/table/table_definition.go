@@ -25,6 +25,7 @@ import (
 	"github.com/goiridium/iridium/core/table/tableactions"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/refkey"
 	"github.com/goiridium/iridium/network/request"
 	routes2 "github.com/goiridium/iridium/network/routes"
 )
@@ -285,7 +286,7 @@ func (rt *TableDefinition[T]) ActiveSortingLabelsFn(fn func(ctx *ctxdriver.Table
 // tie-breaker; a sort the user picks replaces them all. field is a string or
 // a ref.Ref to the model's field.
 func (rt *TableDefinition[T]) DefaultSort[K ref.Key](field K, direction driver.Direction) *TableDefinition[T] {
-	rt.Sort = append(rt.Sort, Sort{Column: string(field), Direction: enum.SortIconDirection(direction)})
+	rt.Sort = append(rt.Sort, Sort{Column: refkey.NameOn[T]("default sort", field), Direction: enum.SortIconDirection(direction)})
 	return rt
 }
 

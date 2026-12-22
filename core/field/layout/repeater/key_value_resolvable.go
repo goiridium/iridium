@@ -51,10 +51,9 @@ type KeyValueResolvable[T core.Model] struct {
 }
 
 func NewKeyValue[T core.Model, K ref.Key](key K) *KeyValueResolvable[T] {
-	name := string(key)
 	RegisterKeyValueResolvers[T]()
 	kv := &KeyValueResolvable[T]{
-		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
+		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](key),
 		DeletableBool:                 tools.Resolvable[*ctxform.Field[T], bool]{StaticValue: true, IsStatic: true},
 		MaxRowCount:                   tools.Resolvable[*ctxform.FormSubmit[T], int]{StaticValue: 100, IsStatic: true},
 		MinRowCount:                   tools.Resolvable[*ctxform.FormSubmit[T], int]{StaticValue: 0, IsStatic: true},

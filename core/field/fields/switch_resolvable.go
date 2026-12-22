@@ -31,10 +31,9 @@ type SwitchResolvable[T core.Model] struct {
 }
 
 func NewSwitch[T core.Model, K ref.Key](key K) *SwitchResolvable[T] {
-	name := string(key)
 	registerSwitch[T]()
 	sr := &SwitchResolvable[T]{
-		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
+		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](key),
 		SwitchBlockResolvable:   bfield.NewSwitchBlockResolvable[*ctxform.Field[T]](),
 	}
 	sr.FieldNode().HoldsBool()

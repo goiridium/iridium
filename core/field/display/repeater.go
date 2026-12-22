@@ -26,8 +26,7 @@ type RepeaterResolvable[T core.Model] struct {
 // NewRepeater returns a display field showing the items of the
 // model's field name.
 func NewRepeater[T core.Model, K ref.Key](key K) *RepeaterResolvable[T] {
-	name := string(key)
-	return &RepeaterResolvable[T]{r: repeater.NewRepeater[T](name).Disabled()}
+	return &RepeaterResolvable[T]{r: repeater.NewRepeater[T](key).Disabled()}
 }
 
 // Form field //

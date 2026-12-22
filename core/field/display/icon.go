@@ -47,8 +47,7 @@ type IconResolvable[T core.Model] struct {
 // NewIcon returns a display field showing the model's field name
 // as icons.
 func NewIcon[T core.Model, K ref.Key](key K) *IconResolvable[T] {
-	name := string(key)
-	return &IconResolvable[T]{base: newBase[T](name)}
+	return &IconResolvable[T]{base: newBase[T](key)}
 }
 
 // Resolve resolves the field; its icons are rendered through the

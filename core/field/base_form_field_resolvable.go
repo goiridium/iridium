@@ -6,8 +6,10 @@ import (
 	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/action/traits"
 	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/refkey"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
@@ -20,7 +22,10 @@ type BaseFormFieldResolvable[T core.Model] struct {
 	formFieldOptions[*ctxform.Field[T]]
 }
 
-func NewBaseFormFieldResolvable[T core.Model](name string) *BaseFormFieldResolvable[T] {
+// NewBaseFormFieldResolvable returns the base of a form field named key, a
+// string or a ref.Ref to its model field.
+func NewBaseFormFieldResolvable[T core.Model, K ref.Key](key K) *BaseFormFieldResolvable[T] {
+	name := string(key)
 	RegisterBaseFormField[T]()
 	bf := &BaseFormFieldResolvable[T]{
 		BaseFieldResolvable: NewBaseFieldResolvable[T](name),
@@ -28,6 +33,7 @@ func NewBaseFormFieldResolvable[T core.Model](name string) *BaseFormFieldResolva
 		ActionRouting:       *actions.NewActionRouting[*ctxform.Field[T]](name),
 	}
 	bf.SlugResolver = routes.DefaultSlugResolver(name)
+	bf.owner = refkey.Owner(key)
 	bf.adopt()
 	return bf
 }

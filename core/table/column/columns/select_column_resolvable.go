@@ -30,6 +30,7 @@ import (
 	"github.com/goiridium/iridium/core/table/column"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/internal/refkey"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/request"
 )
@@ -51,7 +52,7 @@ type SelectColumnResolvable[T core.Model] struct {
 // the model's "update" gate or policy, so a model with neither also needs
 // AuthorizeUsing.
 func NewSelect[T core.Model, K ref.Key](key K) *SelectColumnResolvable[T] {
-	name := string(key)
+	name := refkey.NameOn[T]("table column", key)
 	RegisterSelectColumnResolvers[T]()
 	return &SelectColumnResolvable[T]{
 		ColumnResolvable: *column.NewColumnResolvable[T](name),

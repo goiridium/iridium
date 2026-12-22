@@ -23,10 +23,9 @@ type RangeResolvable[T core.Model] struct {
 }
 
 func NewRange[T core.Model, K ref.Key](key K) *RangeResolvable[T] {
-	name := string(key)
 	registerRangeResolvers[T]()
 	rr := &RangeResolvable[T]{
-		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
+		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](key),
 		RangeBlockResolvable:    bfield.NewRangeBlockResolvable[*ctxform.Field[T]](),
 	}
 	rr.FieldNode().HoldsNumber()

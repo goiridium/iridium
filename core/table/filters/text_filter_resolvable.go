@@ -13,6 +13,7 @@ import (
 	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/table/filters/config"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/refkey"
 )
 
 // TextFilterResolvable is the resolvable form of a text filter. The field-level
@@ -32,7 +33,7 @@ type TextFilterResolvable[T core.Model] struct {
 }
 
 func NewText[T core.Model, K ref.Key](key K) *TextFilterResolvable[T] {
-	name := string(key)
+	name := refkey.NameOn[T]("table filter", key)
 	resolvable := &TextFilterResolvable[T]{
 		UniversalFilterResolvable: NewUniversalFilterResolvable[T](name),
 		FilterFieldResolvable:     NewFilterFieldResolvable(name),

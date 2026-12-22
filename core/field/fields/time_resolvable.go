@@ -37,10 +37,9 @@ type TimeResolvable[T core.Model] struct {
 }
 
 func NewTime[T core.Model, K ref.Key](key K) *TimeResolvable[T] {
-	name := string(key)
 	reg[T]()
 	dtr := &TimeResolvable[T]{
-		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
+		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](key),
 		TimeBlockResolvable:     bfield.NewTimeBlockResolvable[*ctxform.Field[T]](),
 	}
 	dtr.FieldNode().HoldsTime()

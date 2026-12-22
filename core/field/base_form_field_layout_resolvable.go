@@ -4,6 +4,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -19,10 +20,12 @@ type BaseFormFieldLayoutResolvable[T core.Model] struct {
 	schemaChildren []IFormFieldResolvable[T]
 }
 
-func NewBaseFormFieldLayoutResolvable[T core.Model](name string) *BaseFormFieldLayoutResolvable[T] {
+// NewBaseFormFieldLayoutResolvable returns the base of a layout named key: a
+// name of its own, or for a repeater its model field's, a string or a ref.Ref.
+func NewBaseFormFieldLayoutResolvable[T core.Model, K ref.Key](key K) *BaseFormFieldLayoutResolvable[T] {
 	RegisterBaseFormFieldLayoutResolvers[T]()
 	bffr := &BaseFormFieldLayoutResolvable[T]{
-		BaseFormFieldResolvable:      NewBaseFormFieldResolvable[T](name),
+		BaseFormFieldResolvable:      NewBaseFormFieldResolvable[T](key),
 		SchemaArr:                    tools.Resolvable[*ctxform.FormSubmit[T], []IFormFieldResolvable[T]]{StaticValue: []IFormFieldResolvable[T]{}},
 		SchemaMap:                    tools.Resolvable[*ctxform.FormSubmit[T], map[string]IFormFieldResolvable[T]]{StaticValue: map[string]IFormFieldResolvable[T]{}},
 		SchemaArrResolutionMutations: make([]func(resolvable IFormFieldResolvable[T]) IFormFieldResolvable[T], 0),

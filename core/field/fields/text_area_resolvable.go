@@ -23,10 +23,9 @@ type TextAreaResolvable[T core.Model] struct {
 }
 
 func NewTextArea[T core.Model, K ref.Key](key K) *TextAreaResolvable[T] {
-	name := string(key)
 	registerTextArea[T]()
 	return &TextAreaResolvable[T]{
-		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
+		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](key),
 		TextAreaBlockResolvable: bfield.NewTextAreaBlockResolvable[*ctxform.Field[T]](),
 	}
 }

@@ -36,10 +36,9 @@ type InputResolvable[T core.Model] struct {
 }
 
 func NewInput[T core.Model, K ref.Key](key K) *InputResolvable[T] {
-	name := string(key)
 	registerInput[T]()
 	return &InputResolvable[T]{
-		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](name),
+		BaseFormFieldResolvable: field.NewBaseFormFieldResolvable[T](key),
 		InputBlockResolvable:    bfield.NewInputBlockResolvable[*ctxform.Field[T]](),
 	}
 }

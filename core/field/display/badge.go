@@ -44,8 +44,7 @@ type BadgeResolvable[T core.Model] struct {
 // NewBadge returns a display field showing the model's field name
 // as badges.
 func NewBadge[T core.Model, K ref.Key](key K) *BadgeResolvable[T] {
-	name := string(key)
-	return &BadgeResolvable[T]{base: newBase[T](name)}
+	return &BadgeResolvable[T]{base: newBase[T](key)}
 }
 
 // Resolve resolves the field; its badges are rendered through the
