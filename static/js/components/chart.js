@@ -1,4 +1,5 @@
 import { createChartConfig, readChartColours, watchColourScheme, watchForPendingCharts } from './chart_options.js';
+import { afterAlpineStarts } from '../utils/alpine_start.js';
 import { motionIsDisabled } from '../utils/motion.js';
 
 // The marker a chart widget renders with until its chart is started.
@@ -93,7 +94,10 @@ export function registerCharts(Chart) {
         });
     };
 
-    initPendingCharts();
-    watchForPendingCharts(initPendingCharts);
-    document.dispatchEvent(new CustomEvent('iridium:charts-loaded'));
+    // A chart started in a panel that is still hidden would have no size.
+    afterAlpineStarts(() => {
+        initPendingCharts();
+        watchForPendingCharts(initPendingCharts);
+        document.dispatchEvent(new CustomEvent('iridium:charts-loaded'));
+    });
 }

@@ -4,6 +4,7 @@ import Alpine from "@alpinejs/csp";
 import htmx from 'htmx.org';
 import 'htmx.org/dist/ext/hx-csp';
 import { init } from "./iridium.core.js";
+import { startAlpine } from './utils/alpine_start.js';
 
 // Note: the `safe-html` directive (DOMPurify-sanitized x-html replacement) is
 // registered in the shared init() in iridium.core.js so both this CSP entry and
@@ -13,4 +14,4 @@ import { init } from "./iridium.core.js";
 htmx.config.safeEval = true;
 
 init(Alpine, htmx);
-Alpine.start();
+startAlpine(Alpine, htmx);

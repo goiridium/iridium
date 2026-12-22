@@ -708,6 +708,9 @@ app.Broker().RecordChanged("order", orderID)     // warn open forms editing that
 - Custom templ components run under Alpine's CSP build when `CSPMode` is on: no template literals, globals, DOM calls
   such as `setAttribute` or `appendChild`, or assignments to `$el` in Alpine expressions; put that in an
   `Alpine.data` component. Keep the same `x-data` on an element in every render, since htmx morphs live updates.
+- A registered script (`asset.JS`), be it plain, `Module()` or `Defer()`, runs before Alpine starts: add components
+  in it on `alpine:init`. The panel is hidden until then, so a script that measures or draws in the page does it on
+  `DOMContentLoaded`.
 - `Attributes(...)` on fields, layouts, columns, actions, filters and pages: a `class` joins the element's own, and
   other attributes win over the ones Iridium adds. Don't put `x-data` on one of Iridium's own components.
 - Add markup to the page shell with `bootstrap.OverrideStaticView(hooks.RootTop, component)`. Replace one of

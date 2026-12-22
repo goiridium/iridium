@@ -1,3 +1,4 @@
+import { alpineIsWaiting } from './alpine_start.js';
 import { onHtmxEvent } from './htmx_events.js';
 import { followRepeaterRows, isOtherRow } from './repeater_rows.js';
 
@@ -143,7 +144,7 @@ export function registerHtmxAlpineProcessing(Alpine, htmx, documentRef = globalT
         // HTMX 4 emits before:settle after inserting the nodes but before it
         // processes them. Initialising here prevents Alpine from evaluating a
         // child expression without the new component's parent state.
-        if (typeof root.matches === 'function') Alpine.initTree(root);
+        if (typeof root.matches === 'function' && !alpineIsWaiting()) Alpine.initTree(root);
     };
 
     const swapStyle = (detail, target) => {
