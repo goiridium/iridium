@@ -5,7 +5,9 @@
 // zero, the callbacks after it are skipped, and the request's handler checks
 // Err before it validates, acts or writes the response, and answers with the
 // error instead: the generic error toast for an htmx request, the error page
-// for a page load.
+// for a page load. A part of a page that answers for itself, as each of its
+// widgets does, records its failures apart from the request's (Part), and the
+// rest of the page is shown.
 package callbackerr
 
 import (
@@ -25,6 +27,8 @@ type contextKey struct{}
 // failure holds the first error a callback returned during a request, and
 // whether code answering the request has taken it (Err).
 type failure struct {
+	// part is set in the record of a part of a page (Part).
+	part  bool
 	mu    sync.Mutex
 	err   error
 	taken bool
@@ -52,6 +56,33 @@ func Request(r *http.Request) *http.Request {
 		return r
 	}
 	return r.WithContext(ctx)
+}
+
+// Part returns r for a part of a page that answers for its own failures, such
+// as a widget: the callbacks resolved for it record their errors in a record
+// of the part's own, so one that fails doesn't fail the page. The code
+// showing the part checks Err for the returned request, and renders the part
+// for its record (Within).
+func Part(r *http.Request) *http.Request {
+	return r.WithContext(context.WithValue(r.Context(), contextKey{}, &failure{part: true}))
+}
+
+// Within returns ctx, which a part of a page is rendered with, recording
+// callback errors where part does, the context of the request Part gave it.
+func Within(ctx, part context.Context) context.Context {
+	return context.WithValue(ctx, contextKey{}, from(part))
+}
+
+// FailPart records err as what fails the part of a page ctx belongs to
+// (Part), as Record does for a callback's error. It reports whether it did,
+// so that the caller handles the error itself when ctx belongs to no such
+// part, or the error is a Halter.
+func FailPart(ctx context.Context, err error) bool {
+	f := from(ctx)
+	if f == nil || !f.part || !Record(ctx, err) {
+		return false
+	}
+	return Failed(ctx)
 }
 
 // Halter is implemented by an error that stops a request's work on purpose

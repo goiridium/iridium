@@ -79,11 +79,12 @@ type IridiumConfig struct {
 	// defined TimeZone for your database as well.
 	TimeZone *time.Location
 
-	// ErrorReporter is told of each error that fails a request, once Iridium
-	// has logged it, to send it on to an error tracker or the log of the
-	// framework the panel is part of: a panic Recovery or ErrorPages
-	// caught (a *report.Panic, with its stack), a guard, driver or render that failed,
-	// a callback's error. r is the failed request. It runs before the
+	// ErrorReporter is told of each error that fails a request, or a widget
+	// on a page, once Iridium has logged it, to send it on to an error
+	// tracker or the log of the framework the panel is part of: a panic
+	// Recovery or ErrorPages caught (a *report.Panic, with its stack: find it
+	// with errors.As), a guard, driver or render that failed, a callback's
+	// error. r is the failed request, or the page's. It runs before the
 	// response is written, so it must not block: queue the error if sending
 	// it is slow. Nil, errors are only logged.
 	ErrorReporter func(r *http.Request, err error)

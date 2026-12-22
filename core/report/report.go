@@ -5,6 +5,7 @@
 package report
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -74,6 +75,13 @@ func route(r *http.Request) string {
 		return ""
 	}
 	return " (" + r.Pattern + ")"
+}
+
+// Cancelled reports whether r's client stopped waiting for it: its browser
+// went to another page, or closed. What the request was doing was cut short
+// then, which is no failure to report.
+func Cancelled(r *http.Request) bool {
+	return r != nil && errors.Is(r.Context().Err(), context.Canceled)
 }
 
 // Status is the HTTP status err answers a request with: the client error

@@ -5,3 +5,18 @@ import "github.com/goiridium/iridium/i18n"
 templ RenderingError() {
 	<p>{ i18n.T(ctx, "ui.errors.rendering") }</p>
 }
+
+// RenderingErrorCard is the rendering error in a card, under label if it has
+// one: a page's widget that failed keeps its place among the others.
+templ RenderingErrorCard(label string) {
+	<div class="ir-card" data-slim>
+		if label != "" {
+			<header class="border-b">
+				<h2>{ label }</h2>
+			</header>
+		}
+		<section class="text-sm text-muted-foreground">
+			@RenderingError()
+		</section>
+	</div>
+}

@@ -131,10 +131,10 @@ These stop an app from compiling or starting, or change a default every app hits
   (Owner request)
 - [ ] **Widget callbacks return errors:** the callbacks of a widget's `LabelFn`, `HiddenFn` and `VisibleFn`, a
   chart's `ChartDataFn` and `ChartTypeFn`, and a stat's `TitleFn`, `DescriptionFn` and `IconFn` return an error
-  after their value, and an error fails the request. A widget whose `HiddenFn` or `VisibleFn` fails counts as hidden:
-  a page leaves it out (and answers with its error page), and its routes answer with the error. **Migration:** the
-  rewrite above covers them: run `go run ./internal/cmd/callbackerrors path/to/app` again from this version.
-  (Owner request)
+  after their value, and an error fails the widget: a page shows the rendering error in its place (see
+  "Widgets" below), and its routes answer with the error. A widget whose `HiddenFn` or `VisibleFn` fails counts
+  as hidden: a page leaves it out. **Migration:** the rewrite above covers them: run
+  `go run ./internal/cmd/callbackerrors path/to/app` again from this version. (Owner request)
 - [ ] **Action callbacks return errors:** the callbacks of an action's, menu action's, button's and menu's `XFn`
   setters (`LabelFn`, `IconFn`, `HiddenFn`, `DisabledFn`, `URLFn`, `ShortcutFn`, `ModalTitleFn`, `AvatarFn`, ...), a
   grouped row action's (`MenuTitleFn`, `TriggerLabelFn`, ...) and a table's click setters (`ClickHiddenFn`,
@@ -177,7 +177,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `SendTo`, `SyncDefaultPosition` and `GenerateNotifyCmd` take a context first, and `GetPosition` and `GetPositionFor` take one: the app's settings (its default position, the key action buttons are signed with) come from it. **Migration:** `n.SendTo(users...)` becomes `n.SendTo(ctx, users...)`, with the request's context in a request and `app.Context(ctx)` in background code; likewise `notification.SyncDefaultPosition(ctx, users...)`, `GenerateNotifyCmd(ctx, n)`, `n.GetPosition(ctx)` and `n.GetPositionFor(ctx, u)`. (Core redesign)
 - [ ] `notification.SetPersistedCentre` and `GetPersistedCentre` are removed: each app keeps its own centre (`app.PersistedNotifications(...)`), which its requests and `app.Context(ctx)` carry, so `Persist` stores in the centre of the app its context belongs to. **Migration:** Give the centre to the app with `PersistedNotifications` instead of setting it; persist from a job with `Persist(app.Context(ctx), ...)`, and read the centre with `notification.CentreFrom(ctx)`. (Core redesign)
 
-## Widgets (20)
+## Widgets (21)
 
 - [ ] Charts are drawn with Chart.js (MIT) instead of ApexCharts, whose licence isn't open source: it's free only
   for organizations under USD 2M in revenue and can't be re-licensed, and Iridium bundled it into every app (A9).
@@ -206,6 +206,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] Chart categories and series names are escaped in the legend and tooltips (BR38). **Migration:** None, unless a chart label was meant as HTML: it now shows as text. (Security audit)
 - [ ] `core/widget/table` is now `core/widget/tablewidget`, `package tablewidget` (WG21). **Migration:** Change the import to `github.com/goiridium/iridium/core/widget/tablewidget`, drop the `widgetTable` alias and write `tablewidget.`; run `go generate` so generated alias files import the new path. (Owner request)
 - [ ] `core/widget/form` is now `core/widget/formwidget`, `package formwidget` (WG22). **Migration:** Change the import to `github.com/goiridium/iridium/core/widget/formwidget`, drop the `formWidget` alias and write `formwidget.`. (Owner request)
+- [ ] A widget that fails no longer fails its page. When a callback of a widget in `HeaderWidgets` or `FooterWidgets` returns an error or panics, its place shows the rendering error under its label, `ErrorReporter` is told (`widget "/dashboard/sales" failed: ...`), and the page answers 200 with everything else on it; what the widget asked of the response, such as a redirect, is dropped. A widget is left out instead when its `HiddenFn` or `VisibleFn` failed or the error declares 401 or 403 (`HTTPStatus`). Its own routes (a table's data, a form's submit) answer with the error as before, and so does a page whose content renders the widget itself with `Component(w, r)`. **Migration:** A page that counted on a widget's error to answer 404, 403 or 500 checks for it itself, in its `Authorize` (`auth.DenyAsNotFound()`, `auth.Deny(...)`, or an error). A test that expected a 500 from a page with a failing widget looks for the error in the page, or in `ErrorReporter`. A page view of the app's own that asserts the type of a widget in `HeaderWidgetsArr` or `FooterWidgetsArr` finds one that wraps it: change the widget's own view instead (`views.StatWidget`, `views.ChartWidget`, ...).
 
 ## Actions (18)
 

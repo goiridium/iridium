@@ -221,25 +221,12 @@ func resolvePanelPage[Context ctxbase.CustomContext](ctx Context, v *PanelPageRe
 	)
 }
 
-// resolvePageWidgets resolves a page's widgets for this request. A hidden
-// widget is left out before its content (a table's rows, a form's record) is
-// loaded, and one whose content could not be resolved keeps its slot with the
-// inline rendering error.
-func resolvePageWidgets[Context ctxbase.CustomContext](ctx Context, widgets []widget.IWidgetResolvable) []widget.IWidgetConcrete {
-	resolved := make([]widget.IWidgetConcrete, 0, len(widgets))
-	for _, wid := range widgets {
-		if hideable, ok := wid.(interface {
-			HiddenFor(http.ResponseWriter, *http.Request) bool
-		}); ok && hideable.HiddenFor(ctx.GetWriter(), ctx.GetRequest()) {
-			continue
-		}
-		concrete := widget.OrUnavailable(wid.ResolveViaRequest(ctx.GetRequest(), ctx.GetWriter()), wid.GetSlug())
-		if hidden, ok := concrete.(interface{ IsHidden() bool }); ok && hidden.IsHidden() {
-			continue
-		}
-		resolved = append(resolved, concrete)
+// resolvePageWidgets resolves a page's widgets for this request.
+func resolvePageWidgets[Context ctxbase.CustomContext](ctx Context, widgets []widget.IWidgetResolvable) ([]widget.IWidgetConcrete, error) {
+	if len(widgets) == 0 {
+		return nil, nil
 	}
-	return resolved
+	return widget.ResolveForPage(ctx.GetWriter(), ctx.GetRequest(), widgets)
 }
 
 // contentSize is a page's own content size, or else the DefaultScreenSize of
@@ -259,8 +246,14 @@ func resolveBasePanelPage[Context ctxbase.CustomContext](ctx Context, v *PanelPa
 		}
 	}
 
-	headerWidgets := resolvePageWidgets(ctx, v.HeaderWidgetsArr)
-	footerWidgets := resolvePageWidgets(ctx, v.FooterWidgetsArr)
+	headerWidgets, err := resolvePageWidgets(ctx, v.HeaderWidgetsArr)
+	if err != nil {
+		return nil, err
+	}
+	footerWidgets, err := resolvePageWidgets(ctx, v.FooterWidgetsArr)
+	if err != nil {
+		return nil, err
+	}
 
 	headerColumns := v.HeaderColumnsMap.Get(ctx)
 	footerColumns := v.FooterColumnsMap.Get(ctx)

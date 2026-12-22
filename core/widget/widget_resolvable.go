@@ -53,8 +53,7 @@ func (rw *WidgetResolvable[Context]) IsHidden(ctx Context) bool {
 // only the widget's own settings, never its content, so a page can refuse a
 // hidden widget's routes before they reach its data. A widget whose context
 // cannot be built for the request counts as hidden, and so does one whose
-// HiddenFn failed the request (see callbackerr): the visible it left is
-// only a zero value.
+// HiddenFn failed (see callbackerr): the visible it left is only a zero value.
 func (rw *WidgetResolvable[Context]) HiddenFor(w http.ResponseWriter, r *http.Request) bool {
 	ctx, err := registry.ResolveContextFromRequest[*WidgetResolvable[Context], Context](resolvers.WidgetResolver, w, r, rw)
 	if err != nil {

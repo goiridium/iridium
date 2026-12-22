@@ -219,7 +219,7 @@ The alias generator writes short, typed helpers for one struct into its package:
 | `AppKey`, `AppEncryptionKey` | Required. Sign and encrypt cookies and form checkpoints. Rotating `AppKey` signs everyone out |
 | `AppEnv` | `config.EnvDevelopment` or `config.EnvTest` relax the defaults; unset (`EnvProduction`) is production. `config.ParseEnv` reads development, dev, local, test, testing, staging or production (`EnvStaging` keeps the production defaults) |
 | `AppHost`, `AppPort` | Where `Serve` listens. In production a busy port is an error |
-| `ErrorReporter` | `func(r *http.Request, err error)`, told of each error that fails a request (a panic arrives as a `*report.Panic` with its stack) after it is logged: send it to your error tracker, without blocking |
+| `ErrorReporter` | `func(r *http.Request, err error)`, told of each error that fails a request, or a widget on a page (a panic is a `*report.Panic` with its stack: use `errors.As`), after it is logged: send it to your error tracker, without blocking |
 | `Guard` | Says who a request's user is: `sessionguard.New(users)`, or your own (see Authentication) |
 | `CSPMode` | Strict Content Security Policy with nonces. Needs `middleware.SecurityHeadersCSP` in place of `SecurityHeaders` |
 | `RootFileStoragePath`, `RootFileTempStoragePath` | Upload storage (default `./storage/files`, `./storage/tmp`) |
@@ -515,9 +515,9 @@ Form(d).
 - **Callback errors**: a field's, layout's, display field's or form's `XFn` callback returns its value and an
   error (`LabelFn(func(ctx FieldContext) (string, error))`); a rule's returns its argument, whether it runs, and
   an error (`InFn(func(ctx FieldContext) (allowed []string, run bool, err error))`). An error fails the request:
-  nothing is validated or saved, the user sees the generic error (a toast, or the error page for a page load),
-  and the log names the field and setter (`Items[0].Name.LabelFn: ...`). Return `ctx.Halt(msg)`'s error to halt
-  the form with a message instead.
+  nothing is validated or saved, the user sees the generic error (a toast, the error page for a page load, or the
+  widget's place on the page for a form widget), and the log names the field and setter (`Items[0].Name.LabelFn:
+  ...`). Return `ctx.Halt(msg)`'s error to halt the form with a message instead.
 - **Live fields**: `Live()` (with `Debounce`) or `LiveOnBlur()` re-resolves the form on change. In callbacks read
   other fields with `ctx.Get("Field")` or `ctx.GetAs[int]("Field")`, and change them from `AfterStateUpdated` with
   `ctx.Set("Field", value)`, which refuses a value the target can't hold.
@@ -705,9 +705,15 @@ app.Broker().RecordChanged("order", orderID)     // warn open forms editing that
 
 - `stats.New(slug)` (with `stats.NewStat`), `tablewidget.New(slug, table)`, `formwidget.New(slug, form)` and
   `chart.New[Ctx](slug)`. In a stat, `Title` is the label, `Description` the large value (counted up when it is a
-  number) and `NewStat`'s name a footnote beneath it: `stats.NewStat("").Title("Books").DescriptionFn(countBooks)`, where `countBooks(ctx *ctxwidget.Widget) (string,
-  error)` returns the query's error, which fails the request. Put them on a page with `HeaderWidgets(...)` or `FooterWidgets(...)`: an edit page often
-  shows a related table in its footer. A hidden widget also refuses its routes.
+  number) and `NewStat`'s name a footnote beneath it: `stats.NewStat("").Title("Books").DescriptionFn(countBooks)`,
+  where `countBooks(ctx *ctxwidget.Widget) (string, error)` returns the query's error. Put them on a page with
+  `HeaderWidgets(...)` or `FooterWidgets(...)`: an edit page often shows a related table in its footer. A hidden
+  widget also refuses its routes.
+- A widget on a page answers for its own errors: when a callback of its fails or panics, its place shows a generic
+  error under its label, `ErrorReporter` gets the cause, and the rest of the page is shown with a 200. It is left out
+  instead when its `HiddenFn` or `VisibleFn` failed, or the error declares 401 or 403. Its own routes (a table's data,
+  a form's submit) answer with the error. What must stop the whole page, such as a record that isn't there, is the
+  page's to check: in its `Authorize` (`auth.DenyAsNotFound()`), or its driver.
 - A chart takes `ChartData(map[string]any{"categories": ..., "series": []map[string]any{{"name": ..., "data":
   ...}}})` and a `ChartType` of `area` (default), `line`, `bar`, `pie`, `donut`, `polarArea` or `radar`. One without a
   value in its series shows "No data to show" in place of the chart; give it zeros for a flat line.
