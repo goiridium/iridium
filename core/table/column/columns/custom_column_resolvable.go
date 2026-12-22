@@ -115,7 +115,8 @@ func (tcr *CustomColumnResolvable[T]) CellTooltipFn(fn func(ctx *ctxdriver.Table
 	return tcr
 }
 
-// Label allows you to provide a label for this column.
+// Label sets the column's heading. Without one, the heading is the column's
+// name in words: "First name" for FirstName, "City" for Address.City.
 func (tcr *CustomColumnResolvable[T]) Label(label string) *CustomColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.LabelStr, label)
 	return tcr

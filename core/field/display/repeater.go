@@ -95,7 +95,8 @@ func (d *RepeaterResolvable[T]) Relationship(relation field.Relationship) *Repea
 	return d
 }
 
-// Label sets the field's label. Without one, the label is the field's name.
+// Label sets the field's label. Without one, the label is the field's name in
+// words: "First name" for FirstName.
 func (d *RepeaterResolvable[T]) Label(label string) *RepeaterResolvable[T] {
 	d.r.Label(label)
 	return d

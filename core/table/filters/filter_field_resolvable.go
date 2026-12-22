@@ -6,6 +6,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/words"
 )
 
 // FilterFieldResolvable is the resolvable counterpart of FilterField. Each
@@ -32,7 +33,7 @@ func NewFilterFieldResolvable(name string) *FilterFieldResolvable {
 	return &FilterFieldResolvable{
 		ID:       "filter-" + name,
 		NameStr:  name,
-		LabelStr: tools.Resolvable[*ctxdriver.Column, string]{IsStatic: true, StaticValue: name},
+		LabelStr: tools.Resolvable[*ctxdriver.Column, string]{IsStatic: true, StaticValue: words.Label(name)},
 	}
 }
 
@@ -47,7 +48,7 @@ func (ff *FilterFieldResolvable) Resolve(ctx *ctxdriver.Column) *FilterField {
 	}
 	label := ff.LabelStr.Get(ctx)
 	if label == "" {
-		label = ff.NameStr
+		label = words.Label(ff.NameStr)
 	}
 	return &FilterField{
 		ID:                 filterFieldID(ff.ID, ff.NameStr, ctx),

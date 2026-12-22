@@ -7,9 +7,12 @@ import (
 	"unicode/utf8"
 )
 
-// mixedCase are the initialisms with lower-case letters inside, which the
-// case of their letters alone would break apart.
-var mixedCase = []string{"OAuth", "IPv4", "IPv6"}
+// mixedCase are initialisms and names with a capital or a small letter
+// inside, which the case of their letters alone would break apart.
+var mixedCase = []string{
+	"OAuth", "IPv4", "IPv6",
+	"GitHub", "GitLab", "LinkedIn", "PayPal", "TikTok", "WhatsApp", "YouTube",
+}
 
 // Split returns the words of a Go name as they are written there. A word
 // starts at a capital or a digit, and a run of them is one word, an

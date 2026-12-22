@@ -30,7 +30,8 @@ type TabFilterConcrete[T core.Model] struct {
 	// for this filter - effectively a pre-selection on first render.
 	DefaultTabKey string
 	// LabelShownBool shows the label above the tabs: it was set with Label
-	// or LabelFn. The default label, the filter's name, labels only the chip.
+	// or LabelFn. The default label, the filter's name in words, labels only
+	// the chip.
 	LabelShownBool bool
 	// RequiredBool marks this tab filter as non-dismissable: the user must
 	// always have one tab selected. Clearing it (via the active-filter chip or

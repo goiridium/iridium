@@ -196,7 +196,8 @@ func (r *RadioResolvable[T]) DebounceFn(fn func(ctx *ctxform.Field[T]) (time.Dur
 	return r
 }
 
-// Label allows you to set a custom label for your field.
+// Label sets the field's label. Without one, the label is the field's name in
+// words: "First name" for FirstName, "City" for Address.City.
 func (r *RadioResolvable[T]) Label(label string) *RadioResolvable[T] {
 	tools.SetFieldValue(&r.LabelStr, label)
 	return r

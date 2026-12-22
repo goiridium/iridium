@@ -7,6 +7,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
+	"github.com/goiridium/iridium/internal/words"
 )
 
 // ColumnResolvable is the backend-neutral base column type.
@@ -31,7 +32,7 @@ func NewColumnResolvable[T core.Model](key string) *ColumnResolvable[T] {
 	RegisterColumnCellResolvers[T]()
 	col := &ColumnResolvable[T]{
 		Key:      key,
-		LabelStr: tools.Resolvable[*ctxdriver.Column, string]{StaticValue: key, IsStatic: true},
+		LabelStr: tools.Resolvable[*ctxdriver.Column, string]{StaticValue: words.Label(key), IsStatic: true},
 	}
 
 	return col

@@ -4,6 +4,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/tools"
+	"github.com/goiridium/iridium/internal/words"
 )
 
 // fieldOptions are a field's settings and state hooks. They are keyed by the
@@ -37,7 +38,7 @@ func newFieldOptions[C ctxbase.CustomContext](name string) fieldOptions[C] {
 	return fieldOptions[C]{
 		HiddenBool:                  tools.Resolvable[C, bool]{StaticValue: false, IsStatic: true},
 		HideRequiredBool:            tools.Resolvable[C, bool]{StaticValue: false, IsStatic: true},
-		LabelStr:                    tools.Resolvable[C, string]{StaticValue: name, IsStatic: true},
+		LabelStr:                    tools.Resolvable[C, string]{StaticValue: words.Label(name), IsStatic: true},
 		ColumnSpanMap:               tools.Resolvable[C, map[string]int]{StaticValue: nil, IsStatic: true},
 		DefaultValueArr:             tools.Resolvable[C, []string]{StaticValue: []string{}, IsStatic: true},
 		StateRetainedBool:           tools.Resolvable[C, bool]{StaticValue: true, IsStatic: true},

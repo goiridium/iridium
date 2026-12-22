@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/goiridium/iridium/core/context/ctxrules"
+	"github.com/goiridium/iridium/internal/words"
 )
 
 func cmpFloatAll(cmp func(float64) bool, msg func(ctx ctxrules.ICtxRule) string) *Rule {
@@ -52,12 +53,12 @@ func fmtFloat(f float64) string {
 }
 
 // fieldLabel names the field at path in a message: by its label when the
-// rule's context can tell it, by the path otherwise.
+// rule's context can tell it, by the path's last part in words otherwise.
 func fieldLabel(ctx ctxrules.ICtxRule, path string) string {
 	if labeler, ok := ctx.(ctxrules.IFieldLabeler); ok {
 		if label, found := labeler.FieldLabel(path); found {
 			return label
 		}
 	}
-	return path
+	return words.Label(path)
 }

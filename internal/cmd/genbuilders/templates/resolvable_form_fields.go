@@ -70,7 +70,8 @@ func (r *{{.Name}}Resolvable[T]) DebounceFn(fn func(ctx *ctxform.Field[T]) (time
 
 
 
-// Label allows you to set a custom label for your field.
+// Label sets the field's label. Without one, the label is the field's name in
+// words: "First name" for FirstName, "City" for Address.City.
 func (r *{{.Name}}Resolvable[T]) Label(label string) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&r.LabelStr, label)
 	return r

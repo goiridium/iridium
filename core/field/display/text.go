@@ -248,7 +248,8 @@ func (d *TextResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 	return &c
 }
 
-// Label sets the field's label. Without one, the label is the field's name.
+// Label sets the field's label. Without one, the label is the field's name in
+// words: "First name" for FirstName.
 func (d *TextResolvable[T]) Label(label string) *TextResolvable[T] {
 	d.custom.Label(label)
 	return d

@@ -35,10 +35,13 @@ func TestSplit(t *testing.T) {
 		"Model3DView":   {"Model", "3D", "View"},
 		"K8sCluster":    {"K8s", "Cluster"},
 
-		// Initialisms in mixed case.
-		"OAuthToken":  {"OAuth", "Token"},
-		"OAuth2Token": {"OAuth", "2", "Token"},
-		"IPv4Address": {"IPv4", "Address"},
+		// Initialisms and names in mixed case.
+		"OAuthToken":     {"OAuth", "Token"},
+		"OAuth2Token":    {"OAuth", "2", "Token"},
+		"IPv4Address":    {"IPv4", "Address"},
+		"GitHubURL":      {"GitHub", "URL"},
+		"IsLinkedInUser": {"Is", "LinkedIn", "User"},
+		"LinkedInvoice":  {"Linked", "Invoice"},
 
 		// Other alphabets.
 		"ÉtatCivil": {"État", "Civil"},
@@ -66,6 +69,8 @@ func TestSentenceAndTitle(t *testing.T) {
 		{"PlanB", "Plan B", "Plan B"},
 		{"Address2", "Address 2", "Address 2"},
 		{"LastOAuthLogin", "Last OAuth login", "Last OAuth Login"},
+		{"LinkedIn", "LinkedIn", "LinkedIn"},
+		{"HasWhatsApp", "Has WhatsApp", "Has WhatsApp"},
 		{"OtherK8sCluster", "Other K8s cluster", "Other K8s Cluster"},
 		{"étatCivil", "État civil", "État Civil"},
 	} {

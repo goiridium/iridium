@@ -80,7 +80,8 @@ func (tcr *{{.Name}}Resolvable[T]) ClickToCopy(on ...bool) *{{.Name}}Resolvable[
 }
 {{end}}
 
-// Label allows you to provide a label for this column.
+// Label sets the column's heading. Without one, the heading is the column's
+// name in words: "First name" for FirstName, "City" for Address.City.
 func (tcr *{{.Name}}Resolvable[T]) Label(label string) *{{.Name}}Resolvable[T] {
 	tools.SetFieldValue(&tcr.LabelStr, label)
 	return tcr

@@ -127,7 +127,8 @@ func main() {
   and 32 per browser by default) and sets how often a panel authorizes them again.
 - **Builders are generic over your model** (`form.New[Order](d)`, `fields.NewInput[Order]("Reference")`), and the
   aliases wrap them. A field name is the model's struct field name; nested and repeated fields use paths
-  (`Items[0].Name`).
+  (`Items[0].Name`). A field, column, filter or layout without a `Label` shows its name in words: "First name" for
+  `FirstName`, "Category ID" for `CategoryID`, "City" for `Address.City`.
 - Most builders have a `...Fn` twin that takes a callback (`Label` / `LabelFn`, `Hidden` / `HiddenFn`), evaluated
   per request with a typed context. Every on/off builder takes an optional bool: `Sortable()` on, `Sortable(false)`
   off, so a condition passes straight through (`Required(isNew)`).

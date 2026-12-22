@@ -24,9 +24,9 @@ func NewTabContainer[T core.Model](name string) *TabContainerResolvable[T] {
 	tcr := &TabContainerResolvable[T]{
 		BaseFormFieldLayoutResolvable: field.NewBaseFormFieldLayoutResolvable[T](name),
 	}
-	// The base field defaults LabelStr to the field's name. For a tab container
+	// The base field defaults LabelStr to the field's name in words. For a tab container
 	// the title is optional — only render one when the caller sets Label(...) —
-	// so clear the default so the raw name isn't shown beside the tabs.
+	// so clear the default so the name isn't shown beside the tabs.
 	tools.SetFieldValue(&tcr.LabelStr, "")
 	return tcr
 }

@@ -152,7 +152,8 @@ func (tcr *BadgeColumnResolvable[T]) ClickToCopy(on ...bool) *BadgeColumnResolva
 	return tcr
 }
 
-// Label allows you to provide a label for this column.
+// Label sets the column's heading. Without one, the heading is the column's
+// name in words: "First name" for FirstName, "City" for Address.City.
 func (tcr *BadgeColumnResolvable[T]) Label(label string) *BadgeColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.LabelStr, label)
 	return tcr

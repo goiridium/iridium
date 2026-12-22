@@ -169,7 +169,8 @@ func (tcr *TextColumnResolvable[T]) ClickToCopy(on ...bool) *TextColumnResolvabl
 	return tcr
 }
 
-// Label allows you to provide a label for this column.
+// Label sets the column's heading. Without one, the heading is the column's
+// name in words: "First name" for FirstName, "City" for Address.City.
 func (tcr *TextColumnResolvable[T]) Label(label string) *TextColumnResolvable[T] {
 	tools.SetFieldValue(&tcr.LabelStr, label)
 	return tcr
