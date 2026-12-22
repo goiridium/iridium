@@ -264,6 +264,8 @@ var Ko = map[string]string{
 	"ui.sse.reconnect_attempt":          "서버에 다시 연결하는 중...",
 	"ui.sse.connection_failed":          "연결에 실패했습니다",
 	"ui.sse.refresh_page":               "페이지 새로 고침",
+	"ui.version.available":              "새 버전이 있습니다",
+	"ui.version.reload":                 "페이지를 새로 고치면 업데이트됩니다.",
 	"ui.confirm.title":                  "확인",
 	"ui.confirm.title_action":           "'%s' 작업을 실행하시겠습니까?",
 	"ui.confirm.message":                "계속하시겠습니까?",

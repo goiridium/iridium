@@ -268,6 +268,8 @@ var En = map[string]string{
 	"ui.sse.reconnect_attempt":          "Attempting to reconnect to the server...",
 	"ui.sse.connection_failed":          "Connection failed",
 	"ui.sse.refresh_page":               "Could not reconnect after multiple attempts. Please refresh the page.",
+	"ui.version.available":              "A new version is available",
+	"ui.version.reload":                 "Reload to update.",
 	"ui.confirm.title":                  "Please confirm",
 	"ui.confirm.title_action":           "%s?",
 	"ui.confirm.message":                "Are you sure you want to continue?",

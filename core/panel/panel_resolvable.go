@@ -561,7 +561,7 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 		if a.appContext != nil {
 			r = r.WithContext(a.appContext(r.Context()))
 		}
-		if redirectCrossPanelNavigation(w, r, a) {
+		if loadNewBuild(w, r) || redirectCrossPanelNavigation(w, r, a) {
 			return
 		}
 		ctx := r.Context()

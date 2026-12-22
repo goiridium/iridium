@@ -62,6 +62,7 @@ templ document() {
 				<meta name="iridium-owner" content={ owner }/>
 			}
 			<meta name="iridium-panel-path" content={ panelPath }/>
+			<meta name="iridium-build" content={ asset.BuildID() }/>
 			<meta id="iridium-translations" data-messages={ clientTranslations } data-locales={ i18n.ClientLocales() }/>
 			// Sets the light or dark theme before the page paints.
 			@templ.Raw(ThemeScript(nonce))

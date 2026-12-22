@@ -59,6 +59,7 @@ type registry struct {
 	seen      map[string]bool       // pkg+kind+id dedupe
 	headFuncs []HeadFunc            // per-request, ctx-aware <head> renderers
 	files     map[string]*FileAsset // arbitrary files keyed by their served URL
+	buildID   string                // BuildID's answer for these assets; "" until asked
 }
 
 type themeOption struct {
@@ -90,6 +91,7 @@ func Register(assets ...*Asset) {
 		}
 		reg.seen[key] = true
 		reg.assets = append(reg.assets, a)
+		reg.buildID = ""
 		if a.url == "" {
 			a.version = fileVersion(a.fsys, a.path)
 			reg.byURL[a.servedPath()] = a

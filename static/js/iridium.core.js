@@ -65,6 +65,7 @@ import { registerStableRefs } from './utils/alpine_refs.js';
 import { registerLiveRequestCoordinator } from './utils/live_request.js';
 import { configureHtmx } from './utils/htmx_config.js';
 import { registerEarlyHistoryRestore } from './utils/history_restore.js';
+import { registerBuildCheck } from './utils/build.js';
 import { renderSafeHtml } from './utils/safe_html.js';
 import { errorResponseDescription, NETWORK_ERROR_TOAST_ID, requestErrorToastID } from './utils/request_errors.js';
 import { onHtmxEvent } from './utils/htmx_events.js';
@@ -191,6 +192,7 @@ export function init(Alpine, htmx) {
     registerBadgePulse();
     registerTabStrips();
     registerPageNavigationFeedback();
+    registerBuildCheck();
     registerServerStateReconciliation();
     registerHtmxAlpineProcessing(Alpine, htmx);
     registerAlpineMorphMatching(htmx);

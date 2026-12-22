@@ -264,6 +264,8 @@ var Ar = map[string]string{
 	"ui.sse.reconnect_attempt":          "جارٍ محاولة إعادة الاتصال بالخادم...",
 	"ui.sse.connection_failed":          "فشل الاتصال",
 	"ui.sse.refresh_page":               "تعذرت إعادة الاتصال بعد عدة محاولات. يرجى تحديث الصفحة.",
+	"ui.version.available":              "يتوفر إصدار جديد",
+	"ui.version.reload":                 "أعد تحميل الصفحة للتحديث.",
 	"ui.confirm.title":                  "يرجى التأكيد",
 	"ui.confirm.title_action":           "%s؟",
 	"ui.confirm.message":                "هل تريد المتابعة؟",

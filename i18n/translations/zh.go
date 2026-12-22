@@ -264,6 +264,8 @@ var Zh = map[string]string{
 	"ui.sse.reconnect_attempt":          "正在尝试重新连接服务器...",
 	"ui.sse.connection_failed":          "连接失败",
 	"ui.sse.refresh_page":               "刷新页面",
+	"ui.version.available":              "有新版本可用",
+	"ui.version.reload":                 "重新加载页面即可更新。",
 	"ui.confirm.title":                  "确认",
 	"ui.confirm.title_action":           "要执行“%s”吗？",
 	"ui.confirm.message":                "要继续吗？",

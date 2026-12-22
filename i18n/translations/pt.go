@@ -264,6 +264,8 @@ var Pt = map[string]string{
 	"ui.sse.reconnect_attempt":          "Tentando reconectar ao servidor...",
 	"ui.sse.connection_failed":          "Falha na conexão",
 	"ui.sse.refresh_page":               "Não foi possível reconectar após várias tentativas. Atualize a página.",
+	"ui.version.available":              "Uma nova versão está disponível",
+	"ui.version.reload":                 "Recarregue a página para atualizar.",
 	"ui.confirm.title":                  "Confirme a ação",
 	"ui.confirm.title_action":           "%s?",
 	"ui.confirm.message":                "Tem certeza de que deseja continuar?",

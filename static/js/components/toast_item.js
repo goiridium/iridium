@@ -1,3 +1,5 @@
+import { reloadForNewBuild } from '../utils/build.js';
+
 // Lightweight Alpine sub-component for individual toast items inside x-for.
 // Nested inside global_notifications, accesses parent's burnToast/initToast via scope chain.
 // CSP-safe: all bindings use computed getters instead of inline expressions.
@@ -34,6 +36,8 @@ export default () => ({
     dismiss() {
         if (this.toast) this.burnToast(this.toast.id);
     },
+
+    reloadPage() { reloadForNewBuild(); },
 
     startSwipe(event) {
         if (!this.toast?.dismissable || event.pointerType === 'mouse') return;

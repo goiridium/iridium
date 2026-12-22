@@ -264,6 +264,8 @@ var Ja = map[string]string{
 	"ui.sse.reconnect_attempt":          "サーバーへの再接続を試みています...",
 	"ui.sse.connection_failed":          "接続に失敗しました",
 	"ui.sse.refresh_page":               "何度も再試行しましたが接続できませんでした。ページを更新してください。",
+	"ui.version.available":              "新しいバージョンがあります",
+	"ui.version.reload":                 "ページを再読み込みすると更新されます。",
 	"ui.confirm.title":                  "確認してください",
 	"ui.confirm.title_action":           "「%s」を実行しますか？",
 	"ui.confirm.message":                "続行してもよろしいですか？",

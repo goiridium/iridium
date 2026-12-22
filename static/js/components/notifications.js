@@ -200,6 +200,7 @@ export default () => {
             dismissable: detail.dismissable !== undefined ? detail.dismissable : true,
             mustBeDismissed: detail.mustBeDismissed || false,
             type: detail.type || 'default',
+            reloads: detail.reloads || false,
             padHtml: detail.padHtml !== undefined ? detail.padHtml : true,
             position: newPosition,
         };

@@ -264,6 +264,8 @@ var De = map[string]string{
 	"ui.sse.reconnect_attempt":          "Verbindung mit dem Server wird wiederhergestellt...",
 	"ui.sse.connection_failed":          "Verbindung fehlgeschlagen",
 	"ui.sse.refresh_page":               "Nach mehreren Versuchen konnte keine Verbindung hergestellt werden. Bitte laden Sie die Seite neu.",
+	"ui.version.available":              "Eine neue Version ist verfügbar",
+	"ui.version.reload":                 "Laden Sie die Seite neu, um sie zu verwenden.",
 	"ui.confirm.title":                  "Bitte bestätigen",
 	"ui.confirm.title_action":           "%s?",
 	"ui.confirm.message":                "Möchten Sie wirklich fortfahren?",

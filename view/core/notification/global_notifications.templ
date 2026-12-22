@@ -82,6 +82,11 @@ templ NotificationCentre() {
                            class="ir-toast-description"
                            x-text="toast.description"
                         ></p>
+                        <template x-if="toast.reloads">
+                          <div class="ir-notification-action-buttons">
+                            <button type="button" class="ir-btn-sm-outline" @click="reloadPage">{ i18n.T(ctx, "ui.actions.reload_page") }</button>
+                          </div>
+                        </template>
                       </div>
                    </div>
                 </template>

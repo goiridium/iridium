@@ -264,6 +264,8 @@ var Es = map[string]string{
 	"ui.sse.reconnect_attempt":          "Intentando reconectar con el servidor...",
 	"ui.sse.connection_failed":          "Error de conexión",
 	"ui.sse.refresh_page":               "No se pudo reconectar después de varios intentos. Actualice la página.",
+	"ui.version.available":              "Hay una nueva versión disponible",
+	"ui.version.reload":                 "Vuelva a cargar la página para actualizarla.",
 	"ui.confirm.title":                  "Confirme la acción",
 	"ui.confirm.title_action":           "¿%s?",
 	"ui.confirm.message":                "¿Seguro que desea continuar?",

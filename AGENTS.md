@@ -711,6 +711,10 @@ app.Broker().RecordChanged("order", orderID)     // warn open forms editing that
 - A registered script (`asset.JS`), be it plain, `Module()` or `Defer()`, runs before Alpine starts: add components
   in it on `alpine:init`. The panel is hidden until then, so a script that measures or draws in the page does it on
   `DOMContentLoaded`.
+- A page open across a deploy keeps the old scripts until its next link, which loads in full, and says "A new version
+  is available" after anything else. Iridium tells builds apart by its own bundle and the registered assets: a file by
+  its content, `asset.JSURL` and `asset.CSSURL` by the URL. So put the file's version in such a URL, never the time the
+  app started, which makes every start a new version.
 - `Attributes(...)` on fields, layouts, columns, actions, filters and pages: a `class` joins the element's own, and
   other attributes win over the ones Iridium adds. Don't put `x-data` on one of Iridium's own components.
 - Add markup to the page shell with `bootstrap.OverrideStaticView(hooks.RootTop, component)`. Replace one of
