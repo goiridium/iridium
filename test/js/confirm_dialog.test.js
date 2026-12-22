@@ -264,6 +264,64 @@ test('a page load someone agreed to is not asked about again', async () => {
     }
 });
 
+// Back over an open confirmation showed the previous page with the question
+// about the other one still over it.
+test('Back closes a question about the page it leaves, unanswered', () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    const previousCustomEvent = globalThis.CustomEvent;
+    globalThis.CustomEvent = Event;
+    globalThis.window = new EventTarget();
+    const documentRef = new EventTarget();
+    documentRef.body = new EventTarget();
+    documentRef.querySelectorAll = () => [];
+    globalThis.document = documentRef;
+    const dialog = {
+        open: false,
+        addEventListener() {},
+        showModal() { this.open = true; },
+        close() { this.open = false; },
+    };
+    const swap = headers => documentRef.body.dispatchEvent(Object.assign(
+        new Event('htmx:after:swap'), { detail: { ctx: { request: { headers } } } },
+    ));
+
+    try {
+        const confirm = createConfirmDialog();
+        confirm.$refs = { dialog };
+        confirm.init();
+        const answers = [];
+        const button = { closest: () => null, getAttribute: () => null };
+        documentRef.dispatchEvent(Object.assign(new Event('htmx:confirm', { cancelable: true }), {
+            detail: {
+                ctx: { sourceElement: button, confirm: 'Clear every note?' },
+                issueRequest: () => answers.push('yes'),
+                dropRequest: () => answers.push('no'),
+            },
+        }));
+        assert.equal(dialog.open, true);
+
+        swap({});
+        assert.equal(dialog.open, true, 'a table refresh behind it');
+        swap({ 'HX-History-Restore-Request': 'true' });
+        assert.equal(dialog.open, false);
+        assert.deepEqual(answers, ['no']);
+
+        // "Record deleted" has one button, which goes to the record's list.
+        const form = { id: 'edit', isConnected: true, closest: () => ({}) };
+        globalThis.window.location = { href: 'http://localhost/orders/4', origin: 'http://localhost' };
+        confirm.handleRecordAdvisory('record-delete', { form, url: 'http://localhost/orders' });
+        assert.equal(dialog.open, true);
+        swap({ 'HX-History-Restore-Request': 'true' });
+        assert.equal(dialog.open, false);
+        assert.equal(globalThis.window.location.href, 'http://localhost/orders/4');
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
+        globalThis.CustomEvent = previousCustomEvent;
+    }
+});
+
 test('a dirty form keeps a navigation confirmation and the unsaved warning', () => {
     const previousDocument = globalThis.document;
     const form = {

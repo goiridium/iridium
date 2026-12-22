@@ -240,8 +240,14 @@ func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[Ci
 
 // getCityShortcutTable has plain-letter shortcuts on a header action and a
 // row action, next to the table search, for the keyboard shortcut specs.
-// Each action names itself in a response header.
+// Each action names itself in a response header. A header action and a row
+// action open a form in a modal, and one asks for a confirmation.
 func getCityShortcutTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
+	noteForm := func() *form.FormDefinitionResolvable[City] {
+		return form.New[City](driver).
+			Schema(fields.NewInput[City]("Notes")).
+			Action(func(ctx *ctxform.FormSubmit[City]) error { return nil })
+	}
 	return table.New[City](driver).
 		Columns(
 			columns.NewText[City]("Name").Sortable().Searchable(),
@@ -256,9 +262,15 @@ func getCityShortcutTable(driver *gormdriver.GormDriver[City]) *table.TableDefin
 				}),
 			tableactions.NewHeaderAction[City]("shortcut-note").
 				Label("Add note").
-				ModalForm(form.New[City](driver).
-					Schema(fields.NewInput[City]("Notes")).
-					Action(func(ctx *ctxform.FormSubmit[City]) error { return nil })),
+				ModalForm(noteForm()),
+			tableactions.NewHeaderAction[City]("shortcut-clear").
+				Label("Clear notes").
+				RequiresConfirmation().
+				ConfirmationMessage("Clear every note?").
+				Callback(func(ctx *ctxtable.Table[City]) error {
+					ctx.GetWriter().Header().Set("X-Iridium-E2E-Shortcut", "clear")
+					return nil
+				}),
 		).
 		BulkActions(
 			tableactions.NewBulkAction[City]("shortcut-archive").
@@ -277,6 +289,9 @@ func getCityShortcutTable(driver *gormdriver.GormDriver[City]) *table.TableDefin
 					ctx.GetWriter().Header().Set("X-Iridium-E2E-Shortcut", "edit-"+strconv.Itoa(int(ctx.Model.ID)))
 					return nil
 				}),
+			tableactions.NewRowAction[City]("shortcut-note-on").
+				Label("Note").
+				ModalForm(noteForm()),
 		)
 }
 

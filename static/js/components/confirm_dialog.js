@@ -8,6 +8,7 @@ import {
     isFormDirty,
     leaveWithoutSaving,
 } from './form.js';
+import { onHtmxEvent } from '../utils/htmx_events.js';
 import { t } from '../utils/i18n.js';
 import { createPressOrigin } from '../utils/press_origin.js';
 import { createHistoryReturn, isHistoryRestore } from '../utils/history_return.js';
@@ -53,6 +54,7 @@ export default () => ({
     _htmxConfirmHandler: null,
     _navigationGuardHandler: null,
     _fullLoadHandler: null,
+    _removeAfterSwap: null,
     _unsavedChangesHandler: null,
     _formConfirmationHandler: null,
     _recordChangeHandler: null,
@@ -140,6 +142,14 @@ export default () => ({
             if (ctx.hx?.redirect || ctx.hx?.refresh === 'true') leaveWithoutSaving();
         };
         document.addEventListener('htmx:after:request', this._fullLoadHandler)
+
+        // Back or Forward replaced the page this asks about, so the question
+        // goes with it, unanswered: also one that has a single answer.
+        this._removeAfterSwap = onHtmxEvent('htmx:after:swap', (e) => {
+            if (!this.dialog?.open || !isHistoryRestore(e.detail?.ctx)) return
+            this.singleOption = false
+            this.cancel()
+        })
 
         this._unsavedChangesHandler = (e) => {
             const form = e.detail?.form
@@ -234,6 +244,8 @@ export default () => ({
             document.removeEventListener('htmx:after:request', this._fullLoadHandler);
             this._fullLoadHandler = null;
         }
+        this._removeAfterSwap?.();
+        this._removeAfterSwap = null;
         if (this._formConfirmationHandler) {
             document.removeEventListener('iridium:form-confirmation', this._formConfirmationHandler);
             this._formConfirmationHandler = null;

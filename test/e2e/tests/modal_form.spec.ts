@@ -69,6 +69,77 @@ test.describe('Modal forms', () => {
     await expect(modal.locator('input[name="Name"]')).toHaveCount(0);
   });
 
+  // Back closes the modal and shows the previous page; Escape closes only the
+  // modal. A confirmation used to stay open over the page Back reached.
+  test.describe('leaving a page with a modal open', () => {
+    const previous = '/test/city';
+    const shortcuts = '/test/city/shortcuts';
+    const note = (page: Page) => page.locator('#global-modal input[name="Notes"]');
+    const modals = [
+      { kind: "a header action's modal", button: (page: Page) => page.getByRole('button', { name: 'Add note' }), dialog: note },
+      { kind: "a row action's modal", button: (page: Page) => page.locator('tbody tr').first().getByRole('button', { name: 'Note', exact: true }), dialog: note },
+      { kind: 'a confirmation', button: (page: Page) => page.getByRole('button', { name: 'Clear notes' }), dialog: (page: Page) => page.getByRole('dialog').getByText('Clear every note?') },
+    ];
+    // Back fetches a page a link was followed from, and loads one a page load
+    // left.
+    const arrivals = [
+      { by: 'a link', go: (page: Page) => page.locator(`[data-sidebar] a[href="${shortcuts}"]`).first().click() },
+      { by: 'a page load', go: (page: Page) => page.goto(shortcuts) },
+    ];
+
+    async function expectPageAlone(page: Page, path: string, heading: string) {
+      await expect(page).toHaveURL(new RegExp(`${path}$`));
+      await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+      await expect(page.locator('tbody tr').first()).toBeVisible();
+      await expect(page.locator('dialog[open]')).toHaveCount(0);
+      await expect(page.locator('#global-modal')).not.toHaveClass(/pointer-events-auto/);
+      await expect(page.locator('.ir-modal-backdrop')).toBeHidden();
+      // It scrolls, and takes a click and the focus.
+      const scrolled = () => page.evaluate(() => document.scrollingElement!.scrollTop + document.querySelector('main')!.scrollTop);
+      const before = await scrolled();
+      await page.getByRole('heading', { name: heading, exact: true }).hover();
+      await page.mouse.wheel(0, 100);
+      await expect.poll(scrolled).toBeGreaterThan(before);
+      const search = page.getByRole('textbox', { name: 'Search' });
+      await search.click();
+      await expect(search).toBeFocused();
+    }
+
+    test.use({
+      viewport: { width: 1280, height: 420 },
+      // WebKit reports the live stream that a page load cuts off.
+      allowedPageProblems: [/\/ir\/sse due to access control checks/],
+    });
+
+    for (const { kind, button, dialog } of modals) {
+      for (const { by, go } of arrivals) {
+        test(`Back over ${kind}, on a page reached by ${by}`, async ({ page }) => {
+          await page.goto(previous);
+          await go(page);
+          await expect(page).toHaveURL(new RegExp(`${shortcuts}$`));
+          await button(page).click();
+          await expect(dialog(page)).toBeVisible();
+
+          await page.goBack({ waitUntil: 'commit' });
+          await expectPageAlone(page, previous, 'Cities');
+          await page.goForward({ waitUntil: 'commit' });
+          await expectPageAlone(page, shortcuts, 'Keyboard shortcuts');
+          await expect(note(page)).toHaveCount(0);
+          await button(page).click();
+          await expect(dialog(page)).toBeVisible();
+        });
+      }
+
+      test(`Escape over ${kind} stays on the page`, async ({ page }) => {
+        await page.goto(shortcuts);
+        await button(page).click();
+        await expect(dialog(page)).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expectPageAlone(page, shortcuts, 'Keyboard shortcuts');
+      });
+    }
+  });
+
   // The dialog had no name, so a screen reader announced only "dialog".
   test('a modal is named by its title', async ({ page }) => {
     await gotoModalTable(page);
