@@ -293,8 +293,8 @@ wraps its handler in `app.Middleware`.
   }
   ```
 - **Middleware:** `Middleware`, `PanelMiddleware` and `AuthMiddleware` add to their tier, never replace it. List
-  `middleware.Lang` before `middleware.Spa`. `middleware.ErrorPages` turns error responses into a page linking to
-  the panel's root. `StandalonePages(...)` serves pages without the panel shell (sign-in), and a page's
+  `middleware.Lang` before `middleware.Spa`. `middleware.ErrorPages` turns error responses, and panics beneath
+  it, into a page linking to the panel's root; keep `middleware.Recovery` first for the rest. `StandalonePages(...)` serves pages without the panel shell (sign-in), and a page's
   `SkipAuth()` serves it without `AuthMiddleware`.
 - A page whose `Authorize` refuses the user leaves the sidebar and tabs; `NavShowDenied()` greys it out instead,
   unless it was denied as not found. `Authorize` called twice requires both, and group, resource and page checks

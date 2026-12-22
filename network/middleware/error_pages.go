@@ -4,6 +4,7 @@ import (
 	"bytes"
 	stdcontext "context"
 	"net/http"
+	"runtime/debug"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -25,6 +26,12 @@ const maxErrorMessageBytes = 4 << 10
 // custom pages. Other responses (streams such as SSE and downloads included)
 // pass straight through as they are written. Inside a panel, each page links
 // back to the panel's root; ErrorPagesWithHome picks another destination.
+//
+// A panic beneath it is a 500 like any other: it is reported as Recovery
+// reports one, and the page says nothing of it. When part of the response has
+// already gone out, or a request asks for no pages, the panic goes on to
+// Recovery, which stays first in Middleware for those and for the routes
+// ErrorPages doesn't wrap.
 func ErrorPages(next http.Handler) http.Handler {
 	return errorPages(next, "")
 }
@@ -64,7 +71,7 @@ func errorPages(next http.Handler, home string) http.Handler {
 				status:         http.StatusOK,
 				header:         make(http.Header), // separate header map
 			}
-			next.ServeHTTP(captured, r)
+			captured.serve(next, r)
 
 			if !captured.intercepted {
 				// A handler that wrote nothing still answers 200 with its headers.
@@ -151,14 +158,33 @@ func writeHTMXError(w http.ResponseWriter, r *http.Request, captured *responseCa
 	_, _ = w.Write([]byte(message))
 }
 
+// renderErrorPage answers with the error page once it has rendered whole. One
+// that fails or panics, such as an app's own error view or a hook in the
+// document's head, gives a plain message instead of part of a page.
 func renderErrorPage(w http.ResponseWriter, r *http.Request, statusCode int, errorPage templ.Component) {
+	var page bytes.Buffer
+	if err := renderRecovering(r, root.StandaloneRoot(errorPage), &page); err != nil {
+		if r.Context().Err() == nil {
+			report.Errorf(r, "ErrorPages: rendering the error page failed: %w", err)
+		}
+		i18n.Error(r.Context(), w, "errors.internal", http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(statusCode)
-
-	rootComponent := root.StandaloneRoot(errorPage)
-	if err := rootComponent.Render(r.Context(), w); err != nil {
-		logger.Error("error_pages: failed to render error page: " + err.Error())
+	if _, err := w.Write(page.Bytes()); err != nil {
+		logger.Error("error_pages: failed to write the error page: " + err.Error())
 	}
+}
+
+// renderRecovering renders component into page, a panic in it as an error.
+func renderRecovering(r *http.Request, component templ.Component, page *bytes.Buffer) (err error) {
+	defer func() {
+		if value := recover(); value != nil {
+			err = &report.Panic{Value: value, Stack: debug.Stack()}
+		}
+	}()
+	return component.Render(r.Context(), page)
 }
 
 func errorPageDescription(ctx stdcontext.Context, key string, statusCode int) string {
@@ -181,6 +207,28 @@ type responseCapture struct {
 	intercepted   bool
 	committed     bool
 	body          bytes.Buffer // an intercepted response's message
+}
+
+// serve runs next. A panic in it becomes a 500 for the error page to replace,
+// unless some of the response is already past ErrorPages: Recovery then
+// answers it, or aborts the connection, as it does for any panic.
+func (rc *responseCapture) serve(next http.Handler, r *http.Request) {
+	defer func() {
+		value := recover()
+		if value == nil {
+			return
+		}
+		if value == http.ErrAbortHandler {
+			panic(value)
+		}
+		reported := reportPanic(r, value)
+		if !rc.discardUnsent() {
+			panic(reported)
+		}
+		dropHandlerHeaders(rc.header)
+		rc.WriteHeader(http.StatusInternalServerError)
+	}()
+	next.ServeHTTP(rc, r)
 }
 
 func (rc *responseCapture) Header() http.Header {
@@ -242,8 +290,13 @@ func (rc *responseCapture) discardUnsent() bool {
 		if !discardUnsent(rc.ResponseWriter) {
 			return false
 		}
-		// The committed headers already live on the writer beneath.
-		dropHandlerHeaders(rc.ResponseWriter.Header())
+		// The committed headers already live on the writer beneath, those
+		// describing the dropped body (its length) among them.
+		committed := rc.ResponseWriter.Header()
+		dropHandlerHeaders(committed)
+		for key := range bodyHeaders {
+			committed.Del(key)
+		}
 		rc.header = make(http.Header)
 	}
 	rc.committed = false

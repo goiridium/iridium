@@ -166,6 +166,17 @@ func (w *navRouteWriter) Unwrap() http.ResponseWriter {
 	return w.ResponseWriter
 }
 
+// discardUnsent drops a page that failed after it started, and the route
+// values it was given, while the writer beneath still holds it.
+func (w *navRouteWriter) discardUnsent() bool {
+	if w.wroteHeader && !discardUnsent(w.ResponseWriter) {
+		return false
+	}
+	w.wroteHeader = false
+	w.Header().Del(routes.NavRouteHeader)
+	return true
+}
+
 // WrapContent will only wrap the content that is marked text/html that was not requested by HTMX
 // Everything else is passed through with modification
 func WrapContent(next http.Handler, w http.ResponseWriter, r *http.Request, p *panel.Panel) {

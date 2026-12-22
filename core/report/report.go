@@ -1,6 +1,7 @@
 // Package report hands the errors that fail requests to the app's error
-// reporter (config ErrorReporter), after logging them: a panic Recovery
-// caught, a guard, driver or render that failed, a callback's error.
+// reporter (config ErrorReporter), after logging them: a panic Recovery or
+// ErrorPages caught, a guard, driver or render that failed, a callback's
+// error.
 package report
 
 import (
@@ -77,7 +78,7 @@ func Status(err error) int {
 	return http.StatusInternalServerError
 }
 
-// Panic is a panic Recovery caught, reported as an error. Unwrap gives the
+// Panic is a panic Recovery or ErrorPages caught, reported as an error. Unwrap gives the
 // panic's value when it is an error.
 type Panic struct {
 	// Value is what was passed to panic.
