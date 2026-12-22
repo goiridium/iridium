@@ -19,6 +19,9 @@ func executeMakeResource(t *testing.T, args ...string) (err error) {
 		if err := CreateResourceCmd.Flags().Set("dir", "./iridium"); err != nil {
 			t.Error(err)
 		}
+		if err := CreateResourceCmd.Flags().Set("driver", "slice"); err != nil {
+			t.Error(err)
+		}
 	})
 	defer func() {
 		if r := recover(); r != nil {
@@ -85,6 +88,27 @@ type User struct {
 }
 `
 
+// --driver takes the drivers make:resource can write, and an error for any
+// other names them.
+func TestMakeResourceRefusesAnUnknownDriver(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	writeFile(t, filepath.Join(dir, "go.mod"), "module example.com/app\n\ngo 1.27.2\n")
+	writeFile(t, filepath.Join(dir, "models", "user.go"), userModel)
+	err := executeMakeResource(t, "User", "--driver", "postgres")
+	if err == nil {
+		t.Fatal("make:resource --driver postgres succeeded")
+	}
+	for _, choice := range []string{"postgres", "slice", "gorm"} {
+		if !strings.Contains(err.Error(), choice) {
+			t.Errorf("the error does not name %s: %v", choice, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, "iridium")); err == nil {
+		t.Error("make:resource --driver postgres wrote files")
+	}
+}
+
 // Running make:resource again for the same model must not wipe the files the
 // first run wrote, which the developer has usually edited since.
 func TestMakeResourceDoesNotOverwriteWithoutForce(t *testing.T) {
@@ -119,8 +143,8 @@ func TestMakeResourceDoesNotOverwriteWithoutForce(t *testing.T) {
 }
 
 // A harness for generated resources: it mounts them in a panel, each over the
-// slice driver its driver.go writes, loads each of their pages, clicks the
-// buttons between them and saves their forms.
+// driver its driver.go writes (the blog posts' is GORM's), loads each of their
+// pages, clicks the buttons between them and saves their forms.
 const resourceHarness = `package harness_test
 
 import (
@@ -132,24 +156,39 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"example.com/app/iridium/resources/blog_posts_resource"
 	"example.com/app/iridium/resources/order_resource"
 	"example.com/app/iridium/resources/user_resource"
+	"example.com/app/models"
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/iridium"
 	"github.com/goiridium/iridium/core/panel"
 	"github.com/goiridium/iridium/network/middleware"
 	"github.com/goiridium/iridium/network/routes"
+	"gorm.io/driver/sqlite"
+	"gorm.io/gorm"
 )
 
 func newApp(t *testing.T) (*iridium.IridiumApp, *http.ServeMux) {
 	t.Helper()
+	db, err := gorm.Open(sqlite.Open(filepath.Join(t.TempDir(), "app.db")), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.AutoMigrate(&models.BlogPost{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&models.BlogPost{Title: "Hello"}).Error; err != nil {
+		t.Fatal(err)
+	}
 	cfg := config.New()
 	cfg.AppKey = "dGVzdC1hcHAta2V5LWZvci11bml0LXRlc3Rpbmctb25seS10ZXN0aW5n"
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
@@ -158,6 +197,7 @@ func newApp(t *testing.T) (*iridium.IridiumApp, *http.ServeMux) {
 	admin := panel.New(mux).ID("admin").Path("admin").PanelItems(
 		user_resource.New(),
 		order_resource.New(),
+		blog_posts_resource.New(db),
 	).PanelMiddleware(middleware.Spa) // puts the sidebar around each page
 	app, err := iridium.NewApp(cfg)
 	if err != nil {
@@ -178,6 +218,7 @@ func TestGeneratedPages(t *testing.T) {
 	for _, path := range []string{
 		"/admin/user", "/admin/user/create", "/admin/user/1/view", "/admin/user/1/edit",
 		"/admin/order", "/admin/order/create", "/admin/order/1/view", "/admin/order/1/edit",
+		"/admin/blog-posts", "/admin/blog-posts/create", "/admin/blog-posts/1/view", "/admin/blog-posts/1/edit",
 	} {
 		rec := send(http.MethodGet, path)
 		if rec.Code != http.StatusOK {
@@ -246,15 +287,18 @@ func TestSaves(t *testing.T) {
 	browser := &http.Client{Jar: jar}
 	toasts := openStream(t, app, browser, server.URL)
 
-	for _, save := range []struct{ page, name, toast, then string }{
-		{page: "/admin/user/create"}, // a name is required
-		{page: "/admin/user/create", name: "Grace", toast: "User created", then: "/admin/user"},
-		{page: "/admin/user/1/edit", name: "Ada L.", toast: "Saved", then: "/admin/user/1/edit"},
+	for _, save := range []struct{ page, field, name, toast, then string }{
+		{page: "/admin/user/create", field: "Name"}, // a name is required
+		{page: "/admin/user/create", field: "Name", name: "Grace", toast: "User created", then: "/admin/user"},
+		{page: "/admin/user/1/edit", field: "Name", name: "Ada L.", toast: "Saved", then: "/admin/user/1/edit"},
+		{page: "/admin/blog-posts/create", field: "Title"},
+		{page: "/admin/blog-posts/create", field: "Title", name: "News", toast: "Blog post created", then: "/admin/blog-posts"},
+		{page: "/admin/blog-posts/1/edit", field: "Title", name: "Hello again", toast: "Saved", then: "/admin/blog-posts/1/edit"},
 	} {
-		response, body := submit(t, browser, server.URL, save.page, save.name)
+		response, body := submit(t, browser, server.URL, save.page, save.field, save.name)
 		location := response.Header.Get("HX-Location")
 		if save.then == "" {
-			if location != "" || !strings.Contains(body, "name=\"Name\" ") {
+			if location != "" || !strings.Contains(body, "name=\""+save.field+"\" ") {
 				t.Errorf("a refused save on %s does not stay on the form, but goes to %q:\n%s", save.page, location, body)
 			}
 			continue
@@ -318,8 +362,8 @@ func openStream(t *testing.T, app *iridium.IridiumApp, browser *http.Client, ser
 	}
 }
 
-// submit loads a page and posts its form with a name, as a browser does.
-func submit(t *testing.T, browser *http.Client, server, page, name string) (*http.Response, string) {
+// submit loads a page and posts its form with a value, as a browser does.
+func submit(t *testing.T, browser *http.Client, server, page, field, value string) (*http.Response, string) {
 	t.Helper()
 	_, body := load(t, browser, server+page)
 	action := regexp.MustCompile("hx-post=\"([^\"]*/form/action[^\"]*)\"").FindStringSubmatch(body)
@@ -327,7 +371,7 @@ func submit(t *testing.T, browser *http.Client, server, page, name string) (*htt
 	if action == nil || state == nil {
 		t.Fatalf("%s has no form to submit:\n%s", page, body)
 	}
-	values := url.Values{form.StateFieldName: {state[1]}, "Name": {name}}
+	values := url.Values{form.StateFieldName: {state[1]}, field: {value}}
 	request, err := http.NewRequest(http.MethodPost, server+html.UnescapeString(action[1]), strings.NewReader(values.Encode()))
 	if err != nil {
 		t.Fatal(err)
@@ -368,6 +412,7 @@ func answer(t *testing.T, browser *http.Client, request *http.Request) (*http.Re
 func TestMakeResourceBuildsAndServesTheResource(t *testing.T) {
 	dir := newAppModule(t)
 	writeFile(t, filepath.Join(dir, "models", "user.go"), userModel)
+	writeFile(t, filepath.Join(dir, "models", "blog_post.go"), "package models\n\ntype BlogPost struct {\n\tID    uint\n\tTitle string\n}\n")
 	writeFile(t, filepath.Join(dir, "store", "form", "order.go"), "package form\n\ntype Order struct {\n\tID    uint\n\tTotal int\n}\n")
 	t.Chdir(dir)
 	if err := executeMakeResource(t, "User"); err != nil {
@@ -376,7 +421,10 @@ func TestMakeResourceBuildsAndServesTheResource(t *testing.T) {
 	if err := executeMakeResource(t, "Order", filepath.Join("store", "form", "order.go")); err != nil {
 		t.Fatal(err)
 	}
-	// Seed each resource's records and fill the user's table and forms, as a
+	if err := executeMakeResource(t, "BlogPost", filepath.Join("models", "blog_post.go"), "blog_posts", "--driver", "gorm"); err != nil {
+		t.Fatal(err)
+	}
+	// Seed each resource's records and fill its table and forms, as a
 	// developer would.
 	fill(t, filepath.Join(dir, "iridium", "resources", "user_resource", "driver.go"),
 		"var records []models.User", `var records = []models.User{{ID: 1, Name: "Ada", Email: "ada@example.com"}}`)
@@ -390,12 +438,17 @@ func TestMakeResourceBuildsAndServesTheResource(t *testing.T) {
 	fill(t, filepath.Join(dir, "iridium", "resources", "user_resource", "resource.go"),
 		"func Details() *UserForm {\n\treturn Form(Driver()).\n\t\tSchema()",
 		"func Details() *UserForm {\n\treturn Form(Driver()).\n\t\tSchema(DisplayText(\"Name\"))")
+	fill(t, filepath.Join(dir, "iridium", "resources", "blog_posts_resource", "resource.go"),
+		"Columns()", "Columns(TextColumn(\"Title\"))")
+	fill(t, filepath.Join(dir, "iridium", "resources", "blog_posts_resource", "resource.go"),
+		"func RecordForm(db *gorm.DB) *BlogPostForm {\n\treturn Form(Driver(db)).\n\t\tSchema()",
+		"func RecordForm(db *gorm.DB) *BlogPostForm {\n\treturn Form(Driver(db)).\n\t\tSchema(FormInput(\"Title\").Required())")
 
 	writeFile(t, filepath.Join(dir, "harness", "harness_test.go"), resourceHarness)
 	// The resource writes its alias helpers on go generate; none of its own
 	// names may clash with them (Form, Table, OrderResource, ...).
 	runGo(t, dir, "generate", "./...")
-	for _, resource := range []string{"user_resource", "order_resource"} {
+	for _, resource := range []string{"user_resource", "order_resource", "blog_posts_resource"} {
 		if _, err := os.Stat(filepath.Join(dir, "iridium", "resources", resource, "resource_iridium.go")); err != nil {
 			t.Errorf("go generate wrote no aliases for %s: %v", resource, err)
 		}

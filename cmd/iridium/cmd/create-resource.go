@@ -32,10 +32,18 @@ var resourceNamePattern = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 // under another name.
 var templateIdentifiers = map[string]bool{
 	"ctxpanel": true, "driver": true, "slicedriver": true, "records": true,
+	"gormdriver": true, "gorm": true, "db": true,
 	"ctxform": true, "enum": true, "form": true, "icons": true,
 	"panel": true, "resource": true, "table": true, "ctxbase": true,
 	"ctxtable": true, "notification": true, "pages": true, "open": true,
 	"edit": true, "view": true, "list": true, "create": true,
+}
+
+// resourceDrivers are the drivers --driver chooses from: the driver.go each
+// writes, and what the resource's functions take to build it.
+var resourceDrivers = map[string]struct{ template, param, arg string }{
+	"slice": {template: sliceDriverTemplate},
+	"gorm":  {template: gormDriverTemplate, param: "db *gorm.DB", arg: "db"},
 }
 
 var CreateResourceCmd = &cobra.Command{
@@ -47,7 +55,10 @@ ModelPath is the Go file that declares the model struct (default
 ./models/<modelname>.go) and ResourceName the resource's package (default the
 model name in lower case). The files are written to
 <dir>/resources/<ResourceName>_resource, where --dir is the path given to
-init (default ./iridium).`,
+init (default ./iridium).
+
+The resource keeps its records in memory while the app runs. With
+--driver gorm it keeps them in a database: its New takes your *gorm.DB.`,
 	Args: cobra.RangeArgs(1, 3),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		modelName := args[0]
@@ -81,6 +92,15 @@ init (default ./iridium).`,
 			importSpec = qualifier + " " + importSpec
 		}
 
+		driverName, err := cmd.Flags().GetString("driver")
+		if err != nil {
+			return err
+		}
+		driver, ok := resourceDrivers[driverName]
+		if !ok {
+			return fmt.Errorf("unknown driver %q: use slice (records in memory) or gorm (a database)", driverName)
+		}
+
 		baseDir, err := cmd.Flags().GetString("dir")
 		if err != nil {
 			return err
@@ -89,7 +109,7 @@ init (default ./iridium).`,
 
 		// Templates for each file
 		files := []struct{ name, template string }{
-			{"driver.go", driverTemplate},
+			{"driver.go", driver.template},
 			{"resource.go", resourceTemplate},
 		}
 
@@ -123,6 +143,8 @@ init (default ./iridium).`,
 			"Model":       qualifier + "." + modelName,
 			"TitleName":   cases.Title(language.English).String(strings.ReplaceAll(resourceName, "_", " ")),
 			"ModelWords":  words.Sentence(modelName),
+			"DriverParam": driver.param,
+			"DriverArg":   driver.arg,
 		}
 		for _, file := range files {
 			path := filepath.Join(resourceDir, file.name)
@@ -138,6 +160,7 @@ init (default ./iridium).`,
 
 func init() {
 	CreateResourceCmd.Flags().Bool("force", false, "overwrite the resource's files when they already exist")
+	CreateResourceCmd.Flags().String("driver", "slice", "where the records are kept: slice (in memory) or gorm (a database)")
 	CreateResourceCmd.Flags().String("dir", "./iridium", "the Iridium directory, the path given to init; the resource is written under its resources directory")
 }
 
@@ -243,7 +266,7 @@ func writeTemplate(path, tpl string, data any) error {
 }
 
 // Templates
-const driverTemplate = `package {{.Package}}
+const sliceDriverTemplate = `package {{.Package}}
 
 import (
 	"github.com/goiridium/iridium/core/driver"
@@ -260,9 +283,29 @@ var recordsDriver = slicedriver.New(&records, nil)
 // Driver is the driver every table, form and page of this resource uses.
 // Create it once and share it: the slice driver locks the slice and numbers
 // new records itself, so a second driver on the same slice would clash with
-// the first. To keep the records somewhere else, return another driver here.
+// the first. To keep the records somewhere else, return another driver here;
+// make:resource --driver gorm writes one for a database.
 func Driver() driver.IDriver[{{.Model}}] {
 	return recordsDriver
+}
+`
+
+const gormDriverTemplate = `package {{.Package}}
+
+import (
+	"github.com/goiridium/iridium/core/driver"
+	"github.com/goiridium/iridium/core/driver/gormdriver"
+	"gorm.io/gorm"
+
+	{{.ModelImport}}
+)
+
+// Driver is the driver every table, form and page of this resource uses. It
+// keeps the {{.TitleName}} records in db, in the model's table: create it with
+// db.AutoMigrate(&{{.Model}}{}) or a migration of your own. Scopes, filters
+// and searches of your own go here (WithGlobalQuery, WithFilter, WithSearch).
+func Driver(db *gorm.DB) driver.IDriver[{{.Model}}] {
+	return gormdriver.New[{{.Model}}](db)
 }
 `
 
@@ -277,6 +320,9 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxtable"
 	"github.com/goiridium/iridium/core/notification"
 	"github.com/goiridium/iridium/core/page/pages"
+	{{- if .DriverArg}}
+	"gorm.io/gorm"
+	{{- end}}
 
 	{{.ModelImport}}
 )
@@ -288,44 +334,44 @@ import (
 
 // ListTable lists the records. Add a column for each field to show, for
 // example TextColumn("Name").
-func ListTable() *{{.ModelName}}Table {
-	return Table(Driver()).
+func ListTable({{.DriverParam}}) *{{.ModelName}}Table {
+	return Table(Driver({{.DriverArg}})).
 		Columns().
 		EmptyMessage("No records found. Use Create to add one.")
 }
 
 // RecordForm is used by the create and edit pages. Add a field for each
 // model field to edit, for example FormInput("Name").
-func RecordForm() *{{.ModelName}}Form {
-	return Form(Driver()).
+func RecordForm({{.DriverParam}}) *{{.ModelName}}Form {
+	return Form(Driver({{.DriverArg}})).
 		Schema()
 }
 
 // Details is what the view page shows. Add a display field for each value to
 // show, for example DisplayText("Name") or DisplayBadge("Status"). Display
 // fields show values and are never saved.
-func Details() *{{.ModelName}}Form {
-	return Form(Driver()).
+func Details({{.DriverParam}}) *{{.ModelName}}Form {
+	return Form(Driver({{.DriverArg}})).
 		Schema()
 }
 
 // New is the {{.TitleName}} resource: one page in the sidebar, which lists the
 // records. Its Create button opens the create page, and clicking a row opens
 // that record's edit page. Add it to a panel with PanelItems.
-func New() {{.ModelName}}Resource {
+func New({{.DriverParam}}) {{.ModelName}}Resource {
 	// Saving the edit form says so and stays on the page.
-	editForm := RecordForm().
+	editForm := RecordForm({{.DriverArg}}).
 		SuccessNotification(notification.New("Saved").Success())
 	edit := EditPage(editForm)
 
-	view := ViewPage(Details()).
+	view := ViewPage(Details({{.DriverArg}})).
 		HeaderActions(
 			RecordAction("Edit").Callback(func(ctx *ctxpanel.PanelPageRecord[{{.Model}}]) error {
 				return open(&ctx.Context, edit)
 			}),
 		)
 
-	table := ListTable().
+	table := ListTable({{.DriverArg}}).
 		ClickRecordPage(edit).
 		RowActions(
 			RowAction("View").Outline().Callback(func(ctx *ctxtable.TableRowAction[{{.Model}}]) error {
@@ -340,7 +386,7 @@ func New() {{.ModelName}}Resource {
 	// Saving a new record says so and goes back to the list, which shows it.
 	// To add many in a row, delete AfterAction (and the ctxform import): the
 	// page then stays open, with an empty form.
-	createForm := RecordForm().
+	createForm := RecordForm({{.DriverArg}}).
 		SuccessNotification(notification.New("{{.ModelWords}} created").Success()).
 		AfterAction(func(ctx *ctxform.FormSubmit[{{.Model}}]) error {
 			return open(&ctx.Context, list)
