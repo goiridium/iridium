@@ -22,7 +22,6 @@ import (
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/page/pages"
-	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
@@ -291,7 +290,7 @@ func getCityModalForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionR
 				Debounce(150*time.Millisecond).
 				AfterStateUpdatedAs(func(state int, ctx *ctxform.Field[City]) (int, error) {
 					if state > 0 {
-						_ = ctx.Set(ref.Path[string]("Description"), "population set")
+						_ = ctx.SetAs("Description", "population set")
 					}
 					return state, nil
 				}),

@@ -9,56 +9,73 @@ import (
 	"github.com/goiridium/iridium/core/types"
 )
 
-// Get returns the value of the field key names, as the type key holds, after
-// validating it: a value the field refuses is an error.
+// Get returns the value of the field key names, as the field's own type,
+// after validating it: a value the field refuses is an error.
 //
-//	total, err := ctx.Get(FTotal)                    // a ref: the model field's own type
-//	guests, err := ctx.Get(ref.Path[int]("Guests"))  // a form path, read as an int
+//	total, err := ctx.Get(FTotal)
 //
 // A ref on the form's model names a field from the form's root, wherever its
 // layouts put it. A ref on a repeater's row type names a field of the row
-// this field sits in. A ref.Path is relative to the layout this field sits
-// in ("../Details/LastName").
+// this field sits in. GetAs reads a field by its path in the form.
 //
 // The field reads its state as it writes it, so a time field gives a time in
 // its own zone. A slice holds every value of the field. A named type over a
 // string, number or bool (type Status string) is read as that type, and so
 // are a pointer to one and a slice of them. An empty field is the type's
-// zero value; a pointer (ref.Path[*int]) tells it from a zero. ref.As reads
-// a field as another type than its own.
+// zero value; a pointer (GetAs[*int]) tells it from a zero. ref.As reads a
+// field as another type than its own.
 //
 // A field already being resolved, such as the one whose callback is asking,
 // answers with its current value.
-func (ctx *Field[M]) Get[V any](key ref.Field[V]) (V, error) {
-	value, err := ctx.read(key.String(), key.Owner(), reflect.TypeFor[V]())
-	if err != nil {
-		var zero V
-		return zero, err
-	}
-	return value.(V), nil
+func (ctx *Field[M]) Get[T any, V any](key ref.Ref[T, V]) (V, error) {
+	return valueAs[V](ctx.read(string(key), reflect.TypeFor[T](), reflect.TypeFor[V]()))
+}
+
+// GetAs is Get for the field at a path in the form, read as a V: a field no
+// model field backs, or a path built at run time. The path is relative to the
+// layout this field sits in: a layout's name steps into it, and ".." out.
+//
+//	guests, err := ctx.GetAs[int]("../Details/Guests")
+func (ctx *Field[M]) GetAs[V any](path string) (V, error) {
+	return valueAs[V](ctx.read(path, nil, reflect.TypeFor[V]()))
 }
 
 // Set sets the value of the field key names, found as Get finds it:
-// ctx.Set(FStartsAt, time.Now()), ctx.Set(ref.Path[string]("Note"), "x"). A
-// value is written as the field writes its own: a time field writes a time
-// as a wall clock in its own zone (as a date on a date-only field). A string
-// is written as the browser sends it.
+// ctx.Set(FStartsAt, time.Now()). A value is written as the field writes its
+// own: a time field writes a time as a wall clock in its own zone (as a date
+// on a date-only field). A string is written as the browser sends it.
 //
 // Set returns an error, and changes nothing, when the field can't hold the
 // value: one that isn't its value type ("abc" for an Integer() input), that
 // its model field would refuse on save, or that a time field can't read. Set
 // runs the target's AfterStateUpdated but not its rules: they run when the
 // form is validated.
-func (ctx *Field[M]) Set[V any](key ref.Field[V], value V) error {
-	return ctx.write(key.String(), key.Owner(), reflect.ValueOf(&value).Elem())
+func (ctx *Field[M]) Set[T any, V any](key ref.Ref[T, V], value V) error {
+	return ctx.write(string(key), reflect.TypeFor[T](), reflect.ValueOf(&value).Elem())
 }
 
-// Raw returns this context with a Get that doesn't validate the value it
-// reads: ctx.Raw().Get(FTotal).
+// SetAs is Set for the field at a path in the form, found as GetAs finds it:
+// ctx.SetAs("Guests", 4). The compiler can't tell what the field holds, so a
+// value it can't is only refused at run time.
+func (ctx *Field[M]) SetAs[V any](path string, value V) error {
+	return ctx.write(path, nil, reflect.ValueOf(&value).Elem())
+}
+
+// Raw returns this context with a Get and a GetAs that don't validate the
+// value they read: ctx.Raw().Get(FTotal).
 func (ctx *Field[M]) Raw() *Field[M] {
 	raw := *ctx
 	raw.raw = true
 	return &raw
+}
+
+// valueAs returns what read answered as a V, which it read it as.
+func valueAs[V any](value any, err error) (V, error) {
+	if err != nil {
+		var zero V
+		return zero, err
+	}
+	return value.(V), nil
 }
 
 func (ctx *Field[M]) read(name string, owner reflect.Type, typ reflect.Type) (any, error) {
@@ -68,7 +85,7 @@ func (ctx *Field[M]) read(name string, owner reflect.Type, typ reflect.Type) (an
 	}
 	value, err := ctx.getValue(path, basicType(typ), !ctx.raw)
 	if err != nil {
-		return nil, asHint(err)
+		return nil, asHint(err, owner)
 	}
 	return convertValue(reflect.ValueOf(value), typ).Interface(), nil
 }
@@ -91,18 +108,21 @@ func (ctx *Field[M]) write(name string, owner reflect.Type, value reflect.Value)
 	}
 	state, err := types.FormatType(basic)
 	if err != nil {
-		return asHint(err)
+		return asHint(err, owner)
 	}
 	return ctx.setArr(path, state)
 }
 
 // asHint adds to an error about a type a field's state can't be read or
-// written as how to name the field with one it can.
-func asHint(err error) error {
-	if errors.Is(err, types.ErrNotValueType) {
-		return fmt.Errorf("%w; name the field with ref.As[string] to use its text", err)
+// written as how to use its text: owner is nil for a field named by its path.
+func asHint(err error, owner reflect.Type) error {
+	switch {
+	case !errors.Is(err, types.ErrNotValueType):
+		return err
+	case owner == nil:
+		return fmt.Errorf("%w; read it with GetAs[string], and write it as a string", err)
 	}
-	return err
+	return fmt.Errorf("%w; name the field with ref.As[string] to use its text", err)
 }
 
 // The accessors by form path //

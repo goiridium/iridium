@@ -179,7 +179,7 @@ var errDetachedField = errors.New("field context is not attached to a form lifec
 var ErrNoField = ctxrules.ErrNoField
 
 // PathOf returns the path from this field to the field whose value is at
-// dataPath in the model, for a ref.Path. A data path is
+// dataPath in the model, for GetAs and SetAs. A data path is
 // the model's own: struct fields joined with "." and a repeater's row in
 // brackets ("Address.City", "Items[1].Name"). Layouts that don't shape the
 // data (a grid, a section, tabs) are not in it, so code that knows a model's
@@ -189,7 +189,7 @@ var ErrNoField = ctxrules.ErrNoField
 //	if errors.Is(err, ctxform.ErrNoField) {
 //		// the form doesn't edit Items[1].Name
 //	}
-//	name, err := ctx.Get(ref.Path[string](path))
+//	name, err := ctx.GetAs[string](path)
 //
 // The error wraps ErrNoField when the form has no field there, a row that
 // doesn't exist included. Unlike a path to Get that leads nowhere, that is

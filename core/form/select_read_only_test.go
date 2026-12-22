@@ -10,7 +10,6 @@ import (
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/formstate"
-	"github.com/goiridium/iridium/core/ref"
 )
 
 type readOnlySelectModel struct {
@@ -36,7 +35,7 @@ func TestReadOnlyResolutionKeepsAStaleSelectValue(t *testing.T) {
 				Options([]collections.Pair[string, string]{{Key: "high", Value: "High"}}),
 			fields.NewSelect[readOnlySelectModel]("Language").
 				OptionsFn(func(ctx *ctxform.Field[readOnlySelectModel]) ([]collections.Pair[string, string], error) {
-					priority, err := ctx.Get(ref.Path[string]("Priority"))
+					priority, err := ctx.GetAs[string]("Priority")
 					if err == nil && priority == "high" {
 						return []collections.Pair[string, string]{{Key: "en", Value: "English"}}, nil
 					}

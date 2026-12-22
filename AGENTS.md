@@ -494,7 +494,7 @@ Form(d).
 		FormSelect("Status").Options(statusOptions).Live(),
 		FormInput("RefundReason").
 			HiddenFn(func(ctx FieldContext) (bool, error) {
-				status, _ := ctx.Get(ref.Path[string]("Status")) // "" while Status is empty or refused
+				status, _ := ctx.GetAs[string]("Status") // "" while Status is empty or refused
 				return status != "refunded", nil
 			}),
 		FormTime("ShipsOn"),
@@ -543,15 +543,19 @@ Form(d).
   and the log names the field and setter (`Items[0].Name.LabelFn: ...`). Return `ctx.Halt(msg)`'s error to halt
   the form with a message instead.
 - **Live fields**: `Live()` (with `Debounce`) or `LiveOnBlur()` re-resolves the form on change. In callbacks read
-  another field with `ctx.Get(key)` and change it from `AfterStateUpdated` with `ctx.Set(key, value)`, which refuses
-  a value the target can't hold. The key carries the value's type: a ref (`ctx.Get(FTotal)` is a `float64`, see
-  [Field refs](#field-refs)), or a path with the type to read (`ctx.Get(ref.Path[int]("Guests"))`), for a field no
-  model field backs. An empty field reads as the type's zero value; read a pointer (`ref.Path[*int]`) to tell it
-  from a zero. `Get` validates the field and is an error when its value is refused; `ctx.Raw().Get(key)` doesn't.
-- **Paths**: a `ref.Path` is relative to the layout the field sits in: a layout's name steps into it and `..` steps
+  another field and change it from `AfterStateUpdated`, by ref or by path:
+  - `ctx.Get(FTotal)` and `ctx.Set(FTotal, 9.5)` take a ref, which knows the value's type (see
+    [Field refs](#field-refs));
+  - `ctx.GetAs[int]("Guests")` and `ctx.SetAs("Guests", 4)` take a path as a string, and you name the type to read:
+    use them for a field no model field backs.
+
+  Setting refuses a value the target can't hold. An empty field reads as the type's zero value; read a pointer
+  (`GetAs[*int]`) to tell it from a zero. Reading validates the field and is an error when its value is refused;
+  `ctx.Raw().Get(FTotal)` and `ctx.Raw().GetAs[int]("Guests")` don't.
+- **Paths**: a path is relative to the layout the field sits in: a layout's name steps into it and `..` steps
   out (`"../Details/LastName"`). A ref needs none of that: it finds its field wherever the layouts put it. Code that
   has a model field's path only as a string asks for the form's with `ctx.PathOf("Items[1].Name")` (in a rule,
-  `ctxrules.PathOf(ctx, ...)`), for a `ref.Path`. When the form has no field there, the error wraps
+  `ctxrules.PathOf(ctx, ...)`), for `GetAs` and `SetAs`. When the form has no field there, the error wraps
   `ctxform.ErrNoField`; test it with `errors.Is`, never the message.
 - **Rule helpers from a field callback**: `ctxrules` helpers and a rule's `Validate` take a rule's context, which a
   field's context gives with `ctx.Rule()`: `ctxrules.PathOf(ctx.Rule(), "Items[1].Name")`. A custom rule that needs

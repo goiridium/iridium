@@ -13,7 +13,6 @@ import (
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form"
-	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -24,7 +23,7 @@ import (
 // the draft, so its upload is stored.
 func TestAnUploadInAFieldLockedAfterwardsDoesNotBlockTheSave(t *testing.T) {
 	closed := func(ctx *ctxform.Field[lockedAttachmentModel]) (bool, error) {
-		name, err := ctx.Raw().Get(ref.Path[string]("Name"))
+		name, err := ctx.Raw().GetAs[string]("Name")
 		return name == "closed", err
 	}
 	for name, tc := range map[string]struct {
@@ -96,7 +95,7 @@ func TestAnUploadInAnAddedRowIsSavedWhenItsFieldIsLockedAfterwards(t *testing.T)
 			repeater.NewRepeater[attachedRows]("Lines").MinCount(1).Schema(
 				fields.NewInput[attachedRows]("Title"),
 				fields.NewFileUpload[attachedRows]("Document", uploads).Path("documents").ReadOnlyFn(func(ctx *ctxform.Field[attachedRows]) (bool, error) {
-					name, err := ctx.Raw().Get(ref.Path[string]("../../Name"))
+					name, err := ctx.Raw().GetAs[string]("../../Name")
 					return name == "closed", err
 				}),
 			),

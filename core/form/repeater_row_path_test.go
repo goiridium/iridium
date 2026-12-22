@@ -13,7 +13,6 @@ import (
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/logger"
-	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -53,9 +52,9 @@ func TestGetAndSetOnAMissingRepeaterRowReturnAnError(t *testing.T) {
 			fields.NewInput[rowPathModel]("Title").
 				Live().
 				AfterStateUpdated(func(state string, ctx *ctxform.Field[rowPathModel]) (string, error) {
-					firstRow, _ = ctx.Get(ref.Path[string]("Lines/[0]/Text"))
-					_, getErr = ctx.Get(ref.Path[string]("Lines/[2]/Text"))
-					setErr = ctx.Set(ref.Path[string]("Lines/[2]/Text"), "x")
+					firstRow, _ = ctx.GetAs[string]("Lines/[0]/Text")
+					_, getErr = ctx.GetAs[string]("Lines/[2]/Text")
+					setErr = ctx.SetAs("Lines/[2]/Text", "x")
 					return state, nil
 				}),
 			repeater.NewRepeater[rowPathModel]("Lines").

@@ -20,7 +20,6 @@ import (
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/formstate"
 	"github.com/goiridium/iridium/core/logger"
-	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/internal/apptest"
 )
@@ -440,11 +439,11 @@ func TestTimeFieldTimezone(t *testing.T) {
 					Live().
 					AfterStateUpdated(func(state string, ctx *ctxform.Field[TestForm]) (string, error) {
 						var err error
-						observed, err = ctx.Get(ref.Path[time.Time]("StartTime"))
+						observed, err = ctx.GetAs[time.Time]("StartTime")
 						if err != nil {
 							return state, err
 						}
-						raw, err = ctx.Raw().Get(ref.Path[string]("StartTime"))
+						raw, err = ctx.Raw().GetAs[string]("StartTime")
 						return state, err
 					}),
 			).
@@ -482,7 +481,7 @@ func TestTimeFieldTimezone(t *testing.T) {
 					Live().
 					AfterStateUpdated(func(state string, ctx *ctxform.Field[TestForm]) (string, error) {
 						var err error
-						observed, err = ctx.Get(ref.Path[time.Time]("StartTime"))
+						observed, err = ctx.GetAs[time.Time]("StartTime")
 						return state, err
 					}),
 			).
@@ -525,7 +524,7 @@ func TestTimeFieldTimezone(t *testing.T) {
 					Live().
 					AfterStateUpdated(func(state string, ctx *ctxform.Field[TestForm]) (string, error) {
 						var err error
-						observed, err = ctx.Get(ref.Path[time.Time]("StartTime"))
+						observed, err = ctx.GetAs[time.Time]("StartTime")
 						return state, err
 					}),
 			).
@@ -1293,7 +1292,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 					}),
 				fields.NewInput[TestForm]("DrinkingAge").
 					FormatStateUsing(func(state string, ctx *ctxform.Field[TestForm]) (string, error) {
-						name, err := ctx.Get(ref.Path[string]("Name"))
+						name, err := ctx.GetAs[string]("Name")
 						if err != nil {
 							return "", err
 						}
@@ -1415,7 +1414,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 					HideCalendar().
 					Live().
 					ValidateFn(func(ctx *ctxform.Field[TestForm]) error {
-						value, err := ctx.Get(ref.Path[string]("StartTime"))
+						value, err := ctx.GetAs[string]("StartTime")
 						if err != nil {
 							return err
 						}
@@ -1455,7 +1454,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 					fields.NewInput[TestForm]("Age").
 						Live().
 						AfterStateUpdated(func(state string, ctx *ctxform.Field[TestForm]) (string, error) {
-							ctx.Set(ref.Path[string]("Name"), "Larry")
+							ctx.SetAs("Name", "Larry")
 							return "2", nil
 						}),
 				).Action(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil })
@@ -1481,7 +1480,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 					fields.NewInput[TestForm]("Age").
 						Live().
 						AfterStateUpdated(func(state string, ctx *ctxform.Field[TestForm]) (string, error) {
-							internalError = ctx.Set(ref.Path[string]("Doesnt exist!"), "Larry")
+							internalError = ctx.SetAs("Doesnt exist!", "Larry")
 							return "2", nil
 						}),
 				).Action(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil })
@@ -1510,7 +1509,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 					fields.NewInput[TestForm]("Age").
 						Live().
 						AfterStateUpdated(func(state string, ctx *ctxform.Field[TestForm]) (string, error) {
-							ctx.Set(ref.Path[string]("Name"), "Larry")
+							ctx.SetAs("Name", "Larry")
 							return "2", nil
 						}),
 				).Action(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil })
@@ -1537,7 +1536,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 					fields.NewInput[TestForm]("Age").
 						Live().
 						AfterStateUpdated(func(state string, ctx *ctxform.Field[TestForm]) (string, error) {
-							propagatedError = ctx.Set(ref.Path[string]("Name"), "Larry")
+							propagatedError = ctx.SetAs("Name", "Larry")
 							return "2", nil
 						}),
 				).Action(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil })
@@ -1595,7 +1594,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 						Live().
 						Required().
 						AfterStateUpdated(func(state string, ctx *ctxform.Field[TestForm]) (string, error) {
-							ctx.Set(ref.Path[string]("Name"), "")
+							ctx.SetAs("Name", "")
 							return "", nil
 						}),
 				).Action(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil })
@@ -1629,7 +1628,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 					fields.NewInput[TestForm]("Age").
 						Live().
 						AfterStateUpdated(func(state string, ctx *ctxform.Field[TestForm]) (string, error) {
-							ctx.Set(ref.Path[string]("Name"), "")
+							ctx.SetAs("Name", "")
 							return state, nil
 						}),
 				).Action(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil })
@@ -1658,7 +1657,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 					fields.NewInput[TestForm]("Age").
 						Live().
 						AfterStateUpdated(func(state string, ctx *ctxform.Field[TestForm]) (string, error) {
-							value, _ := ctx.Get(ref.Path[string]("DrinkingAge")) // Make our user always the drinking age🍻
+							value, _ := ctx.GetAs[string]("DrinkingAge") // Make our user always the drinking age🍻
 							return value, nil
 						}),
 				).Action(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil })
@@ -1684,7 +1683,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 						Live().
 						AfterStateUpdated(func(state string, ctx *ctxform.Field[TestForm]) (string, error) {
 							var value string
-							value, propogatedError = ctx.Get(ref.Path[string]("DoesntExist"))
+							value, propogatedError = ctx.GetAs[string]("DoesntExist")
 							return value, nil
 						}),
 				).Action(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil })
@@ -1710,7 +1709,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 					fields.NewInput[TestForm]("Age").
 						Live().
 						AfterStateUpdated(func(state string, ctx *ctxform.Field[TestForm]) (string, error) {
-							value, _ := ctx.Get(ref.Path[string]("Job"))
+							value, _ := ctx.GetAs[string]("Job")
 							if len(value) != 0 {
 								t.Errorf("Expected empty array, got %v", value)
 							}
@@ -1739,7 +1738,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 					Schema(
 						fields.NewInput[TestForm]("B").
 							AfterStateUpdated(func(state string, ctx *ctxform.Field[TestForm]) (string, error) {
-								ctx.Set(ref.Path[string]("C"), state)
+								ctx.SetAs("C", state)
 								return state, nil
 							}),
 						fields.NewInput[TestForm]("C"),
@@ -1747,7 +1746,7 @@ func TestRunLiveLifecycle(t *testing.T) {
 				fields.NewInput[TestForm]("A").
 					Live().
 					AfterStateUpdated(func(state string, ctx *ctxform.Field[TestForm]) (string, error) {
-						ctx.Set(ref.Path[string]("./card/B"), "q")
+						ctx.SetAs("./card/B", "q")
 						return "q", nil
 					}),
 			)
@@ -1779,11 +1778,11 @@ func TestRunLiveLifecycle(t *testing.T) {
 				fields.NewInput[TestForm]("DrinkingAge").
 					Live().
 					AfterStateUpdated(func(state string, ctx *ctxform.Field[TestForm]) (string, error) {
-						err := ctx.Set(ref.Path[string]("Age"), "2")
+						err := ctx.SetAs("Age", "2")
 						if err != nil {
 							t.Errorf("Expected no error, got %v", err)
 						}
-						value, err := ctx.Get(ref.Path[string]("Age"))
+						value, err := ctx.GetAs[string]("Age")
 						if err != nil {
 							t.Errorf("Expected no error, got %v", err)
 						}
@@ -2175,7 +2174,7 @@ func TestLockedFieldActionLifecycle(t *testing.T) {
 			Schema(
 				fields.NewInput[TestForm]("Name").
 					MutateStateBeforeValidation(func(state string, ctx *ctxform.Field[TestForm]) (string, error) {
-						_, err := ctx.Get(ref.Path[string]("Age"))
+						_, err := ctx.GetAs[string]("Age")
 						return state, err
 					}),
 				fields.NewInput[TestForm]("Age").Disabled().In("44"),
@@ -2204,7 +2203,7 @@ func TestLockedFieldActionLifecycle(t *testing.T) {
 			Schema(
 				fields.NewInput[TestForm]("Name").
 					MutateStateBeforeValidation(func(state string, ctx *ctxform.Field[TestForm]) (string, error) {
-						_, err := ctx.Get(ref.Path[string]("Age"))
+						_, err := ctx.GetAs[string]("Age")
 						return state, err
 					}),
 				fields.NewInput[TestForm]("Age").ReadOnly().In("44"),
@@ -2235,7 +2234,7 @@ func TestLockedFieldActionLifecycle(t *testing.T) {
 				fields.NewInput[TestForm]("Name").
 					MutateStateBeforeValidation(func(state string, ctx *ctxform.Field[TestForm]) (string, error) {
 						var err error
-						observed, err = ctx.Get(ref.Path[string]("Age"))
+						observed, err = ctx.GetAs[string]("Age")
 						if err != nil {
 							return state, err
 						}

@@ -13,7 +13,6 @@ import (
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
-	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -36,7 +35,7 @@ func TestRepeaterOptionsReadTheFieldsBesideTheRepeater(t *testing.T) {
 		t.Run(title, func(t *testing.T) {
 			says := func(want string) func(*ctxform.Field[repeaterOptionsModel]) (bool, error) {
 				return func(ctx *ctxform.Field[repeaterOptionsModel]) (bool, error) {
-					got, err := ctx.Raw().Get(ref.Path[string]("Title"))
+					got, err := ctx.Raw().GetAs[string]("Title")
 					return got == want, err
 				}
 			}

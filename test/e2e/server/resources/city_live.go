@@ -10,7 +10,6 @@ import (
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/pages"
-	"github.com/goiridium/iridium/core/ref"
 )
 
 // getLiveForm exercises the form-state coordinator across every live
@@ -24,7 +23,7 @@ func getLiveForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolv
 			fields.NewSwitch[City]("Featured").Live(),
 			fields.NewInput[City]("Notes").
 				HiddenFn(func(ctx *ctxform.Field[City]) (bool, error) {
-					value, _ := ctx.Get(ref.Path[string]("Featured"))
+					value, _ := ctx.GetAs[string]("Featured")
 					return value != "true", nil
 				}),
 			fields.NewInput[City]("Population").
@@ -33,7 +32,7 @@ func getLiveForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolv
 				Debounce(150*time.Millisecond).
 				AfterStateUpdatedAs(func(state int, ctx *ctxform.Field[City]) (int, error) {
 					if state > 0 {
-						_ = ctx.Set(ref.Path[string]("Description"), "population set")
+						_ = ctx.SetAs("Description", "population set")
 					}
 					return state, nil
 				}),
@@ -84,7 +83,7 @@ func getLiveRangeForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionR
 					for i, day := range state {
 						days[i] = day.Format(time.DateOnly)
 					}
-					_ = ctx.Set(ref.Path[string]("Description"), strings.Join(days, ","))
+					_ = ctx.SetAs("Description", strings.Join(days, ","))
 					return state, nil
 				}),
 			fields.NewInput[City]("Description"),

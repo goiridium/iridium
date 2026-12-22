@@ -14,7 +14,6 @@ import (
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
-	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -43,7 +42,7 @@ func TestLiveRequestFromFieldThatIsNoLongerLiveRerenders(t *testing.T) {
 			fields.NewInput[staleLiveModel]("Mode"),
 			fields.NewInput[staleLiveModel]("Detail").
 				LiveFn(func(ctx *ctxform.Field[staleLiveModel]) (bool, error) {
-					mode, _ := ctx.Raw().Get(ref.Path[string]("Mode"))
+					mode, _ := ctx.Raw().GetAs[string]("Mode")
 					return mode == "advanced", nil
 				}).
 				AfterStateUpdated(func(state string, _ *ctxform.Field[staleLiveModel]) (string, error) {

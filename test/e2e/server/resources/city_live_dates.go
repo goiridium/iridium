@@ -9,7 +9,6 @@ import (
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/pages"
-	"github.com/goiridium/iridium/core/ref"
 )
 
 // newLiveDatesPage is a form of date pickers beside live fields, for the
@@ -24,7 +23,7 @@ func newLiveDatesPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 
 func getLiveDatesForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
 	chosen := func(ctx *ctxform.Field[City], season string) (bool, error) {
-		value, err := ctx.Raw().Get(ref.Path[string]("Region"))
+		value, err := ctx.Raw().GetAs[string]("Region")
 		return value == season, err
 	}
 	june := func(day int) time.Time { return time.Date(2026, time.June, day, 0, 0, 0, 0, time.UTC) }
@@ -110,7 +109,7 @@ func heard(layout string) func(state time.Time, ctx *ctxform.Field[City]) (time.
 		if !state.IsZero() {
 			text = state.Format(layout)
 		}
-		return state, ctx.Set(ref.Path[string]("Description"), text)
+		return state, ctx.SetAs("Description", text)
 	}
 }
 

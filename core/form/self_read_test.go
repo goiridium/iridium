@@ -13,7 +13,6 @@ import (
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
-	"github.com/goiridium/iridium/core/ref"
 )
 
 type selfReadModel struct {
@@ -39,7 +38,7 @@ func TestFieldCallbacksReadingTheirOwnRawValueGetTheCurrentValue(t *testing.T) {
 	rows := []M{{ID: 1, Name: "Ann", Color: "red", First: "Bo", Last: "Lee"}}
 	rawLabel := func(path, prefix string) func(*ctxform.Field[M]) (string, error) {
 		return func(ctx *ctxform.Field[M]) (string, error) {
-			value, err := ctx.Raw().Get(ref.Path[string](path))
+			value, err := ctx.Raw().GetAs[string](path)
 			if err != nil {
 				return prefix + " error: " + err.Error(), nil
 			}
@@ -50,7 +49,7 @@ func TestFieldCallbacksReadingTheirOwnRawValueGetTheCurrentValue(t *testing.T) {
 		Schema(
 			fields.NewInput[M]("Name").LabelFn(rawLabel("Name", "Name:")),
 			fields.NewCustom[M]("Color").ComponentFn(func(ctx *ctxform.Field[M]) (templ.Component, error) {
-				value, _ := ctx.Raw().Get(ref.Path[string]("Color"))
+				value, _ := ctx.Raw().GetAs[string]("Color")
 				return templ.Raw("<p>colour " + value + "</p>"), nil
 			}),
 			fields.NewInput[M]("First").LabelFn(rawLabel("Last", "Last is")),

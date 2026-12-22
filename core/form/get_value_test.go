@@ -12,7 +12,6 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form/options"
-	"github.com/goiridium/iridium/core/ref"
 )
 
 // A rule that fills a struct by reflection had no typed reader: Get needs
@@ -44,7 +43,7 @@ func TestGetValueReadsWhatGetReads(t *testing.T) {
 		if err != nil || age != 7 {
 			failure = errors.Join(failure, errors.New("Age"), err)
 		}
-		typed, err := ctx.Get(ref.Path[int]("Age"))
+		typed, err := ctx.GetAs[int]("Age")
 		if err != nil || typed != age {
 			failure = errors.Join(failure, errors.New("Age differs from Get"), err)
 		}

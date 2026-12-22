@@ -19,11 +19,11 @@ func TestDetachedFieldContextReturnsErrors(t *testing.T) {
 	ctx := &Field[detachedModel]{}
 	name := ref.Of(func(m *detachedModel) *string { return &m.Name })
 	calls := map[string]func() error{
-		"Get":           func() error { _, err := ctx.Get(ref.Path[string]("Name")); return err },
-		"Raw Get":       func() error { _, err := ctx.Raw().Get(ref.Path[string]("Name")); return err },
+		"Get":           func() error { _, err := ctx.GetAs[string]("Name"); return err },
+		"Raw Get":       func() error { _, err := ctx.Raw().GetAs[string]("Name"); return err },
 		"Get by ref":    func() error { _, err := ctx.Get(name); return err },
-		"Set":           func() error { return ctx.Set(ref.Path[string]("Name"), "x") },
-		"Set a slice":   func() error { return ctx.Set(ref.Path[[]string]("Name"), []string{"x"}) },
+		"Set":           func() error { return ctx.SetAs("Name", "x") },
+		"Set a slice":   func() error { return ctx.SetAs("Name", []string{"x"}) },
 		"Set by ref":    func() error { return ctx.Set(name, "x") },
 		"PathOf":        func() error { _, err := ctx.PathOf("Name"); return err },
 		"Rule Get":      func() error { _, err := ctx.Rule().Get("Name"); return err },

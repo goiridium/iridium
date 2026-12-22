@@ -10,8 +10,7 @@ import (
 	"github.com/goiridium/iridium/core/ref"
 )
 
-// Owner returns the type a ref.Ref's path starts from, or nil for a string
-// or a ref.Path.
+// Owner returns the type a ref.Ref's path starts from, or nil for a string.
 func Owner[K ref.Key](key K) reflect.Type {
 	if r, ok := any(key).(interface{ Owner() reflect.Type }); ok {
 		return r.Owner()

@@ -27,7 +27,6 @@ import (
 	"github.com/goiridium/iridium/core/field/layout"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
-	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/internal/registry"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -111,7 +110,7 @@ func newDisplayHarness(t *testing.T) *displayHarness {
 				display.NewText[displayModel]("Note").Placeholder("No note"),
 				display.NewText[displayModel]("Code").Label("Code").StateFn(func(ctx *ctxform.Field[displayModel]) (string, error) {
 					count()
-					name, _ := ctx.Get(ref.Path[string]("Name"))
+					name, _ := ctx.GetAs[string]("Name")
 					return strings.ToUpper(name[:3]), nil
 				}),
 				display.NewBadge[displayModel]("Status").

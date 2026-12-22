@@ -17,7 +17,6 @@ import (
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form"
-	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/network/wrapper"
 )
@@ -51,7 +50,7 @@ func TestSaveChecksClaimedUploadsAgainstTheFieldsRules(t *testing.T) {
 			strict: func(driver files.FilePondDriver) *fields.FileUploadResolvable[saveRulesModel] {
 				return fields.NewFileUpload[saveRulesModel]("Strict", driver).
 					AllowedExtensionsFn(func(ctx *ctxform.Field[saveRulesModel]) ([]string, error) {
-						if kind, _ := ctx.Raw().Get(ref.Path[string]("Kind")); kind == "strict" {
+						if kind, _ := ctx.Raw().GetAs[string]("Kind"); kind == "strict" {
 							return pdfOnly, nil
 						}
 						return nil, nil

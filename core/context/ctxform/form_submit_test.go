@@ -8,7 +8,6 @@ import (
 
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/formstate"
-	"github.com/goiridium/iridium/core/ref"
 )
 
 func TestNewFormSubmitContextProvidesStateMutation(t *testing.T) {
@@ -119,7 +118,7 @@ func TestGetSupportsNativeIntegerWidths(t *testing.T) {
 		},
 	}
 
-	unsigned, err := ctx.Get(ref.Path[uint8]("Amount"))
+	unsigned, err := ctx.GetAs[uint8]("Amount")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -127,7 +126,7 @@ func TestGetSupportsNativeIntegerWidths(t *testing.T) {
 		t.Fatalf("expected uint8(255), got %d", unsigned)
 	}
 
-	nullable, err := ctx.Get(ref.Path[*uint8]("Empty"))
+	nullable, err := ctx.GetAs[*uint8]("Empty")
 	if err != nil {
 		t.Fatal(err)
 	}

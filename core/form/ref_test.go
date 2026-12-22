@@ -129,7 +129,7 @@ func readBack(ctx *ctxform.Field[refOrder], dataPath string) string {
 	if err != nil {
 		return err.Error()
 	}
-	value, err := ctx.Raw().Get(ref.Path[string](path))
+	value, err := ctx.Raw().GetAs[string](path)
 	if err != nil {
 		return err.Error()
 	}
@@ -260,8 +260,8 @@ func TestFormNamedWithRefsSaves(t *testing.T) {
 	}
 }
 
-// Get and Set take a form path as well as a ref, and PathOf and FieldLabel a
-// string or a ref: a ref is found wherever the layouts put its field, a form
+// Get and Set take a ref, GetAs and SetAs a form path, and PathOf and
+// FieldLabel either: a ref is found wherever the layouts put its field, a form
 // path is relative to the asking field's layout, and both name the same
 // field.
 func TestAccessorsTakeRefsAndFormPaths(t *testing.T) {
@@ -271,12 +271,12 @@ func TestAccessorsTakeRefsAndFormPaths(t *testing.T) {
 		if got, err := ctx.Get(refCustomer); err != nil || got != "Ada" {
 			fail(fmt.Errorf("Get(refCustomer) = %q, %v", got, err))
 		}
-		// A Path is a path from the Actions fieldset, not a data path.
-		if got, err := ctx.Get(ref.Path[string]("../Who/Customer")); err != nil || got != "Ada" {
-			fail(fmt.Errorf(`Get("../Who/Customer") = %q, %v`, got, err))
+		// A form path starts from the Actions fieldset; it is not a data path.
+		if got, err := ctx.GetAs[string]("../Who/Customer"); err != nil || got != "Ada" {
+			fail(fmt.Errorf(`GetAs("../Who/Customer") = %q, %v`, got, err))
 		}
-		if got, err := ctx.Get(ref.Path[int]("../Who/Age")); err != nil || got != 36 {
-			fail(fmt.Errorf(`Get("../Who/Age") as an int = %d, %v`, got, err))
+		if got, err := ctx.GetAs[int]("../Who/Age"); err != nil || got != 36 {
+			fail(fmt.Errorf(`GetAs[int]("../Who/Age") = %d, %v`, got, err))
 		}
 		if got, err := ctx.Get(ref.As[string](refAge)); err != nil || got != "36" {
 			fail(fmt.Errorf("Get(refAge as a string) = %q, %v", got, err))
@@ -294,6 +294,13 @@ func TestAccessorsTakeRefsAndFormPaths(t *testing.T) {
 		}
 		if got := readBack(ctx, "Age"); got != "41" {
 			fail(fmt.Errorf("Age = %q after Set(refAge, 41)", got))
+		}
+		who := "../Who/"
+		if err := errors.Join(ctx.SetAs(who+"Age", 42), ctx.SetAs(who+"Status", refStatus("held"))); err != nil {
+			fail(err)
+		}
+		if age, status := readBack(ctx, "Age"), readBack(ctx, "Status"); age != "42" || status != "held" {
+			fail(fmt.Errorf("Age, Status = %q, %q after SetAs", age, status))
 		}
 		// A rule's helpers take the field's context through Rule.
 		path, err := ctxrules.PathOf(ctx.Rule(), "Lines[0].Qty")
@@ -313,8 +320,8 @@ func TestAccessorsTakeRefsAndFormPaths(t *testing.T) {
 		if got, err := ctx.Get(refLineName); err != nil || got != "Nut" {
 			fail(fmt.Errorf("Get(refLineName) from row 1 = %q, %v", got, err))
 		}
-		if got, err := ctx.Get(ref.Path[string]("Name")); err != nil || got != "Nut" {
-			fail(fmt.Errorf(`Get("Name") from row 1 = %q, %v`, got, err))
+		if got, err := ctx.GetAs[string]("Name"); err != nil || got != "Nut" {
+			fail(fmt.Errorf(`GetAs("Name") from row 1 = %q, %v`, got, err))
 		}
 		if err := ctx.Set(refLineName, "Washer"); err != nil {
 			fail(err)
@@ -659,6 +666,9 @@ func TestSetAndGetRefuseATypeWithoutATextForm(t *testing.T) {
 		}
 		if _, err := ctx.Raw().Get(kindMeta); !errors.Is(err, types.ErrNotValueType) || !strings.Contains(err.Error(), "ref.As[string]") {
 			t.Errorf("Get(map) = %v, want ErrNotValueType naming ref.As", err)
+		}
+		if _, err := ctx.Raw().GetAs[map[string]string]("../Kinds/Meta"); !errors.Is(err, types.ErrNotValueType) || !strings.Contains(err.Error(), "GetAs[string]") {
+			t.Errorf("GetAs of a map = %v, want an error that says to read its text", err)
 		}
 		if text, err := ctx.Raw().Get(ref.As[string](kindMeta)); err != nil || text != "k=v" {
 			t.Errorf("Meta holds %q, %v after a refused Set", text, err)
