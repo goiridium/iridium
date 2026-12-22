@@ -1013,6 +1013,25 @@ func (ir *SelectResolvable[T]) SingleFn(fn func(ctx *ctxform.Field[T]) (bool, er
 	return ir
 }
 
+// Unique fails when another record has this field's value ("This value is
+// already taken"). The form's driver looks for one on every save, and when a
+// live update brings a new value. The record being edited and an empty value
+// don't count. Text is compared as the driver compares it: SQLite and Postgres
+// tell upper and lower case apart, MySQL usually doesn't.
+//
+// It tells the user, but can't promise: two people may save one value at the
+// same time, and a record outside the driver's scope (another tenant's, a
+// deleted one) isn't seen. Keep the column's unique index, whose refusal shows
+// the general error.
+//
+// The field must be a column of the form's model holding one text, number or
+// bool, and the form needs a driver; otherwise the app doesn't start.
+func (r *SelectResolvable[T]) Unique() *SelectResolvable[T] {
+	r.FieldNode().SetUnique()
+	r.CustomValidationRulesArr = append(r.CustomValidationRulesArr, rules.Unique[T]())
+	return r
+}
+
 // ValidateFn adds a custom validator to this field. The text of the error it
 // returns is shown to the user under the field, as it is, so log an internal
 // failure and return rules.NewValidationError with a message written for the

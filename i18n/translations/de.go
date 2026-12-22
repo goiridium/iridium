@@ -81,6 +81,7 @@ var De = map[string]string{
 	"validation.same":                       "Muss mit Feld %s übereinstimmen",
 	"validation.starts_with":                "Muss mit einem der folgenden Werte beginnen: %s",
 	"validation.time":                       "Bitte geben Sie eine gültige Uhrzeit ein",
+	"validation.unique":                     "Dieser Wert ist bereits vergeben",
 	"validation.uppercase":                  "Muss großgeschrieben sein",
 	"validation.url":                        "Bitte geben Sie gültige URLs ein",
 	"validation.hex_color":                  "Ungültige Hex-Farbe",

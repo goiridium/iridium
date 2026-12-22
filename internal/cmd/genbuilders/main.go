@@ -148,8 +148,8 @@ func builderConfigs() []FieldConfig {
 	return []FieldConfig{
 		// ── Form Fields ──────────────────────────────────────────────────
 		{Name: "Input", FilePath: "core/field/fields/input_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string", "number"}, ExcludeRules: []string{"Email", "Integer", "MaxLength", "MinLength"}},
-		{Name: "Time", FilePath: "core/field/fields/time_resolvable.go", TemplateType: TemplateResolvableFormFields, State: "time.Time", RuleGroups: []string{"general", "date"}, ExcludeRules: []string{"HourIncrement", "MinuteIncrement", "Single"}},
-		{Name: "FileUpload", FilePath: "core/field/fields/file_upload_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general"}, ExcludeRules: []string{"MaxLength", "MinLength", "ExactLength", "LengthBetween", "Single", "Is"}},
+		{Name: "Time", FilePath: "core/field/fields/time_resolvable.go", TemplateType: TemplateResolvableFormFields, State: "time.Time", RuleGroups: []string{"general", "date"}, ExcludeRules: []string{"HourIncrement", "MinuteIncrement", "Single", "Unique"}},
+		{Name: "FileUpload", FilePath: "core/field/fields/file_upload_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general"}, ExcludeRules: []string{"MaxLength", "MinLength", "ExactLength", "LengthBetween", "Single", "Is", "Unique"}},
 		{Name: "Radio", FilePath: "core/field/fields/radio_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "array"}},
 		{Name: "Range", FilePath: "core/field/fields/range_resolvable.go", TemplateType: TemplateResolvableFormFields, StateCheck: "float64", State: "float64", RuleGroups: []string{"general", "number"}, ExcludeRules: []string{"Step"}},
 		// A colour is always #rrggbb in lower case: rules on letters, case,
@@ -157,7 +157,7 @@ func builderConfigs() []FieldConfig {
 		// or always passes).
 		{Name: "Color", FilePath: "core/field/fields/color_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string"}, ExcludeRules: []string{"Email", "MaxLength", "MinLength", "ExactLength", "LengthBetween", "Alpha", "AlphaNumeric", "AlphaDash", "Ascii", "IPAddress", "IPAddressWithPort", "JSON", "Lowercase", "Uppercase"}},
 		{Name: "Select", FilePath: "core/field/fields/select_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "array", "string"}, ExcludeRules: []string{"ArrayCountBetween"}, ExcludeBuilders: []string{"Attributes"}}, // hand-written: ArrayCountBetween also sets the client selection guard; Attributes says where a class goes
-		{Name: "Switch", FilePath: "core/field/fields/switch_resolvable.go", TemplateType: TemplateResolvableFormFields, StateCheck: "bool", State: "bool", RuleGroups: []string{"general", "bool"}},
+		{Name: "Switch", FilePath: "core/field/fields/switch_resolvable.go", TemplateType: TemplateResolvableFormFields, StateCheck: "bool", State: "bool", RuleGroups: []string{"general", "bool"}, ExcludeRules: []string{"Unique"}},
 		{Name: "TextArea", FilePath: "core/field/fields/text_area_resolvable.go", TemplateType: TemplateResolvableFormFields, RuleGroups: []string{"general", "string"}, ExcludeRules: []string{"MaxLength", "MinLength"}},
 
 		// ── Concrete Form Fields ───────────────────────────────────────────
@@ -200,7 +200,7 @@ func builderConfigs() []FieldConfig {
 		{Name: "IconColumn", FilePath: "core/table/column/columns/icon_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
 		{Name: "CustomColumn", FilePath: "core/table/column/columns/custom_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
 		{Name: "BadgeColumn", FilePath: "core/table/column/columns/badge_column_resolvable.go", TemplateType: TemplateResolvableTableColumns},
-		{Name: "SelectColumn", FilePath: "core/table/column/columns/select_column_resolvable.go", TemplateType: TemplateResolvableTableColumns, RuleGroups: []string{"general", "array", "string"}, RuleTypeParams: "T", RuleFieldPrefix: "SelectField."},
+		{Name: "SelectColumn", FilePath: "core/table/column/columns/select_column_resolvable.go", TemplateType: TemplateResolvableTableColumns, RuleGroups: []string{"general", "array", "string"}, ExcludeRules: []string{"Unique"}, RuleTypeParams: "T", RuleFieldPrefix: "SelectField."},
 
 		// Pages
 		{Name: "CustomPanelPage", FilePath: "core/page/pages/custom_panel_page.go", TemplateType: TemplatePanelPages, Option1: "*ctxpanel.PanelPage", Option2: "any", NavContext: "*ctxpanel.PanelPage"},

@@ -81,6 +81,7 @@ var Zh = map[string]string{
 	"validation.same":                       "必须与字段 %s 匹配",
 	"validation.starts_with":                "必须以下列值之一开头：%s",
 	"validation.time":                       "请输入有效时间",
+	"validation.unique":                     "此值已被使用",
 	"validation.uppercase":                  "必须使用大写字母",
 	"validation.url":                        "请输入有效 URL",
 	"validation.hex_color":                  "十六进制颜色无效",

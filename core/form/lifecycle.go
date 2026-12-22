@@ -135,6 +135,9 @@ type formLifecycle struct {
 	stateSchemaVersion uint16
 	dormantStatePaths  map[string]struct{}
 	codecParameters    map[string]map[string]string
+	// uniqueAnswers holds, by path, what a Unique field's last value was
+	// answered (see takenByAnother). Nil until a rule asks.
+	uniqueAnswers      map[string]string
 	definition         *anyFormDefinition
 	definitionResolver func() *anyFormDefinition
 	// actionPreparation validates and stages resources after BeforeAction has
@@ -1946,6 +1949,9 @@ func (flm *formLifecycle) newFieldContext(node *FormNode, formatState bool) (any
 		},
 		PendingFailuresFn: func() []string {
 			return flm.fieldFailures[node.FullPath]
+		},
+		TakenFn: func(value string, holders ctxform.HoldersFunc) (bool, error) {
+			return flm.takenByAnother(node.FullPath, value, holders)
 		},
 	}
 

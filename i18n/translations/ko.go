@@ -81,6 +81,7 @@ var Ko = map[string]string{
 	"validation.same":                       "%s 필드와 일치해야 합니다",
 	"validation.starts_with":                "다음 중 하나로 시작해야 합니다: %s",
 	"validation.time":                       "올바른 시간을 입력해 주세요",
+	"validation.unique":                     "이 값은 이미 사용 중입니다",
 	"validation.uppercase":                  "대문자여야 합니다",
 	"validation.url":                        "올바른 URL을 입력해 주세요",
 	"validation.hex_color":                  "16진수 색상이 올바르지 않습니다",

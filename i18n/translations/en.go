@@ -82,6 +82,7 @@ var En = map[string]string{
 	"validation.same":                       "Must match the field %s",
 	"validation.starts_with":                "Must start with one of: %s",
 	"validation.time":                       "Please enter a valid time",
+	"validation.unique":                     "This value is already taken",
 	"validation.uppercase":                  "Must be uppercase",
 	"validation.url":                        "Please enter valid URLs",
 	"validation.hex_color":                  "Invalid hex colour",

@@ -81,6 +81,7 @@ var Ar = map[string]string{
 	"validation.same":                       "يجب أن يطابق الحقل %s",
 	"validation.starts_with":                "يجب أن يبدأ بأحد الآتي: %s",
 	"validation.time":                       "يرجى إدخال وقت صحيح",
+	"validation.unique":                     "هذه القيمة مستخدمة بالفعل",
 	"validation.uppercase":                  "يجب أن يكون بأحرف كبيرة",
 	"validation.url":                        "يرجى إدخال عناوين URL صحيحة",
 	"validation.hex_color":                  "لون سداسي عشري غير صالح",

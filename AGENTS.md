@@ -495,6 +495,10 @@ Form(d).
   	"validation.max_length": "A SKU has at most %d characters",
   })
   ```
+- **A value no other record may have** (an email, a SKU): `Unique()` on the field, and a unique index on its column.
+  `Unique` asks the form's driver, leaves out the record being edited and tells the user "This value is already
+  taken". The index is the guarantee: two people saving one value at the same moment both pass the check, and the one
+  the index refuses sees the general error. The field must be a column of the form's model.
 - **A related record** (a review's book): a select on the foreign key, with the other model's records as options
   keyed by ID as a string; the value is saved into the `uint` field.
 

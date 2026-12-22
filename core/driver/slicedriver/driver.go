@@ -737,7 +737,7 @@ func applyFilters(indices []int, row func(i int) any, request driver.Query, fiel
 			if len(filter.Values) == 0 {
 				continue
 			}
-			if custom := queries.filters[filter.Name]; custom != nil {
+			if custom := queries.filters[filter.Name]; custom != nil && !filter.Exact {
 				if !custom(item, filter) {
 					matchesAll = false
 					break
@@ -784,7 +784,7 @@ func (d *SliceDriver[T]) row(i int) any {
 // or a time, whose filter sends the date picker's text.
 func checkDefaultFilters(filters []driver.Filter, fieldMap map[string]fieldCache, queries customQueries, modelType reflect.Type) error {
 	for _, filter := range filters {
-		if len(filter.Values) == 0 || queries.filters[filter.Name] != nil {
+		if len(filter.Values) == 0 || queries.filters[filter.Name] != nil && !filter.Exact {
 			continue
 		}
 		info := fieldMap[filter.Name]

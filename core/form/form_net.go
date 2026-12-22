@@ -20,6 +20,7 @@ import (
 )
 
 func RegisterRoutes[T core.Model](fp *FormResolvable[T], mux wrapper.IMux) {
+	checkUniqueFields(fp.FormDefinition)
 	if fp.FillViewOverride != "" {
 		// Generally used for say a form inside a modal, where the override is the
 		// modal content wrapping the normal fill content of a form
@@ -39,6 +40,7 @@ func RegisterRoutes[T core.Model](fp *FormResolvable[T], mux wrapper.IMux) {
 }
 
 func RegisterRoutesWithView[T core.Model](fp *FormResolvable[T], mux wrapper.IMux, viewName string) {
+	checkUniqueFields(fp.FormDefinition)
 	mux.Handle(http.MethodGet+" "+fp.FormRoute, RunRoute(fp, viewName))
 	mux.Handle(http.MethodPost+" "+fp.FormRoute, RunRoute(fp))
 	mux.Handle(http.MethodPost+" "+fp.LiveRoute, RunLiveCallback(fp, viewName))

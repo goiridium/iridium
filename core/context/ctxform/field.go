@@ -8,6 +8,7 @@ import (
 
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxrules"
+	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/types"
 )
 
@@ -69,10 +70,19 @@ type Field[M core.Model] struct {
 	// far. The validation runner merges these into the field's result.
 	PendingFailuresFn func() []string
 
+	// TakenFn is injected by the lifecycle manager for rules.Unique: it reports
+	// whether a record other than the form's own has value in THIS field, asking
+	// holders for those that do. Nil for contexts created outside the lifecycle.
+	TakenFn func(value string, holders HoldersFunc) (bool, error)
+
 	// fieldExtras is the field's path and its own wording for validation
 	// messages.
 	fieldExtras
 }
+
+// HoldersFunc returns the IDs of the records the form's driver finds with
+// filter.
+type HoldersFunc = func(filter driver.Filter) ([]string, error)
 
 // fieldExtras holds the field's path in the form, and its own wording for
 // validation messages, by catalogue key (its ValidationMessages), set as the

@@ -56,6 +56,8 @@ type fieldNode struct {
 	formOpts any
 	// state is what the field's typed callbacks ask of it.
 	state stateTypes
+	// unique marks a field that refuses a value another record has.
+	unique bool
 }
 
 // FieldNode is a form field's name and its place in its form. Reach it
@@ -243,6 +245,17 @@ func (n *FieldNode) SetDataShaping() {
 	n.dataShaping = true
 }
 
+// SetUnique marks the field as one that refuses a value another record has (its
+// builder's Unique), so its form checks that it can look for one.
+func (n *FieldNode) SetUnique() {
+	n.unique = true
+}
+
+// IsUnique reports whether the field refuses a value another record has.
+func (n *FieldNode) IsUnique() bool {
+	return n.unique
+}
+
 // copyFieldNode returns the parts of a node a copy of its field keeps: its name,
 // segment, relationship and form route. The copy is placed somewhere new, so
 // its paths, parent and children are its own, and its field sets base and
@@ -275,5 +288,6 @@ func copyFieldNode(n *fieldNode) fieldNode {
 			uses:  slices.Clone(n.state.uses),
 			many:  n.state.many,
 		},
+		unique: n.unique,
 	}
 }

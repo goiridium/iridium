@@ -1455,6 +1455,9 @@ func (flm *formLifecycle) buildStateContract(result *field.FormResolutionResult)
 				parameters["missing"] = "empty"
 			}
 		}
+		if answer := flm.uniqueAnswers[path]; answer != "" {
+			parameters[uniqueParameter] = answer
+		}
 		retainsState := true
 		if retention, ok := concrete.(field.IFieldStateRetention); ok {
 			retainsState = retention.RetainsState()

@@ -81,6 +81,7 @@ var Fr = map[string]string{
 	"validation.same":                       "Doit correspondre au champ %s",
 	"validation.starts_with":                "Doit commencer par l'une des valeurs suivantes : %s",
 	"validation.time":                       "Veuillez saisir une heure valide",
+	"validation.unique":                     "Cette valeur est déjà utilisée",
 	"validation.uppercase":                  "Doit être en majuscules",
 	"validation.url":                        "Veuillez saisir des URL valides",
 	"validation.hex_color":                  "Couleur hexadécimale invalide",

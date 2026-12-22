@@ -81,6 +81,7 @@ var Es = map[string]string{
 	"validation.same":                       "Debe coincidir con el campo %s",
 	"validation.starts_with":                "Debe comenzar con uno de: %s",
 	"validation.time":                       "Introduzca una hora válida",
+	"validation.unique":                     "Este valor ya está en uso",
 	"validation.uppercase":                  "Debe estar en mayúsculas",
 	"validation.url":                        "Introduzca URL válidas",
 	"validation.hex_color":                  "Color hexadecimal no válido",

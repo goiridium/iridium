@@ -30,6 +30,7 @@ type FieldHooks struct {
 	SerializeTargetFn func(path string, value any) ([]string, bool, error)
 	FailFn            func(msg string)
 	PendingFailuresFn func() []string
+	TakenFn           func(value string, holders HoldersFunc) (bool, error)
 
 	WillValidateBool         bool
 	ValidateLockedFieldsBool bool
@@ -145,6 +146,7 @@ func Erase[M core.Model](fs *FormSubmit[M]) *Erased {
 				FormatStateBool:          hooks.FormatStateBool,
 				FailFn:                   hooks.FailFn,
 				PendingFailuresFn:        hooks.PendingFailuresFn,
+				TakenFn:                  hooks.TakenFn,
 				fieldExtras:              fieldExtras{path: hooks.Path},
 			}
 		},

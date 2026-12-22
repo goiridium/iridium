@@ -81,6 +81,7 @@ var Pt = map[string]string{
 	"validation.same":                       "Deve corresponder ao campo %s",
 	"validation.starts_with":                "Deve começar com um destes valores: %s",
 	"validation.time":                       "Digite uma hora válida",
+	"validation.unique":                     "Este valor já está em uso",
 	"validation.uppercase":                  "Deve estar em maiúsculas",
 	"validation.url":                        "Digite URLs válidas",
 	"validation.hex_color":                  "Cor hexadecimal inválida",

@@ -54,6 +54,18 @@ func TestModelValueFollowsFormDataPaths(t *testing.T) {
 	}
 }
 
+// A form field's name isn't always the Go name of the model field it saves into.
+func TestModelFieldIsTheOneAFormFieldSavesInto(t *testing.T) {
+	for name, want := range map[string]string{
+		"Total": "Total", "seat_count": "Renamed", "By": "By",
+		"Renamed": "", "Skipped": "", "Missing": "", "Customer.Age": "", "Lines[0]": "",
+	} {
+		if got, ok := ModelField(reflect.TypeFor[*modelPathOrder](), name); got.Name != want || ok != (want != "") {
+			t.Errorf("%s: got %q (%v), want %q", name, got.Name, ok, want)
+		}
+	}
+}
+
 func TestModelFieldTypeFollowsFormDataPaths(t *testing.T) {
 	model := reflect.TypeFor[modelPathOrder]()
 	for path, want := range map[string]reflect.Type{

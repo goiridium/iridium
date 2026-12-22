@@ -81,6 +81,7 @@ var Ja = map[string]string{
 	"validation.same":                       "フィールド%sと一致させてください",
 	"validation.starts_with":                "次のいずれかで始めてください: %s",
 	"validation.time":                       "有効な時刻を入力してください",
+	"validation.unique":                     "この値はすでに使われています",
 	"validation.uppercase":                  "大文字で入力してください",
 	"validation.url":                        "有効なURLを入力してください",
 	"validation.hex_color":                  "16進数カラーが無効です",

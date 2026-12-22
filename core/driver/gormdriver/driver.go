@@ -299,6 +299,27 @@ func (d *GormDriver[T]) CheckFilter(name string) error {
 	return err
 }
 
+// CheckColumn returns an error when the model's field name has no column: one
+// tagged gorm:"-", or a relation (see driver.IColumnChecker).
+func (d *GormDriver[T]) CheckColumn(name string) error {
+	if d.db == nil {
+		return nil
+	}
+	var zero T
+	return checkColumn(d.db.Model(&zero), name)
+}
+
+func checkColumn(query *gorm.DB, name string) error {
+	modelSchema := querySchema(query)
+	if modelSchema == nil {
+		return nil
+	}
+	if field := modelSchema.LookUpField(name); field == nil || field.DBName == "" {
+		return fmt.Errorf("gormdriver: %s has no column for the field %s", modelSchema.Name, name)
+	}
+	return nil
+}
+
 func (d *GormDriver[T]) globalQuery() GormGlobalQuery {
 	d.queryMu.RLock()
 	defer d.queryMu.RUnlock()
@@ -909,7 +930,7 @@ func (d *GormDriver[T]) query(ctx context.Context, request driver.Query) (*drive
 		if len(filter.Values) == 0 {
 			continue
 		}
-		if custom := filterQueries[filter.Name]; custom != nil {
+		if custom := filterQueries[filter.Name]; custom != nil && !filter.Exact {
 			query = applyGrouped(query, func(q *gorm.DB) *gorm.DB { return custom(q, filter) })
 			continue
 		}
