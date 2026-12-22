@@ -110,10 +110,14 @@ func (tfc *TextFilterResolvable[T]) NumericStep(step float64) *TextFilterResolva
 	tfc.NumericStepFlt = step
 	return tfc
 }
-func (tfc *TextFilterResolvable[T]) Autocomplete(on ...bool) *TextFilterResolvable[T] {
-	tfc.AutocompleteBool = len(on) == 0 || on[0]
+
+// Autocomplete sets the filter's autofill tokens, as an input field's does: "on" without any, off unless it is
+// called.
+func (tfc *TextFilterResolvable[T]) Autocomplete(tokens ...string) *TextFilterResolvable[T] {
+	tfc.AutocompleteStr = bfield.Autocomplete(tokens...)
 	return tfc
 }
+
 func (tfc *TextFilterResolvable[T]) PrefixIcon(ic *icon.Icon) *TextFilterResolvable[T] {
 	tfc.PrefixIconObj = ic
 	return tfc

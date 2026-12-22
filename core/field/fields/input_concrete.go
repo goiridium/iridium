@@ -118,10 +118,12 @@ func (i *InputConcrete) NumericStep(step float64) *InputConcrete {
 	return i
 }
 
-// Autocomplete turns the browser's autofill on (autocomplete="on") or off. An autocomplete
-// of your own in Attributes, such as new-password or one-time-code, takes its place.
-func (i *InputConcrete) Autocomplete(on ...bool) *InputConcrete {
-	i.AutocompleteBool = len(on) == 0 || on[0]
+// Autocomplete tells browsers and password managers what the input holds, in the autofill tokens of its
+// autocomplete attribute: Autocomplete("username"), Autocomplete("shipping", "street-address"). Without tokens
+// it lets the browser fill the input in as it sees fit ("on"); Autocomplete("off"), the default, asks it not to.
+// An autocomplete of your own in Attributes takes its place.
+func (i *InputConcrete) Autocomplete(tokens ...string) *InputConcrete {
+	i.AutocompleteStr = bfield.Autocomplete(tokens...)
 	return i
 }
 

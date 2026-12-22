@@ -116,8 +116,8 @@ func TestAnAppsClassJoinsTheInputsOwn(t *testing.T) {
 // and the browser keeps the first: a sign-up form's new-password or a code's
 // one-time-code was ignored. The app's own autocomplete is the only one.
 func TestAnAppsAutocompleteIsTheInputsOwn(t *testing.T) {
-	for _, on := range []bool{false, true} {
-		input := fields.NewInputConcrete("Password").Password().Autocomplete(on)
+	for _, token := range []string{"off", "on", "current-password"} {
+		input := fields.NewInputConcrete("Password").Password().Autocomplete(token)
 		input.AttributesMap = templ.Attributes{"autocomplete": "new-password"}
 
 		var out bytes.Buffer
@@ -127,16 +127,30 @@ func TestAnAppsAutocompleteIsTheInputsOwn(t *testing.T) {
 		tag := regexp.MustCompile(`<input[^>]*name="Password"[^>]*>`).FindString(out.String())
 		values := regexp.MustCompile(`\sautocomplete="([^"]*)"`).FindAllStringSubmatch(tag, -1)
 		if len(values) != 1 || values[0][1] != "new-password" {
-			t.Fatalf("with Autocomplete(%t), the input's autocomplete attributes are %q, want only new-password: %s", on, values, tag)
+			t.Fatalf("with Autocomplete(%q), the input's autocomplete attributes are %q, want only new-password: %s", token, values, tag)
 		}
 	}
 
-	input := fields.NewInputConcrete("Name")
-	var out bytes.Buffer
-	if err := blockfields.NewInput(input).Component().Render(context.Background(), &out); err != nil {
-		t.Fatalf("render: %v", err)
+}
+
+// Autocomplete turned the browser's autofill on or off and couldn't say what
+// the input holds, which a password manager asks to know which box is which.
+func TestAnInputNamesWhatItHoldsToTheBrowser(t *testing.T) {
+	for want, input := range map[string]*fields.InputConcrete{
+		"off":                     fields.NewInputConcrete("Name"),
+		"on":                      fields.NewInputConcrete("Name").Autocomplete(),
+		"username":                fields.NewInputConcrete("Name").Autocomplete("username"),
+		"shipping street-address": fields.NewInputConcrete("Name").Autocomplete("shipping", "street-address"),
+	} {
+		var out bytes.Buffer
+		if err := blockfields.NewInput(input).Component().Render(context.Background(), &out); err != nil {
+			t.Fatalf("render: %v", err)
+		}
+		if values := regexp.MustCompile(`\sautocomplete="([^"]*)"`).FindAllStringSubmatch(out.String(), -1); len(values) != 1 || values[0][1] != want {
+			t.Errorf("the input's autocomplete attributes are %q, want %q", values, want)
+		}
 	}
-	if !strings.Contains(out.String(), `autocomplete="off"`) {
-		t.Fatalf("an input without an autocomplete of the app's still turns it off: %s", out.String())
+	if input := fields.NewInputConcrete("Name").Autocomplete("username").Autocomplete("off"); input.GetAutocomplete() != "off" {
+		t.Errorf(`Autocomplete("off") left it %q`, input.GetAutocomplete())
 	}
 }

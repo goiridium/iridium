@@ -188,16 +188,19 @@ func (ir *InputResolvable[T]) NumericStepFn(step func(ctx *ctxform.Field[T]) (fl
 	return ir
 }
 
-// Autocomplete turns the browser's autofill on (autocomplete="on") or off. An autocomplete
-// of your own in Attributes, such as new-password or one-time-code, takes its place.
-func (ir *InputResolvable[T]) Autocomplete(on ...bool) *InputResolvable[T] {
-	tools.SetFieldValue(&ir.AutocompleteBool, len(on) == 0 || on[0])
+// Autocomplete tells browsers and password managers what the input holds, in the autofill tokens of its
+// autocomplete attribute: Autocomplete("username"), Autocomplete("shipping", "street-address"). Without tokens
+// it lets the browser fill the input in as it sees fit ("on"); Autocomplete("off"), the default, asks it not to.
+// An autocomplete of your own in Attributes takes its place.
+func (ir *InputResolvable[T]) Autocomplete(tokens ...string) *InputResolvable[T] {
+	tools.SetFieldValue(&ir.AutocompleteStr, bfield.Autocomplete(tokens...))
 	return ir
 }
 
-// AutocompleteFn is a callback alias for Autocomplete
-func (ir *InputResolvable[T]) AutocompleteFn(value func(ctx *ctxform.Field[T]) (bool, error)) *InputResolvable[T] {
-	tools.SetFieldValue(&ir.AutocompleteBool, value)
+// AutocompleteFn is the per-request variant of Autocomplete. It returns the attribute: "on", "off" or the
+// tokens with a space between them; "" is the default, off.
+func (ir *InputResolvable[T]) AutocompleteFn(value func(ctx *ctxform.Field[T]) (string, error)) *InputResolvable[T] {
+	tools.SetFieldValue(&ir.AutocompleteStr, value)
 	return ir
 }
 

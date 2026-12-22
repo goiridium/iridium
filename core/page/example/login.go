@@ -40,17 +40,17 @@ const loginRefused = "login-refused"
 func GetLoginForm() *form.FormDefinitionResolvable[User] {
 	return Form().
 		Schema(
-			// Browsers and password managers fill a login form in.
+			// A password manager fills in the fields that say what they hold.
 			FormInput("Email").
 				LabelFn(translatedLabel("ui.example.email")).
 				HideRequired().
 				Email().
-				Autocomplete(),
+				Autocomplete("username"),
 			FormInput("Password").
 				LabelFn(translatedLabel("ui.example.password")).
 				HideRequired().
 				Password().
-				Autocomplete().
+				Autocomplete("current-password").
 				// A refused password is cleared, ready to be typed again.
 				Attributes(templ.Attributes{"x-on:" + loginRefused + ".window": "clear"}),
 		).

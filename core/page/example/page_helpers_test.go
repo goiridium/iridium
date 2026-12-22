@@ -68,18 +68,18 @@ func TestTheLoginPagesEmailIsNotLive(t *testing.T) {
 	}
 }
 
-// The login page's fields asked the browser not to fill them in, which keeps
-// a browser's saved address out of the email field, and is a password
-// manager's cue to leave the page alone.
+// The login page's fields asked the browser not to fill them in, a password
+// manager's cue to leave the page alone, and then only said that it may. They
+// say what they hold.
 func TestTheLoginPageLetsTheBrowserFillItIn(t *testing.T) {
 	body := loginPage(t)
-	for name, pattern := range map[string]*regexp.Regexp{"Email": emailInput, "Password": passwordInput} {
+	for holds, pattern := range map[string]*regexp.Regexp{"username": emailInput, "current-password": passwordInput} {
 		input := pattern.FindString(body)
 		if input == "" {
-			t.Fatalf("the login page has no %s input", name)
+			t.Fatalf("the login page has no input for the %s", holds)
 		}
-		if strings.Contains(input, `autocomplete="off"`) {
-			t.Errorf("the login page's %s field turns autocomplete off: %s", name, input)
+		if !strings.Contains(input, `autocomplete="`+holds+`"`) {
+			t.Errorf("the login page doesn't say which field holds the %s: %s", holds, input)
 		}
 	}
 }

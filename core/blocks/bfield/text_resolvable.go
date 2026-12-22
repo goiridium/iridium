@@ -11,7 +11,7 @@ type InputBlockResolvable[Ctx ctxbase.CustomContext] struct {
 	TypeStr            tools.Resolvable[Ctx, string]
 	ModeStr            tools.Resolvable[Ctx, string]
 	NumericStepFlt     tools.Resolvable[Ctx, float64]
-	AutocompleteBool   tools.Resolvable[Ctx, bool]
+	AutocompleteStr    tools.Resolvable[Ctx, string]
 	VisualPasswordBool tools.Resolvable[Ctx, bool]
 	ClearableBool      tools.Resolvable[Ctx, bool]
 	TextStr            tools.Resolvable[Ctx, string]
@@ -46,7 +46,7 @@ func (s *InputBlockResolvable[Ctx]) Clone() *InputBlockResolvable[Ctx] {
 		TypeStr:            s.TypeStr,
 		ModeStr:            s.ModeStr,
 		NumericStepFlt:     s.NumericStepFlt,
-		AutocompleteBool:   s.AutocompleteBool,
+		AutocompleteStr:    s.AutocompleteStr,
 		VisualPasswordBool: s.VisualPasswordBool,
 		ClearableBool:      s.ClearableBool,
 		MaxValueFlt:        s.MaxValueFlt,

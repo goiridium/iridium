@@ -51,7 +51,7 @@ func resolveInput[C fieldContext](ctx C, base *field.BaseFormFieldConcrete, bloc
 			TypeStr:            block.TypeStr.Get(ctx),
 			ModeStr:            block.ModeStr.Get(ctx),
 			NumericStepFlt:     block.NumericStepFlt.Get(ctx),
-			AutocompleteBool:   block.AutocompleteBool.Get(ctx),
+			AutocompleteStr:    block.AutocompleteStr.Get(ctx),
 			VisualPasswordBool: block.VisualPasswordBool.Get(ctx),
 			ClearableBool:      block.ClearableBool.Get(ctx),
 			PlaceholderStr:     block.PlaceholderStr.Get(ctx),

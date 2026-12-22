@@ -91,13 +91,9 @@ templ inputField(i *Input) {
                 pattern={i.GetPattern()}
             }
             // The browser keeps the first of two autocomplete attributes, and
-            // an app's own (new-password, one-time-code) says more than on or off.
+            // an app's own is the one it means.
             if _, own := inputAttrs["autocomplete"]; !own {
-                if i.IsAutocomplete() {
-                    autocomplete="on"
-                } else {
-                    autocomplete="off"
-                }
+                autocomplete={ i.GetAutocomplete() }
             }
 			data-icon-left?={i.GetPrefixIcon() != nil}
 			data-icon-right?={revealsValue || i.GetPostfixIcon() != nil || clearable}
