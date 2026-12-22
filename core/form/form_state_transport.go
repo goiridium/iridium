@@ -161,20 +161,28 @@ func acknowledgeSubmittedBrowserValues(state *formstate.State, submitted url.Val
 			contract.Fields[index].AcceptedBrowserFingerprint = item.BrowserFingerprint
 			continue
 		}
-		values, present := submitted[item.ControlName]
-		if item.Parameters["switch"] == "true" && present {
-			var err error
-			values, err = normalizeSwitchSubmission(values)
-			if err != nil {
-				return formstate.NewFailure(formstate.FailureInvalid)
-			}
-		}
-		if !present {
-			values = nil
+		values, _, err := submittedValues(item, submitted)
+		if err != nil {
+			return formstate.NewFailure(formstate.FailureInvalid)
 		}
 		contract.Fields[index].AcceptedBrowserFingerprint = formstate.BrowserFingerprint(shownBrowserValues(item, values))
 	}
 	return state.SetSubmissionContract(contract)
+}
+
+// submittedValues returns what a submission holds for a control, and whether
+// it holds anything. Some controls send nothing when they are empty: while
+// one can be edited, nothing is its empty value.
+func submittedValues(item formstate.FieldContract, submitted url.Values) ([]string, bool, error) {
+	values, present := submitted[item.ControlName]
+	if !present && item.Omission == formstate.OmissionAccept && item.Parameters["missing"] == "empty" {
+		values, present = []string{}, true
+	}
+	if !present || item.Parameters["switch"] != "true" {
+		return values, present, nil
+	}
+	values, err := normalizeSwitchSubmission(values)
+	return values, true, err
 }
 
 func formStateCodec(cfg *config.IridiumConfig) (*formstate.Codec, error) {
@@ -491,25 +499,15 @@ func applyCompleteSubmission(limits formstate.Limits, state *formstate.State, su
 		if item.ControlName == "" {
 			continue
 		}
-		values, present := submitted[item.ControlName]
+		values, present, err := submittedValues(item, submitted)
+		if err != nil {
+			diagnostic.fieldRejection("complete submission", "malformed_switch", err, item)
+			return nil, formstate.NewFailure(formstate.FailureInvalid)
+		}
 		// A retained or rejected control is intentionally absent from the
 		// browser submission. It must not be converted into a clear operation.
-		// Only an editable control may use its adapter's empty-value rule.
 		if !present && item.Omission != formstate.OmissionAccept {
 			continue
-		}
-		if !present && item.Parameters["missing"] == "empty" {
-			values = []string{}
-			present = true
-		}
-		if item.Parameters["switch"] == "true" && present {
-			var err error
-			values, err = normalizeSwitchSubmission(values)
-			if err != nil {
-				diagnostic.fieldRejection("complete submission", "malformed_switch", err, item)
-				return nil, formstate.NewFailure(formstate.FailureInvalid)
-			}
-			present = true
 		}
 		if present && item.Parameters["multiple"] != "true" && len(values) > 1 {
 			diagnostic.fieldRejection("complete submission", "multiple_values", formstate.NewFailure(formstate.FailureInvalid), item)
@@ -573,11 +571,16 @@ func shownBrowserValues(item formstate.FieldContract, values []string) []string 
 	return normalizeLineBreaks(values)
 }
 
-// browserShowed reports whether the values are the ones the browser was given
-// for the field, or sent for it last.
+// browserShowed reports whether the values are the ones the browser sent for
+// the field last, or was given when it hasn't sent any. After a response that
+// left the form on the page, such as a confirmation's, the ones it was given
+// first are a change: the user put them back.
 func browserShowed(item formstate.FieldContract, values []string) bool {
 	fingerprint := formstate.BrowserFingerprint(values)
-	return fingerprint == item.BrowserFingerprint || fingerprint == item.AcceptedBrowserFingerprint
+	if fingerprint == item.AcceptedBrowserFingerprint {
+		return true
+	}
+	return item.Omission != formstate.OmissionAccept && fingerprint == item.BrowserFingerprint
 }
 
 // trimParameter marks a text input, which holds what is typed without the

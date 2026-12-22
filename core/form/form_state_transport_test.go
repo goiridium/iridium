@@ -184,6 +184,39 @@ func TestUnswappedResponseAcknowledgesTheSubmittedBrowserProjection(t *testing.T
 	}
 }
 
+// A control that sends nothing while it is empty is an echo as well, when it
+// sends nothing again: what a callback set in the meantime stays.
+func TestUnswappedResponseAcknowledgesAControlThatSendsNothing(t *testing.T) {
+	for name, parameters := range map[string]map[string]string{
+		"switch": {"missing": "empty", "switch": "true"},
+		"select": {"missing": "empty", "multiple": "true"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			rendered := map[string][]string{"switch": {"false"}, "select": {}}[name]
+			state := formstate.New()
+			if err := state.SetPresent("field", []string{"true"}); err != nil {
+				t.Fatal(err)
+			}
+			if err := state.SetSubmissionContract(formstate.SubmissionContract{
+				SchemaVersion: formstate.SubmissionContractVersion,
+				Fields:        []formstate.FieldContract{contractField("field", "field", formstate.OmissionAccept, rendered, parameters)},
+			}); err != nil {
+				t.Fatal(err)
+			}
+			if err := acknowledgeSubmittedBrowserValues(state, url.Values{}); err != nil {
+				t.Fatal(err)
+			}
+			changed, err := applyCompleteSubmission(formstate.DefaultLimits(), state, url.Values{}, formstate.SubmissionMeta{})
+			if err != nil || len(changed) != 0 {
+				t.Fatalf("changed %v, error %v; want no change", changed, err)
+			}
+			if value, _ := state.Get("field"); !reflect.DeepEqual(value.Values(), []string{"true"}) {
+				t.Fatalf("the field holds %#v, want what the callback set", value.Values())
+			}
+		})
+	}
+}
+
 func TestNonRetainedPasswordIsNotRenderedOrCheckpointed(t *testing.T) {
 	ctx := ctxform.NewFormSubmitContext[nonRetainedFormModel](
 		httptest.NewRequest("GET", "/secret", nil),
