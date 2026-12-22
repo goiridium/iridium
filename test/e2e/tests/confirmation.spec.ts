@@ -30,3 +30,21 @@ test('the confirmation of an icon is named by its tooltip', async ({ page }) => 
   await expect(dialog.getByText('Are you sure you want to continue?', { exact: true })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Remove', exact: true })).toBeVisible();
 });
+
+// The buttons stack on a phone, where Cancel had a margin meant for the button
+// beside it and was 8 pixels short.
+test('the buttons of a confirmation are as wide as each other on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.goto('/test/city/confirmations');
+  const table = page.locator('[data-table-root]');
+  await table.locator('[data-table-select-row]').first().check();
+  await table.getByRole('button', { name: 'Archive', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Archive?', exact: true });
+  const [cancel, confirm] = await Promise.all(['Cancel', 'Archive'].map(name =>
+    dialog.getByRole('button', { name, exact: true }).evaluate(button => {
+      const { left, width, bottom, top } = button.getBoundingClientRect();
+      return { left, width, bottom, top };
+    })));
+  expect(confirm.bottom).toBeLessThan(cancel.top);
+  expect([cancel.left, cancel.width]).toEqual([confirm.left, confirm.width]);
+});
