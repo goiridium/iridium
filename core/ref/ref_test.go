@@ -82,6 +82,7 @@ func TestOfRefusesWhatIsNotAField(t *testing.T) {
 		"a slice's row": func() { ref.Of(func(o *order) *string { return &o.Lines[0].Name }) },
 		"a local":       func() { ref.Of(func(o *order) *string { s := ""; return &s }) },
 		"nil":           func() { ref.Of(func(o *order) *string { return nil }) },
+		"the model":     func() { ref.Of(func(o *order) *order { return o }) },
 		"unexported":    func() { ref.Of(func(o *order) *string { return &o.secret }) },
 		"past the probe": func() {
 			ref.Of(func(o *order) *string { return &o.Tree.Parent.Parent.Label })
@@ -219,18 +220,26 @@ func TestOfAllocatesOnlyAsDeepAsTheSelectorReaches(t *testing.T) {
 	}
 }
 
-func TestJoinAndIndex(t *testing.T) {
-	billing := ref.Of(func(o *order) *customer { return &o.Billing })
-	city := ref.Of(func(c *customer) *string { return &c.Address.City })
-	var joined ref.Ref[order, string] = ref.Join(billing, city)
-	if joined != "Billing.Address.City" {
-		t.Errorf("Join = %q", joined)
+// Index took only a []E, so the rows of a []*Line, as gorm loads them, and of
+// a named slice type couldn't be named.
+func TestIndexNamesARowsField(t *testing.T) {
+	type lineList []line
+	type invoice struct {
+		Values   []line
+		Pointers []*line
+		Named    lineList
 	}
-
-	lines := ref.Of(func(o *order) *[]line { return &o.Lines })
 	quantity := ref.Of(func(l *line) *int { return &l.Quantity })
-	var row ref.Ref[order, int] = ref.Index(lines, 2, quantity)
-	if row != "Lines[2].Quantity" {
+	var row ref.Ref[invoice, int] = ref.Index(ref.Of(func(i *invoice) *[]line { return &i.Values }), 2, quantity)
+	if row != "Values[2].Quantity" {
+		t.Errorf("Index = %q", row)
+	}
+	row = ref.Index(ref.Of(func(i *invoice) *[]*line { return &i.Pointers }), 0, quantity)
+	if row != "Pointers[0].Quantity" {
+		t.Errorf("Index = %q", row)
+	}
+	row = ref.Index(ref.Of(func(i *invoice) *lineList { return &i.Named }), 1, quantity)
+	if row != "Named[1].Quantity" {
 		t.Errorf("Index = %q", row)
 	}
 }

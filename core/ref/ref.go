@@ -111,27 +111,11 @@ func Of[T any, V any](sel func(*T) *V) Ref[T, V] {
 	return Ref[T, V](path)
 }
 
-// Join returns the Ref to the field b names inside the field a names:
-// Join(customer, name) is "Customer.Name".
-func Join[A any, B any, C any](a Ref[A, B], b Ref[B, C]) Ref[A, C] {
-	switch {
-	case a == "":
-		return Ref[A, C](b)
-	case b == "":
-		return Ref[A, C](a)
-	}
-	return Ref[A, C](string(a) + "." + string(b))
-}
-
-// Index returns the data path of the field b names in row i of the slice a
-// names: Index(lines, 1, name) is "Lines[1].Name", as a form's PathOf takes
-// it.
-func Index[A any, E any, C any](a Ref[A, []E], i int, b Ref[E, C]) Ref[A, C] {
-	row := string(a) + "[" + strconv.Itoa(i) + "]"
-	if b == "" {
-		return Ref[A, C](row)
-	}
-	return Ref[A, C](row + "." + string(b))
+// Index returns the data path of the field b names in row i of the rows a
+// names, a []E or a []*E: Index(lines, 1, name) is "Lines[1].Name". A form
+// field's context reads that row through it from any field.
+func Index[A any, S ~[]E | ~[]*E, E any, C any](a Ref[A, S], i int, b Ref[E, C]) Ref[A, C] {
+	return Ref[A, C](string(a) + "[" + strconv.Itoa(i) + "]." + string(b))
 }
 
 // Probe //
@@ -185,7 +169,6 @@ func probeOf(t reflect.Type, depth int) *probe {
 	}
 	root := reflect.New(t)
 	p := &probe{root: root.Interface(), paths: map[slot]string{}, ambiguous: map[slot]bool{}, hidden: map[slot]string{}}
-	p.record(root.Elem(), "")
 	if root.Elem().Kind() == reflect.Struct {
 		p.walk(root.Elem(), place{base: t}, map[reflect.Type]bool{}, depth)
 	}
