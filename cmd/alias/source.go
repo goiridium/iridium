@@ -19,6 +19,8 @@ type sourcePackage struct {
 	path  string // its import path
 	name  string
 	types map[string]typeDecl
+	// methods are the names of each type's methods.
+	methods map[string][]string
 }
 
 // typeDecl is a type's declaration and where it stands.
@@ -44,7 +46,7 @@ type scope struct {
 // the files a build here compiles, without its tests. A file that doesn't
 // parse is left out.
 func readPackage(dir, path string) *sourcePackage {
-	pkg := &sourcePackage{path: path, types: map[string]typeDecl{}}
+	pkg := &sourcePackage{path: path, types: map[string]typeDecl{}, methods: map[string][]string{}}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return pkg
@@ -68,13 +70,41 @@ func readPackage(dir, path string) *sourcePackage {
 func (p *sourcePackage) add(file *ast.File) {
 	p.name = file.Name.Name
 	for _, decl := range file.Decls {
-		if gen, ok := decl.(*ast.GenDecl); ok && gen.Tok == token.TYPE {
-			for _, spec := range gen.Specs {
+		switch d := decl.(type) {
+		case *ast.GenDecl:
+			if d.Tok != token.TYPE {
+				continue
+			}
+			for _, spec := range d.Specs {
 				ts := spec.(*ast.TypeSpec)
 				p.types[ts.Name.Name] = typeDecl{spec: ts, in: scope{pkg: p, file: file}}
 			}
+		case *ast.FuncDecl:
+			if d.Recv != nil && len(d.Recv.List) == 1 {
+				if on := typeName(d.Recv.List[0].Type); on != "" {
+					p.methods[on] = append(p.methods[on], d.Name.Name)
+				}
+			}
 		}
 	}
+}
+
+// typeName returns the name of the type expr names, through a pointer and
+// without its package and arguments: what an embedded field is called.
+func typeName(expr ast.Expr) string {
+	switch t := expr.(type) {
+	case *ast.Ident:
+		return t.Name
+	case *ast.StarExpr:
+		return typeName(t.X)
+	case *ast.SelectorExpr:
+		return t.Sel.Name
+	case *ast.IndexExpr:
+		return typeName(t.X)
+	case *ast.IndexListExpr:
+		return typeName(t.X)
+	}
+	return ""
 }
 
 // packageReader reads the packages the model's file reaches, once each.
@@ -148,4 +178,97 @@ func (r *packageReader) declaration(expr ast.Expr, in scope) (typeDecl, bool) {
 		}
 	}
 	return typeDecl{}, false
+}
+
+// structType returns the struct a type is declared as, by way of the types it
+// is declared from, and where it stands.
+func (r *packageReader) structType(d typeDecl) (*ast.StructType, scope, bool) {
+	for range 16 {
+		if st, ok := d.spec.Type.(*ast.StructType); ok {
+			return st, d.in, true
+		}
+		next, ok := r.declaration(d.spec.Type, d.in)
+		if !ok {
+			break
+		}
+		d = next
+	}
+	return nil, scope{}, false
+}
+
+// ambiguous is the depth of a name that a struct's embedded structs give it
+// twice: Go selects neither.
+const ambiguous = -1
+
+// selectors returns how many embedded structs deep Go finds each field and
+// method of the struct d: a name is the shallowest that has it, which hides
+// those of the structs embedded beneath.
+func (r *packageReader) selectors(d typeDecl) map[string]int {
+	type embedded struct {
+		decl  typeDecl
+		times int
+	}
+	found := map[string]int{}
+	seen := map[*ast.TypeSpec]bool{d.spec: true}
+	level := map[*ast.TypeSpec]embedded{d.spec: {d, 1}}
+	for depth := 0; len(level) > 0; depth++ {
+		names := map[string]int{}
+		next := map[*ast.TypeSpec]embedded{}
+		for _, e := range level {
+			for _, method := range e.decl.in.pkg.methods[e.decl.spec.Name.Name] {
+				names[method] += e.times
+			}
+			st, in, ok := r.structType(e.decl)
+			if !ok {
+				continue
+			}
+			for _, field := range st.Fields.List {
+				for _, n := range field.Names {
+					names[n.Name] += e.times
+				}
+				if len(field.Names) > 0 {
+					continue
+				}
+				names[typeName(field.Type)] += e.times
+				if inner, ok := r.embedded(field.Type, in); ok && !seen[inner.spec] {
+					next[inner.spec] = embedded{inner, next[inner.spec].times + e.times}
+				}
+			}
+		}
+		for name, times := range names {
+			if _, ok := found[name]; ok {
+				continue
+			}
+			found[name] = depth
+			if times > 1 {
+				found[name] = ambiguous
+			}
+		}
+		for spec := range next {
+			seen[spec] = true
+		}
+		level = next
+	}
+	return found
+}
+
+// embedded returns the declaration of an embedded field's type.
+func (r *packageReader) embedded(expr ast.Expr, in scope) (typeDecl, bool) {
+	if star, ok := expr.(*ast.StarExpr); ok {
+		expr = star.X
+	}
+	switch t := expr.(type) {
+	case *ast.IndexExpr:
+		expr = t.X
+	case *ast.IndexListExpr:
+		expr = t.X
+	}
+	d, ok := r.declaration(expr, in)
+	for range 16 {
+		if !ok || !d.isAlias() {
+			break
+		}
+		d, ok = r.declaration(d.spec.Type, d.in)
+	}
+	return d, ok
 }

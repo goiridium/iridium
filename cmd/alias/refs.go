@@ -60,7 +60,7 @@ func generateRefs(file *ast.File, typeName string, qualify func(string) string, 
 	if err != nil {
 		return "", "", "", err
 	}
-	if err := g.walk(typeName, "", probe, probe, 0, map[string]bool{typeName: true}); err != nil {
+	if err := g.walk(typeName, "", probe, probe, 0, map[string]bool{typeName: true}, g.promotion(typeName)); err != nil {
 		return "", "", "", err
 	}
 
@@ -105,18 +105,36 @@ func (g *refsGenerator) probe(typeName string) (string, error) {
 	return name, nil
 }
 
+// promotion is how Go promotes the fields of a struct's embedded structs.
+type promotion struct {
+	depths map[string]int // see selectors
+	depth  int            // of the struct whose fields are walked
+}
+
+func (g *refsGenerator) promotion(typeName string) promotion {
+	return promotion{depths: g.speller.selectors(g.speller.model.pkg.types[typeName])}
+}
+
 // walk adds a ref for each exported field of the struct typeName, reached
-// from the probe as expr, named F + prefix + the field's name.
-func (g *refsGenerator) walk(typeName, prefix, probe, expr string, depth int, onPath map[string]bool) error {
+// from the probe as expr, named F + prefix + the field's name. It leaves out
+// an embedded struct's field that expr.Name doesn't select, one an outer
+// field or method hides: a ref's path can't name it either.
+func (g *refsGenerator) walk(typeName, prefix, probe, expr string, depth int, onPath map[string]bool, promoted promotion) error {
 	st := g.structs[typeName]
 	for _, field := range st.Fields.List {
 		inner, row := structOf(field.Type)
 		if len(field.Names) == 0 {
 			// An embedded struct's fields are promoted: reached and named
 			// without the embedded struct's name.
+			_, pointer := field.Type.(*ast.StarExpr)
+			if pointer && !ast.IsExported(inner) {
+				// Nothing can allocate an embedded pointer of an unexported
+				// type, so the probe holds nil there.
+				continue
+			}
 			if _, ok := g.structs[inner]; ok && !row && !onPath[inner] {
 				onPath[inner] = true
-				if err := g.walk(inner, prefix, probe, expr, depth, onPath); err != nil {
+				if err := g.walk(inner, prefix, probe, expr, depth, onPath, promotion{promoted.depths, promoted.depth + 1}); err != nil {
 					return err
 				}
 				delete(onPath, inner)
@@ -124,7 +142,7 @@ func (g *refsGenerator) walk(typeName, prefix, probe, expr string, depth int, on
 			continue
 		}
 		for _, n := range field.Names {
-			if !ast.IsExported(n.Name) {
+			if !ast.IsExported(n.Name) || promoted.depths[n.Name] != promoted.depth {
 				continue
 			}
 			name := prefix + n.Name
@@ -146,10 +164,10 @@ func (g *refsGenerator) walk(typeName, prefix, probe, expr string, depth int, on
 				// A row's fields are named on the row's type, from its own probe.
 				var rowProbe string
 				if rowProbe, err = g.probe(inner); err == nil {
-					err = g.walk(inner, name, rowProbe, rowProbe, depth+1, onPath)
+					err = g.walk(inner, name, rowProbe, rowProbe, depth+1, onPath, g.promotion(inner))
 				}
 			} else {
-				err = g.walk(inner, name, probe, path, depth+1, onPath)
+				err = g.walk(inner, name, probe, path, depth+1, onPath, g.promotion(inner))
 			}
 			delete(onPath, inner)
 			if err != nil {

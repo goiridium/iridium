@@ -28,10 +28,13 @@ func refsApp(t *testing.T) func(args ...string) ([]byte, error) {
 		"require github.com/goiridium/iridium v0.0.0\n\nreplace github.com/goiridium/iridium => "+root+"\n")
 	writeTestFile(t, filepath.Join(dir, "go.sum"), string(sums))
 	t.Chdir(dir)
+	// The generator runs the go command too, to find the packages a model
+	// imports.
+	for name, value := range map[string]string{"GOWORK": "off", "GOFLAGS": "-mod=mod", "GOPROXY": "off", "GOSUMDB": "off"} {
+		t.Setenv(name, value)
+	}
 	return func(args ...string) ([]byte, error) {
-		cmd := exec.Command("go", args...)
-		cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOSUMDB=off")
-		return cmd.CombinedOutput()
+		return exec.Command("go", args...).CombinedOutput()
 	}
 }
 
@@ -122,6 +125,78 @@ func form() {
 	Form().Schema(FormInput(FPrice), FormInput(FWeight), FormTime(FMade), FormSwitch(FRush), FormSwitch(FGift), FormInput(FSecret))
 }
 `)
+}
+
+// An outer field or method hides an embedded struct's field of its name, and
+// two structs embedded side by side hide each other's: o.Name isn't theirs.
+// The generator took both for FName and stopped, or wrote an address the
+// compiler refuses.
+func TestRefsLeaveOutFieldsAnOuterOneHides(t *testing.T) {
+	goCmd := refsApp(t)
+	writeTestFile(t, filepath.Join("models", "order.go"), `package models
+
+import "gorm.io/gorm"
+
+type Base struct {
+	Name  string
+	Note  string
+	Label string
+	City  string
+	Stamps
+}
+
+type Stamps struct {
+	ID   uint
+	By   string
+	Note string
+}
+
+type Place struct {
+	City   string
+	Street string
+}
+
+type secret struct{ Code string }
+
+type Line struct {
+	Base
+	Label int
+}
+
+type Order struct {
+	gorm.Model
+	Base
+	Place
+	*secret
+	Name  string
+	Lines []Line
+}
+`)
+	writeTestFile(t, filepath.Join("models", "label.go"), "package models\n\nfunc (o *Order) Label() string { return o.Name }\n")
+	generated := generateOrder(t, goCmd, `
+import (
+	"example.com/app/models"
+	"github.com/goiridium/iridium/core/ref"
+)
+
+var (
+	_ ref.Ref[models.Order, string] = FName
+	_ ref.Ref[models.Order, string] = FNote
+	_ ref.Ref[models.Order, string] = FStreet
+	_ ref.Ref[models.Order, string] = FBy
+	_ ref.Ref[models.Line, int]     = FLinesLabel
+	_ ref.Ref[models.Line, uint]    = FLinesID
+)
+`)
+	for _, hidden := range []string{"FLabel ", "FCity ", "FID ", "FCode "} {
+		if strings.Contains(generated, "var "+hidden) {
+			t.Errorf("there is a ref %s, to a field that is hidden", hidden)
+		}
+	}
+	writeTestFile(t, filepath.Join("orders", "order_test.go"), "package orders\n\nimport \"testing\"\n\nfunc TestStarts(t *testing.T) {}\n")
+	if out, err := goCmd("test", "./orders"); err != nil {
+		t.Errorf("the app doesn't start: %v\n%s", err, out)
+	}
 }
 
 // -refs names a model's fields with typed refs: nested structs, a pointer to
