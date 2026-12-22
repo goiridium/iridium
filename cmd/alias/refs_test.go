@@ -348,28 +348,56 @@ var FCompanyName = ref.Of(func(c *Company) *string { return &c.Name })
 	if err := os.Remove(filepath.Join("orders", "check.go")); err != nil {
 		t.Fatal(err)
 	}
+}
 
-	// A field of a type the generated file can't name (unexported, in the
-	// model's package) leaves the aliases taking any string type, and the
-	// imports spelled before it was found unused.
-	writeTestFile(t, filepath.Join("models", "ledger.go"), `package models
+// One field of a type the generated file can't write, a func or an unexported
+// one, made every alias take a ref on any model: nothing said the check was
+// off. Such a field's ref is read as text, and the rest stay checked.
+func TestRefsCheckAModelWithATypeTheyCantName(t *testing.T) {
+	goCmd := refsApp(t)
+	writeTestFile(t, filepath.Join("models", "order.go"), `package models
 
-import "time"
+import "net/netip"
 
 type kind string
 
-type Ledger struct {
-	At   time.Time
-	Kind kind
+type flag bool
+
+type line struct{ Name string }
+
+type Order struct {
+	ID    uint
+	Hook  func()
+	Kind  kind
+	Kinds []kind
+	Hosts map[netip.Addr]kind
+	Rush  flag
+	Lines []line
 }
 `)
-	writeTestFile(t, filepath.Join("ledgers", "ledger.go"), "package ledgers\n\nfunc form() { Form().Schema(FormSwitch(FAt), FormInput(FKind)) }\n")
-	if err := processFile(filepath.Join("ledgers", "ledger.go"), "Ledger", "models/ledger.go", "", "resource", true); err != nil {
-		t.Fatal(err)
-	}
-	if out, err := goCmd("vet", "./ledgers"); err != nil {
-		generated, _ := os.ReadFile(filepath.Join("ledgers", "ledger_iridium.go"))
-		t.Fatalf("refs on a model with a field of an unexported type don't compile: %v\n%s\n%s", err, out, generated)
+	use := `
+import (
+	"example.com/app/models"
+	"github.com/goiridium/iridium/core/ref"
+)
+
+type company struct{ Name string }
+
+var companyName = ref.Of(func(c *company) *string { return &c.Name })
+
+var (
+	_ ref.Ref[models.Order, string]   = FKind
+	_ ref.Ref[models.Order, []string] = FKinds
+)
+
+func form() {
+	Form().Schema(FormInput(FHook), FormInput(FKind), FormSelect(FKinds), FormSwitch(FRush), FormRepeater(FLines))
+}
+`
+	generateOrder(t, goCmd, use)
+	writeTestFile(t, filepath.Join("orders", "check.go"), "package orders\n\nfunc check() { FormInput(companyName) }\n")
+	if out, err := goCmd("vet", "./orders"); err == nil || !strings.Contains(string(out), "does not satisfy OrderKey") {
+		t.Errorf("another model's ref compiled: %v\n%s", err, out)
 	}
 }
 

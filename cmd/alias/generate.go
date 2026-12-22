@@ -286,10 +286,6 @@ func processFile(filename, typeName, sourceFile, templatesSelection, group strin
 		if refs, keys.Key, keys.BoolKey, err = generateRefs(node, typeName, qualify, taken, speller); err != nil {
 			return err
 		}
-		if keys.Key == "ref.Key" {
-			// No key was written, so nothing uses the types spelled for one.
-			typeImports = nil
-		}
 	}
 
 	var aliases strings.Builder

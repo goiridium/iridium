@@ -49,9 +49,6 @@ type keyTypes struct {
 	owners []string            // qualified, in the order found
 	values map[string][]string // owner -> its fields' spelled types, without repeats
 	bools  map[string][]string // owner -> the types a switch's ref may have
-	// unspelled names a field whose type the generator couldn't spell; the
-	// aliases then take any string type, as without refs.
-	unspelled string
 }
 
 func (k *keyTypes) addOwner(owner string) {
@@ -86,6 +83,26 @@ type typeSpeller struct {
 	importAs func(path, name string) string
 	// output is the import path of the generated file's package.
 	output string
+}
+
+// textType returns the type to read a field as whose own the generated file
+// can't write: a bool, or text as a form or table has it, all of a list's.
+func (s *typeSpeller) textType(expr ast.Expr) string {
+	if s.isBool(expr) {
+		return "bool"
+	}
+	in := s.model
+	for range 16 {
+		if _, ok := expr.(*ast.ArrayType); ok {
+			return "[]string"
+		}
+		d, ok := s.declaration(expr, in)
+		if !ok {
+			break
+		}
+		expr, in = d.spec.Type, d.in
+	}
+	return "string"
 }
 
 // spell returns how the generated file writes expr, a type in the model's
@@ -244,13 +261,8 @@ func (s *typeSpeller) isBool(expr ast.Expr) bool {
 }
 
 // writeKeys writes the key unions for typeName, and returns their names: the
-// key every alias that names a field takes, and a switch's. With a field
-// whose type it can't spell, it writes none and both are ref.Key.
+// key every alias that names a field takes, and a switch's.
 func writeKeys(w *strings.Builder, typeName string, k *keyTypes, speller *typeSpeller, taken map[string]bool) (key, boolKey string, err error) {
-	if k.unspelled != "" {
-		fmt.Fprintf(w, "\n// The aliases take any string type, as without refs: the generator can't\n// write the type of %s, so it can't list the refs they take.\n", k.unspelled)
-		return "ref.Key", "ref.Key", nil
-	}
 	key, boolKey = typeName+"Key", typeName+"BoolKey"
 	for _, name := range []string{key, boolKey} {
 		if taken[name] {

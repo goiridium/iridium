@@ -17,7 +17,8 @@ const maxRefDepth = 3
 // (ref.Addr). It reads the struct from the source file alone, so it reaches
 // the structs declared there: a field whose type is declared elsewhere (an
 // embedded gorm.Model, a struct in another file) gets a ref of its own but
-// none for its fields. It also notes each ref's owner and spelled type, for
+// none for its fields. A field whose type the generated file can't write (an
+// unexported one, a func) is read as text, with ref.As. It also notes each ref's owner and spelled type, for
 // the keys the aliases take (keys.go).
 type refsGenerator struct {
 	structs map[string]*ast.StructType
@@ -96,12 +97,8 @@ func (g *refsGenerator) probe(typeName string) (string, error) {
 	}
 	g.probed[typeName] = name
 	g.probes = append(g.probes, fmt.Sprintf("%s = ref.Probe[%s]()", name, g.qualify(typeName)))
-	if g.speller.samePackage || ast.IsExported(typeName) {
-		g.owner[name] = g.qualify(typeName)
-		g.keys.addOwner(g.qualify(typeName))
-	} else if g.keys.unspelled == "" {
-		g.keys.unspelled = typeName
-	}
+	g.owner[name] = g.qualify(typeName)
+	g.keys.addOwner(g.qualify(typeName))
 	return name, nil
 }
 
@@ -147,15 +144,21 @@ func (g *refsGenerator) walk(typeName, prefix, probe, expr string, depth int, on
 			}
 			name := prefix + n.Name
 			path := expr + "." + n.Name
-			if err := g.add(name, fmt.Sprintf("ref.Addr(%s, &%s)", probe, path)); err != nil {
+			value := fmt.Sprintf("ref.Addr(%s, &%s)", probe, path)
+			spelled, ok := g.speller.spell(field.Type)
+			if !ok {
+				spelled = g.speller.textType(field.Type)
+				value = fmt.Sprintf("ref.As[%s](%s)", spelled, value)
+			}
+			if err := g.add(name, value); err != nil {
 				return err
 			}
-			if spelled, ok := g.speller.spell(field.Type); ok {
-				g.keys.addValue(g.owner[probe], spelled, g.speller.isBool(field.Type))
-			} else if g.keys.unspelled == "" {
-				g.keys.unspelled = typeName + "." + n.Name
-			}
+			g.keys.addValue(g.owner[probe], spelled, g.speller.isBool(field.Type))
 			if _, ok := g.structs[inner]; !ok || onPath[inner] || depth+1 >= maxRefDepth {
+				continue
+			}
+			if row && !g.speller.samePackage && !ast.IsExported(inner) {
+				// The app can't name the rows' type to probe it.
 				continue
 			}
 			onPath[inner] = true
