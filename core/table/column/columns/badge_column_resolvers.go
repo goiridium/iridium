@@ -1,10 +1,13 @@
 package columns
 
 import (
+	"reflect"
+
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/bootstrap/views"
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
@@ -19,10 +22,12 @@ func registerBadgeColumnResolvers[T core.Model]() {
 	registry.RegisterContextResolver[*BadgeColumnResolvable[T], *BadgeColumnConcrete[T], *ctxdriver.Column](
 		resolvers.BadgeColumnResolver,
 		func(ctx *ctxdriver.Column, v *BadgeColumnResolvable[T]) (*BadgeColumnConcrete[T], error) {
-			return &BadgeColumnConcrete[T]{
+			concrete := &BadgeColumnConcrete[T]{
 				ColumnConcrete:            *v.ColumnResolvable.Resolve(ctx),
 				BadgeColumnCellResolvable: v.BadgeColumnCellResolvable,
-			}, nil
+			}
+			concrete.labels.BoolBool = v.StateCallbackFn == nil && fieldutil.HoldsBool(reflect.TypeFor[T](), v.Key)
+			return concrete, nil
 		},
 	)
 
@@ -42,6 +47,7 @@ func registerBadgeColumnResolvers[T core.Model]() {
 		resolvers.BadgeColumnResolver,
 		func(ctx *ctxdriver.TableCell[T], v *BadgeColumnCellResolvable[T]) (*BadgeColumnCellConcrete, error) {
 			return &BadgeColumnCellConcrete{
+				Labels:         v.labels,
 				PrefixIconObj:  v.PrefixIconObj.Get(ctx),
 				PostfixIconObj: v.PostfixIconObj.Get(ctx),
 				VariantStr:     v.VariantStr.Get(ctx),

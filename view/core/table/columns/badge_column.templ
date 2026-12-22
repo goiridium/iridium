@@ -18,7 +18,7 @@ func NewBadgeColumn(u *columns.BadgeCell) *BadgeColumn {
 templ (bc *BadgeColumn) Component() {
 	<td { csp.WithHTMXNonce(ctx, bc.GetCellAttributes(ctx))... }>
 		@blocks.OptionalTeleportedTooltipTarget(bc.CellTooltipStr, "ir-table-cell-tooltip") {
-			if bc.ValueStr != "" {
+			if text := bc.DisplayValue(ctx); text != "" {
 				{{ badgeClass, badgeAttrs := blocks.MergeClass(bc.GetBadgeClasses(), bc.ComponentAttributeMap) }}
 				<span
 					class={ badgeClass }
@@ -34,7 +34,7 @@ templ (bc *BadgeColumn) Component() {
 						if _, ok := badgeAttrs["dir"]; !ok {
 							dir="auto"
 						}
-					>{ bc.ValueStr }</span>
+					>{ text }</span>
 					if bc.PostfixIconObj != nil {
 						@bc.PostfixIconObj.Component()
 					}

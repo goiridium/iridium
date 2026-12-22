@@ -18,14 +18,18 @@ import (
 	stdcontext "context"
 	"errors"
 	"io"
+	"reflect"
 	"strings"
 
 	"github.com/a-h/templ"
 
 	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
+	"github.com/goiridium/iridium/core/field/fieldutil"
+	"github.com/goiridium/iridium/core/internal/format"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/i18n"
 )
@@ -97,12 +101,16 @@ func (b *base[T]) field(ctx *ctxform.Field[T], cc *fields.CustomConcrete) (Field
 		}
 		raw = state
 	}
+	labels := format.Labels{BoolBool: b.state == nil && fieldutil.HoldsBool(reflect.TypeFor[T](), cc.DataPathStr)}
 	values := make([]Value, 0, len(raw))
 	for _, value := range raw {
 		if strings.TrimSpace(value) == "" {
 			continue
 		}
-		text := value
+		text, labelled := labels.Label(ctxbase.RequestContext(ctx), value)
+		if !labelled {
+			text = value
+		}
 		if b.format != nil {
 			formatted, err := b.format(value, ctx)
 			if err != nil {

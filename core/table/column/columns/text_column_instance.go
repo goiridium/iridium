@@ -37,13 +37,19 @@ type TextCell struct {
 	TextColumnCellConcrete
 }
 
-// DisplayValue returns the cell text as the column formats it: a date
-// (Date, DateTime), an amount of money (Money) or, on a Numeric column, a
-// number with the request locale's separators; then Prefix and Suffix around
-// it, and Limit's cut. An empty value shows the column's Placeholder.
+// DisplayValue returns the cell text as the column formats it: the word for a
+// model's bool in the request's language, a date (Date, DateTime), an amount
+// of money (Money) or, on a Numeric column, a number with the request locale's
+// separators; then Prefix and Suffix around it, and Limit's cut. An empty
+// value shows the column's Placeholder.
 func (t *TextCell) DisplayValue(ctx stdcontext.Context) string {
 	text, _ := displayValue(t.ValueStr, t.NumericBool, t.Format, ctx)
 	return text
+}
+
+// GetCellAttributes returns the attributes of the cell's <td>.
+func (t *TextCell) GetCellAttributes(contexts ...stdcontext.Context) templ.Attributes {
+	return labelledCellAttributes(t.Cell, t.Format.Labels, contexts)
 }
 
 // FullValue returns the whole text of a cell that Limit cut, for its title,
@@ -59,7 +65,10 @@ func displayValue(value string, numeric bool, f TextFormat, ctx stdcontext.Conte
 	if value == "" {
 		return f.PlaceholderStr, ""
 	}
+	label, labelled := f.Label(ctx, value)
 	switch {
+	case labelled:
+		value = label
 	case f.DateLayout != "" && f.DateOnlyBool:
 		value = format.Date(value, f.DateLayout, config.From(ctx).GetLocation())
 	case f.DateLayout != "":

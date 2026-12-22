@@ -1,6 +1,7 @@
 package fieldutil
 
 import (
+	"database/sql"
 	"reflect"
 	"testing"
 )
@@ -73,6 +74,31 @@ func TestModelFieldTypeFollowsFormDataPaths(t *testing.T) {
 	for _, path := range []string{"Renamed", "Skipped", "Missing", "Total[0]", "Lines.Count"} {
 		if got, ok := ModelFieldType(model, path); ok {
 			t.Errorf("%s resolved to %v; want no field", path, got)
+		}
+	}
+}
+
+func TestHoldsBoolFollowsFormDataPaths(t *testing.T) {
+	type flag bool
+	type row struct{ Done sql.Null[bool] }
+	type task struct {
+		Paid     bool
+		Reviewed *bool
+		Archived sql.NullBool
+		Starred  flag
+		Answers  []bool
+		Rows     []row
+		Note     string
+		Count    int
+		DueAt    sql.NullTime
+	}
+	model := reflect.TypeFor[task]()
+	for path, want := range map[string]bool{
+		"Paid": true, "Reviewed": true, "Archived": true, "Starred": true, "Answers": true, "Rows[2].Done": true,
+		"Note": false, "Count": false, "DueAt": false, "Rows": false, "Missing": false,
+	} {
+		if got := HoldsBool(model, path); got != want {
+			t.Errorf("HoldsBool(%s) = %t, want %t", path, got, want)
 		}
 	}
 }

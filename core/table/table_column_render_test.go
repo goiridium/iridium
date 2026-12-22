@@ -4,6 +4,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -49,10 +50,11 @@ func responseBody(t *testing.T, recorder *httptest.ResponseRecorder) string {
 // cellMarkup returns the <td> rendered for the column key in the first row.
 func cellMarkup(t *testing.T, body, key string) string {
 	t.Helper()
-	start := strings.Index(body, `<td data-col-key="`+key+`"`)
-	if start < 0 {
+	cell := regexp.MustCompile(`<td [^>]*data-col-key="` + regexp.QuoteMeta(key) + `"`).FindStringIndex(body)
+	if cell == nil {
 		t.Fatalf("no %s cell in %s", key, body)
 	}
+	start := cell[0]
 	end := strings.Index(body[start:], "</td>")
 	if end < 0 {
 		t.Fatalf("unterminated %s cell in %s", key, body)

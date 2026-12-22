@@ -79,7 +79,7 @@ func (bc *BadgeColumn) Component() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			if bc.ValueStr != "" {
+			if text := bc.DisplayValue(ctx); text != "" {
 				badgeClass, badgeAttrs := blocks.MergeClass(bc.GetBadgeClasses(), bc.ComponentAttributeMap)
 				{
 					templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
@@ -165,9 +165,9 @@ func (bc *BadgeColumn) Component() templ.Component {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var6 string
-				templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(bc.ValueStr)
+				templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(text)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/columns/badge_column.templ`, Line: 37, Col: 19}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/table/columns/badge_column.templ`, Line: 37, Col: 12}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 				if templ_7745c5c3_Err != nil {

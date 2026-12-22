@@ -1,6 +1,8 @@
 package columns
 
 import (
+	stdcontext "context"
+
 	"github.com/a-h/templ"
 
 	"github.com/goiridium/iridium/bootstrap/views"
@@ -23,10 +25,29 @@ func (b *BadgeColumnInstance[T]) GetCustomStyle() string {
 	return b.BadgeColumnCellConcrete.GetCustomStyle()
 }
 
+// DisplayValue returns the badge's text; see BadgeCell's.
+func (b *BadgeColumnInstance[T]) DisplayValue(ctx stdcontext.Context) string {
+	return b.cell().DisplayValue(ctx)
+}
+
 // BadgeCell is a badge column's resolved cell, as its view renders it.
 type BadgeCell struct {
 	column.Cell
 	BadgeColumnCellConcrete
+}
+
+// DisplayValue returns the badge's text: the cell's value, or the label the
+// column shows for it. An empty one shows no badge.
+func (b *BadgeCell) DisplayValue(ctx stdcontext.Context) string {
+	if label, ok := b.Label(ctx, b.ValueStr); ok {
+		return label
+	}
+	return b.ValueStr
+}
+
+// GetCellAttributes returns the attributes of the cell's <td>.
+func (b *BadgeCell) GetCellAttributes(contexts ...stdcontext.Context) templ.Attributes {
+	return labelledCellAttributes(b.Cell, b.Labels, contexts)
 }
 
 func (b *BadgeColumnCellConcrete) GetBadgeClasses() string {

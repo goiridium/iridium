@@ -23,10 +23,11 @@ type ITableFilterView interface {
 }
 
 // IFilterLabels is an optional capability implemented by option-based filters
-// (select, tab). It maps each stored filter value to the human-readable label
-// the user actually picked, so the "Active Filters" bar can show the label
-// (e.g. "Goodbye") instead of the raw stored key (e.g. "2"). Filters that don't
-// implement it simply fall back to displaying the raw value.
+// (select, tab, and a switch's on and off). It maps each stored filter value to
+// the human-readable label the user actually picked, so the "Active Filters"
+// bar can show the label (e.g. "Goodbye") instead of the raw stored key (e.g.
+// "2"). Filters that don't implement it simply fall back to displaying the raw
+// value.
 type IFilterLabels interface {
 	// GetValueLabels returns a value->label map for this filter's options.
 	GetValueLabels() map[string]string

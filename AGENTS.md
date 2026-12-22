@@ -421,6 +421,8 @@ Table(d).
 - A text column formats like a display text field: `Date()`, `DateTime()`, `Money("USD")`, `Limit(40)`, `Prefix`,
   `Suffix`, `Placeholder`, `Numeric()`. `Numeric()` groups thousands, so leave it off years and codes (1,871).
   `StateFn` computes a cell as a string; `StateFnAs` reads the value as the type its callback names.
+- A model's bool shows as "true" or "false" in the reader's language, in columns and display fields, unless a
+  `StateFn` or `FormatFn` maps it; callbacks get `"true"` and `"false"`. For a tick, use an icon column or `DisplayIcon`.
 - **Enums:** a named string type (`type Genre string`) works as a string in fields, filters and columns. A select
   takes its options as `Pair`s; a column or display field shows the stored value, so map it to a label in `StateFn`.
 - Filters: text, select, switch, tab, time. A **disabled** filter ignores request values; a **hidden** one still

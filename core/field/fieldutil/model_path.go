@@ -1,6 +1,7 @@
 package fieldutil
 
 import (
+	"database/sql"
 	"reflect"
 	"strconv"
 	"strings"
@@ -169,6 +170,20 @@ func ModelFieldType(t reflect.Type, path string) (reflect.Type, bool) {
 		}
 	}
 	return t, true
+}
+
+// HoldsBool reports whether the field at a form data path on model type t
+// holds a bool: a bool or a null one (sql.NullBool, sql.Null[bool]), a pointer
+// to either, or a list of them.
+func HoldsBool(t reflect.Type, path string) bool {
+	held, ok := ModelFieldType(t, path)
+	if !ok {
+		return false
+	}
+	for held.Kind() == reflect.Pointer || held.Kind() == reflect.Slice || held.Kind() == reflect.Array {
+		held = held.Elem()
+	}
+	return held.Kind() == reflect.Bool || held == reflect.TypeFor[sql.NullBool]() || held == reflect.TypeFor[sql.Null[bool]]()
 }
 
 func derefType(t reflect.Type) reflect.Type {

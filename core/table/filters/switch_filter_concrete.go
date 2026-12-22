@@ -13,6 +13,9 @@ type SwitchFilterConcrete[T core.Model] struct {
 	*UniversalFilter[T]
 	*FilterField
 	*bfield.SwitchBlock
+	// valueLabels are the words the active-filters bar shows for the switch's
+	// value, in the request's language.
+	valueLabels map[string]string
 }
 
 func NewSwitchFilterConcrete[T core.Model](name string) *SwitchFilterConcrete[T] {
@@ -43,6 +46,13 @@ func (swc *SwitchFilterConcrete[T]) Component() templ.Component {
 	}
 
 	return swc.SwitchBlock.BlockComponent(swc)
+}
+
+// GetValueLabels implements filters.IFilterLabels: the word for each value a
+// switch reads as on or off. It is empty for a filter not resolved for a
+// request.
+func (swc *SwitchFilterConcrete[T]) GetValueLabels() map[string]string {
+	return swc.valueLabels
 }
 
 func (swc *SwitchFilterConcrete[T]) IsSwitched() bool {

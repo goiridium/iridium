@@ -3,7 +3,9 @@ package filters
 import (
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core"
+	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
+	"github.com/goiridium/iridium/core/internal/format"
 	"github.com/goiridium/iridium/core/table/filters/config"
 	"github.com/goiridium/iridium/core/tools"
 )
@@ -41,6 +43,12 @@ func (swc *SwitchFilterResolvable[T]) Resolve(ctx *ctxdriver.Column) ITableFilte
 	concrete.UniversalFilter = swc.UniversalFilterResolvable.Resolve()
 	concrete.FilterField = swc.FilterFieldResolvable.Resolve(ctx)
 	concrete.CheckboxBool = swc.CheckboxBool.Get(ctx)
+	request := ctxbase.RequestContext(ctx)
+	on, off := format.Bool(request, true), format.Bool(request, false)
+	concrete.valueLabels = map[string]string{
+		"true": on, "1": on, "yes": on, "on": on,
+		"false": off, "0": off, "no": off, "off": off,
+	}
 	return concrete
 }
 

@@ -273,11 +273,11 @@ func TestDisplayFieldsRenderTheRecord(t *testing.T) {
 
 	t.Run("icon", func(t *testing.T) {
 		featured := displayValue(t, doc, "Featured").Find(".ir-display-icon")
-		if featured.AttrOr("data-tone", "") != "success" || squash(featured.Find(".sr-only").Text()) != "Yes" {
+		if featured.AttrOr("data-tone", "") != "success" || squash(featured.Find(".sr-only").Text()) != "true" {
 			t.Errorf("true shows tone %q read as %q", featured.AttrOr("data-tone", ""), squash(featured.Find(".sr-only").Text()))
 		}
 		archived := displayValue(t, doc, "Archived").Find(".ir-display-icon")
-		if archived.AttrOr("data-tone", "") != "danger" || squash(archived.Find(".sr-only").Text()) != "No" {
+		if archived.AttrOr("data-tone", "") != "danger" || squash(archived.Find(".sr-only").Text()) != "false" {
 			t.Errorf("false shows tone %q read as %q", archived.AttrOr("data-tone", ""), squash(archived.Find(".sr-only").Text()))
 		}
 	})
