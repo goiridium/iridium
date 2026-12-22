@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/go-playground/form"
+
+	"github.com/goiridium/iridium/internal/modelcycle"
 )
 
 // Text types //
@@ -70,8 +72,9 @@ func textFormOf(t reflect.Type) textForm {
 
 func isTextType(t reflect.Type) bool { return textFormOf(t) != notText }
 
-// The text types met in the models the codec has written or read. Each new
-// one starts a new generation of codecs (codecFor), which register them all.
+// The text types met in the models the codec has written or read, and the
+// pointers met there that lead back to themselves (nilPointers). Each new one
+// starts a new generation of codecs (codecFor), which register them all.
 var (
 	textTypesMu    sync.Mutex
 	textTypes      []reflect.Type
@@ -80,7 +83,8 @@ var (
 	modelsWalked   sync.Map
 )
 
-// learnTextTypes notes the text types model's fields reach, once per model.
+// learnTextTypes notes the text types model's fields reach, and the pointers
+// there that lead back to themselves, once per model.
 func learnTextTypes(model reflect.Type) {
 	if model == nil {
 		return
@@ -115,6 +119,9 @@ func learnTextTypes(model reflect.Type) {
 
 func collectTextTypes(t reflect.Type, seen, found map[reflect.Type]bool) {
 	for t.Kind() == reflect.Pointer {
+		if modelcycle.Possible(t) {
+			found[t] = true
+		}
 		t = t.Elem()
 	}
 	if seen[t] {
@@ -129,7 +136,8 @@ func collectTextTypes(t reflect.Type, seen, found map[reflect.Type]bool) {
 	case reflect.Struct:
 		for i := range t.NumField() {
 			f := t.Field(i)
-			if f.IsExported() && f.Tag.Get("form") != "-" {
+			// The codec writes an embedded struct's fields, exported or not.
+			if (f.IsExported() || f.Anonymous) && f.Tag.Get("form") != "-" {
 				collectTextTypes(f.Type, seen, found)
 			}
 		}
@@ -198,6 +206,10 @@ func fromText(t reflect.Type, form textForm, text string) (reflect.Value, error)
 // as a value, a pointer (empty when nil), and a list of either.
 func registerTextTypes(encoder *form.Encoder, decoder *form.Decoder, types []reflect.Type) {
 	for _, t := range types {
+		if t.Kind() == reflect.Pointer {
+			registerNilPointer(decoder, t)
+			continue
+		}
 		written := textFormOf(t)
 		pt := reflect.PointerTo(t)
 		value, pointer := reflect.Zero(t).Interface(), reflect.Zero(pt).Interface()

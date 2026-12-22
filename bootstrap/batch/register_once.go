@@ -29,8 +29,9 @@ func doOnceForType[T core.Model](fn func()) {
 func RegisterUserType[T core.Model]() {
 	doOnceForType[T](
 		func() {
-			// Classify the model's shape once so form serialization can skip the
-			// per-request reference-cycle check for acyclic models (the common case).
+			// Classify the model's shape once: only a model that can hold itself
+			// has its values checked on each request, before they are written as
+			// form values.
 			PrecomputeModelCycleSafety[T]()
 		},
 	)

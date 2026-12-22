@@ -21,6 +21,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/globals"
+	"github.com/goiridium/iridium/internal/modelcycle"
 )
 
 // modelCodec writes a model as form values and reads it back, a time as a
@@ -194,9 +195,7 @@ func newModelCodec(loc *time.Location) *modelCodec {
 // is read as a wall-clock time in the TimeZone of ctx's app.
 func FormValuesToType[T core.Model](ctx context.Context, values url.Values) (*T, error) {
 	var typ T
-	values = maps.Clone(values)
-	valuesAsNulls(reflect.TypeFor[T](), values)
-	err := codecFor(config.From(ctx).GetLocation(), reflect.TypeFor[T]()).decoder.Decode(&typ, values)
+	err := decodeInto(config.From(ctx).GetLocation(), reflect.TypeFor[T](), &typ, values)
 	return &typ, err
 }
 
@@ -205,7 +204,8 @@ func FormValuesToType[T core.Model](ctx context.Context, values url.Values) (*T,
 // say) is one key with a value per item, as the browser submits a
 // multi-value field, wherever it sits: the encoder writes one nested in a
 // repeater row as Items[0].Tags[0], Items[0].Tags[1], so those are folded
-// into Items[0].Tags.
+// into Items[0].Tags. A model that holds itself, such as a category whose
+// children point back at it, is an error: its values would never end.
 func ParseTypeToValues[T core.Model](ctx context.Context, typ *T) (url.Values, error) {
 	return parseModelToValues(config.From(ctx).GetLocation(), typ)
 }
@@ -213,6 +213,9 @@ func ParseTypeToValues[T core.Model](ctx context.Context, typ *T) (url.Values, e
 // parseModelToValues encodes model, a pointer to a model, as
 // ParseTypeToValues does, its times in loc.
 func parseModelToValues(loc *time.Location, model any) (url.Values, error) {
+	if err := modelcycle.Check(model); err != nil {
+		return nil, err
+	}
 	values, err := codecFor(loc, reflect.TypeOf(model).Elem()).encoder.Encode(model)
 	if err != nil {
 		return nil, err
@@ -282,10 +285,16 @@ func exactTimes(loc *time.Location, model any, path string, values []string) []s
 // FormValuesToType does, its times in loc, and returns a pointer to it.
 func formValuesToModel(loc *time.Location, t reflect.Type, values url.Values) (any, error) {
 	model := reflect.New(t).Interface()
+	err := decodeInto(loc, t, model, values)
+	return model, err
+}
+
+// decodeInto decodes values into model, a pointer to a value of type t.
+func decodeInto(loc *time.Location, t reflect.Type, model any, values url.Values) error {
 	values = maps.Clone(values)
 	valuesAsNulls(t, values)
-	err := codecFor(loc, t).decoder.Decode(model, values)
-	return model, err
+	nilPointers(t, values)
+	return withoutNilPointers(codecFor(loc, t).decoder.Decode(model, values))
 }
 
 var valuerType = reflect.TypeFor[sqldriver.Valuer]()

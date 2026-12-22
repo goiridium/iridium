@@ -1,7 +1,6 @@
 package batch
 
 import (
-	"reflect"
 	"strings"
 	"testing"
 )
@@ -20,14 +19,6 @@ type ctChild struct {
 }
 
 func (c ctChild) GetID() uint { return c.Id }
-
-type ctChildTagged struct {
-	Id     uint
-	Name   string
-	Parent *ctParent `form:"-"` // back-reference excluded from serialisation
-}
-
-func (c ctChildTagged) GetID() uint { return c.Id }
 
 type ctFlat struct {
 	Id   uint
@@ -52,54 +43,29 @@ type ctAuditEntryTagged struct {
 
 func (c ctAuditEntryTagged) GetID() uint { return c.Id }
 
-func mayCycle(v any) bool {
-	_, ok := typeMayCycle(reflect.TypeOf(v), map[reflect.Type]bool{}, "model")
-	return ok
+// ctAuditedNode reaches itself, and an interface after that.
+type ctAuditedNode struct {
+	Id       uint
+	Children []ctAuditedNode
+	Last     *ctAuditEntry
 }
 
-func TestTypeMayCycle(t *testing.T) {
-	t.Run("flags a self-referential type", func(t *testing.T) {
-		if !mayCycle(ctChild{}) {
-			t.Fatal("expected recursive type to be flagged as may-cycle")
-		}
-	})
+func (c ctAuditedNode) GetID() uint { return c.Id }
 
-	t.Run("does not flag a flat type", func(t *testing.T) {
-		if mayCycle(ctFlat{}) {
-			t.Fatal("did not expect a flat type to be flagged")
-		}
-	})
-
-	t.Run(`a back-reference tagged form:"-" makes the type acyclic`, func(t *testing.T) {
-		if mayCycle(ctChildTagged{}) {
-			t.Fatal(`expected a form:"-"-tagged back-reference to be skipped`)
-		}
-	})
-
-	t.Run("does not flag an any field as recursive", func(t *testing.T) {
-		if mayCycle(ctAuditEntry{}) {
-			t.Fatal("did not expect an any field to be flagged as recursive")
-		}
-	})
+type ctEmbedsItself struct {
+	Id uint
+	*ctEmbedsItself
 }
 
-func TestPrecomputeModelCycleSafety_PanicsOnCycle(t *testing.T) {
-	defer func() {
-		if r := recover(); r == nil {
-			t.Fatal("expected PrecomputeModelCycleSafety to panic for a self-referential model")
-		}
-	}()
+func (c ctEmbedsItself) GetID() uint { return c.Id }
+
+// A model whose type leads back to itself, a tree or a relation that points
+// back, stopped the app as it started. Its records are checked on each request
+// instead (modelcycle).
+func TestPrecomputeModelCycleSafety_LetsAModelReachItself(t *testing.T) {
+	PrecomputeModelCycleSafety[ctParent]()
 	PrecomputeModelCycleSafety[ctChild]()
-}
-
-func TestPrecomputeModelCycleSafety_OkForAcyclic(t *testing.T) {
-	defer func() {
-		if r := recover(); r != nil {
-			t.Fatalf("did not expect a panic for an acyclic model: %v", r)
-		}
-	}()
 	PrecomputeModelCycleSafety[ctFlat]()
-	PrecomputeModelCycleSafety[ctChildTagged]()
 	PrecomputeModelCycleSafety[ctAuditEntryTagged]()
 }
 
@@ -110,24 +76,21 @@ type ctIface interface {
 }
 
 func TestPrecomputeModelCycleSafety_SkipsInterfaceType(t *testing.T) {
-	defer func() {
-		if r := recover(); r != nil {
-			t.Fatalf("did not expect a panic for an interface model type: %v", r)
-		}
-	}()
 	PrecomputeModelCycleSafety[ctIface]()
 }
 
 func TestPrecomputeModelCycleSafety_PanicsOnInterfaceField(t *testing.T) {
-	defer func() {
-		r := recover()
-		if r == nil {
-			t.Fatal("expected PrecomputeModelCycleSafety to panic for an interface field")
-		}
-		msg := r.(string)
-		if !strings.Contains(msg, "interface field at ctAuditEntry.Before") {
-			t.Fatalf("expected interface field path in panic, got %q", msg)
-		}
-	}()
-	PrecomputeModelCycleSafety[ctAuditEntry]()
+	refused := func(check func(), says string) {
+		t.Helper()
+		defer func() {
+			t.Helper()
+			if msg, _ := recover().(string); !strings.Contains(msg, says) {
+				t.Errorf("the start-up check said %q, want %q", msg, says)
+			}
+		}()
+		check()
+	}
+	refused(PrecomputeModelCycleSafety[ctAuditEntry], "interface field at ctAuditEntry.Before")
+	refused(PrecomputeModelCycleSafety[ctAuditedNode], "interface field at ctAuditedNode.Last.Before")
+	refused(PrecomputeModelCycleSafety[ctEmbedsItself], "embeds itself at ctEmbedsItself.ctEmbedsItself")
 }

@@ -69,3 +69,14 @@ func TestFastToString_UnreadableValuesAreEmptyInsteadOfPanicking(t *testing.T) {
 		t.Errorf("unexported struct field: got %q, want empty", got)
 	}
 }
+
+// fmt follows a map that holds itself until the stack is full, which ends the
+// process.
+func TestFastToString_AValueThatHoldsItselfIsEmpty(t *testing.T) {
+	type menu map[string]menu
+	top := menu{}
+	top["File"] = menu{"Recent": top}
+	if got := tools.FastToString(reflect.ValueOf(top)); got != "" {
+		t.Errorf("a menu that holds itself is %q, want nothing", got)
+	}
+}

@@ -360,13 +360,15 @@ wraps its handler in `app.Middleware`.
 
 - **GORM:** `gormdriver.New[T](db)` builds a driver on `db`; share the one you configure. Pass the `*gorm.DB` to
   the code that builds your panels, as you pass it to your own queries and user lookups.
-- **Relations that point back** (`Book.Reviews []Review` with `Review.Book Book`) make the model's shape a cycle,
-  and the app panics at start naming it. Tag the back-reference `form:"-" json:"-"`, or leave the slice off the
-  model and query it when needed. An edit
-  form's save also saves its edits to related records (a `Customer.Name` field, a repeater over `Lines`), one level
-  deep. Calling `Update` yourself saves only the record's columns unless the context names the relationships:
-  `d.Update(driver.WithRelations(ctx, "Lines"), order)`. Name only relationships the model holds as loaded: a named
-  list left nil has all its rows deleted.
+- **Relations that point back** (a category's `Parent *Category` and `Children []Category`, `Book.Reviews []Review`
+  with `Review.Book *Book`) are fine, and a record shows and saves what it was loaded with. Forms and tables write all
+  that a record holds, so one that holds itself (its own parent, or a book whose `Reviews[0].Book` is that same
+  book) fails the request with an error that says where. Load one side of the two, as GORM's preloads do, or tag the
+  field `form:"-" json:"-"`. A model that embeds itself, or has an interface field, still stops the app as it starts.
+- **Saving related records:** an edit form's save also saves its edits to them (a `Customer.Name` field, a repeater
+  over `Lines`), one level deep. Calling `Update` yourself saves only the record's columns unless the context names
+  the relationships: `d.Update(driver.WithRelations(ctx, "Lines"), order)`. Name only relationships the model holds as
+  loaded: a named list left nil has all its rows deleted.
 - **Slice:** `slicedriver.New(&rows, &mu)` serves a slice the app keeps in memory or loads from files, in
   production as well as tests. Pass the mutex the rest of the app locks around the slice. Its callbacks
   (`WithGlobalQuery`, `WithFilter`, `WithSearch`, `WithSort`) run under that lock: don't lock it again in them.

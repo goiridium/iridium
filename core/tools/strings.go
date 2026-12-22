@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"reflect"
 	"strconv"
+
+	"github.com/goiridium/iridium/internal/modelcycle"
 )
 
 // fastToString avoids the heavy overhead of fmt.Sprintf for common types
@@ -22,7 +24,8 @@ func FastToString(v reflect.Value) string {
 	case reflect.Invalid:
 		return ""
 	default:
-		if !v.CanInterface() {
+		// fmt follows slices and maps for ever in a value that holds itself.
+		if !v.CanInterface() || modelcycle.Check(v.Interface()) != nil {
 			return ""
 		}
 		return fmt.Sprintf("%v", v.Interface())
