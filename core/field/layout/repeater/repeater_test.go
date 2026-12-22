@@ -20,6 +20,7 @@ import (
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/rules"
 )
 
@@ -485,7 +486,7 @@ func TestRepeaterLiveLifecycle(t *testing.T) {
 					fields.NewInput[RepeaterTestModel]("Whatever").
 						Live().
 						AfterStateUpdated(func(state string, ctx *ctxform.Field[RepeaterTestModel]) (string, error) {
-							_ = ctx.Set("./Count", "42")
+							_ = ctx.Set(ref.Path[string]("./Count"), "42")
 							return state, nil
 						}),
 					fields.NewInput[RepeaterTestModel]("Count"),

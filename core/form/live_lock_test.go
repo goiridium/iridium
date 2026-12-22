@@ -15,6 +15,7 @@ import (
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/formstate"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -77,7 +78,7 @@ func changeFieldsOf(t *testing.T, mux http.Handler, path, id, body string, cooki
 // without what they had typed.
 func TestALiveChangeThatLocksAnEditedFieldIsAccepted(t *testing.T) {
 	closed := func(ctx *ctxform.Field[lockingModel]) (bool, error) {
-		phase, err := ctx.GetRaw("Phase")
+		phase, err := ctx.Raw().Get(ref.Path[string]("Phase"))
 		return phase == "closed", err
 	}
 	for name, lock := range map[string]func(*lockingInput) *lockingInput{

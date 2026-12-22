@@ -231,13 +231,13 @@ field: a renamed or retyped field then fails to compile, not at start-up.
   (the generated `OrderKey`), so `FormInput(customers.FCompanyName)` fails to compile, and `FormSwitch` takes only a
   ref to a `bool` (`OrderBoolKey`). A string is never checked by the compiler; the form checks it when it is built.
   A ref made with `ref.Of` on a field of a type the generator didn't see passes as `r.String()`.
-- **Typed reads and writes:** `ctx.GetRef(FTotal)` returns the field's own type (a `float64`, or an enum such as
-  `Status`), and `ctx.SetRef(FStatus, StatusOpen)` refuses at compile time a value of another type. A ref on the
-  form's model finds its field wherever the layouts put it; a row ref (`FLinesName`) reads the row the asking field
-  sits in; `ref.Index(FLines, 1, FLinesQty)` names row 1's from anywhere.
-- `ctx.Get`, `GetAs`, `Set`, `PathOf` and `FieldLabel` take a ref wherever they take a path, found the same way:
-  `ctx.Get(FLinesName)`, `ctx.Set(FTotal, 12.5)`. A string is still a form path (`ctx.Get("../Note")`), which also
-  names a field no model field backs.
+- **Typed reads and writes:** in a form callback, `ctx.Get(FTotal)` returns the field's own type (a `float64`, an
+  enum such as `Status`, or a slice or pointer of one), and `ctx.Set(FStatus, StatusOpen)` refuses at compile time a
+  value of another type. A ref on the form's model finds its field wherever the layouts put it; a row ref
+  (`FLinesName`) reads the row the asking field sits in; `ref.Index(FLines, 1, FLinesQty)` names row 1's from
+  anywhere.
+- **Text of another type:** a field whose Go type isn't a string, number, bool or time (a `decimal.Decimal`) is read
+  and written as text with `ref.As[string](FPrice)`.
 - A ref is the Go field's name. A field renamed with a `form` tag is named by its tag in a form.
 
 ### Configuration
@@ -490,7 +490,7 @@ Form(d).
 		FormSelect("Status").Options(statusOptions).Live(),
 		FormInput("RefundReason").
 			HiddenFn(func(ctx FieldContext) (bool, error) {
-				status, _ := ctx.Get("Status") // an error while Status is empty or refused
+				status, _ := ctx.Get(ref.Path[string]("Status")) // "" while Status is empty or refused
 				return status != "refunded", nil
 			}),
 		FormTime("ShipsOn"),
@@ -509,7 +509,7 @@ Form(d).
   and `FormRepeater` (`Reorderable`, `Deletable`, `Duplicable`, `FixedCount`; `MaxCount` is 100 by default).
   `SchemaColumnsFixed(n)` and `ColumnSpan...` set the grid.
 - **Validation**: field builders (`Required`, `MinLength`, `Email`, `MinValue`, ...), `Rules(rules.X(...))` and
-  `ValidateFn`. Every rule runs on the server. A rule reads other fields with `ctx.Get("Field")`, or typed with
+  `ValidateFn`. Every rule runs on the server. A rule reads other fields as text with `ctx.Get("Field")`, or typed with
   `ctxrules.Value(ctx, "Field", reflect.TypeFor[int]())` when the type is only known at run time; it never gets the
   form's model, which can't hold input that hasn't passed its rules. `ValidationMessages` words a field's messages
   itself, by the message's catalogue key; a message may keep the rule's argument (`%d`) or leave it out, and keys it
@@ -539,13 +539,16 @@ Form(d).
   and the log names the field and setter (`Items[0].Name.LabelFn: ...`). Return `ctx.Halt(msg)`'s error to halt
   the form with a message instead.
 - **Live fields**: `Live()` (with `Debounce`) or `LiveOnBlur()` re-resolves the form on change. In callbacks read
-  other fields with `ctx.Get("Field")` or `ctx.GetAs[int]("Field")`, and change them from `AfterStateUpdated` with
-  `ctx.Set("Field", value)`, which refuses a value the target can't hold.
-- **Paths**: `Get`, `GetAs` and `Set` take a path relative to the layout the field sits in: a layout's name steps
-  into it and `..` steps out (`"../Details/LastName"`). Code that knows the model's field but not the form's layout
-  asks for the path with `ctx.PathOf("Items[1].Name")` (in a rule, `ctxrules.PathOf(ctx, ...)`), which skips the
-  grids, sections and tabs between. When the form has no field there, the error wraps `ctxform.ErrNoField`; test it
-  with `errors.Is`, never the message.
+  another field with `ctx.Get(key)` and change it from `AfterStateUpdated` with `ctx.Set(key, value)`, which refuses
+  a value the target can't hold. The key carries the value's type: a ref (`ctx.Get(FTotal)` is a `float64`, see
+  [Field refs](#field-refs)), or a path with the type to read (`ctx.Get(ref.Path[int]("Guests"))`), for a field no
+  model field backs. An empty field reads as the type's zero value; read a pointer (`ref.Path[*int]`) to tell it
+  from a zero. `Get` validates the field and is an error when its value is refused; `ctx.Raw().Get(key)` doesn't.
+- **Paths**: a `ref.Path` is relative to the layout the field sits in: a layout's name steps into it and `..` steps
+  out (`"../Details/LastName"`). A ref needs none of that: it finds its field wherever the layouts put it. Code that
+  has a model field's path only as a string asks for the form's with `ctx.PathOf("Items[1].Name")` (in a rule,
+  `ctxrules.PathOf(ctx, ...)`), for a `ref.Path`. When the form has no field there, the error wraps
+  `ctxform.ErrNoField`; test it with `errors.Is`, never the message.
 - **Rule helpers from a field callback**: `ctxrules` helpers and a rule's `Validate` take a rule's context, which a
   field's context gives with `ctx.Rule()`: `ctxrules.PathOf(ctx.Rule(), "Items[1].Name")`. A custom rule that needs
   the field's context back calls `ctxform.FieldFrom[Order](ctx)`.

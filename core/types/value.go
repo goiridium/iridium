@@ -1,6 +1,7 @@
 package types
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"reflect"
@@ -43,12 +44,24 @@ type Value interface {
 
 // ToStringArr accepts ANY supported Value (scalar or slice) and returns it as a slice of strings.
 func ToStringArr[V Value](val V) []string {
-	return ToStringArrAny(val)
+	return toStringArr(val)
 }
 
-// ToStringArrAny is ToStringArr for a value whose type is only known at run
-// time; val must hold one of Value's types.
-func ToStringArrAny(val any) []string {
+// ErrNotValueType is wrapped by the error of ParseType and FormatType for a
+// type that is not one of Value's.
+var ErrNotValueType = errors.New("not a value type")
+
+// FormatType is ToStringArr for a value whose type is only known at run
+// time, as ParseType is Parse: a type that is not one of Value's is an error
+// that wraps ErrNotValueType.
+func FormatType(val any) ([]string, error) {
+	if typ := reflect.TypeOf(val); !isValueType(typ) {
+		return nil, fmt.Errorf("types: %v is %w", typ, ErrNotValueType)
+	}
+	return toStringArr(val), nil
+}
+
+func toStringArr(val any) []string {
 	rv := reflect.ValueOf(val)
 	if !rv.IsValid() {
 		return []string{}
@@ -201,10 +214,10 @@ func parseReflection[V Value](input []string) (V, error) {
 // struct by reflection: ParseType([]string{"42"}, reflect.TypeFor[int]())
 // is 42, as Parse[int] reads it. typ must be one of Value's types (exactly:
 // a named type such as `type Status string` is refused); another is an
-// error.
+// error that wraps ErrNotValueType.
 func ParseType(input []string, typ reflect.Type) (any, error) {
 	if !isValueType(typ) {
-		return nil, fmt.Errorf("types: %v is not a value type", typ)
+		return nil, fmt.Errorf("types: %v is %w", typ, ErrNotValueType)
 	}
 	value, err := parseValue(input, typ)
 	if err != nil {

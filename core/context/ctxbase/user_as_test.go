@@ -14,7 +14,7 @@ import (
 type otherTestUser struct{ loginTestUser }
 
 // The signed-in user was read as the app's type with a free function,
-// user.As[T](ctx); it is a method on every callback context, as GetAs is.
+// user.As[T](ctx); it is a method on every callback context.
 func TestUserAsReadsTheUserAsTheAppsType(t *testing.T) {
 	signedIn := &loginTestUser{id: "7"}
 	r := httptest.NewRequest(http.MethodGet, "/", nil)

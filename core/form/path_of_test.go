@@ -17,6 +17,7 @@ import (
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/form/options"
+	"github.com/goiridium/iridium/core/ref"
 )
 
 type pathOfLine struct {
@@ -111,8 +112,8 @@ func TestPathOfFindsAFieldByItsDataPathThroughLayouts(t *testing.T) {
 				fail(errors.New("PathOf(" + dataPath + "): " + err.Error()))
 				continue
 			}
-			if got, err := ctx.GetRaw(path); err != nil || got != want {
-				fail(errors.New("GetRaw(" + path + ") for " + dataPath + " = " + got + ", want " + want))
+			if got, err := ctx.Raw().Get(ref.Path[string](path)); err != nil || got != want {
+				fail(errors.New("Get(" + path + ") for " + dataPath + " = " + got + ", want " + want))
 			}
 		}
 
@@ -125,9 +126,9 @@ func TestPathOfFindsAFieldByItsDataPathThroughLayouts(t *testing.T) {
 		if qty, err := ctxrules.Value(ctx.Rule(), path, reflect.TypeFor[int]()); err != nil || qty != 9 {
 			fail(errors.New("Value(Lines[1].Qty) is not 9"))
 		}
-		if err := ctx.Set(path, 12); err != nil {
+		if err := ctx.Set(ref.Path[int](path), 12); err != nil {
 			fail(err)
-		} else if got, _ := ctx.GetRaw(path); got != "12" {
+		} else if got, _ := ctx.Raw().Get(ref.Path[string](path)); got != "12" {
 			fail(errors.New("Set through PathOf's path wrote " + got))
 		}
 	})
@@ -163,8 +164,8 @@ func TestGetToNoFieldWrapsErrNoField(t *testing.T) {
 	var failure error
 	runPathOf(t, func(ctx *ctxform.Field[pathOfOrder]) {
 		for _, path := range []string{"../Nope", "../Lines/[5]/Line/Name"} {
-			if _, err := ctx.GetRaw(path); !errors.Is(err, ctxform.ErrNoField) {
-				failure = errors.Join(failure, errors.New("GetRaw("+path+"): "+errString(err)+", want ErrNoField"))
+			if _, err := ctx.Raw().Get(ref.Path[string](path)); !errors.Is(err, ctxform.ErrNoField) {
+				failure = errors.Join(failure, errors.New("Get("+path+"): "+errString(err)+", want ErrNoField"))
 			}
 		}
 	})

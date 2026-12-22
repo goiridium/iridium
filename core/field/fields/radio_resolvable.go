@@ -104,7 +104,7 @@ func (r *RadioResolvable[T]) Multiple() *RadioResolvable[T] {
 
 // MultipleFn is the per-request variant of Multiple: the group takes several
 // values (rendered as checkboxes) while fn returns true. An As callback
-// (AfterStateUpdatedAs, DefaultValueAs, or ctx.GetAs) that takes a []string sees
+// (AfterStateUpdatedAs, DefaultValueAs, or ctx.Get) that takes a []string sees
 // every selection either way.
 func (r *RadioResolvable[T]) MultipleFn(fn func(ctx *ctxform.Field[T]) (bool, error)) *RadioResolvable[T] {
 	tools.SetFieldValue(&r.MultipleBool, fn)

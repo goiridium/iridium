@@ -16,6 +16,7 @@ import (
 	"github.com/goiridium/iridium/core/field/layout/repeater"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/pages"
+	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/resource"
 	"github.com/goiridium/iridium/core/table"
 	"github.com/goiridium/iridium/core/table/column/columns"
@@ -146,18 +147,18 @@ func NewAlbumResource() resource.IResource[Album] {
 			pages.NewPanelFormRecordPage[Album]("locked", "{id}/locked", albumForm(title().Live(), photos().ReadOnly())).
 				Title("An album whose photos are read-only"),
 			pages.NewPanelFormRecordPage[Album]("optional", "{id}/optional", albumForm(title().Live(), photos().HiddenFn(func(ctx *ctxform.Field[Album]) (bool, error) {
-				title, err := ctx.GetRawAs[string]("Title")
+				title, err := ctx.Raw().Get(ref.Path[string]("Title"))
 				return title == "No photos", err
 			}))).
 				Title("An album that may have no photos"),
 			pages.NewPanelFormRecordPage[Album]("picky", "{id}/picky", albumForm(title().Live(), photos().AllowedExtensionsFn(func(ctx *ctxform.Field[Album]) ([]string, error) {
-				title, err := ctx.GetRawAs[string]("Title")
+				title, err := ctx.Raw().Get(ref.Path[string]("Title"))
 				if title == "Notes" {
 					return []string{"txt"}, err
 				}
 				return []string{"png"}, err
 			}).ReadOnlyFn(func(ctx *ctxform.Field[Album]) (bool, error) {
-				title, err := ctx.GetRawAs[string]("Title")
+				title, err := ctx.Raw().Get(ref.Path[string]("Title"))
 				return title == "Locked", err
 			}))).
 				Title("An album whose title decides which photos it takes"),

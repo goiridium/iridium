@@ -20,13 +20,14 @@ import (
 type Field[M core.Model] struct {
 	FormSubmit[M]
 
-	// SetFn sets the value of the field at target (see Set).
-	SetFn func(target string, value string) error
+	// raw is whether Get reads values without validating them (see Raw).
+	raw bool
 
-	// SetArrFn sets every value of the field at target (see SetArr).
+	// SetArrFn writes every value of the field at target (see Set).
 	SetArrFn func(target string, value []string) error
 
-	// GetFn retrieves the string value corresponding to the specified field by its relative path
+	// GetFn reads the first value of the field at path for a rule (see
+	// RuleContext.Get), and is an error when it has none.
 	GetFn func(path string, validate bool) (string, error)
 
 	// LabelFn returns the label of the field at a path, for a message that
@@ -38,10 +39,10 @@ type Field[M core.Model] struct {
 
 	// PathOfRefFn finds a field by a ref's data path, from the form's model
 	// or, for a ref on a repeater's row type, from this field's row (see
-	// GetRef).
+	// Get).
 	PathOfRefFn func(owner reflect.Type, dataPath string) (string, error)
 
-	// GetArrFn retrieves an array of strings for multi-value form fields.
+	// GetArrFn reads every value of the field at path (see Get).
 	GetArrFn func(path string, validate bool) ([]string, error)
 
 	// ParseStateFn and SerializeStateFn allow the current field to apply its
@@ -140,21 +141,6 @@ func (ctx *Field[M]) FormatDateTimeState(value time.Time) (string, error) {
 	return state[0], nil
 }
 
-// setTyped writes value, whose text is state, as the field at target writes
-// its values.
-func (ctx *Field[M]) setTyped(target string, value any, state []string) error {
-	if ctx.SerializeTargetFn != nil {
-		serialized, handled, err := ctx.SerializeTargetFn(target, value)
-		if err != nil {
-			return err
-		}
-		if handled {
-			state = serialized
-		}
-	}
-	return ctx.setArr(target, state)
-}
-
 // Fail marks the current field's validation as failed and attaches msg as a
 // validation message shown on the field. It is the imperative counterpart to a
 // rule returning (false, msg): use it from any field callback (a custom rule, a
@@ -185,28 +171,6 @@ func (ctx *Field[M]) PendingFailures() []string {
 // built outside a form lifecycle (an app unit-testing a callback, say).
 var errDetachedField = errors.New("field context is not attached to a form lifecycle")
 
-// Get returns the value of the field at target after validating it; a value
-// the field refuses is an error. A field already being resolved, such as the
-// one whose callback is asking, answers with its current value.
-//
-// target is a path in the form, relative to the layout this field sits in
-// ("../Details/LastName"), or a ref.Ref to a model field, found wherever the
-// form's layouts put it (see GetRef). Every accessor below takes either.
-func (ctx *Field[M]) Get[K ref.Key](target K) (string, error) {
-	path, err := ctx.pathOfKey(string(target), ownerOf(target))
-	if err != nil {
-		return "", err
-	}
-	return ctx.get(path, true)
-}
-
-func (ctx *Field[M]) get(path string, validate bool) (string, error) {
-	if ctx.GetFn == nil {
-		return "", errDetachedField
-	}
-	return ctx.GetFn(path, validate)
-}
-
 // ErrNoField is wrapped by the error of a Get, a Set or a PathOf that names
 // no field of the form: a path that leads nowhere, a repeater row that
 // doesn't exist, or a data path the form has no field for. Test for it with
@@ -214,7 +178,7 @@ func (ctx *Field[M]) get(path string, validate bool) (string, error) {
 var ErrNoField = ctxrules.ErrNoField
 
 // PathOf returns the path from this field to the field whose value is at
-// dataPath in the model, for Get, GetAs, GetValue and Set. A data path is
+// dataPath in the model, for a ref.Path. A data path is
 // the model's own: struct fields joined with "." and a repeater's row in
 // brackets ("Address.City", "Items[1].Name"). Layouts that don't shape the
 // data (a grid, a section, tabs) are not in it, so code that knows a model's
@@ -224,12 +188,12 @@ var ErrNoField = ctxrules.ErrNoField
 //	if errors.Is(err, ctxform.ErrNoField) {
 //		// the form doesn't edit Items[1].Name
 //	}
-//	name, err := ctx.Get(path)
+//	name, err := ctx.Get(ref.Path[string](path))
 //
 // The error wraps ErrNoField when the form has no field there, a row that
 // doesn't exist included. Unlike a path to Get that leads nowhere, that is
 // an answer, not a mistake: PathOf doesn't assert. A ref.Ref is found as
-// GetRef finds it. A ctxrules helper reaches it through Rule:
+// Get finds it. A ctxrules helper reaches it through Rule:
 // ctxrules.PathOf(ctx.Rule(), "Items[1].Name").
 func (ctx *Field[M]) PathOf[K ref.Key](dataPath K) (string, error) {
 	if owner := ownerOf(dataPath); owner != nil {
@@ -281,153 +245,6 @@ func (f *fieldExtras) ValidationMessage(key string) (string, bool) {
 	return message, true
 }
 
-// GetArr is Get for every value of the field at target.
-func (ctx *Field[M]) GetArr[K ref.Key](target K) ([]string, error) {
-	path, err := ctx.pathOfKey(string(target), ownerOf(target))
-	if err != nil {
-		return nil, err
-	}
-	return ctx.getArr(path, true)
-}
-
-func (ctx *Field[M]) getArr(path string, validate bool) ([]string, error) {
-	if ctx.GetArrFn == nil {
-		return nil, errDetachedField
-	}
-	return ctx.GetArrFn(path, validate)
-}
-
-// GetRaw returns the value of the field at target without validating it. A
-// field already being resolved, such as the one whose callback is asking,
-// answers with its current value.
-func (ctx *Field[M]) GetRaw[K ref.Key](target K) (string, error) {
-	path, err := ctx.pathOfKey(string(target), ownerOf(target))
-	if err != nil {
-		return "", err
-	}
-	return ctx.get(path, false)
-}
-
-// GetRawArr is GetRaw for every value of the field at target.
-func (ctx *Field[M]) GetRawArr[K ref.Key](target K) ([]string, error) {
-	path, err := ctx.pathOfKey(string(target), ownerOf(target))
-	if err != nil {
-		return nil, err
-	}
-	return ctx.getArr(path, false)
-}
-
-// GetAs is Get read as a V: ctx.GetAs[int]("Age"). The field at target reads
-// its state as it writes it, so a time field gives a time in its own zone.
-// A []string gives every value of the field, as GetArr does.
-func (ctx *Field[M]) GetAs[V types.Value, K ref.Key](key K) (V, error) {
-	var zero V
-	target, err := ctx.pathOfKey(string(key), ownerOf(key))
-	if err != nil {
-		return zero, err
-	}
-	state, err := ctx.getArr(target, true)
-	if err != nil {
-		return zero, err
-	}
-	if ctx.ParseTargetFn != nil {
-		value, handled, err := ctx.ParseTargetFn(target, state, reflect.TypeFor[V]())
-		if err != nil {
-			return zero, err
-		}
-		if handled {
-			return value.(V), nil
-		}
-	}
-	return types.Parse[V](state)
-}
-
-// GetRawAs is GetRaw read as a V: the value of the field at target, without
-// validating it.
-func (ctx *Field[M]) GetRawAs[V types.Value, K ref.Key](key K) (V, error) {
-	var zero V
-	target, err := ctx.pathOfKey(string(key), ownerOf(key))
-	if err != nil {
-		return zero, err
-	}
-	state, err := ctx.getArr(target, false)
-	if err != nil {
-		return zero, err
-	}
-	return types.Parse[V](state)
-}
-
-// GetValue is GetAs with the type given at run time, for code that fills a
-// struct by reflection: ctx.GetValue("Age", reflect.TypeFor[int]()) reads
-// what ctx.GetAs[int]("Age") reads, validated, and decoded by the field at
-// target (a time in its own zone). typ is one of types.Value's types, or one
-// the target's own decoding takes; another is an error. A rule reaches it
-// through Rule, which answers ctxrules.IValueReader.
-func (ctx *Field[M]) GetValue[K ref.Key](key K, typ reflect.Type) (any, error) {
-	target, err := ctx.pathOfKey(string(key), ownerOf(key))
-	if err != nil {
-		return nil, err
-	}
-	return ctx.getValue(target, typ)
-}
-
-func (ctx *Field[M]) getValue(target string, typ reflect.Type) (any, error) {
-	state, err := ctx.getArr(target, true)
-	if err != nil {
-		return nil, err
-	}
-	if ctx.ParseTargetFn != nil {
-		value, handled, err := ctx.ParseTargetFn(target, state, typ)
-		if err != nil {
-			return nil, err
-		}
-		if handled {
-			return value, nil
-		}
-	}
-	return types.ParseType(state, typ)
-}
-
-// Set sets the value of the field at target: ctx.Set("Age", 30),
-// ctx.Set("StartsAt", time.Now()), ctx.Set("Tags", []string{"a", "b"}). A
-// typed value is written as the target writes its values: a time field
-// writes a time as a wall clock in its own zone (as a date on a date-only
-// field). A string is written as the browser sends it.
-//
-// Set returns an error, and changes nothing, when the field can't hold the
-// value: one that isn't its value type ("abc" for an Integer() input), that
-// its model field would refuse on save, or that a time field can't read. Set
-// runs the target's AfterStateUpdated but not its rules: they run when the
-// form is validated.
-func (ctx *Field[M]) Set[V types.Value, K ref.Key](key K, value V) error {
-	target, err := ctx.pathOfKey(string(key), ownerOf(key))
-	if err != nil {
-		return err
-	}
-	if text, ok := any(value).(string); ok {
-		if ctx.SetFn == nil {
-			return errDetachedField
-		}
-		return ctx.SetFn(target, text)
-	}
-	return ctx.setTyped(target, value, types.ToStringArr(value))
-}
-
-// SetArr is Set for every value of the field at target.
-func (ctx *Field[M]) SetArr[K ref.Key](key K, value []string) error {
-	target, err := ctx.pathOfKey(string(key), ownerOf(key))
-	if err != nil {
-		return err
-	}
-	return ctx.setArr(target, value)
-}
-
-func (ctx *Field[M]) setArr(target string, value []string) error {
-	if ctx.SetArrFn == nil {
-		return errDetachedField
-	}
-	return ctx.SetArrFn(target, value)
-}
 func (ctx *Field[M]) WillValidate() bool {
 	return ctx.WillValidateBool
 }

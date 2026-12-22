@@ -1,7 +1,6 @@
 package ctxform
 
 import (
-	"fmt"
 	"net/http"
 	"reflect"
 	"time"
@@ -10,11 +9,11 @@ import (
 )
 
 // RuleContext is a field's context as a rule receives it: a
-// ctxrules.ICtxRule, whose methods take a path in the form as a string. A
-// field's own accessors (Get, PathOf, ...) are generic over the key, taking
-// a string or a ref.Ref, and Go's generic methods can't answer an interface,
-// so validation hands rules this view of the field instead. It isn't
-// generic, so every model shares its code.
+// ctxrules.ICtxRule, whose methods take a path in the form as a string and
+// read text. A field's own Get and Set are generic over the value's type,
+// and Go's generic methods can't answer an interface, so validation hands
+// rules this view of the field instead. It isn't generic, so every model
+// shares its code.
 //
 // A field callback that calls a ctxrules helper gives it ctx.Rule(); code
 // that gets a rule's context back as the field's uses FieldFrom.
@@ -28,7 +27,7 @@ type RuleContext struct {
 type ruleField interface {
 	get(path string, validate bool) (string, error)
 	getArr(path string, validate bool) ([]string, error)
-	getValue(path string, typ reflect.Type) (any, error)
+	getValue(path string, typ reflect.Type, validate bool) (any, error)
 	pathOf(dataPath string) (string, error)
 	fieldLabel(path string) (string, bool)
 	setArr(path string, value []string) error
@@ -46,18 +45,6 @@ func (ctx *Field[M]) Rule() *RuleContext {
 	return &RuleContext{field: ctx}
 }
 
-// RuleOf returns the rule's view of a field context held as any (a
-// *Field[M]), and false for anything else.
-func RuleOf(fieldCtx any) (*RuleContext, bool) {
-	switch ctx := fieldCtx.(type) {
-	case *RuleContext:
-		return ctx, ctx != nil
-	case interface{ Rule() *RuleContext }:
-		return ctx.Rule(), true
-	}
-	return nil, false
-}
-
 // FieldFrom returns the field context a rule's context was made from, and
 // false when it wasn't made from a field of a form over M.
 func FieldFrom[M any](ctx ctxrules.ICtxRule) (*Field[M], bool) {
@@ -67,20 +54,6 @@ func FieldFrom[M any](ctx ctxrules.ICtxRule) (*Field[M], bool) {
 	}
 	field, ok := rule.field.(*Field[M])
 	return field, ok
-}
-
-// MustFieldFrom is FieldFrom for a context that can only have been made from
-// a field of a form over M; anything else is a mistake in Iridium.
-func MustFieldFrom[M any](ctx ctxrules.ICtxRule) *Field[M] {
-	field, ok := FieldFrom[M](ctx)
-	if !ok {
-		got := any(ctx)
-		if rule, isRule := ctx.(*RuleContext); isRule && rule != nil {
-			got = rule.field
-		}
-		panic(fmt.Sprintf("ctxform: a rule for a form over %s ran with a %T context", reflect.TypeFor[M](), got))
-	}
-	return field
 }
 
 // Field returns the field context the rule's context was made from, a
@@ -102,7 +75,7 @@ func (r *RuleContext) GetRequest() *http.Request               { return r.field.
 
 // GetValue answers ctxrules.IValueReader.
 func (r *RuleContext) GetValue(path string, typ reflect.Type) (any, error) {
-	return r.field.getValue(path, typ)
+	return r.field.getValue(path, typ, true)
 }
 
 // PathOf answers ctxrules.IPathFinder.
@@ -135,7 +108,8 @@ func (r *RuleContext) ShouldValidateLockedFields() bool {
 // Fail.
 func (r *RuleContext) PendingFailures() []string { return r.field.PendingFailures() }
 
-// SetArr sets every value of the field at path.
+// SetArr sets every value of the field at path, for code every model shares,
+// which can't call the field's generic Set.
 func (r *RuleContext) SetArr(path string, value []string) error { return r.field.setArr(path, value) }
 
 var (

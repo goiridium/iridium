@@ -1,6 +1,9 @@
 package field
 
 import (
+	"fmt"
+	"reflect"
+
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/context/ctxrules"
@@ -22,7 +25,7 @@ import (
 // RunFieldValidation and CustomRule[M].Validate, which unwraps it the same way).
 func AdaptRuleCtx[T core.Model, R any](setter string, fn func(ctx *ctxform.Field[T]) (R, error)) func(ctxrules.ICtxRule) R {
 	return func(ctx ctxrules.ICtxRule) R {
-		fieldCtx := ctxform.MustFieldFrom[T](ctx)
+		fieldCtx := fieldOfRule[T](ctx)
 		var zero R
 		if tools.CallbackSkipped(fieldCtx) {
 			return zero
@@ -44,7 +47,7 @@ func AdaptRuleCtx[T core.Model, R any](setter string, fn func(ctx *ctxform.Field
 // and the request fails as with AdaptRuleCtx.
 func AdaptRuleArgs2[T core.Model, A any](setter string, fn func(ctx *ctxform.Field[T]) (A, bool, error)) func(ctxrules.ICtxRule) (A, bool) {
 	return func(ctx ctxrules.ICtxRule) (A, bool) {
-		fieldCtx := ctxform.MustFieldFrom[T](ctx)
+		fieldCtx := fieldOfRule[T](ctx)
 		var zero A
 		if tools.CallbackSkipped(fieldCtx) {
 			return zero, false
@@ -60,7 +63,7 @@ func AdaptRuleArgs2[T core.Model, A any](setter string, fn func(ctx *ctxform.Fie
 
 func AdaptRuleArgs3[T core.Model, A, B any](setter string, fn func(ctx *ctxform.Field[T]) (A, B, bool, error)) func(ctxrules.ICtxRule) (A, B, bool) {
 	return func(ctx ctxrules.ICtxRule) (A, B, bool) {
-		fieldCtx := ctxform.MustFieldFrom[T](ctx)
+		fieldCtx := fieldOfRule[T](ctx)
 		var zeroA A
 		var zeroB B
 		if tools.CallbackSkipped(fieldCtx) {
@@ -73,4 +76,18 @@ func AdaptRuleArgs3[T core.Model, A, B any](setter string, fn func(ctx *ctxform.
 		}
 		return a, b, run
 	}
+}
+
+// fieldOfRule returns the field context a rule's context was made from,
+// which is one of a form over T; anything else is a mistake in Iridium.
+func fieldOfRule[T core.Model](ctx ctxrules.ICtxRule) *ctxform.Field[T] {
+	field, ok := ctxform.FieldFrom[T](ctx)
+	if !ok {
+		got := any(ctx)
+		if rule, isRule := ctx.(*ctxform.RuleContext); isRule && rule != nil {
+			got = rule.Field()
+		}
+		panic(fmt.Sprintf("field: a rule for a form over %s ran with a %T context", reflect.TypeFor[T](), got))
+	}
+	return field
 }

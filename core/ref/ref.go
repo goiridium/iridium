@@ -43,6 +43,46 @@ func (r Ref[T, V]) Owner() reflect.Type {
 	return reflect.TypeFor[T]()
 }
 
+// As names the field r names, read and written as a W rather than as its own
+// type: As[string](price) is the text of a decimal column whose Go type a
+// form field's state can't be read as.
+func As[W any, T any, V any](r Ref[T, V]) Ref[T, W] {
+	return Ref[T, W](r)
+}
+
+// Path is a form path to a field read and written as a V, for a field no
+// struct field backs, or a path built at run time. Like any string given to
+// a form field's context, it is relative to the layout of the field that
+// asks:
+//
+//	ctx.Get(ref.Path[int]("../Details/Guests"))
+type Path[V any] string
+
+// String returns the path.
+func (p Path[V]) String() string {
+	return string(p)
+}
+
+// Owner returns nil: a form path starts from the asking field, not a type.
+func (p Path[V]) Owner() reflect.Type {
+	return nil
+}
+
+// Field is what a form field's context reads and writes a field by: a Ref or
+// a Path, which both know the type of the field's value. The compiler infers
+// what Get returns from it, and refuses a value Set's field can't hold.
+type Field[V any] interface {
+	// String returns the path to the field.
+	String() string
+	// Owner returns the type the path starts from, or nil for a form path.
+	Owner() reflect.Type
+
+	value() V
+}
+
+func (r Ref[T, V]) value() (v V) { return v }
+func (p Path[V]) value() (v V)   { return v }
+
 // Key is what a builder takes as a field's name: a string or a Ref.
 type Key interface {
 	~string

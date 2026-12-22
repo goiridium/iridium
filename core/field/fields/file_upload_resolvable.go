@@ -103,7 +103,7 @@ func (i *FileUploadResolvable[T]) MaxParallelUploadsFn(fn func(ctx *ctxform.Fiel
 }
 
 // Multiple lets the field hold several files. Its value is then a list of
-// file IDs: an As callback (AfterStateUpdatedAs, DefaultValueAs, or ctx.GetAs)
+// file IDs: an As callback (AfterStateUpdatedAs, DefaultValueAs, or ctx.Get)
 // that takes a []string sees every file.
 func (i *FileUploadResolvable[T]) Multiple() *FileUploadResolvable[T] {
 	tools.SetFieldValue(&i.MultipleBool, true)

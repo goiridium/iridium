@@ -12,13 +12,14 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form/options"
+	"github.com/goiridium/iridium/core/ref"
 )
 
-// A rule that fills a struct by reflection had no typed reader: GetAs needs
+// A rule that fills a struct by reflection had no typed reader: Get needs
 // its type at compile time. GetValue, through ctxrules.Value, reads what
-// GetAs reads with the type given at run time: decoded by the field it
+// Get reads with the type given at run time: decoded by the field it
 // names, so a time is in that field's zone.
-func TestGetValueReadsWhatGetAsReads(t *testing.T) {
+func TestGetValueReadsWhatGetReads(t *testing.T) {
 	batch.RegisterUserType[TestForm]()
 	toronto, err := time.LoadLocation("America/Toronto")
 	if err != nil {
@@ -43,9 +44,9 @@ func TestGetValueReadsWhatGetAsReads(t *testing.T) {
 		if err != nil || age != 7 {
 			failure = errors.Join(failure, errors.New("Age"), err)
 		}
-		typed, err := ctx.GetAs[int]("Age")
+		typed, err := ctx.Get(ref.Path[int]("Age"))
 		if err != nil || typed != age {
-			failure = errors.Join(failure, errors.New("Age differs from GetAs"), err)
+			failure = errors.Join(failure, errors.New("Age differs from Get"), err)
 		}
 		start, err := ctxrules.Value(ctx.Rule(), "StartTime", reflect.TypeFor[time.Time]())
 		if at, ok := start.(time.Time); err != nil || !ok || !at.Equal(time.Date(2026, 1, 15, 10, 30, 0, 0, toronto)) || at.Location().String() != "America/Toronto" {

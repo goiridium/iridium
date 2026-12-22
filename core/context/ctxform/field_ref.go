@@ -1,79 +1,159 @@
 package ctxform
 
 import (
+	"errors"
+	"fmt"
 	"reflect"
-	"time"
 
 	"github.com/goiridium/iridium/core/ref"
 	"github.com/goiridium/iridium/core/types"
 )
 
-// GetRef is GetAs for the field r names, read as the field's own Go type,
-// which the ref carries:
+// Get returns the value of the field key names, as the type key holds, after
+// validating it: a value the field refuses is an error.
 //
-//	total, err := ctx.GetRef(ref.Of(func(o *Order) *float64 { return &o.Total }))
+//	total, err := ctx.Get(FTotal)                    // a ref: the model field's own type
+//	guests, err := ctx.Get(ref.Path[int]("Guests"))  // a form path, read as an int
 //
-// A ref on the form's model names a field from the form's root, wherever
-// its layouts put it. A ref on a repeater's row type names a field of the
-// row this field sits in. A named type over a string, number or bool (an
-// enum such as `type Status string`) is read as that type. Get, GetAs, Set
-// and the other accessors find a ref the same way, but read and write text
-// or the type they are given.
-func (ctx *Field[M]) GetRef[R any, V any](r ref.Ref[R, V]) (V, error) {
-	var zero V
-	path, err := ctx.pathOfRef(reflect.TypeFor[R](), string(r))
+// A ref on the form's model names a field from the form's root, wherever its
+// layouts put it. A ref on a repeater's row type names a field of the row
+// this field sits in. A ref.Path is relative to the layout this field sits
+// in ("../Details/LastName").
+//
+// The field reads its state as it writes it, so a time field gives a time in
+// its own zone. A slice holds every value of the field. A named type over a
+// string, number or bool (type Status string) is read as that type, and so
+// are a pointer to one and a slice of them. An empty field is the type's
+// zero value; a pointer (ref.Path[*int]) tells it from a zero. ref.As reads
+// a field as another type than its own.
+//
+// A field already being resolved, such as the one whose callback is asking,
+// answers with its current value.
+func (ctx *Field[M]) Get[V any](key ref.Field[V]) (V, error) {
+	value, err := ctx.read(key.String(), key.Owner(), reflect.TypeFor[V]())
 	if err != nil {
+		var zero V
 		return zero, err
 	}
-	typ := reflect.TypeFor[V]()
-	read := basicType(typ)
-	value, err := ctx.getValue(path, read)
-	if err != nil {
-		return zero, err
-	}
-	if read == typ {
-		return value.(V), nil
-	}
-	return reflect.ValueOf(value).Convert(typ).Interface().(V), nil
+	return value.(V), nil
 }
 
-// SetRef is Set for the field r names, found as GetRef finds it; value is
-// the field's own Go type, so the compiler refuses a value the field can't
-// hold.
-func (ctx *Field[M]) SetRef[R any, V any](r ref.Ref[R, V], value V) error {
-	path, err := ctx.pathOfRef(reflect.TypeFor[R](), string(r))
+// Set sets the value of the field key names, found as Get finds it:
+// ctx.Set(FStartsAt, time.Now()), ctx.Set(ref.Path[string]("Note"), "x"). A
+// value is written as the field writes its own: a time field writes a time
+// as a wall clock in its own zone (as a date on a date-only field). A string
+// is written as the browser sends it.
+//
+// Set returns an error, and changes nothing, when the field can't hold the
+// value: one that isn't its value type ("abc" for an Integer() input), that
+// its model field would refuse on save, or that a time field can't read. Set
+// runs the target's AfterStateUpdated but not its rules: they run when the
+// form is validated.
+func (ctx *Field[M]) Set[V any](key ref.Field[V], value V) error {
+	return ctx.write(key.String(), key.Owner(), reflect.ValueOf(&value).Elem())
+}
+
+// Raw returns this context with a Get that doesn't validate the value it
+// reads: ctx.Raw().Get(FTotal).
+func (ctx *Field[M]) Raw() *Field[M] {
+	raw := *ctx
+	raw.raw = true
+	return &raw
+}
+
+func (ctx *Field[M]) read(name string, owner reflect.Type, typ reflect.Type) (any, error) {
+	path, err := ctx.pathOfKey(name, owner)
+	if err != nil {
+		return nil, err
+	}
+	value, err := ctx.getValue(path, basicType(typ), !ctx.raw)
+	if err != nil {
+		return nil, asHint(err)
+	}
+	return convertValue(reflect.ValueOf(value), typ).Interface(), nil
+}
+
+func (ctx *Field[M]) write(name string, owner reflect.Type, value reflect.Value) error {
+	path, err := ctx.pathOfKey(name, owner)
 	if err != nil {
 		return err
 	}
-	rv := reflect.ValueOf(value)
-	if read := basicType(rv.Type()); read != rv.Type() {
-		rv = rv.Convert(read)
+	basic := convertValue(value, basicType(value.Type())).Interface()
+	if text, ok := basic.(string); ok {
+		return ctx.setArr(path, []string{text})
 	}
-	if text, ok := rv.Interface().(string); ok {
-		if ctx.SetFn == nil {
-			return errDetachedField
+	if ctx.SerializeTargetFn != nil {
+		if state, handled, err := ctx.SerializeTargetFn(path, basic); err != nil {
+			return err
+		} else if handled {
+			return ctx.setArr(path, state)
 		}
-		return ctx.SetFn(path, text)
 	}
-	return ctx.setTyped(path, rv.Interface(), types.ToStringArrAny(rv.Interface()))
+	state, err := types.FormatType(basic)
+	if err != nil {
+		return asHint(err)
+	}
+	return ctx.setArr(path, state)
 }
 
-// owned is a ref.Ref, which names the type its path starts from.
-type owned interface {
-	Owner() reflect.Type
+// asHint adds to an error about a type a field's state can't be read or
+// written as how to name the field with one it can.
+func asHint(err error) error {
+	if errors.Is(err, types.ErrNotValueType) {
+		return fmt.Errorf("%w; name the field with ref.As[string] to use its text", err)
+	}
+	return err
+}
+
+// The accessors by form path //
+
+// These answer Get and Set, and a rule's context (see RuleContext).
+
+func (ctx *Field[M]) get(path string, validate bool) (string, error) {
+	if ctx.GetFn == nil {
+		return "", errDetachedField
+	}
+	return ctx.GetFn(path, validate)
+}
+
+func (ctx *Field[M]) getArr(path string, validate bool) ([]string, error) {
+	if ctx.GetArrFn == nil {
+		return nil, errDetachedField
+	}
+	return ctx.GetArrFn(path, validate)
+}
+
+func (ctx *Field[M]) getValue(path string, typ reflect.Type, validate bool) (any, error) {
+	state, err := ctx.getArr(path, validate)
+	if err != nil {
+		return nil, err
+	}
+	if ctx.ParseTargetFn != nil {
+		if value, handled, err := ctx.ParseTargetFn(path, state, typ); err != nil || handled {
+			return value, err
+		}
+	}
+	return types.ParseType(state, typ)
+}
+
+func (ctx *Field[M]) setArr(path string, value []string) error {
+	if ctx.SetArrFn == nil {
+		return errDetachedField
+	}
+	return ctx.SetArrFn(path, value)
 }
 
 // ownerOf returns the type a ref.Ref's path starts from, or nil for a path
-// in the form given as a string.
+// given as a string or a ref.Path.
 func ownerOf[K ref.Key](key K) reflect.Type {
-	if r, ok := any(key).(owned); ok {
+	if r, ok := any(key).(interface{ Owner() reflect.Type }); ok {
 		return r.Owner()
 	}
 	return nil
 }
 
-// pathOfKey returns the path in the form of the field a key names: a path
-// given as a string as it is, and a ref's found from its owner.
+// pathOfKey returns the path in the form of the field a key names: a form
+// path as it is, and a ref's found from its owner.
 func (ctx *Field[M]) pathOfKey(path string, owner reflect.Type) (string, error) {
 	if owner == nil {
 		return path, nil
@@ -88,6 +168,8 @@ func (ctx *Field[M]) pathOfRef(owner reflect.Type, dataPath string) (string, err
 	return ctx.PathOfRefFn(owner, dataPath)
 }
 
+// Named types //
+
 // basicTypes are the types a named type over a string, number or bool is
 // read and written as.
 var basicTypes = map[reflect.Kind]reflect.Type{
@@ -100,14 +182,36 @@ var basicTypes = map[reflect.Kind]reflect.Type{
 	reflect.Float32: reflect.TypeFor[float32](), reflect.Float64: reflect.TypeFor[float64](),
 }
 
-// basicType returns the type typ is read as: typ itself, or for a named
-// type over a basic one, that basic type.
+// basicType returns the type typ is read and written as: typ itself, or with
+// the basic type in place of a named one, also behind a pointer or in a
+// slice.
 func basicType(typ reflect.Type) reflect.Type {
-	if typ == reflect.TypeFor[time.Time]() {
-		return typ
+	switch typ.Kind() {
+	case reflect.Slice:
+		return reflect.SliceOf(basicType(typ.Elem()))
+	case reflect.Pointer:
+		return reflect.PointerTo(basicType(typ.Elem()))
 	}
 	if basic, ok := basicTypes[typ.Kind()]; ok {
 		return basic
 	}
 	return typ
+}
+
+// convertValue converts v between a type and its basicType.
+func convertValue(v reflect.Value, typ reflect.Type) reflect.Value {
+	switch {
+	case v.Type() == typ:
+		return v
+	case v.CanConvert(typ):
+		return v.Convert(typ)
+	case v.IsNil():
+		return reflect.Zero(typ)
+	}
+	// A slice of a named type: Go converts only its elements.
+	converted := reflect.MakeSlice(typ, v.Len(), v.Len())
+	for i := range v.Len() {
+		converted.Index(i).Set(convertValue(v.Index(i), typ.Elem()))
+	}
+	return converted
 }

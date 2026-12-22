@@ -6,7 +6,10 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"reflect"
+	"slices"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/core/context/ctxform"
@@ -19,6 +22,7 @@ import (
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/ref"
+	"github.com/goiridium/iridium/core/types"
 )
 
 type refStatus string
@@ -117,13 +121,13 @@ func runRefLive(t *testing.T, target string, trigger func(ctx *ctxform.Field[ref
 	}
 }
 
-// readBack reads the field at dataPath as it stands after a SetRef.
+// readBack reads the field at dataPath as it stands after a Set.
 func readBack(ctx *ctxform.Field[refOrder], dataPath string) string {
 	path, err := ctx.PathOf(dataPath)
 	if err != nil {
 		return err.Error()
 	}
-	value, err := ctx.GetRaw(path)
+	value, err := ctx.Raw().Get(ref.Path[string](path))
 	if err != nil {
 		return err.Error()
 	}
@@ -131,43 +135,43 @@ func readBack(ctx *ctxform.Field[refOrder], dataPath string) string {
 }
 
 // A ref names a field wherever its layouts put it, and reads and writes it
-// as the field's own Go type: an int, and a named string type, with no
-// GetAs type argument to keep in step with the model.
-func TestGetRefReadsAndWritesFieldsAsTheirOwnType(t *testing.T) {
+// as the field's own Go type: an int, and a named string type, with no type
+// argument to keep in step with the model.
+func TestGetAndSetUseTheFieldsOwnType(t *testing.T) {
 	var failure error
 	fail := func(err error) { failure = errors.Join(failure, err) }
 	runRefLive(t, "Trigger", func(ctx *ctxform.Field[refOrder]) {
-		customer, err := ctx.GetRef(refCustomer)
+		customer, err := ctx.Get(refCustomer)
 		if err != nil || customer != "Ada" {
-			fail(fmt.Errorf("GetRef(Customer) = %q, %v", customer, err))
+			fail(fmt.Errorf("Get(Customer) = %q, %v", customer, err))
 		}
-		var age int // GetRef's result is the field's type: this assignment compiles
-		age, err = ctx.GetRef(refAge)
+		var age int // Get's result is the field's type: this assignment compiles
+		age, err = ctx.Get(refAge)
 		if err != nil || age != 36 {
-			fail(fmt.Errorf("GetRef(Age) = %d, %v", age, err))
+			fail(fmt.Errorf("Get(Age) = %d, %v", age, err))
 		}
 		var status refStatus
-		status, err = ctx.GetRef(refStatusOf)
+		status, err = ctx.Get(refStatusOf)
 		if err != nil || status != "open" {
-			fail(fmt.Errorf("GetRef(Status) = %q, %v", status, err))
+			fail(fmt.Errorf("Get(Status) = %q, %v", status, err))
 		}
 		// A row's field from the root takes the row: Index builds its data path.
-		qty, err := ctx.GetRef(ref.Index(refLines, 1, refLineQty))
+		qty, err := ctx.Get(ref.Index(refLines, 1, refLineQty))
 		if err != nil || qty != 9 {
-			fail(fmt.Errorf("GetRef(Lines[1].Qty) = %d, %v", qty, err))
+			fail(fmt.Errorf("Get(Lines[1].Qty) = %d, %v", qty, err))
 		}
-		if err := ctx.SetRef(refAge, 40); err != nil {
+		if err := ctx.Set(refAge, 40); err != nil {
 			fail(err)
 		}
-		if err := ctx.SetRef(refStatusOf, refStatus("closed")); err != nil {
+		if err := ctx.Set(refStatusOf, refStatus("closed")); err != nil {
 			fail(err)
 		}
-		if err := ctx.SetRef(ref.Index(refLines, 0, refLineName), "Screw"); err != nil {
+		if err := ctx.Set(ref.Index(refLines, 0, refLineName), "Screw"); err != nil {
 			fail(err)
 		}
 		for path, want := range map[string]string{"Age": "40", "Status": "closed", "Lines[0].Name": "Screw", "Lines[1].Name": "Nut"} {
 			if got := readBack(ctx, path); got != want {
-				fail(fmt.Errorf("%s = %q after SetRef, want %q", path, got, want))
+				fail(fmt.Errorf("%s = %q after Set, want %q", path, got, want))
 			}
 		}
 	}, func(*ctxform.Field[refOrder]) {})
@@ -178,26 +182,26 @@ func TestGetRefReadsAndWritesFieldsAsTheirOwnType(t *testing.T) {
 
 // A ref on a repeater's row type names a field of the row the asking field
 // sits in, as the row's fields are named in its Schema.
-func TestGetRefOnARowTypeReadsTheAskingFieldsRow(t *testing.T) {
+func TestGetARowsRefReadsTheAskingFieldsRow(t *testing.T) {
 	var failure error
 	fail := func(err error) { failure = errors.Join(failure, err) }
 	runRefLive(t, "Lines[1].Qty", func(*ctxform.Field[refOrder]) {}, func(ctx *ctxform.Field[refOrder]) {
-		name, err := ctx.GetRef(refLineName)
+		name, err := ctx.Get(refLineName)
 		if err != nil || name != "Nut" {
-			fail(fmt.Errorf("GetRef(Name) from row 1 = %q, %v", name, err))
+			fail(fmt.Errorf("Get(Name) from row 1 = %q, %v", name, err))
 		}
 		// The order's own refs still reach the root from inside a row.
-		if customer, err := ctx.GetRef(refCustomer); err != nil || customer != "Ada" {
-			fail(fmt.Errorf("GetRef(Customer) from a row = %q, %v", customer, err))
+		if customer, err := ctx.Get(refCustomer); err != nil || customer != "Ada" {
+			fail(fmt.Errorf("Get(Customer) from a row = %q, %v", customer, err))
 		}
-		if err := ctx.SetRef(refLineName, "Washer"); err != nil {
+		if err := ctx.Set(refLineName, "Washer"); err != nil {
 			fail(err)
 		}
 		if got := readBack(ctx, "Lines[1].Name"); got != "Washer" {
 			fail(fmt.Errorf("Lines[1].Name = %q, want Washer", got))
 		}
 		if got := readBack(ctx, "Lines[0].Name"); got != "Bolt" {
-			fail(fmt.Errorf("Lines[0].Name = %q, want Bolt: SetRef reached another row", got))
+			fail(fmt.Errorf("Lines[0].Name = %q, want Bolt: Set reached another row", got))
 		}
 	})
 	if failure != nil {
@@ -208,17 +212,17 @@ func TestGetRefOnARowTypeReadsTheAskingFieldsRow(t *testing.T) {
 // A ref on a row type from a field in no row, or on a type that is neither
 // the form's model nor the asking field's row, is an error, not a read of
 // some other field.
-func TestGetRefRefusesARefFromTheWrongPlace(t *testing.T) {
+func TestGetRefusesARefFromTheWrongPlace(t *testing.T) {
 	type stranger struct{ Name string }
 	strangerName := ref.Of(func(s *stranger) *string { return &s.Name })
 	var failure error
 	runRefLive(t, "Trigger", func(ctx *ctxform.Field[refOrder]) {
-		if got, err := ctx.GetRef(refLineName); err == nil {
+		if got, err := ctx.Get(refLineName); err == nil {
 			failure = errors.Join(failure, fmt.Errorf("a row ref from outside a row read %q", got))
 		}
 	}, func(*ctxform.Field[refOrder]) {})
 	runRefLive(t, "Lines[0].Qty", func(*ctxform.Field[refOrder]) {}, func(ctx *ctxform.Field[refOrder]) {
-		if got, err := ctx.GetRef(strangerName); err == nil {
+		if got, err := ctx.Get(strangerName); err == nil {
 			failure = errors.Join(failure, fmt.Errorf("a ref on another type read %q", got))
 		}
 	})
@@ -254,25 +258,26 @@ func TestFormNamedWithRefsSaves(t *testing.T) {
 	}
 }
 
-// Get, GetAs, Set, PathOf and FieldLabel take a ref as well as a form path:
-// a ref is found wherever the layouts put its field, a string is still read
-// relative to the asking field's layout, and both name the same field.
-func TestAccessorsTakeRefsOrFormPaths(t *testing.T) {
+// Get and Set take a form path as well as a ref, and PathOf and FieldLabel a
+// string or a ref: a ref is found wherever the layouts put its field, a form
+// path is relative to the asking field's layout, and both name the same
+// field.
+func TestAccessorsTakeRefsAndFormPaths(t *testing.T) {
 	var failure error
 	fail := func(err error) { failure = errors.Join(failure, err) }
 	runRefLive(t, "Trigger", func(ctx *ctxform.Field[refOrder]) {
 		if got, err := ctx.Get(refCustomer); err != nil || got != "Ada" {
 			fail(fmt.Errorf("Get(refCustomer) = %q, %v", got, err))
 		}
-		// A string is a path from the Actions fieldset, not a data path.
-		if got, err := ctx.Get("../Who/Customer"); err != nil || got != "Ada" {
+		// A Path is a path from the Actions fieldset, not a data path.
+		if got, err := ctx.Get(ref.Path[string]("../Who/Customer")); err != nil || got != "Ada" {
 			fail(fmt.Errorf(`Get("../Who/Customer") = %q, %v`, got, err))
 		}
-		if got, err := ctx.GetAs[int](refAge); err != nil || got != 36 {
-			fail(fmt.Errorf("GetAs[int](refAge) = %d, %v", got, err))
+		if got, err := ctx.Get(ref.Path[int]("../Who/Age")); err != nil || got != 36 {
+			fail(fmt.Errorf(`Get("../Who/Age") as an int = %d, %v`, got, err))
 		}
-		if got, err := ctx.GetAs[int](ref.Index(refLines, 1, refLineQty)); err != nil || got != 9 {
-			fail(fmt.Errorf("GetAs[int](Lines[1].Qty) = %d, %v", got, err))
+		if got, err := ctx.Get(ref.As[string](refAge)); err != nil || got != "36" {
+			fail(fmt.Errorf("Get(refAge as a string) = %q, %v", got, err))
 		}
 		byRef, err := ctx.PathOf(refAge)
 		byData, err2 := ctx.PathOf("Age")
@@ -306,7 +311,7 @@ func TestAccessorsTakeRefsOrFormPaths(t *testing.T) {
 		if got, err := ctx.Get(refLineName); err != nil || got != "Nut" {
 			fail(fmt.Errorf("Get(refLineName) from row 1 = %q, %v", got, err))
 		}
-		if got, err := ctx.Get("Name"); err != nil || got != "Nut" {
+		if got, err := ctx.Get(ref.Path[string]("Name")); err != nil || got != "Nut" {
 			fail(fmt.Errorf(`Get("Name") from row 1 = %q, %v`, got, err))
 		}
 		if err := ctx.Set(refLineName, "Washer"); err != nil {
@@ -322,4 +327,195 @@ func TestAccessorsTakeRefsOrFormPaths(t *testing.T) {
 	if failure != nil {
 		t.Fatal(failure)
 	}
+}
+
+// Kinds of value //
+
+// refMood has a String method that isn't its value, as an enum's label is.
+type refMood string
+
+func (m refMood) String() string { return "label of " + string(m) }
+
+type refTags []string
+
+type refKinds struct {
+	ID      uint
+	Moods   []refMood
+	Mood    *refMood
+	Tags    refTags
+	Starts  time.Time
+	Meta    map[string]string
+	Name    string
+	Guests  int
+	Trigger string
+}
+
+func (k refKinds) GetID() uint { return k.ID }
+
+var (
+	kindMoods   = ref.Of(func(k *refKinds) *[]refMood { return &k.Moods })
+	kindMood    = ref.Of(func(k *refKinds) **refMood { return &k.Mood })
+	kindTags    = ref.Of(func(k *refKinds) *refTags { return &k.Tags })
+	kindStarts  = ref.Of(func(k *refKinds) *time.Time { return &k.Starts })
+	kindMeta    = ref.Of(func(k *refKinds) *map[string]string { return &k.Meta })
+	kindName    = ref.Of(func(k *refKinds) *string { return &k.Name })
+	kindGuests  = ref.Of(func(k *refKinds) *int { return &k.Guests })
+	kindTrigger = ref.Of(func(k *refKinds) *string { return &k.Trigger })
+)
+
+// runKinds runs check from a live callback of a form over refKinds.
+func runKinds(t *testing.T, check func(t *testing.T, ctx *ctxform.Field[refKinds])) {
+	t.Helper()
+	batch.RegisterUserType[refKinds]()
+	rows := []refKinds{}
+	store := slicedriver.New(&rows, nil)
+	moods := map[string]string{"open": "Open", "shut": "Shut"}
+	ran := false
+	definition := form.New[refKinds](store).Schema(
+		layout.NewFieldSet[refKinds]("Kinds").Schema(
+			fields.NewSelect[refKinds](kindMoods).Multiple().OptionsUnordered(moods),
+			fields.NewSelect[refKinds](kindMood).OptionsUnordered(moods),
+			fields.NewSelect[refKinds](kindTags).Multiple().OptionsUnordered(map[string]string{"a": "A", "b": "B"}),
+			fields.NewTime[refKinds](kindStarts).ShowTime().Timezone("America/Toronto"),
+			fields.NewInput[refKinds](kindMeta),
+			fields.NewInput[refKinds](kindName),
+			fields.NewInput[refKinds](kindGuests).Integer(),
+		),
+		fields.NewInput[refKinds](kindTrigger).Live().
+			AfterStateUpdated(func(state string, ctx *ctxform.Field[refKinds]) (string, error) {
+				ran = true
+				check(t, ctx)
+				return state, nil
+			}),
+	)
+	ctx := ctxform.NewFormSubmitContext[refKinds](
+		httptest.NewRequest("GET", "/", nil), httptest.NewRecorder(),
+		&refKinds{}, enum.FormOperationCreate, store,
+	)
+	data := url.Values{
+		"Moods": {"open", "shut"}, "Mood": {"open"}, "Tags": {"a", "b"},
+		"Starts": {"2026-01-15T10:30:00.000"}, "Trigger": {"go"},
+	}
+	manager := newLifecycleManager[refKinds](definition.Resolve(ctx), data, ctx, options.NewIgnoreAllFieldValidation())
+	if _, err := manager.RunLiveLifecycle("Trigger"); err != nil {
+		t.Fatal(err)
+	}
+	if !ran {
+		t.Fatal("Trigger's AfterStateUpdated didn't run")
+	}
+}
+
+// rawText reads the state of the field key names, as the browser holds it.
+func rawText[V any](t *testing.T, ctx *ctxform.Field[refKinds], key ref.Ref[refKinds, V]) []string {
+	t.Helper()
+	text, err := ctx.Raw().Get(ref.As[[]string](key))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return text
+}
+
+// A slice of a named type and a pointer to one had no value: reading them
+// failed at run time, and writing them stored what their String method
+// says, a label no option has.
+func TestGetAndSetNamedTypesInSlicesAndPointers(t *testing.T) {
+	runKinds(t, func(t *testing.T, ctx *ctxform.Field[refKinds]) {
+		if moods, err := ctx.Get(kindMoods); err != nil || !slices.Equal(moods, []refMood{"open", "shut"}) {
+			t.Errorf("Get([]refMood) = %v, %v", moods, err)
+		}
+		if mood, err := ctx.Get(kindMood); err != nil || mood == nil || *mood != "open" {
+			t.Errorf("Get(*refMood) = %v, %v", mood, err)
+		}
+		if tags, err := ctx.Get(kindTags); err != nil || !slices.Equal(tags, refTags{"a", "b"}) {
+			t.Errorf("Get(refTags) = %v, %v", tags, err)
+		}
+
+		if err := ctx.Set(kindMoods, []refMood{"shut"}); err != nil {
+			t.Error(err)
+		}
+		if got := rawText(t, ctx, kindMoods); !slices.Equal(got, []string{"shut"}) {
+			t.Errorf("Moods holds %q after Set, want its value", got)
+		}
+		shut := refMood("shut")
+		if err := ctx.Set(kindMood, &shut); err != nil {
+			t.Error(err)
+		}
+		if got := rawText(t, ctx, kindMood); !slices.Equal(got, []string{"shut"}) {
+			t.Errorf("Mood holds %q after Set, want its value", got)
+		}
+		if err := ctx.Set(kindMood, nil); err != nil {
+			t.Error(err)
+		}
+		if mood, err := ctx.Raw().Get(kindMood); err != nil || mood != nil {
+			t.Errorf("Get(*refMood) = %v, %v after Set(nil)", mood, err)
+		}
+		if err := ctx.Set(kindMoods, nil); err != nil {
+			t.Error(err)
+		}
+		if moods, err := ctx.Raw().Get(kindMoods); err != nil || len(moods) != 0 {
+			t.Errorf("Get([]refMood) = %v, %v after Set(nil)", moods, err)
+		}
+	})
+}
+
+// Set wrote a value of a type no field's state has, a map say, as Go prints
+// it. It is refused, the field left as it was, and the error says how to
+// name the field by its text.
+func TestSetAndGetRefuseATypeWithoutATextForm(t *testing.T) {
+	runKinds(t, func(t *testing.T, ctx *ctxform.Field[refKinds]) {
+		if err := ctx.Set(ref.As[string](kindMeta), "k=v"); err != nil {
+			t.Error(err)
+		}
+		if err := ctx.Set(kindMeta, map[string]string{"a": "b"}); !errors.Is(err, types.ErrNotValueType) || !strings.Contains(err.Error(), "ref.As[string]") {
+			t.Errorf("Set(map) = %v, want ErrNotValueType naming ref.As", err)
+		}
+		if _, err := ctx.Raw().Get(kindMeta); !errors.Is(err, types.ErrNotValueType) || !strings.Contains(err.Error(), "ref.As[string]") {
+			t.Errorf("Get(map) = %v, want ErrNotValueType naming ref.As", err)
+		}
+		if text, err := ctx.Raw().Get(ref.As[string](kindMeta)); err != nil || text != "k=v" {
+			t.Errorf("Meta holds %q, %v after a refused Set", text, err)
+		}
+	})
+}
+
+// A read without validation lost the field's zone: a time field's 10:30 in
+// Toronto was read as 10:30 UTC, five hours early.
+func TestRawReadsATimeInItsFieldsZone(t *testing.T) {
+	toronto, err := time.LoadLocation("America/Toronto")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := time.Date(2026, 1, 15, 10, 30, 0, 0, toronto)
+	runKinds(t, func(t *testing.T, ctx *ctxform.Field[refKinds]) {
+		validated, err := ctx.Get(kindStarts)
+		if err != nil || !validated.Equal(want) {
+			t.Errorf("Get(Starts) = %v, %v, want %v", validated, err, want)
+		}
+		raw, err := ctx.Raw().Get(kindStarts)
+		if err != nil || !raw.Equal(want) {
+			t.Errorf("Raw().Get(Starts) = %v, %v, want %v", raw, err, want)
+		}
+	})
+}
+
+// An empty field is its type's zero value, not an error, and a pointer tells
+// it from a zero.
+func TestGetAnEmptyFieldIsItsZeroValue(t *testing.T) {
+	runKinds(t, func(t *testing.T, ctx *ctxform.Field[refKinds]) {
+		if name, err := ctx.Get(kindName); err != nil || name != "" {
+			t.Errorf("Get(Name) = %q, %v", name, err)
+		}
+		if guests, err := ctx.Get(kindGuests); err != nil || guests != 0 {
+			t.Errorf("Get(Guests) = %d, %v", guests, err)
+		}
+		if guests, err := ctx.Get(ref.As[*int](kindGuests)); err != nil || guests != nil {
+			t.Errorf("Get(Guests as a *int) = %v, %v", guests, err)
+		}
+		if err := ctx.Set(kindGuests, 0); err != nil {
+			t.Error(err)
+		}
+		if guests, err := ctx.Get(ref.As[*int](kindGuests)); err != nil || guests == nil || *guests != 0 {
+			t.Errorf("Get(Guests as a *int) = %v, %v after Set(0)", guests, err)
+		}
+	})
 }

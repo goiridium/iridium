@@ -67,7 +67,7 @@ func generateRefs(file *ast.File, typeName string, qualify func(string) string, 
 	var w strings.Builder
 	w.WriteString("/*########*/\n/*# Refs #*/\n/*########*/\n")
 	fmt.Fprintf(&w, "// The F refs name %s's fields without strings, each typed with its field's\n", typeName)
-	w.WriteString("// Go type: FormInput(FName), TextColumn(FCustomerName), ctx.GetRef(FTotal).\n")
+	w.WriteString("// Go type: FormInput(FName), TextColumn(FCustomerName), ctx.Get(FTotal).\n")
 	w.WriteString("// A repeater's row fields are named on the row's type, as its Schema names\n")
 	w.WriteString("// them: FLinesName is the Name of a row of Lines.\n\n")
 	// One declaration each, so prune:aliases keeps only the refs an app uses

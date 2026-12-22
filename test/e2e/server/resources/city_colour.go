@@ -8,6 +8,7 @@ import (
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/pages"
+	"github.com/goiridium/iridium/core/ref"
 )
 
 // getColourForm has a live colour field, whose picks re-render the form, a
@@ -19,7 +20,7 @@ func getColourForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionReso
 			fields.NewInput[City]("Name").Live().Debounce(50*time.Millisecond).
 				AfterStateUpdated(func(state string, ctx *ctxform.Field[City]) (string, error) {
 					if state == "ocean" {
-						_ = ctx.Set("Notes", "#0077be")
+						_ = ctx.Set(ref.Path[string]("Notes"), "#0077be")
 					}
 					return state, nil
 				}),

@@ -99,7 +99,7 @@ type formLifecycle struct {
 	// recursively validate that field forever.
 	activeValidations collections.Set[string]
 	// activeResolutions tracks fields currently being resolved for a callback's
-	// ctx.Get or ctx.GetRaw. A field read from one of its own callbacks (or
+	// ctx.Get, validating or not. A field read from one of its own callbacks (or
 	// from a field it reads) answers with its current value instead of being
 	// resolved again, which would run the same callback forever.
 	activeResolutions collections.Set[string]
@@ -1661,7 +1661,7 @@ func (flm *formLifecycle) RunFileUploadLifecycle(fileUploader *fields.FileUpload
 	if setter, ok := fctx.(interface{ SetValidationMessages(map[string]string) }); ok {
 		setter.SetValidationMessages(fileUploader.ValidationMessagesMap)
 	}
-	ruleCtx, ok := ctxform.RuleOf(fctx)
+	ruleCtx, ok := ruleContextOf(fctx)
 	if !ok {
 		return "", errors.New("file upload field has no rule context")
 	}
@@ -1778,7 +1778,7 @@ func (flm *formLifecycle) pathOf(node *FormNode, dataPath string) (string, error
 
 // pathOfRef returns the path from node to the field a ref names: a ref on
 // the form's model from the form's root, and a ref on a repeater's row type
-// from the row node sits in (see ctxform.Field.GetRef).
+// from the row node sits in (see ctxform.Field.Get).
 func (flm *formLifecycle) pathOfRef(node *FormNode, owner reflect.Type, dataPath string) (string, error) {
 	model := flm.FormCtx.ModelType
 	if owner == model {
@@ -1922,10 +1922,7 @@ func (flm *formLifecycle) newFieldContext(node *FormNode, formatState bool) (any
 	// it to the field's codec read it through fieldCtx.
 	var fieldCtx any
 	hooks := ctxform.FieldHooks{
-		Path: node.FullPath,
-		SetFn: func(path string, value string) error {
-			return setArrFn(path, []string{value})
-		},
+		Path:     node.FullPath,
 		SetArrFn: setArrFn,
 		GetFn: func(path string, validate bool) (string, error) {
 			val, err := getArrFn(path, validate)
@@ -1998,7 +1995,7 @@ func (flm *formLifecycle) newFieldContext(node *FormNode, formatState bool) (any
 	hooks.SerializeTargetFn = func(path string, value any) ([]string, bool, error) {
 		targetNode, err := node.GetNode(path)
 		if err != nil {
-			// SetArr reports the path.
+			// Set reports the path.
 			return nil, false, nil
 		}
 		codec, ok := stateCodecOf(targetNode.ResolvableField)
@@ -2024,6 +2021,16 @@ func (flm *formLifecycle) newFieldContext(node *FormNode, formatState bool) (any
 
 	fieldCtx = flm.FormCtx.NewField(hooks, codecParameters)
 	return fieldCtx, hooks
+}
+
+// ruleContextOf returns the rule's view of a field context held as any, a
+// *ctxform.Field[M], and false for anything else.
+func ruleContextOf(fieldCtx any) (*ctxform.RuleContext, bool) {
+	ctx, ok := fieldCtx.(interface{ Rule() *ctxform.RuleContext })
+	if !ok {
+		return nil, false
+	}
+	return ctx.Rule(), true
 }
 
 // stateCodecOf returns f's state codec, and false when it has none.

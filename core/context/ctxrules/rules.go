@@ -36,10 +36,10 @@ func Context(ctx ICtxRule) context.Context {
 }
 
 // IValueReader is implemented by rule contexts that can read the form's
-// values as typed values: GetValue reads the value at path, validated and
-// decoded by that field as GetAs reads it, as typ (a types.Value type). It is
-// for code that fills a struct by reflection, such as a framework checking
-// the form with a struct of its own.
+// values as typed values: GetValue reads the value at path as typ (a
+// types.Value type), validated and decoded by that field, as a field
+// context's Get does. It is for code that fills a struct by reflection, such
+// as a framework checking the form with a struct of its own.
 //
 // Rules are not given the form's typed model: they judge the raw input,
 // before a model can hold it ("abc" for a number), and ICtxRule stays

@@ -131,7 +131,7 @@ func (s *SelectResolvable[T]) SingleLineFn(fn func(ctx *ctxform.Field[T]) (bool,
 }
 
 // Multiple turns the select into a multi-select. An As callback
-// (AfterStateUpdatedAs, DefaultValueAs, or ctx.GetAs) that takes a []string sees
+// (AfterStateUpdatedAs, DefaultValueAs, or ctx.Get) that takes a []string sees
 // every selection.
 func (s *SelectResolvable[T]) Multiple() *SelectResolvable[T] {
 	tools.SetFieldValue(&s.MultipleBool, true)

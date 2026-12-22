@@ -11,6 +11,7 @@ import (
 	"github.com/goiridium/iridium/core/field"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form/options"
+	"github.com/goiridium/iridium/core/ref"
 )
 
 // Set stored whatever it was given. "abc" on an Integer() input returned nil
@@ -36,53 +37,53 @@ func TestSetWritesTheTargetsFormatAndRefusesWhatItCantHold(t *testing.T) {
 	}{
 		"text on an Integer input": {
 			age:     integerAge,
-			set:     func(ctx *ctxform.Field[TestForm]) error { return ctx.Set("Age", "abc") },
+			set:     func(ctx *ctxform.Field[TestForm]) error { return ctx.Set(ref.Path[string]("Age"), "abc") },
 			wantErr: true, path: "Age", want: "7",
 		},
 		"text on an int model field": {
 			age:     textAge,
-			set:     func(ctx *ctxform.Field[TestForm]) error { return ctx.Set("Age", "abc") },
+			set:     func(ctx *ctxform.Field[TestForm]) error { return ctx.Set(ref.Path[string]("Age"), "abc") },
 			wantErr: true, path: "Age", want: "7",
 		},
 		"a fraction on an int model field": {
 			age:     textAge,
-			set:     func(ctx *ctxform.Field[TestForm]) error { return ctx.Set("Age", "1.5") },
+			set:     func(ctx *ctxform.Field[TestForm]) error { return ctx.Set(ref.Path[string]("Age"), "1.5") },
 			wantErr: true, path: "Age", want: "7",
 		},
 		"a number on an Integer input": {
 			age:  integerAge,
-			set:  func(ctx *ctxform.Field[TestForm]) error { return ctx.Set("Age", 42) },
+			set:  func(ctx *ctxform.Field[TestForm]) error { return ctx.Set(ref.Path[int]("Age"), 42) },
 			path: "Age", want: "42",
 		},
-		"a number read with GetAs": {
+		"a number read with Get": {
 			age: integerAge,
 			set: func(ctx *ctxform.Field[TestForm]) error {
-				age, err := ctx.GetAs[int]("Age")
+				age, err := ctx.Get(ref.Path[int]("Age"))
 				if err != nil {
 					return err
 				}
-				raw, err := ctx.GetRawAs[int]("Age")
+				raw, err := ctx.Raw().Get(ref.Path[int]("Age"))
 				if err != nil || raw != age {
-					return fmt.Errorf("GetRawAs gave %d, %v; GetAs gave %d", raw, err, age)
+					return fmt.Errorf("Raw().Get gave %d, %v; Get gave %d", raw, err, age)
 				}
-				return ctx.Set("Age", age+1)
+				return ctx.Set(ref.Path[int]("Age"), age+1)
 			},
 			path: "Age", want: "8",
 		},
 		"an empty value on an Integer input": {
 			age:  integerAge,
-			set:  func(ctx *ctxform.Field[TestForm]) error { return ctx.Set("Age", "") },
+			set:  func(ctx *ctxform.Field[TestForm]) error { return ctx.Set(ref.Path[string]("Age"), "") },
 			path: "Age", want: "",
 		},
 		"text that isn't a time": {
 			age:     integerAge,
-			set:     func(ctx *ctxform.Field[TestForm]) error { return ctx.Set("StartTime", "soon") },
+			set:     func(ctx *ctxform.Field[TestForm]) error { return ctx.Set(ref.Path[string]("StartTime"), "soon") },
 			wantErr: true, path: "StartTime", want: "2026-01-15T10:30:00.000",
 		},
 		"a time in another zone": {
 			age: integerAge,
 			set: func(ctx *ctxform.Field[TestForm]) error {
-				return ctx.Set("StartTime", time.Date(2026, 1, 15, 14, 0, 0, 0, time.UTC))
+				return ctx.Set(ref.Path[time.Time]("StartTime"), time.Date(2026, 1, 15, 14, 0, 0, 0, time.UTC))
 			},
 			path: "StartTime", want: "2026-01-15T09:00:00.000",
 		},

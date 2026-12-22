@@ -9,6 +9,7 @@ import (
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/pages"
+	"github.com/goiridium/iridium/core/ref"
 )
 
 // getWidgetsForm pairs a live text field with the Alpine-backed widgets whose
@@ -22,7 +23,7 @@ func getWidgetsForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionRes
 				Debounce(150*time.Millisecond).
 				AfterStateUpdatedAs(func(state int, ctx *ctxform.Field[City]) (int, error) {
 					if state > 0 {
-						_ = ctx.Set("Description", "population set")
+						_ = ctx.Set(ref.Path[string]("Description"), "population set")
 					}
 					return state, nil
 				}),

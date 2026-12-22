@@ -9,6 +9,7 @@ import (
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/page/pages"
+	"github.com/goiridium/iridium/core/ref"
 )
 
 // newLockingPage is a form whose live radio makes the other fields read-only
@@ -24,7 +25,7 @@ func newLockingPage(driver *gormdriver.GormDriver[City]) pages.IPanelPage {
 func getLockingForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionResolvable[City] {
 	chosen := func(state string) func(ctx *ctxform.Field[City]) (bool, error) {
 		return func(ctx *ctxform.Field[City]) (bool, error) {
-			value, err := ctx.GetRawAs[string]("Region")
+			value, err := ctx.Raw().Get(ref.Path[string]("Region"))
 			return value == state, err
 		}
 	}

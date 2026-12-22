@@ -18,7 +18,6 @@ type FieldHooks struct {
 	// Path is the field's path in the form ("Items[0].Name"), which names it
 	// in the error of a callback of the field that fails.
 	Path              string
-	SetFn             func(target string, value string) error
 	SetArrFn          func(target string, value []string) error
 	GetFn             func(path string, validate bool) (string, error)
 	LabelFn           func(path string) (string, bool)
@@ -131,7 +130,6 @@ func Erase[M core.Model](fs *FormSubmit[M]) *Erased {
 			}
 			return &Field[M]{
 				FormSubmit:               formSubmit,
-				SetFn:                    hooks.SetFn,
 				SetArrFn:                 hooks.SetArrFn,
 				GetFn:                    hooks.GetFn,
 				LabelFn:                  hooks.LabelFn,

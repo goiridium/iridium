@@ -231,7 +231,7 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 		i18n.Error(r.Context(), w, "errors.inline_validate", http.StatusUnprocessableEntity)
 		return
 	}
-	if err := fieldCtx.SetArr(s.GetKey(), mutated); err != nil {
+	if err := fieldCtx.SetArrFn(s.GetKey(), mutated); err != nil {
 		i18n.Error(r.Context(), w, "errors.inline_validate", http.StatusUnprocessableEntity)
 		return
 	}
@@ -254,7 +254,7 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 	if len(updated) == 0 {
 		updated = []string{""}
 	}
-	if err := fieldCtx.SetArr(s.GetKey(), updated); err != nil {
+	if err := fieldCtx.SetArrFn(s.GetKey(), updated); err != nil {
 		i18n.Error(r.Context(), w, "errors.inline_update", http.StatusUnprocessableEntity)
 		return
 	}
@@ -336,7 +336,7 @@ func (s *SelectColumnResolvable[T]) resolveField(ctx *ctxform.Field[T], model *T
 		merged := templ.Attributes(tools.MergeMaps(copyField.AttributesMap.Get(ctx), attrs))
 		tools.SetFieldValue(&copyField.AttributesMap, merged)
 	}
-	_ = ctx.SetArr(s.GetKey(), state)
+	_ = ctx.SetArrFn(s.GetKey(), state)
 	concrete := copyField.Resolve(ctx)
 	// Inline selects accept fresh server attributes during table morphs so
 	// per-row authorization changes are reflected by the trigger immediately.
@@ -426,9 +426,6 @@ func newInlineSelectFieldContext[T core.Model](r *http.Request, w http.ResponseW
 	}
 	ctx.GetArrFn = func(path string, _ bool) ([]string, error) {
 		return getState(path), nil
-	}
-	ctx.SetFn = func(path, value string) error {
-		return stateInstance.SetPresent(statePath(path), []string{value})
 	}
 	ctx.SetArrFn = func(path string, value []string) error {
 		return stateInstance.SetPresent(statePath(path), value)
