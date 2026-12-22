@@ -287,6 +287,7 @@ var Ja = map[string]string{
 	"ui.file.too_many":                  "ファイルが多すぎます",
 	"ui.file.max_count":                 "ファイル数の上限：{0}",
 	"ui.chart.default_title":            "グラフ",
+	"ui.chart.no_data":                  "表示するデータがありません",
 	"ui.example.login_failed":           "ログインに失敗しました",
 	"ui.example.try_again":              "もう一度お試しください...",
 	"ui.example.welcome":                "Iridiumへようこそ",

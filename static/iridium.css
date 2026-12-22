@@ -1200,6 +1200,14 @@ html[data-iridium-animation-mode="none"] {
   }
 }
 
+/* The line in place of a chart without values, as tall as the chart would be:
+   its card keeps its height when the values come or go. */
+@layer components {
+  .ir-chart-empty {
+    @apply flex items-center justify-center text-center text-muted-foreground text-sm px-4;
+  }
+}
+
 /* Repeater */
 @layer components {
   .ir-repeater-container {

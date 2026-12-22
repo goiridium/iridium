@@ -287,6 +287,7 @@ var Ar = map[string]string{
 	"ui.file.too_many":                  "عدد الملفات كبير جدًا",
 	"ui.file.max_count":                 "الحد الأقصى لعدد الملفات: {0}",
 	"ui.chart.default_title":            "مخطط",
+	"ui.chart.no_data":                  "لا توجد بيانات لعرضها",
 	"ui.example.login_failed":           "فشل تسجيل الدخول",
 	"ui.example.try_again":              "يرجى المحاولة مرة أخرى",
 	"ui.example.welcome":                "مرحبًا بك في Iridium",

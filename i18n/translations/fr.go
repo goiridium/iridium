@@ -287,6 +287,7 @@ var Fr = map[string]string{
 	"ui.file.too_many":                  "Trop de fichiers",
 	"ui.file.max_count":                 "Nombre maximal de fichiers : {0}",
 	"ui.chart.default_title":            "Graphique",
+	"ui.chart.no_data":                  "Aucune donnée à afficher",
 	"ui.example.login_failed":           "Échec de la connexion",
 	"ui.example.try_again":              "Veuillez réessayer...",
 	"ui.example.welcome":                "Bienvenue dans Iridium",

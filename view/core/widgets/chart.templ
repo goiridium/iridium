@@ -63,6 +63,7 @@ templ (c *Chart) Component() {
         }
 
         seriesJSON, err := chartJSON(series)
+        hasNoValues := err == nil && chartHasNoValues(seriesJSON)
         if err != nil {
             log.Printf("Error marshalling series: %v", err)
             seriesJSON = []byte("[]")
@@ -77,16 +78,23 @@ templ (c *Chart) Component() {
             }
         </header>
         <section>
-            <div
-                id={ c.ID }
-                x-ignore
-                data-chart-pending
-                data-chart-categories={ string(categoriesJSON) }
-                data-chart-series={ string(seriesJSON) }
-                data-chart-height={ fmt.Sprint(height) }
-                data-chart-type={ chartType }
-            >
-            </div>
+            if hasNoValues {
+                // Not a div: a page that morphs would keep it for the chart
+                // that gains its first values, and Alpine, which has started
+                // the element once, would never draw that chart.
+                <p id={ c.ID } class="ir-chart-empty" style={ fmt.Sprintf("min-height: %dpx", height) }>{ i18n.T(ctx, "ui.chart.no_data") }</p>
+            } else {
+                <div
+                    id={ c.ID }
+                    x-ignore
+                    data-chart-pending
+                    data-chart-categories={ string(categoriesJSON) }
+                    data-chart-series={ string(seriesJSON) }
+                    data-chart-height={ fmt.Sprint(height) }
+                    data-chart-type={ chartType }
+                >
+                </div>
+            }
         </section>
     </div>
 }

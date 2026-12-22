@@ -287,6 +287,7 @@ var De = map[string]string{
 	"ui.file.too_many":                  "Zu viele Dateien",
 	"ui.file.max_count":                 "Maximale Anzahl an Dateien: {0}",
 	"ui.chart.default_title":            "Diagramm",
+	"ui.chart.no_data":                  "Keine Daten zum Anzeigen",
 	"ui.example.login_failed":           "Anmeldung fehlgeschlagen",
 	"ui.example.try_again":              "Bitte versuchen Sie es erneut...",
 	"ui.example.welcome":                "Willkommen bei Iridium",

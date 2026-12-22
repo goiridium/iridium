@@ -287,6 +287,7 @@ var Ko = map[string]string{
 	"ui.file.too_many":                  "파일이 너무 많습니다",
 	"ui.file.max_count":                 "최대 파일 수: {0}",
 	"ui.chart.default_title":            "차트",
+	"ui.chart.no_data":                  "표시할 데이터가 없습니다",
 	"ui.example.login_failed":           "로그인에 실패했습니다",
 	"ui.example.try_again":              "다시 시도해 주세요",
 	"ui.example.welcome":                "Iridium에 오신 것을 환영합니다",

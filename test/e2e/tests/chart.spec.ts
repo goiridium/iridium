@@ -39,3 +39,31 @@ test('a chart is made once', async ({ page }) => {
   });
   expect(made).toBe(1);
 });
+
+// A page that reloads its content (ctx.Reload, or an app's own polling) morphs
+// it. The line that says a chart has no values gives way to the chart when the
+// first ones arrive, and comes back when they go.
+test('a chart is drawn when its first values arrive', async ({ page }) => {
+  await page.goto('/test/city/chart');
+  const card = page.locator('.ir-card', { has: page.getByRole('heading', { name: 'Arrivals' }) });
+  await expect(card.getByText('No data to show')).toBeVisible();
+  await expect(card.locator('canvas')).toHaveCount(0);
+  const reload = (query: string) => page.evaluate(path => (window as any).htmx.ajax('GET', path, {
+    target: '#content', swap: 'innerMorph',
+  }), `/test/city/chart${query}`);
+  const drawn = () => card.locator('[x-data="iridium_chart"]').evaluate((widget: any) =>
+    Array.from((window as any).Alpine.raw(widget._x_dataStack[0].chart).data.datasets[0].data));
+
+  await reload('?arrivals=3,5');
+  await expect(card.locator('canvas')).toBeVisible();
+  await expect(card.getByText('No data to show')).toHaveCount(0);
+  expect(await drawn()).toEqual(['3', '5']);
+
+  await reload('');
+  await expect(card.getByText('No data to show')).toBeVisible();
+  await expect(card.locator('canvas')).toHaveCount(0);
+
+  await reload('?arrivals=0,0');
+  await expect(card.locator('canvas')).toBeVisible();
+  expect(await drawn()).toEqual(['0', '0']);
+});

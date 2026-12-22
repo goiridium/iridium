@@ -291,6 +291,7 @@ var En = map[string]string{
 	"ui.file.too_many":                  "Too many files",
 	"ui.file.max_count":                 "Maximum number of files: {0}",
 	"ui.chart.default_title":            "Chart",
+	"ui.chart.no_data":                  "No data to show",
 	"ui.example.login_failed":           "Login failed",
 	"ui.example.try_again":              "Please try again...",
 	"ui.example.welcome":                "Welcome to Iridium",

@@ -709,7 +709,8 @@ app.Broker().RecordChanged("order", orderID)     // warn open forms editing that
   error)` returns the query's error, which fails the request. Put them on a page with `HeaderWidgets(...)` or `FooterWidgets(...)`: an edit page often
   shows a related table in its footer. A hidden widget also refuses its routes.
 - A chart takes `ChartData(map[string]any{"categories": ..., "series": []map[string]any{{"name": ..., "data":
-  ...}}})` and a `ChartType` of `area` (default), `line`, `bar`, `pie`, `donut`, `polarArea` or `radar`.
+  ...}}})` and a `ChartType` of `area` (default), `line`, `bar`, `pie`, `donut`, `polarArea` or `radar`. One without a
+  value in its series shows "No data to show" in place of the chart; give it zeros for a flat line.
 
 ### Views, assets and CSP
 

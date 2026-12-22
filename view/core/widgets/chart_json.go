@@ -5,6 +5,7 @@ import (
 	"errors"
 	"math"
 	"reflect"
+	"slices"
 )
 
 // chartJSON marshals a chart's categories or series. A number that isn't
@@ -18,6 +19,31 @@ func chartJSON(v any) ([]byte, error) {
 		return data, err
 	}
 	return json.Marshal(finite(reflect.ValueOf(v)))
+}
+
+// chartHasNoValues reports whether a chart's series, as chartJSON wrote them,
+// hold nothing to draw: there are none, or each one's data is missing, empty
+// or all null. Zeros are values. So is a shape the chart doesn't read, whose
+// bare axes say that the data was given wrongly, not that there is none.
+func chartHasNoValues(seriesJSON []byte) bool {
+	var series []any
+	if err := json.Unmarshal(seriesJSON, &series); err != nil {
+		return false
+	}
+	return !slices.ContainsFunc(series, func(values any) bool {
+		if entry, ok := values.(map[string]any); ok {
+			data, given := entry["data"]
+			delete(entry, "name")
+			if !given && len(entry) > 0 {
+				return true
+			}
+			values = data
+		}
+		if list, ok := values.([]any); ok {
+			return slices.ContainsFunc(list, func(value any) bool { return value != nil })
+		}
+		return values != nil
+	})
 }
 
 // finite is v with each NaN or infinite number in its maps, slices, arrays,

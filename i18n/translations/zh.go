@@ -287,6 +287,7 @@ var Zh = map[string]string{
 	"ui.file.too_many":                  "文件过多",
 	"ui.file.max_count":                 "最大文件数量：{0}",
 	"ui.chart.default_title":            "图表",
+	"ui.chart.no_data":                  "没有可显示的数据",
 	"ui.example.login_failed":           "登录失败",
 	"ui.example.try_again":              "请重试",
 	"ui.example.welcome":                "欢迎使用 Iridium",

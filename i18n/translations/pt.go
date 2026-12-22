@@ -287,6 +287,7 @@ var Pt = map[string]string{
 	"ui.file.too_many":                  "Arquivos demais",
 	"ui.file.max_count":                 "Número máximo de arquivos: {0}",
 	"ui.chart.default_title":            "Gráfico",
+	"ui.chart.no_data":                  "Nenhum dado para exibir",
 	"ui.example.login_failed":           "Falha no login",
 	"ui.example.try_again":              "Tente novamente...",
 	"ui.example.welcome":                "Boas-vindas ao Iridium",
