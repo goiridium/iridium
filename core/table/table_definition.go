@@ -1047,15 +1047,19 @@ func (rt *TableDefinition[T]) PersistFn(fn func(ctx *ctxdriver.Table) (bool, err
 
 // LoadTableStateUsing loads a table's persisted state from your own store (a
 // user's saved view, say) when the table persists: it runs only with Persist
-// or a PersistFn that returns true, which it does not turn on itself.
+// or a PersistFn that returns true, which it does not turn on itself. It runs
+// when the table's page loads, and on each request the table sends as the user
+// searches, filters, sorts, pages or scrolls, so that only a changed state is
+// saved. A live refresh, which changes none, doesn't run it.
 func (rt *TableDefinition[T]) LoadTableStateUsing(fn func(ctx *ctxdriver.Table, feID string) (*request.TableRequest, error)) *TableDefinition[T] {
 	rt.LoadTableStateFn = fn
 	return rt
 }
 
-// SaveTableStateUsing saves a table's state to your own store when the user
-// changes it, if the table persists (Persist or PersistFn, which it does not
-// turn on itself).
+// SaveTableStateUsing saves a table's state to your own store when it differs
+// from the one LoadTableStateUsing returns, if the table persists (Persist or
+// PersistFn, which it does not turn on itself): as the user changes it, and
+// when they open a link that carries one.
 func (rt *TableDefinition[T]) SaveTableStateUsing(fn func(ctx *ctxdriver.Table, feID string, state request.TableRequest) error) *TableDefinition[T] {
 	rt.SaveTableStateFn = fn
 	return rt

@@ -109,6 +109,36 @@ func TestApplyTableRequestLifecycleDoesNotSaveUnchangedExplicitState(t *testing.
 	}
 }
 
+// A live refresh asks again for what the table shows, and sends that state
+// along. The app's store has nothing to add to it, and every viewer of a live
+// table would read it on every refresh.
+func TestApplyTableRequestLifecycleLeavesTheStoreAloneOnALiveRefresh(t *testing.T) {
+	calls := ""
+	definition := New[struct{}](nil).
+		Persist().
+		LoadTableStateUsing(func(_ *ctxdriver.Table, _ string) (*request.TableRequest, error) {
+			calls += "load "
+			return &request.TableRequest{Page: 1, PerPage: 10, Search: "stored"}, nil
+		}).
+		SaveTableStateUsing(func(_ *ctxdriver.Table, _ string, _ request.TableRequest) error {
+			calls += "save "
+			return nil
+		})
+	for _, c := range []struct{ url, calls, search string }{
+		{"/events", "load ", "stored"},
+		{"/events/table/data?feid=events&per_page=10&search=ada", "load save ", "ada"},
+		{"/events/table/row?feid=events&per_page=10&search=ada&page=2", "load save ", "ada"},
+		{"/events/table/row?feid=events&per_page=10&search=ada&live_refresh=true", "", "ada"},
+	} {
+		calls = ""
+		ctx := ctxdriver.NewColumnContext(httptest.NewRequest("GET", c.url, nil), httptest.NewRecorder(), request.TableRequest{})
+		applyTableRequestLifecycle(ctx, definition, "events")
+		if calls != c.calls || ctx.TableRequest.Search != c.search {
+			t.Errorf("%s: hooks %q and search %q, want %q and %q", c.url, calls, ctx.TableRequest.Search, c.calls, c.search)
+		}
+	}
+}
+
 func TestApplyTableRequestLifecycleLimitsSortsWhenMultiSortIsDisabled(t *testing.T) {
 	req := httptest.NewRequest("GET", "/table/data?feid=events&sort%5BName%5D=asc&sort%5BStatus%5D=desc&sort_order=Status%2CName", nil)
 	ctx := ctxdriver.NewColumnContext(req, httptest.NewRecorder(), request.TableRequest{})

@@ -171,7 +171,7 @@ func registerTableResolvers[T core.Model]() {
 			}
 			refreshWindow := resolveInfiniteRefreshWindow(ctx.Request, ctx.TableRequest.Page, ctx.TableRequest.PerPage, concreteTable.InfiniteScrollBool)
 			isRowRoute := strings.HasSuffix(ctx.Request.URL.Path, "/table/row")
-			isLiveRefresh := isRowRoute && ctx.Request.URL.Query().Get("live_refresh") == "true"
+			isLiveRefresh := isLiveRefreshRequest(ctx.Request)
 			query := buildDriverQuery(refreshWindow.queryContext(ctx), &concreteTable, visibleColumns)
 			page, err := d.Query(ctx.Request.Context(), query)
 			if err != nil {
@@ -731,6 +731,12 @@ func resolveInfiniteRefreshWindow(r *http.Request, page int, perPage int, infini
 func isTableRefreshRequest(r *http.Request) bool {
 	path := r.URL.Path
 	return strings.HasSuffix(path, "/table/data") || strings.HasSuffix(path, "/table/row")
+}
+
+// isLiveRefreshRequest reports whether the request is a live table's own, for
+// fresh rows of what it already shows.
+func isLiveRefreshRequest(r *http.Request) bool {
+	return strings.HasSuffix(r.URL.Path, "/table/row") && r.URL.Query().Get("live_refresh") == "true"
 }
 
 // filterDefaulter is the optional capability used to discover a filter's

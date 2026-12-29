@@ -18,7 +18,9 @@ func usesClientTablePersistence[T core.Model](definition *TableDefinition[T], ct
 func applyTableRequestLifecycle[T core.Model](ctx *ctxdriver.Column, definition *TableDefinition[T], feID string) {
 	incomingIsExplicit := request.HasTableStateForTable(ctx.Request, feID)
 	state := request.NewTableRequestForTable(ctx.Request, feID)
-	persist := definition.PersistBool.Get(&ctx.Table)
+	// A live refresh asks again for what the table shows, which was saved when
+	// it changed: there is nothing to load or save.
+	persist := !(incomingIsExplicit && isLiveRefreshRequest(ctx.Request)) && definition.PersistBool.Get(&ctx.Table)
 	var persistedState *request.TableRequest
 
 	if persist && definition.LoadTableStateFn != nil {
