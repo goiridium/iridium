@@ -11,7 +11,6 @@ import (
 	"github.com/goiridium/iridium/core/files/util"
 	"github.com/goiridium/iridium/core/form/options"
 	"github.com/goiridium/iridium/core/formstate"
-	"github.com/goiridium/iridium/core/logger"
 	coreNet "github.com/goiridium/iridium/core/net"
 	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
@@ -135,7 +134,7 @@ func runFileUpload(w http.ResponseWriter, r *http.Request, ctx *ctxform.Erased, 
 				http.Error(w, refused.Error(), http.StatusBadRequest)
 				return
 			}
-			logger.Error("file upload failed: %v", err)
+			report.Failed(r, "file upload", err)
 			w.WriteHeader(http.StatusBadRequest)
 			_, _ = w.Write([]byte(i18n.T(ctx.Typed, "errors.bad_request")))
 			return

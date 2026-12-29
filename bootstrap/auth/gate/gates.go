@@ -2,6 +2,8 @@ package gate
 
 import (
 	"fmt"
+	"net/http"
+	"runtime/debug"
 	"sync"
 
 	"github.com/goiridium/iridium/bootstrap/auth"
@@ -9,6 +11,7 @@ import (
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/report"
 )
 
 type GateFunc func(ctx ctxbase.CustomContext, args ...any) bool
@@ -180,11 +183,15 @@ func check(ctx ctxbase.CustomContext, ability string, args ...any) auth.Response
 
 // runGate runs a gate's callback. A callback that panics denies the ability,
 // as a policy check that panics does, instead of failing the request; the
-// panic is logged, since a typed gate's type check panics in development.
+// panic is reported, since a typed gate's type check panics in development.
 func runGate(gateFn GateFunc, ctx ctxbase.CustomContext, ability string, args ...any) (response auth.Response) {
 	defer func() {
 		if r := recover(); r != nil {
-			logger.Error("gate %q panicked, so it denied access: %v", ability, r)
+			var request *http.Request
+			if ctx != nil {
+				request = ctx.GetRequest()
+			}
+			report.Errorf(request, "gate %q denied access: %w", ability, &report.Panic{Value: r, Stack: debug.Stack()})
 			response = auth.Deny("")
 		}
 	}()

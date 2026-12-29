@@ -103,8 +103,8 @@ func Status(err error) int {
 	return http.StatusInternalServerError
 }
 
-// Panic is a panic Recovery or ErrorPages caught, reported as an error. Unwrap
-// gives the panic's value when it is an error.
+// Panic is a panic that Iridium caught, reported as an error. Unwrap gives the
+// panic's value when it is an error.
 type Panic struct {
 	// Value is what was passed to panic.
 	Value any

@@ -1,7 +1,9 @@
 package policy
 
 import (
+	"errors"
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -10,6 +12,7 @@ import (
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/internal/apptest"
 )
 
 type policyTarget struct{ Owner string }
@@ -126,6 +129,29 @@ func TestModelPolicyDeniesWrongModelsAndPanics(t *testing.T) {
 	})
 	if result, _ := Check(p, "create", newPolicyContext(), (*policyTarget)(nil)); !result.Allowed || !seenNil {
 		t.Fatalf("create with a nil model = %#v, saw nil %v", result, seenNil)
+	}
+}
+
+// A policy check's panic was only logged, so the app's ErrorReporter never
+// heard why its users were refused.
+func TestAPolicyCheckThatPanicsIsReported(t *testing.T) {
+	previous := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previous) })
+	apptest.SetConfig(config.New())
+	var requests []*http.Request
+	var reported []error
+	apptest.Config().ErrorReporter = func(r *http.Request, err error) {
+		requests, reported = append(requests, r), append(reported, err)
+	}
+	cause := errors.New("ledger unavailable")
+	p := For[policyTarget]().Ability("boom", func(ctxbase.CustomContext, *policyTarget) bool { panic(cause) })
+
+	ctx := newPolicyContext()
+	if result, _ := Check(p, "boom", ctx, &policyTarget{}); result.Allowed {
+		t.Fatal("a panicking check allowed the ability")
+	}
+	if len(reported) != 1 || !errors.Is(reported[0], cause) || !strings.Contains(reported[0].Error(), "boom") || requests[0] != ctx.Request {
+		t.Fatalf("reported %v with %v, want the check's panic with its request", reported, requests)
 	}
 }
 

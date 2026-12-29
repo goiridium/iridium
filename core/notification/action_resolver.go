@@ -1,6 +1,7 @@
 package notification
 
 import (
+	"fmt"
 	"maps"
 	"net/url"
 	"reflect"
@@ -11,6 +12,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxnotification"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/core/tools"
 	"github.com/goiridium/iridium/internal/registry"
 )
@@ -111,7 +113,7 @@ func resolveActions(ctx ctxbase.CustomContext, invocations []ActionInvocation, n
 		}
 		concrete, err := definition.resolve(ctx, invocation, notificationID, persisted, toastID, recipientSessionID)
 		if err != nil {
-			logger.Error("notification action could not be resolved: " + err.Error())
+			report.Failed(ctx.GetRequest(), fmt.Sprintf("building the button of notification action %q", invocation.Key), err)
 			continue
 		}
 		if concrete == nil || reflect.ValueOf(concrete).IsNil() {

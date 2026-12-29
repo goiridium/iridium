@@ -20,6 +20,7 @@ import (
 	"github.com/goiridium/iridium/core/files"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/core/rules"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -120,6 +121,45 @@ func TestUploadFieldEnforcesItsFileRules(t *testing.T) {
 				t.Fatalf("status %d, processed %v; want the upload refused before it is stored", response.Code, uploads.processed)
 			}
 		})
+	}
+}
+
+// refusingUploadDriver fails to store any upload, as a full disk does.
+type refusingUploadDriver struct {
+	*promotionFileDriver
+	err error
+}
+
+func (d refusingUploadDriver) Process(context.Context, []*files.FileMetadata, string, string) (string, error) {
+	return "", d.err
+}
+
+// An upload the storage failed to take was only logged: the app's
+// ErrorReporter gets the driver's error, and the user is told no more than
+// that the upload failed.
+func TestAFailedUploadIsReported(t *testing.T) {
+	configureStatefulForms(t)
+	batch.RegisterUserType[ruledUploadModel]()
+	viewdefaults.RegisterDefaultViews()
+	var reported []error
+	apptest.Config().ErrorReporter = func(_ *http.Request, err error) { reported = append(reported, err) }
+
+	full := errors.New("no space left on device")
+	definition := form.New[ruledUploadModel](nil).
+		ID("failed-uploads").
+		Operation("create").
+		Schema(fields.NewFileUpload[ruledUploadModel]("Document", refusingUploadDriver{newPromotionFileDriver(), full}).Path("documents"))
+	resolvable := form.NewFormResolvable("failed-uploads", definition)
+	mux := http.NewServeMux()
+	form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
+	checkpoint, cookies := renderStatefulFormRequest(t, resolvable, httptest.NewRequest(http.MethodGet, "/failed-uploads/form", nil))
+
+	response := postUpload(t, mux, "/failed-uploads/form/upload?feid=failed-uploads", "", checkpoint, cookies, "report.pdf")
+	if response.Code != http.StatusBadRequest || strings.Contains(response.Body.String(), full.Error()) {
+		t.Errorf("the upload answered %d with %q, want 400 without the driver's error", response.Code, response.Body.String())
+	}
+	if len(reported) != 1 || !errors.Is(reported[0], full) {
+		t.Errorf("reported %v, want the driver's error", reported)
 	}
 }
 

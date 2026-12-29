@@ -1,11 +1,15 @@
 package table
 
 import (
+	"errors"
+	"net/http"
 	"net/http/httptest"
 	"testing"
 
+	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/enum"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/request"
 )
 
@@ -229,5 +233,31 @@ func TestPersistenceHooksDisableClientPersistence(t *testing.T) {
 
 	if usesClientTablePersistence(definition, ctx) {
 		t.Fatal("server persistence hooks should disable localStorage persistence")
+	}
+}
+
+// A table whose stored state can't be loaded or saved still renders, and the
+// failure was only logged: the app's ErrorReporter gets both.
+func TestAFailedStateStoreIsReported(t *testing.T) {
+	previous := apptest.Config()
+	t.Cleanup(func() { apptest.SetConfig(previous) })
+	apptest.SetConfig(config.New())
+	var reported []error
+	apptest.Config().ErrorReporter = func(_ *http.Request, err error) { reported = append(reported, err) }
+
+	loading, saving := errors.New("load refused"), errors.New("save refused")
+	definition := New[struct{}](nil).
+		Persist().
+		LoadTableStateUsing(func(*ctxdriver.Table, string) (*request.TableRequest, error) { return nil, loading }).
+		SaveTableStateUsing(func(*ctxdriver.Table, string, request.TableRequest) error { return saving })
+	req := httptest.NewRequest("GET", "/table/data?feid=events&search=incoming", nil)
+	ctx := ctxdriver.NewColumnContext(req, httptest.NewRecorder(), request.TableRequest{})
+	applyTableRequestLifecycle(ctx, definition, "events")
+
+	if ctx.TableRequest.Search != "incoming" {
+		t.Errorf("the table's state is %+v, want what was asked for", ctx.TableRequest)
+	}
+	if len(reported) != 2 || !errors.Is(reported[0], loading) || !errors.Is(reported[1], saving) {
+		t.Errorf("reported %v, want both failures", reported)
 	}
 }

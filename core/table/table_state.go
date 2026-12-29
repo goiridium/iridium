@@ -6,7 +6,7 @@ import (
 
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/context/ctxdriver"
-	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/core/table/filters"
 	"github.com/goiridium/iridium/network/request"
 )
@@ -26,7 +26,7 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxdriver.Column, definition 
 	if persist && definition.LoadTableStateFn != nil {
 		if loaded, err := definition.LoadTableStateFn(&ctx.Table, feID); err != nil {
 			// Persistence must never prevent a table from rendering.
-			logger.Error("Unable to load persisted table state: %v", err)
+			report.Failed(ctx.Request, "loading the persisted table state", err)
 		} else if loaded != nil {
 			normalized := request.NormalizeTableRequest(*loaded)
 			// A stored page size counts as chosen even when the store only
@@ -62,7 +62,7 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxdriver.Column, definition 
 			return
 		}
 		if err := saver(&ctx.Table, feID, state); err != nil {
-			logger.Error("Unable to save persisted table state: %v", err)
+			report.Failed(ctx.Request, "saving the persisted table state", err)
 		}
 	}
 }

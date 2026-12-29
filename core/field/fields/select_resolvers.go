@@ -16,6 +16,7 @@ import (
 	"github.com/goiridium/iridium/core/field"
 	attributes2 "github.com/goiridium/iridium/core/field/attributes"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/report"
 	coreRoutes "github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/rules"
 	"github.com/goiridium/iridium/core/tools"
@@ -158,7 +159,7 @@ func resolveSelect[C selectContext](ctx C, requestContext ctxbase.Context, baseF
 		if err != nil {
 			// A failed lookup must not take the whole form down: render
 			// the field with its current values (labelled below) only.
-			logger.Error("select %q: search results callback failed: %v", s.node.Name, err)
+			report.Failed(requestContext.Request, fmt.Sprintf("select %q: search results callback", s.node.Name), err)
 			options = nil
 		}
 		if options == nil {

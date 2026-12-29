@@ -219,7 +219,7 @@ The alias generator writes short, typed helpers for one struct into its package:
 | `AppKey`, `AppEncryptionKey` | Required. Sign and encrypt cookies and form checkpoints. Rotating `AppKey` signs everyone out |
 | `AppEnv` | `config.EnvDevelopment` or `config.EnvTest` relax the defaults; unset (`EnvProduction`) is production. `config.ParseEnv` reads development, dev, local, test, testing, staging or production (`EnvStaging` keeps the production defaults) |
 | `AppHost`, `AppPort` | Where `Serve` listens. In production a busy port is an error |
-| `ErrorReporter` | `func(r *http.Request, err error)`, told of each error that fails a request, or a widget on a page (a panic is a `*report.Panic` with its stack: use `errors.As`), after it is logged: send it to your error tracker, without blocking |
+| `ErrorReporter` | `func(r *http.Request, err error)`, told of each error that fails a request, or a part of a page that goes on without it, such as a widget (a panic is a `*report.Panic` with its stack: use `errors.As`), after it is logged: send it to your error tracker, without blocking |
 | `Guard` | Says who a request's user is: `sessionguard.New(users)`, or your own (see Authentication) |
 | `CSPMode` | Strict Content Security Policy with nonces. Needs `middleware.SecurityHeadersCSP` in place of `SecurityHeaders` |
 | `RootFileStoragePath`, `RootFileTempStoragePath` | Upload storage (default `./storage/files`, `./storage/tmp`) |

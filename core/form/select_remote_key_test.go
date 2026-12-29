@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/batch"
@@ -14,6 +15,7 @@ import (
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/internal/apptest"
 	"github.com/goiridium/iridium/network/wrapper"
 )
 
@@ -111,5 +113,27 @@ func TestRemoteSearchSelectRejectsUnknownKeys(t *testing.T) {
 				t.Fatalf("key %q: status %d, rows %+v, want a validation failure and nothing saved", tc.key, response.Code, rows)
 			}
 		})
+	}
+}
+
+// A remote select whose first options can't be looked up renders with its
+// current value, and the failure was only logged: the app's ErrorReporter
+// gets it.
+func TestAFailedLookupOfTheFirstOptionsIsReported(t *testing.T) {
+	configureStatefulForms(t)
+	batch.RegisterUserType[remoteOwnerModel]()
+	viewdefaults.RegisterDefaultViews()
+	var reported []error
+	apptest.Config().ErrorReporter = func(_ *http.Request, err error) { reported = append(reported, err) }
+
+	down := errors.New("directory unavailable")
+	definition := form.New[remoteOwnerModel](nil).
+		ID("directory").
+		Operation("create").
+		Schema(fields.NewSelect[remoteOwnerModel]("Owner").
+			SearchResultsUsing(func(*ctxform.SelectSearch) ([]collections.Pair[string, string], error) { return nil, down }))
+	renderStatefulFormRequest(t, form.NewFormResolvable("directory", definition), httptest.NewRequest(http.MethodGet, "/directory/form", nil))
+	if len(reported) == 0 || !errors.Is(reported[0], down) || !strings.Contains(reported[0].Error(), "Owner") {
+		t.Errorf("reported %v, want the lookup's failure and the select's name", reported)
 	}
 }
