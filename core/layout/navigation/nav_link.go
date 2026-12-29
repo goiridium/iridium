@@ -31,6 +31,9 @@ type NavLink struct {
 	// greyed out and cannot be navigated to.
 	Locked               bool
 	NavigateToFirstChild bool
+	// Page is set when the link is a page's or a resource's own, and not one
+	// an app wrote out (a PanelNavLink), which may lead anywhere.
+	Page bool
 	// routeParams names the route values ({team}) the destination is filled
 	// from, whether or not this request could fill them.
 	routeParams []string
@@ -55,6 +58,8 @@ func newNavLinkWithConcrete(prefix string, navEle pages.IPanelNavElement, depth 
 	if element, ok := navEle.(interface{ IsNavigable() bool }); ok {
 		navigable = element.IsNavigable()
 	}
+	_, writtenOut := navEle.(interface{ IsFullURL() bool })
+	page := navigable && !writtenOut
 	navigateToFirstChild := false
 	if element, ok := navEle.(interface{ ShouldNavigateToFirstChild() bool }); ok {
 		navigateToFirstChild = element.ShouldNavigateToFirstChild()
@@ -97,6 +102,7 @@ func newNavLinkWithConcrete(prefix string, navEle pages.IPanelNavElement, depth 
 		Navigable:            navigable,
 		Locked:               concrete.Locked,
 		NavigateToFirstChild: navigateToFirstChild,
+		Page:                 page,
 		routeParams:          routeParams,
 	}
 }

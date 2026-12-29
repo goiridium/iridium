@@ -73,6 +73,7 @@ type Panel struct {
 	authMiddleware         []func(next http.Handler) http.Handler
 	sseMiddleware          []func(next http.Handler) http.Handler
 	baseMux                *http.ServeMux
+	subMux                 *http.ServeMux
 	routeObserver          func(string)
 	appContext             func(context.Context) context.Context
 	muxStack               *wrapper.PanelMuxStack
@@ -173,13 +174,9 @@ func (a *Panel) Resolve(w http.ResponseWriter, r *http.Request) *PanelConcrete {
 	// The nav bar is resolved once per request, alongside the header actions
 	// and user menu it renders. Resolve runs only on shell-rendering paths
 	// (full page loads and the nav-refresh fragment).
-	navElements := make([]pages.IPanelNavElement, 0, len(a.panelItems))
-	for _, item := range a.panelItems {
-		navElements = append(navElements, item)
-	}
 	navBar := navigation.NewNavBarWithContext(
 		a.path,
-		navElements,
+		a.navElements(),
 		ctxpanel.NewPanelPageContext(r, w),
 		concreteMenu,
 		concreteActions,
@@ -549,6 +546,7 @@ func (a *Panel) generateStack() *wrapper.PanelMuxStack {
 	}
 
 	subMux := http.NewServeMux()
+	a.subMux = subMux
 
 	// Mux-generated 404 and 405 responses have no registered route to supply
 	// middleware. Give them the panel's response handling without authentication.
@@ -685,6 +683,7 @@ func (a *Panel) RegisterRoutes() {
 
 	// Register all nested actions
 	a.Execute(a.generateStack().Auth)
+	a.registerHome()
 }
 
 func (a *Panel) registerSSE() {
