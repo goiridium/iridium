@@ -251,8 +251,8 @@ func (kv *KeyValueResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		ReorderableBool:               kv.ReorderableBool,
 		MaxRowCount:                   kv.MaxRowCount,
 		MinRowCount:                   kv.MinRowCount,
-		keyField:                      kv.keyField,
-		valueField:                    kv.valueField,
+		keyField:                      kv.keyField.Copy().(*fields.InputResolvable[T]),
+		valueField:                    kv.valueField.Copy().(*fields.InputResolvable[T]),
 	}
 	// Bind row generation to the request-scoped copy, as a repeater's Copy does.
 	copied.setRows()

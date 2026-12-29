@@ -234,12 +234,17 @@ func (rr *RepeaterResolvable[T]) Copy() field.IFormFieldResolvable[T] {
 		CollapsibleBool:               rr.CollapsibleBool,
 		MaxCardCount:                  rr.MaxCardCount,
 		MinCardCount:                  rr.MinCardCount,
-		originalFieldsArr:             rr.originalFieldsArr,
 	}
 	// Rebuild the dynamic schema closure so card generation is bound to the
-	// request-scoped repeater copy rather than the registered definition.
+	// request-scoped repeater copy rather than the registered definition. The
+	// copy has row fields of its own, since its form's route is written on
+	// them: two forms can share a definition and be resolved at the same time.
 	if rr.originalFieldsArr != nil {
-		copied.Schema(rr.originalFieldsArr...)
+		rowFields := make([]field.IFormFieldResolvable[T], len(rr.originalFieldsArr))
+		for i, f := range rr.originalFieldsArr {
+			rowFields[i] = f.Copy()
+		}
+		copied.Schema(rowFields...)
 	}
 	return copied
 }
