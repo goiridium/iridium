@@ -266,9 +266,9 @@ test('a request the page makes by itself says so', () => {
     };
     globalThis.location = { href: 'https://admin.example.test/admin/orders', origin: 'https://admin.example.test' };
 
-    const isMarked = (action = '/admin/orders/table/data') => {
+    const isMarked = (action = '/admin/orders/table/data', sourceEvent = undefined) => {
         const headers = {};
-        bodyListeners.get('htmx:before:request')({ detail: { ctx: { request: { headers, action } } } });
+        bodyListeners.get('htmx:before:request')({ detail: { ctx: { sourceEvent, request: { headers, action } } } });
         return headers['X-Iridium-Background'] === 'true';
     };
     const person = (name, isTrusted = true) => windowListeners.get(name).callback({ type: name, isTrusted });
@@ -293,10 +293,54 @@ test('a request the page makes by itself says so', () => {
         person('input', false);
         assert.equal(isMarked(), true, 'an event a script dispatches is not the person');
         assert.equal(isMarked('https://other.example/collect'), false, 'another site is not told');
+
+        person('click');
+        assert.equal(isMarked(), false);
+        assert.equal(isMarked(undefined, { detail: { sse: true } }), true, 'a live refresh is never the person');
     } finally {
         Date.now = previousNow;
         globalThis.document = previousDocument;
         globalThis.window = previousWindow;
         globalThis.location = previousLocation;
+    }
+});
+
+// The page took the token of whoever came after its user, so the first save
+// was refused even once that user had signed in again.
+test('a page keeps its token when its user is gone, until the person acts', () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    const bodyListeners = new Map();
+    const stores = new Map();
+    globalThis.document = {
+        querySelector: selector => selector === 'meta[name="csrf-token"]' ? { getAttribute: () => 'ada' } : null,
+        addEventListener() {},
+        body: { addEventListener(name, callback) { bodyListeners.set(name, callback); } },
+    };
+    globalThis.window = { addEventListener() {} };
+    const refused = sourceEvent => bodyListeners.get('htmx:after:request')({
+        detail: {
+            ctx: {
+                sourceEvent,
+                request: { headers: { 'X-CSRF-Token': 'ada' } },
+                response: { status: 403, headers: new Headers({ 'X-CSRF-Token': 'guest' }) },
+            },
+        },
+    });
+
+    try {
+        registerSecurity({
+            store(name, value) {
+                if (value !== undefined) stores.set(name, value);
+                return stores.get(name);
+            },
+        });
+        refused({ type: 'sync-order-form', detail: { sse: true, resync: true } });
+        assert.equal(stores.get('security').csrf, 'ada');
+        refused({ type: 'submit' });
+        assert.equal(stores.get('security').csrf, 'guest');
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
     }
 });

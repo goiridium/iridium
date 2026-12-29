@@ -85,6 +85,43 @@ test.describe('Sessions', () => {
     await expect(noteTitled(third, 'Groceries')).toHaveCount(1);
   });
 
+  // Side by side with the window they signed out in, a form asked for a refresh
+  // by itself, was refused, and told them to reload the page. It also took the
+  // guest's token, so the first save after signing in again was refused.
+  test('a form in the next window waits for its user to sign in again', async ({ page, context }) => {
+    await signIn(page, 'ada');
+    await page.goto(WRITE_URL);
+    await waitForCoordinator(page, '#content form');
+    await streamConnected(page);
+    const form = page.locator('#content form');
+    await form.locator('input[name="Title"]').fill('Minutes');
+
+    const other = await context.newPage();
+    await other.goto('/members/note');
+    const refresh = page.waitForResponse(response => response.url().includes('/form?feid='));
+    await signOut(other);
+    expect((await refresh).status()).toBe(403);
+    await signIn(other, 'ada');
+
+    await expect(form.locator('input[name="Title"]')).toHaveValue('Minutes');
+    await expect(page.locator('.ir-toast-item')).toHaveCount(0);
+    expect(await save(page, form)).toBe(200);
+    await expect(noteTitled(other, 'Minutes')).toHaveCount(1);
+  });
+
+  test('a save after signing out in the next window asks to sign in', async ({ page, context }) => {
+    await signIn(page, 'ada');
+    await page.goto(WRITE_URL);
+    await waitForCoordinator(page, '#content form');
+    await page.locator('#content input[name="Title"]').fill('Late');
+    const other = await context.newPage();
+    await other.goto('/members/note');
+    await signOut(other);
+
+    await page.locator('#content form button[type="submit"]').click();
+    await expect(page).toHaveURL(/\/members\/login\?return=/);
+  });
+
   // A page made for one user must never act for the next.
   test('a form left open by one user is refused once another has signed in', async ({ page, context }) => {
     await signIn(page, 'ada');

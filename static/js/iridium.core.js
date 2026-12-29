@@ -70,7 +70,7 @@ import { configureHtmx } from './utils/htmx_config.js';
 import { registerEarlyHistoryRestore } from './utils/history_restore.js';
 import { registerBuildCheck } from './utils/build.js';
 import { renderSafeHtml } from './utils/safe_html.js';
-import { errorResponseDescription, NETWORK_ERROR_TOAST_ID, requestErrorToastID } from './utils/request_errors.js';
+import { errorResponseDescription, isRefusedForItsUser, NETWORK_ERROR_TOAST_ID, requestErrorToastID } from './utils/request_errors.js';
 import { onHtmxEvent } from './utils/htmx_events.js';
 import { registerResponseToasts } from './utils/server_toasts.js';
 import { registerTabStrips } from './utils/tab_strips.js';
@@ -286,6 +286,7 @@ export function init(Alpine, htmx) {
     onHtmxEvent('htmx:response:error', function(evt) {
         const ctx = evt.detail?.ctx;
         if (ctx?.response?.headers.get('X-Iridium-Validation') === 'true') return;
+        if (isRefusedForItsUser(ctx)) return;
 
         const errorMessage = errorResponseDescription(ctx, t('ui.request.processing'));
 

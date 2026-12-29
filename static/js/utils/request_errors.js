@@ -22,5 +22,20 @@ export function requestErrorToastID(status, description) {
     return `ir-request-error-${status || 0}-${(hash >>> 0).toString(36)}`;
 }
 
+// Whether the event stream asked for this request (a live refresh, or a page
+// catching up with what it missed), rather than the person.
+export function isLiveRefresh(ctx) {
+    return ctx?.sourceEvent?.detail?.sse === true;
+}
+
+// Whether a live refresh was refused because the browser's user is no longer
+// the page's: it was sent with another token than the browser has now. The
+// page waits as it is, and says nothing, since its user may sign in again.
+export function isRefusedForItsUser(ctx) {
+    const token = ctx?.response?.headers?.get?.('X-CSRF-Token');
+    return isLiveRefresh(ctx) && ctx?.response?.status === 403 &&
+        Boolean(token) && token !== ctx?.request?.headers?.['X-CSRF-Token'];
+}
+
 // A request that never reached the server; see requestErrorToastID.
 export const NETWORK_ERROR_TOAST_ID = 'ir-request-network-error';

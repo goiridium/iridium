@@ -171,6 +171,36 @@ func TestSigningInAgainKeepsTheUsersOpenPages(t *testing.T) {
 	}
 }
 
+// Someone who has signed out in one window saves the form another still shows.
+// They are asked to sign in, as when the save is what finds the session gone;
+// it was refused as out of date. What the page asks for by itself is refused,
+// so that it stays where it is, with what was typed.
+func TestAPageLeftOpenIsSentToSignInByItsUser(t *testing.T) {
+	app, b := newSignInApp(t)
+	b.signIn(app, "ada")
+	left := b.open(app)
+	b.signOut(app)
+	guest := b.open(app)
+
+	b.background = true
+	if code := b.save(app, left); code != http.StatusForbidden {
+		t.Errorf("a refresh of the page left open: status %d, want 403", code)
+	}
+	b.background = false
+	app.got = seen{}
+	if code := b.save(app, left); code != http.StatusOK || !app.got.reached || app.got.user != nil || app.got.binding != guest.binding {
+		t.Errorf("a save from the page left open: status %d, handled as %+v, want a guest's", code, app.got)
+	}
+	if code := b.save(app, openPage{token: "made-up"}); code != http.StatusForbidden {
+		t.Errorf("a token of no page's: status %d, want 403", code)
+	}
+
+	b.signIn(app, "grace")
+	if code := b.save(app, left); code != http.StatusForbidden {
+		t.Errorf("a save from ada's page once grace has signed in: status %d, want 403", code)
+	}
+}
+
 // Signing in while signed in, as the same user, renews the session and leaves
 // the browser's open pages and their streams alone.
 func TestSigningInTwiceKeepsTheUsersOpenPages(t *testing.T) {

@@ -199,7 +199,10 @@ func TestOpeningAStreamLeavesTheUsersOtherStreamsOpen(t *testing.T) {
 				t.Error("ada's stream stayed open once a page had loaded for grace")
 			}
 			for name, s := range map[string]*stream{"first": first, "second": second} {
-				if s.hasEnded() {
+				if tier == "PanelMiddleware" {
+					if !s.endsWithin(time.Second) {
+						t.Errorf("grace's %s stream, opened with ada's cookies, stayed open", name)
+					}
 					s = b.openStream(server)
 				}
 				if !s.receives(broker, "grace") {

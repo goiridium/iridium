@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { errorResponseDescription, requestErrorToastID } from '../../static/js/utils/request_errors.js';
+import { errorResponseDescription, isRefusedForItsUser, requestErrorToastID } from '../../static/js/utils/request_errors.js';
 
 function errorContext(contentType, text) {
     return {
@@ -36,4 +36,22 @@ test('a failed request\'s toast id comes from what it reports', () => {
     assert.notEqual(requestErrorToastID(500, fallback), down);
     assert.notEqual(requestErrorToastID(502, 'Access denied'), down);
     assert.match(requestErrorToastID(undefined, undefined), /^ir-request-error-0-[0-9a-z]+$/);
+});
+
+// A page left open in one window, whose user signed out in another, asked for
+// a refresh by itself, was refused, and told the person to reload it: that
+// loses what they typed, which still saves once they sign in again.
+test('a live refresh refused because its user is gone says nothing', () => {
+    const refusal = ({ status = 403, sent = 'ada', now = 'guest', detail = { sse: true } } = {}) => ({
+        sourceEvent: { type: 'sync-order-form', detail },
+        request: { headers: { 'X-CSRF-Token': sent } },
+        response: { status, headers: new Headers(now ? { 'X-CSRF-Token': now } : {}) },
+    });
+
+    assert.equal(isRefusedForItsUser(refusal()), true);
+    assert.equal(isRefusedForItsUser(refusal({ now: 'ada' })), false, 'the page is refused, not its user');
+    assert.equal(isRefusedForItsUser(refusal({ now: null })), false, 'the app has no CSRF token');
+    assert.equal(isRefusedForItsUser(refusal({ status: 500 })), false, 'the refresh failed');
+    assert.equal(isRefusedForItsUser(refusal({ detail: null })), false, 'the person asked for it');
+    assert.equal(isRefusedForItsUser(undefined), false);
 });

@@ -19,6 +19,7 @@ import (
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/report"
 	"github.com/goiridium/iridium/i18n"
+	"github.com/goiridium/iridium/network/routes"
 	"github.com/goiridium/iridium/network/sse"
 	"github.com/gorilla/sessions"
 )
@@ -137,7 +138,15 @@ func CSRF(next http.Handler) http.Handler {
 			// in now; a request that now has no user is let through, to be
 			// refused or sent to sign in as a guest's would be.
 			requestToken := r.Header.Get("X-CSRF-Token")
-			if !sameToken(requestToken, token) && (u != nil || !sameToken(requestToken, pageToken)) {
+			valid := sameToken(requestToken, token)
+			if !valid && u == nil {
+				// The other tabs of someone who has signed out still hold the
+				// token kept for them. What such a page asks for by itself is
+				// refused: signing in would take the place of what was typed.
+				valid = sameToken(requestToken, pageToken) ||
+					guardErr == nil && r.Header.Get(routes.BackgroundHeader) == "" && sameToken(requestToken, lastUsersToken(session))
+			}
+			if !valid {
 				i18n.Error(r.Context(), w, "errors.csrf_invalid", http.StatusForbidden)
 				return
 			}
@@ -188,6 +197,15 @@ func changeUser(cfg *config.IridiumConfig, session *sessions.Session, owner stri
 	session.Values[csrfOwnerKey] = owner
 	session.Values[csrfChangesKey] = changes + 1
 	return token
+}
+
+// lastUsersToken returns the token kept for the browser's last user while
+// nobody is signed in, or "".
+func lastUsersToken(session *sessions.Session) string {
+	if last, _ := session.Values[csrfLastUserKey].([]string); len(last) == 3 {
+		return last[1]
+	}
+	return ""
 }
 
 // streamsEndAfter is how long the last user's streams outlast the request that

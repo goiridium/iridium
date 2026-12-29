@@ -1,5 +1,6 @@
 import { adoptTableStateOwner, clearSavedTableStates, dropSharedTableStates, forgetTableStateOwner } from '../utils/table_state.js';
 import { onHtmxEvent } from '../utils/htmx_events.js';
+import { isLiveRefresh, isRefusedForItsUser } from '../utils/request_errors.js';
 
 function isSameOrigin(action, locationRef = globalThis.location) {
     if (!locationRef?.origin) return true;
@@ -57,7 +58,7 @@ export function registerSecurity(Alpine) {
             ctx.request.headers['X-CSRF-Token'] = Alpine.store('security').csrf;
             // A poll or a live refresh with nobody there: the server doesn't
             // take it for activity, so an unattended session still ends.
-            if (!personIsActive()) ctx.request.headers['X-Iridium-Background'] = 'true';
+            if (isLiveRefresh(ctx) || !personIsActive()) ctx.request.headers['X-Iridium-Background'] = 'true';
         }
         const field = ctx.sourceElement?.dataset?.iridiumLiveField;
         if (field) ctx.request.headers['X-Iridium-Field'] = field;
@@ -65,9 +66,12 @@ export function registerSecurity(Alpine) {
 
     // The CSRF token lasts for the session, but the server issues a new one
     // when the session changes. Every response advertises the current token.
+    // A page whose user has signed out elsewhere keeps its own, which is good
+    // again once they sign in, until the person does something on it.
     onHtmxEvent('htmx:after:request', (e) => {
-        const newToken = e.detail?.ctx?.response?.headers.get('X-CSRF-Token');
-        if (newToken) Alpine.store('security').csrf = newToken;
+        const ctx = e.detail?.ctx;
+        const newToken = ctx?.response?.headers.get('X-CSRF-Token');
+        if (newToken && !isRefusedForItsUser(ctx)) Alpine.store('security').csrf = newToken;
     });
 
     Alpine.store('security', {
