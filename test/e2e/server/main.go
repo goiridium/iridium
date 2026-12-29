@@ -406,6 +406,10 @@ func newTestPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 		// The specs drive the traditional layout's top bar (collapser, theme and
 		// position switchers, bell); the modern style is covered by test/js.
 		SidebarStyle(panel.SidebarTraditional).
+		// ?reveal gives top_bar_reveal.spec.ts a page whose top bar is collapsed.
+		RevealTopBarFn(func(ctx *ctxbase.Context) (bool, error) {
+			return ctx.GetRequest().URL.Query().Has("reveal"), nil
+		}).
 		PanelItems(resources.NewCityResource(db), resources.NewVenueResource(), resources.NewAlbumResource(), resources.NewRegionPage(), resources.NewEntryResource(db)).
 		StandalonePages(resources.NewStandaloneContactPage(), example.UserLoginPage()).
 		Middleware(

@@ -56,6 +56,10 @@ export default () => ({
     topBarVisibility: 'visible',
     topBarRevealed: false,
     topBarPointerMoveHandler: null,
+    pointerHovers: true,         // false on a touch screen
+    _hoverQuery: null,
+    _hoverHandler: null,
+    _pointerOnTopBar: false,
     sidebarReveal: false,        // the panel's modern sidebar style
     sidebarPeek: false,          // the modern sidebar is open over the content
     sidebarPinned: false,        // the user pinned the modern sidebar open
@@ -115,6 +119,10 @@ export default () => ({
             this._topBarObserver = new ResizeObserver(() => this.trackTopBarHeight());
             this._topBarObserver.observe(this._topBar);
         }
+        this._hoverQuery = window.matchMedia?.('(hover: none)') || null;
+        this._hoverHandler = () => { this.pointerHovers = !this._hoverQuery?.matches; };
+        this._hoverHandler();
+        this._hoverQuery?.addEventListener?.('change', this._hoverHandler);
         this.topBarPointerMoveHandler = event => {
             this.handleTopBarPointerMove(event);
             this.handleSidebarRevealPointerMove(event);
@@ -188,22 +196,53 @@ export default () => ({
         if (!available || mobile || this.sidebarSide !== 'left') return available;
         // The modern sidebar carries the top bar's controls instead.
         if (this.sidebarReveal) return false;
-        if (this.topBarVisibility === 'hidden') return false;
-        if (this.topBarVisibility === 'revealable') return this.topBarRevealed;
-        return true;
+        return this.topBarVisibility !== 'hidden';
     },
 
+    // A screen without a hovering pointer has nothing to bring the bar out
+    // with, so the bar stays out there, as on a phone.
     get canRevealTopBar() {
         return this.topBarVisibility === 'revealable' &&
             this.sidebarSide === 'left' &&
-            !Alpine.store('pageDim').isMobile();
+            !Alpine.store('pageDim').isMobile() &&
+            this.pointerHovers;
+    },
+
+    // A revealable bar waits in the page with no height rather than hidden, so
+    // Tab reaches its controls, which brings it out.
+    get topBarCollapsed() {
+        return this.canRevealTopBar && !this.topBarRevealed;
     },
 
     revealTopBar() {
         if (this.canRevealTopBar) this.topBarRevealed = true;
     },
 
+    collapseTopBar() {
+        this.topBarRevealed = false;
+        // A control clicked in the bar would go on taking key presses unseen.
+        this._topBar?.querySelector?.(':focus')?.blur?.();
+    },
+
+    // The bar stays out under the pointer, while the keyboard's focus is in it
+    // and while a menu opened from it is.
+    topBarHeld() {
+        if (this._pointerOnTopBar) return true;
+        if (!this._topBar) return false;
+        try {
+            if (this._topBar.matches(':has(:focus-visible)')) return true;
+        } catch {}
+        return this.sidebarMenuOpen(this._topBar);
+    },
+
+    handleTopBarFocusOut(event) {
+        if (!this.canRevealTopBar || !this.topBarRevealed) return;
+        if (this._topBar?.contains?.(event.relatedTarget) || this.topBarHeld()) return;
+        this.collapseTopBar();
+    },
+
     handleTopBarPointerMove(event) {
+        this._pointerOnTopBar = event.clientY <= TOP_BAR_HEIGHT;
         if (!this.canRevealTopBar) return;
 
         // These bounds match the former h-3 reveal target and the h-14 header.
@@ -212,9 +251,7 @@ export default () => ({
             return;
         }
 
-        if (this.topBarRevealed && event.clientY > TOP_BAR_HEIGHT) {
-            this.topBarRevealed = false;
-        }
+        if (this.topBarRevealed && !this.topBarHeld()) this.collapseTopBar();
     },
 
     // Phone drawer swipe //
@@ -512,6 +549,9 @@ export default () => ({
         this._resizeTimer = null;
         this._topBarObserver?.disconnect();
         this._topBarObserver = null;
+        this._hoverQuery?.removeEventListener?.('change', this._hoverHandler);
+        this._hoverQuery = null;
+        this._hoverHandler = null;
         this.cancelSidebarPeekOpen();
         this.cancelSidebarPeekClose();
         if (this._edgeHoldTimer) clearTimeout(this._edgeHoldTimer);
@@ -767,9 +807,9 @@ export default () => ({
             return;
         }
 
-        const headerVisible = this.showSidebarHeader && headerEl;
+        const headerVisible = this.showSidebarHeader && !this.topBarCollapsed && headerEl;
         const targetHeaderVisible = target === 'left' && this.topBarVisibility !== 'hidden' &&
-            (this.topBarVisibility !== 'revealable' || this.topBarRevealed);
+            (this.topBarVisibility !== 'revealable' || this.topBarRevealed || !this.pointerHovers);
         this._navOrienting = true;
         sidebar.setAttribute('data-nav-orienting', target);
         const timing = { duration: NAV_ORIENTATION_PART_MS, easing: 'ease-in-out', fill: 'forwards' };

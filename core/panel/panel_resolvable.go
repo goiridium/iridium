@@ -321,8 +321,10 @@ func (a *Panel) HideTopBar(on ...bool) *Panel {
 	return a
 }
 
-// RevealTopBar keeps the page header collapsed until the pointer approaches the top of the page,
-// in the traditional sidebar style. RevealTopBar(false) shows it again, unless HideTopBar hid it.
+// RevealTopBar keeps the page header collapsed until the pointer approaches the top of the page
+// or Tab reaches one of its controls, in the traditional sidebar style. On a touch screen, which
+// has no pointer to approach with, the header stays out. RevealTopBar(false) shows it again,
+// unless HideTopBar hid it.
 func (a *Panel) RevealTopBar(on ...bool) *Panel {
 	if len(on) > 0 && !on[0] {
 		if a.topBarVisibility == TopBarRevealable {

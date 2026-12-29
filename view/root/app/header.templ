@@ -9,22 +9,28 @@ templ SideBarHeader(hideCollapser bool) {
 		class="ir-nav-header"
 		x-show="showSidebarHeader"
 		x-collapse
+		:data-top-bar-collapsed="topBarCollapsed"
+		@focusin="revealTopBar()"
+		@focusout="handleTopBarFocusOut($event)"
 	>
-		<div class="ir-nav-header-actions">
-			<div class="ir-nav-header-left">
-				@registry.MustResolveStaticView(hooks.LeftHeaderActionsBefore)
-				if !hideCollapser {
-					@registry.MustResolveStaticView(views.SidebarCollapser)
-				}
-				@registry.MustResolveStaticView(hooks.LeftHeaderActionsAfter)
-			</div>
-			<div class="ir-nav-header-centre">
-				@registry.MustResolveStaticView(hooks.CentreHeaderActions)
-			</div>
-			<div class="ir-nav-header-right">
-				@registry.MustResolveStaticView(hooks.RightHeaderActionsBefore)
-				{children...}
-				@registry.MustResolveStaticView(hooks.RightHeaderActionsAfter)
+		// Collapsed, the bar's controls keep their place in the tab order.
+		<div class="ir-nav-header-reveal" x-show="!topBarCollapsed" x-collapse.min.0px>
+			<div class="ir-nav-header-actions">
+				<div class="ir-nav-header-left">
+					@registry.MustResolveStaticView(hooks.LeftHeaderActionsBefore)
+					if !hideCollapser {
+						@registry.MustResolveStaticView(views.SidebarCollapser)
+					}
+					@registry.MustResolveStaticView(hooks.LeftHeaderActionsAfter)
+				</div>
+				<div class="ir-nav-header-centre">
+					@registry.MustResolveStaticView(hooks.CentreHeaderActions)
+				</div>
+				<div class="ir-nav-header-right">
+					@registry.MustResolveStaticView(hooks.RightHeaderActionsBefore)
+					{children...}
+					@registry.MustResolveStaticView(hooks.RightHeaderActionsAfter)
+				</div>
 			</div>
 		</div>
 	</header>

@@ -2530,8 +2530,11 @@ html[data-iridium-animation-mode="none"] {
   .ir-nav-header {
     @apply bg-background/95 backdrop-blur-md sticky inset-x-0 top-0 isolate flex shrink-0 items-center gap-2 z-50;
   }
-  .ir-nav-header:not([hidden]) {
+  .ir-nav-header:not([hidden], [data-top-bar-collapsed]) {
     @apply border-b;
+  }
+  .ir-nav-header-reveal {
+    @apply w-full min-w-0;
   }
   .ir-nav-header-actions {
     @apply flex min-h-14 w-full items-center gap-2 px-4 py-2;

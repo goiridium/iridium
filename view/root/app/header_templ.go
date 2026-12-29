@@ -31,7 +31,7 @@ func SideBarHeader(hideCollapser bool) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		templ_7745c5c3_Var1 := templ.GetChildren(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<header class=\"ir-nav-header\" x-show=\"showSidebarHeader\" x-collapse><div class=\"ir-nav-header-actions\"><div class=\"ir-nav-header-left\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<header class=\"ir-nav-header\" x-show=\"showSidebarHeader\" x-collapse :data-top-bar-collapsed=\"topBarCollapsed\" @focusin=\"revealTopBar()\" @focusout=\"handleTopBarFocusOut($event)\"><div class=\"ir-nav-header-reveal\" x-show=\"!topBarCollapsed\" x-collapse.min.0px><div class=\"ir-nav-header-actions\"><div class=\"ir-nav-header-left\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -73,7 +73,7 @@ func SideBarHeader(hideCollapser bool) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div></div></header>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div></div></div></header>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
