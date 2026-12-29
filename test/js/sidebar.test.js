@@ -252,6 +252,26 @@ test('a revealed top bar stays while the pointer, the keyboard or its menu needs
     }
 });
 
+// Markup an app puts above the panel (hooks.RootTop) moves the bar down. The
+// pointer was measured from the top of the window, so the bar shut under it on
+// its way to a control.
+test('a revealable top bar below the top of the window stays out under the pointer', () => {
+    const h = topBarHarness();
+    h.bar.getBoundingClientRect = () => ({ top: 46 });
+    try {
+        h.move(57);
+        assert.equal(h.sidebar.topBarCollapsed, false, 'the pointer is at its top');
+        h.move(101);
+        assert.equal(h.sidebar.topBarCollapsed, false, 'the pointer is on it');
+        h.move(103);
+        assert.equal(h.sidebar.topBarCollapsed, true, 'the pointer is below it');
+        h.move(90);
+        assert.equal(h.sidebar.topBarCollapsed, true, 'the pointer is not near its top');
+    } finally {
+        h.restore();
+    }
+});
+
 test('a revealable top bar stays out where no pointer hovers, and other bars never collapse', () => {
     const cases = [
         [{ touch: true }, true],

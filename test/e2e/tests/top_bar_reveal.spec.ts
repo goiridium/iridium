@@ -45,8 +45,12 @@ test.describe('Revealable top bar', () => {
     await openPage(page);
     await page.mouse.move(700, 4);
     await expect.poll(() => barHeight(page)).toBe(OPEN);
-    // A control clicked in the bar doesn't hold it open.
+    // The server's own page header is above the bar, which stays out under the
+    // pointer all the same.
     const theme = page.locator('.ir-nav-header-right button').first();
+    await theme.hover();
+    await expect(page.locator('.ir-nav-header')).not.toHaveAttribute('data-top-bar-collapsed');
+    // A control clicked in the bar doesn't hold it open.
     await theme.click();
     await page.mouse.move(700, 400);
     await expect.poll(() => barHeight(page)).toBe(0);

@@ -242,11 +242,15 @@ export default () => ({
     },
 
     handleTopBarPointerMove(event) {
-        this._pointerOnTopBar = event.clientY <= TOP_BAR_HEIGHT;
         if (!this.canRevealTopBar) return;
 
+        // An app can put markup above the panel, so the pointer is measured
+        // from the bar's own top.
+        const y = event.clientY - (this._topBar?.getBoundingClientRect?.().top ?? 0);
+        this._pointerOnTopBar = y <= TOP_BAR_HEIGHT;
+
         // These bounds match the former h-3 reveal target and the h-14 header.
-        if (event.clientY <= TOP_BAR_REVEAL_HEIGHT) {
+        if (y <= TOP_BAR_REVEAL_HEIGHT) {
             this.revealTopBar();
             return;
         }
