@@ -292,6 +292,7 @@ var Zh = map[string]string{
 	"ui.form.unsaved_changes_message":   "您有未保存的更改。要不保存就离开吗？",
 	"ui.file.network_error":             "发生网络错误",
 	"ui.file.server_error":              "服务器错误",
+	"ui.file.not_uploaded":              "此文件未上传成功。请重试或将其移除。",
 	"ui.file.click_browse":              "点击<span class=\"filepond--label-action\">浏览</span>",
 	"ui.file.blocked_extensions":        "不允许的扩展名：{0}",
 	"ui.file.too_many":                  "文件过多",

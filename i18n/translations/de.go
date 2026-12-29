@@ -292,6 +292,7 @@ var De = map[string]string{
 	"ui.form.unsaved_changes_message":   "Sie haben ungespeicherte Änderungen. Ohne Speichern verlassen?",
 	"ui.file.network_error":             "Netzwerkfehler",
 	"ui.file.server_error":              "Serverfehler",
+	"ui.file.not_uploaded":              "Diese Datei wurde nicht hochgeladen. Versuchen Sie es erneut oder entfernen Sie sie.",
 	"ui.file.click_browse":              "Klicken zum <span class=\"filepond--label-action\">Durchsuchen</span>",
 	"ui.file.blocked_extensions":        "Nicht zulässige Dateierweiterungen: {0}",
 	"ui.file.too_many":                  "Zu viele Dateien",

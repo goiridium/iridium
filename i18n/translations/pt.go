@@ -292,6 +292,7 @@ var Pt = map[string]string{
 	"ui.form.unsaved_changes_message":   "Você tem alterações não salvas. Sair sem salvar?",
 	"ui.file.network_error":             "Ocorreu um erro de rede",
 	"ui.file.server_error":              "Erro do servidor",
+	"ui.file.not_uploaded":              "Este arquivo não foi enviado. Tente novamente ou remova-o.",
 	"ui.file.click_browse":              "Clique para <span class=\"filepond--label-action\">procurar</span>",
 	"ui.file.blocked_extensions":        "Extensões não permitidas: {0}",
 	"ui.file.too_many":                  "Arquivos demais",

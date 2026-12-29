@@ -296,6 +296,7 @@ var En = map[string]string{
 	"ui.form.unsaved_changes_message":   "You have unsaved changes. Leave without saving?",
 	"ui.file.network_error":             "Network error occurred",
 	"ui.file.server_error":              "Server error",
+	"ui.file.not_uploaded":              "This file didn't upload. Try again or remove it.",
 	"ui.file.click_browse":              "Click to <span class=\"filepond--label-action\">Browse</span>",
 	"ui.file.blocked_extensions":        "Extensions not allowed: {0}",
 	"ui.file.too_many":                  "Too many files",

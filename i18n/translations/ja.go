@@ -292,6 +292,7 @@ var Ja = map[string]string{
 	"ui.form.unsaved_changes_message":   "未保存の変更があります。保存せずに移動しますか？",
 	"ui.file.network_error":             "ネットワークエラーが発生しました",
 	"ui.file.server_error":              "サーバーエラー",
+	"ui.file.not_uploaded":              "このファイルはアップロードされませんでした。もう一度お試しいただくか、削除してください。",
 	"ui.file.click_browse":              "クリックして<span class=\"filepond--label-action\">参照</span>",
 	"ui.file.blocked_extensions":        "許可されていない拡張子：{0}",
 	"ui.file.too_many":                  "ファイルが多すぎます",

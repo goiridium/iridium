@@ -292,6 +292,7 @@ var Es = map[string]string{
 	"ui.form.unsaved_changes_message":   "Tiene cambios sin guardar. ¿Salir sin guardar?",
 	"ui.file.network_error":             "Se produjo un error de red",
 	"ui.file.server_error":              "Error del servidor",
+	"ui.file.not_uploaded":              "Este archivo no se subió. Inténtelo de nuevo o quítelo.",
 	"ui.file.click_browse":              "Haga clic para <span class=\"filepond--label-action\">examinar</span>",
 	"ui.file.blocked_extensions":        "Extensiones no permitidas: {0}",
 	"ui.file.too_many":                  "Demasiados archivos",

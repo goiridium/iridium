@@ -101,6 +101,20 @@ async function saveForm(page: Page) {
   expect((await saved).status()).toBe(200);
 }
 
+/** Expects the upload field to say why a save isn't sent, as an invalid field does. */
+async function expectSaveHeld(page: Page, message: string, uploader = logoUpload(page)) {
+  const input = uploader.locator('.filepond--browser');
+  await expect.poll(() => input.evaluate(e => (e as HTMLInputElement).validationMessage), { timeout: 10_000 }).toBe(message);
+  await expect(input).toBeFocused();
+}
+
+/** Counts the saves the page sends. */
+function countSaves(page: Page) {
+  let saves = 0;
+  page.on('request', r => { if (r.url().includes('/form/action') && r.method() === 'POST') saves++; });
+  return () => saves;
+}
+
 async function reopenedLogoIds(page: Page): Promise<string[]> {
   await page.goto('/test/city/1/edit');
   await page.waitForSelector('.filepond--root', { timeout: 10_000 });
@@ -467,6 +481,18 @@ test.describe('File upload - client-side validation', () => {
   });
 
   // The message said 5.2 MB, in thousands of bytes.
+  // Without a stored file for it to replace, the save went without it.
+  test('a file the box refuses holds the save', async ({ page }) => {
+    await gotoCreateForm(page);
+    const saves = countSaves(page);
+    await page.getByLabel('Name', { exact: true }).fill('Oslo');
+    await setFilePondFiles(page, [makeTempFile('too-big.png', Buffer.alloc(6 * 1024 * 1024))]);
+    await expect(logoUpload(page).locator('[data-filepond-item-state="load-invalid"]')).toHaveCount(1, { timeout: 10_000 });
+    await page.locator('button[type="submit"]').first().click();
+    await expectSaveHeld(page, 'Field contains invalid files');
+    expect(saves()).toBe(0);
+  });
+
   test('a file over the size limit is told the limit in the same terms as on the server', async ({ page }) => {
     await gotoCreateForm(page);
     const logo = logoUpload(page);
@@ -663,13 +689,20 @@ test.describe('File upload - stored files', () => {
 
   // FilePond removes the stored logo before a dropped file replaces it. The
   // refused upload's empty input was sent, so the save cleared the logo and
-  // deleted its file.
-  test('a refused replacement never clears the stored logo', async ({ page }) => {
+  // deleted its file. A save is held while the refused file is listed, but an
+  // app's own button can send the form as it is (formnovalidate).
+  test('a refused replacement holds the save, and never clears the stored logo', async ({ page }) => {
     const { fileUid, storedPath } = await openCityWithStoredLogo(page, 'refused');
+    const saves = countSaves(page);
 
     // The server refuses this one: its content is not an image.
     await logoUpload(page).locator('.filepond--browser').setInputFiles(makeTempFile(`not-an-image-${crypto.randomUUID()}.png`, 'plain text'));
     await expect(logoUpload(page).locator('.filepond--item[data-filepond-item-state="processing-error"]')).toHaveCount(1, { timeout: 10_000 });
+    await page.locator('button[type="submit"]').first().click();
+    await expectSaveHeld(page, 'Field contains invalid files');
+    expect(saves()).toBe(0);
+
+    await page.locator('form').first().evaluate(form => { (form as HTMLFormElement).noValidate = true; });
     await saveForm(page);
     expect(await reopenedLogoIds(page)).toEqual([fileUid]);
     expect(fs.existsSync(storedPath)).toBe(true);
@@ -679,15 +712,67 @@ test.describe('File upload - stored files', () => {
   // left listed after the user removed the stored logo made the save keep it.
   test('removing the stored logo still clears it with a refused upload listed', async ({ page }) => {
     const { storedPath } = await openCityWithStoredLogo(page, 'removed-then-refused');
+    const saves = countSaves(page);
 
     await logoUpload(page).locator('.filepond--action-remove-item').click();
     await expect(logoUpload(page).locator('.filepond--item')).toHaveCount(0);
     await logoUpload(page).locator('.filepond--browser').setInputFiles(makeTempFile(`not-an-image-${crypto.randomUUID()}.png`, 'plain text'));
     await expect(logoUpload(page).locator('.filepond--item[data-filepond-item-state="processing-error"]')).toHaveCount(1, { timeout: 10_000 });
-    await saveForm(page);
+    await page.locator('button[type="submit"]').first().click();
+    await expectSaveHeld(page, 'Field contains invalid files');
+    expect(saves()).toBe(0);
 
+    await page.locator('form').first().evaluate(form => { (form as HTMLFormElement).noValidate = true; });
+    await saveForm(page);
     expect(await reopenedLogoIds(page)).toEqual([]);
     await expect.poll(() => fs.existsSync(storedPath)).toBe(false);
+  });
+
+  // The save went without the new logo, and said nothing of it.
+  test('a logo that did not upload holds the save until it is sent again', async ({ page }) => {
+    const { fileUid } = await openCityWithStoredLogo(page, 'dropped');
+    const saves = countSaves(page);
+    const item = logoUpload(page).locator('.filepond--item');
+    await page.route('**/form/upload**', route => route.request().method() === 'POST' ? route.abort() : route.continue());
+    await setFilePondFiles(page, [makeTempPng('sent-again.png')]);
+    await expect(logoUpload(page).locator('[data-filepond-item-state="processing-error"]')).toHaveCount(1, { timeout: 10_000 });
+    await page.locator('button[type="submit"]').first().click();
+    await expectSaveHeld(page, "This file didn't upload. Try again or remove it.");
+    expect(saves()).toBe(0);
+
+    await page.unroute('**/form/upload**');
+    await item.getByRole('button', { name: 'Retry' }).click();
+    await saveForm(page);
+    const ids = await reopenedLogoIds(page);
+    expect(ids).toHaveLength(1);
+    expect(ids).not.toContain(fileUid);
+  });
+
+  test('a save that waited for a logo that then fails is held', async ({ page }) => {
+    const { fileUid } = await openCityWithStoredLogo(page, 'failed-late');
+    const saves = countSaves(page);
+    const form = page.locator('form').first();
+    let fail = () => {};
+    const failing = new Promise<void>(resolve => { fail = resolve; });
+    await page.route('**/form/upload**', async route => {
+      if (route.request().method() !== 'POST') return route.continue();
+      await failing;
+      await route.abort();
+    });
+    const sent = page.waitForRequest(r => r.url().includes('/form/upload') && r.method() === 'POST');
+    await setFilePondFiles(page, [makeTempPng('failed-late.png')]);
+    await sent;
+    await page.locator('button[type="submit"]').first().click();
+    await expect(form).toHaveAttribute('data-iridium-state-submit-queued', 'true');
+    fail();
+    await expectSaveHeld(page, "This file didn't upload. Try again or remove it.");
+    await expect(form).not.toHaveAttribute('data-iridium-state-submit-queued');
+    expect(saves()).toBe(0);
+
+    await logoUpload(page).locator('.filepond--item').getByRole('button', { name: 'Remove' }).click();
+    await expect(logoUpload(page).locator('[data-filepond-item-state="idle"]')).toHaveCount(1);
+    await saveForm(page);
+    expect(await reopenedLogoIds(page)).toEqual([fileUid]);
   });
 
   // A file refused before it is sent (too big) left FilePond's input marked
@@ -1069,6 +1154,34 @@ test.describe('File upload - several files in one field', () => {
     expect((await storedAlbum(page)).Photos.slice(0, 3)).toEqual(before);
   });
 
+  // FilePond sends two files at a time. A save didn't wait for one tried again
+  // behind them, and went without it.
+  test('a save waits for a file that is tried again behind others', async ({ page }) => {
+    await page.goto('/test/album/1/edit');
+    const items = photos(page).locator('.filepond--item');
+    await expect(items).toHaveCount(3, { timeout: 10_000 });
+    await items.first().getByRole('button', { name: 'Remove' }).click();
+    await expect(items).toHaveCount(2);
+
+    const box = photos(page).locator('.filepond--browser');
+    await page.route('**/form/upload**', route => route.request().method() === 'POST' ? route.abort() : route.continue());
+    await box.setInputFiles(makeTempFile('again.txt', 'again'));
+    const failed = photos(page).locator('[data-filepond-item-state="processing-error"]');
+    await expect(failed).toHaveCount(1, { timeout: 10_000 });
+    await page.unroute('**/form/upload**');
+
+    const uploads = await holdUploads(page);
+    await box.setInputFiles([makeTempFile('one.txt', 'one'), makeTempFile('two.txt', 'two')]);
+    await expect.poll(() => uploads.sent()).toBe(2);
+    await failed.getByRole('button', { name: 'Retry' }).click();
+    await page.locator('button[type="submit"]').first().click();
+    await expect(page.locator('form').first()).toHaveAttribute('data-iridium-state-submit-queued', 'true');
+    const saved = page.waitForResponse(r => r.url().includes('/form/action') && r.request().method() === 'POST');
+    uploads.release();
+    expect((await saved).status()).toBe(200);
+    expect((await storedAlbum(page)).Photos).toHaveLength(5);
+  });
+
   // FilePond rounds kilobytes down and has one word for any number of bytes:
   // these read "3 KB" and "1 bytes".
   test('a file is listed with its size as the server writes sizes', async ({ page }) => {
@@ -1125,8 +1238,8 @@ test.describe('File upload - several files in one field', () => {
     await expect.poll(() => shownPhotos(page)).toEqual(['back.txt', 'side.txt']);
   });
 
-  // A field that isn't deletable offered no removal of any file, so one it
-  // refused stayed, and the form could not be sent until the page was reloaded.
+  // A field that isn't deletable offered no removal of any file. One it refused
+  // stayed listed, and a save is held while it is.
   test('a refused file can be taken back from a field that keeps its stored files', async ({ page }) => {
     await openPickyAlbum(page, 'Keepsakes');
     const remove = photos(page).getByRole('button', { name: 'Remove' });

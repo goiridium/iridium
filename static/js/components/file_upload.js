@@ -113,6 +113,11 @@ function listedFilePlugin({ addFilter, utils: { createRoute, text } }) {
         if (button.element.hidden) button.on('click', () => root.dispatch('REQUEST_REMOVE_ITEM', { query: props.id }));
         offerRemoval({ root, props });
     };
+    // FilePond has no callback for a file that waits to be sent, as one that
+    // is tried again does while others of its field are sent.
+    const announceUpload = ({ root, props }) => {
+        root.element.dispatchEvent(new CustomEvent('iridium:upload-requested', { bubbles: true, detail: { id: props.id } }));
+    };
     const writers = {
         'file-info': {
             DID_LOAD_ITEM: writeSize,
@@ -125,6 +130,7 @@ function listedFilePlugin({ addFilter, utils: { createRoute, text } }) {
             DID_ADD_ITEM: answerRemoval,
             DID_SET_DISABLED: offerRemoval,
             DID_SET_ALLOW_REMOVE: offerRemoval,
+            DID_REQUEST_ITEM_PROCESSING: announceUpload,
             DID_THROW_ITEM_PROCESSING_ERROR: withoutRetry,
         },
     };
@@ -148,22 +154,28 @@ export function parseFileSize(value) {
 }
 
 const extensionValidationType = 'application/x-iridium-allowed-extension';
-// FilePond's FileOrigin.INPUT and LOCAL, FileStatus.LOAD_ERROR and
-// Status.BUSY, which code reads before FilePond has loaded.
+// FilePond's FileOrigin.INPUT and LOCAL, FileStatus.PROCESSING_ERROR and
+// LOAD_ERROR, and Status.BUSY, which code reads before FilePond has loaded.
 const inputFileOrigin = 1;
 const localFileOrigin = 3;
+const uploadErrorStatus = 6;
 const loadErrorStatus = 8;
 const pondBusyStatus = 3;
 const expectedUploadTimeoutMs = 3000;
 
-// FilePond marks its file input invalid while it lists a file it refused,
-// but clears the mark only when it checks validity itself (checkValidity),
-// so after the user removed a refused file the form still could not be sent.
-function clearStaleRefusal(root, pond) {
+// A save is held, as by any invalid field, while a new file is listed that
+// didn't upload: one FilePond or the server refused, or that failed on the way.
+// FilePond marks its file input for some of its own refusals, and takes the
+// mark off when it lists or removes a file.
+function markUnsentFiles(root, pond, refused, label) {
     const input = root?.querySelector?.('.filepond--browser');
     if (!input?.setCustomValidity || !pond?.getFiles) return;
-    if (pond.getFiles().some(file => file.status === loadErrorStatus)) return;
-    input.setCustomValidity('');
+    const files = pond.getFiles();
+    if (files.some(({ status, file }) => status === loadErrorStatus || refused?.has(file))) {
+        if (input.validity?.valid) input.setCustomValidity(label('labelInvalidField'));
+        return;
+    }
+    input.setCustomValidity(files.some(({ status }) => status === uploadErrorStatus) ? t('ui.file.not_uploaded') : '');
 }
 
 function normaliseExtension(extension) {
@@ -571,6 +583,8 @@ export default () => ({
     _listedUploads: null,
     // What stops an upload that is being sent, by item id.
     _sentUploads: null,
+    // The files the server refused, which can't be tried again.
+    _refused: null,
     // Releases the upload a pick or drop stands for until FilePond lists it.
     _expectedUpload: null,
     _removeExpectListeners: null,
@@ -617,6 +631,10 @@ export default () => ({
         this._listedUploads.set(file.id, this.beginUpload(form));
     },
 
+    markUnsent() {
+        markUnsentFiles(this.$root, this.pond, this._refused, this._label);
+    },
+
     // The upload was sent and answered, refused, aborted or removed.
     settleListedUpload(file) {
         const release = this._listedUploads?.get(file?.id);
@@ -649,6 +667,7 @@ export default () => ({
         this._completedUploads = new Map();
         this._uploadReleases = new Set();
         this._sentUploads = new Map();
+        this._refused = new WeakSet();
         this._serverFileIds = new Set(currentFileIds(root));
         this._serverRemovedFileIds = new Set();
 
@@ -682,11 +701,17 @@ export default () => ({
         const expectDropped = event => {
             if (Array.from(event.dataTransfer?.types || []).includes('Files')) this.expectUpload(parentForm);
         };
+        const expectAgain = event => {
+            this.trackListedUpload(this.pond?.getFile?.(event.detail.id), parentForm);
+            this.markUnsent();
+        };
         root.addEventListener('change', expectPicked, true);
         root.addEventListener('drop', expectDropped, true);
+        root.addEventListener('iridium:upload-requested', expectAgain);
         this._removeExpectListeners = () => {
             root.removeEventListener('change', expectPicked, true);
             root.removeEventListener('drop', expectDropped, true);
+            root.removeEventListener('iridium:upload-requested', expectAgain);
         };
         // A pasted file goes to one field (see pasteTarget), and like a
         // dropped one it counts as an upload before FilePond lists it.
@@ -773,6 +798,7 @@ export default () => ({
                         this._completedUploads.set(serverID, releaseUpload);
                         load(request.responseText);
                     } else {
+                        if (!redirected && refusedForGood(request.status)) this._refused.add(file);
                         // Its answer is another page's when it was redirected.
                         error({ type: 'error', code: redirected ? 0 : request.status, body: redirected ? '' : request.responseText });
                         releaseUpload();
@@ -922,6 +948,7 @@ export default () => ({
         // FilePond owns the input value, so notify HTMX only after the server ID
         // has been accepted and written back to the field.
         options.onprocessfile = (_error, file) => {
+            this.markUnsent();
             // The upload has its id now: the empty input that stood for the
             // field while it uploaded goes before a waiting save is sent.
             this._syncServerFileInputs?.();
@@ -956,6 +983,7 @@ export default () => ({
         options.onupdatefiles = () => this.settleUnlistedUploads();
         // A stored file has loaded and FilePond has its input: drop the stand-in.
         options.onaddfile = (error, file) => {
+            this.markUnsent();
             // FilePond refused the file (type, size): it is never sent.
             if (error) this.settleListedUpload(file);
             window.requestAnimationFrame(this._syncServerFileInputs);
@@ -997,7 +1025,10 @@ export default () => ({
         this.pond.setOptions(changed);
         fitFileInput(root);
         // FilePond rebuilds its file input, or drops it, on its next paint.
-        globalThis.requestAnimationFrame?.(() => globalThis.requestAnimationFrame(() => fitFileInput(root)));
+        globalThis.requestAnimationFrame?.(() => globalThis.requestAnimationFrame(() => {
+            fitFileInput(root);
+            this.markUnsent();
+        }));
     },
 
     // syncFiles makes FilePond list the files the server describes, each in
@@ -1064,7 +1095,7 @@ export default () => ({
         const fromServer = this._serverRemovedFileIds?.delete(file?.id);
         this.stopSentUpload(file);
         this.settleListedUpload(file);
-        clearStaleRefusal(this.$root, this.pond);
+        this.markUnsent();
         if (error || fromServer) return;
         // FilePond also removes the stored file when a new one replaces it,
         // and the new one may still be refused: only a removal that leaves

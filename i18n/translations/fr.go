@@ -292,6 +292,7 @@ var Fr = map[string]string{
 	"ui.form.unsaved_changes_message":   "Vous avez des modifications non enregistrées. Quitter sans enregistrer ?",
 	"ui.file.network_error":             "Une erreur réseau est survenue",
 	"ui.file.server_error":              "Erreur du serveur",
+	"ui.file.not_uploaded":              "Ce fichier n’a pas été envoyé. Réessayez ou retirez-le.",
 	"ui.file.click_browse":              "Cliquez pour <span class=\"filepond--label-action\">parcourir</span>",
 	"ui.file.blocked_extensions":        "Extensions non autorisées : {0}",
 	"ui.file.too_many":                  "Trop de fichiers",

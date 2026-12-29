@@ -292,6 +292,7 @@ var Ar = map[string]string{
 	"ui.form.unsaved_changes_message":   "لديك تغييرات غير محفوظة. هل تريد المغادرة دون حفظ؟",
 	"ui.file.network_error":             "حدث خطأ في الشبكة",
 	"ui.file.server_error":              "خطأ في الخادم",
+	"ui.file.not_uploaded":              "لم يُرفع هذا الملف. حاول مرة أخرى أو أزِله.",
 	"ui.file.click_browse":              "انقر لـ <span class=\"filepond--label-action\">استعراض</span>",
 	"ui.file.blocked_extensions":        "امتدادات غير مسموح بها: {0}",
 	"ui.file.too_many":                  "عدد الملفات كبير جدًا",

@@ -292,6 +292,7 @@ var Ko = map[string]string{
 	"ui.form.unsaved_changes_message":   "저장하지 않은 변경 사항이 있습니다. 저장하지 않고 나가시겠습니까?",
 	"ui.file.network_error":             "네트워크 오류가 발생했습니다",
 	"ui.file.server_error":              "서버 오류",
+	"ui.file.not_uploaded":              "이 파일이 업로드되지 않았습니다. 다시 시도하거나 제거하세요.",
 	"ui.file.click_browse":              "클릭하여 <span class=\"filepond--label-action\">찾아보기</span>",
 	"ui.file.blocked_extensions":        "허용되지 않는 확장자: {0}",
 	"ui.file.too_many":                  "파일이 너무 많습니다",

@@ -362,6 +362,35 @@ test('removing the last refused file lets the form be sent again', () => {
     assert.equal(validity, '');
 });
 
+// The save went without a file that didn't upload, and said nothing of it.
+test('a save is held while a file that did not upload is listed', () => {
+    let message = '';
+    const browser = { get validity() { return { valid: !message }; }, setCustomValidity: text => { message = text; } };
+    let files = [];
+    const component = fileUpload();
+    component.$root = { dataset: { currentFiles: '[]' }, querySelector: selector => (selector === '.filepond--browser' ? browser : null) };
+    component.pond = { getFiles: () => files };
+    component._label = name => name === 'labelInvalidField' ? 'Field contains invalid files' : '';
+    component._refused = new WeakSet();
+    const told = (...listed) => {
+        files = listed;
+        component.markUnsent();
+        return message;
+    };
+    const [uploaded, cancelled, failed, tooBig] = [5, 2, 6, 8].map(status => ({ id: `status-${status}`, origin: 1, status, file: {} }));
+    const refusedByServer = { ...failed, id: 'refused', file: {} };
+    component._refused.add(refusedByServer.file);
+
+    assert.equal(told(uploaded, cancelled), '');
+    assert.equal(told(uploaded, failed), 'ui.file.not_uploaded');
+    assert.equal(told(uploaded, { ...failed, status: 9 }), '');
+    assert.equal(told(tooBig), 'Field contains invalid files');
+    assert.equal(told(uploaded), '');
+    assert.equal(told(refusedByServer), 'Field contains invalid files');
+    assert.equal(told(failed), 'ui.file.not_uploaded');
+    assert.equal(told(), '');
+});
+
 test('fallback inputs do not duplicate native IDs or restore an unselected server file', () => {
     const { root, inputs, data, restore } = uploadInputs(['first', 'second', 'removed']);
     const pond = { getFiles: () => [{ origin: 3, source: 'first' }, { serverId: 'second' }] };
