@@ -7,10 +7,12 @@ import (
 
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/logger"
+	"github.com/goiridium/iridium/core/report"
 )
 
-// RecordLookupError reports that a route-selected record is unavailable. The
-// record value is deliberately omitted from the public error.
+// RecordLookupError reports that a route-selected record is unavailable: it
+// doesn't exist, or looking it up failed (Missing). The record value is
+// deliberately omitted from the public error.
 type RecordLookupError struct {
 	Param string
 	Err   error
@@ -22,7 +24,21 @@ func (e *RecordLookupError) Error() string {
 
 func (e *RecordLookupError) Unwrap() error { return e.Err }
 
-func (e *RecordLookupError) HTTPStatus() int { return http.StatusNotFound }
+// Missing reports whether the lookup found no such record (the driver
+// returned ErrNotFound, or no record and no error), rather than failed.
+func (e *RecordLookupError) Missing() bool {
+	return e.Err == nil || errors.Is(e.Err, ErrNotFound)
+}
+
+// HTTPStatus answers a request for a record that doesn't exist with 404. A
+// lookup that failed (a query the database refused) says nothing of the
+// record: it is a server error, unless Err declares another status.
+func (e *RecordLookupError) HTTPStatus() int {
+	if e.Missing() {
+		return http.StatusNotFound
+	}
+	return report.Status(e.Err)
+}
 
 // TODO - there could be usages of there where we are not providing relationships and need to...
 // Or need to instruct users to do a preload/join manually.

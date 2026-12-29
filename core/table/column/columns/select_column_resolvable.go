@@ -191,8 +191,9 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 
 	model, err := modelDriver.FindByID(r.Context(), r.PathValue(routes.TableRowParam))
 	if err != nil || model == nil {
-		recordlookup.Log("inline select", &driver.RecordLookupError{Param: routes.TableRowParam, Err: err})
-		http.NotFound(w, r)
+		err = &driver.RecordLookupError{Param: routes.TableRowParam, Err: err}
+		recordlookup.Log("inline select", err)
+		failInlineEdit(w, r, err)
 		return
 	}
 	state := r.PostForm[s.GetKey()]
@@ -216,7 +217,7 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 	// A callback that failed (the field's HiddenFn, say) left a zero value:
 	// nothing is decided from it.
 	if err := callbackerr.Err(r.Context()); err != nil {
-		failInlineCallback(w, r, err)
+		failInlineEdit(w, r, err)
 		return
 	}
 	if locked {
@@ -238,7 +239,7 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 	}
 	concrete := s.resolveField(fieldCtx, model, mutated, r.PathValue(routes.TableRowParam), r.URL.Query().Get("feid"), r.URL.Path, true, tableRequest)
 	if err := callbackerr.Err(r.Context()); err != nil {
-		failInlineCallback(w, r, err)
+		failInlineEdit(w, r, err)
 		return
 	}
 	if concrete.HasFailedValidation() {
@@ -263,7 +264,7 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 	}
 	concrete = s.resolveField(fieldCtx, model, updated, r.PathValue(routes.TableRowParam), r.URL.Query().Get("feid"), r.URL.Path, true, tableRequest)
 	if err := callbackerr.Err(r.Context()); err != nil {
-		failInlineCallback(w, r, err)
+		failInlineEdit(w, r, err)
 		return
 	}
 	if concrete.HasFailedValidation() {
@@ -294,15 +295,15 @@ func (s *SelectColumnResolvable[T]) HandleInlineUpdate(w http.ResponseWriter, r 
 func renderInlineField(w http.ResponseWriter, r *http.Request, comp templ.Component) {
 	if err := callbackerr.Render(r.Context(), w, comp); err != nil {
 		if failed := callbackerr.Err(r.Context()); failed != nil {
-			failInlineCallback(w, r, failed)
+			failInlineEdit(w, r, failed)
 		}
 	}
 }
 
-// failInlineCallback answers an inline edit that a builder callback failed
-// (callbackerr) with the error, as a 500 unless the error declares another
-// status.
-func failInlineCallback(w http.ResponseWriter, r *http.Request, err error) {
+// failInlineEdit answers an inline edit that a builder callback (callbackerr)
+// or the lookup of its record failed with the error, as a 500 unless the error
+// declares another status.
+func failInlineEdit(w http.ResponseWriter, r *http.Request, err error) {
 	report.Failed(r, "inline select", err)
 	coreNet.DropHandlerHeaders(w.Header())
 	i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))

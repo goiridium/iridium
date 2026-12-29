@@ -334,7 +334,7 @@ func (l *levelLogger) Error(msg string, args ...any) {
 	l.errors = append(l.errors, fmt.Sprintf(msg, args...))
 }
 
-// Row, menu, click and bulk actions answer every failed record lookup with
+// Row, menu, click and bulk actions answered every failed record lookup with
 // 404, and the lookup was logged at debug level. That is right for a row that
 // was deleted after the page rendered, but it also hid real driver failures
 // (a database outage looked like stale rows).
@@ -369,8 +369,11 @@ func TestActionRecordLookupLogsDriverFailuresAsErrors(t *testing.T) {
 		"click": h.post(t, withID(h.mux.route(t, "/row-click"), "2"), nil),
 		"bulk":  h.post(t, h.mux.route(t, "/archive-all"), url.Values{"ids": {"2"}}),
 	} {
-		if rec.Code < 400 {
-			t.Errorf("%s action: status %d, want the action rejected", name, rec.Code)
+		if rec.Code != http.StatusInternalServerError {
+			t.Errorf("%s action: status %d, want 500", name, rec.Code)
+		}
+		if got := rec.Header().Get("HX-Trigger"); got != "" {
+			t.Errorf("%s action: a lookup that failed refreshes the table: %q", name, got)
 		}
 	}
 	logged := 0

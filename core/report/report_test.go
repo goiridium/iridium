@@ -1,6 +1,7 @@
 package report_test
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -73,6 +74,27 @@ func TestServerErrorsReachTheReporter(t *testing.T) {
 	}
 	if report.Status(gone{}) != http.StatusNotFound || report.Status(cause) != http.StatusInternalServerError {
 		t.Fatal("Status doesn't read the status an error declares")
+	}
+}
+
+// A browser drops a request it no longer needs (the live update before the
+// last one), and the query it was waiting for fails with that: no failure to
+// report.
+func TestACancelledRequestIsNotReported(t *testing.T) {
+	got := recordReports(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	request := httptest.NewRequest(http.MethodPost, "/admin/orders", nil).WithContext(ctx)
+	cancelled := fmt.Errorf("find record: %w", context.Canceled)
+
+	report.Failed(request, "form live update", cancelled)
+	if len(got.errors) != 1 {
+		t.Fatalf("reported %v; a cancellation the browser didn't ask for is a failure", got.errors)
+	}
+	cancel()
+	report.Failed(request, "form live update", cancelled)
+	report.Failed(request, "form live update", errors.New("connection refused"))
+	if len(got.errors) != 2 || errors.Is(got.errors[1], context.Canceled) {
+		t.Fatalf("reported %v, want the failure that isn't the cancellation", got.errors)
 	}
 }
 

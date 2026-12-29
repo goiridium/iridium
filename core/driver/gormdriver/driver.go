@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
+	"uuid"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -390,6 +392,9 @@ func (d *GormDriver[T]) FindByID(ctx context.Context, id string, relations ...st
 	if err := contextErr(ctx); err != nil {
 		return nil, err
 	}
+	if len(d.idsTheKeyHolds([]string{id})) == 0 {
+		return nil, fmt.Errorf("item with ID %q %w: the key can't hold it", id, driver.ErrNotFound)
+	}
 	var result T
 	query := d.scopedQuery(ctx, &result, relations)
 	err := query.Where(d.keyIs(id)).First(&result).Error
@@ -438,9 +443,9 @@ func (d *GormDriver[T]) LookupDriver() driver.IDriver[T] {
 	return d
 }
 
-// idsTheKeyHolds leaves out the ids the primary key's type can't hold, such
-// as letters for an integer key. No record has such an id, and a database
-// that checks the cast would otherwise fail the whole query on one.
+// idsTheKeyHolds leaves out the ids the primary key can't hold, such as
+// letters for an integer key. No record has such an id, and a database that
+// checks the cast would otherwise fail the whole query on one.
 func (d *GormDriver[T]) idsTheKeyHolds(ids []string) []string {
 	key := d.primaryKeyField()
 	if key == nil {
@@ -448,17 +453,17 @@ func (d *GormDriver[T]) idsTheKeyHolds(ids []string) []string {
 	}
 	held := make([]string, 0, len(ids))
 	for _, id := range ids {
-		if keyHolds(key, id) {
+		if keyHolds(d.db, key, id) {
 			held = append(held, id)
 		}
 	}
 	return held
 }
 
-// keyHolds reports whether a value of the key column's Go type can be id. A
-// key of a type GORM doesn't classify (a database type set by tag, say) holds
+// keyHolds reports whether the key can be id, going by its Go type and by
+// the type its column has. A key of a type GORM doesn't classify holds
 // anything, and the database decides.
-func keyHolds(key *schema.Field, id string) bool {
+func keyHolds(db *gorm.DB, key *schema.Field, id string) bool {
 	// GORM picks the integer column from the field's size as these bands do.
 	bits := 64
 	switch {
@@ -469,18 +474,35 @@ func keyHolds(key *schema.Field, id string) bool {
 	case key.Size > 16 && key.Size <= 32:
 		bits = 32
 	}
-	var err error
-	switch key.DataType {
-	case schema.Int:
-		_, err = strconv.ParseInt(id, 10, bits)
-	case schema.Uint:
-		_, err = strconv.ParseUint(id, 10, bits)
-	case schema.Float:
-		_, err = strconv.ParseFloat(id, 64)
-	case schema.Bool:
-		_, err = strconv.ParseBool(id)
+	// A type tag ("type:bigint") takes the place of the Go type in DataType.
+	for _, dataType := range []schema.DataType{key.GORMDataType, key.DataType} {
+		var err error
+		switch dataType {
+		case schema.Int:
+			_, err = strconv.ParseInt(id, 10, bits)
+		case schema.Uint:
+			_, err = strconv.ParseUint(id, 10, bits)
+		case schema.Float:
+			_, err = strconv.ParseFloat(id, 64)
+		case schema.Bool:
+			_, err = strconv.ParseBool(id)
+		}
+		if err != nil {
+			return false
+		}
 	}
-	return err == nil
+	// SQLite keeps any text in a column of any type.
+	if db.Name() == "sqlite" {
+		return true
+	}
+	if !utf8.ValidString(id) || strings.ContainsRune(id, 0) {
+		return false
+	}
+	if columnType := db.Migrator().FullDataTypeOf(key).SQL; strings.HasPrefix(strings.ToLower(columnType), "uuid") {
+		_, err := uuid.Parse(id)
+		return err == nil
+	}
+	return true
 }
 
 // scopedQuery starts a query on model with the driver's global query and the

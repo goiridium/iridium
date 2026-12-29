@@ -55,9 +55,15 @@ func Errorf(r *http.Request, format string, args ...any) {
 // Failed is for err, which answers r with the status it declares, as
 // coreNet.ErrorStatus has it: a server error is reported as Error reports
 // one, and a client's (a record that is gone, an expired form) is logged as
-// a warning. what says what failed, as in "table render".
+// a warning. One that is only the request being cancelled (Cancelled), as
+// when the browser drops a lookup it no longer needs, is logged for debugging.
+// what says what failed, as in "table render".
 func Failed(r *http.Request, what string, err error) {
 	if err == nil {
+		return
+	}
+	if Cancelled(r) && errors.Is(err, context.Canceled) {
+		logger.Debug("%s was cut short, as its request was cancelled: %v%s", what, err, route(r))
 		return
 	}
 	if status := Status(err); status < http.StatusInternalServerError {

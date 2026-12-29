@@ -16,6 +16,7 @@ import (
 	"github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fieldutil"
+	"github.com/goiridium/iridium/core/internal/recordlookup"
 	"github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/core/routes"
 	"github.com/goiridium/iridium/core/tools"
@@ -68,6 +69,7 @@ func registerFormRecordPageResolvers[T core.Model]() {
 				}
 				model, _, err := driver.GetModelFromRequest[T](r, v.RecordParamStr, dr)
 				if err != nil {
+					recordlookup.Log("record page", err)
 					return nil, err
 				}
 				if model == nil {

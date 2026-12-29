@@ -18,6 +18,7 @@ import (
 	"github.com/goiridium/iridium/core/context/ctxdriver"
 	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/context/ctxtable"
+	coreDriver "github.com/goiridium/iridium/core/driver"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/table/column/columns"
@@ -192,6 +193,39 @@ func TestSelectColumnInlineUpdateReportsFailedCallbacks(t *testing.T) {
 			}
 			if data[0].Status != "draft" {
 				t.Errorf("a failed edit stored %q", data[0].Status)
+			}
+		})
+	}
+}
+
+type failingInlineDriver struct {
+	coreDriver.IDriver[inlineSelectModel]
+	err error
+}
+
+func (d failingInlineDriver) FindByID(context.Context, string, ...string) (*inlineSelectModel, error) {
+	return nil, d.err
+}
+
+// An inline edit whose record's lookup the database refused answered as one of
+// a row deleted meanwhile does, and both with net/http's own "404 page not
+// found", in English whatever the user's language.
+func TestSelectColumnInlineUpdateTellsAFailedLookupFromAMissingRecord(t *testing.T) {
+	data := []inlineSelectModel{{ID: 1, Status: "draft"}}
+	column, _ := newInlineSelectColumn(t, &data)
+	for name, c := range map[string]struct {
+		err    error
+		status int
+		body   string
+	}{
+		"deleted": {coreDriver.ErrNotFound, http.StatusNotFound, "Page not found"},
+		"failed":  {errors.New("connection refused"), http.StatusInternalServerError, "Something went wrong"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			recorder := httptest.NewRecorder()
+			column.HandleInlineUpdate(recorder, inlineSelectRequest("published"), failingInlineDriver{err: c.err})
+			if got := strings.TrimSpace(recorder.Body.String()); recorder.Code != c.status || got != c.body {
+				t.Errorf("answered %d %q, want %d %q", recorder.Code, got, c.status, c.body)
 			}
 		})
 	}

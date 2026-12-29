@@ -20,6 +20,7 @@ import (
 	"github.com/goiridium/iridium/core/enum"
 	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/core/form"
+	"github.com/goiridium/iridium/core/internal/recordlookup"
 	"github.com/goiridium/iridium/core/logger"
 	coreNet "github.com/goiridium/iridium/core/net"
 	util2 "github.com/goiridium/iridium/core/page/util"
@@ -106,13 +107,8 @@ func (fp *PanelFormRecordPage[T]) Authorize(fn func(ctx *ctxpanel.PanelPageRecor
 					err = &driver.RecordLookupError{Param: fp.RecordParamStr, Err: errors.New("route value is missing")}
 				}
 				if err != nil {
-					// The record is gone or the route is wrong: that is a 404, not
-					// a server error. A failed lookup is one.
-					if coreNet.ErrorStatus(err) >= http.StatusInternalServerError {
-						report.Errorf(r, "record page's record lookup failed: %w", err)
-					} else {
-						logger.Debug("record page access: record lookup failed: %v", err)
-					}
+					recordlookup.Log("record page", err)
+					report.Failed(r, "record page's record lookup", err)
 					i18n.Error(r.Context(), w, coreNet.ErrorTranslationKey(err), coreNet.ErrorStatus(err))
 					return
 				}
