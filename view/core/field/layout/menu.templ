@@ -60,6 +60,7 @@ templ (m *Menu) Menu() {
 		class="ir-menu"
 	>
 	    <div
+	        :id="menuTriggerId"
 	        @click.stop="toggleMenu($event)"
 	        @keydown="onTriggerKeydown($event)"
 	        x-ref="button"
@@ -93,6 +94,8 @@ templ (m *Menu) Menu() {
 					<div class="ir-menu-panel" role="menu"
 						if m.GetTitle() != "" {
 							aria-label={ m.GetTitle() }
+						} else {
+							:aria-labelledby="menuTriggerId"
 						}
 					>
 					if m.GetTitle() != "" {

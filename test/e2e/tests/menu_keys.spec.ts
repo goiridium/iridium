@@ -12,7 +12,8 @@ test('a row menu, its submenus and the user menu are menus of menu items', async
   const trigger = await rowMenuTrigger(page);
   await trigger.click();
   const rowMenu = page.locator('.ir-table-context-menu');
-  const panel = rowMenu.getByRole('menu').first();
+  // A menu without a title is named after its trigger.
+  const panel = rowMenu.getByRole('menu', { name: 'Row actions', exact: true });
   await expect(panel.getByRole('menuitem', { name: 'Pin', exact: true })).toBeVisible();
   await expect(rowMenu.locator('.ir-menu-item:not([role="menuitem"])')).toHaveCount(0);
   await expect(rowMenu.locator('.ir-menu-separator:not([role="separator"])')).toHaveCount(0);
@@ -24,7 +25,16 @@ test('a row menu, its submenus and the user menu are menus of menu items', async
 
   await page.goto('/modern/city');
   await page.locator('.ir-menu-button').first().click();
-  await expect(page.locator('.ir-menu-popover').getByRole('menu').getByRole('menuitem', { name: 'Profile' })).toBeVisible();
+  const userMenu = page.locator('.ir-menu-popover').getByRole('menu', { name: 'User', exact: true });
+  await expect(userMenu.getByRole('menuitem', { name: 'Profile' })).toBeVisible();
+});
+
+test("a menu opened by a right click is named after the row's button too", async ({ page }) => {
+  const trigger = await rowMenuTrigger(page);
+  await page.locator('table tbody tr').first().click({ button: 'right' });
+  const menu = page.locator('.ir-table-context-menu').getByRole('menu', { name: 'Row actions', exact: true });
+  await expect(menu.getByRole('menuitem', { name: 'Pin', exact: true })).toBeVisible();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
 });
 
 async function rowMenuTrigger(page: Page) {

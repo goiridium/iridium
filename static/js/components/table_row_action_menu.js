@@ -23,6 +23,11 @@ export default () => ({
     openRequestId: 0,
     renderTimer: null,
 
+    // The id of the row's trigger, which names a menu without a title.
+    get menuTriggerId() {
+        return `menu-trigger-${this.menuId}`;
+    },
+
     // A click from the keyboard (Enter or Space on the trigger) opens the
     // menu at its first item.
     toggleAnchoredRowMenu(event) {

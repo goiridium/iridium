@@ -24,6 +24,7 @@ func NewRowGroupedActions(u *tableactions.RowGroupedActionsConcrete) *RowGrouped
 templ (rga *RowGroupedActions) Component() {
     <div class="ir-menu">
         <div
+            :id="menuTriggerId"
             @click.stop="toggleAnchoredRowMenu($event)"
             @keydown="onRowMenuTriggerKeydown($event)"
             data-menu-position={ rga.Menu.GetPosition() }

@@ -203,6 +203,8 @@ templ (row *TableRow) TableRowContent() {
                     <div class="ir-menu-panel" role="menu"
                         if row.GroupedActions.Menu.GetTitle() != "" {
                             aria-label={ row.GroupedActions.Menu.GetTitle() }
+                        } else {
+                            :aria-labelledby="menuTriggerId"
                         }
                     >
                         if row.GroupedActions.Menu.GetTitle() != "" {
