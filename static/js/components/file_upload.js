@@ -802,46 +802,15 @@ export default () => ({
                 };
             },
 
-
-            remove: (uniqueFileId, load, error) => {
-                // Exact same logic as revert
-                const formData = new FormData();
-                const releaseUpload = this.beginUpload(parentForm);
-
-                if (parentForm) {
-                    const currentData = new FormData(parentForm);
-                    for (const [key, value] of currentData.entries()) {
-                        if (key !== config.name && key !== 'filepond') {
-                            formData.append(key, value);
-                        }
-                    }
-                }
-
-                fetch(`${config.endpoint}?id=${uniqueFileId}&_method=DELETE`, {
-                    method: 'POST',
-                    headers: {
-                        'Upload-File-Name': config.name,
-                        'Wrap': 'false',
-                        'X-CSRF-Token': csrfToken(),
-                        'X-Iridium-State': formStateToken(parentForm),
-                    },
-                    body: formData,
-				})
-					.then(res => {
-						const responseToken = res.headers.get('X-CSRF-Token');
-						if (responseToken) try { window.Alpine.store('security').csrf = responseToken; } catch(_) {}
-							if (res.ok && !res.redirected) load();
-							else error(t('ui.file.server_error'));
-						})
-						.catch(() => error(t('ui.file.network_error')))
-                        .finally(releaseUpload);
-            },
+            // A stored file leaves the list at once: it leaves the record, and
+            // its storage, only when a save stores the record without it.
+            remove: (_uniqueFileId, load) => load(),
 
             // 2. REVERT/DELETE (DELETE)
             // Uses manual fetch -> Add headers to the fetch options
             revert: (uniqueFileId, load, error) => {
                 // FilePond calls this too for a stored file that a new one
-                // replaces, and then removes it, which tells the server.
+                // replaces, and then removes it.
                 const reverted = this.pond.getFiles().find(file => file.serverId === uniqueFileId);
                 if (reverted?.origin === localFileOrigin) {
                     load();

@@ -303,7 +303,7 @@ test.describe('File upload - server upload', () => {
   // A guest's request is redirected to the login page, and the browser follows
   // the redirect without telling the uploader. The page's 200 was taken for
   // the route's answer: an upload showed as complete with the login page's
-  // HTML as its id, and a stored file showed as removed with nothing removed.
+  // HTML as its id.
   async function redirectUploads(page: Page, which: 'upload' | 'delete') {
     await page.route('**/form/upload**', route => {
       const request = route.request();
@@ -391,15 +391,34 @@ test.describe('File upload - server upload', () => {
     await expect.poll(async () => (await item.boundingBox())!.height).toBe(44);
   });
 
-  test('a removal the server redirects elsewhere keeps the stored file', async ({ page }) => {
-    const { fileUid } = await openCityWithStoredLogo(page, 'redirected');
+  // The file left the list only once the server had answered a request that
+  // changed nothing there. When that failed, the file stayed, to be tried
+  // again, and beside a new one it had the save refused as a broken form.
+  test('a stored file leaves the list at once, and the record with the save', async ({ page }) => {
+    const { fileUid, storedPath } = await openCityWithStoredLogo(page, 'offline');
     await redirectUploads(page, 'delete');
-    await logoUpload(page).locator('.filepond--action-remove-item').click();
-
     const item = logoUpload(page).locator('.filepond--item');
-    await expect(item.locator('.filepond--file-status-main')).toHaveText(/./, { timeout: 10_000 });
-    await expect(item).toHaveCount(1);
-    expect(await logoUpload(page).locator('input[type="hidden"]').evaluateAll(inputs => inputs.map(input => (input as HTMLInputElement).value))).toContain(fileUid);
+    await item.getByRole('button', { name: 'Remove' }).click();
+
+    await expect(item).toHaveCount(0);
+    expect(await logoUpload(page).locator('input[type="hidden"]').evaluateAll(inputs => inputs.map(input => (input as HTMLInputElement).value))).not.toContain(fileUid);
+    expect(fs.existsSync(storedPath)).toBe(true);
+    await saveForm(page);
+    expect(await reopenedLogoIds(page)).toEqual([]);
+    await expect.poll(() => fs.existsSync(storedPath)).toBe(false);
+  });
+
+  test('a new file takes the place of a stored one, whatever the server would say to its removal', async ({ page }) => {
+    const { fileUid, storedPath } = await openCityWithStoredLogo(page, 'replaced-offline');
+    await page.route('**/form/upload**', route => route.request().url().includes('_method=DELETE') ? route.abort() : route.continue());
+    await setFilePondFiles(page, [makeTempPng('in-its-place.png')]);
+
+    await expect(logoUpload(page).locator('[data-filepond-item-state="processing-complete"]')).toHaveCount(1, { timeout: 10_000 });
+    await saveForm(page);
+    const ids = await reopenedLogoIds(page);
+    expect(ids).toHaveLength(1);
+    expect(ids).not.toContain(fileUid);
+    await expect.poll(() => fs.existsSync(storedPath)).toBe(false);
   });
 });
 
