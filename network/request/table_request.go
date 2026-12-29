@@ -189,10 +189,11 @@ func HasTableStateForTable(r *http.Request, feID string) bool {
 	return false
 }
 
-// clampLength truncates value to MaxLength bytes without splitting a multi-byte
-// UTF-8 rune in half. Truncating by byte count can otherwise produce invalid
-// UTF-8 that later breaks JSON/DB/template encoding.
-func clampLength(value string) string {
+// cleanText returns a text of a request as every database takes it: without
+// NULs, which Postgres refuses, and as valid UTF-8, cut to MaxLength bytes
+// between two runes.
+func cleanText(value string) string {
+	value = strings.ToValidUTF8(strings.ReplaceAll(value, "\x00", ""), "\uFFFD")
 	if len(value) <= MaxLength {
 		return value
 	}
@@ -215,7 +216,7 @@ func parseFilterValues(raw string) (values []string, multiple bool) {
 		// filter that matches nothing.
 		kept := values[:0]
 		for _, value := range values {
-			if value = clampLength(value); value != "" {
+			if value = cleanText(value); value != "" {
 				kept = append(kept, value)
 				if len(kept) == maxTableFilterValues {
 					break
@@ -224,7 +225,7 @@ func parseFilterValues(raw string) (values []string, multiple bool) {
 		}
 		return kept, true
 	}
-	if value := clampLength(raw); value != "" {
+	if value := cleanText(raw); value != "" {
 		return []string{value}, false
 	}
 	return nil, false
@@ -253,7 +254,7 @@ func NormalizeTableRequest(tr TableRequest) TableRequest {
 // filters a client sent can never push out filters the server set.
 func BoundTableRequest(tr TableRequest) TableRequest {
 	clamp := func(value string) string {
-		return clampLength(value)
+		return cleanText(value)
 	}
 
 	if tr.Page < 1 {
@@ -314,7 +315,7 @@ func BoundTableRequest(tr TableRequest) TableRequest {
 // matching filter[..]/sort[..]/search/page/per_page).
 func parseTableRequest(query url.Values, prefix string) TableRequest {
 	clamp := func(s string) string {
-		return clampLength(s)
+		return cleanText(s)
 	}
 
 	tr := TableRequest{
