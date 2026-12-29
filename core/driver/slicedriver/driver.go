@@ -479,6 +479,7 @@ func (d *SliceDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 		existing[id] = struct{}{}
 	}
 
+	// Every record has its ID before the first is stored, for the same reason.
 	d.syncNextID()
 	for _, item := range v {
 		if item == nil {
@@ -486,17 +487,17 @@ func (d *SliceDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 		}
 		currentID := core.GetID[T](item)
 		if !idAssigned[T](currentID) {
-			newID := *d.nextID
-			*d.nextID++
-			if err := core.SetID[T](item, strconv.FormatUint(uint64(newID), 10)); err != nil {
+			if err := d.number(item); err != nil {
 				return nil, err
 			}
-		} else {
-			if n, err := strconv.ParseUint(currentID, 10, 64); err == nil && uint(n) >= *d.nextID {
-				*d.nextID = uint(n) + 1
-			}
+		} else if n, err := strconv.ParseUint(currentID, 10, 64); err == nil && uint(n) >= *d.nextID {
+			*d.nextID = uint(n) + 1
 		}
-		d.store.Append(item)
+	}
+	for _, item := range v {
+		if item != nil {
+			d.store.Append(item)
+		}
 	}
 
 	return v, nil
@@ -562,9 +563,7 @@ func (d *SliceDriver[T]) Upsert(ctx context.Context, v ...*T) ([]*T, error) {
 		id := core.GetID[T](item)
 
 		if !idAssigned[T](id) {
-			newID := *d.nextID
-			*d.nextID++
-			if err := core.SetID[T](item, strconv.FormatUint(uint64(newID), 10)); err != nil {
+			if err := d.number(item); err != nil {
 				return nil, err
 			}
 			d.store.Append(item)
@@ -647,10 +646,21 @@ func (d *SliceDriver[T]) Delete(ctx context.Context, v ...*T) error {
 	return nil
 }
 
-// idAssigned reports whether id identifies a record. Integer ID fields use zero
-// for "not yet assigned" (as GORM does), so "0" is unassigned for them.
+// number gives item, which has no ID, the next free one. Call it with the
+// write lock held.
+func (d *SliceDriver[T]) number(item *T) error {
+	if err := core.SetID[T](item, strconv.FormatUint(uint64(*d.nextID), 10)); err != nil {
+		return fmt.Errorf("slicedriver: a new %T has no ID, and the driver only gives out numbers; fill it in before the record is saved: %w", *item, err)
+	}
+	*d.nextID++
+	return nil
+}
+
+// idAssigned reports whether id identifies a record. An ID field with its
+// type's zero value is not assigned yet, as in GORM: 0, or a uuid.UUID of
+// zeros.
 func idAssigned[T core.Model](id string) bool {
-	return id != "" && !(id == "0" && core.HasNumericID[T]())
+	return id != "" && id != core.ZeroID[T]()
 }
 
 // safeFieldByIndex walks the field index without panicking on a nil pointer or

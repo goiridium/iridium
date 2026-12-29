@@ -199,6 +199,7 @@ type modelInfo struct {
 	idKind       reflect.Kind
 	valid        bool
 	fieldName    string
+	zeroID       string
 }
 
 // getModelInfo uses Generics to look up the type cache without creating value instances.
@@ -227,23 +228,24 @@ func analyzeModel(t reflect.Type) *modelInfo {
 		return info
 	}
 
-	if field, ok := t.FieldByName("ID"); ok {
-		info.idFieldIndex = field.Index
-		info.idKind = field.Type.Kind()
-		info.valid = true
-		info.fieldName = field.Name
-		return info
+	for _, name := range []string{"ID", "Id"} {
+		if field, ok := t.FieldByName(name); ok {
+			info.idFieldIndex = field.Index
+			info.idKind = field.Type.Kind()
+			info.valid = true
+			info.fieldName = field.Name
+			info.zeroID = fieldToString(reflect.Zero(field.Type), info.idKind)
+			break
+		}
 	}
-
-	if field, ok := t.FieldByName("Id"); ok {
-		info.idFieldIndex = field.Index
-		info.idKind = field.Type.Kind()
-		info.valid = true
-		info.fieldName = field.Name
-		return info
-	}
-
 	return info
+}
+
+// ZeroID returns the ID of a T that hasn't been given one: the zero value of
+// its ID field, as GetID reads it ("0", or a uuid of zeros). It is empty for a
+// model without an ID field.
+func ZeroID[T any]() string {
+	return getModelInfo[T]().zeroID
 }
 
 // HasNumericID reports whether T's ID field is an integer kind. Integer IDs use
