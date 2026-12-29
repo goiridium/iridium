@@ -82,7 +82,7 @@ func (s *SelectResolvable[T]) NullableFn(fn func(ctx *ctxform.Field[T]) (bool, e
 
 // Searchable adds a search input at the top of the dropdown that
 // filters the visible options client-side (or via SearchResultsUsing if
-// set).
+// set, which adds it on its own).
 func (s *SelectResolvable[T]) Searchable(on ...bool) *SelectResolvable[T] {
 	tools.SetFieldValue(&s.SearchableBool, len(on) == 0 || on[0])
 	return s
@@ -241,11 +241,15 @@ func (s *SelectResolvable[T]) SearchResultsUsingUnordered(options map[string]str
 	return s
 }
 
-// SearchResultsUsing makes the select search on the server as the user types.
-// The results for an empty search are the options every request starts from.
+// SearchResultsUsing makes the select search on the server as the user types,
+// in the search box it adds; Searchable(false) leaves the box out. The results
+// for an empty search are the options every request starts from.
 // A submitted key outside them is accepted only when OptionLabelFromValue
 // knows it or ValidateKey accepts it; otherwise the field fails validation.
 func (s *SelectResolvable[T]) SearchResultsUsing(fn func(ctx *ctxform.SelectSearch) ([]collections.Pair[string, string], error)) *SelectResolvable[T] {
+	if !s.SearchableBool.IsSet() {
+		s.Searchable()
+	}
 	s.SearchesRemoteBool = true
 	s.SearchResultsCallback = func(ctx *ctxform.SelectSearch) (collections.IOrderedMap[string, string], error) {
 		pairs, err := fn(ctx)
