@@ -179,6 +179,29 @@ test.describe('Select - single line', () => {
 // Calgary chosen; Logo has no search box and nothing chosen.
 // -----------------------------------------------------------------------
 
+// One long option made the list as wide as the window.
+test('a long option wraps in a list that is no wider than its text needs', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto('/test/city/values');
+  await page.waitForLoadState('load');
+  const list = page.locator('.ir-select-popover:visible');
+  await page.locator('#Region-trigger').click();
+  await expect(list).toBeVisible();
+  const { width } = (await list.boundingBox())!;
+  expect(width).toBeLessThanOrEqual(512);
+
+  // Every word of each option can be read, one without spaces too.
+  const options = await list.locator('[role="option"]').evaluateAll(options => options.map(option => {
+    const text = option.querySelector('span')!;
+    const line = parseFloat(getComputedStyle(text).lineHeight);
+    return { cut: text.scrollWidth > text.clientWidth + 1 || option.scrollWidth > option.clientWidth + 1, lines: Math.round(text.getBoundingClientRect().height / line) };
+  }));
+  expect(options.map(option => option.cut)).toEqual([false, false, false]);
+  expect(options[0].lines).toBe(1);
+  expect(options[1].lines).toBeGreaterThan(2);
+  expect(options[2].lines).toBeGreaterThan(1);
+});
+
 test.describe('Select - keyboard', () => {
   const URL = '/test/city/keyboard-select';
   const option = (page: Page, field: string, label: string) =>

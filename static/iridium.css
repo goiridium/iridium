@@ -2374,7 +2374,8 @@ html[data-iridium-animation-mode="none"] {
     @apply transition-[visibility];
 
     @apply p-1 z-50 min-w-[8rem] mx-2 w-auto overflow-hidden rounded-md border border-border/70 bg-popover text-popover-foreground shadow-md outline-none;
-    max-width: calc(100dvw - 16px);
+    /* As wide as its longest option, up to a line that is easy to read. */
+    max-width: min(32rem, calc(100dvw - 16px));
     max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
     /* In a window shorter than the list, the list shrinks to the room left
        under the search box and scrolls, so its last options can be reached. */

@@ -360,7 +360,7 @@ templ SelectOptions(o collections.IOrderedMap[string, string]) {
 			:tabindex="disabled ? -1 : 0"
             class="cursor-pointer"
         >
-            <span class="truncate">{ item.Value }</span>
+            <span class="min-w-0 wrap-anywhere">{ item.Value }</span>
 
             <span x-show="selected" x-cloak x-transition.opacity class="flex shrink-0 items-center justify-center">
                 @icons.Check.Component()
@@ -385,7 +385,7 @@ templ ClientSelectOptions() {
 			:tabindex="disabled ? -1 : 0"
 			class="cursor-pointer"
 		>
-			<span class="truncate" dir="auto" x-text="value"></span>
+			<span class="min-w-0 wrap-anywhere" dir="auto" x-text="value"></span>
 
 			<span x-show="selected" x-cloak x-transition.opacity class="flex shrink-0 items-center justify-center">
 				@icons.Check.Component()
