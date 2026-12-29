@@ -159,8 +159,11 @@ func NewAlbumResource() resource.IResource[Album] {
 			}).ReadOnlyFn(func(ctx *ctxform.Field[Album]) (bool, error) {
 				title, err := ctx.GetRawAs[string]("Title")
 				return title == "Locked", err
+			}).DeletableFn(func(ctx *ctxform.Field[Album]) (bool, error) {
+				title, err := ctx.GetRawAs[string]("Title")
+				return title != "Keepsakes", err
 			}))).
-				Title("An album whose title decides which photos it takes"),
+				Title("An album whose title decides which photos it takes, and whether it keeps them"),
 			pages.NewPanelFormRecordPage[Album]("tracks", "{id}/tracks", albumForm(tracks)).
 				Title("Edit tracks"),
 		)

@@ -98,6 +98,21 @@ function listedFilePlugin({ addFilter, utils: { createRoute, text } }) {
             root.dispatch('DID_UPDATE_PANEL_HEIGHT', { id: props.id, height });
         }).observe(root.element);
     };
+    // FilePond settles as it lists a file whether that can be removed, by a
+    // rule for all of them. But a field can be unlocked later, and one that
+    // isn't deletable keeps only its stored files: a new file that was refused
+    // or failed can be taken back.
+    const offerRemoval = ({ root, props }) => {
+        if (root.query('GET_DISABLED')) return;
+        const stored = root.query('GET_ITEM', props.id)?.origin === localFileOrigin;
+        root.ref.buttonRemoveItem.element.hidden = stored && !root.query('GET_ALLOW_REMOVE');
+    };
+    const answerRemoval = ({ root, props }) => {
+        const button = root.ref.buttonRemoveItem;
+        // FilePond ignores a click on a button it hid.
+        if (button.element.hidden) button.on('click', () => root.dispatch('REQUEST_REMOVE_ITEM', { query: props.id }));
+        offerRemoval({ root, props });
+    };
     const writers = {
         'file-info': {
             DID_LOAD_ITEM: writeSize,
@@ -106,7 +121,12 @@ function listedFilePlugin({ addFilter, utils: { createRoute, text } }) {
             DID_THROW_ITEM_INVALID: writeSize,
         },
         'file-status': { DID_ADD_ITEM: fitRow },
-        file: { DID_THROW_ITEM_PROCESSING_ERROR: withoutRetry },
+        file: {
+            DID_ADD_ITEM: answerRemoval,
+            DID_SET_DISABLED: offerRemoval,
+            DID_SET_ALLOW_REMOVE: offerRemoval,
+            DID_THROW_ITEM_PROCESSING_ERROR: withoutRetry,
+        },
     };
     addFilter('CREATE_VIEW', ({ is, view }) => {
         for (const [name, routes] of Object.entries(writers)) {

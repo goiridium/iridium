@@ -1065,6 +1065,47 @@ test.describe('File upload - several files in one field', () => {
   });
 
   // The box listed the stored files by their random ids, not in the record's
+  /** Opens the album whose title decides what its photos allow, once it has the title. */
+  async function openPickyAlbum(page: Page, title: string) {
+    await page.goto('/test/album/1/edit');
+    await page.getByLabel('Title').fill(title);
+    await saveForm(page);
+    await page.goto('/test/album/1/picky');
+    await expect.poll(() => shownPhotos(page), { timeout: 10_000 }).toHaveLength(3);
+  }
+
+  test('a field that loads locked offers to remove its files once it is unlocked', async ({ page }) => {
+    await openPickyAlbum(page, 'Locked');
+    const remove = photos(page).getByRole('button', { name: 'Remove' });
+    await expect(remove).toHaveCount(0);
+
+    await page.getByLabel('Title').fill('Pictures');
+    await expect(remove).toHaveCount(3);
+    await remove.first().click();
+    await expect.poll(() => shownPhotos(page)).toEqual(['back.txt', 'side.txt']);
+  });
+
+  // A field that isn't deletable offered no removal of any file, so one it
+  // refused stayed, and the form could not be sent until the page was reloaded.
+  test('a refused file can be taken back from a field that keeps its stored files', async ({ page }) => {
+    await openPickyAlbum(page, 'Keepsakes');
+    const remove = photos(page).getByRole('button', { name: 'Remove' });
+    await expect(remove).toHaveCount(0);
+
+    await photos(page).locator('.filepond--browser').setInputFiles(makeTempFile('note.txt', 'only text'));
+    await expect(photos(page).locator('.filepond--item[data-filepond-item-state="load-invalid"]')).toHaveCount(1);
+    await expect(remove).toHaveCount(1);
+    await remove.click();
+    await expect.poll(() => shownPhotos(page)).toEqual(['cover.txt', 'back.txt', 'side.txt']);
+    await saveForm(page);
+    expect((await storedAlbum(page)).Photos).toHaveLength(3);
+
+    await page.getByLabel('Title').fill('Pictures');
+    await expect(remove).toHaveCount(3);
+    await page.getByLabel('Title').fill('Keepsakes');
+    await expect(remove).toHaveCount(0);
+  });
+
   // order, and the next save stored them that way.
   test('stored files keep their order when the form is saved', async ({ page }) => {
     const { Photos: before } = await storedAlbum(page);
