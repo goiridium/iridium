@@ -41,7 +41,8 @@ type TextCell struct {
 // a date (Date, DateTime), an amount of money (Money) or, on a Numeric column,
 // a number with the request locale's separators, with Prefix and Suffix around
 // it. The items of a list are formatted so one by one, and joined. Limit cuts
-// the whole text, and an empty value or list shows the column's Placeholder.
+// the whole text. An empty value or list, or one of nothing but spaces and
+// invisible characters, shows the column's Placeholder.
 func (t *TextCell) DisplayValue(ctx stdcontext.Context) string {
 	text, _ := t.displayValue(ctx)
 	return text
@@ -93,14 +94,14 @@ func (t *TextCell) wholeText(ctx stdcontext.Context) (string, bool) {
 	return format.JoinList(items), len(items) > 0
 }
 
-// formattedValue returns a value as the column formats it, and false for an
-// empty one.
+// formattedValue returns a value as the column formats it, and false for one
+// that shows nothing.
 func formattedValue(value string, numeric bool, f TextFormat, ctx stdcontext.Context) (string, bool) {
 	label, labelled := f.Label(ctx, value)
 	switch {
 	case labelled:
 		value = label
-	case value == "":
+	case format.IsBlank(value):
 		return "", false
 	case f.DateLayout != "" && f.DateOnlyBool:
 		value = format.Date(value, f.DateLayout, config.From(ctx).GetLocation())

@@ -104,3 +104,21 @@ func TestDateShowsAStoredDateOnItsDay(t *testing.T) {
 		t.Errorf("an evening time shows as %q, want 19 Sep 1975", got)
 	}
 }
+
+// Imported data holds values that show nothing: spaces, a no-break or a
+// zero-width space, a direction mark. IsBlank finds them, and no value with a
+// character to see.
+func TestIsBlank(t *testing.T) {
+	for _, blank := range []string{
+		"", " ", "\t\r\n", "\u00A0", "\u3000", "\u200B", "\uFEFF", "\u200E\u200F", "\u200D", "\u00AD", "\u2060 \u202E", "\u3164", "\uFE0F", "\x00",
+	} {
+		if !IsBlank(blank) {
+			t.Errorf("IsBlank(%+q) = false", blank)
+		}
+	}
+	for _, shown := range []string{"0", "-", " a ", "\u200B.", "\u0301", "\u0600", "\uFFFD", "\xff", "👩\u200D👧"} {
+		if IsBlank(shown) {
+			t.Errorf("IsBlank(%+q) = true", shown)
+		}
+	}
+}

@@ -49,10 +49,14 @@ type CellBadge struct {
 }
 
 // DisplayValue returns the badge's text: its value, or the label the column
-// shows for it. An empty one shows no badge.
+// shows for it. An empty one shows no badge, and so does a value of nothing
+// but spaces and invisible characters.
 func (b *CellBadge) DisplayValue(ctx stdcontext.Context) string {
 	if label, ok := b.Label(ctx, b.ValueStr); ok {
 		return label
+	}
+	if format.IsBlank(b.ValueStr) {
+		return ""
 	}
 	return b.ValueStr
 }

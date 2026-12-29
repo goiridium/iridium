@@ -44,7 +44,7 @@ func (l Labels) Label(ctx context.Context, value string) (string, bool) {
 func (l Labels) Shown(items []string) []string {
 	shown := make([]string, 0, len(items))
 	for _, item := range items {
-		if strings.TrimSpace(item) == "" {
+		if IsBlank(item) {
 			if _, labelled := l.option(item); !labelled {
 				continue
 			}

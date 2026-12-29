@@ -2352,8 +2352,10 @@ html[data-iridium-animation-mode="none"] {
       @apply max-h-[300px];
     }
 
+    /* min-h-8 is a line's height, for a label that draws none of its own (a
+       blank value among a column's). */
     [role="option"] {
-      @apply aria-hidden:hidden [&_svg]:text-muted-foreground relative flex cursor-default items-center justify-between gap-2 rounded-sm pl-2 py-1.5 pr-2 text-sm outline-hidden select-none [&_svg]:shrink-0 [&_svg]:size-4 aria-disabled:opacity-50 aria-disabled:pointer-events-none disabled:opacity-50 disabled:pointer-events-none w-full;
+      @apply min-h-8 aria-hidden:hidden [&_svg]:text-muted-foreground relative flex cursor-default items-center justify-between gap-2 rounded-sm pl-2 py-1.5 pr-2 text-sm outline-hidden select-none [&_svg]:shrink-0 [&_svg]:size-4 aria-disabled:opacity-50 aria-disabled:pointer-events-none disabled:opacity-50 disabled:pointer-events-none w-full;
 
       &[aria-selected="true"],
       &:hover,

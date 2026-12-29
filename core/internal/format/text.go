@@ -5,6 +5,18 @@ import (
 	"unicode"
 )
 
+// IsBlank reports whether value shows nothing: it is empty, or all white space
+// and characters that draw nothing, such as a no-break or zero-width space, a
+// joiner or a direction mark.
+func IsBlank(value string) bool {
+	return strings.IndexFunc(value, func(r rune) bool { return !isInvisible(r) }) < 0
+}
+
+func isInvisible(r rune) bool {
+	return unicode.IsSpace(r) || !isPrepend(r) &&
+		unicode.In(r, unicode.Cc, unicode.Cf, unicode.Other_Default_Ignorable_Code_Point, unicode.Variation_Selector)
+}
+
 // Limit cuts value to at most n characters, the last of them an ellipsis,
 // and reports whether it cut anything. A character is what a reader sees as
 // one: a letter with its accents, an emoji with its skin tone or the emoji

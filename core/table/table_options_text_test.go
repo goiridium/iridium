@@ -93,6 +93,31 @@ func TestAColumnShowsTheLabelOfItsStoredKey(t *testing.T) {
 	}
 }
 
+// A value of nothing but spaces or invisible characters is an empty one: a
+// text cell shows its Placeholder and a badge cell no badge, unless an option
+// labels the value.
+func TestAValueThatShowsNothingLeavesItsCellEmpty(t *testing.T) {
+	for name, blank := range map[string]string{
+		"spaces": "  ", "no-break space": "\u00A0", "zero-width space": "\u200B", "direction marks": "\u200E\u200F",
+	} {
+		t.Run(name, func(t *testing.T) {
+			body := localizedTable(t, "en", "/posts/table/data", []ticketRow{{ID: 1, Status: blank, Previous: blank}}, func(definition *table.TableDefinition[ticketRow]) {
+				definition.Columns(columns.NewText[ticketRow]("Status").Prefix("#").Placeholder("none"), columns.NewBadge[ticketRow]("Previous"))
+			})
+			wantCell(t, body, "Status", ">none<")
+			if cell := cellMarkup(t, body, "Previous"); strings.Contains(cell, "ir-badge") {
+				t.Errorf("a badge is drawn around nothing: %s", cell)
+			}
+			labelled := []collections.Pair[string, string]{collections.Option(blank, "Unknown")}
+			body = localizedTable(t, "en", "/posts/table/data", []ticketRow{{ID: 1, Status: blank, Previous: blank}}, func(definition *table.TableDefinition[ticketRow]) {
+				definition.Columns(columns.NewText[ticketRow]("Status").Options(labelled), columns.NewBadge[ticketRow]("Previous").Options(labelled))
+			})
+			wantCell(t, body, "Status", ">Unknown<")
+			wantCell(t, body, "Previous", ">Unknown<")
+		})
+	}
+}
+
 // OptionsFn answers for each request, once for all its rows, so labels can be
 // in the reader's language or come from the database. Its error fails the
 // request, as any callback's does.

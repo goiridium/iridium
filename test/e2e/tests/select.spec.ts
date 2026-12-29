@@ -158,6 +158,20 @@ test.describe('Select - single line', () => {
     });
     expect(hiddenBelow).toBeLessThanOrEqual(0);
   });
+
+  // A column's distinct values can include spaces or a zero-width space, which
+  // draw no line of text to give their option a height.
+  test('an option whose label shows nothing is as tall as the others', async ({ page }) => {
+    await page.goto('/test/city');
+    await page.setContent(`<!doctype html><html><head>
+      <link rel="stylesheet" href="/static/assets/css/ir-theme.css">
+      <link rel="stylesheet" href="/static/assets/css/iridium.css">
+      </head><body><div class="ir-select-popover"><div role="listbox">
+        ${['North', '  ', '\u200B', ''].map(label => `<div role="option"><span class="truncate">${label}</span></div>`).join('')}
+      </div></div></body></html>`);
+    const heights = await page.locator('[role="option"]').evaluateAll(options => options.map(o => o.getBoundingClientRect().height));
+    expect(heights).toEqual(heights.map(() => heights[0]));
+  });
 });
 
 // -----------------------------------------------------------------------
