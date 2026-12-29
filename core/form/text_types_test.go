@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"reflect"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/batch"
@@ -284,6 +285,62 @@ func (s jsonSheet) MarshalJSON() ([]byte, error) { return json.Marshal(s.data) }
 
 func (s *jsonSheet) UnmarshalJSON(b []byte) error { return json.Unmarshal(b, &s.data) }
 
+// jsonMap is shaped like gorm.io/datatypes' JSONMap: a map of any with JSON
+// methods, which reads a long number from the database whole and from JSON as a
+// float64.
+type jsonMap map[string]any
+
+func (m jsonMap) MarshalJSON() ([]byte, error) { return json.Marshal(map[string]any(m)) }
+
+func (m *jsonMap) UnmarshalJSON(b []byte) error {
+	read := map[string]any{}
+	err := json.Unmarshal(b, &read)
+	*m = read
+	return err
+}
+
+func (m jsonMap) Value() (sqldriver.Value, error) {
+	if m == nil {
+		return nil, nil
+	}
+	b, err := m.MarshalJSON()
+	return string(b), err
+}
+
+func (m *jsonMap) Scan(src any) error {
+	var stored string
+	switch v := src.(type) {
+	case nil:
+		*m = nil
+		return nil
+	case string:
+		stored = v
+	case []byte:
+		stored = string(v)
+	default:
+		return fmt.Errorf("can't scan %T as a JSON map", src)
+	}
+	read := map[string]any{}
+	decoder := json.NewDecoder(strings.NewReader(stored))
+	decoder.UseNumber()
+	err := decoder.Decode(&read)
+	*m = read
+	return err
+}
+
+// GormDataType gives GORM a column type, which it can't work out from a map.
+func (jsonMap) GormDataType() string { return "text" }
+
+// jsonLabels has the same methods, but the codec can write and read its
+// entries, each under its own key.
+type jsonLabels map[string]string
+
+func (m jsonLabels) MarshalJSON() ([]byte, error) { return json.Marshal(map[string]string(m)) }
+
+func (m *jsonLabels) UnmarshalJSON(b []byte) error {
+	return json.Unmarshal(b, (*map[string]string)(m))
+}
+
 // A value that writes itself as a JSON document, which the codec can't see
 // into, was written as what reflection found inside it: a document as one
 // number for each of its bytes. Each is now its JSON text, one value; a
@@ -291,26 +348,41 @@ func (s *jsonSheet) UnmarshalJSON(b []byte) error { return json.Unmarshal(b, &s.
 // JSON is refused, as encoding/json refuses it.
 func TestJSONDocumentsAreTheirJSON(t *testing.T) {
 	type model struct {
-		Specs jsonDoc
-		Empty jsonDoc
-		Raw   json.RawMessage
-		Sheet jsonSheet
+		Specs  jsonDoc
+		Empty  jsonDoc
+		Raw    json.RawMessage
+		Sheet  jsonSheet
+		Meta   jsonMap
+		None   jsonMap
+		Labels jsonLabels
 	}
 	ctx := context.Background()
-	values, err := form.ParseTypeToValues(ctx, &model{Specs: jsonDoc(`{"watts": 9}`), Raw: json.RawMessage(`[1,2]`), Sheet: jsonSheet{data: map[string]int{"rows": 2}}})
+	values, err := form.ParseTypeToValues(ctx, &model{
+		Specs: jsonDoc(`{"watts": 9}`), Raw: json.RawMessage(`[1,2]`), Sheet: jsonSheet{data: map[string]int{"rows": 2}},
+		Meta: jsonMap{"box": map[string]any{"cm": 40}, "tags": []any{"new", true}}, Labels: jsonLabels{"colour": "red"},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := url.Values{"Specs": {`{"watts": 9}`}, "Empty": {""}, "Raw": {"[1,2]"}, "Sheet": {`{"rows":2}`}}
+	want := url.Values{
+		"Specs": {`{"watts": 9}`}, "Empty": {""}, "Raw": {"[1,2]"}, "Sheet": {`{"rows":2}`},
+		"Meta": {`{"box":{"cm":40},"tags":["new",true]}`}, "None": {""}, "Labels[colour]": {"red"},
+	}
 	if !reflect.DeepEqual(values, want) {
 		t.Fatalf("written %v\nwant %v", values, want)
 	}
 
-	decoded, err := form.FormValuesToType[model](ctx, url.Values{"Specs": {`{"watts": 12}`}, "Empty": {""}, "Raw": {"[3]"}, "Sheet": {`{"rows":4}`}})
+	decoded, err := form.FormValuesToType[model](ctx, url.Values{
+		"Specs": {`{"watts": 12}`}, "Empty": {""}, "Raw": {"[3]"}, "Sheet": {`{"rows":4}`},
+		"Meta": {`{"box":{"cm":50}}`}, "None": {""}, "Labels[colour]": {"blue"},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if string(decoded.Specs) != `{"watts": 12}` || decoded.Empty != nil || string(decoded.Raw) != "[3]" || decoded.Sheet.data["rows"] != 4 {
+		t.Fatalf("read %+v", decoded)
+	}
+	if !reflect.DeepEqual(decoded.Meta, jsonMap{"box": map[string]any{"cm": 50.0}}) || decoded.None != nil || decoded.Labels["colour"] != "blue" {
 		t.Fatalf("read %+v", decoded)
 	}
 	if _, err := form.FormValuesToType[model](ctx, url.Values{"Specs": {`{"watts": 12`}}); err == nil {
@@ -323,6 +395,7 @@ type specSheet struct {
 	Name  string
 	Specs jsonDoc
 	Notes jsonDoc
+	Meta  jsonMap
 }
 
 func (m specSheet) GetID() string { return strconv.FormatUint(uint64(m.ID), 10) }
@@ -330,7 +403,9 @@ func (m specSheet) GetID() string { return strconv.FormatUint(uint64(m.ID), 10) 
 // A form on a JSON document showed its first byte, and every save failed,
 // even one that left the document alone: the form held a value for each byte.
 func TestFormKeepsAndSavesJSONDocuments(t *testing.T) {
-	stored := specSheet{ID: 1, Name: "Lamp", Specs: jsonDoc(`{"watts": 9}`)}
+	// 2^53 + 1, the first whole number a float64 can't hold.
+	const meta = `{"maker":9007199254740993}`
+	stored := specSheet{ID: 1, Name: "Lamp", Specs: jsonDoc(`{"watts": 9}`), Meta: jsonMap{"maker": int64(9007199254740993)}}
 	rows := []specSheet{stored}
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	if err != nil {
@@ -355,31 +430,51 @@ func TestFormKeepsAndSavesJSONDocuments(t *testing.T) {
 			return row
 		}},
 	}
-	names := []string{"Name", "Specs", "Notes"}
+	names := []string{"Name", "Specs", "Notes", "Meta"}
+	written := func(m jsonMap) string {
+		b, err := m.MarshalJSON()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
 	for name, store := range stores {
 		t.Run(name, func(t *testing.T) {
 			shown, _ := editRecord(t, store.driver, names, nil)
-			if shown["Specs"] != `{"watts": 9}` || shown["Notes"] != "" {
-				t.Fatalf("the form shows %v, want the document and no notes", shown)
+			if shown["Specs"] != `{"watts": 9}` || shown["Notes"] != "" || shown["Meta"] != meta {
+				t.Fatalf("the form shows %v, want the two documents and no notes", shown)
 			}
 			// The browser sends the fields the user left alone as they were shown.
-			if _, status := editRecord(t, store.driver, names, url.Values{"Name": {"Desk lamp"}, "Specs": {shown["Specs"]}, "Notes": {""}}, "Name"); status != http.StatusOK {
+			if _, status := editRecord(t, store.driver, names, url.Values{"Name": {"Desk lamp"}, "Specs": {shown["Specs"]}, "Notes": {""}, "Meta": {shown["Meta"]}}, "Name"); status != http.StatusOK {
 				t.Fatalf("a save of the name answered %d", status)
 			}
 			if saved := store.read(); saved.Name != "Desk lamp" || string(saved.Specs) != `{"watts": 9}` || saved.Notes != nil {
 				t.Fatalf("saved %q %q %q, want the new name, the document unchanged and no notes", saved.Name, saved.Specs, saved.Notes)
 			}
-			if _, status := editRecord(t, store.driver, names, url.Values{"Name": {"Desk lamp"}, "Specs": {`{"watts": 12}`}, "Notes": {""}}, "Specs"); status != http.StatusOK {
+			if saved := store.read(); written(saved.Meta) != meta {
+				t.Fatalf("a save of the name changed the map to %s, want %s", written(saved.Meta), meta)
+			}
+			if _, status := editRecord(t, store.driver, names, url.Values{"Name": {"Desk lamp"}, "Specs": {`{"watts": 12}`}, "Notes": {""}, "Meta": {`{"maker":7}`}}, "Specs", "Meta"); status != http.StatusOK {
 				t.Fatalf("a save of a new document answered %d", status)
 			}
-			if saved := store.read(); string(saved.Specs) != `{"watts": 12}` {
-				t.Fatalf("saved %q, want the new document", saved.Specs)
+			if saved := store.read(); string(saved.Specs) != `{"watts": 12}` || written(saved.Meta) != `{"maker":7}` {
+				t.Fatalf("saved %q and %s, want the new documents", saved.Specs, written(saved.Meta))
 			}
-			if _, status := editRecord(t, store.driver, names, url.Values{"Name": {"Desk lamp"}, "Specs": {`{"watts": `}, "Notes": {""}}, "Specs"); status == http.StatusOK {
-				t.Fatal("a save of text that isn't JSON succeeded")
+			for path, refused := range map[string]string{"Specs": `{"watts": `, "Meta": `["no map"]`} {
+				values := url.Values{"Name": {"Desk lamp"}, "Specs": {`{"watts": 12}`}, "Notes": {""}, "Meta": {`{"maker":7}`}}
+				values.Set(path, refused)
+				if _, status := editRecord(t, store.driver, names, values, path); status == http.StatusOK {
+					t.Fatalf("a save of %s in %s succeeded", refused, path)
+				}
 			}
-			if saved := store.read(); string(saved.Specs) != `{"watts": 12}` {
-				t.Fatalf("after a refused save the document is %q", saved.Specs)
+			if saved := store.read(); string(saved.Specs) != `{"watts": 12}` || written(saved.Meta) != `{"maker":7}` {
+				t.Fatalf("after the refused saves the documents are %q and %s", saved.Specs, written(saved.Meta))
+			}
+			if _, status := editRecord(t, store.driver, names, url.Values{"Name": {"Desk lamp"}, "Specs": {`{"watts": 12}`}, "Notes": {""}, "Meta": {""}}, "Meta"); status != http.StatusOK {
+				t.Fatalf("a save of an emptied map answered %d", status)
+			}
+			if saved := store.read(); saved.Meta != nil {
+				t.Fatalf("saved %s for an emptied map, want none", written(saved.Meta))
 			}
 		})
 	}

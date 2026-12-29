@@ -747,18 +747,6 @@ func (flm *formLifecycle) currentFormModel() (any, error) {
 		modelData[path] = state
 	}
 
-	// The model paths this form writes. Layouts own no value of their own.
-	owned := newOwnedPaths()
-	for path := range allowedFields {
-		if _, isLayout := flm.currentResults.FieldsMap[path].(field.IFormLayout); isLayout {
-			continue
-		}
-		owned.add(path)
-	}
-	for _, collection := range collections {
-		owned.add(collection.Path)
-	}
-
 	recordData := make(url.Values)
 	record, err := flm.FormCtx.Record()
 	if err != nil {
@@ -769,6 +757,22 @@ func (flm *formLifecycle) currentFormModel() (any, error) {
 		if err != nil {
 			return nil, err
 		}
+	}
+
+	// The model paths this form writes. Layouts own no value of their own, and
+	// a JSON document left as it was stays the record's.
+	owned := newOwnedPaths()
+	for path := range allowedFields {
+		if _, isLayout := flm.currentResults.FieldsMap[path].(field.IFormLayout); isLayout {
+			continue
+		}
+		if holdsJSON(flm.FormCtx.ModelType, path) && slicesEqual(modelData[path], recordData[path]) {
+			continue
+		}
+		owned.add(path)
+	}
+	for _, collection := range collections {
+		owned.add(collection.Path)
 	}
 
 	for path := range allowedFields {

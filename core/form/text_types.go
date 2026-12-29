@@ -5,72 +5,44 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"strings"
 	"sync"
 	"sync/atomic"
-	"time"
 
 	"github.com/go-playground/form"
 
+	"github.com/goiridium/iridium/core/field/fieldutil"
 	"github.com/goiridium/iridium/internal/modelcycle"
+	"github.com/goiridium/iridium/internal/texttype"
 )
 
 // Text types //
 
 // A text type is one the model codec can't see into, which writes and reads
-// itself as text: an array (uuid.UUID), a byte slice (net.IP), or a struct
-// without exported fields (decimal.Decimal, netip.Addr, big.Int), with both
-// MarshalText and UnmarshalText; or, failing those, with MarshalJSON and
-// UnmarshalJSON, whose text is a JSON document (json.RawMessage,
-// gorm.io/datatypes' JSON). The codec writes each as its text, one value, and
-// reads it back with the matching Unmarshal. A type it can see into, and a
-// named string or number such as an enum, is written as before.
+// itself as text or as a JSON document (texttype.Of). The codec writes each as
+// its text, one value, and reads it back with the matching Unmarshal. A type it
+// can see into, and a named string or number such as an enum, is written as
+// before.
 
-var (
-	textMarshalerType   = reflect.TypeFor[encoding.TextMarshaler]()
-	textUnmarshalerType = reflect.TypeFor[encoding.TextUnmarshaler]()
-	jsonMarshalerType   = reflect.TypeFor[json.Marshaler]()
-	jsonUnmarshalerType = reflect.TypeFor[json.Unmarshaler]()
-)
+func isTextType(t reflect.Type) bool { return texttype.Of(t) != texttype.None }
 
-// textForm is how a text type writes itself: as text, or as JSON.
-type textForm uint8
-
-const (
-	notText textForm = iota
-	asText
-	asJSON
-)
-
-func textFormOf(t reflect.Type) textForm {
-	if t == reflect.TypeFor[time.Time]() {
-		return notText
+// holdsJSON reports whether the field at path on the model type holds a JSON
+// document. Reading one back from its text can change it: encoding/json gives
+// a map of any each number as a float64, which rounds a long one.
+func holdsJSON(model reflect.Type, path string) bool {
+	if strings.Contains(path, "[") {
+		// A row's document may have come from another row of the record.
+		return false
 	}
-	switch t.Kind() {
-	case reflect.Array:
-	case reflect.Slice:
-		if t.Elem().Kind() != reflect.Uint8 {
-			return notText
-		}
-	case reflect.Struct:
-		for i := range t.NumField() {
-			if t.Field(i).IsExported() {
-				return notText
-			}
-		}
-	default:
-		return notText
+	t, ok := fieldutil.ModelFieldType(model, path)
+	if !ok {
+		return false
 	}
-	pointer := reflect.PointerTo(t)
-	switch {
-	case (t.Implements(textMarshalerType) || pointer.Implements(textMarshalerType)) && pointer.Implements(textUnmarshalerType):
-		return asText
-	case (t.Implements(jsonMarshalerType) || pointer.Implements(jsonMarshalerType)) && pointer.Implements(jsonUnmarshalerType):
-		return asJSON
+	for t.Kind() == reflect.Pointer {
+		t = t.Elem()
 	}
-	return notText
+	return texttype.Of(t) == texttype.JSON
 }
-
-func isTextType(t reflect.Type) bool { return textFormOf(t) != notText }
 
 // The text types met in the models the codec has written or read, and the
 // pointers met there that lead back to themselves (nilPointers). Each new one
@@ -157,14 +129,14 @@ func knownTextTypesNow() []reflect.Type {
 var errNotJSON = errors.New("not a JSON document")
 
 // textOf writes v, a value of a text type written in form, as its text.
-func textOf(v reflect.Value, form textForm) (string, error) {
+func textOf(v reflect.Value, form texttype.Form) (string, error) {
 	// A JSON type with nothing in it, as NULL is read, is no value, rather
 	// than "null", which a save would store as a document.
-	if form == asJSON && v.IsZero() {
+	if form == texttype.JSON && v.IsZero() {
 		return "", nil
 	}
 	m := v.Interface()
-	if form == asText {
+	if form == texttype.Text {
 		if _, ok := m.(encoding.TextMarshaler); !ok {
 			m = addressOf(v).Interface()
 		}
@@ -187,12 +159,12 @@ func addressOf(v reflect.Value) reflect.Value {
 
 // fromText reads text into a new value of t, a text type written in form, and
 // returns a pointer to it; empty text is t's zero value.
-func fromText(t reflect.Type, form textForm, text string) (reflect.Value, error) {
+func fromText(t reflect.Type, form texttype.Form, text string) (reflect.Value, error) {
 	p := reflect.New(t)
 	if text == "" {
 		return p, nil
 	}
-	if form == asText {
+	if form == texttype.Text {
 		return p, p.Interface().(encoding.TextUnmarshaler).UnmarshalText([]byte(text))
 	}
 	// encoding/json hands an Unmarshaler only valid JSON, and so does the codec.
@@ -210,7 +182,7 @@ func registerTextTypes(encoder *form.Encoder, decoder *form.Decoder, types []ref
 			registerNilPointer(decoder, t)
 			continue
 		}
-		written := textFormOf(t)
+		written := texttype.Of(t)
 		pt := reflect.PointerTo(t)
 		value, pointer := reflect.Zero(t).Interface(), reflect.Zero(pt).Interface()
 		values, pointers := reflect.Zero(reflect.SliceOf(t)).Interface(), reflect.Zero(reflect.SliceOf(pt)).Interface()
