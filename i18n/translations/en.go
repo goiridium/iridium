@@ -156,6 +156,10 @@ var En = map[string]string{
 	"fields.select.placeholder": "Make a selection",
 	"fields.select.no_options":  "No results found",
 	"fields.select.unavailable": "No longer available",
+	"fields.file.images":        "images",
+	"fields.file.videos":        "videos",
+	"fields.file.audio":         "audio files",
+	"fields.file.text":          "text files",
 
 	/* Shared UI */
 	"ui.errors.rendering":               "We encountered an error rendering this component.",

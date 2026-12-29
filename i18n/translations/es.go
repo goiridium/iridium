@@ -153,6 +153,10 @@ var Es = map[string]string{
 	"fields.select.placeholder": "Seleccione una opción",
 	"fields.select.no_options":  "No se encontraron resultados",
 	"fields.select.unavailable": "Ya no está disponible",
+	"fields.file.images":        "imágenes",
+	"fields.file.videos":        "videos",
+	"fields.file.audio":         "archivos de audio",
+	"fields.file.text":          "archivos de texto",
 
 	"ui.errors.rendering":               "Se produjo un error al mostrar este componente.",
 	"ui.actions.cancel":                 "Cancelar",

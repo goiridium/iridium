@@ -435,14 +435,15 @@ test.describe('File upload - client-side validation', () => {
   });
 
   // The messages were "Expects  or .csv" and "Expects  or
-  // application/x-iridium-allowed-extension".
+  // application/x-iridium-allowed-extension", and then "Expects image/jpeg,
+  // image/png or image/gif".
   test('a file of the wrong type is told which types the field takes', async ({ page }) => {
     await gotoCreateForm(page);
     const file = makeTempFile('wrong.txt', 'text');
     await csvUpload(page).locator('.filepond--browser').setInputFiles(file);
     await expect(csvUpload(page).locator('.filepond--file-status-sub')).toHaveText('Expects .csv');
     await logoUpload(page).locator('.filepond--browser').setInputFiles(file);
-    await expect(logoUpload(page).locator('.filepond--file-status-sub')).toHaveText('Expects image/jpeg, image/png or image/gif');
+    await expect(logoUpload(page).locator('.filepond--file-status-sub')).toHaveText('Expects .jpg, .png or .gif');
   });
 
   test('CSV-only uploader exposes its extension to Chrome and FilePond', async ({ page }) => {
@@ -1064,7 +1065,6 @@ test.describe('File upload - several files in one field', () => {
     await expect(told.filter({ hasText: 'Expects .png' })).toBeVisible();
   });
 
-  // The box listed the stored files by their random ids, not in the record's
   /** Opens the album whose title decides what its photos allow, once it has the title. */
   async function openPickyAlbum(page: Page, title: string) {
     await page.goto('/test/album/1/edit');
@@ -1106,6 +1106,7 @@ test.describe('File upload - several files in one field', () => {
     await expect(remove).toHaveCount(0);
   });
 
+  // The box listed the stored files by their random ids, not in the record's
   // order, and the next save stored them that way.
   test('stored files keep their order when the form is saved', async ({ page }) => {
     const { Photos: before } = await storedAlbum(page);

@@ -2,6 +2,7 @@ package components
 
 import "github.com/goiridium/iridium/config"
 import "github.com/goiridium/iridium/core/field/fields"
+import "github.com/goiridium/iridium/core/rules"
 import "encoding/json"
 import "strings"
 import "fmt"
@@ -67,6 +68,12 @@ templ fileUploadInner(fp *FileUpload) {
        acceptedMIMETypes = []string{}
    }
    acceptedMIMETypesJSON, _ := json.Marshal(acceptedMIMETypes)
+   // What the user is told the field takes.
+   acceptedNames := fp.AcceptLabelsArr
+   if len(acceptedNames) == 0 {
+       acceptedNames = rules.FileTypeNames(ctx, acceptedMIMETypes)
+   }
+   acceptedNamesJSON, _ := json.Marshal(acceptedNames)
    allowedExtensions := fp.AllowedExtensionsArr
    if allowedExtensions == nil {
        allowedExtensions = []string{}
@@ -111,6 +118,9 @@ templ fileUploadInner(fp *FileUpload) {
             data-max-filename-length={ fmt.Sprintf("%d", fp.MaxFilenameLengthInt) }
         }
         data-accepted-types={ string(acceptedMIMETypesJSON) }
+        if len(acceptedMIMETypes) > 0 {
+            data-accepted-type-names={ string(acceptedNamesJSON) }
+        }
         data-allowed-extensions={ string(allowedExtensionsJSON) }
         data-blocked-extensions={ string(blockedExtsJSON) }
         data-initial-files={ jsonString }

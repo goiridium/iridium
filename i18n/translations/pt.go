@@ -153,6 +153,10 @@ var Pt = map[string]string{
 	"fields.select.placeholder": "Faça uma seleção",
 	"fields.select.no_options":  "Nenhum resultado encontrado",
 	"fields.select.unavailable": "Não está mais disponível",
+	"fields.file.images":        "imagens",
+	"fields.file.videos":        "vídeos",
+	"fields.file.audio":         "arquivos de áudio",
+	"fields.file.text":          "arquivos de texto",
 
 	"ui.errors.rendering":               "Ocorreu um erro ao renderizar este componente.",
 	"ui.actions.cancel":                 "Cancelar",

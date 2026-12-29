@@ -821,6 +821,18 @@ test('a refused file is told the types the field takes', () => {
     assert.equal(toldToRefused(['image/png', 'image/jpeg', 'image/gif'], [], ['.exe']), 'Expects image/png, image/jpeg or image/gif');
 });
 
+// A field of documents read "Expects application/pdf, application/msword or
+// application/vnd.openxmlformats-officedocument.wordprocessingml.document".
+test('a refused file is told the types by the names the field has for them', () => {
+    const label = name => name === 'fileValidateTypeLabelExpectedTypes' ? expectedTypesLabel : '';
+    const told = dataset => limitOptions({ dataset }, label).fileValidateTypeLabelExpectedTypes;
+    const acceptedTypes = '["application/pdf","application/msword"]';
+    assert.equal(told({ acceptedTypes, acceptedTypeNames: '[".pdf",".doc"]' }), 'Expects .pdf or .doc');
+    assert.equal(told({ acceptedTypes, acceptedTypeNames: '["PDF"]', blockedExtensions: '[".exe"]' }), 'Expects PDF');
+    assert.equal(told({ acceptedTypes, acceptedTypeNames: '[".pdf",".doc"]', allowedExtensions: '["pdf"]' }), 'Expects .pdf');
+    assert.equal(told({ acceptedTypes }), 'Expects application/pdf or application/msword');
+});
+
 // With no accepted types to name, the user read the name of the type the
 // extension check stands for.
 test('a field that only blocks extensions tells a refused file which', () => {

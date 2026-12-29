@@ -153,6 +153,10 @@ var Ja = map[string]string{
 	"fields.select.placeholder": "選択してください",
 	"fields.select.no_options":  "結果がありません",
 	"fields.select.unavailable": "利用できなくなりました",
+	"fields.file.images":        "画像",
+	"fields.file.videos":        "動画",
+	"fields.file.audio":         "音声ファイル",
+	"fields.file.text":          "テキストファイル",
 
 	"ui.errors.rendering":               "このコンポーネントの表示中にエラーが発生しました。",
 	"ui.actions.cancel":                 "キャンセル",

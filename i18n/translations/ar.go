@@ -153,6 +153,10 @@ var Ar = map[string]string{
 	"fields.select.placeholder": "اختر خيارًا",
 	"fields.select.no_options":  "لا توجد نتائج",
 	"fields.select.unavailable": "لم يعد متاحًا",
+	"fields.file.images":        "صور",
+	"fields.file.videos":        "مقاطع فيديو",
+	"fields.file.audio":         "ملفات صوتية",
+	"fields.file.text":          "ملفات نصية",
 
 	"ui.errors.rendering":               "حدث خطأ أثناء عرض هذا المكوّن.",
 	"ui.actions.cancel":                 "إلغاء",

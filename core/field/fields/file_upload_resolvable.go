@@ -133,6 +133,22 @@ func (i *FileUploadResolvable[T]) AcceptFn(accept func(ctx *ctxform.Field[T]) ([
 	return i
 }
 
+// AcceptLabels names the types Accept lists to the user, who reads them when
+// they pick a file of another type: []string{"PDF", "Word"} gives "Expects PDF
+// or Word". By default a type is named by the extension its files have
+// (".pdf"), a wildcard in words ("images"), and a type Iridium doesn't know by
+// its MIME type.
+func (i *FileUploadResolvable[T]) AcceptLabels(labels []string) *FileUploadResolvable[T] {
+	tools.SetFieldValue(&i.AcceptLabelsArr, labels)
+	return i
+}
+
+// AcceptLabelsFn is the per-request variant of AcceptLabels.
+func (i *FileUploadResolvable[T]) AcceptLabelsFn(labels func(ctx *ctxform.Field[T]) ([]string, error)) *FileUploadResolvable[T] {
+	tools.SetFieldValue(&i.AcceptLabelsArr, labels)
+	return i
+}
+
 // Capture lets users take the file with their device's camera directly, on
 // devices that support it (mostly phones); the browser picks the camera. Use
 // CaptureMode to pick it.

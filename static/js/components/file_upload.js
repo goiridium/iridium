@@ -211,7 +211,8 @@ function expectedTypes(types, label) {
         .replace('{lastType}', () => last);
 }
 
-export function createFileTypeValidation(allowedMimeTypes = [], allowedExtensions = [], blockedExtensions = [], label = '') {
+// mimeTypeNames names the MIME types to people, where a field has names for them.
+export function createFileTypeValidation(allowedMimeTypes = [], allowedExtensions = [], blockedExtensions = [], label = '', mimeTypeNames = []) {
     const extensions = allowedExtensions
         .filter(Boolean)
         .map(normaliseExtension);
@@ -221,14 +222,15 @@ export function createFileTypeValidation(allowedMimeTypes = [], allowedExtension
     const mimeTypes = allowedMimeTypes
         .filter(Boolean)
         .map(type => type.toLowerCase());
+    const named = mimeTypes.length > 0 && mimeTypeNames.length > 0 ? mimeTypeNames : mimeTypes;
 
     if (extensions.length === 0 && blocked.length === 0) {
         return mimeTypes.length > 0
-            ? { acceptedFileTypes: mimeTypes, fileValidateTypeLabelExpectedTypes: expectedTypes(mimeTypes, label) }
+            ? { acceptedFileTypes: mimeTypes, fileValidateTypeLabelExpectedTypes: expectedTypes(named, label) }
             : {};
     }
 
-    const expected = extensions.length > 0 ? extensions.filter(extension => !blocked.includes(extension)) : mimeTypes;
+    const expected = extensions.length > 0 ? extensions.filter(extension => !blocked.includes(extension)) : named;
     return {
         acceptedFileTypes: [extensionValidationType],
         fileValidateTypeLabelExpectedTypes: expected.length > 0
@@ -257,7 +259,7 @@ const fieldOptions = [
         ({ dataset }) => fileUploadLockOptions(dataset.locked === 'true', dataset.draggable === 'true', dataset.deletable !== 'false'),
     ],
     [
-        ['allowMultiple', 'draggable', 'maxFiles', 'maxFileSize', 'acceptedTypes', 'allowedExtensions', 'blockedExtensions'],
+        ['allowMultiple', 'draggable', 'maxFiles', 'maxFileSize', 'acceptedTypes', 'acceptedTypeNames', 'allowedExtensions', 'blockedExtensions'],
         limitOptions,
     ],
 ];
@@ -277,7 +279,7 @@ function changedOptions(root, label, told) {
 // The limits as FilePond's options, each one set: a limit that went has to be
 // taken back.
 export function limitOptions(root, label = () => '') {
-    const { allowMultiple, draggable, maxFiles, maxFileSize, acceptedTypes, allowedExtensions, blockedExtensions } = root.dataset;
+    const { allowMultiple, draggable, maxFiles, maxFileSize, acceptedTypes, acceptedTypeNames, allowedExtensions, blockedExtensions } = root.dataset;
     const maxBytes = parseFileSize(maxFileSize);
     return {
         allowMultiple: allowMultiple === 'true',
@@ -294,6 +296,7 @@ export function limitOptions(root, label = () => '') {
             jsonList(allowedExtensions),
             jsonList(blockedExtensions),
             label('fileValidateTypeLabelExpectedTypes'),
+            jsonList(acceptedTypeNames),
         ),
     };
 }

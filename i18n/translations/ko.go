@@ -153,6 +153,10 @@ var Ko = map[string]string{
 	"fields.select.placeholder": "선택해 주세요",
 	"fields.select.no_options":  "결과가 없습니다",
 	"fields.select.unavailable": "더 이상 사용할 수 없음",
+	"fields.file.images":        "이미지",
+	"fields.file.videos":        "동영상",
+	"fields.file.audio":         "오디오 파일",
+	"fields.file.text":          "텍스트 파일",
 
 	"ui.errors.rendering":               "이 구성 요소를 렌더링하는 중 오류가 발생했습니다.",
 	"ui.actions.cancel":                 "취소",

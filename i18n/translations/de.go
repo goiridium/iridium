@@ -153,6 +153,10 @@ var De = map[string]string{
 	"fields.select.placeholder": "Auswahl treffen",
 	"fields.select.no_options":  "Keine Ergebnisse gefunden",
 	"fields.select.unavailable": "Nicht mehr verfügbar",
+	"fields.file.images":        "Bilder",
+	"fields.file.videos":        "Videos",
+	"fields.file.audio":         "Audiodateien",
+	"fields.file.text":          "Textdateien",
 
 	"ui.errors.rendering":               "Beim Darstellen dieser Komponente ist ein Fehler aufgetreten.",
 	"ui.actions.cancel":                 "Abbrechen",

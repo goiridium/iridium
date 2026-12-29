@@ -673,6 +673,8 @@ FormFileUpload("Invoice").
 - Always set size, type and extension limits; a save checks every new upload against them again. A file can be 10 MB
   unless you say otherwise. The config's `MaxMultiPartFormSizeBytes` (32 MB by default) holds the whole request, the
   rest of the form included: raise it too for a `MaxSizeBytes` near or above it.
+- A refused file names the types `Accept` lists by their extensions ("Expects .pdf or .doc");
+  `AcceptLabels([]string{"PDF", "Word"})` names them your way.
 - A new upload is temporary until the form saves, and a removed file is deleted only after the save. Stored files
   can be removed unless `Deletable(false)`. `Multiple()` holds several files as a list of file IDs.
 - Start the janitor once at boot to delete abandoned uploads: `files.NewLocalFileUploader(cfg.

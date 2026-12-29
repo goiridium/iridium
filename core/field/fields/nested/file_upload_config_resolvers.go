@@ -24,6 +24,7 @@ func RegisterFileUploadConfigResolvers[T core.Model]() {
 				MaxStorageDirSizeBytesInt: v.MaxStorageDirSizeBytesInt.Get(ctx),
 				MaxTempDirBytesInt:        v.MaxTempDirBytesInt.Get(ctx),
 				AllowedMIMETypesArr:       v.AllowedMIMETypesArr.Get(ctx),
+				AcceptLabelsArr:           v.AcceptLabelsArr.Get(ctx),
 				BlockedExtensionsArr:      v.BlockedExtensionsArr.Get(ctx),
 				AllowedExtensionsArr:      v.AllowedExtensionsArr.Get(ctx),
 			}, nil

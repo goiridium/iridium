@@ -95,6 +95,31 @@ func TestFileUploadSendsTheLimitOfARequestWhenItIsSmaller(t *testing.T) {
 	}
 }
 
+// The uploader is told how to name the types to the user: by extension, or as
+// the app says.
+func TestFileUploadSendsTheNamesOfItsTypes(t *testing.T) {
+	types := []string{"application/pdf", "application/msword"}
+	for name, tc := range map[string]struct {
+		config nested.FileUploadConfigConcrete
+		want   string
+	}{
+		"by extension":       {nested.FileUploadConfigConcrete{AllowedMIMETypesArr: types}, `data-accepted-type-names="[&#34;.pdf&#34;,&#34;.doc&#34;]"`},
+		"by the app's names": {nested.FileUploadConfigConcrete{AllowedMIMETypesArr: types, AcceptLabelsArr: []string{"PDF", "Word"}}, `data-accepted-type-names="[&#34;PDF&#34;,&#34;Word&#34;]"`},
+	} {
+		uploader := &FileUpload{FileUploadConcrete: &fields.FileUploadConcrete{
+			BaseFormFieldConcrete:    field.NewBaseFormFieldConcrete("contract"),
+			FileUploadConfigConcrete: &tc.config,
+		}}
+		var output bytes.Buffer
+		if err := fileUploadInner(uploader).Render(context.Background(), &output); err != nil {
+			t.Fatalf("%s: render file uploader: %v", name, err)
+		}
+		if markup := output.String(); !strings.Contains(markup, tc.want) {
+			t.Errorf("%s: want %s in %s", name, tc.want, markup)
+		}
+	}
+}
+
 func TestFileUploadKeepsExtensionsOutOfFilePondMIMEValidation(t *testing.T) {
 	base := field.NewBaseFormFieldConcrete("csv_file")
 	base.DataPathStr = "csv_file"

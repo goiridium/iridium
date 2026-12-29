@@ -153,6 +153,10 @@ var Fr = map[string]string{
 	"fields.select.placeholder": "Faire une sélection",
 	"fields.select.no_options":  "Aucun résultat",
 	"fields.select.unavailable": "N’est plus disponible",
+	"fields.file.images":        "images",
+	"fields.file.videos":        "vidéos",
+	"fields.file.audio":         "fichiers audio",
+	"fields.file.text":          "fichiers texte",
 
 	"ui.errors.rendering":               "Une erreur s'est produite lors du rendu de ce composant.",
 	"ui.actions.cancel":                 "Annuler",

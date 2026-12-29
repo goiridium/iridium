@@ -153,6 +153,10 @@ var Zh = map[string]string{
 	"fields.select.placeholder": "请选择",
 	"fields.select.no_options":  "没有结果",
 	"fields.select.unavailable": "已不可用",
+	"fields.file.images":        "图片",
+	"fields.file.videos":        "视频",
+	"fields.file.audio":         "音频文件",
+	"fields.file.text":          "文本文件",
 
 	"ui.errors.rendering":               "渲染此组件时发生错误。",
 	"ui.actions.cancel":                 "取消",
