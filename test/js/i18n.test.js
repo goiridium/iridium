@@ -111,6 +111,24 @@ test('FilePond loads only the requested locale preset', async () => {
     assert.equal(locale.labelFileTypeNotAllowed, 'ملف من نوع غير صالح');
 });
 
+// The catalogue is Brazilian ("arquivo"), and a page in plain Portuguese had
+// FilePond's European strings next to it ("ficheiro").
+test('FilePond speaks the Portuguese of the catalogue, and European to an app that adds it', async () => {
+    try {
+        for (const [lang, locales, invalid] of [
+            ['pt', undefined, 'Tipo de arquivo inválido'],
+            ['pt-PT', undefined, 'Tipo de arquivo inválido'],
+            ['pt-BR', undefined, 'Tipo de arquivo inválido'],
+            ['pt-PT', 'en pt pt-pt', 'Tipo de ficheiro inválido'],
+        ]) {
+            registerI18n({ documentElement: { lang }, ...translationsMeta({}, locales) });
+            assert.equal((await loadFilePondLocale()).labelFileTypeNotAllowed, invalid, `${lang} of ${locales}`);
+        }
+    } finally {
+        registerI18n({ documentElement: { lang: 'en' }, ...translationsMeta({}) });
+    }
+});
+
 test('a language the page lists can be chosen, and its library strings load', async () => {
     registerI18n({
         documentElement: { lang: 'it' },

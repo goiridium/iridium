@@ -43,8 +43,9 @@ const filePondLocaleLoaders = {
     nl: () => import('filepond/locale/nl-nl.js').then(module => module.default),
     no: () => import('filepond/locale/no_nb.js').then(module => module.default),
     pl: () => import('filepond/locale/pl-pl.js').then(module => module.default),
-    pt: () => import('filepond/locale/pt-pt.js').then(module => module.default),
-    'pt-br': () => import('filepond/locale/pt-br.js').then(module => module.default),
+    // Brazilian, as Iridium's own Portuguese is.
+    pt: () => import('filepond/locale/pt-br.js').then(module => module.default),
+    'pt-pt': () => import('filepond/locale/pt-pt.js').then(module => module.default),
     ro: () => import('filepond/locale/ro-ro.js').then(module => module.default),
     ru: () => import('filepond/locale/ru-ru.js').then(module => module.default),
     sk: () => import('filepond/locale/sk-sk.js').then(module => module.default),
