@@ -47,9 +47,15 @@ func (t *TextCell) DisplayValue(ctx stdcontext.Context) string {
 	return text
 }
 
-// GetCellAttributes returns the attributes of the cell's <td>.
+// GetCellAttributes returns the attributes of the cell's <td>. A click copies
+// the text the cell shows, whole when Limit cut it, and not the Placeholder of
+// an empty one.
 func (t *TextCell) GetCellAttributes(contexts ...stdcontext.Context) templ.Attributes {
-	return labelledCellAttributes(t.Cell, t.Format.Labels, contexts)
+	cell := t.Cell
+	if cell.ClickToCopyBool && len(contexts) > 0 {
+		cell.ValueStr, _ = formattedValue(t.ValueStr, t.NumericBool, t.Format, contexts[0])
+	}
+	return cell.GetCellAttributes(contexts...)
 }
 
 // FullValue returns the whole text of a cell that Limit cut, for its title,
@@ -62,12 +68,27 @@ func (t *TextCell) FullValue(ctx stdcontext.Context) string {
 // displayValue returns a cell's text as shown, and the whole text when Limit
 // cut it.
 func displayValue(value string, numeric bool, f TextFormat, ctx stdcontext.Context) (text, full string) {
+	value, ok := formattedValue(value, numeric, f, ctx)
+	if !ok {
+		return f.PlaceholderStr, ""
+	}
+	if f.LimitInt > 0 {
+		if cut, ok := format.Limit(value, f.LimitInt); ok {
+			return cut, value
+		}
+	}
+	return value, ""
+}
+
+// formattedValue returns a cell's whole text as the column formats it, and
+// false for an empty cell.
+func formattedValue(value string, numeric bool, f TextFormat, ctx stdcontext.Context) (string, bool) {
 	label, labelled := f.Label(ctx, value)
 	switch {
 	case labelled:
 		value = label
 	case value == "":
-		return f.PlaceholderStr, ""
+		return "", false
 	case f.DateLayout != "" && f.DateOnlyBool:
 		value = format.Date(value, f.DateLayout, config.From(ctx).GetLocation())
 	case f.DateLayout != "":
@@ -77,11 +98,5 @@ func displayValue(value string, numeric bool, f TextFormat, ctx stdcontext.Conte
 	case numeric:
 		value = format.Number(value, i18n.Locale(ctx))
 	}
-	value = f.PrefixStr + value + f.SuffixStr
-	if f.LimitInt > 0 {
-		if cut, ok := format.Limit(value, f.LimitInt); ok {
-			return cut, value
-		}
-	}
-	return value, ""
+	return f.PrefixStr + value + f.SuffixStr, true
 }

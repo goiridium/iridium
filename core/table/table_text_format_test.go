@@ -84,3 +84,27 @@ func TestTextColumnDateTimeTakesALayout(t *testing.T) {
 		t.Errorf("the Paid cell should show %s, the time in the app's zone, got %s", want, cell)
 	}
 }
+
+// A click-to-copy cell copies the text it shows. The stored value reads
+// differently: an amount is a bare number, and a date a timestamp, which can
+// fall on the day before.
+func TestAClickToCopyCellCopiesTheTextItShows(t *testing.T) {
+	body := formattedTable(t,
+		columns.NewText[formattedRow]("Paid").Date().ClickToCopy(),
+		columns.NewText[formattedRow]("Total").Money("USD").ClickToCopy(),
+		columns.NewText[formattedRow]("Note").Limit(6).ClickToCopy(),
+		columns.NewText[formattedRow]("Quantity").Prefix("x").Suffix(" units").ClickToCopy(),
+		columns.NewText[formattedRow]("Empty").Placeholder("none").ClickToCopy(),
+	)
+	for key, want := range map[string]string{
+		"Paid":     "9 Mar 2026",
+		"Total":    "$1,234.50",
+		"Note":     "a note that runs on for a while",
+		"Quantity": "x3 units",
+		"Empty":    "",
+	} {
+		if cell := cellMarkup(t, body, key); !strings.Contains(cell, `data-copy-value="`+want+`"`) {
+			t.Errorf("a click on the %s cell should copy %q, got %s", key, want, cell)
+		}
+	}
+}

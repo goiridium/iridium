@@ -1,10 +1,7 @@
 package columns
 
 import (
-	stdcontext "context"
 	"reflect"
-
-	"github.com/a-h/templ"
 
 	"github.com/goiridium/iridium/core"
 	"github.com/goiridium/iridium/core/collections"
@@ -36,15 +33,4 @@ func resolveLabels[T core.Model](ctx *ctxdriver.Column, col *column.ColumnResolv
 		OptionsMap: options.Get(ctx),
 		BoolBool:   col.StateCallbackFn == nil && fieldutil.HoldsBool(reflect.TypeFor[T](), col.Key),
 	}
-}
-
-// labelledCellAttributes returns the attributes of a cell that shows its value
-// by labels: a click copies the label it shows.
-func labelledCellAttributes(cell column.Cell, labels format.Labels, contexts []stdcontext.Context) templ.Attributes {
-	if len(contexts) > 0 {
-		if label, ok := labels.Label(contexts[0], cell.ValueStr); ok {
-			cell.ValueStr = label
-		}
-	}
-	return cell.GetCellAttributes(contexts...)
 }

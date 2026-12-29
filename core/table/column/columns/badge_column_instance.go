@@ -45,9 +45,14 @@ func (b *BadgeCell) DisplayValue(ctx stdcontext.Context) string {
 	return b.ValueStr
 }
 
-// GetCellAttributes returns the attributes of the cell's <td>.
+// GetCellAttributes returns the attributes of the cell's <td>. A click copies
+// the badge's text.
 func (b *BadgeCell) GetCellAttributes(contexts ...stdcontext.Context) templ.Attributes {
-	return labelledCellAttributes(b.Cell, b.Labels, contexts)
+	cell := b.Cell
+	if cell.ClickToCopyBool && len(contexts) > 0 {
+		cell.ValueStr = b.DisplayValue(contexts[0])
+	}
+	return cell.GetCellAttributes(contexts...)
 }
 
 func (b *BadgeColumnCellConcrete) GetBadgeClasses() string {
