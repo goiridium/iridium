@@ -112,6 +112,9 @@ test('dragging a row reorders the pairs through the live route', async ({ page }
     await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
     await page.mouse.down();
     await page.mouse.move(handleBox.x + handleBox.width / 2, rowsBox.y + rowsBox.height - 4, { steps: 25 });
+    // The rows follow the pointer 20 times a second. WebKit reports the whole
+    // move at once, so let go once the row is there, as a person does.
+    await expect.poll(() => rowIDs(page)).toEqual(['attr-b', 'attr-c', 'attr-a']);
     await page.mouse.up();
 
     expect((await response).status()).toBe(200);
