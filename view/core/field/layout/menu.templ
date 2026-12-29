@@ -7,6 +7,7 @@ import "context"
 import "strconv"
 import "strings"
 import "github.com/goiridium/iridium/i18n"
+import "github.com/goiridium/iridium/internal/characters"
 
 type IViewMenu interface {
     GetTitle() string
@@ -163,12 +164,12 @@ func (m *Menu) label(ctx context.Context) string {
 	return i18n.T(ctx, "ui.navigation.user")
 }
 
-// avatarInitial returns the upper-cased first letter of the user menu label, used
-// for the no-image avatar fallback circle. Defaults to "U" when the label is
-// empty/whitespace.
+// avatarInitial returns the upper-cased first character of the user menu label,
+// used for the no-image avatar fallback circle. Defaults to "U" when the label
+// is empty/whitespace.
 func (m *Menu) avatarInitial(ctx context.Context) string {
-    for _, r := range strings.TrimSpace(m.label(ctx)) {
-        return strings.ToUpper(string(r))
+    if initial := characters.First(strings.TrimSpace(m.label(ctx))); initial != "" {
+        return strings.ToUpper(initial)
     }
     return "U"
 }
