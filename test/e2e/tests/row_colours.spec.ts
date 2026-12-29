@@ -77,4 +77,39 @@ test.describe('Row colours', () => {
       }
     }
   });
+
+  // White on the dark theme's success badge had a contrast of 4.06, under the
+  // 4.5 that WCAG asks of small text.
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`the text of every badge has a contrast of at least 4.5 (${scheme})`, async ({ page }) => {
+      await gotoRowColours(page, scheme);
+      const contrasts = await page.locator('tbody [class*="ir-badge-"]').evaluateAll(badges => {
+        const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+        const luminance = () => {
+          const [r, g, b] = Array.from(context.getImageData(0, 0, 1, 1).data)
+            .map(v => v / 255).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const paint = (...colours: string[]) => {
+          for (const colour of colours) {
+            context.fillStyle = colour;
+            context.fillRect(0, 0, 1, 1);
+          }
+          return luminance();
+        };
+        const card = getComputedStyle(badges[0].closest('.ir-table-container')!).backgroundColor;
+        // An outline badge shows its row's own colour.
+        return badges.filter(badge => !badge.classList.contains('ir-badge-outline')).map(badge => {
+          const style = getComputedStyle(badge);
+          // A coloured row's badge lays its colour over the card's as a
+          // gradient from the colour to itself.
+          const layers = [style.backgroundColor, ...style.backgroundImage.match(/(?:oklab|oklch|rgba?|color)\([^)]*\)/) ?? []];
+          const [low, high] = [paint(card, ...layers), paint(style.color)].sort((a, b) => a - b);
+          return { badge: badge.className, contrast: (high + 0.05) / (low + 0.05) };
+        });
+      });
+      expect(new Set(contrasts.map(({ badge }) => badge)).size).toBeGreaterThan(2);
+      expect(contrasts.filter(({ contrast }) => contrast < 4.5)).toEqual([]);
+    });
+  }
 });

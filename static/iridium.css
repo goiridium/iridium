@@ -1118,7 +1118,9 @@ html[data-iridium-animation-mode="none"] {
     @apply text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground;
   }
   .ir-badge-success {
-    @apply border-transparent bg-success text-white [a&]:hover:bg-success/90 dark:bg-success/60;
+    /* Half as strong in the dark theme, where the green is light, for its
+       white text to be read. */
+    @apply border-transparent bg-success text-white [a&]:hover:bg-success/90 dark:bg-success/50;
   }
   /* The warning colour is light in both themes, so its text is dark. */
   .ir-badge-warning {
@@ -5655,7 +5657,7 @@ html[data-iridium-animation-mode="none"] {
 
     .ir-badge-success {
       background-color: var(--card);
-      background-image: linear-gradient(color-mix(in oklab, var(--success) 60%, transparent) 0 0);
+      background-image: linear-gradient(color-mix(in oklab, var(--success) 50%, transparent) 0 0);
     }
 
     .ir-badge-info {
