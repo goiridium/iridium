@@ -189,7 +189,8 @@ type IridiumConfig struct {
 	// (the anonymous session ID). Browsers keep cookies per host name, not
 	// per port, so two Iridium apps opened on one host (127.0.0.1:3000 and
 	// 127.0.0.1:4000) overwrite each other's cookies, and signing in to one
-	// signs you out of the other, unless each has a prefix of its own.
+	// signs you out of the other, unless each has a prefix of its own. It
+	// names the table states saved in the browser (a table's Persist) as well.
 	// Defaults to "ir-"; use letters, digits, '-', '_' and '.'. Changing it
 	// signs everyone out.
 	CookiePrefix string

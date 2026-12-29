@@ -1,4 +1,4 @@
-import { adoptTableStateOwner, clearSavedTableStates, forgetTableStateOwner } from '../utils/table_state.js';
+import { adoptTableStateOwner, clearSavedTableStates, dropSharedTableStates, forgetTableStateOwner } from '../utils/table_state.js';
 import { onHtmxEvent } from '../utils/htmx_events.js';
 
 function isSameOrigin(action, locationRef = globalThis.location) {
@@ -18,6 +18,8 @@ export function registerSecurity(Alpine) {
         clearSavedTableStates();
         forgetTableStateOwner();
     });
+
+    dropSharedTableStates();
 
     // A page names its user. A full page load after a sign-in or out carries
     // no ClearHTMXSession, as when the user changes on a site Iridium shares

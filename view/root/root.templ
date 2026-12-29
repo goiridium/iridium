@@ -61,6 +61,8 @@ templ document() {
 			if hasOwner {
 				<meta name="iridium-owner" content={ owner }/>
 			}
+			// Names what the app keeps in the browser (utils/table_state.js).
+			<meta name="iridium-app" content={ cfg.GetCookiePrefix() }/>
 			<meta name="iridium-panel-path" content={ panelPath }/>
 			<meta name="iridium-build" content={ asset.BuildID() }/>
 			<meta id="iridium-translations" data-messages={ clientTranslations } data-locales={ i18n.ClientLocales() }/>

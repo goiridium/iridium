@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { registerSecurity } from '../../static/js/components/security.js';
+import { tableStateKey } from '../../static/js/utils/table_state.js';
 
 test('htmx 4 requests receive current CSRF and live-field headers', () => {
     const previousDocument = globalThis.document;
@@ -117,8 +118,8 @@ test('logout clears the saved table states and nothing else', () => {
     const previousWindow = globalThis.window;
     const bodyListeners = new Map();
     const values = new Map([
-        ['iridium:table-state:cities', '{"version":1}'],
-        ['iridium:table-state:orders-7', '{"version":1}'],
+        ['iridium:ir-table-state:cities', '{"version":1}'],
+        ['iridium:ir-table-state:orders-7', '{"version":1}'],
         ['navLayout', '{"lastDesktopState":"mini"}'],
         ['theme', 'dark'],
     ]);
@@ -171,20 +172,72 @@ test('a page for another user clears the saved table states', () => {
     const load = () => registerSecurity({ store() { return {}; } });
 
     try {
-        values.set('iridium:table-state:cities', '{"version":1}');
+        values.set('iridium:ir-table-state:cities', '{"version":1}');
         load();
-        assert.equal(values.get('iridium:table-state:cities'), '{"version":1}', 'states from before an owner was recorded are kept');
-        assert.equal(values.get('iridium:table-state-owner'), 'mark-a');
+        assert.equal(values.get('iridium:ir-table-state:cities'), '{"version":1}', 'states from before an owner was recorded are kept');
+        assert.equal(values.get('iridium:ir-table-state-owner'), 'mark-a');
 
         load();
-        assert.ok(values.has('iridium:table-state:cities'), 'the same user keeps their states');
+        assert.ok(values.has('iridium:ir-table-state:cities'), 'the same user keeps their states');
 
         owner = '';
         values.set('theme', 'dark');
         load();
-        assert.ok(!values.has('iridium:table-state:cities'), 'a guest does not see the last user\'s states');
+        assert.ok(!values.has('iridium:ir-table-state:cities'), 'a guest does not see the last user\'s states');
         assert.equal(values.get('theme'), 'dark');
-        assert.equal(values.get('iridium:table-state-owner'), '');
+        assert.equal(values.get('iridium:ir-table-state-owner'), '');
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
+    }
+});
+
+// Local storage is the origin's, so two apps on one, such as an admin panel
+// and a portal behind one proxy, share it. Each page gives its app's cookie
+// prefix, which names the table states it saves: neither app reads the
+// other's, or clears them as another user's.
+test('two apps on one origin keep their saved table states apart', () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    const values = new Map([
+        ['iridium:table-state:orders', '{"version":1}'],
+        ['iridium:table-state-owner', 'mark-of-either'],
+        ['theme', 'dark'],
+    ]);
+    const storage = {
+        get length() { return values.size; },
+        key: index => [...values.keys()][index] ?? null,
+        getItem: key => values.get(key) ?? null,
+        setItem: (key, value) => values.set(key, String(value)),
+        removeItem: key => values.delete(key),
+    };
+    const bodyListeners = new Map();
+    let app;
+    const open = (prefix, owner) => {
+        app = { 'meta[name="iridium-app"]': prefix, 'meta[name="iridium-owner"]': owner };
+        registerSecurity({ store() { return {}; } });
+    };
+    globalThis.document = {
+        querySelector: selector => Object.hasOwn(app, selector) ? { getAttribute: () => app[selector] } : null,
+        addEventListener() {},
+        body: { addEventListener(name, callback) { bodyListeners.set(name, callback); } },
+    };
+    globalThis.window = { addEventListener() {}, localStorage: storage };
+
+    try {
+        // What the apps shared is nobody's, and goes.
+        open('admin-', 'admin-mark');
+        assert.deepEqual([...values.keys()], ['theme', 'iridium:admin-table-state-owner']);
+        values.set(tableStateKey('orders'), 'the admin\'s search');
+
+        open('portal-', 'portal-mark');
+        assert.equal(storage.getItem(tableStateKey('orders')), null, 'the portal reads the admin panel\'s state');
+        values.set(tableStateKey('orders'), 'the portal\'s search');
+
+        open('admin-', 'admin-mark');
+        assert.equal(storage.getItem(tableStateKey('orders')), 'the admin\'s search');
+        bodyListeners.get('ClearHTMXSession')({});
+        assert.deepEqual([...values.keys()].sort(), ['iridium:portal-table-state-owner', 'iridium:portal-table-state:orders', 'theme']);
     } finally {
         globalThis.document = previousDocument;
         globalThis.window = previousWindow;
