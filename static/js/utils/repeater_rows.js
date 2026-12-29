@@ -62,9 +62,10 @@ function move(element, parent, before) {
     parent.insertBefore(element, before);
 }
 
-// The row being typed in stays where it is and the others move around it: an
-// element that is taken out of the page loses the focus.
-function arrange(rows) {
+// arrangeRows puts rows in the order given. The row being typed in stays where
+// it is and the others move around it: an element that is taken out of the page
+// loses the focus.
+export function arrangeRows(rows) {
     const parent = rows[0]?.parentNode;
     const follows = (a, b) => Boolean(a.compareDocumentPosition(b) & 4 /* FOLLOWING */);
     if (rows.every((row, index) => index === 0 || follows(rows[index - 1], row))) return;
@@ -112,7 +113,7 @@ function followRows(repeater, response, sameDraft) {
     // have the same name on the way.
     names.forEach(([element]) => element.removeAttribute('name'));
     names.forEach(([element, value]) => element.setAttribute('name', value));
-    arrange(kept);
+    arrangeRows(kept);
 }
 
 // followRepeaterRows readies the repeaters under target for a morph into

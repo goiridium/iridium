@@ -183,6 +183,43 @@ test('reordering a repeater card persists the new order through the live route',
     expect(revision).toBeGreaterThan(0);
 });
 
+test('the arrow keys on a card\'s drag handle move it', async ({ page }) => {
+    await gotoRepeater(page);
+    const items = page.locator(ITEMS_ROOT);
+    const card = (id: string) => items.locator(`[data-repeater-item-id="${id}"]`);
+    const handle = card('item-a').getByRole('button', { name: 'use the up and down arrows' });
+    const commands: unknown[] = [];
+
+    // The answer to the first move waits for the second one, as on a slow
+    // server, and shows the cards as they were in between.
+    let release = () => {};
+    const released = new Promise<void>(resolve => { release = resolve; });
+    await page.route(`**${LIVE_ROUTE_SUFFIX}`, async route => {
+        commands.push(submittedMeta({ request: () => route.request() }).commands);
+        if (commands.length === 1) await released;
+        await route.continue();
+    });
+
+    await handle.focus();
+    await page.keyboard.press('ArrowUp');
+    await expect(items.getByRole('status'), 'the first card has nowhere to go').toHaveText('');
+    await page.keyboard.press('ArrowDown');
+    await expect(items.getByRole('status')).toHaveText('Moved to position 2 of 3');
+    await expect(card('item-a').locator('[data-repeater-display-index]')).toHaveText('2');
+    await expect.poll(() => commands.length).toBe(1);
+    await page.keyboard.press('ArrowDown');
+    release();
+
+    await expect.poll(() => commands).toEqual([
+        [{ type: 'reorder', path: 'Items', order: ['item-b', 'item-a', 'item-c'] }],
+        [{ type: 'reorder', path: 'Items', order: ['item-b', 'item-c', 'item-a'] }],
+    ]);
+    await expect.poll(() => page.locator('form').evaluate(form => Number(form.dataset.iridiumStateRevision))).toBe(3);
+    expect(await cardItemIDs(page)).toEqual(['item-b', 'item-c', 'item-a']);
+    await expect(handle).toBeFocused();
+    await expect(items.getByRole('status')).toHaveText('Moved to position 3 of 3');
+});
+
 test('keeps the dragged fallback card under Sortable movement control', async ({ page }) => {
     await gotoRepeater(page);
 

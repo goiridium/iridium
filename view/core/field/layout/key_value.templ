@@ -108,6 +108,9 @@ templ (r *KeyValue) Component() {
 				}
 			</div>
 			}
+			if r.canReorder() {
+				@moveStatus()
+			}
 		</div>
 	}
 }
@@ -128,7 +131,7 @@ templ (r *KeyValue) row(row *repeater.RepeaterCardConcrete) {
 	>
 		if r.canReorder() {
 			<div class="ir-key-value-control">
-				<button type="button" data-repeater-handle class="ir-key-value-handle" aria-label={ i18n.T(ctx, "ui.key_value.reorder_row") }>
+				<button type="button" data-repeater-handle @keydown="moveItem" class="ir-key-value-handle" aria-label={ i18n.T(ctx, "ui.key_value.reorder_row") }>
 					@icons.GripVertical.Size("sm").Component()
 				</button>
 			</div>

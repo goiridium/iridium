@@ -121,6 +121,22 @@ test('dragging a row reorders the pairs through the live route', async ({ page }
     await expect.poll(() => keys(page)).toEqual(['size', 'fit', 'colour']);
 });
 
+test('the arrow keys on a row\'s drag handle move the pair', async ({ page }) => {
+    await gotoKeyValue(page);
+
+    const root = page.locator(ROOT);
+    const handle = root.locator('[data-repeater-item-id="attr-c"]').getByRole('button', { name: 'use the up and down arrows' });
+    const response = liveResponse(page);
+    await handle.press('ArrowUp');
+
+    expect(submittedMeta(await response).commands).toEqual([
+        { type: 'reorder', path: 'Attributes', order: ['attr-a', 'attr-c', 'attr-b'] },
+    ]);
+    await expect.poll(() => keys(page)).toEqual(['colour', 'fit', 'size']);
+    await expect(root.getByRole('status')).toHaveText('Moved to position 2 of 3');
+    await expect(handle).toBeFocused();
+});
+
 test('a key an earlier row uses is refused on submit', async ({ page }) => {
     await gotoKeyValue(page);
 

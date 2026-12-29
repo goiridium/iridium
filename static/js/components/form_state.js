@@ -247,8 +247,23 @@ export function queueFormStateCommand(form, command) {
         ...(command.item_id ? { item_id: String(command.item_id) } : {}),
         ...(command.order ? { order: Array.from(command.order, item => String(item)) } : {}),
     };
+    // Of two orders of the same rows in a row, only the later one counts.
+    const last = form.__iridiumFormStateCommands.at(-1);
+    if (queued.type === 'reorder' && last?.type === 'reorder' && last.path === queued.path) {
+        form.__iridiumFormStateCommands.pop();
+    }
     form.__iridiumFormStateCommands.push(queued);
     return queued;
+}
+
+// The order last asked for a repeater's rows while the server hasn't answered
+// yet, or null. The page can show an older one until it does.
+export function pendingRowOrder(form, path) {
+    const commands = [
+        ...(form?.__iridiumFormStateCoordinator?.active?.commands || []),
+        ...(form?.__iridiumFormStateCommands || []),
+    ];
+    return commands.filter(command => command.type === 'reorder' && command.path === path).pop()?.order || null;
 }
 
 function lockedControls(form) {

@@ -9,6 +9,8 @@ import {
     createFormStateCoordinator,
     hasPendingLocalEdit,
     lockedValues,
+    pendingRowOrder,
+    queueFormStateCommand,
     registerFormStateCoordinator,
     snapshotFormState,
     snapshotsEqual,
@@ -1002,6 +1004,32 @@ test('a structural command repeated during a request is still sent', () => {
     coordinator.finishAccepted(request, { target: form }, false);
 
     assert.deepEqual(form.__iridiumFormStateCommands, [add, duplicate]);
+    coordinator.destroy();
+});
+
+// A row moved down, up and down again during the first move's request asks for
+// that request's order twice. The one that stays is the last one asked for, not
+// the one in between.
+test('the last order given to a repeater\'s rows is the one kept', () => {
+    const form = formWith(input('_iridium_state', 'token', { type: 'hidden' }));
+    const coordinator = createFormStateCoordinator(form);
+    form.__iridiumFormStateCoordinator = coordinator;
+    const order = (...ids) => ({ type: 'reorder', path: 'Items', order: ids });
+    const ctx = claimCommands(coordinator, form, [order('b', 'a', 'c')]);
+    const request = coordinator.requests.get(ctx);
+    assert.deepEqual(pendingRowOrder(form, 'Items'), ['b', 'a', 'c'], 'an order on its way counts');
+    assert.equal(pendingRowOrder(form, 'Others'), null);
+
+    queueFormStateCommand(form, order('a', 'b', 'c'));
+    assert.deepEqual(pendingRowOrder(form, 'Items'), ['a', 'b', 'c']);
+    queueFormStateCommand(form, order('b', 'a', 'c'));
+    assert.deepEqual(form.__iridiumFormStateCommands, [order('b', 'a', 'c')]);
+
+    request.accepted = { snapshot: new Map() };
+    request.pendingSnapshot = new Map();
+    coordinator.finishAccepted(request, { target: form }, false);
+    assert.equal(form.__iridiumFormStateCommands, undefined, 'the rows are in that order already');
+    assert.equal(pendingRowOrder(form, 'Items'), null);
     coordinator.destroy();
 });
 
