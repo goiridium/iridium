@@ -601,17 +601,22 @@ func relationshipPrefix(s *schema.Schema, path string) string {
 	return strings.Join(names, ".")
 }
 
+// Create inserts the records, and the model's associations with them unless
+// the driver has a global query and did not call WithAssociations. It refuses
+// a record whose text key is still empty after GORM's hooks, unless the key
+// has a default.
 func (d *GormDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 	if err := contextErr(ctx); err != nil {
 		return nil, err
 	}
-	var zero T
-	query := d.db.WithContext(ctx).Model(&zero)
-	if d.omitsAssociations() {
-		query = query.Omit(clause.Associations)
-	}
-	query = d.applyScope(query)
-	err := query.Create(v).Error
+	err := createKeyed(d.db.WithContext(ctx), d.primaryKeyField(), v, func(tx *gorm.DB) error {
+		var zero T
+		query := tx.Model(&zero)
+		if d.omitsAssociations() {
+			query = query.Omit(clause.Associations)
+		}
+		return d.applyScope(query).Create(v).Error
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -623,6 +628,53 @@ func (d *GormDriver[T]) Create(ctx context.Context, v ...*T) ([]*T, error) {
 		}
 	}
 	return v, nil
+}
+
+// createKeyed runs create, which inserts records, a slice of pointers to
+// models with this key. One whose key is still empty when it is inserted would
+// take the empty key, and every one after it would fail as a duplicate, so it
+// is refused with what the model lacks. GORM fills keys in as it inserts, so
+// a record that starts without one goes in within a transaction, and out again
+// if its key was left empty.
+func createKeyed(db *gorm.DB, key *schema.Field, records any, create func(tx *gorm.DB) error) error {
+	if !hasEmptyKey(db, key, records) {
+		return create(db)
+	}
+	return db.Transaction(func(tx *gorm.DB) error {
+		err := create(tx)
+		if err != nil && !isDuplicate(tx, err) || !hasEmptyKey(tx, key, records) {
+			return err
+		}
+		refusal := fmt.Errorf("gormdriver: the new %s's %s is empty: fill it in in a BeforeCreate hook, or give its column a default", key.Schema.Name, key.Name)
+		return errors.Join(refusal, err)
+	})
+}
+
+// hasEmptyKey reports whether one of records has nothing in its key, and only
+// the app or its hooks can fill it in: the database numbers integer keys, and
+// gives a key with a default its own.
+func hasEmptyKey(db *gorm.DB, key *schema.Field, records any) bool {
+	if key == nil || len(key.Schema.PrimaryFields) != 1 || key.HasDefaultValue ||
+		(key.GORMDataType != schema.String && key.GORMDataType != schema.Bytes) {
+		return false
+	}
+	list := reflect.ValueOf(records)
+	for i := range list.Len() {
+		if record := list.Index(i); !record.IsNil() {
+			if _, empty := key.ValueOf(db.Statement.Context, record.Elem()); empty {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// isDuplicate reports whether err is the database refusing a key that is taken.
+func isDuplicate(db *gorm.DB, err error) bool {
+	if translator, ok := db.Dialector.(gorm.ErrorTranslator); ok {
+		err = translator.Translate(err)
+	}
+	return errors.Is(err, gorm.ErrDuplicatedKey)
 }
 
 // Update saves each record's columns, within the driver's scope. Given a
