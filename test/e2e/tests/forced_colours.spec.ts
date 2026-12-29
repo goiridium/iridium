@@ -1,0 +1,72 @@
+import { test, expect, type Page } from '../fixtures';
+import { ringCutBy } from '../support/focus_ring';
+
+/**
+ * In forced colours, as Windows high contrast uses, the browser drops every
+ * shadow, and most controls draw their focus as one: a button, a select, a
+ * sidebar link or a page number showed none at all. There they draw an outline
+ * in its place, with room round it where something clips.
+ */
+test.beforeEach(({ page }) => page.emulateMedia({ forcedColors: 'active' }));
+
+// What is wrong with the focused control's outline, or nothing.
+async function fault(page: Page): Promise<string[]> {
+  const control = page.locator(':focus');
+  // Between the page and the browser's own controls nothing has focus.
+  if (await control.count() === 0) return [];
+  const { name, width, reach } = await control.evaluate(element => {
+    // A sortable header's focus goes round its cell.
+    const style = getComputedStyle(element.matches('.ir-table-header-sort-icon') ? element.closest('th')! : element);
+    const width = style.outlineStyle === 'none' ? 0 : parseFloat(style.outlineWidth);
+    return { name: element.className, width, reach: width + parseFloat(style.outlineOffset) };
+  });
+  if (width < 2) return [`${name}: ${width}px`];
+  const cut = await ringCutBy(control, Math.max(0, reach));
+  return cut.length > 0 ? [`${name}: cut off by ${cut.join(', ')}`] : [];
+}
+
+for (const path of ['/test/city/select-filters', '/test/city/tabs/filtered', '/test/city/key-value', '/test/city/inline-edit']) {
+  test(`every control Tab reaches on ${path} shows its focus`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.locator('[data-main]')).toBeVisible();
+    const faults = new Set<string>();
+    for (let i = 0; i < 60; i++) {
+      await page.keyboard.press('Tab');
+      for (const found of await fault(page)) faults.add(found);
+    }
+    expect([...faults]).toEqual([]);
+  });
+}
+
+test("a menu's items, a select's options and a table's columns show theirs, and only the focused one", async ({ page }) => {
+  const outlined = (role: string) => page.locator(`[role="${role}"]:visible`).evaluateAll(items =>
+    items.filter(item => getComputedStyle(item).outlineStyle !== 'none').map(item => item === document.activeElement));
+
+  await page.goto('/test/city/row-menu');
+  await page.locator('tbody tr').first().getByRole('button', { name: 'Row actions' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.ir-menu-item:focus')).toBeVisible();
+  expect(await fault(page)).toEqual([]);
+  expect(await outlined('menuitem')).toEqual([true]);
+
+  await page.goto('/test/city/two-tables');
+  await page.locator('.ir-select-trigger').first().focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[role="option"]:focus')).toBeVisible();
+  expect(await fault(page)).toEqual([]);
+  expect(await outlined('option')).toEqual([true]);
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Toggle columns' }).first().press('Enter');
+  const column = page.getByRole('option', { name: 'Region' });
+  await expect(column).toBeVisible();
+  for (let i = 0; i < 6 && !(await column.evaluate(option => option === document.activeElement)); i++) await page.keyboard.press('Tab');
+  await expect(column).toBeFocused();
+  expect(await fault(page)).toEqual([]);
+});
+
+// A badge had its outline focused or not, so every badge had two frames.
+test('a badge that is only read has no outline', async ({ page }) => {
+  await page.goto('/test/city/row-colours');
+  await expect(page.locator('.ir-badge-success').first()).toHaveCSS('outline-style', 'none');
+});

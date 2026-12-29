@@ -637,7 +637,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-display-copy {
-    @apply inline-flex items-center gap-1.5 rounded-sm text-start cursor-copy wrap-anywhere focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+    @apply inline-flex items-center gap-1.5 rounded-sm text-start cursor-copy wrap-anywhere focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring;
 
     .ir-display-copy-icon {
       @apply text-muted-foreground opacity-0 transition-opacity;
@@ -955,7 +955,7 @@ html[data-iridium-animation-mode="none"] {
   .ir-btn-lg-icon-ghost,
   .ir-btn-lg-icon-link,
   .ir-btn-lg-icon-destructive {
-    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-[color,background-color,border-color,box-shadow,opacity,transform] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive cursor-pointer rounded-md active:scale-[0.98];
+    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-[color,background-color,border-color,box-shadow,opacity,transform] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 focus-visible:outline-hidden focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive cursor-pointer rounded-md active:scale-[0.98];
   }
   .ir-btn,
   .ir-btn-primary,
@@ -1092,8 +1092,8 @@ html[data-iridium-animation-mode="none"] {
 /* Badge */
 @layer components {
   /* A badge used as a button draws the ring Iridium's buttons do, without the
-     base focus outline around it. Forced colours drop the ring, so there it
-     keeps an outline (outline-hidden). */
+     base focus outline around it. Forced colours drop the ring, so there a
+     focused one keeps an outline (outline-hidden), as every control here does. */
   .ir-badge,
   .ir-badge-primary,
   .ir-badge-secondary,
@@ -1102,7 +1102,7 @@ html[data-iridium-animation-mode="none"] {
   .ir-badge-success,
   .ir-badge-warning,
   .ir-badge-info {
-    @apply inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none outline-hidden focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden;
+    @apply inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:outline-hidden focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden;
   }
   .ir-badge,
   .ir-badge-primary {
@@ -1351,7 +1351,7 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-key-value-row .ir-key-value-cell .ir-input {
     @apply h-10 rounded-none border-0 bg-transparent shadow-none dark:bg-transparent;
-    @apply focus-visible:ring-2 focus-visible:ring-inset;
+    @apply focus-visible:-outline-offset-2 focus-visible:ring-2 focus-visible:ring-inset;
     @apply aria-invalid:ring-2 aria-invalid:ring-inset aria-invalid:ring-destructive/50;
   }
 
@@ -1374,7 +1374,7 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-key-value-add {
     @apply flex w-full items-center justify-center gap-2 rounded-b-lg px-3 py-2 text-sm font-medium
-        transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset
+        transition-colors hover:bg-muted/50 focus-visible:outline-hidden focus-visible:-outline-offset-2 focus-visible:ring-2 focus-visible:ring-inset
         focus-visible:ring-ring/50;
 
     /* Alone in the table, the button rounds every corner. */
@@ -1432,7 +1432,7 @@ html[data-iridium-animation-mode="none"] {
         @apply outline-none;
 
         .ir-wizard-step-circle {
-          @apply ring-2 ring-ring;
+          @apply ring-2 ring-ring outline-hidden;
         }
       }
     }
@@ -1546,7 +1546,7 @@ html[data-iridium-animation-mode="none"] {
 @layer components {
   .ir-form input[type="checkbox"]:not([role="switch"]),
   .ir-input[type="checkbox"]:not([role="switch"]) {
-    @apply appearance-none border-input dark:bg-input/30 checked:bg-primary dark:checked:bg-primary checked:border-primary focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive size-4 shrink-0 rounded-[4px] border shadow-xs transition-shadow outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply appearance-none border-input dark:bg-input/30 checked:bg-primary dark:checked:bg-primary checked:border-primary focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive size-4 shrink-0 rounded-[4px] border shadow-xs transition-shadow focus-visible:outline-hidden focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50;
 
     &:checked:after {
       @apply content-[''] block size-3.5 bg-primary-foreground;
@@ -1668,7 +1668,7 @@ html[data-iridium-animation-mode="none"] {
       [role="menuitem"],
       [role="menuitemcheckbox"],
       [role="menuitemradio"] {
-        @apply aria-hidden:hidden [&_svg]:text-muted-foreground relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none [&_svg]:shrink-0 [&_svg]:size-4 aria-disabled:opacity-50 aria-disabled:pointer-events-none disabled:opacity-50 disabled:pointer-events-none w-full truncate;
+        @apply aria-hidden:hidden [&_svg]:text-muted-foreground relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm focus-visible:outline-hidden select-none [&_svg]:shrink-0 [&_svg]:size-4 aria-disabled:opacity-50 aria-disabled:pointer-events-none disabled:opacity-50 disabled:pointer-events-none w-full truncate;
 
         &:not([aria-disabled="true"]) {
           @apply focus-visible:bg-accent focus-visible:text-accent-foreground;
@@ -1723,7 +1723,7 @@ html[data-iridium-animation-mode="none"] {
   .ir-input[type="month"],
   .ir-input[type="week"],
   .ir-input[type="time"] {
-    @apply appearance-none file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input flex h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
+    @apply appearance-none file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input flex h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] focus-visible:outline-hidden file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
     @apply focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px];
     @apply aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive;
 
@@ -1791,7 +1791,7 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-input-password-visibility {
     @apply absolute inset-y-0 right-0 flex items-center justify-center w-9
-        text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
+        text-muted-foreground hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
         border-l border-input bg-muted/50 rounded-r-md
         transition-colors cursor-pointer;
 
@@ -1805,7 +1805,7 @@ html[data-iridium-animation-mode="none"] {
      postfix icon / password reveal when one is present. */
   .ir-input-clear {
     @apply absolute inset-y-0 flex shrink-0 items-center justify-center w-9
-        text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring
+        text-muted-foreground hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring
         transition-colors cursor-pointer;
     inset-inline-end: 0;
 
@@ -1998,7 +1998,7 @@ html[data-iridium-animation-mode="none"] {
 
   /* Radio input base */
   .ir-radio-row input[type="radio"] {
-    @apply shrink-0 appearance-none border-input text-primary focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 aspect-square size-4 rounded-full border shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 relative;
+    @apply shrink-0 appearance-none border-input text-primary focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 aspect-square size-4 rounded-full border shadow-xs transition-[color,box-shadow] focus-visible:outline-hidden focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 relative;
   }
 
   /* Readonly Input specific overrides (if needed directly on input) */
@@ -2034,7 +2034,7 @@ html[data-iridium-animation-mode="none"] {
      replaced by a rounded swatch inside a frame styled like the inputs. */
   .ir-color-input {
     @apply h-9 w-14 shrink-0 appearance-none rounded-md border border-input bg-background p-1 shadow-xs
-        transition-[border-color,box-shadow] outline-none
+        transition-[border-color,box-shadow] focus-visible:outline-hidden
         focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50
         aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30
         disabled:opacity-50;
@@ -2074,7 +2074,7 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-color-clear {
     @apply inline-flex size-7 items-center justify-center rounded text-muted-foreground hover:text-primary
-        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer;
+        focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer;
   }
 }
 
@@ -2162,7 +2162,7 @@ html[data-iridium-animation-mode="none"] {
   .ir-form select,
   select.ir-select,
   select.select {
-    @apply appearance-none border-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive bg-background dark:bg-input/30 dark:hover:bg-input/50 flex w-fit max-w-full items-center justify-between gap-2 rounded-md border pl-3 pr-9 py-2 text-sm text-ellipsis whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 h-9;
+    @apply appearance-none border-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive bg-background dark:bg-input/30 dark:hover:bg-input/50 flex w-fit max-w-full items-center justify-between gap-2 rounded-md border pl-3 pr-9 py-2 text-sm text-ellipsis whitespace-nowrap shadow-xs transition-[color,box-shadow] focus-visible:outline-hidden focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 h-9;
     @apply bg-[image:var(--chevron-down-icon-50)] bg-no-repeat bg-position-[center_right_0.75rem] bg-size-[1rem];
 
     /* A phone's larger text (see the base layer) needs the height. */
@@ -2211,7 +2211,7 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-select-trigger {
     /* Standard base styles */
-    @apply appearance-none file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground bg-background dark:bg-input/30 border-input flex items-stretch p-0 w-full min-w-0 rounded-md border text-base shadow-xs transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
+    @apply appearance-none file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground bg-background dark:bg-input/30 border-input flex items-stretch p-0 w-full min-w-0 rounded-md border text-base shadow-xs transition-[color,box-shadow] focus-visible:outline-hidden file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
     @apply focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px];
     @apply aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive;
     @apply overflow-hidden;
@@ -2381,7 +2381,7 @@ html[data-iridium-animation-mode="none"] {
     /* min-h-8 is a line's height, for a label that draws none of its own (a
        blank value among a column's). */
     [role="option"] {
-      @apply min-h-8 aria-hidden:hidden [&_svg]:text-muted-foreground relative flex cursor-default items-center justify-between gap-2 rounded-sm pl-2 py-1.5 pr-2 text-sm outline-hidden select-none [&_svg]:shrink-0 [&_svg]:size-4 aria-disabled:opacity-50 aria-disabled:pointer-events-none disabled:opacity-50 disabled:pointer-events-none w-full;
+      @apply min-h-8 aria-hidden:hidden [&_svg]:text-muted-foreground relative flex cursor-default items-center justify-between gap-2 rounded-sm pl-2 py-1.5 pr-2 text-sm focus-visible:outline-hidden focus-visible:-outline-offset-2 select-none [&_svg]:shrink-0 [&_svg]:size-4 aria-disabled:opacity-50 aria-disabled:pointer-events-none disabled:opacity-50 disabled:pointer-events-none w-full;
 
       &[aria-selected="true"],
       &:hover,
@@ -3140,7 +3140,7 @@ html[data-iridium-animation-mode="none"] {
     @apply flex h-8 w-full min-w-0 items-center justify-start gap-2 overflow-hidden rounded-md border-0 bg-transparent
       px-2 text-start text-sm font-normal text-inherit shadow-none transition-colors duration-150
       hover:bg-sidebar-accent hover:text-sidebar-accent-foreground
-      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring;
+      focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring;
   }
 
   [data-sidebar-priority] .ir-sidebar-priority svg {
@@ -3521,7 +3521,7 @@ html[data-iridium-animation-mode="none"] {
   [data-sidebar-link] {
     @apply flex h-8 w-full items-center gap-2 overflow-hidden rounded-md px-2 text-start text-sm
         transition-colors duration-150 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground
-        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring
+        focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring
         cursor-pointer select-none;
   }
 
@@ -3573,7 +3573,7 @@ html[data-iridium-animation-mode="none"] {
   [data-chevron-toggle] {
     @apply inline-flex shrink-0 items-center justify-center size-6 ml-auto rounded
         text-muted-foreground cursor-pointer hover:bg-sidebar-accent hover:text-sidebar-accent-foreground
-        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring;
+        focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring;
   }
 
   [data-chevron-toggle]::after {
@@ -3972,7 +3972,7 @@ html[data-iridium-animation-mode="none"] {
     @apply rounded-md opacity-60 hover:opacity-100;
     @apply ring-offset-background transition-[background-color,color,opacity];
     @apply hover:bg-accent hover:text-accent-foreground;
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
+    @apply focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
   }
 
   /* Content layout - gentle vertical rhythm between header / form /
@@ -4166,7 +4166,7 @@ html[data-iridium-animation-mode="none"] {
     }
 
     .ir-toast-close {
-      @apply absolute end-0 p-1.5 me-2.5 text-muted-foreground transition-[background-color,color,opacity] duration-100 ease-in-out rounded-full cursor-pointer hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+      @apply absolute end-0 p-1.5 me-2.5 text-muted-foreground transition-[background-color,color,opacity] duration-100 ease-in-out rounded-full cursor-pointer hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring;
     }
 
     .ir-toast-close-centered {
@@ -4255,7 +4255,7 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-persisted-notifications-close {
     @apply inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors;
-    @apply hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+    @apply hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring;
   }
 
   .ir-persisted-notifications-close svg {
@@ -4280,7 +4280,7 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-persisted-notifications-toolbar button {
     @apply inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-background px-2.5 text-xs font-medium text-muted-foreground shadow-xs transition-colors;
-    @apply hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+    @apply hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring;
   }
 
   .ir-persisted-notifications-toolbar button svg {
@@ -4385,7 +4385,7 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-persisted-notification-actions button {
     @apply inline-flex size-7 items-center justify-center rounded-md text-muted-foreground opacity-70 transition-[background-color,color,opacity];
-    @apply hover:bg-accent hover:text-accent-foreground hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+    @apply hover:bg-accent hover:text-accent-foreground hover:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring;
   }
 
   .ir-persisted-notification-actions button svg {
@@ -4469,7 +4469,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-menu-button {
-    @apply relative inline-flex w-full justify-between items-center py-2 px-3 h-12 text-sm font-medium bg-card rounded-md border border-border transition-colors text-foreground hover:bg-accent hover:text-accent-foreground active:bg-card focus:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none shadow-xs dark:bg-input/30;
+    @apply relative inline-flex w-full justify-between items-center py-2 px-3 h-12 text-sm font-medium bg-card rounded-md border border-border transition-colors text-foreground hover:bg-accent hover:text-accent-foreground active:bg-card focus:bg-card focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none shadow-xs dark:bg-input/30;
   }
 
   .ir-menu-button-avatar {
@@ -4537,7 +4537,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-menu-item {
-    @apply relative flex w-full cursor-pointer select-none items-center justify-between rounded px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
+    @apply relative flex w-full cursor-pointer select-none items-center justify-between rounded px-2 py-1.5 text-sm focus-visible:outline-hidden transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
   }
 
   .ir-menu-item[data-style="destructive"] {
@@ -4563,7 +4563,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-menu-link {
-    @apply relative flex cursor-default select-none items-center rounded px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
+    @apply relative flex cursor-default select-none items-center rounded px-2 py-1.5 text-sm focus-visible:outline-hidden transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
   }
 
   /* Submenu: a trigger row with a chevron, and a fixed panel the
@@ -4618,7 +4618,7 @@ html[data-iridium-animation-mode="none"] {
 @layer components {
   .ir-form input[type="checkbox"][role="switch"],
   .ir-input[type="checkbox"][role="switch"] {
-    @apply appearance-none focus-visible:border-ring focus-visible:ring-ring/50 inline-flex h-[1.15rem] w-8 shrink-0 items-center rounded-full border border-transparent shadow-xs transition-all outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply appearance-none focus-visible:border-ring focus-visible:ring-ring/50 inline-flex h-[1.15rem] w-8 shrink-0 items-center rounded-full border border-transparent shadow-xs transition-all focus-visible:outline-hidden focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50;
     @apply bg-input dark:bg-input/80 checked:bg-primary dark:checked:bg-primary;
     @apply before:content-[''] before:pointer-events-none before:block before:size-4 before:rounded-full before:ring-0 before:transition-all;
     @apply before:bg-background dark:before:bg-foreground;
@@ -4726,7 +4726,7 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-table-infinite-resize-handle {
     @apply flex h-full w-full cursor-ns-resize items-center justify-center text-muted-foreground transition-colors hover:text-foreground;
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring;
+    @apply focus-visible:outline-hidden focus-visible:-outline-offset-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring;
     border-end-start-radius: var(--ir-table-inner-radius);
     border-end-end-radius: var(--ir-table-inner-radius);
     touch-action: none;
@@ -4803,12 +4803,12 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-table-infinite-footer-resize-handle {
     @apply size-6 cursor-ns-resize rounded-md border border-border bg-background text-muted-foreground flex items-center justify-center;
-    @apply hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+    @apply hover:bg-accent hover:text-accent-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring;
     touch-action: none;
   }
 
   [data-click-to-copy] {
-    @apply cursor-copy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring;
+    @apply cursor-copy focus-visible:outline-hidden focus-visible:-outline-offset-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring;
   }
 
   .ir-table {
@@ -5115,7 +5115,7 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-table-live-update-toggle {
-    @apply inline-flex size-7 items-center justify-center rounded-full outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring;
+    @apply inline-flex size-7 items-center justify-center rounded-full focus-visible:outline-hidden transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring;
   }
 
   .ir-table-live-update-dot {
@@ -5368,9 +5368,10 @@ html[data-iridium-animation-mode="none"] {
   /* The paginator sizes itself to this cell, not to the whole footer: the
      cell is what it actually gets once the total and the select are placed.
      The cell hides what overflows it, so its padding, which the negative
-     margin takes back, leaves room for a focused control's 3px ring. */
+     margin takes back, leaves room for a focused control's ring, and for the
+     outline it has in forced colours, 4px out. */
   .ir-table-footer-right {
-    @apply flex flex-1 basis-0 min-w-[calc(5rem+6px)] items-center justify-end overflow-hidden -m-[3px] p-[3px];
+    @apply flex flex-1 basis-0 min-w-[calc(5rem+8px)] items-center justify-end overflow-hidden -m-1 p-1;
     container: table-paginator / inline-size;
   }
 
@@ -5738,10 +5739,10 @@ html[data-iridium-animation-mode="none"] {
     @apply flex max-w-full flex-row items-center gap-1;
   }
 
-  /* outline-none takes the base focus ring away, so the pager's controls draw
-     the ring Iridium's buttons do. */
+  /* The pager's controls draw the ring Iridium's buttons do, in place of the
+     base focus outline. */
   .ir-paginator-btn {
-    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-[background-color,color,border-color,box-shadow,opacity] disabled:pointer-events-none disabled:opacity-50 shrink-0 outline-none focus-visible:ring-ring/50 focus-visible:ring-[3px] rounded-md gap-2 h-9 px-4 py-2;
+    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-[background-color,color,border-color,box-shadow,opacity] disabled:pointer-events-none disabled:opacity-50 shrink-0 focus-visible:outline-hidden focus-visible:ring-ring/50 focus-visible:ring-[3px] rounded-md gap-2 h-9 px-4 py-2;
     &:hover:not(:disabled),
     &[aria-pressed="true"] {
       @apply bg-accent text-accent-foreground dark:bg-accent/50;
@@ -5776,11 +5777,11 @@ html[data-iridium-animation-mode="none"] {
   }
 
   .ir-paginator-page-current {
-    @apply inline-flex cursor-not-allowed items-center justify-center whitespace-nowrap text-sm font-medium transition-[background-color,color,border-color,box-shadow,opacity] shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] rounded-md h-9 min-w-9 px-2 text-center border bg-background shadow-xs dark:bg-input/30 dark:border-input;
+    @apply inline-flex cursor-not-allowed items-center justify-center whitespace-nowrap text-sm font-medium transition-[background-color,color,border-color,box-shadow,opacity] shrink-0 focus-visible:outline-hidden focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] rounded-md h-9 min-w-9 px-2 text-center border bg-background shadow-xs dark:bg-input/30 dark:border-input;
   }
 
   .ir-paginator-page-btn {
-    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-[background-color,color,border-color,box-shadow,opacity] disabled:pointer-events-none disabled:opacity-50 shrink-0 outline-none focus-visible:ring-ring/50 focus-visible:ring-[3px] cursor-pointer rounded-md h-9 min-w-9 px-2;
+    @apply inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-[background-color,color,border-color,box-shadow,opacity] disabled:pointer-events-none disabled:opacity-50 shrink-0 focus-visible:outline-hidden focus-visible:ring-ring/50 focus-visible:ring-[3px] cursor-pointer rounded-md h-9 min-w-9 px-2;
     &:hover,
     &[aria-pressed="true"] {
       @apply bg-accent text-accent-foreground dark:bg-accent/50;
@@ -5828,7 +5829,7 @@ html[data-iridium-animation-mode="none"] {
   .ir-filter-popover-trigger {
     @apply relative flex items-center justify-center rounded-md border border-input bg-background
         hover:bg-accent hover:text-accent-foreground
-        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
+        focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
         active:bg-accent/80
         transition-colors
         size-9
@@ -5919,7 +5920,7 @@ html[data-iridium-animation-mode="none"] {
 
     [role="option"] {
       @apply relative flex cursor-default select-none items-center justify-between
-            rounded-sm px-2 py-1.5 text-sm outline-none transition-colors
+            rounded-sm px-2 py-1.5 text-sm focus-visible:outline-hidden focus-visible:-outline-offset-2 transition-colors
             [&_svg]:shrink-0 [&_svg]:size-4 [&_svg]:text-foreground w-full;
 
       &:hover,
@@ -6030,6 +6031,7 @@ html[data-iridium-animation-mode="none"] {
                 border border-transparent rounded-md px-3 py-1.5 text-sm font-medium leading-none no-underline
                 whitespace-nowrap transition-[color,box-shadow,background,border-color]
                 focus-visible:outline-1 focus-visible:outline-ring focus-visible:ring-[3px] focus-visible:ring-ring/50
+                forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-offset-0
                 disabled:pointer-events-none disabled:opacity-50
                 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
 
@@ -6230,7 +6232,7 @@ html[data-iridium-animation-mode="none"] {
 @layer components {
   .ir-form textarea,
   .ir-textarea {
-    @apply border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 flex min-h-16 w-full rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
+    @apply border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 flex min-h-16 w-full rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] focus-visible:outline-hidden focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 md:text-sm;
   }
 
   /* Autosize only textareas without an explicit row count. Rows(n) should cap
