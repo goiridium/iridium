@@ -22,9 +22,10 @@ type keyedOrder struct {
 
 // A record whose key is empty, as a uuid key saved before anything filled it
 // in, failed the whole table: its row's link to its record page can't be
-// built. That row is now shown without a link, and the others keep theirs.
+// built. That row is now shown without a link, and the others keep theirs. So
+// is a row whose key is "..", which a URL can't hold as a segment.
 func TestRowWithoutKeyIsShownWithoutLink(t *testing.T) {
-	rows := []keyedOrder{{ID: "", Number: 1001}, {ID: "7d3f7a52", Number: 1002}}
+	rows := []keyedOrder{{ID: "", Number: 1001}, {ID: "7d3f7a52", Number: 1002}, {ID: "..", Number: 1003}}
 	definition := New[keyedOrder](slicedriver.New(&rows, nil)).
 		ID("orders").
 		ClickRecordPage(tableRecordPageTarget{pattern: "/orders/{id}", recordParam: "id"})
@@ -44,8 +45,8 @@ func TestRowWithoutKeyIsShownWithoutLink(t *testing.T) {
 	for _, row := range instance.TableRowInstances {
 		links[row.Model.(keyedOrder).Number] = row.ClickURL
 	}
-	if len(links) != 2 || links[1001] != "" || links[1002] != "/admin/orders/7d3f7a52" {
-		t.Fatalf("row links = %v, want both rows, the one without a key unlinked", links)
+	if len(links) != 3 || links[1001] != "" || links[1002] != "/admin/orders/7d3f7a52" || links[1003] != "" {
+		t.Fatalf("row links = %v, want every row, and only the one with a key a URL can hold linked", links)
 	}
 }
 

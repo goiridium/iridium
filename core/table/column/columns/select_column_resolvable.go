@@ -311,7 +311,7 @@ func failInlineCallback(w http.ResponseWriter, r *http.Request, err error) {
 func (s *SelectColumnResolvable[T]) resolveField(ctx *ctxform.Field[T], model *T, state []string, rowID string, tableFEID string, updateRoute string, editable bool, tableRequest request.TableRequest) field.IField {
 	copyField := s.SelectField.Copy().(*fields.SelectResolvable[T])
 	copyField.HiddenBool = s.SelectField.HiddenBool
-	copyField.IDStr = fieldutil.SanitizeNameToID(strings.Join([]string{tableFEID, s.GetKey(), rowID}, "-"))
+	copyField.IDStr = fieldutil.SanitizeNameToID(tableFEID+"-"+s.GetKey()) + "-" + fieldutil.SanitizeKeyToID(rowID)
 	tools.SetFieldValue(&copyField.LabelStr, "")
 	tools.SetFieldValue(&copyField.DescriptionStr, "")
 	tools.SetFieldValue(&copyField.TooltipStr, "")

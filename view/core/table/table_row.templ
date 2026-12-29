@@ -1,6 +1,7 @@
 package table
 
 import "github.com/goiridium/iridium/core/field/fields"
+import "github.com/goiridium/iridium/core/field/fieldutil"
 import "github.com/goiridium/iridium/core/table"
 import "github.com/goiridium/iridium/core/security/csp"
 import "fmt"
@@ -20,10 +21,11 @@ func NewTableRow(u *table.TableRowInstance) *TableRow {
 // selectBoxID is the id of the row's selection box: the table's id and the
 // row's, so two tables showing the same record don't share it.
 func (row *TableRow) selectBoxID() string {
+    id := fieldutil.SanitizeKeyToID(row.ID)
     if row.TableFEID == "" {
-        return "select-" + row.ID
+        return "select-" + id
     }
-    return "select-" + row.TableFEID + "-" + row.ID
+    return "select-" + row.TableFEID + "-" + id
 }
 
 templ (row *TableRow) Component() {
