@@ -41,14 +41,14 @@ func NotificationCentre() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<ul x-data=\"global_notifications\" @set-toasts-layout.window=\"handleSetLayout\" @toast-default-position.window=\"handleDefaultPosition\" @toast-burn.window=\"handleBurnEvent\" @toast-show.window=\"showToast\" @notify.window=\"handleNotify\" @pointerenter=\"setHovered\" @pointerleave=\"clearHovered\" class=\"ir-toast-container\" aria-live=\"polite\" data-default-position=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<ul x-data=\"global_notifications\" @set-toasts-layout.window=\"handleSetLayout\" @toast-default-position.window=\"handleDefaultPosition\" @toast-burn.window=\"handleBurnEvent\" @toast-show.window=\"showToast\" @notify.window=\"handleNotify\" @htmx:after:request.document=\"noteRedirect\" @pagehide.window=\"carryOver\" @pointerenter=\"setHovered\" @pointerleave=\"clearHovered\" class=\"ir-toast-container\" aria-live=\"polite\" data-default-position=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(defaultToastPosition(ctx)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 32, Col: 56}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 34, Col: 56}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 		if templ_7745c5c3_Err != nil {
@@ -93,7 +93,7 @@ func NotificationCentre() templ.Component {
 		var templ_7745c5c3_Var3 string
 		templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(i18n.T(ctx, "ui.actions.reload_page"))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 88, Col: 135}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 90, Col: 135}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 		if templ_7745c5c3_Err != nil {
@@ -106,7 +106,7 @@ func NotificationCentre() templ.Component {
 		var templ_7745c5c3_Var4 string
 		templ_7745c5c3_Var4, templ_7745c5c3_Err = templruntime.NewAttributeExpression(i18n.T(ctx, "ui.notifications.dismiss")).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 100, Col: 75}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/core/notification/global_notifications.templ`, Line: 102, Col: 75}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
 		if templ_7745c5c3_Err != nil {

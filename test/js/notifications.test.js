@@ -552,3 +552,65 @@ test('the toast container takes a new default position', () => {
     assert.equal(centre.defaultPosition, 'top');
     assert.equal(centre.position, 'bottom-left', 'the stack on screen moved');
 });
+
+// A save that moves on to another panel, or ends in a hard redirect, loads
+// the next page in full, and its toast went with the page it was on, there
+// for a blink. The next page shows it, and no page after that one.
+test('a toast a redirect cuts short shows on the next page, once', () => {
+    const previous = { window: globalThis.window, now: Date.now };
+    const stored = new Map();
+    globalThis.window = {
+        sessionStorage: {
+            getItem: key => stored.get(key) ?? null,
+            setItem: (key, value) => stored.set(key, value),
+        },
+    };
+    let now = 50_000;
+    Date.now = () => now;
+    const load = () => {
+        const centre = notifications();
+        centre.$el = { dataset: {} };
+        centre.$watch = () => {};
+        centre.stackToasts = () => {};
+        centre.reflow = mutate => mutate();
+        centre.init();
+        return centre;
+    };
+    const saved = { id: 'toast-saved', html: '<p>Saved</p>', type: 'success', timeout: 4_000, position: 'bottom' };
+    // Shows a toast that was up for a while, a browser's own and the save's,
+    // then leaves the page.
+    const leave = (centre, { redirect, after = 300 }) => {
+        centre.show({ id: 'toast-read', html: '<p>Read</p>' });
+        now += 2_000;
+        centre.show({ message: 'Request failed' });
+        centre.show(saved);
+        centre.noteRedirect({ detail: { ctx: { hx: { redirect } } } });
+        now += after;
+        centre.carryOver();
+        return centre;
+    };
+
+    try {
+        const left = leave(load(), { redirect: '/other/orders' });
+        now += 400;
+        const [toast, ...others] = load().toasts;
+        assert.equal(others.length, 0, 'only the toast that was hardly seen');
+        assert.deepEqual(
+            [toast.id, toast.html, toast.type, toast.timeout, toast.position],
+            ['toast-saved', '<p>Saved</p>', 'success', 4_000, 'bottom'],
+        );
+        assert.equal(load().toasts.length, 0, 'the page after shows it no more');
+        assert.ok(!left.toasts.some(t => t.id === 'toast-saved'), 'nor does Back');
+
+        leave(load(), { redirect: undefined });
+        assert.equal(load().toasts.length, 0, 'a page left without a redirect keeps its toasts');
+        leave(load(), { redirect: '/other/orders', after: 1_500 });
+        assert.equal(load().toasts.length, 0, 'a toast that was seen has had its time');
+        leave(load(), { redirect: 'https://elsewhere.test/' });
+        now += 60_000;
+        assert.equal(load().toasts.length, 0, 'it belongs to the page that comes next');
+    } finally {
+        globalThis.window = previous.window;
+        Date.now = previous.now;
+    }
+});

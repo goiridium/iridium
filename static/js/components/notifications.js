@@ -1,4 +1,5 @@
 import { motionDuration, motionIsDisabled } from '../utils/motion.js';
+import { readStorage, writeStorage } from '../utils/storage.js';
 
 const COLLAPSED_PREVIEW_COUNT = 3;
 const COLLAPSED_SCALE_STEP = 0.06;
@@ -20,6 +21,14 @@ const TOAST_POSITIONS = new Set(['top-left', 'top-right', 'bottom-left', 'bottom
 // toasts the user can actually see get a FLIP animation — keeping the
 // compositor from juggling hundreds of off-screen layers at once.
 const REFLOW_CULL_PADDING = 80;
+
+// A toast newer than this (milliseconds) as a redirect leaves the page has
+// hardly been seen, so the next page shows it.
+const HARDLY_SEEN = 1000;
+// Where it waits, and for how long: a page without toasts leaves it there.
+const CARRIED_KEY = 'iridium-carried-toasts';
+const CARRIED_FOR = 10_000;
+const tabStorage = () => globalThis.window?.sessionStorage ?? null;
 
 // Every stack position is written as `translate() scale()` so the FLIP start
 // keyframe and the resting transform share one function list and interpolate
@@ -85,6 +94,7 @@ export default () => {
     // Coalesces positionToasts so a burst of inserts/removals in one frame only
     // re-positions the stack once instead of stacking up several heavy passes.
     positionScheduled: false,
+    redirecting: false,
 
     init() {
         container = this.$el;
@@ -101,6 +111,32 @@ export default () => {
                 this.setExpanded(value);
             }
         });
+
+        this.showCarried();
+    },
+
+    // A redirect to another panel, or a hard one, loads the next page in full,
+    // and a toast sent with it went with this page. The page it leads to takes
+    // over the server's toasts that have only just appeared.
+    noteRedirect(event) {
+        if (event.detail?.ctx?.hx?.redirect) this.redirecting = true;
+    },
+    carryOver() {
+        if (!this.redirecting) return;
+        const now = Date.now();
+        const isCarried = toast => Boolean(toast.html) && !toast.isRemoving && now - toast.shownAt < HARDLY_SEEN;
+        const toasts = this.toasts.filter(isCarried);
+        if (!toasts.length || !writeStorage(CARRIED_KEY, JSON.stringify({ now, toasts }), tabStorage())) return;
+        // Back may bring this page back as it was left.
+        this.toasts = this.toasts.filter(toast => !isCarried(toast));
+    },
+    showCarried() {
+        const stored = readStorage(CARRIED_KEY, tabStorage());
+        if (!stored) return;
+        writeStorage(CARRIED_KEY, '', tabStorage());
+        const { now, toasts } = JSON.parse(stored);
+        if (Date.now() - now > CARRIED_FOR) return;
+        toasts.reverse().forEach(toast => this.show(toast));
     },
 
     get positionClass() {
@@ -183,7 +219,10 @@ export default () => {
 
     showToast(event) {
         event.stopPropagation();
-        const detail = event.detail
+        this.show(event.detail);
+    },
+
+    show(detail) {
         // The stack shares one position; a toast without its own goes to the
         // app's default and takes the stack back there.
         const newPosition = detail.position || this.defaultPosition;
@@ -203,6 +242,7 @@ export default () => {
             reloads: detail.reloads || false,
             padHtml: detail.padHtml !== undefined ? detail.padHtml : true,
             position: newPosition,
+            shownAt: Date.now(),
         };
 
         // A toast with the id of one on screen takes its place, so a failure
@@ -211,7 +251,7 @@ export default () => {
         const shown = detail.id ? this.toasts.find(t => t.id === detail.id) : null;
         if (shown?.isRemoving) {
             // Two toasts can't share an id: this one waits for the other to go.
-            setTimeout(() => this.showToast(event), motionDuration(TOAST_EXIT_DURATION));
+            setTimeout(() => this.show(detail), motionDuration(TOAST_EXIT_DURATION));
             return;
         }
         if (shown) {

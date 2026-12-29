@@ -1,4 +1,5 @@
 import { test, expect, Page } from '../fixtures';
+import { streamConnected } from '../support/tabs';
 
 /**
  * Notification E2E tests.
@@ -1006,5 +1007,31 @@ for (const position of ['top-right', 'bottom-right']) {
     await expect(rail).toHaveAttribute('data-toast-stacking', 'expanded');
     await page.mouse.move(1, 1);
     await expect(rail).toHaveAttribute('data-toast-stacking', 'default');
+  });
+}
+
+// -----------------------------------------------------------------------
+// Toasts sent with a redirect
+// -----------------------------------------------------------------------
+
+// The next page loads in full, and the toast went with the page it had only
+// just appeared on.
+for (const { to, region, url } of [
+  { to: 'another panel', region: '', url: /\/modern\/city$/ },
+  { to: 'a page of the same panel, loaded in full', region: 'Here', url: /\/test\/city$/ },
+]) {
+  test(`a toast sent with a redirect to ${to} shows there, once`, async ({ page }) => {
+    const toast = page.locator('.ir-toast-item', { hasText: 'Handed over' });
+    await page.goto('/test/city/handover');
+    await page.locator('#content input[name="Region"]').fill(region);
+    await page.locator('#content form button[type="submit"]').click();
+    await expect(page).toHaveURL(url);
+    await expect(toast).toBeVisible();
+    await streamConnected(page);
+    await expect(toast).toHaveCount(1);
+
+    await page.reload();
+    await streamConnected(page);
+    await expect(toast).toHaveCount(0);
   });
 }

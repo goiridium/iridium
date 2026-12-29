@@ -25,6 +25,8 @@ templ NotificationCentre() {
         @toast-burn.window="handleBurnEvent"
         @toast-show.window="showToast"
         @notify.window="handleNotify"
+        @htmx:after:request.document="noteRedirect"
+        @pagehide.window="carryOver"
         @pointerenter="setHovered"
         @pointerleave="clearHovered"
        class="ir-toast-container"
