@@ -106,6 +106,7 @@ var Ko = map[string]string{
 	"validation.file_name_max_length":       "파일 이름이 허용된 최대 길이(%d자)를 초과했습니다",
 
 	"errors.not_found":                     "페이지를 찾을 수 없습니다",
+	"errors.record_gone":                   "이 레코드는 더 이상 존재하지 않습니다. 삭제되었을 수 있습니다.",
 	"errors.page.not_found_desc":           "찾는 페이지가 존재하지 않거나 이동되었을 수 있습니다.",
 	"errors.internal":                      "문제가 발생했습니다",
 	"errors.page.internal_desc":            "서버에서 예기치 않은 오류가 발생했습니다. 나중에 다시 시도해 주세요.",

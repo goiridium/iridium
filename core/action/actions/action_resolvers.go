@@ -197,6 +197,7 @@ func registerTableRowAction[T core.Model]() {
 			}
 			if err != nil {
 				recordlookup.Log("row action", err)
+				refreshWithoutMissing(w, err)
 				return nil, err
 			}
 			return &ctxtable.TableRowAction[T]{
@@ -208,6 +209,14 @@ func registerTableRowAction[T core.Model]() {
 		},
 	)
 	registerRowActionResolver[T]()
+}
+
+// refreshWithoutMissing refreshes the page's tables, without the row or rows
+// an action was for, when err says that they no longer exist.
+func refreshWithoutMissing(w http.ResponseWriter, err error) {
+	if recordlookup.Missing(err) {
+		ctxbase.AddTrigger(w.Header(), "refresh-table", nil)
+	}
 }
 
 func RegisterTableMenuAction[T core.Model]() {
@@ -236,6 +245,7 @@ func registerTableMenuAction[T core.Model]() {
 			}
 			if err != nil {
 				recordlookup.Log("row action", err)
+				refreshWithoutMissing(w, err)
 				return nil, err
 			}
 			return &ctxtable.TableRowAction[T]{
@@ -325,7 +335,9 @@ func registerTableBulkAction[T core.Model]() {
 				}
 			}
 			if skipped > 0 && len(models) == 0 {
-				return nil, &driver.RecordLookupError{Param: "ids", Err: driver.ErrNotFound}
+				err := &driver.RecordLookupError{Param: "ids", Err: driver.ErrNotFound}
+				refreshWithoutMissing(w, err)
+				return nil, err
 			}
 
 			bulkCtx := &ctxtable.TableBulkAction[T]{

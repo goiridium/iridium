@@ -106,6 +106,7 @@ var Es = map[string]string{
 	"validation.file_name_max_length":       "El nombre del archivo supera la longitud máxima permitida (%d caracteres)",
 
 	"errors.not_found":                     "Página no encontrada",
+	"errors.record_gone":                   "Este registro ya no existe. Es posible que se haya eliminado.",
 	"errors.page.not_found_desc":           "La página que busca no existe o puede haberse movido.",
 	"errors.internal":                      "Algo salió mal",
 	"errors.page.internal_desc":            "Se produjo un error inesperado. Inténtelo de nuevo más tarde.",

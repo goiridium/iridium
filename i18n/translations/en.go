@@ -108,6 +108,7 @@ var En = map[string]string{
 
 	/* Errors */
 	"errors.not_found":                     "Page not found",
+	"errors.record_gone":                   "This record no longer exists. It may have been deleted.",
 	"errors.page.not_found_desc":           "The page you're looking for doesn't exist or may have been moved.",
 	"errors.internal":                      "Something went wrong",
 	"errors.page.internal_desc":            "An unexpected error occurred on our end. Please try again later.",

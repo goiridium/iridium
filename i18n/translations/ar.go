@@ -106,6 +106,7 @@ var Ar = map[string]string{
 	"validation.file_name_max_length":       "يتجاوز اسم الملف الحد الأقصى المسموح به (%d حرفًا)",
 
 	"errors.not_found":                     "الصفحة غير موجودة",
+	"errors.record_gone":                   "لم يعد هذا السجل موجودًا. ربما تم حذفه.",
 	"errors.page.not_found_desc":           "الصفحة التي تبحث عنها غير موجودة أو ربما نُقلت.",
 	"errors.internal":                      "حدث خطأ ما",
 	"errors.page.internal_desc":            "حدث خطأ غير متوقع من جانبنا. يرجى المحاولة مرة أخرى لاحقًا.",

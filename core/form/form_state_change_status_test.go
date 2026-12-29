@@ -124,6 +124,10 @@ func TestRecordDeletedWhileFormIsOpenAnswersNotFound(t *testing.T) {
 			if response.Code != http.StatusNotFound {
 				t.Fatalf("%s after the record was deleted: status %d, body %q", name, response.Code, firstBodyLine(response.Body.String()))
 			}
+			// The page is still there, with the form on it.
+			if got := firstBodyLine(response.Body.String()); got != "This record no longer exists. It may have been deleted." {
+				t.Errorf("%s after the record was deleted says %q", name, got)
+			}
 		})
 	}
 }

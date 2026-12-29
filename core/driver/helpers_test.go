@@ -39,8 +39,8 @@ func TestOnlyAMissingRecordAnswersNotFound(t *testing.T) {
 		status  int
 		message string
 	}{
-		"no such record":         {fmt.Errorf("room 9 %w", driver.ErrNotFound), http.StatusNotFound, "errors.not_found"},
-		"no record and no error": {nil, http.StatusNotFound, "errors.not_found"},
+		"no such record":         {fmt.Errorf("room 9 %w", driver.ErrNotFound), http.StatusNotFound, "errors.record_gone"},
+		"no record and no error": {nil, http.StatusNotFound, "errors.record_gone"},
 		"a query that failed":    {errors.New("connection refused"), http.StatusInternalServerError, "errors.internal"},
 		"an error with a status": {refusedLookup{}, http.StatusForbidden, "errors.internal"},
 	} {

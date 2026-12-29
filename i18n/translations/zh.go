@@ -106,6 +106,7 @@ var Zh = map[string]string{
 	"validation.file_name_max_length":       "文件名超过允许的最大长度（%d 个字符）",
 
 	"errors.not_found":                     "找不到页面",
+	"errors.record_gone":                   "此记录已不存在，可能已被删除。",
 	"errors.page.not_found_desc":           "您要查找的页面不存在，或可能已被移动。",
 	"errors.internal":                      "出了点问题",
 	"errors.page.internal_desc":            "我们这边发生了意外错误，请稍后再试。",

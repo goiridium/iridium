@@ -218,7 +218,7 @@ func TestSelectColumnInlineUpdateTellsAFailedLookupFromAMissingRecord(t *testing
 		status int
 		body   string
 	}{
-		"deleted": {coreDriver.ErrNotFound, http.StatusNotFound, "Page not found"},
+		"deleted": {coreDriver.ErrNotFound, http.StatusNotFound, "This record no longer exists. It may have been deleted."},
 		"failed":  {errors.New("connection refused"), http.StatusInternalServerError, "Something went wrong"},
 	} {
 		t.Run(name, func(t *testing.T) {

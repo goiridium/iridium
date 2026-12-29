@@ -160,6 +160,14 @@ func TestTableActionsOnMissingRecordReturnNotFound(t *testing.T) {
 		if rec.Code != http.StatusNotFound {
 			t.Errorf("%s action on missing record: status %d, want 404 (body %q)", name, rec.Code, rec.Body.String())
 		}
+		// It said "Page not found" over the page the person was still on, and
+		// left the row in the table to be tried again.
+		if got := strings.TrimSpace(rec.Body.String()); got != "This record no longer exists. It may have been deleted." {
+			t.Errorf("%s action on missing record says %q", name, got)
+		}
+		if got := rec.Header().Get("HX-Trigger"); !strings.Contains(got, `"refresh-table"`) {
+			t.Errorf("%s action on missing record leaves its row in the table: HX-Trigger %q", name, got)
+		}
 	}
 	if len(h.calls) != 0 {
 		t.Fatalf("no callback may run when a record is missing, got %v", h.calls)

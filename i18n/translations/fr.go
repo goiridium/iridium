@@ -106,6 +106,7 @@ var Fr = map[string]string{
 	"validation.file_name_max_length":       "Le nom du fichier dépasse la longueur maximale autorisée (%d caractères)",
 
 	"errors.not_found":                     "Page introuvable",
+	"errors.record_gone":                   "Cet enregistrement n’existe plus. Il a peut-être été supprimé.",
 	"errors.page.not_found_desc":           "La page que vous cherchez n'existe pas ou a peut-être été déplacée.",
 	"errors.internal":                      "Une erreur est survenue",
 	"errors.page.internal_desc":            "Une erreur inattendue s'est produite de notre côté. Veuillez réessayer plus tard.",

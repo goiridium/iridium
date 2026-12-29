@@ -106,6 +106,7 @@ var Ja = map[string]string{
 	"validation.file_name_max_length":       "ファイル名が許可された最大長（%d文字）を超えています",
 
 	"errors.not_found":                     "ページが見つかりません",
+	"errors.record_gone":                   "このレコードはもう存在しません。削除された可能性があります。",
 	"errors.page.not_found_desc":           "お探しのページは存在しないか、移動された可能性があります。",
 	"errors.internal":                      "問題が発生しました",
 	"errors.page.internal_desc":            "予期しないエラーが発生しました。後でもう一度お試しください。",

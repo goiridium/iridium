@@ -546,6 +546,8 @@ func (e recordGone) Error() string   { return "save: the record no longer exists
 func (e recordGone) Unwrap() error   { return e.err }
 func (e recordGone) HTTPStatus() int { return http.StatusNotFound }
 
+func (e recordGone) TranslationKey() string { return "errors.record_gone" }
+
 func (fs *FormSubmit[M]) requestContext() stdcontext.Context {
 	if fs.Request == nil {
 		return stdcontext.Background()

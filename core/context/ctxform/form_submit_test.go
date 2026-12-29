@@ -331,6 +331,10 @@ func TestFormSubmitSaveOfARecordGoneSinceItsLoadAnswers404(t *testing.T) {
 	if !errors.As(err, &declared) || declared.HTTPStatus() != http.StatusNotFound {
 		t.Fatalf("Save() = %v, which doesn't answer 404", err)
 	}
+	var named interface{ TranslationKey() string }
+	if !errors.As(err, &named) || named.TranslationKey() != "errors.record_gone" {
+		t.Errorf("Save() = %v, which doesn't say that the record is gone", err)
+	}
 }
 
 func TestFormSubmitSaveCreatesRecordlessModel(t *testing.T) {

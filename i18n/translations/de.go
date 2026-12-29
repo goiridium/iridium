@@ -106,6 +106,7 @@ var De = map[string]string{
 	"validation.file_name_max_length":       "Der Dateiname überschreitet die maximal zulässige Länge (%d Zeichen)",
 
 	"errors.not_found":                     "Seite nicht gefunden",
+	"errors.record_gone":                   "Dieser Datensatz existiert nicht mehr. Möglicherweise wurde er gelöscht.",
 	"errors.page.not_found_desc":           "Die gesuchte Seite existiert nicht oder wurde möglicherweise verschoben.",
 	"errors.internal":                      "Etwas ist schiefgelaufen",
 	"errors.page.internal_desc":            "Auf unserer Seite ist ein unerwarteter Fehler aufgetreten. Bitte versuchen Sie es später erneut.",

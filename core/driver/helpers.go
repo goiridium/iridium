@@ -40,6 +40,16 @@ func (e *RecordLookupError) HTTPStatus() int {
 	return report.Status(e.Err)
 }
 
+// TranslationKey is the message a request for a record that doesn't exist is
+// answered with: the page it came from is still there, so it isn't "Page not
+// found". A failed lookup leaves the message to its status.
+func (e *RecordLookupError) TranslationKey() string {
+	if e.Missing() {
+		return "errors.record_gone"
+	}
+	return ""
+}
+
 // TODO - there could be usages of there where we are not providing relationships and need to...
 // Or need to instruct users to do a preload/join manually.
 func GetModelFromRequest[T core.Model](r *http.Request, recordParam string, driver IDriver[T], relationships ...string) (*T, string, error) {

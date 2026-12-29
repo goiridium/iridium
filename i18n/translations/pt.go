@@ -106,6 +106,7 @@ var Pt = map[string]string{
 	"validation.file_name_max_length":       "O nome do arquivo excede o comprimento máximo permitido (%d caracteres)",
 
 	"errors.not_found":                     "Página não encontrada",
+	"errors.record_gone":                   "Este registro não existe mais. Ele pode ter sido excluído.",
 	"errors.page.not_found_desc":           "A página que você procura não existe ou pode ter sido movida.",
 	"errors.internal":                      "Algo deu errado",
 	"errors.page.internal_desc":            "Ocorreu um erro inesperado. Tente novamente mais tarde.",
