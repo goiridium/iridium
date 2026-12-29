@@ -6588,8 +6588,9 @@ html[data-iridium-animation-mode="none"] {
     @apply bg-card text-card-foreground flex flex-col rounded-xl border shadow-sm overflow-visible h-full transition-shadow hover:shadow-md;
   }
 
+  /* Its sides match the content's, so the title lines up with the fields. */
   [data-form-card] [data-form-card-header] {
-    @apply relative flex flex-col gap-1 px-4 pt-4 pb-3 break-words;
+    @apply relative flex flex-col gap-1 px-6 pt-4 pb-3 break-words;
   }
 
   /* The title is at least as wide as its longest word. When that leaves the
