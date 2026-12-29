@@ -1,4 +1,5 @@
 import { test, expect, Page } from '../fixtures';
+import { ringCutBy } from '../support/focus_ring';
 
 /**
  * A tab strip wider than its container wrapped onto more rows, centred, and
@@ -65,4 +66,14 @@ test('a tab filter above a table scrolls rather than widening its row', async ({
   expect(result.rows).toBe(1);
   expect(result.scrolls).toBe(true);
   expect(result.width, 'the filter stays inside its row').toBeLessThanOrEqual(result.room);
+});
+
+// The strip clips what is drawn outside it, and its border took a pixel of the
+// ring a focused tab draws 3px wide.
+test("a focused tab's ring fits inside the strip, which is no taller for it", async ({ page }) => {
+  await strip(page, 900);
+  const first = page.getByRole('tab').first();
+  expect(await ringCutBy(first, 3)).toEqual([]);
+  const [list, tab] = [await page.getByRole('tablist').boundingBox(), await first.boundingBox()];
+  expect(list!.height - tab!.height).toBe(6);
 });

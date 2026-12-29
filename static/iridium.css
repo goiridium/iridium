@@ -5967,9 +5967,12 @@ html[data-iridium-animation-mode="none"] {
       @apply flex items-center gap-4;
     }
 
+    /* The strip scrolls, so it clips what is drawn outside it. Its border is a
+       line inside its padding, which leaves a focused tab's 3px ring room.
+       Forced colours drop such a line, so there it is a border. */
     [role="tablist"] {
-      @apply bg-muted text-muted-foreground rounded-lg border border-border/60;
-      padding: 2px;
+      @apply bg-muted text-muted-foreground rounded-lg inset-ring inset-ring-border/60 p-[3px]
+          forced-colors:border forced-colors:p-[2px];
 
       /* A segmented pill on one row. w-fit keeps it tight for a handful of
          tabs; a strip wider than its container (a phone, or a page with
@@ -6010,7 +6013,7 @@ html[data-iridium-animation-mode="none"] {
       }
 
       .ir-tabs[data-variant="underline"] & {
-        @apply bg-transparent p-0 border-0 rounded-none h-auto gap-1;
+        @apply bg-transparent p-0 border-0 inset-ring-0 rounded-none h-auto gap-1;
       }
 
       [role="tab"] {
@@ -6089,7 +6092,7 @@ html[data-iridium-animation-mode="none"] {
         }
 
         > [role="tablist"] {
-          @apply flex flex-col items-stretch gap-1 w-full p-3 border-0 rounded-none;
+          @apply flex flex-col items-stretch gap-1 w-full p-3 border-0 inset-ring-0 rounded-none;
           background: none;
 
           > [role="tab"] {
