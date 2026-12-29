@@ -28,6 +28,10 @@ func (w *WizardConcrete) Component() templ.Component {
 	return registry.MustResolveTypedView(views.Wizard, w)
 }
 
+// ShowsFormSubmit marks a wizard as a layout that can show the form's submit
+// (blocks.ISubmitLayout).
+func (w *WizardConcrete) ShowsFormSubmit() {}
+
 // GetSteps returns the wizard's visible children typed as steps.  Non-step
 // entries are filtered out so the view doesn't have to type-assert
 // inline, and a hidden step is left out of the step list altogether. A step
