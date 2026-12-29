@@ -202,15 +202,18 @@ func TestMakeAgentsReplacesTheGuideItWrote(t *testing.T) {
 }
 
 // A CLAUDE.md that already imports the guide needs no iridium_claude.md.
+// Claude Code reads an import with ./ the same, and make:agents missed it.
 func TestMakeAgentsLeavesAClaudeFileThatImportsTheGuide(t *testing.T) {
-	dir := t.TempDir()
-	writeFile(t, filepath.Join(dir, "CLAUDE.md"), "Ours.\n@AGENTS.md\n")
-	resetFlag(t, MakeAgentsCmd.Flags(), "force", "false")
-	if err := executeCmd(t, MakeAgentsCmd, dir); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(filepath.Join(dir, "iridium_claude.md")); err == nil {
-		t.Error("iridium_claude.md written although CLAUDE.md imports AGENTS.md")
+	for _, line := range []string{"@AGENTS.md", "@./AGENTS.md"} {
+		dir := t.TempDir()
+		writeFile(t, filepath.Join(dir, "CLAUDE.md"), "Ours.\n"+line+"\n")
+		resetFlag(t, MakeAgentsCmd.Flags(), "force", "false")
+		if err := executeCmd(t, MakeAgentsCmd, dir); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.Stat(filepath.Join(dir, "iridium_claude.md")); err == nil {
+			t.Errorf("iridium_claude.md written although CLAUDE.md imports the guide with %s", line)
+		}
 	}
 }
 

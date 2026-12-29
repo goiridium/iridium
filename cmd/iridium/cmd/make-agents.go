@@ -146,7 +146,7 @@ func writeAgentFiles(out io.Writer, dir string, force bool) error {
 	if !hasClaude {
 		return writeAgentFile(out, dir, "CLAUDE.md", claudeGuide(imports...))
 	}
-	if strings.Contains(theirClaude, "@"+agentsName) {
+	if strings.Contains(theirClaude, "@"+agentsName) || strings.Contains(theirClaude, "@./"+agentsName) {
 		fmt.Fprintf(out, "CLAUDE.md already imports %s; left it as it is\n", agentsName)
 		return nil
 	}
