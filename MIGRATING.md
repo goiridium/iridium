@@ -177,7 +177,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `SendTo`, `SyncDefaultPosition` and `GenerateNotifyCmd` take a context first, and `GetPosition` and `GetPositionFor` take one: the app's settings (its default position, the key action buttons are signed with) come from it. **Migration:** `n.SendTo(users...)` becomes `n.SendTo(ctx, users...)`, with the request's context in a request and `app.Context(ctx)` in background code; likewise `notification.SyncDefaultPosition(ctx, users...)`, `GenerateNotifyCmd(ctx, n)`, `n.GetPosition(ctx)` and `n.GetPositionFor(ctx, u)`. (Core redesign)
 - [ ] `notification.SetPersistedCentre` and `GetPersistedCentre` are removed: each app keeps its own centre (`app.PersistedNotifications(...)`), which its requests and `app.Context(ctx)` carry, so `Persist` stores in the centre of the app its context belongs to. **Migration:** Give the centre to the app with `PersistedNotifications` instead of setting it; persist from a job with `Persist(app.Context(ctx), ...)`, and read the centre with `notification.CentreFrom(ctx)`. (Core redesign)
 
-## Widgets (22)
+## Widgets (23)
 
 - [ ] Charts are drawn with Chart.js (MIT) instead of ApexCharts, whose licence isn't open source: it's free only
   for organizations under USD 2M in revenue and can't be re-licensed, and Iridium bundled it into every app (A9).
@@ -254,7 +254,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A model's bool shows as the word for true or false in the reader's language, in text and badge columns, display text and badge fields and a switch filter's chip. It showed `true` or `false` in every language. A `DisplayIcon`'s check and cross are read out with the same two words, "true" and "false" in English, where they were "Yes" and "No". Callbacks, filters and forms still get `true` and `false`. **Migration:** Nothing where a `StateFn` or `FormatFn` maps the value. For other words everywhere, change `ui.display.true` and `ui.display.false` in the catalogue the app gives `i18n.SetTranslator`. A test that finds a display icon by the name "Yes" finds it by "true".
 - [ ] The counts in Iridium's own text are written for the reader's language, as number columns are: a table's total, page numbers and page sizes, the rows selected or skipped, active filters, notifications and a field's errors. "Total: 1234 records" is "Total: 1,234 records" in English, and Arabic has its own digits. **Migration:** An app's own footer view gets that text in `TableFooterConcrete.LeftText` ("1,234", where it was "1234"); the number is `Paginator.TotalRecords`. `NewTableFooterConcrete` takes the request's context first. A script reads the numbers from `data-total-records`, `data-page` and `data-last-page`, which stay plain.
 
-## Rules and validation (22)
+## Rules and validation (23)
 
 - [ ] A remote-search select (`SearchResultsUsing`) only accepts keys among its empty-search results, keys `OptionLabelFromValue` finds, or keys `ValidateKey` accepts; the default label lookup that accepted every key is gone (`OptionLabelFromValueCallback` is nil unless set). **Migration:** Add `OptionLabelFromValue` that looks the key up (returning an error for keys the user may not pick), or `ValidateKey`. (Section 1)
 - [ ] Upload size, type, extension and name limits judge only the new upload; `rules.FileRule` has `PerFile`, which the built-in per-file rules set. **Migration:** A custom per-file `FileRule` should set `PerFile: true`; without it, it sees the field's stored files plus the new one, as before. (Section 1)
@@ -468,7 +468,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] `NavTopMenu.WithAppDefaults` takes the config whose `AppName`, `AppDescription` and `AppIcon` it fills in. **Migration:** `menu.WithAppDefaults(config.From(r.Context()))`. (Core redesign)
 - [ ] An HTMX navigation reloads the whole page when it leaves one of the app's panels for another, judged by the app's own panels (its requests carry them) instead of every panel mounted in the process; a panel served without an app knows only itself. **Migration:** Register panels that link to each other with one app (`RegisterPanels`). (Core redesign)
 
-## Boot, config, logging and CLI (20)
+## Boot, config, logging and CLI (21)
 
 - [ ] `Serve` returns an `error` instead of calling `os.Exit` (S1, phase 1). **Migration:** `if err := app.Serve(mux); err != nil { log.Fatal(err) }` (Round 1)
 - [ ] `Initialize` keeps the translator's catalogue instead of resetting it to the built-in one, and the supported locales are the catalogue's. **Migration:** None, unless an app relied on `Initialize` discarding its `SetTranslator` catalogue. (Section 5)
