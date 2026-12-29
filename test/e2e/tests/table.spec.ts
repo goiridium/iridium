@@ -780,4 +780,20 @@ test.describe('Table - live toggle', () => {
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(fill).toBe(live);
   });
+
+  // A screen reader reads the toggle's name, not its tooltip or the colour of
+  // its dot.
+  test('the toggle\'s name says when an update is waiting', async ({ page }) => {
+    await page.goto('/test/city/paged-actions');
+    const toggle = page.locator('.ir-table-live-update-toggle');
+    await expect(toggle).toHaveAccessibleName('Pause live table updates');
+    await toggle.click();
+    await expect(toggle).toHaveAccessibleName('Resume live table updates');
+
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('refresh-table', { detail: { sse: true } })));
+    await expect(toggle).toHaveAccessibleName('Live updates paused; an update is waiting. Click to resume.');
+
+    await toggle.click();
+    await expect(toggle).toHaveAccessibleName('Pause live table updates');
+  });
 });

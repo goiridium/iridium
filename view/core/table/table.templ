@@ -230,7 +230,7 @@ templ (c *Table) LiveToggle() {
 			:data-live-pulse="liveUpdatePulse"
 			:data-live-pending="liveUpdatePending"
 			:aria-pressed="liveUpdatesEnabled"
-			:aria-label="liveUpdatesEnabled ? $iridiumT('ui.table.live_pause') : $iridiumT('ui.table.live_resume')"
+			:aria-label="liveUpdatesEnabled ? $iridiumT('ui.table.live_pause') : (liveUpdatePending ? $iridiumT('ui.table.live_paused_waiting') : $iridiumT('ui.table.live_resume'))"
 		>
 			<span class="ir-table-live-update-dot" aria-hidden="true"></span>
 		</button>
