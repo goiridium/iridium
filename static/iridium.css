@@ -2566,6 +2566,15 @@ html[data-iridium-animation-mode="none"] {
   }
 }
 
+/* A field whose live request is still running refuses another change
+   (static/js/utils/live_request.js): the pointer over it says that it waits. */
+@layer utilities {
+  [data-iridium-live-pending],
+  [data-iridium-live-pending] * {
+    cursor: progress;
+  }
+}
+
 @layer utilities {
   [data-no-transition] * {
     transition: none !important;
