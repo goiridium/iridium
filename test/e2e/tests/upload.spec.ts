@@ -347,6 +347,29 @@ test.describe('File upload - server upload', () => {
     await expect(item).toHaveAttribute('data-filepond-item-state', 'processing-complete', { timeout: 10_000 });
   });
 
+  // It ran out of the row on a phone, and left no room for the file's name.
+  test('a long message about a file wraps, and its row makes room for it', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoCreateForm(page);
+    const item = logoUpload(page).locator('.filepond--item');
+    await setFilePondFiles(page, [makeTempFile('notes-from-the-lake.png', 'only text')]);
+    await expect(item).toHaveAttribute('data-filepond-item-state', 'processing-error', { timeout: 10_000 });
+
+    const layout = () => item.evaluate(row => {
+      const box = (selector: string) => row.querySelector(selector)!.getBoundingClientRect();
+      const [name, status, background] = [box('.filepond--file-info-main'), box('.filepond--file-status'), box('.filepond--panel-bottom')];
+      return {
+        nameHasRoom: name.width > 50 && name.right <= status.left,
+        messageFits: status.right <= background.right && status.bottom <= row.getBoundingClientRect().bottom && status.bottom <= background.bottom,
+        lines: Math.round(status.height / 14.4),
+      };
+    });
+    await expect.poll(layout).toEqual({ nameHasRoom: true, messageFits: true, lines: 2 });
+    await page.setViewportSize({ width: 1280, height: 844 });
+    await expect.poll(layout).toEqual({ nameHasRoom: true, messageFits: true, lines: 1 });
+    await expect.poll(async () => (await item.boundingBox())!.height).toBe(44);
+  });
+
   test('a removal the server redirects elsewhere keeps the stored file', async ({ page }) => {
     const { fileUid } = await openCityWithStoredLogo(page, 'redirected');
     await redirectUploads(page, 'delete');

@@ -83,6 +83,21 @@ function listedFilePlugin({ addFilter, utils: { createRoute, text } }) {
         root.ref.buttonRetryItemProcessing.element.hidden = true;
         action.status.sub = '';
     };
+    // A message too long for the room beside the file's name wraps. FilePond
+    // measures a row once, so it is told the height the message needs.
+    const fitRow = ({ root, props }) => {
+        let fitted = 0;
+        new ResizeObserver(() => {
+            const row = root.element.parentNode;
+            const name = row?.querySelector('.filepond--file-info')?.offsetHeight;
+            if (!name) return;
+            const { paddingTop, paddingBottom } = getComputedStyle(row);
+            const height = Math.max(name, root.element.offsetHeight) + Number.parseFloat(paddingTop) + Number.parseFloat(paddingBottom);
+            if (height === fitted) return;
+            fitted = height;
+            root.dispatch('DID_UPDATE_PANEL_HEIGHT', { id: props.id, height });
+        }).observe(root.element);
+    };
     const writers = {
         'file-info': {
             DID_LOAD_ITEM: writeSize,
@@ -90,6 +105,7 @@ function listedFilePlugin({ addFilter, utils: { createRoute, text } }) {
             DID_THROW_ITEM_LOAD_ERROR: writeSize,
             DID_THROW_ITEM_INVALID: writeSize,
         },
+        'file-status': { DID_ADD_ITEM: fitRow },
         file: { DID_THROW_ITEM_PROCESSING_ERROR: withoutRetry },
     };
     addFilter('CREATE_VIEW', ({ is, view }) => {

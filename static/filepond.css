@@ -283,6 +283,19 @@
     white-space: nowrap;
 }
 
+/* A message about a file wraps when it is too long for the room beside the
+   file's name (see fitRow in file_upload.js for the row's height). */
+[data-filepond-item-state*='invalid'] .filepond--file-status,
+[data-filepond-item-state*='error'] .filepond--file-status {
+    flex-shrink: 1;
+}
+
+[data-filepond-item-state*='invalid'] .filepond--file-status *,
+[data-filepond-item-state*='error'] .filepond--file-status * {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 .filepond--file-status .filepond--file-status-main {
     font-size: 0.75em;
     line-height: 1.2;
@@ -386,6 +399,11 @@
 [data-filepond-item-state*='invalid'] .filepond--file-info,
 [data-filepond-item-state*='error'] .filepond--file-info {
     margin-right: 2.25em;
+}
+
+[data-filepond-item-state*='invalid'] .filepond--file-info,
+[data-filepond-item-state*='error'] .filepond--file-info {
+    min-width: 25%;
 }
 
 [data-filepond-item-state~='processing'] .filepond--file-status-sub {
