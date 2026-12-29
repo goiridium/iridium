@@ -110,8 +110,9 @@ export function registerGlobalPopoverCloseEvents() {
     globalCloseEventsRegistered = true;
 
     window.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') {
-            closeAllPopovers('escape');
-        }
+        if (event.key !== 'Escape') return;
+        // A submenu closes itself, back to the item that opened it.
+        if (event.target?.closest?.('[data-submenu-panel]')) return;
+        closeAllPopovers('escape');
     }, true);
 }

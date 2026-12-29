@@ -104,7 +104,7 @@ test('the user menu opens from the keyboard at its first item', async ({ page })
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('Escape in a submenu closes the menu and gives focus back to its trigger', async ({ page }) => {
+test('Escape closes a menu one level at a time, each back to what opened it', async ({ page }) => {
   const trigger = await rowMenuTrigger(page);
   await trigger.focus();
   await page.keyboard.press('Enter');
@@ -114,6 +114,11 @@ test('Escape in a submenu closes the menu and gives focus back to its trigger', 
   await expect(menu.getByRole('menuitem', { name: 'Set status' })).toBeFocused();
   await page.keyboard.press('ArrowRight');
   await expect(menu.getByRole('menuitem', { name: 'Draft' })).toBeFocused();
+
+  await page.keyboard.press('Escape');
+  await expect(menu.getByRole('menuitem', { name: 'Draft' })).toBeHidden();
+  await expect(menu.getByRole('menuitem', { name: 'Set status' })).toBeFocused();
+  await expect(menu.getByRole('menuitem', { name: 'Set status' })).toHaveAttribute('aria-expanded', 'false');
 
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
