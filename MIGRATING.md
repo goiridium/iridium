@@ -287,7 +287,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] The options rule of a select, native select or radio names the options by their labels, where it listed their keys, and leaves out the disabled ones. For a stored value that is no longer an option it says "This option is no longer available. Choose another." (`validation.option_unavailable`). `rules.In` and `rules.NotIn` take the labels to name in their message after the values. **Migration:** None, unless a test matches the old text, or the app keeps a reference to `rules.In` or `rules.NotIn` as a function value: its type has changed.
 - [ ] An upload field's size limit of 0, `MaxSizeBytes(0)` or a `MaxSizeBytesFn` that returns 0, is no limit of the field's own, as the other upload limits are at 0. The server refused every file with "File size exceeds maximum allowed (0 bytes)", while the box took them. **Migration:** Hide the field (`Hidden`, `HiddenFn`) where it returned 0 to take no files.
 
-## Forms and fields (89)
+## Forms and fields (90)
 
 - [ ] `WizardResolvable.Schema` panics at boot on a child that is not a wizard step (FM17). **Migration:** Wrap the fields in a `WizardStep(...)`; they were never rendered before. (Round 1)
 - [ ] Removed `GetGridClasses`/`GetSpanClasses` from `CardConcrete` and `FieldSetConcrete` (FM18). **Migration:** Use `fieldUtil.BuildGridColsClass` / `fieldUtil.BuildColumnSpanAttrs`. (Round 1)
@@ -378,6 +378,7 @@ These stop an app from compiling or starting, or change a default every app hits
 - [ ] A select with `SearchResultsUsing` or `SearchResultsUsingUnordered` shows its search box without `Searchable()`. It had none, so it listed the results of an empty search and gave no way to search for the rest. **Migration:** None for selects that call `Searchable()` too, which they no longer need. To list only the first results, add `Searchable(false)`.
 - [ ] An upload field names, and holds a file to, what a request can carry when that is less than its own `MaxSizeBytes`: with the config's `MaxMultiPartFormSizeBytes` of 32 MB, 31 MB, since the rest of the form is sent with the file. It named its own limit, 100 MB say, and the server refused a file of 33 MB. In development the app says so as it starts. **Migration:** For files up to 100 MB, set `MaxMultiPartFormSizeBytes` to `101 << 20` or more.
 - [ ] A save is held while an upload field lists a new file that didn't upload: one that failed on the way, or that the box or the server refused. The field says why, as any field the browser finds invalid does ("This file didn't upload. Try again or remove it."), until the file is sent again or removed. The form was sent without the file, and said nothing of it. **Migration:** None. A button with `formnovalidate` still sends the form as it is. A browser test that saves past a refused file removes it first.
+- [ ] A fieldset with `HideBorder()` has no padding, so its fields line up with those around it, and no legend unless `Label` or `LabelFn` sets one: it showed its name as one. **Migration:** To keep the name as the legend, set it: `Label("Address")`.
 
 ## Drivers (23)
 

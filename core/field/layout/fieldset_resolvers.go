@@ -17,12 +17,18 @@ func RegisterFieldSetResolvers[T core.Model]() {
 func registerFieldSetResolvers[T core.Model]() {
 	registry.RegisterContextResolver[*FieldSetResolvable[T], *FieldSetConcrete, *ctxform.Field[T]](
 		resolvers.FieldSetResolver, func(ctx *ctxform.Field[T], v *FieldSetResolvable[T]) (*FieldSetConcrete, error) {
-			return &FieldSetConcrete{
+			concrete := &FieldSetConcrete{
 				BaseFormFieldLayoutConcrete: registry.MustResolveConcreteWithContext[*field.BaseFormFieldLayoutResolvable[T], *field.BaseFormFieldLayoutConcrete, *ctxform.Field[T]](
 					ctx, resolvers.BaseFormFieldLayoutResolver, v.BaseFormFieldLayoutResolvable,
 				),
 				BorderHiddenBool: v.BorderHiddenBool.Get(ctx),
-			}, nil
+			}
+			// A fieldset without a border only groups its fields: its name is
+			// no heading.
+			if concrete.BorderHiddenBool && !v.labelled {
+				concrete.LabelStr = ""
+			}
+			return concrete, nil
 		},
 	)
 }

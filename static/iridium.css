@@ -6573,12 +6573,17 @@ html[data-iridium-animation-mode="none"] {
     @apply rounded-md border border-border px-5 pb-5 pt-3;
   }
 
-  [data-fieldset][data-borderless] {
-    @apply border-none;
-  }
-
   .ir-fieldset-legend {
     @apply px-2 text-xs font-semibold text-muted-foreground tracking-wide;
+  }
+
+  /* Without its border, a fieldset lines up with the fields around it. */
+  [data-fieldset][data-borderless] {
+    @apply border-none p-0;
+
+    > .ir-fieldset-legend {
+      @apply px-0 pb-3;
+    }
   }
 }
 
