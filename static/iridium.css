@@ -6211,7 +6211,7 @@ html[data-iridium-animation-mode="none"] {
 
   /* A card in a cell of the widget grid fills it, so the cards in a row end
      together whatever their headers hold. */
-  .ir-panel-page-widgets-grid > * > .ir-card {
+  .ir-panel-page-widgets-grid > * > [data-widget] > .ir-card {
     @apply h-full;
   }
 

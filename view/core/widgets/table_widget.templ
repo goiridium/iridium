@@ -16,7 +16,8 @@ func NewTableWidget(u *tablewidget.TableWidgetInstance) *TableWidget {
 
 
 templ (tw *TableWidget) Component() {
-	<div>
+	// A refresh of this widget is one of its table (global_widget).
+	<div data-table-widget>
 		if label := tw.GetLabel(); label != "" {
 			<h2 class="ir-widget-heading">{ label }</h2>
 		}

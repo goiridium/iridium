@@ -70,6 +70,11 @@ const (
 	// ErrorHomeURL holds where an error page's link leads, set by the
 	// ErrorPages middleware: the panel's root unless the app chose a route.
 	ErrorHomeURL Key = "ir-error-home-url"
+
+	// PageWidgets holds the slugs of the widgets of the page a request belongs
+	// to, by the names they were given (a map[string]string), for
+	// ctx.RefreshWidget.
+	PageWidgets Key = "ir-page-widgets"
 )
 
 // FormBindingID names the session value that binds form drafts to the

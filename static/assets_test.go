@@ -57,7 +57,7 @@ func TestACardFillsItsCellOfTheWidgetGrid(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read embedded stylesheet: %v", err)
 	}
-	if !regexp.MustCompile(`\.ir-panel-page-widgets-grid>\*>\.ir-card\{height:100%\}`).Match(css) {
+	if !regexp.MustCompile(`\.ir-panel-page-widgets-grid>\*>\[data-widget\]>\.ir-card\{height:100%\}`).Match(css) {
 		t.Fatal("a card in the widget grid must fill its cell")
 	}
 }

@@ -556,7 +556,7 @@ Form(d).
   (`ShowTime().HideCalendar()`); see [Time](https://docs.goiridium.dev/v1/docs/forms/components/fields/time).
 - **Options**: `WarnOnUnsavedChanges`, `RerenderAfterSubmit`, `RequiresConfirmation`, `SubmitLabel`,
   `SuccessNotification`, `DisableSuccessNotification`. After a save, in `AfterAction`: `ctx.Redirect(url)`,
-  `ctx.HardRedirect(url)` or `ctx.Reload()`.
+  `ctx.HardRedirect(url)`, `ctx.Reload()`, or `ctx.RefreshWidget(name)` for one widget of the page.
 
 #### Forms without a database
 
@@ -726,6 +726,10 @@ app.Broker().RecordChanged("order", orderID)     // warn open forms editing that
   where `countBooks(ctx *ctxwidget.Widget) (string, error)` returns the query's error. Put them on a page with
   `HeaderWidgets(...)` or `FooterWidgets(...)`: an edit page often shows a related table in its footer. A hidden
   widget also refuses its routes.
+- `ctx.RefreshWidget("books")` renders one widget again, by the slug it was built with, from a callback of its page: an
+  action, or a hook of the page's form or of a form widget. The rest of the page stays as it is, with what the user has
+  typed, and a table keeps its page, sort and search. `ctx.Reload()` renders the whole page, which starts every form
+  on it afresh, and so does a save by default: a form whose hook calls `RefreshWidget` leaves its page in place.
 - A widget on a page answers for its own errors: when a callback of its fails or panics, its place shows a generic
   error under its label, `ErrorReporter` gets the cause, and the rest of the page is shown with a 200. It is left out
   instead when its `HiddenFn` or `VisibleFn` failed, or the error declares 401 or 403. Its own routes (a table's data,

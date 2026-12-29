@@ -46,7 +46,7 @@ func (ptp *PanelTablePage[T]) RegisterRoutes(mux wrapper.IMux) {
 	ptp.BasePage.RegisterRoutes(mux, ptp.GetComponent)
 	ptp.TableResolvable.RegisterRoutes(scopedMux)
 	ptp.registerChildren(scopedMux)
-	ptp.RegisterWidgets(scopedMux, ptp.SlugStr)
+	ptp.WidgetSlugs = ptp.RegisterWidgets(scopedMux, ptp.SlugStr)
 	ptp.RegisterCarrier(scopedMux)
 }
 

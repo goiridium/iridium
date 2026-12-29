@@ -1048,8 +1048,12 @@ func resolveFormAction(ctx *ctxform.Erased, v *formHandle) (*FormConcrete, error
 	})
 	stays := func() bool {
 		definition := lifecycleManager.definition
-		return (definition.RerenderAfterSubmitBool || (v.ModalHeaderObj == nil && !definition.ReloadAfterSubmitBool)) &&
-			!hasNavigationResponse(ctx.Base.Writer.Header())
+		header := ctx.Base.Writer.Header()
+		// A hook that refreshes a widget has chosen what the save renders
+		// again: the page stays as it is.
+		reloads := definition.ReloadAfterSubmitBool && !ctxbase.RefreshesWidget(header)
+		return (definition.RerenderAfterSubmitBool || (v.ModalHeaderObj == nil && !reloads)) &&
+			!hasNavigationResponse(header)
 	}
 	lifecycleManager.staysAfterAction = func() bool { return stays() && !createdRecordOutsideRoute(ctx) }
 	results, err = lifecycleManager.RunPreparedActionLifecycle()

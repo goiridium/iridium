@@ -15,8 +15,11 @@ import (
 
 	"github.com/goiridium/iridium/core/callbackerr"
 	"github.com/goiridium/iridium/core/context/ctxbase"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/report"
+	"github.com/goiridium/iridium/core/routes"
+	"github.com/goiridium/iridium/view/utils"
 )
 
 // widgetsAtOnce is how many of a page's widgets resolve at the same time: all
@@ -241,6 +244,22 @@ func forbidden(err error) bool {
 	return status == http.StatusUnauthorized || status == http.StatusForbidden
 }
 
+// frame puts what the widget's place shows in the element that ctx.RefreshWidget
+// renders again.
+func (p *pageWidget) frame(content templ.Component) templ.Component {
+	slug := p.widget.GetSlug()
+	url, err := routes.Resolve(slug+refreshRoute, p.page)
+	if err != nil {
+		// A page that renders a widget its route has no values for.
+		logger.Error("widget %q can't be refreshed on its own: %v", slug, err)
+		return content
+	}
+	return templ.ComponentFunc(func(ctx context.Context, out io.Writer) error {
+		panelPath, _ := ctx.Value(ctxkeys.PanelPath).(string)
+		return utils.WidgetPlace(slug, panelPath+url).Render(templ.WithChildren(ctx, content), out)
+	})
+}
+
 // placedWidget is a widget a page resolved, which also answers for what fails
 // as it renders: a form field's LabelFn, say, is called then.
 type placedWidget struct {
@@ -251,7 +270,7 @@ type placedWidget struct {
 func (w *placedWidget) Component() templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, out io.Writer) error {
 		err := w.place.attempt(func() error {
-			return callbackerr.Render(callbackerr.Within(ctx, w.place.request.Context()), out, w.IWidgetConcrete.Component())
+			return callbackerr.Render(callbackerr.Within(ctx, w.place.request.Context()), out, w.place.frame(w.IWidgetConcrete.Component()))
 		})
 		if err == nil {
 			return nil

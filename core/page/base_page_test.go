@@ -11,6 +11,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/logger"
 	"github.com/goiridium/iridium/core/page"
 	"github.com/goiridium/iridium/network/wrapper"
@@ -309,13 +310,27 @@ func TestRegisterRoutes_CustomRoutesHaveMiddleware(t *testing.T) {
 	}
 }
 
-func TestGetPageMux_NoMiddlewareReturnsSameMux(t *testing.T) {
-	bp := page.NewBasePage("Home", "home")
-	mux := newMux()
+// ctx.RefreshWidget looks a widget up among those of the request's own page,
+// also when the page is beneath one that has widgets.
+func TestGetPageMux_KnowsTheWidgetsOfItsPage(t *testing.T) {
+	orders := page.NewBasePage("Orders", "orders")
+	order := page.NewBasePage("Order", "order")
+	root := newMux()
+	ordersMux := orders.GetPageMux(root)
+	// The widgets are registered beneath the page, so after its mux is made.
+	orders.WidgetSlugs = map[string]string{"totals": "/orders/totals"}
 
-	result := bp.GetPageMux(mux)
-	if result != wrapper.IMux(mux) {
-		t.Error("expected the same mux when no middleware is configured")
+	widgets := map[string]map[string]string{}
+	handler := func(w http.ResponseWriter, r *http.Request) {
+		widgets[r.URL.Path], _ = r.Context().Value(ctxkeys.PageWidgets).(map[string]string)
+	}
+	ordersMux.HandleFunc("/orders/a", handler)
+	order.GetPageMux(ordersMux).HandleFunc("/order/a", handler)
+	for _, path := range []string{"/orders/a", "/order/a"} {
+		findRoute(root.routes, path).handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, path, nil))
+	}
+	if widgets["/orders/a"]["totals"] != "/orders/totals" || len(widgets["/order/a"]) != 0 {
+		t.Errorf("the pages' requests know the widgets %v", widgets)
 	}
 }
 

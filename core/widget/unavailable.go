@@ -16,10 +16,11 @@ import (
 // and its columns, and renders the inline rendering error.
 type unavailableWidget struct {
 	*WidgetConcrete
+	place *pageWidget
 }
 
 func (u *unavailableWidget) Component() templ.Component {
-	return utils.RenderingErrorCard(u.LabelStr)
+	return u.place.frame(utils.RenderingErrorCard(u.LabelStr))
 }
 
 var errUnavailable = errors.New("the widget is unavailable")
@@ -43,7 +44,7 @@ func (p *pageWidget) unavailable(concrete IWidgetConcrete) IWidgetConcrete {
 		placeholder.LabelStr = settings.GetLabel(ctx)
 		placeholder.ColumnSpanMap = settings.GetColumnSpan(ctx)
 	}
-	return &unavailableWidget{WidgetConcrete: placeholder}
+	return &unavailableWidget{WidgetConcrete: placeholder, place: p}
 }
 
 // isNil reports whether resolved is nil, or a nil pointer in the interface,

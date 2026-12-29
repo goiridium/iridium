@@ -1216,7 +1216,10 @@ export default () => ({
         this.updateBrowserURL();
     },
 
+    // detail.table names the one table meant; without it, every table on the
+    // page refreshes.
     handleRefreshTable(event) {
+        if (event?.detail?.table && event.detail.table !== this.feId) return;
         if (event?.detail?.sse && !this.isLive) return;
         this.refreshInBackground();
     },

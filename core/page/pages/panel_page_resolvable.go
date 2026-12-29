@@ -206,8 +206,9 @@ func (ppr *PanelPageResolvable[PageContext]) RegisterCarrier(mux wrapper.IMux) {
 // renders its client URL from the same slug it registers under, baking the page
 // slug into the widget slug keeps server route and client URL in sync and
 // prevents slug collisions between sibling sub-pages (e.g. two sub-pages each
-// with a widget "events" become /a/events and /b/events).
-func (ppr *PanelPageResolvable[PageContext]) RegisterWidgets(mux wrapper.IMux, pageSlug string) {
+// with a widget "events" become /a/events and /b/events). It returns the
+// widgets' slugs by the names they were given.
+func (ppr *PanelPageResolvable[PageContext]) RegisterWidgets(mux wrapper.IMux, pageSlug string) map[string]string {
 	// A page mounted at the panel root has slug "/", which would otherwise
 	// compose "//widget" — an unclean pattern net/http refuses to register.
 	pageSlug = strings.TrimSuffix(pageSlug, "/")
@@ -220,6 +221,7 @@ func (ppr *PanelPageResolvable[PageContext]) RegisterWidgets(mux wrapper.IMux, p
 		}
 	}
 
+	slugs := make(map[string]string, len(widgets))
 	registered := make([]widget.IWidgetResolvable, 0, len(widgets))
 	for i, w := range widgets {
 		// A widget listed twice on the page has one set of routes.
@@ -228,10 +230,12 @@ func (ppr *PanelPageResolvable[PageContext]) RegisterWidgets(mux wrapper.IMux, p
 		}
 		registered = append(registered, w)
 		w.SetSlug(pageSlug + ppr.widgetSlugs[i])
+		slugs[strings.Trim(ppr.widgetSlugs[i], "/")] = w.GetSlug()
 		// A hidden widget is left off the page, and its routes refuse the
 		// request too.
 		widget.Register(mux, w)
 	}
+	return slugs
 }
 
 // sameWidget reports whether a and b are the same widget object.

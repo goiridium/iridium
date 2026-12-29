@@ -541,6 +541,19 @@ test('SSE table syncs are accepted only by live tables', () => {
     assert.equal(refreshes, 2);
 });
 
+test('a refresh that names a table is for that table alone', () => {
+    const table = createTable();
+    table.feId = 'people';
+    let refreshes = 0;
+    table.refreshInBackground = () => { refreshes++; };
+
+    table.handleRefreshTable({ detail: { table: 'orders' } });
+    assert.equal(refreshes, 0);
+
+    table.handleRefreshTable({ detail: { table: 'people' } });
+    assert.equal(refreshes, 1);
+});
+
 test('destroy removes stale window listeners before a table is mounted again', () => {
     const previousWindow = globalThis.window;
     const listeners = new Map();

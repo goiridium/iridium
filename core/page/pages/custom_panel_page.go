@@ -61,7 +61,7 @@ func (cpp *CustomPanelPage) RegisterRoutes(mux wrapper.IMux) {
 	scopedMux := cpp.GetPageMux(mux)
 
 	cpp.BasePage.RegisterRoutes(mux, cpp.GetComponent)
-	cpp.RegisterWidgets(scopedMux, cpp.SlugStr)
+	cpp.WidgetSlugs = cpp.RegisterWidgets(scopedMux, cpp.SlugStr)
 	cpp.registerChildren(scopedMux)
 	cpp.RegisterCarrier(scopedMux)
 }

@@ -38,6 +38,9 @@ type BasePage struct {
 	SkipPanelBool     bool
 	SkipAuthBool      bool
 	CustomRoutesFn    func(mux wrapper.IMux)
+	// WidgetSlugs holds the slugs of the page's widgets by the names they were
+	// given, for ctx.RefreshWidget.
+	WidgetSlugs map[string]string
 }
 
 func NewBasePage(name string, slug string) BasePage {
@@ -197,17 +200,22 @@ func (p *BasePage) CompileRoute(parent string) string {
 // GetPageMux returns mux wrapped in this page's middleware, for the routes
 // registered beneath the page. The page's own route uses the same list.
 func (p *BasePage) GetPageMux(mux wrapper.IMux) wrapper.IMux {
-	middleware := p.pageMiddleware()
-	if len(middleware) == 0 {
-		return mux
-	}
-	return mux.WithMiddleware(middleware...)
+	return mux.WithMiddleware(p.pageMiddleware()...)
 }
 
 // pageMiddleware is the page's middleware in the order it runs: the general
 // middleware first, then the access checks, each first listed first.
 func (p *BasePage) pageMiddleware() []func(http.Handler) http.Handler {
-	middleware := make([]func(http.Handler) http.Handler, 0, len(p.AuthMiddlewareArr)+len(p.MiddlewareArr))
+	middleware := make([]func(http.Handler) http.Handler, 0, 1+len(p.AuthMiddlewareArr)+len(p.MiddlewareArr))
+	middleware = append(middleware, p.withWidgetSlugs)
 	middleware = append(middleware, p.MiddlewareArr...)
 	return append(middleware, p.AuthMiddlewareArr...)
+}
+
+// withWidgetSlugs tells a request which widgets its page has: this page's, or
+// none, also beneath a page that has some.
+func (p *BasePage) withWidgetSlugs(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxkeys.PageWidgets, p.WidgetSlugs)))
+	})
 }

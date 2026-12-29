@@ -1,0 +1,10 @@
+package utils
+
+// WidgetPlace is a widget's place on a page: what ctx.RefreshWidget renders
+// again, from url (global_widget). The page lays out what is in it, not the
+// element itself.
+templ WidgetPlace(slug, url string) {
+	<div class="contents" x-data="global_widget" data-widget={ slug } data-widget-url={ url }>
+		{ children... }
+	</div>
+}

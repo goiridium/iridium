@@ -68,7 +68,7 @@ func (ptp *PanelFormRecordPage[T]) RegisterRoutes(mux wrapper.IMux) {
 
 	form.RegisterRoutes[T](ptp.Form, scopedMux)
 	ptp.BasePage.RegisterRoutes(mux, ptp.GetComponent)
-	ptp.RegisterWidgets(scopedMux, ptp.SlugStr)
+	ptp.WidgetSlugs = ptp.RegisterWidgets(scopedMux, ptp.SlugStr)
 	ptp.registerChildren(scopedMux)
 	ptp.RegisterCarrier(scopedMux)
 }

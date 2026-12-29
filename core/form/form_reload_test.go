@@ -1,6 +1,7 @@
 package form_test
 
 import (
+	"context"
 	"encoding/json"
 	"net/http/httptest"
 	"net/url"
@@ -10,11 +11,13 @@ import (
 	"github.com/goiridium/iridium/bootstrap/batch"
 	"github.com/goiridium/iridium/bootstrap/resolvers"
 	"github.com/goiridium/iridium/core/context/ctxform"
+	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
 	"github.com/goiridium/iridium/internal/registry"
 )
 
+// submitForm saves the form of a page that has a widget "people".
 func submitForm(t *testing.T, definition *form.FormDefinitionResolvable[TestForm]) *httptest.ResponseRecorder {
 	t.Helper()
 
@@ -23,6 +26,7 @@ func submitForm(t *testing.T, definition *form.FormDefinitionResolvable[TestForm
 	initial, cookies := renderStatefulForm(t, resolvable, "/reload-action/form")
 	recorder := httptest.NewRecorder()
 	request := statefulFormRequest[TestForm](t, "POST", "/reload-action/action", initial, cookies, "reload-action", nil, nil, nil)
+	request = request.WithContext(context.WithValue(request.Context(), ctxkeys.PageWidgets, map[string]string{"people": "/original/people"}))
 	request.Header.Set("HX-Request", "true")
 	request.Header.Set("HX-Current-Url", "http://localhost:3333/original")
 
@@ -94,6 +98,27 @@ func TestFormActionCanDisableDefaultReload(t *testing.T) {
 
 	if location := recorder.Header().Get("HX-Location"); location != "" {
 		t.Fatalf("expected the reload to be disabled, got %q", location)
+	}
+}
+
+// A save reloads the page unless a hook has chosen otherwise, and that starts
+// every other form on the page afresh. A hook that refreshes one widget has
+// chosen: the page stays.
+func TestAHookThatRefreshesAWidgetKeepsThePage(t *testing.T) {
+	batch.RegisterUserType[TestForm]()
+
+	recorder := submitForm(t, form.New[TestForm](driver).
+		Action(func(ctx *ctxform.FormSubmit[TestForm]) error { return nil }).
+		AfterAction(func(ctx *ctxform.FormSubmit[TestForm]) error {
+			ctx.RefreshWidget("people")
+			return nil
+		}))
+
+	if location := recorder.Header().Get("HX-Location"); location != "" {
+		t.Errorf("the save reloaded the page: %s", location)
+	}
+	if triggers := recorder.Header().Get("HX-Trigger"); !strings.Contains(triggers, `"iridium-refresh-widget:/original/people":{}`) {
+		t.Errorf("the save doesn't refresh the widget: HX-Trigger %s", triggers)
 	}
 }
 
