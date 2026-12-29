@@ -159,6 +159,48 @@ func TestMakeAgentsForceKeepsTheGuideWhenClaudeLinksToAgents(t *testing.T) {
 	}
 }
 
+// After an upgrade, make:agents took the guide it had written itself for the
+// app's own AGENTS.md, and put the new one beside it: agents went on reading
+// the old one, or both. It replaces its own, and says from which release.
+func TestMakeAgentsReplacesTheGuideItWrote(t *testing.T) {
+	dir := t.TempDir()
+	old := "<!-- Written by `iridium make:agents` from Iridium v0.3.0-alpha.9. Rerun it with --force after upgrading Iridium. -->\n\n# The old guide\n"
+	writeFile(t, filepath.Join(dir, "AGENTS.md"), old)
+	claude := "@AGENTS.md\n\nOur own rules.\n"
+	writeFile(t, filepath.Join(dir, "CLAUDE.md"), claude)
+	resetFlag(t, MakeAgentsCmd.Flags(), "force", "false")
+
+	run := func() string {
+		t.Helper()
+		var out strings.Builder
+		MakeAgentsCmd.SetArgs([]string{dir})
+		MakeAgentsCmd.SetOut(&out)
+		t.Cleanup(func() { MakeAgentsCmd.SetOut(nil) })
+		if err := MakeAgentsCmd.Execute(); err != nil {
+			t.Fatal(err)
+		}
+		return out.String()
+	}
+	if out := run(); !strings.Contains(out, "v0.3.0-alpha.9") || strings.Contains(out, "⚠️") {
+		t.Errorf("the output doesn't name the release replaced, or warns:\n%s", out)
+	}
+	// The guide this release wrote is its own too.
+	if out := run(); strings.Contains(out, "⚠️") {
+		t.Errorf("the output warns about the guide it has just written:\n%s", out)
+	}
+	if got := readFile(t, filepath.Join(dir, "AGENTS.md")); !strings.HasSuffix(got, iridium.AgentsGuide) {
+		t.Errorf("AGENTS.md is not this release's guide: %.200s", got)
+	}
+	if got := readFile(t, filepath.Join(dir, "CLAUDE.md")); got != claude {
+		t.Errorf("CLAUDE.md was changed: %q", got)
+	}
+	for _, name := range []string{"iridium_agents.md", "iridium_claude.md"} {
+		if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
+			t.Errorf("%s was written beside Iridium's own AGENTS.md", name)
+		}
+	}
+}
+
 // A CLAUDE.md that already imports the guide needs no iridium_claude.md.
 func TestMakeAgentsLeavesAClaudeFileThatImportsTheGuide(t *testing.T) {
 	dir := t.TempDir()
