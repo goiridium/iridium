@@ -322,6 +322,9 @@ func roundedSize(ctx any, bytes int64, round func(float64) float64) string {
 	if separator := i18n.T(ctx, "ui.number.decimal_separator"); separator != "" && separator != "." {
 		number = strings.Replace(number, ".", separator, 1)
 	}
+	if bytes == 1 {
+		return i18n.T(ctx, "ui.size.bytes_one")
+	}
 	return i18n.T(ctx, sizeUnits[unit], number)
 }
 

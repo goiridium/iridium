@@ -48,6 +48,16 @@ func TestSizeLimitsAreReadable(t *testing.T) {
 	}
 }
 
+// A limit of one byte read "1 bytes".
+func TestASizeOfOneByteIsSingular(t *testing.T) {
+	for locale, want := range map[string]string{"en": "(1 byte)", "fr": "(1 octet)", "de": "(1 Byte)", "ja": "1バイト"} {
+		err := MaxFileSize(1).ValidationCallback(localeFieldContext(locale), []FileRuleData{testFile{size: 2}})
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v; want it to name %q", locale, err, want)
+		}
+	}
+}
+
 // Same and Prohibits named the other field by its form path ("Password",
 // "Items[0].Secret"). They name it by its label when the rule's context can
 // tell it, and by the path's last part in words otherwise.
