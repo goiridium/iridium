@@ -14,6 +14,7 @@ type Model any
 // IDAware is optional.
 // If a model implements this, the driver uses it instead of reflection (20-30x faster).
 // It's a nice speed improvement for high-throughput applications if required. Otherwise you can ignore this.
+// It only makes reading a key faster: the model of a table still needs an exported ID field.
 type IDAware interface {
 	GetID() string
 	SetID(string)

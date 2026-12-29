@@ -402,7 +402,9 @@ wraps its handler in `app.Middleware`.
 - **Filters match exactly** by default, a text filter's value without the spaces around it. For partial matching, a
   range or a relation, register the driver's own:
   `WithFilter("Name", ...)` (a `*gorm.DB` query, or a `func(*T, driver.Filter) bool` on a slice driver).
-- A model implementing `core.IDAware` (`GetID() string`, `SetID(string)`) skips reflection for IDs.
+- A model's key is its field named `ID`, which a table requires. A key with another name in the database keeps it with
+  a tag: ``ID string `gorm:"primaryKey;column:code"` ``. A model implementing `core.IDAware` (`GetID() string`,
+  `SetID(string)`) skips reflection for its ID, and needs the field all the same.
 
 ### Tables
 

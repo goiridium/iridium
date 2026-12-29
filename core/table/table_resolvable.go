@@ -34,8 +34,9 @@ func assertModelHasID[M core.Model]() {
 	if _, ok := t.FieldByName("ID"); !ok {
 		if _, ok := t.FieldByName("Id"); !ok {
 			panic(fmt.Sprintf(
-				"table model %q has no exported ID field: tables require an ID (e.g. embed gorm.Model "+
-					"or add an `ID` / `Id` field) so rows can be referenced for row selection, bulk actions, and row links.",
+				"table model %q has no exported ID field: a table finds its rows by it, for row selection, actions and links. "+
+					"Embed gorm.Model or add an ID field. If the key has another name in the database, a tag keeps that name: "+
+					"ID string `gorm:\"primaryKey;column:code\"`. A model with GetID and SetID methods (core.IDAware) needs the field too.",
 				t.Name(),
 			))
 		}

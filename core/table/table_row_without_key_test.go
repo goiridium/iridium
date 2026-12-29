@@ -2,8 +2,10 @@ package table
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/resolvers"
@@ -45,4 +47,26 @@ func TestRowWithoutKeyIsShownWithoutLink(t *testing.T) {
 	if len(links) != 2 || links[1001] != "" || links[1002] != "/admin/orders/7d3f7a52" {
 		t.Fatalf("row links = %v, want both rows, the one without a key unlinked", links)
 	}
+}
+
+// codedCountry has the methods that read and write its key, in a field that
+// isn't named ID.
+type codedCountry struct{ Code string }
+
+func (c codedCountry) GetID() string    { return c.Code }
+func (c *codedCountry) SetID(id string) { c.Code = id }
+
+// A table refuses a model without an ID field as the app starts. The message
+// says that the methods don't stand in for the field, and how the key keeps
+// its name in the database.
+func TestATableSaysHowToGiveItsModelAnID(t *testing.T) {
+	defer func() {
+		message := fmt.Sprint(recover())
+		for _, want := range []string{`"codedCountry" has no exported ID field`, "ID string `gorm:\"primaryKey;column:code\"`", "core.IDAware"} {
+			if !strings.Contains(message, want) {
+				t.Errorf("the message should have %q, got %q", want, message)
+			}
+		}
+	}()
+	NewTableResolvable("/countries", New[codedCountry](slicedriver.New(&[]codedCountry{}, nil)))
 }
