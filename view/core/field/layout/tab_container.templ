@@ -47,6 +47,7 @@ templ (tc *TabContainer) Component() {
                         aria-labelledby={ tc.domID("label") }
                     }
                     x-wheel-scroll
+                    x-tab-keys
                     x-cloak>
                     for _, tab := range visibleTabs {
                         {{
