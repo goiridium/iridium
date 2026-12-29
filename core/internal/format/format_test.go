@@ -122,3 +122,27 @@ func TestIsBlank(t *testing.T) {
 		}
 	}
 }
+
+// A right-to-left override in a value ends with it. Left open, it would turn
+// around the text put after the value too: with "[" and "] CAD" around it,
+// "\u202egnp.exe" would read "[DAC [exe.png".
+func TestAnOverrideEndsWithItsValue(t *testing.T) {
+	const override, embedding, isolate, endEmbedding, endIsolate = "\u202e", "\u202b", "\u2066", "\u202c", "\u2069"
+	cut, _ := Limit(override+"gnp.exe", 4)
+	for _, c := range []struct{ got, want string }{
+		{Affix("[", override+"gnp.exe", "] CAD"), "[" + override + "gnp.exe" + endEmbedding + "] CAD"},
+		{cut, override + "gn" + endEmbedding + "…"},
+		{JoinList([]string{override + "a", "b"}), override + "a" + endEmbedding + ", b"},
+		{Affix("", embedding+isolate+"a", "!"), embedding + isolate + "a" + endIsolate + endEmbedding + "!"},
+		// Nothing comes after the value.
+		{Affix("[", override+"gnp.exe", ""), "[" + override + "gnp.exe"},
+		// What the value ends itself isn't ended again.
+		{Affix("", override+"a"+endEmbedding+"b", "!"), override + "a" + endEmbedding + "b!"},
+		{Affix("", isolate+override+"a"+endIsolate, "!"), isolate + override + "a" + endIsolate + "!"},
+		{Affix("", "a"+endEmbedding+endIsolate, "!"), "a" + endEmbedding + endIsolate + "!"},
+	} {
+		if c.got != c.want {
+			t.Errorf("got %+q, want %+q", c.got, c.want)
+		}
+	}
+}

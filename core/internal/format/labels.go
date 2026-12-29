@@ -63,5 +63,12 @@ func (l Labels) option(value string) (string, bool) {
 
 // JoinList returns the items of a list as one text.
 func JoinList(items []string) string {
-	return strings.Join(items, ", ")
+	var text strings.Builder
+	for i, item := range items {
+		if i < len(items)-1 {
+			item = Affix("", item, ", ")
+		}
+		text.WriteString(item)
+	}
+	return text.String()
 }

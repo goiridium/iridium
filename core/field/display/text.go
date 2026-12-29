@@ -233,7 +233,7 @@ func (t *TextConcrete) Items(ctx stdcontext.Context) []TextItem {
 		case t.NumericBool:
 			text = format.Number(text, locale)
 		}
-		text = t.PrefixStr + text + t.SuffixStr
+		text = format.Affix(t.PrefixStr, text, t.SuffixStr)
 		item := TextItem{Text: text, Copy: text}
 		if t.LimitInt > 0 {
 			if cut, ok := format.Limit(text, t.LimitInt); ok {

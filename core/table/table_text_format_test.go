@@ -73,6 +73,24 @@ func TestTextColumnFormatsItsValuesAsADisplayTextFieldDoes(t *testing.T) {
 	}
 }
 
+// A value's right-to-left override ends before the column's own text: its
+// Prefix and Suffix, and the ellipsis of Limit, read the way they are written.
+func TestAnOverrideInAValueEndsBeforeTheColumnsText(t *testing.T) {
+	name := func(string, *formattedCell) (string, error) { return "\u202egnp.exe", nil }
+	body := formattedTable(t,
+		columns.NewText[formattedRow]("Note").StateFn(name).Prefix("[").Suffix("] CAD"),
+		columns.NewText[formattedRow]("Empty").StateFn(name).Limit(4),
+	)
+	for key, want := range map[string]string{
+		"Note":  "[\u202egnp.exe\u202c] CAD",
+		"Empty": "\u202egn\u202c…",
+	} {
+		if cell := cellMarkup(t, body, key); !strings.Contains(cell, want) {
+			t.Errorf("the %s cell is %s, want %+q in it", key, cell, want)
+		}
+	}
+}
+
 // DateTime shows the time of day too, in the app's time zone, with a layout
 // of the column's own.
 func TestTextColumnDateTimeTakesALayout(t *testing.T) {

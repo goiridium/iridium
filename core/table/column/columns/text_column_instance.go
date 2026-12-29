@@ -112,5 +112,5 @@ func formattedValue(value string, numeric bool, f TextFormat, ctx stdcontext.Con
 	case numeric:
 		value = format.Number(value, i18n.Locale(ctx))
 	}
-	return f.PrefixStr + value + f.SuffixStr, true
+	return format.Affix(f.PrefixStr, value, f.SuffixStr), true
 }
