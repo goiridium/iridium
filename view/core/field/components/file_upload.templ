@@ -1,5 +1,6 @@
 package components
 
+import "github.com/goiridium/iridium/config"
 import "github.com/goiridium/iridium/core/field/fields"
 import "encoding/json"
 import "strings"
@@ -78,8 +79,8 @@ templ fileUploadInner(fp *FileUpload) {
 
    // The limit to the byte: in rounded megabytes, a small one is 0.
    maxFileSize := ""
-   if fp.MaxFileSizeBytesInt > 0 {
-       maxFileSize = fmt.Sprintf("%dB", fp.MaxFileSizeBytesInt)
+   if limit := fields.UploadLimit(fp.MaxFileSizeBytesInt, config.From(ctx).MaxMultiPartFormSizeBytes); limit > 0 {
+       maxFileSize = fmt.Sprintf("%dB", limit)
    }
    name := strings.Replace(fp.DataPathStr, "+", "_", -1)
 

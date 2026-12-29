@@ -182,6 +182,25 @@ func (i *FileUploadConcrete) GenerateImplicitRules() []rules.IRule {
 	return outRules
 }
 
+// formRoomBytes is what an upload's request keeps free beside its file: the
+// form's state and its other values are sent with every upload.
+const formRoomBytes = 1 << 20
+
+// UploadLimit returns the largest file, in bytes, that can reach an upload
+// field: the field's own limit, or what a request of at most request bytes
+// (the config's MaxMultiPartFormSizeBytes) has room for beside the rest of the
+// form when that is smaller. A limit of 0 is none.
+func UploadLimit(own, request int64) int64 {
+	if request <= 0 {
+		return own
+	}
+	carried := request - min(formRoomBytes, request/8)
+	if own <= 0 || own > carried {
+		return carried
+	}
+	return own
+}
+
 // UploadRefusedError reports an upload the field's limits refuse. Its
 // message is the rule's, written for the user.
 type UploadRefusedError struct {

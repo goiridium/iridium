@@ -110,9 +110,10 @@ type IridiumConfig struct {
 
 	// MaxMultiPartFormSizeBytes is a hard stop for the size of forms (including the size of files) that Iridium will attempt to parse.
 	// Unlike MultiPartFormSizeBytes which only specifies how much of the form will be placed in memory (rest is in temporary files)
-	// if the form's size exceeds this value, Iridium stops reading it and rejects the request with 413. Raise it for uploads larger
-	// than it: a file upload's MaxSizeBytes cannot exceed it. A URL-encoded form is also held to 10MB, net/http's own limit, as it is
-	// read into memory whole. Iridium sets its value to the same as MultiPartFormSizeBytes by default.
+	// if the form's size exceeds this value, Iridium stops reading it and rejects the request with 413. Raise it for larger uploads: a
+	// file upload takes files up to 1 MB short of it, whatever its MaxSizeBytes, as the rest of the form is sent with the file. A
+	// URL-encoded form is also held to 10MB, net/http's own limit, as it is read into memory whole. Iridium sets its value to the same
+	// as MultiPartFormSizeBytes by default.
 	MaxMultiPartFormSizeBytes int64
 
 	// EnableInternalAsserts configures whether or not Iridium will panic internally when certain conditions are met. When set to `false` Iridium logs the error instead.

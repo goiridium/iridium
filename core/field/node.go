@@ -61,6 +61,9 @@ type fieldNode struct {
 	// maxLength is the most characters the field takes, or 0 when it sets no
 	// limit or works one out for each request.
 	maxLength int
+	// uploadLimit is the size limit an upload field was given, in bytes: 0
+	// without one, or when a callback gives it.
+	uploadLimit int64
 }
 
 // FieldNode is a form field's name and its place in its form. Reach it
@@ -270,6 +273,18 @@ func (n *FieldNode) IsUnique() bool {
 	return n.unique
 }
 
+// SetUploadLimit records the size limit an upload field was given, in bytes, so
+// its form can say when a request can't carry files that big.
+func (n *FieldNode) SetUploadLimit(bytes int64) {
+	n.uploadLimit = bytes
+}
+
+// UploadLimit returns the size limit an upload field was given, in bytes: 0
+// without one, or when a callback gives it.
+func (n *FieldNode) UploadLimit() int64 {
+	return n.uploadLimit
+}
+
 // copyFieldNode returns the parts of a node a copy of its field keeps: its name,
 // segment, relationship and form route. The copy is placed somewhere new, so
 // its paths, parent and children are its own, and its field sets base and
@@ -302,7 +317,8 @@ func copyFieldNode(n *fieldNode) fieldNode {
 			uses:  slices.Clone(n.state.uses),
 			many:  n.state.many,
 		},
-		unique:    n.unique,
-		maxLength: n.maxLength,
+		unique:      n.unique,
+		maxLength:   n.maxLength,
+		uploadLimit: n.uploadLimit,
 	}
 }

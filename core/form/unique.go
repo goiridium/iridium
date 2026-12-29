@@ -72,28 +72,8 @@ func (flm *formLifecycle) ownRecordIDs() ([]string, error) {
 	return []string{*flm.FormCtx.TargetID, core.GetIDOf(record)}, nil
 }
 
-// checkUniqueFields panics for a field whose Unique has nothing to look for
+// refuseUncheckable panics for a field whose Unique has nothing to look for
 // other records with, so the app doesn't start instead of failing each save.
-func checkUniqueFields[T core.Model](fd *FormDefinitionResolvable[T]) {
-	if fd == nil {
-		return
-	}
-	columns, _ := fd.ModelDriver.StaticValue.(driver.IColumnChecker)
-	refuseUncheckable(schemaNodes(fd), reflect.TypeFor[T](), fd.ModelDriver.IsSet(), columns, false)
-}
-
-// schemaNodes are the nodes of the fields at the top of the form's schema.
-func schemaNodes[T core.Model](fd *FormDefinitionResolvable[T]) []*field.FieldNode {
-	if fd == nil {
-		return nil
-	}
-	nodes := make([]*field.FieldNode, len(fd.schemaFields))
-	for i, f := range fd.schemaFields {
-		nodes[i] = f.FieldNode()
-	}
-	return nodes
-}
-
 func refuseUncheckable(nodes []*field.FieldNode, model reflect.Type, hasDriver bool, columns driver.IColumnChecker, inRows bool) {
 	for _, node := range nodes {
 		if node.IsUnique() {
