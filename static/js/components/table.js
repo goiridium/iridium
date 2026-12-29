@@ -95,6 +95,8 @@ export default () => ({
     // defaultPerPage: the page size the server uses when a request carries
     // none (the table's first per-page option).
     defaultPerPage: 10,
+    // perPageSizes: the page sizes the table offers.
+    perPageSizes: [],
     hiddenColumns: [],
     defaultHiddenColumns: [],
     allToggleableColumnKeys: [],
@@ -262,6 +264,7 @@ export default () => ({
                 this.modalFilterKeys = config.modalFilterKeys ?? [];
                 this.persistLocal = config.persistLocal ?? false;
                 this.defaultPerPage = this.normalisePerPage(config.defaultPerPage, 10);
+                this.perPageSizes = config.perPageSizes ?? [];
                 const initial = config.initialState ?? {};
                 this.search = initial.search ?? '';
                 this.page = initial.page ?? 1;
@@ -749,7 +752,10 @@ export default () => ({
 
             this.search = typeof state.search === 'string' ? state.search.slice(0, 255) : '';
             this.page = Math.max(1, Number.parseInt(state.page, 10) || 1);
-            this.perPage = this.normalisePerPage(state.perPage, this.defaultPerPage);
+            // The server shows its default in place of a size the table doesn't
+            // offer, such as one saved before the app dropped it.
+            const perPage = this.normalisePerPage(state.perPage, this.defaultPerPage);
+            this.perPage = this.perPageSizes.includes(perPage) ? perPage : this.defaultPerPage;
             // Empty-string / empty-array filter values are "no filter" and are
             // never restored (a prior session's stray blank text filter would
             // otherwise re-surface as a blank chip on every load).

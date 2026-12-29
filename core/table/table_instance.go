@@ -85,7 +85,13 @@ type TableInstance struct {
 // DefaultPerPage is the page size the table uses when a request does not
 // carry one: the first configured option.
 func (tc *TableInstance) DefaultPerPage() int {
-	return defaultPerPage(tc.PaginationPerPage)
+	return tc.PerPageSizes()[0]
+}
+
+// PerPageSizes are the page sizes the table shows, the default first. A
+// request for another gets the default.
+func (tc *TableInstance) PerPageSizes() []int {
+	return perPageSizes(tc.PaginationPerPage)
 }
 
 func (tc *TableInstance) HasViewHook(position TableViewHook) bool {

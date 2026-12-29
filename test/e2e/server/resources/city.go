@@ -226,6 +226,8 @@ func newFlyoutFixturePage() pages.IPanelPage {
 
 func getCityTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.New[City](driver).
+		// The small sizes give the specs of the pager many pages.
+		PerPage(10, 25, 50, 1, 2).
 		Columns(
 			columns.NewText[City]("Name").Sortable().Searchable(),
 			columns.NewText[City]("Population").Sortable().Numeric(),
@@ -336,6 +338,7 @@ func getCityModalForm(driver *gormdriver.GormDriver[City]) *form.FormDefinitionR
 
 func getCityInfiniteTable(driver *gormdriver.GormDriver[City]) *table.TableDefinition[City] {
 	return table.New[City](driver).
+		PerPage(10, 2).
 		InfiniteScroll().
 		Live().
 		Columns(

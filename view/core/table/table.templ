@@ -67,6 +67,7 @@ templ (c *Table) Component() {
 			DragSelectRows       bool                         `json:"dragSelectRows"`
 			PersistLocal         bool                         `json:"persistLocal"`
 			DefaultPerPage       int                          `json:"defaultPerPage"`
+			PerPageSizes         []int                        `json:"perPageSizes"`
 			InitialState         initialTableState            `json:"initialState"`
 		}
 		// The request can name filters and sorts the table doesn't have (an old
@@ -132,6 +133,7 @@ templ (c *Table) Component() {
 			DragSelectRows:       c.DragSelectRows,
 			PersistLocal:         c.PersistClientState,
 			DefaultPerPage:       c.DefaultPerPage(),
+			PerPageSizes:         c.PerPageSizes(),
 			InitialState: initialTableState{
 				Search:        c.TableRequest.Search,
 				Page:          c.TableRequest.Page,

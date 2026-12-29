@@ -369,7 +369,8 @@ func (rt *TableDefinition[T]) TitleIconFn(fn func(ctx *ctxdriver.Table) (*icon.I
 }
 
 // PerPage sets the page-size options shown in the table footer:
-// PerPage(25, 50, 100). The first is the default. Use this to tune for the
+// PerPage(25, 50, 100). The first is the default, which a link or a stored
+// state asking for any other size gets too. Use this to tune for the
 // expected row size — heavy rows want smaller page sizes, narrow rows
 // can fit more before scrolling becomes onerous.
 func (rt *TableDefinition[T]) PerPage(perPage ...uint) *TableDefinition[T] {

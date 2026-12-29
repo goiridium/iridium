@@ -39,8 +39,9 @@ func applyTableRequestLifecycle[T core.Model](ctx *ctxdriver.Column, definition 
 		}
 	}
 
-	if !state.PerPageSet {
-		state.PerPage = defaultPerPage(definition.PaginationPerPageArr.Get(&ctx.Table))
+	sizes := perPageSizes(definition.PaginationPerPageArr.Get(&ctx.Table))
+	if !state.PerPageSet || !slices.Contains(sizes, state.PerPage) {
+		state.PerPage, state.PerPageSet = sizes[0], false
 	}
 	state = request.NormalizeTableRequest(state)
 	ctx.TableRequest = state
@@ -168,13 +169,22 @@ func sameTableState(a, b request.TableRequest) bool {
 	return reflect.DeepEqual(a, b)
 }
 
-// defaultPerPage is the page size a table shows until the user picks one: the
-// first configured option, or 10 when there are none.
-func defaultPerPage(options []uint) int {
-	if len(options) == 0 || options[0] == 0 {
-		return 10
+// perPageSizes are the page sizes a table with these options shows. The first
+// is the default, which it shows until the user picks another: the first
+// option, or 10 when there are none.
+func perPageSizes(options []uint) []int {
+	sizes := []int{10}
+	for i, option := range options {
+		size := int(min(option, uint(request.MaxPerPage)))
+		switch {
+		case size == 0:
+		case i == 0:
+			sizes[0] = size
+		default:
+			sizes = append(sizes, size)
+		}
 	}
-	return int(min(options[0], uint(request.MaxPerPage)))
+	return sizes
 }
 
 func limitTableSorts(state request.TableRequest, multiSort bool) request.TableRequest {

@@ -36,6 +36,7 @@ func newInfiniteRowsBarPage(driver *gormdriver.GormDriver[City]) pages.IPanelPag
 func getCityInfiniteRowsTable(driver *gormdriver.GormDriver[City], tableID string) *table.TableDefinition[City] {
 	return table.New[City](driver).
 		ID(tableID).
+		PerPage(10, 1).
 		InfiniteScroll().
 		Persist().
 		Columns(
