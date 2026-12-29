@@ -6,10 +6,13 @@ export function normalisePanelPath(path) {
     return `/${path.replace(/^\/+|\/+$/g, '')}`;
 }
 
+// The path of the panel the page is in, '' for one at the site's root.
+export function currentPanelPath(documentRoot = document) {
+    return normalisePanelPath(documentRoot.querySelector(PANEL_PATH_META)?.getAttribute('content'));
+}
+
 export function bindPanelRelativeActions(root, documentRoot = document) {
-    const panelPath = normalisePanelPath(
-        documentRoot.querySelector(PANEL_PATH_META)?.getAttribute('content'),
-    );
+    const panelPath = currentPanelPath(documentRoot);
 
     root.querySelectorAll(PANEL_RELATIVE_ACTION).forEach(element => {
         const actionPath = element.getAttribute('hx-post');

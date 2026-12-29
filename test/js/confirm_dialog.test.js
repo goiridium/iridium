@@ -744,7 +744,8 @@ test('a record deletion replaces an active change warning without another dialog
     }
 });
 
-test('a non-modal record deletion force-reloads the page', () => {
+// The page of a deleted record was offered "Reload page", which answered 404.
+test('a non-modal record deletion without a url goes to the panel\'s root', () => {
     const previousDocument = globalThis.document;
     const previousWindow = globalThis.window;
     const previousCustomEvent = globalThis.CustomEvent;
@@ -763,10 +764,11 @@ test('a non-modal record deletion force-reloads the page', () => {
             Object.assign(this, init);
         }
     };
-    let reloads = 0;
-    globalThis.window = { location: { reload() { reloads++; } } };
+    const location = { href: 'https://admin.example.test/admin/customers/42/edit', origin: 'https://admin.example.test' };
+    globalThis.window = { location };
     globalThis.document = {
         addEventListener(name, callback) { listeners.set(name, callback); },
+        querySelector: selector => selector === 'meta[name="iridium-panel-path"]' ? { getAttribute: () => '/admin' } : null,
         body: {
             dispatchEvent() {},
         },
@@ -780,12 +782,12 @@ test('a non-modal record deletion force-reloads the page', () => {
 
         listeners.get('iridium:record-delete-warning')({ detail: { form, changedAt: 200 } });
 
-        assert.equal(confirm.proceedLabel, 'Reload page');
+        assert.equal(confirm.proceedLabel, 'Close form');
         assert.equal(confirm.singleOption, true);
 
         confirm.cancel();
 
-        assert.equal(reloads, 1);
+        assert.equal(location.href, '/admin');
     } finally {
         globalThis.document = previousDocument;
         globalThis.window = previousWindow;
@@ -864,15 +866,14 @@ test('record advisories follow only same-site page URLs', () => {
 
     const advise = (kind, url) => {
         const listeners = new Map();
-        let reloads = 0;
         const location = {
             href: 'https://admin.example.test/admin/customers/42/edit',
             origin: 'https://admin.example.test',
-            reload() { reloads++; },
         };
         globalThis.window = { location };
         globalThis.document = {
             addEventListener(name, callback) { listeners.set(name, callback); },
+            querySelector: () => null,
             body: { dispatchEvent() {} },
         };
         const dialog = { addEventListener() {}, close() {}, showModal() {}, open: false };
@@ -882,20 +883,17 @@ test('record advisories follow only same-site page URLs', () => {
         confirm.init();
         listeners.get(`iridium:${kind}-warning`)({ detail: { form, changedAt: 200, url } });
         confirm.proceed();
-        return { href: location.href, reloads };
+        return location.href;
     };
 
     try {
         for (const url of ['javascript:alert(1)', 'https://evil.example/phish', '//evil.example/x', 'data:text/html,hi']) {
-            const deleted = advise('record-delete', url);
-            assert.equal(deleted.href, 'https://admin.example.test/admin/customers/42/edit', url);
-            assert.equal(deleted.reloads, 1, `${url}: a deletion without a usable URL reloads`);
-            const invalid = advise('record-invalid', url);
-            assert.equal(invalid.href, 'https://admin.example.test/admin/customers/42/edit', url);
+            assert.equal(advise('record-delete', url), '/', `${url}: a deletion without a usable URL goes home`);
+            assert.equal(advise('record-invalid', url), 'https://admin.example.test/admin/customers/42/edit', url);
         }
 
-        assert.equal(advise('record-delete', '/admin/customers').href, 'https://admin.example.test/admin/customers');
-        assert.equal(advise('record-invalid', 'https://admin.example.test/admin/customers?x=1').href, 'https://admin.example.test/admin/customers?x=1');
+        assert.equal(advise('record-delete', '/admin/customers'), 'https://admin.example.test/admin/customers');
+        assert.equal(advise('record-invalid', 'https://admin.example.test/admin/customers?x=1'), 'https://admin.example.test/admin/customers?x=1');
     } finally {
         globalThis.document = previousDocument;
         globalThis.window = previousWindow;

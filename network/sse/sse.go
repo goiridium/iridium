@@ -530,7 +530,9 @@ type RecordAdvisory struct {
 	// Message replaces the default dialog body text.
 	Message string
 	// Url is an optional destination editors are redirected to after an
-	// advisory (e.g. record-invalid) is dismissed.
+	// advisory (record-deleted, record-invalid) is dismissed, such as the
+	// records' list. Without one, a deleted record's page goes to the panel's
+	// root, and a modal form only closes.
 	Url string
 }
 

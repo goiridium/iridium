@@ -12,6 +12,7 @@ import { onHtmxEvent } from '../utils/htmx_events.js';
 import { t } from '../utils/i18n.js';
 import { createPressOrigin } from '../utils/press_origin.js';
 import { createHistoryReturn, isHistoryRestore } from '../utils/history_return.js';
+import { currentPanelPath } from './panel_routes.js';
 
 // A record advisory's URL arrives in the server's SSE payload. Follow it only
 // to a page of this site: never a javascript: URL or another origin.
@@ -306,7 +307,7 @@ export default () => ({
             this.title = detail.title || t('ui.confirm.record_deleted')
             this.message = detail.message || t('ui.confirm.record_deleted_message')
             this.cancelLabel = ''
-            this.proceedLabel = isModalForm ? t('ui.actions.close_form') : t('ui.actions.reload_page')
+            this.proceedLabel = t('ui.actions.close_form')
             this.singleOption = true
             this.customCallback = (close) => {
                 if (!close || !form.isConnected) return
@@ -321,7 +322,8 @@ export default () => ({
                 if (url) {
                     window.location.href = url
                 } else if (!isModalForm) {
-                    window.location.reload()
+                    // The page was the record's: loading it again is a 404.
+                    window.location.href = currentPanelPath() || '/'
                 }
             }
         } else if (kind === 'record-invalid') {
