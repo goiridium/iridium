@@ -307,7 +307,10 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) IconFn(icon func(
 	return mar
 }
 
-// Shortcut specifies a window-based shortcut for triggering this action.
+// Shortcut binds a key to this action, written as shortcuts.NewShortcut reads
+// it ("N", "Ctrl+K"). A press runs one action: of several on the page with the
+// same shortcut, the first in the row, table, form or widget that has focus,
+// else the first on the page.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Shortcut(shortcut string) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	s := shortcuts.NewShortcut(shortcut)
 	tools.SetFieldValue(&mar.ButtonObj.ShortcutObj, s)

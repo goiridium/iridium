@@ -35,6 +35,9 @@ templ document() {
 		if cfg.HideLoadingBar {
 			data-iridium-loading-bar="off"
 		}
+		if cfg.IsDevelopment() {
+			data-iridium-development
+		}
 	>
 		<head>
 			{{

@@ -164,11 +164,60 @@ export function isOnAnotherRow(el, documentRef = globalThis.document) {
     return !focused || !row.contains(focused);
 }
 
+// Where a shortcut's button is looked for, from the focus outwards.
+const SCOPES = 'tr[data-row-id], [data-table-root], form, .ir-panel-page-widgets > *';
+
+// The buttons in the order they come in on the page.
+function inPageOrder(buttons) {
+    const following = globalThis.Node?.DOCUMENT_POSITION_FOLLOWING ?? 4;
+    return [...buttons].sort((a, b) => (a.compareDocumentPosition(b) & following ? -1 : 1));
+}
+
+// The one button a key press runs, of those (in page order) that have its
+// shortcut: an open menu's item, which lies over the page; else the first in
+// the row, table, form or widget that holds focus; else the first on the page.
+export function shortcutButton(buttons, documentRef = globalThis.document) {
+    if (buttons.length < 2) return buttons[0];
+    const item = buttons.find(el => el.closest('.ir-menu-popover'));
+    if (item) return item;
+    let scope = documentRef.activeElement?.closest?.(SCOPES);
+    while (scope) {
+        const inside = buttons.find(el => scope.contains(el));
+        if (inside) return inside;
+        scope = scope.parentElement?.closest(SCOPES);
+    }
+    return buttons[0];
+}
+
 export function registerShortcutDirective(Alpine, navigatorRef = globalThis.navigator) {
     const applePlatform = isApplePlatform(navigatorRef);
 
     globalThis.window.Iridium ??= {};
     globalThis.window.Iridium.isApplePlatform = () => applePlatform;
+
+    // Shortcuts named in the console already.
+    const named = new Set();
+    const nameSharedShortcut = (buttons) => {
+        if (!globalThis.document?.documentElement?.hasAttribute('data-iridium-development')) return;
+        const shortcut = shortcutDisplay(shortcutConfig(buttons[0].dataset), applePlatform);
+        if (named.has(shortcut)) return;
+        named.add(shortcut);
+        console.warn(`Iridium: the shortcut ${shortcut} belongs to ${buttons.length} buttons on this page. ` +
+            'A press runs one: the one in the row, table, form or widget that has focus, else the first.', ...buttons);
+    };
+
+    // One listener for every button, so that one press runs one of them.
+    const bound = new Set();
+    const onKeydown = (event) => {
+        let buttons = Array.from(bound).filter(el => shortcutTakesKey(el, event, navigatorRef));
+        if (buttons.length === 0) return;
+        if (buttons.length > 1) {
+            buttons = inPageOrder(buttons);
+            nameSharedShortcut(buttons);
+        }
+        event.preventDefault();
+        shortcutButton(buttons).click();
+    };
 
     Alpine.directive('shortcut', (el, {}, { cleanup }) => {
         const config = shortcutConfig(el.dataset);
@@ -178,13 +227,11 @@ export function registerShortcutDirective(Alpine, navigatorRef = globalThis.navi
             hint.textContent = shortcutDisplay(config, applePlatform);
         });
 
-        const handler = (event) => {
-            if (!shortcutTakesKey(el, event, navigatorRef)) return;
-            event.preventDefault();
-            el.click();
-        };
-
-        window.addEventListener('keydown', handler);
-        cleanup(() => window.removeEventListener('keydown', handler));
+        if (bound.size === 0) window.addEventListener('keydown', onKeydown);
+        bound.add(el);
+        cleanup(() => {
+            bound.delete(el);
+            if (bound.size === 0) window.removeEventListener('keydown', onKeydown);
+        });
     });
 }

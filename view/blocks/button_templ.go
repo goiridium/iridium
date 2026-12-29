@@ -365,13 +365,14 @@ func (b *Button) Element() templ.Component {
 
 // ShortcutAttrs emits the data-shortcut-* attributes plus the x-shortcut
 // directive when this button has a shortcut configured. The x-shortcut Alpine
-// directive (see static/js/utils/shortcut.js) registers a window keydown
-// listener that clicks this element on a match — and is a no-op when the
-// element is disabled or not visible, when a modal it is not in is open, and,
-// for a shortcut without Ctrl, Cmd or Alt, when the key was typed into a field
-// or is one a checkbox, radio or slider uses. Returns nil (no attributes) when no
-// shortcut is set. Note: a hidden button is never rendered (Component returns
-// early), so its directive never attaches and the shortcut can't fire.
+// directive (see static/js/utils/shortcut.js) clicks this element when its key
+// is pressed — and is a no-op when the element is disabled or not visible, when
+// a modal it is not in is open, and, for a shortcut without Ctrl, Cmd or Alt,
+// when the key was typed into a field or is one a checkbox, radio or slider
+// uses. A press runs one button: of several with the same shortcut, the one
+// where the focus is. Returns nil (no attributes) when no shortcut is set.
+// Note: a hidden button is never rendered (Component returns early), so its
+// directive never attaches and the shortcut can't fire.
 func (b *Button) ShortcutAttrs() templ.Attributes {
 	return ShortcutAttrs(b.GetShortcut())
 }
@@ -483,7 +484,7 @@ func ShortcutHint(s *shortcuts.Shortcut, className string) templ.Component {
 			var templ_7745c5c3_Var17 string
 			templ_7745c5c3_Var17, templ_7745c5c3_Err = templ.JoinStringErrs(s.ToDisplayString(shortcuts.PlatformOther))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/blocks/button.templ`, Line: 165, Col: 96}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `view/blocks/button.templ`, Line: 166, Col: 96}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var17))
 			if templ_7745c5c3_Err != nil {

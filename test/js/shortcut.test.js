@@ -417,6 +417,162 @@ test('a row action\'s shortcut acts on the focused row only', () => {
     }
 });
 
+// Elements in document order, each inside the containers given, innermost
+// first, with one shortcut bound to every one of them.
+function pageOfButtons(shortcutKey, { development = false } = {}) {
+    const listeners = [];
+    const clicked = [];
+    const order = [];
+    const documentRef = {
+        activeElement: pageBody,
+        documentElement: { hasAttribute: (name) => development && name === 'data-iridium-development' },
+        querySelectorAll: () => [],
+    };
+    const previous = {
+        window: globalThis.window, document: globalThis.document, getComputedStyle: globalThis.getComputedStyle,
+    };
+    globalThis.window = {
+        addEventListener(name, handler) { if (name === 'keydown') listeners.push(handler); },
+        removeEventListener(name, handler) { if (name === 'keydown') listeners.splice(listeners.indexOf(handler), 1); },
+    };
+    globalThis.document = documentRef;
+    globalThis.getComputedStyle = () => ({ position: 'static' });
+
+    let directive;
+    registerShortcutDirective({ directive(_name, callback) { directive = callback; } }, { platform: 'Linux x86_64' });
+
+    // selector is what the container matches, as the shortcut script asks.
+    const container = (selector, parentElement = null) => {
+        const el = { tagName: 'DIV', parentElement, inside: [] };
+        el.closest = (wanted) => (wanted.split(',').map(part => part.trim()).includes(selector) ? el : parentElement?.closest(wanted) ?? null);
+        el.contains = (node) => node === el || el.inside.some(child => child === node || child.contains?.(node));
+        parentElement?.inside.push(el);
+        return el;
+    };
+    const button = (name, parent, props = {}) => {
+        const el = {
+            name,
+            dataset: { shortcutKey },
+            disabled: false,
+            offsetParent: {},
+            getAttribute: () => null,
+            querySelectorAll: () => [],
+            closest: (wanted) => parent?.closest(wanted) ?? null,
+            compareDocumentPosition: (other) => (order.indexOf(other) > order.indexOf(el) ? 4 : 2),
+            click() { clicked.push(name); },
+            ...props,
+        };
+        order.push(el);
+        parent?.inside.push(el);
+        el.unbind = () => el.cleanup();
+        directive(el, {}, { cleanup(callback) { el.cleanup = callback; } });
+        return el;
+    };
+    const press = () => {
+        clicked.length = 0;
+        for (const listener of [...listeners]) {
+            listener({
+                key: shortcutKey.toLowerCase(), shiftKey: false, ctrlKey: false, metaKey: false, altKey: false,
+                repeat: false, target: documentRef.activeElement, preventDefault() {},
+            });
+        }
+        return [...clicked];
+    };
+    return { documentRef, container, button, press, restore: () => Object.assign(globalThis, previous) };
+}
+
+// Each button listened for its own key, so a page of two tables with a New
+// button on N in each ran both from one press.
+test('one key press runs one button: the one where the focus is, else the first on the page', () => {
+    const page = pageOfButtons('N');
+    try {
+        const east = page.container('[data-table-root]');
+        const west = page.container('[data-table-root]');
+        const form = page.container('form');
+        const widget = page.container('.ir-panel-page-widgets > *');
+        const tableInWidget = page.container('[data-table-root]', widget);
+        // Bound out of order, as a table a swap brought in is.
+        const westButton = page.button('west', west);
+        const eastButton = page.button('east', east);
+        page.button('form', form);
+        page.button('widget', widget);
+
+        assert.deepEqual(page.press(), ['west'], 'no focus: the first button on the page did not run alone');
+        page.documentRef.activeElement = eastButton;
+        assert.deepEqual(page.press(), ['east'], 'focus in the second table');
+        page.documentRef.activeElement = form;
+        assert.deepEqual(page.press(), ['form'], 'focus in the form');
+        // The widget's table has no such button, so the widget around it is next.
+        page.documentRef.activeElement = tableInWidget;
+        assert.deepEqual(page.press(), ['widget'], 'focus in a table inside the widget');
+
+        // A button that can't be pressed, or has left the page, isn't the one.
+        page.documentRef.activeElement = pageBody;
+        westButton.disabled = true;
+        assert.deepEqual(page.press(), ['east'], 'the first button is disabled');
+        westButton.disabled = false;
+        westButton.unbind();
+        assert.deepEqual(page.press(), ['east'], 'the first button has left the page');
+    } finally {
+        page.restore();
+    }
+});
+
+test("a row action runs before its table's action with the same shortcut while its row has focus", () => {
+    const page = pageOfButtons('E');
+    try {
+        const table = page.container('[data-table-root]');
+        const row = page.container('tr[data-row-id]', table);
+        page.button('export', table);
+        page.button('edit', row);
+        assert.deepEqual(page.press(), ['export'], 'no row has focus');
+        page.documentRef.activeElement = row;
+        assert.deepEqual(page.press(), ['edit'], 'the row has focus');
+    } finally {
+        page.restore();
+    }
+});
+
+test("an open menu's item runs before a button of the page with the same shortcut", () => {
+    const page = pageOfButtons('D');
+    try {
+        page.button('page', page.container('[data-table-root]'));
+        page.button('item', page.container('.ir-menu-popover'));
+        assert.deepEqual(page.press(), ['item']);
+    } finally {
+        page.restore();
+    }
+});
+
+test('in development the console names a shortcut that several buttons have, once', () => {
+    const previousWarn = console.warn;
+    const warnings = [];
+    console.warn = (...args) => warnings.push(args);
+    try {
+        for (const [development, want] of [[false, 0], [true, 1]]) {
+            warnings.length = 0;
+            const page = pageOfButtons('N', { development });
+            try {
+                const first = page.button('first', page.container('[data-table-root]'));
+                page.press();
+                assert.equal(warnings.length, 0, 'one button has the shortcut');
+                const second = page.button('second', page.container('[data-table-root]'));
+                page.press();
+                page.press();
+                assert.equal(warnings.length, want, `development ${development}`);
+                if (!want) continue;
+                const [message, ...buttons] = warnings[0];
+                assert.match(message, /\bN\b.*\b2 buttons\b/);
+                assert.deepEqual(buttons, [first, second], 'the buttons are there to be found in the page');
+            } finally {
+                page.restore();
+            }
+        }
+    } finally {
+        console.warn = previousWarn;
+    }
+});
+
 test('Alt and Shift shortcuts match the key pressed when it types another character', () => {
     const none = { shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, repeat: false };
     const altOne = shortcutConfig({ shortcutKey: '1', shortcutAlt: 'true' });

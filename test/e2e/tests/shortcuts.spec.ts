@@ -3,7 +3,8 @@ import { test, expect, Page } from '../fixtures';
 /**
  * Keyboard shortcut E2E tests on /test/city/shortcuts: a header action with the
  * shortcut N, a bulk action with Shift+A and a row action with the shortcut E,
- * next to the table search.
+ * next to the table search; and on /test/city/two-tables, whose tables each
+ * have a header action with the shortcut N.
  * Each action answers with an X-Iridium-E2E-Shortcut header naming itself.
  */
 
@@ -106,6 +107,34 @@ test.describe('Keyboard shortcuts', () => {
     await settle(page);
     expect(ran).toEqual([`edit-${id}`]);
     await expect(search).toHaveValue('e');
+  });
+
+  // Every button listened for its own key, so one press of N ran New in both
+  // tables.
+  test('a shortcut two tables share runs in the one that has focus, else in the first', async ({ page }) => {
+    const ran = recordShortcutActions(page);
+    const hints: string[] = [];
+    page.on('console', message => {
+      if (message.text().includes('shortcut')) hints.push(message.text());
+    });
+    await page.goto('/test/city/two-tables');
+    const west = page.locator('[data-table-root]').nth(1);
+    await expect(west.locator('tbody tr[data-row-id]').first()).toBeVisible();
+
+    await page.keyboard.press('n');
+    await expect.poll(() => ran).toEqual(['new-east']);
+    await settle(page);
+    expect(ran).toEqual(['new-east']);
+
+    await west.locator('tbody tr[data-row-id] td').first().click();
+    await page.keyboard.press('n');
+    await expect.poll(() => ran).toEqual(['new-east', 'new-west']);
+    await settle(page);
+    expect(ran).toEqual(['new-east', 'new-west']);
+
+    // The console says so once, on a page in development.
+    expect(hints).toHaveLength(1);
+    expect(hints[0]).toContain('the shortcut N belongs to 2 buttons');
   });
 
   test('while a modal is open, the page behind it does not answer shortcuts', async ({ page }) => {
