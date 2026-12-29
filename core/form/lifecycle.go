@@ -106,6 +106,10 @@ type formLifecycle struct {
 	// from a field it reads) answers with its current value instead of being
 	// resolved again, which would run the same callback forever.
 	activeResolutions collections.Set[string]
+	// recordKeyFields remembers whether the record's key comes from each of
+	// the model fields asked about (lockRecordKey).
+	recordKeyFields map[string]bool
+
 	// touchedFields tracks fields the user changed during the live request. Programmatic Set calls do not
 	// mark their targets as touched because they should retain the user's existing validation state.
 	touchedFields collections.Set[string]
@@ -2157,7 +2161,7 @@ func (flm *formLifecycle) resolveForm() *field.FormResolutionResult {
 		FieldsMap:           fieldsMap,
 		AllValidationPassed: allPassed,
 	}
-	flm.lockStoredRowKeys(result)
+	flm.lockStoredKeys(result)
 	flm.currentResults = result
 	flm.resolvedGeneration = flm.State.Generation()
 	return result
@@ -2192,7 +2196,7 @@ func (flm *formLifecycle) resolveOnly(paths ...string) *field.FormResolutionResu
 			}
 		}
 	})
-	flm.lockStoredRowKeys(result)
+	flm.lockStoredKeys(result)
 	return result
 }
 
