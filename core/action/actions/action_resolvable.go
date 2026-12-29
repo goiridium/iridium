@@ -427,12 +427,13 @@ func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) OpenInNewTab(on .
 	return mar
 }
 
-// Priority keeps a panel header action (panel.NewHeaderAction) in sight in
-// the modern sidebar: it becomes an entry above the user menu, its icon in
-// the collapsed sidebar and its label (or, without one, its tooltip) beside
-// the icon while the sidebar is open, instead of a control in the sidebar's
-// bottom row. Give it an icon. The top bar, the traditional sidebar and
-// actions anywhere else ignore it.
+// Priority keeps a panel header action (panel.NewHeaderAction) in sight. In
+// the modern sidebar it becomes an entry above the user menu, its icon in the
+// collapsed sidebar and its label (or, without one, its tooltip) beside the
+// icon while the sidebar is open, instead of a control in the sidebar's
+// bottom row. Give it an icon. In the top bar it is the last to go into the
+// "More" menu when the bar's controls don't all fit, as on a phone. Actions
+// anywhere else ignore it.
 func (mar *ActionResolvable[RoutingContext, ButtonContext, T]) Priority(on ...bool) *ActionResolvable[RoutingContext, ButtonContext, T] {
 	mar.priority = len(on) == 0 || on[0]
 	return mar

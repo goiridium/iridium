@@ -477,7 +477,7 @@ export default () => ({
     },
 
     sidebarMenuOpen(sidebar) {
-        return Array.from(sidebar?.querySelectorAll?.('.ir-menu') || [])
+        return Array.from(sidebar?.querySelectorAll?.('.ir-menu, .ir-nav-header-more') || [])
             .some(menu => Alpine.$data?.(menu)?.dropdownOpen);
     },
 

@@ -185,6 +185,7 @@ var Ja = map[string]string{
 	"ui.navigation.toggle_subpages":     "サブページを切り替え",
 	"ui.navigation.collapse_sidebar":    "サイドバーを折りたたむ／展開する",
 	"ui.navigation.pin_sidebar":         "サイドバーを開いたままにする",
+	"ui.navigation.more":                "その他",
 	"ui.navigation.more_controls":       "すべてのコントロールを表示",
 	"ui.navigation.switcher":            "サイドバーとトップバーの間でナビゲーションを移動",
 	"ui.navigation.theme":               "ライトモードとダークモードを切り替え",

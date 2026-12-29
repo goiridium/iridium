@@ -114,22 +114,16 @@ test.describe('A refused save', () => {
     expect(label.y).toBeGreaterThanOrEqual(bar.y + bar.height);
   });
 
-  // A top bar whose actions wrap onto more lines (many actions, a phone, a
-  // longer translation) was taller than the room the page left for it, so
-  // the refused field ended up behind it again.
-  test('scrolls the field the browser refuses clear of a top bar that wraps', async ({ page }) => {
+  // A top bar taller than one line (an app's component in it, larger text) was
+  // taller than the room the page left for it, so the refused field ended up
+  // behind it again.
+  test('scrolls the field the browser refuses clear of a tall top bar', async ({ page }) => {
     await page.setViewportSize({ width: 1200, height: 400 });
     await gotoErrors(page);
     await page.evaluate(() => {
-      const actions = document.querySelector('.ir-nav-header-right')!;
-      for (let i = 1; i <= 8; i++) {
-        const action = document.createElement('button');
-        action.type = 'button';
-        action.textContent = `A header action with a long label, number ${i}`;
-        action.style.whiteSpace = 'nowrap';
-        action.style.padding = '0.5rem 1rem';
-        actions.prepend(action);
-      }
+      const component = document.createElement('div');
+      component.style.height = '110px';
+      document.querySelector('.ir-nav-header-right')!.prepend(component);
     });
     const bar = page.locator('.ir-nav-header');
     await expect.poll(async () => (await bar.boundingBox())!.height).toBeGreaterThan(100);

@@ -95,6 +95,8 @@ export default () => ({
         this.clearTimer();
         this.clearHideTimer();
         this.clearGraceTimer();
+        // In the top bar's "More" menu an icon shows its name beside it.
+        if (this.$el.querySelector?.(':scope > [data-shows-name]')) return;
         if (this.$el.dataset.tooltipMiniOnly === 'true') {
             const sidebar = this.$el.closest('[data-sidebar]');
             if (!sidebar || sidebar.dataset.sidebarState !== 'mini') return;

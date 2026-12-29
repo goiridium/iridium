@@ -185,6 +185,7 @@ var Fr = map[string]string{
 	"ui.navigation.toggle_subpages":     "Afficher ou masquer les sous-pages",
 	"ui.navigation.collapse_sidebar":    "Réduire ou développer la barre latérale",
 	"ui.navigation.pin_sidebar":         "Garder la barre latérale ouverte",
+	"ui.navigation.more":                "Plus",
 	"ui.navigation.more_controls":       "Afficher toutes les commandes",
 	"ui.navigation.switcher":            "Déplacer la navigation entre la barre latérale et la barre supérieure",
 	"ui.navigation.theme":               "Basculer entre les modes clair et sombre",

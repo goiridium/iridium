@@ -25,9 +25,11 @@ import (
 	"github.com/goiridium/iridium/bootstrap"
 	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 	iridiumconfig "github.com/goiridium/iridium/config"
+	"github.com/goiridium/iridium/core/action/actions"
 	"github.com/goiridium/iridium/core/asset"
 	"github.com/goiridium/iridium/core/auth/sessionguard"
 	"github.com/goiridium/iridium/core/auth/user"
+	"github.com/goiridium/iridium/core/context/ctxaction"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
 	"github.com/goiridium/iridium/core/context/ctxnotification"
@@ -93,7 +95,7 @@ func main() {
 	}
 	app.
 		PersistedNotifications(persistedCentre).
-		RegisterPanels(newTestPanel(mux, db), newModernPanel(mux, db), newMembersPanel(mux)).
+		RegisterPanels(newTestPanel(mux, db), newModernPanel(mux, db), newMembersPanel(mux), newBarPanel(mux)).
 		Initialize(mux)
 
 	// Example: register custom view hooks.
@@ -453,6 +455,45 @@ func newModernPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 		HeaderActions(
 			panel.NewHeaderAction("modern-about").Ghost().Label("").Icon(icons.Info).Tooltip("About"),
 			panel.NewHeaderAction("modern-guide").Ghost().Label("").Icon(icons.BookOpenText).Tooltip("Guide").Priority(),
+		).
+		Middleware(
+			middleware.SecurityHeadersCSP,
+			middleware.CSRF,
+		).
+		PanelMiddleware(
+			middleware.Compression,
+			middleware.Spa,
+			middleware.ErrorPages,
+		)
+}
+
+// newBarPanel serves the regions at /bar under a top bar whose controls don't
+// fit on a phone, for top_bar_layout.spec.ts. Each action answers with an
+// X-Iridium-E2E-Bar header naming itself.
+func newBarPanel(mux *http.ServeMux) *panel.Panel {
+	action := func(name string) *actions.ActionResolvable[*ctxaction.Action, *ctxaction.Action, any] {
+		return panel.NewHeaderAction(name).Callback(func(ctx *ctxaction.Action) error {
+			ctx.GetWriter().Header().Set("X-Iridium-E2E-Bar", name)
+			return nil
+		})
+	}
+	return panel.New(mux).
+		ID("bar").
+		Path("bar").
+		NavStyle(panel.NavLeft).
+		SidebarStyle(panel.SidebarTraditional).
+		// ?reveal collapses the bar until it's wanted.
+		RevealTopBarFn(func(ctx *ctxbase.Context) (bool, error) {
+			return ctx.GetRequest().URL.Query().Has("reveal"), nil
+		}).
+		PanelItems(resources.NewRegionPage()).
+		HeaderActions(
+			action("order").Label("New order").Icon(icons.Plus).Primary().Priority(),
+			action("invite").Label("Invite").Icon(icons.UserPlus).Outline().Shortcut("I"),
+			action("export").Label("Export everything").Icon(icons.Download).Outline().
+				RequiresConfirmation().ConfirmationMessage("Export every region?"),
+			action("reset").Label("Reset").Icon(icons.RotateCcw).Destructive(),
+			action("help").Ghost().Label("").Icon(icons.Info).Tooltip("Help"),
 		).
 		Middleware(
 			middleware.SecurityHeadersCSP,

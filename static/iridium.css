@@ -2569,17 +2569,32 @@ html[data-iridium-animation-mode="none"] {
   }
   /* Three header zones: left (auto), centre (grows + centres its content),
      right (auto). The centre's flex-1 takes up the slack so the left group
-     pins left and the right group pins right with no ml-auto needed. On a
-     phone, actions that don't fit on the right move to a second line rather
-     than push the bell off the screen. */
+     pins left and the right group pins right with no ml-auto needed. */
   .ir-nav-header-left {
     @apply flex items-center gap-2;
   }
   .ir-nav-header-centre {
     @apply flex flex-1 items-center justify-center gap-2 min-w-0;
   }
+  /* The bar keeps one line: controls that don't fit go into its "More" menu
+     (static/js/components/header_more.js). Where even that isn't enough, they
+     take a second line rather than push the bell off the screen. */
   .ir-nav-header-right {
-    @apply flex min-w-0 flex-wrap items-center justify-end gap-2;
+    @apply relative flex min-w-0 flex-wrap items-center justify-end gap-2;
+  }
+  .ir-nav-header-right[data-one-line] {
+    @apply flex-nowrap;
+  }
+  .ir-nav-header-item {
+    display: contents;
+  }
+  /* While everything fits, the menu's button is out of sight, with a width to
+     measure. */
+  .ir-nav-header-more {
+    @apply invisible absolute;
+  }
+  [data-folding] > .ir-nav-header-more {
+    @apply visible relative;
   }
 }
 
@@ -4573,6 +4588,25 @@ html[data-iridium-animation-mode="none"] {
     overscroll-behavior: contain;
   }
 
+  /* The top bar's "More" menu hangs from the end of the bar. Shut, it keeps
+     its place unseen, so the shortcuts of the controls in it still work. */
+  .ir-nav-header-menu {
+    @apply invisible absolute end-0 top-full mt-2 flex flex-col opacity-0;
+    /* As wide as the bar at most, within its padding. */
+    max-width: calc(100dvw - 2rem);
+    max-height: calc(100dvh - var(--ir-nav-header-height, 3.5rem) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
+    transition: opacity 100ms ease-in, visibility 0s 100ms;
+  }
+
+  .ir-nav-header-menu[data-open] {
+    @apply visible opacity-100;
+    transition: opacity 150ms ease-out;
+  }
+
+  .ir-nav-header-menu .ir-action-tooltip-wrapper {
+    @apply flex w-full;
+  }
+
   .ir-menu-group-title {
     @apply px-2 py-1.5 text-sm font-semibold text-foreground;
   }
@@ -4591,6 +4625,28 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-menu-item > *:first-child {
     @apply flex items-center gap-2 flex-1 min-w-0;
+  }
+
+  /* The top bar's controls are buttons. In its "More" menu each is a plain
+     item, whatever its style in the bar, and an icon shows its name. */
+  .ir-nav-header-menu .ir-menu-item {
+    @apply h-auto justify-start gap-2 whitespace-normal border-0 bg-transparent px-2 py-1.5 text-start font-normal text-popover-foreground shadow-none hover:bg-accent hover:text-accent-foreground;
+  }
+
+  .ir-nav-header-menu .ir-menu-item[class*="-destructive"] {
+    @apply text-destructive hover:text-destructive;
+  }
+
+  .ir-nav-header-menu .ir-menu-item > *:first-child {
+    @apply min-w-auto flex-none;
+  }
+
+  .ir-nav-header-menu .ir-menu-item[data-shows-name]::after {
+    content: attr(aria-label);
+  }
+
+  .ir-nav-header-menu .ir-menu-item > [data-shortcut-hint] {
+    @apply ms-auto;
   }
 
   .ir-menu-item-icon {

@@ -1001,7 +1001,7 @@ function revealHarness({ mobile = false, saved = null, menus = [] } = {}) {
         attributes,
         contains: element => Boolean(element?.inSidebar),
         matches: () => false,
-        querySelectorAll: selector => (selector === '.ir-menu' ? menus : []),
+        querySelectorAll: selector => (selector.split(', ').includes('.ir-menu') ? menus : []),
         setAttribute: name => attributes.add(name),
         removeAttribute: name => attributes.delete(name),
     };

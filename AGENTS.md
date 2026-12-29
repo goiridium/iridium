@@ -276,7 +276,8 @@ wraps its handler in `app.Middleware`.
   h) })` registers them under the page with its middleware. Check the user's permission in the handler too.
 - **Header actions:** a page's `HeaderActions(Action("export")...)`; a record page's take `RecordAction`, whose
   callback gets the record. The panel's own `HeaderActions(panel.NewHeaderAction("alerts")...)` sit in the top bar
-  (with `.Priority()`, above the user menu in the modern sidebar).
+  (with `.Priority()`, above the user menu in the modern sidebar). The top bar keeps one line: on a phone, what
+  doesn't fit goes into its "More" menu, the last action first and `Priority()` ones last.
 - **User menu:**
 
   ```go
