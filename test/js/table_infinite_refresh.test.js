@@ -1600,6 +1600,29 @@ test('a live update highlights the rows it adds to a page, and a sort forgets th
     }
 });
 
+test('a row that moves up from the next page is not highlighted as added', async () => {
+    const paged = pagedLiveTable([1, 2, 3, 4, 5]);
+    try {
+        // Row 2 is deleted, and row 6 fills the page.
+        await paged.liveUpdate([1, 3, 4, 5, 6]);
+        assert.deepEqual(highlighted(paged.body.children), []);
+
+        // Row 3 is deleted as another is added: only that one is highlighted.
+        await paged.liveUpdate([1, 'new', 4, 5, 6]);
+        assert.deepEqual(highlighted(paged.body.children), ['new']);
+        paged.advance(200);
+        await paged.liveUpdate([1, 'new', 5, 6, 7]);
+        assert.deepEqual(highlighted(paged.body.children), ['new']);
+        assert.equal(fadedFor(paged.body.children, 'new'), 200);
+
+        // None of the rows shown before is left, so nothing says which are new.
+        await paged.liveUpdate([20, 21, 22]);
+        assert.deepEqual(highlighted(paged.body.children), []);
+    } finally {
+        paged.restore();
+    }
+});
+
 test('a live update highlights nothing while the app turns motion down', async () => {
     const paged = pagedLiveTable([1, 2, 3]);
     const previousDocument = globalThis.document;

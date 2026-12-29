@@ -1242,7 +1242,9 @@ export default () => ({
     // sees why the rows below them moved. The class's animation fades a row
     // from a tint to its own background, so its size never changes
     // (iridium.css). Rows the reader brings by scrolling, sorting, filtering,
-    // searching or paging are not added.
+    // searching or paging are not added. Nor is a row that comes in below
+    // every row shown before: it moved none of them, and it may only have
+    // moved up from the next page, as when a row above it is deleted.
     //
     // The morph gives every row the class the server rendered, and can give
     // an element another row. After each live update, the rows still fading
@@ -1259,11 +1261,15 @@ export default () => ({
         const shown = new Set(previousRowIds);
         const added = new Map();
         const rows = this.renderedRowElements();
-        rows.forEach(row => {
-            const id = row.dataset?.rowId;
-            const since = shown.has(id) ? this._addedRows?.get(id) : now;
+        let movedRows = false;
+        for (let index = rows.length - 1; index >= 0; index--) {
+            const id = rows[index].dataset?.rowId;
+            const wasShown = shown.has(id);
+            movedRows ||= wasShown;
+            if (!wasShown && !movedRows) continue;
+            const since = wasShown ? this._addedRows?.get(id) : now;
             if (since !== undefined && now - since < this.addedRowHighlightMs) added.set(id, since);
-        });
+        }
 
         if (this._addedRowsTimer) window.clearTimeout(this._addedRowsTimer);
         this._addedRowsTimer = null;
