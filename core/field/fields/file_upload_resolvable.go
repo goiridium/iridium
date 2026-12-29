@@ -204,14 +204,14 @@ func (i *FileUploadResolvable[T]) DeletableFn(fn func(ctx *ctxform.Field[T]) (bo
 
 // File Upload config setters
 
-// MaxSizeBytes determines the maximum size of the file in bytes. Rule applies to all files if Multiple is enabled.
+// MaxSizeBytes sets the largest size of each file, in bytes: 10 MB by default. 0 is no limit of the field's own.
 // An upload larger than the config's MaxMultiPartFormSizeBytes is refused before this rule runs.
 func (i *FileUploadResolvable[T]) MaxSizeBytes(size int64) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&i.MaxFileSizeBytesInt, size)
 	return i
 }
 
-// MaxSizeBytesFn is a callback to determine the state of MaxSizeBytes
+// MaxSizeBytesFn is the per-request variant of MaxSizeBytes.
 func (i *FileUploadResolvable[T]) MaxSizeBytesFn(size func(ctx *ctxform.Field[T]) (int64, error)) *FileUploadResolvable[T] {
 	tools.SetFieldValue(&i.MaxFileSizeBytesInt, size)
 	return i

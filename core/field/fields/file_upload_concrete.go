@@ -103,7 +103,7 @@ func (i *FileUploadConcrete) NoCapture(on ...bool) *FileUploadConcrete {
 	return i
 }
 
-// MaxSizeBytes determines the maximum size of the file in bytes. Rule applies to all files if Multiple is enabled.
+// MaxSizeBytes sets the largest size of each file, in bytes. 0 is no limit of the field's own.
 func (i *FileUploadConcrete) MaxSizeBytes(size int64) *FileUploadConcrete {
 	i.MaxFileSizeBytesInt = size
 	return i
@@ -318,7 +318,10 @@ func (i *FileUploadConcrete) Validate(ctx ctxrules.ICtxRule, fs []*files.FileMet
 // perFileRules returns the built-in limits that judge each file on its own:
 // size, type and name.
 func (i *FileUploadConcrete) perFileRules() []*rules.FileRule {
-	perFileRules := []*rules.FileRule{rules.MaxFileSize(i.MaxFileSizeBytesInt)}
+	var perFileRules []*rules.FileRule
+	if i.MaxFileSizeBytesInt > 0 {
+		perFileRules = append(perFileRules, rules.MaxFileSize(i.MaxFileSizeBytesInt))
+	}
 	if len(i.AllowedMIMETypesArr) != 0 {
 		perFileRules = append(perFileRules, rules.AllowedMIMETypes(i.AllowedMIMETypesArr))
 	}

@@ -14,6 +14,7 @@ import (
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
@@ -299,6 +300,52 @@ func TestUploadFieldEnforcesItsFilenameLength(t *testing.T) {
 			response := postUpload(t, mux, "/named-uploads/form/upload?feid=named-uploads", "", checkpoint, cookies, tc.filename)
 			if accepted := response.Code == http.StatusOK && len(uploads.processed) == 1; accepted != tc.accepted {
 				t.Fatalf("%s: status %d, processed %v; want accepted %v", tc.filename, response.Code, uploads.processed, tc.accepted)
+			}
+		})
+	}
+}
+
+// A size limit of 0 refused every file, "File size exceeds maximum allowed (0
+// bytes)", while the uploader showed no limit. It is off, as the other limits
+// are at 0; a callback that fails still stores nothing.
+func TestUploadFieldTakesASizeLimitOfZeroAsNone(t *testing.T) {
+	type upload = *fields.FileUploadResolvable[ruledUploadModel]
+	rendered := false
+	for name, tc := range map[string]struct {
+		limited  func(upload) upload
+		accepted bool
+	}{
+		"MaxSizeBytes(0)": {func(f upload) upload { return f.MaxSizeBytes(0) }, true},
+		"MaxSizeBytesFn returning 0": {func(f upload) upload {
+			return f.MaxSizeBytesFn(func(*ctxform.Field[ruledUploadModel]) (int64, error) { return 0, nil })
+		}, true},
+		"MaxSizeBytesFn failing": {func(f upload) upload {
+			return f.MaxSizeBytesFn(func(*ctxform.Field[ruledUploadModel]) (int64, error) {
+				if rendered {
+					return 0, errors.New("no limits today")
+				}
+				return 0, nil
+			})
+		}, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			configureStatefulForms(t)
+			batch.RegisterUserType[ruledUploadModel]()
+			viewdefaults.RegisterDefaultViews()
+
+			uploads := &recordingUploadDriver{promotionFileDriver: newPromotionFileDriver()}
+			definition := form.New[ruledUploadModel](nil).ID("sized-uploads").Operation("create").
+				Schema(tc.limited(fields.NewFileUpload[ruledUploadModel]("Document", uploads).Path("documents")))
+			resolvable := form.NewFormResolvable("sized-uploads", definition)
+			mux := http.NewServeMux()
+			form.RegisterRoutes(resolvable, wrapper.NewGeneralMux(mux))
+			rendered = false
+			checkpoint, cookies := renderStatefulFormRequest(t, resolvable, httptest.NewRequest(http.MethodGet, "/sized-uploads/form", nil))
+			rendered = true
+
+			response := postUpload(t, mux, "/sized-uploads/form/upload?feid=sized-uploads", "", checkpoint, cookies, "report.pdf")
+			if accepted := response.Code == http.StatusOK && len(uploads.processed) == 1; accepted != tc.accepted {
+				t.Fatalf("status %d %q, processed %v; want accepted %v", response.Code, firstBodyLine(response.Body.String()), uploads.processed, tc.accepted)
 			}
 		})
 	}
