@@ -26,7 +26,7 @@ import (
 	"github.com/goiridium/iridium/bootstrap/views/defaults/hooks"
 	iridiumconfig "github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/asset"
-	"github.com/goiridium/iridium/core/auth/guard"
+	"github.com/goiridium/iridium/core/auth/sessionguard"
 	"github.com/goiridium/iridium/core/auth/user"
 	"github.com/goiridium/iridium/core/context/ctxbase"
 	"github.com/goiridium/iridium/core/context/ctxkeys"
@@ -63,7 +63,7 @@ func main() {
 	cfg.AppEncryptionKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 	cfg.AppEnv = iridiumconfig.EnvTest
 	cfg.CSPMode = true
-	cfg.Guard = e2eGuard{}
+	cfg.Guard = e2eGuard{members: sessionguard.New(newMembers())}
 	testFilesRoot := os.Getenv("E2E_FILES_ROOT")
 	if testFilesRoot == "" {
 		testFilesRoot = filepath.Join(os.TempDir(), "iridium-e2e-files")
@@ -93,7 +93,7 @@ func main() {
 	}
 	app.
 		PersistedNotifications(persistedCentre).
-		RegisterPanels(newTestPanel(mux, db), newModernPanel(mux, db)).
+		RegisterPanels(newTestPanel(mux, db), newModernPanel(mux, db), newMembersPanel(mux)).
 		Initialize(mux)
 
 	// Example: register custom view hooks.
@@ -131,12 +131,12 @@ func main() {
 	// Reads the ir-anon-id session cookie and dispatches an SSE notification to
 	// that anonymous session so Playwright can verify the toast UI.
 	mux.HandleFunc("POST /e2e/notify", handleTestNotify)
-	// Test-only helper: POST /e2e/reset restores the seeded cities and album
-	// and clears persisted notifications. The Playwright fixture calls it before
-	// every test so no spec depends on what an earlier one changed. ?logo=<file id>
-	// also points city 1's Logo at a stored file the test has written, and
-	// ?founded= and ?inspected= (RFC 3339 times) set city 1's Founded and
-	// Inspected.
+	// Test-only helper: POST /e2e/reset restores the seeded cities, album and
+	// notes, and clears persisted notifications. The Playwright fixture calls
+	// it before every test so no spec depends on what an earlier one changed.
+	// ?logo=<file id> also points city 1's Logo at a stored file the test has
+	// written, and ?founded= and ?inspected= (RFC 3339 times) set city 1's
+	// Founded and Inspected.
 	mux.HandleFunc("POST /e2e/reset", func(w http.ResponseWriter, r *http.Request) {
 		if err := resources.SeedCities(db); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -175,6 +175,7 @@ func main() {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
+		resources.ResetNotes()
 		cfg.NotificationPosition = notification.TopRight
 		e2eUserPosition.Store("")
 		w.WriteHeader(http.StatusNoContent)
@@ -346,15 +347,19 @@ func loopbackListeners(port string) ([]net.Listener, error) {
 //	description - optional description
 //	timeout     - timeout in ms (default: 30000 so Playwright has time to assert)
 //	action      - "mark" adds a button that posts to the e2e-mark action
+//	user        - sends it to this user's pages instead, whichever browser
 func handleTestNotify(w http.ResponseWriter, r *http.Request) {
-	cookie, err := r.Cookie("ir-anon-id")
-	if err != nil || cookie.Value == "" {
-		http.Error(w, "ir-anon-id cookie not found", http.StatusBadRequest)
-		return
-	}
-	sessionID := cookie.Value
-
 	q := r.URL.Query()
+	send := func(cmd notification.NotifySSE) { sse.From(r.Context()).SendToUser(q.Get("user"), "notify", cmd) }
+	if q.Get("user") == "" {
+		cookie, err := r.Cookie("ir-anon-id")
+		if err != nil || cookie.Value == "" {
+			http.Error(w, "ir-anon-id cookie not found", http.StatusBadRequest)
+			return
+		}
+		send = func(cmd notification.NotifySSE) { sse.From(r.Context()).SendToSession(cookie.Value, "notify", cmd) }
+	}
+
 	title := q.Get("title")
 	if title == "" {
 		title = "Test Notification"
@@ -387,7 +392,7 @@ func handleTestNotify(w http.ResponseWriter, r *http.Request) {
 		ctx := ctxbase.NewContext(signedIn, w)
 		cmd = notification.GenerateNotifyCmdWithContext(&ctx, n)
 	}
-	sse.From(r.Context()).SendToSession(sessionID, "notify", cmd)
+	send(cmd)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -463,22 +468,6 @@ func newModernPanel(mux *http.ServeMux, db *gorm.DB) *panel.Panel {
 type e2eUser struct{ id string }
 
 func (u e2eUser) GetID() string { return u.id }
-
-// e2eGuard signs every request in as user 1.
-type e2eGuard struct{}
-
-func (e2eGuard) User(*http.Request) (user.IUser, error) { return e2eUser{id: "1"}, nil }
-
-func (e2eGuard) LoginURL(_ *http.Request, panelPath, _ string) string { return panelPath }
-
-// Login refuses every password: the server has no accounts.
-func (e2eGuard) Login(http.ResponseWriter, *http.Request, string, string) (user.IUser, error) {
-	return nil, guard.ErrInvalidCredentials
-}
-
-func (e2eGuard) Logout(_ http.ResponseWriter, _ *http.Request, panelPath string) (string, error) {
-	return panelPath, nil
-}
 
 // e2eUserPosition is where the signed-in user wants toasts; empty means the
 // app's default.
