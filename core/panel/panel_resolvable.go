@@ -307,8 +307,10 @@ func (a *Panel) NavStyle(style NavigationStyle) *Panel {
 
 // HideTopBar removes the page header when the panel uses left-side navigation
 // in the traditional sidebar style (the modern style has no top bar on a
-// desktop). HideTopBar(false) shows it again, unless RevealTopBar made it
-// revealable.
+// desktop). What the header holds goes with it: the header actions, the
+// notification bell, the theme and sidebar position switchers and the collapse
+// button. The user menu, in the sidebar, stays, and so does a phone's header.
+// HideTopBar(false) shows it again, unless RevealTopBar made it revealable.
 func (a *Panel) HideTopBar(on ...bool) *Panel {
 	if len(on) > 0 && !on[0] {
 		if a.topBarVisibility == TopBarHidden {
@@ -647,7 +649,28 @@ func (a *Panel) registerPanelItems() {
 	}
 }
 
+// logHiddenTopBar warns at startup about a panel whose hidden top bar takes
+// controls with it that the app asked for.
+func (a *Panel) logHiddenTopBar() {
+	traditional := a.sidebarStyle == SidebarTraditional || a.sidebarStyleFn != nil
+	if a.topBarVisibility != TopBarHidden || a.topBarRevealableFn != nil || a.navStyle != NavLeft || !traditional {
+		return
+	}
+	var gone []string
+	if len(a.HeaderActionsArr)+len(a.HeaderTemplComponents) > 0 {
+		gone = append(gone, "header actions")
+	}
+	if a.persistedNotifications != nil {
+		gone = append(gone, "notification bell")
+	}
+	if len(gone) == 0 {
+		return
+	}
+	logger.Warn("The panel at %s hides its top bar (HideTopBar), so with the traditional sidebar a desktop shows no %s. RevealTopBar keeps the bar within reach, and SidebarModern shows its controls in the sidebar.", a.path, strings.Join(gone, " or "))
+}
+
 func (a *Panel) RegisterRoutes() {
+	a.logHiddenTopBar()
 	a.generateStack()
 	a.registerPages()
 	a.registerPanelItems()
