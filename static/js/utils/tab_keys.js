@@ -64,6 +64,8 @@ export function registerTabKeysDirective(Alpine) {
             event.preventDefault();
             event.stopPropagation();
             next.focus();
+            // A browser leaves a tab that already shows in part where it is.
+            next.scrollIntoView({ block: 'nearest', inline: 'nearest' });
             if (presses || (!manual && next !== tab)) next.click();
         };
 

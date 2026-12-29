@@ -12,12 +12,14 @@ function tab(name, { selected = false, disabled = false, link = false } = {}) {
         name,
         clicks: 0,
         focused: 0,
+        shown: 0,
         closest() { return this; },
         matches: selector => (selector === ':disabled' ? disabled : selector === 'a' && link),
         getAttribute: attribute => attributes.get(attribute) ?? null,
         setAttribute: (attribute, value) => attributes.set(attribute, value),
         click() { this.clicks++; },
         focus() { this.focused++; },
+        scrollIntoView() { this.shown++; },
     };
 }
 
@@ -136,6 +138,7 @@ test('moving to a tab chooses it, except where that waits for Enter or Space', (
             const right = press('ArrowRight', a);
             list.fire('keydown', right);
             assert.equal(b.focused, 1);
+            assert.equal(b.shown, 1, 'and is brought whole into view');
             assert.equal(b.clicks, modifiers.length ? 0 : 1);
             assert.equal(right.prevented && right.stopped, true, 'a table does not page as well');
 

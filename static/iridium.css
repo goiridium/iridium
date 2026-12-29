@@ -2752,16 +2752,19 @@ html[data-iridium-animation-mode="none"] {
     transition: none; /* default no transition on ctxPage load */
     height: 100%;
     overflow-y: auto;
+    /* The browser scrolls a control that Tab reaches flush with the edge, which
+       would cut its focus ring off. The other areas that scroll do the same. */
+    scroll-padding-block: 0.5rem;
   }
   /* A field scrolled to (one the browser refused, or focused with Shift+Tab)
-     stops below the sticky top bar rather than behind it. No more than the
-     bar's height: with more, typing into a field just below the bar would move
+     stops below the sticky top bar rather than behind it, with room for its
+     ring. No more than that: typing into a field just below the bar would move
      the page. The sidebar measures the bar, which is taller when its actions
      wrap; the fallback is one line. On an iOS phone the document is what
      scrolls. */
   [data-main]:has(> .ir-nav-header:not([hidden])),
   html:has([data-main] > .ir-nav-header:not([hidden])) {
-    scroll-padding-top: var(--ir-nav-header-height, 3.5rem);
+    scroll-padding-top: calc(var(--ir-nav-header-height, 3.5rem) + 0.5rem);
   }
   /* A refused field shows its label too. */
   .ir-form :is(:user-invalid, [aria-invalid="true"]) {
@@ -3444,6 +3447,7 @@ html[data-iridium-animation-mode="none"] {
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior: contain;
+    scroll-padding-block: 0.5rem;
   }
 
   /* The mini rail still scrolls, but its scrollbar consumes too much of the
@@ -3752,7 +3756,7 @@ html[data-iridium-animation-mode="none"] {
     @apply relative gap-5;
     padding-top: calc(var(--topbar-height) + 1rem);
     /* As below .ir-nav-header: clear of the bar. */
-    scroll-padding-top: var(--topbar-height);
+    scroll-padding-top: calc(var(--topbar-height) + 0.5rem);
     margin-left: 0px;
     transition: none !important;
   }
@@ -3770,6 +3774,7 @@ html[data-iridium-animation-mode="none"] {
     gap: 0.25rem;
     overflow-x: auto;
     overflow-y: hidden;
+    scroll-padding: 0 0.5rem;
     min-width: 0;
     scrollbar-width: none;
     align-content: center;
@@ -4858,6 +4863,7 @@ html[data-iridium-animation-mode="none"] {
   }
   .ir-table-scroll-wrapper {
     @apply relative overflow-auto h-full w-full;
+    scroll-padding-inline: 0.5rem;
   }
 
   .ir-table-container-infinite .ir-table-scroll-wrapper {
@@ -5175,6 +5181,7 @@ html[data-iridium-animation-mode="none"] {
      negative margin takes back, leaves room for a focused chip's ring. */
   .ir-active-filters-list {
     @apply flex items-center gap-2 flex-nowrap overflow-x-auto flex-1 min-w-0 -m-1 p-1;
+    scroll-padding-inline: 0.5rem;
     scrollbar-width: thin;
   }
 
@@ -5982,6 +5989,8 @@ html[data-iridium-animation-mode="none"] {
          they don't, as justify-content: center would. tab_strips.js keeps
          the selected tab in view. */
       @apply inline-flex flex-nowrap w-fit max-w-full min-h-8 items-center overflow-x-auto overscroll-x-contain;
+      /* As much as tab_strips.js leaves beside the selected tab. */
+      scroll-padding-inline: 1rem;
       scrollbar-width: none;
 
       &::-webkit-scrollbar {

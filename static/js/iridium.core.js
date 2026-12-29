@@ -11,6 +11,7 @@ import { registerShortcutDirective } from "./utils/shortcut.js";
 import { registerLocalTimeDirective } from './utils/local_time.js';
 import { registerWheelScrollDirective } from './utils/wheel_scroll.js';
 import { registerTabKeysDirective } from './utils/tab_keys.js';
+import { registerRevealFocusDirective } from './utils/reveal_focus.js';
 import { registerDarkMode } from "./utils/dark_mode.js";
 import { registerThemeSwitcher } from "./utils/theme.js";
 import { registerGlobalPopoverCloseEvents } from "./utils/popovers.js";
@@ -169,6 +170,7 @@ export function init(Alpine, htmx) {
     registerLocalTimeDirective(Alpine);
     registerWheelScrollDirective(Alpine);
     registerTabKeysDirective(Alpine);
+    registerRevealFocusDirective(Alpine);
     Alpine.magic('iridiumT', () => translator.t);
 
     // safe-html: a DOMPurify-sanitized replacement for x-html.

@@ -379,7 +379,7 @@ templ (c *Table) ActiveFilters() {
 					{ i18n.T(ctx, "ui.table.active_filters") }
 				</button>
 			}
-			<div class="ir-active-filters-list">
+			<div class="ir-active-filters-list" x-reveal-focus>
 				<template x-for="entry in activeFilterEntries()" :key="entry.key">
 					<button
 						type="button"
@@ -449,6 +449,7 @@ templ (c *Table) TableContent() {
 			<div class="ir-table-scroll-area">
 				<div
 					class="ir-table-scroll-wrapper"
+					x-reveal-focus
 					if c.IsInfinitelyScrolling {
 						x-ref="tableScrollWrapper"
 						:style="infiniteScrollStyle()"

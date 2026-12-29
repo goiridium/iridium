@@ -94,7 +94,7 @@ templ NavBar(nav *coreNav.NavBar) {
             </div>
 
             <template x-if="showTopContent">
-                <section data-sidebar-section x-wheel-scroll>
+                <section data-sidebar-section x-wheel-scroll x-reveal-focus>
                     <ul data-topbar-list>
                         for _, lg := range nav.GroupedLinks().Items() {
                             <li data-topbar-sep></li>
