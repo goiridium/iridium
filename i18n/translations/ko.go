@@ -293,6 +293,7 @@ var Ko = map[string]string{
 	"ui.chart.no_data":                  "표시할 데이터가 없습니다",
 	"ui.example.login_failed":           "로그인에 실패했습니다",
 	"ui.example.try_again":              "다시 시도해 주세요",
+	"ui.example.wrong_credentials":      "이메일 또는 비밀번호가 올바르지 않습니다.",
 	"ui.example.welcome":                "Iridium에 오신 것을 환영합니다",
 	"ui.example.description":            "현대적인 Go 웹 애플리케이션을 위한 관리자 패널 프레임워크입니다.",
 	"ui.example.read_docs":              "문서 읽기",

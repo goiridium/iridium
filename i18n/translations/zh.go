@@ -293,6 +293,7 @@ var Zh = map[string]string{
 	"ui.chart.no_data":                  "没有可显示的数据",
 	"ui.example.login_failed":           "登录失败",
 	"ui.example.try_again":              "请重试",
+	"ui.example.wrong_credentials":      "电子邮箱或密码错误。",
 	"ui.example.welcome":                "欢迎使用 Iridium",
 	"ui.example.description":            "面向现代 Go Web 应用的管理面板框架。",
 	"ui.example.read_docs":              "阅读文档",

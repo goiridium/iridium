@@ -98,6 +98,22 @@ func TestTheLoginPagesLabelsAreInTheAppsLanguage(t *testing.T) {
 	}
 }
 
+// The login page's title was the app's name alone, so its tab and its history
+// entry didn't say what it was, and its subtitle asked for a "Sign in" above a
+// button that says "Log in".
+func TestTheLoginPageNamesItself(t *testing.T) {
+	title := regexp.MustCompile(`<title>(.*?)</title>`)
+	for locale, want := range map[string]string{"en": "Log in | Iridium", "de": "Anmelden | Iridium"} {
+		page := loginPageIn(t, locale)
+		if got := title.FindStringSubmatch(page); got == nil || got[1] != want {
+			t.Errorf("in %s the login page's title is %q, want %q", locale, got, want)
+		}
+	}
+	if strings.Contains(loginPage(t), "Sign in") {
+		t.Error(`the login page says "Sign in" as well as "Log in"`)
+	}
+}
+
 // labelsOf lists a page's labels, to say what a test found instead.
 func labelsOf(page string) []string {
 	return regexp.MustCompile(`<label[^>]*>.*?</label>`).FindAllString(page, -1)

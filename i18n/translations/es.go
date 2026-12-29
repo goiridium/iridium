@@ -293,6 +293,7 @@ var Es = map[string]string{
 	"ui.chart.no_data":                  "No hay datos que mostrar",
 	"ui.example.login_failed":           "Error de inicio de sesión",
 	"ui.example.try_again":              "Inténtelo de nuevo...",
+	"ui.example.wrong_credentials":      "El correo electrónico o la contraseña no son correctos.",
 	"ui.example.welcome":                "Bienvenido a Iridium",
 	"ui.example.description":            "Iridium está diseñado para facilitar la creación de paneles de administración en Go. Consulte nuestra documentación para empezar a crear recursos, tablas, formularios y mucho más.",
 	"ui.example.read_docs":              "Leer la documentación",

@@ -36,10 +36,12 @@ func toastIn(t *testing.T, response *httptest.ResponseRecorder) string {
 // A refused sign-in said so over the notification stream alone. A guest whose
 // stream wasn't open (the page had just loaded, the connection had dropped,
 // another tab had changed the browser's anonymous session) saw nothing at all.
+// The toast said "Please try again...", as if trying again would do; it says
+// what was wrong, though not which of the two.
 func TestARefusedSignInSaysSoInItsResponse(t *testing.T) {
 	h := newLoginHarness(t, "refused", config.LoginThrottle{MaxFailures: 1})
 	const client = "203.0.113.11:4100"
-	for _, want := range []string{"Login failed", "Too many attempts"} {
+	for _, want := range []string{"Wrong email or password.", "Too many attempts"} {
 		response := h.signIn(client, "ada@example.com", "guess")
 		if response.Code != http.StatusOK {
 			t.Fatalf("a refused sign-in answered %d", response.Code)

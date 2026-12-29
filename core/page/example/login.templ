@@ -17,6 +17,11 @@ func NewLogin(page *form.FormConcrete) *Login {
 }
 
 templ (cf *Login) Component() {
+    {{
+        // The browser's tab and history name the page, not only the app.
+        ctx = root.WithDocumentTitle(ctx)
+        root.SetDocumentTitle(ctx, i18n.T(ctx, "ui.example.login"))
+    }}
     @root.Root() {
         // Gives the page its panel's notification stream, and the #content a
         // reload replaces.

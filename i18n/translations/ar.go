@@ -293,6 +293,7 @@ var Ar = map[string]string{
 	"ui.chart.no_data":                  "لا توجد بيانات لعرضها",
 	"ui.example.login_failed":           "فشل تسجيل الدخول",
 	"ui.example.try_again":              "يرجى المحاولة مرة أخرى",
+	"ui.example.wrong_credentials":      "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
 	"ui.example.welcome":                "مرحبًا بك في Iridium",
 	"ui.example.description":            "إطار لوحة إدارة لتطبيقات الويب الحديثة المبنية باستخدام Go.",
 	"ui.example.read_docs":              "قراءة الوثائق",

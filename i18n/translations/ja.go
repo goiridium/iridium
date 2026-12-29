@@ -293,6 +293,7 @@ var Ja = map[string]string{
 	"ui.chart.no_data":                  "表示するデータがありません",
 	"ui.example.login_failed":           "ログインに失敗しました",
 	"ui.example.try_again":              "もう一度お試しください...",
+	"ui.example.wrong_credentials":      "メールアドレスまたはパスワードが正しくありません。",
 	"ui.example.welcome":                "Iridiumへようこそ",
 	"ui.example.description":            "IridiumはGoで管理パネルを簡単に構築できるよう設計されています。リソース、テーブル、フォームなどの構築を始めるにはドキュメントをご覧ください。",
 	"ui.example.read_docs":              "ドキュメントを読む",

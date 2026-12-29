@@ -74,7 +74,8 @@ func GetLoginForm() *form.FormDefinitionResolvable[User] {
 			case errors.Is(err, ctxbase.ErrInvalidCredentials):
 				notification.New(i18n.T(ctx, "ui.example.login_failed")).
 					Danger().
-					Description(i18n.T(ctx, "ui.example.try_again")).
+					// Never which of the two was wrong.
+					Description(i18n.T(ctx, "ui.example.wrong_credentials")).
 					Send(ctx)
 				ctx.Trigger(loginRefused, nil)
 				return nil
