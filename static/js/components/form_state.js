@@ -506,12 +506,15 @@ function keepingCaret(form, write) {
     return result;
 }
 
-// A text input is saved without the spaces around its text. The box being
-// typed in keeps them: the space between two words comes last for a moment.
+// A text input is saved without the spaces around its text, and one for whole
+// numbers as its digits. The box being typed in keeps what it holds: the space
+// between two words comes last for a moment, and so does the 1 of 1e12.
 function typingAround(control, value) {
-    return control === globalThis.document?.activeElement &&
-        String(control.tagName || '').toLowerCase() === 'input' &&
-        String(control.value ?? '').trim() === value;
+    if (control !== globalThis.document?.activeElement ||
+        String(control.tagName || '').toLowerCase() !== 'input') return false;
+    const typed = String(control.value ?? '').trim();
+    return typed === value ||
+        (control.type === 'number' && typed !== '' && value !== '' && Number(typed) === Number(value));
 }
 
 function applySnapshotValues(form, snapshot) {

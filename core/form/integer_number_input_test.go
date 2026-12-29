@@ -4,11 +4,14 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/goiridium/iridium/bootstrap/batch"
 	viewdefaults "github.com/goiridium/iridium/bootstrap/views/defaults"
+	"github.com/goiridium/iridium/core/context/ctxform"
 	"github.com/goiridium/iridium/core/driver/slicedriver"
 	"github.com/goiridium/iridium/core/field/fields"
 	"github.com/goiridium/iridium/core/form"
@@ -64,6 +67,86 @@ func TestNumberInputOnAnIntegerFieldTakesWholeNumbers(t *testing.T) {
 			}
 			if rows[0].Count != 5 {
 				t.Fatalf("Count=1.5 changed the record: %+v", rows)
+			}
+		})
+	}
+}
+
+var countMessages = regexp.MustCompile(`(?s)<(?:p|ul) id="Count-error"[^>]*>(.*?)</(?:p|ul)>`)
+
+// messagesUnderCount returns what the page says under the Count field.
+func messagesUnderCount(body string) []string {
+	shown := countMessages.FindStringSubmatch(body)
+	if shown == nil {
+		return nil
+	}
+	var messages []string
+	for _, item := range strings.Split(regexp.MustCompile(`<[^>]*>`).ReplaceAllString(shown[1], "\n"), "\n") {
+		if item = strings.TrimSpace(item); item != "" {
+			messages = append(messages, item)
+		}
+	}
+	return messages
+}
+
+// An integer field given 2.5 showed three messages for one mistake: "Must be
+// an integer", "Must be in steps of 1 from 1" and "Invalid decimal format (max
+// 0 places)". It also refused 1e3, which a browser's number box takes as 1000.
+func TestAnIntegerFieldReadsWholeNumbersAndSaysOnceWhatIsNot(t *testing.T) {
+	notWhole := []string{"Must be an integer"}
+	tooLow := []string{"Must be between 1 and 2000"}
+	for typed, want := range map[string]struct {
+		saved    int
+		messages []string
+	}{
+		"7":                  {saved: 7},
+		"1e3":                {saved: 1000},
+		"1.5E1":              {saved: 15},
+		"12.0":               {saved: 12},
+		"20e-1":              {saved: 2},
+		"2.5":                {messages: notWhole},
+		"25e-1":              {messages: notWhole},
+		"0.5":                {messages: notWhole},
+		"9007199254740992.5": {messages: notWhole},
+		"1e400":              {messages: notWhole},
+		"1e-999999999":       {messages: notWhole},
+		"x":                  {messages: notWhole},
+		"0":                  {messages: tooLow},
+		"-1e2":               {messages: tooLow},
+	} {
+		t.Run(typed, func(t *testing.T) {
+			configureStatefulForms(t)
+			batch.RegisterUserType[steppedModel]()
+			viewdefaults.RegisterDefaultViews()
+			rows := []steppedModel{{ID: 1, Count: 5}}
+			var updated []int
+			definition := form.New[steppedModel](slicedriver.New(&rows, nil)).ID("whole").Operation("edit").
+				Schema(fields.NewInput[steppedModel]("Count").Integer().MinValue(1).MaxValue(2000).Live().
+					AfterStateUpdatedAs(func(count int, _ *ctxform.Field[steppedModel]) (int, error) {
+						updated = append(updated, count)
+						return count, nil
+					}))
+			mux := http.NewServeMux()
+			form.RegisterRoutes(form.NewFormResolvable("whole/{id}", definition), wrapper.NewGeneralMux(mux))
+			page, cookies := fillForm(t, mux, "/whole/1/form")
+
+			live := browserSubmit(t, mux, "/whole/1/form/live?feid=whole", "/whole/1/edit", page, cookies, url.Values{"Count": {typed}})
+			if got := messagesUnderCount(live.Body.String()); !slices.Equal(got, want.messages) {
+				t.Errorf("typed: status %d, messages %q, want %q", live.Code, got, want.messages)
+			}
+			if want.messages == nil && !slices.Equal(updated, []int{want.saved}) {
+				t.Errorf("AfterStateUpdated was given %v, want %d", updated, want.saved)
+			}
+
+			saved := browserSubmit(t, mux, "/whole/1/form/action?feid=whole", "/whole/1/edit", page, cookies, url.Values{"Count": {typed}})
+			if want.messages != nil {
+				if got := messagesUnderCount(saved.Body.String()); saved.Code != http.StatusUnprocessableEntity || !slices.Equal(got, want.messages) || rows[0].Count != 5 {
+					t.Errorf("saved: status %d, messages %q, count %d; want %q and the count kept", saved.Code, got, rows[0].Count, want.messages)
+				}
+				return
+			}
+			if saved.Code != http.StatusOK || rows[0].Count != want.saved {
+				t.Errorf("saved: status %d, count %d, want %d", saved.Code, rows[0].Count, want.saved)
 			}
 		})
 	}

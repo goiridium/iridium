@@ -6,6 +6,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/goiridium/iridium/core/blocks/bfield"
+	"github.com/goiridium/iridium/core/context/ctxrules"
 	"github.com/goiridium/iridium/core/field/fields/config"
 	"github.com/goiridium/iridium/core/rules"
 
@@ -100,6 +101,12 @@ func (i *InputConcrete) KeepSpaces(on ...bool) *InputConcrete {
 // Text that is masked keeps them, as nobody could see them go.
 func (i *InputConcrete) KeepsSpaces() bool {
 	return i.KeepSpacesBool || i.VisualPasswordBool || i.GetType() == config.PasswordInputType.String()
+}
+
+// TakesWholeNumbers reports whether the field is a number input for whole
+// numbers alone.
+func (i *InputConcrete) TakesWholeNumbers() bool {
+	return i.IntegerBool && i.GetType() == config.NumberInputType.String()
 }
 
 // Text set the html input type to 'text'. This is the default input type.
@@ -250,17 +257,21 @@ func (i *InputConcrete) GenerateImplicitRules() []rules.IRule {
 
 	switch i.TypeStr {
 	case config.NumberInputType.String():
-		outRules = append(outRules, rules.Numeric())
-		if i.IntegerBool {
-			outRules = append(outRules, rules.Integer())
+		// The browser counts steps from min when the input renders one.
+		base := 0.0
+		if i.HasMinValue() {
+			base = i.MinValueFlt
 		}
-		outRules = append(outRules, rules.NumberBetween(i.MinValueFlt, i.MaxValueFlt))
-		if i.NumericStepFlt > 0 {
-			// The browser counts steps from min when the input renders one.
-			base := 0.0
-			if i.HasMinValue() {
-				base = i.MinValueFlt
+		between := rules.NumberBetween(i.MinValueFlt, i.MaxValueFlt)
+		if i.TakesWholeNumbers() {
+			outRules = append(outRules, rules.Integer(), ofWholeNumbers(between))
+			if i.NumericStepFlt > 0 {
+				outRules = append(outRules, ofWholeNumbers(rules.StepFrom(base, i.NumericStepFlt)))
 			}
+			break
+		}
+		outRules = append(outRules, rules.Numeric(), between)
+		if i.NumericStepFlt > 0 {
 			outRules = append(outRules, rules.StepFrom(base, i.NumericStepFlt))
 
 			// Its steps carry the minimum's decimals as well as the step's.
@@ -290,6 +301,18 @@ func (i *InputConcrete) GenerateImplicitRules() []rules.IRule {
 	}
 
 	return outRules
+}
+
+// ofWholeNumbers runs rule on whole numbers only. Any other text in a field of
+// them is told "Must be an integer", which says all there is to correct.
+func ofWholeNumbers(rule *rules.Rule) *rules.Rule {
+	integer := rules.Integer()
+	return &rules.Rule{ValidationCallback: func(ctx ctxrules.ICtxRule, value []string) error {
+		if integer.Validate(ctx, value) != nil {
+			return nil
+		}
+		return rule.Validate(ctx, value)
+	}}
 }
 
 func (i *InputConcrete) Component() templ.Component {

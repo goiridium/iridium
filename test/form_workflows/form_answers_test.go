@@ -1233,17 +1233,17 @@ two with hooks: 200
   Name = TWO
   Reason = for 5
 one that can't hold its value: 422
-  Budget = x ! All values must contain only numbersMust be an integer
+  Budget = x ! Must be an integer
   City = tor
   Name = THREE
   Reason = for 5, three
 one empty without a hook: 422
-  Budget = x ! All values must contain only numbersMust be an integer
+  Budget = x ! Must be an integer
   City = ! This field is required
   Name = FOUR
   Reason = for 5, three, four
 filled again: 422
-  Budget = x ! All values must contain only numbersMust be an integer
+  Budget = x ! Must be an integer
   City = Hull
   Name = FOUR
   Reason = for 5, three, four

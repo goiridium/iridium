@@ -3,6 +3,7 @@ package form
 import (
 	"context"
 	"errors"
+	"math/big"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -547,6 +548,12 @@ func applyCompleteSubmission(limits formstate.Limits, state *formstate.State, su
 				continue
 			}
 		}
+		// Nor is the number it has, typed another way.
+		if item.Parameters[wholeNumberParameter] == "true" {
+			if values = wholeNumbers(values); browserShowed(item, values) {
+				continue
+			}
+		}
 		if item.Omission != formstate.OmissionAccept {
 			diagnostic.fieldRejection("complete submission", "changed_non_editable", formstate.NewFailure(formstate.FailureInvalid), item)
 			return nil, formstate.NewFailure(formstate.FailureInvalid)
@@ -608,6 +615,30 @@ func trimmedValues(values []string) []string {
 		trimmed[index] = strings.TrimSpace(value)
 	}
 	return trimmed
+}
+
+// wholeNumberParameter marks a number input that holds whole numbers, which it
+// holds as their digits however they are typed.
+const wholeNumberParameter = "whole_number"
+
+// typedNumber matches a decimal number as a browser's number box takes it. An
+// exponent of three digits is past every integer a model can hold.
+var typedNumber = regexp.MustCompile(`^[+-]?\d*\.?\d*(?:[eE][+-]?\d{1,2})?$`)
+
+// wholeNumbers writes the whole numbers among values as their digits, as the
+// browser reads them: "1e3" as "1000", "12.0" as "12". Any other value stays as
+// it was typed, for the field's rules to refuse.
+func wholeNumbers(values []string) []string {
+	written := slices.Clone(values)
+	for index, value := range values {
+		if !typedNumber.MatchString(value) {
+			continue
+		}
+		if number, ok := new(big.Rat).SetString(value); ok && number.IsInt() {
+			written[index] = number.Num().String()
+		}
+	}
+	return written
 }
 
 // severalFilesParameter marks an upload field that holds several files.
@@ -1486,6 +1517,9 @@ func (flm *formLifecycle) buildStateContract(result *field.FormResolutionResult)
 		case *fields.InputConcrete:
 			if !typed.KeepsSpaces() {
 				parameters[trimParameter] = "true"
+			}
+			if typed.TakesWholeNumbers() {
+				parameters[wholeNumberParameter] = "true"
 			}
 		case *fields.ColorConcrete:
 			// An empty colour's input has no name (a colour input always

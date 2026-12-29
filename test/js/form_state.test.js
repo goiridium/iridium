@@ -402,6 +402,32 @@ test('the space after a word stays in the box being typed in', () => {
     assert.equal(name.value, 'Ada', 'a box left alone shows what is saved');
 });
 
+// The server holds a whole number as its digits. Its answer to "1e1" put "10"
+// in the box, and the 2 of "1e12" then made "102".
+test('a number stays as it was typed in the box being typed in', () => {
+    const state = input('_iridium_state', 'token', { type: 'hidden' });
+    const quantity = input('Quantity', '1e1', { type: 'number' });
+    const form = formWith(state, quantity);
+    const answered = value => {
+        const coordinator = createFormStateCoordinator(form);
+        const request = coordinator.prepareRequest(new FormData(), null, 'live');
+        request.accepted = { snapshot: new Map([['Quantity', [value]]]) };
+        request.pendingSnapshot = new Map();
+        coordinator.finishAccepted(request, { target: form }, true);
+        coordinator.restoreAfterSettle();
+        coordinator.destroy();
+    };
+
+    withActiveElement(quantity, () => answered('10'));
+    assert.equal(quantity.value, '1e1');
+
+    withActiveElement(null, () => answered('10'));
+    assert.equal(quantity.value, '10', 'a box left alone shows what is saved');
+
+    withActiveElement(quantity, () => answered('12'));
+    assert.equal(quantity.value, '12', 'another number replaces the one typed');
+});
+
 test('a caret follows the text around it when a value is rewritten', () => {
     // Upper case in the middle: the text after the caret is unchanged.
     assert.equal(caretAfterChange('ABc 123', 'ABC 123', 3), 3);
