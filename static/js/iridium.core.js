@@ -64,6 +64,7 @@ import { registerAlpineMorphMatching, registerHtmxAlpineProcessing } from './uti
 import { prepareDragCopies } from './utils/drag_copy.js';
 import { ignoreCancelledTransitions } from './utils/alpine_transitions.js';
 import { registerStableRefs } from './utils/alpine_refs.js';
+import { registerPresses } from './utils/after_press.js';
 import { registerLiveRequestCoordinator } from './utils/live_request.js';
 import { configureHtmx } from './utils/htmx_config.js';
 import { registerEarlyHistoryRestore } from './utils/history_restore.js';
@@ -194,6 +195,7 @@ export function init(Alpine, htmx) {
     registerFormStateCoordinator();
     registerResponseToasts();
     registerGlobalPopoverCloseEvents();
+    registerPresses();
     registerLoadingBar();
     registerBadgePulse();
     registerTabStrips();

@@ -365,6 +365,9 @@ test.describe('Typed dates', () => {
   });
 });
 
+const YEAR = new Date().getFullYear();
+const problemOf = (page: Page, name: string) => pickerOf(page, name).locator('.ir-validation-message');
+
 test.describe('Dates shown day first', () => {
   test.beforeEach(({ page }) => gotoForm(page, '/test/city/day-first-dates'));
 
@@ -388,30 +391,146 @@ test.describe('Dates shown day first', () => {
     await expect(box).toHaveValue('16/06/2026');
   });
 
-  // flatpickr read 06/15/2026 day first as 6 March 2027, and emptied the box,
-  // clearing the date it held, for text it couldn't read or a day outside the
-  // limits.
+  // flatpickr read 06/15/2026 day first as 6 March 2027 and 31/02/2026 as 3
+  // March, and emptied the box, clearing the date it held, for text it couldn't
+  // read or a day outside the limits. The box then went back to the date it
+  // held, without a word.
   const leavings = {
     Tab: (page: Page) => page.keyboard.press('Tab'),
     Enter: (page: Page) => page.keyboard.press('Enter'),
+    'a click on another field': (page: Page) => page.locator('input[name="Description"]').click(),
   };
   for (const [leaving, leave] of Object.entries(leavings)) {
-    for (const [what, name, text] of [
-      ['a date typed month first', 'Inspected', '06/15/2026'],
-      ['text that is not a date', 'Founded', 'next week'],
-      ['a day outside the limits', 'Founded', '25/06/2026'],
+    for (const [what, name, text, problem] of [
+      ['a date typed month first', 'Inspected', '06/15/2026', `Type a date like 15/12/${YEAR}`],
+      ['a day that does not exist', 'Inspected', '31/02/2026', `Type a date like 15/12/${YEAR}`],
+      ['text that is not a date', 'Founded', 'next week', `Type a date like 15/12/${YEAR}`],
+      ['a day after the last', 'Founded', '25/06/2026', 'Must be before or equal to 20/06/2026'],
+      ['a time that does not exist', 'Closing', '15/06/2026 14:30 AM', `Type a date like 15/12/${YEAR} 2:30 PM`],
+      ['a time before the first', 'Opening', '08:59', 'Must be after or equal to 09:00'],
+      ['text that is not a time', 'Opening', 'noon', 'Type a time like 14:30'],
+      ['a range with a wrong day', 'Period', '15/06/2026 to 31/06/2026', `Type dates like 15/12/${YEAR} to 18/12/${YEAR}`],
     ]) {
-      test(`${what}, then ${leaving}, leaves the date as it was`, async ({ page }) => {
+      test(`${what}, then ${leaving}, stays in the box with what is wrong`, async ({ page }) => {
         const box = boxOf(page, name);
         await box.click();
+        await expect(openCalendar(page)).toBeVisible();
         await box.fill(text);
         await leave(page);
-        await expect(box).toHaveValue('15/06/2026');
-        expect(await sentDates(page, name)).toEqual(['2026-06-15T00:00:00.000']);
-        await expect(page.locator('input[name="Description"]')).toHaveValue('');
+        await expect(openCalendar(page)).toHaveCount(0);
+        await waitForIdle(page, 'form', 0);
+        await expect(box).toHaveValue(text);
+        await expect(problemOf(page, name)).toHaveText([problem]);
+        await expect(box).toHaveAttribute('aria-invalid', 'true');
+        await expect(box).toHaveAccessibleDescription(problem);
+        expect(await sentDates(page, name)).toEqual([text]);
       });
     }
   }
+
+  test('a form with a date typed wrongly is saved once it is corrected', async ({ page }) => {
+    const [founded, inspected, period] = ['Founded', 'Inspected', 'Period'].map(name => boxOf(page, name));
+    await founded.fill('next week');
+    await inspected.fill('31/02/2026');
+    await period.fill('15/06/2026 to soon');
+    const save = async () => {
+      const [response] = await Promise.all([
+        page.waitForResponse(response => response.url().includes('/form/action')),
+        page.locator('form button[type="submit"]').click(),
+      ]);
+      await waitForIdle(page, 'form', 0);
+      return response.status();
+    };
+    expect(await save()).toBe(422);
+    for (const [name, box, text, problem] of [
+      ['Founded', founded, 'next week', `Type a date like 15/12/${YEAR}`],
+      ['Inspected', inspected, '31/02/2026', `Type a date like 15/12/${YEAR}`],
+      ['Period', period, '15/06/2026 to soon', `Type dates like 15/12/${YEAR} to 18/12/${YEAR}`],
+    ] as const) {
+      await expect(box).toHaveValue(text);
+      await expect(problemOf(page, name)).toHaveText([problem]);
+      expect(await sentDates(page, name)).toEqual([text]);
+    }
+
+    // By typing, by emptying and by picking.
+    await inspected.fill('28/02/2026');
+    await inspected.press('Tab');
+    await expect(problemOf(page, 'Inspected')).toHaveCount(0);
+    await expect(inspected).not.toHaveAttribute('aria-invalid', 'true');
+    expect(await sentDates(page, 'Inspected')).toEqual(['2026-02-28T00:00:00.000']);
+
+    await period.fill('');
+    await period.press('Tab');
+    await expect(problemOf(page, 'Period')).toHaveCount(0);
+    expect(await sentDates(page, 'Period')).toEqual(['']);
+
+    await founded.click();
+    await liveUpdate(page, () => openCalendar(page).locator('.flatpickr-day[aria-label="June 12, 2026"]').click());
+    await expect(founded).toHaveValue('12/06/2026');
+    await expect(problemOf(page, 'Founded')).toHaveCount(0);
+    expect(await save()).toBe(200);
+  });
+
+  // The message took a line of its own as the press began, and the button was
+  // no longer under the pointer when it ended.
+  test('a press on a button below reaches it', async ({ page }) => {
+    const save = page.locator('form button[type="submit"]');
+    const period = boxOf(page, 'Period');
+    for (const [text, status] of [['soon', 422], ['15/06/2026 to 18/06/2026', 200]] as const) {
+      await period.fill(text);
+      const answered = page.waitForResponse(response => response.url().includes('/form/action'));
+      await save.click();
+      expect((await answered).status()).toBe(status);
+      await waitForIdle(page, 'form', 0);
+    }
+  });
+
+  // An answer is shown over what the box held, and gives its text back.
+  test('a date typed wrongly stays through a live update, and so does the text typed over it', async ({ page }) => {
+    const box = boxOf(page, 'Inspected');
+    await box.fill('31/02/2026');
+    await box.press('Tab');
+    const message = problemOf(page, 'Inspected');
+    await expect(message).toHaveText([`Type a date like 15/12/${YEAR}`]);
+    await delayFormRoutes(page, 600, '**/form/live**');
+    const live = page.waitForResponse(response => response.url().includes('/form/live'));
+    await boxOf(page, 'Founded').fill('16/06/2026');
+    await box.focus();
+    await box.selectText();
+    await page.keyboard.type('28/0');
+    await live;
+    await waitForIdle(page, 'form', 0);
+    await expect(page.locator('input[name="Description"]')).toHaveValue('2026-06-16');
+    await expect(box).toBeFocused();
+    await expect(box).toHaveValue('28/0');
+    await page.keyboard.type('2/2026');
+    await box.press('Tab');
+    await expect(message).toHaveCount(0);
+    expect(await sentDates(page, 'Inspected')).toEqual(['2026-02-28T00:00:00.000']);
+  });
+
+  // "Reopened" can't be before "Founded".
+  test('a date refused by a limit is taken once the limit allows it', async ({ page }) => {
+    const box = boxOf(page, 'Reopened');
+    await box.fill('12/06/2026');
+    await box.press('Tab');
+    await expect(problemOf(page, 'Reopened')).toHaveText(['Must be after or equal to 15/06/2026']);
+
+    // The server refuses the text until it is sent as a date.
+    const founded = boxOf(page, 'Founded');
+    await founded.fill('11/06/2026');
+    const live = page.waitForResponse(response => response.url().includes('/form/live'));
+    await founded.press('Tab');
+    expect((await live).status()).toBe(422);
+    await waitForIdle(page, 'form', 0);
+    await expect(problemOf(page, 'Reopened')).toHaveCount(0);
+    await expect(box).toHaveValue('12/06/2026');
+    await expect(box).not.toHaveAttribute('aria-invalid', 'true');
+    expect(await sentDates(page, 'Reopened')).toEqual(['2026-06-12T00:00:00.000']);
+    const saved = page.waitForResponse(response => response.url().includes('/form/action'));
+    await page.locator('form button[type="submit"]').click();
+    expect((await saved).status()).toBe(200);
+  });
 
   test('a time typed on a 24-hour clock is taken by a box that shows a 12-hour one', async ({ page }) => {
     const box = boxOf(page, 'Closing');
@@ -430,6 +549,24 @@ test.describe('Dates shown day first', () => {
     await expect(page.locator('input[name="Description"]')).toHaveValue('nothing');
     await expect(box).toHaveValue('');
   });
+});
+
+test('a filter keeps a date typed wrongly in its box, and the table as it is', async ({ page }) => {
+  await page.goto('/test/city/date-filter');
+  const rows = page.locator('table tbody tr:has(td)');
+  await expect(rows.filter({ hasText: 'Auckland' })).toHaveCount(1);
+  const box = boxOf(page, 'Founded');
+  await box.fill('31/02/2026');
+  await box.press('Tab');
+  await expect(box).toHaveValue('31/02/2026');
+  await expect(problemOf(page, 'Founded')).toHaveText([`Type a date like 15/12/${YEAR}`]);
+  await expect(rows.filter({ hasText: 'Auckland' })).toHaveCount(1);
+
+  await box.fill('28/02/2026');
+  await box.press('Tab');
+  await expect(problemOf(page, 'Founded')).toHaveCount(0);
+  await expect(rows.filter({ hasText: 'Auckland' })).toHaveCount(0);
+  await expect(box).toHaveValue('28/02/2026');
 });
 
 // The box was emptied, and nothing was sent.

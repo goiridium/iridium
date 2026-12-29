@@ -478,7 +478,7 @@ func (flm *formLifecycle) CanonicalizeModelState() error {
 // stateFromModel converts values, the form values of the field at node as
 // read from model, into the field's canonical state.
 func (flm *formLifecycle) stateFromModel(node *FormNode, codec *field.AnyStateCodec, model any, values []string) ([]string, error) {
-	if descriptor, ok := node.ResolvableField.Typed().(field.IFieldStateDescriptor); ok && descriptor.StateCodecID() == fields.TimeStateCodecID {
+	if isTimeField(node.ResolvableField) {
 		values = exactTimes(appLocation(flm.FormCtx), model, node.FullPath, values)
 	}
 	return codec.StateFromModel(values, flm.createFieldLevelContext(node))
@@ -883,6 +883,49 @@ func (flm *formLifecycle) currentFormModel() (any, error) {
 	return model, nil
 }
 
+// refused reports whether the field at path holds input that isn't one of its
+// values: a date typed wrongly (CanonicalizeBrowserState), or text too long for
+// the draft. It fails on the field until the user corrects it, and no callback
+// that takes the field's value runs on it.
+func (flm *formLifecycle) refused(path string) bool {
+	value, _ := flm.State.Get(path)
+	return value.IsInvalid()
+}
+
+// refusal returns what words why the input the field at node holds is refused,
+// or nil for one of the field's values.
+func (flm *formLifecycle) refusal(node *FormNode) func(ctx any) string {
+	if !flm.refused(node.FullPath) {
+		return nil
+	}
+	if size := flm.State.TooLong(node.FullPath); size > 0 {
+		limit := erasedConfig(flm.FormCtx).FormStateLimits.StringBytes()
+		return func(ctx any) string { return rules.TooLongMessage(ctx, size, limit) }
+	}
+	key := "validation.invalid_value"
+	if isTimeField(node.ResolvableField) {
+		key = "validation.datetime"
+	}
+	return func(ctx any) string { return rules.Message(ctx, key) }
+}
+
+// isTimeField reports whether f holds its values as a time field does.
+func isTimeField(f *field.AnyFormField) bool {
+	if f == nil {
+		return false
+	}
+	descriptor, ok := f.Typed().(field.IFieldStateDescriptor)
+	return ok && descriptor.StateCodecID() == fields.TimeStateCodecID
+}
+
+// unreadable reports whether the field at path holds text it can't read, such
+// as a date typed wrongly. Unlike text that is only too long, it is no value of
+// the field's type, so a callback that reads the field without its rules reads
+// it as empty.
+func (flm *formLifecycle) unreadable(path string) bool {
+	return flm.refused(path) && flm.State.TooLong(path) == 0
+}
+
 // failUnreadableValue records a field whose value a typed callback could not
 // read as its Go type, as a validation message on that field, and reports
 // whether err was such a failure.
@@ -1285,8 +1328,7 @@ func (flm *formLifecycle) runActionLifecycle(runAction bool) (*field.FormResolut
 			continue
 		}
 		touched.Add(path)
-		if flm.State.TooLong(path) > 0 {
-			// Refused whatever its callback would make of it.
+		if flm.refused(path) {
 			continue
 		}
 		if fn := node.ResolvableField.MutateStateBeforeValidation(); fn != nil {
@@ -1600,9 +1642,8 @@ func (flm *formLifecycle) runLiveLifecycleBatch(changedFieldPaths []string, stri
 			continue
 		}
 		seen[changedFieldPath] = struct{}{}
-		if flm.State.TooLong(changedFieldPath) > 0 {
-			// Refused on its field each time it is sent, and no callback
-			// reads it. Those of the fields changed with it still run.
+		if flm.refused(changedFieldPath) {
+			// The callbacks of the fields changed with it still run.
 			flm.touchedFields.Add(changedFieldPath)
 			continue
 		}
@@ -1892,8 +1933,12 @@ func (flm *formLifecycle) newFieldContext(node *FormNode, formatState bool) (any
 		}
 		// Recursive Gets just return the current value (as in Gets directed at the parent component inside
 		// one of its callbacks, or a field reading its own value), validating or not.
-		if flm.activeResolutions.Contains(targetNode.FullPath) ||
-			(validate && flm.activeValidations.Contains(targetNode.FullPath)) {
+		recursive := flm.activeResolutions.Contains(targetNode.FullPath) ||
+			(validate && flm.activeValidations.Contains(targetNode.FullPath))
+		if flm.unreadable(targetNode.FullPath) && (recursive || !validate) {
+			return []string{""}, nil
+		}
+		if recursive {
 			return flm.displayStateValues(targetNode), nil
 		}
 		if len(flm.activeResolutions) >= MAX_GET_CHAIN_DEPTH {
@@ -1981,12 +2026,6 @@ func (flm *formLifecycle) newFieldContext(node *FormNode, formatState bool) (any
 		}
 	}
 
-	var refusal func(ctx any) string
-	if size := flm.State.TooLong(node.FullPath); size > 0 {
-		limit := erasedConfig(flm.FormCtx).FormStateLimits.StringBytes()
-		refusal = func(ctx any) string { return rules.TooLongMessage(ctx, size, limit) }
-	}
-
 	// The typed context is built last, from these hooks; the hooks that hand
 	// it to the field's codec read it through fieldCtx.
 	var fieldCtx any
@@ -2052,7 +2091,7 @@ func (flm *formLifecycle) newFieldContext(node *FormNode, formatState bool) (any
 		TakenFn: func(value string, holders ctxform.HoldersFunc) (bool, error) {
 			return flm.takenByAnother(node.FullPath, value, holders)
 		},
-		RefusalFn: refusal,
+		RefusalFn: flm.refusal(node),
 	}
 
 	if codec, ok := stateCodecOf(node.ResolvableField); ok {
@@ -2225,7 +2264,7 @@ func (flm *formLifecycle) resolveNodes(nodes []*FormNode, fieldsMap *map[string]
 			// Its resolver failed, which fails the request: go on without it.
 			continue
 		}
-		if hooks.FormatStateBool {
+		if hooks.FormatStateBool && hooks.RefusalFn == nil {
 			formatFn := node.ResolvableField.FormatStateUsing()
 			if formatFn == nil {
 				logger.Warn("format state requested but no format function set for field %s", node.FullPath)

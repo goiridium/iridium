@@ -726,6 +726,9 @@ func (i *TimeResolvable[T]) DefaultMinuteFn(fn func(fieldContext *ctxform.Field[
 	return i
 }
 
+// AllowInput lets the user type into the box, as the field displays its dates. Text that isn't a date the field takes
+// stays in the box, with a message that says what is wrong, and the form isn't saved until the user corrects it or
+// empties the box. ValidationMessages can word that message, under "validation.datetime".
 func (i *TimeResolvable[T]) AllowInput(on ...bool) *TimeResolvable[T] {
 	tools.SetFieldValue(&i.AllowInputBool, len(on) == 0 || on[0])
 	return i

@@ -177,6 +177,7 @@ func NewCityResource(db *gorm.DB) resource.IResource[City] {
 			newLiveDatesPage(source),
 			newTypedDatesPage(source),
 			newDayFirstDatesPage(source),
+			newDateFilterPage(source),
 			newPhoneDatesPage(source),
 			newWizardPage(source),
 			newErrorsPage(source),

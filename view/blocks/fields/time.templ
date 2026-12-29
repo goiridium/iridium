@@ -63,6 +63,7 @@ templ (dt *Time) Component() {
             submissionValues = []string{""}
         }
         clearable := !dt.IsRequired() && !dt.IsDisabled() && !dt.IsReadOnly()
+        messages := typedDateMessages(ctx, dt.ITimeBlock, configMap)
     }}
 
 
@@ -75,6 +76,9 @@ templ (dt *Time) Component() {
         data-picker-config={ configJSON }
         data-picker-default={ defaultDateJSON }
         data-picker-readonly?={ dt.IsReadOnly() }
+        if messages != "" {
+            data-picker-messages={ messages }
+        }
         @keydown.capture="guardReadOnlyKeydown"
     >
         @FieldWrapper(dt) {

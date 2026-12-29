@@ -109,6 +109,9 @@ func (dtf *TimeFilterResolvable[T]) DefaultMinute(minute uint) *TimeFilterResolv
 	dtf.DefaultMinuteInt = minute
 	return dtf
 }
+
+// AllowInput lets the user type into the box, as the filter displays its dates. Text that isn't one of them stays in
+// the box, with a message that says what is wrong, and the table goes on with the dates it was given last.
 func (dtf *TimeFilterResolvable[T]) AllowInput(on ...bool) *TimeFilterResolvable[T] {
 	dtf.AllowInputBool = len(on) == 0 || on[0]
 	return dtf

@@ -278,7 +278,8 @@ func (ctx *Field[M]) GetArr(target string) ([]string, error) {
 
 // GetRaw returns the value of the field at target without validating it. A
 // field already being resolved, such as the one whose callback is asking,
-// answers with its current value.
+// answers with its current value. Text a field can't read, such as a date
+// typed wrongly, is empty here until the user corrects it.
 func (ctx *Field[M]) GetRaw(target string) (string, error) {
 	if ctx.GetFn == nil {
 		return "", errDetachedField

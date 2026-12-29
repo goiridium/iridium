@@ -1,6 +1,8 @@
 package field
 
 import (
+	"strings"
+
 	"github.com/goiridium/iridium/config"
 	"github.com/goiridium/iridium/core/routes"
 )
@@ -37,4 +39,12 @@ func (bfc *BaseFormFieldConcrete) IsLiveOnBlur() bool {
 
 func (bfc *BaseFormFieldConcrete) GetDebounce() uint {
 	return bfc.DebounceMsInt
+}
+
+// ValidationMessage returns the field's own wording for the validation message
+// with a catalogue key, and whether it has one, for messages written once the
+// field has resolved (ctxrules.IValidationMessages).
+func (bfc *BaseFormFieldConcrete) ValidationMessage(key string) (string, bool) {
+	message := bfc.ValidationMessagesMap[key]
+	return message, strings.TrimSpace(message) != ""
 }
