@@ -323,6 +323,30 @@ test.describe('File upload - server upload', () => {
     expect(await logoUpload(page).locator('input[type="hidden"]').evaluateAll(inputs => inputs.map(input => (input as HTMLInputElement).value).filter(Boolean))).toEqual([]);
   });
 
+  // Sent again, a file the server refused is refused again.
+  test('a file the server refused offers no retry, one that failed on the way does', async ({ page }) => {
+    await gotoCreateForm(page);
+    const box = logoUpload(page);
+    const item = box.locator('.filepond--item');
+    const status = item.locator('.filepond--file-status');
+    const retry = item.getByRole('button', { name: 'Retry' });
+    await setFilePondFiles(page, [makeTempFile('notes.png', 'only text')]);
+
+    await expect(item).toHaveAttribute('data-filepond-item-state', 'processing-error', { timeout: 10_000 });
+    await expect(status).toHaveText(/text\/plain.* is not allowed\s*$/);
+    await expect(box.locator('.filepond--assistant')).toHaveText(/notes\.png\s*$/);
+    await expect(retry).toBeHidden();
+    await item.getByRole('button', { name: 'Remove' }).click();
+    await expect(item).toHaveCount(0);
+
+    await page.route('**/form/upload**', route => route.request().method() === 'POST' ? route.abort() : route.continue());
+    await setFilePondFiles(page, [makeTempPng('sent-again.png')]);
+    await expect(status).toHaveText(/tap to retry$/i, { timeout: 10_000 });
+    await page.unroute('**/form/upload**');
+    await retry.click();
+    await expect(item).toHaveAttribute('data-filepond-item-state', 'processing-complete', { timeout: 10_000 });
+  });
+
   test('a removal the server redirects elsewhere keeps the stored file', async ({ page }) => {
     const { fileUid } = await openCityWithStoredLogo(page, 'redirected');
     await redirectUploads(page, 'delete');

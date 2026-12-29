@@ -22,7 +22,7 @@ async function defaultFilePondImport() {
         import('filepond-plugin-file-validate-size'),
         import('filepond-plugin-file-validate-type'),
     ]);
-    FilePond.registerPlugin(validateSize.default, validateType.default, fileSizePlugin);
+    FilePond.registerPlugin(validateSize.default, validateType.default, listedFilePlugin);
     return FilePond;
 }
 
@@ -60,23 +60,42 @@ export function readableSize(bytes) {
     return template.replace(/%s|\{0\}/, () => separator.length === 1 ? number.replace('.', separator) : number);
 }
 
-// FilePond rounds kilobytes down ("3 KB" for 4000 bytes) and has one word for
-// any number of bytes, in English. This plugin writes a listed file's size
-// over it, in the same paint.
-function fileSizePlugin({ addFilter, utils: { createRoute, text } }) {
+// A 4xx is about the file, and sending it again gets the same answer, unless
+// it is about who asked (after signing in again they may) or when.
+export function refusedForGood(status) {
+    return status >= 400 && status < 500 && ![401, 403, 408, 425, 429].includes(status);
+}
+
+// What Iridium changes in how FilePond shows a listed file, in the same paint
+// as FilePond's own.
+function listedFilePlugin({ addFilter, utils: { createRoute, text } }) {
+    // FilePond rounds kilobytes down ("3 KB" for 4000 bytes) and has one word
+    // for any number of bytes, in English.
     const writeSize = ({ root, props }) => {
         const size = root.query('GET_ITEM_SIZE', props.id);
         const readable = Number.isInteger(size) ? readableSize(size) : '';
         if (readable) text(root.ref.fileSize, readable);
     };
-    addFilter('CREATE_VIEW', ({ is, view }) => {
-        if (!is('file-info')) return;
-        view.registerWriter(createRoute({
+    // FilePond offers a retry whatever the answer was. The text goes here,
+    // before the status and the announcement to screen readers are written.
+    const withoutRetry = ({ root, action }) => {
+        if (!refusedForGood(action.error.code)) return;
+        root.ref.buttonRetryItemProcessing.element.hidden = true;
+        action.status.sub = '';
+    };
+    const writers = {
+        'file-info': {
             DID_LOAD_ITEM: writeSize,
             DID_UPDATE_ITEM_META: writeSize,
             DID_THROW_ITEM_LOAD_ERROR: writeSize,
             DID_THROW_ITEM_INVALID: writeSize,
-        }));
+        },
+        file: { DID_THROW_ITEM_PROCESSING_ERROR: withoutRetry },
+    };
+    addFilter('CREATE_VIEW', ({ is, view }) => {
+        for (const [name, routes] of Object.entries(writers)) {
+            if (is(name)) view.registerWriter(createRoute(routes));
+        }
     });
     return { options: {} };
 }
@@ -713,7 +732,8 @@ export default () => ({
                         this._completedUploads.set(serverID, releaseUpload);
                         load(request.responseText);
                     } else {
-                        error((!redirected && request.responseText) || label('labelFileProcessingError'));
+                        // Its answer is another page's when it was redirected.
+                        error({ type: 'error', code: redirected ? 0 : request.status, body: redirected ? '' : request.responseText });
                         releaseUpload();
                     }
                 };

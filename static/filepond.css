@@ -330,6 +330,11 @@
     margin-right: 2.25em;
 }
 
+/* The room for the button that tries the upload again. */
+.filepond--file .filepond--action-retry-item-processing[hidden] ~ .filepond--file-status {
+    margin-right: 0;
+}
+
 .filepond--file .filepond--processing-complete-indicator {
     pointer-events: none;
     -webkit-user-select: none;

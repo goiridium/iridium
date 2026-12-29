@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createFilePond, createFileTypeValidation, filterFileInput, loadFilePond, fileUploadLockOptions, labelFileInput, limitOptions, parallelUploadOptions, parseFileSize, pastedFiles, pasteTarget, readableSize, redirectedElsewhere, syncServerFileInputs } from '../../static/js/components/file_upload.js';
+import { createFilePond, createFileTypeValidation, filterFileInput, loadFilePond, fileUploadLockOptions, labelFileInput, limitOptions, parallelUploadOptions, parseFileSize, pastedFiles, pasteTarget, readableSize, redirectedElsewhere, refusedForGood, syncServerFileInputs } from '../../static/js/components/file_upload.js';
 import { snapshotFormState } from '../../static/js/components/form_state.js';
 import { registerI18n } from '../../static/js/utils/i18n.js';
 import fileUpload from '../../static/js/components/file_upload.js';
@@ -1304,4 +1304,10 @@ test('an answer from the page a redirect led to is not the upload route\'s', () 
     assert.equal(redirectedElsewhere('https://app.test/admin/cities/create/form/upload?id=1', '/admin/cities/create/form/upload', page), false);
     // A request that failed has no response URL.
     assert.equal(redirectedElsewhere('', '/admin/cities/create/form/upload', page), false);
+});
+
+test('a file is worth sending again unless the server refused the file itself', () => {
+    for (const status of [400, 413, 422]) assert.equal(refusedForGood(status), true, `${status}`);
+    // The network, a guest, an outdated page, a busy server, a failure.
+    for (const status of [0, 401, 403, 408, 425, 429, 500, 503]) assert.equal(refusedForGood(status), false, `${status}`);
 });
