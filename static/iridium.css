@@ -1551,6 +1551,21 @@ html[data-iridium-animation-mode="none"] {
       @apply mask-[image:var(--check-icon)] mask-size-[0.875rem] mask-no-repeat mask-center;
     }
   }
+
+  /* A finger needs more than the 16px box: the target grows to 24px without
+     moving anything around it. Radios and switches do the same. */
+  @media (any-pointer: coarse) {
+    .ir-form input[type="checkbox"]:not([role="switch"]),
+    .ir-input[type="checkbox"]:not([role="switch"]) {
+      position: relative;
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset: calc(-0.25rem - 1px);
+      }
+    }
+  }
 }
 
 /* Collapsible */
@@ -1991,6 +2006,15 @@ html[data-iridium-animation-mode="none"] {
 
   .ir-radio-row input[type="radio"]:checked:before {
     @apply absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 content-[''] rounded-full size-2 bg-primary;
+  }
+
+  /* 24px for a finger, as a checkbox's. */
+  @media (any-pointer: coarse) {
+    .ir-radio-row input[type="radio"]::after {
+      content: "";
+      position: absolute;
+      inset: calc(-0.25rem - 1px);
+    }
   }
 }
 
@@ -4589,6 +4613,20 @@ html[data-iridium-animation-mode="none"] {
     @apply before:content-[''] before:pointer-events-none before:block before:size-4 before:rounded-full before:ring-0 before:transition-all;
     @apply before:bg-background dark:before:bg-foreground;
     @apply dark:checked:before:bg-primary-foreground checked:before:ms-3.5;
+  }
+
+  /* 24px high for a finger, as a checkbox's. */
+  @media (any-pointer: coarse) {
+    .ir-form input[type="checkbox"][role="switch"],
+    .ir-input[type="checkbox"][role="switch"] {
+      position: relative;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: calc(-0.175rem - 1px) -1px;
+      }
+    }
   }
 }
 
